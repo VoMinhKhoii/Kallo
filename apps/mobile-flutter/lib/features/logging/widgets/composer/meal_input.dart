@@ -9,6 +9,7 @@ import '../../../../theme/kallo_theme.dart';
 import '../../logic/logging_spacing.dart';
 import 'composer_card_surface.dart';
 import 'composer_action_row.dart';
+import 'hidden_while_typing.dart';
 import '../relog/mention_text_controller.dart';
 
 /// Imperative handle for [MealInput] — the RN `MealInputHandle`
@@ -221,15 +222,14 @@ class _MealInputState extends State<MealInput>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Inset on its own rounded block, sitting within the card rather
-          // than spanning it — the card's border stays visible all the way
-          // around it.
+          // Inset within the card so its border shows all the way around; it
+          // yields to the field while typing (see [HiddenWhileTyping]).
           if (widget.notice != null)
-            Padding(
-              padding: const EdgeInsets.all(
-                KalloSpacing.sp1,
-              ).copyWith(bottom: 0),
-              child: widget.notice!,
+            HiddenWhileTyping(
+              child: Padding(
+                padding: LoggingSpacing.composerNotice,
+                child: widget.notice!,
+              ),
             ),
           // The FIELD is what gives when the card is squeezed: notice and
           // action row stay inflexible, so the row is the LAST thing to go.
