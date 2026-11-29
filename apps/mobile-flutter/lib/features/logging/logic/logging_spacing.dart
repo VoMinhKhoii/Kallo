@@ -108,6 +108,15 @@ abstract final class LoggingSpacing {
     KalloSpacing.sp1, // 4 — + the send target's own 6 = 10
   );
 
+  /// The under-logged-day note's inset inside the composer card: 4 on top and
+  /// both sides, none below, where the field's own padding takes over.
+  static const EdgeInsets composerNotice = EdgeInsets.fromLTRB(
+    KalloSpacing.sp1,
+    KalloSpacing.sp1,
+    KalloSpacing.sp1,
+    0,
+  );
+
   /// The gap under the composer inside the quick-log SHEET, as ONE continuous
   /// function of the two insets it answers to — [bottomInset] is
   /// `viewPadding.bottom` (the home indicator; `padding` is already zeroed
