@@ -1,4 +1,4 @@
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/logging/data/handoff_slots.dart';
 import 'package:kallo_mobile/features/logging/screens/logging_screen.dart';
+import 'package:kallo_mobile/features/logging/widgets/timeline/hidden_while_keyboard_up.dart';
 import 'package:kallo_mobile/features/logging/widgets/timeline/partial_yesterday_prompt.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
@@ -144,9 +145,8 @@ void main() {
     );
   }
 
-  /// Opens [day] at rest, checks [note] shows, raises the keyboard, and returns
-  /// the field's height before and after.
-  Future<(double, double)> typeOn(
+  /// Opens [day] at rest with [note] showing, then raises the keyboard.
+  Future<void> openWithNote(
     WidgetTester tester,
     _Phone phone,
     String day,
@@ -158,69 +158,49 @@ void main() {
     await tester.pumpWidget(app(day));
     await tester.pumpAndSettle();
     expect(find.text(note), findsOneWidget, reason: 'the note must show');
-    final resting = tester.getSize(find.byType(TextField)).height;
-
-    // The test keyboard arrives in one frame, the worst case: the field must
-    // keep its line on that very frame, not only once things settle.
-    setPhone(tester, phone, keyboard: true);
-    await tester.pump();
-    final firstFrame = tester.getSize(find.byType(TextField)).height;
-    await tester.pumpAndSettle();
-    final typing = tester.getSize(find.byType(TextField)).height;
-    expect(
-      firstFrame,
-      greaterThanOrEqualTo(resting),
-      reason: 'the first keyboard frame cut the field to $firstFrame',
-    );
-
-    // Unmount inside the test, so the screen's own timers end with it.
-    await tester.pumpWidget(const SizedBox());
-    return (resting, typing);
   }
 
-  for (final phone in _phones) {
-    testWidgets(
-      '${phone.name}: the yesterday prompt leaves the field its line',
-      (tester) async {
-        final (resting, typing) = await typeOn(
-          tester,
-          phone,
-          _today,
-          'Hôm qua có vẻ ghi chưa đủ',
-        );
-        expect(
-          typing,
-          greaterThanOrEqualTo(resting),
-          reason: 'the field shrank from $resting to $typing',
-        );
-      },
-    );
+  double fieldHeight(WidgetTester tester) =>
+      tester.getSize(find.byType(TextField)).height;
 
-    testWidgets(
-      '${phone.name}: the in-card day note leaves the field its line',
-      (tester) async {
-        final (resting, typing) = await typeOn(
-          tester,
-          phone,
-          _yesterday,
-          'Ngày này có thể ghi chưa đủ',
-        );
+  const notes = [
+    ('the yesterday prompt', true, 'Hôm qua có vẻ ghi chưa đủ'),
+    ('the in-card day note', false, 'Ngày này có thể ghi chưa đủ'),
+  ];
+
+  for (final phone in _phones) {
+    for (final (label, onToday, note) in notes) {
+      testWidgets('${phone.name}: $label leaves the field its line', (
+        tester,
+      ) async {
+        await openWithNote(tester, phone, onToday ? _today : _yesterday, note);
+        final resting = fieldHeight(tester);
+
+        // The test keyboard arrives in one frame, the worst case: the field
+        // must keep its line on that very frame, not only once things settle.
+        setPhone(tester, phone, keyboard: true);
+        await tester.pump();
         expect(
-          typing,
+          fieldHeight(tester),
           greaterThanOrEqualTo(resting),
-          reason: 'the field shrank from $resting to $typing',
+          reason: 'the first keyboard frame cut the field',
         );
-      },
-    );
+        await tester.pumpAndSettle();
+        expect(
+          fieldHeight(tester),
+          greaterThanOrEqualTo(resting),
+          reason: 'the field shrank once the keyboard settled',
+        );
+
+        // Unmount inside the test, so the screen's own timers end with it.
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
   }
 
   testWidgets('the prompt comes back when the keyboard drops', (tester) async {
-    const phone = _Phone('Android', Size(384, 836), 32, 24, 356);
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    setPhone(tester, phone, keyboard: false);
-    await tester.pumpWidget(app(_today));
-    await tester.pumpAndSettle();
+    final phone = _phones.first;
+    await openWithNote(tester, phone, _today, notes.first.$3);
 
     setPhone(tester, phone, keyboard: true);
     await tester.pumpAndSettle();
@@ -228,7 +208,51 @@ void main() {
 
     setPhone(tester, phone, keyboard: false);
     await tester.pumpAndSettle();
-    expect(find.text('Hôm qua có vẻ ghi chưa đủ'), findsOneWidget);
+    expect(find.text(notes.first.$3), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('HiddenWhileKeyboardUp', () {
+    const note = SizedBox(key: Key('note'), height: 40);
+
+    Widget host(double keyboard) => MediaQuery(
+      data: MediaQueryData(viewInsets: EdgeInsets.only(bottom: keyboard)),
+      child: const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [HiddenWhileKeyboardUp(child: note)],
+        ),
+      ),
+    );
+
+    double height(WidgetTester tester) =>
+        tester.getSize(find.byType(HiddenWhileKeyboardUp)).height;
+
+    testWidgets('mounts hidden when the keyboard is already up', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(300));
+      expect(height(tester), 0);
+      expect(find.byKey(const Key('note')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('goes on the first keyboard frame, unfolds after', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(0));
+      expect(height(tester), 40);
+
+      await tester.pumpWidget(host(300));
+      expect(height(tester), 0);
+
+      await tester.pumpWidget(host(0));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(height(tester), inExclusiveRange(0, 40));
+      await tester.pumpAndSettle();
+      expect(height(tester), 40);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

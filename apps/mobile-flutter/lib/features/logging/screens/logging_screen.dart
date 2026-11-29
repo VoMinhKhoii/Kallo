@@ -12,8 +12,8 @@ import '../data/logging_keys.dart';
 import '../data/logging_models.dart';
 import '../data/logging_providers.dart';
 import '../logic/logging_spacing.dart';
-import '../widgets/composer/hidden_while_typing.dart';
 import '../widgets/feed/feed_area.dart';
+import '../widgets/timeline/hidden_while_keyboard_up.dart';
 import '../widgets/timeline/partial_yesterday_prompt.dart';
 import '../widgets/timeline/picker_dismiss_layer.dart';
 import '../widgets/timeline/timeline_picker.dart';
@@ -142,7 +142,7 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen> {
           // nothing on a small screen.
           if (_selectedDate == today &&
               !ref.watch(yesterdayPromptDismissedProvider(yesterday)))
-            HiddenWhileTyping(
+            HiddenWhileKeyboardUp(
               child: PartialYesterdayPrompt(
                 userId: userId,
                 yesterday: yesterday,

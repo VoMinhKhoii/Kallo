@@ -9,8 +9,8 @@ import '../../../../theme/kallo_theme.dart';
 import '../../logic/logging_spacing.dart';
 import 'composer_card_surface.dart';
 import 'composer_action_row.dart';
-import 'hidden_while_typing.dart';
 import '../relog/mention_text_controller.dart';
+import '../timeline/hidden_while_keyboard_up.dart';
 
 /// Imperative handle for [MealInput] — the RN `MealInputHandle`
 /// (`getText` / `clear` / `focus` / `setText`). The feed clears the field on
@@ -72,9 +72,9 @@ class MealInput extends StatefulWidget {
   /// Placeholder override — cheat mode swaps in the occasion-flavored hint.
   final String? hintText;
 
-  /// An optional band pinned across the TOP of the card, inside its border and
-  /// clipped by its radius — currently the under-logged-day note. Inside
-  /// rather than above, so message and remedy read as one object.
+  /// An optional band across the TOP of the card, inside its border — the
+  /// under-logged-day note, so message and remedy read as one object. It
+  /// steps aside while the keyboard is up, so the field keeps its line.
   final Widget? notice;
 
   /// The field's text controller, supplied when the caller needs to read or
@@ -222,10 +222,10 @@ class _MealInputState extends State<MealInput>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Inset within the card so its border shows all the way around; it
-          // yields to the field while typing (see [HiddenWhileTyping]).
+          // Inset within the card so its border shows all round; it steps aside
+          // while the keyboard is up (see [HiddenWhileKeyboardUp]).
           if (widget.notice != null)
-            HiddenWhileTyping(
+            HiddenWhileKeyboardUp(
               child: Padding(
                 padding: LoggingSpacing.composerNotice,
                 child: widget.notice!,
