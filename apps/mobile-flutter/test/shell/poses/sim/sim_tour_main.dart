@@ -118,15 +118,18 @@ Future<void> main() async {
   var tries = 0;
   Timer.periodic(const Duration(milliseconds: 300), (timer) {
     final shown = router.routeInformationProvider.value.uri.path;
-    // Log is reached the way the app reaches it: pushed over the tab shell,
-    // so its column shows the shell's capsule. A push does not move the
-    // reported URL; the top route's location does.
-    final log = route == '/logging';
-    final path = log && shown != '/' ? router.state.matchedLocation : shown;
+    // Log and Settings are reached the way the app reaches them: pushed over
+    // the tab shell, so their column shows the shell's capsule. A push does
+    // not move the reported URL; the top route's location does.
+    final overShell = route == '/logging' || route == '/settings';
+    final path =
+        overShell && shown != '/' ? router.state.matchedLocation : shown;
     _note('DUO_ROUTE wanted=$route at=$path try=$tries');
     if (path == route || ++tries > 20) return timer.cancel();
     if (shown == '/') return;
-    log ? openLogging(router) : router.go(route);
+    overShell
+        ? pushOverShell(router, base: '/dashboard', path: route)
+        : router.go(route);
   });
 }
 
