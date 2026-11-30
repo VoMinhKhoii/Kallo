@@ -62,6 +62,9 @@ class _NewestThreadOpenerState extends State<NewestThreadOpener> {
     super.dispose();
   }
 
+  /// The route over the shell this is waiting to see leave.
+  Route<dynamic>? _waitingOn;
+
   void _schedule() {
     if (_scheduled) return;
     _scheduled = true;
@@ -80,6 +83,23 @@ class _NewestThreadOpenerState extends State<NewestThreadOpener> {
     // Nor while a page pushed inside the tab covers the feed (Edit circle):
     // the thread would open over it. Asked again when that page leaves.
     if (ModalRoute.of(context)?.isCurrent != true) return;
+    // Nor under a sheet, a menu or a dialog over the whole shell (Add a
+    // friend): the thread would open on top of it and bury it.
+    final shell = ModalRoute.of(Navigator.of(context).context);
+    if (shell != null && !shell.isCurrent) {
+      Route<dynamic>? top;
+      Navigator.of(context, rootNavigator: true).popUntil((route) {
+        top = route;
+        return true;
+      });
+      if (top != shell && top != _waitingOn) {
+        _waitingOn = top;
+        top?.popped.whenComplete(() {
+          if (mounted) _schedule();
+        });
+      }
+      return;
+    }
     openCircleThread(context, shareId: shareId, scope: widget.scope);
   }
 

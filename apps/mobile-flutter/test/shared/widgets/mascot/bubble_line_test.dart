@@ -53,4 +53,24 @@ void main() {
       expect(tester.getTopLeft(find.byKey(_caret)), at);
     }
   });
+
+  // With the system's Bold Text on, a Text paints bold. The line that is
+  // painted, its untyped rest and the copy that sizes the bubble all have to
+  // be bold together, or the caret is measured in one weight and drawn
+  // beside another.
+  testWidgets('the whole line takes the Bold Text setting', (tester) async {
+    await tester.pumpWidget(
+      MediaQuery(data: const MediaQueryData(boldText: true), child: _line(7)),
+    );
+    final texts = tester.widgetList<RichText>(find.byType(RichText)).toList();
+    expect(texts, hasLength(2));
+    for (final text in texts) {
+      expect(text.text.style?.fontWeight, FontWeight.bold);
+    }
+    // Neither the typed prefix nor the untyped rest sets a weight of its own.
+    for (final span in (texts.last.text as TextSpan).children!) {
+      expect(span.style?.fontWeight, isNull);
+    }
+    expect(tester.getTopLeft(find.byKey(_caret)), const Offset(10, 10));
+  });
 }

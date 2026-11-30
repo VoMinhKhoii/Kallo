@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../typography/balanced_text.dart';
+import '../typography/painted_text_style.dart';
 
 /// The bubble's line, set on the line breaks [BalancedText] picks for the
 /// WHOLE line, and as wide as those lines: the bubble hugs them.
@@ -45,23 +46,32 @@ class BubbleLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final chars = text.characters;
     final typed = chars.take(revealed).string;
-    final hidden = style.copyWith(color: const Color(0x00000000));
+    const unseen = Color(0x00000000);
+    // One span, resolved once, for the line that is painted and for the
+    // painter that finds the caret's place in it: set apart, the two could
+    // disagree (the Bold Text setting made one bold and not the other).
     final line = TextSpan(
+      style: paintedTextStyle(context, style),
       children: [
         TextSpan(text: typed),
-        TextSpan(text: chars.skip(revealed).string, style: hidden),
+        TextSpan(
+          text: chars.skip(revealed).string,
+          style: const TextStyle(color: unseen),
+        ),
       ],
     );
+    final scaler = MediaQuery.textScalerOf(context);
+    final locale = Localizations.maybeLocaleOf(context);
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        BalancedText(text, style: hidden, hug: true),
+        BalancedText(text, style: style.copyWith(color: unseen), hug: true),
         Positioned(
           left: 0,
           top: 0,
           right: -_slack,
           bottom: 0,
-          child: Text.rich(line, style: style),
+          child: RichText(text: line, textScaler: scaler, locale: locale),
         ),
         if (caret != null)
           Positioned(
@@ -70,11 +80,10 @@ class BubbleLine extends StatelessWidget {
             right: -_slack,
             bottom: 0,
             child: _CaretAt(
-              line: TextSpan(
-                style: DefaultTextStyle.of(context).style.merge(style),
-                children: line.children,
-              ),
+              line: line,
               offset: typed.length,
+              scaler: scaler,
+              locale: locale,
               child: caret!,
             ),
           ),
@@ -92,10 +101,15 @@ class _CaretAt extends StatelessWidget {
   const _CaretAt({
     required this.line,
     required this.offset,
+    required this.scaler,
+    required this.locale,
     required this.child,
   });
 
+  /// The span the line beside it paints, with the same scaler and locale.
   final TextSpan line;
+  final TextScaler scaler;
+  final Locale? locale;
 
   /// Where the typed prefix ends, in UTF-16 code units.
   final int offset;
@@ -107,8 +121,8 @@ class _CaretAt extends StatelessWidget {
       final painter = TextPainter(
         text: line,
         textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        locale: Localizations.maybeLocaleOf(context),
+        textScaler: scaler,
+        locale: locale,
       )..layout(maxWidth: box.maxWidth);
       final at = painter.getOffsetForCaret(
         TextPosition(offset: offset),

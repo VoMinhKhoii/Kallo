@@ -1,6 +1,8 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'painted_text_style.dart';
+
 /// A short centred text laid out at the narrowest width that still takes the
 /// same number of lines it takes at full width, so its lines come out about
 /// even instead of a full line over one word.
@@ -43,10 +45,7 @@ class BalancedText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Balance(
-    text: TextSpan(
-      text: data,
-      style: DefaultTextStyle.of(context).style.merge(style),
-    ),
+    text: TextSpan(text: data, style: paintedTextStyle(context, style)),
     scaler: MediaQuery.textScalerOf(context),
     direction: Directionality.of(context),
     locale: Localizations.maybeLocaleOf(context),

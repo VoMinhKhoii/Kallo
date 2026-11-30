@@ -82,6 +82,29 @@ void main() {
     },
   );
 
+  // Nor under a sheet or a dialog over the whole shell: it waits for that to
+  // close too.
+  testWidgets('unfolding does not open a thread over a dialog on the shell', (
+    tester,
+  ) async {
+    final dispose = await bootPose(tester, outerPortrait, '/circle');
+    final feed = tester.element(find.byType(CircleScreen));
+    showDialog<void>(
+      context: feed,
+      useRootNavigator: true,
+      builder: (_) => const SizedBox(width: 10, height: 10),
+    );
+    await settlePose(tester);
+    resize(tester, innerLandscape);
+    await settlePose(tester);
+    expect(find.byType(CircleThreadScreen), findsNothing);
+    Navigator.of(feed, rootNavigator: true).pop();
+    await settlePose(tester);
+    expect(find.byType(CircleThreadScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await dispose();
+  });
+
   // A thread is a transparent route. In one column it covers the feed, which
   // then has to leave the semantics tree; beside the feed it covers nothing.
   // "Today" labels one tab and one day in the feed.
