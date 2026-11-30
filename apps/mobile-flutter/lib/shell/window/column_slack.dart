@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import 'window_layout.dart';
@@ -14,6 +12,10 @@ import 'window_layout.dart';
 const double kColumnSlack = 8;
 
 /// Narrows the control column every page below sees by [kColumnSlack].
+///
+/// The same widgets wrap the child with a column and without one, so a fold
+/// that gains or loses the column rebuilds nothing below (the launch curtain
+/// among it).
 class ColumnSlack extends StatelessWidget {
   const ColumnSlack({super.key, required this.child});
   final Widget child;
@@ -21,16 +23,14 @@ class ColumnSlack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final layout = WindowLayout.resolve(media.size, media.viewPadding);
-    if (!layout.hasControlColumn) return child;
-    EdgeInsets trim(EdgeInsets insets) =>
-        layout.nearLeft
-            ? insets.copyWith(left: math.max(0, insets.left - kColumnSlack))
-            : insets.copyWith(right: math.max(0, insets.right - kColumnSlack));
+    final slack = WindowLayout.resolve(
+      media.size,
+      media.viewPadding,
+    ).columnSide(kColumnSlack);
     return MediaQuery(
       data: media.copyWith(
-        padding: trim(media.padding),
-        viewPadding: trim(media.viewPadding),
+        padding: media.padding - slack,
+        viewPadding: media.viewPadding - slack,
       ),
       child: child,
     );

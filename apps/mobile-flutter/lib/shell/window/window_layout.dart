@@ -116,6 +116,14 @@ class WindowLayout {
     ControlEdge.bottom => 0,
   };
 
+  /// [amount] on the control column's side and nothing elsewhere: zero all
+  /// round where the controls sit on the bottom.
+  EdgeInsets columnSide(double amount) => switch (controlEdge) {
+    ControlEdge.left => EdgeInsets.only(left: amount),
+    ControlEdge.right => EdgeInsets.only(right: amount),
+    ControlEdge.bottom => EdgeInsets.zero,
+  };
+
   /// Room a page leaves above its header where the system reserves none.
   ///
   /// A window with a control column has no top inset, and its top corners are
