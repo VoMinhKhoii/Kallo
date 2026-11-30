@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../shared/widgets/brand/wordmark_bar.dart';
 import '../../../shell/window/window_layout.dart';
-import '../../../shell/window/window_layout_scope.dart';
+import '../../../shared/widgets/panes/narrative_panes.dart';
 import '../../../shell/window/window_regions.dart';
 import 'paywall_gutter.dart';
 import 'paywall_top_inset.dart';
@@ -64,8 +64,6 @@ class PaywallSplit extends StatelessWidget {
     final split = Stack(
       children: [
         _side(
-          context,
-          layout,
           sides.table,
           tableGutter,
           across
@@ -74,8 +72,6 @@ class PaywallSplit extends StatelessWidget {
           topInset: !across,
         ),
         _side(
-          context,
-          layout,
           sides.decision,
           PaywallGutter.decision,
           across ? body : headed(body, header),
@@ -133,36 +129,18 @@ class PaywallSplit extends StatelessWidget {
         );
   }
 
-  /// The side's own insets are taken out, as a pane's are, and the window's
-  /// layout rides along so the pieces inside still see the whole window.
+  /// A pane with the side's gutter, and the top inset where no header runs
+  /// across the window above it.
   static Widget _side(
-    BuildContext context,
-    WindowLayout layout,
     Rect rect,
     double gutter,
     Widget child, {
     required bool topInset,
-  }) => Positioned(
-    left: rect.left,
-    width: rect.width,
-    top: 0,
-    bottom: 0,
-    child: MediaQuery.removePadding(
-      context: context,
-      removeLeft: true,
-      removeRight: true,
-      child: MediaQuery.removeViewPadding(
-        context: context,
-        removeLeft: true,
-        removeRight: true,
-        child: WindowLayoutScope(
-          layout: layout,
-          child: PaywallGutter(
-            value: gutter,
-            child: topInset ? PaywallTopInset(child: child) : child,
-          ),
-        ),
-      ),
+  }) => WindowPane(
+    rect: rect,
+    child: PaywallGutter(
+      value: gutter,
+      child: topInset ? PaywallTopInset(child: child) : child,
     ),
   );
 }

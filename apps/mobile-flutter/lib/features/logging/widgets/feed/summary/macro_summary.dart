@@ -72,7 +72,7 @@ class MacroSummary extends StatelessWidget {
                       'carbohydrate': profile.carbsTargetG,
                       'fat': profile.fatTargetG,
                     };
-                    if (logMacroBars(context, constraints.maxWidth)) {
+                    if (logMacroBars(context)) {
                       return Row(
                         children: [
                           _calorie(kCompactCalorieDialRadius * 2),

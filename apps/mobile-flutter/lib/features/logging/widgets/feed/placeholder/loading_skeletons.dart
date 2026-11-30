@@ -29,7 +29,7 @@ class MacroSummarySkeleton extends StatelessWidget {
     return Pulse(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (logMacroBars(context, constraints.maxWidth)) {
+          if (logMacroBars(context)) {
             // The calorie dial's mark, then a bar per macro row.
             const calorie = kCompactCalorieDialRadius;
             return Row(

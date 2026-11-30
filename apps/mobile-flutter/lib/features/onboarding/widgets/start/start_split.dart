@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../shell/window/window_layout.dart';
-import '../../../../shell/window/window_layout_scope.dart';
+import '../../../../shared/widgets/panes/narrative_panes.dart';
 import '../../../../shell/window/window_regions.dart';
 import '../narrative/start_task.dart';
 import 'picture_level.dart';
@@ -31,12 +31,10 @@ class StartSplit extends StatelessWidget {
     final (near, far) = layout.nearLeft ? (left, right) : (right, left);
     return Stack(
       children: [
-        _half(context, layout, far, const StartHero()),
-        _half(
-          context,
-          layout,
-          near,
-          PictureLevel(
+        WindowPane(rect: far, child: const StartHero()),
+        WindowPane(
+          rect: near,
+          child: PictureLevel(
             pictureWidth: far.width,
             footSlack: PictureLevel.quietFoot,
             child: const StartTask(),
@@ -45,29 +43,4 @@ class StartSplit extends StatelessWidget {
       ],
     );
   }
-
-  /// A half takes out its own side insets, as a pane does, and keeps the
-  /// window's layout for the pieces inside.
-  static Widget _half(
-    BuildContext context,
-    WindowLayout layout,
-    Rect rect,
-    Widget child,
-  ) => Positioned(
-    left: rect.left,
-    width: rect.width,
-    top: 0,
-    bottom: 0,
-    child: MediaQuery.removePadding(
-      context: context,
-      removeLeft: true,
-      removeRight: true,
-      child: MediaQuery.removeViewPadding(
-        context: context,
-        removeLeft: true,
-        removeRight: true,
-        child: WindowLayoutScope(layout: layout, child: child),
-      ),
-    ),
-  );
 }

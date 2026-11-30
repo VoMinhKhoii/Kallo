@@ -9,7 +9,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../models/http/api_error.dart';
 import '../../../services/http/api_client.dart';
-import '../../settings/widgets/chrome/settings_page_header.dart';
+import '../../../shared/widgets/chrome/sub_page_header.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
 import '../widgets/feedback_form.dart';
@@ -207,7 +207,10 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       child: ScrollSeparator(
         // The same header as every settings sub-page — this is one, pushed
         // from the settings list; it just lives in its own feature.
-        header: SettingsPageHeader(title: tr('settings.feedback.title')),
+        header: SubPageHeader(
+          title: tr('settings.feedback.title'),
+          parentTitle: tr('settings.title'),
+        ),
         child:
             _sent
                 ? FeedbackSuccess(

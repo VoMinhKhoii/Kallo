@@ -15,7 +15,7 @@ import '../../logic/settings_spacing.dart';
 import '../../logic/step_session.dart';
 import '../profile/profile_status_views.dart';
 import '../profile/settings_skeleton.dart';
-import 'settings_page_header.dart';
+import '../../../../shared/widgets/chrome/sub_page_header.dart';
 
 /// What a step body gets from its page: the session it edits (whose
 /// `changed` is the callback the onboarding bodies take) and — for the one
@@ -112,7 +112,10 @@ class _SettingsStepPageState extends ConsumerState<SettingsStepPage> {
       bounded: true,
       bottom: false,
       child: ScrollSeparator(
-        header: SettingsPageHeader(title: widget.title),
+        header: SubPageHeader(
+          title: widget.title,
+          parentTitle: tr('settings.title'),
+        ),
         overlay:
             session == null
                 ? null

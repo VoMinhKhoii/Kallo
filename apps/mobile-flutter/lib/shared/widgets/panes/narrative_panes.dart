@@ -28,26 +28,40 @@ class NarrativePanes extends StatelessWidget {
     return Stack(
       children: [
         for (final pane in [(farRect, far), (regions.near, near)])
-          Positioned(
-            left: pane.$1.left,
-            width: pane.$1.width,
-            top: 0,
-            bottom: 0,
-            child: ClipRect(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeLeft: true,
-                removeRight: true,
-                child: MediaQuery.removeViewPadding(
-                  context: context,
-                  removeLeft: true,
-                  removeRight: true,
-                  child: WindowLayoutScope(layout: layout, child: pane.$2),
-                ),
-              ),
-            ),
-          ),
+          WindowPane(rect: pane.$1, child: ClipRect(child: pane.$2)),
       ],
     );
   }
+}
+
+/// One side of a window set in two: placed over [rect]'s width for the
+/// window's whole height, its own side insets taken out, as a pane's are,
+/// and the window's layout kept for the pieces inside. A child of a [Stack].
+class WindowPane extends StatelessWidget {
+  const WindowPane({super.key, required this.rect, required this.child});
+
+  final Rect rect;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: rect.left,
+    width: rect.width,
+    top: 0,
+    bottom: 0,
+    child: MediaQuery.removePadding(
+      context: context,
+      removeLeft: true,
+      removeRight: true,
+      child: MediaQuery.removeViewPadding(
+        context: context,
+        removeLeft: true,
+        removeRight: true,
+        child: WindowLayoutScope(
+          layout: WindowLayout.of(context),
+          child: child,
+        ),
+      ),
+    ),
+  );
 }

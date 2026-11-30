@@ -6,10 +6,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../../shell/window/window_layout.dart';
 
-/// The narrowest summary that sets the three macros in rows beside the
-/// calorie dial: the dial, a label, a figure and a bar long enough to read.
-const double _minBarRows = 440;
-
 /// Between the calorie dial and the bar rows beside it.
 const double kMacroBarsGap = 20;
 
@@ -18,12 +14,8 @@ const double kMacroBarsGap = 20;
 /// the three macros as bar rows beside it. Three dials in a row spread that
 /// width and stood far from the calorie dial.
 ///
-/// [width] is the width the summary lays out in. Two panes keep the row of
-/// four dials: the near pane is a phone's column.
-bool logMacroBars(BuildContext context, double width) {
-  final layout = WindowLayout.of(context);
-  return layout.compactHeight && !layout.twoPane && width >= _minBarRows;
-}
+/// Two panes keep the row of four dials: the near pane is a phone's column.
+bool logMacroBars(BuildContext context) => WindowLayout.of(context).shortWide;
 
 /// True when the shell's capsule stands in the control column beside this
 /// page, so the tabs, Today among them, are a tap away and a back chevron
