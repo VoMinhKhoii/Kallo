@@ -15,6 +15,7 @@ import '../logic/logging_spacing.dart';
 import '../widgets/days/log_days_pane.dart';
 import '../widgets/feed/feed_area.dart';
 import '../widgets/feed/feed_panes.dart';
+import '../widgets/timeline/hidden_while_keyboard_up.dart';
 import '../widgets/timeline/partial_yesterday_prompt.dart';
 import '../widgets/timeline/picker_dismiss_layer.dart';
 import '../widgets/timeline/timeline_picker.dart';
@@ -119,11 +120,15 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
     final showPrompt =
         _selectedDate == today &&
         !ref.watch(yesterdayPromptDismissedProvider(yesterday));
-    final prompt = PartialYesterdayPrompt(
-      userId: userId,
-      yesterday: yesterday,
-      calorieTarget: profile.calorieTarget,
-      onOpenDay: (date) => setState(() => _selectedDate = date),
+    // Hidden while the keyboard is up, or it squeezes the composer's field
+    // to nothing on a small screen.
+    final prompt = HiddenWhileKeyboardUp(
+      child: PartialYesterdayPrompt(
+        userId: userId,
+        yesterday: yesterday,
+        calorieTarget: profile.calorieTarget,
+        onOpenDay: (date) => setState(() => _selectedDate = date),
+      ),
     );
 
     // The date chip MORPHS in place into the week strip (fixed height, so the
