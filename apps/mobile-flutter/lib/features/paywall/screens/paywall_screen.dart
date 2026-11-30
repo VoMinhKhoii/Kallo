@@ -168,9 +168,15 @@ class PaywallScreen extends ConsumerWidget {
             alignment: Alignment.topCenter,
             child: _header(context, stayFree: stayFree),
           ),
+          // The pane has taken its side insets; the home indicator's is
+          // still the page's.
           near: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(gutter),
+              padding: const EdgeInsets.all(gutter).add(
+                EdgeInsets.only(
+                  bottom: MediaQuery.viewPaddingOf(context).bottom,
+                ),
+              ),
               child: Align(child: child),
             ),
           ),

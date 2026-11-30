@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../theme/kallo_colors.dart';
 import 'nav/nav_visibility.dart';
-import 'nav/over_shell/over_shell_page.dart';
+import 'nav/over_shell/over_shell_marks.dart';
 import 'nav/pill_nav_bottom.dart';
 import 'nav/pill_nav_column.dart';
 import 'window/window_layout.dart';
@@ -47,15 +47,18 @@ class TabScaffold extends ConsumerWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Beside the column a page pushed over the shell (Log, Settings)
-          // no longer blocks what is beneath it ([OverShellPage]), so the
-          // branch it covers leaves the semantics tree and only the capsule
-          // stays reachable.
-          ValueListenableBuilder<bool>(
-            valueListenable: pageOverShell,
+          // Beside the column a page pushed over the shell (Log, Settings,
+          // a Circle thread in one column) no longer blocks what is beneath
+          // it, so the branch it covers leaves the semantics tree and only
+          // the capsule stays reachable.
+          ListenableBuilder(
+            listenable: Listenable.merge([pageOverShell, detailOverShell]),
             builder:
-                (context, covered, child) => ExcludeSemantics(
-                  excluding: covered && layout.hasControlColumn,
+                (context, child) => ExcludeSemantics(
+                  excluding:
+                      layout.hasControlColumn &&
+                      (pageOverShell.value ||
+                          detailOverShell.value && !layout.twoPane),
                   child: child,
                 ),
             child: NotificationListener<UserScrollNotification>(

@@ -6,7 +6,7 @@ import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_thread_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/thread/thread_composer.dart';
 import 'package:kallo_mobile/features/circle/widgets/thread/thread_capsule_shadow.dart';
-import 'package:kallo_mobile/shell/nav/over_shell/over_shell_page.dart';
+import 'package:kallo_mobile/shell/nav/over_shell/over_shell_marks.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
 import 'package:kallo_mobile/features/circle/widgets/thread/reply_pill.dart';
 import 'package:kallo_mobile/features/settings/widgets/chrome/settings_step_page.dart';
@@ -27,11 +27,15 @@ void main() {
   setUpAll(initializePoseHarness);
 
   // Beside the column Settings stands over the tab it was opened from without
-  // blocking it, so that tab leaves the semantics tree while Settings is up.
+  // blocking it, so that tab leaves the semantics tree while Settings is up,
+  // and the shell's capsule stays reachable through every page Settings opens.
   testWidgets(
     'Settings hides the covered tab from semantics beside the column',
     (tester) async {
+      final handle = tester.ensureSemantics();
       final dispose = await bootPose(tester, outerPortrait, '/settings');
+      int nodes(Pattern label) =>
+          find.semantics.byLabel(label).evaluate().length;
       expect(pageOverShell.value, isTrue);
       expect(
         find.ancestor(
@@ -42,9 +46,37 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(nodes('Nutrition'), 1);
+      expect(nodes(RegExp('Body metrics')), 1);
+      await tester.tap(find.text('Goal & pace').first);
+      await settlePose(tester);
+      // The page covers the list in one column; the capsule is still there.
+      expect(nodes(RegExp('Body metrics')), 0);
+      expect(nodes('Nutrition'), 1);
+      handle.dispose();
       await dispose();
     },
   );
+
+  // A thread is a transparent route. In one column it covers the feed, which
+  // then has to leave the semantics tree; beside the feed it covers nothing.
+  // "Today" labels one tab and one day in the feed.
+  for (final (pose, today) in [
+    (phone, 0),
+    (innerPortrait, 0),
+    (outerPortrait, 1),
+    (innerLandscape, 2),
+  ]) {
+    testWidgets('an open thread leaves the screen reader what is in view at '
+        '${pose.name}', (tester) async {
+      final handle = tester.ensureSemantics();
+      final dispose = await bootPose(tester, pose, '/circle/thread-detail');
+      expect(find.semantics.byLabel('Replies').evaluate(), hasLength(1));
+      expect(find.semantics.byLabel('Today').evaluate(), hasLength(today));
+      handle.dispose();
+      await dispose();
+    });
+  }
 
   testWidgets('Circle retains feed offset and reply draft through both folds', (
     tester,

@@ -4,14 +4,7 @@ import '../../window/window_layout.dart';
 import 'column_sync.dart';
 import 'nav_column_shadow.dart';
 import 'outside_column.dart';
-
-/// True while any [OverShellPage] stands over the tab shell, from its push
-/// until it starts to leave.
-///
-/// Beside the column such a page no longer blocks what is beneath it, so the
-/// branch it covers should drop out of the semantics tree while the capsule
-/// stays reachable.
-final pageOverShell = ValueNotifier<bool>(false);
+import 'over_shell_marks.dart';
 
 /// A page pushed over the tab shell that, in a window with a control column,
 /// leaves the column to the shell, so the shell's own capsule stays where it
@@ -76,17 +69,10 @@ class _OverShellRoute extends PageRoute<void>
   Widget buildModalBarrier() =>
       _overShell ? const IgnorePointer() : super.buildModalBarrier();
 
-  /// Pages standing over the shell, per mark. Sets, not flags: a page still
-  /// leaving must not clear the mark for the next one already pushed.
-  static final _standing = <ValueNotifier<bool>, Set<_OverShellRoute>>{};
-
-  void _stand(bool standing) {
-    for (final mark in [pageOverShell, if (_page.mark case final m?) m]) {
-      final routes = _standing.putIfAbsent(mark, () => {});
-      standing ? routes.add(this) : routes.remove(this);
-      mark.value = routes.isNotEmpty;
-    }
-  }
+  void _stand(bool standing) => standOverShell(this, [
+    pageOverShell,
+    if (_page.mark case final mark?) mark,
+  ], standing: standing);
 
   @override
   void install() {

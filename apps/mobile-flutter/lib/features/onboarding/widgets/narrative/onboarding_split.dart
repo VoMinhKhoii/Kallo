@@ -62,11 +62,11 @@ class OnboardingSplit extends StatelessWidget {
             bottom: ctaFoot,
           ),
           // Scrolls when the keyboard leaves the half shorter than the
-          // block. Not clipped at rest: the bubble's tail and shadow stand
-          // outside its box.
+          // block. A scroll view only clips once its content overflows or
+          // moves, so at rest the bubble's tail and shadow, which stand
+          // outside its box, are drawn whole.
           child: Center(
             child: SingleChildScrollView(
-              clipBehavior: Clip.none,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

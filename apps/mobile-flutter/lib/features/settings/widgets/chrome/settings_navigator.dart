@@ -111,13 +111,20 @@ class _SettingsNavigatorState extends State<SettingsNavigator>
             }
             return false; // the root navigator wants it too
           },
-          child: Navigator(
-            key: _navigator,
-            onGenerateRoute:
-                (settings) => MaterialPageRoute<void>(
-                  settings: settings,
-                  builder: (_) => widget.root,
-                ),
+          // Its own semantics container: a route's barrier hides what was
+          // painted before it in the container it is in, and without one
+          // the nested routes hid the shell's capsule beside Settings.
+          child: Semantics(
+            container: true,
+            explicitChildNodes: true,
+            child: Navigator(
+              key: _navigator,
+              onGenerateRoute:
+                  (settings) => MaterialPageRoute<void>(
+                    settings: settings,
+                    builder: (_) => widget.root,
+                  ),
+            ),
           ),
         ),
       ),

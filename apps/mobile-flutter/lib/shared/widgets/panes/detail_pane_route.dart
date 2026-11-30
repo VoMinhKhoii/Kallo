@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../shell/nav/over_shell/outside_column.dart';
+import '../../../shell/nav/over_shell/over_shell_marks.dart';
 import '../../../shell/window/window_layout.dart';
 import 'detail_pane_frame.dart';
 
@@ -36,8 +37,19 @@ class DetailPaneRoute<T> extends PageRoute<T>
   @override
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
 
+  /// Whether this route hides what is beneath it from the semantics tree.
+  /// A transparent route leaves it there, and in one column the detail
+  /// covers its list.
+  bool blocksSemantics(WindowLayout layout) => !layout.twoPane;
+
   @override
-  Widget buildModalBarrier() => const IgnorePointer();
+  Widget buildModalBarrier() => Builder(
+    builder:
+        (context) => BlockSemantics(
+          blocking: blocksSemantics(WindowLayout.of(context)),
+          child: const IgnorePointer(),
+        ),
+  );
 
   @override
   Widget buildPage(
@@ -101,6 +113,33 @@ class _PagedDetailPaneRoute<T> extends DetailPaneRoute<T> {
   void didChangePrevious(Route<dynamic>? previousRoute) {
     super.didChangePrevious(previousRoute);
     _overShell = previousRoute != null;
+  }
+
+  /// Beside the column the shell's capsule has to stay reachable, so the
+  /// shell hides the branch this page covers itself ([detailOverShell]).
+  @override
+  bool blocksSemantics(WindowLayout layout) =>
+      super.blocksSemantics(layout) && !(_overShell && layout.hasControlColumn);
+
+  void _stand(bool standing) =>
+      standOverShell(this, [detailOverShell], standing: standing);
+
+  @override
+  void install() {
+    super.install();
+    _stand(true);
+  }
+
+  @override
+  bool didPop(T? result) {
+    _stand(false);
+    return super.didPop(result);
+  }
+
+  @override
+  void dispose() {
+    _stand(false);
+    super.dispose();
   }
 
   @override
