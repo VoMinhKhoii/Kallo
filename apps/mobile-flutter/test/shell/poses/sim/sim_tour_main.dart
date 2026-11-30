@@ -36,6 +36,7 @@ import 'package:kallo_mobile/router.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/shell/kallo_app_theme.dart';
 import 'package:kallo_mobile/shell/nav/nav_actions.dart';
+import 'package:kallo_mobile/shell/window/column_slack.dart';
 
 import '../harness/fixture_api.dart';
 import '../harness/fixtures.dart';
@@ -98,9 +99,14 @@ Future<void> main() async {
                 supportedLocales: context.supportedLocales,
                 locale: context.locale,
                 routerConfig: router,
+                // The metrics log reads the system's own insets; the app
+                // under it sees the column as `KalloApp` hands it on.
                 builder:
-                    (context, child) =>
-                        _MetricsLog(child: child ?? const SizedBox.shrink()),
+                    (context, child) => _MetricsLog(
+                      child: ColumnSlack(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
+                    ),
               ),
         ),
       ),
