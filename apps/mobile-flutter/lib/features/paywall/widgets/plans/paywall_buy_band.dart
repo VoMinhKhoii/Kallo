@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../shell/window/keep_clear.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
@@ -27,9 +26,8 @@ import 'plan_cta.dart';
 /// `PaywallSplit`): it carries the title and the toggle as its [head] and
 /// centres on the window's height beside the table.
 ///
-/// It takes the [offer] whole rather than the five strings inside it: those
-/// five must agree with each other, and `plan_offer.dart` is where they are
-/// made to.
+/// It takes the [offer] whole, not the five strings inside it: those five
+/// must agree with each other, and `plan_offer.dart` is where they are made to.
 class PaywallBuyBand extends StatelessWidget {
   const PaywallBuyBand({
     required this.offer,
@@ -67,6 +65,9 @@ class PaywallBuyBand extends StatelessWidget {
   static const double topInset =
       GoldPlanSurface.chipOverlap + KalloSpacing.sp2_5;
 
+  /// Under the small print.
+  static const double bottomPad = KalloSpacing.sp6;
+
   @override
   Widget build(BuildContext context) {
     final welcome = this.welcome;
@@ -82,7 +83,7 @@ class PaywallBuyBand extends StatelessWidget {
           topInset,
           PaywallGutter.of(context) + MediaQuery.viewPaddingOf(context).right,
           // The band owns the bottom edge, so the home indicator is its inset.
-          KalloSpacing.sp6 + MediaQuery.viewPaddingOf(context).bottom,
+          bottomPad + MediaQuery.viewPaddingOf(context).bottom,
         ),
         child: Center(
           heightFactor: 1,
@@ -125,12 +126,7 @@ class PaywallBuyBand extends StatelessWidget {
                     onPressed: onBuy,
                   ),
                   const SizedBox(height: KalloSpacing.sp2),
-                  // Beside the camera of a short window the consent narrows
-                  // on both sides, so it stays centred under the buttons.
-                  const KeepClear(
-                    mode: KeepClearMode.centred,
-                    child: PaywallConsent(),
-                  ),
+                  const PaywallConsent(),
                 ] else ...[
                   PlanCta(
                     label: offer.ctaLabel,
@@ -160,12 +156,7 @@ class PaywallBuyBand extends StatelessWidget {
                     onPressed: onStayFree,
                   ),
                   const SizedBox(height: KalloSpacing.sp2),
-                  // Beside the camera of a short window the consent narrows
-                  // on both sides, so it stays centred under the buttons.
-                  const KeepClear(
-                    mode: KeepClearMode.centred,
-                    child: PaywallConsent(),
-                  ),
+                  const PaywallConsent(),
                 ],
               ],
             ),

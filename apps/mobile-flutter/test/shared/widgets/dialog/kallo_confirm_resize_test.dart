@@ -19,7 +19,7 @@ void main() {
       cancelLabel: 'Keep',
     );
     await tester.pumpAndSettle();
-    expect(tester.getCenter(find.byKey(kKalloConfirmSurface)).dx, 681.25);
+    expect(tester.getCenter(find.byKey(kKalloConfirmSurface)).dx, 685.25);
     resize(tester, innerPortrait);
     await tester.pumpAndSettle();
     expect(tester.getCenter(find.byKey(kKalloConfirmSurface)).dy, 268.75);

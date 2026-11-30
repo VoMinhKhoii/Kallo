@@ -1,5 +1,5 @@
 /// The feed's header: the day's calorie dial and the three macro dials beside
-/// it.
+/// it, or the three macros as bar rows in a short, wide window.
 ///
 /// Ported from the dashboard dock's 240° gauge, in its embedded size. The dock
 /// gives the dial the top of the screen; this header sits FIXED above a
@@ -19,9 +19,11 @@ import '../../../../../theme/kallo_palette.dart';
 import '../../../../../theme/kallo_theme.dart';
 import '../../../data/logging_models.dart';
 import '../../../logic/feed/view_state.dart';
+import '../../../logic/log_window.dart';
 import '../../../logic/logging_spacing.dart';
 import '../../composer/entrances.dart';
 import '../placeholder/loading_skeletons.dart';
+import 'macro_bar_rows.dart';
 
 class MacroSummary extends StatelessWidget {
   const MacroSummary({
@@ -60,6 +62,31 @@ class MacroSummary extends StatelessWidget {
                 ? const MacroSummarySkeleton()
                 : LayoutBuilder(
                   builder: (context, constraints) {
+                    final current = {
+                      'protein': view.dailyProtein,
+                      'carbohydrate': view.dailyCarbs,
+                      'fat': view.dailyFat,
+                    };
+                    final target = {
+                      'protein': profile.proteinTargetG,
+                      'carbohydrate': profile.carbsTargetG,
+                      'fat': profile.fatTargetG,
+                    };
+                    if (logMacroBars(context, constraints.maxWidth)) {
+                      return Row(
+                        children: [
+                          _calorie(kCompactCalorieDialRadius * 2),
+                          const SizedBox(width: kMacroBarsGap),
+                          Expanded(
+                            child: MacroBarRows(
+                              atLeast: view.incompleteTotals,
+                              current: current,
+                              target: target,
+                            ),
+                          ),
+                        ],
+                      );
+                    }
                     // What the macros can spare at their full size: the
                     // calorie dial shrinks and drops its verb before it
                     // squeezes them (review of #396).
@@ -68,29 +95,23 @@ class MacroSummary extends StatelessWidget {
                     // reads as one row at any width (see leadRowFit). The
                     // screen inset either side stays at the app-wide 12.
                     return MacroDialRow.compact(
-                      leading: CalorieDial.compact(
-                        logged: view.dailyCalories.toDouble(),
-                        target: profile.calorieTarget.toDouble(),
-                        goal: profile.goal,
-                        atLeast: view.incompleteTotals.contains('calories'),
-                        maxWidth: room,
-                      ),
+                      leading: _calorie(room),
                       leadingWidth: compactCalorieDialRadius(room) * 2,
                       atLeast: view.incompleteTotals,
-                      current: {
-                        'protein': view.dailyProtein,
-                        'carbohydrate': view.dailyCarbs,
-                        'fat': view.dailyFat,
-                      },
-                      target: {
-                        'protein': profile.proteinTargetG,
-                        'carbohydrate': profile.carbsTargetG,
-                        'fat': profile.fatTargetG,
-                      },
+                      current: current,
+                      target: target,
                     );
                   },
                 ),
       ),
     );
   }
+
+  Widget _calorie(double room) => CalorieDial.compact(
+    logged: view.dailyCalories.toDouble(),
+    target: profile.calorieTarget.toDouble(),
+    goal: profile.goal,
+    atLeast: view.incompleteTotals.contains('calories'),
+    maxWidth: room,
+  );
 }

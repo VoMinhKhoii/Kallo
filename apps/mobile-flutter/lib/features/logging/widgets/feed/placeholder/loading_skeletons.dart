@@ -5,6 +5,7 @@ import '../../../../../theme/kallo_theme.dart';
 import '../../../../../shared/widgets/gauge/calorie_dial.dart';
 import '../../../../../shared/widgets/gauge/macros/macro_dial_row.dart';
 import '../../../../../shared/widgets/gauge/rounded_gauge_arc.dart';
+import '../../../logic/log_window.dart';
 import '../../../logic/logging_spacing.dart';
 import 'pulse.dart';
 
@@ -28,6 +29,24 @@ class MacroSummarySkeleton extends StatelessWidget {
     return Pulse(
       child: LayoutBuilder(
         builder: (context, constraints) {
+          if (logMacroBars(context, constraints.maxWidth)) {
+            // The calorie dial's mark, then a bar per macro row.
+            const calorie = kCompactCalorieDialRadius;
+            return Row(
+              children: [
+                pill(calorie * 2, gaugeHeight(calorie)),
+                const SizedBox(width: kMacroBarsGap),
+                Expanded(
+                  child: Column(
+                    spacing: KalloSpacing.sp4,
+                    children: [
+                      for (var i = 0; i < 3; i++) pill(double.infinity, 11),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }
           // The live row's own spacing (leadRowFit), so the marks do not
           // shift sideways when the day arrives.
           final calorie = compactCalorieDialRadius(

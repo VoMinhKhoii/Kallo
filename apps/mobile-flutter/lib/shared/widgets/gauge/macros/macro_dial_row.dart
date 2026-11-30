@@ -96,7 +96,9 @@ class MacroDialRow extends StatelessWidget {
 
   /// The variant that sits beside `CalorieDial.compact` in a fixed header:
   /// a smaller radius, and the gram figure steps from the dial's pinned 17 to
-  /// 14 so it still clears the mouth at the 1.3 text-scale cap.
+  /// 14 so it still clears the mouth at the 1.3 text-scale cap. A surface
+  /// that sets the three under the calorie dial passes a smaller [maxRadius],
+  /// so they read as its parts.
   const MacroDialRow.compact({
     required this.current,
     required this.target,
@@ -104,9 +106,9 @@ class MacroDialRow extends StatelessWidget {
     this.leading,
     this.leadingWidth = 0,
     this.crossAxisAlignment = CrossAxisAlignment.start,
+    this.maxRadius = kCompactMacroDialRadius,
     super.key,
-  }) : maxRadius = kCompactMacroDialRadius,
-       _isCompact = true;
+  }) : _isCompact = true;
 
   /// Grams eaten so far, keyed by [kCompositionKeys].
   final Map<String, int> current;

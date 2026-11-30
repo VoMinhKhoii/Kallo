@@ -75,7 +75,7 @@ export function formatTimelineDayLabel(
     day: 'numeric',
   }).format(date);
 
-  return `${weekday} - ${day}`;
+  return `${weekday}, ${day}`;
 }
 
 /**

@@ -7,6 +7,7 @@ import '../widgets/narrative/start_task.dart';
 import '../../../shared/widgets/brand/kallo_wordmark.dart';
 import '../../../shared/widgets/brand/wordmark_bar.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
+import '../../../shared/widgets/typography/balanced_text.dart';
 import '../../../shared/widgets/typography/meta_action.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
@@ -15,6 +16,10 @@ import '../widgets/backdrop/start_aurora.dart';
 import '../widgets/start/start_device_preview.dart';
 import '../widgets/start/start_hero.dart';
 import '../widgets/start/start_preview_box.dart';
+import '../widgets/start/start_split.dart';
+import '../widgets/start/picture_level.dart';
+import '../../../shell/window/window_layout.dart';
+import '../../../shell/window/window_regions.dart';
 
 /// The signed-out entry (`/start`).
 ///
@@ -52,6 +57,7 @@ class StartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final layout = WindowLayout.of(context);
     return Scaffold(
       backgroundColor: KalloColors.surface,
       body: Stack(
@@ -59,94 +65,93 @@ class StartScreen extends StatelessWidget {
           const Positioned.fill(child: StartAurora()),
           NarrativePanes(
             far: const StartHero(),
-            near: const SafeArea(
-              minimum: EdgeInsets.only(top: 12),
-              child: StartTask(),
+            near: PictureLevel(
+              pictureWidth: WindowRegions(layout).far.width,
+              footSlack: PictureLevel.quietFoot,
+              child: const StartTask(),
             ),
-            single: SafeArea(
-              minimum: EdgeInsets.only(
-                top: MediaQuery.viewPaddingOf(context).top == 0 ? 12 : 0,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 468),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: KalloSpacing.sp6,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: _headerTop),
-                        const SizedBox(
-                          height: WordmarkBar.rowHeight,
-                          child: Center(
-                            child: KalloWordmark(
-                              height: StartTask.wordmarkHeight,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: _headerGap),
-                        // Everything the buttons do not claim: the preview and the
-                        // promise sitting in its dissolve.
-                        //
-                        // The title starts ON the dissolve's bottom edge — its top
-                        // sits [StartDevicePreview.titleOffset] BELOW the card's bottom,
-                        // where the band has been solid canvas for 29pt — so the
-                        // promise reads as rising out of the fade rather than as a
-                        // caption under a picture. Below it comes the design's 24pt
-                        // of air, and every spare point on the screen goes into the
-                        // block above, never into that gap.
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              // Flexible, not Expanded: the preview takes its natural
-                              // height until the leftover is genuinely too short, and
-                              // only then gives some up.
-                              const Flexible(child: StartPreviewBox()),
-                              Text(
-                                context.tr('onboarding.start.title'),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: kPageTitle(),
-                              ),
-                              const SizedBox(height: KalloSpacing.sp6),
-                            ],
-                          ),
-                        ),
-                        KalloButton(
-                          title: context.tr('onboarding.start.cta'),
-                          variant: KalloButtonVariant.cta,
-                          onPressed: () => context.push('/onboarding'),
-                        ),
-                        const SizedBox(height: KalloSpacing.sp3),
-                        // The quiet way back for an account that already exists.
-                        //
-                        // PUSH, not go, for both of these: `/start` is where both
-                        // roads begin, and a `go` would replace it — leaving the
-                        // wizard's screen-1 chevron and the sign-in face with
-                        // nothing under them to return to. Every pre-auth route is
-                        // in `_preAuthRoutes`, so the redirect leaves a signed-out
-                        // user on whichever one they are standing on, and the stack
-                        // is cleared for them the moment they sign in (the redirect
-                        // to `/welcome` re-parses the location and drops the pushed
-                        // matches).
-                        MetaAction(
-                          label: context.tr('onboarding.start.haveAccount'),
-                          onTap: () => context.push('/sign-in'),
-                        ),
-                        const SizedBox(height: KalloSpacing.sp3),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            single: layout.shortWide ? const StartSplit() : _stack(context),
           ),
         ],
       ),
     );
   }
+
+  /// The phone's one column: the wordmark row, the preview, the promise in
+  /// its dissolve, and both ways in at the bottom.
+  Widget _stack(BuildContext context) => SafeArea(
+    minimum: EdgeInsets.only(
+      top: MediaQuery.viewPaddingOf(context).top == 0 ? 12 : 0,
+    ),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 468),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: _headerTop),
+              const SizedBox(
+                height: WordmarkBar.rowHeight,
+                child: Center(
+                  child: KalloWordmark(height: StartTask.wordmarkHeight),
+                ),
+              ),
+              const SizedBox(height: _headerGap),
+              // Everything the buttons do not claim: the preview and the
+              // promise sitting in its dissolve.
+              //
+              // The title starts ON the dissolve's bottom edge — its top
+              // sits [StartDevicePreview.titleOffset] BELOW the card's bottom,
+              // where the band has been solid canvas for 29pt — so the
+              // promise reads as rising out of the fade rather than as a
+              // caption under a picture. Below it comes the design's 24pt
+              // of air, and every spare point on the screen goes into the
+              // block above, never into that gap.
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Flexible, not Expanded: the preview takes its natural
+                    // height until the leftover is genuinely too short, and
+                    // only then gives some up.
+                    const Flexible(child: StartPreviewBox()),
+                    BalancedText(
+                      context.tr('onboarding.start.title'),
+                      maxLines: 2,
+                      style: kPageTitle(),
+                    ),
+                    const SizedBox(height: KalloSpacing.sp6),
+                  ],
+                ),
+              ),
+              KalloButton(
+                title: context.tr('onboarding.start.cta'),
+                variant: KalloButtonVariant.cta,
+                onPressed: () => context.push('/onboarding'),
+              ),
+              const SizedBox(height: KalloSpacing.sp3),
+              // The quiet way back for an account that already exists.
+              //
+              // PUSH, not go, for both of these: `/start` is where both
+              // roads begin, and a `go` would replace it — leaving the
+              // wizard's screen-1 chevron and the sign-in face with
+              // nothing under them to return to. Every pre-auth route is
+              // in `_preAuthRoutes`, so the redirect leaves a signed-out
+              // user on whichever one they are standing on, and the stack
+              // is cleared for them the moment they sign in (the redirect
+              // to `/welcome` re-parses the location and drops the pushed
+              // matches).
+              MetaAction(
+                label: context.tr('onboarding.start.haveAccount'),
+                onTap: () => context.push('/sign-in'),
+              ),
+              const SizedBox(height: KalloSpacing.sp3),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

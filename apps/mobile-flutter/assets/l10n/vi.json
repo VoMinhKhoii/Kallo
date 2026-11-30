@@ -552,7 +552,7 @@
       "calories": "kcal",
       "loggedDays": "Tất cả",
       "completeDays": "Ngày đủ bữa",
-      "completeDaysHint": "Chỉ tính những ngày ghi được từ 85% mục tiêu calo - những ngày còn lại được tính trong “{allLabel}”.",
+      "completeDaysHint": "Chỉ tính những ngày ghi được từ 85% mục tiêu calo. Những ngày còn lại được tính trong “{allLabel}”.",
       "avgPerLoggedDay": "trung bình mỗi ngày ghi nhận",
       "avgPerCompleteDay": "trung bình mỗi ngày đủ bữa",
       "avgValue": "TB {value}",
@@ -731,7 +731,7 @@
     },
     "savePlanTitle": "Lưu kế hoạch của bạn",
     "start": {
-      "title": "Ghi bữa ăn đúng như cách bạn nói",
+      "title": "Ghi bữa ăn\nđúng như cách bạn nói",
       "cta": "Bắt đầu",
       "haveAccount": "Tôi đã có tài khoản"
     },
@@ -1874,7 +1874,7 @@
     "language": "Ngôn ngữ",
     "languageHint": "Thay đổi ngôn ngữ ứng dụng",
     "sharing": {
-      "autoShareLabel": "Tự động chia sẻ với vòng kết nối",
+      "autoShareLabel": "Tự động chia sẻ với vòng kết nối",
       "error": "Không thể cập nhật chia sẻ"
     },
     "sidebar": {
@@ -2076,10 +2076,10 @@
     "renewMonthly": "Tự động gia hạn {price}/tháng đến khi huỷ.",
     "renewYearlyNow": "Tự động gia hạn {price}/năm (≈{perMonth}/tháng) đến khi huỷ.",
     "renewMonthlyFrom": "Tự động gia hạn {price}/tháng từ {date} đến khi huỷ.",
-    "consent": "Khi tiếp tục, bạn đồng ý với {restore}, {terms} và {privacy}, và xác nhận gói tự động gia hạn đến khi huỷ.",
-    "consentRestore": "Khôi phục",
-    "consentTerms": "Điều khoản",
-    "consentPrivacy": "Chính sách riêng tư",
+    "consent": "Khi tiếp tục, bạn đồng ý với {terms} và {privacy}. Gói tự động gia hạn đến khi bạn huỷ. {restore}",
+    "consentRestore": "Khôi phục giao dịch mua",
+    "consentTerms": "Điều khoản",
+    "consentPrivacy": "Chính sách riêng tư",
     "premiumChip": "Premium",
     "premiumFeature": "Tính năng Premium"
   },

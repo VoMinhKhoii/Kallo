@@ -74,8 +74,8 @@ void main() {
         // Scroll back to ensure the first lazy card is available for measuring.
         state.position.jumpTo(0);
         await tester.pumpAndSettle();
-        expect(tester.getRect(cards.first).left, 17);
-        expect(tester.getRect(cards.first).right, 577);
+        expect(tester.getRect(cards.first).left, 21);
+        expect(tester.getRect(cards.first).right, 581);
         expect(tester.takeException(), isNull);
         await dispose();
       },

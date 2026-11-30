@@ -73,7 +73,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(KalloWordmark), findsOneWidget);
-    expect(find.text('Log meals the way you say them'), findsOneWidget);
+    expect(find.text('Log meals\nthe way you say them'), findsOneWidget);
 
     // The ten clay dishes ring the device: six behind it, four in front.
     expect(find.byType(DishScatter), findsNWidgets(2));
@@ -102,7 +102,7 @@ void main() {
   void expectTitleOnTheBandsEdge(WidgetTester tester) {
     final preview = tester.getRect(find.byKey(StartScreen.previewKey));
     final double scale = preview.width / 206;
-    final title = tester.getRect(find.text('Log meals the way you say them'));
+    final title = tester.getRect(find.text('Log meals\nthe way you say them'));
     final cta = tester.getRect(find.byType(KalloButton));
 
     expect(scale, lessThanOrEqualTo(1.35 + 0.001));
@@ -132,7 +132,7 @@ void main() {
     // block, rather than leaving a hand's width of dead canvas under the
     // promise — which is the same statement as this: the only gap between the
     // promise and the CTA is the design's own 24.
-    final title = tester.getRect(find.text('Log meals the way you say them'));
+    final title = tester.getRect(find.text('Log meals\nthe way you say them'));
     final cta = tester.getRect(find.byType(KalloButton));
     expect(cta.top - title.bottom, closeTo(24, 0.5));
 

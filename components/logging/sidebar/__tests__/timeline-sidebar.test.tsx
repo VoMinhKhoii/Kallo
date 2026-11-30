@@ -68,7 +68,7 @@ describe('TimelineSidebar', () => {
     // Find date button for May 1 (2026-05-01) by its exact formatted label
     // formatDayLabel returns "Fri, May 1" for 2026-05-01
     const mayFirstButton = screen.getByRole('button', {
-      name: 'Fri - May 1',
+      name: 'Fri, May 1',
     });
 
     await user.click(mayFirstButton);
@@ -153,7 +153,7 @@ describe('TimelineSidebar', () => {
     // May 3 (2026-05-03) is today and in dates array
     const may3Button = dateButtonsWithMealData.find(
       (btn) =>
-        btn.textContent?.includes('Sun - May 3') &&
+        btn.textContent?.includes('Sun, May 3') &&
         btn.dataset.hasMeal === 'true'
     );
     expect(may3Button).toBeInTheDocument();
@@ -193,9 +193,9 @@ describe('TimelineSidebar', () => {
     const labelOf = (button: HTMLElement) =>
       button.querySelector('span')?.textContent;
     expect(dateButtons.map(labelOf)).toEqual([
-      'Fri - May 1',
-      'Sat - May 2',
-      'Sun - May 3 (todayLabel)',
+      'Fri, May 1',
+      'Sat, May 2',
+      'Sun, May 3 (todayLabel)',
     ]);
   });
 

@@ -92,9 +92,11 @@ void main() {
     expect(find.byType(StepBackdrop), findsNWidgets(2));
     expect(find.byType(BackdropSlice), findsOneWidget);
     expect(find.byType(BunMascot), findsOneWidget);
+    // The bubble sets its line twice: a hidden copy that gives it its size
+    // and, over it, the typed one.
     expect(
       find.text('Sign in so your plan follows you to every device.'),
-      findsOneWidget,
+      findsNWidgets(2),
     );
     expect(find.text('Save your plan'), findsOneWidget);
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../shell/nav/over_shell/outside_column.dart';
 import '../../../shell/window/window_layout.dart';
 import 'detail_pane_frame.dart';
 
@@ -79,11 +80,48 @@ class DetailPanePage<T> extends Page<T> {
 /// does: the navigator updates a route in place when its page is replaced by
 /// one of the same type and key, and a child captured at creation would go on
 /// showing the first thread after the router had moved to another.
+///
+/// In one column beside a control column it leaves the column to the tab
+/// shell beneath, as an `OverShellPage` does: the route is already
+/// transparent, so clipping it to the window outside the column is all it
+/// takes for the shell's capsule to show there and take its taps.
 class _PagedDetailPaneRoute<T> extends DetailPaneRoute<T> {
   _PagedDetailPaneRoute(DetailPanePage<T> page)
     : super(settings: page, builder: (_) => page.child);
 
+  /// The route under this one, the tab shell (go_router seeds the branch a
+  /// detail belongs to under it). Without one the column has nothing to show.
+  bool _overShell = false;
+
   @override
   Widget buildContent(BuildContext context) =>
       (settings as DetailPanePage<T>).child;
+
+  @override
+  void didChangePrevious(Route<dynamic>? previousRoute) {
+    super.didChangePrevious(previousRoute);
+    _overShell = previousRoute != null;
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final layout = WindowLayout.of(context);
+    final besideColumn =
+        _overShell && layout.hasControlColumn && !layout.twoPane;
+    return ClipRect(
+      clipper: OutsideColumn(layout),
+      clipBehavior: besideColumn ? Clip.hardEdge : Clip.none,
+      child: super.buildTransitions(
+        context,
+        animation,
+        secondaryAnimation,
+        child,
+      ),
+    );
+  }
 }

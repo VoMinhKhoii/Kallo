@@ -15,14 +15,18 @@ class ProfileSwitchRow extends StatefulWidget {
   const ProfileSwitchRow({
     super.key,
     required this.value,
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.labelKey,
     required this.errorKey,
     required this.save,
   });
 
   final bool value;
-  final IconData icon;
+  final IconData? icon;
+
+  /// A drawn glyph in place of [icon] (`LucideBell`).
+  final Widget? leading;
   final String labelKey;
   final String errorKey;
 
@@ -76,6 +80,7 @@ class _ProfileSwitchRowState extends State<ProfileSwitchRow> {
   Widget build(BuildContext context) {
     return ListRow(
       icon: widget.icon,
+      leading: widget.leading,
       label: tr(widget.labelKey),
       // The static row provides no toggle semantics of its own — name the
       // switch so screen readers don't announce a bare on/off control.

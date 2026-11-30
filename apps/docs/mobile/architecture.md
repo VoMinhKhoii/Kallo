@@ -201,24 +201,16 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
     insets are lopsided there, which is how the app tells: a classic phone on its side
     reports the same inset on both sides. The tab pill turns into a vertical capsule and
     sits in that column (`shell/tab_scaffold.dart`, `shell/nav/`); content keeps the phone
-    layout in what remains (382pt on the outer display). The pages that put none of our
-    controls in the column (`/start`, sign-in and sign-up, both email routes, every
-    onboarding step, `/save-plan`, `/welcome`, the paywall and an invite) are wrapped in
-    `ColumnFreePage` (`shell/window/column_free_page.dart`, applied in `router.dart`). It
-    takes the column's side out of the insets the page sees and pins the real window as
-    `WindowLayout.columnFree`, so the page centres on the display and, beside a fold, the
-    column's pane runs to the window's edge and mirrors the other. What stays empty is
-    `WindowLayout.keepClear` (`shell/window/keep_clear_zones.dart`), the part of the
-    column that holds the system's own items, measured on simulator captures because no
-    API reports it: the top 168pt on the upright outer display (camera, clock, status
-    icons), the top 124pt on the inner display (clock and status icons), and on an outer
-    display turned on its side only the camera's corner, 76pt at the top with the column
-    on the left or at the bottom with it on the right. Pieces beside those corners give way through `KeepClear`
-    (`shell/window/keep_clear.dart`): a header's corner glyph and a title on the column's
-    side, a progress bar, a toggle or a pinned button on both sides, a full-width field or
-    card by starting below the corner. Scroll views wear `KeepClearClip`, which cuts the
-    corners out of what they paint, so nothing scrolls under the status items. The tabbed
-    pages, Log and Settings keep the column. Log is a page pushed over the shell on the
+    layout in what remains. The system's items and our capsule start 8pt inside the
+    column, so the app takes those 8pt back (`ColumnSlack`,
+    `shell/window/column_slack.dart`, mounted in `app.dart`): everything below it sees a
+    76pt column, the capsule's inner edge stands on the column's, and a page's own margin
+    is the gap between its content and the capsule, the same as at the window's other
+    edge. That leaves 390pt on the outer display. Every page stays out of
+    the column, the signed-out flow, onboarding, the paywall and an invite included:
+    they put none of our controls in it, and it stays empty below the system's own items
+    (owner's ruling, 2026-11-30, after a build that centred those pages on the display).
+    Log is a page pushed over the shell on the
     root navigator, and beside a control column it leaves that column to the shell
     (`LogPage`, `shell/nav/over_shell/log_page.dart`): the route stops being opaque, its
     barrier lets taps through, and its transition is clipped short of the column, so the
@@ -230,8 +222,7 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   - *Two panes.* A window at least 840pt wide with a control column splits at the fold,
     which runs down the centre of the display (`shared/widgets/panes/two_pane_scaffold.dart`).
     The 40pt strip over the fold stays empty, so the panes are unequal: 0 to 455.5 and
-    495.5 to 867 on a 951pt window (on a column-free page the near pane runs to 951, and
-    the two are mirror images). Today and Nutrition put the day on the far side
+    495.5 to 875 on a 951pt window. Today and Nutrition put the day on the far side
     and the task beside the column. Log puts its days on the far side: the back
     chevron, one week of calorie rings, Monday first, drawn as the web calendar draws them
     (ink while short, green from 85% of the target, bare for the future) and paged a week

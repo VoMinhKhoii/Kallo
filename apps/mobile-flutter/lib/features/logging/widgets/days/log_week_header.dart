@@ -21,7 +21,10 @@ class LogWeekHeader extends StatelessWidget {
 
   /// The Monday of the week on show.
   final DateTime week;
-  final VoidCallback onBack;
+
+  /// Null where the shell's capsule stands beside the page: the month then
+  /// starts the row, and no chevron there looks like the previous week's.
+  final VoidCallback? onBack;
 
   /// Null when there is no week to page to: the chevron stays, dimmed.
   final VoidCallback? onPrevious;
@@ -41,7 +44,7 @@ class LogWeekHeader extends StatelessWidget {
       height: 44,
       child: Row(
         children: [
-          AppHeaderBackButton(onBack: onBack),
+          if (onBack case final back?) AppHeaderBackButton(onBack: back),
           Expanded(
             child: Semantics(
               header: true,

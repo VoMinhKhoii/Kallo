@@ -54,8 +54,13 @@ void main() {
       '/circle',
       apiOverride: api,
     );
-    expect(find.text('Choose a post to see its replies.'), findsOneWidget);
-    expect(find.byType(ThreadComposer), findsNothing);
+    // The thread pane opens on the newest post.
+    expect(
+      tester
+          .widget<CircleThreadScreen>(find.byType(CircleThreadScreen))
+          .shareId,
+      'friend-share-0',
+    );
     final feedScroll = tester.state<ScrollableState>(
       find
           .descendant(
@@ -74,7 +79,7 @@ void main() {
     final composer = tester.state(find.byType(ThreadComposer));
     final rect = tester.getRect(find.byType(ReplyPill));
     expect(rect.left, 495.5);
-    expect(rect.right, 855);
+    expect(rect.right, 863);
     expect(find.byIcon(LucideIcons.chevronLeft300), findsNothing);
     await tester.enterText(
       find.byType(EditableText).last,
@@ -117,11 +122,20 @@ void main() {
         id,
       );
     }
-    // One step back from any number of picks is the feed with nothing open.
+    // One step back from any number of picks is the feed with its newest
+    // post open again.
     GoRouter.of(tester.element(find.byType(CircleThreadScreen))).pop();
     await settlePose(tester);
-    expect(find.byType(CircleThreadScreen, skipOffstage: false), findsNothing);
-    expect(find.text('Choose a post to see its replies.'), findsOneWidget);
+    expect(
+      find.byType(CircleThreadScreen, skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<CircleThreadScreen>(find.byType(CircleThreadScreen))
+          .shareId,
+      'friend-share-0',
+    );
     await dispose();
   });
 
@@ -146,8 +160,14 @@ void main() {
     );
     expect(navColumnCapsuleLink.leaderSize?.width, 56);
 
-    // Pushed over the whole window, the thread covers the capsule as well.
+    // In one column beside a control column the thread leaves the column to
+    // the capsule, and redraws its shadow there too.
     resize(tester, outerPortrait);
+    await settlePose(tester);
+    expect(echo, findsOneWidget);
+
+    // Where the window has no column, the thread covers the capsule as well.
+    resize(tester, phone);
     await settlePose(tester);
     expect(find.byType(ThreadCapsuleShadow), findsOneWidget);
     expect(echo, findsNothing);

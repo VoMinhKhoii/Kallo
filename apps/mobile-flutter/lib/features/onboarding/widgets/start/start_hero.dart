@@ -36,15 +36,41 @@ class StartHero extends StatelessWidget {
   /// Clear air between the dishes and the display's edge.
   static const double _margin = 12;
 
-  @override
-  Widget build(BuildContext context) {
+  /// How far the dishes are actually painted past the card at scale 1, as
+  /// opposed to the bounds above, which leave room for a tilted corner. Over
+  /// the card the dishes show 17pt, under it 46pt (measured on the pose
+  /// renders), so the picture's middle sits under the card's.
+  static const double _paintedAbove = 17;
+  static const double _paintedBelow = 46;
+
+  static EdgeInsets _inset(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
-    // The far pane stands right of the fold when the column is on the left.
-    final toFold = WindowLayout.of(context).nearLeft ? _reachLeft : _reachRight;
-    final inset = EdgeInsets.only(
+    return EdgeInsets.only(
       top: math.max(padding.top, 12),
       bottom: padding.bottom,
     );
+  }
+
+  // The far pane stands right of the fold when the column is on the left.
+  static double _toFold(BuildContext context) =>
+      WindowLayout.of(context).nearLeft ? _reachLeft : _reachRight;
+
+  /// The window y of the middle of the picture (the device and the dishes
+  /// as painted) in a pane [width] wide that runs the window's height. A
+  /// column beside it centres on this line, so the two halves share one.
+  static double middle(BuildContext context, double width) {
+    final inset = _inset(context);
+    final box = Size(width, MediaQuery.sizeOf(context).height - inset.vertical);
+    final scale = _scale(box, inset, _toFold(context));
+    return inset.top +
+        box.height / 2 +
+        (_paintedBelow - _paintedAbove) / 2 * scale;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final toFold = _toFold(context);
+    final inset = _inset(context);
     return Hero(
       tag: 'start-hero',
       transitionOnUserGestures: true,
@@ -70,12 +96,7 @@ class StartHero extends StatelessWidget {
   static Widget _place(BoxConstraints box, EdgeInsets inset, double toFold) {
     const card = StartDevicePreview.cardHeight;
     final half = box.maxHeight / 2;
-    final scale = [
-      (half + inset.top - _margin) / (card / 2 + _reachAbove),
-      (half + inset.bottom - _margin) / (card / 2 + _reachBelow),
-      box.maxWidth / 2 / toFold,
-      StartPreviewBox.maxScale,
-    ].reduce(math.min);
+    final scale = _scale(box.biggest, inset, toFold);
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -88,5 +109,16 @@ class StartHero extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  static double _scale(Size box, EdgeInsets inset, double toFold) {
+    const card = StartDevicePreview.cardHeight;
+    final half = box.height / 2;
+    return [
+      (half + inset.top - _margin) / (card / 2 + _reachAbove),
+      (half + inset.bottom - _margin) / (card / 2 + _reachBelow),
+      box.width / 2 / toFold,
+      StartPreviewBox.maxScale,
+    ].reduce(math.min);
   }
 }

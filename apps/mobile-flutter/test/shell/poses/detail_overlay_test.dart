@@ -33,7 +33,8 @@ void main() {
     expect(tester.widget<SaveDock>(find.byType(SaveDock)).visible, isTrue);
     await _capture(tester, 'settings-dirty__inner-landscape');
     final context = tester.element(find.byType(AboutYouPage));
-    expect(WindowLayout.of(context).viewPadding.right, 84);
+    // The system's 84, less the 8 the app takes back (`ColumnSlack`).
+    expect(WindowLayout.of(context).viewPadding.right, 76);
     showNhamSheet(
       context,
       builder:
@@ -62,7 +63,7 @@ void main() {
       cancelLabel: 'Keep editing',
     );
     await tester.pumpAndSettle();
-    expect(tester.getRect(find.byType(KalloAlertSurface)).center.dx, 681.25);
+    expect(tester.getRect(find.byType(KalloAlertSurface)).center.dx, 685.25);
     await _capture(tester, 'settings-confirm__inner-landscape');
     await dispose();
   });

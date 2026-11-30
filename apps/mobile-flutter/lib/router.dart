@@ -17,6 +17,7 @@ import 'features/circle/screens/connect_screen.dart';
 import 'features/dashboard/screens/dashboard_screen.dart';
 import 'features/logging/screens/logging_screen.dart';
 import 'shell/nav/over_shell/log_page.dart';
+import 'shell/nav/over_shell/over_shell_page.dart';
 import 'features/nutrition/screens/nutrition_screen.dart';
 import 'features/onboarding/providers/onboarding_draft_providers.dart';
 import 'features/onboarding/providers/onboarding_providers.dart';
@@ -32,7 +33,6 @@ import 'shared/widgets/panes/detail_pane_route.dart';
 import 'shell/route_error_screen.dart';
 import 'shell/splash_screen.dart';
 import 'shell/tab_scaffold.dart';
-import 'shell/window/column_free_page.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final _shellKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
@@ -92,13 +92,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/start',
         parentNavigatorKey: _rootKey,
-        builder: (context, state) => const ColumnFreePage(child: StartScreen()),
+        builder: (context, state) => const StartScreen(),
       ),
       GoRoute(
         path: '/sign-in',
         parentNavigatorKey: _rootKey,
-        builder:
-            (context, state) => const ColumnFreePage(child: SignInScreen()),
+        builder: (context, state) => const SignInScreen(),
         routes: [
           // The email path, pushed from the welcome face's "Continue with
           // email". A child route so Back pops to the options that opened it.
@@ -106,31 +105,26 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'email',
             parentNavigatorKey: _rootKey,
             builder:
-                (context, state) => const ColumnFreePage(
-                  child: EmailAuthScreen(createAccount: false),
-                ),
+                (context, state) => const EmailAuthScreen(createAccount: false),
           ),
         ],
       ),
       GoRoute(
         path: '/sign-up',
         parentNavigatorKey: _rootKey,
-        builder:
-            (context, state) => const ColumnFreePage(child: SignUpScreen()),
+        builder: (context, state) => const SignUpScreen(),
       ),
       GoRoute(
         path: '/onboarding',
         parentNavigatorKey: _rootKey,
-        builder:
-            (context, state) => const ColumnFreePage(child: OnboardingScreen()),
+        builder: (context, state) => const OnboardingScreen(),
       ),
       // The last signed-out step: the auth surface under the wizard's chrome,
       // reached when the draft is complete.
       GoRoute(
         path: '/save-plan',
         parentNavigatorKey: _rootKey,
-        builder:
-            (context, state) => const ColumnFreePage(child: SavePlanScreen()),
+        builder: (context, state) => const SavePlanScreen(),
         routes: [
           // Same screen, opened on sign-UP: whoever just built a plan here has
           // no account yet. Back pops to `/save-plan`.
@@ -138,18 +132,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'email',
             parentNavigatorKey: _rootKey,
             builder:
-                (context, state) => const ColumnFreePage(
-                  child: EmailAuthScreen(createAccount: true),
-                ),
+                (context, state) => const EmailAuthScreen(createAccount: true),
           ),
         ],
       ),
       GoRoute(
         path: '/welcome',
         parentNavigatorKey: _rootKey,
-        builder:
-            (context, state) =>
-                const ColumnFreePage(child: WelcomeSetupScreen()),
+        builder: (context, state) => const WelcomeSetupScreen(),
       ),
       // Invite-accept deep link (`nham://invite/<slug>` / https invite links).
       // Pushed over the shell so it overlays the app; reachable while signed
@@ -158,18 +148,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/circle/invite/:slug',
         parentNavigatorKey: _rootKey,
         builder:
-            (context, state) => ColumnFreePage(
-              child: ConnectScreen(slug: state.pathParameters['slug'] ?? ''),
-            ),
+            (context, state) =>
+                ConnectScreen(slug: state.pathParameters['slug'] ?? ''),
       ),
       // Settings pushes over the shell from the header avatar — it's an
-      // account surface, not a primary tab destination.
+      // account surface, not a primary tab destination. Beside a control
+      // column it leaves the column to the shell's capsule, the tab it was
+      // opened from still marked; its drill-ins live inside it and follow.
       GoRoute(
         path: '/settings',
         parentNavigatorKey: _rootKey,
         pageBuilder:
-            (context, state) =>
-                const MaterialPage<void>(child: SettingsScreen()),
+            (context, state) => const OverShellPage(child: SettingsScreen()),
       ),
       // Paywall — pushed over the shell (from Settings, or when a gated action
       // hits an HTTP 402), like Settings. `?onboarding=1`
@@ -180,10 +170,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         pageBuilder:
             (context, state) => MaterialPage<void>(
-              child: ColumnFreePage(
-                child: PaywallScreen(
-                  onboarding: state.uri.queryParameters['onboarding'] == '1',
-                ),
+              child: PaywallScreen(
+                onboarding: state.uri.queryParameters['onboarding'] == '1',
               ),
             ),
       ),
@@ -195,7 +183,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/logging',
         parentNavigatorKey: _rootKey,
-        pageBuilder: (context, state) => const LogPage(child: LoggingScreen()),
+        pageBuilder: (context, state) => LogPage(child: const LoggingScreen()),
       ),
 
       // One Circle post and its replies, pushed over the shell from the feed's

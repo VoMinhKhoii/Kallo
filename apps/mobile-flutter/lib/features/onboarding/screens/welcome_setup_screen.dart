@@ -12,6 +12,7 @@ import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_theme.dart';
 import '../../../theme/kallo_typography.dart';
 import '../providers/first_run_finish.dart';
+import '../widgets/narrative/above_fold.dart';
 
 /// The celebratory finish shown after the wizard completes, before the paywall
 /// and the logging feed.
@@ -115,76 +116,68 @@ class _WelcomeSetupScreenState extends ConsumerState<WelcomeSetupScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: KalloColors.cream,
-      body: SafeArea(
-        minimum: EdgeInsets.only(
-          top: MediaQuery.viewPaddingOf(context).top == 0 ? 12 : 0,
-        ),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_target != null) ...[
-                  Text(
-                    tr('onboarding.setup.targetReadyLabel').toUpperCase(),
-                    textAlign: TextAlign.center,
-                    style: dashEyebrow(),
-                  ),
-                  const SizedBox(height: 10),
-                  // The target counts up in Lora 40.
-                  AnimatedBuilder(
-                    animation: _count,
-                    builder: (context, _) {
-                      final shown = (_target! * _count.value).round();
-                      return Text.rich(
-                        TextSpan(
-                          children: [
-                            // Locale-aware grouping (en "2,000" / vi "2.000").
-                            TextSpan(
-                              text: formatCount(
-                                shown,
-                                context.locale.toString(),
-                              ),
-                            ),
-                            TextSpan(
-                              text: ' ${tr('onboarding.setup.perDay')}',
-                              style: dashMeta(),
-                            ),
-                          ],
-                        ),
-                        textAlign: TextAlign.center,
-                        style: KalloTextStyles.serifRegular(
-                          fontSize: KalloFontSize.h1,
-                        ).copyWith(color: KalloColors.text),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                ],
+      body: AboveFold(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 40),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_target != null) ...[
                 Text(
-                  tr('onboarding.setup.title'),
+                  tr('onboarding.setup.targetReadyLabel').toUpperCase(),
                   textAlign: TextAlign.center,
-                  style: KalloTextStyles.serifRegular(
-                    fontSize: KalloFontSize.h3,
-                  ).copyWith(color: KalloColors.text),
+                  style: dashEyebrow(),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  tr('onboarding.setup.subtitle'),
-                  textAlign: TextAlign.center,
-                  style: dashBody(color: kInkMuted),
+                const SizedBox(height: 10),
+                // The target counts up in Lora 40.
+                AnimatedBuilder(
+                  animation: _count,
+                  builder: (context, _) {
+                    final shown = (_target! * _count.value).round();
+                    return Text.rich(
+                      TextSpan(
+                        children: [
+                          // Locale-aware grouping (en "2,000" / vi "2.000").
+                          TextSpan(
+                            text: formatCount(shown, context.locale.toString()),
+                          ),
+                          TextSpan(
+                            text: ' ${tr('onboarding.setup.perDay')}',
+                            style: dashMeta(),
+                          ),
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
+                      style: KalloTextStyles.serifRegular(
+                        fontSize: KalloFontSize.h1,
+                      ).copyWith(color: KalloColors.text),
+                    );
+                  },
                 ),
-                if (_flushFailed) ...[
-                  const SizedBox(height: KalloSpacing.sp6),
-                  KalloButton(
-                    title: tr('common.retry'),
-                    variant: KalloButtonVariant.cta,
-                    onPressed: _run,
-                  ),
-                ],
+                const SizedBox(height: 24),
               ],
-            ),
+              Text(
+                tr('onboarding.setup.title'),
+                textAlign: TextAlign.center,
+                style: KalloTextStyles.serifRegular(
+                  fontSize: KalloFontSize.h3,
+                ).copyWith(color: KalloColors.text),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                tr('onboarding.setup.subtitle'),
+                textAlign: TextAlign.center,
+                style: dashBody(color: kInkMuted),
+              ),
+              if (_flushFailed) ...[
+                const SizedBox(height: KalloSpacing.sp6),
+                KalloButton(
+                  title: tr('common.retry'),
+                  variant: KalloButtonVariant.cta,
+                  onPressed: _run,
+                ),
+              ],
+            ],
           ),
         ),
       ),

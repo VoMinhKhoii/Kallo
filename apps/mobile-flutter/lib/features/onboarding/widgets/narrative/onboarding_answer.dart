@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
-import '../../../../shell/window/keep_clear.dart';
 import '../../logic/onboarding_step_spec.dart';
 import '../backdrop/backdrop_slice.dart';
 import '../onboarding_step_content.dart';
@@ -28,7 +27,19 @@ class OnboardingAnswer extends StatelessWidget {
     required this.busy,
     this.onContinue,
     this.onBack,
+    this.split = false,
   });
+
+  /// Room between the end of the scrolling answers and the button, so a row
+  /// cut there reads as more below rather than as sliced by the button.
+  static const double ctaGap = 12;
+
+  /// Over the answers, under the [ctaGap]: they dissolve rather than end.
+  static const double fadeHeight = 40;
+
+  /// The answers' half of a step split in two (`OnboardingSplit`): the title
+  /// stands in the other half.
+  final bool split;
 
   /// The whole screen's box, matching StepBackdrop behind it so the CTA
   /// band aligns its copy of the blobs. The band reaches the physical bottom
@@ -59,8 +70,9 @@ class OnboardingAnswer extends StatelessWidget {
             // screen's.
             child: OnboardingStepContent(
               spec: spec,
-              bottomInset: 62 + inset,
+              bottomInset: 62 + ctaGap + inset,
               onBack: onBack,
+              titled: !split,
             ),
           ),
         ),
@@ -72,21 +84,19 @@ class OnboardingAnswer extends StatelessWidget {
         child: BackdropSlice(
           field: field,
           link: backdropLink,
-          fadeHeight: 40,
+          fadeHeight: fadeHeight,
           child: Padding(
-            padding: EdgeInsets.only(top: 40, bottom: 12 + inset),
-            // Beside the camera of a short window the button narrows on both
-            // sides, so it stays on the page's centre.
-            child: KeepClear(
-              mode: KeepClearMode.centred,
-              child: KalloButton(
-                title: spec.ctaLabel,
-                animateTitle: true,
-                variant: KalloButtonVariant.cta,
-                loading: busy,
-                disabled: onContinue == null,
-                onPressed: onContinue,
-              ),
+            padding: EdgeInsets.only(
+              top: fadeHeight + ctaGap,
+              bottom: 12 + inset,
+            ),
+            child: KalloButton(
+              title: spec.ctaLabel,
+              animateTitle: true,
+              variant: KalloButtonVariant.cta,
+              loading: busy,
+              disabled: onContinue == null,
+              onPressed: onContinue,
             ),
           ),
         ),

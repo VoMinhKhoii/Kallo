@@ -7,7 +7,6 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../../services/billing/entitlement_state.dart';
 import '../../../shared/widgets/panes/narrative_panes.dart';
-import '../../../shell/window/keep_clear.dart';
 import '../../../shell/window/window_layout.dart';
 import '../../../shell/window/window_regions.dart';
 import '../../../theme/kallo_theme.dart';
@@ -132,15 +131,13 @@ class _PaywallPurchaseFaceState extends ConsumerState<PaywallPurchaseFace> {
       return PaywallSplit(header: widget.header, table: pitch, decision: band);
     }
     // One gutter for the column, header and band included. `near` is the
-    // pane beside a fold, or the safe width without one. A page that takes
-    // the control column's width can be wider than the table's 420pt cap;
-    // there the gutter grows to meet the table, so they keep one edge.
+    // pane beside a fold, or the safe width without one. Where it is wider
+    // than the table's 420pt cap (a page that takes the control column's
+    // width, Duo's inner display held tall) the gutter grows to meet the
+    // table, so the close glyph, the title and the table keep one edge.
     final near = WindowRegions(layout).near.width;
     final column = PaywallGutter(
-      value:
-          layout.columnFree
-              ? math.max(PaywallGutter.forWidth(near), (near - 420) / 2)
-              : PaywallGutter.forWidth(near),
+      value: math.max(PaywallGutter.forWidth(near), (near - 420) / 2),
       child: PaywallTopInset(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,9 +180,7 @@ class _PaywallPurchaseFaceState extends ConsumerState<PaywallPurchaseFace> {
       PaywallGuide.title(),
       if (toggle != null) ...[
         const SizedBox(height: KalloSpacing.sp3_5),
-        // Beside the table there is height to spare: the toggle moves down
-        // out of the status items' corner rather than narrowing.
-        KeepClear(mode: KeepClearMode.below, child: toggle),
+        toggle,
       ],
     ],
   );

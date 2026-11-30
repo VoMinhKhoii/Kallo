@@ -4,10 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../../../shared/widgets/panes/narrative_panes.dart';
 
 import '../../../shared/widgets/toast/top_toast.dart';
-import '../../../shell/window/keep_clear.dart';
-import '../../../shell/window/keep_clear_clip.dart';
 import '../../onboarding/widgets/backdrop/step_backdrop.dart';
+import '../../onboarding/widgets/start/picture_level.dart';
 import '../../onboarding/widgets/start/start_hero.dart';
+import '../../../shell/window/window_layout.dart';
+import '../../../shell/window/window_regions.dart';
 import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_theme.dart';
 import '../providers/auth_form_controller.dart';
@@ -107,14 +108,12 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               // the middle of nothing, so the stack anchors to the bottom.
               ? Align(
                 alignment: Alignment.bottomCenter,
-                child: KeepClearClip(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: kAuthInset,
-                      vertical: KalloSpacing.sp3,
-                    ),
-                    child: column,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: kAuthInset,
+                    vertical: KalloSpacing.sp3,
                   ),
+                  child: column,
                 ),
               )
               // On its own screen the face fills the safe area, so the welcome
@@ -124,20 +123,18 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               // The padding sits INSIDE the fill: a SliverPadding around it
               // leaves the trailing inset out of the fill's extent, so the
               // face ran 12pt past the safe area and always scrolled by 12.
-              : KeepClearClip(
-                child: CustomScrollView(
-                  slivers: [
-                    AuthFill(
-                      padding: const EdgeInsets.fromLTRB(
-                        kAuthInset,
-                        KalloSpacing.sp8,
-                        kAuthInset,
-                        KalloSpacing.sp3,
-                      ),
-                      child: Center(child: column),
+              : CustomScrollView(
+                slivers: [
+                  AuthFill(
+                    padding: const EdgeInsets.fromLTRB(
+                      kAuthInset,
+                      KalloSpacing.sp8,
+                      kAuthInset,
+                      KalloSpacing.sp3,
                     ),
-                  ],
-                ),
+                    child: Center(child: column),
+                  ),
+                ],
               ),
     );
 
@@ -148,32 +145,26 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             // Beside the fold the start preview keeps the far pane, as it
             // does through the whole signed-out flow. The preview is the
             // device alone, so the brand block stands directly over the
-            // options and the two centre as one group.
+            // options, the two centred as one group on the preview's line.
             : NarrativePanes(
               far: const StartHero(),
-              near: SafeArea(
-                minimum: const EdgeInsets.only(top: 12),
-                child: Center(
-                  child: KeepClearClip(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const KeepClear(
-                              mode: KeepClearMode.centred,
-                              child: AuthBrandHero(),
-                            ),
-                            const SizedBox(height: KalloSpacing.sp8),
-                            KeepClear(
-                              mode: KeepClearMode.below,
-                              child: options,
-                            ),
-                          ],
-                        ),
-                      ),
+              near: PictureLevel(
+                pictureWidth: WindowRegions(WindowLayout.of(context)).far.width,
+                footSlack: PictureLevel.quietFoot,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const AuthBrandHero(),
+                        const SizedBox(height: KalloSpacing.sp8),
+                        options,
+                      ],
                     ),
                   ),
                 ),

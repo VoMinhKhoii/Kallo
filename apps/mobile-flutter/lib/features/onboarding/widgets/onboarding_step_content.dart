@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../shell/window/keep_clear.dart';
-import '../../../shell/window/keep_clear_clip.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_theme.dart';
 import '../logic/onboarding_step_spec.dart';
@@ -20,9 +18,14 @@ class OnboardingStepContent extends StatelessWidget {
     required this.spec,
     required this.bottomInset,
     required this.onBack,
+    this.titled = true,
   });
 
   final OnboardingStepSpec spec;
+
+  /// False where the title stands apart from the controls, beside them in
+  /// the guide's half (`OnboardingSplit`).
+  final bool titled;
 
   /// Room under the scroll body for the CTA that overlays it, plus the home
   /// indicator.
@@ -39,17 +42,16 @@ class OnboardingStepContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          KeepClear(child: Text(spec.title, style: kPageTitle())),
-          const SizedBox(height: KalloSpacing.sp3),
+          if (titled) ...[
+            Text(spec.title, style: kPageTitle()),
+            const SizedBox(height: KalloSpacing.sp3),
+          ],
           Expanded(
-            child: KeepClearClip(
-              child: SingleChildScrollView(
-                primary: false,
-                padding: EdgeInsets.only(bottom: bottomInset),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                child: spec.body,
-              ),
+            child: SingleChildScrollView(
+              primary: false,
+              padding: EdgeInsets.only(bottom: bottomInset),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: spec.body,
             ),
           ),
         ],

@@ -16,6 +16,7 @@ import 'package:kallo_mobile/features/logging/widgets/days/log_calendar_day.dart
 import 'package:kallo_mobile/features/logging/widgets/days/log_day_row.dart';
 import 'package:kallo_mobile/features/logging/widgets/days/log_days_pane.dart';
 import 'package:kallo_mobile/features/logging/widgets/feed/feed_area.dart';
+import 'package:kallo_mobile/features/logging/widgets/timeline/timeline_picker.dart';
 import 'package:kallo_mobile/features/nutrition/screens/nutrition_screen.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/kallo_refresh.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
@@ -114,7 +115,14 @@ void main() {
     testWidgets('Log keeps the shell capsule at ${pose.name}', (tester) async {
       final dispose = await bootPose(tester, pose, '/logging');
       expect(find.byType(PillNavCapsule), findsOneWidget);
-      expect(find.byType(AppHeaderBackButton), findsOneWidget);
+      // Beside the capsule only the one-column header row keeps a back
+      // chevron; the days pane and the short, wide side column have none.
+      expect(
+        find.byType(AppHeaderBackButton),
+        find.byType(DateMorph).evaluate().isEmpty
+            ? findsNothing
+            : findsOneWidget,
+      );
       expect(tester.widget<PillNavItem>(_item('Log')).active, isTrue);
       for (final other in ['Today', 'Nutrition', 'Circle']) {
         expect(tester.widget<PillNavItem>(_item(other)).active, isFalse);
@@ -157,7 +165,8 @@ void main() {
     expect(find.byType(DashboardScreen), findsOneWidget);
     await tester.tap(_item('Circle'));
     await settlePose(tester);
-    expect(_path(tester), '/circle');
+    // Beside the feed, Circle opens its newest post's thread.
+    expect(_path(tester), '/circle/friend-share-0');
     await dispose();
   });
 

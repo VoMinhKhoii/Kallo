@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'column_slack.dart';
 import 'window_layout.dart';
 
 /// Overlay geometry stays in window coordinates even inside a sheet route.
@@ -7,17 +8,12 @@ class WindowRegions {
   const WindowRegions(this.layout);
   final WindowLayout layout;
 
-  /// The window less its side insets; the whole window on a page that
-  /// leaves the control column empty, so its panes run to the window's edge.
-  Rect get safe =>
-      layout.columnFree
-          ? Offset.zero & layout.size
-          : Rect.fromLTRB(
-            layout.viewPadding.left,
-            0,
-            layout.size.width - layout.viewPadding.right,
-            layout.size.height,
-          );
+  Rect get safe => Rect.fromLTRB(
+    layout.viewPadding.left,
+    0,
+    layout.size.width - layout.viewPadding.right,
+    layout.size.height,
+  );
 
   Rect paneFor(double x) {
     if (!layout.twoPane) return safe;
@@ -61,7 +57,23 @@ class WindowRegions {
     BorderRadius corners,
   })
   sheetFrame({required double keyboardInset, required double radius}) {
-    final frame = near;
+    // A sheet has no margin of its own, so it gives the slack back and
+    // stands clear of the capsule.
+    final slack = layout.hasControlColumn ? kColumnSlack : 0.0;
+    final frame =
+        layout.nearLeft
+            ? Rect.fromLTRB(
+              near.left + slack,
+              near.top,
+              near.right,
+              near.bottom,
+            )
+            : Rect.fromLTRB(
+              near.left,
+              near.top,
+              near.right - slack,
+              near.bottom,
+            );
     final maxWidth = layout.foldAcross ? 560.0 : 640.0;
     final centered = frame.width > maxWidth;
     final height =

@@ -6,6 +6,7 @@ import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
+import 'first_fit.dart';
 
 /// A quiet line under the nutrient grid attributing the daily targets to
 /// recognized reference intakes (WHO/FAO · Vietnam RDA · NASEM DRI). Tapping it
@@ -23,40 +24,76 @@ class SourceAttribution extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 44),
         alignment: Alignment.center,
-        // The two icons are INLINE SPANS, not Row children. As a Row the
-        // caption was the only flexible cell, so once the Vietnamese string
-        // wrapped, the shield and the info glyph pinned to the two outer edges
-        // and the second line floated between them. Inside the paragraph they
-        // are just two more things on the line: they wrap where the words wrap
-        // and every line stays centred.
-        child: Center(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Icon(
-                    LucideIcons.shieldCheck300,
-                    size: 13,
-                    color: kInkMuted,
-                  ),
-                ),
-                const WidgetSpan(child: SizedBox(width: KalloSpacing.sp1_5)),
-                TextSpan(text: tr('nutrition.sources.caption')),
-                const TextSpan(text: '\u00a0'),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Icon(LucideIcons.info300, size: 13, color: kInkMuted),
-                ),
-              ],
-            ),
-            textAlign: TextAlign.center,
-            style: dashMeta(color: kInkMuted),
-          ),
-        ),
+        child: _caption(),
       ),
     );
   }
+
+  static const double _icon = 13;
+  static const String _dot = ' · ';
+
+  /// The caption on one line where it fits. Where it does not, it breaks
+  /// BETWEEN two source names and the dot at the break is left out: after the
+  /// first name if both lines then fit, else after the second. Wrapped as
+  /// plain text it ended a line on "·" or started the next one with it.
+  Widget _caption() {
+    final names = tr('nutrition.sources.caption').split(RegExp(r'\s*·\s*'));
+    return FirstFit(
+      children: [
+        _line(names, first: true, last: true),
+        for (var cut = 1; cut < names.length; cut++)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _line(names.sublist(0, cut), first: true, last: false),
+              _line(names.sublist(cut), first: false, last: true),
+            ],
+          ),
+        // No break fits (a very narrow window, very large text): one
+        // paragraph that wraps where it must.
+        _line(names, first: true, last: true, wraps: true),
+      ],
+    );
+  }
+
+  /// The two icons are INLINE SPANS, not Row children. As a Row the caption
+  /// was the only flexible cell, so once the string wrapped, the shield and
+  /// the info glyph pinned to the two outer edges and the second line floated
+  /// between them. Inside the paragraph they sit on the line with the words.
+  Widget _line(
+    List<String> names, {
+    required bool first,
+    required bool last,
+    bool wraps = false,
+  }) => Text.rich(
+    TextSpan(
+      children: [
+        if (first) ...[
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Icon(
+              LucideIcons.shieldCheck300,
+              size: _icon,
+              color: kInkMuted,
+            ),
+          ),
+          const WidgetSpan(child: SizedBox(width: KalloSpacing.sp1_5)),
+        ],
+        TextSpan(text: names.join(_dot)),
+        if (last) ...[
+          const TextSpan(text: ' '),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Icon(LucideIcons.info300, size: _icon, color: kInkMuted),
+          ),
+        ],
+      ],
+    ),
+    textAlign: TextAlign.center,
+    softWrap: wraps,
+    maxLines: wraps ? null : 1,
+    style: dashMeta(color: kInkMuted),
+  );
 }
 
 void _showCitations(BuildContext context) {

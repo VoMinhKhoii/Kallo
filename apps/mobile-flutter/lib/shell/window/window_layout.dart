@@ -30,6 +30,10 @@ const double kRegularWidth = 600;
 /// side and Duo's outer display in landscape are under it.
 const double kRegularHeight = 500;
 
+/// The narrowest content area that sets a page in two columns when the
+/// window is short: two 260pt columns and the seam between them.
+const double kShortWideMinWidth = 560;
+
 /// The narrowest window that splits into two panes. Duo's inner display in
 /// landscape (951) clears it; the same display in portrait (669) does not, and
 /// keeps one bounded column.
@@ -64,7 +68,6 @@ class WindowLayout {
     required this.size,
     required this.viewPadding,
     required this.controlEdge,
-    this.columnFree = false,
   });
 
   factory WindowLayout.resolve(Size size, EdgeInsets viewPadding) {
@@ -98,20 +101,6 @@ class WindowLayout {
   final EdgeInsets viewPadding;
 
   final ControlEdge controlEdge;
-
-  /// True on a page that puts none of our controls in the control column
-  /// (`ColumnFreePage`). Such a page lays out on the whole window, centred on
-  /// the display, and keeps only its keep-clear corners empty
-  /// (`keep_clear_zones.dart`).
-  final bool columnFree;
-
-  /// This window as a page that leaves the control column empty sees it.
-  WindowLayout get freeOfColumn => WindowLayout(
-    size: size,
-    viewPadding: viewPadding,
-    controlEdge: controlEdge,
-    columnFree: hasControlColumn,
-  );
 
   /// True when the system's controls run down a side of the window.
   bool get hasControlColumn => controlEdge != ControlEdge.bottom;
@@ -148,6 +137,13 @@ class WindowLayout {
 
   bool get compactHeight => size.height < kRegularHeight;
 
+  /// A short, wide window: too short for the phone's stack, wide enough for
+  /// two columns side by side, and with no fold to split on. The closed Duo
+  /// on its side, or a classic phone on its side. A window that splits
+  /// beside a fold is not this; its two panes already are the two columns.
+  bool get shortWide =>
+      compactHeight && !twoPane && contentWidth >= kShortWideMinWidth;
+
   /// Two panes either side of the fold: wide enough for both, and tall enough
   /// that neither is a letterbox.
   ///
@@ -178,9 +174,8 @@ class WindowLayout {
   bool operator ==(Object other) =>
       other is WindowLayout &&
       other.size == size &&
-      other.viewPadding == viewPadding &&
-      other.columnFree == columnFree;
+      other.viewPadding == viewPadding;
 
   @override
-  int get hashCode => Object.hash(size, viewPadding, columnFree);
+  int get hashCode => Object.hash(size, viewPadding);
 }

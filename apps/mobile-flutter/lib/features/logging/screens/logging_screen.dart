@@ -19,6 +19,7 @@ import '../widgets/timeline/partial_yesterday_prompt.dart';
 import '../widgets/timeline/picker_dismiss_layer.dart';
 import '../widgets/timeline/timeline_picker.dart';
 import '../data/handoff_slots.dart';
+import '../logic/log_window.dart';
 import '../../../shell/window/two_pane_transition.dart';
 import '../../../shell/window/window_layout.dart';
 import '../widgets/feed/placeholder/logging_pane_skeleton.dart';
@@ -187,7 +188,11 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
                             calorieTarget: profile.calorieTarget,
                             onSelectDate:
                                 (date) => setState(() => _selectedDate = date),
-                            onBack: () => Navigator.of(context).maybePop(),
+                            // The capsule beside the page is the way out.
+                            onBack:
+                                logBesideCapsule(context)
+                                    ? null
+                                    : () => Navigator.of(context).maybePop(),
                           ),
                         )
                         : null,

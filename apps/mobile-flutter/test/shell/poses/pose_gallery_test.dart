@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +40,7 @@ import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_card.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/shared/widgets/toast/top_toast.dart';
 import 'package:kallo_mobile/shared/widgets/toast/top_toast_pill.dart';
+import 'package:kallo_mobile/shell/window/window_layout.dart';
 
 import 'harness/pose_harness.dart';
 import 'harness/poses.dart';
@@ -81,7 +83,6 @@ class Surface {
     this.widget, {
     this.scroll = true,
     this.signedIn = true,
-    this.columnFree = false,
     this.overrides = const [],
     this.poses,
     this.open,
@@ -101,11 +102,6 @@ class Surface {
 
   /// False for the flows a signed-out user sees.
   final bool signedIn;
-
-  /// A screen that puts none of our controls in the control column. It is
-  /// also rendered with the column on the left, and its renders tint the
-  /// column's keep-clear corners.
-  final bool columnFree;
 
   /// Provider overrides on top of the pose fixtures.
   final List<Override> overrides;
@@ -127,7 +123,7 @@ class Surface {
 }
 
 Future<void> _openAddSheet(WidgetTester tester) async {
-  await tester.tap(find.bySemanticsLabel('Add'));
+  await tester.tap(find.bySemanticsLabel(tr('app.nav.add')));
   await tester.pumpAndSettle();
 }
 
@@ -140,7 +136,7 @@ Future<void> _holdFirstMeal(WidgetTester tester) async {
 }
 
 Future<void> _continueOnboarding(WidgetTester tester) async {
-  await tester.tap(find.text('Continue'));
+  await tester.tap(find.text(tr('onboarding.continueLabel')));
   await settlePose(tester);
 }
 
@@ -202,18 +198,11 @@ final _surfaces = <Surface>[
     SettingsScreen,
     measure: (m) => m.rect('card', find.byType(GroupedListCard)),
   ),
-  const Surface(
-    'sign-in',
-    '/sign-in',
-    SignInScreen,
-    signedIn: false,
-    columnFree: true,
-  ),
+  const Surface('sign-in', '/sign-in', SignInScreen, signedIn: false),
   Surface(
     'paywall',
     '/paywall',
     PaywallScreen,
-    columnFree: true,
     measure: (m) {
       m.rect('band', find.byType(PaywallBuyBand));
       m.rect('toggle', find.byType(PlanToggle));
@@ -233,7 +222,7 @@ final _surfaces = <Surface>[
     KalloSheetSurface,
     open: (tester) async {
       await _openAddSheet(tester);
-      await tester.tap(find.text('Log weight'));
+      await tester.tap(find.text(tr('app.addSheet.logWeight')));
       await tester.pumpAndSettle();
     },
   ),
@@ -243,7 +232,7 @@ final _surfaces = <Surface>[
     MealEditSheet,
     open: (tester) async {
       await _holdFirstMeal(tester);
-      await tester.tap(find.text('Edit'));
+      await tester.tap(find.text(tr('logging.edit')));
       await tester.pumpAndSettle();
     },
   ),
@@ -298,8 +287,8 @@ final _surfaces = <Surface>[
     check: (tester, pose) {
       if (pose.name != 'inner-landscape') return;
       expect(
-        tester.getRect(find.text('Replies')).top,
-        closeTo(tester.getRect(find.text('Circle')).top, .5),
+        tester.getRect(find.text(tr('groups.feed.threadTitle'))).top,
+        closeTo(tester.getRect(find.text(tr('groups.page.title'))).top, .5),
       );
     },
     measure: (m) {
@@ -314,24 +303,16 @@ final _surfaces = <Surface>[
     AboutYouPage,
     open: (tester) async {
       if (find.byType(AboutYouPage).evaluate().isNotEmpty) return;
-      await tester.tap(find.text('Body metrics'));
+      await tester.tap(find.text(tr('settings.rows.aboutYou')));
       await tester.pumpAndSettle();
     },
   ),
-  const Surface(
-    'start',
-    '/start',
-    StartScreen,
-    scroll: false,
-    signedIn: false,
-    columnFree: true,
-  ),
+  const Surface('start', '/start', StartScreen, scroll: false, signedIn: false),
   Surface(
     'email-auth',
     '/sign-in/email',
     EmailAuthScreen,
     signedIn: false,
-    columnFree: true,
     measure: (m) {
       m.rect('Send code', find.text('Send code'));
       m.rect('submit button', find.byType(AuthSubmitButton));
@@ -342,11 +323,10 @@ final _surfaces = <Surface>[
     '/onboarding',
     OnboardingScreen,
     signedIn: false,
-    columnFree: true,
     open: _continueOnboarding,
     check: (tester, pose) {
       if (pose.name != 'pip-pinned') return;
-      expect(find.text('Where do you cook?'), findsOneWidget);
+      expect(find.text(tr('onboarding.origin.stepTitle')), findsOneWidget);
     },
     measure: _measureOnboarding,
   ),
@@ -355,23 +335,15 @@ final _surfaces = <Surface>[
     '/onboarding',
     OnboardingScreen,
     signedIn: false,
-    columnFree: true,
     open: (tester) => _skipOnboarding(tester, 1),
     measure: _measureOnboarding,
   ),
-  const Surface(
-    'language',
-    '/onboarding',
-    OnboardingScreen,
-    signedIn: false,
-    columnFree: true,
-  ),
+  const Surface('language', '/onboarding', OnboardingScreen, signedIn: false),
   Surface(
     'goal',
     '/onboarding',
     OnboardingScreen,
     signedIn: false,
-    columnFree: true,
     open: (tester) => _skipOnboarding(tester, 2),
   ),
   Surface(
@@ -379,7 +351,6 @@ final _surfaces = <Surface>[
     '/onboarding',
     OnboardingScreen,
     signedIn: false,
-    columnFree: true,
     open: (tester) => _skipOnboarding(tester, 3),
   ),
   Surface(
@@ -387,46 +358,39 @@ final _surfaces = <Surface>[
     '/onboarding',
     OnboardingScreen,
     signedIn: false,
-    columnFree: true,
     open: (tester) => _skipOnboarding(tester, 4),
   ),
-  const Surface(
-    'sign-up',
-    '/sign-up',
-    SignUpScreen,
-    signedIn: false,
-    columnFree: true,
-  ),
-  const Surface(
-    'save-plan',
-    '/save-plan',
-    SavePlanScreen,
-    signedIn: false,
-    columnFree: true,
-  ),
+  const Surface('sign-up', '/sign-up', SignUpScreen, signedIn: false),
+  const Surface('save-plan', '/save-plan', SavePlanScreen, signedIn: false),
   const Surface(
     'save-plan-email',
     '/save-plan/email',
     EmailAuthScreen,
     signedIn: false,
-    columnFree: true,
   ),
   Surface(
     'welcome',
     '/welcome',
     WelcomeSetupScreen,
     scroll: false,
-    columnFree: true,
     overrides: [firstRunFinishProvider.overrideWith((ref) => _HeldFinish(ref))],
     // Past the interstitial's minimum window, so no timer outlives the test.
     open: (tester) => tester.pump(const Duration(seconds: 2)),
+    // Held tall, the fold crosses the window at half its height: the block
+    // ends above the fold's band, where centred its title sat on the fold.
+    check: (tester, pose) {
+      if (!pose.name.startsWith('inner-portrait')) return;
+      expect(
+        tester.getRect(find.text(tr('onboarding.setup.subtitle'))).bottom,
+        lessThanOrEqualTo(pose.size.height / 2 - kFoldGutter / 2 + .5),
+      );
+    },
   ),
   const Surface(
     'invite',
     '/circle/invite/pose-invite',
     ConnectScreen,
     scroll: false,
-    columnFree: true,
   ),
 ];
 
@@ -434,7 +398,7 @@ final _surfaces = <Surface>[
 Future<void> _skipOnboarding(WidgetTester tester, int skips) async {
   await _continueOnboarding(tester);
   for (var i = 0; i < skips; i++) {
-    await tester.tap(find.text('Skip'));
+    await tester.tap(find.text(tr('common.skip')));
     await settlePose(tester);
   }
 }
@@ -525,49 +489,58 @@ void main() {
   });
 
   for (final surface in _surfaces) {
-    for (final pose in [...poses, if (surface.columnFree) ...columnLeftPoses]) {
+    for (final pose in poses) {
       if (surface.poses != null && !surface.poses!.contains(pose.name)) {
         continue;
       }
       for (final scale
           in _textScalePoses.contains(pose.name) ? [1.0, 1.3] : [1.0]) {
         final suffix = scale == 1 ? '' : '__text-1.3';
-        testWidgets('${surface.name} / ${pose.name}$suffix', (tester) async {
-          final dispose = await bootPose(
-            tester,
-            pose,
-            surface.route,
-            signedIn: surface.signedIn,
-            textScale: scale,
-            overrides: surface.overrides,
-            keepClearTint: surface.columnFree && _out.isNotEmpty,
-          );
-          try {
-            await surface.open?.call(tester);
-            surface.check?.call(tester, pose);
-            expect(find.byType(surface.widget), findsOneWidget);
-            expect(
-              tester.takeException(),
-              isNull,
-              reason: '${surface.name} / ${pose.name}',
+        // As the iPhone app: sign-in shows "Continue with Apple" there.
+        testWidgets(
+          '${surface.name} / ${pose.name}$suffix',
+          variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+          (tester) async {
+            // A test paints every shadow as a solid slab. Pictures get the
+            // real blur; the flag goes back before the test ends.
+            debugDisableShadows = _out.isEmpty;
+            addTearDown(() => debugDisableShadows = true);
+            final dispose = await bootPose(
+              tester,
+              pose,
+              surface.route,
+              signedIn: surface.signedIn,
+              textScale: scale,
+              overrides: surface.overrides,
             );
-            await _capture(tester, '${surface.name}__${pose.name}$suffix');
-            _measure(tester, surface, '${pose.name}$suffix');
-            if (surface.scroll) {
-              await _scrollToEnd(tester, surface.widget);
-              _measure(tester, surface, '${pose.name}${suffix}__end');
-              await _capture(
-                tester,
-                '${surface.name}__${pose.name}$suffix'
-                '__end',
+            try {
+              await surface.open?.call(tester);
+              surface.check?.call(tester, pose);
+              expect(find.byType(surface.widget), findsOneWidget);
+              expect(
+                tester.takeException(),
+                isNull,
+                reason: '${surface.name} / ${pose.name}',
               );
+              await _capture(tester, '${surface.name}__${pose.name}$suffix');
+              _measure(tester, surface, '${pose.name}$suffix');
+              if (surface.scroll) {
+                await _scrollToEnd(tester, surface.widget);
+                _measure(tester, surface, '${pose.name}${suffix}__end');
+                await _capture(
+                  tester,
+                  '${surface.name}__${pose.name}$suffix'
+                  '__end',
+                );
+              }
+              expect(tester.takeException(), isNull);
+            } finally {
+              await surface.close?.call(tester);
+              await dispose();
+              debugDisableShadows = true;
             }
-            expect(tester.takeException(), isNull);
-          } finally {
-            await surface.close?.call(tester);
-            await dispose();
-          }
-        });
+          },
+        );
       }
     }
   }

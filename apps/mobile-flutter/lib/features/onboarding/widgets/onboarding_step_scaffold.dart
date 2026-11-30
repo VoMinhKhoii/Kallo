@@ -2,14 +2,14 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'narrative/onboarding_answer.dart';
 
-import '../../../shared/widgets/mascot/bun_mascot.dart';
 import '../../../shared/widgets/panes/narrative_panes.dart';
-import '../../../shell/window/keep_clear.dart';
-import '../../../theme/kallo_motion.dart';
+import '../../../shell/window/window_layout.dart';
 import '../../../theme/kallo_theme.dart';
 import '../data/constants.dart';
 import '../logic/onboarding_step_spec.dart';
 import 'backdrop/step_backdrop.dart';
+import 'narrative/onboarding_guide.dart';
+import 'narrative/onboarding_split.dart';
 import 'onboarding_step_header.dart';
 import 'start/start_hero.dart';
 
@@ -59,10 +59,6 @@ class OnboardingStepScaffold extends StatefulWidget {
   /// Absent on screen 1 — a language has to be chosen.
   final VoidCallback? onSkip;
 
-  /// Button (50) + the gap under it, ABOVE the bottom inset.
-  static const double ctaReserve = 50 + KalloSpacing.sp3;
-  static const double fadeHeight = 40;
-
   @override
   State<OnboardingStepScaffold> createState() => _OnboardingStepScaffoldState();
 }
@@ -103,46 +99,64 @@ class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
                   minimum: EdgeInsets.only(
                     top: MediaQuery.viewPaddingOf(context).top == 0 ? 12 : 0,
                   ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 468),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Edge to edge: the header insets its own row so the chevron
-                          // glyph lands on the gutter the title below it starts on.
-                          OnboardingStepHeader(
-                            step: screen,
-                            total: kOnboardingScreenCount,
-                            progressLabel: tr(
-                              'onboarding.stepOf',
-                              namedArgs: {
-                                'current': '$screen',
-                                'total': '$kOnboardingScreenCount',
-                              },
-                            ),
-                            onBack: onBack,
-                            onSkip: onSkip,
-                            skipLabel:
-                                onSkip == null ? null : tr('common.skip'),
-                          ),
-                          const SizedBox(height: KalloSpacing.sp3),
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: KalloSpacing.sp6,
-                              ),
-                              child: _guideAndContent(box.biggest, inset),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  child: _page(box.biggest, inset),
                 ),
               ),
             ],
           ),
+    );
+  }
+
+  /// One column, or on a short, wide window the step in two halves under
+  /// the same header.
+  Widget _page(Size field, double inset) {
+    final split = WindowLayout.of(context).shortWide;
+    final page = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Edge to edge: the header insets its own row so the chevron glyph
+        // lands on the gutter the title below it starts on.
+        OnboardingStepHeader(
+          step: screen,
+          total: kOnboardingScreenCount,
+          progressLabel: tr(
+            'onboarding.stepOf',
+            namedArgs: {
+              'current': '$screen',
+              'total': '$kOnboardingScreenCount',
+            },
+          ),
+          onBack: onBack,
+          onSkip: onSkip,
+          skipLabel: onSkip == null ? null : tr('common.skip'),
+        ),
+        const SizedBox(height: KalloSpacing.sp3),
+        Expanded(
+          child:
+              split
+                  ? OnboardingSplit(
+                    guide: OnboardingGuide(screen: screen),
+                    screen: screen,
+                    title: spec.title,
+                    direction: direction,
+                    answers: _body(field, inset, split: true),
+                    ctaFoot: 12 + inset,
+                  )
+                  : Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: KalloSpacing.sp6,
+                    ),
+                    child: _guideAndContent(field, inset),
+                  ),
+        ),
+      ],
+    );
+    if (split) return page;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 468),
+        child: page,
+      ),
     );
   }
 
@@ -152,35 +166,24 @@ class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
   Widget _guideAndContent(Size field, double inset) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      // A longer line grows the bubble; unanimated, that shove lands on the
-      // title in one frame. NOT clipped — the bubble's tail and its shadow
-      // both live outside its box, and clipping them would change how the
-      // band reads at rest, not just mid-morph.
-      // Beside the status items the bubble ends short of the column.
-      KeepClear(
-        child: AnimatedSize(
-          duration: KalloMotion.quick,
-          curve: KalloEase.standard,
-          alignment: Alignment.topCenter,
-          clipBehavior: Clip.none,
-          child: BunMascot(speech: tr('onboarding.guide.step$screen')),
-        ),
-      ),
+      OnboardingGuide(screen: screen),
       const SizedBox(height: KalloSpacing.sp3),
       Expanded(child: _body(field, inset)),
     ],
   );
 
-  Widget _body(Size field, double inset) => OnboardingAnswer(
-    key: _bodyKey,
-    field: field,
-    backdropLink: _backdropLink,
-    inset: inset,
-    screen: screen,
-    spec: spec,
-    direction: direction,
-    busy: busy,
-    onContinue: onContinue,
-    onBack: onBack,
-  );
+  Widget _body(Size field, double inset, {bool split = false}) =>
+      OnboardingAnswer(
+        split: split,
+        key: _bodyKey,
+        field: field,
+        backdropLink: _backdropLink,
+        inset: inset,
+        screen: screen,
+        spec: spec,
+        direction: direction,
+        busy: busy,
+        onContinue: onContinue,
+        onBack: onBack,
+      );
 }

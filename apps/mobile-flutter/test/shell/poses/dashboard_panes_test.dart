@@ -17,6 +17,7 @@ import 'package:kallo_mobile/features/dashboard/widgets/weight/weight_chart.dart
 import 'package:kallo_mobile/features/dashboard/widgets/chrome/week_strip.dart';
 import 'package:kallo_mobile/shared/widgets/brand/kallo_wordmark.dart';
 import 'package:kallo_mobile/shell/header/profile_avatar_button.dart';
+import 'package:kallo_mobile/shell/nav/pill_nav_capsule.dart';
 import 'harness/pose_harness.dart';
 import 'harness/poses.dart';
 
@@ -39,6 +40,24 @@ List<Rect> _todayArcs(WidgetTester tester) =>
 
 void main() {
   setUpAll(initializePoseHarness);
+  // Beside the control column a page stands as far from the capsule as from
+  // the window's other edge (owner, 2026-11-30).
+  for (final pose in [outerPortrait, outerLandscape, _outerLandscapeLeft]) {
+    testWidgets('Today is as far from the capsule as from the far edge at '
+        '${pose.name}', (tester) async {
+      final dispose = await bootPose(tester, pose, '/dashboard');
+      final page = tester.getRect(find.byType(WeekStrip));
+      final capsule = tester.getRect(find.byType(PillNavCapsule));
+      final columnLeft = pose.padding.left > 0;
+      final margin = columnLeft ? pose.size.width - page.right : page.left;
+      final gap =
+          columnLeft ? page.left - capsule.right : capsule.left - page.right;
+      expect(margin, greaterThan(0));
+      expect(gap, moreOrLessEquals(margin, epsilon: .01), reason: '$page');
+      await dispose();
+    });
+  }
+
   // On a short, wide window the stacked dials ran off the bottom edge and cut
   // the macros in half (iPhone Duo's closed display turned, 2026-11-18).
   for (final pose in [outerLandscape, _outerLandscapeLeft, phoneLandscape]) {
@@ -161,10 +180,10 @@ void main() {
     final weight = tester.getRect(find.byType(WeightChart));
     expect(day.left, 495.5);
     expect(day.right, 939);
-    expect(weight.left, 96);
+    expect(weight.left, 88);
     expect(weight.right, 455.5);
     expect(tester.getRect(find.byType(KalloWordmark)).right, 939);
-    expect(tester.getRect(find.byType(ProfileAvatarButton)).left, 96);
+    expect(tester.getRect(find.byType(ProfileAvatarButton)).left, 88);
     expect(tester.takeException(), isNull);
     await dispose();
   });
@@ -177,12 +196,12 @@ void main() {
       expect(day.left, 12);
       expect(day.right, 455.5);
       expect(weight.left, 495.5);
-      expect(weight.right, 855);
+      expect(weight.right, 863);
       // 28 above the header row (the inner display's corner), then its 48.
       expect(tester.getRect(find.byType(WeekStrip)).top, 76);
       expect(tester.getRect(find.byType(KalloRefreshableScroll).last).top, 76);
       expect(tester.getRect(find.byType(KalloWordmark)).left, 12);
-      expect(tester.getRect(find.byType(ProfileAvatarButton)).right, 855);
+      expect(tester.getRect(find.byType(ProfileAvatarButton)).right, 863);
       final pager = tester.widget<DayPager>(find.byType(DayPager));
       pager.controller.jumpToPage(pager.controller.page!.round() - 1);
       await settlePose(tester);

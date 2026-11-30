@@ -11,6 +11,8 @@ import '../../../theme/kallo_theme.dart';
 import '../data/chat_group_providers.dart';
 import '../data/circle_providers.dart';
 import '../data/feed_providers.dart';
+import '../data/local_blocks.dart';
+import '../widgets/feed/newest_thread_opener.dart';
 import '../widgets/invite/add_friend_sheet.dart';
 import '../widgets/invite/circle_add_menu.dart';
 import '../widgets/invite/meal_invites.dart';
@@ -38,6 +40,29 @@ class CircleScreen extends ConsumerWidget {
             .firstOrNull
             ?.title ??
         '';
+    // The top post of the feed as drawn: posts by someone just blocked have
+    // already left it (`local_blocks.dart`).
+    final blocks = ref.watch(localBlocksProvider);
+    final newest =
+        feed.valueOrNull?.entries
+            .where((entry) => !blocks.hides(entry.friend.userId, entry))
+            .firstOrNull
+            ?.meal
+            .shareId;
+    return NewestThreadOpener(
+      shareId: newest,
+      scope: selected,
+      child: _page(context, ref, selected, feed, name),
+    );
+  }
+
+  Widget _page(
+    BuildContext context,
+    WidgetRef ref,
+    String? selected,
+    AsyncValue<SharedMealFeedState> feed,
+    String name,
+  ) {
     return Screen(
       bounded: true,
       glow: true,

@@ -41,7 +41,10 @@ class LogDaysPane extends ConsumerStatefulWidget {
   final String selectedDate;
   final int calorieTarget;
   final ValueChanged<String> onSelectDate;
-  final VoidCallback onBack;
+
+  /// Null where the shell's capsule stands beside the page (see
+  /// [LogWeekHeader.onBack]).
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<LogDaysPane> createState() => _LogDaysPaneState();
@@ -114,15 +117,11 @@ class _LogDaysPaneState extends ConsumerState<LogDaysPane> {
     Map<String, HeatmapCell> byDate,
     double? Function(String date) kcalFor,
   ) {
-    // The window edge keeps 24, the fold 12: the rings and the rows' text
-    // line up under the month's name.
-    final edge = paneInsets(context, slot: PaneSlot.far, side: 24);
-    final inset = EdgeInsets.fromLTRB(
-      edge.left == 0 ? 12 : edge.left,
-      0,
-      edge.right == 0 ? 12 : edge.right,
-      0,
-    );
+    // 12 at the window edge, as Today and Nutrition keep it, and 12 at the
+    // fold: the selected row's wash and the rings start where those pages'
+    // cards do, and the month's name over them.
+    final edge = paneInsets(context, slot: PaneSlot.far);
+    const inset = EdgeInsets.symmetric(horizontal: 12);
     return KalloRefreshableScroll(
       // Keeps the offset in the page's storage while a one-column window
       // unmounts this pane, so a fold out and back returns to the same place.
@@ -139,9 +138,10 @@ class _LogDaysPaneState extends ConsumerState<LogDaysPane> {
                 SliverPadding(
                   // The back chevron's glyph, not its 44pt target, keeps the
                   // window edge's 12pt margin; the week chevrons sit over
-                  // the last ring.
+                  // the last ring. With no back chevron the month's name
+                  // starts on the rings' edge.
                   padding: EdgeInsets.fromLTRB(
-                    edge.left == 0 ? 4 : 12,
+                    widget.onBack == null || edge.left > 0 ? 12 : 4,
                     0,
                     edge.right == 0 ? 4 : 12,
                     0,

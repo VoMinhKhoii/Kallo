@@ -130,7 +130,7 @@ class DashboardContentState extends State<DashboardContent>
     if (date == addDays(widget.todayDate, -1)) {
       return tr('dashboard.yesterday');
     }
-    return DateFormat('EEE, MMM d', locale).format(dateStringToDate(date));
+    return DateFormat.MMMEd(locale).format(dateStringToDate(date));
   }
 
   @override

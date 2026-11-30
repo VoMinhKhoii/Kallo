@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/widgets/chrome/inline_nav_bar.dart';
+import '../../../shared/widgets/chrome/page_header.dart';
+import '../../../shared/widgets/panes/detail_pane.dart';
 import '../../../shared/widgets/chrome/underline_tab_bar.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shell/nav/swipe_back/swipe_back_detector.dart';
@@ -86,7 +88,11 @@ class _CircleManageScreenState extends ConsumerState<CircleManageScreen>
       bottom: false,
       child: Column(
         children: [
-          InlineNavBar(title: title, parentTitle: widget.parentTitle),
+          // Beside the Settings list it wears the detail pane's large left
+          // title, as Settings' own pages do (`SettingsPageHeader`).
+          DetailPane.of(context)
+              ? PageHeader(title: title)
+              : InlineNavBar(title: title, parentTitle: widget.parentTitle),
           UnderlineTabBar(
             controller: _tabs,
             labels: [

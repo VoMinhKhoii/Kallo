@@ -11,7 +11,10 @@ import '../../../shared/widgets/list/list_row.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
 import '../../../shared/widgets/panes/list_pane.dart';
+import '../../../shared/widgets/icons/lucide_bell.dart';
+import '../../../shell/window/window_layout.dart';
 import '../../../theme/calm_tokens.dart';
+import '../../../theme/kallo_theme.dart';
 import '../../circle/screens/circle_manage_screen.dart';
 import '../../onboarding/data/profile_row.dart';
 import '../../onboarding/providers/onboarding_providers.dart'
@@ -103,7 +106,8 @@ class _SettingsList extends ConsumerWidget {
             ),
             ProfileSwitchRow(
               value: profile.mealRemindersEnabled,
-              icon: LucideIcons.bell300,
+              // Drawn, not the font glyph: the w300 font's bell fills solid.
+              leading: LucideBell(size: KalloIcons.size, color: kInk),
               labelKey: 'settings.reminders.label',
               errorKey: 'settings.reminders.error',
               save: setMealReminders,
@@ -141,11 +145,18 @@ class _SettingsList extends ConsumerWidget {
       child: ListPane(
         emptyDetail: const SizedBox.shrink(),
         child: ScrollSeparator(
-          header: PageHeader(
-            title: tr('settings.title'),
-            // The root's back leaves settings entirely, so it pops the ROUTER,
-            // not the nested navigator.
-            onBack: () => GoRouter.of(context).pop(),
+          header: Padding(
+            // Beside a detail, level with the detail's large title: a
+            // `PageHeader` in a detail pane sits 2pt lower than one outside.
+            padding: EdgeInsets.only(
+              top: WindowLayout.of(context).twoPane ? 2 : 0,
+            ),
+            child: PageHeader(
+              title: tr('settings.title'),
+              // The root's back leaves settings entirely, so it pops the
+              // ROUTER, not the nested navigator.
+              onBack: () => GoRouter.of(context).pop(),
+            ),
           ),
           child: ListView.separated(
             padding: SettingsSpacing.rowList(context),

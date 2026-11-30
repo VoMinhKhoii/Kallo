@@ -67,14 +67,19 @@ class LogDayFigures extends StatelessWidget {
           ),
       ],
     );
+    // One line always: kerning makes "2.030 kcal" a hair wider than the
+    // "8.888 kcal" its slot is measured from, and it wrapped its unit away.
     final total =
-        kcal == null ? null : Text(kcal!, style: dashBody(tabular: true));
+        kcal == null
+            ? null
+            : Text(kcal!, softWrap: false, style: dashBody(tabular: true));
     return LayoutBuilder(
       builder: (context, box) {
         final nameWidth = scaler.scale(_nameWidth);
         final column = _glyph + width('C 888g', dashCaption()) + _gap;
-        final needed =
-            nameWidth + 3 * column + width(widestKcal, dashBody(tabular: true));
+        final kcalWidth =
+            width(widestKcal, dashBody(tabular: true)).ceilToDouble();
+        final needed = nameWidth + 3 * column + kcalWidth;
         if (needed <= box.maxWidth) {
           return SizedBox(
             height: line,
@@ -82,7 +87,12 @@ class LogDayFigures extends StatelessWidget {
               children: [
                 SizedBox(width: nameWidth, child: name),
                 Expanded(child: macros),
-                if (total != null) total,
+                // One width for every row's calories, so each row divides
+                // the same width into its three macro columns.
+                SizedBox(
+                  width: kcalWidth,
+                  child: Align(alignment: Alignment.centerRight, child: total),
+                ),
               ],
             ),
           );

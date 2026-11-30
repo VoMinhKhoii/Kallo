@@ -13,6 +13,7 @@ import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_bottom.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_veil.dart';
+import 'package:kallo_mobile/shell/window/column_slack.dart';
 import 'package:kallo_mobile/shell/tab_scaffold.dart';
 
 import '../l10n_test_loader.dart';
@@ -129,6 +130,8 @@ Widget _app({GoRouter? router}) => ProviderScope(
     child: Builder(
       builder:
           (context) => MaterialApp.router(
+            // As `KalloApp` mounts it.
+            builder: (context, child) => ColumnSlack(child: child!),
             localizationsDelegates: context.localizationDelegates,
             supportedLocales: context.supportedLocales,
             locale: context.locale,
@@ -223,7 +226,7 @@ void main() {
     );
     final branchContext = tester.element(find.byType(_CounterPage));
     expect(MediaQuery.paddingOf(branchContext).bottom, 34);
-    expect(MediaQuery.paddingOf(branchContext).right, 84);
+    expect(MediaQuery.paddingOf(branchContext).right, 76);
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(

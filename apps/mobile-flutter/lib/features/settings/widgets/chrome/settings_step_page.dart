@@ -4,7 +4,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/widgets/chrome/inline_nav_bar.dart';
 import '../../../../shared/widgets/form/save_dock.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/surface/scroll_separator.dart';
@@ -16,6 +15,7 @@ import '../../logic/settings_spacing.dart';
 import '../../logic/step_session.dart';
 import '../profile/profile_status_views.dart';
 import '../profile/settings_skeleton.dart';
+import 'settings_page_header.dart';
 
 /// What a step body gets from its page: the session it edits (whose
 /// `changed` is the callback the onboarding bodies take) and — for the one
@@ -112,10 +112,7 @@ class _SettingsStepPageState extends ConsumerState<SettingsStepPage> {
       bounded: true,
       bottom: false,
       child: ScrollSeparator(
-        header: InlineNavBar(
-          title: widget.title,
-          parentTitle: tr('settings.title'),
-        ),
+        header: SettingsPageHeader(title: widget.title),
         overlay:
             session == null
                 ? null

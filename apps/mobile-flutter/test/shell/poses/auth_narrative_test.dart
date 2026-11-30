@@ -25,8 +25,6 @@ import 'package:kallo_mobile/features/paywall/widgets/paywall_header.dart';
 import 'package:kallo_mobile/features/paywall/widgets/plans/plan_cta.dart';
 import 'package:kallo_mobile/features/paywall/widgets/plans/plan_toggle.dart';
 import 'package:kallo_mobile/shared/widgets/surface/kallo_primitives.dart';
-import 'package:kallo_mobile/shell/window/keep_clear_zones.dart';
-import 'package:kallo_mobile/shell/window/window_layout.dart';
 import 'harness/pose_harness.dart';
 import 'harness/poses.dart';
 
@@ -116,10 +114,10 @@ void main() {
       );
       final state = tester.state(find.byType(AuthPage));
       final rect = tester.getRect(find.byType(AuthOptions));
-      // The near pane runs from the fold to the window's edge on this
-      // column-free page: 495.5 to 951, less its 24pt margins.
+      // The near pane runs from the fold to the control column: 495.5 to
+      // 875, less its 24pt margins.
       expect(rect.left, 519.5);
-      expect(rect.width, 407.5);
+      expect(rect.width, 331.5);
       debugPrint('sign-in task: $rect');
       for (final pose in [outerPortrait, innerLandscape]) {
         resize(tester, pose);
@@ -153,7 +151,7 @@ void main() {
     await tester.pump();
     final button = tester.getRect(find.byType(KalloButton));
     expect(button.left, 519.5);
-    expect(button.width, 407.5);
+    expect(button.width, 331.5);
     debugPrint('onboarding CTA: $button; country offset: ${position.pixels}');
     for (final pose in [outerPortrait, innerLandscape]) {
       resize(tester, pose);
@@ -397,7 +395,9 @@ void main() {
         signedIn: false,
       );
       final mark = tester.getRect(find.byType(KalloWordmark));
-      final title = tester.getRect(find.text('Log meals the way you say them'));
+      final title = tester.getRect(
+        find.text('Log meals\nthe way you say them'),
+      );
       final button = tester.getRect(find.text('Get started'));
       expect(mark.left, greaterThanOrEqualTo(495.5));
       expect(title.top - mark.bottom, 16);
@@ -567,11 +567,10 @@ void main() {
         // One line is 18pt at 14pt type and 23 at 16; two are 36 or more.
         expect(tester.getRect(find.text(label)).height, lessThan(30));
       }
-      // The close glyph heads the decision, clear of the table.
-      expect(
-        tester.getRect(find.byType(PaywallHeader)).left,
-        greaterThanOrEqualTo(table.right),
-      );
+      // The header runs across the window's top, over both sides.
+      final header = tester.getRect(find.byType(PaywallHeader));
+      expect(header.bottom, lessThanOrEqualTo(table.top));
+      expect(header.left, lessThan(table.left + 1));
       await dispose();
     });
   }
@@ -595,29 +594,16 @@ void main() {
   });
 }
 
-/// [rect] is in view on a page that leaves the control column empty: inside
-/// the window less its top and bottom insets, and clear of the column's
-/// keep-clear corners.
+/// [rect] is in view: inside the window less its insets.
 void expectOnPage(Pose pose, Rect rect) {
-  final page = Rect.fromLTRB(
-    0,
-    pose.padding.top,
-    pose.size.width,
-    pose.size.height - pose.padding.bottom,
-  );
+  final page = pose.padding.deflateRect(Offset.zero & pose.size);
   expect(page.contains(rect.topLeft), isTrue, reason: '$rect');
   expect(page.contains(rect.bottomRight), isTrue, reason: '$rect');
-  for (final zone in WindowLayout.resolve(pose.size, pose.padding).keepClear) {
-    expect(rect.overlaps(zone), isFalse, reason: '$rect in $zone');
-  }
 }
 
-/// The table and the buy button share one left edge and one right edge; the
-/// title starts on that left edge, and the close glyph's strokes, 6pt into
-/// its box, start there too, as they do on a phone. These windows leave the
-/// control column on the right empty, so beside its status items the title
-/// wraps before it and the toggle narrows on both sides, centred on the
-/// column.
+/// The toggle, the table and the buy button share one left edge and one
+/// right edge; the title starts on that left edge, and the close glyph's
+/// strokes, 6pt into its box, start there too, as they do on a phone.
 void expectOneColumnEdge(WidgetTester tester) {
   final table = tester.getRect(find.byType(PlanComparison));
   final cta = tester.getRect(find.byType(PlanCta));
@@ -627,10 +613,9 @@ void expectOneColumnEdge(WidgetTester tester) {
     tester.getRect(find.text('Choose your plan')).left,
     moreOrLessEquals(table.left, epsilon: .01),
   );
-  expect(
-    tester.getRect(find.byType(PlanToggle)).center.dx,
-    moreOrLessEquals(table.center.dx, epsilon: .01),
-  );
+  final toggle = tester.getRect(find.byType(PlanToggle));
+  expect(toggle.left, moreOrLessEquals(table.left, epsilon: .01));
+  expect(toggle.right, moreOrLessEquals(table.right, epsilon: .01));
   final glyph = tester.getRect(
     find.descendant(
       of: find.byType(PaywallHeader),

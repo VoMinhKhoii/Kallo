@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
+import 'package:kallo_mobile/shell/window/column_slack.dart';
 
 void main() {
   for (final width in [466.0, 951.0]) {
@@ -20,6 +21,9 @@ void main() {
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
           MaterialApp(
+            // As `KalloApp` mounts it: a sheet stands clear of the capsule,
+            // on the system's column edge.
+            builder: (context, child) => ColumnSlack(child: child!),
             home: Scaffold(
               body: Builder(
                 builder:

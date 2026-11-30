@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -11,13 +12,13 @@ import 'package:kallo_mobile/features/onboarding/providers/onboarding_draft_prov
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/shell/kallo_app_theme.dart';
 import 'package:kallo_mobile/shell/nav/nav_actions.dart';
+import 'package:kallo_mobile/shell/window/column_slack.dart';
 import 'package:kallo_mobile/shared/widgets/mascot/bun_mascot.dart';
 
 import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
 import 'fixture_api.dart';
 import 'fixtures.dart';
-import 'keep_clear_tint.dart';
 import 'pose_overrides.dart';
 import '../../../features/circle/circle_feed_test_support.dart';
 import 'poses.dart';
@@ -48,6 +49,15 @@ Future<void> initializePoseHarness() async {
     ),
   );
   await activeIcons.load();
+  // The Apple mark is a glyph of the iOS system font. A Mac carries the same
+  // font; anywhere else the mark renders as a box, which only shows in the
+  // pictures.
+  final system = File('/System/Library/Fonts/SFNS.ttf');
+  if (system.existsSync()) {
+    final mark = FontLoader('.SF Pro Text')
+      ..addFont(Future.value(ByteData.sublistView(system.readAsBytesSync())));
+    await mark.load();
+  }
 }
 
 /// Production router + theme + shell; omits KalloApp's native lifecycle,
@@ -60,7 +70,6 @@ Future<Future<void> Function()> bootPose(
   double textScale = 1,
   FakeApiClient? apiOverride,
   List<Override> overrides = const [],
-  bool keepClearTint = false,
   String locale = _locale,
 }) async {
   final dpr = pose.devicePixelRatio;
@@ -129,8 +138,7 @@ Future<Future<void> Function()> bootPose(
                       data: MediaQuery.of(
                         context,
                       ).copyWith(textScaler: TextScaler.linear(textScale)),
-                      child:
-                          keepClearTint ? KeepClearTint(child: child!) : child!,
+                      child: ColumnSlack(child: child!),
                     ),
                 localizationsDelegates: context.localizationDelegates,
                 supportedLocales: context.supportedLocales,
@@ -142,17 +150,19 @@ Future<Future<void> Function()> bootPose(
     ),
   );
   await tester.pumpAndSettle();
-  // Log is reached the way the app reaches it: pushed over the tab shell,
-  // so a window with a control column shows the shell's capsule beside it.
-  if (route == '/logging') {
-    openLogging(router);
+  // Log and Settings are reached the way the app reaches them: pushed over
+  // the tab shell, so a window with a control column shows the shell's
+  // capsule beside them.
+  final overShell = route == '/logging' || route == '/settings';
+  if (overShell) {
+    pushOverShell(router, base: '/dashboard', path: route);
   } else {
     router.go(route);
   }
   await settlePose(tester);
   // A push does not move the reported URL; the top route's location does.
   expect(
-    route == '/logging'
+    overShell
         ? router.state.matchedLocation
         : router.routeInformationProvider.value.uri.path,
     route,

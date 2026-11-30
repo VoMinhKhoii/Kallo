@@ -83,7 +83,7 @@ class _ListRowState extends State<ListRow> {
     final row = Stack(
       clipBehavior: Clip.none,
       children: [
-        ListRowWash(color: fill, pressed: _pressed, selected: widget.selected),
+        ListRowWash(color: fill, pressed: _pressed),
         Container(
           constraints: BoxConstraints(
             minHeight: widget.subline != null ? 64 : 52,

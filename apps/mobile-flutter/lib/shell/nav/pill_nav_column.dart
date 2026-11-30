@@ -6,7 +6,9 @@ import 'pill_nav_capsule.dart';
 import 'pill_nav_veil.dart';
 
 /// The [PillNavCapsule] stood up in a control column: a 56pt vertical capsule
-/// with a 44pt Add disc, centred on the column.
+/// with a 44pt Add disc. Its inner edge stands on the column's, which the
+/// app sees `kColumnSlack` narrower than the system's, so a page's own margin
+/// is the gap between its content and the capsule.
 ///
 /// It slides away toward its screen edge while the keyboard is up. Unlike the
 /// bottom bar it stays visible while scrolling.
@@ -26,8 +28,8 @@ class PillNavColumn extends StatelessWidget {
       child: Transform.translate(
         offset: Offset(
           layout.controlEdge == ControlEdge.right
-              ? 36 - layout.columnWidth / 2
-              : layout.columnWidth / 2 - 36,
+              ? 28 - layout.columnWidth / 2
+              : layout.columnWidth / 2 - 28,
           0,
         ),
         child: Align(

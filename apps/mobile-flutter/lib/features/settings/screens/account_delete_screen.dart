@@ -19,7 +19,7 @@ import '../logic/delete_subscription_warning.dart';
 import '../logic/settings_spacing.dart';
 import '../widgets/list/settings_group.dart';
 import '../../../shared/widgets/list/list_row.dart';
-import '../../../shared/widgets/chrome/inline_nav_bar.dart';
+import '../widgets/chrome/settings_page_header.dart';
 import '../../../shared/widgets/typography/section_header_row.dart';
 
 /// Pushed delete-account screen: plain-language consequences and a type-to-
@@ -89,9 +89,8 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
       bounded: true,
       bottom: false,
       child: ScrollSeparator(
-        header: InlineNavBar(
+        header: SettingsPageHeader(
           title: tr('settings.account.deleteScreenTitle'),
-          parentTitle: tr('settings.title'),
         ),
         child: SingleChildScrollView(
           padding: SettingsSpacing.rowList(context),

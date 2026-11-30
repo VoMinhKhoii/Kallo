@@ -232,7 +232,22 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   List<Widget> _scrollPage(Widget body, double bottomInset, PaneSlot slot) => [
     SliverPadding(
       padding: paneInsets(context, slot: slot, side: _side),
-      sliver: SliverToBoxAdapter(child: body),
+      // In two panes the source line follows the near pane's last grid at
+      // the page's rhythm. Held to the bottom edge, it left a hole as tall
+      // as a third of the pane whenever that pane was the shorter one.
+      sliver: SliverToBoxAdapter(
+        child:
+            slot == PaneSlot.near
+                ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    body,
+                    const SizedBox(height: _gap),
+                    const SourceAttribution(),
+                  ],
+                )
+                : body,
+      ),
     ),
     // The source line belongs to the PAGE, not to the section above it — the
     // footer-only tail, so this page and the failed one below pin it the same
@@ -248,8 +263,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
         bottom: bottomInset,
       ),
       // Once per page. In two panes the targets it credits are the vitamin
-      // and mineral ones, so it closes the pane that shows them.
-      footer: slot == PaneSlot.far ? null : const SourceAttribution(),
+      // and mineral ones, so it closes the pane that shows them (above).
+      footer: slot == PaneSlot.single ? const SourceAttribution() : null,
     ),
   ];
 

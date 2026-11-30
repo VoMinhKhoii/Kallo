@@ -552,7 +552,7 @@
       "calories": "kcal",
       "loggedDays": "All",
       "completeDays": "Complete days",
-      "completeDaysHint": "Only days logging at least 85% of your calorie target are counted here - the rest are counted in “{allLabel}”.",
+      "completeDaysHint": "Only days logging at least 85% of your calorie target are counted here. The rest are counted in “{allLabel}”.",
       "avgPerLoggedDay": "avg per logged day",
       "avgPerCompleteDay": "avg per complete day",
       "avgValue": "{value} avg",
@@ -731,7 +731,7 @@
     },
     "savePlanTitle": "Save your plan",
     "start": {
-      "title": "Log meals the way you say them",
+      "title": "Log meals\nthe way you say them",
       "cta": "Get started",
       "haveAccount": "I already have an account"
     },
@@ -2079,10 +2079,10 @@
     "renewMonthly": "Auto-renews at {price}/month until cancelled.",
     "renewYearlyNow": "Auto-renews at {price}/year (≈{perMonth}/mo) until cancelled.",
     "renewMonthlyFrom": "Auto-renews at {price}/month from {date} until cancelled.",
-    "consent": "By continuing you agree to our {restore}, {terms} and {privacy}, and acknowledge it auto-renews until cancelled.",
-    "consentRestore": "Restore",
+    "consent": "By continuing you agree to our {terms} and {privacy}. The plan renews automatically until you cancel. {restore}",
+    "consentRestore": "Restore purchases",
     "consentTerms": "Terms",
-    "consentPrivacy": "Privacy Policy",
+    "consentPrivacy": "Privacy Policy",
     "premiumChip": "Premium",
     "premiumFeature": "Premium feature"
   },

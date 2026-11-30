@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:kallo_mobile/shared/widgets/mascot/bubble_line.dart';
 import 'package:kallo_mobile/shared/widgets/mascot/bun_mascot.dart';
 import 'package:kallo_mobile/shared/widgets/mascot/mascot_timing.dart';
 
@@ -23,9 +24,16 @@ Widget _host(Widget child, {bool disableAnimations = false}) => MaterialApp(
   ),
 );
 
-/// The bubble renders one `Text.rich`; its plain text is what has been typed.
-String _typed(WidgetTester tester) =>
-    tester.widget<Text>(find.byType(Text)).textSpan!.toPlainText();
+/// The bubble sets the whole line twice: a hidden copy that gives it its
+/// size and, over it, the typed one, whose first span is what has been typed.
+String _typed(WidgetTester tester) {
+  final line = tester.widget<Text>(
+    find
+        .descendant(of: find.byType(BubbleLine), matching: find.byType(Text))
+        .last,
+  );
+  return ((line.textSpan! as TextSpan).children!.first as TextSpan).text!;
+}
 
 double _frameOpacity(WidgetTester tester, String name) =>
     tester.widget<Opacity>(find.byKey(ValueKey('bunFrame.$name'))).opacity;

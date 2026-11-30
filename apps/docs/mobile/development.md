@@ -174,10 +174,10 @@ cases that open something by its English name fail at that step. Windows are nam
 `resize` helpers the other window tests share. Screens are the list at the top of
 `pose_gallery_test.dart`, and each entry carries its own steps to open it and what to
 measure. Add to the end of either list: the renders depend on the order the cases run in.
-Shadows render as solid slabs in these images (a test-mode artefact),
-so judge shadows on a device. For a quick look without one, a scratch test can boot a
-pose with `bootPose`, set `debugDisableShadows = false`, pump, write the PNG with
-`matchesGoldenFile`, and set the flag back to `true` in a `finally`.
+The gallery runs as an iPhone (`TargetPlatformVariant`), so sign-in shows "Continue with
+Apple"; on a Mac the harness loads the system font, and the Apple mark draws. With
+`DUO_OUT` the images carry real shadows: a plain test run paints every shadow as a solid
+slab, and the gallery turns that off while it renders.
 
 **The simulator tour** shows what only iOS draws: the status column, the Dynamic Island,
 the fold. `.github/workflows/ios-duo-sim.yml` builds `test/shell/poses/sim/sim_tour_main.dart`

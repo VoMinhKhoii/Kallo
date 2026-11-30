@@ -118,7 +118,7 @@ void main() {
     expect(editing.focusNode.hasFocus, isTrue);
     final input = tester.getRect(find.byType(MealInput));
     expect(input.left, 495.5);
-    expect(input.right, 855);
+    expect(input.right, 863);
     expect(input.bottom, 623);
     expect(tester.getRect(find.byType(LogWeekHeader)).top, 28);
     tester.view.viewInsets = const FakeViewPadding(bottom: 440);
@@ -140,7 +140,7 @@ void main() {
       if (pose != outerPortrait) {
         final rect = tester.getRect(find.byType(MealInput));
         expect(rect.left, 495.5);
-        expect(rect.right, 855);
+        expect(rect.right, 863);
       }
       expect(tester.takeException(), isNull);
       expect(api.calls, 0);
@@ -174,7 +174,7 @@ void main() {
     'Nutrition aligns sections and preserves chart selection and pane offsets',
     (tester) async {
       final dispose = await bootPose(tester, innerLandscape, '/nutrition');
-      expect(tester.getRect(find.byType(NutritionRangeSelector)).right, 855);
+      expect(tester.getRect(find.byType(NutritionRangeSelector)).right, 863);
       expect(
         tester.getRect(find.text('Vitamins')).top,
         tester.getRect(find.text('Calories').first).top,
@@ -211,17 +211,8 @@ void main() {
 
   // The owner saw the calorie dial sit hard left, half as far from protein as
   // protein from carbs, with empty space after fat (iPhone Duo, 2026-11-18).
-  for (final pose in [
-    outerLandscape,
-    const Pose(
-      'outer-landscape-left',
-      Size(678, 466),
-      EdgeInsets.only(left: 84, bottom: 34),
-    ),
-    innerPortrait,
-    outerPortrait,
-    phone,
-  ]) {
+  // The outer display on its side stacks them in a side column instead.
+  for (final pose in [innerPortrait, outerPortrait, phone]) {
     testWidgets('Log spaces its four dials evenly at ${pose.name}', (
       tester,
     ) async {

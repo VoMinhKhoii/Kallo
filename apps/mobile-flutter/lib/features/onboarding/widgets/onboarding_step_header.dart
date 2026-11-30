@@ -3,7 +3,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../shared/widgets/brand/wordmark_bar.dart';
 import '../../../shared/widgets/typography/meta_action.dart';
-import '../../../shell/window/keep_clear.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_motion.dart';
@@ -61,26 +60,21 @@ class OnboardingStepHeader extends StatelessWidget {
             onSkip == null || skipLabel == null
                 ? null
                 // Slack on both sides of the label: the left buys the skip
-                // target room, the right stands the label off the screen edge
-                // at 16 (4 of inset + 12 of padding).
+                // target room, the right puts the label's ink on the content
+                // gutter (4 of row inset + 20 of padding = 24), where the bar,
+                // the cards and the button below end. The padding is inside
+                // the target, so the tap area still runs past the ink.
                 : MetaAction(
                   label: skipLabel!,
                   onTap: onSkip,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: KalloSpacing.sp3,
+                  padding: EdgeInsets.only(
+                    left: KalloSpacing.sp3,
+                    right: gutter - WordmarkBar.rowInset,
                   ),
                 ),
       ),
       const SizedBox(height: KalloSpacing.sp3),
-      // Beside the status items the bar ends short on both sides, so it
-      // stays centred under the mark.
-      KeepClear(
-        mode: KeepClearMode.centred,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: gutter),
-          child: _bar(),
-        ),
-      ),
+      Padding(padding: EdgeInsets.symmetric(horizontal: gutter), child: _bar()),
     ],
   );
 
