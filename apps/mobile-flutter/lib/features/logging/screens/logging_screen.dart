@@ -13,6 +13,7 @@ import '../data/logging_models.dart';
 import '../data/logging_providers.dart';
 import '../logic/logging_spacing.dart';
 import '../widgets/feed/feed_area.dart';
+import '../widgets/timeline/hidden_while_keyboard_up.dart';
 import '../widgets/timeline/partial_yesterday_prompt.dart';
 import '../widgets/timeline/picker_dismiss_layer.dart';
 import '../widgets/timeline/timeline_picker.dart';
@@ -136,14 +137,18 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen> {
             ),
           ),
           // A once-daily nudge when *yesterday* was under-logged — only while
-          // viewing today, and only until dismissed this session.
+          // viewing today, and only until dismissed this session. Hidden while
+          // the keyboard is up, or it squeezes the composer's field to
+          // nothing on a small screen.
           if (_selectedDate == today &&
               !ref.watch(yesterdayPromptDismissedProvider(yesterday)))
-            PartialYesterdayPrompt(
-              userId: userId,
-              yesterday: yesterday,
-              calorieTarget: profile.calorieTarget,
-              onOpenDay: (date) => setState(() => _selectedDate = date),
+            HiddenWhileKeyboardUp(
+              child: PartialYesterdayPrompt(
+                userId: userId,
+                yesterday: yesterday,
+                calorieTarget: profile.calorieTarget,
+                onOpenDay: (date) => setState(() => _selectedDate = date),
+              ),
             ),
           Expanded(
             // The outside-tap scrim reads the same notifier, so opening and
