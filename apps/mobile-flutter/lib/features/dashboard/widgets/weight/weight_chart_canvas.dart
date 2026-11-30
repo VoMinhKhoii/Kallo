@@ -22,6 +22,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../theme/kallo_colors.dart';
+import '../../../../shared/widgets/typography/painted_text_style.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../logic/weight_chart_axis.dart';
 import 'weight_chart_series.dart';
@@ -130,14 +131,12 @@ class WeightChartCanvas extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final scaler = MediaQuery.textScalerOf(context);
+          // The labels' style as their Texts paint it, Bold Text included,
+          // for everything measured from it below.
+          final painted = paintedTextStyle(context, axisLabel);
           // Measured, not assumed — see [weightDateAxisHeight].
-          final dateAxisHeight = weightDateAxisHeight(axisLabel, scaler);
-          final gutter = weightYAxisGutter(
-            maxLabel,
-            minLabel,
-            axisLabel,
-            scaler,
-          );
+          final dateAxisHeight = weightDateAxisHeight(painted, scaler);
+          final gutter = weightYAxisGutter(maxLabel, minLabel, painted, scaler);
           final plotWidth = math.max(constraints.maxWidth - gutter, 1.0);
           final x = weightXDomain(
             single: isSinglePoint,
@@ -157,7 +156,7 @@ class WeightChartCanvas extends StatelessWidget {
                     dates: weightDates,
                     locale: context.locale.toString(),
                     plotWidth: plotWidth,
-                    style: axisLabel,
+                    style: painted,
                     textScaler: scaler,
                     domainStart: x.min,
                     domainEnd: x.max,

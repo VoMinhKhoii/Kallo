@@ -17,6 +17,8 @@ import 'package:kallo_mobile/features/logging/widgets/days/log_day_row.dart';
 import 'package:kallo_mobile/features/logging/widgets/days/log_days_pane.dart';
 import 'package:kallo_mobile/features/logging/widgets/feed/feed_area.dart';
 import 'package:kallo_mobile/features/logging/widgets/timeline/timeline_picker.dart';
+import 'package:kallo_mobile/features/logging/widgets/days/log_week_chevron.dart';
+import 'package:kallo_mobile/features/logging/widgets/days/log_week_rings.dart';
 import 'package:kallo_mobile/features/nutrition/screens/nutrition_screen.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/kallo_refresh.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
@@ -109,6 +111,20 @@ void main() {
         await dispose();
       });
     }
+  }
+
+  // The week chevrons stand over the rings' far edge on whichever side of
+  // the window the days pane is: 4 in from the pane's edge, 8 past the rings.
+  for (final pose in [innerLandscape, innerLandscapeLeft]) {
+    testWidgets('week chevrons sit over the last ring at ${pose.name}', (
+      tester,
+    ) async {
+      final dispose = await bootPose(tester, pose, '/logging');
+      final rings = tester.getRect(find.byType(LogWeekRings));
+      final chevron = tester.getRect(find.byType(LogWeekChevron).last);
+      expect(chevron.right - rings.right, moreOrLessEquals(8, epsilon: .01));
+      await dispose();
+    });
   }
 
   for (final pose in _columnPoses) {

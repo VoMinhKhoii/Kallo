@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../shared/logic/macro_composition.dart';
+import '../../../../shared/widgets/typography/painted_text_style.dart';
 import '../../../../theme/calm_tokens.dart';
 
 /// A day row's name, macro columns and calories, on one line where they fit
@@ -43,11 +44,15 @@ class LogDayFigures extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
+    // Measured as the row's Texts paint, Bold Text included: measured in
+    // regular weight, the calories' slot came out 4pt short of bold figures
+    // and clipped their unit.
     double width(String text, TextStyle style) {
       final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
+        text: TextSpan(text: text, style: paintedTextStyle(context, style)),
         textDirection: Directionality.of(context),
         textScaler: scaler,
+        locale: Localizations.maybeLocaleOf(context),
         maxLines: 1,
       )..layout();
       final w = painter.width;

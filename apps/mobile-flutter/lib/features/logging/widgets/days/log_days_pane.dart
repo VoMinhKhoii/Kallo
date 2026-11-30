@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/profile/heatmap.dart';
 import '../../../../shared/widgets/feedback/kallo_refresh.dart';
-import '../../../../shared/widgets/panes/pane_insets.dart';
-import '../../../../shared/widgets/panes/pane_slot.dart';
 import '../../data/days/day_list_provider.dart';
 import '../../data/days/held_removals_provider.dart';
 import '../../data/days/week_days_refresh.dart';
@@ -120,7 +118,6 @@ class _LogDaysPaneState extends ConsumerState<LogDaysPane> {
     // 12 at the window edge, as Today and Nutrition keep it, and 12 at the
     // fold: the selected row's wash and the rings start where those pages'
     // cards do, and the month's name over them.
-    final edge = paneInsets(context, slot: PaneSlot.far);
     const inset = EdgeInsets.symmetric(horizontal: 12);
     return KalloRefreshableScroll(
       // Keeps the offset in the page's storage while a one-column window
@@ -136,14 +133,14 @@ class _LogDaysPaneState extends ConsumerState<LogDaysPane> {
               padding: inset.copyWith(bottom: bottom + 12),
               head: [
                 SliverPadding(
-                  // The back chevron's glyph, not its 44pt target, keeps the
-                  // window edge's 12pt margin; the week chevrons sit over
-                  // the last ring. With no back chevron the month's name
-                  // starts on the rings' edge.
+                  // A chevron's 44pt target stands 4 in from the pane's
+                  // edge, on whichever side of the window the pane is, so
+                  // its glyph is over the rings' edge. With no back chevron
+                  // the month's name starts on that edge.
                   padding: EdgeInsets.fromLTRB(
-                    widget.onBack == null || edge.left > 0 ? 12 : 4,
+                    widget.onBack == null ? 12 : 4,
                     0,
-                    edge.right == 0 ? 4 : 12,
+                    4,
                     0,
                   ),
                   sliver: SliverToBoxAdapter(child: _header(days)),
