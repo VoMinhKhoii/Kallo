@@ -13,8 +13,8 @@ import '../typography/balanced_text.dart';
 /// prefix: they would move as each word arrived. A copy of the whole line,
 /// never seen, gives the box its size; over it the line is set again in
 /// that box with the untyped rest transparent, so it takes the same breaks
-/// from the first letter to the last. The caret takes no width, so it
-/// cannot move a break either.
+/// from the first letter to the last. The caret is laid over the line where
+/// the typed prefix ends, outside the text, so it cannot move a break either.
 class BubbleLine extends StatelessWidget {
   const BubbleLine({
     super.key,
@@ -34,8 +34,9 @@ class BubbleLine extends StatelessWidget {
   /// Drawn after the typed prefix while the line is still typing.
   final Widget? caret;
 
-  /// The caret splits the text run it stands in, and the kerning across the
-  /// split is lost: a line can come out a hair wider than it was measured.
+  /// The typed prefix and the untyped rest are two runs, and the kerning
+  /// across the split is lost: a line can come out a hair wider than it was
+  /// measured.
   /// The typed copy gets this much more room than the box, so that hair
   /// never costs it a line.
   static const double _slack = 1;
@@ -43,7 +44,14 @@ class BubbleLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chars = text.characters;
+    final typed = chars.take(revealed).string;
     final hidden = style.copyWith(color: const Color(0x00000000));
+    final line = TextSpan(
+      children: [
+        TextSpan(text: typed),
+        TextSpan(text: chars.skip(revealed).string, style: hidden),
+      ],
+    );
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -53,26 +61,75 @@ class BubbleLine extends StatelessWidget {
           top: 0,
           right: -_slack,
           bottom: 0,
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: chars.take(revealed).string),
-                if (caret != null)
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: SizedOverflowBox(
-                      size: Size.zero,
-                      alignment: Alignment.centerLeft,
-                      child: caret,
-                    ),
-                  ),
-                TextSpan(text: chars.skip(revealed).string, style: hidden),
-              ],
-            ),
-            style: style,
-          ),
+          child: Text.rich(line, style: style),
         ),
+        if (caret != null)
+          Positioned(
+            left: 0,
+            top: 0,
+            right: -_slack,
+            bottom: 0,
+            child: _CaretAt(
+              line: TextSpan(
+                style: DefaultTextStyle.of(context).style.merge(style),
+                children: line.children,
+              ),
+              offset: typed.length,
+              child: caret!,
+            ),
+          ),
       ],
     );
   }
+}
+
+/// Lays [child] over the line at the end of its typed prefix.
+///
+/// The caret is not a span in the text: a widget in a line is a place the
+/// line may break, and a word being typed split there, sat on the line above
+/// for a few frames and jumped back down.
+class _CaretAt extends StatelessWidget {
+  const _CaretAt({
+    required this.line,
+    required this.offset,
+    required this.child,
+  });
+
+  final TextSpan line;
+
+  /// Where the typed prefix ends, in UTF-16 code units.
+  final int offset;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final painter = TextPainter(
+        text: line,
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
+      )..layout(maxWidth: box.maxWidth);
+      final at = painter.getOffsetForCaret(
+        TextPosition(offset: offset),
+        Rect.zero,
+      );
+      final height = painter.preferredLineHeight;
+      painter.dispose();
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: at.dx,
+            top: at.dy,
+            child: SizedOverflowBox(
+              size: Size(0, height),
+              alignment: Alignment.centerLeft,
+              child: child,
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }

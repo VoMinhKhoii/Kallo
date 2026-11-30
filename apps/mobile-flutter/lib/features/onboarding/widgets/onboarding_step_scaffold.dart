@@ -110,7 +110,11 @@ class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
   /// One column, or on a short, wide window the step in two halves under
   /// the same header.
   Widget _page(Size field, double inset) {
-    final split = WindowLayout.of(context).shortWide;
+    // The window's shape, and room for two columns in the box the step is
+    // given: the resume dialog's card stands in a short, wide window too
+    // (under a pinned video) and is one pane wide.
+    final split =
+        WindowLayout.of(context).shortWide && field.width >= kShortWideMinWidth;
     final page = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

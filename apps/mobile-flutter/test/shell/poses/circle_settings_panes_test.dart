@@ -58,6 +58,30 @@ void main() {
     },
   );
 
+  // Unfolding opens the newest thread beside the feed, but not over a page
+  // pushed inside the tab (Edit circle): it waits until that page leaves.
+  testWidgets(
+    'unfolding does not open a thread over a page covering the feed',
+    (tester) async {
+      final dispose = await bootPose(tester, outerPortrait, '/circle');
+      final branch = Navigator.of(tester.element(find.byType(CircleScreen)));
+      branch.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
+        ),
+      );
+      await settlePose(tester);
+      resize(tester, innerLandscape);
+      await settlePose(tester);
+      expect(find.byType(CircleThreadScreen), findsNothing);
+      branch.pop();
+      await settlePose(tester);
+      expect(find.byType(CircleThreadScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await dispose();
+    },
+  );
+
   // A thread is a transparent route. In one column it covers the feed, which
   // then has to leave the semantics tree; beside the feed it covers nothing.
   // "Today" labels one tab and one day in the feed.

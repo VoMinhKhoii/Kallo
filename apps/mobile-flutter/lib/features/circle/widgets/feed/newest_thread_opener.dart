@@ -77,6 +77,9 @@ class _NewestThreadOpenerState extends State<NewestThreadOpener> {
     // Only on the bare tab: a thread already open stays, and another tab or
     // a page over the shell is not this feed's to fill.
     if (_router?.state.uri.path != '/circle') return;
+    // Nor while a page pushed inside the tab covers the feed (Edit circle):
+    // the thread would open over it. Asked again when that page leaves.
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     openCircleThread(context, shareId: shareId, scope: widget.scope);
   }
 
