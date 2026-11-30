@@ -178,6 +178,9 @@ class PaywallScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _header(context, stayFree: stayFree),
+              // The page's side and bottom insets are taken here, as the
+              // header and the purchase face take theirs: the top inset
+              // above leaves them alone.
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(
@@ -185,7 +188,7 @@ class PaywallScreen extends ConsumerWidget {
                     KalloSpacing.sp4,
                     gutter,
                     KalloSpacing.sp8,
-                  ),
+                  ).add(MediaQuery.viewPaddingOf(context).copyWith(top: 0)),
                   child: child,
                 ),
               ),

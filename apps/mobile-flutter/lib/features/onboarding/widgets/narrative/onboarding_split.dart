@@ -61,22 +61,28 @@ class OnboardingSplit extends StatelessWidget {
             right: seam / 2,
             bottom: ctaFoot,
           ),
+          // Scrolls when the keyboard leaves the half shorter than the
+          // block. Not clipped at rest: the bubble's tail and shadow stand
+          // outside its box.
           child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                guide,
-                const SizedBox(height: KalloSpacing.sp3),
-                OnboardingStepTransition(
-                  direction: direction,
-                  expand: false,
-                  child: KeyedSubtree(
-                    key: ValueKey(screen),
-                    child: Text(title, style: kPageTitle()),
+            child: SingleChildScrollView(
+              clipBehavior: Clip.none,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  guide,
+                  const SizedBox(height: KalloSpacing.sp3),
+                  OnboardingStepTransition(
+                    direction: direction,
+                    expand: false,
+                    child: KeyedSubtree(
+                      key: ValueKey(screen),
+                      child: Text(title, style: kPageTitle()),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

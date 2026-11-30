@@ -2,7 +2,11 @@ import '../../../features/circle/circle_feed_test_support.dart';
 import 'fixtures.dart';
 import 'nutrition_fixture.dart';
 
-FakeApiClient fixtureApi(PoseFixtures f) => FakeApiClient((request) {
+/// [paid] makes the viewer a paying subscriber; the default holds Premium
+/// through a complimentary grant, which still shows the purchase face.
+FakeApiClient fixtureApi(PoseFixtures f, {bool paid = false}) => FakeApiClient((
+  request,
+) {
   final path = Uri.parse(request.path).path;
   return switch (path) {
     '/api/v1/dashboard' => f.dashboard,
@@ -38,7 +42,7 @@ FakeApiClient fixtureApi(PoseFixtures f) => FakeApiClient((request) {
     '/api/v1/meals/dates' => [for (var i = 0; i < 30; i++) f.date(i)],
     '/api/v1/account/entitlements' => {
       'tier': 'premium',
-      'complimentary': true,
+      'complimentary': !paid,
       'purchasesEnabled': false,
       'enforcementEnabled': false,
     },

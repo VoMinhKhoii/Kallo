@@ -6,6 +6,7 @@ import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_thread_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/thread/thread_composer.dart';
 import 'package:kallo_mobile/features/circle/widgets/thread/thread_capsule_shadow.dart';
+import 'package:kallo_mobile/shell/nav/over_shell/over_shell_page.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
 import 'package:kallo_mobile/features/circle/widgets/thread/reply_pill.dart';
 import 'package:kallo_mobile/features/settings/widgets/chrome/settings_step_page.dart';
@@ -24,6 +25,26 @@ import 'harness/fixture_api.dart';
 
 void main() {
   setUpAll(initializePoseHarness);
+
+  // Beside the column Settings stands over the tab it was opened from without
+  // blocking it, so that tab leaves the semantics tree while Settings is up.
+  testWidgets(
+    'Settings hides the covered tab from semantics beside the column',
+    (tester) async {
+      final dispose = await bootPose(tester, outerPortrait, '/settings');
+      expect(pageOverShell.value, isTrue);
+      expect(
+        find.ancestor(
+          of: find.byType(StatefulNavigationShell),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is ExcludeSemantics && widget.excluding,
+          ),
+        ),
+        findsOneWidget,
+      );
+      await dispose();
+    },
+  );
 
   testWidgets('Circle retains feed offset and reply draft through both folds', (
     tester,

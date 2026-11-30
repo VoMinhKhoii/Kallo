@@ -117,9 +117,11 @@ class StartScreen extends StatelessWidget {
                     // height until the leftover is genuinely too short, and
                     // only then gives some up.
                     const Flexible(child: StartPreviewBox()),
+                    // No line cap: the title breaks after its first
+                    // phrase, and at large text the rest wraps again where
+                    // a cap of two cut it off with an ellipsis.
                     BalancedText(
                       context.tr('onboarding.start.title'),
-                      maxLines: 2,
                       style: kPageTitle(),
                     ),
                     const SizedBox(height: KalloSpacing.sp6),

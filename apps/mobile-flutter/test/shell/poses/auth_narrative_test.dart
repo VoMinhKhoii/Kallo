@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart';
+import 'package:kallo_mobile/features/onboarding/widgets/narrative/onboarding_split.dart';
+import 'package:kallo_mobile/features/paywall/widgets/states/paywall_premium_body.dart';
 import 'package:kallo_mobile/features/auth/widgets/auth_page.dart';
 import 'package:kallo_mobile/features/auth/widgets/email_auth_form.dart';
 import 'package:kallo_mobile/features/auth/widgets/welcome/auth_brand_hero.dart';
@@ -25,6 +28,8 @@ import 'package:kallo_mobile/features/paywall/widgets/paywall_header.dart';
 import 'package:kallo_mobile/features/paywall/widgets/plans/plan_cta.dart';
 import 'package:kallo_mobile/features/paywall/widgets/plans/plan_toggle.dart';
 import 'package:kallo_mobile/shared/widgets/surface/kallo_primitives.dart';
+import 'harness/fixture_api.dart';
+import 'harness/fixtures.dart';
 import 'harness/pose_harness.dart';
 import 'harness/poses.dart';
 
@@ -592,6 +597,68 @@ void main() {
     expectOneColumnEdge(tester);
     await dispose();
   });
+
+  // A subscriber's note is a page like any other: inside the window's
+  // insets, so beside a control column and clear of a phone's sensor housing.
+  for (final pose in [outerPortrait, outerLandscape, phoneLandscape]) {
+    testWidgets('paywall subscriber note stays inside the insets at '
+        '${pose.name}', (tester) async {
+      final dispose = await bootPose(
+        tester,
+        pose,
+        '/paywall',
+        apiOverride: fixtureApi(PoseFixtures(), paid: true),
+      );
+      expectOnPage(pose, tester.getRect(find.byType(PaywallPremiumBody)));
+      expect(tester.takeException(), isNull);
+      await dispose();
+    });
+  }
+
+  // In two halves the guide's half has to survive the keyboard, which leaves
+  // it about 110pt on the closed display on its side.
+  for (final pose in [outerLandscape, phoneLandscape]) {
+    testWidgets('onboarding in two halves survives the keyboard at '
+        '${pose.name}', (tester) async {
+      final dispose = await bootPose(
+        tester,
+        pose,
+        '/onboarding',
+        signedIn: false,
+      );
+      expect(find.byType(OnboardingSplit), findsOneWidget);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 440);
+      await settlePose(tester);
+      expect(tester.takeException(), isNull);
+      tester.view.viewInsets = const FakeViewPadding();
+      await settlePose(tester);
+      await dispose();
+    });
+  }
+
+  // The headline keeps its break after "Log meals" and never loses its end:
+  // at large text the second line wraps instead.
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('start headline is never cut short at ${scale}x', (
+      tester,
+    ) async {
+      for (final pose in [outerPortrait, phone, tiny]) {
+        final dispose = await bootPose(
+          tester,
+          pose,
+          '/start',
+          signedIn: false,
+          textScale: scale,
+        );
+        final title = tester.renderObject<RenderParagraph>(
+          find.text('Log meals\nthe way you say them'),
+        );
+        expect(title.didExceedMaxLines, isFalse, reason: pose.name);
+        expect(tester.takeException(), isNull);
+        await dispose();
+      }
+    });
+  }
 }
 
 /// [rect] is in view: inside the window less its insets.
