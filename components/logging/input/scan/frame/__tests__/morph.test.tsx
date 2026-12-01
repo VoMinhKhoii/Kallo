@@ -16,7 +16,7 @@ function resizeTo(width: number) {
 
 function view(wide: boolean) {
   return (
-    <ScanMorph wide={wide} camera={null} cameraShown>
+    <ScanMorph wide={wide} camera={null}>
       <p>column</p>
     </ScanMorph>
   );

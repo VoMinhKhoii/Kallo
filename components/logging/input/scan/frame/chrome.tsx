@@ -15,13 +15,11 @@ import { useScanOnPhone } from './shell';
  * bottom sheet on a phone, and Edit meal's footer buttons.
  */
 
-/** Edit meal's quiet action (its Cancel): bare until hovered. */
-export const SCAN_BARE =
-  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-kallo-text-muted text-sm transition-colors hover:bg-kallo-hover/50 hover:text-kallo-text disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-icon-inline';
+/** The dialogs' quiet action (Edit meal's Cancel), its icons inline-sized. */
+export const SCAN_BARE = `${dialogShell.quietAction} [&_svg]:size-icon-inline`;
 
-/** Edit meal's one filled action (its Save), in the umber primary. */
-export const SCAN_PRIMARY =
-  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-kallo-btn px-4 py-2 font-medium text-kallo-btn-ink text-sm transition-colors hover:bg-kallo-btn-hover disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-icon-inline';
+/** The dialogs' one filled action (Edit meal's Save), in the umber primary. */
+export const SCAN_PRIMARY = `${dialogShell.primaryAction} [&_svg]:size-icon-inline`;
 
 /**
  * A view's title, the muted line under it and the close — the dialog's

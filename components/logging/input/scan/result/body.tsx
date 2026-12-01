@@ -25,13 +25,7 @@ import { hasOtherNutrients, ScanOtherNutrients } from './other-nutrients';
 
 /** Edit meal's summary for `food` at `amount`: the calories as one large
  *  figure, then the calorie-share bar and the macro legend. */
-export function ScanSummary({
-  food,
-  amount,
-}: {
-  food: ScanFood;
-  amount: number;
-}) {
+function ScanSummary({ food, amount }: { food: ScanFood; amount: number }) {
   return (
     <NutritionSummary
       totals={{

@@ -11,11 +11,6 @@ import { TypeBarcodeFooter } from './panel/type-barcode';
 import { ScanResultPanel } from './result/panel';
 import type { ScanDialogState } from './use-dialog';
 
-/** The views that keep the camera's frame in the column. */
-export function viewShowsCamera(kind: ScanDialogState['view']['kind']) {
-  return kind !== 'result' && kind !== 'editor';
-}
-
 /**
  * The column for the dialog's current view. Scanning (live, typing a code,
  * busy) and a miss keep the camera's slot between their header and footer; a

@@ -4,7 +4,7 @@ import { useIsMobile } from '@/hooks/ui/use-mobile';
 import { ScanCameraStage } from './camera/stage';
 import { ScanMorph } from './frame/morph';
 import { ScanShell } from './frame/shell';
-import { ScanViewColumn, viewShowsCamera } from './panels';
+import { ScanViewColumn } from './panels';
 import { type ScanDialogProps, useScanDialog } from './use-dialog';
 
 /**
@@ -52,7 +52,6 @@ export function ScanDialog(props: ScanDialogProps) {
     >
       <ScanMorph
         wide={wide}
-        cameraShown={viewShowsCamera(view.kind)}
         camera={
           <ScanCameraStage
             mode={mode}

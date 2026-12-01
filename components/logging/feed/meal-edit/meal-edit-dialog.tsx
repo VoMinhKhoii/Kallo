@@ -3,6 +3,7 @@
 import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
 import { NutritionSummary } from '@/components/shared/nutrition/nutrition-summary';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import {
@@ -125,7 +126,7 @@ function MealEditBody({
           type="button"
           onClick={() => onOpenChange(false)}
           disabled={saving}
-          className="rounded-lg px-3 py-2 text-kallo-text-muted text-sm transition-colors hover:bg-kallo-hover/50 hover:text-kallo-text disabled:opacity-60"
+          className={dialogShell.quietAction}
         >
           {t('cancel')}
         </button>
@@ -134,7 +135,7 @@ function MealEditBody({
           onClick={commit}
           disabled={saving}
           aria-busy={saving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-kallo-btn px-4 py-2 font-medium text-kallo-btn-ink text-sm transition-colors hover:bg-kallo-btn-hover disabled:opacity-60"
+          className={dialogShell.primaryAction}
         >
           {saving && <Loader2 className="size-icon-small animate-spin" />}
           {saving ? t('saving') : commitLabel}

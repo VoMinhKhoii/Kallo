@@ -2,24 +2,14 @@
 
 import { useTranslations } from 'next-intl';
 import { type ScanFood, valueFor } from '@/lib/domain/scan/food';
+import { formatNutrient } from '@/lib/domain/scan/format';
 import { SCAN_MICRONUTRIENT_DEFINITIONS } from '@/lib/domain/scan/nutrients';
-import { formatFigure } from './header';
 
 /** Whether `food` lists anything beyond calories and the three macros. */
 export function hasOtherNutrients(food: ScanFood): boolean {
   return SCAN_MICRONUTRIENT_DEFINITIONS.some(
     ({ key }) => food.values[key] !== null
   );
-}
-
-/**
- * A nutrient's figure: one decimal, but two below 1, so a trace never reads
- * as 0 (0 means the food has none). Below 0.01 it reads "<0.01".
- */
-export function formatNutrient(value: number): string {
-  if (value === 0 || value >= 1) return formatFigure(value);
-  const hundredths = Math.round(value * 100) / 100;
-  return hundredths === 0 ? '<0.01' : String(hundredths);
 }
 
 /**

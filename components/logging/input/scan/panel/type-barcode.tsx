@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { cn } from '@/lib/core/ui/cn';
+import { SCAN_FIELD } from '../editor/field';
 import { SCAN_BARE, SCAN_PRIMARY, ScanFooter } from '../frame/chrome';
 
 /** The digits of the longest retail code (GTIN-14); EAN-8 is the shortest. */
@@ -58,7 +60,10 @@ export function TypeBarcodeFooter({
               onCancel();
             }
           }}
-          className="mr-1 h-11 min-w-0 flex-1 rounded-xl border border-kallo-border bg-card px-3 font-mono text-base text-kallo-text tabular-nums outline-none transition-colors placeholder:text-kallo-text-muted/60 hover:border-kallo-accent/50 focus:border-kallo-accent"
+          className={cn(
+            SCAN_FIELD,
+            'mr-1 w-auto min-w-0 flex-1 font-mono tabular-nums placeholder:text-kallo-text-muted/60'
+          )}
         />
         <button type="button" onClick={onCancel} className={SCAN_BARE}>
           {t('cancel')}

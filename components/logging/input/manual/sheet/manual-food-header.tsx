@@ -7,20 +7,16 @@ import {
   compositionFromGrams,
 } from '@/components/shared/nutrition/composition';
 import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
-
-/** One decimal at most, the ".0" dropped; null reads "—" (unknown, never 0). */
-export function formatFigure(value: number | null): string {
-  if (value === null) return '—';
-  return String(Math.round(value * 10) / 10);
-}
+import { formatFigure } from '@/lib/domain/scan/format';
 
 /**
- * The top of every scan result — the Flutter app's `ScanResultHeader`. Two
+ * The top of a food's page in the manual sheet — the Flutter app's
+ * `ScanResultHeader`. Two
  * leads on one row: the name by WEIGHT (28/600, two lines at most) and the
  * calories by SIZE (40/400). Under them, quietly: the brand, the calorie-share
  * bar and one ink legend line where each macro's colour lives on its glyph.
  */
-export function ScanResultHeader({
+export function ManualFoodHeader({
   name,
   subtitle,
   kcal,

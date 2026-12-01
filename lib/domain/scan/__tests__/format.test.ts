@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatNutrient } from '../result/other-nutrients';
+import { formatFigure, formatNutrient } from '../format';
+
+describe('formatFigure', () => {
+  it('drops the .0 and reads null as unknown', () => {
+    expect(formatFigure(4)).toBe('4');
+    expect(formatFigure(2.44)).toBe('2.4');
+    expect(formatFigure(null)).toBe('—');
+  });
+});
 
 describe('formatNutrient', () => {
   it('keeps a trace from reading as 0', () => {

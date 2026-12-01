@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { ScanResultHeader } from '@/components/logging/input/scan/result/header';
 import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
 import { englishName } from '@/lib/domain/logging/manual-display';
 import {
@@ -10,6 +9,7 @@ import {
   macrosAt,
 } from '@/lib/domain/logging/manual-logging';
 import { ManualAmountCard } from './manual-amount-card';
+import { ManualFoodHeader } from './manual-food-header';
 
 const PRIMARY =
   'flex h-[52px] w-full items-center justify-center rounded-full bg-kallo-hover font-semibold text-[16px] text-kallo-text transition-colors hover:bg-kallo-border disabled:opacity-55 disabled:hover:bg-kallo-hover';
@@ -57,7 +57,7 @@ export function ManualFoodPage({
         onBack={onBack}
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-4">
-        <ScanResultHeader
+        <ManualFoodHeader
           name={food.namePrimary}
           subtitle={englishName(food)}
           kcal={at.caloriesKcal}

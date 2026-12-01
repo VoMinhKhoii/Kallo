@@ -81,14 +81,11 @@ export function ScanCameraSlot({ className }: { className?: string }) {
 export function ScanMorph({
   wide,
   camera,
-  cameraShown,
   children,
 }: {
   wide: boolean;
   /** The camera stage, kept mounted across every view. */
   camera: ReactNode;
-  /** The current view has a slot for it (or is wide). */
-  cameraShown: boolean;
   /** The view: the narrow column, or the right side when wide. */
   children: ReactNode;
 }) {
@@ -131,14 +128,16 @@ export function ScanMorph({
   const target: Box | null = isWide
     ? { x: 0, y: 0, w: widths.picture, h: rootHeight }
     : slot;
+  const hasTarget = target !== null;
   useEffect(() => {
-    if (target && !placed) {
+    if (hasTarget && !placed) {
       // After the first placement has painted, moves start to slide.
       const frame = requestAnimationFrame(() => setPlaced(true));
       return () => cancelAnimationFrame(frame);
     }
-  }, [target, placed]);
-  const visible = target !== null && (isWide || (cameraShown && slotEl));
+  }, [hasTarget, placed]);
+  // Shown while wide, or while the view has mounted a slot for it.
+  const visible = hasTarget && (isWide || slotEl !== null);
 
   return (
     <SlotContext.Provider value={setSlotEl}>

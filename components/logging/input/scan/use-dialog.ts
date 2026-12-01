@@ -21,10 +21,11 @@ export interface ScanDialogProps {
 }
 
 /**
- * The scan dialog's state, anchored on the Flutter scan screen: one camera
- * in barcode or nutrition-label mode, and whatever stands over it — a result,
- * a miss, the barcode keypad, the editor ([scanViewFor]). The cameras run only
- * while nothing covers them.
+ * The scan dialog's state: one camera in barcode or nutrition-label mode, and
+ * the view the dialog shows — the camera, a code being typed, a lookup or
+ * read in progress, a miss, a result, the editor ([scanViewFor]). The camera
+ * runs while it is the view and while a code is typed (a code it catches
+ * still wins); every other view holds the frame or photo it stopped on.
  */
 export function useScanDialog({
   isOpen,
