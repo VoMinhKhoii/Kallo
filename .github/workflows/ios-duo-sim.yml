@@ -49,11 +49,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The repo pins Flutter 3.44.1, which predates Xcode 27. This job doubles
-      # as the check that the app builds on the 3.47 line with Xcode 27.1.
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.47.x
+          flutter-version: 3.47.9
           channel: stable
           cache: true
 
