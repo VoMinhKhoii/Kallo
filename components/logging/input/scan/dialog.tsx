@@ -49,6 +49,10 @@ export function ScanDialog(props: ScanDialogProps) {
       // server-side, logging a meal the user never saw confirmed.
       dismissible={!s.result.saving}
       onDismiss={s.close}
+      // Escape in the typed-code field leaves the field, not the dialog.
+      onEscape={
+        view.kind === 'typing' ? () => s.result.setTyping(false) : undefined
+      }
     >
       <ScanMorph
         wide={wide}

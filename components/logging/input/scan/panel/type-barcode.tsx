@@ -52,14 +52,6 @@ export function TypeBarcodeFooter({
           value={value}
           placeholder={t('digitsPlaceholder')}
           onChange={(event) => setValue(groupBarcodeDigits(event.target.value))}
-          onKeyDown={(event) => {
-            // Escape leaves the field, not the whole dialog.
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              event.stopPropagation();
-              onCancel();
-            }
-          }}
           className={cn(
             SCAN_FIELD,
             'mr-1 w-auto min-w-0 flex-1 font-mono tabular-nums placeholder:text-kallo-text-muted/60'

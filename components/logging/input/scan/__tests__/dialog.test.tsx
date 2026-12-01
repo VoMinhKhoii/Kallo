@@ -246,6 +246,21 @@ describe('ScanDialog — barcode', () => {
     expect(await screen.findByText('Coconut Water')).toBeVisible();
   });
 
+  it('Escape while typing a code leaves the field, not the dialog', async () => {
+    const { user, onOpenChange } = open();
+    await user.click(screen.getByRole('button', { name: 'Type barcode' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Type barcode' }),
+      '8938'
+    );
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(
+      screen.queryByRole('textbox', { name: 'Type barcode' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Type barcode' })).toBeVisible();
+  });
+
   it('not found offers the label, and Enter manually logs a typed food', async () => {
     vi.mocked(searchBarcodeAction).mockResolvedValue({
       success: false,

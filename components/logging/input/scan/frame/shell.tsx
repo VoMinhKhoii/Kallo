@@ -24,6 +24,7 @@ export function ScanShell({
   title,
   dismissible,
   onDismiss,
+  onEscape,
   children,
 }: {
   open: boolean;
@@ -32,6 +33,9 @@ export function ScanShell({
   /** False while a save is in flight: it would still land server-side. */
   dismissible: boolean;
   onDismiss: () => void;
+  /** Escape takes this step back instead of closing (desktop: a phone's sheet
+   *  has no hardware Escape to speak of). */
+  onEscape?: () => void;
   children: ReactNode;
 }) {
   const phone = useIsMobile();
@@ -57,6 +61,13 @@ export function ScanShell({
       <DialogContent
         aria-describedby={undefined}
         showCloseButton={false}
+        // Radix hears Escape on the document before the focused field does,
+        // so a step back has to be taken here, not in the field.
+        onEscapeKeyDown={(event) => {
+          if (!onEscape) return;
+          event.preventDefault();
+          onEscape();
+        }}
         className={cn(
           'block w-auto max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 sm:max-w-[calc(100vw-2rem)]',
           dialogShell.card
