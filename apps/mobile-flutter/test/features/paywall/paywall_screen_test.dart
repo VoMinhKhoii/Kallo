@@ -317,10 +317,12 @@ void main() {
     );
     await pumpPaywall(tester, purchases: purchases);
 
-    // One sentence, no separate action row under it.
+    // One block of small print, no separate action row under it. Restore
+    // closes it: it is an action, not something to agree to. A link's name
+    // holds non-breaking spaces, so it never breaks across two lines.
     const sentence =
-        'By continuing you agree to our Restore, Terms and Privacy Policy, '
-        'and acknowledge it auto-renews until cancelled.';
+        'By continuing you agree to our Terms and Privacy\u00a0Policy. '
+        'The plan renews automatically until you cancel. Restore\u00a0purchases';
     expect(find.text(sentence, findRichText: true), findsOneWidget);
 
     final links = <String, TextSpan>{};
@@ -333,13 +335,18 @@ void main() {
           }
           return true;
         });
-    expect(links.keys, ['Restore', 'Terms', 'Privacy Policy']);
+    expect(links.keys, [
+      'Terms',
+      'Privacy\u00a0Policy',
+      'Restore\u00a0purchases',
+    ]);
     for (final link in links.values) {
       expect(link.style?.decoration, TextDecoration.underline);
     }
 
     // Restore goes to the store, like the row it replaces did.
-    (links['Restore']!.recognizer! as TapGestureRecognizer).onTap!();
+    (links['Restore\u00a0purchases']!.recognizer! as TapGestureRecognizer)
+        .onTap!();
     await _frames(tester);
     expect(purchases.restoreCalls, 1);
   });
