@@ -119,7 +119,13 @@ DaySeriesBucket? _bucketAt(NutrientDaySeries series, int index) =>
 String formatDateSpan(String startDate, String endDate, String locale) {
   final start = DateTime.tryParse(startDate);
   if (start == null) return '';
-  String monthOf(DateTime d) => DateFormat.MMM(locale).format(d);
+  // Vietnamese capitalises "Tháng" only where it starts a sentence; in a
+  // span it runs on as "22 – 28 tháng 11 2026".
+  String monthOf(DateTime d) {
+    final month = DateFormat.MMM(locale).format(d);
+    return locale.startsWith('vi') ? month.toLowerCase() : month;
+  }
+
   String full(DateTime d) => '${d.day} ${monthOf(d)} ${d.year}';
 
   if (startDate == endDate) return full(start);

@@ -128,6 +128,6 @@ class _CheatRecentsPickerState extends ConsumerState<CheatRecentsPicker> {
 String _when(String loggedAt, String locale) {
   final at = DateTime.tryParse(loggedAt)?.toLocal();
   if (at == null) return '';
-  final day = DateFormat('EEE, MMM d', locale).format(at);
+  final day = DateFormat.MMMEd(locale).format(at);
   return '$day · ${formatLoggedTime(at, locale: locale)}';
 }

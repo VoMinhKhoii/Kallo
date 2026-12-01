@@ -142,6 +142,43 @@ describe('toParsedMeal vessel mapping', () => {
       expect(parsed.items[0]?.vessel).toBeUndefined();
     });
 
+    for (const count of [0, 0.1, -2, 21, Number.NaN]) {
+      it(`drops a container vessel counting ${count} vessels`, () => {
+        const parsed = toParsedMeal(
+          pipelineResult({
+            family: 'bowl',
+            tier: 1,
+            dishClass: 'solid',
+            count,
+            provenance: 'vessel_prior',
+          })
+        );
+        expect(parsed.items[0]?.vessel).toBeUndefined();
+      });
+    }
+
+    it('keeps half and two bowls, with the one-bowl rice size', () => {
+      for (const count of [0.5, 2]) {
+        const parsed = toParsedMeal(
+          pipelineResult({
+            family: 'bowl',
+            tier: 1,
+            dishClass: 'solid',
+            count,
+            smallBowlG: 150,
+            provenance: 'vessel_prior',
+          })
+        );
+        expect(parsed.items[0]?.vessel).toEqual({
+          family: 'bowl',
+          tier: 1,
+          dishClass: 'solid',
+          count,
+          smallBowlG: 150,
+        });
+      }
+    });
+
     it('keeps the fractional counts the prompt legitimately emits', () => {
       // "một lát rưỡi" → 1.5. Valid, and both clients must render it.
       const parsed = toParsedMeal(
@@ -158,6 +195,47 @@ describe('toParsedMeal vessel mapping', () => {
         tier: 3,
         count: 1.5,
         kind: 'fish',
+      });
+    });
+  });
+
+  describe('unit and fractional quantity preservation', () => {
+    it('preserves serving unit and fractional quantity for relogged/staged items', () => {
+      const base = pipelineResult();
+      base.mealItems[0].ingredients[0].estimatedGrams = 0.5;
+      base.mealItems[0].ingredients[0].userFacingUnit = 'serving';
+      const half = toParsedMeal(base);
+      expect(half.items[0]).toMatchObject({ unit: 'serving', quantity: 0.5 });
+
+      base.mealItems[0].ingredients[0].estimatedGrams = 1 / 3;
+      const third = toParsedMeal(base);
+      expect(third.items[0]).toMatchObject({
+        unit: 'serving',
+        quantity: 0.333,
+      });
+
+      base.mealItems[0].ingredients[0].estimatedGrams = 1.5;
+      const oneHalf = toParsedMeal(base);
+      expect(oneHalf.items[0]).toMatchObject({
+        unit: 'serving',
+        quantity: 1.5,
+      });
+    });
+
+    it('preserves ml unit and sub-10 g fractional weights without rounding to 0', () => {
+      const base = pipelineResult();
+      base.mealItems[0].ingredients[0].estimatedGrams = 350;
+      base.mealItems[0].ingredients[0].userFacingUnit = 'ml';
+      expect(toParsedMeal(base).items[0]).toMatchObject({
+        unit: 'ml',
+        quantity: 350,
+      });
+
+      base.mealItems[0].ingredients[0].estimatedGrams = 0.25;
+      base.mealItems[0].ingredients[0].userFacingUnit = 'g';
+      expect(toParsedMeal(base).items[0]).toMatchObject({
+        unit: 'g',
+        quantity: 0.25,
       });
     });
   });

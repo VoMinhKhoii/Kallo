@@ -10,7 +10,11 @@ import '../../../shared/widgets/list/grouped_list_card.dart';
 import '../../../shared/widgets/list/list_row.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
+import '../../../shared/widgets/panes/list_pane.dart';
+import '../../../shared/widgets/icons/lucide_bell.dart';
+import '../../../shell/window/window_layout.dart';
 import '../../../theme/calm_tokens.dart';
+import '../../../theme/kallo_theme.dart';
 import '../../circle/screens/circle_manage_screen.dart';
 import '../../onboarding/data/profile_row.dart';
 import '../../onboarding/providers/onboarding_providers.dart'
@@ -20,10 +24,10 @@ import '../../onboarding/widgets/onboarding_nudge.dart';
 import '../logic/profile_summaries.dart';
 import '../logic/settings_spacing.dart';
 import '../widgets/account/ai_consent_toggle.dart';
-import '../widgets/account/auto_share_to_circle_toggle.dart';
+import '../data/profile_preferences.dart';
+import '../widgets/account/profile_switch_row.dart';
 import '../widgets/account/sign_out_row.dart';
 import '../widgets/account/subscription_section.dart';
-import '../widgets/appearance/appearance_row.dart';
 import '../widgets/chrome/settings_navigator.dart';
 import '../widgets/list/settings_group.dart';
 import '../widgets/profile/settings_profile_header.dart';
@@ -87,19 +91,30 @@ class _SettingsList extends ConsumerWidget {
       _NutritionProfileGroup(profile: profile),
 
       // ── Preferences ─────────────────────────────────────────────────────
-      // Appearance is a device setting and shows at once. The two switches
-      // wait for the profile (web parity) — an enabled switch with no profile
-      // row can only produce an error.
-      SettingsGroup(
-        label: tr('settings.preferences'),
-        children: [
-          const AppearanceRow(),
-          if (profile != null) ...[
-            AutoShareToCircleToggle(value: profile.autoShareToCircle),
+      // The switches wait for the profile (web parity) — an enabled switch
+      // with no profile row can only produce an error.
+      if (profile != null)
+        SettingsGroup(
+          label: tr('settings.preferences'),
+          children: [
+            ProfileSwitchRow(
+              value: profile.autoShareToCircle,
+              icon: LucideIcons.users300,
+              labelKey: 'settings.sharing.autoShareLabel',
+              errorKey: 'settings.sharing.error',
+              save: setAutoShareToCircle,
+            ),
+            ProfileSwitchRow(
+              value: profile.mealRemindersEnabled,
+              // Drawn, not the font glyph: the w300 font's bell fills solid.
+              leading: LucideBell(size: KalloIcons.size, color: kInk),
+              labelKey: 'settings.reminders.label',
+              errorKey: 'settings.reminders.error',
+              save: setMealReminders,
+            ),
             const AiConsentToggle(),
           ],
-        ],
-      ),
+        ),
 
       if (showSubscription) const SubscriptionSection(),
 
@@ -124,21 +139,32 @@ class _SettingsList extends ConsumerWidget {
     ];
 
     return Screen(
+      bounded: true,
       glow: true,
       bottom: false,
-      child: ScrollSeparator(
-        header: PageHeader(
-          title: tr('settings.title'),
-          // The root's back leaves settings entirely, so it pops the ROUTER,
-          // not the nested navigator.
-          onBack: () => GoRouter.of(context).pop(),
-        ),
-        child: ListView.separated(
-          padding: SettingsSpacing.rowList(context),
-          itemCount: items.length,
-          itemBuilder: (_, i) => items[i],
-          separatorBuilder:
-              (_, __) => const SizedBox(height: SettingsSpacing.group),
+      child: ListPane(
+        emptyDetail: const SizedBox.shrink(),
+        child: ScrollSeparator(
+          header: Padding(
+            // Beside a detail, level with the detail's large title: a
+            // `PageHeader` in a detail pane sits 2pt lower than one outside.
+            padding: EdgeInsets.only(
+              top: WindowLayout.of(context).twoPane ? 2 : 0,
+            ),
+            child: PageHeader(
+              title: tr('settings.title'),
+              // The root's back leaves settings entirely, so it pops the
+              // ROUTER, not the nested navigator.
+              onBack: () => GoRouter.of(context).pop(),
+            ),
+          ),
+          child: ListView.separated(
+            padding: SettingsSpacing.rowList(context),
+            itemCount: items.length,
+            itemBuilder: (_, i) => items[i],
+            separatorBuilder:
+                (_, __) => const SizedBox(height: SettingsSpacing.group),
+          ),
         ),
       ),
     );
@@ -164,6 +190,7 @@ class _NutritionProfileGroup extends StatelessWidget {
       children: [
         ListRow(
           icon: LucideIcons.user300,
+          selected: SettingsNavigator.selectedOf(context) == AboutYouPage,
           label: tr('settings.rows.aboutYou'),
           subline: ProfileSummaries.aboutYou(profile, locale),
           showChevron: true,
@@ -171,6 +198,7 @@ class _NutritionProfileGroup extends StatelessWidget {
         ),
         ListRow(
           icon: LucideIcons.target300,
+          selected: SettingsNavigator.selectedOf(context) == GoalPacePage,
           label: tr('settings.rows.goalPace'),
           subline: ProfileSummaries.goal(profile, locale),
           showChevron: true,
@@ -178,6 +206,7 @@ class _NutritionProfileGroup extends StatelessWidget {
         ),
         ListRow(
           icon: LucideIcons.utensilsCrossed300,
+          selected: SettingsNavigator.selectedOf(context) == CookingPage,
           label: tr('settings.rows.cooking'),
           subline: ProfileSummaries.cooking(profile),
           showChevron: true,
@@ -185,6 +214,7 @@ class _NutritionProfileGroup extends StatelessWidget {
         ),
         ListRow(
           icon: LucideIcons.globe300,
+          selected: SettingsNavigator.selectedOf(context) == RegionPage,
           label: tr('settings.rows.region'),
           subline: ProfileSummaries.region(profile, locale),
           showChevron: true,

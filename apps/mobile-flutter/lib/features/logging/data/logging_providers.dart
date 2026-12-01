@@ -24,9 +24,11 @@ import '../../dashboard/data/dashboard_cache.dart';
 import '../../dashboard/data/dashboard_providers.dart' as dash;
 import '../../nutrition/providers/nutrition_overview_provider.dart';
 import '../logic/meal_log_mode.dart';
+import 'days/day_list_provider.dart';
 import 'logging_keys.dart';
 import 'logging_models.dart';
 import 'handoff_slots.dart';
+import '../../../services/push/ask_after_save.dart';
 
 /// Identity for the day query family: (userId, date). The timezone offset is
 /// derived at fetch time (it's constant within a session), matching the RN hook
@@ -258,6 +260,7 @@ void invalidateMealSurfaces(
     invalidate(loggingDayProvider(LoggingDayArgs(userId, date)));
   }
   invalidate(mealDatesProvider(userId));
+  invalidate(loggingDayListProvider(userId));
   invalidate(recentCheatOccasionsProvider(userId));
   invalidate(dash.dashboardBundleProvider((userId: userId, date: date)));
   // A meal written before the dashboard first opened this session must not be
@@ -357,6 +360,7 @@ class ConfirmMealNotifier extends FamilyNotifier<bool, String> {
         if (edits != null && edits.isNotEmpty) 'edits': edits,
         if (levels != null) 'levels': levels,
       });
+      askForNotificationsAfterSave(ref.read);
     } finally {
       // onSettled: refetch the day (awaited — the feed swaps the pending card
       // for the saved one) + invalidate the other meal-keyed surfaces. The busy

@@ -32,7 +32,10 @@ function request(
 }
 
 const upstream = vi.fn(
-  async (_req: Request) => new Response('from origin', { status: 200 })
+  async (
+    _req: Request,
+    _init?: RequestInit & { cf?: Record<string, unknown> }
+  ) => new Response('from origin', { status: 200 })
 );
 
 beforeEach(() => {
@@ -198,5 +201,98 @@ describe('fetch', () => {
 
     expect(res.status).toBe(200);
     expect(upstream).toHaveBeenCalledOnce();
+  });
+});
+
+describe('fetch: crawler copies of public pages', () => {
+  const GPTBOT =
+    'Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)';
+
+  it('fetches a crawler page through the cache, under its own address', async () => {
+    await worker.fetch(
+      request('/vi/calories/mi-goi', { headers: { 'User-Agent': GPTBOT } }),
+      makeEnv()
+    );
+
+    const [req, init] = upstream.mock.calls[0];
+    expect(req.url).toBe(`https://${ORIGIN}/vi/calories/mi-goi?_edge=crawler`);
+    expect(req.headers.get('X-Origin-Verify')).toBe('origin-secret');
+    expect(req.headers.get('X-Forwarded-Host')).toBe('kallo.fit');
+    expect(init?.cf).toEqual({
+      cacheEverything: true,
+      cacheTtlByStatus: { '200-299': 86_400, '300-599': -1 },
+    });
+  });
+
+  it('forwards a browser exactly as before', async () => {
+    await worker.fetch(
+      request('/vi/calories/mi-goi', {
+        headers: { 'User-Agent': 'Mozilla/5.0 Safari/604.1' },
+      }),
+      makeEnv()
+    );
+
+    const [req, init] = upstream.mock.calls[0];
+    expect(req.url).toBe(`https://${ORIGIN}/vi/calories/mi-goi`);
+    expect(init).toBeUndefined();
+  });
+
+  it('takes the cache address out of a redirect', async () => {
+    upstream.mockResolvedValueOnce(
+      new Response(null, {
+        status: 307,
+        headers: { location: '/en/docs/overview?_edge=crawler' },
+      })
+    );
+    const res = await worker.fetch(
+      request('/en/docs', { headers: { 'User-Agent': GPTBOT } }),
+      makeEnv()
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe('/en/docs/overview');
+  });
+});
+
+describe('scheduled: the meal-reminder tick', () => {
+  const event = { cron: '*/15 * * * *', scheduledTime: 0 };
+
+  it('posts the tick to the origin with the origin lock and the bearer', async () => {
+    const env = { ...makeEnv(), REMINDER_TICK_SECRET: 'tick-secret' };
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    await worker.scheduled(event, env);
+
+    expect(upstream).toHaveBeenCalledOnce();
+    const [url, init] = upstream.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe(`https://${ORIGIN}/api/v1/reminders/tick`);
+    expect(init.method).toBe('POST');
+    expect(init.headers).toEqual({
+      'X-Origin-Verify': 'origin-secret',
+      Authorization: 'Bearer tick-secret',
+    });
+    log.mockRestore();
+  });
+
+  it('does nothing without its secret', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await worker.scheduled(event, makeEnv());
+
+    expect(upstream).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('logs a failed tick instead of throwing', async () => {
+    const env = { ...makeEnv(), REMINDER_TICK_SECRET: 'tick-secret' };
+    upstream.mockResolvedValueOnce(new Response('nope', { status: 503 }));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(worker.scheduled(event, env)).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalledWith('reminder tick failed: 503 nope');
+    error.mockRestore();
   });
 });

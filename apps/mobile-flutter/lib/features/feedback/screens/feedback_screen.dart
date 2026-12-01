@@ -9,7 +9,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../models/http/api_error.dart';
 import '../../../services/http/api_client.dart';
-import '../../../shared/widgets/chrome/inline_nav_bar.dart';
+import '../../../shared/widgets/chrome/sub_page_header.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
 import '../widgets/feedback_form.dart';
@@ -17,7 +17,7 @@ import '../widgets/feedback_success.dart';
 
 /// Marketing version — kept in sync with `pubspec.yaml` (no `package_info_plus`
 /// dependency), mirroring the `_appVersion` constant in the settings screen.
-const String _appVersion = '1.0.1';
+const String _appVersion = '1.0.4';
 
 const int _maxScreenshotBytes = 5 * 1024 * 1024;
 
@@ -205,12 +205,11 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     return Screen(
       bottom: false,
       child: ScrollSeparator(
-        // The same inline bar as every settings sub-page — this is one,
-        // pushed from the settings list; it just lives in its own feature.
-        header: InlineNavBar(
+        // The same header as every settings sub-page — this is one, pushed
+        // from the settings list; it just lives in its own feature.
+        header: SubPageHeader(
           title: tr('settings.feedback.title'),
           parentTitle: tr('settings.title'),
-          onBack: () => Navigator.of(context).pop(),
         ),
         child:
             _sent

@@ -139,21 +139,40 @@ class _Body extends StatelessWidget {
   }
 }
 
-/// The net change beside the hero weight, e.g. "↓ 1.2". A text arrow, not an
-/// icon, so it sits on the hero number's baseline; 14/500 muted — a figure that
-/// qualifies the hero rather than competing with it. Only rendered when there's
-/// a real trend (the caller guards on it).
+/// The net change beside the hero weight, an arrow and "1.2"; muted, a figure
+/// that qualifies the hero rather than competing with it. Only rendered when
+/// there's a real trend (the caller guards on it).
+///
+/// The arrow is the Lucide glyph Nutrition's calorie change uses, set inside
+/// the text run so the figure keeps the hero's baseline. It was the character
+/// "↓", which the app's font does not have: it drew from whatever fallback
+/// font the system picked, and not at all where there was none.
 class _TrendBadge extends StatelessWidget {
   const _TrendBadge({required this.delta});
 
   final double delta;
 
   @override
-  Widget build(BuildContext context) {
-    final arrow = delta > 0 ? '↑' : '↓';
-    return Text(
-      '$arrow ${delta.abs().toStringAsFixed(1)}',
-      style: dashBody(color: kInkMuted, tabular: true),
-    );
-  }
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: [
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Icon(
+            delta > 0 ? LucideIcons.arrowUp400 : LucideIcons.arrowDown400,
+            size: 15,
+            color: kInkMuted,
+            // An icon is silent unless it is named; the character it
+            // replaces was read aloud as an arrow.
+            semanticLabel: tr(
+              delta > 0 ? 'common.increase' : 'common.decrease',
+            ),
+          ),
+        ),
+        const WidgetSpan(child: SizedBox(width: 2)),
+        TextSpan(text: delta.abs().toStringAsFixed(1)),
+      ],
+    ),
+    style: dashBody(color: kInkMuted, tabular: true),
+  );
 }

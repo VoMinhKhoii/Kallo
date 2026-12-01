@@ -91,6 +91,36 @@ List<int> weightDayOffsets(List<String> dates, int count) {
   return offsets;
 }
 
+/// How far a reading's dot reaches from its centre: the 4pt dot and half of
+/// its 2pt card-coloured ring (`weight_chart_series.dart`).
+const double kWeightDotReach = 5;
+
+/// How far the newest reading's halo reaches (`TodayDotPainter`).
+const double kWeightTodayReach = 9;
+
+/// The chart's x domain.
+///
+/// One point: centred. The lone spot sits at x = 0, so a 0…1 domain pinned
+/// it (and its tick label) against the plot's left edge with the label's own
+/// width hanging outside; a symmetric −0.5…0.5 puts both in the middle. The
+/// "today" VerticalLine at the last offset (= 0) stays inside it.
+///
+/// Otherwise the first reading (day 0) to [last], widened so the first dot
+/// and, where [endReach] asks for it, the newest one's halo are whole inside
+/// [plotWidth]. The plot clips at its edges, and cut the first dot in half.
+({double min, double max}) weightXDomain({
+  required bool single,
+  required double last,
+  required double plotWidth,
+  required double endReach,
+}) {
+  if (single) return (min: -0.5, max: 0.5);
+  final inner = plotWidth - kWeightDotReach - endReach;
+  if (last <= 0 || inner <= 0) return (min: 0, max: last);
+  final perPoint = last / inner;
+  return (min: -kWeightDotReach * perPoint, max: last + endReach * perPoint);
+}
+
 /// Short numeric x tick labels keyed by DAY OFFSET — e.g. `6/7` … `Now`.
 ///
 /// [dates] are the `YYYY-MM-DD` strings parallel to the plotted weights; when
@@ -103,6 +133,7 @@ List<int> weightDayOffsets(List<String> dates, int count) {
 ///
 /// [domainEnd] is the x value at the plot's RIGHT edge: past the last offset
 /// when the chart draws a forecast tail, the last offset itself otherwise.
+/// [domainStart] is the one at its LEFT edge ([weightXDomain]).
 Map<int, String> weightXTickLabels({
   required int pointCount,
   required List<int> offsets,
@@ -111,6 +142,7 @@ Map<int, String> weightXTickLabels({
   required double plotWidth,
   required TextStyle style,
   required TextScaler textScaler,
+  double domainStart = 0,
   double? domainEnd,
 }) {
   if (pointCount <= 0) return const {};
@@ -172,6 +204,7 @@ Map<int, String> weightXTickLabels({
 
   Map<int, String> placed(Map<int, String> labels) => _dropColliding(
     labels,
+    domainStart: domainStart,
     domainEnd: domainEnd ?? span.toDouble(),
     plotWidth: plotWidth,
     style: style,
@@ -207,44 +240,62 @@ Map<int, String> weightXTickLabels({
 /// - a forecast tail extends the x domain past the last reading, packing every
 ///   tick into the left ~80% of the plot.
 /// Seen on device as "16/9Hiện tại".
+///
+/// A date label pulled off its own date keeps [kWeightPulledTickGap] from
+/// its neighbour, and of the two it is the one that goes: the first tick,
+/// pulled in from the plot's left edge, used to stand 7pt from the second.
 Map<int, String> _dropColliding(
   Map<int, String> labels, {
+  required double domainStart,
   required double domainEnd,
   required double plotWidth,
   required TextStyle style,
   required TextScaler textScaler,
 }) {
   final keys = labels.keys.toList()..sort();
+  final domain = domainEnd - domainStart;
   // Centred on its tick unless that overhangs the plot's nearer edge, in which
   // case it is pulled in to [kWeightDateEdgeInset] from that edge — fl_chart's
   // `calcFitInsideOffset`, which the date row's `fitInside` applies.
-  ({double left, double right}) box(int key) {
+  ({double left, double right, bool pulled}) box(int key) {
     final width = _measure(labels[key]!, style, textScaler);
-    final centre = domainEnd > 0 ? key / domainEnd * plotWidth : 0.0;
+    final centre = domain > 0 ? (key - domainStart) / domain * plotWidth : 0.0;
     var left = centre - width / 2;
+    final centred = left;
     if (centre < plotWidth / 2) {
       if (left < 0) left = kWeightDateEdgeInset;
     } else if (left + width > plotWidth) {
       left = plotWidth - kWeightDateEdgeInset - width;
     }
-    return (left: left, right: left + width);
+    return (left: left, right: left + width, pulled: left != centred);
   }
 
   final now = box(keys.last);
   final kept = <int, String>{};
-  double? keptRight;
+  ({double left, double right, bool pulled})? previous;
   for (final key in keys.take(keys.length - 1)) {
     final tick = box(key);
-    final hitsPrevious =
-        keptRight != null && tick.left < keptRight + kWeightAxisGap;
-    final hitsNow = tick.right + kWeightAxisGap > now.left;
-    if (hitsPrevious || hitsNow) continue;
+    if (tick.right + kWeightAxisGap > now.left) continue;
+    final last = previous;
+    if (last != null) {
+      final gap =
+          last.pulled || tick.pulled ? kWeightPulledTickGap : kWeightAxisGap;
+      if (tick.left < last.right + gap) {
+        if (!last.pulled || tick.pulled) continue;
+        kept.remove(kept.keys.last);
+      }
+    }
     kept[key] = labels[key]!;
-    keptRight = tick.right;
+    previous = tick;
   }
   kept[keys.last] = labels[keys.last]!;
   return kept;
 }
+
+/// The least clear space beside a date label pulled off its own date. Nearer
+/// than this, two dates read as one run of figures and the pulled one seems
+/// to name its neighbour's day.
+const double kWeightPulledTickGap = 24;
 
 /// How far `fitInside` keeps an edge date label from the plot's edge. Passed to
 /// the date row explicitly (fl_chart's own default is also 6) so the collision

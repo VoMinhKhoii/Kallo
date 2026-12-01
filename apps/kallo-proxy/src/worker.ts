@@ -2,8 +2,9 @@
  * kallo-proxy — the Cloudflare Worker in front of Cloud Run on `kallo.fit/*`
  * and `*.kallo.fit/*` (`media.kallo.fit` and `admin.kallo.fit` have their own
  * routes). Deployed by hand with wrangler; see `../README.md`. It forwards every request to the Cloud Run origin with the
- * origin-lock secret, and refuses per-IP floods on the anonymous surfaces
- * before they cost a Cloud Run request.
+ * origin-lock secret, refuses per-IP floods on the anonymous surfaces
+ * before they cost a Cloud Run request, and serves crawlers cached copies of
+ * public pages (`crawler-cache.ts`).
  *
  * The flood limit is a breaker, never the real limit: carrier NAT puts many
  * real users behind one address, and Workers rate limits count per Cloudflare
@@ -11,6 +12,8 @@
  * stays the authority. A refusal here answers in the shape each client
  * already parses, so no client needs to know the edge exists.
  */
+
+import { fetchCrawlerCopy, isCrawlerPageRequest } from './crawler-cache';
 
 /** The Workers Rate Limiting binding (`ratelimits` in wrangler.jsonc). */
 export interface RateLimiter {
@@ -30,6 +33,17 @@ export interface Env {
    * the app's own `authRefresh` breaker uses.
    */
   REFRESH_FLOOD: RateLimiter;
+  /**
+   * Bearer for the app's meal-reminder tick (`POST /api/v1/reminders/tick`),
+   * the same value as the Cloud Run secret. Unset → the cron does nothing.
+   */
+  REMINDER_TICK_SECRET?: string;
+}
+
+/** The slice of the Workers `ScheduledController` the cron reads. */
+export interface ScheduledEvent {
+  cron: string;
+  scheduledTime: number;
 }
 
 /** How a surface's refusal has to look to the client that called it. */
@@ -196,11 +210,43 @@ async function floodRefusal(
   }
 }
 
+/**
+ * The meal-reminder scheduler: every 15 minutes (`triggers.crons` in
+ * wrangler.jsonc) ask the app to run one reminder tick. Cloudflare cron
+ * triggers fire on time, which GitHub Actions' schedule does not; the app
+ * decides who is due on their own clock. A failed tick is simply retried by
+ * the next one — each checkpoint stays open for 90 minutes.
+ */
+export async function runReminderTick(env: Env): Promise<void> {
+  if (!env.REMINDER_TICK_SECRET) {
+    console.error('reminder tick skipped: REMINDER_TICK_SECRET is not set');
+    return;
+  }
+  const response = await fetch(`https://${env.ORIGIN}/api/v1/reminders/tick`, {
+    method: 'POST',
+    headers: {
+      'X-Origin-Verify': env.ORIGIN_SECRET,
+      Authorization: `Bearer ${env.REMINDER_TICK_SECRET}`,
+    },
+  });
+  const body = await response.text();
+  if (!response.ok) {
+    console.error(`reminder tick failed: ${response.status} ${body}`);
+    return;
+  }
+  console.log(`reminder tick: ${body}`);
+}
+
 export default {
+  async scheduled(_event: ScheduledEvent, env: Env): Promise<void> {
+    await runReminderTick(env);
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     const refused = await floodRefusal(request, env);
     if (refused) return refused;
 
+    const crawler = isCrawlerPageRequest(request);
     const url = new URL(request.url);
     const originalHost = url.hostname;
     url.hostname = env.ORIGIN;
@@ -210,6 +256,6 @@ export default {
     forwarded.headers.set('X-Origin-Verify', env.ORIGIN_SECRET);
     forwarded.headers.set('X-Forwarded-Host', originalHost);
     forwarded.headers.set('X-Forwarded-Proto', 'https');
-    return fetch(forwarded);
+    return crawler ? fetchCrawlerCopy(forwarded) : fetch(forwarded);
   },
 };

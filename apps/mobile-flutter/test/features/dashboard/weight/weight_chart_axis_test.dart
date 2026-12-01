@@ -156,7 +156,7 @@ void main() {
         offsets: const [0, 11, 22],
         dates: const ['2026-08-28', '2026-09-08', '2026-09-19'],
         locale: 'en',
-        plotWidth: 300,
+        plotWidth: 600,
         style: dashMeta(),
         textScaler: TextScaler.noScaling,
       );
@@ -201,7 +201,7 @@ void main() {
         offsets: const [0, 20],
         dates: const ['2026-08-28', '2026-09-17'],
         locale: 'en',
-        plotWidth: 300,
+        plotWidth: 600,
         style: dashMeta(),
         textScaler: TextScaler.noScaling,
       );

@@ -20,7 +20,7 @@ import '../../circle/data/circle_providers.dart';
 import '../logic/settings_spacing.dart';
 import '../widgets/profile/photo_action_sheet.dart';
 import '../../../shared/widgets/form/save_dock.dart';
-import '../../../shared/widgets/chrome/inline_nav_bar.dart';
+import '../../../shared/widgets/chrome/sub_page_header.dart';
 import '../../../shared/widgets/typography/section_header_row.dart';
 import '../../../models/http/api_error.dart';
 
@@ -147,9 +147,10 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
     }
 
     return Screen(
+      bounded: true,
       bottom: false,
       child: ScrollSeparator(
-        header: InlineNavBar(
+        header: SubPageHeader(
           title: tr('settings.identity.title'),
           parentTitle: tr('settings.title'),
         ),

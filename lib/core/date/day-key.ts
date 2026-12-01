@@ -12,6 +12,8 @@
  * offset — so a client crossing a DST boundary must send the right one.
  */
 
+import { MS_PER_DAY } from '@/lib/core/date/ms';
+
 const MS_PER_MINUTE = 60_000;
 
 function toEpochMs(instant: Date | number): number {
@@ -44,6 +46,18 @@ export function toLocalDayKey(
   return toUtcDayKey(toLocalCalendarDate(instant, timezoneOffset));
 }
 
+/**
+ * Whether the local day `dayKey` is before the viewer's today at `now`. For an
+ * instant, pass its day: `isPastDayKey(toLocalDayKey(at, offset), offset)`.
+ */
+export function isPastDayKey(
+  dayKey: string,
+  timezoneOffset: number,
+  now: Date | number = new Date()
+): boolean {
+  return dayKey < toLocalDayKey(now, timezoneOffset);
+}
+
 /** Monday-first weekday of a UTC-anchored date: Monday 0 … Sunday 6. */
 export function mondayIndex(date: Date): number {
   return (date.getUTCDay() + 6) % 7;
@@ -52,4 +66,9 @@ export function mondayIndex(date: Date): number {
 /** A day key read as UTC midnight — the anchor day arithmetic runs on. */
 export function dayKeyToUtcDate(dayKey: string): Date {
   return new Date(`${dayKey}T00:00:00.000Z`);
+}
+
+/** `YYYY-MM-DD` moved by whole calendar days. */
+export function shiftDayKey(date: string, days: number): string {
+  return toUtcDayKey(dayKeyToUtcDate(date).getTime() + days * MS_PER_DAY);
 }
