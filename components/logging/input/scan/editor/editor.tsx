@@ -1,20 +1,15 @@
 'use client';
 
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import {
-  COMPOSITION_COLORS,
-  COMPOSITION_ICONS,
-} from '@/components/shared/nutrition/composition';
-import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
-import { SheetCapsuleButton } from '@/components/shared/sheet-capsule-button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/core/ui/cn';
 import { formatSize } from '@/lib/domain/scan/amount';
 import {
   basesFor,
@@ -30,31 +25,36 @@ import {
   SCAN_MICRONUTRIENT_DEFINITIONS,
   type ScanNutrientDefinition,
 } from '@/lib/domain/scan/nutrients';
-import { ScanPanel } from '../panel/panel';
-import { ScanEditorField } from './field';
-
-const MACRO_KEY = {
-  proteinGrams: 'protein',
-  carbsGrams: 'carbohydrate',
-  fatGrams: 'fat',
-} as const;
+import {
+  SCAN_BARE,
+  SCAN_PRIMARY,
+  ScanBody,
+  ScanFooter,
+  ScanHeader,
+} from '../frame/chrome';
+import { SCAN_FIELD, ScanEditorField } from './field';
 
 /**
  * Edit everything about a food — its name, what its values are per, the four
  * the log requires and every other nutrient the app knows — or type one from
- * scratch ("New food"). The Flutter app's `ScanFoodEditor`. Done hands back
- * the edited food; nothing is saved until Add meal on the result.
+ * scratch ("New food"). Fields are Log weight's; the other nutrients fold
+ * away until asked for. Done hands back the edited food; nothing is saved
+ * until Add meal on the result.
  */
 export function ScanFoodEditor({
   food,
   isNew,
   onDone,
   onCancel,
+  onClose,
 }: {
   food: ScanFood;
   isNew: boolean;
   onDone: (food: ScanFood) => void;
+  /** Back to where the editor opened from. */
   onCancel: () => void;
+  /** Closes the dialog. */
+  onClose: () => void;
 }) {
   const t = useTranslations('logging');
   const [name, setName] = useState(food.name);
@@ -63,105 +63,124 @@ export function ScanFoodEditor({
     unit: food.unit,
   });
   const [fields, setFields] = useState(() => fieldTexts(food.values));
+  const [moreOpen, setMoreOpen] = useState(false);
   const valid = isDraftValid(name, fields);
   const basisLabel = (b: ScanBasis) =>
     b.unit === 'serving'
       ? `${b.amount} ${t('scan.servings', { count: b.amount })}`
       : formatSize(b.amount, b.unit);
 
-  const field = (d: ScanNutrientDefinition) => {
-    const macro = MACRO_KEY[d.key as keyof typeof MACRO_KEY];
-    return (
-      <ScanEditorField
-        key={d.key}
-        label={t(`ocrNutrients.${d.labelKey}`)}
-        unit={d.unit}
-        value={fields[d.key]}
-        error={fieldError(d.key, fields[d.key])}
-        icon={macro ? COMPOSITION_ICONS[macro] : undefined}
-        iconColor={macro ? COMPOSITION_COLORS[macro] : undefined}
-        onChange={(value) => setFields((f) => ({ ...f, [d.key]: value }))}
-      />
-    );
-  };
-  const caption = (text: string) => (
-    <h3 className="px-4 pt-5 pb-1.5 text-[14px] text-kallo-text-muted">
-      {text}
-    </h3>
+  const field = (d: ScanNutrientDefinition) => (
+    <ScanEditorField
+      key={d.key}
+      label={t(`ocrNutrients.${d.labelKey}`)}
+      unit={d.unit}
+      value={fields[d.key]}
+      error={fieldError(d.key, fields[d.key])}
+      onChange={(value) => setFields((f) => ({ ...f, [d.key]: value }))}
+    />
   );
 
   return (
-    <ScanPanel
-      level="full"
-      label={t(isNew ? 'scan.newFood' : 'scan.edit')}
-      header={
-        <ResponsiveSheetHeader
-          title={t(isNew ? 'scan.newFood' : 'scan.edit')}
-          closeLabel={t('scan.close')}
-          onClose={onCancel}
-          trailing={
-            <SheetCapsuleButton
-              label={t('scan.done')}
-              disabled={!valid}
-              onClick={() => onDone(draftToFood(food, { name, basis, fields }))}
-            />
-          }
-        />
-      }
-    >
-      <input
-        aria-label={t('scan.foodName')}
-        placeholder={t('scan.foodName')}
-        value={name}
-        maxLength={200}
-        onChange={(event) => setName(event.target.value)}
-        className="h-[52px] w-full rounded-[22px] bg-card px-4 text-[16px] text-kallo-text outline-none placeholder:text-kallo-text-muted"
+    <>
+      <ScanHeader
+        title={t(isNew ? 'scan.newFood' : 'scan.edit')}
+        closeLabel={t('scan.close')}
+        onClose={onClose}
       />
-      <div className="mt-3 flex min-h-[52px] items-center justify-between rounded-[22px] bg-card px-4">
-        <span className="text-[16px] text-kallo-text">
-          {t('scan.valuesPer')}
-        </span>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={t('scan.valuesPer')}
-            className="flex items-center gap-1 text-[16px] text-kallo-text outline-none"
+      <ScanBody className="flex flex-col gap-4 pb-1">
+        <label className="flex flex-col gap-1.5">
+          <span className="font-medium text-[13px] text-kallo-text">
+            {t('scan.foodName')}
+          </span>
+          <input
+            aria-label={t('scan.foodName')}
+            value={name}
+            maxLength={200}
+            onChange={(event) => setName(event.target.value)}
+            className={SCAN_FIELD}
+          />
+        </label>
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-medium text-[13px] text-kallo-text">
+            {t('scan.valuesPer')}
+          </span>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={t('scan.valuesPer')}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-kallo-border bg-card px-3 font-medium text-[13px] text-kallo-text outline-none transition-colors hover:bg-kallo-hover"
+            >
+              {basisLabel(basis)}
+              <ChevronsUpDown className="size-icon-small text-kallo-text-muted" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="min-w-44 rounded-xl border-kallo-border/60 p-1.5"
+            >
+              {basesFor({ amount: food.basisAmount, unit: food.unit }).map(
+                (b) => (
+                  <DropdownMenuItem
+                    key={`${b.amount}-${b.unit}`}
+                    onSelect={() => setBasis(b)}
+                    className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px]"
+                  >
+                    <Check
+                      className={cn(
+                        'size-icon-inline',
+                        !(b.amount === basis.amount && b.unit === basis.unit) &&
+                          'opacity-0'
+                      )}
+                    />
+                    {basisLabel(b)}
+                  </DropdownMenuItem>
+                )
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {SCAN_MACRO_DEFINITIONS.map(field)}
+        </div>
+        <div>
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((open) => !open)}
+            className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[13px] text-kallo-text-muted transition-colors hover:text-kallo-text"
           >
-            {basisLabel(basis)}
-            <ChevronsUpDown className="size-icon-inline text-kallo-text-muted" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48 rounded-2xl">
-            {basesFor({ amount: food.basisAmount, unit: food.unit }).map(
-              (b) => (
-                <DropdownMenuItem
-                  key={`${b.amount}-${b.unit}`}
-                  onSelect={() => setBasis(b)}
-                  className="gap-3 py-2.5 text-[16px]"
-                >
-                  <Check
-                    className={
-                      b.amount === basis.amount && b.unit === basis.unit
-                        ? 'size-icon-inline'
-                        : 'size-icon-inline opacity-0'
-                    }
-                  />
-                  {basisLabel(b)}
-                </DropdownMenuItem>
-              )
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      {caption(t('scan.nutrition'))}
-      <div className="overflow-hidden rounded-[22px] bg-card">
-        {SCAN_MACRO_DEFINITIONS.map(field)}
-      </div>
-      {caption(t('scan.otherNutrients'))}
-      <div className="overflow-hidden rounded-[22px] bg-card">
-        {SCAN_MICRONUTRIENT_DEFINITIONS.map(field)}
-      </div>
-      <p className="px-4 pt-2 text-[14px] text-kallo-text-muted">
-        {t('scan.blankNote')}
-      </p>
-    </ScanPanel>
+            <ChevronDown
+              className={cn(
+                'size-icon-small transition-transform',
+                moreOpen && 'rotate-180'
+              )}
+            />
+            {t('scan.otherNutrients')}
+          </button>
+          {moreOpen && (
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {SCAN_MICRONUTRIENT_DEFINITIONS.map(field)}
+            </div>
+          )}
+        </div>
+        <p className="text-kallo-text-muted text-xs">{t('scan.blankNote')}</p>
+      </ScanBody>
+      <ScanFooter>
+        <button
+          type="button"
+          onClick={onCancel}
+          className={`${SCAN_BARE} ml-auto`}
+        >
+          {t('scan.cancel')}
+        </button>
+        <button
+          type="button"
+          disabled={!valid}
+          onClick={() => onDone(draftToFood(food, { name, basis, fields }))}
+          className={SCAN_PRIMARY}
+        >
+          {t('scan.done')}
+        </button>
+      </ScanFooter>
+    </>
   );
 }

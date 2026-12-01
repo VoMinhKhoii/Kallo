@@ -2,8 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
-import { ScanPanel } from './panel';
+import { SCAN_BARE, SCAN_PRIMARY, ScanFooter } from '../frame/chrome';
 
 /** The digits of the longest retail code (GTIN-14); EAN-8 is the shortest. */
 export const MAX_BARCODE_DIGITS = 14;
@@ -17,48 +16,33 @@ export function groupBarcodeDigits(typed: string): string {
 }
 
 /**
- * "Type barcode" — the Flutter app's `TypeBarcodePanel`: a short sheet over
- * the camera, the digits large enough to check against the pack, one
- * full-width Look up that waits for a whole code.
+ * "Type barcode": the camera's footer becomes the field — Log weight's 44px
+ * field, the digits in mono — with Cancel and one Look up that waits for a
+ * whole code. The camera keeps reading meanwhile: a code it catches wins.
  */
-export function TypeBarcodePanel({
-  onBack,
+export function TypeBarcodeFooter({
+  onCancel,
   onLookUp,
 }: {
-  onBack: () => void;
+  onCancel: () => void;
   onLookUp: (digits: string) => void;
 }) {
   const t = useTranslations('logging.scan');
   const [value, setValue] = useState('');
   const digits = value.replace(/\D/g, '');
   const ready = digits.length >= MIN_BARCODE_DIGITS;
-  const submit = () => {
-    if (ready) onLookUp(digits);
-  };
 
   return (
-    <ScanPanel
-      level="fit"
-      label={t('typeBarcode')}
-      header={
-        <ResponsiveSheetHeader
-          title={t('typeBarcode')}
-          closeLabel={t('back')}
-          backLabel={t('back')}
-          onClose={onBack}
-          onBack={onBack}
-        />
-      }
-    >
+    <ScanFooter>
       <form
-        className="flex flex-col gap-5 px-4 pt-5 pb-4"
+        className="flex w-full items-center gap-1"
         onSubmit={(event) => {
           event.preventDefault();
-          submit();
+          if (ready) onLookUp(digits);
         }}
       >
         <input
-          // biome-ignore lint/a11y/noAutofocus: the keypad is why this panel opened.
+          // biome-ignore lint/a11y/noAutofocus: typing is why this field opened.
           autoFocus
           aria-label={t('typeBarcode')}
           inputMode="numeric"
@@ -66,16 +50,23 @@ export function TypeBarcodePanel({
           value={value}
           placeholder={t('digitsPlaceholder')}
           onChange={(event) => setValue(groupBarcodeDigits(event.target.value))}
-          className="w-full bg-transparent text-center font-semibold text-[32px] text-kallo-text tabular-nums tracking-wide outline-none placeholder:text-kallo-border"
+          onKeyDown={(event) => {
+            // Escape leaves the field, not the whole dialog.
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              onCancel();
+            }
+          }}
+          className="mr-1 h-11 min-w-0 flex-1 rounded-xl border border-kallo-border bg-card px-3 font-mono text-base text-kallo-text tabular-nums outline-none transition-colors placeholder:text-kallo-text-muted/60 hover:border-kallo-accent/50 focus:border-kallo-accent"
         />
-        <button
-          type="submit"
-          disabled={!ready}
-          className="flex h-[52px] items-center justify-center rounded-full bg-kallo-hover font-semibold text-[16px] text-kallo-text transition-colors hover:bg-kallo-border disabled:opacity-50"
-        >
+        <button type="button" onClick={onCancel} className={SCAN_BARE}>
+          {t('cancel')}
+        </button>
+        <button type="submit" disabled={!ready} className={SCAN_PRIMARY}>
           {t('lookUp')}
         </button>
       </form>
-    </ScanPanel>
+    </ScanFooter>
   );
 }

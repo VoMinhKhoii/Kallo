@@ -13,19 +13,26 @@ export function hasOtherNutrients(food: ScanFood): boolean {
 }
 
 /**
- * The result's second level — under the SAME header, so the product and its
- * macros stay in view: the nutrients for the chosen amount, one card. What the
- * source doesn't list is not shown: unknown is not 0.
+ * A nutrient's figure: one decimal, but two below 1, so a trace never reads
+ * as 0 (0 means the food has none). Below 0.01 it reads "<0.01".
+ */
+export function formatNutrient(value: number): string {
+  if (value === 0 || value >= 1) return formatFigure(value);
+  const hundredths = Math.round(value * 100) / 100;
+  return hundredths === 0 ? '<0.01' : String(hundredths);
+}
+
+/**
+ * What the amount card folds out under "Other nutrients": the nutrients for
+ * the chosen amount, two to a row. What the source doesn't list is not shown:
+ * unknown is not 0.
  */
 export function ScanOtherNutrients({
   food,
   amount,
-  caption,
 }: {
   food: ScanFood;
   amount: number;
-  /** "In 1 serving · 100 ml". */
-  caption: string;
 }) {
   const t = useTranslations('logging');
   const rows = SCAN_MICRONUTRIENT_DEFINITIONS.flatMap((definition) => {
@@ -33,26 +40,18 @@ export function ScanOtherNutrients({
     return value === null ? [] : [{ ...definition, value }];
   });
   return (
-    <section className="mt-5">
-      <h3 className="px-4 pb-1.5 text-[14px] text-kallo-text-muted">
-        {caption}
-      </h3>
-      <ul className="overflow-hidden rounded-[22px] bg-card">
-        {rows.map(({ key, labelKey, unit, value }) => (
-          <li
-            key={key}
-            className="flex min-h-[52px] items-center justify-between border-kallo-border not-first:border-t px-4"
-          >
-            <span className="text-[16px] text-kallo-text">
-              {t(`ocrNutrients.${labelKey}`)}
-            </span>
-            <span className="text-[16px] text-kallo-text tabular-nums">
-              {formatFigure(value)}{' '}
-              <span className="text-[14px] text-kallo-text-muted">{unit}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <dl className="grid grid-cols-2 gap-x-8 gap-y-2.5 pt-0.5 pb-3.5 font-sans-display text-sm">
+      {rows.map(({ key, labelKey, unit, value }) => (
+        <div key={key} className="flex min-w-0 items-baseline gap-2">
+          <dt className="min-w-0 flex-1 truncate text-kallo-text-muted">
+            {t(`ocrNutrients.${labelKey}`)}
+          </dt>
+          <dd className="shrink-0 text-kallo-text tabular-nums">
+            {formatNutrient(value)}{' '}
+            <span className="text-kallo-text-muted">{unit}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

@@ -44,6 +44,9 @@ vi.mock('@/hooks/meals/entry/use-ocr-camera', () => ({
     torchEnabled: false,
     setTorch: vi.fn(),
     capturePhoto: h.capturePhoto,
+    cameras: [],
+    selectedCameraId: null,
+    setSelectedCameraId: vi.fn(),
   }),
 }));
 // Like the real hook, a failed read throws an `OcrScanError` carrying its code.
@@ -211,17 +214,20 @@ describe('ScanDialog — barcode', () => {
     expect(screen.getByRole('button', { name: 'Type barcode' })).toBeVisible();
   });
 
-  it('opens the other nutrients over the same product and comes back', async () => {
+  it('folds the other nutrients out inside the amount card', async () => {
     const { user } = open();
     await decode();
-    await user.click(await screen.findByText('Other nutrients'));
+    const toggle = await screen.findByRole('button', {
+      name: 'Other nutrients',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Calcium')).toBeVisible();
-    expect(screen.getByText('In 1 serving · 100 ml')).toBeVisible();
     expect(screen.queryByText('Iron')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    expect(
-      await screen.findByRole('button', { name: 'Add meal' })
-    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add meal' })).toBeVisible();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('types a code: Look up waits for 8 digits', async () => {
@@ -263,10 +269,11 @@ describe('ScanDialog — barcode', () => {
       '30'
     );
     await user.type(screen.getByRole('textbox', { name: 'Fat' }), '8');
+    await user.click(screen.getByRole('button', { name: 'Other nutrients' }));
     await user.type(screen.getByRole('textbox', { name: 'Sodium' }), '0');
     await user.click(done);
 
-    expect(await screen.findByText('New food')).toBeVisible();
+    expect(await screen.findByText('Chè')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Add meal' }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
     const payload = vi.mocked(stageOcrMealAction).mock.calls[0][0];
@@ -320,7 +327,7 @@ describe('ScanDialog — barcode', () => {
   it('keeps the camera running across renders — one stable decode handler', async () => {
     const { user } = open();
     await user.click(screen.getByRole('button', { name: 'Type barcode' }));
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(h.decoders.size).toBe(1);
   });
 
@@ -411,7 +418,7 @@ describe('ScanDialog — Premium', () => {
     h.locked = true;
     const { user, onOpenChange } = open();
     expect(screen.getByText('Premium')).toBeVisible();
-    await user.click(screen.getByRole('radio', { name: 'Nutrition label' }));
+    await user.click(screen.getByRole('tab', { name: /Nutrition label/ }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(h.openPaywall).toHaveBeenCalledOnce();
 
@@ -442,13 +449,13 @@ describe('ScanDialog — nutrition label', () => {
       },
     });
     const { user, onSuccess } = open();
-    await user.click(screen.getByRole('radio', { name: 'Nutrition label' }));
+    await user.click(screen.getByRole('tab', { name: /Nutrition label/ }));
     await user.upload(
       document.querySelector('input[type="file"]') as HTMLInputElement,
       photo
     );
 
-    expect(await screen.findByText('Extracted nutrition')).toBeVisible();
+    expect(await screen.findByText('Bánh quy Cosy')).toBeVisible();
     expect(screen.getByText('From the label')).toBeVisible();
     expect(screen.getByText('30 g / serving')).toBeVisible();
     expect(screen.getByText('144')).toBeVisible();
@@ -464,7 +471,7 @@ describe('ScanDialog — nutrition label', () => {
   });
 
   async function pickPhoto(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole('radio', { name: 'Nutrition label' }));
+    await user.click(screen.getByRole('tab', { name: /Nutrition label/ }));
     await user.upload(
       document.querySelector('input[type="file"]') as HTMLInputElement,
       photo
@@ -482,7 +489,7 @@ describe('ScanDialog — nutrition label', () => {
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Retake photo' }));
-    expect(screen.getByRole('button', { name: 'Library' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Upload photo' })).toBeVisible();
 
     await user.upload(
       document.querySelector('input[type="file"]') as HTMLInputElement,
@@ -508,12 +515,12 @@ describe('ScanDialog — nutrition label', () => {
     // Mid-read the tools are hidden; the way out is closing the sheet. The
     // dialog stays mounted, so the next session starts in the same instance.
     await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('radio', { name: 'Nutrition label' }));
+    await user.click(screen.getByRole('tab', { name: /Nutrition label/ }));
     await act(async () => fail(new Error('no_label_detected')));
 
     expect(screen.queryByText("Couldn't read the label")).toBeNull();
     expect(screen.queryByText('Reading the label')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Library' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Upload photo' })).toBeVisible();
   });
 
   it("an abandoned photo's late failure never renames the current one", async () => {
