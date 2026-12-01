@@ -75,8 +75,8 @@ describe('timeline-utils', () => {
   });
 
   describe('formatTimelineDayLabel', () => {
-    it('formats desktop day labels as weekday dash date', () => {
-      expect(formatTimelineDayLabel('2026-05-03', 'en')).toBe('Sun - May 3');
+    it('formats desktop day labels as weekday, date', () => {
+      expect(formatTimelineDayLabel('2026-05-03', 'en')).toBe('Sun, May 3');
     });
 
     it('is locale-aware', () => {

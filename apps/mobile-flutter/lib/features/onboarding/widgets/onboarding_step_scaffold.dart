@@ -1,46 +1,33 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'narrative/onboarding_answer.dart';
 
-import '../../../shared/widgets/mascot/bun_mascot.dart';
-import '../../../shared/widgets/surface/kallo_primitives.dart';
-import '../../../theme/kallo_motion.dart';
+import '../../../shared/widgets/panes/narrative_panes.dart';
+import '../../../shell/window/window_layout.dart';
 import '../../../theme/kallo_theme.dart';
 import '../data/constants.dart';
 import '../logic/onboarding_step_spec.dart';
-import 'backdrop/backdrop_slice.dart';
 import 'backdrop/step_backdrop.dart';
-import 'onboarding_step_content.dart';
+import 'narrative/onboarding_guide.dart';
+import 'narrative/onboarding_split.dart';
 import 'onboarding_step_header.dart';
-import 'onboarding_step_transition.dart';
+import 'start/start_hero.dart';
 
-/// The onboarding's PERSISTENT chrome, and the one thing that slides inside it.
+/// The onboarding's persistent chrome, and the content that slides inside it.
 ///
-/// Everything here except the content region is mounted once and never rebuilt
-/// across the six screens: the gradient backdrop, the header (wordmark and the
-/// progress bar that fills across it), the bun with its bubble, and the black
-/// CTA pinned to the bottom. Only [OnboardingStepSpec.title] and the body under
-/// it travel — see [OnboardingStepTransition] for why, and
-/// [OnboardingStepContent] for the region itself, which is also where a
-/// right-swipe back is caught.
+/// Across the six steps the backdrop, header, mascot and CTA stay mounted in
+/// their current layout. Only the title and body travel, through
+/// OnboardingStepTransition and OnboardingStepContent; the latter also catches
+/// a right-swipe back. Beside the fold the whole column is the near pane and
+/// the start preview stands in the far one, as it does from `/start` to
+/// `/save-plan`; a fold moves the keyed column across without replacing its
+/// field controllers or country-list scroll position.
 ///
-/// Two of the fixtures MORPH rather than hold still. The bubble retypes its new
-/// line (the mascot resets its typewriter on a `speech` change) and its height
-/// change is animated instead of jumping, so the title below it is never
-/// shoved. The CTA cross-fades its label ("Continue" → "Save my plan") and
-/// fades between enabled and disabled.
-///
-/// The CTA OVERLAYS the content rather than sitting beside it in the Column, so
-/// a long list (screen 2's A–Z countries) genuinely runs under the button and
-/// fades out behind it. A Column would have stopped the list dead above the
-/// button, and a list that ends on a hard edge reads as "that is all there is".
-///
-/// The band under the CTA is a [BackdropSlice] rather than a flat canvas fill:
-/// it has to hide the content scrolling behind it WITHOUT cutting a rectangle
-/// out of the [StepBackdrop]'s blobs. Its own top edge ramps in over
-/// [fadeHeight], which is what dissolves the last of the list — and over a
-/// screen with nothing more to show it is the same pixels over themselves, so
-/// it costs nothing to leave on.
-class OnboardingStepScaffold extends StatelessWidget {
+/// Two fixtures morph rather than hold still. The bubble retypes its new line
+/// when speech changes and animates its height instead of shoving the title
+/// in one frame. The CTA cross-fades its label from Continue to Save my plan
+/// and fades between enabled and disabled.
+class OnboardingStepScaffold extends StatefulWidget {
   const OnboardingStepScaffold({
     super.key,
     required this.screen,
@@ -72,9 +59,21 @@ class OnboardingStepScaffold extends StatelessWidget {
   /// Absent on screen 1 — a language has to be chosen.
   final VoidCallback? onSkip;
 
-  /// Button (50) + the gap under it, ABOVE the bottom inset.
-  static const double ctaReserve = 50 + KalloSpacing.sp3;
-  static const double fadeHeight = 40;
+  @override
+  State<OnboardingStepScaffold> createState() => _OnboardingStepScaffoldState();
+}
+
+class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
+  final _bodyKey = GlobalKey();
+  final _columnKey = GlobalKey();
+  final _backdropLink = LayerLink();
+  int get screen => widget.screen;
+  OnboardingStepSpec get spec => widget.spec;
+  int get direction => widget.direction;
+  bool get busy => widget.busy;
+  VoidCallback? get onContinue => widget.onContinue;
+  VoidCallback? get onBack => widget.onBack;
+  VoidCallback? get onSkip => widget.onSkip;
 
   @override
   Widget build(BuildContext context) {
@@ -85,40 +84,22 @@ class OnboardingStepScaffold extends StatelessWidget {
       builder:
           (context, box) => Stack(
             children: [
-              const Positioned.fill(child: StepBackdrop()),
-              // Only the chrome is inset, and only at the top: the band below it
-              // reaches the screen's bottom edge on purpose.
-              SafeArea(
-                bottom: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Edge to edge: the header insets its own row so the chevron
-                    // glyph lands on the gutter the title below it starts on.
-                    OnboardingStepHeader(
-                      step: screen,
-                      total: kOnboardingScreenCount,
-                      progressLabel: tr(
-                        'onboarding.stepOf',
-                        namedArgs: {
-                          'current': '$screen',
-                          'total': '$kOnboardingScreenCount',
-                        },
-                      ),
-                      onBack: onBack,
-                      onSkip: onSkip,
-                      skipLabel: onSkip == null ? null : tr('common.skip'),
-                    ),
-                    const SizedBox(height: KalloSpacing.sp3),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: KalloSpacing.sp6,
-                        ),
-                        child: _guideAndContent(box.biggest, inset),
-                      ),
-                    ),
-                  ],
+              Positioned.fill(
+                child: CompositedTransformTarget(
+                  link: _backdropLink,
+                  child: const StepBackdrop(),
+                ),
+              ),
+              _panes(
+                // Only the chrome is inset, and only at the top: the band below it
+                // reaches the screen's bottom edge on purpose.
+                SafeArea(
+                  key: _columnKey,
+                  bottom: false,
+                  minimum: EdgeInsets.only(
+                    top: MediaQuery.viewPaddingOf(context).top == 0 ? 12 : 0,
+                  ),
+                  child: _page(box.biggest, inset),
                 ),
               ),
             ],
@@ -126,71 +107,87 @@ class OnboardingStepScaffold extends StatelessWidget {
     );
   }
 
+  /// One column, or on a short, wide window the step in two halves under
+  /// the same header.
+  Widget _page(Size field, double inset) {
+    // The window's shape, and room for two columns in the box the step is
+    // given: the resume dialog's card stands in a short, wide window too
+    // (under a pinned video) and is one pane wide.
+    final split =
+        WindowLayout.of(context).shortWide && field.width >= kShortWideMinWidth;
+    final page = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Edge to edge: the header insets its own row so the chevron glyph
+        // lands on the gutter the title below it starts on.
+        OnboardingStepHeader(
+          step: screen,
+          total: kOnboardingScreenCount,
+          progressLabel: tr(
+            'onboarding.stepOf',
+            namedArgs: {
+              'current': '$screen',
+              'total': '$kOnboardingScreenCount',
+            },
+          ),
+          onBack: onBack,
+          onSkip: onSkip,
+          skipLabel: onSkip == null ? null : tr('common.skip'),
+        ),
+        const SizedBox(height: KalloSpacing.sp3),
+        Expanded(
+          child:
+              split
+                  ? OnboardingSplit(
+                    guide: OnboardingGuide(screen: screen),
+                    screen: screen,
+                    title: spec.title,
+                    direction: direction,
+                    answers: _body(field, inset, split: true),
+                    ctaFoot: 12 + inset,
+                  )
+                  : Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: KalloSpacing.sp6,
+                    ),
+                    child: _guideAndContent(field, inset),
+                  ),
+        ),
+      ],
+    );
+    if (split) return page;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 468),
+        child: page,
+      ),
+    );
+  }
+
+  Widget _panes(Widget column) =>
+      NarrativePanes(far: const StartHero(), near: column, single: column);
+
   Widget _guideAndContent(Size field, double inset) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      // A longer line grows the bubble; unanimated, that shove lands on the
-      // title in one frame. NOT clipped — the bubble's tail and its shadow
-      // both live outside its box, and clipping them would change how the
-      // band reads at rest, not just mid-morph.
-      AnimatedSize(
-        duration: KalloMotion.quick,
-        curve: KalloEase.standard,
-        alignment: Alignment.topCenter,
-        clipBehavior: Clip.none,
-        child: BunMascot(speech: tr('onboarding.guide.step$screen')),
-      ),
+      OnboardingGuide(screen: screen),
       const SizedBox(height: KalloSpacing.sp3),
       Expanded(child: _body(field, inset)),
     ],
   );
 
-  /// [field] is the whole SCREEN's box — the same one the [StepBackdrop]
-  /// behind it fills, which the CTA band needs to line its own copy of the
-  /// blobs up with it. So the band reaches the screen's bottom edge too, and
-  /// carries [inset] under the button instead of stopping short of it.
-  Widget _body(Size field, double inset) => Stack(
-    children: [
-      Positioned.fill(
-        child: OnboardingStepTransition(
-          direction: direction,
-          child: KeyedSubtree(
-            key: ValueKey(screen),
-            // Inside the keyed subtree: the swipe commits by threshold, so
-            // there is no in-flight state to carry across a screen change, and
-            // mounting per screen means the callback is always the current
-            // screen's.
-            child: OnboardingStepContent(
-              spec: spec,
-              bottomInset: ctaReserve + inset,
-              onBack: onBack,
-            ),
-          ),
-        ),
-      ),
-      Positioned(
-        left: 0,
-        right: 0,
-        bottom: 0,
-        child: BackdropSlice(
-          field: field,
-          fadeHeight: fadeHeight,
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: fadeHeight,
-              bottom: KalloSpacing.sp3 + inset,
-            ),
-            child: KalloButton(
-              title: spec.ctaLabel,
-              animateTitle: true,
-              variant: KalloButtonVariant.cta,
-              loading: busy,
-              disabled: onContinue == null,
-              onPressed: onContinue,
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
+  Widget _body(Size field, double inset, {bool split = false}) =>
+      OnboardingAnswer(
+        split: split,
+        key: _bodyKey,
+        field: field,
+        backdropLink: _backdropLink,
+        inset: inset,
+        screen: screen,
+        spec: spec,
+        direction: direction,
+        busy: busy,
+        onContinue: onContinue,
+        onBack: onBack,
+      );
 }

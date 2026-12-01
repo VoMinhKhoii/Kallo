@@ -48,7 +48,7 @@ describe('MobileTimelinePicker', () => {
 
     const chip = screen.getByLabelText('selectDate');
     expect(chip).toBeInTheDocument();
-    expect(within(chip).getByText('Wed - May 6')).toBeInTheDocument();
+    expect(within(chip).getByText('Wed, May 6')).toBeInTheDocument();
     expect(screen.getByLabelText('hasMealIndicator')).toBeInTheDocument();
   });
 

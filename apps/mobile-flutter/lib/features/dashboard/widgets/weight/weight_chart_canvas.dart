@@ -22,6 +22,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../theme/kallo_colors.dart';
+import '../../../../shared/widgets/typography/painted_text_style.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../logic/weight_chart_axis.dart';
 import 'weight_chart_series.dart';
@@ -92,15 +93,8 @@ class WeightChartCanvas extends StatelessWidget {
           : [...weights, if (showForecast) projectedEndWeight],
     );
     final yStep = axis.step;
-    // One point: centre it. The lone spot sits at x = 0, so a 0…1 domain
-    // pinned it (and its tick label) against the plot's left edge with the
-    // label's own width hanging outside; a symmetric −0.5…0.5 puts both in the
-    // middle. The "today" VerticalLine at lastOffset (= 0) stays inside it.
-    final minX = isSinglePoint ? -0.5 : 0.0;
-    final maxX =
-        isSinglePoint
-            ? 0.5
-            : (isEmpty ? (_rangeDays - 1).toDouble() : forecastDay);
+    // The last day the plot runs to; [weightXDomain] makes room for the dots.
+    final lastX = isEmpty ? (_rangeDays - 1).toDouble() : forecastDay;
 
     final series = buildWeightSeries(
       spots: [
@@ -137,15 +131,19 @@ class WeightChartCanvas extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final scaler = MediaQuery.textScalerOf(context);
+          // The labels' style as their Texts paint it, Bold Text included,
+          // for everything measured from it below.
+          final painted = paintedTextStyle(context, axisLabel);
           // Measured, not assumed — see [weightDateAxisHeight].
-          final dateAxisHeight = weightDateAxisHeight(axisLabel, scaler);
-          final gutter = weightYAxisGutter(
-            maxLabel,
-            minLabel,
-            axisLabel,
-            scaler,
-          );
+          final dateAxisHeight = weightDateAxisHeight(painted, scaler);
+          final gutter = weightYAxisGutter(maxLabel, minLabel, painted, scaler);
           final plotWidth = math.max(constraints.maxWidth - gutter, 1.0);
+          final x = weightXDomain(
+            single: isSinglePoint,
+            last: lastX,
+            plotWidth: plotWidth,
+            endReach: showForecast ? 0 : kWeightTodayReach,
+          );
           final xLabels =
               isEmpty
                   ? {
@@ -158,14 +156,15 @@ class WeightChartCanvas extends StatelessWidget {
                     dates: weightDates,
                     locale: context.locale.toString(),
                     plotWidth: plotWidth,
-                    style: axisLabel,
+                    style: painted,
                     textScaler: scaler,
-                    domainEnd: maxX,
+                    domainStart: x.min,
+                    domainEnd: x.max,
                   );
           final chart = LineChart(
             LineChartData(
-              minX: minX,
-              maxX: maxX,
+              minX: x.min,
+              maxX: x.max,
               minY: axis.min,
               maxY: axis.max,
               clipData: const FlClipData.all(),

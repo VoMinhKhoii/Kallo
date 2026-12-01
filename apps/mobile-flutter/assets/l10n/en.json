@@ -151,7 +151,7 @@
       "refresh": "Don't have these?"
     },
     "sources": {
-      "caption": "Targets from WHO/FAO · Vietnam RDA · NASEM DRI",
+      "caption": "Targets from WHO/FAO · Vietnam RDA · NASEM\u00a0DRI",
       "title": "Where targets come from",
       "intro": "Daily targets are drawn from internationally recognized reference intakes, matched to your profile (age, sex, and region).",
       "whoFao": "WHO/FAO — Vitamin and Mineral Requirements in Human Nutrition, 2nd ed. (2004)",
@@ -552,7 +552,7 @@
       "calories": "kcal",
       "loggedDays": "All",
       "completeDays": "Complete days",
-      "completeDaysHint": "Only days logging at least 85% of your calorie target are counted here - the rest are counted in “{allLabel}”.",
+      "completeDaysHint": "Only days logging at least 85% of your calorie target are counted here. The rest are counted in “{allLabel}”.",
       "avgPerLoggedDay": "avg per logged day",
       "avgPerCompleteDay": "avg per complete day",
       "avgValue": "{value} avg",
@@ -731,7 +731,7 @@
     },
     "savePlanTitle": "Save your plan",
     "start": {
-      "title": "Log meals the way you say them",
+      "title": "Log meals\nthe way you say them",
       "cta": "Get started",
       "haveAccount": "I already have an account"
     },
@@ -1117,7 +1117,7 @@
     "barcode": {
       "title": "Scan barcode",
       "torch": "Flashlight",
-      "cameraDenied": "Camera access is off. Enable it for Kallo in Settings > Privacy > Camera, or enter the barcode below.",
+      "cameraDenied": "Camera access is off. Turn it on for Kallo in your phone's settings, or enter the barcode below.",
       "cameraError": "The camera isn't available on this device.",
       "manualEntry": "Enter barcode manually",
       "backToCamera": "Back to camera",
@@ -1311,6 +1311,15 @@
       "lessWhole": "Less of the whole meal",
       "moreWhole": "More of the whole meal",
       "editDish": "Edit {name}"
+    },
+    "days": {
+      "dayFormat": "EEE d",
+      "kcal": "{kcal} kcal",
+      "nothingLogged": "Nothing logged",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "targetMet": "Target met",
+      "belowTarget": "Below target"
     },
     "timelineSidebar": {
       "navigationLabel": "Timeline navigation",
@@ -1528,7 +1537,7 @@
         "rateLimited": "The OCR service is busy. Please try again in a moment.",
         "serverError": "Could not scan label. Please try again.",
         "featureLocked": "Label scanning is a Premium feature. Go Premium to scan nutrition tables.",
-        "permissionDenied": "Camera and photo access are off. Enable them for Kallo in Settings > Privacy, or enter the values by hand.",
+        "permissionDenied": "Camera and photo access are off. Turn them on for Kallo in your phone's settings, or enter the values by hand.",
         "imageTooLarge": "That photo is too large to send. Take another one and it will be resized automatically.",
         "aiConsentRequired": "Label scanning sends your photo to Google Gemini. Allow AI analysis to scan labels."
       }
@@ -1580,6 +1589,7 @@
       "replyError": "Couldn't post your reply",
       "openThread": "Open thread",
       "threadTitle": "Replies",
+      "chooseThread": "Choose a post to see its replies.",
       "noReplies": "No replies yet",
       "noRepliesBody": "Be the first to say something.",
       "threadGone": "This post isn't here any more",
@@ -2069,10 +2079,10 @@
     "renewMonthly": "Auto-renews at {price}/month until cancelled.",
     "renewYearlyNow": "Auto-renews at {price}/year (≈{perMonth}/mo) until cancelled.",
     "renewMonthlyFrom": "Auto-renews at {price}/month from {date} until cancelled.",
-    "consent": "By continuing you agree to our {restore}, {terms} and {privacy}, and acknowledge it auto-renews until cancelled.",
-    "consentRestore": "Restore",
+    "consent": "By continuing you agree to our {terms} and {privacy}. The plan renews automatically until you cancel. {restore}",
+    "consentRestore": "Restore purchases",
     "consentTerms": "Terms",
-    "consentPrivacy": "Privacy Policy",
+    "consentPrivacy": "Privacy Policy",
     "premiumChip": "Premium",
     "premiumFeature": "Premium feature"
   },
