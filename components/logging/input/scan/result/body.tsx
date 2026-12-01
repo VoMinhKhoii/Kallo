@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { MealEditSummary } from '@/components/logging/feed/meal-edit/meal-edit-summary';
+import { NutritionSummary } from '@/components/shared/nutrition/nutrition-summary';
 import {
   formatServingValue,
   servingPluralCount,
@@ -33,7 +33,7 @@ export function ScanSummary({
   amount: number;
 }) {
   return (
-    <MealEditSummary
+    <NutritionSummary
       totals={{
         kcal: valueFor(food, 'calories', amount),
         protein: valueFor(food, 'proteinGrams', amount),

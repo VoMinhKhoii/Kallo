@@ -58,7 +58,7 @@ export function ScanShell({
         aria-describedby={undefined}
         showCloseButton={false}
         className={cn(
-          'block w-auto max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 sm:max-w-none',
+          'block w-auto max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 sm:max-w-[calc(100vw-2rem)]',
           dialogShell.card
         )}
       >

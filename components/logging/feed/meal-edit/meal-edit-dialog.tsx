@@ -3,6 +3,7 @@
 import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { NutritionSummary } from '@/components/shared/nutrition/nutrition-summary';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import {
   type MealEditDraft,
@@ -15,7 +16,6 @@ import {
 } from '@/lib/domain/meals/serving-ladder';
 import { MealEditDish } from './meal-edit-dish';
 import { MealEditStepperRow } from './meal-edit-stepper-row';
-import { MealEditSummary } from './meal-edit-summary';
 
 interface MealEditDialogProps {
   open: boolean;
@@ -95,7 +95,7 @@ function MealEditBody({
   return (
     <div className="font-sans-display">
       <fieldset disabled={saving} className="min-w-0">
-        <MealEditSummary totals={sumTotals(draft.dishes)} />
+        <NutritionSummary totals={sumTotals(draft.dishes)} />
         <div className="mt-4 rounded-xl border border-kallo-border/60 bg-card px-3.5">
           <MealEditStepperRow
             label={t('wholeMeal')}

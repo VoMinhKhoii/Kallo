@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { cn } from '@/lib/core/ui/cn';
 import { useScanOnPhone } from './shell';
@@ -21,14 +22,21 @@ const PICTURE = 420;
 const SLIDE =
   'transition-[left,top,width,height,border-radius] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]';
 
-function wideWidth() {
-  return typeof window === 'undefined'
-    ? WIDE
-    : Math.min(WIDE, window.innerWidth - 32);
-}
+const onResize = (change: () => void) => {
+  window.addEventListener('resize', change);
+  return () => window.removeEventListener('resize', change);
+};
 
-function picture() {
-  return Math.round(wideWidth() * (PICTURE / WIDE));
+/** The wide dialog's width and its picture's, kept inside the window (16px
+ *  each side) as the window is resized. */
+function useWideWidths() {
+  const viewport = useSyncExternalStore(
+    onResize,
+    () => window.innerWidth,
+    () => WIDE + 32
+  );
+  const dialog = Math.min(WIDE, viewport - 32);
+  return { dialog, picture: Math.round(dialog * (PICTURE / WIDE)) };
 }
 
 interface Box {
@@ -94,6 +102,7 @@ export function ScanMorph({
   /** Placed once: the first placement jumps, every move after it slides. */
   const [placed, setPlaced] = useState(false);
   const isWide = wide && !phone;
+  const widths = useWideWidths();
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -120,7 +129,7 @@ export function ScanMorph({
   }, [slotEl, isWide]);
 
   const target: Box | null = isWide
-    ? { x: 0, y: 0, w: picture(), h: rootHeight }
+    ? { x: 0, y: 0, w: widths.picture, h: rootHeight }
     : slot;
   useEffect(() => {
     if (target && !placed) {
@@ -142,7 +151,7 @@ export function ScanMorph({
           phone ? 'min-h-0 flex-1' : cn('max-h-[min(90dvh,46rem)]', SLIDE)
         )}
         style={{
-          width: phone ? '100%' : isWide ? wideWidth() : SCAN_NARROW,
+          width: phone ? '100%' : isWide ? widths.dialog : SCAN_NARROW,
           minHeight: isWide ? narrowHeight : undefined,
         }}
       >
@@ -154,7 +163,17 @@ export function ScanMorph({
             isWide &&
               'fade-in-0 slide-in-from-right-4 animate-in fill-mode-backwards duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] [animation-delay:150ms]'
           )}
-          style={{ marginLeft: isWide ? picture() : 0 }}
+          // At its final width from the first frame, so it is never laid out
+          // (and the camera slot never measured) at the dialog's width while
+          // that width is still sliding; the card clips the overflow.
+          style={
+            phone
+              ? undefined
+              : {
+                  marginLeft: isWide ? widths.picture : 0,
+                  width: isWide ? widths.dialog - widths.picture : SCAN_NARROW,
+                }
+          }
         >
           {children}
         </div>
