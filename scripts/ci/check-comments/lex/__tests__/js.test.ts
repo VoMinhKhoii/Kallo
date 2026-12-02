@@ -113,3 +113,22 @@ describe('a slash after a value is division, elsewhere a regex', () => {
     ).toEqual(['// after']);
   });
 });
+
+describe('contextual keywords and line breaks', () => {
+  it('reads of as a name outside a for header', () => {
+    expect(
+      texts(
+        'a.ts',
+        'function share(of: number, t: number) {\n  return of / t; // after\n}'
+      )
+    ).toEqual(['// after']);
+    expect(
+      texts('a.ts', 'for (const x of /re/.exec(s) ?? []) run(x); // after')
+    ).toEqual(['// after']);
+  });
+
+  it('reads a ! that starts a line as a logical not', () => {
+    const source = 'const ready = true\n!/https?:\\/\\//.test(url) // after';
+    expect(texts('a.ts', source)).toEqual(['// after']);
+  });
+});

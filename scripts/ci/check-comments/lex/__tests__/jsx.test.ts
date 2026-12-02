@@ -131,3 +131,25 @@ describe('closing tags', () => {
     expect(texts('a.tsx', source)).toContain('// after');
   });
 });
+
+describe('signatures in type positions', () => {
+  it.each([
+    'interface Formatter {\n  <T>(value: T): string;\n}\n// after',
+    'type Parser = { <T>(input: string): T };\n// after',
+    'interface Ctor { new <T>(value: T): Box<T>; }\n// after',
+    'export default function* <T>(x: T) { yield x; }\n// after',
+  ])('reads %j as code', (source) => {
+    expect(lex('a.tsx', source).lostTrack).toBeNull();
+    expect(texts('a.tsx', source)).toEqual(['// after']);
+  });
+
+  it.each([
+    'export const Example = () => <code>(x) => x</code>; // after',
+    'const hint = <span>(1 cup) => 240 ml</span>; // after',
+    "const a = <span>(don't)</span>;\nconst fn = (\n  x = <span>it's ok</span>\n) => x;\n// after",
+    'const a = (\n  <span>\n    (optional): {value}\n  </span>\n); // after',
+  ])('reads %j as JSX', (source) => {
+    expect(lex('a.tsx', source).lostTrack).toBeNull();
+    expect(texts('a.tsx', source)).toEqual(['// after']);
+  });
+});

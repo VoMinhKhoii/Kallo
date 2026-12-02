@@ -41,6 +41,7 @@ export function findJsComments(text, { jsx = false } = {}) {
   let expressionAllowed = true;
   let lastWord = '';
   let afterDot = false;
+  let newlineBefore = false;
   let lostTrack = null;
   const lose = (at, reason) => {
     lostTrack ??= { at, reason };
@@ -116,24 +117,46 @@ export function findJsComments(text, { jsx = false } = {}) {
     const match = TAG_NAME.exec(text);
     return match === null ? null : { name: match[0], end: TAG_NAME.lastIndex };
   };
+  const lineEndFrom = (at) => {
+    const end = text.indexOf('\n', at);
+    return end === -1 ? n : end;
+  };
+  const closesOnSameLine = (name, from) => {
+    const lineEnd = lineEndFrom(from);
+    let at = text.indexOf(`</${name}`, from);
+    while (at !== -1 && at < lineEnd) {
+      if (/[\s>]/.test(text[at + 2 + name.length] ?? '')) return true;
+      at = text.indexOf(`</${name}`, at + 1);
+    }
+    return false;
+  };
   const closingParen = (open) => {
     let depth = 0;
     for (let at = open; at < n; at++) {
       const ch = text[at];
+      if (ch === '<' && text[at + 1] === '/') return -1;
       if (ch === '"' || ch === "'" || ch === '`') {
+        const lineEnd = lineEndFrom(at);
         let close = at + 1;
-        while (close < n && text[close] !== ch) {
+        while (close < lineEnd && text[close] !== ch) {
           close += text[close] === '\\' ? 2 : 1;
         }
-        at = close;
+        if (close < lineEnd) at = close;
       } else if (ch === '(') depth++;
       else if (ch === ')' && --depth === 0) return at;
     }
     return -1;
   };
-  const isFunctionType = (open) => {
-    const close = closingParen(open);
-    return close !== -1 && text.startsWith('=>', skipSpace(close + 1));
+  const startsSignature = (tagName, close) => {
+    let open = close + 1;
+    while (text[open] === ' ' || text[open] === '\t') open++;
+    if (text[open] !== '(' || closesOnSameLine(tagName, close)) return false;
+    const end = closingParen(open);
+    if (end === -1) return false;
+    const next = skipSpace(end + 1);
+    return (
+      text.startsWith('=>', next) || text[next] === ':' || text[next] === '{'
+    );
   };
   const startsTypeParameters = (at) => {
     let tag = readTagName(at + 1);
@@ -142,9 +165,7 @@ export function findJsComments(text, { jsx = false } = {}) {
     const after = skipSpace(tag.end);
     if (text[after] === ',' || text[after] === '=') return true;
     if (/^extends\s+[^\s/>=]/.test(text.slice(after, after + 40))) return true;
-    if (text[after] !== '>') return false;
-    const open = skipSpace(after + 1);
-    return text[open] === '(' && isFunctionType(open);
+    return text[after] === '>' && startsSignature(tag.name, after);
   };
 
   const stepTemplate = () => {
@@ -230,6 +251,7 @@ export function findJsComments(text, { jsx = false } = {}) {
     const ch = text[i];
     const next = text[i + 1];
     if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') {
+      if (ch === '\n') newlineBefore = true;
       i++;
       return;
     }
@@ -237,8 +259,10 @@ export function findJsComments(text, { jsx = false } = {}) {
     if (ch === '/' && next === '*') return takeBlockComment();
     const previousWord = lastWord;
     const followsDot = afterDot;
+    const followsNewline = newlineBefore;
     lastWord = '';
     afterDot = false;
+    newlineBefore = false;
     if (ch === '/') {
       if (expressionAllowed) {
         skipRegex();
@@ -296,7 +320,7 @@ export function findJsComments(text, { jsx = false } = {}) {
       i += 2;
       return;
     }
-    if (ch === '!' && next !== '=' && !expressionAllowed) {
+    if (ch === '!' && next !== '=' && !expressionAllowed && !followsNewline) {
       i++;
       return;
     }
@@ -331,7 +355,9 @@ export function findJsComments(text, { jsx = false } = {}) {
         return;
       }
       lastWord = word === 'await' && previousWord === 'for' ? 'for' : word;
-      expressionAllowed = KEYWORDS_BEFORE_AN_EXPRESSION.has(word);
+      expressionAllowed =
+        KEYWORDS_BEFORE_AN_EXPRESSION.has(word) &&
+        (word !== 'of' || frame.parens.at(-1) === true);
       return;
     }
     if (/\d/.test(ch) || (ch === '.' && /\d/.test(next ?? ''))) {
