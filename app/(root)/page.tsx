@@ -9,8 +9,9 @@ import { createClient } from '@/lib/infra/supabase/server';
 // Deliberately blocking (`instant = false`): this page renders nothing — it
 // only answers `/` with a redirect to the right locale, chosen from the
 // session, the profile and the NEXT_LOCALE cookie. Blocking keeps that a real
-// HTTP redirect instead of a static shell followed by a client-side one, and
-// it sits outside the locale root layout, so there is no shell to show anyway.
+// HTTP redirect instead of a static shell followed by a client-side one. It
+// sits outside the locale root layout, under the bare one in this route group
+// (Next 16.4 refuses a page with no root layout), so there is no shell anyway.
 // Replaces `dynamic = 'force-dynamic'`, which Cache Components rejects.
 export const instant = false;
 
