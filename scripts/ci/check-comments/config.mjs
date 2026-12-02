@@ -24,13 +24,12 @@ const JS_DIRECTIVES = [
   /^\/[/*]\s*@ts-(expect-error|ignore|nocheck|check)\b/,
   /^\/[/*]\*?\s*@vitest-environment\b/,
   /^\/\/\/\s*<reference\b/,
-  /^\/\*\s*(turbopackIgnore|webpackIgnore)\s*:\s*(true|false)\s*\*\/$/,
-  /^\/\*\s*webpackChunkName\s*:\s*(["'])[^"']*\1\s*\*\/$/,
+  /^\/\*\s*((webpack[A-Za-z]+|turbopackIgnore)\s*:\s*(true|false|"[^"]*"|'[^']*'|`[^`]*`|\[[^\]]*\]|\/[^/]*\/[a-z]*)\s*,?\s*)+\*\/$/,
   /^\/\*\s*@vite-ignore\s*\*\/$/,
   /^\/\*\s*[#@]__PURE__\s*\*\/$/,
 ];
 const DART_DIRECTIVES = [
-  /^\/\/\s*ignore(_for_file)?:\s*[a-z0-9_]+(\s*,\s*[a-z0-9_]+)*\s*$/,
+  /^\/\/\s*ignore(_for_file)?:\s*[\w=/.-]+(\s*,\s*[\w=/.-]+)*\s*$/,
   /^\/\/\s*coverage:ignore-(line|start|end|file)\s*$/,
 ];
 const SQL_DIRECTIVES = [/^-->\s*statement-breakpoint\s*$/];

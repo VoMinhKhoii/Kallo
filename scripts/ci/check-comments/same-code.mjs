@@ -40,8 +40,8 @@ export function codeShape(file, text) {
 }
 
 export function filesWithChangedCode(ref) {
-  const base = git('merge-base', ref, 'HEAD').trim();
-  const changed = git('diff', '--name-only', '-z', base, '--')
+  const base = git(['merge-base', ref, 'HEAD']).trim();
+  const changed = git(['diff', '--name-only', '-z', base, '--'])
     .split('\0')
     .filter((file) => file !== '' && isChecked(file));
   const report = [];
@@ -53,7 +53,7 @@ export function filesWithChangedCode(ref) {
     }
     let before;
     try {
-      before = git('show', `${base}:${file}`);
+      before = git(['show', `${base}:${file}`], { quiet: true });
     } catch {
       report.push({ file, reason: 'added' });
       continue;

@@ -25,7 +25,7 @@ const IDENTIFIER_PART = /[\w$\u0080-￿]/;
 const NUMBER_PART = /[\w.]/;
 const JSX_TAG_START = /[A-Za-z_$>]/;
 const TAG_NAME = /[A-Za-z_$][\w$]*/y;
-const CLOSING_TAG = /<\/\s*[\w$.:-]*\s*>/y;
+const CLOSING_TAG = /<\/\s*[\p{L}\p{N}_$.:-]*\s*>/uy;
 
 export function findJsComments(text, { jsx = false } = {}) {
   const comments = [];
@@ -216,8 +216,9 @@ export function findJsComments(text, { jsx = false } = {}) {
     } else if (ch === '<' && text[i + 1] === '/') {
       CLOSING_TAG.lastIndex = i;
       const tag = CLOSING_TAG.exec(text);
-      if (tag === null) lose(i, 'a closing JSX tag is malformed');
-      i = tag === null ? n : i + tag[0].length;
+      const close = tag === null ? text.indexOf('>', i) : i + tag[0].length - 1;
+      if (close === -1) lose(i, 'a closing JSX tag never closes');
+      i = close === -1 ? n : close + 1;
       closeJsxElement(frame);
     } else if (ch === '<') {
       frame.depth++;

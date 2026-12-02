@@ -121,3 +121,13 @@ describe('JSX type arguments', () => {
     ).toEqual(['/* inside */']);
   });
 });
+
+describe('closing tags', () => {
+  it.each([
+    'const a = <Größe>x</Größe>; // after',
+    'const a = <div>x</div /* inside */>; // after',
+  ])('reads %j', (source) => {
+    expect(lex('a.tsx', source).lostTrack).toBeNull();
+    expect(texts('a.tsx', source)).toContain('// after');
+  });
+});

@@ -58,3 +58,15 @@ describe('directives belong to their language', () => {
     );
   });
 });
+
+describe('directives in their full forms', () => {
+  it.each([
+    ['a.dart', '// ignore_for_file: type=lint'],
+    ['a.dart', '// ignore: UNUSED_IMPORT'],
+    ['a.dart', '// ignore: custom_lint/some_rule, deprecated_member_use'],
+    ['a.ts', '/* webpackChunkName: "x", webpackPrefetch: true */'],
+    ['a.ts', '/* webpackIgnore: true, turbopackIgnore: true */'],
+  ])('allows %s %s', (file, directive) => {
+    expect(texts(file, `${directive}\nrun();`)).toEqual([]);
+  });
+});

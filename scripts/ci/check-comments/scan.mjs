@@ -4,7 +4,7 @@ import { isChecked, isDirective, languageFor, REPO_ROOT } from './config.mjs';
 import { git } from './git.mjs';
 
 export function sourceFiles() {
-  return git('ls-files', '--cached', '--others', '--exclude-standard', '-z')
+  return git(['ls-files', '--cached', '--others', '--exclude-standard', '-z'])
     .split('\0')
     .filter(
       (file) =>
