@@ -1,21 +1,22 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { isExempt, lexerFor, REPO_ROOT } from './config.mjs';
+import { isChecked, REPO_ROOT } from './config.mjs';
+import { git } from './git.mjs';
 import { readComments } from './scan.mjs';
 
-const git = (...args) =>
-  execFileSync('git', args, {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'ignore'],
-  });
-
 function removedRanges(comments) {
-  const ranges = comments.map(
-    ({ start, end, container }) => container ?? { start, end }
+  const containersHoldingDirectives = new Set(
+    comments
+      .filter((comment) => comment.directive && comment.container)
+      .map((comment) => comment.container.start)
   );
+  const ranges = comments
+    .filter((comment) => !comment.directive)
+    .map(({ start, end, container }) =>
+      container && !containersHoldingDirectives.has(container.start)
+        ? container
+        : { start, end }
+    );
   return ranges.filter(
     (range, index) => index === 0 || range.start >= ranges[index - 1].end
   );
@@ -42,9 +43,7 @@ export function filesWithChangedCode(ref) {
   const base = git('merge-base', ref, 'HEAD').trim();
   const changed = git('diff', '--name-only', '-z', base, '--')
     .split('\0')
-    .filter(
-      (file) => file !== '' && lexerFor(file) !== null && !isExempt(file)
-    );
+    .filter((file) => file !== '' && isChecked(file));
   const report = [];
   for (const file of changed) {
     const absolute = path.join(REPO_ROOT, file);

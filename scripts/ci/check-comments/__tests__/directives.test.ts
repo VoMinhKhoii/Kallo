@@ -1,0 +1,60 @@
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: fixtures are source text in other languages, not templates
+import { describe, expect, it } from 'vitest';
+
+import { counted, readComments } from '../scan.mjs';
+
+const texts = (file: string, source: string) =>
+  counted(readComments(file, source).comments).map(
+    (comment: { text: string }) => comment.text
+  );
+
+describe('directives are not counted', () => {
+  it.each([
+    '// biome-ignore lint/suspicious/noExplicitAny: the SDK types it so',
+    '// @ts-expect-error the host has no matchMedia',
+    '// @vitest-environment jsdom',
+    '/// <reference types="vitest" />',
+    '/* turbopackIgnore: true */',
+    '/* #__PURE__ */',
+  ])('%s', (directive) => {
+    expect(texts('a.ts', `${directive}\nrun();`)).toEqual([]);
+  });
+
+  it('allows Dart analyzer directives but not prose that starts with Ignore', () => {
+    const source = [
+      '// ignore: invalid_use_of_protected_member',
+      "// Ignore: routing to sign-in clears the user's path",
+      'void main() {}',
+    ].join('\n');
+    expect(texts('a.dart', source)).toEqual([
+      "// Ignore: routing to sign-in clears the user's path",
+    ]);
+  });
+
+  it('allows the statement breakpoints drizzle-kit writes', () => {
+    const source =
+      'ALTER TABLE t ADD c int;--> statement-breakpoint\nCREATE INDEX i ON t (c);';
+    expect(texts('a.sql', source)).toEqual([]);
+  });
+});
+
+describe('directives belong to their language', () => {
+  it('counts a TypeScript comment that only looks like a Dart directive', () => {
+    expect(
+      texts('a.ts', '// ignore: this is prose in TypeScript\nrun();')
+    ).toEqual(['// ignore: this is prose in TypeScript']);
+  });
+
+  it('counts prose that starts with a bundler hint', () => {
+    const source = '/* webpackChunkName is how we name chunks */\nrun();';
+    expect(texts('a.ts', source)).toEqual([
+      '/* webpackChunkName is how we name chunks */',
+    ]);
+  });
+
+  it('counts prose after a Dart ignore', () => {
+    expect(texts('a.dart', '// ignore: this is prose\nvoid main() {}')).toEqual(
+      ['// ignore: this is prose']
+    );
+  });
+});

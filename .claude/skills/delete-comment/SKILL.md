@@ -87,7 +87,7 @@ bun check:structure                        # files shrank; --write-baseline if i
 
 `--same-code` strips comments (a JSX `{/* … */}` with its braces) and layout from each changed file and compares the result with the merge base. A file it reports either lost or gained code, or the formatter re-wrapped something (JSX parentheses, for example); read those diffs by eye before going on.
 
-If the check misreads a file (a string, regex or JSX text counted as a comment, or a comment missed), fix the lexer in `scripts/ci/check-comments/`, add the case to `__tests__/lexers.test.ts`, and say so in the PR.
+If the check misreads a file (a string, regex or JSX text counted as a comment, or a comment missed), fix the lexer in `scripts/ci/check-comments/`, add the case to the tests in `scripts/ci/check-comments/lex/__tests__/`, and say so in the PR.
 
 ## 6. Report
 

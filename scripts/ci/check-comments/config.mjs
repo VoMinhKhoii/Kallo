@@ -6,9 +6,9 @@ import {
   findCFamilyComments,
   KOTLIN,
   SWIFT,
-} from './lex-c-family.mjs';
-import { findJsComments } from './lex-js.mjs';
-import { findSqlComments } from './lex-sql.mjs';
+} from './lex/c-family.mjs';
+import { findJsComments } from './lex/js.mjs';
+import { findSqlComments } from './lex/sql.mjs';
 
 export const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -17,18 +17,74 @@ export const REPO_ROOT = path.resolve(
 
 export const BASELINE_FILE = 'comment-baseline.json';
 
-const LEXERS = [
-  [/\.(ts|mts|cts|js|mjs|cjs)$/, (text) => findJsComments(text)],
-  [/\.(tsx|jsx)$/, (text) => findJsComments(text, { jsx: true })],
-  [/\.dart$/, (text) => findCFamilyComments(text, DART)],
-  [/\.swift$/, (text) => findCFamilyComments(text, SWIFT)],
-  [/\.kts?$/, (text) => findCFamilyComments(text, KOTLIN)],
-  [/\.css$/, (text) => findCFamilyComments(text, CSS)],
-  [/\.sql$/, (text) => findSqlComments(text)],
+const BIOME_IGNORE = /^\/[/*]\s*biome-ignore(-all|-start|-end)?\b/;
+
+const JS_DIRECTIVES = [
+  BIOME_IGNORE,
+  /^\/[/*]\s*@ts-(expect-error|ignore|nocheck|check)\b/,
+  /^\/[/*]\*?\s*@vitest-environment\b/,
+  /^\/\/\/\s*<reference\b/,
+  /^\/\*\s*(turbopackIgnore|webpackIgnore)\s*:\s*(true|false)\s*\*\/$/,
+  /^\/\*\s*webpackChunkName\s*:\s*(["'])[^"']*\1\s*\*\/$/,
+  /^\/\*\s*@vite-ignore\s*\*\/$/,
+  /^\/\*\s*[#@]__PURE__\s*\*\/$/,
+];
+const DART_DIRECTIVES = [
+  /^\/\/\s*ignore(_for_file)?:\s*[a-z0-9_]+(\s*,\s*[a-z0-9_]+)*\s*$/,
+  /^\/\/\s*coverage:ignore-(line|start|end|file)\s*$/,
+];
+const SQL_DIRECTIVES = [/^-->\s*statement-breakpoint\s*$/];
+
+const SCRIPT = 'TypeScript / JavaScript';
+const NATIVE = 'Swift / Kotlin';
+
+const LANGUAGES = [
+  {
+    pattern: /\.(ts|mts|cts|js|mjs|cjs)$/,
+    label: SCRIPT,
+    lex: (text) => findJsComments(text),
+    directives: JS_DIRECTIVES,
+  },
+  {
+    pattern: /\.(tsx|jsx)$/,
+    label: SCRIPT,
+    lex: (text) => findJsComments(text, { jsx: true }),
+    directives: JS_DIRECTIVES,
+  },
+  {
+    pattern: /\.dart$/,
+    label: 'Dart',
+    lex: (text) => findCFamilyComments(text, DART),
+    directives: DART_DIRECTIVES,
+  },
+  {
+    pattern: /\.swift$/,
+    label: NATIVE,
+    lex: (text) => findCFamilyComments(text, SWIFT),
+    directives: [],
+  },
+  {
+    pattern: /\.kts?$/,
+    label: NATIVE,
+    lex: (text) => findCFamilyComments(text, KOTLIN),
+    directives: [],
+  },
+  {
+    pattern: /\.css$/,
+    label: 'CSS',
+    lex: (text) => findCFamilyComments(text, CSS),
+    directives: [BIOME_IGNORE],
+  },
+  {
+    pattern: /\.sql$/,
+    label: 'SQL',
+    lex: (text) => findSqlComments(text),
+    directives: SQL_DIRECTIVES,
+  },
 ];
 
-export function lexerFor(file) {
-  return LEXERS.find(([pattern]) => pattern.test(file))?.[1] ?? null;
+export function languageFor(file) {
+  return LANGUAGES.find(({ pattern }) => pattern.test(file)) ?? null;
 }
 
 export const EXEMPT = new Map([
@@ -41,22 +97,13 @@ export const EXEMPT = new Map([
   ['.claude/', 'agent tooling, not product code'],
 ]);
 
-export function isExempt(file) {
-  return [...EXEMPT.keys()].some((prefix) => file.startsWith(prefix));
+export function isChecked(file) {
+  return (
+    languageFor(file) !== null &&
+    ![...EXEMPT.keys()].some((prefix) => file.startsWith(prefix))
+  );
 }
 
-const DIRECTIVES = [
-  /^\/[/*]\s*biome-ignore(-all|-start|-end)?\b/,
-  /^\/[/*]\s*@ts-(expect-error|ignore|nocheck|check)\b/,
-  /^\/[/*]\*?\s*@vitest-environment\b/,
-  /^\/\/\/\s*<reference\b/,
-  /^\/\*\s*(turbopackIgnore|webpackIgnore|webpackChunkName|@vite-ignore)\b/,
-  /^\/\*\s*[#@]__PURE__\s*\*\/$/,
-  /^\/\/\s*ignore(_for_file)?:\s*\w/,
-  /^\/\/\s*coverage:ignore-(line|start|end|file)\b/,
-  /^-->\s*statement-breakpoint\s*$/,
-];
-
-export function isDirective(commentText) {
-  return DIRECTIVES.some((pattern) => pattern.test(commentText));
+export function isDirective(language, commentText) {
+  return language.directives.some((pattern) => pattern.test(commentText));
 }

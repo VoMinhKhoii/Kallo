@@ -10,12 +10,8 @@ const NOTE =
   'with `bun check:comments --write-baseline` after deleting comments ' +
   '(.claude/skills/delete-comment/SKILL.md).';
 
-export function baselineExists() {
-  return existsSync(BASELINE_PATH);
-}
-
 export function readBaseline() {
-  if (!baselineExists()) return {};
+  if (!existsSync(BASELINE_PATH)) return {};
   return JSON.parse(readFileSync(BASELINE_PATH, 'utf8')).files ?? {};
 }
 
@@ -26,6 +22,16 @@ export function writeBaseline(files) {
   writeFileSync(
     BASELINE_PATH,
     `${JSON.stringify({ note: NOTE, files: sorted }, null, 2)}\n`
+  );
+  return sorted;
+}
+
+export function lineCounts(scanned, frozen) {
+  return new Map(
+    [...scanned].map(([file, { lines, lostTrack }]) => [
+      file,
+      lostTrack ? (frozen[file] ?? 0) : lines,
+    ])
   );
 }
 

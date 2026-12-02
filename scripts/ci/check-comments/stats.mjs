@@ -1,13 +1,6 @@
-const LANGUAGE_BY_EXTENSION = [
-  [/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/, 'TypeScript / JavaScript'],
-  [/\.dart$/, 'Dart'],
-  [/\.sql$/, 'SQL'],
-  [/\.(swift|kts?)$/, 'Swift / Kotlin'],
-  [/\.css$/, 'CSS'],
-];
+import { languageFor } from './config.mjs';
 
-const languageOf = (file) =>
-  LANGUAGE_BY_EXTENSION.find(([pattern]) => pattern.test(file))?.[1] ?? 'other';
+const languageOf = (file) => languageFor(file)?.label ?? 'other';
 
 const areaOf = (file) => {
   const parts = file.split('/');

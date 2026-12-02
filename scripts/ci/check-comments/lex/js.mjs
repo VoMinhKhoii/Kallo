@@ -1,3 +1,5 @@
+import { blockCommentEnd, lineCommentEnd } from './comment-readers.mjs';
+
 const KEYWORDS_BEFORE_AN_EXPRESSION = new Set([
   'await',
   'case',
@@ -23,6 +25,7 @@ const IDENTIFIER_PART = /[\w$\u0080-￿]/;
 const NUMBER_PART = /[\w.]/;
 const JSX_TAG_START = /[A-Za-z_$>]/;
 const TAG_NAME = /[A-Za-z_$][\w$]*/y;
+const CLOSING_TAG = /<\/\s*[\w$.:-]*\s*>/y;
 
 export function findJsComments(text, { jsx = false } = {}) {
   const comments = [];
@@ -45,14 +48,14 @@ export function findJsComments(text, { jsx = false } = {}) {
 
   const takeLineComment = () => {
     const start = i;
-    while (i < n && text[i] !== '\n') i++;
+    i = lineCommentEnd(text, i);
     comments.push({ start, end: i });
   };
   const takeBlockComment = () => {
     const start = i;
-    const close = text.indexOf('*/', i + 2);
-    if (close === -1) lose(start, 'a block comment never closes');
-    i = close === -1 ? n : close + 2;
+    const { end, closed } = blockCommentEnd(text, i, { nested: false });
+    if (!closed) lose(start, 'a block comment never closes');
+    i = end;
     comments.push({ start, end: i });
   };
   const skipQuoted = (quote) => {
@@ -199,6 +202,7 @@ export function findJsComments(text, { jsx = false } = {}) {
       i++;
     } else if (ch === '"' || ch === "'") {
       const close = text.indexOf(ch, i + 1);
+      if (close === -1) lose(i, 'a JSX attribute string never closes');
       i = close === -1 ? n : close + 1;
     } else i++;
   };
@@ -210,8 +214,10 @@ export function findJsComments(text, { jsx = false } = {}) {
       i++;
       expressionAllowed = true;
     } else if (ch === '<' && text[i + 1] === '/') {
-      const close = text.indexOf('>', i);
-      i = close === -1 ? n : close + 1;
+      CLOSING_TAG.lastIndex = i;
+      const tag = CLOSING_TAG.exec(text);
+      if (tag === null) lose(i, 'a closing JSX tag is malformed');
+      i = tag === null ? n : i + tag[0].length;
       closeJsxElement(frame);
     } else if (ch === '<') {
       frame.depth++;
@@ -260,6 +266,7 @@ export function findJsComments(text, { jsx = false } = {}) {
     }
     if (ch === '}') {
       if (frame.braces === 0 && stack.length > 1) return leaveFrame();
+      if (frame.braces === 0) lose(i, 'a closing brace has no opening one');
       frame.braces = Math.max(0, frame.braces - 1);
       i++;
       expressionAllowed = true;
@@ -272,6 +279,9 @@ export function findJsComments(text, { jsx = false } = {}) {
       return;
     }
     if (ch === ')') {
+      if (frame.parens.length === 0) {
+        lose(i, 'a closing paren has no opening one');
+      }
       i++;
       expressionAllowed = frame.parens.pop() === true;
       return;

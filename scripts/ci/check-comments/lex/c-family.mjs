@@ -1,3 +1,5 @@
+import { blockCommentEnd, lineCommentEnd } from './comment-readers.mjs';
+
 export const DART = {
   lineComments: true,
   nestedBlocks: true,
@@ -48,27 +50,16 @@ export function findCFamilyComments(text, language) {
 
   const takeLineComment = () => {
     const start = i;
-    while (i < n && text[i] !== '\n') i++;
+    i = lineCommentEnd(text, i);
     comments.push({ start, end: i });
   };
   const takeBlockComment = () => {
     const start = i;
-    let depth = 0;
-    while (i < n) {
-      if (
-        text[i] === '/' &&
-        text[i + 1] === '*' &&
-        (depth === 0 || language.nestedBlocks)
-      ) {
-        depth++;
-        i += 2;
-      } else if (text[i] === '*' && text[i + 1] === '/') {
-        depth--;
-        i += 2;
-        if (depth === 0 || !language.nestedBlocks) break;
-      } else i++;
-    }
-    if (depth > 0) lose(start, 'a block comment never closes');
+    const { end, closed } = blockCommentEnd(text, i, {
+      nested: language.nestedBlocks,
+    });
+    if (!closed) lose(start, 'a block comment never closes');
+    i = end;
     comments.push({ start, end: i });
   };
   const isRawPrefixed = () =>
