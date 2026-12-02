@@ -6,15 +6,13 @@ import { getOnboardingProfile } from '@/lib/domain/onboarding/actions';
 import { resolveRootLocale } from '@/lib/i18n/root-locale';
 import { createClient } from '@/lib/infra/supabase/server';
 
-// Deliberately blocking (`instant = false`): this page renders nothing — it
-// only answers `/` with a redirect to the right locale, chosen from the
-// session, the profile and the NEXT_LOCALE cookie. Blocking keeps that a real
-// HTTP redirect instead of a static shell followed by a client-side one, and
-// it sits outside the locale root layout, so there is no shell to show anyway.
-// Replaces `dynamic = 'force-dynamic'`, which Cache Components rejects.
-export const instant = false;
-
-export default async function RootPage() {
+// Answers `/` with a redirect to the right locale, chosen from the session,
+// the profile and the NEXT_LOCALE cookie. A route handler rather than a page:
+// `/` sits outside the `[locale]` root layout, and Next 16.4 refuses a page
+// that no root layout covers. Reading cookies keeps it dynamic, so the answer
+// stays a real HTTP redirect. In practice proxy.ts (next-intl, localePrefix
+// 'always') redirects `/` before this runs.
+export async function GET() {
   const cookieStore = await cookies();
   const cookieLocale = cookieStore.get('NEXT_LOCALE')?.value ?? null;
   const supabase = await createClient();

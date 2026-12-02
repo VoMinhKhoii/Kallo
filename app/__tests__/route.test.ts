@@ -30,9 +30,9 @@ vi.mock('@/lib/infra/supabase/server', () => ({
   })),
 }));
 
-import RootPage from '../page';
+import { GET } from '../route';
 
-describe('RootPage', () => {
+describe('GET /', () => {
   beforeEach(() => {
     mockCookieGet.mockReset();
     mockGetOnboardingProfile.mockReset();
@@ -59,7 +59,7 @@ describe('RootPage', () => {
       preferredLocale: 'vi',
     });
 
-    await RootPage();
+    await GET();
 
     expect(mockRedirect).toHaveBeenCalledWith('/vi');
   });
@@ -67,7 +67,7 @@ describe('RootPage', () => {
   it('falls back to the locale cookie for unauthenticated users', async () => {
     mockCookieGet.mockReturnValue({ value: 'vi' });
 
-    await RootPage();
+    await GET();
 
     expect(mockGetOnboardingProfile).not.toHaveBeenCalled();
     expect(mockRedirect).toHaveBeenCalledWith('/vi');
@@ -76,7 +76,7 @@ describe('RootPage', () => {
   it('falls back to the default locale when the cookie is invalid', async () => {
     mockCookieGet.mockReturnValue({ value: 'fr' });
 
-    await RootPage();
+    await GET();
 
     expect(mockRedirect).toHaveBeenCalledWith('/en');
   });
@@ -93,7 +93,7 @@ describe('RootPage', () => {
     });
     mockGetOnboardingProfile.mockRejectedValue(error);
 
-    await RootPage();
+    await GET();
 
     expect(consoleErrorMock).toHaveBeenCalledWith(
       'Failed to load onboarding profile:',

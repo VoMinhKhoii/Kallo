@@ -47,7 +47,7 @@ subsets. The composer and its mention overlay use the same Be Vietnam Pro
 sans token to keep their text aligned. Code and numeric monospace use the
 device's built-in monospace stack, with no additional font download.
 
-Next.js 16.3 with **Cache Components** and **Partial Prefetching** on (`next.config.ts`), which
+Next.js 16.4 with **Cache Components** and **Partial Prefetching** on (`next.config.ts`), which
 together give Instant Navigations. The rules the build enforces, and the choices made here:
 
 - **First paint on a slow connection.** No `next/font` face is preloaded (`app/[locale]/layout.tsx`),
@@ -107,7 +107,8 @@ together give Instant Navigations. The rules the build enforces, and the choices
   route handler prerenders when it reads nothing from the request; read the request, or call a
   `'use cache'` helper, to choose.
 - **`instant = false`** marks a segment that is allowed to block. Used only where that is the
-  point, with a comment: `app/page.tsx` (a pure locale redirect, kept a real HTTP redirect).
+  point, with a comment. The `/` locale redirect is a route handler (`app/route.ts`), not a page:
+  `/` is outside `[locale]`, and Next 16.4 refuses a page that no root layout covers.
 - **Locale.** `[locale]` is the root param. `i18n/request.ts` reads it through `next/root-params`,
   so there is no `setRequestLocale`; Server Actions and Route Handlers, where root params are not
   supported yet, fall back to next-intl's header or pass `{ locale }` explicitly. `proxy.ts` imports

@@ -275,4 +275,8 @@ export const routeInventory = {
   'md/[locale]/[...slug]/route.ts': ['none', false, 'none-cheap'],
   'openapi.json/route.ts': ['none', false, 'none-cheap'],
   'robots.txt/route.ts': ['none', false, 'none-cheap'],
+  // The `/` locale redirect (a page until Next 16.4). It reads the session and
+  // at most one profile row, like the page did, and proxy.ts (next-intl,
+  // localePrefix 'always') answers `/` with its own redirect before it runs.
+  'route.ts': ['none', false, 'none-cheap'],
 } as const satisfies Record<string, RouteInventoryEntry>;
