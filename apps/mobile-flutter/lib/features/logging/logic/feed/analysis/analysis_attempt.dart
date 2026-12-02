@@ -22,14 +22,21 @@ class AnalysisAttempt {
   /// `lib/core/validation/meal.ts`), and it is what the send path already
   /// assumes: the server labels a pickless meal with [text], which IS the
   /// sentence, so a label beside no picks could only ever contradict it.
+  ///
+  /// [text] is trimmed here, as the server trims it before it saves the meal.
+  /// Untrimmed, blank lines typed before the meal (Android's Enter key adds a
+  /// line) stood above the words in the sent bubble, the answer card and the
+  /// failed card, and the saved meal came back without them. [label] arrives
+  /// already trimmed by `capDisplayText`.
   AnalysisAttempt({
-    required this.text,
+    required String text,
     this.refs = const [],
     this.pickNames = const [],
     this.label,
     this.isCheat = false,
     this.clarifyAnswer,
-  }) : assert(
+  }) : text = text.trim(),
+       assert(
          label == null || refs.isNotEmpty,
          'a displayText without refs is rejected server-side',
        );
