@@ -323,3 +323,86 @@ describe('losing track', () => {
     ).toBeNull();
   });
 });
+
+describe('round-three syntax', () => {
+  it('reads division after a non-null assertion', () => {
+    expect(texts('a.ts', 'const half = value! / 2; // after')).toEqual([
+      '// after',
+    ]);
+    expect(texts('a.ts', 'const r = arr[0]! / total; /* after */')).toEqual([
+      '/* after */',
+    ]);
+    expect(texts('a.ts', 'const ok = a !== b && !c; // after')).toEqual([
+      '// after',
+    ]);
+  });
+
+  it('reads a keyword after a spread as a keyword', () => {
+    expect(
+      texts(
+        'a.ts',
+        'async function f(s: string) { return [...await /https?:\\/\\//.exec(s)]; } // after'
+      )
+    ).toEqual(['// after']);
+    expect(
+      texts(
+        'a.tsx',
+        'function* g() { return [...yield <p>https://kallo.fit</p>]; } // after'
+      )
+    ).toEqual(['// after']);
+  });
+
+  it('tells a generic signature from an element of the same name', () => {
+    expect(
+      texts(
+        'a.tsx',
+        'type Handler = <Item>(item: Item) => void;\nexport const View = () => <Item>hi</Item>;\n// after'
+      )
+    ).toEqual(['// after']);
+    expect(
+      texts(
+        'a.tsx',
+        'type Handler = <Item>(item: Item) => void;\n// renders </Item>'
+      )
+    ).toEqual(['// renders </Item>']);
+    expect(texts('a.tsx', 'const a = <b>(note)</b>; // after')).toEqual([
+      '// after',
+    ]);
+  });
+
+  it('reads templates and escaped quotes inside JSX type arguments', () => {
+    expect(
+      texts('a.tsx', 'const el = <Link<`https://${string}`> />;\n// after')
+    ).toEqual(['// after']);
+    expect(
+      texts('a.tsx', "const el = <Comp<'a\\'b' | /* inside */ 'c\\'d'> />;")
+    ).toEqual(['/* inside */']);
+  });
+
+  it('decides a SQL body from the tokens before it, not from comments', () => {
+    const literal = [
+      'INSERT INTO notes(body) VALUES (',
+      '  -- keep as',
+      '  $$',
+      '-- literal, not a comment',
+      '$$',
+      ');',
+    ].join('\n');
+    expect(texts('a.sql', literal)).toEqual(['-- keep as']);
+    expect(
+      texts('a.sql', "DO LANGUAGE 'plpgsql' $$\nBEGIN\n-- inside\nEND;\n$$;")
+    ).toEqual(['-- inside']);
+    expect(
+      texts(
+        'a.sql',
+        'DO /* note */ LANGUAGE plpgsql $$\nBEGIN\n-- inside\nEND $$;'
+      )
+    ).toEqual(['/* note */', '-- inside']);
+    expect(
+      texts(
+        'a.sql',
+        'CREATE FUNCTION f() RETURNS void AS /* a /* b */ c */ $$\nBEGIN\n-- inside\nEND$$ LANGUAGE plpgsql;'
+      )
+    ).toEqual(['/* a /* b */ c */', '-- inside']);
+  });
+});

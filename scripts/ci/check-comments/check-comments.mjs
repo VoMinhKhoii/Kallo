@@ -68,6 +68,7 @@ function write() {
   const current = lineCounts(scanned, frozen);
   const unreadable = reportUnreadable(scanned);
   if (!baselineExists()) {
+    if (unreadable > 0) process.exit(1);
     writeBaseline(Object.fromEntries(current));
     console.log(`Baseline created: ${current.size} file(s).`);
     return;
@@ -139,6 +140,11 @@ function sameCode() {
 
 if (flag('--list')) list();
 else if (flag('--same-code')) sameCode();
-else if (flag('--stats')) printStats(scanComments());
-else if (flag('--write-baseline')) write();
+else if (flag('--stats')) {
+  const scanned = scanComments();
+  reportUnreadable(scanned);
+  printStats(
+    new Map([...scanned].filter(([, entry]) => entry.lostTrack === null))
+  );
+} else if (flag('--write-baseline')) write();
 else check();

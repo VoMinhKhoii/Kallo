@@ -1,6 +1,5 @@
 const DOLLAR_TAG = /\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/y;
-const OPENS_A_BODY =
-  /\b(as|do(\s+language\s+\w+)?)(\s|\/\*[\s\S]*?\*\/|--[^\n]*\n)*$/i;
+const WORD = /[A-Za-z_][A-Za-z0-9_]*/y;
 
 const isEscapeStringPrefix = (text, quoteAt) =>
   /[Ee]/.test(text[quoteAt - 1] ?? '') && !/\w/.test(text[quoteAt - 2] ?? ' ');
@@ -8,6 +7,7 @@ const isEscapeStringPrefix = (text, quoteAt) =>
 export function findSqlComments(text) {
   const comments = [];
   const openBodies = [];
+  const recentTokens = [];
   const n = text.length;
   let i = 0;
   let lostTrack = null;
@@ -55,8 +55,24 @@ export function findSqlComments(text) {
     DOLLAR_TAG.lastIndex = at;
     return DOLLAR_TAG.exec(text)?.[0] ?? null;
   };
+  const remember = (token) => {
+    recentTokens.push(token);
+    if (recentTokens.length > 3) recentTokens.shift();
+  };
+  const opensBody = () => {
+    const [third, second, last] = [
+      recentTokens.at(-3),
+      recentTokens.at(-2),
+      recentTokens.at(-1),
+    ];
+    return (
+      last === 'AS' ||
+      last === 'DO' ||
+      (third === 'DO' && second === 'LANGUAGE')
+    );
+  };
   const stepDollarQuote = (tag) => {
-    if (OPENS_A_BODY.test(text.slice(Math.max(0, i - 200), i))) {
+    if (opensBody()) {
       openBodies.push(tag);
       i += tag.length;
     } else {
@@ -76,16 +92,28 @@ export function findSqlComments(text) {
     if (bodyEnd !== null) {
       openBodies.pop();
       i += bodyEnd.length;
+      remember('$');
       continue;
     }
     const tag = ch === '$' ? dollarTagAt(i) : null;
     const next = text[i + 1];
     if (ch === '-' && next === '-') takeLineComment();
     else if (ch === '/' && next === '*') takeNestedBlockComment();
-    else if (ch === "'") skipQuoted("'", isEscapeStringPrefix(text, i));
-    else if (ch === '"') skipQuoted('"', false);
-    else if (tag !== null) stepDollarQuote(tag);
-    else i++;
+    else if (ch === "'" || ch === '"') {
+      skipQuoted(ch, ch === "'" && isEscapeStringPrefix(text, i));
+      remember(ch);
+    } else if (tag !== null) {
+      stepDollarQuote(tag);
+      remember('$');
+    } else if (/[A-Za-z_]/.test(ch)) {
+      WORD.lastIndex = i;
+      const word = WORD.exec(text)[0];
+      i += word.length;
+      remember(word.toUpperCase());
+    } else {
+      if (!/\s/.test(ch)) remember(ch);
+      i++;
+    }
   }
   if (openBodies.length > 0) lose(n, 'a function or DO body never closes');
   return { comments, lostTrack };

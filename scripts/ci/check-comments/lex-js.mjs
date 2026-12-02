@@ -113,13 +113,20 @@ export function findJsComments(text, { jsx = false } = {}) {
     const match = TAG_NAME.exec(text);
     return match === null ? null : { name: match[0], end: TAG_NAME.lastIndex };
   };
-  const hasClosingTag = (name, from) => {
-    let at = text.indexOf(`</${name}`, from);
-    while (at !== -1) {
-      if (/[\s>]/.test(text[at + 2 + name.length] ?? '')) return true;
-      at = text.indexOf(`</${name}`, at + 1);
+  const closingParen = (open) => {
+    let depth = 0;
+    for (let at = open; at < n; at++) {
+      if (text[at] === '(') depth++;
+      else if (text[at] === ')' && --depth === 0) return at;
+      else if (text[at] === '\n' && depth === 0) return -1;
     }
-    return false;
+    return -1;
+  };
+  const isSignature = (open) => {
+    const close = closingParen(open);
+    if (close === -1) return false;
+    const next = skipSpace(close + 1);
+    return text.startsWith('=>', next) || text[next] === ':';
   };
   const startsTypeParameters = (at) => {
     let tag = readTagName(at + 1);
@@ -128,11 +135,9 @@ export function findJsComments(text, { jsx = false } = {}) {
     const after = skipSpace(tag.end);
     if (text[after] === ',' || text[after] === '=') return true;
     if (/^extends\s+[^\s/>=]/.test(text.slice(after, after + 40))) return true;
-    return (
-      text[after] === '>' &&
-      text[skipSpace(after + 1)] === '(' &&
-      !hasClosingTag(tag.name, after)
-    );
+    if (text[after] !== '>') return false;
+    const open = skipSpace(after + 1);
+    return text[open] === '(' && isSignature(open);
   };
 
   const stepTemplate = () => {
@@ -183,6 +188,11 @@ export function findJsComments(text, { jsx = false } = {}) {
       stack.push(codeFrame(null));
       i++;
       expressionAllowed = true;
+    } else if (frame.angles > 0 && (ch === '"' || ch === "'")) {
+      skipQuoted(ch);
+    } else if (frame.angles > 0 && ch === '`') {
+      stack.push({ mode: 'template' });
+      i++;
     } else if (ch === '"' || ch === "'") {
       const close = text.indexOf(ch, i + 1);
       i = close === -1 ? n : close + 1;
@@ -269,6 +279,15 @@ export function findJsComments(text, { jsx = false } = {}) {
     }
     if ((ch === '+' || ch === '-') && next === ch) {
       i += 2;
+      return;
+    }
+    if (ch === '!' && next !== '=' && !expressionAllowed) {
+      i++;
+      return;
+    }
+    if (ch === '.' && next === '.' && text[i + 2] === '.') {
+      i += 3;
+      expressionAllowed = true;
       return;
     }
     if (
