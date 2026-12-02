@@ -19,12 +19,21 @@ export const BASELINE_FILE = 'comment-baseline.json';
 
 const BIOME_IGNORE = /^\/[/*]\s*biome-ignore(-all|-start|-end)?\b/;
 
+const HINT_VALUE =
+  String.raw`(?:true|false|-?\d+|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|` +
+  '`[^`]*`' +
+  String.raw`|\[[^\]]*\]|\/(?:\\.|[^/\\])*\/[a-z]*)`;
+const HINT = String.raw`(?:webpack[A-Za-z]+|turbopackIgnore)\s*:\s*${HINT_VALUE}`;
+const BUNDLER_HINTS = new RegExp(
+  String.raw`^\/\*\s*${HINT}(?:\s*,\s*${HINT})*(?:\s*,)?\s*\*\/$`
+);
+
 const JS_DIRECTIVES = [
   BIOME_IGNORE,
   /^\/[/*]\s*@ts-(expect-error|ignore|nocheck|check)\b/,
   /^\/[/*]\*?\s*@vitest-environment\b/,
   /^\/\/\/\s*<reference\b/,
-  /^\/\*\s*((webpack[A-Za-z]+|turbopackIgnore)\s*:\s*(true|false|-?\d+|"(\\.|[^"\\])*"|'(\\.|[^'\\])*'|`[^`]*`|\[[^\]]*\]|\/(\\.|[^/\\])*\/[a-z]*)\s*,?\s*)+\*\/$/,
+  BUNDLER_HINTS,
   /^\/\*\s*@vite-ignore\s*\*\/$/,
   /^\/\*\s*[#@]__PURE__\s*\*\/$/,
 ];
