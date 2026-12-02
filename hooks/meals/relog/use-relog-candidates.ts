@@ -16,25 +16,11 @@ const DEBOUNCE_MS = 300;
 const EMPTY: RelogCandidatesResponse = { dishes: [], meals: [] };
 
 export interface RelogCandidateList extends RelogCandidatesResponse {
-  /** Both groups in render order. The picker's keyboard state machine walks
-   *  this, so it never has to know groups exist — headers are presentational
-   *  and can't be landed on. */
   options: RelogCandidate[];
   isLoading: boolean;
-  /** True while a NEW query is resolving. `keepPreviousData` means `dishes`
-   *  and `meals` still hold the last results, so the popup shows stale rows
-   *  rather than flashing empty; this drives a subtle pending affordance. */
   isFetching: boolean;
 }
 
-/**
- * Debounced candidate search for the `/` picker. Deterministic and server-side
- * — the query text goes straight to SQL, so there is nothing to filter here.
- *
- * `keepPreviousData` is what stops the popup collapsing to "no results" between
- * keystrokes; without it, every character would unmount the list and the
- * highlight with it.
- */
 export function useRelogCandidates(
   query: string,
   enabled: boolean

@@ -8,19 +8,12 @@ import type { useStreamAnalysis } from '@/hooks/meals/analysis/use-stream-analys
 import { useConfirmMeal } from '@/hooks/meals/mutations/use-confirm-meal';
 import { useDeleteMeal } from '@/hooks/meals/mutations/use-delete-meal';
 
-/**
- * Dashboard quick-capture has no confirm step: when the stream resolves, save
- * the meal automatically and surface an Undo toast (which deletes it). Owns the
- * `isSaving` flag and the once-per-analysis guard; `onSettled` lets the caller
- * clear its own submitted-text state. Returns whether a save is in flight.
- */
 export function useDashboardAutoSave(args: {
   userId: string;
   stream: ReturnType<typeof useStreamAnalysis>;
   todayDate: string;
   submittedText: string | null;
   submittedAtRef: RefObject<Date | null>;
-  /** Called only after a SUCCESSFUL save, to clear the caller's draft state. */
   onSaved: () => void;
 }): boolean {
   const { userId, stream, todayDate, submittedText, submittedAtRef, onSaved } =
@@ -53,8 +46,6 @@ export function useDashboardAutoSave(args: {
       },
       {
         onSuccess: () => {
-          // Custom action node (not sonner's {label, onClick} form) so the
-          // button carries the back icon + hover; dismissal is manual.
           const toastId = toast.success(t('streaming.saved'), {
             action: (
               <button
@@ -70,14 +61,10 @@ export function useDashboardAutoSave(args: {
               </button>
             ),
           });
-          // Clear the draft + reset the stream only on SUCCESS. On failure both
-          // are kept so the user can retry (onError unlocks the guard).
           onSaved();
           reset();
         },
         onError: () => {
-          // Release the once-per-analysis guard so a retry — same attempt id →
-          // same analysisId (upsert) — can re-trigger the auto-save.
           confirmedAnalysisRef.current = null;
         },
         onSettled: () => {

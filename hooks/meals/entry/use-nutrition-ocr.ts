@@ -24,8 +24,6 @@ const ENCODE_ATTEMPTS = [
 
 class OcrImageEnvironmentError extends Error {}
 
-/** A failed read, carrying its code — so a caller that tracks several reads
- *  can pin each failure to its own photo rather than to the shared state. */
 export class OcrScanError extends Error {
   constructor(
     readonly code: OcrErrorCode,
@@ -83,8 +81,6 @@ async function compressNutritionLabelImage(file: File): Promise<{
 
   let bitmap: ImageBitmap;
   try {
-    // Resize during decode so a high-resolution phone photo is never expanded
-    // into a full-size RGBA bitmap in page memory.
     bitmap = await createImageBitmap(file, {
       resizeWidth: OCR_CLIENT_RESIZE_WIDTH,
       resizeQuality: 'high',
@@ -132,13 +128,6 @@ async function compressNutritionLabelImage(file: File): Promise<{
   throw new Error('Compressed image exceeds the upload budget');
 }
 
-/**
- * Reading one label photo, behind the AI-processing consent gate (App Store
- * 5.1.2(i)): the photo goes to the AI provider, so `scanLabel` asks first and
- * resolves null — sending nothing — on "Not now". A server refusal for consent
- * (the action's typed `ai_consent_required` code) asks again and, on
- * "Continue", re-sends the same photo once.
- */
 export function useNutritionOcr(aiConsent: AiConsentGate) {
   const [isCompressing, setIsCompressing] = useState(false);
   const [errorCode, setErrorCode] = useState<OcrErrorCode | null>(null);

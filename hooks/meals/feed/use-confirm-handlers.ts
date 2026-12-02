@@ -29,12 +29,6 @@ const emptyMacros: MacroBreakdown = {
   fat: 0,
 };
 
-/**
- * Confirm / cheat / refine handlers for the feed. They mutate the shared
- * message list and streaming refs owned by FeedArea (passed in, matching the
- * useFeedSubmit / useStreamingTerminalEffects pattern) and keep the NL-refine
- * "replaces meal X" bookkeeping internal.
- */
 export function useConfirmHandlers(args: {
   stream: ReturnType<typeof useStreamAnalysis>;
   selectedDate: string;
@@ -59,29 +53,16 @@ export function useConfirmHandlers(args: {
   } = args;
   const t = useTranslations('logging.feedArea');
 
-  // "Log it again" — re-staging a past cheat occasion (a quick DB insert, no AI).
   const [isStagingRepeat, setIsStagingRepeat] = useState(false);
 
-  // NL-refine bookkeeping: maps a refine streaming-message id → the persisted
-  // meal it replaces. When that re-analysis is confirmed, the old meal is
-  // deleted so the corrected meal supersedes it instead of stacking.
   const replacedMealByMsgIdRef = useRef<Map<string, string>>(new Map());
 
-  // NL-refine: re-run the analysis waterfall on the meal's text plus a plain
-  // correction, then replace the meal. We reuse the streaming surface — a fresh
-  // pending card streams in exactly like a new log — and register the old meal
-  // id so confirming the correction deletes the original (no stacking).
   const handleRefineMeal = useCallback(
     async (
       meal: { id: string; rawInput: string; loggedAt: string },
       correction: string
     ) => {
       if (stream.isAnalyzing) return;
-      // The pipeline reads the whole meal afresh; the parenthetical carries the
-      // correction as a same-line aside so decomposition keeps the dish context.
-      // The server caps messages at MEAL_TEXT_MAX_LENGTH — when the original
-      // text plus the correction (and the 3 joining chars) would exceed it,
-      // truncate the original so the analysis is never rejected.
       const baseBudget = MEAL_TEXT_MAX_LENGTH - correction.length - 3;
       const base =
         meal.rawInput.length > baseBudget
@@ -89,8 +70,6 @@ export function useConfirmHandlers(args: {
           : meal.rawInput;
       const combined = `${base} (${correction})`;
       const assistantMsgId = crypto.randomUUID();
-      // A refine is a fresh logging attempt (a new correction card), so it mints
-      // its own attempt id — re-runs of THIS card supersede its staging row.
       const attemptId = crypto.randomUUID();
       replacedMealByMsgIdRef.current.set(assistantMsgId, meal.id);
       setStreamingMsgId(assistantMsgId);
@@ -118,12 +97,8 @@ export function useConfirmHandlers(args: {
         loggedDate: selectedDate,
         timezoneOffset: new Date().getTimezoneOffset(),
         attemptId,
-        // Keep the corrected meal anchored to the original's instant/slot.
         inheritLoggedAt: meal.loggedAt,
       });
-      // "Not now" to AI processing: nothing was sent. Only the correction card
-      // this refine just added goes — the meal it would have replaced, and
-      // every other card, stay exactly as they were.
       if (outcome === 'consentDeclined') {
         replacedMealByMsgIdRef.current.delete(assistantMsgId);
         setMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
@@ -144,30 +119,13 @@ export function useConfirmHandlers(args: {
     message: ChatMessage,
     edits: MealQuantityEdit[]
   ) => {
-    // The caller already holds the fully-built message — from either the local
-    // stream or a server-loaded pending confirmation — so the optimistic cache
-    // update can build the meal straight from it. (Re-deriving it from
-    // `messages` here would miss server-backed pending cards, which never enter
-    // that array, and silently drop the save.)
-    //
-    // Guard FIRST: without a parsedMeal/analysisId there is nothing to confirm,
-    // and filtering on an `undefined` analysisId below would drop every message
-    // that DOES have one.
     if (!message.parsedMeal || !message.analysisId) return;
-    // Drop any local copy before mutate so the optimistic cache update in
-    // useConfirmMeal does not briefly expose it as an unsaved card. This is a
-    // no-op for server-loaded pending cards.
     setMessages((prev) =>
       prev.filter(
         (m) => m.id !== message.id && m.analysisId !== message.analysisId
       )
     );
-    // Client-minted id: doubles as the persisted row's PK and an idempotency
-    // key, so the optimistic card and the refetched row share one stable React
-    // key (no remount/re-fade after save).
     const mealId = crypto.randomUUID();
-    // If this card came from an NL-refine, the meal it corrects is deleted on
-    // confirm so the correction supersedes the original rather than stacking.
     const replacedMealId = replacedMealByMsgIdRef.current.get(message.id);
     confirmMeal.mutate(
       {
@@ -195,10 +153,6 @@ export function useConfirmHandlers(args: {
     message: ChatMessage,
     levels: CheatSliderLevels
   ) => {
-    // Take the rendered message directly rather than re-finding it in `messages`:
-    // a server-loaded pending cheat card is rendered from `pendingConfirmations`
-    // and never enters `messages`, so a lookup there would miss it and silently
-    // drop the confirm. (Mirrors handleConfirmMeal.)
     if (!message.analysisId || !message.cheatSpec) return;
     setMessages((prev) =>
       prev.filter(
@@ -211,8 +165,6 @@ export function useConfirmHandlers(args: {
         analysisId: message.analysisId,
         mealId,
         originDate: selectedDate,
-        // Cheat meals have no ParsedMeal; the optimistic card is built from the
-        // spec + levels instead.
         parsedMeal: { mealName: '', items: [], totalMacros: emptyMacros },
         rawInput: message.userInput ?? message.content,
         loggedAt: message.timestamp.toISOString(),
@@ -227,8 +179,6 @@ export function useConfirmHandlers(args: {
     );
   };
 
-  // "Log it again": re-stage a past cheat occasion's sliders (seeded with last
-  // time's amounts) without re-running the estimator, then surface the card.
   const handleRepeatCheat = async (occasion: RecentCheatOccasion) => {
     if (isStagingRepeat || stream.isAnalyzing) return;
     setIsStagingRepeat(true);

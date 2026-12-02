@@ -24,7 +24,6 @@ export function useLoggingDay(userId: string, date: string) {
   return useQuery(loggingDayQueryOptions(queryClient, userId, date));
 }
 
-/** The query `useLoggingDay` runs, shared with the nav's intent prefetch. */
 export function loggingDayQueryOptions(
   queryClient: QueryClient,
   userId: string,
@@ -36,15 +35,6 @@ export function loggingDayQueryOptions(
     queryKey: loggingDayKeys.byUserDateOffset(userId, date, timezoneOffset),
     queryFn: async () => {
       const day = await fetchLoggingDay({ date, timezoneOffset });
-      // Loading a day sweeps this user's week-abandoned staging cards, and a
-      // card staged from a friend's cheat offer hands that offer back when it
-      // goes. So a read can repopulate the invite inbox — and nothing else will
-      // say so: the inbox query is watched continuously by the nav badge, so it
-      // never goes stale on its own and would keep serving an empty list.
-      //
-      // In the queryFn rather than an effect on `data` because the flag
-      // describes THIS round trip: here it fires once per actual fetch, not on
-      // every cache read or re-render that hands the same payload back.
       if (day.releasedInvites) {
         queryClient.invalidateQueries({ queryKey: mealShareInvitesKeys.all });
       }

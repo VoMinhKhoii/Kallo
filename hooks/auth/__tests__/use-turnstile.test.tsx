@@ -23,7 +23,6 @@ function Host({ siteKey }: { siteKey: string | null }) {
 
 async function mount(siteKey: string | null) {
   const view = render(<Host siteKey={siteKey} />);
-  // Let the loader's promise resolve and the widget render.
   await act(async () => {});
   return view;
 }

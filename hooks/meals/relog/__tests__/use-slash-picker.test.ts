@@ -21,12 +21,9 @@ const candidate = (name: string): RelogCandidate => ({
 
 const OPTIONS = [candidate('Phở bò'), candidate('Phở gà'), candidate('Trà đá')];
 
-/** A real textarea, so caret handling is exercised rather than simulated. */
 function setup(opts: { enabled?: boolean } = {}) {
   const el = document.createElement('textarea');
   document.body.appendChild(el);
-  // Mirrors what useStagedEntries does: replace the token with the label and
-  // hand the result back for the picker to write.
   const onSelect = vi.fn(
     (
       candidate: RelogCandidate,
@@ -118,14 +115,14 @@ describe('useSlashPicker', () => {
     expect(view.result.current.highlighted).toBe(0);
 
     press('ArrowUp');
-    expect(view.result.current.highlighted).toBe(0); // clamped, not wrapping
+    expect(view.result.current.highlighted).toBe(0);
 
     press('ArrowDown');
     press('ArrowDown');
     expect(view.result.current.highlighted).toBe(2);
 
     press('ArrowDown');
-    expect(view.result.current.highlighted).toBe(2); // clamped at the end
+    expect(view.result.current.highlighted).toBe(2);
   });
 
   it('preventDefaults the arrows so the caret does not move', () => {
@@ -142,7 +139,6 @@ describe('useSlashPicker', () => {
 
     expect(consumed).toBe(true);
     expect(onSelect.mock.calls[0][0]).toBe(OPTIONS[1]);
-    // The pick lands as text in the composer rather than vanishing into a list.
     expect(el.value).toBe('xem Phở gà ');
     expect(el.selectionStart).toBe(11);
   });
@@ -156,7 +152,6 @@ describe('useSlashPicker', () => {
 
   it('preserves text to the right of the token when selecting', () => {
     const { el, type, press } = setup();
-    // Caret sits after "/pho"; " và cơm" trails it and must survive.
     type('/pho và cơm', 4);
     press('Enter');
     expect(el.value).toBe('Phở bò  và cơm');
@@ -170,7 +165,6 @@ describe('useSlashPicker', () => {
   });
 
   it('swallows Enter when there are no results', () => {
-    // Submitting the literal "/pho" text to the AI pipeline is never intended.
     const { view, type, press, onSelect } = setup();
     type('/pho');
     act(() => view.result.current.setOptions([]));

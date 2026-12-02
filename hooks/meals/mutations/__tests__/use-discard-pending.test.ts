@@ -94,13 +94,10 @@ describe('useDiscardPending', () => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     const cancel = vi.spyOn(queryClient, 'cancelQueries');
     await act(() => options.onAutoClose());
-    // An in-flight day fetch read the row before the DELETE; it must be
-    // cancelled, or it lands after the drop and resurrects the card.
     expect(cancel).toHaveBeenCalledWith({
       queryKey: loggingDayKeys.byUserDate(USER_ID, DATE),
     });
     await act(() => options.onDismiss());
-    // Our own discard: the cache already shows the truth, no refetch.
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: loggingDayKeys.byUserDate(USER_ID, DATE),
       refetchType: 'none',
@@ -131,8 +128,6 @@ describe('useDiscardPending', () => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     await act(() => options.onAutoClose());
     expect(toastMock.error).not.toHaveBeenCalled();
-    // Possibly saved on another device: the day must refetch NOW, or that
-    // meal and its calories stay missing from the open feed.
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: loggingDayKeys.byUserDate(USER_ID, DATE),
       refetchType: 'active',
@@ -147,8 +142,6 @@ describe('useDiscardPending', () => {
   });
 
   it('a real failure puts the card back and says so', async () => {
-    // What production delivers for any thrown action error: a generic
-    // message, never the server's own wording.
     vi.mocked(discardPendingAnalysisAction).mockRejectedValue(
       new Error('An error occurred in the Server Components render.')
     );

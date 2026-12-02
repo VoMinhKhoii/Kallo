@@ -50,8 +50,6 @@ describe('useLogSharedMeal', () => {
       await result.current.mutateAsync({ shareId: 'share-1', factor: 1 });
     });
 
-    // The dashboard ring still reads daily-meals, so it must be refreshed too —
-    // not just the logging-day query.
     expect(cancelQueries).toHaveBeenCalledWith({ queryKey: ['logging-day'] });
     expect(cancelQueries).toHaveBeenCalledWith({ queryKey: ['daily-meals'] });
     expect(invalidateQueries).toHaveBeenCalledWith({
@@ -61,7 +59,6 @@ describe('useLogSharedMeal', () => {
       queryKey: ['daily-meals'],
     });
 
-    // Cancels precede invalidations.
     const lastCancel = order.reduce(
       (last, entry, i) => (entry.startsWith('cancel') ? i : last),
       -1

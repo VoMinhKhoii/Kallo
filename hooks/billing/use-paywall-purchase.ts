@@ -16,17 +16,6 @@ import {
 } from '@/lib/domain/billing/web-purchases';
 import { track } from '@/lib/infra/telemetry/analytics/track';
 
-/**
- * The paywall's purchase and activation state machine, kept apart from the
- * dialog that renders it.
- *
- * The split is not cosmetic: everything here is about money moving and the
- * server catching up, while the dialog is about what the user sees. The
- * generation counter below is the reason it has to be one cohesive unit — a
- * second purchase (or a closed dialog) must invalidate a poll still running
- * for the first, or a stale result flips the UI to "premium" for a purchase
- * that is no longer the current one.
- */
 export function usePaywallPurchase(userId: string) {
   const t = useTranslations('billing.paywall');
   const locale = useLocale();
@@ -38,15 +27,11 @@ export function usePaywallPurchase(userId: string) {
   const [checkingActivation, setCheckingActivation] = useState(false);
   const activationAttempt = useRef(0);
 
-  // Whose checkout this is. /pricing stays alive under <Activity> across a
-  // sign-out or account switch, so a promise started for one account can
-  // settle while another is on the page: every update after an await checks
-  // it still belongs to the current user.
   const owner = useRef(userId);
   useEffect(() => {
     if (owner.current === userId) return;
     owner.current = userId;
-    activationAttempt.current += 1; // cancels any poll still running
+    activationAttempt.current += 1;
     setPendingId(null);
     setSucceeded(false);
     setActivationPending(false);
@@ -59,11 +44,6 @@ export function usePaywallPurchase(userId: string) {
     async (rcPackage: Package) => {
       if (purchasing) return;
       setPendingId(rcPackage.identifier);
-      // Record the attempt BEFORE handing control to the provider. The likeliest
-      // interruption is the user paying and then closing the tab, which never
-      // resolves the promise below — a marker written after it would be missing
-      // in exactly the case it exists for. An abandoned checkout costs one
-      // wasted reconcile; a lost one costs a customer their money.
       markActivationPending(userId);
       track('checkout_started', { package_id: rcPackage.identifier });
       try {
@@ -73,7 +53,6 @@ export function usePaywallPurchase(userId: string) {
         if (owner.current !== userId) return;
 
         if (result.status === 'cancelled') {
-          // Explicitly dismissed, so no money moved and nothing needs healing.
           clearActivationPending(userId);
           return;
         }
@@ -88,8 +67,6 @@ export function usePaywallPurchase(userId: string) {
           return;
         }
 
-        // Both a fresh success and an already-owned account should settle into
-        // premium; poll the server until the webhook catches up.
         const attempt = ++activationAttempt.current;
         setCheckingActivation(true);
         const flipped = await pollUntilPremium(
@@ -124,7 +101,6 @@ export function usePaywallPurchase(userId: string) {
     [purchasing, userId, locale, queryClient, t]
   );
 
-  /** Retry the activation poll for a purchase the server has not projected. */
   const confirmActivation = useCallback(async () => {
     setCheckingActivation(true);
     const attempt = ++activationAttempt.current;
@@ -147,15 +123,8 @@ export function usePaywallPurchase(userId: string) {
     }
   }, [queryClient, userId]);
 
-  /**
-   * Clear a finished purchase's receipt, e.g. when the page is shown again.
-   * Unresolved state (payment pending, activation still being checked) is
-   * kept: money may still be moving, and dropping it would bring the buy
-   * button back while the first checkout settles.
-   */
   const clearReceipt = useCallback(() => setSucceeded(false), []);
 
-  /** Abandon any in-flight poll and clear the surface, e.g. on close. */
   const reset = useCallback(() => {
     activationAttempt.current += 1;
     setSucceeded(false);

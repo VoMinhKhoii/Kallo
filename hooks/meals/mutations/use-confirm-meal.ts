@@ -60,9 +60,6 @@ export function useConfirmMeal(userId: string) {
     onError: (error, _vars, context) =>
       rollbackOptimisticMeal(queryClient, error, context),
     onSettled: (_data, error, variables) =>
-      // Extra keys: the "log it again" cheat chips (so a newly-saved cheat
-      // occasion appears) and the relog picker candidates (a confirmed meal —
-      // including a confirmed relog — gains an occurrence and re-ranks).
       settleMealSave(queryClient, userId, variables.originDate, error, [
         ['recent-cheat-occasions'],
         relogCandidatesKeys.all,

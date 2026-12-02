@@ -13,17 +13,10 @@ function isToday(dateStr: string): boolean {
   return dateStr === `${yyyy}-${mm}-${dd}`;
 }
 
-/**
- * Fetch persisted meals for a given date with SWR staleTime:
- * - Today: 30s (frequently changing as user logs meals)
- * - Past dates: 5min (rarely changes)
- */
 export function useDailyMeals(date: string) {
   return useQuery(dailyMealsQueryOptions(date));
 }
 
-/** The query `useDailyMeals` runs, shared with the nav's intent prefetch so
- *  both use the same key and fetcher. */
 export function dailyMealsQueryOptions(date: string) {
   const timezoneOffset = new Date().getTimezoneOffset();
 

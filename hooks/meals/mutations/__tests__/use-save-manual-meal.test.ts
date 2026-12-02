@@ -29,17 +29,12 @@ vi.mock('sonner', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-// ---------------------------------------------------------------------------
-// useSaveManualMeal — manual (Cronometer-style) save, no pending analysis
-// ---------------------------------------------------------------------------
-
 function manualVariables() {
   return {
     mealId: 'meal-manual-1',
     originDate: DATE,
     loggedDate: DATE,
     timezoneOffset: TZ,
-    // The composer's rows, as the save takes them.
     items: completeItems(makeManualRows()),
   };
 }
@@ -63,7 +58,6 @@ describe('useSaveManualMeal', () => {
       markedComplete: false,
     });
 
-    // Hold the server response to inspect the optimistic insert first.
     let release: (value: unknown) => void = () => {};
     mockSaveManual.mockImplementation(
       () => new Promise((resolve) => (release = resolve))
@@ -80,13 +74,10 @@ describe('useSaveManualMeal', () => {
     });
     const optimistic = dayData(queryClient)?.persistedMeals[0];
     expect(optimistic?.id).toBe('meal-manual-1');
-    // 150g × 130 kcal/100g — computed client-side from the row's per-100g data.
     expect(optimistic?.nutrition.caloriesKcal).toBeCloseTo(195);
-    // Unnamed: the default title is the row labels, as the server derives it.
     expect(optimistic?.rawInput).toBe('cơm nhà nấu');
     expect(optimistic?.entryMode).toBe('precise');
 
-    // Server resolves with the authoritative meal (same id, micros filled in).
     release(savedMealResult({ id: 'meal-manual-1', calories: 196 }));
     await mutation;
 
@@ -94,8 +85,6 @@ describe('useSaveManualMeal', () => {
     expect(meals).toHaveLength(1);
     expect(meals[0]?.nutrition.caloriesKcal).toBe(196);
 
-    // The server call carries only the API input — no optimistic-only fields.
-    // The user's raw text rides along as the saved label.
     expect(mockSaveManual).toHaveBeenCalledWith({
       mealId: 'meal-manual-1',
       items: [

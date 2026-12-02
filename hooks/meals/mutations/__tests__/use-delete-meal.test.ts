@@ -35,11 +35,6 @@ describe('useDeleteMeal', () => {
   });
 
   it('cancels then invalidates BOTH day queries + meal-dates on settle, scoped by the passed originDate (not today)', async () => {
-    // The delete undo lives on the dashboard, but the meal must also drop from
-    // the logging-day cache — else it lingers on the logging page after undo.
-    // And the keys must use the passed originDate: a self-computed "today" drifts
-    // from the save's originDate across a midnight rollover. DATE is a fixed past
-    // day, so at HEAD (which keys off today) these DATE-scoped assertions fail.
     const queryClient = new QueryClient();
     queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
       persistedMeals: [savedMealResult({ id: 'meal-1' }).meal],
@@ -73,9 +68,6 @@ describe('useDeleteMeal', () => {
   });
 
   it('optimistically removes the meal from the logging-day cache', async () => {
-    // At HEAD onMutate only touches the dashboard daily-meals key, so the
-    // logging-day cache keeps the deleted meal until a refetch. Hold the delete
-    // unresolved to observe the optimistic (pre-settle) cache.
     const queryClient = new QueryClient();
     queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
       persistedMeals: [
@@ -106,10 +98,6 @@ describe('useDeleteMeal', () => {
   });
 
   it('actively refetches the logging-day surface when the delete fails', async () => {
-    // onMutate cancelled any in-flight day fetch; on failure the rollback can
-    // only restore the pre-cancel snapshot (undefined for an initial load that
-    // never landed), so a mounted logging ring stays stale unless onSettled
-    // refetches on error — mirror settleMealSave's error-keyed refetchType.
     const queryClient = new QueryClient();
     queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
       persistedMeals: [savedMealResult({ id: 'meal-1' }).meal],

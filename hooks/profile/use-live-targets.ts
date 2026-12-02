@@ -16,23 +16,13 @@ export interface LiveTargets {
   goal: string;
   aggression: number | null;
   carbSplit: string;
-  /** True once sex/weight/height/age/activity are all present. */
   allMetricsFilled: boolean;
-  /** Maintenance TDEE, or null until metrics are complete. */
   tdee: number | null;
-  /** Floored daily target calories (calcCalorieFloor); 0 until tdee exists. */
   targetCalories: number;
-  /** Macro grams at the live target/split, or null until tdee exists. */
   macros: MacroTargets | null;
-  /** The target the save button names, or null. */
   pendingTarget: number | null;
 }
 
-/**
- * Mirrors the persisted-target computation off the live form so the save bar
- * can name its consequence and the metrics/target UI can preview the recompute.
- * Called once in SettingsForm; results are passed down as props.
- */
 export function useLiveTargets(): LiveTargets {
   const biologicalSex = useWatch({ name: 'biologicalSex' });
   const weightKg = useWatch({ name: 'weightKg' });
@@ -68,8 +58,6 @@ export function useLiveTargets(): LiveTargets {
     return calcDailyTargets(tdee, goal, aggression, carbSplit, biologicalSex);
   }, [tdee, goal, aggression, carbSplit, biologicalSex]);
 
-  // Already floored, so the hero, macro previews, and save-bar label all
-  // describe the target persistence stores.
   const targetCalories = finalTargets?.calories ?? 0;
   const macros = finalTargets;
 
