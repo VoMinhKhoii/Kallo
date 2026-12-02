@@ -406,3 +406,19 @@ describe('round-three syntax', () => {
     ).toEqual(['/* a /* b */ c */', '-- inside']);
   });
 });
+
+describe('JSX text that looks like a parameter list', () => {
+  it.each([
+    'export const Hint = ({ value }: { value: string }) => (\n  <span>(optional): {value}</span>\n);\n// after',
+    'const label = <b>(kcal):</b>; // after',
+    'const n = <span>(Note): https://kallo.fit</span>; // after',
+  ])('reads %j as JSX', (source) => {
+    expect(texts('a.tsx', source)).toEqual(['// after']);
+  });
+
+  it('finds the end of a parameter list that holds a quoted paren', () => {
+    expect(
+      texts('a.tsx', "type Parse = <T>(sep?: ')') => T;\n// after")
+    ).toEqual(['// after']);
+  });
+});

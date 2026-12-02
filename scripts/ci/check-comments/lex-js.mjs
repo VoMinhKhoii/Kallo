@@ -116,17 +116,21 @@ export function findJsComments(text, { jsx = false } = {}) {
   const closingParen = (open) => {
     let depth = 0;
     for (let at = open; at < n; at++) {
-      if (text[at] === '(') depth++;
-      else if (text[at] === ')' && --depth === 0) return at;
-      else if (text[at] === '\n' && depth === 0) return -1;
+      const ch = text[at];
+      if (ch === '"' || ch === "'" || ch === '`') {
+        let close = at + 1;
+        while (close < n && text[close] !== ch) {
+          close += text[close] === '\\' ? 2 : 1;
+        }
+        at = close;
+      } else if (ch === '(') depth++;
+      else if (ch === ')' && --depth === 0) return at;
     }
     return -1;
   };
-  const isSignature = (open) => {
+  const isFunctionType = (open) => {
     const close = closingParen(open);
-    if (close === -1) return false;
-    const next = skipSpace(close + 1);
-    return text.startsWith('=>', next) || text[next] === ':';
+    return close !== -1 && text.startsWith('=>', skipSpace(close + 1));
   };
   const startsTypeParameters = (at) => {
     let tag = readTagName(at + 1);
@@ -137,7 +141,7 @@ export function findJsComments(text, { jsx = false } = {}) {
     if (/^extends\s+[^\s/>=]/.test(text.slice(after, after + 40))) return true;
     if (text[after] !== '>') return false;
     const open = skipSpace(after + 1);
-    return text[open] === '(' && isSignature(open);
+    return text[open] === '(' && isFunctionType(open);
   };
 
   const stepTemplate = () => {
