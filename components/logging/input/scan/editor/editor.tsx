@@ -32,12 +32,14 @@ import {
   ScanFooter,
   ScanHeader,
 } from '../frame/chrome';
-import { SCAN_FIELD, ScanEditorField } from './field';
+import { useScanOnPhone } from '../frame/shell';
+import { SCAN_FIELD, ScanEditorNutrient, scanEditorGroup } from './field';
 
 /**
  * Edit everything about a food — its name, what its values are per, the four
  * the log requires and every other nutrient the app knows — or type one from
- * scratch ("New food"). Fields are Log weight's; the other nutrients fold
+ * scratch ("New food"). On a computer the fields are Log weight's, two to a
+ * row; on a phone each nutrient is one row in a box. The other nutrients fold
  * away until asked for. Done hands back the edited food; nothing is saved
  * until Add meal on the result.
  */
@@ -64,6 +66,7 @@ export function ScanFoodEditor({
   });
   const [fields, setFields] = useState(() => fieldTexts(food.values));
   const [moreOpen, setMoreOpen] = useState(false);
+  const phone = useScanOnPhone();
   const valid = isDraftValid(name, fields);
   const basisLabel = (b: ScanBasis) =>
     b.unit === 'serving'
@@ -71,8 +74,10 @@ export function ScanFoodEditor({
       : formatSize(b.amount, b.unit);
 
   const field = (d: ScanNutrientDefinition) => (
-    <ScanEditorField
+    <ScanEditorNutrient
       key={d.key}
+      nutrient={d.key}
+      phone={phone}
       label={t(`ocrNutrients.${d.labelKey}`)}
       unit={d.unit}
       value={fields[d.key]}
@@ -80,6 +85,7 @@ export function ScanFoodEditor({
       onChange={(value) => setFields((f) => ({ ...f, [d.key]: value }))}
     />
   );
+  const group = scanEditorGroup(phone);
 
   return (
     <>
@@ -138,9 +144,7 @@ export function ScanFoodEditor({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          {SCAN_MACRO_DEFINITIONS.map(field)}
-        </div>
+        <div className={group}>{SCAN_MACRO_DEFINITIONS.map(field)}</div>
         <div>
           <button
             type="button"
@@ -157,7 +161,7 @@ export function ScanFoodEditor({
             {t('scan.otherNutrients')}
           </button>
           {moreOpen && (
-            <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className={cn('mt-3', group)}>
               {SCAN_MICRONUTRIENT_DEFINITIONS.map(field)}
             </div>
           )}
