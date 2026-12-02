@@ -98,5 +98,11 @@ void main() {
       expect(out.length, kMaxDisplayTextChars - 1);
       expect(out.codeUnits.last, isNot(inInclusiveRange(0xD800, 0xDBFF)));
     });
+
+    test('blank lines typed before the meal do not count toward the cap', () {
+      final sentence = 'a' * (kMaxDisplayTextChars - 5);
+      expect(capDisplayText('${'\n' * 20}$sentence\n'), sentence);
+      expect(capDisplayText('${'\n' * (kMaxDisplayTextChars + 1)}phở'), 'phở');
+    });
   });
 }
