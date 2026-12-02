@@ -17,7 +17,7 @@ export function readBaseline() {
 
 export function writeBaseline(files) {
   const sorted = Object.fromEntries(
-    Object.entries(files).sort(([a], [b]) => a.localeCompare(b))
+    Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   );
   writeFileSync(
     BASELINE_PATH,
