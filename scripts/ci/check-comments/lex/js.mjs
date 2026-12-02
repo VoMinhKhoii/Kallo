@@ -298,7 +298,9 @@ export function findJsComments(text, { jsx = false } = {}) {
       return;
     }
     if (ch === '(') {
-      frame.parens.push(CONTROL_KEYWORDS.has(previousWord));
+      frame.parens.push(
+        CONTROL_KEYWORDS.has(previousWord) ? previousWord : null
+      );
       i++;
       expressionAllowed = true;
       return;
@@ -308,7 +310,13 @@ export function findJsComments(text, { jsx = false } = {}) {
         lose(i, 'a closing paren has no opening one');
       }
       i++;
-      expressionAllowed = frame.parens.pop() === true;
+      expressionAllowed = (frame.parens.pop() ?? null) !== null;
+      return;
+    }
+    if (ch === ';' && frame.parens.at(-1) === 'for') {
+      frame.parens[frame.parens.length - 1] = 'for;';
+      i++;
+      expressionAllowed = true;
       return;
     }
     if (ch === ']') {
@@ -357,7 +365,7 @@ export function findJsComments(text, { jsx = false } = {}) {
       lastWord = word === 'await' && previousWord === 'for' ? 'for' : word;
       expressionAllowed =
         KEYWORDS_BEFORE_AN_EXPRESSION.has(word) &&
-        (word !== 'of' || frame.parens.at(-1) === true);
+        (word !== 'of' || frame.parens.at(-1) === 'for');
       return;
     }
     if (/\d/.test(ch) || (ch === '.' && /\d/.test(next ?? ''))) {

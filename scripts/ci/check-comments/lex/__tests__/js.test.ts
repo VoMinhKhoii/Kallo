@@ -132,3 +132,15 @@ describe('contextual keywords and line breaks', () => {
     expect(texts('a.ts', source)).toEqual(['// after']);
   });
 });
+
+describe('of is a keyword only in a for...of header', () => {
+  it.each([
+    'if (of / total > 0.5) {\n  run();\n} // after',
+    'while (of / total < 1) {\n  of++;\n} // after',
+    'for (let i = 0; i < of / total; i++) run(); // after',
+    'for (const k of /a/.exec(s) ?? []) run(k); // after',
+  ])('reads %j', (source) => {
+    expect(lex('a.ts', source).lostTrack).toBeNull();
+    expect(texts('a.ts', source)).toEqual(['// after']);
+  });
+});
