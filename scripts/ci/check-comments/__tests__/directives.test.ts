@@ -66,6 +66,9 @@ describe('directives in their full forms', () => {
     ['a.dart', '// ignore: custom_lint/some_rule, deprecated_member_use'],
     ['a.ts', '/* webpackChunkName: "x", webpackPrefetch: true */'],
     ['a.ts', '/* webpackIgnore: true, turbopackIgnore: true */'],
+    ['a.ts', '/* webpackChunkName: "x", webpackPrefetch: 2 */'],
+    ['a.ts', '/* webpackInclude: /locale\\/.*\\.json$/ */'],
+    ['a.ts', '/* webpackChunkName: "a\\"b" */'],
   ])('allows %s %s', (file, directive) => {
     expect(texts(file, `${directive}\nrun();`)).toEqual([]);
   });

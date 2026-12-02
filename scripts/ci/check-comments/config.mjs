@@ -24,7 +24,7 @@ const JS_DIRECTIVES = [
   /^\/[/*]\s*@ts-(expect-error|ignore|nocheck|check)\b/,
   /^\/[/*]\*?\s*@vitest-environment\b/,
   /^\/\/\/\s*<reference\b/,
-  /^\/\*\s*((webpack[A-Za-z]+|turbopackIgnore)\s*:\s*(true|false|"[^"]*"|'[^']*'|`[^`]*`|\[[^\]]*\]|\/[^/]*\/[a-z]*)\s*,?\s*)+\*\/$/,
+  /^\/\*\s*((webpack[A-Za-z]+|turbopackIgnore)\s*:\s*(true|false|-?\d+|"(\\.|[^"\\])*"|'(\\.|[^'\\])*'|`[^`]*`|\[[^\]]*\]|\/(\\.|[^/\\])*\/[a-z]*)\s*,?\s*)+\*\/$/,
   /^\/\*\s*@vite-ignore\s*\*\/$/,
   /^\/\*\s*[#@]__PURE__\s*\*\/$/,
 ];
