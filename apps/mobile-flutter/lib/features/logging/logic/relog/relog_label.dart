@@ -51,8 +51,9 @@ const int kMaxDisplayTextChars = 2000;
 /// long would lose the whole meal rather than its tail. The server truncates
 /// what it stores to 500 anyway, so nothing a user can read is lost here.
 ///
-/// Trimmed first, as the server trims it: blank lines typed before the meal
-/// must not use up the cap, or leave nothing but whitespace under it.
+/// Trimmed, as the server trims it: before the cut, so blank lines typed
+/// before the meal do not use up the cap, and after it, so a cut that lands
+/// in blank lines does not end on them.
 String capDisplayText(String text) {
   final trimmed = text.trim();
   if (trimmed.length <= kMaxDisplayTextChars) return trimmed;
@@ -61,5 +62,5 @@ String capDisplayText(String text) {
   // lone code unit, which is not valid text to send anywhere.
   final last = cut.codeUnitAt(cut.length - 1);
   final orphaned = last >= 0xD800 && last <= 0xDBFF;
-  return orphaned ? cut.substring(0, cut.length - 1) : cut;
+  return (orphaned ? cut.substring(0, cut.length - 1) : cut).trimRight();
 }

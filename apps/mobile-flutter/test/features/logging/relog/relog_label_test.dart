@@ -104,5 +104,10 @@ void main() {
       expect(capDisplayText('${'\n' * 20}$sentence\n'), sentence);
       expect(capDisplayText('${'\n' * (kMaxDisplayTextChars + 1)}phở'), 'phở');
     });
+
+    test('a cut that lands in blank lines does not end on them', () {
+      final head = 'a' * (kMaxDisplayTextChars - 10);
+      expect(capDisplayText('$head${'\n' * 20}phở'), head);
+    });
   });
 }
