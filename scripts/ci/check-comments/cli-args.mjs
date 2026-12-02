@@ -1,4 +1,8 @@
-const asRepoPath = (arg) => arg.replace(/^(\.\/)+/, '').replace(/\/+$/, '');
+const asRepoPath = (arg) =>
+  arg
+    .replace(/^(\.\/)+/, '')
+    .replace(/\/+$/, '')
+    .replace(/^\.$/, '');
 
 export function pathsAfter(args, name) {
   const paths = [];

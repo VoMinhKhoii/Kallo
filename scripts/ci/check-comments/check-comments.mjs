@@ -19,7 +19,12 @@ const COMMAND = 'bun check:comments';
 
 function list() {
   const files = sourceFiles().filter(under(pathsAfter('--list')));
-  for (const [file, { comments }] of scanComments(files)) {
+  for (const [file, { comments, lostTrack }] of scanComments(files)) {
+    if (lostTrack) {
+      console.log(
+        `${file}: UNREADABLE at line ${lostTrack.line} (${lostTrack.reason}); the list below may be wrong`
+      );
+    }
     for (const comment of comments) {
       const span =
         comment.endLine > comment.line
@@ -31,12 +36,37 @@ function list() {
   }
 }
 
-function lineCounts(scanned) {
-  return new Map([...scanned].map(([file, { lines }]) => [file, lines]));
+function lineCounts(scanned, frozen) {
+  return new Map(
+    [...scanned].map(([file, { lines, lostTrack }]) => [
+      file,
+      lostTrack ? (frozen[file] ?? 0) : lines,
+    ])
+  );
+}
+
+function reportUnreadable(scanned) {
+  const unreadable = [...scanned].filter(([, entry]) => entry.lostTrack);
+  for (const [file, { lostTrack }] of unreadable) {
+    console.error(
+      `  UNREADABLE ${file}:${lostTrack.line} — ${lostTrack.reason}`
+    );
+  }
+  if (unreadable.length > 0) {
+    console.error(
+      `\ncheck-comments: lost its place in ${unreadable.length} file(s), so their counts would be wrong. ` +
+        'That is a gap in scripts/ci/check-comments, not in your code: add the snippet to ' +
+        'scripts/ci/check-comments/__tests__/lexers.test.ts and fix the lexer.'
+    );
+  }
+  return unreadable.length;
 }
 
 function write() {
-  const current = lineCounts(scanComments());
+  const scanned = scanComments();
+  const frozen = readBaseline();
+  const current = lineCounts(scanned, frozen);
+  const unreadable = reportUnreadable(scanned);
   if (!baselineExists()) {
     writeBaseline(Object.fromEntries(current));
     console.log(`Baseline created: ${current.size} file(s).`);
@@ -48,7 +78,6 @@ function write() {
       ? []
       : [...current.keys()].filter(under(acceptPaths))
   );
-  const frozen = readBaseline();
   writeBaseline(tightenedBaseline(current, frozen, accepted));
   const { failures } = compareToBaseline(current, readBaseline());
   for (const { file, lines, allowed } of failures) {
@@ -59,12 +88,15 @@ function write() {
   console.log(
     `Baseline tightened${accepted.size > 0 ? `, ${accepted.size} file(s) accepted as moved` : ''}.`
   );
-  if (failures.length > 0) process.exit(1);
+  if (failures.length > 0 || unreadable > 0) process.exit(1);
 }
 
 function check() {
-  const current = lineCounts(scanComments());
-  const { failures, shrunk } = compareToBaseline(current, readBaseline());
+  const scanned = scanComments();
+  const frozen = readBaseline();
+  const current = lineCounts(scanned, frozen);
+  const unreadable = reportUnreadable(scanned);
+  const { failures, shrunk } = compareToBaseline(current, frozen);
   for (const { file, lines, allowed } of failures) {
     console.error(
       `  FAIL ${file} — ${lines} comment line(s), ${allowed} allowed`
@@ -76,8 +108,8 @@ function check() {
         `Say it with a name, a type or a test; a decision goes in docs/adr/. List them: ${COMMAND} --list <file>\n` +
         `A file that only moved: ${COMMAND} --write-baseline --accept <new path>`
     );
-    process.exit(1);
   }
+  if (failures.length > 0 || unreadable > 0) process.exit(1);
   const total = [...current.values()].reduce((sum, lines) => sum + lines, 0);
   console.log(
     `check-comments: OK — ${total} legacy comment line(s) left in ${current.size} file(s).`

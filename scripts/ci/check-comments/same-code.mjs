@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isExempt, lexerFor, REPO_ROOT } from './config.mjs';
-import { commentsInText } from './scan.mjs';
+import { readComments } from './scan.mjs';
 
 const git = (...args) =>
   execFileSync('git', args, {
@@ -12,8 +12,8 @@ const git = (...args) =>
     stdio: ['ignore', 'pipe', 'ignore'],
   });
 
-function removedRanges(file, text) {
-  const ranges = commentsInText(file, text).map(
+function removedRanges(comments) {
+  const ranges = comments.map(
     ({ start, end, container }) => container ?? { start, end }
   );
   return ranges.filter(
@@ -22,9 +22,11 @@ function removedRanges(file, text) {
 }
 
 export function codeShape(file, text) {
+  const { comments, lostTrack } = readComments(file, text);
+  if (lostTrack) return null;
   let code = '';
   let at = 0;
-  for (const { start, end } of removedRanges(file, text)) {
+  for (const { start, end } of removedRanges(comments)) {
     code += text.slice(at, start);
     at = end;
   }
@@ -57,8 +59,11 @@ export function filesWithChangedCode(ref) {
       report.push({ file, reason: 'added' });
       continue;
     }
-    const after = readFileSync(absolute, 'utf8');
-    if (codeShape(file, before) !== codeShape(file, after)) {
+    const shapeBefore = codeShape(file, before);
+    const shapeAfter = codeShape(file, readFileSync(absolute, 'utf8'));
+    if (shapeBefore === null || shapeAfter === null) {
+      report.push({ file, reason: 'unreadable' });
+    } else if (shapeBefore !== shapeAfter) {
       report.push({ file, reason: 'code changed' });
     }
   }

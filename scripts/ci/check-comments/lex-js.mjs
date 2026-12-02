@@ -37,6 +37,11 @@ export function findJsComments(text, { jsx = false } = {}) {
   let i = 0;
   let expressionAllowed = true;
   let lastWord = '';
+  let afterDot = false;
+  let lostTrack = null;
+  const lose = (at, reason) => {
+    lostTrack ??= { at, reason };
+  };
 
   const takeLineComment = () => {
     const start = i;
@@ -46,19 +51,25 @@ export function findJsComments(text, { jsx = false } = {}) {
   const takeBlockComment = () => {
     const start = i;
     const close = text.indexOf('*/', i + 2);
+    if (close === -1) lose(start, 'a block comment never closes');
     i = close === -1 ? n : close + 2;
     comments.push({ start, end: i });
   };
   const skipQuoted = (quote) => {
+    const start = i;
     i++;
     while (i < n && text[i] !== quote && text[i] !== '\n') {
       i += text[i] === '\\' ? 2 : 1;
     }
+    if (text[i] !== quote)
+      lose(start, 'a string runs past the end of its line');
     i++;
   };
   const skipRegex = () => {
+    const start = i;
     i++;
     let inClass = false;
+    let closed = false;
     while (i < n && text[i] !== '\n') {
       const ch = text[i];
       if (ch === '\\') {
@@ -68,8 +79,12 @@ export function findJsComments(text, { jsx = false } = {}) {
       i++;
       if (ch === '[') inClass = true;
       else if (ch === ']') inClass = false;
-      else if (ch === '/' && !inClass) break;
+      else if (ch === '/' && !inClass) {
+        closed = true;
+        break;
+      }
     }
+    if (!closed) lose(start, 'a regex literal runs past the end of its line');
     while (i < n && IDENTIFIER_PART.test(text[i])) i++;
   };
   const markJsxContainer = ({ start, firstComment }, close) => {
@@ -89,18 +104,34 @@ export function findJsComments(text, { jsx = false } = {}) {
     i++;
     expressionAllowed = false;
   };
+  const skipSpace = (at) => {
+    while (at < n && /\s/.test(text[at])) at++;
+    return at;
+  };
+  const readTagName = (at) => {
+    TAG_NAME.lastIndex = at;
+    const match = TAG_NAME.exec(text);
+    return match === null ? null : { name: match[0], end: TAG_NAME.lastIndex };
+  };
+  const hasClosingTag = (name, from) => {
+    let at = text.indexOf(`</${name}`, from);
+    while (at !== -1) {
+      if (/[\s>]/.test(text[at + 2 + name.length] ?? '')) return true;
+      at = text.indexOf(`</${name}`, at + 1);
+    }
+    return false;
+  };
   const startsTypeParameters = (at) => {
-    TAG_NAME.lastIndex = at + 1;
-    const name = TAG_NAME.exec(text);
-    if (name === null) return false;
-    let after = TAG_NAME.lastIndex;
-    while (after < n && /\s/.test(text[after])) after++;
+    let tag = readTagName(at + 1);
+    if (tag?.name === 'const') tag = readTagName(skipSpace(tag.end)) ?? tag;
+    if (tag === null) return false;
+    const after = skipSpace(tag.end);
     if (text[after] === ',' || text[after] === '=') return true;
-    if (/^extends\s/.test(text.slice(after, after + 8))) return true;
+    if (/^extends\s+[^\s/>=]/.test(text.slice(after, after + 40))) return true;
     return (
       text[after] === '>' &&
-      text[after + 1] === '(' &&
-      !text.includes(`</${name[0]}`, after)
+      text[skipSpace(after + 1)] === '(' &&
+      !hasClosingTag(tag.name, after)
     );
   };
 
@@ -137,6 +168,8 @@ export function findJsComments(text, { jsx = false } = {}) {
     else if (ch === '/' && next === '>') {
       i += 2;
       closeJsxElement(frame);
+    } else if (ch === '=' && next === '>' && frame.angles > 0) {
+      i += 2;
     } else if (ch === '<') {
       frame.angles++;
       i++;
@@ -182,7 +215,9 @@ export function findJsComments(text, { jsx = false } = {}) {
     if (ch === '/' && next === '/') return takeLineComment();
     if (ch === '/' && next === '*') return takeBlockComment();
     const previousWord = lastWord;
+    const followsDot = afterDot;
     lastWord = '';
+    afterDot = false;
     if (ch === '/') {
       if (expressionAllowed) {
         skipRegex();
@@ -256,8 +291,13 @@ export function findJsComments(text, { jsx = false } = {}) {
       const start = i;
       i++;
       while (i < n && IDENTIFIER_PART.test(text[i])) i++;
-      lastWord = text.slice(start, i);
-      expressionAllowed = KEYWORDS_BEFORE_AN_EXPRESSION.has(lastWord);
+      const word = text.slice(start, i);
+      if (followsDot) {
+        expressionAllowed = false;
+        return;
+      }
+      lastWord = word === 'await' && previousWord === 'for' ? 'for' : word;
+      expressionAllowed = KEYWORDS_BEFORE_AN_EXPRESSION.has(word);
       return;
     }
     if (/\d/.test(ch) || (ch === '.' && /\d/.test(next ?? ''))) {
@@ -265,6 +305,7 @@ export function findJsComments(text, { jsx = false } = {}) {
       expressionAllowed = false;
       return;
     }
+    afterDot = ch === '.';
     i++;
     expressionAllowed = true;
   };
@@ -276,5 +317,11 @@ export function findJsComments(text, { jsx = false } = {}) {
     else if (frame.mode === 'jsx') stepJsxChildren(frame);
     else stepCode(frame);
   }
-  return comments;
+  if (stack.length > 1) {
+    lose(
+      n,
+      `a ${stack.at(-1).mode} block is still open at the end of the file`
+    );
+  }
+  return { comments, lostTrack };
 }

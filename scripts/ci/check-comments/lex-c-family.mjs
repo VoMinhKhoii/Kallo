@@ -41,6 +41,10 @@ export function findCFamilyComments(text, language) {
   const stack = [{ mode: 'code', closer: null, depth: 0 }];
   const n = text.length;
   let i = 0;
+  let lostTrack = null;
+  const lose = (at, reason) => {
+    lostTrack ??= { at, reason };
+  };
 
   const takeLineComment = () => {
     const start = i;
@@ -64,6 +68,7 @@ export function findCFamilyComments(text, language) {
         if (depth === 0 || !language.nestedBlocks) break;
       } else i++;
     }
+    if (depth > 0) lose(start, 'a block comment never closes');
     comments.push({ start, end: i });
   };
   const isRawPrefixed = () =>
@@ -79,36 +84,44 @@ export function findCFamilyComments(text, language) {
     const triple =
       language.tripleQuotes && text[i + 1] === quote && text[i + 2] === quote;
     const hashes = hashesBefore();
-    const raw = isRawPrefixed() || hashes > 0;
+    const raw = isRawPrefixed();
+    const escapePrefix = `\\${'#'.repeat(hashes)}`;
+    const interpolation = language.interpolation;
     stack.push({
       mode: 'string',
+      start: i,
       triple,
       closer: quote.repeat(triple ? 3 : 1) + '#'.repeat(hashes),
       quote,
-      interpolates: !raw,
-      escapes: !raw && !(triple && language.tripleQuotesAreRaw),
+      escape:
+        raw || (triple && language.tripleQuotesAreRaw) ? null : escapePrefix,
+      interpolation:
+        raw || interpolation === null
+          ? null
+          : {
+              open: hashes > 0 ? `${escapePrefix}(` : interpolation.open,
+              close: interpolation.close,
+            },
     });
     i += triple ? 3 : 1;
   };
 
   const stepString = (frame) => {
     const ch = text[i];
-    const interpolation = language.interpolation;
-    if (
-      frame.interpolates &&
-      interpolation &&
-      text.startsWith(interpolation.open, i)
-    ) {
+    const interpolation = frame.interpolation;
+    if (interpolation && text.startsWith(interpolation.open, i)) {
       stack.push({ mode: 'code', closer: interpolation.close, depth: 0 });
       i += interpolation.open.length;
-    } else if (ch === '\\' && frame.escapes) i += 2;
-    else if (text.startsWith(frame.closer, i)) {
+    } else if (frame.escape && text.startsWith(frame.escape, i)) {
+      i += frame.escape.length + 1;
+    } else if (text.startsWith(frame.closer, i)) {
       stack.pop();
       i += frame.closer.length;
       if (frame.triple && language.tripleQuotesAreRaw) {
         while (text[i] === frame.quote) i++;
       }
     } else if (!frame.triple && ch === '\n') {
+      lose(frame.start, 'a string runs past the end of its line');
       stack.pop();
       i++;
     } else i++;
@@ -135,5 +148,8 @@ export function findCFamilyComments(text, language) {
     if (frame.mode === 'string') stepString(frame);
     else stepCode(frame);
   }
-  return comments;
+  if (stack.length > 1) {
+    lose(n, `a ${stack.at(-1).mode} is still open at the end of the file`);
+  }
+  return { comments, lostTrack };
 }

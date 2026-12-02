@@ -1,7 +1,7 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: fixtures are source text in other languages, not templates
 import { describe, expect, it } from 'vitest';
 
-import { commentsInText } from '../scan.mjs';
+import { commentsInText, readComments } from '../scan.mjs';
 
 const texts = (file: string, source: string) =>
   commentsInText(file, source).map((comment: { text: string }) => comment.text);
@@ -223,5 +223,103 @@ describe('SQL dollar quoting and Drizzle markers', () => {
     const source =
       'ALTER TABLE t ADD c int;--> statement-breakpoint\nCREATE INDEX i ON t (c);';
     expect(texts('a.sql', source)).toEqual([]);
+  });
+});
+
+describe('round-two syntax', () => {
+  it.each([
+    [
+      'a generic function type beside a T-named component',
+      'type Mapper = <T>(x: T) => T;\n// after\nexport const View = () => <Tooltip>hi</Tooltip>;',
+    ],
+    ['a const type parameter', 'const id = <const T,>(x: T) => x;\n// after'],
+    [
+      'a space before the parameters',
+      'type Mapper = <T> (x: T) => T;\n// after',
+    ],
+    [
+      'an arrow inside type arguments',
+      'const view = <List<(item: Item) => void> items={items} />;\n// after',
+    ],
+  ])('keeps lexing after %s in TSX', (_name, source) => {
+    expect(texts('a.tsx', source)).toEqual(['// after']);
+  });
+
+  it('reads a boolean prop named extends as JSX', () => {
+    expect(texts('a.tsx', 'const a = <Comp extends />; // after')).toEqual([
+      '// after',
+    ]);
+    expect(
+      texts('a.tsx', 'const a = <Comp extends>see https://kallo.fit</Comp>;')
+    ).toEqual([]);
+  });
+
+  it('reads keywords used as property names as values', () => {
+    expect(texts('a.ts', 'const half = config.default / 2; // after')).toEqual([
+      '// after',
+    ]);
+    expect(texts('a.ts', 'const r = builder.if(ok) / 2; // after')).toEqual([
+      '// after',
+    ]);
+  });
+
+  it('reads a regex after a for await header', () => {
+    const source =
+      'async function f() { for await (const l of ls) /[/*]/.test(l); } // after';
+    expect(texts('a.ts', source)).toEqual(['// after']);
+  });
+
+  it('reads Swift escapes and interpolation in extended delimiters', () => {
+    expect(
+      texts('a.swift', 'let s = #"contains \\#"# inside"# // after')
+    ).toEqual(['// after']);
+    expect(
+      texts('a.swift', 'let s = #"key=\\#(dict["#"] ?? "") // not"# // after')
+    ).toEqual(['// after']);
+    expect(texts('a.swift', 'let s = #"hi \\#(/* real */ name)"#')).toEqual([
+      '/* real */',
+    ]);
+  });
+
+  it('closes a body tag that follows a word, and opens DO LANGUAGE bodies', () => {
+    const closed = [
+      'CREATE FUNCTION one() RETURNS int AS $$SELECT 1$$ LANGUAGE sql;',
+      'INSERT INTO notes(body) VALUES ($$',
+      '-- literal, not a comment',
+      '$$);',
+      '-- after',
+    ].join('\n');
+    expect(texts('a.sql', closed)).toEqual(['-- after']);
+    expect(
+      texts('a.sql', 'DO LANGUAGE plpgsql $$\nBEGIN\n-- inside\nEND $$;')
+    ).toEqual(['-- inside']);
+    expect(
+      texts(
+        'a.sql',
+        'CREATE FUNCTION f() RETURNS void AS /* note */ $$\nBEGIN\n-- inside\nEND $$ LANGUAGE plpgsql;'
+      )
+    ).toEqual(['/* note */', '-- inside']);
+  });
+});
+
+describe('losing track', () => {
+  it.each([
+    ['a.ts', "const a = 'never closed\nconst b = 1;"],
+    ['a.ts', 'const a = 1; /* never closed'],
+    ['a.ts', 'const r = x / 2\nconst s = /never closed\n'],
+    ['a.tsx', 'const a = <div>never closed;'],
+    ['a.ts', 'const t = `never closed'],
+    ['a.dart', "final a = 'never closed\nfinal b = 1;"],
+    ['a.sql', "select 'never closed"],
+    ['a.sql', 'select $q$never closed'],
+    ['a.sql', 'DO $$ BEGIN PERFORM 1;'],
+  ])('reports %s ending in an impossible state', (file, source) => {
+    expect(readComments(file, source).lostTrack).not.toBeNull();
+  });
+
+  it('reports nothing for code it reads', () => {
+    expect(
+      readComments('a.tsx', 'const a = <p>hi</p>; // note').lostTrack
+    ).toBeNull();
   });
 });

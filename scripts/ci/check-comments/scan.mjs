@@ -40,25 +40,47 @@ function lineAt(starts, offset) {
   return low + 1;
 }
 
-export function commentsInText(file, text) {
+export function readComments(file, text) {
   const lexer = lexerFor(file);
-  if (lexer === null) return [];
+  if (lexer === null) return { comments: [], lostTrack: null };
   const starts = lineStarts(text);
-  return lexer(text)
-    .map(({ start, end, container }) => {
-      const line = lineAt(starts, start);
-      const lineText = text.slice(starts[line - 1], start);
-      return {
-        start,
-        end,
-        container,
-        line,
-        endLine: lineAt(starts, Math.max(start, end - 1)),
-        ownLine: /^\s*\{?\s*$/.test(lineText),
-        text: text.slice(start, end),
-      };
-    })
-    .filter((comment) => !isDirective(comment.text));
+  const result = lexer(text);
+  const all = result.comments.map(({ start, end, container }) => {
+    const line = lineAt(starts, start);
+    const lineText = text.slice(starts[line - 1], start);
+    const commentText = text.slice(start, end);
+    return {
+      start,
+      end,
+      container,
+      line,
+      endLine: lineAt(starts, Math.max(start, end - 1)),
+      ownLine: /^\s*\{?\s*$/.test(lineText),
+      text: commentText,
+      directive: isDirective(commentText),
+    };
+  });
+  const containersHoldingDirectives = new Set(
+    all
+      .filter((comment) => comment.directive && comment.container)
+      .map((comment) => comment.container.start)
+  );
+  const comments = all
+    .filter((comment) => !comment.directive)
+    .map(({ directive, ...comment }) =>
+      containersHoldingDirectives.has(comment.container?.start)
+        ? { ...comment, container: undefined }
+        : comment
+    );
+  const lostTrack = result.lostTrack && {
+    line: lineAt(starts, result.lostTrack.at),
+    reason: result.lostTrack.reason,
+  };
+  return { comments, lostTrack };
+}
+
+export function commentsInText(file, text) {
+  return readComments(file, text).comments;
 }
 
 export function commentLineCount(comments) {
@@ -73,9 +95,13 @@ export function scanComments(files = sourceFiles()) {
   const counts = new Map();
   for (const file of files) {
     const text = readFileSync(path.join(REPO_ROOT, file), 'utf8');
-    const comments = commentsInText(file, text);
-    if (comments.length > 0) {
-      counts.set(file, { comments, lines: commentLineCount(comments) });
+    const { comments, lostTrack } = readComments(file, text);
+    if (comments.length > 0 || lostTrack) {
+      counts.set(file, {
+        comments,
+        lines: commentLineCount(comments),
+        lostTrack,
+      });
     }
   }
   return counts;

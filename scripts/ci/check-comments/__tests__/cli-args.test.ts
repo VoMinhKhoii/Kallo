@@ -22,5 +22,6 @@ describe('under', () => {
     expect(under(['hooks'])('hooks-extra/a.ts')).toBe(false);
     expect(under(['hooks/ui/a.ts'])('hooks/ui/a.ts')).toBe(true);
     expect(under([''])('lib/a.ts')).toBe(true);
+    expect(under(pathsAfter(['--list', '.'], '--list'))('lib/a.ts')).toBe(true);
   });
 });
