@@ -110,9 +110,6 @@
     "vitest": "^5.0.4"
   },
   "overrides": {
-    "qs": "^6.16.0",
-    "@hono/node-server": "^2.1.11",
-    "hono": "^4.13.13",
     "protobufjs": "^7.6.6",
     "@protobufjs/utf8": "^1.1.1",
     "undici": "^7.30.0",
