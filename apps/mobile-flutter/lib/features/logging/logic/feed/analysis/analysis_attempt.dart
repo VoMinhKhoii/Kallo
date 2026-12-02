@@ -23,19 +23,19 @@ class AnalysisAttempt {
   /// assumes: the server labels a pickless meal with [text], which IS the
   /// sentence, so a label beside no picks could only ever contradict it.
   ///
-  /// [text] and [label] are trimmed here, as the server trims both before it
-  /// saves them. Untrimmed, blank lines typed before the meal (Android's Enter
-  /// key adds a line) stood above the words in the sent bubble, the answer
-  /// card and the failed card, and the saved meal came back without them.
+  /// [text] is trimmed here, as the server trims it before it saves the meal.
+  /// Untrimmed, blank lines typed before the meal (Android's Enter key adds a
+  /// line) stood above the words in the sent bubble, the answer card and the
+  /// failed card, and the saved meal came back without them. [label] arrives
+  /// already trimmed by `capDisplayText`.
   AnalysisAttempt({
     required String text,
     this.refs = const [],
     this.pickNames = const [],
-    String? label,
+    this.label,
     this.isCheat = false,
     this.clarifyAnswer,
   }) : text = text.trim(),
-       label = label?.trim(),
        assert(
          label == null || refs.isNotEmpty,
          'a displayText without refs is rejected server-side',
