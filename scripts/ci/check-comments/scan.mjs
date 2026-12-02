@@ -45,12 +45,13 @@ export function commentsInText(file, text) {
   if (lexer === null) return [];
   const starts = lineStarts(text);
   return lexer(text)
-    .map(({ start, end }) => {
+    .map(({ start, end, container }) => {
       const line = lineAt(starts, start);
       const lineText = text.slice(starts[line - 1], start);
       return {
         start,
         end,
+        container,
         line,
         endLine: lineAt(starts, Math.max(start, end - 1)),
         ownLine: /^\s*\{?\s*$/.test(lineText),

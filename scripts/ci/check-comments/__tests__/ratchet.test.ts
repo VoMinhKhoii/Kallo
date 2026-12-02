@@ -100,6 +100,21 @@ describe('codeShape', () => {
     );
   });
 
+  it('differs when a purge removes real braces or edits a string', () => {
+    expect(codeShape('a.ts', 'reset();')).not.toBe(
+      codeShape('a.ts', 'reset({ /* defaults */ });')
+    );
+    expect(codeShape('a.ts', "f('helloworld');")).not.toBe(
+      codeShape('a.ts', "f('hello world');")
+    );
+  });
+
+  it('ignores the gap a leading comment leaves', () => {
+    expect(codeShape('a.ts', '// head\nimport x from "x";')).toBe(
+      codeShape('a.ts', 'import x from "x";')
+    );
+  });
+
   it('differs when a token changed', () => {
     const after = before.replace('y: 2', 'y: 3');
     expect(codeShape('a.tsx', after)).not.toBe(codeShape('a.tsx', before));

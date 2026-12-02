@@ -9,29 +9,37 @@ const git = (...args) =>
     cwd: REPO_ROOT,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'ignore'],
   });
+
+function removedRanges(file, text) {
+  const ranges = commentsInText(file, text).map(
+    ({ start, end, container }) => container ?? { start, end }
+  );
+  return ranges.filter(
+    (range, index) => index === 0 || range.start >= ranges[index - 1].end
+  );
+}
 
 export function codeShape(file, text) {
   let code = '';
   let at = 0;
-  for (const { start, end } of commentsInText(file, text)) {
+  for (const { start, end } of removedRanges(file, text)) {
     code += text.slice(at, start);
     at = end;
   }
   code += text.slice(at);
-  let shape = code.replace(/\s+/g, '').replace(/[,;]+([)\]}])/g, '$1');
-  let previous;
-  do {
-    previous = shape;
-    shape = shape.replaceAll('{}', '');
-  } while (shape !== previous);
-  return shape;
+  return code
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/ (?=[^\w$])|(?<=[^\w$]) /g, '')
+    .replace(/[,;]+(?=[)\]}])/g, '');
 }
 
 export function filesWithChangedCode(ref) {
   const base = git('merge-base', ref, 'HEAD').trim();
-  const changed = git('diff', '--name-only', base, '--')
-    .split('\n')
+  const changed = git('diff', '--name-only', '-z', base, '--')
+    .split('\0')
     .filter(
       (file) => file !== '' && lexerFor(file) !== null && !isExempt(file)
     );

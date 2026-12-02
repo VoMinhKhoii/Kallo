@@ -6,26 +6,14 @@ import {
   tightenedBaseline,
   writeBaseline,
 } from './baseline.mjs';
+import { pathsAfter as pathsFrom, under } from './cli-args.mjs';
 import { filesWithChangedCode } from './same-code.mjs';
 import { scanComments, sourceFiles } from './scan.mjs';
 import { printStats } from './stats.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
-const pathsAfter = (name) => {
-  const at = args.indexOf(name);
-  if (at === -1) return [];
-  const rest = args.slice(at + 1);
-  const end = rest.findIndex((arg) => arg.startsWith('--'));
-  return end === -1 ? rest : rest.slice(0, end);
-};
-const under = (prefixes) => (file) =>
-  prefixes.length === 0 ||
-  prefixes.some(
-    (prefix) =>
-      file === prefix ||
-      file.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`)
-  );
+const pathsAfter = (name) => pathsFrom(args, name);
 
 const COMMAND = 'bun check:comments';
 

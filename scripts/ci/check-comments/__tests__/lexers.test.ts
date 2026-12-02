@@ -129,3 +129,99 @@ describe('CSS', () => {
     expect(texts('a.css', source)).toEqual(['/* real */']);
   });
 });
+
+describe('TypeScript syntax the repo does not use yet', () => {
+  it.each([
+    ['a generic arrow', 'const identity = <T,>(x: T) => x;'],
+    ['a constrained generic', 'const f = <T extends object>(x: T) => x;'],
+    ['a generic function type', 'type Mapper = <T>(x: T) => T;'],
+    ['a generic JSX element', 'const view = <List<Item> items={items} />;'],
+  ])('keeps lexing after %s in TSX', (_name, line) => {
+    expect(texts('a.tsx', `${line}\n// after\nconst y = 1;`)).toEqual([
+      '// after',
+    ]);
+  });
+
+  it('still reads JSX whose text starts with a parenthesis', () => {
+    expect(texts('a.tsx', 'const a = <span>(beta)</span>; // after')).toEqual([
+      '// after',
+    ]);
+  });
+
+  it('reads JSX and regexes after export default', () => {
+    expect(
+      texts('a.tsx', 'export default <p>see https://kallo.fit</p>;\n// after')
+    ).toEqual(['// after']);
+    expect(texts('a.ts', 'export default /[/*]/;\n// after')).toEqual([
+      '// after',
+    ]);
+  });
+
+  it('reads division after a postfix increment', () => {
+    expect(texts('a.ts', 'const x = i++ / 2; // after')).toEqual(['// after']);
+    expect(
+      texts('a.ts', 'const s = `${i++ / 2} items`;\nfunction f() {}\n// after')
+    ).toEqual(['// after']);
+  });
+
+  it('reads a regex that starts a statement after a block or a condition', () => {
+    expect(
+      texts('a.ts', 'if (ok) { init(); }\n/[/*]/.test(s); // after')
+    ).toEqual(['// after']);
+    expect(texts('a.ts', 'if (ok) /"/.test(s); // after')).toEqual([
+      '// after',
+    ]);
+    expect(texts('a.ts', 'const r = (a + b) / 2; // after')).toEqual([
+      '// after',
+    ]);
+  });
+});
+
+describe('C-family edge cases', () => {
+  it('closes a CSS comment that ends in /*/', () => {
+    expect(
+      texts('a.css', '/* http://example.com/*/\nbody { color: red; } /* two */')
+    ).toEqual(['/* http://example.com/*/', '/* two */']);
+  });
+
+  it('treats Kotlin triple-quoted strings as raw', () => {
+    expect(texts('a.kt', 'val re = """\\d+\\"""\n// after')).toEqual([
+      '// after',
+    ]);
+    expect(texts('a.kt', 'val s = """say "hi""""; // after')).toEqual([
+      '// after',
+    ]);
+  });
+
+  it('honours Swift extended string delimiters', () => {
+    expect(texts('a.swift', 'let s = #"say "hi // not"# // after')).toEqual([
+      '// after',
+    ]);
+    expect(texts('a.swift', 'let re = #"foo\\"# // after')).toEqual([
+      '// after',
+    ]);
+  });
+});
+
+describe('SQL dollar quoting and Drizzle markers', () => {
+  it('reads a dollar-quoted literal as a string', () => {
+    expect(texts('a.sql', "select $$it's ready$$; -- after")).toEqual([
+      '-- after',
+    ]);
+    expect(texts('a.sql', 'select $m$-- not a comment$m$; -- after')).toEqual([
+      '-- after',
+    ]);
+  });
+
+  it('still reads comments inside DO and function bodies', () => {
+    const source =
+      "DO $$ BEGIN\n-- inside\nPERFORM cron.schedule('x', $c$SELECT f();$c$);\nEND $$; -- after";
+    expect(texts('a.sql', source)).toEqual(['-- inside', '-- after']);
+  });
+
+  it('allows the statement breakpoints drizzle-kit writes', () => {
+    const source =
+      'ALTER TABLE t ADD c int;--> statement-breakpoint\nCREATE INDEX i ON t (c);';
+    expect(texts('a.sql', source)).toEqual([]);
+  });
+});

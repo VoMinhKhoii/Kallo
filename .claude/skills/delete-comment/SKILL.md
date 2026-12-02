@@ -22,7 +22,7 @@ Leave these alone:
 
 - `supabase/migrations/`. Applied migrations are an append-only ledger, so their comments stay frozen.
 - Exempt paths listed in `scripts/ci/check-comments/config.mjs`.
-- Directives: `biome-ignore` and its reason, `@ts-expect-error`, `@vitest-environment`, `/// <reference>`, `turbopackIgnore`, Dart `// ignore:` and `// ignore_for_file:`. The check never counts them.
+- Directives: `biome-ignore` and its reason, `@ts-expect-error`, `@vitest-environment`, `/// <reference>`, `turbopackIgnore`, Dart `// ignore:` and `// ignore_for_file:`, drizzle-kit's `--> statement-breakpoint`. The check never counts them.
 
 `bun check:comments --list <path>` prints every counted comment in the slice with its file and line.
 
@@ -85,7 +85,9 @@ bun run test <touched folders>
 bun check:structure                        # files shrank; --write-baseline if it reports stale entries
 ```
 
-`--same-code` strips comments and whitespace from each changed file and compares the result with the merge base. A file it reports either lost or gained code, or the formatter re-wrapped something (JSX parentheses, for example); read those diffs by eye before going on.
+`--same-code` strips comments (a JSX `{/* … */}` with its braces) and layout from each changed file and compares the result with the merge base. A file it reports either lost or gained code, or the formatter re-wrapped something (JSX parentheses, for example); read those diffs by eye before going on.
+
+If the check misreads a file (a string, regex or JSX text counted as a comment, or a comment missed), fix the lexer in `scripts/ci/check-comments/`, add the case to `__tests__/lexers.test.ts`, and say so in the PR.
 
 ## 6. Report
 

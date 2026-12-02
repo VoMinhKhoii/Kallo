@@ -1,6 +1,7 @@
 const KEYWORDS_BEFORE_AN_EXPRESSION = new Set([
   'await',
   'case',
+  'default',
   'delete',
   'do',
   'else',
@@ -15,18 +16,27 @@ const KEYWORDS_BEFORE_AN_EXPRESSION = new Set([
   'void',
   'yield',
 ]);
+const CONTROL_KEYWORDS = new Set(['if', 'while', 'for', 'with']);
 
 const IDENTIFIER_START = /[A-Za-z_$\u0080-￿]/;
 const IDENTIFIER_PART = /[\w$\u0080-￿]/;
 const NUMBER_PART = /[\w.]/;
 const JSX_TAG_START = /[A-Za-z_$>]/;
+const TAG_NAME = /[A-Za-z_$][\w$]*/y;
 
 export function findJsComments(text, { jsx = false } = {}) {
   const comments = [];
-  const stack = [{ mode: 'code', braces: 0 }];
+  const codeFrame = (container) => ({
+    mode: 'code',
+    braces: 0,
+    parens: [],
+    container,
+  });
+  const stack = [codeFrame(null)];
   const n = text.length;
   let i = 0;
   let expressionAllowed = true;
+  let lastWord = '';
 
   const takeLineComment = () => {
     const start = i;
@@ -62,10 +72,36 @@ export function findJsComments(text, { jsx = false } = {}) {
     }
     while (i < n && IDENTIFIER_PART.test(text[i])) i++;
   };
+  const markJsxContainer = ({ start, firstComment }, close) => {
+    const inside = comments.slice(firstComment);
+    if (inside.length === 0) return;
+    let at = start + 1;
+    for (const comment of inside) {
+      if (text.slice(at, comment.start).trim() !== '') return;
+      at = comment.end;
+    }
+    if (text.slice(at, close).trim() !== '') return;
+    for (const comment of inside) comment.container = { start, end: close + 1 };
+  };
   const leaveFrame = () => {
-    stack.pop();
+    const frame = stack.pop();
+    if (frame.container) markJsxContainer(frame.container, i);
     i++;
     expressionAllowed = false;
+  };
+  const startsTypeParameters = (at) => {
+    TAG_NAME.lastIndex = at + 1;
+    const name = TAG_NAME.exec(text);
+    if (name === null) return false;
+    let after = TAG_NAME.lastIndex;
+    while (after < n && /\s/.test(text[after])) after++;
+    if (text[after] === ',' || text[after] === '=') return true;
+    if (/^extends\s/.test(text.slice(after, after + 8))) return true;
+    return (
+      text[after] === '>' &&
+      text[after + 1] === '(' &&
+      !text.includes(`</${name[0]}`, after)
+    );
   };
 
   const stepTemplate = () => {
@@ -73,12 +109,17 @@ export function findJsComments(text, { jsx = false } = {}) {
     if (ch === '\\') i += 2;
     else if (ch === '`') leaveFrame();
     else if (ch === '$' && text[i + 1] === '{') {
-      stack.push({ mode: 'code', braces: 0 });
+      stack.push(codeFrame(null));
       i += 2;
       expressionAllowed = true;
     } else i++;
   };
 
+  const enterTag = (frame) => {
+    frame.inTag = true;
+    frame.angles = 0;
+    i++;
+  };
   const closeJsxElement = (frame) => {
     frame.depth--;
     frame.inTag = false;
@@ -96,11 +137,17 @@ export function findJsComments(text, { jsx = false } = {}) {
     else if (ch === '/' && next === '>') {
       i += 2;
       closeJsxElement(frame);
+    } else if (ch === '<') {
+      frame.angles++;
+      i++;
+    } else if (ch === '>' && frame.angles > 0) {
+      frame.angles--;
+      i++;
     } else if (ch === '>') {
       i++;
       frame.inTag = false;
     } else if (ch === '{') {
-      stack.push({ mode: 'code', braces: 0 });
+      stack.push(codeFrame(null));
       i++;
       expressionAllowed = true;
     } else if (ch === '"' || ch === "'") {
@@ -112,7 +159,7 @@ export function findJsComments(text, { jsx = false } = {}) {
   const stepJsxChildren = (frame) => {
     const ch = text[i];
     if (ch === '{') {
-      stack.push({ mode: 'code', braces: 0 });
+      stack.push(codeFrame({ start: i, firstComment: comments.length }));
       i++;
       expressionAllowed = true;
     } else if (ch === '<' && text[i + 1] === '/') {
@@ -121,8 +168,7 @@ export function findJsComments(text, { jsx = false } = {}) {
       closeJsxElement(frame);
     } else if (ch === '<') {
       frame.depth++;
-      frame.inTag = true;
-      i++;
+      enterTag(frame);
     } else i++;
   };
 
@@ -135,6 +181,8 @@ export function findJsComments(text, { jsx = false } = {}) {
     }
     if (ch === '/' && next === '/') return takeLineComment();
     if (ch === '/' && next === '*') return takeBlockComment();
+    const previousWord = lastWord;
+    lastWord = '';
     if (ch === '/') {
       if (expressionAllowed) {
         skipRegex();
@@ -165,22 +213,39 @@ export function findJsComments(text, { jsx = false } = {}) {
       if (frame.braces === 0 && stack.length > 1) return leaveFrame();
       frame.braces = Math.max(0, frame.braces - 1);
       i++;
+      expressionAllowed = true;
+      return;
+    }
+    if (ch === '(') {
+      frame.parens.push(CONTROL_KEYWORDS.has(previousWord));
+      i++;
+      expressionAllowed = true;
+      return;
+    }
+    if (ch === ')') {
+      i++;
+      expressionAllowed = frame.parens.pop() === true;
+      return;
+    }
+    if (ch === ']') {
+      i++;
       expressionAllowed = false;
       return;
     }
-    if (ch === ')' || ch === ']') {
-      i++;
-      expressionAllowed = false;
+    if ((ch === '+' || ch === '-') && next === ch) {
+      i += 2;
       return;
     }
     if (
       jsx &&
       ch === '<' &&
       expressionAllowed &&
-      JSX_TAG_START.test(next ?? '')
+      JSX_TAG_START.test(next ?? '') &&
+      !startsTypeParameters(i)
     ) {
-      stack.push({ mode: 'jsx', depth: 1, inTag: true });
-      i++;
+      const element = { mode: 'jsx', depth: 1 };
+      stack.push(element);
+      enterTag(element);
       return;
     }
     if (ch === '#' && i === 0 && next === '!') {
@@ -191,9 +256,8 @@ export function findJsComments(text, { jsx = false } = {}) {
       const start = i;
       i++;
       while (i < n && IDENTIFIER_PART.test(text[i])) i++;
-      expressionAllowed = KEYWORDS_BEFORE_AN_EXPRESSION.has(
-        text.slice(start, i)
-      );
+      lastWord = text.slice(start, i);
+      expressionAllowed = KEYWORDS_BEFORE_AN_EXPRESSION.has(lastWord);
       return;
     }
     if (/\d/.test(ch) || (ch === '.' && /\d/.test(next ?? ''))) {

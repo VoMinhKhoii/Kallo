@@ -54,6 +54,7 @@ const DIRECTIVES = [
   /^\/\*\s*[#@]__PURE__\s*\*\/$/,
   /^\/\/\s*ignore(_for_file)?:\s*\w/,
   /^\/\/\s*coverage:ignore-(line|start|end|file)\b/,
+  /^-->\s*statement-breakpoint\s*$/,
 ];
 
 export function isDirective(commentText) {

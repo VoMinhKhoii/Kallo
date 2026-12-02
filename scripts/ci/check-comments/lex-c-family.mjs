@@ -11,6 +11,7 @@ export const KOTLIN = {
   nestedBlocks: true,
   singleQuotes: true,
   tripleQuotes: true,
+  tripleQuotesAreRaw: true,
   rawPrefix: null,
   interpolation: { open: '${', close: '}' },
 };
@@ -19,6 +20,7 @@ export const SWIFT = {
   nestedBlocks: true,
   singleQuotes: false,
   tripleQuotes: true,
+  hashDelimiters: true,
   rawPrefix: null,
   interpolation: { open: '\\(', close: ')' },
 };
@@ -49,7 +51,11 @@ export function findCFamilyComments(text, language) {
     const start = i;
     let depth = 0;
     while (i < n) {
-      if (text[i] === '/' && text[i + 1] === '*') {
+      if (
+        text[i] === '/' &&
+        text[i + 1] === '*' &&
+        (depth === 0 || language.nestedBlocks)
+      ) {
         depth++;
         i += 2;
       } else if (text[i] === '*' && text[i + 1] === '/') {
@@ -64,24 +70,45 @@ export function findCFamilyComments(text, language) {
     language.rawPrefix !== null &&
     text[i - 1] === language.rawPrefix &&
     !WORD_CHAR.test(text[i - 2] ?? ' ');
+  const hashesBefore = () => {
+    let count = 0;
+    while (language.hashDelimiters && text[i - 1 - count] === '#') count++;
+    return count;
+  };
   const openString = (quote) => {
     const triple =
       language.tripleQuotes && text[i + 1] === quote && text[i + 2] === quote;
-    stack.push({ mode: 'string', quote, triple, raw: isRawPrefixed() });
+    const hashes = hashesBefore();
+    const raw = isRawPrefixed() || hashes > 0;
+    stack.push({
+      mode: 'string',
+      triple,
+      closer: quote.repeat(triple ? 3 : 1) + '#'.repeat(hashes),
+      quote,
+      interpolates: !raw,
+      escapes: !raw && !(triple && language.tripleQuotesAreRaw),
+    });
     i += triple ? 3 : 1;
   };
 
   const stepString = (frame) => {
     const ch = text[i];
     const interpolation = language.interpolation;
-    if (!frame.raw && interpolation && text.startsWith(interpolation.open, i)) {
+    if (
+      frame.interpolates &&
+      interpolation &&
+      text.startsWith(interpolation.open, i)
+    ) {
       stack.push({ mode: 'code', closer: interpolation.close, depth: 0 });
       i += interpolation.open.length;
-    } else if (ch === '\\' && !frame.raw) i += 2;
-    else if (frame.triple && text.startsWith(frame.quote.repeat(3), i)) {
+    } else if (ch === '\\' && frame.escapes) i += 2;
+    else if (text.startsWith(frame.closer, i)) {
       stack.pop();
-      i += 3;
-    } else if (!frame.triple && (ch === frame.quote || ch === '\n')) {
+      i += frame.closer.length;
+      if (frame.triple && language.tripleQuotesAreRaw) {
+        while (text[i] === frame.quote) i++;
+      }
+    } else if (!frame.triple && ch === '\n') {
       stack.pop();
       i++;
     } else i++;
