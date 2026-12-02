@@ -107,7 +107,7 @@ together give Instant Navigations. The rules the build enforces, and the choices
   route handler prerenders when it reads nothing from the request; read the request, or call a
   `'use cache'` helper, to choose.
 - **`instant = false`** marks a segment that is allowed to block. Used only where that is the
-  point, with a comment. The `/` locale redirect is a route handler (`app/route.ts`), not a page:
+  point, with an ADR in `docs/adr/` saying why. The `/` locale redirect is a route handler (`app/route.ts`), not a page:
   `/` is outside `[locale]`, and Next 16.4 refuses a page that no root layout covers.
 - **Locale.** `[locale]` is the root param. `i18n/request.ts` reads it through `next/root-params`,
   so there is no `setRequestLocale`; Server Actions and Route Handlers, where root params are not
@@ -395,7 +395,7 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 | `scripts/_lib/` | helpers shared by the scripts themselves | ok |
 | `scripts/assets/` | brand and PWA asset generation, and the Koboyo illustration generator | ok |
 | `scripts/bench/` | latency harness plus KPI and baseline SQL rollups | ok |
-| `scripts/ci/` | CI gates, including `check-structure/` — the structure gate itself | ok |
+| `scripts/ci/` | CI gates, including `check-structure/` (the structure gate) and `check-comments/` (the comment ratchet) | ok |
 | `scripts/cloud-run/` | Cloud Run deploy and smoke checks | ok |
 | `scripts/data/` | one-off data pipelines: `usda/`, `vtn_fct/`, `translate-usda-vietnamese/`; `food-cards/` (card seed SQL and sync, and `search-artifact/`, the deploy-time builder of the card search artifact) | ok |
 | `scripts/db/` | backfills and coverage probes run against a live database | ok |
@@ -407,7 +407,7 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 | `supabase/migrations/` | append-only SQL ledger — flat by CLI contract (§7) | exempt |
 | `i18n/` + `messages/` | next-intl config and message catalogues | ok |
 | `content/docs/{en,vi}/` | user-facing MDX documentation | ok |
-| `docs/` | engineering runbooks | ok |
+| `docs/` | engineering runbooks; `docs/adr/` holds the architecture decision records that replace code comments | ok |
 | `apps/docs/mobile/` | mobile-specific runbooks | ok |
 | `apps/kallo-proxy/` | the `kallo-proxy` Cloudflare Worker in front of Cloud Run (forwarding, per-IP flood breakers, cached copies of public pages for crawlers); deployed by hand with wrangler | ok |
 

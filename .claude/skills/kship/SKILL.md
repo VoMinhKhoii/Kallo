@@ -474,7 +474,7 @@ For each failure:
 **CI fix guidelines:**
 - Fix the actual root cause, not just suppress the error
 - If a test is legitimately wrong (tests outdated behavior), update the test
-  with a comment explaining why
+  and say why in the commit message (code comments are banned, ADR 0001)
 - If CI would benefit from a new check (e.g., missing lint step, no test for
   a new module), add it and note it in the next commit message
 
