@@ -13,10 +13,11 @@ import type { ScanLookup } from './use-lookup';
 export type ScanMode = 'barcode' | 'label';
 
 /**
- * What stands over the camera right now — the web twin of the Flutter app's
+ * The dialog's current view — the web twin of the Flutter app's
  * `buildScanPanel`, as data so the dialog can also tell whether the camera
- * should be live. `camera` is the live camera with its tools; `busy` the
- * darkened frame while a code is looked up or a photo is read.
+ * should be live and whether to widen. `camera` is the live camera with its
+ * tools; `busy` the darkened frame while a code is looked up or a photo is
+ * read.
  */
 export type ScanView =
   | { kind: 'camera' }

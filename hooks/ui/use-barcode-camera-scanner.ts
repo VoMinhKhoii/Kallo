@@ -171,10 +171,14 @@ export function useBarcodeCameraScanner({
         // Prefer the user's explicit choice, then a labeled rear camera. When
         // labels are unavailable, let facingMode choose instead of assuming
         // devices[0] is the rear lens (it is commonly the selfie camera).
+        // A plain string, never `{ ideal: … }`: html5-qrcode rejects that
+        // shape ("'facingMode' should be string or object with exact as
+        // key"), so a laptop, whose camera has no "back" label, never started.
+        // A bare string is already a preference, not a requirement.
         const cameraConfig =
           selectedCameraId ||
           environmentCamera?.id ||
-          ({ facingMode: { ideal: 'environment' } } as const);
+          ({ facingMode: 'environment' } as const);
 
         await scanner.start(
           cameraConfig,

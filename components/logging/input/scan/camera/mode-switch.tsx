@@ -2,56 +2,48 @@
 
 import { useTranslations } from 'next-intl';
 import { PremiumChip } from '@/components/billing/premium-chip';
-import { cn } from '@/lib/core/ui/cn';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ScanMode } from '../view';
-import { SCAN_GLASS } from './glass-button';
+
+/** Add friend's segmented control (Add friend / Create group), as is. */
+const TRIGGER =
+  'flex-1 rounded-lg py-1.5 font-medium font-sans-display text-[13px] text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border';
 
 /**
- * The camera's mode switch: dark glass like the buttons around it, the chosen
- * mode on a lighter pill — the Flutter app's `ScanModeChip`. Words, not
- * icons: "Barcode" and "Nutrition label" are what the user is pointing at.
- *
- * Nutrition label is Premium: while locked, the Premium chip sits just past
- * the switch, beside that segment, and a click opens the paywall (the
- * dialog's `switchMode` holds the gate).
+ * Barcode or Nutrition label — the segmented control the Add friend dialog
+ * uses. Nutrition label is Premium: while locked it wears the app's Premium
+ * chip, and choosing it opens the paywall (the dialog's `switchMode` holds the
+ * gate), so the selection never moves onto a mode the user cannot use.
  */
 export function ScanModeSwitch({
   mode,
   locked,
+  disabled = false,
   onChange,
 }: {
   mode: ScanMode;
   locked: boolean;
+  disabled?: boolean;
   onChange: (mode: ScanMode) => void;
 }) {
   const t = useTranslations('logging.scan');
-  const modes: ScanMode[] = ['barcode', 'label'];
-  const labels = { barcode: t('modeBarcode'), label: t('modeLabel') };
   return (
-    <div className="flex items-center gap-2">
-      <div
-        role="radiogroup"
-        className={cn('grid grid-cols-2 rounded-full p-[3px]', SCAN_GLASS)}
-      >
-        {modes.map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={mode === m}
-            onClick={() => onChange(m)}
-            className={cn(
-              'h-9 rounded-full px-4 text-[16px] transition-colors',
-              mode === m
-                ? 'bg-white/[0.22] text-white'
-                : 'text-white/70 hover:text-white'
-            )}
-          >
-            {labels[m]}
-          </button>
-        ))}
-      </div>
-      {locked && <PremiumChip />}
-    </div>
+    <Tabs
+      value={mode}
+      // Arrow keys move focus only: landing on a locked mode must not open
+      // the paywall.
+      activationMode="manual"
+      onValueChange={(value) => onChange(value as ScanMode)}
+    >
+      <TabsList className="w-full rounded-xl bg-kallo-border/60 p-1">
+        <TabsTrigger value="barcode" disabled={disabled} className={TRIGGER}>
+          {t('modeBarcode')}
+        </TabsTrigger>
+        <TabsTrigger value="label" disabled={disabled} className={TRIGGER}>
+          {t('modeLabel')}
+          {locked && <PremiumChip />}
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
   );
 }
