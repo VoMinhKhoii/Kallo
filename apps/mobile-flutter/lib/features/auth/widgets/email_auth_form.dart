@@ -23,10 +23,15 @@ import 'turnstile_view.dart';
 /// route that hosts it. Once the code is sent the screen swaps this for
 /// [EmailCodeView].
 class EmailAuthForm extends ConsumerStatefulWidget {
-  const EmailAuthForm({super.key, required this.provider});
+  const EmailAuthForm({super.key, required this.provider, this.arrange});
 
   final AutoDisposeStateNotifierProvider<AuthFormController, AuthFormState>
   provider;
+
+  /// Lays out the field (with the review password, the error and the check
+  /// under it) and the submit button. Null stacks them; the screen passes
+  /// one where the fold runs across the window, to put the fold between.
+  final Widget Function(Widget field, Widget submit)? arrange;
 
   @override
   ConsumerState<EmailAuthForm> createState() => _EmailAuthFormState();
@@ -87,67 +92,77 @@ class _EmailAuthFormState extends ConsumerState<EmailAuthForm> {
     final state = ref.watch(widget.provider);
     final busy = state.busy;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    final field = <Widget>[
+      AuthTextField(
+        controller: _email,
+        label: tr('auth.signIn.email'),
+        placeholder: tr('auth.signIn.emailPlaceholder'),
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: TextInputAction.done,
+        autofillHints: const [AutofillHints.email],
+        onSubmitted: (_) => _submit(),
+        enabled: !busy,
+        errorText: _emailError,
+        onChanged: (_) {
+          // Rebuilt on every keystroke so the review password can appear
+          // and "Send code" wakes once the address is complete.
+          setState(() => _emailError = null);
+          _controller.clearMessages();
+        },
+      ),
+      if (_isReviewAccount) ...[
+        const SizedBox(height: KalloSpacing.sp3),
         AuthTextField(
-          controller: _email,
-          label: tr('auth.signIn.email'),
-          placeholder: tr('auth.signIn.emailPlaceholder'),
-          keyboardType: TextInputType.emailAddress,
+          controller: _password,
+          label: tr('auth.signIn.password'),
+          placeholder: '',
+          obscureText: true,
           textInputAction: TextInputAction.done,
-          autofillHints: const [AutofillHints.email],
+          autofillHints: const [AutofillHints.password],
           onSubmitted: (_) => _submit(),
           enabled: !busy,
-          errorText: _emailError,
-          onChanged: (_) {
-            // Rebuilt on every keystroke so the review password can appear
-            // and "Send code" wakes once the address is complete.
-            setState(() => _emailError = null);
-            _controller.clearMessages();
-          },
-        ),
-        if (_isReviewAccount) ...[
-          const SizedBox(height: KalloSpacing.sp3),
-          AuthTextField(
-            controller: _password,
-            label: tr('auth.signIn.password'),
-            placeholder: '',
-            obscureText: true,
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.password],
-            onSubmitted: (_) => _submit(),
-            enabled: !busy,
-          ),
-        ],
-        // Inline auth error — stays put (unlike a toast) and the field keeps
-        // its value so the user can correct and retry in place.
-        if (state.error != null) ...[
-          const SizedBox(height: KalloSpacing.sp3),
-          Text(state.error!, style: dashMeta(color: KalloColors.danger)),
-        ],
-        const SizedBox(height: KalloSpacing.sp3),
-        TurnstileView(controller: _turnstile),
-        const SizedBox(height: KalloSpacing.sp2),
-        ListenableBuilder(
-          listenable: _turnstile,
-          builder:
-              (context, _) => AuthSubmitButton(
-                label:
-                    _isReviewAccount
-                        ? tr('auth.dialog.signInTab')
-                        : tr('auth.email.sendCode'),
-                // Held until the address looks like one, and while the check
-                // is still producing a token.
-                busy:
-                    busy ||
-                    !_emailLooksValid ||
-                    (!_isReviewAccount && !_turnstile.ready),
-                loading: state.emailBusy,
-                onPressed: _submit,
-              ),
         ),
       ],
+      // Inline auth error — stays put (unlike a toast) and the field keeps
+      // its value so the user can correct and retry in place.
+      if (state.error != null) ...[
+        const SizedBox(height: KalloSpacing.sp3),
+        Text(state.error!, style: dashMeta(color: KalloColors.danger)),
+      ],
+    ];
+    final check = TurnstileView(controller: _turnstile);
+    final submit = ListenableBuilder(
+      listenable: _turnstile,
+      builder:
+          (context, _) => AuthSubmitButton(
+            label:
+                _isReviewAccount
+                    ? tr('auth.dialog.signInTab')
+                    : tr('auth.email.sendCode'),
+            // Held until the address looks like one, and while the check
+            // is still producing a token.
+            busy:
+                busy ||
+                !_emailLooksValid ||
+                (!_isReviewAccount && !_turnstile.ready),
+            loading: state.emailBusy,
+            onPressed: _submit,
+          ),
     );
+    final arrange = widget.arrange;
+    if (arrange != null) return arrange(_stack([...field, check]), submit);
+    return _stack([
+      ...field,
+      const SizedBox(height: KalloSpacing.sp3),
+      check,
+      const SizedBox(height: KalloSpacing.sp2),
+      submit,
+    ]);
   }
+
+  static Widget _stack(List<Widget> children) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: children,
+  );
 }

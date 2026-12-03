@@ -19,19 +19,25 @@ class AuthLegalLinks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final languageCode = context.locale.languageCode;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _LegalLink(
-          label: tr('paywall.terms'),
-          onTap: () => openLegalPage(context, termsUrlFor(languageCode)),
-        ),
-        Text('·', style: dashMeta().copyWith(fontSize: kAuthFootnote)),
-        _LegalLink(
-          label: tr('paywall.privacy'),
-          onTap: () => openLegalPage(context, privacyUrlFor(languageCode)),
-        ),
-      ],
+    // In Vietnamese at large text the pair is a few points wider than a
+    // narrow column (the closed Duo beside its control column): it scales
+    // down to fit on its one line.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _LegalLink(
+            label: tr('paywall.terms'),
+            onTap: () => openLegalPage(context, termsUrlFor(languageCode)),
+          ),
+          Text('·', style: dashMeta().copyWith(fontSize: kAuthFootnote)),
+          _LegalLink(
+            label: tr('paywall.privacy'),
+            onTap: () => openLegalPage(context, privacyUrlFor(languageCode)),
+          ),
+        ],
+      ),
     );
   }
 }

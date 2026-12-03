@@ -31,12 +31,14 @@ String addDays(String dateStr, int days) {
   return dateToDateString(shifted);
 }
 
-/// Compact chip label: weekday + month/day. Example: `Sun - May 3`.
+/// Compact chip label: weekday, then month and day in the locale's own
+/// order. `Sun, May 3` in English, `CN, 3 thg 5` in Vietnamese, which puts
+/// the day first; a hand-built `MMM d` read "thg 5 3" there.
 String formatTimelineDayLabel(String dateStr, String locale) {
   final date = dateStringToDate(dateStr);
   final weekday = DateFormat('EEE', locale).format(date);
-  final day = DateFormat('MMM d', locale).format(date);
-  return '$weekday - $day';
+  final day = DateFormat.MMMd(locale).format(date);
+  return '$weekday, $day';
 }
 
 /// Build a 7-day strip with [anchor] at index 3 (the visual center), so tapping

@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/widgets/panes/narrative_panes.dart';
 
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../onboarding/widgets/backdrop/step_backdrop.dart';
+import '../../onboarding/widgets/start/picture_level.dart';
+import '../../onboarding/widgets/start/start_hero.dart';
+import '../../../shell/window/window_layout.dart';
+import '../../../shell/window/window_regions.dart';
 import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_theme.dart';
 import '../providers/auth_form_controller.dart';
 import 'auth_controls.dart';
+import 'auth_fill.dart';
+import 'welcome/auth_brand_hero.dart';
 import 'welcome/auth_options.dart';
 import 'welcome/welcome_view.dart';
 
@@ -90,7 +97,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       child: face,
     );
 
-    final Widget content = SafeArea(
+    final Widget single = SafeArea(
+      minimum: EdgeInsets.only(
+        top: MediaQuery.viewPaddingOf(context).top == 0 ? 12 : 0,
+      ),
       child:
           widget.compact
               // Compact is a GUEST on someone else's screen, whose title sits
@@ -115,21 +125,52 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               // face ran 12pt past the safe area and always scrolled by 12.
               : CustomScrollView(
                 slivers: [
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        kAuthInset,
-                        KalloSpacing.sp8,
-                        kAuthInset,
-                        KalloSpacing.sp3,
-                      ),
-                      child: Center(child: column),
+                  AuthFill(
+                    padding: const EdgeInsets.fromLTRB(
+                      kAuthInset,
+                      KalloSpacing.sp8,
+                      kAuthInset,
+                      KalloSpacing.sp3,
                     ),
+                    child: Center(child: column),
                   ),
                 ],
               ),
     );
+
+    // Compact is a guest inside someone else's screen, so it never splits.
+    final Widget content =
+        widget.compact
+            ? single
+            // Beside the fold the start preview keeps the far pane, as it
+            // does through the whole signed-out flow. The preview is the
+            // device alone, so the brand block stands directly over the
+            // options, the two centred as one group on the preview's line.
+            : NarrativePanes(
+              far: const StartHero(),
+              near: PictureLevel(
+                pictureWidth: WindowRegions(WindowLayout.of(context)).far.width,
+                footSlack: PictureLevel.quietFoot,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const AuthBrandHero(),
+                        const SizedBox(height: KalloSpacing.sp8),
+                        options,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              single: single,
+            );
 
     return Stack(
       children: [

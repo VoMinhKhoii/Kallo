@@ -23,10 +23,15 @@ class OnboardingStepTransition extends StatelessWidget {
     super.key,
     required this.direction,
     required this.child,
+    this.expand = true,
   });
 
   /// +1 walking forward, -1 walking Back: the sweep mirrors with it.
   final int direction;
+
+  /// True fills the region it is given; false takes its child's height, for
+  /// a title set in a column of its own (`OnboardingSplit`).
+  final bool expand;
 
   /// Keyed by screen — that key is what tells the two apart mid-flight.
   final Widget child;
@@ -60,7 +65,7 @@ class OnboardingStepTransition extends StatelessWidget {
       // pair and would let the shorter screen drift up the page as it goes.
       layoutBuilder:
           (currentChild, previousChildren) => Stack(
-            fit: StackFit.expand,
+            fit: expand ? StackFit.expand : StackFit.passthrough,
             children: [
               ...previousChildren,
               if (currentChild != null) currentChild,

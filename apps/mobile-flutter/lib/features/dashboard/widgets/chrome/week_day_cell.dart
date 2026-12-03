@@ -12,9 +12,10 @@ import 'package:flutter/services.dart';
 import '../../../../models/profile/dashboard.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
+import '../../../logging/logic/meal_utils.dart' show partialDayFraction;
 import '../../../logging/logic/timeline_utils.dart';
 import '../../logic/dashboard_spacing.dart';
-import 'week_day_ring_painter.dart';
+import '../../../../shared/widgets/gauge/day_ring_painter.dart';
 
 class WeekDayCell extends StatelessWidget {
   const WeekDayCell({
@@ -69,11 +70,16 @@ class WeekDayCell extends StatelessWidget {
         cell?.status == HeatmapCellStatus.future ||
         cell?.status == HeatmapCellStatus.outside;
 
-    // Progress ring: the accent arc fills as the day's calories approach the
-    // target (consumed ÷ target, clamped to a full sweep when over). Days with
-    // no logged calories show only the track.
+    // Progress ring in Log's colours (`LogCalendarDay`): ink while the day is
+    // short, green once it reaches the completeness floor. It fills as the
+    // day's calories approach the target (consumed ÷ target, clamped to a
+    // full sweep when over). Days with no logged calories show only the track.
     final arcColor =
-        (consumed != null && consumed > 0) ? KalloColors.accent : null;
+        (consumed != null && consumed > 0)
+            ? (consumed >= partialDayFraction
+                ? KalloColors.successAccent
+                : KalloColors.text)
+            : null;
     final fraction =
         consumed != null ? consumed.clamp(0.0, 1.0).toDouble() : 0.0;
 
@@ -85,13 +91,12 @@ class WeekDayCell extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: DashboardSpacing.row * 2),
       decoration:
           isSelected
-              // A chip this small is the one card-like surface that still takes a
-              // hairline: at 36pt across, white-on-#F8F7F4 alone does not read as
-              // a selected state. Shadow retired with the rest of the cards.
+              // Log's selected day: the beige wash, no hairline. The border
+              // stays, clear, so the cell keeps the height [height] counts.
               ? BoxDecoration(
-                color: kCardSurface,
+                color: KalloColors.hover,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: kHairline),
+                border: Border.all(color: Colors.transparent),
               )
               : null,
       child: Column(
@@ -109,7 +114,7 @@ class WeekDayCell extends StatelessWidget {
             width: ring,
             height: ring,
             child: CustomPaint(
-              painter: WeekDayRingPainter(
+              painter: DayRingPainter(
                 fraction: fraction,
                 arcColor: arcColor,
                 // In-range days (even unlogged) get a faint track; future bare.

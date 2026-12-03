@@ -77,7 +77,7 @@ void main() {
     // fresh install is the start screen, not the auth welcome.
     // The brand is the vector wordmark widget now, not a Text node.
     expect(find.byType(KalloWordmark), findsOneWidget);
-    expect(find.text('Log meals the way you say them'), findsOneWidget);
+    expect(find.text('Log meals\nthe way you say them'), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
   });
 

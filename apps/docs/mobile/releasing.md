@@ -183,6 +183,35 @@ same team. The widget needs iOS 17 (its deployment target); on iOS 15–16 the a
 the widget is simply not offered. How the widget works and how to test it:
 [today-widget.md](./today-widget.md).
 
+### Invite links open the app (Universal Links / App Links)
+
+A shared invite link, `https://kallo.fit/<locale>/invite/<slug>`, opens the app when it is
+installed and the web invite page when it is not. Three pieces have to agree:
+
+- **Web**: `kallo.fit/.well-known/apple-app-site-association` and
+  `kallo.fit/.well-known/assetlinks.json` (`app/.well-known/`), built from
+  `lib/app-links/associations.ts`: the iOS app id, the Play package `fit.kallo.app`, its two
+  signing-cert SHA-256s (Play app signing + our upload key) and the invite path prefixes. They
+  only take effect once the web is deployed.
+- **iOS**: `applinks:kallo.fit` in `Runner.entitlements`. The App ID `com.khoivo.nham` has the
+  **Associated Domains** capability (enabled 2026-11-27) and the match profile was regenerated
+  with it; a profile without it fails codesign. iOS fetches the file through Apple's CDN at
+  install, so a new path shows up on devices about a day after a deploy.
+- **Android**: the `autoVerify` intent filter in `AndroidManifest.xml`, whose `pathPrefix`
+  list a web test holds equal to the web's. Android checks `assetlinks.json` at install. A
+  new signing key (or a new package) must be added to `ANDROID_CERT_SHA256`, or links open in
+  the browser.
+
+Both apps set Flutter's own deep linking off (`FlutterDeepLinkingEnabled`,
+`flutter_deeplinking_enabled`): `app_links` listeners route every link, and go_router would
+otherwise get `/en/invite/<slug>` too and show the error screen.
+
+Checks: on iOS, long-press a link in Notes → "Open in Kallo"; Apple's cached copy is at
+`https://app-site-association.cdn-apple.com/a/v1/kallo.fit`. On Android,
+`adb shell pm get-app-links fit.kallo.app` shows `kallo.fit: verified`; before the web is
+deployed, `adb shell pm set-app-links-user-selection --user cur --package <pkg> true kallo.fit`
+lets you test the routing.
+
 ## Export compliance
 
 `ios/Runner/Info.plist` sets `ITSAppUsesNonExemptEncryption = false` — Kallo uses only standard
@@ -218,12 +247,25 @@ to your testers.
 
 ## CI (GitHub Actions)
 
-`.github/workflows/ios-testflight.yml` runs `fastlane ios beta` on a `macos-15` runner —
+`.github/workflows/ios-testflight.yml` runs `fastlane ios beta` on GitHub's `xcode-27` runner
+(macOS 27, arm64) with Xcode 27.1 selected and Flutter 3.47.9. It runs on a
 **manual trigger only** (Actions tab → "iOS TestFlight" → Run workflow). Signing comes from
 [`fastlane match`](https://docs.fastlane.tools/actions/match/): certs + the App Store profile
 live **encrypted in a private git repo** and are fetched **read-only** in CI, so a fresh runner
 never mints a new certificate (which would burn Apple's cert cap). The `signing` lane uses match;
 `ExportOptions.plist` and the lane both reference the match profile name `match AppStore com.khoivo.nham`.
+
+The build links against the iOS 27.1 SDK. iPhone Duo shows an app built with an older SDK centred
+on its inner display with empty space around it, and an app built with 27.1 across the whole
+display ([Apple](https://developer.apple.com/iphone-duo/prepare/)). The Duo layouts in the app
+(architecture.md, "Window layout") need that full display. Xcode is pinned to 27.1 even
+though the image also carries 27.2, so the SDK changes only in a reviewed commit. To move it, change
+`runs-on` and `xcode-version` in this workflow and in `ios-release-build-check.yml` together.
+
+`.github/workflows/ios-release-build-check.yml` (manual) runs the same toolchain without signing
+or uploading: it installs the locked fastlane, runs `flutter build ios --release --no-codesign`,
+and fails unless the built app's `DTSDKName` is the iOS 27.1 SDK. It needs no secrets. Run it
+after a Flutter or Xcode bump, before the first TestFlight build on the new toolchain.
 
 The job installs fastlane from the committed `apps/mobile-flutter/ios/Gemfile.lock` with
 `BUNDLE_FROZEN=true`, so every gem version and checksum is pinned, and a missing or stale lock

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
+import 'bubble_line.dart';
 
 /// The white speech bubble beside the bun: the typed prefix of a line, a caret
 /// and a small left-pointing tail. Stateless on purpose — the typewriter clock
@@ -47,13 +48,10 @@ class GuideBubble extends StatelessWidget {
             liveRegion: true,
             label: text,
             child: ExcludeSemantics(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: chars.take(revealed).string),
-                    if (revealed < chars.length) _caret,
-                  ],
-                ),
+              child: BubbleLine(
+                text: text,
+                revealed: revealed,
+                caret: revealed < chars.length ? _caret : null,
                 style: dashMeta(color: kInk),
               ),
             ),
@@ -102,18 +100,16 @@ class GuideBubble extends StatelessWidget {
     );
   }
 
-  /// Always in the span while typing — toggling its opacity, not its presence,
-  /// keeps the last character from shuffling sideways twice a second.
-  InlineSpan get _caret => WidgetSpan(
-    alignment: PlaceholderAlignment.middle,
-    child: Opacity(
-      opacity: caretOn ? 1 : 0,
-      child: Container(
-        width: 1,
-        height: 14,
-        margin: const EdgeInsets.only(left: 2),
-        color: kInkMuted,
-      ),
+  /// Always in the line while typing — toggling its opacity, not its
+  /// presence, keeps the last character from shuffling sideways twice a
+  /// second.
+  Widget get _caret => Opacity(
+    opacity: caretOn ? 1 : 0,
+    child: Container(
+      width: 1,
+      height: 14,
+      margin: const EdgeInsets.only(left: 2),
+      color: kInkMuted,
     ),
   );
 }

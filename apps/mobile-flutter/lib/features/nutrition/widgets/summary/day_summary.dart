@@ -147,7 +147,12 @@ class DaySummary extends StatelessWidget {
             Text(
               tr(
                 'nutrition.rhythm.completeDaysHint',
-                namedArgs: {'allLabel': tr('nutrition.rhythm.loggedDays')},
+                // One unbreakable term: "Tất cả" split across two lines.
+                namedArgs: {
+                  'allLabel': tr(
+                    'nutrition.rhythm.loggedDays',
+                  ).replaceAll(' ', String.fromCharCode(0x00A0)),
+                },
               ),
               style: dashMeta(),
             ),
