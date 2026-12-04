@@ -79,8 +79,11 @@ export const MIGRATIONS_DIR = 'supabase/migrations';
 export const MIGRATION_FOLDERS = new Set(['meta']);
 export const USES_VECTOR_OR_TRGM =
   /\b(?:vector|halfvec|sparsevec)\s*\(|\b(?:vector|halfvec|sparsevec)_[a-z0-9]+_ops\b|_trgm_ops\b|\b(?:word_)?similarity\s*\(|<=>/i;
-export const SETS_SEARCH_PATH =
-  /\bset\s+search_path\s*(?:to|=)[^;]*\bextensions\b/i;
+const SCHEMA = String.raw`"?\w+"?`;
+export const SETS_SEARCH_PATH = new RegExp(
+  String.raw`^\s*set\s+(?:session\s+|local\s+)?search_path\s*(?:to|=)\s*(?:${SCHEMA}\s*,\s*)*"?extensions"?(?:\s*,\s*${SCHEMA})*\s*;`,
+  'im'
+);
 
 export const INSTANT_FALSE = /^export\s+const\s+instant\s*=\s*false\b/m;
 export const ADR_DIR = 'docs/adr';

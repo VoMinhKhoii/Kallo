@@ -113,6 +113,40 @@ describe('needsSearchPath', () => {
     ).toBe(true);
   });
 
+  it('does not take a function attribute or its body for the statement', () => {
+    expect(
+      needsSearchPath(
+        [
+          'CREATE FUNCTION f() RETURNS int',
+          'SECURITY DEFINER SET search_path = public',
+          'AS $$ SELECT extensions.unaccent(name) FROM t; $$;',
+          'CREATE INDEX i ON t USING gin (name gin_trgm_ops);',
+        ].join('\n')
+      )
+    ).toBe(true);
+    expect(
+      needsSearchPath(
+        [
+          'CREATE FUNCTION f(e vector(768)) RETURNS int',
+          'SET search_path = public, extensions',
+          'AS $$ SELECT 1; $$;',
+        ].join('\n')
+      )
+    ).toBe(true);
+  });
+
+  it('reads the statement in its usual spellings', () => {
+    for (const statement of [
+      'SET search_path TO public, extensions;',
+      'set search_path = extensions, public;',
+      'SET LOCAL search_path TO "public", "extensions";',
+    ]) {
+      expect(
+        needsSearchPath(`${statement}\nALTER TABLE f ADD COLUMN e vector(768);`)
+      ).toBe(false);
+    }
+  });
+
   it('passes a migration that sets it, or uses neither extension', () => {
     expect(
       needsSearchPath(
@@ -177,6 +211,14 @@ describe('isDartBarrel', () => {
     expect(
       isDartBarrel(
         'library;\n\nexport \'a.dart\'\n    show A, B;\nexport "b.dart";\n'
+      )
+    ).toBe(true);
+  });
+
+  it('reads past a comment after an export', () => {
+    expect(
+      isDartBarrel(
+        "export 'a.dart'; // ignore: directives_ordering\nexport 'b.dart';\n"
       )
     ).toBe(true);
   });

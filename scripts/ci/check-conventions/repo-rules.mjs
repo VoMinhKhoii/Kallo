@@ -94,7 +94,7 @@ function nameClashFindings() {
 export function isDartBarrel(source) {
   const statements = source
     .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/\/\/.*$/gm, '')
     .split(';')
     .map((statement) => statement.trim())
     .filter((statement) => statement.length > 0);
