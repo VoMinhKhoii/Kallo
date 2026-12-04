@@ -2,7 +2,11 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { compareToBaseline, tightenedBaseline } from '../baseline.mjs';
+import {
+  compareToBaseline,
+  rulesAlreadyFrozen,
+  tightenedBaseline,
+} from '../baseline.mjs';
 import { REPO_ROOT } from '../config.mjs';
 import {
   bannedDependencies,
@@ -236,6 +240,12 @@ describe('ratchet', () => {
       'img-element': { 'grew.tsx': 2, 'shrank.tsx': 1 },
     });
     expect(tightenedBaseline(findings, {}, new Set())).toEqual({});
+  });
+
+  it('refuses to accept a rule that already has entries', () => {
+    const accepted = new Set(['img-element', 'route-segment-config']);
+    expect(rulesAlreadyFrozen(accepted, frozen)).toEqual(['img-element']);
+    expect(rulesAlreadyFrozen(accepted, {})).toEqual([]);
   });
 
   it('freezes what a newly accepted rule finds, and only that rule', () => {

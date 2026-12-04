@@ -53,6 +53,11 @@ export function compareToBaseline(findings, frozen) {
   return { failures, shrunk };
 }
 
+export const rulesAlreadyFrozen = (acceptedRules, frozen) =>
+  [...acceptedRules].filter(
+    (rule) => Object.keys(frozen[rule] ?? {}).length > 0
+  );
+
 export function tightenedBaseline(findings, frozen, acceptedRules) {
   const next = {};
   for (const { rule, file, count } of findings) {

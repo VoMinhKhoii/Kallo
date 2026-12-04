@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clashingFiles,
   isDartBarrel,
+  isEmpty,
   isLooseFileFolder,
   testLayerFolders,
 } from '../layout-rules.mjs';
@@ -44,6 +45,14 @@ describe('isDartBarrel', () => {
   it('is not a module that also declares something, or an empty file', () => {
     expect(isDartBarrel("export 'a.dart';\nclass Toast {}\n")).toBe(false);
     expect(isDartBarrel('\n')).toBe(false);
+  });
+});
+
+describe('isEmpty', () => {
+  it('is a folder with no file and no subfolder', () => {
+    expect(isEmpty({ files: [], folders: [] })).toBe(true);
+    expect(isEmpty({ files: [], folders: ['tables'] })).toBe(false);
+    expect(isEmpty({ files: ['notes.md'], folders: [] })).toBe(false);
   });
 });
 

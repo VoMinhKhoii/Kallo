@@ -2,6 +2,7 @@
 import {
   compareToBaseline,
   readBaseline,
+  rulesAlreadyFrozen,
   tightenedBaseline,
   writeBaseline,
 } from './baseline.mjs';
@@ -26,6 +27,13 @@ function acceptedRules() {
     );
     process.exit(2);
   }
+  const frozen = rulesAlreadyFrozen(accepted, readBaseline());
+  if (frozen.length > 0) {
+    console.error(
+      `check-conventions: ${frozen.join(', ')} already has baseline entries, so --accept-rule cannot raise them. Fix the code.`
+    );
+    process.exit(2);
+  }
   return accepted;
 }
 
@@ -40,7 +48,7 @@ function printFailures(failures) {
   if (failures.length > 0) {
     console.error(
       `\ncheck-conventions: ${failures.length} new violation(s). The baseline only shrinks: fix the code, do not edit ${BASELINE_FILE}.\n` +
-        `A rule that is new, with violations already in the code: ${COMMAND} --write-baseline --accept-rule <rule id>`
+        `Only for a rule added in this change, with no baseline entries yet: ${COMMAND} --write-baseline --accept-rule <rule id>`
     );
   }
 }

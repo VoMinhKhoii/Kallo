@@ -25,10 +25,7 @@ function listing(dir) {
     return {
       dir,
       files: entries.filter((e) => e.isFile()).map((e) => e.name),
-      folders: entries
-        .filter((e) => e.isDirectory())
-        .map((e) => e.name)
-        .filter((name) => name !== 'node_modules' && !name.startsWith('.')),
+      folders: entries.filter((e) => e.isDirectory()).map((e) => e.name),
     };
   } catch (error) {
     if (MISSING.has(error.code)) return { dir, files: [], folders: [] };
@@ -36,11 +33,18 @@ function listing(dir) {
   }
 }
 
-function* directories(root) {
+function* directories(root, skipDotFolders = false) {
   const here = listing(root);
   yield here;
-  for (const folder of here.folders) yield* directories(`${root}/${folder}`);
+  for (const folder of here.folders) {
+    if (folder === 'node_modules') continue;
+    if (skipDotFolders && folder.startsWith('.')) continue;
+    yield* directories(`${root}/${folder}`, skipDotFolders);
+  }
 }
+
+export const isEmpty = ({ files, folders }) =>
+  files.length + folders.length === 0;
 
 export function clashingFiles({ files, folders }) {
   return files.filter(
@@ -77,7 +81,7 @@ const dartFiles = ({ files }) => files.filter((file) => file.endsWith('.dart'));
 
 function nameClashes() {
   return NAME_CLASH_ROOTS.flatMap((root) =>
-    [...directories(root)].flatMap((here) =>
+    [...directories(root, true)].flatMap((here) =>
       clashingFiles(here).map(
         (file) =>
           `${here.dir}/${file} — named like its sibling folder: a name is a file or a folder, never both`
@@ -97,7 +101,7 @@ function migrationSubfolders() {
 
 function dartLayout() {
   const found = [];
-  if (dartFiles(listing(`${MOBILE_LIB}/data`)).length > 0) {
+  if (!isEmpty(listing(`${MOBILE_LIB}/data`))) {
     found.push(
       `${MOBILE_LIB}/data — infrastructure lives in lib/services/, static tables with their consumer`
     );
