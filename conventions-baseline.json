@@ -127,6 +127,7 @@
       "components/settings/feedback/feedback-panel.tsx": 1
     },
     "hooks-export-non-hook": {
+      "hooks/meals/entry/use-nutrition-ocr.ts": 1,
       "hooks/meals/queries/meal-dates-query.ts": 1,
       "hooks/meals/queries/use-daily-meals.ts": 1,
       "hooks/meals/queries/use-logging-day.ts": 1,

@@ -23,5 +23,3 @@ Read by `/kship`'s local review passes, by Claude's review in CI and by the Code
 - Food judgment, never patched on a reviewer's word: which term belongs in a liquid-dish list, whether "iced tea" implies sugar, how a count splits across parts, which row state a food should pick. State it as a meal text plus the expected outcome; the author files it as a Meal Arena case, and the PR changes behavior only when the arena shows the case failing and the change fixing it without a regression elsewhere (`/kship` 6c). The one such patch made without a measurement made results worse and was reverted (#428).
 
 **Our replies.** `Fixed in <sha>.` · `Not changing: <traced reason>.` · `Eval case: <case id>.` · `Pre-existing: <ttr task>.` Every thread is answered and resolved before merge; GitHub requires conversation resolution on `main`.
-
-<!-- BEGIN:nextjs-agent-rules -->

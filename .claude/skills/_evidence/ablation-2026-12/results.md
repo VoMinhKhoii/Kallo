@@ -87,7 +87,7 @@ The 18 runs were headless and covered one task. The owner's own sessions on this
 - The root `AGENTS.md` went from 30.3 KB to 14.8 KB. Nothing in it was judged by the medians. Text that restates code or serves one kind of work moved next to that work: the pipeline walk-through (6.2 KB) to `lib/ai/AGENTS.md`, the review rules (4.4 KB) to `docs/REVIEW_RULES.md`, the decision table to `docs/ARCHITECTURE.md`. The skill table and the `/kship` summary repeated what the skills say about themselves and were cut to a few lines.
 - `apps/mobile-flutter/AGENTS.md` went from 13.3 KB to 9.4 KB: the folder tree gave way to a pointer at the architecture map, which was brought in line with the real folders.
 - Deleted: `vercel-react-best-practices`, `vercel-composition-patterns`, `vercel-react-view-transitions`, `web-design-guidelines`, `/review-before-pr` and the eight agents under `.github/agents/` (432 KB), on the usage counts above.
-- "Nothing in `hooks/` exports a non-hook" is now a rule in `bun check:conventions`; seven legacy files are frozen.
+- "Nothing in `hooks/` exports a non-hook" is now a rule in `bun check:conventions`; eight legacy files are frozen.
 
 ## What this eval cannot say
 

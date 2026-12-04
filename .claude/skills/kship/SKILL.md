@@ -591,14 +591,14 @@ Reviewer findings (Gemini 4 Neon, Claude, or CodeRabbit) are claims to verify, n
 2. **Decide**, using the 6d framework (ACT / DISMISS / ESCALATE):
    - Real bug, real path → fix at the root cause, add or extend a test.
    - Real path, but the fix costs more than it prevents, or contradicts a repo
-     rule (`AGENTS.md`, a decision log entry) → do not change the code; reply on
+     rule (`AGENTS.md`, a standing decision in `docs/ARCHITECTURE.md`, an ADR) → do not change the code; reply on
      the thread with the path traced and why.
    - Wrong (misread the code, flags intended behavior) → reply with the evidence
      (file:line, test name) and resolve.
    - Architectural or ambiguous → escalate to the user.
    - **Pipeline PRs** (any file under `lib/ai/prompts/`, `lib/ai/pipeline/`,
-     `lib/ai/matching/`): sort the finding before touching code (AGENTS.md "Code
-     Review Rules").
+     `lib/ai/matching/`): sort the finding before touching code
+     (`docs/REVIEW_RULES.md`).
      - *Code bug*: a term matched without a word boundary (the #247 `miến`/`miếng`
        class), NFC/NFD, two prompt rules that contradict, wrong arithmetic or
        units in a rule, a deadline / cancellation / dropped-field / mass-conversion /

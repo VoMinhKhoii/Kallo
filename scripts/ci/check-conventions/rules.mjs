@@ -78,8 +78,8 @@ export const RULES = [
     exts: TS,
     skipTests: true,
     pattern:
-      /^export\s+(?:default\s+)?(?:async\s+)?(?:function|const)\s+(?!use[A-Z0-9_])/,
-    fix: 'hooks/ exports only hooks: move a query key, constant, helper or component to lib/ or components/',
+      /^export\s+(?:default\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|enum)\s+(?!use[A-Z0-9_])/,
+    fix: 'hooks/ exports only hooks: move a query key, constant, helper, class or component to lib/ or components/',
   },
   {
     id: 'route-segment-config',

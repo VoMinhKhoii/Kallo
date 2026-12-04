@@ -29,14 +29,17 @@ lib/
     auth/                supabase_service.dart, session_provider.dart
     billing/             RevenueCat purchases + entitlement state
     analytics/           PostHog wrapper (no-op until keys set)
+    monitoring/          Sentry
+    push/                push notifications
     env/                 compile-time config (String.fromEnvironment / --dart-define)
   models/              DTOs grouped by domain: http/ nutrition/ logging/ social/ profile/
   features/            one folder per surface (see below)
-  shared/widgets/      cross-cutting primitives, one folder each: avatar/ brand/
-                       chrome/ dialog/ feedback/ form/ gauge/ list/ motion/
-                       nutrition/ sheet/ surface/ toast/ typography/
-                       (`apps/mobile-flutter/AGENTS.md` §3 is the authoritative
-                       folder map; keep this line in step with it)
+  shared/widgets/      cross-cutting primitives, one folder each: avatar/ badges/
+                       brand/ chrome/ dialog/ feedback/ form/ gauge/ icons/ list/
+                       mascot/ menu/ motion/ nutrition/ panes/ sheet/ surface/
+                       toast/ typography/ (the folder map in `docs/ARCHITECTURE.md`,
+                       "`apps/mobile-flutter/lib/` — Flutter", is the one to keep
+                       current; keep this tree in step with it)
   shared/logic/        pure functions >1 feature reads: tdee.dart, display_format.dart,
                        time_of_day.dart (the day buckets the composer prompt and
                        the surface-state night pose share)
@@ -46,7 +49,8 @@ lib/
                        launch intro: a curtain over the whole app that redraws
                        the native launch K, clacks "allo" into it and lifts
                        off onto the app once the router has left `/`),
-                       tab_scaffold.dart, placeholder_screen.dart,
+                       window/ (what the window's size and insets ask of
+                       the layout), tab_scaffold.dart, splash_screen.dart,
                        route_error_screen.dart (go_router errorBuilder: unknown
                        deep link / route failure)
   theme/               kallo_colors, kallo_palette (light / Dark / Aurora values),
