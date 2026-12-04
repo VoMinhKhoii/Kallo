@@ -8,7 +8,7 @@ Three production traces on the same English meal input produced wildly different
 
 ## How latency is measured
 
-Each request emits a structured `[pipeline] metrics` line at end of run (`lib/ai/pipeline/grounded/orchestrator.ts`) plus a `pipeline_runs` DB row when tracing is enabled. The harness (`scripts/bench/benchmark-ai-pipeline-latency.ts`) consumes these to compute aggregate p50 / p95 across N runs per variant.
+Each request emits a structured `[pipeline] metrics` line at end of run (`lib/ai/pipeline/legacy/metrics.ts`) plus a `pipeline_runs` DB row when tracing is enabled. The harness (`scripts/bench/benchmark-ai-pipeline-latency.ts`) consumes these to compute aggregate p50 / p95 across N runs per variant.
 
 Stage timings (ms):
 
