@@ -12,6 +12,7 @@
     "check:structure": "node scripts/ci/check-structure/check-structure.mjs --strict",
     "check:comments": "node scripts/ci/check-comments/check-comments.mjs",
     "check:conventions": "node scripts/ci/check-conventions/check-conventions.mjs",
+    "gates": "node scripts/dev/push-gates/push-gates.mjs --head",
     "eval:pipeline": "bun --conditions=react-server scripts/eval/run-eval.ts",
     "eval:smoke": "bun --conditions=react-server scripts/eval/run-eval.ts --tier smoke --concurrency 1",
     "eval:core": "bun --conditions=react-server scripts/eval/run-eval.ts --tier core --concurrency 2",

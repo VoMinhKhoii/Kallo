@@ -1,21 +1,11 @@
 ---
 name: kship
 description: |
-  MANUAL TRIGGER ONLY: invoke only when user types /kship. (Renamed from /ship: Claude Code 2.1.330 took that name for its own built-in.)
-  Full Git shipping workflow — from unstaged changes to a clean, merged-ready PR.
-  Handles: git add, branch creation (with meaningful name), conventional commit,
-  a local cross-model review before the first push (up to three bug rounds by the other
-  model family: Gemini 4 Neon for Claude sessions, Claude Opus 5.5 for Gemini sessions,
-  each run as the code-review plugin's parallel reviewers plus validators; a Fable
-  thermo-nuclear structure review and a Fable regression check), push (behind a
-  pre-push gate hook), draft PR creation, CI monitoring and fixing, PR review rounds (normally
-  up to three, more only while real bugs turn up; rounds 1 and 2 Neon and Claude via `@claude review`, waiting for both; later
-  rounds the other family; Codex stays documented as paused; every finding judged on its
-  merits),
-  CodeRabbit comment triage (auto-fix reasonable ones, dismiss false positives
-  with explanation, escalate architectural issues). Loops until all CI checks are
-  green, the head is approved, and all actionable review comments are resolved. Use when the user says "ship this", "commit and PR", "push and open a PR", "send this for review", "submit my changes", or anything that implies taking local changes all the way to a reviewable pull request.
-  Proactively suggest after any significant code change session.
+  MANUAL TRIGGER ONLY: invoke only when the user types /kship (renamed from /ship, which
+  Claude Code 2.1.330 took for its own built-in). Takes local changes to a merge-ready
+  draft PR: explicit staging, a branch, a conventional commit, a local cross-model review
+  before the first push, the pre-push gate, a draft PR, CI fixing and PR review rounds,
+  with every finding judged on its merits.
 allowed-tools:
   - Bash
   - Read
@@ -31,37 +21,21 @@ allowed-tools:
 
 Takes your working directory from unstaged changes to a clean draft PR, then loops
 until all CI checks are green, **the last review round found nothing we fix on the
-current head** (Gemini 4 Neon and Claude; Codex is paused and not used for now), and all
-CodeRabbit comments are resolved. The PR review is not optional and is never skipped; neither is our own
-judgment: the reviewers are second opinions, not the authority.
+current head** (Gemini 4 Neon and Claude), and every bot comment is resolved. The PR
+review is not optional and is never skipped; neither is our own judgment: the reviewers
+are second opinions, not the authority.
+
+Codex is paused: its procedure stays in `.claude/skills/kship/codex-paused.md` and is not
+invoked. Do not fall back to it.
 
 ---
 
 ## Phase 0: Sanity Checks
 
-Before touching anything, orient yourself:
+`gh auth status` must pass (if not, tell the user to install `gh` and run `gh auth login`).
+`git status` must show something to ship; with a clean tree, ask the user what they want
+to ship.
 
-```bash
-# Confirm we're inside a git repo
-git rev-parse --show-toplevel
-
-# Check current branch and status
-git status
-git branch --show-current
-
-# Confirm gh CLI is available
-gh --version
-
-# Confirm we're authenticated
-gh auth status
-```
-
-If `gh` is not installed or not authenticated, halt and tell the user:
-> "`gh` (GitHub CLI) is required. Install: https://cli.github.com — then run `gh auth login`."
-
-Check if there are any changes to ship at all (`git status`). If the working
-tree is completely clean and there are no staged changes, halt and ask the user
-what they want to ship.
 
 ---
 
@@ -86,56 +60,18 @@ user before adding them. Then check `git diff --cached --stat` and
 
 ## Phase 2: Branch
 
-Check if we're already on a feature branch (i.e., not `main` or `master`):
+On `main`: create a branch named from the staged diff, `<type>/<short-kebab-slug>`, at
+most 40 characters (`AGENTS.md` §2). Already on a feature branch: keep it, do not rename.
 
-```bash
-git branch --show-current
-```
-
-**If on `main`/`master`:** Create a new branch. Derive a meaningful name from the
-staged diff:
-
-```bash
-git diff --cached --stat
-git diff --cached -- . | head -200
-```
-
-Use the diff summary to generate a branch name following this pattern:
-`<type>/<short-slug>` where type is one of: `feat`, `fix`, `chore`, `refactor`, `docs`, `test`.
-
-Examples: `feat/user-auth-jwt`, `fix/null-pointer-payment`, `chore/update-deps`
-
-```bash
-git checkout -b <branch-name>
-```
-
-**If already on a feature branch:** Keep it. Do not rename.
 
 ---
 
 ## Phase 3: Commit
 
-Write a conventional commit message derived from the staged diff.
+A Conventional Commit derived from the staged diff (`AGENTS.md` §2): subject of at most
+72 characters in the imperative, a body only when the why is not obvious from the diff,
+an issue reference when the diff makes one clear.
 
-Format:
-```text
-<type>(<optional-scope>): <short imperative summary>
-
-<optional body: what changed and why, not how>
-
-<optional footer: breaking changes, issue refs>
-```
-
-Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`, `ci`
-
-Rules:
-- Subject line ≤ 72 chars, imperative mood ("add" not "added")
-- Body only if the why isn't obvious from the diff
-- Reference issues if context is clear from the diff (e.g., `Closes #42`)
-
-```bash
-git commit -m "<message>"
-```
 
 ---
 
@@ -161,9 +97,6 @@ and the regression check always run on **Fable**:
 | Claude (Claude Code / Opus / Sonnet) | Gemini 4 Neon | Fable | Fable |
 | Gemini (Antigravity / Gemini) | Claude Opus 5.5 | Fable | Fable |
 
-- **Codex Sol & Astra are paused for now** — their commands remain in
-  `.claude/skills/kship/codex-paused.md`, but do not invoke Codex.
-
 When a pass fails, these rules apply in order:
 
 1. **The run failed once** (a `FAILED` line from `neon-review.sh`, a non-zero exit, an
@@ -177,7 +110,7 @@ When a pass fails, these rules apply in order:
 2. **It failed twice, the CLI is missing, or quota is exhausted** (a `QUOTA` line, or
    Claude's usage-limit message; never retry these): the bug rounds switch to the other
    family for the rest of this `/kship`, and Evidence says the reviewer is now the
-   session's own family and why. Do not fall back to Codex while Codex is paused.
+   session's own family and why.
 3. **Neither can run**: record `"Local review did not run: <which pass>: <reason>"` under
    Evidence in the PR body and continue. A pass that did not run is never a clean pass.
 
@@ -248,7 +181,7 @@ pass, even when the output file has text in it: rerun it by the rules above.
    (the same class reappearing at new sites, or an approach that keeps leaking).
    If they do, change the approach, not the cases. Then fix, commit, and run **one
    step-back pass** (pass `step-back`, Scope from round 3's commit) on the active
-   cross-model reviewer (Astra is paused). Its pass file adds a "Step back"
+   cross-model reviewer. Its pass file adds a "Step back"
    section: the classes the three rounds found, the shared cause, and the approach
    change made for it (or why none was needed), so the reviewer judges the new
    approach, not just the new lines.
@@ -281,10 +214,6 @@ one (**Claude Opus 5.5**, **Gemini 4 Neon** or **Fable**).
 A local round (Opus 5.5 or Neon) that already ran on this exact commit with the
 same brief (for example during `grill-your-own-work`), with its findings handled,
 counts as round 1; do not repeat it.
-
-If no reviewer can run a pass (rule 3 above), write "Local review did not run:
-<which pass>: <reason>" under Evidence in the PR body and continue. A pass that did
-not run is never a clean pass.
 
 ---
 
@@ -332,11 +261,10 @@ nothing to see (server-only code, scripts, docs) skip this phase.
 git push -u origin <branch-name>
 ```
 
-A git pre-push hook (`.githooks/pre-push` → `scripts/dev/push-gates/`) runs CI's
-fast gates (structure, Biome, tsc, migration timestamps, `dart format`, `flutter
-analyze`, each only when the diff needs it) before any agent push, and makes git
-refuse the push with the failing output. Fix the failures and push again; never
-bypass it with `--no-verify`.
+A git pre-push hook (`.githooks/pre-push` → `scripts/dev/push-gates/`) runs CI's fast
+gates before any agent push, each only when the diff needs it (`plan.mjs` holds the
+list), and makes git refuse the push with the failing output. Fix the failures and push
+again; never bypass it with `--no-verify`.
 
 If push is rejected due to diverged history (non-fast-forward), see
 **[Appendix: Handling Diverged Branch]** before proceeding.
@@ -412,80 +340,37 @@ We do not outsource finding our own bugs.
 
 ---
 
-## Phase 6: CI + Neon / Claude + CodeRabbit Loop
+## Phase 6: CI + Review Loop
 
 This is the main loop. Repeat until the exit condition in 6e holds: **all CI
-checks pass**, **the last review round found nothing we fix on the current head**
-(Codex is paused and not used for now), and **no unresolved actionable comments
-remain**.
+checks pass**, **the last review round found nothing we fix on the current head**, and
+**no unresolved actionable comments remain**.
 
 ### 6a. Wait for CI
 
-```bash
-# Poll every 30 seconds, up to 20 minutes
-gh pr checks <pr-number> --watch
-```
-
-Or manually poll:
-```bash
-gh pr checks <pr-number>
-```
-
-States to handle:
-
-| State | Action |
-|-------|--------|
-| All green ✅ | Proceed to 6c (the next review round) |
-| Any pending ⏳ | Wait 30s, re-poll |
-| Any failed ❌ | Go to **[CI Failure Triage]** |
-
-**Max wait:** 20 minutes. If still pending after 20 min, surface to user:
-> "CI has been running for 20 minutes without completing. Check for stuck runners:
-> `gh run list --branch <branch>`"
+Run `gh pr checks <pr-number> --watch` in the background and wait for it (never a
+foreground `sleep`). All green → 6c. A failure → 6b. Still pending after 20 minutes →
+tell the user and point at `gh run list --branch <branch>`.
 
 ### 6b. Triage CI Failures
 
-Read the full logs for each failed check:
+Read the failing logs (`gh run list --branch <branch-name> --limit 5`, then
+`gh run view <run-id> --log-failed`) and find the root cause. Then:
 
-```bash
-# List runs
-gh run list --branch <branch-name> --limit 5
+- **Our code is broken** → fix the cause, not the symptom. A test that checks outdated
+  behavior is updated, and the commit message says why (code comments are banned, ADR 0001).
+- **A flaky test** (timing, network) → `gh run rerun <run-id> --failed` once. A second
+  failure is a real failure.
+- **Main is broken** → see **[Appendix: Main Is Broken]**.
 
-# Get details for the failing run
-gh run view <run-id> --log-failed
-```
+Commit the fix (`fix:` or `ci:`) with explicit paths and push; CI starts again.
 
-For each failure:
-
-1. **Read the error carefully.** Identify root cause (test failure, lint error,
-   build error, type error, missing env var, etc.)
-
-2. **Categorize:**
-   - **Our code is broken** → fix it (see fix guidelines below)
-   - **CI config issue** → fix the workflow file if clearly wrong
-   - **Flaky test** (non-deterministic, network-dependent, timing) → re-run once:
-     `gh run rerun <run-id> --failed`. If it fails again, treat as real failure.
-   - **Main is broken** → See **[Appendix: Main Is Broken]**
-
-3. **Fix and recommit:**
-   After fixing, stage and commit with a `fix:` or `ci:` conventional commit,
-   then push. The CI loop restarts automatically.
-
-**CI fix guidelines:**
-- Fix the actual root cause, not just suppress the error
-- If a test is legitimately wrong (tests outdated behavior), update the test
-  and say why in the commit message (code comments are banned, ADR 0001)
-- If CI would benefit from a new check (e.g., missing lint step, no test for
-  a new module), add it and note it in the next commit message
-
-### 6c. PR Review Loop: Gemini 4 Neon + Claude (Codex paused)
+### 6c. PR Review Loop: Gemini 4 Neon + Claude
 
 A round is: ask for a review of the pushed `HEAD`, wait for it, judge every finding, fix,
 reply, resolve, push. Three rounds is the norm: a round whose reviewers find nothing we fix
 on the current `HEAD` ends the loop, round 3 is where we step back, and a fourth round or
 later runs only while rounds still find real bugs ("From round 3 on" below).
-**Codex (`@codex review`) is paused for now**; its procedure stays in
-`.claude/skills/kship/codex-paused.md` and is not invoked.
 
 **Who reviews which round:**
 
@@ -571,24 +456,18 @@ The verdict:
   Tell the user; silence is never a clean pass.
 
 ```bash
-HEAD_SHA=$(git rev-parse HEAD)
-BOT='github-actions[bot]'
-gh api repos/VoMinhKhoii/Kallo/issues/<pr-number>/comments --paginate \
-  --jq ".[] | select(.user.login==\"$BOT\" and (.body | contains(\"claude-review-receipt:v1\")) and (.body | contains(\"$HEAD_SHA\"))) | {created_at, body}"
-gh api repos/VoMinhKhoii/Kallo/pulls/<pr-number>/comments --paginate \
-  --jq ".[] | select(.user.login==\"$BOT\" and .original_commit_id==\"$HEAD_SHA\") | {id, path, line, body}"
+"$CK"/.claude/skills/kship/pr-review.sh receipt <pr-number>   # the receipt and inline findings for HEAD
 ```
 
-Record every round under **Evidence** in the PR description (Neon and Claude, never Codex
-while paused).
+Record every round under **Evidence** in the PR description.
 
 #### Judge every finding ourselves
 
-Reviewer findings (Gemini 4 Neon, Claude, or CodeRabbit) are claims to verify, not orders. For each one:
+Reviewer findings (Gemini 4 Neon, Claude, or a bot) are claims to verify, not orders. For each one:
 
 1. **Reproduce the reasoning.** Read the code it points at and trace a real
    caller or input to the failure. Write a failing test when the path is real.
-2. **Decide**, using the 6d framework (ACT / DISMISS / ESCALATE):
+2. **Decide** (the same ACT / DISMISS / ESCALATE split 6d uses for bot comments):
    - Real bug, real path → fix at the root cause, add or extend a test.
    - Real path, but the fix costs more than it prevents, or contradicts a repo
      rule (`AGENTS.md`, a standing decision in `docs/ARCHITECTURE.md`, an ADR) → do not change the code; reply on
@@ -626,7 +505,7 @@ Reviewer findings (Gemini 4 Neon, Claude, or CodeRabbit) are claims to verify, n
        - the eval cannot run or is inconclusive → leave the case filed and ask the
          owner whether to merge without it.
        Review cases join `meals.json` only after a gold-curation batch.
-     - Codex re-raising an eval-routed finding gets the case id again, not a patch.
+     - A reviewer re-raising an eval-routed finding gets the case id again, not a patch.
 3. **Sweep the class.** A finding usually names one site of a class of bug (a
    missing deadline check, a substring match, an unhandled null). Name the class,
    search the whole diff and its callers for it (`grep`, not memory), and fix every
@@ -641,20 +520,10 @@ before the next round is requested. `main` requires conversation resolution, and
 open thread at merge is how #419's finding shipped and came back as #420.
 
 ```bash
-# Unresolved threads, with the first comment's id to match against our replies.
-# --paginate follows $endCursor, so a PR with over 100 threads is read whole.
-gh api graphql --paginate -F n=<pr-number> -f query='
-  query($n: Int!, $endCursor: String) {
-    repository(owner: "VoMinhKhoii", name: "Kallo") { pullRequest(number: $n) {
-      reviewThreads(first: 100, after: $endCursor) {
-        pageInfo { hasNextPage endCursor }
-        nodes { id isResolved
-          comments(first: 1) { nodes { databaseId author { login } } } }
-  } } } }' \
-  --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)'
-# Resolve one after replying
-gh api graphql -f id=<thread-node-id> -f query='
-  mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }'
+K="$CK"/.claude/skills/kship/pr-review.sh
+"$K" threads <pr-number>                       # unresolved threads: id, first comment id, author
+"$K" reply <pr-number> <comment-id> "Fixed in <sha>."
+"$K" resolve <thread-node-id>
 ```
 
 Codex sometimes answers a thread reply by running its own cloud task and posting
@@ -692,82 +561,24 @@ cave to win a clean review either. Stop and put the positions to the user only w
 - no reviewer can run on the current head;
 - a finding, or a change of approach, needs a product or design decision.
 
-### 6d. Triage CodeRabbit Comments
+### 6d. Bot comments (CodeRabbit, gemini-code-assist)
 
-After CI is green, fetch all open review comments:
+Both bots post inline comments on most PRs. Judge each like a 6c finding:
 
-```bash
-gh pr view <pr-number> --comments
-gh api repos/{owner}/{repo}/pulls/<pr-number>/comments \
-  --jq '.[] | {id: .id, path: .path, line: .line, body: .body}'
-```
+- **ACT** on a real bug, an edge case, a security concern, a missing error handler or
+  null check, a performance problem with a clear fix, or a simplification that makes the
+  code easier to read.
+- **DISMISS** with a reply when it is a false positive, a style preference against the
+  project's conventions, an abstraction that would make the code harder to follow, or a
+  nitpick. When two comments ask for opposite things, pick the better one and say why on
+  the other.
+- **ESCALATE** to the user when the fix restructures more than about 50 lines or several
+  files in a non-mechanical way, or when you cannot tell which of two approaches is better.
 
-Or use:
-```bash
-gh pr view <pr-number> --comments
-```
+Fix, commit with explicit paths, push, then reply and resolve each thread (`pr-review.sh
+reply` and `resolve`). Any push invalidates the last clean review: back to 6a, then the
+next 6c round.
 
-For each unresolved comment from CodeRabbit:
-
-#### Decision Framework
-
-Read the full comment. Then decide:
-
-**→ ACT on it if:**
-- It identifies a real bug, edge case, or correctness issue
-- It flags a security concern (injection, unvalidated input, etc.)
-- It suggests a simplification that genuinely improves readability
-- It catches a missing error handler or null check
-- It points out a performance issue with a clear fix
-
-**→ DISMISS with explanation if:**
-- It's a false positive (e.g., flags a pattern that is intentionally used)
-- It conflicts with another comment and the alternative is clearly worse
-- It's a style preference that contradicts the project's existing conventions
-- It suggests adding abstraction that would make the code harder to follow
-- It's a nitpick that doesn't affect correctness, readability, or performance
-
-**→ ESCALATE to user if:**
-- The fix requires restructuring more than ~50 lines or touching multiple files
-  in a non-mechanical way (architectural change)
-- You're genuinely uncertain which of two conflicting approaches is better
-
-**Conflicting comments:** When two comments suggest opposite things
-(e.g., "extract this" vs "inline this"), reason which is better given:
-1. How often this code path is called
-2. Whether the extracted unit has a single clear responsibility
-3. What the surrounding code style already does
-
-Pick the better one, fix it, dismiss the other with a comment explaining the tradeoff.
-
-#### Applying Fixes
-
-Fix the code, then stage and push:
-
-```bash
-git add <the files you fixed>      # explicit paths, never -A
-git commit -m "fix: address CodeRabbit review comments"
-git push
-```
-
-After pushing, CI re-runs. Return to **Phase 6a**, then run the next 6c round: any
-push invalidates the last clean review.
-
-#### Resolving / Dismissing Comments
-
-After pushing fixes, reply to resolved comments via the API or CLI:
-
-```bash
-# Reply to a specific review comment
-gh api repos/{owner}/{repo}/pulls/<pr-number>/comments/<comment-id>/replies \
-  -f body="Fixed in <commit-sha>."
-
-# For dismissed false positives:
-gh api repos/{owner}/{repo}/pulls/<pr-number>/comments/<comment-id>/replies \
-  -f body="Not acting on this: <brief technical reason>."
-```
-
-Then resolve each answered thread (the GraphQL commands in 6c).
 
 ### 6e. Loop Exit Condition
 
@@ -777,10 +588,8 @@ Exit the loop when **all** are true:
    `No major issues found` receipt for `HEAD`; Neon: a posted review of `HEAD` with 0
    validated findings), or the user explicitly accepted an open dispute. No reviewer
    able to run on the current `HEAD` is not an exit: stop and hand the PR to the user
-3. Every review thread (CodeRabbit, or Codex if re-enabled) has a reply and is
-   resolved (the 6c query returns nothing); an open dispute the user is deciding
-   stays open and is named in the summary
-4. No unresolved actionable CodeRabbit comments remain
+3. Every review thread has a reply and is resolved (`pr-review.sh threads` prints
+   nothing); an open dispute the user is deciding stays open and is named in the summary
 
 Then print a final summary (see Phase 7).
 
@@ -803,7 +612,7 @@ CI:       All checks green
 Local:    <bug rounds and reviewer, Fable structure and regression counts>
 PR:       <n> rounds: rounds 1-2 Neon + Claude, then <reviewer>; clean on <sha>
           Fixed: <count>  Disputed (with reasons): <count>
-Review:   All CodeRabbit comments resolved or dismissed
+Review:   All bot comments resolved or dismissed
 
 Commits this session:
   <git log main..HEAD --oneline output>
@@ -818,55 +627,25 @@ Do not mark it ready without explicit confirmation.
 
 ## Appendix: Handling Diverged Branch
 
-If `git push` fails because the branch has diverged from remote:
-
-```bash
-git fetch origin
-git log --oneline HEAD..origin/<branch>  # what's on remote that we don't have
-```
-
-If the remote commits are ours (e.g., from a previous session):
-```bash
-git rebase origin/<branch>
-git push
-```
-
-If the remote has someone else's commits on our feature branch (unusual):
-Surface to user and halt. Do not force-push without confirmation.
+If the push is refused because the remote branch moved: `git fetch origin`, then
+`git log --oneline HEAD..origin/<branch>`. Remote commits that are ours (an earlier
+session): `git rebase origin/<branch>` and push. Someone else's commits: halt and ask.
+Never force-push without confirmation.
 
 ---
+
 
 ## Appendix: Main Is Broken
 
-If CI fails and the root cause exists in `main` (not in our diff):
-
-```bash
-# Verify: does the failure exist on main independent of our changes?
-git stash
-git checkout main
-git pull
-# Check if the same CI failure exists on main's last green run
-gh run list --branch main --limit 5
-```
-
-If confirmed broken on main independently of our changes:
-1. Restore our branch: `git checkout <branch> && git stash pop`
-2. **Halt** and report to user:
-   > "CI is failing due to a pre-existing issue on `main` (not caused by this PR).
-   > Specifically: `<failure summary>`. You'll need to fix `main` first, or someone
-   > else needs to. I've kept your branch intact."
-3. Do **not** commit to main. Do **not** attempt to fix main.
+If a CI failure does not come from our diff, look at main's own runs without leaving the
+branch (`gh run list --branch main --limit 5`, then `gh run view <run-id> --log-failed`).
+When main fails the same way, halt and tell the user what fails and that it is not this
+PR. Do not commit to main and do not try to fix it from here.
 
 ---
 
+
 ## Appendix: Suggested CI Additions
 
-During CI triage, if you notice the repo is missing beneficial checks, propose
-them **after** the PR is clean, not during the fix loop. Examples worth suggesting:
-
-- No linter in CI but linter config exists locally → suggest adding lint step
-- No test coverage check → suggest adding coverage threshold
-- New file type introduced (e.g., first `.proto` file) → suggest schema lint
-- Secrets/credentials in diff → suggest adding secret scanning
-
-Propose via a follow-up message to the user, not as an autonomous commit.
+If triage shows the repo lacks a check that would have caught the failure, propose it to
+the user after the PR is clean. Never add it as an autonomous commit inside the fix loop.
