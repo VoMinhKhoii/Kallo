@@ -344,11 +344,11 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 |---|---|---|
 | `theme/` | design tokens | **reference shape** |
 | `models/` | DTOs mirrored from the web contracts, grouped by domain: `nutrition/` `logging/` `social/` `profile/` | ok |
-| `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `env/` | ok |
-| `shared/widgets/` | cross-feature widget primitives, one folder per primitive: `avatar/` `brand/` `calorie_ring/` `feedback/` (skeleton, empty, refresh, progress) `form/` `motion/` `sheet/` `surface/` (the screen frame, the card/button, the scroll hairline) `toast/` `typography/` | ok |
+| `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `push/` · `env/` | ok |
+| `shared/widgets/` | cross-feature widget primitives, one folder per primitive, no loose file at its root: `avatar/` `badges/` `brand/` `chrome/` `dialog/` `feedback/` (skeleton, empty, refresh, progress) `form/` `gauge/` `icons/` `list/` `mascot/` `menu/` `motion/` `nutrition/` `panes/` (the two-pane and bounded-column frames) `sheet/` `surface/` (the screen frame, the card/button, the scroll hairline) `toast/` `typography/` | ok |
 | `shared/logic/` | pure functions more than one feature reads — `tdee.dart`, `display_format.dart` | ok |
 | `shared/data/` | static tables more than one feature reads — `countries.dart` | ok |
-| `shell/` | app scaffold and navigation: `header/` `nav/`, `launch/` (the launch intro curtain over the whole app, which plays once per process and lifts when the router has settled), plus the routed surfaces the shell itself owns (`tab_scaffold.dart`, `placeholder_screen.dart`, `route_error_screen.dart`) | ok |
+| `shell/` | app scaffold and navigation: `header/` (the in-flow app bar and its slots), `nav/` (the floating pill tab bar, its Add sheet, and `swipe_back/`, the app-wide full-width back gesture installed through the theme), `launch/` (the launch intro curtain over the whole app, which plays once per process and lifts when the router has settled), `window/` (what the window's size and insets ask of the layout: control column, two panes, the fold), plus the routed surfaces the shell itself owns (`tab_scaffold.dart`, `route_error_screen.dart`, `splash_screen.dart`) | ok |
 | `features/circle/widgets/` | `invite/` `groups/` `feed/` `share/` `states/` | ok |
 | `features/circle/data/feed_refresh/` | rebase in-flight local reaction/reply changes onto the fresh feed head and reset pagination to revalidate older history | ok |
 | `features/circle/data/read_state/` | apply server read receipts conservatively and coalesce group-list reconciliation | ok |
@@ -395,7 +395,7 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 | `scripts/_lib/` | helpers shared by the scripts themselves | ok |
 | `scripts/assets/` | brand and PWA asset generation, and the Koboyo illustration generator | ok |
 | `scripts/bench/` | latency harness plus KPI and baseline SQL rollups | ok |
-| `scripts/ci/` | CI gates, including `check-structure/` (the structure gate) and `check-comments/` (the comment ratchet) | ok |
+| `scripts/ci/` | CI gates, including `check-structure/` (the structure gate: sizes, folders, test placement, barrels and folder layout), `check-comments/` (the comment ratchet) and `check-conventions/` (the convention ratchet: import, route config, migration and library rules) | ok |
 | `scripts/cloud-run/` | Cloud Run deploy and smoke checks | ok |
 | `scripts/data/` | one-off data pipelines: `usda/`, `vtn_fct/`, `translate-usda-vietnamese/`; `food-cards/` (card seed SQL and sync, and `search-artifact/`, the deploy-time builder of the card search artifact) | ok |
 | `scripts/db/` | backfills and coverage probes run against a live database | ok |
@@ -407,18 +407,37 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 | `supabase/migrations/` | append-only SQL ledger — flat by CLI contract (§7) | exempt |
 | `i18n/` + `messages/` | next-intl config and message catalogues | ok |
 | `content/docs/{en,vi}/` | user-facing MDX documentation | ok |
-| `docs/` | engineering runbooks; `docs/adr/` holds the architecture decision records that replace code comments | ok |
+| `docs/` | engineering runbooks; `docs/adr/` holds the architecture decision records that replace code comments, `REVIEW_RULES.md` what reviewers follow | ok |
 | `apps/docs/mobile/` | mobile-specific runbooks | ok |
 | `apps/kallo-proxy/` | the `kallo-proxy` Cloudflare Worker in front of Cloud Run (forwarding, per-IP flood breakers, cached copies of public pages for crawlers); deployed by hand with wrangler | ok |
 
 ---
 
+## Standing decisions
+
+Context and decision, all active. A new decision a future editor would otherwise undo gets an ADR in `docs/adr/`.
+
+| Decision | Why / tradeoff |
+|----------|----------------|
+| Diacritic queries → `search_text`, ASCII → `search_text_ascii` | Diacritics are load-bearing; routing complexity preserves meaning |
+| `BoundedNutrition {low,mid,high}` in the pipeline; flat numerics in persisted meal history | Uncertainty preserved during estimation without bloating rows |
+| One-shot SSE ReadableStream (no WebSocket); raw fetch for the SSE consumer (no TanStack) | Serverless-compatible; purpose-built state machine beats fighting the abstraction |
+| 768-dim `gemini-embedding-001` vectors | Better multilingual quality |
+| Locket-style link invites instead of `@handle` search | No discovery surface; forwarded-link risk mitigated by remove-friend, which withdraws consent (`friend_removals`: the removed person's accept of the remover's link is refused until the remover accepts theirs). A handle someone gave up is never reissued to anyone else (`released_handles`), so an old link cannot reach a stranger |
+
+---
+
 ## Enforcement
 
-`bun check:structure` checks four rules: file size (400 hard / 200 component, 100–200 target),
-folder size (≤10 direct entries), test placement (`__tests__/`), and barrel files. Size and
-folder rules are ratcheted against `file-size-baseline.json`. Test-placement and barrel rules are
-advisory until the consolidation stack lands, then `--strict` becomes the CI default.
+`bun check:structure` checks file size (400 hard / 200 component, 100–200 target), folder size
+(≤10 direct source files), test placement (`__tests__/`), barrel files and folder layout (a file
+named like its sibling folder, a subfolder in `supabase/migrations`, and the Flutter rules: no
+`lib/data/`, `controls/` or `panels/`, no loose file at a feature's root, no export-only file, no
+layer folder under `test/features/<feature>/`). Size and folder rules are ratcheted against
+`file-size-baseline.json`; the rest fail outright. `bun check:conventions` checks what a file
+says (imports, route config exports, what `hooks/` exports, migration `search_path`, banned
+libraries) against
+`conventions-baseline.json`. CI and the push gate run both.
 
 Every `split` above is tracked work. When a folder reaches one concern, change its row here in
 the same commit.

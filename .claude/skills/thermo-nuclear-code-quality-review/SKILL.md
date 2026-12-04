@@ -164,7 +164,7 @@ them; the review's job is to stop drift.
 5. **No barrel files.**
    - No re-export `index.ts` hubs; import directly via the `@/` aliases
      (`@/components`, `@/lib`, `@/hooks`, `@/ui`). Barrels hurt tree-shaking and
-     invite cycles (consistent with `vercel-react-best-practices`).
+     invite cycles.
    - Exception: an `index.ts` that IS the module's implementation, not a re-export
      hub.
 

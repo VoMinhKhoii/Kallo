@@ -25,7 +25,7 @@ with the Skill tool — do not `cat` it.
 
 | Phase | Do | Load |
 |---|---|---|
-| **0. Orient** — before any edit | AGENTS.md §2 preflight for the stack you'll touch (`kallo-design` for ANY UI, `vercel-react-best-practices`, mobile docs; the pre-read docs for DB / email / pipeline work). Where am I, is the branch already there, is the tree mine? | **probe-state-before-acting** |
+| **0. Orient** — before any edit | AGENTS.md §2 preflight for the stack you'll touch (`kallo-design` for ANY UI, mobile docs; the pre-read docs for DB / email / pipeline work). Where am I, is the branch already there, is the tree mine? | **probe-state-before-acting** |
 | **1. Decide** — before a plan or code | Reconcile scope against the source of truth; reuse probe; surface forks as ONE decision table. Plan depth is your call — small tasks need no ceremony. | **decision-gate** |
 | **2. Build** — per chunk, not at the end | Targeted tests + tsc/analyze on the touched area after each coherent chunk. UI work: render it as you go, not at PR time. | — |
 | ↳ anything unexpected | a failure, a second identical hang, a "still broken" | **root-cause-first** |

@@ -49,6 +49,11 @@ export function gatesFor(changed) {
       cmd: 'node',
       args: ['scripts/ci/check-comments/check-comments.mjs'],
     },
+    {
+      name: 'conventions',
+      cmd: 'node',
+      args: ['scripts/ci/check-conventions/check-conventions.mjs'],
+    },
   ];
   if (web.length > 0)
     gates.push({
