@@ -395,7 +395,7 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 | `scripts/_lib/` | helpers shared by the scripts themselves | ok |
 | `scripts/assets/` | brand and PWA asset generation, and the Koboyo illustration generator | ok |
 | `scripts/bench/` | latency harness plus KPI and baseline SQL rollups | ok |
-| `scripts/ci/` | CI gates, including `check-structure/` (the structure gate) and `check-comments/` (the comment ratchet) | ok |
+| `scripts/ci/` | CI gates, including `check-structure/` (the structure gate), `check-comments/` (the comment ratchet) and `check-conventions/` (the convention ratchet: import, route config, migration and Dart layout rules) | ok |
 | `scripts/cloud-run/` | Cloud Run deploy and smoke checks | ok |
 | `scripts/data/` | one-off data pipelines: `usda/`, `vtn_fct/`, `translate-usda-vietnamese/`; `food-cards/` (card seed SQL and sync, and `search-artifact/`, the deploy-time builder of the card search artifact) | ok |
 | `scripts/db/` | backfills and coverage probes run against a live database | ok |

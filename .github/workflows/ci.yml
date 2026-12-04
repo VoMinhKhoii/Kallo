@@ -57,6 +57,8 @@ jobs:
         run: node scripts/ci/check-structure/check-structure.mjs --strict
       - name: Comment ratchet (no new code comments)
         run: node scripts/ci/check-comments/check-comments.mjs
+      - name: Convention ratchet (imports, route config, migrations, Dart layout)
+        run: node scripts/ci/check-conventions/check-conventions.mjs
 
   # Type Check, the unit test shards and Build gate themselves (the
   # `affected` step, then every step on its answer) instead of waiting for the

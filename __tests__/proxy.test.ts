@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -253,5 +255,28 @@ describe('matcher', () => {
     expect(matches('/landing/video/en/log.mp4')).toBe(false);
     expect(matches('/landing/hero/stacks-of-wheat-1920.avif')).toBe(false);
     expect(matches('/en/pricing')).toBe(true);
+  });
+});
+
+describe('routes under app/auth', () => {
+  const authRoutes = readdirSync(path.join(process.cwd(), 'app/auth'), {
+    recursive: true,
+    encoding: 'utf8',
+  })
+    .filter((file) => /(^|\/)(route\.ts|page\.tsx)$/.test(file))
+    .map((file) => `/auth/${path.dirname(file)}`);
+
+  it('finds the routes it guards', () => {
+    expect(authRoutes).toContain('/auth/callback');
+  });
+
+  it.each(authRoutes)('%s is never handed to next-intl', async (route) => {
+    intl.respond = () =>
+      NextResponse.redirect(new URL(`https://kallo.fit/en${route}`));
+
+    const res = await proxy(request(route));
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('location')).toBeNull();
   });
 });
