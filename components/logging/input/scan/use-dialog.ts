@@ -21,10 +21,11 @@ export interface ScanDialogProps {
 }
 
 /**
- * The scan dialog's state, anchored on the Flutter scan screen: one camera
- * in barcode or nutrition-label mode, and whatever stands over it — a result,
- * a miss, the barcode keypad, the editor ([scanViewFor]). The cameras run only
- * while nothing covers them.
+ * The scan dialog's state: one camera in barcode or nutrition-label mode, and
+ * the view the dialog shows — the camera, a code being typed, a lookup or
+ * read in progress, a miss, a result, the editor ([scanViewFor]). The camera
+ * runs while it is the view and while a code is typed (a code it catches
+ * still wins); every other view holds the frame or photo it stopped on.
  */
 export function useScanDialog({
   isOpen,
@@ -79,13 +80,18 @@ export function useScanDialog({
     editedFood: result.editedFood,
     fallbackName: t('scan.scannedFood'),
   });
-  const live = isOpen && view.kind === 'camera';
+  // Typing a code keeps the camera reading: a code it catches wins.
+  const live = isOpen && (view.kind === 'camera' || view.kind === 'typing');
 
   // Stable, or the camera hook would restart the camera on every render
   // (the callback is one of its effect's dependencies).
+  const { setTyping } = result;
   const onDecode = useCallback(
-    (code: string, frame: string | null) => search(code, frame),
-    [search]
+    (code: string, frame: string | null) => {
+      setTyping(false);
+      search(code, frame);
+    },
+    [search, setTyping]
   );
   const barcodeCamera = useBarcodeCameraScanner({
     isActive: live && mode === 'barcode',

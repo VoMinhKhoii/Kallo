@@ -148,7 +148,7 @@ export function useBarcodeCameraScanner({
         const cameraConfig =
           selectedCameraId ||
           environmentCamera?.id ||
-          ({ facingMode: { ideal: 'environment' } } as const);
+          ({ facingMode: 'environment' } as const);
 
         await scanner.start(
           cameraConfig,

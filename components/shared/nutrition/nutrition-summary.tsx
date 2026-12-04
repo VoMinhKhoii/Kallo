@@ -8,16 +8,23 @@ import {
 import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import { MacroScale } from '@/components/shared/nutrition/macro-scale';
 import { formatLocalizedNumber } from '@/lib/core/text/format-number';
-import type { EditTotals } from '@/lib/domain/meals/meal-edit/meal-edit-draft';
+
+/** Calories and the three macros; null is unknown, never 0. */
+export interface NutritionTotals {
+  kcal: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+}
 
 /**
- * The whole meal at the top of the edit dialog: its calories as one large
+ * The top of Edit meal and of a scan result: the calories as one large
  * figure, then the calorie-share bar and the macro legend under it.
  *
  * Sans, not Lora: the serif is for titles and the editorial italic, never for
- * a number (the owner's ruling on this dialog).
+ * a number (the owner's ruling on Edit meal).
  */
-export function MealEditSummary({ totals }: { totals: EditTotals }) {
+export function NutritionSummary({ totals }: { totals: NutritionTotals }) {
   const locale = useLocale();
   const grams = {
     protein: totals.protein,
