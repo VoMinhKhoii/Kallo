@@ -32,42 +32,36 @@ export function writeBaseline(rules) {
   );
 }
 
+const key = (rule, file) => `${rule}\n${file}`;
+
 export function compareToBaseline(findings, frozen) {
   const failures = [];
-  const seen = new Set();
   for (const { rule, file, count } of findings) {
-    seen.add(`${rule}\n${file}`);
     const allowed = frozen[rule]?.[file] ?? 0;
     if (count > allowed) failures.push({ rule, file, count, allowed });
   }
   const current = new Map(
-    findings.map(({ rule, file, count }) => [`${rule}\n${file}`, count])
+    findings.map(({ rule, file, count }) => [key(rule, file), count])
   );
   const shrunk = [];
   for (const [rule, files] of Object.entries(frozen)) {
     for (const [file, allowed] of Object.entries(files)) {
-      const count = current.get(`${rule}\n${file}`) ?? 0;
+      const count = current.get(key(rule, file)) ?? 0;
       if (count < allowed) shrunk.push({ rule, file, count, allowed });
     }
   }
   return { failures, shrunk };
 }
 
-const withEntry = (rules, rule, file, count) => ({
-  ...rules,
-  [rule]: { ...rules[rule], [file]: count },
-});
-
-export function tightenedBaseline(findings, frozen) {
-  return findings.reduce((next, { rule, file, count }) => {
-    const allowed = Math.min(count, frozen[rule]?.[file] ?? 0);
-    return allowed > 0 ? withEntry(next, rule, file, allowed) : next;
-  }, {});
-}
-
-export function firstBaseline(findings) {
-  return findings.reduce(
-    (next, { rule, file, count }) => withEntry(next, rule, file, count),
-    {}
-  );
+export function tightenedBaseline(findings, frozen, acceptedRules) {
+  const next = {};
+  for (const { rule, file, count } of findings) {
+    const allowed = acceptedRules.has(rule)
+      ? count
+      : Math.min(count, frozen[rule]?.[file] ?? 0);
+    if (allowed === 0) continue;
+    next[rule] = next[rule] ?? {};
+    next[rule][file] = allowed;
+  }
+  return next;
 }

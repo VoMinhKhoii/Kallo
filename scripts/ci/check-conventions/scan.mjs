@@ -1,12 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { LINE_RULES, REPO_ROOT } from './config.mjs';
+import { REPO_ROOT } from './config.mjs';
+
+const MISSING = new Set(['ENOENT', 'ENOTDIR']);
 
 export function entries(rel) {
   try {
     return readdirSync(path.join(REPO_ROOT, rel), { withFileTypes: true });
-  } catch {
-    return [];
+  } catch (error) {
+    if (MISSING.has(error.code)) return [];
+    throw error;
   }
 }
 
@@ -28,24 +31,36 @@ export function matchingLines(source, pattern) {
   return source.split('\n').filter((line) => pattern.test(line)).length;
 }
 
-const applies = (rule, file) =>
-  rule.exts.some((ext) => file.endsWith(ext)) &&
+export const applies = (rule, file) =>
+  (rule.exts ?? ['']).some((ext) => file.endsWith(ext)) &&
   !(rule.exclude ?? []).some((skip) => file.startsWith(skip));
 
-export function lineRuleFindings(rules = LINE_RULES) {
-  const findings = [];
-  const roots = [...new Set(rules.flatMap((rule) => rule.roots))];
+export function findings(rules, countFor) {
+  const found = [];
+  const record = (active, file) => {
+    if (active.length === 0) return;
+    const source = read(file);
+    for (const rule of active) {
+      const count = countFor(rule, source, file);
+      if (count > 0) found.push({ rule: rule.id, file, count });
+    }
+  };
+  const roots = [...new Set(rules.flatMap((rule) => rule.roots ?? []))];
   for (const root of roots) {
-    const rooted = rules.filter((rule) => rule.roots.includes(root));
+    const rooted = rules.filter((rule) => rule.roots?.includes(root));
     for (const file of walk(root)) {
-      const active = rooted.filter((rule) => applies(rule, file));
-      if (active.length === 0) continue;
-      const source = read(file);
-      for (const rule of active) {
-        const count = matchingLines(source, rule.pattern);
-        if (count > 0) findings.push({ rule: rule.id, file, count });
-      }
+      record(
+        rooted.filter((rule) => applies(rule, file)),
+        file
+      );
     }
   }
-  return findings;
+  const named = [...new Set(rules.flatMap((rule) => rule.files ?? []))];
+  for (const file of named) {
+    record(
+      rules.filter((rule) => rule.files?.includes(file)),
+      file
+    );
+  }
+  return found;
 }

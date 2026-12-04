@@ -1,0 +1,148 @@
+import { matchingLines, read, walk } from './scan.mjs';
+
+const WEB = ['app', 'components', 'lib', 'hooks', 'i18n'];
+const TS = ['.ts', '.tsx'];
+const MOBILE_LIB = 'apps/mobile-flutter/lib';
+const ADR_DIR = 'docs/adr';
+
+const USES_VECTOR_OR_TRGM =
+  /\b(?:vector|halfvec|sparsevec)\s*\(|\b(?:vector|halfvec|sparsevec)_[a-z0-9]+_ops\b|_trgm_ops\b|\b(?:word_)?similarity\s*\(|<=>/i;
+const SCHEMA = String.raw`"?\w+"?`;
+const SETS_SEARCH_PATH = new RegExp(
+  String.raw`^\s*set\s+(?:session\s+|local\s+)?search_path\s*(?:to|=)\s*(?:${SCHEMA}\s*,\s*)*"?extensions"?(?:\s*,\s*${SCHEMA})*\s*;`,
+  'im'
+);
+
+export const needsSearchPath = (sql) =>
+  USES_VECTOR_OR_TRGM.test(sql) && !SETS_SEARCH_PATH.test(sql);
+
+const INSTANT_FALSE = /^export\s+const\s+instant\s*=\s*false\b/m;
+
+export const lacksAdr = (source, file, adrText) =>
+  INSTANT_FALSE.test(source) && !adrText.includes(file);
+
+let adrText;
+function allAdrText() {
+  if (adrText === undefined) adrText = [...walk(ADR_DIR)].map(read).join('\n');
+  return adrText;
+}
+
+const BANNED_DEPENDENCIES = new Map([
+  ['framer-motion', 'motion'],
+  ['prisma', 'Drizzle ORM'],
+  ['@prisma/client', 'Drizzle ORM'],
+  ['pg', 'postgres.js'],
+  ['prettier', 'Biome'],
+  ['eslint', 'Biome'],
+  ['react-hot-toast', 'sonner'],
+  ['swr', 'TanStack Query'],
+  ['react-icons', 'lucide-react'],
+  ['@heroicons/react', 'lucide-react'],
+  ['@radix-ui/react-icons', 'lucide-react'],
+  ['@tabler/icons-react', 'lucide-react'],
+  ['@phosphor-icons/react', 'lucide-react'],
+]);
+
+export function bannedDependencies(manifest) {
+  const installed = {
+    ...manifest.dependencies,
+    ...manifest.devDependencies,
+    ...manifest.peerDependencies,
+    ...manifest.optionalDependencies,
+  };
+  return [...BANNED_DEPENDENCIES.keys()].filter((name) => name in installed);
+}
+
+const replacements = [...BANNED_DEPENDENCIES]
+  .map(([name, replacement]) => `${name} → ${replacement}`)
+  .join(', ');
+
+export const RULES = [
+  {
+    id: 'deep-relative-import',
+    roots: WEB,
+    exts: TS,
+    pattern: /(?:\bfrom|\bimport|\brequire)\s*\(?\s*['"]\.\.\/\.\.\//,
+    fix: 'import through the @/ alias instead of ../../',
+  },
+  {
+    id: 'hooks-import-components',
+    roots: ['hooks'],
+    exts: TS,
+    pattern: /(?:\bfrom\s+|\bimport\s*\(\s*)['"]@\/components\//,
+    fix: 'hooks/ never imports from components/: move the shared piece to lib/ or pass it in',
+  },
+  {
+    id: 'route-segment-config',
+    roots: ['app'],
+    exts: TS,
+    pattern:
+      /^export\s+const\s+(?:dynamic|revalidate|fetchCache|dynamicParams|runtime)\b/,
+    fix: 'Cache Components is on, so this export fails `next build`: read request data inside <Suspense>, cache with "use cache" (docs/ARCHITECTURE.md, "Rendering and caching")',
+  },
+  {
+    id: 'instant-false-without-adr',
+    roots: ['app'],
+    exts: TS,
+    count: (source, file) => (lacksAdr(source, file, allAdrText()) ? 1 : 0),
+    fix: '`instant = false` needs an ADR in docs/adr/ that names this file and says why blocking is intended',
+  },
+  {
+    id: 'deprecated-embedding-model',
+    roots: ['app', 'lib', 'hooks', 'scripts'],
+    exts: [...TS, '.mjs', '.js'],
+    exclude: ['scripts/ci/check-conventions/'],
+    pattern: /text-embedding-004/,
+    fix: 'text-embedding-004 is deprecated: use gemini-embedding-001 (768 dims)',
+  },
+  {
+    id: 'class-merge-outside-cn',
+    roots: WEB,
+    exts: TS,
+    exclude: ['lib/core/ui/cn.ts'],
+    pattern: /\bfrom\s+['"](?:clsx|tailwind-merge)['"]/,
+    fix: 'merge classes with cn() from @/lib/core/ui/cn',
+  },
+  {
+    id: 'hardcoded-color-class',
+    roots: ['app', 'components'],
+    exts: ['.tsx'],
+    pattern:
+      /\b(?:bg|text|border|fill|stroke|ring|from|to|via|outline|decoration|shadow|accent|caret|divide)-\[#[0-9a-fA-F]{3,8}\]/,
+    fix: 'use a theme token (CSS variable) instead of a literal hex colour',
+  },
+  {
+    id: 'img-element',
+    roots: ['app', 'components'],
+    exts: ['.tsx'],
+    pattern: /<img\b/,
+    fix: 'use next/image with explicit dimensions',
+  },
+  {
+    id: 'migration-search-path',
+    roots: ['supabase/migrations'],
+    exts: ['.sql'],
+    count: (source) => (needsSearchPath(source) ? 1 : 0),
+    fix: 'a migration that uses pgvector or pg_trgm starts with `SET search_path TO public, extensions;`',
+  },
+  {
+    id: 'dart-cross-folder-reexport',
+    roots: [MOBILE_LIB],
+    optional: true,
+    exts: ['.dart'],
+    pattern: /^export\s+['"][^'"]*\//,
+    fix: 'a Dart file re-exports only files in its own folder: import the other module where it is used',
+  },
+  {
+    id: 'banned-dependency',
+    files: ['package.json'],
+    count: (source) => bannedDependencies(JSON.parse(source)).length,
+    fix: `this library has a chosen replacement here (${replacements}): remove it with \`bun remove\``,
+  },
+];
+
+export function countFor(rule, source, file) {
+  return rule.count
+    ? rule.count(source, file)
+    : matchingLines(source, rule.pattern);
+}

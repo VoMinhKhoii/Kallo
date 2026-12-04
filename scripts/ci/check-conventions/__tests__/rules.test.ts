@@ -1,25 +1,42 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import {
-  compareToBaseline,
-  firstBaseline,
-  tightenedBaseline,
-} from '../baseline.mjs';
-import { LINE_RULES } from '../config.mjs';
+import { compareToBaseline, tightenedBaseline } from '../baseline.mjs';
+import { REPO_ROOT } from '../config.mjs';
 import {
   bannedDependencies,
-  isDartBarrel,
+  countFor,
+  lacksAdr,
   needsSearchPath,
-  testLayerFolders,
-  unexplainedInstantFalse,
-} from '../repo-rules.mjs';
-import { matchingLines } from '../scan.mjs';
+  RULES,
+} from '../rules.mjs';
 
 const hits = (id: string, source: string) => {
-  const rule = LINE_RULES.find((candidate) => candidate.id === id);
+  const rule = RULES.find((candidate) => candidate.id === id);
   if (!rule) throw new Error(`no rule ${id}`);
-  return matchingLines(source, rule.pattern);
+  return countFor(rule, source, 'probe');
 };
+
+describe('the rule list', () => {
+  it('gives every rule a unique id, a fix and something to scan', () => {
+    const ids = RULES.map((rule) => rule.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const rule of RULES) {
+      expect(rule.fix.length).toBeGreaterThan(0);
+      expect(Boolean(rule.pattern) !== Boolean(rule.count)).toBe(true);
+      expect((rule.roots ?? rule.files ?? []).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('scans only paths that exist in this checkout', () => {
+    for (const rule of RULES.filter((candidate) => !candidate.optional)) {
+      for (const target of [...(rule.roots ?? []), ...(rule.files ?? [])]) {
+        expect(existsSync(path.join(REPO_ROOT, target)), target).toBe(true);
+      }
+    }
+  });
+});
 
 describe('line rules', () => {
   it.each([
@@ -83,21 +100,15 @@ describe('line rules', () => {
 
 describe('needsSearchPath', () => {
   it('flags pgvector or pg_trgm use without a search_path', () => {
-    expect(needsSearchPath('ALTER TABLE f ADD COLUMN e vector(768);')).toBe(
-      true
-    );
-    expect(
-      needsSearchPath('CREATE INDEX i ON f USING gin (name gin_trgm_ops);')
-    ).toBe(true);
-    expect(needsSearchPath('SELECT word_similarity(q, name) FROM f;')).toBe(
-      true
-    );
-    expect(needsSearchPath('ALTER TABLE f ADD COLUMN e halfvec(768);')).toBe(
-      true
-    );
-    expect(
-      needsSearchPath('CREATE INDEX i ON f USING hnsw (e halfvec_cosine_ops);')
-    ).toBe(true);
+    for (const sql of [
+      'ALTER TABLE f ADD COLUMN e vector(768);',
+      'CREATE INDEX i ON f USING gin (name gin_trgm_ops);',
+      'SELECT word_similarity(q, name) FROM f;',
+      'ALTER TABLE f ADD COLUMN e halfvec(768);',
+      'CREATE INDEX i ON f USING hnsw (e halfvec_cosine_ops);',
+    ]) {
+      expect(needsSearchPath(sql), sql).toBe(true);
+    }
   });
 
   it('flags a search_path that leaves extensions out', () => {
@@ -147,50 +158,40 @@ describe('needsSearchPath', () => {
     }
   });
 
-  it('passes a migration that sets it, or uses neither extension', () => {
-    expect(
-      needsSearchPath(
-        'SET search_path TO public, extensions;\nALTER TABLE f ADD COLUMN e vector(768);'
-      )
-    ).toBe(false);
+  it('passes a migration that uses neither extension', () => {
     expect(needsSearchPath('ALTER TABLE f ADD COLUMN note text;')).toBe(false);
   });
 });
 
-describe('unexplainedInstantFalse', () => {
-  const sources = new Map([
-    ['app/a/page.tsx', 'export const instant = false;\n'],
-    ['app/b/page.tsx', 'export const instant = false;\n'],
-    ['app/c/page.tsx', 'export default function Page() {}\n'],
-  ]);
+describe('lacksAdr', () => {
+  const page = 'export const instant = false;\n';
 
-  it('lists the pages no ADR names', () => {
+  it('is a blocking page no ADR names', () => {
+    expect(lacksAdr(page, 'app/b/page.tsx', 'Blocking: app/a/page.tsx.')).toBe(
+      true
+    );
+  });
+
+  it('passes a page an ADR names, and a page that does not block', () => {
+    expect(lacksAdr(page, 'app/a/page.tsx', 'Blocking: app/a/page.tsx.')).toBe(
+      false
+    );
     expect(
-      unexplainedInstantFalse(
-        sources,
-        'Blocking is intended in app/a/page.tsx.'
-      )
-    ).toEqual(['app/b/page.tsx']);
+      lacksAdr('export default function Page() {}\n', 'app/c.tsx', '')
+    ).toBe(false);
   });
 });
 
 describe('bannedDependencies', () => {
-  it('finds a banned library in either dependency list', () => {
+  it('finds a banned library in any dependency list', () => {
     expect(
       bannedDependencies({
         dependencies: { motion: '1.0.0', swr: '2.0.0' },
         devDependencies: { prettier: '3.0.0' },
-      })
-    ).toEqual(['prettier', 'swr']);
-  });
-
-  it('reads peer and optional dependencies too', () => {
-    expect(
-      bannedDependencies({
         peerDependencies: { eslint: '9.0.0' },
         optionalDependencies: { pg: '8.0.0' },
       })
-    ).toEqual(['pg', 'eslint']);
+    ).toEqual(['pg', 'prettier', 'eslint', 'swr']);
   });
 
   it('passes the chosen libraries', () => {
@@ -198,50 +199,11 @@ describe('bannedDependencies', () => {
       bannedDependencies({ dependencies: { motion: '1.0.0', sonner: '2.0.0' } })
     ).toEqual([]);
   });
-});
 
-describe('isDartBarrel', () => {
-  it('is a file made only of exports', () => {
-    expect(isDartBarrel("export 'a.dart';\nexport 'b.dart' show B;\n")).toBe(
-      true
-    );
-  });
-
-  it('reads an export wrapped over two lines, double quotes and a library line', () => {
+  it('counts them through the rule', () => {
     expect(
-      isDartBarrel(
-        'library;\n\nexport \'a.dart\'\n    show A, B;\nexport "b.dart";\n'
-      )
-    ).toBe(true);
-  });
-
-  it('reads past a comment after an export', () => {
-    expect(
-      isDartBarrel(
-        "export 'a.dart'; // ignore: directives_ordering\nexport 'b.dart';\n"
-      )
-    ).toBe(true);
-  });
-
-  it('is not a module that also declares something, or an empty file', () => {
-    expect(isDartBarrel("export 'a.dart';\nclass Toast {}\n")).toBe(false);
-    expect(isDartBarrel('\n')).toBe(false);
-  });
-});
-
-describe('testLayerFolders', () => {
-  it('flags a layer folder inside a feature test folder, at any depth', () => {
-    expect(
-      testLayerFolders([
-        'apps/mobile-flutter/test/features/nutrition/logic',
-        'apps/mobile-flutter/test/features/nutrition/charts',
-        'apps/mobile-flutter/test/features/logging/feed/widgets',
-        'apps/mobile-flutter/test/features/logging/feed',
-      ])
-    ).toEqual([
-      'apps/mobile-flutter/test/features/nutrition/logic',
-      'apps/mobile-flutter/test/features/logging/feed/widgets',
-    ]);
+      hits('banned-dependency', JSON.stringify({ dependencies: { swr: '2' } }))
+    ).toBe(1);
   });
 });
 
@@ -250,6 +212,7 @@ describe('ratchet', () => {
     { rule: 'img-element', file: 'grew.tsx', count: 3 },
     { rule: 'img-element', file: 'new.tsx', count: 1 },
     { rule: 'img-element', file: 'shrank.tsx', count: 1 },
+    { rule: 'route-segment-config', file: 'page.tsx', count: 2 },
   ];
   const frozen = {
     'img-element': { 'grew.tsx': 2, 'shrank.tsx': 4, 'gone.tsx': 1 },
@@ -260,6 +223,7 @@ describe('ratchet', () => {
     expect(failures).toEqual([
       { rule: 'img-element', file: 'grew.tsx', count: 3, allowed: 2 },
       { rule: 'img-element', file: 'new.tsx', count: 1, allowed: 0 },
+      { rule: 'route-segment-config', file: 'page.tsx', count: 2, allowed: 0 },
     ]);
     expect(shrunk).toEqual([
       { rule: 'img-element', file: 'shrank.tsx', count: 1, allowed: 4 },
@@ -267,15 +231,19 @@ describe('ratchet', () => {
     ]);
   });
 
-  it('only lowers entries when rewritten, and never admits a new file', () => {
-    expect(tightenedBaseline(findings, frozen)).toEqual({
+  it('only lowers entries when rewritten, and never admits a new one', () => {
+    expect(tightenedBaseline(findings, frozen, new Set())).toEqual({
       'img-element': { 'grew.tsx': 2, 'shrank.tsx': 1 },
     });
+    expect(tightenedBaseline(findings, {}, new Set())).toEqual({});
   });
 
-  it('freezes every finding the first time', () => {
-    expect(firstBaseline(findings)).toEqual({
-      'img-element': { 'grew.tsx': 3, 'new.tsx': 1, 'shrank.tsx': 1 },
+  it('freezes what a newly accepted rule finds, and only that rule', () => {
+    expect(
+      tightenedBaseline(findings, frozen, new Set(['route-segment-config']))
+    ).toEqual({
+      'img-element': { 'grew.tsx': 2, 'shrank.tsx': 1 },
+      'route-segment-config': { 'page.tsx': 2 },
     });
   });
 });

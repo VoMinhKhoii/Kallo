@@ -61,7 +61,7 @@ These counts cover all 18 runs and do not depend on the judge.
 
 ## What changed in the repo because of this
 
-- The Flutter test-folder rule is now a lint (`dart-test-layer-folder` in `bun check:conventions`). The comment rule already had its gate. In the eval the comments got through only because reverting the old fix left room under the ratchet baseline; on `main` the baseline has no room, so the gate stops a new comment.
+- The Flutter test-folder rule is now a lint: `bun check:structure` fails a `logic/`, `widgets/`, `providers/` or `screens/` folder under `test/features/<feature>/`. The comment rule already had its gate. In the eval the comments got through only because reverting the old fix left room under the ratchet baseline; on `main` the baseline has no room, so the gate stops a new comment.
 - No instruction text was removed beyond what the gates replaced before the runs.
 
 ## What this eval cannot say

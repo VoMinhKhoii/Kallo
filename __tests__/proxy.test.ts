@@ -264,7 +264,12 @@ describe('routes under app/auth', () => {
     encoding: 'utf8',
   })
     .filter((file) => /(^|\/)(route\.ts|page\.tsx)$/.test(file))
-    .map((file) => `/auth/${path.dirname(file)}`);
+    .map((file) =>
+      ['/auth', ...path.dirname(file).split('/')]
+        .filter((segment) => segment !== '.' && !/^\(.*\)$/.test(segment))
+        .map((segment) => segment.replace(/^\[+\.*(.*?)\]+$/, '$1'))
+        .join('/')
+    );
 
   it('finds the routes it guards', () => {
     expect(authRoutes).toContain('/auth/callback');
