@@ -23,11 +23,13 @@ hooks/        client state and queries — never imports from components/
 lib/          domain, data, and infrastructure — imports from neither of the above
 ```
 
-`lib/` honours this: it imports nothing from `components/` or `hooks/`. `hooks/` now honours it
-too, with one deliberate exception: `hooks/auth/use-google-identity.ts` reads `useAuthDialog`
-from `components/auth/auth-provider`. That import is a hook consuming the React context whose
-provider owns it — state depending on state, not on presentation — and the context cannot move
-to `hooks/` without `hooks/` exporting a non-hook value.
+`bun check:conventions` holds the two lower layers to this: `lib/` importing `components/` or
+`hooks/` fails `lib-import-ui`, and `hooks/` importing `components/` fails
+`hooks-import-components`. The files frozen in `conventions-baseline.json` are the legacy
+exceptions, to be moved. One of them is deliberate: `hooks/auth/use-google-identity.ts` reads
+`useAuthDialog` from `components/auth/auth-provider`. That import is a hook consuming the React
+context whose provider owns it, state depending on state and not on presentation, and the
+context cannot move to `hooks/` without `hooks/` exporting a non-hook value.
 
 ---
 
@@ -203,7 +205,7 @@ another domain module is a smell worth a second look.
 | `account-deletion/` | queued deletion jobs and their retry |
 | `account-export/` | the self-service data export: per-area loaders (profile, meals, social, chat, notifications, support, billing, activity) composed by `build-export.ts`, and `coverage.ts` — the table-by-table personal-data inventory a test holds against the schema |
 | `apple-sign-in/` | the sealed Sign in with Apple refresh token kept only so deletion can revoke it: `refresh-tokens.ts` (link = key check + exchange + subject check + seal + upsert; read; open), `revocation-outbox.ts` (the deletion-time revocation outbox, independent of RevenueCat erasure: enqueue, claim, process, hourly retry with an attempt cap), `contracts.ts` (route body + Apple-subject lookup) |
-| `barcode/` | Open Food Facts and USDA lookup and decode (unit, micronutrients, photo), cached per barcode in `vietnamese_food_composition` and re-fetched once when a row predates `BARCODE_DATA_VERSION`; `providers/zero-macros.ts` sets a missing protein/carbs/fat to 0 when the label's listed macros account for its calories to within 5 kcal per 100g (never for a blank carbohydrate line beside listed fiber, which proves it is not zero, and never for any blank when polyols are listed — OFF `polyols_100g`, FDC nutrient 299, read for this decision only and never persisted; a refresh clears a stored 0 macro the provider now leaves blank); `premium-scope.ts` strips micronutrients from the search response for non-Premium viewers (never from what is saved); `image/` the product-photo proxy helpers behind `/api/v1/barcode/image/{code}`; plus `amount.ts` — the gram clamp, per-100g scaling and mode→grams resolution the quantity picker runs on — `meal-item.ts`, the one builder both the one-shot scan and a composer barcode pick produce their frozen meal item with, and `errors.ts`, the `BarcodeServiceError` + `BARCODE_*` envelope mapping every surface refuses an uncached scan through |
+| `barcode/` | Open Food Facts and USDA lookup and decode (unit, micronutrients, photo), cached per barcode in `vietnamese_food_composition` and re-fetched once when a row predates `BARCODE_DATA_VERSION`; `providers/zero-macros.ts` sets a missing protein/carbs/fat to 0 when the label's listed macros account for its calories to within 5 kcal per 100g (never for a blank carbohydrate line beside listed fiber, which proves it is not zero, and never for any blank when polyols are listed — OFF `polyols_100g`, FDC nutrient 299, read for this decision only and never persisted; a refresh clears a stored 0 macro the provider now leaves blank); `premium-scope.ts` strips micronutrients from the search response for non-Premium viewers (never from what is saved); `image/` the product-photo proxy helpers behind `/api/v1/barcode/image/{code}`; plus `meal-item.ts`, the one builder both the one-shot scan and a composer barcode pick produce their frozen meal item with, and `errors.ts`, the `BarcodeServiceError` + `BARCODE_*` envelope mapping every surface refuses an uncached scan through |
 | `billing/` | `revenuecat/` (the purchase side, incl. its `webhook/` intake), `entitlement/` (the grant side) and `activation/` (the browser's bounded recovery loops for a purchase the server has not projected); `entitlements-client.ts` is the browser's read of the contract |
 | `cheat/` | cheat-meal slider math |
 | `dashboard/` | dashboard aggregations |
@@ -213,7 +215,8 @@ another domain module is a smell worth a second look.
 | `meals/` | dish quantity edits and the macro rescaling they imply, plus `meal-edit/` (the meal edit dialog's model: servings, amount and whole-meal steps per dish, and the saved/unsaved payloads it produces; Dart twin in the Flutter `logic/meal_edit/`), `save/` (the optimistic-meal builders and the cache choreography a save runs through) and `query-keys.ts`, the cache addresses that write side shares with `hooks/meals/` |
 | `notifications/` | the activity layer's shared vocabulary: `types.ts`, `group-keys.ts` (the aggregation identities), `notify.ts` (the single write path producers call inside their tx), the isomorphic `contracts.ts`, the after-commit push fan-out (`push.ts` + its server-side `push-copy.ts` templates, `push-devices.ts`, the one owner of `push_tokens` rows: registration, iOS token reads, booking APNs results), plus `client.ts` and `query-keys.ts` |
 | `reminders/` | meal reminders, the pushes Kallo sends on its own: `schedule.ts` (the four checkpoints, each one record: line, copy, iOS category, close button), `facts.ts` (who is due on their own clock, loads bucketed per user into gate facts), `gates.ts` (pure should-it-fire), `load.ts` (every batched read + the send claim), `tick.ts` (the 15-minute orchestration), `send.ts`, `copy.ts`, the lock-screen close-day token (`action-token.ts`, `close-day.ts`) and `contracts.ts` (docs/NOTIFICATIONS.md → "Reminders") |
-| `nutrition/` | nutrition overview, catalog, pattern analysis, plus the OCR label contracts (`ocr-schema.ts`, `ocr-camera-types.ts`) its UI and hooks share, and `label-images/` — keeping each scanned label photo with its scan outcome (private `nutrition-labels` R2 bucket + `nutrition_label_images`) |
+| `nutrition/` | nutrition overview, catalog, pattern analysis, plus the OCR label contracts (`ocr/schema.ts`, `ocr/camera-types.ts`) its UI and hooks share, and `label-images/` — keeping each scanned label photo with its scan outcome (private `nutrition-labels` R2 bucket + `nutrition_label_images`) |
+| `scan/` | what the scan dialog computes on a scanned product or label before it is saved: `amount.ts` (the gram clamp, per-100g scaling and mode→grams resolution the quantity picker runs on), plus the editor, food, format and nutrient helpers | ok |
 | `onboarding/` | onboarding steps, schemas, TDEE, country data; actions validate full profile writes and step-keyed partial writes before reading or updating a profile; country fields use the existing 100-character bound and exclude angle brackets and embedded CR/LF; partial Settings edits and empty skips remain valid |
 | `privacy/` | consent to third-party AI processing (App Store 5.1.2(i)): `ai-consent.ts` (the server gate every AI entry point asks — `hasAiConsent` / `assertAiConsent`, 403 `ai_consent_required`) and `consent-gate.ts` (the `AiConsentGate` interface the client entry-point hooks receive) |
 | `settings/` | the contracts the settings dialog, its pages and hooks share: `pages.ts` (page ids, rail groups, the `?settings=` URL param), `profile-form.ts` (the profile form's data model) |
@@ -295,7 +298,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `landing-page/section-text/` | the landing page's section title and card caption | |
 | `landing-page/pricing/checkout/` | /pricing as the purchase page — the signed-in checkout state, its request-time inputs (session, `?from=`) and the back link | ok |
 | `logging/` | meal logging surface | split |
-| `logging/input/` | every way to start a meal — `composer/` (the text composer, its mode switcher and send button), `manual/` (DB-backed ingredient rows on md+; `sheet/` the phone's stacked manual-log sheets — meal, search, food page with the vessel tape — mirroring the Flutter `sheets/manual/`), `barcode/` (the scanner dialog: camera, lookup; `product/` the found-product step: amount in the product's unit, photo, nutrition preview with the Premium nutrients), `ocr/` (`scan/` the label, `review/` what was read), `relog/` | ok |
+| `logging/input/` | every way to start a meal — `composer/` (the text composer, its mode switcher and send button), `manual/` (DB-backed ingredient rows on md+; `sheet/` the phone's stacked manual-log sheets — meal, search, food page with the vessel tape — mirroring the Flutter `sheets/manual/`), `scan/` (the one scan dialog for a barcode or a nutrition label: `camera/` `frame/` `panel/` `editor/` `result/`), `relog/` | ok |
 | `logging/feed/meal-edit/` | editing a logged or staged meal: the edit dialog (whole meal, then each dish's Servings / Amount / Size, whose vessel tape from `meal-entry/portion/tape/` is always open), and the card menus that open it — the ⋯ button and the right-click / press-and-hold menu, which also carry Remove or Discard | ok |
 | `logging/sidebar/calendar/` | the sidebar's month-picker dialog: DayPicker config (`timeline-calendar-panel.tsx`, loaded on demand), the per-day calorie ring and its day button, the legend | ok |
 | `nutrition/` | nutrition page — primitives/rows/sections/states | **reference shape** |
@@ -435,8 +438,8 @@ named like its sibling folder, a subfolder in `supabase/migrations`, and the Flu
 `lib/data/`, `controls/` or `panels/`, no loose file at a feature's root, no export-only file, no
 layer folder under `test/features/<feature>/`). Size and folder rules are ratcheted against
 `file-size-baseline.json`; the rest fail outright. `bun check:conventions` checks what a file
-says (imports, route config exports, what `hooks/` exports, migration `search_path`, banned
-libraries) against
+says (imports across layers, route config exports, what `hooks/` exports, migration
+`search_path`, banned libraries, repo paths named in docs) against
 `conventions-baseline.json`. CI and the push gate run both.
 
 Every `split` above is tracked work. When a folder reaches one concern, change its row here in

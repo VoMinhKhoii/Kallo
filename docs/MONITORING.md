@@ -105,7 +105,7 @@ before `bun dev:mobile` (Flutter).
 | Event | Properties | Web | Flutter |
 |---|---|---|---|
 | `meal_logged` | `method` (`ai` \| `manual`), `is_cheat` | confirm + manual save | confirm |
-| `paywall_viewed` | none | paywall dialog opens | paywall screen |
+| `paywall_viewed` | none | the `/pricing` page is in view | paywall screen |
 | `checkout_started` | `package_id` | package picked | package picked |
 | `purchase_completed` | `package_id`, `status` (`paid` \| `payment_pending`) | ✓ | ✓ |
 | `purchase_failed` | `package_id` | ✓ | ✓ |

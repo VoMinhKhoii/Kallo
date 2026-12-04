@@ -110,6 +110,14 @@
       "lib/seo/tools/copy/vi/site.ts": 1,
       "lib/seo/tools/copy/vi/tdee.ts": 1
     },
+    "doc-dead-path": {
+      ".claude/skills/delete-comment/SKILL.md": 1,
+      ".claude/skills/probe-state-before-acting/SKILL.md": 1,
+      "apps/docs/mobile/README.md": 1,
+      "apps/docs/mobile/architecture.md": 2,
+      "apps/docs/mobile/releasing-android.md": 1,
+      "docs/ARCHITECTURE.md": 2
+    },
     "hardcoded-color-class": {
       "components/auth/apple-sign-in-button.tsx": 1,
       "components/auth/google-sign-in-button.tsx": 1,
@@ -157,6 +165,9 @@
       "app/[locale]/compare/[pair]/page.tsx": 1,
       "app/[locale]/docs/[...slug]/page.tsx": 1,
       "app/[locale]/tools/[tool]/page.tsx": 1
+    },
+    "lib-import-ui": {
+      "lib/core/ui/gauge-strip-metrics.ts": 1
     },
     "migration-search-path": {
       "supabase/migrations/20260830090000_fuzzy_symmetric_tiebreak.sql": 1

@@ -307,12 +307,9 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
 
 ## Web parity
 
-`apps/mobile-flutter/FIDELITY_AUDIT.md` tracks web↔Flutter divergences per surface
-(**298 catalogued, 141 applied** at last audit) with `web ↔ Flutter` file:line refs. It's the
-source of truth for "does this match the web view." `flutter analyze` is kept clean (0 errors).
-
-For the opposite direction — hand-built widgets that should become native Cupertino ones —
-see [native-components-audit.md](./native-components-audit.md).
+Parity work matches the web source 1:1 (`apps/mobile-flutter/AGENTS.md` §3); hand-built widgets
+that should be native Cupertino ones are covered in `.agents/skills/kallo-design/mobile.md`.
+`flutter analyze` is kept clean (0 errors).
 
 ## History: the RN app
 
