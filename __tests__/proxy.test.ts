@@ -271,6 +271,8 @@ describe('routes under app/auth', () => {
   });
 
   it.each(authRoutes)('%s is never handed to next-intl', async (route) => {
+    vi.stubEnv('ORIGIN_SHARED_SECRET', '');
+    vi.stubEnv('K_SERVICE', '');
     intl.respond = () =>
       NextResponse.redirect(new URL(`https://kallo.fit/en${route}`));
 

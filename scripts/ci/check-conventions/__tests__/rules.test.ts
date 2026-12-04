@@ -34,6 +34,7 @@ describe('line rules', () => {
 
   it.each([
     ["import { Button } from '@/components/ui/button';", 1],
+    ["const Sheet = lazy(() => import('@/components/sheet'));", 1],
     ["import { cn } from '@/lib/core/ui/cn';", 0],
   ])('hooks-import-components: %s', (source, expected) => {
     expect(hits('hooks-import-components', source)).toBe(expected);
@@ -69,7 +70,11 @@ describe('line rules', () => {
 
   it.each([
     ["export '../../../shared/logic/macro.dart';", 1],
+    ["export 'states/skeleton.dart';", 1],
+    ["export 'package:kallo_mobile/shared/widgets/feedback/skeleton.dart';", 1],
+    ['export "../feedback/skeleton.dart";', 1],
     ["export 'top_toast_pill.dart';", 0],
+    ["export 'top_toast_pill.dart' show TopToastPill;", 0],
     ["import '../models/meal.dart';", 0],
   ])('dart-cross-folder-reexport: %s', (source, expected) => {
     expect(hits('dart-cross-folder-reexport', source)).toBe(expected);
@@ -87,6 +92,25 @@ describe('needsSearchPath', () => {
     expect(needsSearchPath('SELECT word_similarity(q, name) FROM f;')).toBe(
       true
     );
+    expect(needsSearchPath('ALTER TABLE f ADD COLUMN e halfvec(768);')).toBe(
+      true
+    );
+    expect(
+      needsSearchPath('CREATE INDEX i ON f USING hnsw (e halfvec_cosine_ops);')
+    ).toBe(true);
+  });
+
+  it('flags a search_path that leaves extensions out', () => {
+    expect(
+      needsSearchPath(
+        "SET search_path = '';\nALTER TABLE f ADD COLUMN e vector(768);"
+      )
+    ).toBe(true);
+    expect(
+      needsSearchPath(
+        'SET search_path TO public;\nSELECT similarity(a, b) FROM f;'
+      )
+    ).toBe(true);
   });
 
   it('passes a migration that sets it, or uses neither extension', () => {
@@ -126,6 +150,15 @@ describe('bannedDependencies', () => {
     ).toEqual(['prettier', 'swr']);
   });
 
+  it('reads peer and optional dependencies too', () => {
+    expect(
+      bannedDependencies({
+        peerDependencies: { eslint: '9.0.0' },
+        optionalDependencies: { pg: '8.0.0' },
+      })
+    ).toEqual(['pg', 'eslint']);
+  });
+
   it('passes the chosen libraries', () => {
     expect(
       bannedDependencies({ dependencies: { motion: '1.0.0', sonner: '2.0.0' } })
@@ -138,6 +171,14 @@ describe('isDartBarrel', () => {
     expect(isDartBarrel("export 'a.dart';\nexport 'b.dart' show B;\n")).toBe(
       true
     );
+  });
+
+  it('reads an export wrapped over two lines, double quotes and a library line', () => {
+    expect(
+      isDartBarrel(
+        'library;\n\nexport \'a.dart\'\n    show A, B;\nexport "b.dart";\n'
+      )
+    ).toBe(true);
   });
 
   it('is not a module that also declares something, or an empty file', () => {

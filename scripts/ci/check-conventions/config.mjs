@@ -24,7 +24,7 @@ export const LINE_RULES = [
     id: 'hooks-import-components',
     roots: ['hooks'],
     exts: TS,
-    pattern: /\bfrom\s+['"]@\/components\//,
+    pattern: /(?:\bfrom\s+|\bimport\s*\(\s*)['"]@\/components\//,
     fix: 'hooks/ never imports from components/: move the shared piece to lib/ or pass it in',
   },
   {
@@ -70,7 +70,7 @@ export const LINE_RULES = [
     id: 'dart-cross-folder-reexport',
     roots: [MOBILE_LIB],
     exts: ['.dart'],
-    pattern: /^export\s+'\.\.\//,
+    pattern: /^export\s+['"][^'"]*\//,
     fix: 'a Dart file re-exports only files in its own folder: import the other module where it is used',
   },
 ];
@@ -78,8 +78,9 @@ export const LINE_RULES = [
 export const MIGRATIONS_DIR = 'supabase/migrations';
 export const MIGRATION_FOLDERS = new Set(['meta']);
 export const USES_VECTOR_OR_TRGM =
-  /\bvector\s*\(|gin_trgm_ops|gist_trgm_ops|\b(?:word_)?similarity\s*\(|<=>/i;
-export const SETS_SEARCH_PATH = /search_path/i;
+  /\b(?:vector|halfvec|sparsevec)\s*\(|\b(?:vector|halfvec|sparsevec)_[a-z0-9]+_ops\b|_trgm_ops\b|\b(?:word_)?similarity\s*\(|<=>/i;
+export const SETS_SEARCH_PATH =
+  /\bset\s+search_path\s*(?:to|=)[^;]*\bextensions\b/i;
 
 export const INSTANT_FALSE = /^export\s+const\s+instant\s*=\s*false\b/m;
 export const ADR_DIR = 'docs/adr';

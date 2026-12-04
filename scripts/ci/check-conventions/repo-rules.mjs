@@ -53,6 +53,8 @@ export function bannedDependencies(manifest) {
   const installed = {
     ...manifest.dependencies,
     ...manifest.devDependencies,
+    ...manifest.peerDependencies,
+    ...manifest.optionalDependencies,
   };
   return [...BANNED_DEPENDENCIES.keys()].filter((name) => name in installed);
 }
@@ -90,13 +92,19 @@ function nameClashFindings() {
 }
 
 export function isDartBarrel(source) {
-  const lines = source
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith('//'));
-  return (
-    lines.length > 0 && lines.every((line) => /^export\s+'[^']+'/.test(line))
+  const statements = source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+    .split(';')
+    .map((statement) => statement.trim())
+    .filter((statement) => statement.length > 0);
+  const exports = statements.filter((statement) =>
+    /^export\s+['"]/.test(statement)
   );
+  const rest = statements.filter(
+    (statement) => !/^(?:export\s+['"]|library\b)/.test(statement)
+  );
+  return exports.length > 0 && rest.length === 0;
 }
 
 const looseDartFiles = (dir) =>
