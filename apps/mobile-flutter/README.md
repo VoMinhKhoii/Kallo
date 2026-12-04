@@ -23,4 +23,3 @@ See [`apps/docs/mobile`](../docs/mobile/README.md):
 - [releasing.md](../docs/mobile/releasing.md) — TestFlight pipeline, signing, export compliance
 - [architecture.md](../docs/mobile/architecture.md) — structure, stack, web parity
 
-Web↔Flutter fidelity tracking lives in [`FIDELITY_AUDIT.md`](./FIDELITY_AUDIT.md).

@@ -489,14 +489,11 @@ on `/dashboard`, and send a test email to `support@kallo.fit`.
 - **GitHub `production` environment reviewers.** Repo Settings → Environments →
   `production` → add yourself as a required reviewer, so prod migrations/deploys
   pause for a click.
-- **Legal copy.** `/privacy` and `/terms` ship minimal placeholders — replace with
-  reviewed text before a public launch.
 - **Brand rename — what is left.** UI copy, the PWA manifest name and the
   `/api/healthz` `service` field now all say Kallo. Still outstanding, and
   deliberately so: the App Store / TestFlight listing, the iOS bundle id
   `com.khoivo.nham`, the Android `applicationId`, the `nham://` URL scheme, the
-  `nham.app` domain, the `VoMinhKhoii/Nham` GitHub repo, the `nham` Artifact
-  Registry image. Each of
+  `nham.app` domain. Each of
   those names a resource that lives outside this repo — renaming the string here
   would only make the docs lie. Prod was already migrated (`kallo-prod*`).
 - **Rotating the origin secret** means updating BOTH

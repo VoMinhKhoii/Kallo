@@ -31,6 +31,6 @@ cd apps/mobile-flutter && ./tool/run_dev.sh
 cd apps/mobile-flutter/ios && fastlane ios beta
 ```
 
-> ⚠️ This repo lives under `~/Documents` (iCloud-synced), which breaks iOS codesign
+> ⚠️ A checkout under an iCloud-synced folder (such as `~/Documents`) breaks iOS codesign
 > from inside the working tree. Builds run from a `/tmp` mirror — `run_dev.sh` and the
 > fastlane lanes handle this automatically. See [development.md](./development.md#the-icloud-codesign-caveat).

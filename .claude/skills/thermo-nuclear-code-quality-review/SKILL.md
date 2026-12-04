@@ -1,16 +1,10 @@
 ---
 name: thermo-nuclear-code-quality-review
 description: |
-  Run an extremely strict maintainability review for abstraction quality, oversized
-  files, flat-folder sprawl, and spaghetti-condition growth — tuned to this repo.
-  Use for a thermo-nuclear code quality review, thermonuclear review, deep code
-  quality audit, or especially harsh maintainability review; also consult whenever
-  a change grows any file near the repo's 400/200 LOC limits or adds files to an
-  already crowded folder. This project-local version shadows the global gstack
-  skill of the same name: it replaces the generic 1000-line rule with the repo's
-  strict 400/200 thresholds (mechanically enforced by `bun check:structure`) and
-  adds binding File & Folder Organization standards (feature-first nesting,
-  separation of concerns, folder size limits, no barrels).
+  Run an extremely strict maintainability review of a change, tuned to this repo:
+  abstraction quality, oversized files, flat-folder sprawl, spaghetti-condition growth.
+  Use for a thermo-nuclear or deep code quality review, and whenever a change grows a
+  file near a `bun check:structure` limit or adds files to an already crowded folder.
 allowed-tools:
   - Bash
   - Read
@@ -54,16 +48,14 @@ Start from this baseline:
   `git show origin/main:<file> | grep -n <suspect>`. Pre-existing structural debt
   goes to the ratchet backlog (`file-size-baseline.json`), not the PR verdict —
   report it separately.
-- **Gates around any suggested restructuring.** Web: `bunx tsc --noEmit`,
-  `biome ci .`, `bun vitest run`. Flutter (`apps/mobile-flutter`): `flutter analyze`,
-  `flutter test`. A restructuring proposal that hasn't been checked against these is
-  a sketch, not a recommendation.
-- **The mechanical size gate already runs in CI** (`bun check:structure`): 400 LOC
-  per source file, 200 LOC per component/widget file, ratchet baseline for legacy,
-  explicit exemption list for data-not-logic files. Your job as reviewer is what the
-  script can't see: near-threshold growth, poor split choices, mechanical
-  "part1/part2" splits done only to appease the gate, and structure that is bad at
-  any size.
+- **Gates around any suggested restructuring.** `bun gates` (CI's fast gates for the
+  diff, on the committed HEAD), then `bun run test`, and `flutter test` for
+  `apps/mobile-flutter`. A restructuring proposal that hasn't been checked against these
+  is a sketch, not a recommendation.
+- **The gates already hold what a machine can check** (sizes, folder counts, test
+  placement, barrels, imports). Your job as reviewer is what they can't see:
+  near-threshold growth, poor split choices, mechanical "part1/part2" splits done only
+  to appease the gate, and structure that is bad at any size.
 
 ## Non-Negotiable Additional Standards
 
@@ -76,20 +68,15 @@ Apply the baseline prompt above, plus these explicit review rules:
    - Assume there is often a "code judo" move available: a re-organization that uses the existing architecture more effectively and makes the change dramatically simpler and more elegant.
    - If you see a path to delete complexity rather than rearrange it, push hard for that path.
 
-1. **Strict size limits: 400 LOC per source file, 200 LOC per component file.**
-   - Source files: any `.ts`/`.tsx` in the web app, any `.dart` in
-     `apps/mobile-flutter/lib/` — crossing **400 LOC** is a presumptive blocker.
-   - Component files: `components/**/*.tsx` (excluding CLI-managed
-     `components/ui/`), `app/**/_components/**/*.tsx`, Flutter
-     `lib/**/widgets/**/*.dart` and `lib/shell/*.dart` — crossing **200 LOC** is a
-     presumptive blocker.
-   - Exempt-listed files (see `SIZE_EXEMPT` in `scripts/ci/check-structure/config.mjs`: Drizzle
-     schema, pure data catalogs, prompt text) are out of scope for size complaints
-     but fully in scope for structure and legibility review.
+1. **Size limits: the gate holds the numbers, you hold the judgment.**
+   - `bun check:structure` fails a source file over 400 lines and a component or
+     widget file over 200 (`scripts/ci/check-structure/config.mjs` has the globs and
+     the exemptions). Exempt files are out of scope for size complaints but fully in
+     scope for structure and legibility review.
    - A PR that merely *approaches* a limit on an already-busy file gets the same
      question: should this be decomposed first?
    - Never accept a mechanical split ("helpers2.ts", "widget_part_b.dart") as
-     satisfying this rule — see the split guidance below.
+     satisfying this rule; see the split guidance below.
 
 2. **Do not allow random spaghetti growth in existing code.**
    - Be highly suspicious of new ad-hoc conditionals, scattered special cases, or one-off branches inserted into unrelated flows.
@@ -128,22 +115,19 @@ Apply the baseline prompt above, plus these explicit review rules:
 These are binding rules for this repo, not preferences. The repo already practices
 them; the review's job is to stop drift.
 
-1. **Feature-first nesting is canonical.**
-   - Web: UI in `components/<feature>/` with sub-concern subfolders (exemplar:
-     `components/logging/{feed,input,sidebar}/`); domain/data logic in
-     `lib/<feature>/`; hooks in `hooks/<feature>/`; server actions in
-     `lib/actions/<feature>/`.
+1. **Feature-first nesting is canonical** (`AGENTS.md` §5 has the web layout; exemplar:
+   `components/logging/{feed,input,sidebar}/`).
    - Flutter: `lib/features/<feature>/{screens,widgets,...}` with `shared/`,
      `services/`, `models/`, `theme/` reserved for genuinely cross-feature code.
    - New code dropped at the top level of `components/`, `lib/`, or
      `lib/features/<feature>/` when a sub-concern folder exists (or should) is a
      review finding.
 
-2. **Folder size rule: ~8 source files per folder.**
-   - When a folder accumulates more than ~8 source files, group them into nested
+2. **Folder size: the gate fails more than 10 direct source files.**
+   - Flag a folder heading there before it trips: group the files into nested
      subfolders by sub-concern instead of letting the flat list grow.
-   - A flat dumping ground of 10+ sibling files is confusing to scan and hides
-     ownership — flag it even when every individual file is small.
+   - A flat dumping ground is confusing to scan and hides ownership, even when every
+     individual file is small.
 
 3. **Separation of concerns per file.**
    - One component/widget per file as the default. A second exported component in
@@ -161,19 +145,12 @@ them; the review's job is to stop drift.
    - `app/**/_components/` is only for truly page-specific pieces; anything reused
      across routes belongs in `components/<feature>/`.
 
-5. **No barrel files.**
-   - No re-export `index.ts` hubs; import directly via the `@/` aliases
-     (`@/components`, `@/lib`, `@/hooks`, `@/ui`). Barrels hurt tree-shaking and
-     invite cycles (consistent with `vercel-react-best-practices`).
-   - Exception: an `index.ts` that IS the module's implementation, not a re-export
-     hub.
+5. **No barrel files, tests in `__tests__/`.** The gate fails both (a re-export
+   `index.ts` hub, a test outside `__tests__/`); an `index.ts` that IS the module's
+   implementation is fine. Import through the `@/` alias. Filenames are kebab-case on web
+   and snake_case in Dart; Flutter tests mirror `lib/` under `test/`.
 
-6. **Naming and tests.**
-   - kebab-case filenames on web, snake_case in Dart.
-   - Tests colocated: `*.test.ts` next to the source or in a `__tests__/` folder
-     mirroring the source path; Flutter tests mirror `lib/` structure under `test/`.
-
-7. **Split along seams, never mechanically.**
+6. **Split along seams, never mechanically.**
    - Good splits reduce the number of concepts per file: pure functions →
      `lib/<feature>/`, subcomponents → sibling files in the same folder,
      stage-per-file for pipelines, one action per file for server-action modules.
@@ -181,31 +158,13 @@ them; the review's job is to stop drift.
      into `<name>_extra.dart` are not splits — they scatter one concept across
      files and make things worse. Reject them.
 
-## Primary Review Questions
-
-For every meaningful change, ask:
-
-- Is there a "code judo" move that would make this dramatically simpler?
-- Can this change be reframed so fewer concepts, branches, or helper layers are needed?
-- Does this improve or worsen the local architecture?
-- Did the diff add branching complexity where a better abstraction should exist?
-- Did a previously cohesive module become more coupled, more stateful, or harder to scan?
-- Is this logic living in the right file, folder, and layer per the organization standards above?
-- Did this change push a file toward or past the 400/200 LOC limits, or add the 9th+ file to a flat folder?
-- Are there repeated conditionals that signal a missing model or missing helper?
-- Is the implementation direct and legible, or does it rely on special cases and incidental control flow?
-- Is this abstraction actually earning its keep, or is it just a wrapper?
-- Did the diff introduce casts, optionality, or ad-hoc object shapes that obscure the real invariant (TS `any`/`unknown`/casts; Dart `dynamic`/`as`/`!`)?
-- Is this logic living in the canonical layer, or did the diff leak details across a boundary?
-- Is this orchestration more sequential or less atomic than it needs to be?
-
 ## What to Flag Aggressively
 
 Escalate findings when you see:
 
 - A complicated implementation where a cleaner reframing could delete whole categories of complexity.
 - Refactors that move code around but fail to reduce the number of concepts a reader must hold in their head.
-- A file crossing (or racing toward) 400 LOC — or a component/widget file crossing 200 — due to the PR, especially if the new code could be split out along a real seam.
+- A file crossing (or racing toward) a `bun check:structure` size limit due to the PR, especially if the new code could be split out along a real seam.
 - A mechanical split done to appease the size gate that scatters one concept across files.
 - New files dumped into an already crowded flat folder instead of a sub-concern subfolder.
 - Feature-private code parked in `shared/`/`lib/` top level with a single consumer.
@@ -257,20 +216,6 @@ Do not be rude, but do not soften major maintainability issues into mild suggest
 If the code is making the codebase messier, say so clearly.
 If the implementation missed an opportunity for a dramatic simplification, say that clearly too.
 
-Good phrases:
-
-- `this pushes the file past 400 lines (200 for a component). can we decompose this along a real seam first?`
-- `this is the 10th file in a flat folder. can we group these by sub-concern like components/logging does?`
-- `this split is mechanical — part of one concept moved to a second file. can we split along the actual seam instead?`
-- `this adds another special-case branch into an already busy flow. can we move this behind its own abstraction?`
-- `this works, but it makes the surrounding code more spaghetti. let's keep the behavior and restructure the implementation.`
-- `this feels like feature logic leaking into a shared path. can we isolate it in the feature folder?`
-- `this abstraction seems unnecessary. can we just keep the direct flow?`
-- `why does this need a cast / optional / force-unwrap here? can we make the boundary more explicit instead?`
-- `this looks like a bespoke helper for something we already have elsewhere. can we reuse the canonical one?`
-- `i think there's a code-judo move here that makes this much simpler. can we reframe this so these branches disappear?`
-- `this refactor moves complexity around, but doesn't really delete it. is there a way to make the model itself simpler?`
-
 ## Output Expectations
 
 Prioritize findings in this order:
@@ -294,23 +239,12 @@ The bar for approval is:
 
 - no clear structural regression
 - no obvious missed opportunity to make the implementation dramatically simpler when such a path is visible
-- no unjustified size-limit crossing (400 source / 200 component) and no gate-appeasing mechanical split
+- no unjustified size-limit crossing and no gate-appeasing mechanical split
 - no obvious spaghetti-growth from special-case branching
 - no violation of the File & Folder Organization standards (nesting, folder size, colocation, barrels)
 - no obviously hacky or magical abstraction that makes the code harder to reason about
 - no unnecessary wrapper/cast/optionality churn obscuring the real design
 - no clear architecture-boundary leak or avoidable canonical-helper duplication
 - no missed opportunity for an obvious decomposition that would materially improve maintainability
-
-Treat these as presumptive blockers unless the author can justify them clearly:
-
-- the PR preserves a lot of incidental complexity when there is a plausible code-judo move that would delete it
-- the PR pushes a non-exempt file past 400 LOC, or a component/widget file past 200 LOC, or grows a baselined legacy file
-- the PR "fixes" a size violation with a mechanical split instead of a seam split
-- the PR adds ad-hoc branching that makes an existing flow more tangled
-- the PR solves a local problem by scattering feature checks across shared code
-- the PR adds an unnecessary abstraction, wrapper, or cast-heavy contract that makes the design more indirect
-- the PR duplicates an existing helper or puts logic in the wrong layer when there is a clear canonical home
-- the PR drops new files into a crowded flat folder or introduces a barrel
 
 If those conditions are not met, leave explicit, actionable feedback and push for a cleaner decomposition.

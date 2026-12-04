@@ -78,7 +78,9 @@ Common tasks:
 bun run test            # Vitest
 bunx biome check --write <path>   # lint and format; scope it to what you touched
 bunx tsc --noEmit       # types
-bun run check:structure # size + folder + test-placement + barrel gate, enforced in CI
+bun run check:structure # size, folder, test-placement, barrel and layout gate, enforced in CI
+bun run check:conventions # import, route config, migration, library and doc-path rules, enforced in CI
+bun run gates             # every fast CI gate your diff needs, on the committed HEAD
 bun run eval:pipeline   # estimation quality harness
 bun run dev:mobile      # Flutter client
 ```

@@ -24,13 +24,9 @@ altitudes: the gates CI runs, and the behavior observed.
 
 ```bash
 git rev-parse --show-toplevel && git branch --show-current   # the worktree, not the main checkout
-bunx tsc --noEmit
-biome ci .                      # not a scoped `biome check <files>`
-bun check:structure             # most-missed gate on record — CI caught it in 4 sessions
+bun gates                       # CI's fast gates for this diff, on the committed HEAD (the push gate's own list)
 bun run test > "$OUT" 2>&1      # FULL suite (`bun test` is Bun's runner and fails here)
-# touched supabase/migrations?
-node scripts/ci/check-migration-timestamps.js
-# mobile (apps/mobile-flutter): flutter analyze && flutter test
+# mobile (apps/mobile-flutter): flutter test
 ```
 - Send suite output to a file once and grep the file — it was re-run 4× just to read
   failure names that had gone to `tail` (`f6072383` L2233–2254).
