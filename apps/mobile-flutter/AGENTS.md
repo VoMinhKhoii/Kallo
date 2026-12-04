@@ -14,54 +14,22 @@ Builds run from a `/tmp` mirror (iCloud file-provider breaks codesigning) and sh
 ## 2. Gates
 
 - `flutter analyze` and `flutter test` — after each coherent chunk, and always before signing off.
-- From the repo root: `bun check:structure` (400 lines per `.dart` file, 200 per widget file under `lib/**/widgets/**` and `lib/shell/`; no `lib/data/`, no `controls/` or `panels/` folders, no loose `.dart` file at a feature's root or at `shared/widgets/`, no export-only barrel, no `logic/`, `widgets/`, `providers/` or `screens/` folder under `test/features/<f>/`), `bun check:comments` (no code comments, `///` included; a decision goes in an ADR in `docs/adr/`) and `bun check:conventions` (no re-export of another folder's file). Each failure message says what to do instead.
+- From the repo root: `bun check:structure` (400 lines per `.dart` file, 200 per widget file; folder layout in `lib/` and `test/`; no barrels), `bun check:comments` (no code comments, `///` included; a decision goes in an ADR in `docs/adr/`) and `bun check:conventions` (no re-export of another folder's file). Each failure message says what to do instead.
 - Design/UI work requires the `kallo-design` skill (mobile platform: `mobile.md` — Be Vietnam Pro, calm Threads-tuned type scale), same as the root rule.
 - **Cupertino wins by default.** Where Flutter ships a Cupertino widget for what you are building, use it. A hand-rolled widget is only allowed where an ADR in `docs/adr/` that names it cites a specific defect in the Cupertino equivalent — a measured number, a reproduced bug, or a system rule the platform breaks — plus the trigger that retires the exception. "We already have one" is not a defect. Full rule and conversion table: `.agents/skills/kallo-design/mobile.md`, *Platform — Cupertino wherever it exists*. The one exception running the other way is routes: `MaterialPage`/`MaterialPageRoute` is correct app-wide, because a `CupertinoPage` opts the route out of the theme's full-width back drag.
 
 ## 3. Structure Conventions
 
-```
-lib/features/<feature>/          — feature code (auth, circle, dashboard, feedback,
-  screens/                         logging, nutrition, onboarding, paywall, privacy,
-                                   settings)
-  widgets/[<sub-concern>/]       — presentation; sub-concern subfolders when it grows
-  logic/                         — pure functions and BuildContext action helpers
-  data/                          — Riverpod providers and feature-static tables
-  providers/                     — Riverpod wiring
-lib/shared/     — cross-feature widgets/helpers (second consumer required)
-  widgets/<m>/                     — one folder per primitive: avatar/ brand/ chrome/
-                                     dialog/ feedback/ form/ gauge/ list/ motion/ sheet/
-                                     surface/ toast/ typography/ nutrition/ panes/ (the
-                                     two-pane and bounded-column frames). No loose
-                                     files at widgets/ root.
-  logic/ data/
-lib/services/   — infrastructure edges, one subfolder per concern:
-                  http/ (api_client, uploads, query cache policy), auth/
-                  (supabase_service, session_provider), billing/, analytics/, env/
-lib/models/     — data models (ported from web lib/*/types.ts), grouped by domain:
-                  http/, nutrition/, logging/, social/, profile/
-lib/shell/      — app scaffold and navigation shell: header/ (the in-flow app bar
-                  and its slots), nav/ (the floating pill tab bar, its Add sheet,
-                  the goToLogging/popOr helpers, and swipe_back/ — the app-wide
-                  full-width back gesture, installed through the theme),
-                  launch/ (the launch intro: a curtain above the router whose
-                  first frame is the native launch K, lifted once the router
-                  leaves `/`), window/ (what the window's size and insets
-                  ask of the layout: control column, two panes, the fold), plus
-                  tab_scaffold.dart,
-                  placeholder_screen.dart and route_error_screen.dart (the
-                  go_router errorBuilder) — the routed surfaces the shell itself
-                  hands the router
-lib/theme/      — colors, typography, spacing tokens — the reference shape
-test/           — mirrors lib/. Golden PNGs live in a goldens/ beside their test
-```
+The folder map, one line per folder, is `docs/ARCHITECTURE.md` → "`apps/mobile-flutter/lib/` — Flutter"; run `ls` for what is there today.
 
+- Inside a feature (`lib/features/<feature>/`): `screens/` (routed pages) · `widgets/[<sub-concern>/]` (presentation) · `logic/` (pure functions and BuildContext action helpers) · `data/` (Riverpod providers and feature-static tables) · `providers/` (Riverpod wiring).
+- Outside features: `lib/shared/` (cross-feature widgets and helpers, one folder per widget primitive), `lib/services/` (infrastructure edges, one subfolder per concern), `lib/models/` (data models ported from web `lib/*/types.ts`, grouped by domain), `lib/shell/` (app scaffold, navigation and window layout), `lib/theme/` (tokens, the reference shape).
 - Static tables live with their consumer (`features/<f>/data/`) or in `lib/shared/data/`. Widgets live under `widgets/`, screens under `screens/`.
 - Feature-first: new code goes in `lib/features/<feature>/`, promoted to `shared/`/`services/` only when a second feature consumes it. Aim for one concern and ≤10 files per folder (subfolders don't count) before splitting into sub-concern subfolders. One widget per file by default; snake_case filenames. Full rubric: `thermo-nuclear-code-quality-review` skill.
 - **Layout reads the window, never the device.** `WindowLayout` (`lib/shell/window/`) resolves the control edge, regular width, two panes and the fold from `MediaQuery` size and insets. No `Platform` checks, device names, idiom or orientation checks for layout. Every page stays out of the control column, the ones that put none of our controls in it included (the signed-out flow, onboarding, the paywall, an invite). A wide window uses `PageColumn` (one 560pt column) or `TwoPaneScaffold` and friends in `lib/shared/widgets/panes/`; sheets, dialogs, toasts and menus take their frame from `WindowRegions`. A screen keeps ONE `State` whether it renders as one column or two, and each pane's scroll view sits under a `GlobalKey` so a fold moves it: mounting a second scroll view on the same controller crashed the first two-pane screen. Full account: `apps/docs/mobile/architecture.md`, "Window layout".
 - A real module may re-export a file in its own folder: that is the folder's public entry speaking for its internals (`toast/top_toast.dart` → `top_toast_pill.dart`).
-- `test/` mirrors `lib/`, and the mirror collapses the `widgets/`/`logic/` layer: a test lives in the folder its subject lives in — `test/features/<f>/[<sub-concern>/]`, `test/services/<concern>/`, `test/shared/<layer>/`. The helpers any test may reach for (`l10n_test_loader.dart`, `app_fonts.dart`, `golden_tolerance.dart`) and the tests that boot the whole app stay at the root.
-- Sub-concern folder names are shared vocabulary, not per-feature invention. `states/` is the loading/error/empty states of a surface (circle, dashboard, nutrition all use it); `chrome/` is a surface's own furniture — its header, its navigator, the bar it always shows.
+- `test/` mirrors `lib/` (golden PNGs in a `goldens/` beside their test), and the mirror collapses the `widgets/`/`logic/` layer: a test lives in the folder its subject lives in — `test/features/<f>/[<sub-concern>/]`, `test/services/<concern>/`, `test/shared/<layer>/`. The helpers any test may reach for (`l10n_test_loader.dart`, `app_fonts.dart`, `golden_tolerance.dart`) and the tests that boot the whole app stay at the root.
+- Sub-concern folder names are shared vocabulary: `states/` is a surface's loading/error/empty states, `chrome/` its own furniture (header, navigator, the bar it always shows).
 - Parity work must match the web source 1:1 — interactions, transitions, and exact sizing/spacing, not just static layout. EXCEPTION: the iOS-native pass (2026-08-31) is a sanctioned app-wide divergence — canvas, buttons, inputs, hit targets and the shell (pill nav instead of the web drawer) follow `.agents/skills/kallo-design/mobile.md` and the approved canvas, not the web source.
 
 ## 4. Gotchas

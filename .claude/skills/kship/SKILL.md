@@ -215,7 +215,7 @@ finding) and returns only validated findings:
   <scratchpad>/review-brief.md [<scratchpad>/pass-<name>.md]
 ```
 
-Both prompts send reviewers to the "Code Review Rules" section of `AGENTS.md` for what
+Both prompts send reviewers to `docs/REVIEW_RULES.md` for what
 counts as a finding, the severity bar and what not to report. A non-zero exit is a failed
 pass, even when the output file has text in it: rerun it by the rules above.
 
