@@ -415,10 +415,14 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 
 ## Enforcement
 
-`bun check:structure` checks four rules: file size (400 hard / 200 component, 100–200 target),
-folder size (≤10 direct entries), test placement (`__tests__/`), and barrel files. Size and
-folder rules are ratcheted against `file-size-baseline.json`. Test-placement and barrel rules are
-advisory until the consolidation stack lands, then `--strict` becomes the CI default.
+`bun check:structure` checks file size (400 hard / 200 component, 100–200 target), folder size
+(≤10 direct source files), test placement (`__tests__/`), barrel files and folder layout (a file
+named like its sibling folder, a subfolder in `supabase/migrations`, and the Flutter rules: no
+`lib/data/`, `controls/` or `panels/`, no loose file at a feature's root, no export-only file, no
+layer folder under `test/features/<feature>/`). Size and folder rules are ratcheted against
+`file-size-baseline.json`; the rest fail outright. `bun check:conventions` checks what a file
+says (imports, route config exports, migration `search_path`, banned libraries) against
+`conventions-baseline.json`. CI and the push gate run both.
 
 Every `split` above is tracked work. When a folder reaches one concern, change its row here in
 the same commit.

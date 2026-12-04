@@ -57,8 +57,9 @@ lib/
 There is no `lib/data/`: everything it held was infrastructure and merged into `services/`.
 
 There is no offline detection (no connectivity package, no banner): a lost connection surfaces as the ordinary retryable error state. The surface-state cast carries an `offline` pose for parity with the web offline page, unused on mobile until detection exists.
-The tree has no barrels — see `apps/mobile-flutter/AGENTS.md` §3 for the rule and the two
-shapes it covers.
+The tree has no barrels: `bun check:structure` fails a file made only of exports, and
+`bun check:conventions` fails a re-export of another folder's file. A module may re-export a
+file in its own folder.
 
 ### Features (one module per surface)
 
