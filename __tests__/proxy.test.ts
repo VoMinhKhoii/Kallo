@@ -263,9 +263,9 @@ describe('routes under app/auth', () => {
     recursive: true,
     encoding: 'utf8',
   })
-    .filter((file) => /(^|\/)(route\.ts|page\.tsx)$/.test(file))
+    .filter((file) => ['route.ts', 'page.tsx'].includes(path.basename(file)))
     .map((file) =>
-      ['/auth', ...path.dirname(file).split('/')]
+      ['/auth', ...path.dirname(file).split(path.sep)]
         .filter((segment) => segment !== '.' && !/^\(.*\)$/.test(segment))
         .map((segment) => segment.replace(/^\[+\.*(.*?)\]+$/, '$1'))
         .join('/')
