@@ -7,8 +7,9 @@ import {
   writeBaseline,
 } from './baseline.mjs';
 import { BASELINE_FILE } from './config.mjs';
+import { deadPaths } from './doc-paths.mjs';
 import { countFor, RULES } from './rules.mjs';
-import { findings as scan } from './scan.mjs';
+import { read, findings as scan } from './scan.mjs';
 
 const COMMAND = 'bun check:conventions';
 const args = process.argv.slice(2);
@@ -54,6 +55,15 @@ function printFailures(failures) {
 }
 
 const found = scan(RULES, countFor);
+
+if (args.includes('--dead-paths')) {
+  for (const { rule, file } of found) {
+    if (rule !== 'doc-dead-path') continue;
+    for (const dead of deadPaths(read(file), file))
+      console.log(`${file}: ${dead}`);
+  }
+  process.exit(0);
+}
 
 if (args.includes('--write-baseline')) {
   const next = tightenedBaseline(found, readBaseline(), acceptedRules());

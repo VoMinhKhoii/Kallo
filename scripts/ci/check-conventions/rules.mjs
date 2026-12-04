@@ -1,3 +1,4 @@
+import { deadPaths } from './doc-paths.mjs';
 import { matchingLines, read, walk } from './scan.mjs';
 
 const WEB = ['app', 'components', 'lib', 'hooks', 'i18n'];
@@ -82,6 +83,14 @@ export const RULES = [
     fix: 'hooks/ exports only hooks: move a query key, constant, helper, class or component to lib/ or components/',
   },
   {
+    id: 'lib-import-ui',
+    roots: ['lib'],
+    exts: TS,
+    skipTests: true,
+    pattern: /(?:\bfrom\s+|\bimport\s*\(\s*)['"]@\/(?:components|hooks)\//,
+    fix: 'lib/ imports from neither components/ nor hooks/: move the shared piece down into lib/',
+  },
+  {
     id: 'route-segment-config',
     roots: ['app'],
     exts: TS,
@@ -141,6 +150,21 @@ export const RULES = [
     exts: ['.dart'],
     pattern: /^export\s+['"][^'"]*\//,
     fix: 'a Dart file re-exports only files in its own folder: import the other module where it is used',
+  },
+  {
+    id: 'doc-dead-path',
+    roots: ['docs', 'apps/docs', '.claude/skills', '.agents/skills'],
+    files: [
+      'AGENTS.md',
+      'README.md',
+      'apps/mobile-flutter/AGENTS.md',
+      'lib/ai/AGENTS.md',
+      'supabase/migrations/README.md',
+    ],
+    exts: ['.md'],
+    exclude: ['docs/superpowers/', '.claude/skills/_evidence/'],
+    count: (source, file) => deadPaths(source, file).length,
+    fix: 'a backticked repo path in this doc does not exist: correct it or drop the mention (`node scripts/ci/check-conventions/check-conventions.mjs --dead-paths` lists them)',
   },
   {
     id: 'banned-dependency',

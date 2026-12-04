@@ -8,6 +8,7 @@ import {
   tightenedBaseline,
 } from '../baseline.mjs';
 import { REPO_ROOT } from '../config.mjs';
+import { deadPaths, repoPathsIn } from '../doc-paths.mjs';
 import {
   bannedDependencies,
   countFor,
@@ -87,6 +88,16 @@ describe('line rules', () => {
     );
     expect(applies(rule, 'hooks/meals/use-meals.ts')).toBe(true);
     expect(applies(rule, 'hooks/meals/__tests__/fixtures.ts')).toBe(false);
+  });
+
+  it.each([
+    ["import { GaugeLines } from '@/components/shared/gauge/gauge-lines';", 1],
+    ["import { useMeals } from '@/hooks/meals/use-meals';", 1],
+    ["const Chart = lazy(() => import('@/components/chart'));", 1],
+    ["import { cn } from '@/lib/core/ui/cn';", 0],
+    ["import type { Meal } from '@/lib/domain/meals/types';", 0],
+  ])('lib-import-ui: %s', (source, expected) => {
+    expect(hits('lib-import-ui', source)).toBe(expected);
   });
 
   it.each([
@@ -283,5 +294,46 @@ describe('ratchet', () => {
       'img-element': { 'grew.tsx': 2, 'shrank.tsx': 1 },
       'route-segment-config': { 'page.tsx': 2 },
     });
+  });
+});
+
+describe('paths named in docs', () => {
+  it('reads backticked repo paths and nothing else', () => {
+    const markdown = [
+      'See `lib/ai/pipeline/analyze-meal.ts:42` and `docs/adr/`.',
+      'Also `components/logging/feed/{feed-area,feed-cards}.tsx`,',
+      '`lib/ai/provider/client.ts:resolveGeminiProvider` and `docs/DATA.md#floors`.',
+      'Not paths: `bun run test`, `@/lib/core/ui/cn`, `components/<feature>/`,',
+      '`app/**/_components/`, `.github/workflows/cloud-run-*.yml`, `--kallo-text`.',
+    ].join('\n');
+    expect(repoPathsIn(markdown)).toEqual([
+      'lib/ai/pipeline/analyze-meal.ts',
+      'docs/adr',
+      'components/logging/feed/feed-area.tsx',
+      'components/logging/feed/feed-cards.tsx',
+      'lib/ai/provider/client.ts',
+      'docs/DATA.md',
+    ]);
+  });
+
+  it('reports a path that exists nowhere it could be read from', () => {
+    const tree = new Set([
+      'lib/ai/pipeline/analyze-meal.ts',
+      'apps/mobile-flutter/lib/shell/window',
+      'docs/adr/README.md',
+      'lib/brand/kallo.ts',
+    ]);
+    const exists = (candidate: string) => tree.has(candidate);
+    const markdown =
+      '`lib/ai/pipeline/analyze-meal.ts` `lib/shell/window/` `lib/brand/kallo` `lib/gone.ts` `docs/adr/README.md`';
+    expect(
+      deadPaths(markdown, 'apps/mobile-flutter/AGENTS.md', exists)
+    ).toEqual(['lib/gone.ts']);
+  });
+
+  it('finds no dead path in a doc of this checkout beyond the baseline', () => {
+    const rule = RULES.find((candidate) => candidate.id === 'doc-dead-path');
+    expect(rule?.exclude).toContain('docs/superpowers/');
+    expect(countFor(rule, 'plain prose with no paths', 'docs/x.md')).toBe(0);
   });
 });
