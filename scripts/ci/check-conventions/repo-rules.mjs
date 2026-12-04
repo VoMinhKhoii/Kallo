@@ -134,6 +134,32 @@ function dartLayoutFindings() {
   return findings;
 }
 
+export function testLayerFolders(directories) {
+  return directories.filter((dir) =>
+    DART_LAYOUT.layerFolders.has(dir.split('/').at(-1))
+  );
+}
+
+function folders(dir) {
+  return entries(dir)
+    .filter((entry) => entry.isDirectory())
+    .flatMap((entry) => {
+      const child = `${dir}/${entry.name}`;
+      return [child, ...folders(child)];
+    });
+}
+
+function dartTestFindings() {
+  const nested = entries(DART_LAYOUT.testFeatures)
+    .filter((feature) => feature.isDirectory())
+    .flatMap((feature) =>
+      folders(`${DART_LAYOUT.testFeatures}/${feature.name}`)
+    );
+  return testLayerFolders(nested).map((dir) =>
+    one('dart-test-layer-folder', dir)
+  );
+}
+
 export function repoRuleFindings() {
   return [
     ...migrationFindings(),
@@ -141,5 +167,6 @@ export function repoRuleFindings() {
     ...dependencyFindings(),
     ...nameClashFindings(),
     ...dartLayoutFindings(),
+    ...dartTestFindings(),
   ];
 }

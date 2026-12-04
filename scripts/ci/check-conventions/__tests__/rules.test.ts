@@ -10,6 +10,7 @@ import {
   bannedDependencies,
   isDartBarrel,
   needsSearchPath,
+  testLayerFolders,
   unexplainedInstantFalse,
 } from '../repo-rules.mjs';
 import { matchingLines } from '../scan.mjs';
@@ -142,6 +143,22 @@ describe('isDartBarrel', () => {
   it('is not a module that also declares something, or an empty file', () => {
     expect(isDartBarrel("export 'a.dart';\nclass Toast {}\n")).toBe(false);
     expect(isDartBarrel('\n')).toBe(false);
+  });
+});
+
+describe('testLayerFolders', () => {
+  it('flags a layer folder inside a feature test folder, at any depth', () => {
+    expect(
+      testLayerFolders([
+        'apps/mobile-flutter/test/features/nutrition/logic',
+        'apps/mobile-flutter/test/features/nutrition/charts',
+        'apps/mobile-flutter/test/features/logging/feed/widgets',
+        'apps/mobile-flutter/test/features/logging/feed',
+      ])
+    ).toEqual([
+      'apps/mobile-flutter/test/features/nutrition/logic',
+      'apps/mobile-flutter/test/features/logging/feed/widgets',
+    ]);
   });
 });
 

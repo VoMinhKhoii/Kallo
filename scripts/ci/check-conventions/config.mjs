@@ -108,6 +108,8 @@ export const DART_LAYOUT = {
   bannedPaths: [`${MOBILE_LIB}/data`],
   folderOnlyParents: [`${MOBILE_LIB}/shared/widgets`],
   features: `${MOBILE_LIB}/features`,
+  testFeatures: 'apps/mobile-flutter/test/features',
+  layerFolders: new Set(['logic', 'widgets', 'providers', 'screens']),
 };
 
 export const FIXES = {
@@ -125,6 +127,8 @@ export const FIXES = {
     'widgets live under widgets/, screens under screens/, infrastructure under lib/services/',
   'dart-loose-file':
     'this folder holds sub-concern folders only: move the file into one',
+  'dart-test-layer-folder':
+    'a feature test sits in test/features/<feature>/ or in its sub-concern folder: the test tree drops the logic/, widgets/, providers/ and screens/ layers',
   'dart-barrel':
     'a Dart file made only of exports is a barrel: delete it and import the real files',
 };
