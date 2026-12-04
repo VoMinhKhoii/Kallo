@@ -33,7 +33,8 @@ export function matchingLines(source, pattern) {
 
 export const applies = (rule, file) =>
   (rule.exts ?? ['']).some((ext) => file.endsWith(ext)) &&
-  !(rule.exclude ?? []).some((skip) => file.startsWith(skip));
+  !(rule.exclude ?? []).some((skip) => file.startsWith(skip)) &&
+  !(rule.skipTests && file.includes('/__tests__/'));
 
 export function findings(rules, countFor) {
   const found = [];

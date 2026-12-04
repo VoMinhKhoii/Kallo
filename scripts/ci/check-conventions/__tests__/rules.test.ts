@@ -15,6 +15,7 @@ import {
   needsSearchPath,
   RULES,
 } from '../rules.mjs';
+import { applies } from '../scan.mjs';
 
 const hits = (id: string, source: string) => {
   const rule = RULES.find((candidate) => candidate.id === id);
@@ -59,6 +60,30 @@ describe('line rules', () => {
     ["import { cn } from '@/lib/core/ui/cn';", 0],
   ])('hooks-import-components: %s', (source, expected) => {
     expect(hits('hooks-import-components', source)).toBe(expected);
+  });
+
+  it.each([
+    ['export const mealKeys = { all: [] };', 1],
+    ['export function mealQueryOptions(date: string) {', 1],
+    ['export async function loadMeals() {', 1],
+    ['export default function Provider() {', 1],
+    ['export function user() {', 1],
+    ['export function useMeals() {', 0],
+    ['export const useMeals = () => {};', 0],
+    ['export default function useMeals() {', 0],
+    ['export type MealKey = string;', 0],
+    ['export interface Options {', 0],
+    ['const helper = () => {};', 0],
+  ])('hooks-export-non-hook: %s', (source, expected) => {
+    expect(hits('hooks-export-non-hook', source)).toBe(expected);
+  });
+
+  it('hooks-export-non-hook leaves test fixtures alone', () => {
+    const rule = RULES.find(
+      (candidate) => candidate.id === 'hooks-export-non-hook'
+    );
+    expect(applies(rule, 'hooks/meals/use-meals.ts')).toBe(true);
+    expect(applies(rule, 'hooks/meals/__tests__/fixtures.ts')).toBe(false);
   });
 
   it.each([

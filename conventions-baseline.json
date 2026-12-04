@@ -126,6 +126,15 @@
       "components/onboarding/wizard-shell.tsx": 4,
       "components/settings/feedback/feedback-panel.tsx": 1
     },
+    "hooks-export-non-hook": {
+      "hooks/meals/queries/meal-dates-query.ts": 1,
+      "hooks/meals/queries/use-daily-meals.ts": 1,
+      "hooks/meals/queries/use-logging-day.ts": 1,
+      "hooks/navigation/route-prefetch.tsx": 1,
+      "hooks/settings/use-return-focus.ts": 1,
+      "hooks/ui/use-barcode-camera-scanner.ts": 1,
+      "hooks/weight/use-weight-summary.ts": 2
+    },
     "hooks-import-components": {
       "hooks/auth/use-google-identity.ts": 1,
       "hooks/meals/feed/use-logging-mode.ts": 1,
