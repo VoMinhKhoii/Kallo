@@ -7,10 +7,6 @@ import type { NutritionValues } from '@/lib/ai/types/nutrition-values';
 import type { IncompleteTotals } from '@/lib/core/types/meal';
 import type { LoggingProfile } from '@/lib/domain/logging/types';
 
-/**
- * Day-level data for the feed: the logging-day query plus the derived
- * ordering, macro totals, targets, and which totals are incomplete.
- */
 export function useFeedDay(args: {
   profile: LoggingProfile;
   selectedDate: string;
@@ -35,7 +31,6 @@ export function useFeedDay(args: {
   );
   const pendingConfirmations = loggingDay?.pendingConfirmations ?? [];
 
-  // Compute daily totals from persisted meals
   const targets = useMemo(
     () => ({
       calories: profile.calorieTarget,
@@ -68,9 +63,6 @@ export function useFeedDay(args: {
     };
   }, [persistedMeals]);
 
-  // A meal with an unknown value still counts what it knows, so a total with
-  // a gap is a floor, not a wrong number: the dial shows it as `≥`. Hiding the
-  // whole summary over one blank threw away every value that WAS known.
   const incompleteTotals = useMemo<IncompleteTotals>(() => {
     const hasGap = (key: keyof NutritionValues) =>
       persistedMeals.some((meal) => meal.nutrition[key] == null);
@@ -87,7 +79,6 @@ export function useFeedDay(args: {
     isDayLoading,
     isDayRetrying,
     refetchLoggingDay,
-    /** The user attested this day is fully logged; the notice must stay down. */
     markedComplete: loggingDay?.markedComplete ?? false,
     persistedMeals,
     orderedPersistedMeals,

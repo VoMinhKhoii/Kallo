@@ -22,10 +22,8 @@ function applyOptimisticWeight(
   if (!prev) return prev;
   const weights = [...prev.weights];
   if (prev.todayWeight == null) {
-    // No entry for today yet — extend the series with the new point.
     weights.push(weightKg);
   } else if (weights.length > 0) {
-    // Updating today's weight — replace the most recent point in place.
     weights[weights.length - 1] = weightKg;
   } else {
     weights.push(weightKg);
@@ -43,7 +41,6 @@ export function useLogWeight() {
 
   return useMutation({
     mutationFn: logWeightAction,
-    // Optimistically move the chart so saving feels instant instead of reloading.
     onMutate: async (variables: WeightLogInput) => {
       await queryClient.cancelQueries({ queryKey: weightSummaryKeys.all });
       const snapshot = queryClient.getQueriesData<WeightSummaryData>({
@@ -67,7 +64,6 @@ export function useLogWeight() {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: weightSummaryKeys.all });
-      // The iron target follows the latest weigh-in.
       void queryClient.invalidateQueries({ queryKey: nutritionKeys.all });
     },
   });

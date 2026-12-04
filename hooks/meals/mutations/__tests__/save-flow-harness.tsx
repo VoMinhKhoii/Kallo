@@ -1,10 +1,3 @@
-// Shared harness for the save-flow integration tests in this folder.
-//
-// In-memory server + minimal stand-ins for the two calorie rings and the
-// confirm button. Each ring reads the same query its real ring reads and
-// renders the summed calories; the button fires the real confirm mutation.
-// `vi.mock` calls stay in the test files — vitest hoists them per module —
-// and each passes its own mock fns to `installServerMocks`.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -20,17 +13,11 @@ import type {
 import { NUTRITION_KEYS } from '@/lib/ai/types/nutrition-values';
 import type { ParsedMeal } from '@/lib/core/types/meal';
 
-export const SERVER_CALORIES = 480; // saved/goal-adjusted value the rings must settle on
-export const OPTIMISTIC_CALORIES = 500; // raw estimate from the streamed parsedMeal
+export const SERVER_CALORIES = 480;
+export const OPTIMISTIC_CALORIES = 500;
 
 export const USER_ID = 'user-1';
 export const DATE = '2026-05-04';
-
-// ---------------------------------------------------------------------------
-// In-memory server. confirmAndSaveMealAction moves a pending row into a saved
-// meal whose nutrition is intentionally DIFFERENT from the optimistic estimate
-// (mirrors server-side goal adjustment), so reconciliation is observable.
-// ---------------------------------------------------------------------------
 
 export const server = {
   meals: [] as PersistedMeal[],
@@ -152,9 +139,6 @@ export function Surfaces({
   );
 }
 
-// Two independent confirm buttons (mirrors two pending cards, each with its own
-// useConfirmMeal), so the test can drive two sequential confirms — the second
-// fired while the first save's heal refetch is still in flight.
 export function DualConfirm() {
   const confirmA = useConfirmMeal(USER_ID);
   const confirmB = useConfirmMeal(USER_ID);
@@ -215,9 +199,6 @@ export async function clickConfirm() {
   });
 }
 
-// A promise we resolve by hand, to hold a query's initial fetch unresolved
-// across the confirm (simulating a first-load still in flight when the user
-// saves) and release it afterwards.
 export function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((r) => {
@@ -242,10 +223,6 @@ export function savedMeal(id: string, calories: number): PersistedMeal {
   };
 }
 
-/**
- * Reset the in-memory server and wire the caller's hoisted mocks to it — the
- * shared `beforeEach` body of every save-flow test file.
- */
 export function installServerMocks(mocks: {
   mockLoadLoggingDay: Mock;
   mockLoadMealsByDate: Mock;
@@ -263,11 +240,6 @@ export function installServerMocks(mocks: {
   mocks.mockLoadMealsByDate.mockImplementation(
     async (): Promise<PersistedMeal[]> => server.meals
   );
-  // Commit: drop the confirmed pending row, APPEND the saved meal (keeping any
-  // other meals/pendings), and return that authoritative meal in the response
-  // (mirrors the real action, which the client reconciles against without a day
-  // refetch). Edited dishes come back with adjusted (doubled) calories so the
-  // edit path is observable end-to-end.
   mocks.mockConfirm.mockImplementation(
     async ({
       mealId,

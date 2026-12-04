@@ -85,7 +85,6 @@ describe('useSidebarState — FSM transitions', () => {
     expect(result.current.expandMode).toBe('click');
     expect(readCookie(SIDEBAR_STATE_COOKIE)).toBe('open');
 
-    // Hover-out must NOT collapse — pointer events are dead in click mode.
     act(() => {
       result.current.onPointerLeave();
     });
@@ -102,13 +101,11 @@ describe('useSidebarState — FSM transitions', () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useSidebarState());
 
-    // Keyboard tab into rail → focus-peek expands.
     act(() => {
       result.current.onFocusEnter();
     });
     expect(result.current.state).toBe('peeked');
 
-    // Mouse drifts in then out — must not touch the FSM in click mode.
     act(() => {
       result.current.onPointerEnter();
       result.current.onPointerLeave();
@@ -130,7 +127,6 @@ describe('useSidebarState — FSM transitions', () => {
     act(() => {
       result.current.onPointerEnter();
     });
-    // Mode flips before peek-in fires.
     act(() => {
       result.current.setExpandMode('click');
     });
@@ -143,11 +139,6 @@ describe('useSidebarState — FSM transitions', () => {
   });
 
   it('REGRESSION: in hover mode, peek-in then hover-out collapses', async () => {
-    // Repro of the user-reported bug: hover-in (peek) → click whitespace
-    // (was: incorrectly pinned open) → hover-out → "did not collapse."
-    // Fix lives in desktop-sidebar.tsx: handleAsideClick is a no-op in
-    // hover mode. The hook-level invariant we test here is symmetric:
-    // from 'peeked', a hover-out alone returns to 'closed'.
     setCookie(SIDEBAR_STATE_COOKIE, 'closed');
     setCookie(SIDEBAR_EXPAND_MODE_COOKIE, 'hover');
 
@@ -183,15 +174,13 @@ describe('useSidebarState — FSM transitions', () => {
       result.current.togglePinned();
     });
     expect(result.current.state).toBe('open');
-    expect(result.current.expandMode).toBe('hover'); // mode preserved
+    expect(result.current.expandMode).toBe('hover');
 
-    // From 'open', hover-out is a no-op.
     act(() => {
       result.current.onPointerLeave();
     });
     expect(result.current.state).toBe('open');
 
-    // Toggle again → closed.
     act(() => {
       result.current.togglePinned();
     });
@@ -208,8 +197,6 @@ describe('useSidebarState — FSM transitions', () => {
   });
 
   it('cookie value beats SSR initial value (live writes survive remount)', () => {
-    // Simulates: a previous client interaction wrote 'closed' to cookie,
-    // and the SSR layer happens to ship 'open' as the default. Cookie wins.
     setCookie(SIDEBAR_STATE_COOKIE, 'closed');
     setCookie(SIDEBAR_EXPAND_MODE_COOKIE, 'click');
 

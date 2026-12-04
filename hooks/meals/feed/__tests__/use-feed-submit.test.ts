@@ -7,7 +7,6 @@ function useSubmitHarness(outcome: AnalyzeOutcome = 'staged') {
   const analyze = vi.fn().mockResolvedValue(outcome);
   const clear = vi.fn();
   const setText = vi.fn();
-  // An earlier, answered exchange: a consent refusal must leave it alone.
   const earlier: ChatMessage = {
     id: 'earlier-user',
     role: 'user',

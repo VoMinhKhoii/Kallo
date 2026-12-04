@@ -90,8 +90,6 @@ describe('usePaywallPurchase', () => {
     });
 
     act(() => result.current.clearReceipt());
-    // Money may still be moving: the pending status (and its "check again")
-    // must survive, or the buy button returns and invites a second checkout.
     expect(result.current.activationPending).toBe(true);
   });
 

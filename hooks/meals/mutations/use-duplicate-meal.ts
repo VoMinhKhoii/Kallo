@@ -11,24 +11,14 @@ import {
 } from '@/lib/domain/meals/save/save-choreography';
 
 interface DuplicateMealVariables {
-  /** The meal being re-logged — cloned for the optimistic card. */
   source: PersistedMeal;
-  /** Client-generated id shared by the optimistic card and the persisted row. */
   newMealId: string;
-  /** The day the duplicate lands on (= loggedDate). */
   originDate: string;
   loggedDate: string;
   timezoneOffset: number;
-  /** Optimistic ISO timestamp; the server response overwrites it on success. */
   loggedAt: string;
 }
 
-/**
- * "Log again" — duplicate an existing meal server-side (deterministic copy of
- * its item rows, no AI re-analysis), reconciling the new meal into the day the
- * same way a confirm does. The optimistic card is a clone of the source meal
- * under the new id so it appears instantly.
- */
 export function useDuplicateMeal(userId: string) {
   const queryClient = useQueryClient();
 
@@ -45,9 +35,6 @@ export function useDuplicateMeal(userId: string) {
         ...v.source,
         id: v.newMealId,
         loggedAt: v.loggedAt,
-        // A re-log is a brand-new meal — not a carry-over of the source's share
-        // state. Private until the save response says auto-share (off by
-        // default, a server-side preference) shared it.
         share: null,
       }),
     onSuccess: (data, v, context) =>

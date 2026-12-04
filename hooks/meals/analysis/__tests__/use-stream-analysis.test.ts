@@ -143,8 +143,6 @@ describe('useStreamAnalysis — the AI-processing consent gate', () => {
 
     expect(aiConsent.onRequired).toHaveBeenCalledOnce();
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    // Not `consentDeclined`: that takes the meal back off the screen as if
-    // the user had said "Not now". An error keeps it, with the toast.
     expect(outcome).toBe('notStaged');
     expect(state.status).toBe('error');
     expect(state.error).toBe('Allow AI processing first.');
@@ -152,7 +150,6 @@ describe('useStreamAnalysis — the AI-processing consent gate', () => {
 
   it('a refusal right after the first "Continue" is an error, with no re-ask', async () => {
     fetchMock.mockResolvedValueOnce(consentRefusal());
-    // Not on record, so `ensure()` asked and the user tapped "Continue".
     const aiConsent = gate({ consented: false, ensure: true });
 
     const { outcome, state } = await analyzeWith(aiConsent);

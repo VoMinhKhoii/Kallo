@@ -38,8 +38,6 @@ describe('useLoggingMode — the default mode follows the plan', () => {
   });
 
   it('moves to Manual when the entitlements land after first render', () => {
-    // `locked` is false while the query is in flight, so the first render is
-    // Instant; the default must follow the answer rather than freeze on it.
     mocks.locked.mockReturnValue(false);
     const { result, rerender } = renderHook(() => useLoggingMode());
     expect(result.current[0]).toBe('normal');
@@ -57,7 +55,6 @@ describe('useLoggingMode — the default mode follows the plan', () => {
     rerender();
     expect(result.current[0]).toBe('cheat');
 
-    // Even if entitlements change underneath, the pick stands.
     mocks.locked.mockReturnValue(false);
     rerender();
     expect(result.current[0]).toBe('cheat');

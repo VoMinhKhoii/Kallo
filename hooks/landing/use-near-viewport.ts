@@ -2,7 +2,6 @@
 
 import { type RefObject, useEffect, useState } from 'react';
 
-/** True once the element comes within `rootMargin` of the viewport, and stays. */
 export function useNearViewport(
   ref: RefObject<Element | null>,
   rootMargin: string

@@ -10,12 +10,6 @@ import {
 } from '@/lib/infra/auth/email-code';
 import { createClient } from '@/lib/infra/supabase/client';
 
-/**
- * "Send a new code" on the code step: waits out Supabase's per-address
- * cooldown, then sends with its own Turnstile token. One send at a time — a
- * token is single-use, and a second click while the first send is in flight
- * would spend it twice.
- */
 export function useResendCode(input: {
   email: string | null;
   next: string | null;
@@ -32,7 +26,6 @@ export function useResendCode(input: {
     return () => clearInterval(id);
   }, [cooldown]);
 
-  /** Resolves to Supabase's error, or null once a new code is on its way. */
   const resend = async (): Promise<AuthError | null> => {
     if (!email) return null;
     setResending(true);
@@ -47,7 +40,6 @@ export function useResendCode(input: {
     return sendError;
   };
 
-  // As on the email step, a check that could not run leaves it to the server.
   const ready =
     cooldown === 0 &&
     !resending &&

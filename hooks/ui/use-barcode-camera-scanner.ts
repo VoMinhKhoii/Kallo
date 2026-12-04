@@ -15,19 +15,12 @@ export interface CameraDevice {
 }
 
 interface UseBarcodeCameraScannerOptions {
-  /** Only run the camera lifecycle while both are true. */
   isActive: boolean;
-  /** Called with the raw decoded text once a barcode is read, and the frame
-   *  it was read in (a JPEG data URL, or null) so the caller can hold the
-   *  picture while the code is looked up. The scanner is stopped before this
-   *  fires, so the caller may safely start network work. */
   onDecode: (decodedText: string, frame: string | null) => void;
 }
 
-/** The element html5-qrcode renders its video into. */
 export const BARCODE_SCANNER_ELEMENT_ID = 'kallo-barcode-scanner';
 
-/** The live video's current frame, before the scanner stops and takes it. */
 function grabFrame(): string | null {
   const video = document.querySelector<HTMLVideoElement>(
     `#${BARCODE_SCANNER_ELEMENT_ID} video`
@@ -56,7 +49,7 @@ function playBeep() {
     const gain = ctx.createGain();
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.frequency.setValueAtTime(880, ctx.currentTime); // A5 note
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
     gain.gain.setValueAtTime(0.08, ctx.currentTime);
     osc.start();
     setTimeout(() => {
@@ -78,12 +71,6 @@ function vibrate() {
   }
 }
 
-/**
- * Owns the html5-qrcode camera lifecycle: starting/stopping the scanner,
- * enumerating cameras, and surfacing status for the UI. Kept separate from
- * BarcodeScannerDialog so the dialog only orchestrates steps/state and this
- * hook owns the one non-trivial effect (imperative library setup/teardown).
- */
 export function useBarcodeCameraScanner({
   isActive,
   onDecode,
@@ -96,13 +83,7 @@ export function useBarcodeCameraScanner({
     null
   );
   const qrCodeScannerRef = useRef<Html5Qrcode | null>(null);
-  // Guards a concurrent stop() — two callers (decode success + effect cleanup)
-  // can both observe isScanning === true before either stop() resolves.
   const isStoppingRef = useRef(false);
-  // Single-flight guard: html5-qrcode can fire the success callback multiple
-  // times (per decoded frame) before stop() actually halts scanning. Ensures
-  // only the first decode kicks off the scan→lookup pipeline. Reset when the
-  // scanner (re)starts for a fresh scan attempt.
   const hasDecodedRef = useRef(false);
 
   const stopScanner = useCallback(async () => {
@@ -129,15 +110,12 @@ export function useBarcodeCameraScanner({
 
     const startScanner = async () => {
       try {
-        // Kept inside the async start path (not the effect body) to avoid the
-        // react-hooks/set-state-in-effect lint on a synchronous effect setState.
         setCameraStatus('initializing');
         const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import(
           'html5-qrcode'
         );
         if (!isMounted) return;
 
-        // Query available cameras
         let devices: CameraDevice[] = [];
         try {
           devices = await Html5Qrcode.getCameras();
@@ -148,7 +126,6 @@ export function useBarcodeCameraScanner({
           console.warn('Failed to get cameras:', e);
         }
 
-        // Wait slightly for DOM element to render
         await new Promise((resolve) => setTimeout(resolve, 150));
         if (!isMounted) return;
 
@@ -168,13 +145,6 @@ export function useBarcodeCameraScanner({
         const environmentCamera = devices.find((device) =>
           /back|rear|environment|traseira|rück|arrière|sau/i.test(device.label)
         );
-        // Prefer the user's explicit choice, then a labeled rear camera. When
-        // labels are unavailable, let facingMode choose instead of assuming
-        // devices[0] is the rear lens (it is commonly the selfie camera).
-        // A plain string, never `{ ideal: … }`: html5-qrcode rejects that
-        // shape ("'facingMode' should be string or object with exact as
-        // key"), so a laptop, whose camera has no "back" label, never started.
-        // A bare string is already a preference, not a requirement.
         const cameraConfig =
           selectedCameraId ||
           environmentCamera?.id ||
@@ -185,7 +155,6 @@ export function useBarcodeCameraScanner({
           {
             fps: 25,
             qrbox: (width: number, height: number) => {
-              // Expand decodable bounds (90% width, 70% height) for reliable scan hits
               const w = Math.max(50, Math.round(width * 0.9));
               const h = Math.max(50, Math.round(height * 0.7));
               return { width: w, height: h };
@@ -193,7 +162,6 @@ export function useBarcodeCameraScanner({
             aspectRatio: 1.333333,
           },
           (decodedText: string) => {
-            // Suppress repeat firings while the first decode is in flight.
             if (hasDecodedRef.current) return;
             hasDecodedRef.current = true;
 
@@ -206,9 +174,7 @@ export function useBarcodeCameraScanner({
               onDecode(decodedText, frame);
             });
           },
-          () => {
-            // Ignore verbose scanning errors
-          }
+          () => {}
         );
 
         if (!isMounted) {

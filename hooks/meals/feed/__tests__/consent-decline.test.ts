@@ -14,10 +14,6 @@ vi.mock('@/lib/actions/meals/cheat/occasions', () => ({
   stageCheatRepeatAction: vi.fn(),
 }));
 
-// "Not now" to AI processing on a refine or a clarify sends nothing, and must
-// not take anything the user already had off the feed: a clarify's cheat card,
-// or the bubble sitting before the new run.
-
 const unrelated: ChatMessage = {
   id: 'earlier-user',
   role: 'user',

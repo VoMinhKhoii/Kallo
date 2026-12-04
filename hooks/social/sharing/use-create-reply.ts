@@ -23,7 +23,6 @@ function appendReply(
   const replies = Array.isArray(record.replies)
     ? (record.replies as ShareReply[])
     : [];
-  // Guard against a double-apply if a refetch also lands this reply.
   if (replies.some((existing) => existing.id === reply.id)) return entry;
   const repliesTotal =
     typeof record.repliesTotal === 'number'
@@ -36,8 +35,6 @@ function appendReply(
   };
 }
 
-/** Post a reply and splice the authoritative row into every mounted feed that
- * shows this share, so it appears without a refetch. */
 export function useCreateReply() {
   const t = useTranslations('groups.feed');
   const queryClient = useQueryClient();

@@ -31,16 +31,12 @@ export function useProfileForm(profile: ProfileInput) {
   const t = useTranslations('settings');
   const tValidation = useTranslations('validation.bodyMetrics');
   const [isPending, startTransition] = useTransition();
-  // Set synchronously, so a second submit (Enter while Save is pending)
-  // can't start a save that races the first and lands older values last.
   const saving = useRef(false);
   const router = useRouter();
   const settings = useSettingsDialog();
 
   const defaultValues = useMemo(() => buildDefaultValues(profile), [profile]);
 
-  // Built with locale-aware messages so validation errors follow the active
-  // locale. Shares the shape of the type-level ProfileFormValues.
   const localizedProfileSchema = useMemo(
     () =>
       createBodyMetricsSchema(bodyMetricsMessages(tValidation))
@@ -56,10 +52,6 @@ export function useProfileForm(profile: ProfileInput) {
     mode: 'onBlur',
   });
 
-  // The form lives in the app shell for the whole session (the dialog closing
-  // keeps unsaved edits), so a profile changed elsewhere arrives as new props
-  // instead of a fresh mount. Adopt it, keeping any field the user has edited
-  // but not saved.
   useEffect(() => {
     form.reset(defaultValues, { keepDirtyValues: true });
   }, [form, defaultValues]);
@@ -79,7 +71,6 @@ export function useProfileForm(profile: ProfileInput) {
   function handleSave(values: ProfileFormValues) {
     if (saving.current) return;
     saving.current = true;
-    // Compute TDEE and macros for persistence
     const bmr = calcBMR({
       biologicalSex: values.biologicalSex,
       weightKg: values.weightKg,
@@ -121,8 +112,6 @@ export function useProfileForm(profile: ProfileInput) {
         });
         form.reset(values);
         toast.success(t('saved'));
-        // The shell holds the profile the dialog opened with, and the page
-        // behind the dialog may show the old target: refetch both.
         router.refresh();
       } catch {
         toast.error(t('profilePanel.saveError'));

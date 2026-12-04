@@ -21,12 +21,6 @@ describe('useUpdateMeal', () => {
   });
 
   it('invalidates meal-dates on settle so the sidebar total is not left stale', async () => {
-    // An edit recomputes meals.calories_kcal server-side, and the timeline's
-    // per-day total is derived from the ['meal-dates'] cache. Without this the
-    // card shows the new calories while the sidebar still shows the old ones
-    // until some unrelated refetch happens. The save and delete paths already
-    // invalidate it; this one did not, because before the totals existed a
-    // gram edit could not change which DATES exist.
     vi.mocked(updateMealAction).mockResolvedValue(
       savedMealResult({ id: 'meal-1' })
     );

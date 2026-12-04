@@ -55,6 +55,8 @@ jobs:
       - run: biome ci .
       - name: Structure gate (size, folders, test placement, barrels)
         run: node scripts/ci/check-structure/check-structure.mjs --strict
+      - name: Comment ratchet (no new code comments)
+        run: node scripts/ci/check-comments/check-comments.mjs
 
   # Type Check, the unit test shards and Build gate themselves (the
   # `affected` step, then every step on its answer) instead of waiting for the

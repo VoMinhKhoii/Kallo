@@ -52,9 +52,6 @@ function updateFeedData(
   return mapFeedEntries(value, (entry) => updateEntry(entry, shareId, result));
 }
 
-/** Optimistically toggle one share across every mounted feed shape. Failed
- * mutations toggle only that share back so unrelated cache updates survive;
- * successful ones reconcile every occurrence to the authoritative count. */
 export function useToggleReaction() {
   const t = useTranslations('groups.feed');
   const queryClient = useQueryClient();
@@ -67,9 +64,6 @@ export function useToggleReaction() {
     mutationFn: (shareId: string) => toggleShareReaction(shareId),
     onMutate: async (shareId) => {
       await queryClient.cancelQueries(filters);
-      // Snapshot every affected feed so a failure restores the exact prior
-      // state — re-toggling on error would invert any concurrent authoritative
-      // update that landed while this request was in flight.
       const snapshot = queryClient.getQueriesData(filters);
       queryClient.setQueriesData(filters, (current) =>
         updateFeedData(current, shareId)

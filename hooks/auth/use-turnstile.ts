@@ -14,25 +14,14 @@ import {
 } from '@/lib/infra/security/turnstile-script';
 
 export interface TurnstileState {
-  /** Where the widget renders. Invisible unless Cloudflare needs a click. */
   containerRef: RefObject<HTMLDivElement | null>;
-  /** The current token, or null while pending / when not configured. */
   token: string | null;
-  /** False when no site key is configured (local dev): send without one. */
   required: boolean;
-  /** The script was blocked or the check errored. */
   failed: boolean;
-  /** Cloudflare is showing its checkbox, so the slot takes up room. */
   interactive: boolean;
-  /** Spend the current token and start on a fresh one. */
   reset: () => void;
 }
 
-/**
- * One Turnstile widget for one form. Tokens are single-use and live 300 s;
- * the widget refreshes an expired one by itself, and `reset` is called after
- * every send so the next send has its own.
- */
 export function useTurnstile(
   siteKey: string | null,
   language: string

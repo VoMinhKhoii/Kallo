@@ -44,6 +44,11 @@ export function gatesFor(changed) {
       cmd: 'node',
       args: ['scripts/ci/check-structure/check-structure.mjs', '--strict'],
     },
+    {
+      name: 'comments',
+      cmd: 'node',
+      args: ['scripts/ci/check-comments/check-comments.mjs'],
+    },
   ];
   if (web.length > 0)
     gates.push({
