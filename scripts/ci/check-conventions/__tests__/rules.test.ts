@@ -304,6 +304,7 @@ describe('paths named in docs', () => {
       'Also `components/logging/feed/{feed-area,feed-cards}.tsx`,',
       '`lib/ai/provider/client.ts:resolveGeminiProvider` and `docs/DATA.md#floors`.',
       'Not paths: `bun run test`, `@/lib/core/ui/cn`, `components/<feature>/`,',
+      '`app/api/v1/barcode/image/{code}`, `components/{feature}/panel.tsx`,',
       '`app/**/_components/`, `.github/workflows/cloud-run-*.yml`, `--kallo-text`.',
     ].join('\n');
     expect(repoPathsIn(markdown)).toEqual([

@@ -20,7 +20,7 @@ const TOP_LEVEL = [
 ];
 const BACKTICKED = /`([^`\s]+)`/g;
 const NOT_LITERAL = /[*<>{}$|…]|\.\.\./;
-const BRACE_SET = /\{([^{}]+)\}/;
+const BRACE_SET = /\{([^{},]*,[^{}]*)\}/;
 const LOCATION_SUFFIX =
   /(?::L?\d+(?:[-–]L?\d+)?(?::\d+)?|:[A-Za-z_][\w.]*|#[\w-]*)$/;
 const TRAILING_PUNCTUATION = /[.,;:)]+$/;

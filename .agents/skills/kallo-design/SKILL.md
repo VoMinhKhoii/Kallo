@@ -28,7 +28,7 @@ and layout**. Read only the doc for the surface you're building — not both.
 ## How to use this skill (web)
 
 1. **Read `README.md`** first — it has the full Content Fundamentals, Visual Foundations, and Iconography rules. It is the source of truth.
-2. **Pull tokens from `app/globals.css`** — every `--kallo-*` color, type, radius, shadow and spacing variable lives there, and it is the source of truth. `colors_and_type.css` and `ui_kits/tokens.js` in this folder are an older snapshot (the retired cream palette) that only the previews use; where they disagree with `globals.css`, `globals.css` wins.
+2. **Pull tokens from `app/globals.css`** — every `--kallo-*` color, type, radius, shadow and spacing variable lives there, and it is the source of truth. `colors_and_type.css` and `ui_kits/kallo_app/tokens.js` in this folder are an older snapshot (the retired cream palette) that only the previews use; where they disagree with `globals.css`, `globals.css` wins.
 3. **Inspect the preview cards in `preview/`** — 26 cards covering color, type, spacing, components and brand. Each is a self-contained HTML snippet you can crib from.
 4. **Steal from the UI kit at `ui_kits/kallo_app/`** — JSX recreations of the Landing page, App Shell, Sidebar, MealInput, MealCard, TodayDock, Heatmap, WeightChart, and three screen-level compositions. The kit boots from `index.html` with no build step.
 5. **Use real assets** — `assets/logo-wordmark.svg`, `assets/mark-nh.svg`, `assets/favicon.svg`. Do not redraw the wordmark.
