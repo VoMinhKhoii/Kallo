@@ -59,8 +59,11 @@ const listFiles = (...flags) =>
 let tree;
 function repoTree() {
   if (tree) return tree;
+  const deleted = new Set(listFiles('--deleted'));
   const paths = new Set(
-    listFiles('--cached', '--others', '--exclude-standard')
+    listFiles('--cached', '--others', '--exclude-standard').filter(
+      (file) => !deleted.has(file)
+    )
   );
   for (const file of [...paths]) {
     let folder = path.posix.dirname(file);

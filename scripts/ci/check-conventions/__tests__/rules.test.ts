@@ -17,7 +17,7 @@ import {
   needsSearchPath,
   RULES,
 } from '../rules.mjs';
-import { applies } from '../scan.mjs';
+import { applies, findings as scan } from '../scan.mjs';
 
 const hits = (id: string, source: string) => {
   const rule = RULES.find((candidate) => candidate.id === id);
@@ -347,6 +347,25 @@ describe('paths named in docs', () => {
   it('lets a doc name a path that is absent on purpose', () => {
     expect(ABSENT_ON_PURPOSE.has('lib/data')).toBe(true);
     expect(deadPaths('`lib/data/`', 'docs/ARCHITECTURE.md', known)).toEqual([]);
+  });
+
+  it('hands a rule with both roots and files every file of both', () => {
+    const seen: string[] = [];
+    const rule = {
+      id: 'probe',
+      roots: ['scripts/ci/check-conventions'],
+      files: ['package.json'],
+      exts: ['.mjs', '.json'],
+      fix: 'none',
+      items: (_source: string, file: string) => {
+        seen.push(file);
+        return [];
+      },
+    };
+    scan([rule], countFor, itemsFor);
+    expect(seen).toContain('scripts/ci/check-conventions/rules.mjs');
+    expect(seen).toContain('package.json');
+    expect(seen.some((file) => file.endsWith('.ts'))).toBe(false);
   });
 
   it('reports what a rule with items found, and nothing for other rules', () => {
