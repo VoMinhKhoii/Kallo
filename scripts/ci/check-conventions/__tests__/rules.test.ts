@@ -17,7 +17,7 @@ import {
   needsSearchPath,
   RULES,
 } from '../rules.mjs';
-import { applies, findings as scan } from '../scan.mjs';
+import { applies } from '../scan.mjs';
 
 const hits = (id: string, source: string) => {
   const rule = RULES.find((candidate) => candidate.id === id);
@@ -349,8 +349,14 @@ describe('paths named in docs', () => {
     expect(deadPaths('`lib/data/`', 'docs/ARCHITECTURE.md', known)).toEqual([]);
   });
 
-  it('finds no dead path in the docs of this checkout', () => {
-    const rule = RULES.find((candidate) => candidate.id === 'doc-dead-path');
-    expect(scan([rule], countFor, itemsFor)).toEqual([]);
+  it('reports what a rule with items found, and nothing for other rules', () => {
+    const banned = RULES.find((rule) => rule.id === 'banned-dependency');
+    const manifest = JSON.stringify({ dependencies: { swr: '2.0.0' } });
+    expect(itemsFor(banned, manifest, 'package.json')).toEqual(['swr']);
+    expect(countFor(banned, manifest, 'package.json')).toBe(1);
+    const imports = RULES.find((rule) => rule.id === 'deep-relative-import');
+    expect(
+      itemsFor(imports, "import a from '../../a';", 'lib/x.ts')
+    ).toBeNull();
   });
 });

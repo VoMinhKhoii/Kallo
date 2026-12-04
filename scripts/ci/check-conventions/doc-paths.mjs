@@ -47,26 +47,33 @@ export function repoPathsIn(markdown, roots) {
   return found;
 }
 
+const listFiles = (...flags) =>
+  execFileSync('git', ['ls-files', ...flags, '-z'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  })
+    .split('\0')
+    .filter(Boolean);
+
 let tree;
 function repoTree() {
   if (tree) return tree;
-  const files = execFileSync(
-    'git',
-    ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
-    { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }
-  )
-    .split('\0')
-    .filter(Boolean);
-  const paths = new Set(files);
-  const roots = new Set();
-  for (const file of files) {
+  const paths = new Set(
+    listFiles('--cached', '--others', '--exclude-standard')
+  );
+  for (const file of [...paths]) {
     let folder = path.posix.dirname(file);
     while (folder !== '.' && !paths.has(folder)) {
       paths.add(folder);
       folder = path.posix.dirname(folder);
     }
-    if (file.includes('/')) roots.add(file.split('/')[0]);
   }
+  const roots = new Set(
+    listFiles('--cached')
+      .filter((file) => file.includes('/'))
+      .map((file) => file.split('/')[0])
+  );
   tree = { paths, roots };
   return tree;
 }
