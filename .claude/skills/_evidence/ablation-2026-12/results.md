@@ -89,6 +89,10 @@ The 18 runs were headless and covered one task. The owner's own sessions on this
 - Deleted: `vercel-react-best-practices`, `vercel-composition-patterns`, `vercel-react-view-transitions`, `web-design-guidelines`, `/review-before-pr` and the eight agents under `.github/agents/` (432 KB), on the usage counts above.
 - "Nothing in `hooks/` exports a non-hook" is now a rule in `bun check:conventions`; eight legacy files are frozen.
 
+## Third pass, 2026-12-05: skills and docs
+
+The first two passes treated `AGENTS.md` claim by claim and everything else by size and usage. The post names skills and architecture docs too, so a third pass classified those. `inventory.md` in this folder has the table: 2,792 KB of tracked Markdown in 319 files became 1,201 KB in 145, and three checks now fail the kinds of drift the audit found (a dead path in a doc, `lib/` importing UI code, `hooks/` exporting a non-hook).
+
 ## What this eval cannot say
 
 - It measured one small bug fix. The AI pipeline, database, email, OG image and UI parts of `AGENTS.md` were never exercised.
