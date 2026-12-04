@@ -55,14 +55,39 @@ These counts cover all 18 runs and do not depend on the judge.
 
 - **The second platform was found from the code.** Every run grepped for the function, and the Dart file's own header says it mirrors the web one. No instruction was needed, and C did as well as A.
 - **Two rules changed what agents wrote.** "No code comments" (C wrote between 2 and 15 comment lines in every run) and where a Flutter test goes (C put it under a `logic/` or `charts/` folder in 4 of 6 runs).
-- **The skills did not fire.** Eight process skills were available in A, and the task met the stated trigger of at least four of them. One run invoked `feature-workflow`; it then invoked nothing else. That matches the two earlier findings in this folder.
+- **The skills did not fire in headless runs.** Eight process skills were available in A, and the task met the stated trigger of at least four of them. One run invoked `feature-workflow`; it then invoked nothing else. The owner's real sessions tell a different story (see "Real sessions" below).
 - **The docs were never opened.** 1.7 MB under `docs/` cost these runs nothing and gave them nothing.
 - **More text cost more.** A cost about a third more per run than C ($0.69 against $0.50 across both batches) for the same core result.
+
+## Real sessions, added 2026-12-05
+
+The 18 runs were headless and covered one task. The owner's own sessions on this Mac are a second source: 545 Claude Code transcripts from about 2026-11-05 to 2026-12-05 (321 sessions and their subagents), searched for skill invocations and for any tool call that names an agent-facing file. Codex and Neon sessions are not in the count, and many of the 321 are scheduled social and SEO runs that write no code.
+
+| Text | Size | Transcripts that opened it |
+|---|---|---|
+| `feature-workflow` | 3.5 KB | 41 sessions |
+| The six other discipline skills | 28 KB | 4 to 8 sessions each |
+| `kallo-design` | 298 KB | 32 |
+| `thermo-nuclear-code-quality-review` | 20 KB | 56 (the `/kship` structure pass) |
+| `vercel-react-best-practices` | 221 KB | 1 |
+| `vercel-composition-patterns` | 50 KB | 0 |
+| `vercel-react-view-transitions` | 64 KB | 0 |
+| `web-design-guidelines` | 1 KB | 1 |
+| `/review-before-pr` and its eight review agents | 92 KB | 0 runs; 2 spawns of one agent |
+| `docs/DATABASE.md` (a required pre-read) | 55 KB | 9 |
+| `docs/DATA.md`, `docs/EMAIL.md`, the latency budget spec | 30 KB | 2, 1 and 1 |
+
+- **The discipline skills do fire with the owner in the loop.** `feature-workflow` ran in 41 sessions. The headless result above (one invocation in six runs) does not carry over, so those skills stay.
+- **Four vendored skills and the old review stack were dead weight.** `AGENTS.md` called `vercel-react-best-practices` the default for all React code, and one session in a month loaded it. `/kship` replaced `/review-before-pr`, whose eight agents still put their descriptions into every session.
+- **Restated structure had already gone stale.** The Flutter folder tree in `apps/mobile-flutter/AGENTS.md` and the map in `docs/ARCHITECTURE.md` disagreed with each other and with the folders (`placeholder_screen.dart` and `calorie_ring/` no longer exist; `window/`, `panes/` and `push/` were missing).
 
 ## What changed in the repo because of this
 
 - The Flutter test-folder rule is now a lint: `bun check:structure` fails a `logic/`, `widgets/`, `providers/` or `screens/` folder under `test/features/<feature>/`. The comment rule already had its gate. In the eval the comments got through only because reverting the old fix left room under the ratchet baseline; on `main` the baseline has no room, so the gate stops a new comment.
-- No instruction text was removed beyond what the gates replaced before the runs.
+- The root `AGENTS.md` went from 30.3 KB to 14.8 KB. Nothing in it was judged by the medians. Text that restates code or serves one kind of work moved next to that work: the pipeline walk-through (6.2 KB) to `lib/ai/AGENTS.md`, the review rules (4.4 KB) to `docs/REVIEW_RULES.md`, the decision table to `docs/ARCHITECTURE.md`. The skill table and the `/kship` summary repeated what the skills say about themselves and were cut to a few lines.
+- `apps/mobile-flutter/AGENTS.md` went from 13.3 KB to 9.4 KB: the folder tree gave way to a pointer at the architecture map, which was brought in line with the real folders.
+- Deleted: `vercel-react-best-practices`, `vercel-composition-patterns`, `vercel-react-view-transitions`, `web-design-guidelines`, `/review-before-pr` and the eight agents under `.github/agents/` (432 KB), on the usage counts above.
+- "Nothing in `hooks/` exports a non-hook" is now a rule in `bun check:conventions`; seven legacy files are frozen.
 
 ## What this eval cannot say
 
@@ -72,6 +97,6 @@ These counts cover all 18 runs and do not depend on the judge.
 
 ## Open for the owner
 
-1. The discipline skills fired once in six chances. They cost a line each in the skill list. Keep them for the trap cases they were validated on, or cut them.
-2. `AGENTS.md` still carries about 7 KB on the meal pipeline and 7 KB of review rules in every session. C suggests a 1 KB root does the core job on a task like this one; a pipeline task would have to say whether that holds there.
-3. `docs/superpowers/` holds 1.1 MB of plans and specs from April to September whose work has shipped. No run opened one. Five source files and `.env.example` still point at them.
+1. The moved text is one pointer away, and these runs say agents rarely follow a pointer into `docs/`. `lib/ai/AGENTS.md` sits beside the code for that reason. A pipeline task with about eight runs a set would show whether the walk-through still reaches the agents who need it.
+2. `docs/superpowers/` holds 1.1 MB of plans and specs from April to September whose work has shipped. Five transcripts in a month touched one. Five source files and `.env.example` still point at them.
+3. Outside the repo, every Kallo session also loads the memory index (21 KB, 158 entries, many of them "merged" or "deployed" notes) and the descriptions of roughly 180 skills from personal plugins and connectors. The ablation left those out on purpose, so it says nothing about them.
