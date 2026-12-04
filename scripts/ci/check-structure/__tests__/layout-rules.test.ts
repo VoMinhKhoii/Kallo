@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clashingFiles,
+  holdsDart,
   isDartBarrel,
-  isEmpty,
   isLooseFileFolder,
   testLayerFolders,
 } from '../layout-rules.mjs';
@@ -16,6 +16,15 @@ describe('clashingFiles', () => {
         folders: ['meals', 'card', 'notes'],
       })
     ).toEqual(['meals.ts', 'card.tsx']);
+  });
+
+  it('ignores a hidden folder or node_modules', () => {
+    expect(
+      clashingFiles({
+        files: ['.cache.ts', 'node_modules.ts'],
+        folders: ['.cache', 'node_modules'],
+      })
+    ).toEqual([]);
   });
 });
 
@@ -48,11 +57,11 @@ describe('isDartBarrel', () => {
   });
 });
 
-describe('isEmpty', () => {
-  it('is a folder with no file and no subfolder', () => {
-    expect(isEmpty({ files: [], folders: [] })).toBe(true);
-    expect(isEmpty({ files: [], folders: ['tables'] })).toBe(false);
-    expect(isEmpty({ files: ['notes.md'], folders: [] })).toBe(false);
+describe('holdsDart', () => {
+  it('is a folder with a Dart file, whatever else sits beside it', () => {
+    expect(holdsDart({ files: ['units.dart', '.DS_Store'] })).toBe(true);
+    expect(holdsDart({ files: ['.DS_Store', 'notes.md'] })).toBe(false);
+    expect(holdsDart({ files: [] })).toBe(false);
   });
 });
 

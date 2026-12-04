@@ -38,18 +38,19 @@ function* directories(root, skipDotFolders = false) {
   yield here;
   for (const folder of here.folders) {
     if (folder === 'node_modules') continue;
-    if (skipDotFolders && folder.startsWith('.')) continue;
+    if (skipDotFolders && isHidden(folder)) continue;
     yield* directories(`${root}/${folder}`, skipDotFolders);
   }
 }
 
-export const isEmpty = ({ files, folders }) =>
-  files.length + folders.length === 0;
+const isHidden = (folder) =>
+  folder === 'node_modules' || folder.startsWith('.');
 
 export function clashingFiles({ files, folders }) {
+  const visible = folders.filter((folder) => !isHidden(folder));
   return files.filter(
     (file) =>
-      /\.tsx?$/.test(file) && folders.includes(file.replace(/\.tsx?$/, ''))
+      /\.tsx?$/.test(file) && visible.includes(file.replace(/\.tsx?$/, ''))
   );
 }
 
@@ -79,6 +80,8 @@ export const testLayerFolders = ({ dir, folders }) =>
 
 const dartFiles = ({ files }) => files.filter((file) => file.endsWith('.dart'));
 
+export const holdsDart = (here) => dartFiles(here).length > 0;
+
 function nameClashes() {
   return NAME_CLASH_ROOTS.flatMap((root) =>
     [...directories(root, true)].flatMap((here) =>
@@ -101,7 +104,7 @@ function migrationSubfolders() {
 
 function dartLayout() {
   const found = [];
-  if (!isEmpty(listing(`${MOBILE_LIB}/data`))) {
+  if ([...directories(`${MOBILE_LIB}/data`)].some(holdsDart)) {
     found.push(
       `${MOBILE_LIB}/data — infrastructure lives in lib/services/, static tables with their consumer`
     );
