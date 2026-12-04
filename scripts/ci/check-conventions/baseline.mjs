@@ -36,9 +36,9 @@ const key = (rule, file) => `${rule}\n${file}`;
 
 export function compareToBaseline(findings, frozen) {
   const failures = [];
-  for (const { rule, file, count } of findings) {
+  for (const { rule, file, count, items } of findings) {
     const allowed = frozen[rule]?.[file] ?? 0;
-    if (count > allowed) failures.push({ rule, file, count, allowed });
+    if (count > allowed) failures.push({ rule, file, count, allowed, items });
   }
   const current = new Map(
     findings.map(({ rule, file, count }) => [key(rule, file), count])

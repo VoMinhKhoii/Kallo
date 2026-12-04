@@ -7,9 +7,8 @@ import {
   writeBaseline,
 } from './baseline.mjs';
 import { BASELINE_FILE } from './config.mjs';
-import { deadPaths } from './doc-paths.mjs';
-import { countFor, RULES } from './rules.mjs';
-import { read, findings as scan } from './scan.mjs';
+import { countFor, itemsFor, RULES } from './rules.mjs';
+import { findings as scan } from './scan.mjs';
 
 const COMMAND = 'bun check:conventions';
 const args = process.argv.slice(2);
@@ -41,9 +40,10 @@ function acceptedRules() {
 const fixFor = (id) => RULES.find((rule) => rule.id === id).fix;
 
 function printFailures(failures) {
-  for (const { rule, file, count, allowed } of failures) {
+  for (const { rule, file, count, allowed, items } of failures) {
+    const named = items ? ` (${items.join(', ')})` : '';
     console.error(
-      `  FAIL ${file} — ${rule}: ${count} found, ${allowed} allowed. ${fixFor(rule)}`
+      `  FAIL ${file} — ${rule}: ${count} found${named}, ${allowed} allowed. ${fixFor(rule)}`
     );
   }
   if (failures.length > 0) {
@@ -54,16 +54,7 @@ function printFailures(failures) {
   }
 }
 
-const found = scan(RULES, countFor);
-
-if (args.includes('--dead-paths')) {
-  for (const { rule, file } of found) {
-    if (rule !== 'doc-dead-path') continue;
-    for (const dead of deadPaths(read(file), file))
-      console.log(`${file}: ${dead}`);
-  }
-  process.exit(0);
-}
+const found = scan(RULES, countFor, itemsFor);
 
 if (args.includes('--write-baseline')) {
   const next = tightenedBaseline(found, readBaseline(), acceptedRules());

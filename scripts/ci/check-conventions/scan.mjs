@@ -36,14 +36,15 @@ export const applies = (rule, file) =>
   !(rule.exclude ?? []).some((skip) => file.startsWith(skip)) &&
   !(rule.skipTests && file.includes('/__tests__/'));
 
-export function findings(rules, countFor) {
+export function findings(rules, countFor, itemsFor = () => null) {
   const found = [];
   const record = (active, file) => {
     if (active.length === 0) return;
     const source = read(file);
     for (const rule of active) {
-      const count = countFor(rule, source, file);
-      if (count > 0) found.push({ rule: rule.id, file, count });
+      const items = itemsFor(rule, source, file);
+      const count = items ? items.length : countFor(rule, source, file);
+      if (count > 0) found.push({ rule: rule.id, file, count, items });
     }
   };
   const roots = [...new Set(rules.flatMap((rule) => rule.roots ?? []))];

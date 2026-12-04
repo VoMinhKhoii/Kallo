@@ -166,7 +166,7 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   Membership/moderation invalidation and account changes still rebuild the affected
   providers, and signed-out cached providers make no request. Failed initial loads
   are not retained. Server `readThroughAt` receipts clear only an older group-list
-  snapshot's covered unread state (`data/read_state/`); newer messages/list snapshots
+  snapshot's covered unread state (`lib/features/circle/data/read_state/`); newer messages/list snapshots
   stay unread. Remote group-list changes reconcile at most once per minute of feed
   loads. Older servers without receipts keep the original list-refetch behavior.
 - **Navigation:** `go_router` with a `StatefulShellRoute` behind a **floating pill

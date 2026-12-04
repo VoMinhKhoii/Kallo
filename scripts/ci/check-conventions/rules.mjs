@@ -163,18 +163,22 @@ export const RULES = [
     ],
     exts: ['.md'],
     exclude: ['docs/superpowers/', '.claude/skills/_evidence/'],
-    count: (source, file) => deadPaths(source, file).length,
-    fix: 'a backticked repo path in this doc does not exist: correct it or drop the mention (`node scripts/ci/check-conventions/check-conventions.mjs --dead-paths` lists them)',
+    items: (source, file) => deadPaths(source, file),
+    fix: 'a backticked repo path in this doc does not exist: correct it or drop the mention',
   },
   {
     id: 'banned-dependency',
     files: ['package.json'],
-    count: (source) => bannedDependencies(JSON.parse(source)).length,
+    items: (source) => bannedDependencies(JSON.parse(source)),
     fix: `this library has a chosen replacement here (${replacements}): remove it with \`bun remove\``,
   },
 ];
 
+export const itemsFor = (rule, source, file) =>
+  rule.items ? rule.items(source, file) : null;
+
 export function countFor(rule, source, file) {
+  if (rule.items) return rule.items(source, file).length;
   return rule.count
     ? rule.count(source, file)
     : matchingLines(source, rule.pattern);

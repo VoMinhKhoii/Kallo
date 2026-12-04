@@ -150,7 +150,7 @@ them; the review's job is to stop drift.
    implementation is fine. Import through the `@/` alias. Filenames are kebab-case on web
    and snake_case in Dart; Flutter tests mirror `lib/` under `test/`.
 
-7. **Split along seams, never mechanically.**
+6. **Split along seams, never mechanically.**
    - Good splits reduce the number of concepts per file: pure functions →
      `lib/<feature>/`, subcomponents → sibling files in the same folder,
      stage-per-file for pipelines, one action per file for server-action modules.
@@ -164,7 +164,7 @@ Escalate findings when you see:
 
 - A complicated implementation where a cleaner reframing could delete whole categories of complexity.
 - Refactors that move code around but fail to reduce the number of concepts a reader must hold in their head.
-- A file crossing (or racing toward) 400 LOC — or a component/widget file crossing 200 — due to the PR, especially if the new code could be split out along a real seam.
+- A file crossing (or racing toward) a `bun check:structure` size limit due to the PR, especially if the new code could be split out along a real seam.
 - A mechanical split done to appease the size gate that scatters one concept across files.
 - New files dumped into an already crowded flat folder instead of a sub-concern subfolder.
 - Feature-private code parked in `shared/`/`lib/` top level with a single consumer.
@@ -239,7 +239,7 @@ The bar for approval is:
 
 - no clear structural regression
 - no obvious missed opportunity to make the implementation dramatically simpler when such a path is visible
-- no unjustified size-limit crossing (400 source / 200 component) and no gate-appeasing mechanical split
+- no unjustified size-limit crossing and no gate-appeasing mechanical split
 - no obvious spaghetti-growth from special-case branching
 - no violation of the File & Folder Organization standards (nesting, folder size, colocation, barrels)
 - no obviously hacky or magical abstraction that makes the code harder to reason about

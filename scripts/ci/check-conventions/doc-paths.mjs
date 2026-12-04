@@ -2,30 +2,25 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { REPO_ROOT } from './config.mjs';
 
-const TOP_LEVEL = [
-  'app',
-  'components',
-  'lib',
-  'hooks',
-  'scripts',
-  'docs',
-  'apps',
-  'supabase',
-  'messages',
-  'e2e',
-  'i18n',
-  '.github',
-  '.claude',
-  '.agents',
-];
 const BACKTICKED = /`([^`\s]+)`/g;
-const NOT_LITERAL = /[*<>{}$|…]|\.\.\./;
+const NOT_LITERAL = /[*<>{}$|…]|\.\.\.|NNNN/;
 const BRACE_SET = /\{([^{},]*,[^{}]*)\}/;
 const LOCATION_SUFFIX =
   /(?::L?\d+(?:[-–]L?\d+)?(?::\d+)?|:[A-Za-z_][\w.]*|#[\w-]*)$/;
 const TRAILING_PUNCTUATION = /[.,;:)]+$/;
-const MODULE_EXTENSIONS = ['', '.ts', '.tsx', '.mjs', '.js', '.dart'];
 const MOBILE_ROOT = 'apps/mobile-flutter';
+const MOBILE_DOCS = [
+  `${MOBILE_ROOT}/`,
+  'apps/docs/mobile/',
+  '.agents/skills/kallo-design/mobile.md',
+];
+
+export const ABSENT_ON_PURPOSE = new Map([
+  ['lib/data', 'docs say this folder was removed'],
+  ['apps/mobile', 'the React Native app the docs say was removed'],
+  [`${MOBILE_ROOT}/android/key.properties`, 'a gitignored signing file'],
+  ['.claude/worktrees', 'a gitignored folder Claude Code creates'],
+]);
 
 function expandBraces(token) {
   const set = BRACE_SET.exec(token);
@@ -35,7 +30,7 @@ function expandBraces(token) {
     .flatMap((option) => expandBraces(token.replace(set[0], option.trim())));
 }
 
-export function repoPathsIn(markdown) {
+export function repoPathsIn(markdown, roots) {
   const found = [];
   for (const [, token] of markdown.matchAll(BACKTICKED)) {
     for (const expanded of expandBraces(token)) {
@@ -44,7 +39,7 @@ export function repoPathsIn(markdown) {
         .replace(TRAILING_PUNCTUATION, '')
         .replace(LOCATION_SUFFIX, '')
         .replace(/\/+$/, '');
-      if (TOP_LEVEL.some((root) => literal.startsWith(`${root}/`))) {
+      if (roots.has(literal.split('/')[0]) && literal.includes('/')) {
         found.push(literal);
       }
     }
@@ -52,9 +47,9 @@ export function repoPathsIn(markdown) {
   return found;
 }
 
-let known;
-function knownPaths() {
-  if (known) return known;
+let tree;
+function repoTree() {
+  if (tree) return tree;
   const files = execFileSync(
     'git',
     ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
@@ -62,29 +57,26 @@ function knownPaths() {
   )
     .split('\0')
     .filter(Boolean);
-  known = new Set(files);
+  const paths = new Set(files);
+  const roots = new Set();
   for (const file of files) {
     let folder = path.posix.dirname(file);
-    while (folder !== '.' && !known.has(folder)) {
-      known.add(folder);
+    while (folder !== '.' && !paths.has(folder)) {
+      paths.add(folder);
       folder = path.posix.dirname(folder);
     }
+    if (file.includes('/')) roots.add(file.split('/')[0]);
   }
-  return known;
+  tree = { paths, roots };
+  return tree;
 }
 
-export function deadPaths(
-  markdown,
-  file,
-  exists = (candidate) => knownPaths().has(candidate)
-) {
-  const bases = ['', `${MOBILE_ROOT}/`, `${path.posix.dirname(file)}/`];
-  return repoPathsIn(markdown).filter(
+export function deadPaths(markdown, file, known = repoTree()) {
+  const mobile = MOBILE_DOCS.some((prefix) => file.startsWith(prefix));
+  return repoPathsIn(markdown, known.roots).filter(
     (literal) =>
-      !bases.some((base) =>
-        MODULE_EXTENSIONS.some((extension) =>
-          exists(path.posix.normalize(`${base}${literal}${extension}`))
-        )
-      )
+      !ABSENT_ON_PURPOSE.has(literal) &&
+      !known.paths.has(literal) &&
+      !(mobile && known.paths.has(`${MOBILE_ROOT}/${literal}`))
   );
 }

@@ -27,7 +27,7 @@ lib/          domain, data, and infrastructure — imports from neither of the a
 `hooks/` fails `lib-import-ui`, and `hooks/` importing `components/` fails
 `hooks-import-components`. The files frozen in `conventions-baseline.json` are the legacy
 exceptions, to be moved. One of them is deliberate: `hooks/auth/use-google-identity.ts` reads
-`useAuthDialog` from `components/auth/auth-provider`. That import is a hook consuming the React
+`useAuthDialog` from `components/auth/auth-provider.tsx`. That import is a hook consuming the React
 context whose provider owns it, state depending on state and not on presentation, and the
 context cannot move to `hooks/` without `hooks/` exporting a non-hook value.
 

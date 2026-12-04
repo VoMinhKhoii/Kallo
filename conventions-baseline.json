@@ -110,14 +110,6 @@
       "lib/seo/tools/copy/vi/site.ts": 1,
       "lib/seo/tools/copy/vi/tdee.ts": 1
     },
-    "doc-dead-path": {
-      ".claude/skills/delete-comment/SKILL.md": 1,
-      ".claude/skills/probe-state-before-acting/SKILL.md": 1,
-      "apps/docs/mobile/README.md": 1,
-      "apps/docs/mobile/architecture.md": 2,
-      "apps/docs/mobile/releasing-android.md": 1,
-      "docs/ARCHITECTURE.md": 2
-    },
     "hardcoded-color-class": {
       "components/auth/apple-sign-in-button.tsx": 1,
       "components/auth/google-sign-in-button.tsx": 1,

@@ -145,9 +145,12 @@ function failingGates(root, sha) {
 
 const root = git('rev-parse', '--show-toplevel') ?? process.cwd();
 const onHead = process.argv.includes('--head');
-const commits = onHead
-  ? [git('rev-parse', 'HEAD')].filter(Boolean)
-  : pushedCommits(readFileSync(0, 'utf8'));
+const head = onHead ? git('rev-parse', 'HEAD') : null;
+if (onHead && !head) {
+  process.stderr.write('Could not read HEAD: run this inside the repo.\n');
+  process.exit(1);
+}
+const commits = onHead ? [head] : pushedCommits(readFileSync(0, 'utf8'));
 const failures = commits.flatMap((sha) => failingGates(root, sha));
 if (failures.length > 0) {
   const verdict = onHead
@@ -159,6 +162,6 @@ if (failures.length > 0) {
 if (onHead) {
   const dirty = git('status', '--porcelain') !== '';
   process.stdout.write(
-    `Gates pass on ${commits[0]?.slice(0, 10)}.${dirty ? ' Uncommitted changes were not checked.' : ''}\n`
+    `Gates pass on ${head.slice(0, 10)}.${dirty ? ' Uncommitted changes were not checked.' : ''}\n`
   );
 }
