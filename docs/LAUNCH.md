@@ -38,7 +38,7 @@ It returns `granted`, `no_account` (no account with that email), `not_enrolled` 
 
 ## Emails
 
-Each email is claimed by setting its `*_sent_at` column before it is sent, so two runs never send the same email. When every provider refuses with a retryable error (over quota), the claim is undone and the run stops sending, so sign-in codes keep the remaining quota. A permanent refusal (a bounced address) stays marked and is not retried.
+Each email is claimed by setting its `*_sent_at` column before it is sent, so two runs never send the same email. When every provider is over quota (a rate-limit error) or none can be reached (`EmailProviderUnreachableError`), the claim is undone and the run stops sending, so sign-in codes keep the remaining quota and the email goes out on a later run. A permanent refusal (a bounced, suppressed or rejected address) stays marked, is counted as failed and is not retried, and the run moves on to the next email.
 
 | Email | When | Column |
 | --- | --- | --- |

@@ -5,6 +5,7 @@ vi.mock('@/lib/infra/db/client', () => ({ db: {} }));
 import { Errors } from '@/lib/core/errors/catalog';
 import type { ClaimedEmail, LaunchEmailKind } from '@/lib/domain/launch/outbox';
 import { deliver, EMAIL_BUDGET_PER_TICK } from '@/lib/domain/launch/tick';
+import { EmailProviderUnreachableError } from '@/lib/infra/email/send';
 
 const message = { subject: 's', html: '<p>h</p>', text: 't' };
 
@@ -91,6 +92,20 @@ describe('launch email delivery', () => {
     });
     expect(only.released).toEqual([]);
     error.mockRestore();
+  });
+
+  it('gives an email back to the queue and stops when no provider can be reached', async () => {
+    const only = queueKind('prize', ['a@x.test', 'b@x.test']);
+    const send = vi.fn(async () => {
+      throw new EmailProviderUnreachableError(new TypeError('fetch failed'));
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const result = await deliver([only.kind], new Date(), send);
+
+    expect(result).toEqual({ emailsSent: 0, emailsFailed: 0, throttled: true });
+    expect(only.released).toEqual(['prize-0', 'prize-1']);
+    warn.mockRestore();
   });
 
   it('skips a row with no address without sending', async () => {

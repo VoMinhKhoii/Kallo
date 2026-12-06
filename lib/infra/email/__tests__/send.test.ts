@@ -228,7 +228,12 @@ describe('sendEmail', () => {
 
     await expect(
       sendEmail({ to: 'a@b.co', message: MESSAGE })
-    ).rejects.toMatchObject({ code: 'INTERNAL' });
+    ).rejects.toMatchObject({
+      code: 'INTERNAL',
+      status: 500,
+      retryable: true,
+      name: 'EmailProviderUnreachableError',
+    });
   });
 
   it('fails loudly when the token is set but the account id is not', async () => {

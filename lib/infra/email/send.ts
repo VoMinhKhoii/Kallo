@@ -1,4 +1,5 @@
 import { withDeadline } from '@/lib/core/async/with-deadline';
+import { AppError } from '@/lib/core/errors/app-error';
 import { Errors } from '@/lib/core/errors/catalog';
 import { reportError } from '@/lib/infra/telemetry/monitoring/report-error';
 import type { OutboundEmail, ProviderSendResponse } from './client';
@@ -31,6 +32,13 @@ export interface SendEmailResult {
 }
 
 class SendDeadline extends Error {}
+
+export class EmailProviderUnreachableError extends AppError {
+  constructor(cause: unknown) {
+    super('INTERNAL', 500, true, 'Could not reach the email provider.', cause);
+    this.name = 'EmailProviderUnreachableError';
+  }
+}
 
 type Attempt =
   | { kind: 'answered'; response: ProviderSendResponse }
@@ -119,7 +127,7 @@ function worthFallingBack(outcome: Attempt): boolean {
 function settle(outcome: Attempt, subject: string): SendEmailResult {
   if (outcome.kind === 'late') return { id: null, skipped: false };
   if (outcome.kind === 'unreachable') {
-    throw Errors.internal(outcome.cause, 'Could not reach the email provider.');
+    throw new EmailProviderUnreachableError(outcome.cause);
   }
   const { response } = outcome;
   const failure = failureOf(response);
