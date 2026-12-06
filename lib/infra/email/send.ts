@@ -1,13 +1,19 @@
 import { withDeadline } from '@/lib/core/async/with-deadline';
 import { Errors } from '@/lib/core/errors/catalog';
 import { reportError } from '@/lib/infra/telemetry/monitoring/report-error';
-import { type CloudflareSendResponse, postEmail } from './client';
+import {
+  type OutboundEmail,
+  type ProviderSendResponse,
+  postEmail,
+} from './client';
 import {
   EMAIL_SEND_TIMEOUT_MS,
   emailSendingConfigured,
   fromAddress,
   replyToAddress,
+  resendFallbackConfigured,
 } from './config';
+import { postResendEmail } from './resend-client';
 
 /** What every template in lib/email/templates returns. */
 export interface EmailMessage {
@@ -33,13 +39,26 @@ export interface SendEmailResult {
 
 class SendDeadline extends Error {}
 
+interface Provider {
+  name: string;
+  post: (email: OutboundEmail) => Promise<ProviderSendResponse>;
+}
+
+const cloudflare: Provider = { name: 'Cloudflare', post: postEmail };
+const resend: Provider = { name: 'Resend', post: postResendEmail };
+
+type Attempt =
+  | { kind: 'answered'; response: ProviderSendResponse }
+  | { kind: 'late' }
+  | { kind: 'unreachable'; cause: unknown };
+
 /** Statuses worth retrying: throttling and provider-side failures. */
 function isRetryableStatus(status: number): boolean {
   return status === 429 || status === 408 || status >= 500;
 }
 
-/** Why a send failed, or null when Cloudflare took it. */
-function failureOf(response: CloudflareSendResponse): string | null {
+/** Why a send failed, or null when the provider took it. */
+function failureOf(response: ProviderSendResponse): string | null {
   if (!response.success) {
     const detail = response.errors.map((e) => `${e.code} ${e.message}`);
     return `HTTP ${response.status}: ${detail.join('; ') || 'no error body'}`;
@@ -50,8 +69,88 @@ function failureOf(response: CloudflareSendResponse): string | null {
   return null;
 }
 
+function watchLateOutcome(
+  provider: Provider,
+  subject: string,
+  pending: Promise<ProviderSendResponse>
+): void {
+  console.warn(
+    `[email] "${subject}" not answered by ${provider.name} within the deadline; counting it as sent`
+  );
+  pending.then(
+    (late) => {
+      const failure = failureOf(late);
+      if (failure) {
+        console.error(
+          `[email] "${subject}" failed after the deadline (${provider.name}): ${failure}`
+        );
+        reportError(
+          new Error(`send failed after the deadline: ${failure}`),
+          '[email]'
+        );
+      }
+    },
+    (error: unknown) => {
+      console.error(
+        `[email] "${subject}" failed after the deadline (${provider.name}):`,
+        error
+      );
+      reportError(error, '[email]');
+    }
+  );
+}
+
+async function attempt(
+  provider: Provider,
+  email: OutboundEmail,
+  waitMs: number
+): Promise<Attempt> {
+  const pending = provider.post(email);
+  try {
+    const response = await withDeadline(
+      pending,
+      waitMs,
+      () => new SendDeadline()
+    );
+    return { kind: 'answered', response };
+  } catch (cause) {
+    if (cause instanceof SendDeadline) {
+      watchLateOutcome(provider, email.subject, pending);
+      return { kind: 'late' };
+    }
+    return { kind: 'unreachable', cause };
+  }
+}
+
+function worthFallingBack(outcome: Attempt): boolean {
+  if (outcome.kind === 'unreachable') return true;
+  return (
+    outcome.kind === 'answered' &&
+    !outcome.response.success &&
+    isRetryableStatus(outcome.response.status)
+  );
+}
+
+function settle(outcome: Attempt, subject: string): SendEmailResult {
+  if (outcome.kind === 'late') return { id: null, skipped: false };
+  if (outcome.kind === 'unreachable') {
+    throw Errors.internal(outcome.cause, 'Could not reach the email provider.');
+  }
+  const { response } = outcome;
+  const failure = failureOf(response);
+  if (failure) {
+    console.error(`[email] "${subject}" failed: ${failure}`);
+    if (!response.success && isRetryableStatus(response.status)) {
+      throw Errors.rateLimited('Email provider is busy. Please try again.');
+    }
+    throw Errors.internal(new Error(failure), 'Could not send the email.');
+  }
+  return { id: response.messageId, skipped: false };
+}
+
 /**
- * Send one transactional email through Cloudflare Email Sending.
+ * Send one transactional email through Cloudflare Email Sending, or through
+ * Resend when Cloudflare is throttled, over its daily quota or unreachable.
  *
  * Deliberately forgiving about configuration: with no
  * `CLOUDFLARE_EMAIL_API_TOKEN` the call is a logged no-op rather than a throw,
@@ -80,64 +179,27 @@ export async function sendEmail({
     return { id: null, skipped: true };
   }
 
-  const pending = postEmail({
+  const email: OutboundEmail = {
     from: fromAddress(),
     to,
     replyTo: replyToAddress(),
     subject: message.subject,
     html: message.html,
     text: message.text,
-  });
+  };
+  const startedAt = Date.now();
+  const first = await attempt(cloudflare, email, EMAIL_SEND_TIMEOUT_MS);
 
-  let response: CloudflareSendResponse;
-  try {
-    response = await withDeadline(
-      pending,
-      EMAIL_SEND_TIMEOUT_MS,
-      () => new SendDeadline()
+  const remainingMs = EMAIL_SEND_TIMEOUT_MS - (Date.now() - startedAt);
+  if (
+    worthFallingBack(first) &&
+    resendFallbackConfigured() &&
+    remainingMs > 0
+  ) {
+    console.warn(
+      `[email] "${message.subject}" refused by Cloudflare; sending through Resend`
     );
-  } catch (cause) {
-    if (cause instanceof SendDeadline) {
-      console.warn(
-        `[email] "${message.subject}" not answered within ${EMAIL_SEND_TIMEOUT_MS} ms; counting it as sent`
-      );
-      // The caller already reported success, so this is the only trace of a
-      // late failure: log it and send it to Sentry.
-      pending.then(
-        (late) => {
-          const failure = failureOf(late);
-          if (failure) {
-            console.error(
-              `[email] "${message.subject}" failed after the deadline: ${failure}`
-            );
-            reportError(
-              new Error(`send failed after the deadline: ${failure}`),
-              '[email]'
-            );
-          }
-        },
-        (error: unknown) => {
-          console.error(
-            `[email] "${message.subject}" failed after the deadline:`,
-            error
-          );
-          reportError(error, '[email]');
-        }
-      );
-      return { id: null, skipped: false };
-    }
-    // Anything else (DNS, socket, missing account id) is a transport failure.
-    throw Errors.internal(cause, 'Could not reach the email provider.');
+    return settle(await attempt(resend, email, remainingMs), message.subject);
   }
-
-  const failure = failureOf(response);
-  if (failure) {
-    console.error(`[email] "${message.subject}" failed: ${failure}`);
-    if (!response.success && isRetryableStatus(response.status)) {
-      throw Errors.rateLimited('Email provider is busy. Please try again.');
-    }
-    throw Errors.internal(new Error(failure), 'Could not send the email.');
-  }
-
-  return { id: response.messageId, skipped: false };
+  return settle(first, message.subject);
 }

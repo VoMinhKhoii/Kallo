@@ -31,3 +31,7 @@ export function replyToAddress(): string {
 export function emailSendingConfigured(): boolean {
   return Boolean(process.env.CLOUDFLARE_EMAIL_API_TOKEN);
 }
+
+export function resendFallbackConfigured(): boolean {
+  return Boolean(process.env.RESEND_API_KEY);
+}

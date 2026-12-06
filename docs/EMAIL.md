@@ -49,7 +49,28 @@ Limits (account-wide, shared with SMTP): 3,000 emails a month are included in
 Workers Paid, then $0.35 per 1,000; a daily quota that starts low and grows
 with reputation (dashboard → Email Sending; raise it with Cloudflare's limit
 increase form); 50 recipients and 5 MiB per message. Quota is not reported in
-the API response, so watch the dashboard.
+the API response, so watch the dashboard. Read it with
+`GET /accounts/<id>/email/sending/limits`; it was 200 a day on 2026-12-06, and
+a raise to 5,000 a day was requested through the form that day.
+
+### Resend fallback
+
+When Cloudflare answers 429, 408 or 5xx, or cannot be reached, `sendEmail`
+sends the same email through Resend (`resend-client.ts`, one POST to
+`https://api.resend.com/emails`) with whatever is left of the 4 s deadline.
+It needs `RESEND_API_KEY`; without it a Cloudflare refusal is thrown as
+before. A request Cloudflare rejected as invalid and an address it saw bounce
+are not resent.
+
+Resend sends from the same `mail.kallo.fit` address: its DKIM
+(`resend._domainkey.mail`) and return-path (`send.mail`) records are still in
+DNS from before the move to Cloudflare. The free plan allows 100 emails a day
+and 3,000 a month; past that it also answers 429 and queues nothing. Resend
+Pro ($20 a month) has no daily cap.
+
+Cloudflare Email Sending is for transactional email only. Marketing sends,
+such as a launch announcement to the waitlist, go through Resend Broadcasts,
+which do not count toward the transactional quota.
 
 ## Auth email
 
@@ -156,9 +177,10 @@ and skip the quota, so use one for testing.
 
 ## Deployment
 
-`CLOUDFLARE_EMAIL_API_TOKEN` and `SEND_EMAIL_HOOK_SECRET` come from Secret
-Manager (`kallo-prod-cloudflare-email-api-token`,
-`kallo-prod-send-email-hook-secret`) — see `docs/GOOGLE_CLOUD_RUN.md`.
+`CLOUDFLARE_EMAIL_API_TOKEN`, `RESEND_API_KEY` and `SEND_EMAIL_HOOK_SECRET`
+come from Secret Manager (`kallo-prod-cloudflare-email-api-token`,
+`kallo-prod-resend-api-key`, `kallo-prod-send-email-hook-secret`) — see
+`docs/GOOGLE_CLOUD_RUN.md`. The Resend key is send-only.
 `CLOUDFLARE_ACCOUNT_ID` is the `R2_ACCOUNT_ID` repo variable (same account).
 Domain onboarding, the hook URI, and the required Cloudflare WAF skip rule are
 in `docs/PROD_DOMAIN_SETUP.md` §7b.
