@@ -51,6 +51,10 @@ Emails go out in that order of priority, in the user's `preferred_locale`. Their
 
 The waitlist launch announcement is not part of the engine: it is a campaign in the admin console's Email tab, sent to the confirmed waitlist in batches the founder chooses.
 
+## Storage
+
+Against the 500 MB database plan: a `launch_participants` row is about 160 B with its primary key and lucky-number index, and each account has at most two `launch_missions` rows of about 250 B each with the unique and partial indexes, so about 660 B per account: 10,000 accounts take about 6.6 MB. `email_templates` holds a fixed 28 rows (14 emails × 2 languages); the built-in versions total about 84 KB of text (the largest row about 4 KB), and an admin override adds at most as much again, so it stays under 200 KB.
+
 ## Admin queries
 
 ```sql
