@@ -51,7 +51,9 @@ function shapeDish(
   const counted = facts.count !== null;
   const unit = facts.unitWord?.slice(0, MAX_UNIT_TOKEN) ?? null;
   const vietnamese = (name: string, en: string) =>
-    outputLanguage === 'vi' || VIETNAMESE_LETTER.test(name) ? name : en;
+    outputLanguage === 'vi' || VIETNAMESE_LETTER.test(name.normalize('NFC'))
+      ? name
+      : en;
   const query = (name: string, en: string) => en.trim() || name;
   const typedVessel =
     facts.vessel && (!single || !counted) ? facts.vessel : null;

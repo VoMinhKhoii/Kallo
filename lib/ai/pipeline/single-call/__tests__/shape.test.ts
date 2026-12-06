@@ -198,6 +198,29 @@ describe('shapeAnswer and holdAnswerToText', () => {
     expect(decomposition.mealItems[1].vesselToken).toBeUndefined();
   });
 
+  it('gives no soup bowl to a food whose name only contains a soup word', () => {
+    const { decomposition } = held(
+      'miếng thịt nướng, miến gà, bún chả',
+      [
+        dish({ n: 'Miếng thịt nướng', en: 'grilled pork', how: 'nướng' }),
+        dish({ n: 'Miến gà', en: 'chicken glass noodle soup', how: 'nấu' }),
+        dish({
+          n: 'Bún chả',
+          en: 'grilled pork with rice vermicelli',
+          how: 'nướng',
+          parts: [
+            { n: 'bún', en: 'rice vermicelli', g: 180 },
+            { n: 'nước dùng'.normalize('NFD'), en: 'broth', g: 120 },
+          ],
+        }),
+      ],
+      'vi'
+    );
+    expect(decomposition.mealItems[0].vesselToken).toBeUndefined();
+    expect(decomposition.mealItems[1].vesselToken).toBe('tô');
+    expect(decomposition.mealItems[2].vesselToken).toBe('tô');
+  });
+
   it('keeps a typed zero as a dish at zero grams', () => {
     const { decomposition, estimates } = held(
       '0 slices of pizza, 1 can of coke',

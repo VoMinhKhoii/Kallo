@@ -38,10 +38,13 @@ const LARGE = wholeWords(
 );
 const MEDIUM = wholeWords('medium|regular|vừa');
 const BIG_IN_VIETNAMESE = wholeWords('to');
-const NUMBER_RANGE = /\d\s+to\s+\d/i;
+const FIGURE_MARK = '#';
+const NUMBER_RANGE = wholeWords(
+  '(?:[\\d#½¼¾]|one|two|three|four|five|six|seven|eight|nine|ten|half)\\s+to\\s+(?:[\\d#½¼¾]|a|an|one|two|three|four|five|six|seven|eight|nine|ten)'
+);
 const LEADING_NUMBER =
   /^\s*(?:(\d+)\s+(\d+)\s*\/\s*(\d+)|(\d+)\s*\/\s*(\d+)|(\d+(?:[.,]\d+)?)\s*([½¼¾])?|([½¼¾]))/u;
-const NUMBER_GOES_ON = /^(?:[.,]?\d|\s*(?:[-–%/]|to\s+\d|đến\s+\d))/iu;
+const NUMBER_GOES_ON = /^(?:[.,]?\d|\s*(?:[-–%/]|to\s+[\d#]|đến\s+[\d#]))/iu;
 const LEADING_HALF = /^\s*(?:half|nửa|nua)(?!\p{L})(?!\s+(?:a\s+)?dozen)/iu;
 const LEADING_ONE = /^\s*(?:a|an|one|một|mot)(?!\p{L})/iu;
 const FRACTION_SIGNS: Record<string, number> = {
@@ -134,6 +137,7 @@ const NOT_A_UNIT = new Set([
   'lớn',
   'bự',
   'to',
+  'đến',
   'đầy',
   'vừa',
 ]);
@@ -228,6 +232,7 @@ function leadingNumber(number: RegExpMatchArray): number | null {
 }
 
 function typedCount(pieces: number, beside: string): number | null {
+  if (NUMBER_RANGE.test(beside)) return null;
   const number = beside.match(LEADING_NUMBER);
   if (number) {
     const goesOn = NUMBER_GOES_ON.test(beside.slice(number[0].length));
@@ -260,7 +265,7 @@ export function readTypedAmount(
   const rest = figures.reduceRight(
     (text, span) =>
       text.slice(0, span.start) +
-      ' '.repeat(span.end - span.start) +
+      FIGURE_MARK.repeat(span.end - span.start) +
       text.slice(span.end),
     amount
   );

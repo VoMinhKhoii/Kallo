@@ -84,14 +84,16 @@ const NAMED_SOUP = wordsPattern('soup|súp|laksa|canh|lẩu|hotpot');
 const NOT_SERVED_AS_SOUP = wordsPattern(
   'xào|chiên|trộn|cuốn|khô|stir-fried|fried|dry'
 );
+const SOUP_DISH_WORDS = wordsPattern(SOUP_DISH.source);
+const SOUP_PART_WORDS = wordsPattern(SOUP_INGREDIENT.source);
 
 export function isSoupDish(name: string, partNames: string[]): boolean {
   const text = nfc(name);
   if (NOT_SERVED_AS_SOUP.test(text)) return false;
   return (
-    SOUP_DISH.test(text) ||
+    SOUP_DISH_WORDS.test(text) ||
     NAMED_SOUP.test(text) ||
-    partNames.some((part) => SOUP_INGREDIENT.test(part))
+    partNames.some((part) => SOUP_PART_WORDS.test(nfc(part)))
   );
 }
 // A milk tea or bubble tea is sold in a 500 ml cup at its smallest size.

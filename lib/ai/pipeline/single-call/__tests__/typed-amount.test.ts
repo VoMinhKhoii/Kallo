@@ -111,6 +111,33 @@ describe('readTypedAmount, counts and containers', () => {
     ).toBeNull();
   });
 
+  it('reads no count and no size from a range of weights or calories', () => {
+    expect(
+      read('200 to 250 kcal', 'granola bar, 200 to 250 kcal', { kcal: 225 })
+    ).toMatchObject({ count: null, size: null, unitWord: null });
+    expect(
+      read('200 đến 250 kcal', 'thanh granola, 200 đến 250 kcal', {
+        kcal: 225,
+      })
+    ).toMatchObject({ count: null, size: null, unitWord: null });
+    expect(
+      read('1 bowl, 300 to 400 kcal', '1 bowl of chili, 300 to 400 kcal', {
+        kcal: 350,
+      })
+    ).toMatchObject({ vessel: 'bowl', count: 1, size: null });
+    expect(
+      read('150g to 200g', '150g to 200g rice', { grams: 175 })
+    ).toMatchObject({ count: null, size: null });
+    expect(
+      read('200 to 300 kcal bowl', 'a 200 to 300 kcal bowl of soup', {
+        kcal: 250,
+      })
+    ).toMatchObject({ vessel: 'bowl', count: null, size: null });
+    expect(
+      read('one to two cups', 'one to two cups of rice', { pieces: 1.5 })
+    ).toMatchObject({ vessel: 'cups', count: null, size: null });
+  });
+
   it('reads a counter word, a container word and its size', () => {
     expect(read('2 slices', '2 slices of sourdough toast')).toMatchObject({
       unitWord: 'slices',
