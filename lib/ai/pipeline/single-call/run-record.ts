@@ -7,6 +7,12 @@ import type { PipelineResult } from '@/lib/ai/types/result';
 import type { UserContext } from '@/lib/ai/types/user-context';
 import { safeError } from '@/lib/core/errors/safe-error';
 
+const PROMPT_PROFILE_FIELDS = [
+  'countryOfOrigin',
+  'countryOfResidence',
+  'cookingHabits',
+] as const;
+
 export function recordSingleCallRun(args: {
   trace: AnalyzeMealTraceContext | undefined;
   userContext: UserContext;
@@ -62,7 +68,9 @@ export function recordSingleCallRun(args: {
       languageGuardMisfire: args.languageRetries > 0,
       languageRetryCount: args.languageRetries,
       aliasFallbackFired: false,
-      promptPersonalizationFields: ['countryOfOrigin', 'cookingHabits'],
+      promptPersonalizationFields: PROMPT_PROFILE_FIELDS.filter(
+        (field) => args.userContext[field]
+      ),
     });
     writePipelineRun(trace.db, row).catch((err) => {
       console.error(
