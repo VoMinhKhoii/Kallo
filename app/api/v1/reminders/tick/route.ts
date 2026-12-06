@@ -1,4 +1,5 @@
 import { handleRouteError } from '@/lib/api/respond';
+import { runLaunchTick } from '@/lib/domain/launch/tick';
 import { runReminderTick } from '@/lib/domain/reminders/tick';
 import { getPushSender } from '@/lib/infra/push/sender';
 import { timingSafeMatch } from '@/lib/infra/security/webhook-request';
@@ -27,13 +28,18 @@ export async function POST(request: Request) {
   if (!timingSafeMatch(authorization, `Bearer ${tickSecret}`)) {
     return Response.json({ error: 'unauthorized' }, { status: 401 });
   }
-  try {
-    const summary = await runReminderTick({
-      sender: getPushSender(),
-      actionSecret,
-    });
-    return Response.json(summary);
-  } catch (error) {
-    return handleRouteError(error);
+  const [reminders, launch] = await Promise.allSettled([
+    runReminderTick({ sender: getPushSender(), actionSecret }),
+    runLaunchTick(),
+  ]);
+  if (launch.status === 'rejected') {
+    console.error('[launch] tick failed', launch.reason);
   }
+  if (reminders.status === 'rejected') {
+    return handleRouteError(reminders.reason);
+  }
+  return Response.json({
+    ...reminders.value,
+    launch: launch.status === 'fulfilled' ? launch.value : null,
+  });
 }

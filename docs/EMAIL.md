@@ -141,6 +141,10 @@ The canonical mailbox shares a recipient budget and rolling five-minute
 cooldown across Gmail aliases, while delivery keeps the submitted address
 (normalised for storage). See `docs/RATE_LIMITING.md`.
 
+## Launch emails
+
+The launch engine sends the welcome + lucky number email, the prize email, the mission emails and the waitlist launch email from the 15-minute scheduler, at most 60 per run, and stops for the run when both providers are over quota so sign-in codes keep what is left. See `docs/LAUNCH.md`.
+
 ## Content-report alerts
 
 `POST /api/v1/reports` stores the report, then — after the response, via

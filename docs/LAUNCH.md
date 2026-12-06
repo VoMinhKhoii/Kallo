@@ -1,0 +1,68 @@
+# Launch engine
+
+The launch engine runs the marketing launch: a lucky number for every account, the weekly lucky-number draw, and two missions that add Premium days. The marketing plan it follows is "Waitlist, Lucky Draw & Onboarding Mission System" (2026-12-01).
+
+Code: `lib/domain/launch/` (`store.ts` reads and writes the tables, `outbox.ts` claims and renders emails, `tick.ts` runs one pass). Emails: `lib/infra/email/templates/launch.ts`. SQL functions: `supabase/migrations/20261206184400_launch_engine_functions.sql`.
+
+## Switching it on
+
+Nothing happens until `premium_settings.launch_starts_at` is set and has passed. After that, every run of the 15-minute scheduler (`POST /api/v1/reminders/tick`, which runs reminders and the launch engine side by side) does this:
+
+1. Enrolls every account with a confirmed email that is not enrolled yet: a lucky number from 1 to 600 (numbers repeat on purpose) and Mission 1 starting at that moment. Accounts that exist at launch are enrolled on the first run, so they get the same treatment as new sign-ups.
+2. If `premium_settings.waitlist_bonus_days` is above 0, an account whose email is on the confirmed waitlist also gets that many extra Premium days. It is 0 at launch; changing it affects accounts enrolled after the change.
+3. Checks every started, unfinished mission and completes the ones that passed, then fails the ones whose window has closed.
+4. Sends the emails that are due, at most 60 per run, 5 at a time.
+
+The trial length is still `premium_settings.welcome_days`. The plan is 7 days at launch.
+
+## Missions
+
+| Mission | Window | Passes when | Reward |
+| --- | --- | --- | --- |
+| `log_meals` | 7 days from enrollment | at least 2 days, in the user's time zone, with at least 3 meals each; meals logged for a past day (`is_backfilled`) don't count | 7 days of Premium, then `invite_friends` starts |
+| `invite_friends` | 7 days from Mission 1's completion | 2 friendships the user requested were accepted inside the window | 7 days of Premium |
+
+A mission that fails is final: there is no second Mission 1, and Mission 2 only exists after Mission 1 passes. An unknown or missing time zone counts days in UTC.
+
+Every reward goes through `grant_launch_premium`, which starts the grant when the user's latest production Premium grant ends (or now), so rewards never overlap a trial, a prize or each other. Each grant has its own `external_ref` (`launch_mission:<mission id>`, `launch_prize:<user id>`, `waitlist_bonus:<user id>`), so a retried run cannot grant twice.
+
+## The draw and the prize
+
+Lucky numbers live in `launch_participants.lucky_number`. To grant a prize after checking a winner's comment, the admin console calls:
+
+```sql
+SELECT public.grant_launch_prize('<winner email>', '<admin email>');
+```
+
+It returns `granted`, `no_account` (no account with that email), `not_enrolled` (the account has not been enrolled yet, usually an unconfirmed email) or `already_granted`. A grant adds 30 days of Premium after the user's current Premium and moves every unfinished mission to start when the prize ends, with a fresh window. The next run sends the prize email.
+
+## Emails
+
+Each email is claimed by setting its `*_sent_at` column before it is sent, so two runs never send the same email. When both providers refuse with a retryable error (over quota), the claim is undone and the run stops sending, so sign-in codes keep the remaining quota. A permanent refusal (a bounced address) stays marked and is not retried.
+
+| Email | When | Column |
+| --- | --- | --- |
+| Prize | after `grant_launch_prize` | `launch_participants.prize_email_sent_at` |
+| Mission complete | a mission passes | `launch_missions.completion_email_sent_at` |
+| Welcome + lucky number | after enrollment | `launch_participants.welcome_email_sent_at` |
+| Waitlist launch | an admin queued it | `waitlist_signups.launch_email_sent_at` |
+| Mission reminder | 48 hours or less left on an unfinished mission | `launch_missions.reminder_email_sent_at` |
+
+Emails go out in that order of priority, in the user's `preferred_locale` (the waitlist row's `locale` for the launch email).
+
+The waitlist launch email is never sent on its own. The admin console's "send next N" button calls `SELECT public.queue_waitlist_launch_emails(<N>);`, which queues the N oldest confirmed addresses not queued yet and returns how many it queued. The next run sends them.
+
+## Admin queries
+
+```sql
+SELECT u.email, p.lucky_number, p.enrolled_at, p.prize_granted_at
+FROM public.launch_participants AS p
+JOIN auth.users AS u ON u.id = p.user_id
+WHERE p.lucky_number = $1;
+
+SELECT count(*) FILTER (WHERE launch_email_queued_at IS NULL) AS waiting,
+       count(*) FILTER (WHERE launch_email_queued_at IS NOT NULL AND launch_email_sent_at IS NULL) AS queued,
+       count(launch_email_sent_at) AS sent
+FROM public.waitlist_signups
+WHERE confirmed_at IS NOT NULL;
+```

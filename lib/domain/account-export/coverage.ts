@@ -235,6 +235,8 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
 
   // --- Billing -------------------------------------------------------------
   entitlement_grants: { exported: 'billingGrants' },
+  launch_participants: { exported: 'launchParticipants' },
+  launch_missions: { exported: 'launchMissions' },
   billing_provider_syncs: {
     exported: 'billingSyncs',
     excludedColumns: {
