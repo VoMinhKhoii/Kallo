@@ -14,17 +14,6 @@ import {
   settleMealSave,
 } from '@/lib/domain/meals/save/save-choreography';
 
-/**
- * Save a manually-composed meal (ingredient ids + grams — no AI, no pending
- * analysis). Cache choreography mirrors useConfirmMeal: optimistic upsert into
- * the logging-day prefix key, in-place authoritative overwrite on success,
- * snapshot rollback on error.
- *
- * `items` are the meal's foods at their grams; the optimistic meal is built
- * from their client-held per-100g macros, then overwritten in place by the
- * server's authoritative meal (same id) on success. `name` arrives trimmed,
- * and absent when blank (`useManualSave`).
- */
 export function useSaveManualMeal(userId: string) {
   const queryClient = useQueryClient();
 
@@ -36,7 +25,6 @@ export function useSaveManualMeal(userId: string) {
         items: variables.items.map((item) => ({
           foodCompositionId: item.ingredient.id,
           grams: item.grams,
-          // Persist the user's raw text (else the food's name) as the label.
           label: itemLabel(item),
         })),
         mealSlot: variables.mealSlot,

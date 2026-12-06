@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../models/social/circle.dart';
 import '../../../../shared/widgets/feedback/kallo_refresh.dart';
 import '../../../../shared/widgets/list/grouped_list_card.dart';
+import '../../../../shared/widgets/panes/pane_insets.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/local_blocks.dart';
+import '../../logic/circle_spacing.dart';
 import '../feed/feed_entry.dart';
 import '../replies/reply_row.dart';
 import 'thread_dock_insets.dart';
@@ -75,12 +77,7 @@ class ThreadBody extends ConsumerWidget {
       slivers:
           (_) => [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                KalloSpacing.sp3,
-                KalloSpacing.sp2,
-                KalloSpacing.sp3,
-                0,
-              ),
+              padding: paneInsets(context, top: KalloSpacing.sp2),
               sliver: SliverToBoxAdapter(
                 child: GroupedListCard(
                   showSeparators: false,
@@ -117,14 +114,15 @@ class ThreadBody extends ConsumerWidget {
   }
 }
 
-/// The replies, indented onto the post author's own rail.
+/// The replies, their text on the post's own text column.
 ///
-/// [GroupedListCard.contentInset] rather than a second copy of it: a reply's
-/// avatar has to land under the POST AUTHOR's avatar, which sits at exactly
-/// that inset inside the card above. It used to be `sp4 + kContentRail` (60) —
-/// the post's CONTENT column, under its heart glyph rather than under its face,
-/// which put the people answering a post a whole avatar-rail right of the
-/// person who made it and read as a nested sub-thread.
+/// A reply's text starts where the post's text starts: the page's inset, the
+/// card's [GroupedListCard.contentInset], then [kContentRail], less the
+/// reply's own avatar and gap. One geometry in every window: the page inset
+/// used to be a fixed 12 here, which lined the text up beside the feed (whose
+/// pane edge has no inset) and left it 12pt short of the post's column full
+/// screen. The reply's smaller avatar hangs 8pt inside the post author's, so
+/// a reply still reads as an answer to the post rather than a sub-thread.
 class _RepliesSliver extends StatelessWidget {
   const _RepliesSliver({
     required this.replies,
@@ -138,8 +136,13 @@ class _RepliesSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SliverPadding(
-    padding: const EdgeInsets.only(
-      left: KalloSpacing.sp3 + GroupedListCard.contentInset,
+    padding: EdgeInsets.only(
+      left:
+          paneInsets(context).left +
+          GroupedListCard.contentInset +
+          kContentRail -
+          kReplyAvatar -
+          KalloSpacing.sp2,
       right: KalloSpacing.sp3,
       top: KalloSpacing.sp4,
     ),

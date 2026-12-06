@@ -39,8 +39,8 @@ Report only vulnerabilities a real attacker could exploit:
 `lib/infra/auth/session.ts`, `lib/infra/auth/safe-next.ts`, `lib/infra/auth/redirects.ts` ·
 `app/api/**` route handlers · `app/auth/**` ·
 `'use server'` actions in `lib/actions/**` ·
-`lib/db/**` (query scoping, raw SQL) · `supabase/migrations/**` (RLS coverage) ·
-`lib/rate-limit/**` (abuse guards) · `lib/uploads/**` ·
+`lib/infra/db/**` (query scoping, raw SQL) · `supabase/migrations/**` (RLS coverage) ·
+`lib/infra/rate-limit/**` (abuse guards) · `lib/infra/uploads/**` ·
 `lib/ai/**` (untrusted meal text reaching model calls) · `lib/api/**`
 
 ## What NOT to report

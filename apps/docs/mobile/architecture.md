@@ -7,7 +7,7 @@ the web app's mobile-responsive view, sharing the same backend and Supabase proj
 
 | Concern | Choice |
 |---|---|
-| UI | Flutter 3.44 (Material), `google_fonts`, `flutter_svg`, `fl_chart` |
+| UI | Flutter 3.47 (Material), `google_fonts`, `flutter_svg`, `fl_chart` |
 | State | `flutter_riverpod` ^2.6 |
 | Navigation | `go_router` ^15 |
 | Auth + data | `supabase_flutter` ^2.10, `http` ^1.3 |
@@ -22,19 +22,24 @@ lib/
   main.dart            app entry: env assert, Supabase init, runApp
   app.dart             root widget (theme, localization, router wiring)
   router.dart          go_router routes + redirect/auth seam
+  router_redirect.dart the redirect rule, as a pure function
+  router_refresh.dart  what re-runs the redirect: auth events, the profile, the draft
   services/            infrastructure edges, one folder per concern:
     http/                api_client.dart, api_client_uploads.dart, api_auth.dart, query.dart
     auth/                supabase_service.dart, session_provider.dart
     billing/             RevenueCat purchases + entitlement state
     analytics/           PostHog wrapper (no-op until keys set)
+    monitoring/          Sentry
+    push/                push notifications
     env/                 compile-time config (String.fromEnvironment / --dart-define)
   models/              DTOs grouped by domain: http/ nutrition/ logging/ social/ profile/
   features/            one folder per surface (see below)
-  shared/widgets/      cross-cutting primitives, one folder each: avatar/ brand/
-                       chrome/ dialog/ feedback/ form/ gauge/ list/ motion/
-                       nutrition/ sheet/ surface/ toast/ typography/
-                       (`apps/mobile-flutter/AGENTS.md` §3 is the authoritative
-                       folder map; keep this line in step with it)
+  shared/widgets/      cross-cutting primitives, one folder each: avatar/ badges/
+                       brand/ chrome/ dialog/ feedback/ form/ gauge/ icons/ list/
+                       mascot/ menu/ motion/ nutrition/ panes/ sheet/ surface/
+                       toast/ typography/ (the folder map in `docs/ARCHITECTURE.md`,
+                       "`apps/mobile-flutter/lib/` — Flutter", is the one to keep
+                       current; keep this tree in step with it)
   shared/logic/        pure functions >1 feature reads: tdee.dart, display_format.dart,
                        time_of_day.dart (the day buckets the composer prompt and
                        the surface-state night pose share)
@@ -44,7 +49,8 @@ lib/
                        launch intro: a curtain over the whole app that redraws
                        the native launch K, clacks "allo" into it and lifts
                        off onto the app once the router has left `/`),
-                       tab_scaffold.dart, placeholder_screen.dart,
+                       window/ (what the window's size and insets ask of
+                       the layout), tab_scaffold.dart, splash_screen.dart,
                        route_error_screen.dart (go_router errorBuilder: unknown
                        deep link / route failure)
   theme/               kallo_colors, kallo_palette (light / Dark / Aurora values),
@@ -55,8 +61,9 @@ lib/
 There is no `lib/data/`: everything it held was infrastructure and merged into `services/`.
 
 There is no offline detection (no connectivity package, no banner): a lost connection surfaces as the ordinary retryable error state. The surface-state cast carries an `offline` pose for parity with the web offline page, unused on mobile until detection exists.
-The tree has no barrels — see `apps/mobile-flutter/AGENTS.md` §3 for the rule and the two
-shapes it covers.
+The tree has no barrels: `bun check:structure` fails a file made only of exports, and
+`bun check:conventions` fails a re-export of another folder's file. A module may re-export a
+file in its own folder.
 
 ### Features (one module per surface)
 
@@ -159,16 +166,18 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   Membership/moderation invalidation and account changes still rebuild the affected
   providers, and signed-out cached providers make no request. Failed initial loads
   are not retained. Server `readThroughAt` receipts clear only an older group-list
-  snapshot's covered unread state (`data/read_state/`); newer messages/list snapshots
+  snapshot's covered unread state (`lib/features/circle/data/read_state/`); newer messages/list snapshots
   stay unread. Remote group-list changes reconcile at most once per minute of feed
   loads. Older servers without receipts keep the original list-refetch behavior.
 - **Navigation:** `go_router` with a `StatefulShellRoute` behind a **floating pill
-  tab bar** (`shell/nav/pill_nav_bar.dart`; the web-parity drawer/hamburger retired in
+  tab bar** (`shell/nav/pill_nav_bottom.dart`, or `pill_nav_column.dart` where the
+  window has a control column, both around `pill_nav_capsule.dart`; the web-parity drawer/hamburger retired in
   the 2026-08-31 native pass). Branches: dashboard, nutrition, circle (+ off-bar
   admin); the bar's center `+` opens the Add sheet (meal / weight). **Log pushes
-  full-screen** over the shell as a root `MaterialPage` (the composer owns its
-  bottom edge; swipe-back returns to the previous tab), like `/settings`, which now
-  pushes from the dashboard avatar.
+  full-screen** over the shell as a root page (`LogPage`, a Material route; the
+  composer owns its bottom edge; swipe-back returns to the previous tab), like
+  `/settings`, which now pushes from the dashboard avatar. Beside a control column
+  the shell's capsule stays visible on Log (see "Window layout").
 - **The back gesture:** every pushed route can be dragged back from ANYWHERE on the
   page, not from iOS's 20pt edge strip (`shell/nav/swipe_back/`, 2026-09-10). It is
   a vendored Cupertino gesture installed once as `KalloTheme.build`'s
@@ -186,6 +195,83 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   seeds `/circle` and pushes the thread over it (`nav_actions.openPushDestination`)
   so a cold tap still has something underneath; a meal-reminder tap pushes
   `/logging` on the reminder's day over the current tab (Dashboard on a cold tap).
+- **Window layout (iPhone Duo):** every layout decision reads the window, through
+  `WindowLayout` (`shell/window/window_layout.dart`): its size and its safe-area insets.
+  Nothing reads the device, its idiom or its orientation, because on iPhone Duo the same
+  app moves between the outer display, the inner display, half of a Split View and a strip
+  under a pinned video, sometimes mid-session. Three cases follow from it.
+  - *A control column.* Duo's outer display, and its inner display in landscape, keep the
+    status bar and the system's bars in an 84pt column down one side (the left side for the
+    left app of a Split View, or when the closed phone is turned the other way). The side
+    insets are lopsided there, which is how the app tells: a classic phone on its side
+    reports the same inset on both sides. The tab pill turns into a vertical capsule and
+    sits in that column (`shell/tab_scaffold.dart`, `shell/nav/`); content keeps the phone
+    layout in what remains. The system's items and our capsule start 8pt inside the
+    column, so the app takes those 8pt back (`ColumnSlack`,
+    `shell/window/column_slack.dart`, mounted in `app.dart`): everything below it sees a
+    76pt column, the capsule's inner edge stands on the column's, and a page's own margin
+    is the gap between its content and the capsule, the same as at the window's other
+    edge. That leaves 390pt on the outer display. Every page stays out of
+    the column, the signed-out flow, onboarding, the paywall and an invite included:
+    they put none of our controls in it, and it stays empty below the system's own items
+    (owner's ruling, 2026-11-30, after a build that centred those pages on the display).
+    Log is a page pushed over the shell on the
+    root navigator, and beside a control column it leaves that column to the shell
+    (`LogPage`, `shell/nav/over_shell/log_page.dart`): the route stops being opaque, its
+    barrier lets taps through, and its transition is clipped short of the column, so the
+    shell's own capsule stays where it stands on the tabs and marks Log as current. Today,
+    Nutrition and Circle on it leave Log for that tab. The page redraws the part of the
+    capsule's shadow it covers (`NavColumnShadow`, beside it), and the branch under the
+    page leaves the semantics tree while Log is up. Without a column Log is the plain
+    opaque page it was.
+  - *Two panes.* A window at least 840pt wide with a control column splits at the fold,
+    which runs down the centre of the display (`shared/widgets/panes/two_pane_scaffold.dart`).
+    The 40pt strip over the fold stays empty, so the panes are unequal: 0 to 455.5 and
+    495.5 to 875 on a 951pt window. Today and Nutrition put the day on the far side
+    and the task beside the column. Log puts its days on the far side: the back
+    chevron, one week of calorie rings, Monday first, drawn as the web calendar draws them
+    (ink while short, green from 85% of the target, bare for the future) and paged a week
+    at a time over the 90-day heatmap, then that week's seven days as rows, each with its
+    macros and calories on one line. The rows share the height left under the rings, so
+    the week ends level with the composer (`features/logging/widgets/days/`). Beside the column is the day
+    as one column shows it, less the week strip: the four gauges in one row, the feed
+    and the composer; the days beside it say which day it is. The rows read each day through the feed's own provider,
+    two at a time after the first frame, so a tapped day is already loaded; no other
+    window asks for them. Circle and Settings show list and detail
+    (`detail_pane_route.dart`): the route is the same in every window, so a thread that
+    sits beside the feed when open is pushed over it once the phone is closed. The signed-out
+    flow (`/start`, sign-in, email sign-in, every onboarding step, `/save-plan`) and the
+    paywall at its end keep one thing on the far side from the first screen to the last:
+    the start preview, the device and its dishes with no wordmark
+    (`features/onboarding/widgets/start/start_hero.dart`). The near pane is the screen's
+    own column, as on a phone, and wears the wordmark: the bar at the top of the email,
+    onboarding and `/save-plan` columns and the paywall, the brand block over the options
+    on sign-in, the mark over the title on `/start`. The preview is a `Hero`, so it
+    stands still while a route is pushed beside it.
+  - *Wide and short.* A window under 500pt tall with at least 560pt of safe width (the
+    closed display or a phone on its side, the inner display under a pinned video) puts
+    the paywall's table on one side and the header, the title, the plan toggle and the
+    buttons on the other, because stacked the pinned buttons covered the whole table
+    (`features/paywall/widgets/paywall_split.dart`). Each paywall column shares one
+    gutter, close glyph and buttons included (`paywall_gutter.dart`). In the same kind of
+    window, with room for all four at full size, Today draws the calorie dial and the
+    three macro dials in one row (`features/dashboard/widgets/today/today_dials.dart`).
+    The Log header uses the same row (`MacroDialRow` with `leading`), where every dial
+    gets the same inset so the gaps between the four arcs are equal.
+  - *One bounded column.* A wide window with no control column (the inner display held
+    tall, or any phone on its side) keeps each page in a centred 560pt column
+    (`page_column.dart`). Held tall, the fold crosses the middle of the window
+    (`WindowLayout.foldAcross`): sheets and dialogs stay on one side of it, scrolling
+    content crosses it freely.
+  Sheets, dialogs, toasts and anchored menus take their frame from `WindowRegions`
+  (`shell/window/window_regions.dart`): inside the horizontal safe area, in the pane beside
+  the control column when there are two, never on the fold. A fold or a rotation must not
+  lose state, so each pane's scroll view sits under a `GlobalKey` and moves between
+  arrangements instead of being rebuilt; the selected day, a draft in the composer, an
+  analysis in flight and an open thread all survive. The window sizes and insets are
+  written down in `test/shell/poses/harness/poses.dart`, measured on the Duo simulator. Flutter
+  does not report the fold on iOS (`MediaQuery.displayFeatures` is empty), so the app
+  cannot tell flat from half-folded and always keeps the fold strip clear.
 - **Motion:** durations and curves are tokens (`theme/kallo_motion.dart`: `KalloMotion`,
   `KalloEase`), named by role. Full rules, and the traps behind them, in `kallo-design/mobile.md`.
 - **Dialogs:** one confirmation surface, `shared/widgets/dialog/kallo_confirm.dart`
@@ -221,12 +307,9 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
 
 ## Web parity
 
-`apps/mobile-flutter/FIDELITY_AUDIT.md` tracks web↔Flutter divergences per surface
-(**298 catalogued, 141 applied** at last audit) with `web ↔ Flutter` file:line refs. It's the
-source of truth for "does this match the web view." `flutter analyze` is kept clean (0 errors).
-
-For the opposite direction — hand-built widgets that should become native Cupertino ones —
-see [native-components-audit.md](./native-components-audit.md).
+Parity work matches the web source 1:1 (`apps/mobile-flutter/AGENTS.md` §3); hand-built widgets
+that should be native Cupertino ones are covered in `.agents/skills/kallo-design/mobile.md`.
+`flutter analyze` is kept clean (0 errors).
 
 ## History: the RN app
 

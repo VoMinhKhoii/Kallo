@@ -19,18 +19,7 @@ The visual direction is **Apple Notes on cream paper** — warm, beigy, restrain
 
 ## Sources
 
-This design system was reverse-engineered from a single source of truth:
-
-- **GitHub** — `VoMinhKhoii/Nham` — https://github.com/VoMinhKhoii/Nham
-  - `app/globals.css` — full color token table (the `--kallo-*` namespace)
-  - `components/landing-page/*` — hero, problem, solution, CTA, footer
-  - `components/app/navigation/desktop-sidebar.tsx` — sidebar pattern, expand/collapse rail
-  - `components/dashboard/*` — today dock, progress story, adherence heatmap
-  - `components/logging/*` — meal input, persisted meal cards, timeline
-  - `components/ui/button.tsx` — `landing-primary`, `hero-dark`, `header-cta` variants
-  - `messages/en/` and `messages/vi/` — every line of UI copy, in both languages
-
-If you have read access to the repo, **go read it directly** — there is far more nuance in the real components (the spring animations on macro bars, the heatmap color logic, the streaming meal-analysis phases) than this kit captures. This system is a workbench, not a replacement.
+This guide describes the real components in this repo. Read them directly: there is more nuance in the code (the spring animations on macro bars, the heatmap color logic, the streaming meal-analysis phases) than this guide captures. Tokens live in `app/globals.css`; copy lives in `messages/en/` and `messages/vi/`.
 
 The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the running product has a Vietnamese counterpart; when you write new copy, write it so a translator could mirror it cleanly.
 
@@ -72,14 +61,14 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 
 ## Visual foundations
 
-**Background.** A single warm cream — `#fefbf6` — fills the app. Cards sit on it as plain white (`#ffffff`) with hairline borders. No texture, no noise, no gradient meshes, no full-bleed photography. The hero is the one exception: two enormous **blurred radial blobs** (`#E8D5B5/20`, 120px blur, top-right + bottom-left) sit behind the phone mockup as the *only* decorative flourish in the entire product. There is one optional `.noise-bg` utility shipped in `globals.css` — used nowhere in practice. Keep it that way.
+**Background.** A single near-white surface — `#fcfcfc` (`--kallo-surface`) — fills the app. Cards sit on it as plain white (`#ffffff`) with hairline borders. No texture, no noise, no gradient meshes, no full-bleed photography. The hero is the one exception: two enormous **blurred radial blobs** (`#E8D5B5/20`, 120px blur, top-right + bottom-left) sit behind the phone mockup as the *only* decorative flourish in the entire product. There is one optional `.noise-bg` utility shipped in `globals.css` — used nowhere in practice. Keep it that way.
 
 **Type system.** Two typefaces, doing very different jobs.
 - **Lora** (serif) — every headline, every number bigger than 18px, every quoted meal string, every "feature" title. Always *normal weight* (`font-weight: 400` or `300`); never bold — except dialog titles (`ResponsiveModal`, `ConfirmDialog`), which are medium 500 by the owner's call (2026-10-14). The signature move is the second clause of a headline rendered in **italic + light + tan** (`#c9a87c`, weight 300, italic) — `Track Vietnamese meals` / *`without the guesswork`*.
 - **Be Vietnam Pro** (sans-serif) — every button, every label, every paragraph below 18px, every uppercase eyebrow, every tabular macro number. Weights used: 400 / 500 / 600 / 700. (It replaced DM Sans as the primary UI sans web-wide — near-identical geometry with full Vietnamese diacritic coverage; DM Sans survives only as a legacy fallback in old mocks.)
 - Numbers are always **tabular** (`font-variant-numeric: tabular-nums`) so totals don't jitter.
 
-**Color.** A warm cream canvas carrying **neutral ink**. Text in the app is a two-step neutral pair: primary ink `#141413` (`--kallo-ink` — names, values, titles, active labels) and muted ink `#6E6D66` (`--kallo-ink-muted` — metadata, timestamps, idle labels, placeholders). Muted never gets lighter — fog-class values like `#B0AEA5` are retired for contrast. Hairlines, dividers, and letter-discs are `#E8E6DC` (`--kallo-hairline`). The umber CTA `--kallo-btn` is **punctuation, not paint**: exactly one primary action per surface, never two in the same viewport; every secondary action is border-only or plain text. Tan `#c9a87c` survives in the Lora-italic accent clause and focus rings only — unread dots and ambient indicators are neutral `#141413`. (Espresso `#2c2416` / taupe `#8b7355` linger in legacy marketing surfaces; new work uses the neutral pair.) Macros are *not* a separate palette — protein = tan, carbs = taupe, fat = a cool stone gray. Status colors are deliberately warm: success is a leafy sage (`#7ca368`), danger is terracotta (`#d37b69`) — and danger ink appears only inside confirmation dialogs, never on the triggering row. **No pure red, no pure green, no electric blue, no purple gradients** — with one owner-approved exception (2026-10-14): the filled delete action in a confirm dialog is conventional error red `--kallo-error` (`#dc2626`), rendered only by `components/shared/confirm-dialog`.
+**Color.** A warm cream canvas carrying **neutral ink**. Text in the app is a two-step neutral pair: primary ink `#141413` (`--kallo-text` — names, values, titles, active labels) and muted ink `#6E6D66` (`--kallo-text-muted` — metadata, timestamps, idle labels, placeholders). Muted never gets lighter — fog-class values like `#B0AEA5` are retired for contrast. Hairlines, dividers, and letter-discs are `#E8E6DC` (`--kallo-border`). The umber CTA `--kallo-btn` is **punctuation, not paint**: exactly one primary action per surface, never two in the same viewport; every secondary action is border-only or plain text. Tan `#c9a87c` survives in the Lora-italic accent clause and focus rings only — unread dots and ambient indicators are neutral `#141413`. (Espresso `#2c2416` / taupe `#8b7355` linger in legacy marketing surfaces; new work uses the neutral pair.) Macros are *not* a separate palette — protein = tan, carbs = taupe, fat = a cool stone gray. Status colors are deliberately warm: success is a leafy sage (`#7ca368`), danger is terracotta (`#d37b69`) — and danger ink appears only inside confirmation dialogs, never on the triggering row. **No pure red, no pure green, no electric blue, no purple gradients** — with one owner-approved exception (2026-10-14): the filled delete action in a confirm dialog is conventional error red `--kallo-error` (`#dc2626`), rendered only by `components/shared/confirm-dialog`.
 
 **Spacing.** A 4-px base scale (0.25rem multiples). Density skews **generous** — cards have 16–20px of internal padding, sections have 24–32px gaps. The dashboard breathes.
 
@@ -108,13 +97,13 @@ Submit buttons inside input bars are a **smaller, slightly square** rounded rect
 - Respect `prefers-reduced-motion: reduce` — drop all looping animations.
 
 **Hover, press & selection — one recipe everywhere** (nav rows, drawer rows, chips, panel rows, destructive rows):
-- **Idle**: `text-[#6E6D66]`, transparent background.
-- **Hover**: `bg-kallo-hover` (the beige wash) + `text-[#141413]`. Words darken, canvas stays warm. No translate.
-- **Selected**: `bg-kallo-hover` + `text-[#141413]` + `font-semibold`. Weight marks selection — **no filled umber row, no black pill, no white-on-dark state.**
+- **Idle**: `text-kallo-text-muted`, transparent background.
+- **Hover**: `bg-kallo-hover` (the beige wash) + `text-kallo-text`. Words darken, canvas stays warm. No translate.
+- **Selected**: `bg-kallo-hover` + `text-kallo-text` + `font-semibold`. Weight marks selection — **no filled umber row, no black pill, no white-on-dark state.**
 - **Chips / segmented pills**: unselected = `bg-white` + `#E8E6DC` hairline + `#6E6D66` label; selected = the *entire* pill filled with `bg-kallo-hover` + `#141413` semibold. Never inner-highlight-only.
 - **Buttons**: the one brown CTA darkens a step on hover (`hover:bg-kallo-btn/90`); `active:scale-95` for primary actions inside input bars; hero CTAs translate up 2px. Secondary buttons only darken their border/text.
 
-**Transparency & blur.** The fixed marketing header uses `bg-[#FEFBF6]/80 backdrop-blur-xl` — the only place blur is used in the marketing surface. Inside the app, the hero demo's status bar and the floating "smart context" badge use the same trick. Modals/sheets, when needed, sit on `bg-white/95 backdrop-blur-md`. **Never use blur on full-screen overlays** — Kallo has no glassmorphism aesthetic.
+**Transparency & blur.** The fixed marketing header uses `bg-kallo-surface/80 backdrop-blur-xl` — the only place blur is used in the marketing surface. Inside the app, the hero demo's status bar and the floating "smart context" badge use the same trick. Modals/sheets, when needed, sit on `bg-white/95 backdrop-blur-md`. **Never use blur on full-screen overlays** — Kallo has no glassmorphism aesthetic.
 
 **Layout rules.**
 - The desktop sidebar is **fixed-width** (260px expanded / 68px collapsed) with a 220ms `ease-out` width transition. It sticks at `top: 0.75rem` and never reflows nav items during collapse.
@@ -205,12 +194,12 @@ When in doubt, **mimic these specific files from the source repo** — they are 
 
 | Surface | Source file | Why it's canonical |
 |---|---|---|
-| **Landing** | `components/landing-page/{header,hero,cta-section,footer}.tsx` | The hero's Lora-italic-tan headline split, the cream-blob ambient backgrounds, the AI-badge pill pattern, the phone-in-CSS demo, the "no photography" discipline. |
-| **Sidebar** | `components/app/navigation/desktop-sidebar.tsx` | Width animates only on `width`, not children. 220ms ease-out. Hairline border + faint shadow + warm umber active state (NOT black, NOT accent). Section labels are 10px medium, 0.06em tracked. |
+| **Landing** | `components/landing-page/header.tsx`, `components/landing-page/hero/` | The hero's Lora-italic-tan headline split, the cream-blob ambient backgrounds, the AI-badge pill pattern, the phone-in-CSS demo, the "no photography" discipline. |
+| **Sidebar** | `components/app/navigation/desktop-sidebar.tsx` | Width animates only on `width`, not children. 220ms ease-out. Hairline border + faint shadow; the active row is the `bg-kallo-hover` wash with semibold text (no fill). Section labels are 10px medium, 0.06em tracked. |
 | **Onboarding** | `components/onboarding/wizard-shell.tsx` + `onboarding-card.tsx` | The `rounded-[28px]` modal on `bg-[#2C2416]/20 backdrop-blur-sm` overlay. Footer pinned with skip+next, `bg-[#2C2416]` dark CTA (NOT umber, this is the one place the espresso-as-CTA shows up). Step indicator at the top, gradient scroll fade at the bottom. |
-| **Logging feed** | `components/logging/feed/{persisted-meal-card,feed-area,empty-state}.tsx` + `input/meal-input.tsx` | The 40px-deep left indent for the timeline. The `top:2 -left-[43px]` dot + `-left-10 w-px` rail. Curly-quoted meal text in Lora 17. Empty state's three-suggestion-chip pattern. The meal-input bar's focus-within tan-tinted shadow. |
+| **Logging feed** | `components/logging/feed/feed-area.tsx`, `components/logging/feed/persisted/persisted-meal-card.tsx`, `components/logging/input/composer/meal-input.tsx` | The 40px-deep left indent for the timeline. The `top:2 -left-[43px]` dot + `-left-10 w-px` rail. Curly-quoted meal text in Lora 17. Empty state's three-suggestion-chip pattern. The meal-input bar's focus-within tan-tinted shadow. |
 | **Adherence heatmap** | `components/dashboard/progress/adherence-heatmap.tsx` + `heatmap-colors.ts` | The 5-step diverging warm scale, the ResizeObserver-driven cell sizing, the `font-mono` "85% on track" stat, the gradient-bar legend at the bottom, the staggered fade-in (0.16s with reduced-motion fallback). |
-| **Circle feed** | `components/groups/{feed-entry,thread-feed,share-replies}.tsx` | Threads-anatomy posts, newest-first: 36px `ProfileAvatar` (Google picture, letter-on-`#E8E6DC`-disc fallback) · bold 15px name + 15px muted relative time · 15px content · 11px `P: 26g` macros with bold 13px kcal · quiet action row (`action`-tier glyphs, 14px counts). Replies reuse the exact meal anatomy minus numbers/actions. Hairline day separators, hidden scrollbars. |
+| **Circle feed** | `components/groups/feed/feed-entry.tsx`, `components/groups/thread-feed.tsx`, `components/groups/share-thread/share-replies.tsx` | Threads-anatomy posts, newest-first: 36px `ProfileAvatar` (Google picture, letter-on-`#E8E6DC`-disc fallback) · bold 15px name + 15px muted relative time · 15px content · 11px `P: 26g` macros with bold 13px kcal · quiet action row (`action`-tier glyphs, 14px counts). Replies reuse the exact meal anatomy minus numbers/actions. Hairline day separators, hidden scrollbars. |
 | **Invite dialog** | `components/groups/add-friend-dialog.tsx` + `invite/*` | `bg-kallo-surface` panel, `#E8E6DC` border, serif title. Tab track `bg-[#E8E6DC]/60` with the active tab as a white pill (`shadow-sm` + hairline ring). In-place editing (pencil → inline input, bottom hairline darkens on focus, inline Save). Copy buttons get a 2s check + "Copied" success state. |
 | **Surface states** | `components/shared/surface-state/surface-state.tsx` | Every empty, error, 404 and offline surface composes this: Koboyo illustration in ink → Lora 24 title → 14px muted line → one `ink` button (near-black fill, cream label; the `ink` variant of `components/ui/button.tsx`). Errors get `role="alert"`; `compact` is the in-card size. No bare one-line empties, no icon-on-a-disc. |
 | **Side panes** | `components/groups/info/*` | Reuses the left sidebar's card chrome (`rounded-xl border-kallo-border/60 bg-white`, 12px shell gutter) and its collapse-to-strip behavior. Messenger-style sections: 13px semibold headings with flipping chevrons; destructive rows styled as plain nav rows — danger ink only inside the confirm dialog. |
@@ -256,7 +245,7 @@ The `<span class="bg-destructive/10 text-destructive"><TrendingDown />Behind</sp
 
 ### 5. Card opacity gymnastics
 
-`bg-card/55`, `bg-card/80`, `bg-kallo-surface/70` are AI-generated, not designed. Real cards are solid `bg-white` (`#fff`) or solid `bg-kallo-surface` (`#fefbf6`). Hierarchy comes from **borders**, not alpha layering.
+`bg-card/55`, `bg-card/80`, `bg-kallo-surface/70` are AI-generated, not designed. Real cards are solid `bg-white` (`#fff`) or solid `bg-kallo-surface` (`#fcfcfc`). Hierarchy comes from **borders**, not alpha layering.
 
 ### 6. Eyebrow inflation
 
@@ -280,7 +269,7 @@ The web dashboard (`components/dashboard/*`) is locked to these rules. They exis
 
 **Type — exactly three sizes.** `text-hero` (44px stat numbers; the `--text-hero` theme token in `app/globals.css` carries weight 500, line-height 1, −0.04em tracking), `text-sm` (14px body: meal names, inputs, empty states), `text-xs` (12px labels + meta: eyebrows, section headers, chart ticks, heatmap labels, legend, tooltips). No `text-lg`, no bracket sizes, no fourth step. Both stat heroes (calories remaining, current weight) are `text-hero` — never differently sized.
 
-**Ink — three colors.** Primary ink `#141413` (`--kallo-ink`) for numbers and primary copy, muted ink `#6E6D66` (`--kallo-ink-muted`) for everything secondary, tan `--kallo-accent` as the single highlight (flame, chart line, focus rings). White appears only on the umber `--kallo-btn` CTA — one per surface; terracotta `--kallo-danger` only on live validation errors and confirm dialogs. Data-viz pigments (heatmap diverging scale, macro-bar gold/taupe/stone) are chart ink, not text ink — don't promote them.
+**Ink — three colors.** Primary ink `#141413` (`--kallo-text`) for numbers and primary copy, muted ink `#6E6D66` (`--kallo-text-muted`) for everything secondary, tan `--kallo-accent` as the single highlight (flame, chart line, focus rings). White appears only on the umber `--kallo-btn` CTA — one per surface; terracotta `--kallo-danger` only on live validation errors and confirm dialogs. Data-viz pigments (heatmap diverging scale, macro-bar gold/taupe/stone) are chart ink, not text ink — don't promote them.
 
 **Card chrome — one recipe.** `rounded-2xl border border-kallo-border/60 bg-card p-4 shadow-kallo-text/[0.03] shadow-sm` (the sidebar's crisp language) plus the shared hover: `transition-[border-color,box-shadow] duration-200 hover:border-kallo-accent/50 hover:shadow-md hover:shadow-kallo-text/[0.06]`. Inner elements are `rounded-xl`. No borderless floating-blob cards, no `rounded-[1.375rem]`, no 32px-blur shadows.
 
@@ -327,7 +316,6 @@ The same recipe extends to any new feature. If you're not sure where to start, m
 
 ## Caveats & open questions
 
-- **No real logo file ships in the repo.** The wordmark and "Nh" mark in `assets/` are reproductions typeset in Lora. If you have an official mark, drop it in.
-- **Fonts are loaded from Google Fonts** (Lora + Be Vietnam Pro, both exact matches to the production `next/font` setup; DM Sans is kept in the import only for older mocks that still reference it). The repo also uses `Geist Mono` via `next/font` for utility text — not used in the visible UI we recreated. If you specifically need Geist, please confirm.
+- **Fonts are loaded from Google Fonts** (Lora + Be Vietnam Pro, both exact matches to the production `next/font` setup; DM Sans is kept in the import only for older mocks that still reference it).
 - **Photography direction is undocumented in the source repo** — the product has no images. The guidance above is inferred from the warm palette and is offered as a starting point, not a rule.
 - **Dark mode ships as two themes** (web Settings → Appearance: System, Light, Dark, Aurora; 2026-10-22. The iOS app has no setting since 2026-11-25: light or Aurora by the phone). `.dark` is Graphite (near-black neutral page `#0f0f0e`, cards `#1a1a18`, neutral selection `#31312e`, cream primary button `#f2f1ec` with ink label — no brown fills since 2026-11-03); `.aurora` overrides it (page `#131114`, apricot + lilac glow behind the shell, the brand sweep on the primary button). Source of truth: the `.dark, .aurora` blocks in the repo's `app/globals.css` and `lib/core/theme/themes.ts`; the marketing site, docs and legal pages stay light. The old espresso palette in `colors_and_type.css` is retired — never copy it. In new code use tokens (`bg-card`, `text-kallo-text`, `bg-kallo-thumb` for a segmented thumb, `text-kallo-btn-ink` on `bg-kallo-btn`), never `bg-white` or `#141413`.

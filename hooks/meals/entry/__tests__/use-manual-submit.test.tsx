@@ -45,7 +45,6 @@ function composer(rows: ManualMealRow[], name = '') {
 describe('useManualSubmit — the md+ composer rows', () => {
   const rows: ManualMealRow[] = [
     { id: 'r1', query: 'cơm nhà', ingredient: rice, grams: '150' },
-    // Incomplete rows are left out, not sent.
     { id: 'r2', query: 'chưa chọn', ingredient: null, grams: '100' },
   ];
 
@@ -128,7 +127,6 @@ describe('useManualSave', () => {
       throw new Error('offline');
     });
     await expect(save(items, '')).rejects.toThrow('offline');
-    // The mutation's onError (rollbackOptimisticMeal) owns the error toast.
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
     expect(track).not.toHaveBeenCalled();

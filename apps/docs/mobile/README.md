@@ -4,7 +4,7 @@ Documentation for the Kallo mobile client:
 
 | App | Path | Stack | Status |
 |-----|------|-------|--------|
-| **Flutter** | [`apps/mobile-flutter`](../../mobile-flutter) | Flutter 3.44, Riverpod, go_router, Supabase | 1:1 port of the web mobile view; on TestFlight as `com.khoivo.nham` |
+| **Flutter** | [`apps/mobile-flutter`](../../mobile-flutter) | Flutter 3.47, Riverpod, go_router, Supabase | 1:1 port of the web mobile view; on TestFlight as `com.khoivo.nham` |
 
 The app talks to the **same** backend (`/api/v1` REST + SSE) and the same Supabase project as the web app.
 
@@ -15,7 +15,7 @@ The app talks to the **same** backend (`/api/v1` REST + SSE) and the same Supaba
 - **[development.md](./development.md)** — run the app locally on the iOS Simulator, the dev loop, env config, gotchas.
 - **[releasing.md](./releasing.md)** — build + ship to TestFlight (fastlane, signing, App Store Connect API key, export compliance).
 - **[releasing-android.md](./releasing-android.md)** — build the signed Play bundle and the Play Console steps.
-- **[architecture.md](./architecture.md)** — project structure, stack, state/navigation/data layers, web parity.
+- **[architecture.md](./architecture.md)** — project structure, stack, state/navigation/data layers, web parity, and how layouts adapt to iPhone Duo's windows.
 - **[today-widget.md](./today-widget.md)** — the home-screen "Today" widget on iOS and Android: data flow, the dial port, themes, testing it on the Simulator and the emulator.
 
 ## TL;DR
@@ -31,6 +31,6 @@ cd apps/mobile-flutter && ./tool/run_dev.sh
 cd apps/mobile-flutter/ios && fastlane ios beta
 ```
 
-> ⚠️ This repo lives under `~/Documents` (iCloud-synced), which breaks iOS codesign
+> ⚠️ A checkout under an iCloud-synced folder (such as `~/Documents`) breaks iOS codesign
 > from inside the working tree. Builds run from a `/tmp` mirror — `run_dev.sh` and the
 > fastlane lanes handle this automatically. See [development.md](./development.md#the-icloud-codesign-caveat).

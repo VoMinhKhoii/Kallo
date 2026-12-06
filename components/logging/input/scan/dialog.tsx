@@ -1,24 +1,35 @@
 'use client';
 
-import { AnimatePresence } from 'motion/react';
-import { ResponsiveSheet } from '@/components/shared/responsive-sheet';
-import { ScanCameraControls } from './camera/controls';
+import { useIsMobile } from '@/hooks/ui/use-mobile';
 import { ScanCameraStage } from './camera/stage';
-import { renderScanPanel } from './panels';
+import { ScanMorph } from './frame/morph';
+import { ScanShell } from './frame/shell';
+import { ScanViewColumn } from './panels';
 import { type ScanDialogProps, useScanDialog } from './use-dialog';
 
 /**
  * Scan a packaged food — its barcode, or the nutrition table printed on it —
- * and log it in one go. Anchored on the Flutter scan screen: the camera fills
- * the sheet, and results, misses, the barcode keypad and the editor rise over
- * the frozen frame, so what was scanned stays in view.
+ * and log it in one go. A web dialog built from the app's own: one column
+ * while scanning (Log weight's width, Add friend's mode switch), widening
+ * once a scan has a result so the frozen frame stays beside its numbers
+ * (Edit meal's summary and rows). On a phone it is the app's bottom sheet and
+ * the same views follow one another.
  */
 export function ScanDialog(props: ScanDialogProps) {
   const s = useScanDialog(props);
+  const phone = useIsMobile();
   const { t, mode, view, lookup, label, labelCamera, barcodeCamera } = s;
 
-  const cameraProblem =
-    mode === 'barcode'
+  const held = mode === 'barcode' ? lookup.frame : label.photo;
+  const wide =
+    !phone &&
+    held !== null &&
+    (view.kind === 'result' || (view.kind === 'editor' && !view.isNew));
+
+  const live = view.kind === 'camera' || view.kind === 'typing';
+  const cameraProblem = !live
+    ? null
+    : mode === 'barcode'
       ? barcodeCamera.cameraStatus === 'permission-denied'
         ? t('scan.cameraDenied')
         : barcodeCamera.cameraStatus === 'error'
@@ -31,49 +42,48 @@ export function ScanDialog(props: ScanDialogProps) {
           : null;
 
   return (
-    <ResponsiveSheet
+    <ScanShell
       open={props.isOpen}
-      onOpenChange={(open) => !open && s.close()}
+      title={t('scan.dialogTitle')}
       // A save in flight must not be dismissable: it would still complete
       // server-side, logging a meal the user never saw confirmed.
       dismissible={!s.result.saving}
-      title={t('scan.dialogTitle')}
-      className="h-[90dvh] sm:h-[min(820px,90dvh)]"
+      onDismiss={s.close}
+      // Escape in the typed-code field leaves the field, not the dialog.
+      onEscape={
+        view.kind === 'typing' ? () => s.result.setTyping(false) : undefined
+      }
     >
-      <div className="relative min-h-0 flex-1 overflow-hidden">
-        <ScanCameraStage
-          mode={mode}
-          held={mode === 'barcode' ? lookup.frame : label.photo}
-          labelVideoRef={labelCamera.videoRef}
-          problem={view.kind === 'camera' ? cameraProblem : null}
-          busyText={
-            view.kind === 'busy'
-              ? view.text === 'lookingUp'
-                ? t('scan.lookingUp')
-                : t('scan.reading')
-              : null
-          }
-        />
-        {view.kind === 'camera' && (
-          <ScanCameraControls
+      <ScanMorph
+        wide={wide}
+        camera={
+          <ScanCameraStage
             mode={mode}
-            labelLocked={s.labelLocked}
-            lightOn={labelCamera.torchEnabled}
-            onLight={
-              mode !== 'barcode' && labelCamera.capabilities.torch
-                ? () => labelCamera.setTorch(!labelCamera.torchEnabled)
+            held={held}
+            labelVideoRef={labelCamera.videoRef}
+            problem={cameraProblem}
+            busy={
+              view.kind === 'busy'
+                ? view.text === 'lookingUp'
+                  ? t('scan.lookingUp')
+                  : t('scan.reading')
+                : null
+            }
+            light={
+              mode !== 'barcode' && live && labelCamera.capabilities.torch
+                ? {
+                    label: t('scan.light'),
+                    on: labelCamera.torchEnabled,
+                    toggle: () =>
+                      labelCamera.setTorch(!labelCamera.torchEnabled),
+                  }
                 : undefined
             }
-            onMode={s.switchMode}
-            onClose={s.close}
-            onTypeBarcode={() => s.result.setTyping(true)}
-            onPickFile={s.pickFile}
-            onShutter={s.shoot}
-            onEnterManually={s.enterManually}
           />
-        )}
-        <AnimatePresence>{renderScanPanel(s)}</AnimatePresence>
-      </div>
-    </ResponsiveSheet>
+        }
+      >
+        <ScanViewColumn s={s} />
+      </ScanMorph>
+    </ScanShell>
   );
 }

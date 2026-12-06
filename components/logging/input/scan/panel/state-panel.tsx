@@ -1,90 +1,60 @@
 'use client';
 
-import type { LucideIcon } from 'lucide-react';
 import { PencilLine } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
-import { SheetCapsuleButton } from '@/components/shared/sheet-capsule-button';
-import { SurfaceState } from '@/components/shared/surface-state/surface-state';
-import type { SurfaceKind } from '@/lib/brand/illustrations/cast';
-import { LOGGING_CAST } from '@/lib/brand/illustrations/casts/logging';
-import { cn } from '@/lib/core/ui/cn';
-import { ScanPanel } from './panel';
+import { SCAN_BARE, SCAN_PRIMARY, ScanFooter } from '../frame/chrome';
 
 export interface ScanStateAction {
   label: string;
-  icon: LucideIcon;
   onClick: () => void;
 }
 
 /**
- * A miss over the camera — the Flutter app's `ScanStatePanel`: the app's
- * empty/error state (the otter, the Lora title, the reason), the ways on as
- * full-width buttons at the bottom (the first filled beige, the rest quiet),
- * and "Enter manually" where Edit sits on a result.
+ * The footer of a miss (no match, a failed lookup, an unreadable label). The
+ * miss itself is the header — its title, the reason under it — over the
+ * frozen frame. Enter manually stays on the left, where it is under the live
+ * camera; the ways on are on the right, the first one filled.
  */
-export function ScanStatePanel({
-  kind,
-  title,
-  message,
+export function ScanMissFooter({
   actions,
-  onClose,
   onEnterManually,
 }: {
-  kind: SurfaceKind;
-  title: string;
-  message: string;
   actions: ScanStateAction[];
-  onClose: () => void;
   onEnterManually: () => void;
 }) {
   const t = useTranslations('logging.scan');
+  const [first, ...rest] = actions;
   return (
-    <ScanPanel
-      level="fit"
-      label={title}
-      header={
-        <ResponsiveSheetHeader
-          title=""
-          closeLabel={t('close')}
-          onClose={onClose}
-          trailing={
-            <SheetCapsuleButton
-              label={t('enterManually')}
-              icon={PencilLine}
-              onClick={onEnterManually}
-            />
-          }
-        />
-      }
-      dock={
-        <div className="flex flex-col gap-1">
-          {actions.map(({ label, icon: Icon, onClick }, i) => (
-            <button
-              key={label}
-              type="button"
-              onClick={onClick}
-              className={cn(
-                'flex h-[52px] items-center justify-center gap-2 rounded-full font-semibold text-[16px] text-kallo-text transition-colors',
-                i === 0
-                  ? 'bg-kallo-hover hover:bg-kallo-border'
-                  : 'hover:bg-kallo-hover'
-              )}
-            >
-              <Icon className="size-icon-primary" strokeWidth={1.75} />
-              {label}
-            </button>
-          ))}
-        </div>
-      }
-    >
-      <SurfaceState
-        cast={LOGGING_CAST}
-        kind={kind}
-        title={title}
-        subtitle={message}
-        className="px-6 pt-2 pb-8"
-      />
-    </ScanPanel>
+    <ScanFooter>
+      <button
+        type="button"
+        onClick={onEnterManually}
+        className={`${SCAN_BARE} -ml-3`}
+      >
+        <PencilLine />
+        {t('enterManually')}
+      </button>
+      <div className="ml-auto flex items-center gap-1">
+        {rest.map(({ label, onClick }) => (
+          <button
+            key={label}
+            type="button"
+            onClick={onClick}
+            className={SCAN_BARE}
+          >
+            {label}
+          </button>
+        ))}
+        {first && (
+          <button
+            type="button"
+            onClick={first.onClick}
+            className={SCAN_PRIMARY}
+          >
+            {first.label}
+          </button>
+        )}
+      </div>
+    </ScanFooter>
   );
 }

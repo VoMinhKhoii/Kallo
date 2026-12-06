@@ -41,8 +41,6 @@ async function scanWith(aiConsent: AiConsentGate) {
   return scanned;
 }
 
-// jsdom has no image decoder or canvas: stand in for the resize so the photo
-// reaches the action.
 beforeEach(() => {
   scanNutritionLabelAction.mockReset();
   vi.stubGlobal(

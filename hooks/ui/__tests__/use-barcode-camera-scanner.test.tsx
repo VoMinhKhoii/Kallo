@@ -86,7 +86,7 @@ describe('useBarcodeCameraScanner', () => {
     await waitFor(() => expect(scanner.stop).toHaveBeenCalledOnce());
   });
 
-  it('starts without a forced 4:3 aspectRatio and clamps qrbox inside the stream', async () => {
+  it('starts on the 4:3 crop the scan stage shows and clamps qrbox inside the stream', async () => {
     scanner.start.mockResolvedValue(undefined);
     const { unmount } = renderHook(() =>
       useBarcodeCameraScanner({
@@ -103,7 +103,7 @@ describe('useBarcodeCameraScanner', () => {
         height: number
       ) => { width: number; height: number };
     };
-    expect(config).not.toHaveProperty('aspectRatio');
+    expect(config.aspectRatio).toBeCloseTo(4 / 3, 3);
 
     for (const [w, h] of [
       [720, 1280],

@@ -8,14 +8,14 @@ Three production traces on the same English meal input produced wildly different
 
 ## How latency is measured
 
-Each request emits a structured `[pipeline] metrics` line at end of run (`lib/ai/pipeline/orchestrator.ts:262`) plus a `pipeline_runs` DB row when tracing is enabled. The harness (`scripts/benchmark-ai-pipeline-latency.ts`) consumes these to compute aggregate p50 / p95 across N runs per variant.
+Each request emits a structured `[pipeline] metrics` line at end of run (`lib/ai/pipeline/legacy/metrics.ts`) plus a `pipeline_runs` DB row when tracing is enabled. The harness (`scripts/bench/benchmark-ai-pipeline-latency.ts`) consumes these to compute aggregate p50 / p95 across N runs per variant.
 
 Stage timings (ms):
 
 | Field | Source | Definition |
 | --- | --- | --- |
 | `decomposeMs` | `[pipeline] metrics` | Wall clock from prompt build through L4 cache write (cold path) or L4 lookup (warm path). Includes language-guard retry. |
-| `matchMs` | `[pipeline] metrics` | Phase 1-3b of `lib/ai/matching/cascade.ts`. Includes batch embedding, vector search, alias fallback. |
+| `matchMs` | `[pipeline] metrics` | Phase 1-3b of `lib/ai/matching/retrieve/legacy/cascade.ts`. Includes batch embedding, vector search, alias fallback. |
 | `nutritionMs` | `[pipeline] metrics` | Wall clock from prompt build through final stream-flush of nutrition LLM call. Includes anomaly retry. |
 | `assemblyMs` | `[pipeline] metrics` | Local computation, `assembleResult`. |
 | `totalMs` | `[pipeline] metrics` | End-to-end `analyzeMeal` duration. |
@@ -103,7 +103,7 @@ Anything outside Tier 2 is a failure. Either:
 The harness already emits a JSON output. To enforce the budgets in CI:
 
 ```bash
-bun scripts/benchmark-ai-pipeline-latency.ts \
+bun scripts/bench/benchmark-ai-pipeline-latency.ts \
   --variant=all \
   --runs=10 \
   --output=docs/superpowers/plans/latency-branch.json \

@@ -3,10 +3,6 @@
 import { type RefObject, useEffect, useRef } from 'react';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 
-/**
- * URL arrivals only fill and focus the composer. Sending requires the user's
- * submit gesture; URL text is never authority to start an analysis.
- */
 export function useMealPrefill(args: {
   initialMeal: string | undefined;
   inputRef: RefObject<MealInputHandle | null>;

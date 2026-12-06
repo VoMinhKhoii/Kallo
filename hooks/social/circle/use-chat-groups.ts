@@ -23,7 +23,6 @@ import {
 } from '@/lib/domain/social/chat/client';
 import { chatGroupsKeys } from '@/lib/domain/social/query-keys';
 
-/** Every chat (direct + group) the actor belongs to. */
 export function useMyChatGroups() {
   const timezoneOffset = new Date().getTimezoneOffset();
   return useQuery<ChatGroupIdentity[]>({
@@ -32,7 +31,6 @@ export function useMyChatGroups() {
   });
 }
 
-/** Create a named group chat from a multi-select of the actor's friends. */
 export function useCreateChatGroup() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -44,7 +42,6 @@ export function useCreateChatGroup() {
   });
 }
 
-/** A group's detail + member list. */
 export function useChatGroup(groupId: string) {
   return useQuery<ChatGroupDetail>({
     queryKey: chatGroupsKeys.detail(groupId),
@@ -52,15 +49,11 @@ export function useChatGroup(groupId: string) {
   });
 }
 
-/** Leave a group and evict every list/detail/feed view on success. */
 export function useLeaveChatGroup() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (groupId: string) => leaveGroup(groupId),
     onSuccess: (_data, groupId) => {
-      // Evict the departed group's now-unauthorized detail/feed views
-      // (detail's key prefixes both) so back-nav can't render stale rows
-      // while an unauthorized refetch is pending; then refresh the list.
       queryClient.cancelQueries({ queryKey: chatGroupsKeys.detail(groupId) });
       queryClient.removeQueries({ queryKey: chatGroupsKeys.detail(groupId) });
       queryClient.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
@@ -68,7 +61,6 @@ export function useLeaveChatGroup() {
   });
 }
 
-/** Grow the group with the actor's accepted friends; refresh detail + lists. */
 export function useAddGroupMembers(groupId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -83,7 +75,6 @@ export function useAddGroupMembers(groupId: string) {
   });
 }
 
-/** Owner-only: remove one member; refresh detail + lists. */
 export function useRemoveGroupMember(groupId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -98,7 +89,6 @@ export function useRemoveGroupMember(groupId: string) {
   });
 }
 
-/** Owner-only rename; refresh detail (name) + lists (pill titles). */
 export function useRenameGroup(groupId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -112,16 +102,6 @@ export function useRenameGroup(groupId: string) {
   });
 }
 
-/** This group's shared-meal history, newest page first — scroll up
- * (`fetchNextPage`) to load earlier shares. First page is today's or, if
- * quiet today, the most recent shares regardless of day.
- *
- * `staleTime` applies to the whole paginated query, not per-page — so this
- * can't mark today's page "fresh" while treating older pages as permanent
- * the way `useDailyMeals` does. 5min (matching that hook's past-day value)
- * is the reasonable middle ground: re-opening a thread within that window
- * reuses everything already scrolled through — including scroll position —
- * instead of refetching and snapping back to today. */
 export function useGroupMealFeed(groupId: string) {
   const queryClient = useQueryClient();
   return useInfiniteQuery<GroupMealFeedPage>({
@@ -131,10 +111,6 @@ export function useGroupMealFeed(groupId: string) {
         groupId,
         pageParam as string | undefined
       );
-      // Page 1 = the thread was just opened, which marks it read server-side
-      // (see listGroupMealFeed) — refresh the sidebar so its unread/order
-      // state matches. Invalidate only the list prefix, never `all`: `all`
-      // prefixes this feed query, so it would invalidate itself into a loop.
       if (pageParam === undefined) {
         queryClient.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
       }

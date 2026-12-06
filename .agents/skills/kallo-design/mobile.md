@@ -135,7 +135,7 @@ cap height and advance width before touching a single number.
 A screen picks **at most three sizes**. The logging feed is the reference
 implementation: Value 16 for the one figure per card, Body 16 for content, Meta
 14 for everything quiet — with the serif quote as the single editorial moment.
-Anything outside those three needs a comment saying why.
+Anything outside those three needs an ADR (`docs/adr/`) saying why.
 
 Do NOT mix `KalloTextVariant` with `dash*` on the same screen. `KalloText` does
 `base.merge(style)`, so a `dash*` override silently beats the variant's size and
@@ -474,7 +474,7 @@ won by default and nobody had to say why. The measurement that settled it: 387
 of 598 Dart files import `material.dart`, seven import `cupertino.dart`.
 
 So it is now the other way round. **Cupertino wins by default. A widget the app
-owns survives only where its own doc comment names a specific defect in the
+owns survives only where an ADR in `docs/adr/` names it and a specific defect in the
 Cupertino equivalent — a measured number, a reproduced bug, or a system rule it
 breaks — and names the trigger that retires the exception.** "We already have
 one", "ours is themed to the app" and "it works today" are not defects. An
@@ -712,7 +712,9 @@ Reach for these before writing a local variant:
 
 ### The pill nav (replaces the drawer, 2026-08-31)
 
-`lib/shell/nav/pill_nav_bar.dart`: a floating 358×72 white capsule (radius 36,
+`lib/shell/nav/pill_nav_bottom.dart` (the capsule itself is `pill_nav_capsule.dart`;
+where iOS keeps its controls in a side column, as on iPhone Duo, `pill_nav_column.dart`
+stands the same five targets up in a 56pt-wide capsule there): a floating 358×72 white capsule (radius 36,
 `kNavShadows` — the nav is TRUE elevation), four tabs as 24pt stroke glyphs
 alone (ink when active, muted idle — icon-only since 2026-09-02, the tab name
 lives in `Semantics`; `kNavShowsLabels` restores 10pt regular labels), Nutrition's

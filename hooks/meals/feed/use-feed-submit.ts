@@ -26,9 +26,7 @@ interface UseFeedSubmitParams {
   guard: (fn: () => Promise<void>) => Promise<void>;
   lastAnalysisIdRef: RefObject<string | null>;
   lastErrorRef: RefObject<string | null>;
-  /** When true, submit runs the cheat-meal slider estimator. */
   isCheat?: boolean;
-  /** Indulgence magnitude passed to the cheat estimator. */
   cheatIntensity?: CheatIntensity;
 }
 
@@ -36,7 +34,6 @@ function generateId() {
   return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-// Pure factory: keep this free of React hooks so callers can unit-test it directly.
 export function useFeedSubmit({
   stream,
   selectedDate,
@@ -50,27 +47,9 @@ export function useFeedSubmit({
   isCheat,
   cheatIntensity,
 }: UseFeedSubmitParams) {
-  /**
-   * Analyze the composer's free text. `override` serves the combined-relog
-   * case: the caller passes the composer text with the picked-dish mentions
-   * stripped out (so the AI only ever sees genuinely new food) plus the picks
-   * as `refs`, which the server resolves deterministically and merges into the
-   * result — the relogged dishes are never re-analyzed.
-   *
-   * Returns whether the analysis DURABLY staged (an `analysis_complete`
-   * arrived). `false` means the input was empty/invalid, a request was already
-   * in flight, or the stream errored/clarified/ended early — in every one of
-   * those cases the caller must NOT clear staged relog picks, or they'd vanish
-   * behind a submit that produced no confirmable card.
-   */
   const handleSubmit = async (override?: {
     message: string;
     refs?: RelogRef[];
-    /** What the MEAL should be called, when that differs from what the AI is
-     *  sent. A combined relog submits the free text alone but must still read
-     *  as the whole meal, so this rides along as `displayText` and becomes the
-     *  persisted `meals.raw_input` — the card the user sees while it streams
-     *  and the meal that is saved carry one and the same label. */
     label?: string;
   }): Promise<boolean> => {
     if (stream.isAnalyzing) return false;
@@ -83,14 +62,11 @@ export function useFeedSubmit({
     }
     const text = parsed.data;
     const refs = override?.refs;
-    // Falls back to the analyzed text, so every non-relog submit is unchanged.
     const label = override?.label ?? text;
 
     let durablyStaged = false;
     await guard(async () => {
       const assistantMsgId = generateId();
-      // Stable per-attempt id: a clarify re-run of this card reuses it so the
-      // server upserts one staging row instead of orphaning its predecessor.
       const attemptId = crypto.randomUUID();
       setStreamingMsgId(assistantMsgId);
       lastAnalysisIdRef.current = null;
@@ -134,8 +110,6 @@ export function useFeedSubmit({
           : {}),
       });
       durablyStaged = outcome === 'staged';
-      // "Not now" to AI processing: nothing was sent. Take this exchange —
-      // and only this one — back out, and return the words to the composer.
       if (outcome === 'consentDeclined') {
         setMessages((prev) =>
           prev.filter(

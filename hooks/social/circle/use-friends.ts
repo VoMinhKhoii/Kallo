@@ -17,8 +17,6 @@ import {
   shareThreadKeys,
 } from '@/lib/domain/social/query-keys';
 
-/** The actor's circle (accepted friends). `enabled` lets callers defer the
- *  fetch until needed (e.g. a dialog only queries once opened). */
 export function useFriends(options?: { enabled?: boolean }) {
   return useQuery<CircleMember[]>({
     queryKey: friendsKeys.all,
@@ -33,9 +31,7 @@ export function useRemoveFriend() {
     mutationFn: (targetUserId: string) => removeFriend(targetUserId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: friendsKeys.all });
-      // Drop the removed friend's meals from the ambient wall, too.
       queryClient.invalidateQueries({ queryKey: circleFeedKeys.all });
-      // Its latestSharedAt may be the removed friend's share.
       queryClient.invalidateQueries({
         queryKey: friendsFeedReadMarkerKeys.all,
       });
@@ -46,7 +42,6 @@ export function useRemoveFriend() {
 const BLOCK_AFFECTED_KEYS = [
   friendsKeys.all,
   circleFeedKeys.all,
-  // Its latestSharedAt may be the blocked person's share.
   friendsFeedReadMarkerKeys.all,
   friendsThreadFeedKeys.all,
   shareThreadKeys.all,
@@ -59,9 +54,6 @@ export function useBlockFriend() {
   return useMutation({
     mutationFn: (targetUserId: string) => blockFriend(targetUserId),
     onSuccess: () => {
-      // A block cuts the pair off everywhere at once — the friendship, every
-      // shared feed and chat, share pages and their notifications — so each
-      // cached surface that could still show the blocked person is refetched.
       for (const queryKey of BLOCK_AFFECTED_KEYS) {
         queryClient.invalidateQueries({ queryKey });
       }

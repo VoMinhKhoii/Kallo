@@ -54,10 +54,8 @@ describe('useStreamingTerminalEffects — paymentRequired', () => {
     expect(onPaymentRequired).toHaveBeenCalledTimes(1);
     expect(setStreamingMsgId).toHaveBeenCalledWith(null);
     expect(stream.reset).toHaveBeenCalledTimes(1);
-    // No error toast on the paywall path.
     expect(toastError).not.toHaveBeenCalled();
 
-    // The streaming bubble is removed (functional updater filters it out).
     const updater = setMessages.mock.calls[0][0] as (
       prev: ChatMessage[]
     ) => ChatMessage[];
@@ -69,9 +67,6 @@ describe('useStreamingTerminalEffects — paymentRequired', () => {
   });
 
   it('hands the paywall the streaming id before dropping the bubble', () => {
-    // The feed controller retracts the whole unanswered exchange from this
-    // callback (`retractExchange`), so its update must queue while the
-    // streaming bubble is still in the feed.
     const calls: string[] = [];
     const onPaymentRequired = vi.fn((msgId: string) =>
       calls.push(`pricing:${msgId}`)
@@ -117,8 +112,6 @@ describe('useStreamingTerminalEffects — paymentRequired', () => {
 
 describe('useStreamingTerminalEffects — consentRequired', () => {
   it('ends the run without deleting any card, opening the paywall, or toasting', () => {
-    // The run's starter (submit / refine / clarify) takes back what IT added;
-    // deleting by streaming id here would take a clarify's existing cheat card.
     const onPaymentRequired = vi.fn();
     const setStreamingMsgId = vi.fn();
     const setMessages = vi.fn();
@@ -147,8 +140,6 @@ describe('useStreamingTerminalEffects — consentRequired', () => {
 
 describe('useStreamingTerminalEffects — staged meal', () => {
   it("dates the finished card with the server's stamp, not the browser clock", () => {
-    // Logged at 12:46 for an earlier day whose last meal was 16:05: the server
-    // stamps 16:06, and the card (and the meal a save builds from it) follow.
     const opened = new Date('2026-11-10T05:46:00.000Z');
     const card: ChatMessage = {
       id: 'msg-1',

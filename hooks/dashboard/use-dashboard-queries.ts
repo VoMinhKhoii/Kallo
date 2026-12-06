@@ -34,8 +34,6 @@ export function useDashboardQueries({
   heatmapLoadErrorMessage,
 }: UseDashboardQueriesInput) {
   const heatmapErrorShown = useRef(false);
-  // Not gated on the progress card's layout: the range is fixed, so the read
-  // starts with the page instead of a render later.
   const weightSummaryQuery = useWeightSummary(weightRange);
   const heatmapQuery = useQuery({
     queryKey: ['dashboard', 'heatmapData', heatmapRange],
@@ -49,8 +47,6 @@ export function useDashboardQueries({
     },
     enabled: hasMeasuredHeatmap,
     staleTime: 60_000,
-    // The range follows the card's width a week at a time, so a resize asks
-    // for a new span; keep the last grid up rather than flashing a skeleton.
     placeholderData: keepPreviousData,
   });
   const dailyMealsQuery = useDailyMeals(todayDate);

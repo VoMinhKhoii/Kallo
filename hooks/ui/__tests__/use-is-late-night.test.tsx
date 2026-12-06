@@ -29,8 +29,6 @@ describe('useIsLateNight', () => {
   });
 
   it('renders the daytime value on the server, whatever the clock says', () => {
-    // The server has no business guessing the viewer's clock: it renders the
-    // awake pose and the client corrects it on the first commit.
     vi.setSystemTime(new Date(2026, 0, 15, 23, 0, 0));
 
     expect(renderToString(<Probe />)).toContain('day');

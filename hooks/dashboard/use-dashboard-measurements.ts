@@ -3,9 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 
 export function useDashboardMeasurements() {
-  // The progress container's exact width is no longer needed (the weight range
-  // is fixed at 30d) — only "has it laid out yet?", which gates the query. Track
-  // a boolean so repeated resizes don't re-render the whole shell.
   const [hasMeasuredProgress, setHasMeasuredProgress] = useState(false);
   const [heatmapSize, setHeatmapSize] = useState<{
     width: number;
@@ -21,7 +18,6 @@ export function useDashboardMeasurements() {
       for (const entry of entries) {
         if (entry.target === progressNode) {
           if (entry.contentRect.width > 0) {
-            // Idempotent: React bails out once it's already true.
             setHasMeasuredProgress(true);
           }
           continue;

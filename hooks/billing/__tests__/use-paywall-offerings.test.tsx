@@ -58,8 +58,6 @@ function snapshot(tier: 'free' | 'premium'): EntitlementsResponse {
   };
 }
 
-// Every gated feature answers the same way in these tests; derive them from
-// the catalog so adding a feature never breaks this fixture.
 function entitlementFeatures(
   allowed: boolean
 ): EntitlementsResponse['features'] {

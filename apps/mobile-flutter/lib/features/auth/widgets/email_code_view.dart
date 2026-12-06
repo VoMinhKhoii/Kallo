@@ -6,26 +6,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/widgets/surface/kallo_primitives.dart';
-import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_theme.dart';
+import '../logic/email_code_rules.dart';
 import '../providers/auth_form_controller.dart';
 import '../providers/turnstile_controller.dart';
 import 'auth_controls.dart';
 import 'auth_submit_button.dart';
 import 'auth_text_field.dart';
+import 'email_code_heading.dart';
 import 'turnstile_view.dart';
-
-/// The code lengths GoTrue can be configured with (`otp_length`, clamped to
-/// 6–10). The field takes any of them rather than one fixed length: the hosted
-/// dev project sends 8 digits while `supabase/config.toml` says 6, and a field
-/// capped below the project's real length would lock every email sign-in out.
-/// Mirrors `EMAIL_CODE_MIN_LENGTH` / `EMAIL_CODE_MAX_LENGTH` on the web.
-const int kEmailCodeMinLength = 6;
-const int kEmailCodeMaxLength = 10;
-
-/// Matches Supabase's per-address cooldown (60 s hosted default): a resend
-/// sooner than this is refused upstream, so the button waits it out.
-const int kResendCooldownSeconds = 60;
 
 /// The code-entry state that replaces the email form once a code is sent.
 ///
@@ -39,11 +28,19 @@ class EmailCodeView extends ConsumerStatefulWidget {
     super.key,
     required this.provider,
     required this.onNotice,
+    this.arrange,
   });
 
   final AutoDisposeStateNotifierProvider<AuthFormController, AuthFormState>
   provider;
   final void Function(String message) onNotice;
+
+  /// Lays out the three parts: the heading, the code field (with its check),
+  /// and the actions under it (Continue, a new code, a different email).
+  /// Null stacks them, which is every window but two: held tall, where the
+  /// fold runs between the field and Continue, and short and wide, where the
+  /// heading stands beside the rest.
+  final Widget Function(Widget heading, Widget field, Widget actions)? arrange;
 
   @override
   ConsumerState<EmailCodeView> createState() => _EmailCodeViewState();
@@ -119,78 +116,84 @@ class _EmailCodeViewState extends ConsumerState<EmailCodeView> {
   Widget build(BuildContext context) {
     final state = ref.watch(widget.provider);
     final busy = state.busy;
-
-    return Column(
-      key: const ValueKey('code-view'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(tr('auth.code.title'), style: kPageTitle()),
-        const SizedBox(height: KalloSpacing.sp2),
-        Text(tr('auth.code.sentTo'), style: dashBody(color: kInkMuted)),
-        const SizedBox(height: KalloSpacing.sp0_5),
-        Text(
-          state.pendingEmail ?? '',
-          style: dashBody(weight: FontWeight.w500),
-        ),
-        const SizedBox(height: KalloSpacing.sp5),
-        AuthTextField(
-          controller: _code,
-          label: tr('auth.code.label'),
-          placeholder: '',
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          autofillHints: const [AutofillHints.oneTimeCode],
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(kEmailCodeMaxLength),
-          ],
-          autofocus: true,
-          enabled: !busy,
-          errorText: state.error,
-          onChanged: _onChanged,
-          onSubmitted: (_) => _submit(),
-        ),
-        const SizedBox(height: KalloSpacing.sp3),
-        TurnstileView(controller: _turnstile),
-        const SizedBox(height: KalloSpacing.sp2),
-        ListenableBuilder(
-          listenable: _code,
-          builder:
-              (context, _) => AuthSubmitButton(
-                label: tr('auth.code.submit'),
-                busy: busy || _code.text.length < kEmailCodeMinLength,
-                loading: state.emailBusy,
-                onPressed: _submit,
-              ),
-        ),
-        const SizedBox(height: KalloSpacing.sp3),
-        ListenableBuilder(
-          listenable: _turnstile,
-          builder: (context, _) {
-            final canResend = _remaining == 0 && !busy && _turnstile.ready;
-            return KalloButton(
-              title:
-                  _remaining > 0
-                      ? tr(
-                        'auth.code.resendIn',
-                        namedArgs: {'seconds': '$_remaining'},
-                      )
-                      : tr('auth.code.resend'),
-              variant: KalloButtonVariant.secondary,
-              disabled: !canResend,
-              onPressed: _resend,
-            );
-          },
-        ),
-        const SizedBox(height: KalloSpacing.sp2),
-        Center(
-          child: AuthQuietLink(
-            label: tr('auth.code.back'),
-            onTap: busy ? null : _controller.clearPendingEmail,
-          ),
-        ),
+    final heading = EmailCodeHeading(email: state.pendingEmail ?? '');
+    final field = AuthTextField(
+      controller: _code,
+      label: tr('auth.code.label'),
+      placeholder: '',
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.done,
+      autofillHints: const [AutofillHints.oneTimeCode],
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(kEmailCodeMaxLength),
       ],
+      autofocus: true,
+      enabled: !busy,
+      errorText: state.error,
+      onChanged: _onChanged,
+      onSubmitted: (_) => _submit(),
+    );
+    final check = TurnstileView(controller: _turnstile);
+    final actions = <Widget>[
+      ListenableBuilder(
+        listenable: _code,
+        builder:
+            (context, _) => AuthSubmitButton(
+              label: tr('auth.code.submit'),
+              busy: busy || _code.text.length < kEmailCodeMinLength,
+              loading: state.emailBusy,
+              onPressed: _submit,
+            ),
+      ),
+      const SizedBox(height: KalloSpacing.sp3),
+      ListenableBuilder(
+        listenable: _turnstile,
+        builder: (context, _) {
+          final canResend = _remaining == 0 && !busy && _turnstile.ready;
+          return KalloButton(
+            title:
+                _remaining > 0
+                    ? tr(
+                      'auth.code.resendIn',
+                      namedArgs: {'seconds': '$_remaining'},
+                    )
+                    : tr('auth.code.resend'),
+            variant: KalloButtonVariant.secondary,
+            disabled: !canResend,
+            onPressed: _resend,
+          );
+        },
+      ),
+      const SizedBox(height: KalloSpacing.sp2),
+      Center(
+        child: AuthQuietLink(
+          label: tr('auth.code.back'),
+          onTap: busy ? null : _controller.clearPendingEmail,
+        ),
+      ),
+    ];
+    final arrange = widget.arrange;
+    return KeyedSubtree(
+      key: const ValueKey('code-view'),
+      child:
+          arrange == null
+              ? _stack([
+                heading,
+                const SizedBox(height: KalloSpacing.sp5),
+                field,
+                const SizedBox(height: KalloSpacing.sp3),
+                check,
+                const SizedBox(height: KalloSpacing.sp2),
+                ...actions,
+              ])
+              : arrange(heading, _stack([field, check]), _stack(actions)),
     );
   }
+
+  static Widget _stack(List<Widget> children) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: children,
+  );
 }

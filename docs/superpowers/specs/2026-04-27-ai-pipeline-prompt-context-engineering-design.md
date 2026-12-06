@@ -2,7 +2,7 @@
 
 **Date**: 2026-04-27
 **Status**: Draft (post-pushback review — ready for implementation plan)
-**Predecessor**: `2026-03-31-pipeline-v2-design.md` (latency / USDA / observability)
+**Predecessor**: the pipeline v2 design of 2026-03-31 (latency / USDA / observability; deleted with the shipped plans, in git history)
 **Scope**: Quality, correctness, and reliability layer on top of the v2 latency pipeline.
 
 ---

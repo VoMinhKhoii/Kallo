@@ -14,14 +14,6 @@ function subscribe(onChange: () => void) {
   return () => mql?.removeEventListener('change', onChange);
 }
 
-/**
- * True below the `md` breakpoint (768px).
- *
- * Read synchronously, not from an effect: a component that mounts after
- * hydration — a modal rendered already open — gets the right answer on its
- * first render, so a phone never paints the desktop form and then swaps it.
- * The server (and the hydration pass) answer `false`.
- */
 export function useIsMobile(): boolean {
   return useSyncExternalStore(
     subscribe,

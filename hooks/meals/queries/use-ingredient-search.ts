@@ -21,12 +21,6 @@ async function fetchIngredients(q: string): Promise<IngredientSearchResult[]> {
   return data.results;
 }
 
-/**
- * Debounced, deterministic ingredient search against
- * `GET /api/v1/ingredients/search`. An empty query returns the user's recent
- * foods (instant suggestions before typing). Previous results are kept while
- * a new query is in flight so the dropdown never flickers empty mid-typing.
- */
 export function useIngredientSearch(query: string, enabled: boolean) {
   const q = useDebouncedValue(query.trim(), DEBOUNCE_MS);
 

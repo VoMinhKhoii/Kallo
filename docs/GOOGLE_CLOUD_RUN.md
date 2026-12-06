@@ -178,11 +178,10 @@ under it (`v1:` prefix) and would stop opening, so deletion jobs holding them
 would fail until the old key is restored, and park as `dead` after 10 hours. The Sign in with Apple
 `.p8` can be rotated freely (a fresh client secret is minted per call).
 
-**Limitation — web-linked Apple identities.** The web app has no Sign in with
-Apple button; an Apple identity linked on the web goes through Supabase's OAuth
-flow, which keeps Apple's tokens inside Supabase Auth, out of Kallo's reach.
-Only identities signed in natively on iOS (the only Apple sign-in surface we
-ship) are revoked on deletion.
+**Limitation — Apple identities signed in on the web.** Sign in with Apple on
+the web goes through Supabase's OAuth flow, which keeps Apple's tokens inside
+Supabase Auth, out of Kallo's reach. Only identities signed in natively on iOS
+are revoked on deletion.
 
 ## Required Google Cloud resources
 
@@ -227,8 +226,9 @@ Create or confirm these resources:
     "Cloudflare Turnstile"
 
 The prod workflow creates `kallo-prod` on first deploy, so the service itself
-does not need to be pre-created. All required secrets must exist before merge;
-otherwise the automatic prod deploy stops during pre-deploy validation.
+does not need to be pre-created. All required secrets must exist before the
+deploy is started (it is manual, `workflow_dispatch`); otherwise it stops during
+pre-deploy validation.
 
 ## Card search artifact
 
@@ -470,7 +470,7 @@ Use names close to these so the guide and workflows stay easy to map:
 
 | Resource | Suggested name |
 | --- | --- |
-| Artifact Registry repo | `nham` |
+| Artifact Registry repo | `kallo` |
 | Workload Identity Pool | `github-actions` |
 | Workload Identity Provider | `github` |
 | Deployer service account | `github-deployer` |
@@ -507,7 +507,7 @@ export GCP_WIF_POOL_ID="github-actions"
 export GCP_WIF_PROVIDER_ID="github"
 export GCP_DEPLOYER_SA_ID="github-deployer"
 export GCP_RUNTIME_SA_ID="cloud-run-runtime"
-export GITHUB_REPOSITORY="VoMinhKhoii/Nham"
+export GITHUB_REPOSITORY="VoMinhKhoii/Kallo"
 ```
 
 ## 1. Create Artifact Registry

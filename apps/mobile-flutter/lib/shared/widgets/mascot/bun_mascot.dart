@@ -172,7 +172,8 @@ class _BunMascotState extends State<BunMascot>
           ),
         ),
         const SizedBox(width: KalloSpacing.sp3),
-        Expanded(
+        // Flexible, not Expanded: the bubble hugs its balanced lines.
+        Flexible(
           child: GuideBubble(
             text: widget.speech,
             revealed: _revealed,

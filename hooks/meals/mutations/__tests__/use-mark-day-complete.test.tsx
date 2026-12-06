@@ -71,11 +71,8 @@ describe('useMarkDayComplete', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     const keys = invalidate.mock.calls.map((call) => call[0]?.queryKey);
-    // The day itself — as the 3-element PREFIX, so prefix matching reaches the
-    // tz-suffixed key the query is really registered under.
     expect(keys).toContainEqual(loggingDayKeys.byUserDate(USER_ID, DATE));
     expect(keys).toContainEqual(dailyMealsKeys.byDate(DATE));
-    // The trend surfaces: without these the heatmap keeps the day set aside.
     expect(keys).toContainEqual(nutritionKeys.all);
     expect(keys).toContainEqual(['dashboard']);
   });
@@ -95,7 +92,6 @@ describe('useMarkDayComplete', () => {
     });
     await waitFor(() => expect(result.current.isPending).toBe(true));
 
-    // The mark is one-way, so nothing may claim it until the write lands.
     expect(invalidate).not.toHaveBeenCalled();
 
     await act(async () => {

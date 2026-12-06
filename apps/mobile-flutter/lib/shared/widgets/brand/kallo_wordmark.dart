@@ -16,6 +16,12 @@ class KalloWordmark extends StatelessWidget {
   /// Rendered height; width follows the 2180:812 viewBox ratio.
   final double height;
 
+  /// The one size the mark wears as a signed-out screen's headline, on
+  /// `/start` and on `/sign-in` alike, so tapping from one to the other
+  /// does not grow it. (Sign-in wore 40 until 2026-11; the 22pt
+  /// `WordmarkBar` row is a header, not a headline.)
+  static const double heroHeight = 34;
+
   /// Tint. Defaults to the ink text color.
   final Color? color;
 
