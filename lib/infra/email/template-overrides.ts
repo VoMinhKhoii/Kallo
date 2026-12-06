@@ -68,14 +68,19 @@ async function currentOverrides(load: Loader, now: number): Promise<Overrides> {
     .finally(() => {
       inflight = null;
     });
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<Overrides>((resolve) => {
-    const timer = setTimeout(
+    timer = setTimeout(
       () => resolve(cache?.overrides ?? new Map()),
       LOOKUP_TIMEOUT_MS
     );
     timer.unref?.();
   });
-  return Promise.race([inflight, timeout]);
+  try {
+    return await Promise.race([inflight, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function overrideProblem(
