@@ -1,7 +1,7 @@
 # 0037. One Opus call reads the meal, and food rows only add micronutrients
 
 Status: Accepted (2026-12-07)
-Code: `lib/ai/pipeline/single-call/` (`analyzeMealSingleCall`, `SINGLE_CALL_SYSTEM_PROMPT`, `singleCallAnswerSchema`, `readTypedAmount`, `holdAnswerToText`, `chooseRows`, `assembleSingleCall`, `createSingleCallStream`), `lib/ai/pipeline/precise-analysis.ts` (`runPreciseAnalysis`), `lib/ai/pipeline/config/single-call-flag.ts` (`isSingleCallPipelineEnabled`), `lib/ai/provider/claude/routing.ts` (`claudeCalls`), `lib/ai/provider/claude/structured-output.ts` (`thinkingOff`)
+Code: `lib/ai/pipeline/single-call/` (`analyzeMealSingleCall`, `SINGLE_CALL_SYSTEM_PROMPT`, `singleCallAnswerSchema`, `readTypedAmount`, `holdAnswerToText`, `chooseRows`, `assembleSingleCall`, `createSingleCallStream`), `lib/ai/pipeline/precise-analysis.ts` (`runPreciseAnalysis`), `lib/ai/pipeline/config/single-call-flag.ts` (`isSingleCallPipelineEnabled`), `lib/ai/provider/claude/routing.ts` (`claudeCalls`), `lib/ai/provider/claude/structured-output.ts` (`leastThinking`)
 
 ## Context
 
