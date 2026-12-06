@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/infra/db/client', () => ({ db: {} }));
 
-import { AppError } from '@/lib/core/errors/app-error';
+import { Errors } from '@/lib/core/errors/catalog';
 import type { ClaimedEmail, LaunchEmailKind } from '@/lib/domain/launch/outbox';
 import { deliver, EMAIL_BUDGET_PER_TICK } from '@/lib/domain/launch/tick';
 
@@ -55,7 +55,7 @@ describe('launch email delivery', () => {
     const second = queueKind('reminder', ['d@x.test']);
     const send = vi.fn(async ({ to }: { to: string }) => {
       if (to === 'busy@x.test') {
-        throw new AppError('RATE_LIMITED', 429, true, 'busy');
+        throw Errors.rateLimited('Email provider is busy. Please try again.');
       }
       return { id: 'id', skipped: false };
     });
@@ -69,17 +69,23 @@ describe('launch email delivery', () => {
     warn.mockRestore();
   });
 
-  it('keeps a permanently refused email marked so it is not retried', async () => {
-    const only = queueKind('welcome', ['bounced@x.test']);
-    const send = vi.fn(async () => {
-      throw new AppError('INTERNAL', 500, false, 'bounced');
+  it('keeps a permanently refused email marked and moves on to the next', async () => {
+    const only = queueKind('welcome', ['bounced@x.test', 'next@x.test']);
+    const send = vi.fn(async ({ to }: { to: string }) => {
+      if (to === 'bounced@x.test') {
+        throw Errors.internal(
+          new Error('bounced'),
+          'Could not send the email.'
+        );
+      }
+      return { id: 'id', skipped: false };
     });
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const result = await deliver([only.kind], new Date(), send);
 
     expect(result).toEqual({
-      emailsSent: 0,
+      emailsSent: 1,
       emailsFailed: 1,
       throttled: false,
     });

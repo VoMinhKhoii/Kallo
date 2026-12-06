@@ -1,5 +1,5 @@
 import 'server-only';
-import { AppError } from '@/lib/core/errors/app-error';
+import { RateLimitedError } from '@/lib/core/errors/app-error';
 import { emailSendingConfigured } from '@/lib/infra/email/providers';
 import { type SendEmailInput, sendEmail } from '@/lib/infra/email/send';
 import { LAUNCH_EMAIL_KINDS, type LaunchEmailKind } from './outbox';
@@ -103,7 +103,7 @@ export async function deliver(
           if (email.to) emailsSent += 1;
           continue;
         }
-        if (result.reason instanceof AppError && result.reason.retryable) {
+        if (result.reason instanceof RateLimitedError) {
           throttled = true;
           await kind.release(email.key);
           continue;
