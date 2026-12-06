@@ -17,7 +17,6 @@ export type PreprocessMode = 'raw' | '1280px';
 export type ThinkingMode = 'low' | 'minimal' | 'off';
 
 export interface ModelSpec {
-  /** Human-readable config id, e.g. `gemini-3.1-flash-lite:low` or `claude-haiku-5-5`. */
   readonly id: string;
   readonly provider: 'gemini' | 'claude';
   readonly model: string;

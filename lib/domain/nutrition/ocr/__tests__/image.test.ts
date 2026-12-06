@@ -100,7 +100,6 @@ describe('nutrition OCR image validation', () => {
     const { data } = await sharp(Buffer.from(prepared.imageBase64, 'base64'))
       .raw()
       .toBuffer({ resolveWithObject: true });
-    // Center pixel must be white (flattened), not black
     expect(data[0]).toBeGreaterThan(240);
     expect(data[1]).toBeGreaterThan(240);
     expect(data[2]).toBeGreaterThan(240);

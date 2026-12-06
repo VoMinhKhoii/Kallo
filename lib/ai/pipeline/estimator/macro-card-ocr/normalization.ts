@@ -1,11 +1,3 @@
-/**
- * Raw OCR transcription → `ParsedNutritionLabel` with `basis: 'per_serving'`.
- *
- * Normalizes 4 macros (calories, protein, carbs, fat) from untrusted printed
- * tokens. Unprinted nutrients stay null (never zero). Default unit rule applies:
- * an empty unit defaults to 'kcal' for calories and 'g' for macros.
- * Anything unusable throws `NutritionLabelOcrError('no_label_detected')`.
- */
 
 import { NutritionLabelOcrError } from '@/lib/domain/nutrition/ocr/error';
 import {
@@ -31,7 +23,6 @@ export function normalizeCardAmount(
   const unit = normalizeUnitToken(raw.unit).split('/')[0];
 
   if (kind === 'calories') {
-    // Empty unit on calorie field defaults to kcal
     if (!unit || ['kcal', 'cal', 'calorie', 'calories'].includes(unit)) {
       return value;
     }
@@ -41,7 +32,6 @@ export function normalizeCardAmount(
     return null;
   }
 
-  // Macro fields: empty unit or explicit gram units default to grams
   if (!unit || ['g', 'gram', 'grams'].includes(unit)) {
     return value;
   }
@@ -67,7 +57,6 @@ function hasMaterialMacroDisagreement(values: NutritionValues): boolean {
   return Math.abs(calories - macroCalories) > tolerance;
 }
 
-/** Pure conversion boundary from untrusted card OCR tokens to app units. */
 export function normalizeMacroCardOcr(
   raw: RawMacroCardOcr
 ): ParsedNutritionLabel {
@@ -86,7 +75,6 @@ export function normalizeMacroCardOcr(
   const fatGrams = normalizeCardAmount(raw.fatGrams, 'macro');
   const fiberGrams = normalizeCardAmount(raw.fiberGrams ?? null, 'macro');
 
-  // Must have calories OR all three macros to be a valid usable scan
   const hasCalories = calories !== null;
   const hasAllMacros =
     proteinGrams !== null && carbsGrams !== null && fatGrams !== null;
@@ -94,7 +82,6 @@ export function normalizeMacroCardOcr(
     throw new NutritionLabelOcrError('no_label_detected');
   }
 
-  // Derive calories via 4/4/9 when calories is unprinted on card but all 3 macros are explicitly given
   const effectiveCalories =
     calories ??
     (hasAllMacros

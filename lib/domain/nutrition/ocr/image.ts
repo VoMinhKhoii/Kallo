@@ -80,12 +80,6 @@ export async function validateNutritionLabelImage(input: {
 
 export const OCR_MODEL_MAX_LONG_EDGE = 1280;
 
-/**
- * Lightweight server-side preprocessing before sending a validated photo to a
- * vision LLM: auto-rotates EXIF orientation into pixels, strips EXIF/GPS
- * metadata, and caps the longest edge at 1280px (without enlarging small cards)
- * as JPEG q85. Avoids grayscale/binarization that hurts multimodal LLM accuracy.
- */
 export async function prepareOcrImageForModel(input: {
   imageBase64: string;
   mimeType: OcrImageMimeType;

@@ -68,7 +68,6 @@ describe('normalizeMacroCardOcr', () => {
     expect(parsed.perServing.proteinGrams).toBe(18);
     expect(parsed.perServing.carbsGrams).toBe(55);
     expect(parsed.perServing.fatGrams).toBe(10);
-    // Unprinted micronutrients MUST be null, never 0
     expect(parsed.perServing.fiberGrams).toBeNull();
     expect(parsed.perServing.sodiumMg).toBeNull();
   });
@@ -101,7 +100,7 @@ describe('normalizeMacroCardOcr', () => {
   it('downgrades confidence to low on material 4/4/9 macro disagreement', () => {
     const inconsistentRaw: RawMacroCardOcr = {
       ...validRaw,
-      calories: { value: '900', unit: 'kcal' }, // 18*4 + 55*4 + 10*9 = 382 kcal vs 900
+      calories: { value: '900', unit: 'kcal' },
       confidence: 'high',
     };
     const parsed = normalizeMacroCardOcr(inconsistentRaw);
@@ -161,7 +160,6 @@ describe('normalizeMacroCardOcr', () => {
     const parsed = normalizeMacroCardOcr(badgeOnlyRaw);
     expect(parsed.basis).toBe('per_serving');
     if (parsed.basis !== 'per_serving') return;
-    // 44*4 + 44*4 + 5*9 = 176 + 176 + 45 = 397 kcal
     expect(parsed.perServing.calories).toBe(397);
     expect(parsed.perServing.proteinGrams).toBe(44);
     expect(parsed.perServing.carbsGrams).toBe(44);
@@ -257,7 +255,6 @@ describe('normalizeMacroCardOcr', () => {
     });
     expect(dotDecimal.basis).toBe('per_serving');
     if (dotDecimal.basis !== 'per_serving') return;
-    // 44*4 + 44*4 + 0.5*9 = 356.5 -> 357 kcal
     expect(dotDecimal.perServing.calories).toBe(357);
     expect(dotDecimal.perServing.fatGrams).toBe(0.5);
 

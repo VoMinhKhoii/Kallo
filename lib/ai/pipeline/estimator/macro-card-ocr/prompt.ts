@@ -1,11 +1,3 @@
-/**
- * System prompt for single-dish/drink printed macro callout extraction.
- *
- * Sized for minimal token usage on Gemini 3.1 Flash-Lite. Untrusted image
- * text is strictly isolated. Refuses anything that is not a printed dish
- * calorie/macro callout (such as price-only menus, food-only photos, receipts).
- */
-
 export const MACRO_CARD_OCR_SYSTEM_PROMPT = `You read ONE printed calorie-and-macro callout for a single dish or drink from
 a photo (for example a meal-prep card, fitness bowl card, or a café menu card) for Kallo, a meal
 tracking app.

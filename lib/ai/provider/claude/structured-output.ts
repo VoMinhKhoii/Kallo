@@ -93,7 +93,6 @@ function toUsageMetadata(usage: Anthropic.Usage): StreamUsageMetadata {
   };
 }
 
-/** Media types accepted by Anthropic's base64 `image` content block. */
 export const CLAUDE_IMAGE_MEDIA_TYPES = [
   'image/jpeg',
   'image/png',

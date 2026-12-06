@@ -94,7 +94,6 @@ describe('macro-card OCR benchmark scoring', () => {
       })
     ).toMatchObject({ allMatch: true, nullPreserved: true });
 
-    // Hallucinating 0 for an unprinted nutrient must fail both allMatch and nullPreserved
     expect(
       scoreCard(energyOnly, {
         calories: 137,
@@ -173,7 +172,6 @@ describe('macro-card OCR benchmark scoring', () => {
   });
 
   it('includes floating-point tolerance boundaries, preserves unknown costs, and rejects Gemini :off', () => {
-    // 35 vs 35.2 has IEEE-754 diff ~0.20000000000000284; must pass at 0.2g tolerance
     expect(
       scoreCard(
         { calories: 400, proteinGrams: 35, carbsGrams: 40, fatGrams: 10 },

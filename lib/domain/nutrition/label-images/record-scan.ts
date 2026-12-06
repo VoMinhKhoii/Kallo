@@ -28,7 +28,6 @@ export interface LabelImageInput {
   /** Already validated by `validateNutritionLabelImage`. */
   imageBase64: string;
   mimeType: OcrImageMimeType;
-  /** Model identifier (or lazy getter resolved after `scan()` finishes) recorded on the eval row; defaults to `NUTRITION_LABEL_OCR_MODEL`. */
   model?: string | (() => string);
 }
 

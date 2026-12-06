@@ -12,14 +12,13 @@ const CORE_SLICE_LIMITS: Record<string, number> = {
   low_calorie: 1,
   balanced: 1,
   high_protein: 1,
-  smoothie_menu: 4, // 1 Bean + 3 Boost Juice
+  smoothie_menu: 4,
   fitfood: 3,
-  restaurant_bowl: 4, // Sweetgreen
-  energy_only: 4, // Itsu UK
-  european_card: 4, // Fittaste DE
+  restaurant_bowl: 4,
+  energy_only: 4,
+  european_card: 4,
 };
 
-/** Select a deterministic stratified subset per tier. */
 export function selectFixtures(
   all: readonly BenchmarkFixture[],
   tier: 'preflight' | 'core' | 'full'
@@ -30,7 +29,6 @@ export function selectFixtures(
   const picked: BenchmarkFixture[] = [];
   const counts: Record<string, number> = {};
 
-  // For `meal_prep`, pick 6 original prep/badge cards + 4 MegaFit + 3 Clean Eatz = 13
   let origPrep = 0;
   let megafit = 0;
   let cleaneatz = 0;

@@ -1,11 +1,3 @@
-/**
- * Single-item macro card OCR extraction.
- *
- * Dedicated to printed calorie/macro callouts (e.g. Soumaki, FitFood, café menus).
- * Runs Claude Haiku 5.5 primary through `createPipelineLlm`'s waterfall
- * (Anthropic API → Vertex AI Claude → Gemini 3.1 Flash-Lite at `MINIMAL`
- * thinking) for lowest cost with automatic provider failover.
- */
 
 import { ThinkingLevel } from '@google/genai';
 import {
@@ -35,7 +27,6 @@ export interface ScanMacroCardOptions {
   model?: string;
   abortSignal?: AbortSignal;
   deadlineMs?: number;
-  /** Called with the model id that actually answered (primary or fallback). */
   onModelResolved?: (model: string) => void;
 }
 
