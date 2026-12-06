@@ -5,6 +5,7 @@ import {
   typedWeights,
   wordsOf,
 } from '@/lib/ai/pipeline/grounded/text-checks/typed-amounts';
+import { isTypedCount } from '@/lib/ai/pipeline/grounded/text-checks/typed-counts';
 import { resolveVesselFromToken } from '@/lib/ai/portion/vessel/geometry';
 import { fold } from '@/lib/core/text/fold';
 
@@ -26,37 +27,6 @@ const NOTHING_TYPED: TypedAmountFacts = {
   kcal: null,
 };
 
-const NUMBER_WORDS: Record<string, number> = {
-  a: 1,
-  an: 1,
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-  twelve: 12,
-  half: 0.5,
-  một: 1,
-  mot: 1,
-  hai: 2,
-  ba: 3,
-  bốn: 4,
-  năm: 5,
-  nửa: 0.5,
-  nua: 0.5,
-};
-
-const FRACTION_SIGNS: Record<string, number> = {
-  '½': 0.5,
-  '¼': 0.25,
-  '¾': 0.75,
-};
-
 const wholeWords = (alternatives: string) =>
   new RegExp(`(?<!\\p{L})(?:${alternatives})(?!\\p{L})`, 'iu');
 
@@ -66,29 +36,61 @@ const SMALL = wholeWords(
 const LARGE = wholeWords(
   'large|big|huge|jumbo|tall|grande|venti|king size|lớn|bự|đầy'
 );
+const MEDIUM = wholeWords('medium|regular|vừa');
 const BIG_IN_VIETNAMESE = wholeWords('to');
 const NUMBER_RANGE = /\d\s+to\s+\d/i;
-const OUNCES = /(?<!\p{L})(?:oz|ounces?)(?!\p{L})/iu;
-const FLUID_OUNCE_PER_OUNCE = 29.57 / 28.35;
-const MODEL_ADJUSTED_TYPED_WEIGHT = 0.15;
-const RANGE = /\d\s*(?:-|–|to|đến)\s*\d/iu;
-const RANGE_CONNECTOR_AT_END = /(?:-|–|(?<!\p{L})to|(?<!\p{L})đến)$/iu;
+const LEADING_NUMBER =
+  /^\s*(?:(\d+)\s+(\d+)\s*\/\s*(\d+)|(\d+)\s*\/\s*(\d+)|(\d+(?:[.,]\d+)?)\s*([½¼¾])?|([½¼¾]))/u;
+const NUMBER_GOES_ON = /^(?:[.,]?\d|\s*(?:[-–%/]|to\s+\d|đến\s+\d))/iu;
+const LEADING_HALF = /^\s*(?:half|nửa|nua)(?!\p{L})(?!\s+(?:a\s+)?dozen)/iu;
+const LEADING_ONE = /^\s*(?:a|an|one|một|mot)(?!\p{L})/iu;
+const FRACTION_SIGNS: Record<string, number> = {
+  '½': 0.5,
+  '¼': 0.25,
+  '¾': 0.75,
+};
 const COUNT_THEN_TO =
   /^\s*(?:\d+(?:[.,]\d+)?|\d+\s*\/\s*\d+|[½¼¾]|nửa|nua|một|mot|hai|ba)\s+to\s*$/iu;
-const MEDIUM = wholeWords('medium|regular|vừa');
-const HALF_DOZEN = /half a dozen/i;
-const DOZEN = wholeWords('dozen');
-const COUPLE = wholeWords('couple');
-const MIXED_FRACTION = /(\d+)\s+(\d+)\s*\/\s*(\d+)/;
-const FRACTION = /(\d+)\s*\/\s*(\d+)/;
-const NUMBER = /(\d+(?:[.,]\d+)?)\s*([½¼¾])?/;
+const OUNCES = wholeWords('oz|ounces?');
+const FLUID_OUNCE_PER_OUNCE = 29.57 / 28.35;
+const MODEL_ADJUSTED_TYPED_WEIGHT = 0.15;
+const SCALING_WORDS = wholeWords(
+  'half|halves|nửa|nua|rưỡi|each|per|mỗi|moi|of|share[ds]?|split|chia|dozen|couple|two|three|four|five|six|seven|eight|nine|ten|hai|ba|bốn|năm'
+);
+const SCALING_SIGNS = /[\d½¼¾%/]/;
 const WORD_BREAK = /[^\p{L}]+/u;
+const CLAUSE_BREAK = /[;(]|,(?!\d)/;
 
 const NOT_A_UNIT = new Set([
-  ...Object.keys(NUMBER_WORDS),
+  'a',
+  'an',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'twelve',
+  'half',
+  'một',
+  'mot',
+  'hai',
+  'ba',
+  'bốn',
+  'năm',
+  'nửa',
+  'nua',
   'of',
   'the',
   'each',
+  'per',
+  'mỗi',
+  'moi',
+  'total',
   'and',
   'x',
   'about',
@@ -152,30 +154,6 @@ function standsInText(amount: string, mealText: string): boolean {
   );
 }
 
-export function readTypedCount(text: string): number | null {
-  const lower = text.toLowerCase();
-  if (HALF_DOZEN.test(lower)) return 6;
-  if (DOZEN.test(lower)) return 12;
-  if (COUPLE.test(lower)) return 2;
-  const mixed = lower.match(MIXED_FRACTION);
-  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
-  const fraction = lower.match(FRACTION);
-  if (fraction && Number(fraction[2]) > 0)
-    return Number(fraction[1]) / Number(fraction[2]);
-  const number = lower.match(NUMBER);
-  if (number)
-    return (
-      Number.parseFloat(number[1].replace(',', '.')) +
-      (FRACTION_SIGNS[number[2] ?? ''] ?? 0)
-    );
-  const sign = lower.match(/[½¼¾]/);
-  if (sign) return FRACTION_SIGNS[sign[0]];
-  for (const word of lower.split(WORD_BREAK)) {
-    if (word in NUMBER_WORDS) return NUMBER_WORDS[word];
-  }
-  return null;
-}
-
 function sizeOf(amount: string): TypedAmountFacts['size'] {
   if (SMALL.test(amount)) return 'small';
   if (LARGE.test(amount)) return 'large';
@@ -205,21 +183,26 @@ function nearestTyped(
 function typedCalories(
   modelKcal: number,
   ownFigures: number[],
+  plainFigure: boolean,
   mealText: string
 ): number | null {
   if (ownFigures.length === 0) return null;
-  return nearestTyped(modelKcal, ownFigures, mealText) ?? ownFigures[0];
+  const typed = nearestTyped(modelKcal, ownFigures, mealText);
+  if (typed !== null) return typed;
+  return plainFigure ? ownFigures[0] : null;
 }
 
 function typedGrams(
   modelGrams: number,
   ownFigures: number[],
+  plainFigure: boolean,
   amount: string,
   mealText: string
 ): number | null {
   if (ownFigures.length === 0) return null;
   const typed = nearestTyped(modelGrams, ownFigures, mealText);
   if (typed !== null) return typed;
+  if (!plainFigure) return null;
   const asFluidOunces =
     OUNCES.test(amount) &&
     nearestTyped(modelGrams, ownFigures, mealText, FLUID_OUNCE_PER_OUNCE);
@@ -230,26 +213,43 @@ function typedGrams(
   return close ? literal : null;
 }
 
-function countBefore(amount: string, firstFigureAt: number): number | null {
-  if (RANGE.test(amount)) return null;
-  const before = amount.slice(0, firstFigureAt).trim();
-  if (!before) return null;
-  if (firstFigureAt < amount.length && RANGE_CONNECTOR_AT_END.test(before))
-    return null;
-  return readTypedCount(before);
+function leadingNumber(number: RegExpMatchArray): number | null {
+  const [, whole, over, under, top, bottom, plain, plus, sign] = number;
+  if (whole)
+    return Number(under) > 0
+      ? Number(whole) + Number(over) / Number(under)
+      : null;
+  if (top) return Number(bottom) > 0 ? Number(top) / Number(bottom) : null;
+  if (plain)
+    return (
+      Number.parseFloat(plain.replace(',', '.')) + (FRACTION_SIGNS[plus] ?? 0)
+    );
+  return FRACTION_SIGNS[sign] ?? null;
+}
+
+function typedCount(pieces: number, beside: string): number | null {
+  const number = beside.match(LEADING_NUMBER);
+  if (number) {
+    const goesOn = NUMBER_GOES_ON.test(beside.slice(number[0].length));
+    return goesOn ? null : leadingNumber(number);
+  }
+  if (LEADING_HALF.test(beside)) return 0.5;
+  if (isTypedCount(pieces, beside)) return pieces;
+  return LEADING_ONE.test(beside) ? 1 : null;
 }
 
 function isBowlWithoutAccent(amount: string, mealText: string): boolean {
   if (!COUNT_THEN_TO.test(amount)) return false;
   const text = mealText.normalize('NFC').toLowerCase();
   const at = text.indexOf(amount.toLowerCase());
-  if (at < 0) return false;
-  const after = text.slice(at + amount.length);
-  return /^\s+\p{L}/u.test(after);
+  return at >= 0 && !/^\s*\d/.test(text.slice(at + amount.length));
 }
 
+const wordsIn = (text: string) =>
+  text.toLowerCase().split(WORD_BREAK).filter(Boolean);
+
 export function readTypedAmount(
-  dish: { amt: string; grams: number; kcal: number },
+  dish: { amt: string; pieces: number; grams: number; kcal: number },
   mealText: string
 ): TypedAmountFacts {
   const amount = dish.amt.normalize('NFC').trim();
@@ -264,30 +264,41 @@ export function readTypedAmount(
       text.slice(span.end),
     amount
   );
-  const words = rest.toLowerCase().split(WORD_BREAK).filter(Boolean);
+  const beforeFigures = rest.slice(0, figures[0]?.start ?? rest.length);
+  const plainFigure =
+    figures.length === 1 &&
+    !SCALING_SIGNS.test(rest) &&
+    !SCALING_WORDS.test(rest);
   const bowlTypedWithoutAccent = isBowlWithoutAccent(amount, mealText);
   const vessel = bowlTypedWithoutAccent
     ? 'tô'
-    : (words.find(
+    : (wordsIn(rest).find(
         (word) => !NOT_A_UNIT.has(word) && resolveVesselFromToken(word)
       ) ?? null);
+  const clauses = rest.split(CLAUSE_BREAK);
+  const counted =
+    clauses.find((clause) => vessel && wordsIn(clause).includes(vessel)) ??
+    clauses[0];
+  const counterWord =
+    wordsIn(beforeFigures)
+      .filter((word) => !NOT_A_UNIT.has(word))
+      .at(-1) ?? null;
   return {
     vessel,
-    size: bowlTypedWithoutAccent ? null : sizeOf(amount),
-    count:
-      weights.length > 0
-        ? null
-        : countBefore(amount, figures[0]?.start ?? amount.length),
-    unitWord: vessel ?? words.filter((w) => !NOT_A_UNIT.has(w)).at(-1) ?? null,
+    size: bowlTypedWithoutAccent ? null : sizeOf(rest),
+    count: weights.length > 0 ? null : typedCount(dish.pieces, counted),
+    unitWord: vessel ?? counterWord,
     grams: typedGrams(
       dish.grams,
       weights.map((weight) => weight.grams),
+      plainFigure,
       amount,
       mealText
     ),
     kcal: typedCalories(
       dish.kcal,
       kcals.map((figure) => figure.kcal),
+      plainFigure,
       mealText
     ),
   };
