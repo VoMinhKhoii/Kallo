@@ -439,6 +439,7 @@ describe('ScanDialog — Premium', () => {
     h.locked = true;
     const { user, onOpenChange } = open();
     expect(screen.getAllByText('Premium')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-premium-dot]')).toHaveLength(2);
     await user.click(screen.getByRole('tab', { name: /Nutrition label/ }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(h.openPaywall).toHaveBeenCalledOnce();

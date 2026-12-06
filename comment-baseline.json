@@ -1772,7 +1772,7 @@
     "components/logging/input/relog/staged-row.tsx": 3,
     "components/logging/input/scan/__tests__/dialog.test.tsx": 11,
     "components/logging/input/scan/camera/controls.tsx": 10,
-    "components/logging/input/scan/camera/mode-switch.tsx": 9,
+    "components/logging/input/scan/camera/mode-switch.tsx": 3,
     "components/logging/input/scan/camera/stage.tsx": 17,
     "components/logging/input/scan/dialog.tsx": 11,
     "components/logging/input/scan/editor/editor.tsx": 10,
