@@ -43,7 +43,7 @@ PROFILE="(version 1)(allow default)(deny file-write* $DENY(subpath \"$COMMON\"))
 # Plan mode refuses unlisted commands and chains; one refused command or read ends a print-mode
 # run with "jetski: no output produced". ~/.pub-cache holds Dart package sources a Flutter
 # review reads; ~/.gemini/memory is agy's own memory. Never add a folder with credentials.
-NEON_READ_ONLY='{"permissions":{"allow":["command(git diff)","command(git log)","command(git show)","command(git status)","command(git rev-parse)","command(git ls-files)","command(git blame)","command(git grep)","command(grep)","command(ls)","command(cat)","command(head)","command(wc)","read_file('"$REVIEW_DIR"')","read_file('"$HOME"'/.pub-cache)","read_file('"$HOME"'/.gemini/memory)"],"deny":["write_file(*)"]}}'
+NEON_READ_ONLY='{"permissions":{"allow":["command(git diff)","command(git log)","command(git show)","command(git status)","command(git rev-parse)","command(git ls-files)","command(git blame)","command(git grep)","command(grep)","command(ls)","command(cat)","command(head)","command(tail)","command(rg)","command(wc)","read_file('"$REVIEW_DIR"')","read_file('"$HOME"'/.pub-cache)","read_file('"$HOME"'/.gemini/memory)"],"deny":["write_file(*)"]}}'
 
 run() { # <out-file> <prompt-file> -- one Neon agent
   local out=$1 prompt=$2 rc
