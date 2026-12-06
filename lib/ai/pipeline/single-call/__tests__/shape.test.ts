@@ -300,4 +300,69 @@ describe('shapeAnswer and holdAnswerToText', () => {
     ]);
     expect(decomposition.mealItems[0].statedKcal).toBe(160);
   });
+
+  it('does not multiply a per-serving figure by a count of something else', () => {
+    const { decomposition } = held('15 potato chips 160 kcal per serving', [
+      dish({
+        n: 'Potato chips',
+        en: 'salted potato chips',
+        amt: '15, 160 kcal per serving',
+        pieces: 15,
+        gramsEach: 1.9,
+        grams: 28,
+        kcal: 160,
+        p: 2,
+        c: 15,
+        f: 10,
+      }),
+    ]);
+    expect(decomposition.mealItems[0].statedKcal).toBe(160);
+  });
+
+  it('locks typed calories when the model is a few calories off', () => {
+    const { decomposition } = held(
+      '1 bánh mì thịt, 500 kcal',
+      [
+        dish({
+          n: 'Bánh mì thịt',
+          en: 'vietnamese pork banh mi sandwich',
+          amt: '1, 500 kcal',
+          grams: 220,
+          kcal: 492,
+          p: 20,
+          c: 60,
+          f: 18,
+        }),
+      ],
+      'vi'
+    );
+    expect(decomposition.mealItems[0].statedKcal).toBe(500);
+  });
+
+  it('keeps the bowl and its count for an unaccented "2 to pho bo"', () => {
+    const { decomposition } = held(
+      '2 to pho bo',
+      [
+        dish({
+          n: 'Phở bò',
+          en: 'beef noodle soup',
+          how: 'nấu',
+          amt: '2 to',
+          pieces: 2,
+          gramsEach: 600,
+          grams: 1200,
+          parts: [
+            { n: 'bánh phở', en: 'rice noodles', g: 400 },
+            { n: 'nước dùng', en: 'beef broth', g: 800 },
+          ],
+        }),
+      ],
+      'vi'
+    );
+    expect(decomposition.mealItems[0]).toMatchObject({
+      vesselToken: 'tô',
+      dishCount: { count: 2, unitToken: 'tô' },
+    });
+    expect(decomposition.mealItems[0].vesselSize).toBeUndefined();
+  });
 });

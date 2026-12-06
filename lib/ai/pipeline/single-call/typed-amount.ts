@@ -1,6 +1,7 @@
 import {
   isTypedAmount,
   isTypedWeight,
+  near,
   typedKcals,
   typedWeights,
   wordsOf,
@@ -68,6 +69,8 @@ const LARGE = wholeWords(
 );
 const BIG_IN_VIETNAMESE = wholeWords('to');
 const NUMBER_RANGE = /\d\s+to\s+\d/i;
+const COUNT_THEN_TO =
+  /^\s*(?:\d+(?:[.,]\d+)?|\d+\s*\/\s*\d+|[½¼¾]|nửa|nua|một|mot|hai|ba)\s+to\s*$/iu;
 const MEDIUM = wholeWords('medium|regular|vừa');
 const HALF_DOZEN = /half a dozen/i;
 const DOZEN = wholeWords('dozen');
@@ -184,7 +187,12 @@ function typedCalories(
 ): number | null {
   if (inAmount === null) return null;
   const everyFigure = typedKcals(mealText).map((figure) => figure.kcal);
-  return isTypedAmount(modelKcal, everyFigure, mealText) ? modelKcal : inAmount;
+  let matched: number | null = null;
+  isTypedAmount(modelKcal, everyFigure, mealText, (value, typed) => {
+    if (matched === null && near(value, typed)) matched = typed;
+    return matched !== null;
+  });
+  return matched ?? inAmount;
 }
 
 export function readTypedAmount(
@@ -205,10 +213,12 @@ export function readTypedAmount(
       amount
     );
   const words = rest.toLowerCase().split(WORD_BREAK).filter(Boolean);
-  const vessel =
-    words.find(
-      (word) => !NOT_A_UNIT.has(word) && resolveVesselFromToken(word)
-    ) ?? null;
+  const bowlTypedWithoutAccent = COUNT_THEN_TO.test(rest);
+  const vessel = bowlTypedWithoutAccent
+    ? 'tô'
+    : (words.find(
+        (word) => !NOT_A_UNIT.has(word) && resolveVesselFromToken(word)
+      ) ?? null);
   const everyWeight = typedWeights(mealText) ?? weights;
   const grams =
     weights.length === 0
@@ -218,8 +228,8 @@ export function readTypedAmount(
         : weights[0].grams;
   return {
     vessel,
-    size: sizeOf(amount),
-    count: weights.length > 0 ? null : readTypedCount(rest),
+    size: bowlTypedWithoutAccent ? null : sizeOf(amount),
+    count: weights.length > 0 || kcals.length > 0 ? null : readTypedCount(rest),
     unitWord: vessel ?? words.filter((w) => !NOT_A_UNIT.has(w)).at(-1) ?? null,
     grams,
     kcal: typedCalories(dish.kcal, kcals[0]?.kcal ?? null, mealText),

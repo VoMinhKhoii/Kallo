@@ -107,11 +107,7 @@ describe('readTypedAmount', () => {
   it('keeps the calories the person ate of a per-unit or shared figure', () => {
     expect(
       read('2, 80 kcal each', '2 cookies, 80 kcal each', 60, 160)
-    ).toMatchObject({
-      kcal: 160,
-      count: 2,
-      unitWord: null,
-    });
+    ).toMatchObject({ kcal: 160, count: null });
     expect(
       read('half of a 300 kcal', 'half of a 300 kcal muffin', 60, 150).kcal
     ).toBe(150);
@@ -120,11 +116,34 @@ describe('readTypedAmount', () => {
     ).toBe(220);
   });
 
+  it('returns the exact typed figure when the model is close to it', () => {
+    expect(read('500 kcal', '1 bánh mì thịt, 500 kcal', 200, 492).kcal).toBe(
+      500
+    );
+    expect(
+      read('half of a 285 kcal', 'half of a 285 kcal muffin', 60, 143).kcal
+    ).toBe(142.5);
+  });
+
   it('falls back to the typed figure when the model wrote calories nobody typed', () => {
     expect(read('160 kcal', 'a 160 kcal yogurt cup', 150, 190).kcal).toBe(160);
     expect(
       read('half of a 300 kcal', 'half of a 300 kcal muffin', 60, 170).kcal
     ).toBe(300);
+  });
+
+  it('never reads a count out of an amount that carries calories', () => {
+    expect(
+      read('200-250 kcal per bar', 'granola bar, 200-250 kcal per bar', 40, 225)
+    ).toMatchObject({ count: null, kcal: 250 });
+    expect(
+      read(
+        '15, 160 kcal per serving',
+        '15 potato chips 160 kcal per serving',
+        28,
+        160
+      )
+    ).toMatchObject({ count: null, kcal: 160 });
   });
 
   it('never lets an unaccented word stand for a different accented one', () => {
@@ -139,6 +158,19 @@ describe('readTypedAmount', () => {
     expect(read('1 tô to', '1 tô phở bò')).toEqual(nothing);
     expect(read('1 lon lớn', '1 lon coca')).toEqual(nothing);
     expect(read('1 lon', '1 tô phở lớn')).toEqual(nothing);
+  });
+
+  it('reads an unaccented "to" right after a count as the bowl', () => {
+    expect(read('2 to', '2 to pho bo')).toMatchObject({
+      vessel: 'tô',
+      count: 2,
+      unitWord: 'tô',
+      size: null,
+    });
+    expect(read('1 to', '1 to com chien')).toMatchObject({
+      vessel: 'tô',
+      count: 1,
+    });
   });
 
   it('does not read the Vietnamese or English word "to" as a bowl', () => {
