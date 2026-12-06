@@ -10,6 +10,7 @@ import {
   type AnalyzeMealTraceContext,
   analyzeMeal,
 } from '@/lib/ai/pipeline/analyze-meal';
+import { isSingleCallPipelineEnabled } from '@/lib/ai/pipeline/config/single-call-flag';
 import type { V2PipelineDiagnostics } from '@/lib/ai/pipeline/grounded/orchestrator';
 import {
   type HoldOutcome,
@@ -18,6 +19,7 @@ import {
   holdToPlainRead,
 } from '@/lib/ai/pipeline/plain-read/hold';
 import { startPlainRead } from '@/lib/ai/pipeline/plain-read/plain-read';
+import { analyzeMealSingleCall } from '@/lib/ai/pipeline/single-call/run';
 import type { GeminiClient, StreamOptions } from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { PipelineResponse } from '@/lib/ai/types/result';
@@ -64,6 +66,7 @@ export async function runPreciseAnalysis(args: {
   onPlainReadAttemptComplete?: StreamOptions['onAttemptComplete'];
   onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
 }): Promise<PreciseAnalysis> {
+  if (isSingleCallPipelineEnabled()) return runSingleCall(args);
   const plainRead = startPlainRead({
     gemini: args.gemini,
     mealText: args.rawInput,
@@ -93,4 +96,38 @@ export async function runPreciseAnalysis(args: {
   } finally {
     plainRead.abort();
   }
+}
+
+async function runSingleCall(args: {
+  rawInput: string;
+  userContext: UserContext;
+  db: AppDb;
+  gemini: GeminiClient;
+  signal: AbortSignal;
+  onEvent?: (event: StreamEvent) => void;
+  traceContext?: AnalyzeMealTraceContext;
+}): Promise<PreciseAnalysis> {
+  const response = await analyzeMealSingleCall(
+    args.rawInput,
+    args.userContext,
+    args.db,
+    args.gemini,
+    args.onEvent,
+    { traceContext: args.traceContext, signal: args.signal }
+  );
+  if (args.signal.aborted || !response.success) {
+    return { response, hold: null };
+  }
+  const kcal = response.data.displayedNutrition.caloriesKcal;
+  return {
+    response,
+    hold: {
+      result: response.data,
+      outcome: kcal != null && kcal > 0 ? 'within_band' : 'no_calories',
+      appKcal: kcal,
+      readKcal: kcal,
+      factor: 1,
+      gramsFactor: 1,
+    },
+  };
 }

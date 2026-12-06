@@ -207,6 +207,57 @@ describe('the Claude waterfall', () => {
   });
 });
 
+describe('a Claude fallback model', () => {
+  const overloaded = () =>
+    new Anthropic.APIError(529, { error: {} }, 'Overloaded', undefined);
+  const failing = (failOn: string, err: Error) => {
+    const run = vi.fn(async (p: StructuredOutputParams<unknown>) => {
+      if (p.model === failOn) throw err;
+      return { by: 'claude', model: p.model, effort: p.effort };
+    });
+    return {
+      generateStructuredOutput: run,
+      generateStructuredOutputStream: run,
+    } as unknown as ClaudeStructuredOutput;
+  };
+  const ask = (c: ClaudeStructuredOutput, g = gemini()) =>
+    withClaudeRouting(g, c, {
+      fallbackModel: FALLBACK,
+    }).generateStructuredOutputStream(
+      params('claude-opus-5-5', {
+        claudeFallbackModel: 'claude-sonnet-5-5',
+        effort: 'low',
+      })
+    );
+
+  it('re-runs a failed call on the fallback Claude model before Gemini', async () => {
+    const g = gemini();
+    const out = await ask(failing('claude-opus-5-5', overloaded()), g);
+    expect(out).toEqual({
+      by: 'claude',
+      model: 'claude-sonnet-5-5',
+      effort: undefined,
+    });
+    expect(g.generateStructuredOutputStream).not.toHaveBeenCalled();
+  });
+
+  it('re-runs a bad answer on the fallback Claude model too', async () => {
+    const slip = Object.assign(new Error('slip'), { name: 'ZodError' });
+    const out = await ask(failing('claude-opus-5-5', slip));
+    expect(out).toMatchObject({ model: 'claude-sonnet-5-5' });
+  });
+
+  it('keeps the first model and its effort when it answers', async () => {
+    const out = await ask(claude());
+    expect(out).toMatchObject({ model: 'claude-opus-5-5' });
+  });
+
+  it('ends on Gemini when both Claude models fail', async () => {
+    const out = await ask(claude(overloaded()));
+    expect(out).toEqual({ by: 'gemini-stream', model: FALLBACK });
+  });
+});
+
 describe('withClaudeRouting', () => {
   it('sends Claude models to Claude and keeps every other call on Gemini', async () => {
     const llm = withClaudeRouting(gemini(), claude(), {

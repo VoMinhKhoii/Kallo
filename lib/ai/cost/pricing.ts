@@ -65,6 +65,16 @@ export const MODEL_RATES: Record<string, ModelRate> = {
     cachedInputPerMTokUsd: 0.011,
     outputPerMTokUsd: 0.55,
   },
+  'claude-opus-5-5': {
+    inputPerMTokUsd: 4,
+    cachedInputPerMTokUsd: 0.2,
+    outputPerMTokUsd: 20,
+  },
+  [`claude-opus-5-5${VERTEX_RATE_SUFFIX}`]: {
+    inputPerMTokUsd: 4.4,
+    cachedInputPerMTokUsd: 0.22,
+    outputPerMTokUsd: 22,
+  },
   // The plain read (lib/ai/pipeline/plain-read). Read 2026-11-10.
   'claude-sonnet-5-5': {
     inputPerMTokUsd: 2,

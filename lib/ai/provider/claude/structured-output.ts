@@ -40,7 +40,11 @@ const CHUNK_INTERVAL_MS = 150;
  */
 function thinkingOff(
   model: string
-): Anthropic.ThinkingConfigDisabled | Anthropic.ThinkingConfigBetweenTools {
+):
+  | Anthropic.ThinkingConfigDisabled
+  | Anthropic.ThinkingConfigBetweenTools
+  | Anthropic.ThinkingConfigAdaptive {
+  if (model.startsWith('claude-opus-5-5')) return { type: 'adaptive' };
   return model.startsWith('claude-sonnet-5-5')
     ? { type: 'between_tools' }
     : { type: 'disabled' };
@@ -157,7 +161,7 @@ export function createClaudeStructuredOutput(
             system: systemBlocks(params.systemPrompt),
             messages: [{ role: 'user', content: params.userMessage }],
             output_config: {
-              effort: 'medium',
+              effort: params.effort ?? 'medium',
               format: { type: 'json_schema', schema },
             },
           },
