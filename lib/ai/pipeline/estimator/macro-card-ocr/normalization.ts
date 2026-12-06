@@ -1,4 +1,3 @@
-
 import { NutritionLabelOcrError } from '@/lib/domain/nutrition/ocr/error';
 import {
   isPercentageToken,

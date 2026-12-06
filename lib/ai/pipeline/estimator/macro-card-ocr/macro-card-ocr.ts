@@ -1,4 +1,3 @@
-
 import { ThinkingLevel } from '@google/genai';
 import {
   createBudgetAttemptRecorder,
