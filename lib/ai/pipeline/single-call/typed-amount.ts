@@ -39,14 +39,21 @@ const LARGE = wholeWords(
 const MEDIUM = wholeWords('medium|regular|vừa');
 const BIG_IN_VIETNAMESE = wholeWords('to');
 const FIGURE_MARK = '#';
+const NUMBER_WORD =
+  'one|two|three|four|five|six|seven|eight|nine|ten|half|a|an';
 const NUMBER_RANGE = wholeWords(
-  '(?:[\\d#½¼¾]|one|two|three|four|five|six|seven|eight|nine|ten|half)\\s+to\\s+(?:[\\d#½¼¾]|a|an|one|two|three|four|five|six|seven|eight|nine|ten)'
+  `(?:[\\d#½¼¾]|${NUMBER_WORD})\\s+to\\s+(?:[\\d#½¼¾]|${NUMBER_WORD})`
+);
+const LEADING_FIGURES = /^[\s#]+/;
+const LEADING_WORD_RANGE = new RegExp(
+  `^(?:${NUMBER_WORD})\\s+to\\s+(?:[\\d#½¼¾]|(?:${NUMBER_WORD})(?!\\p{L}))`,
+  'iu'
 );
 const LEADING_NUMBER =
-  /^\s*(?:(\d+)\s+(\d+)\s*\/\s*(\d+)|(\d+)\s*\/\s*(\d+)|(\d+(?:[.,]\d+)?)\s*([½¼¾])?|([½¼¾]))/u;
+  /^(?:(\d+)\s+(\d+)\s*\/\s*(\d+)|(\d+)\s*\/\s*(\d+)|(\d+(?:[.,]\d+)?)\s*([½¼¾])?|([½¼¾]))/u;
 const NUMBER_GOES_ON = /^(?:[.,]?\d|\s*(?:[-–%/]|to\s+[\d#]|đến\s+[\d#]))/iu;
-const LEADING_HALF = /^\s*(?:half|nửa|nua)(?!\p{L})(?!\s+(?:a\s+)?dozen)/iu;
-const LEADING_ONE = /^\s*(?:a|an|one|một|mot)(?!\p{L})/iu;
+const LEADING_HALF = /^(?:half|nửa|nua)(?!\p{L})(?!\s+(?:a\s+)?dozen)/iu;
+const LEADING_ONE = /^(?:a|an|one|một|mot)(?!\p{L})/iu;
 const FRACTION_SIGNS: Record<string, number> = {
   '½': 0.5,
   '¼': 0.25,
@@ -232,15 +239,16 @@ function leadingNumber(number: RegExpMatchArray): number | null {
 }
 
 function typedCount(pieces: number, beside: string): number | null {
-  if (NUMBER_RANGE.test(beside)) return null;
-  const number = beside.match(LEADING_NUMBER);
+  const lead = beside.replace(LEADING_FIGURES, '');
+  if (LEADING_WORD_RANGE.test(lead)) return null;
+  const number = lead.match(LEADING_NUMBER);
   if (number) {
-    const goesOn = NUMBER_GOES_ON.test(beside.slice(number[0].length));
+    const goesOn = NUMBER_GOES_ON.test(lead.slice(number[0].length));
     return goesOn ? null : leadingNumber(number);
   }
-  if (LEADING_HALF.test(beside)) return 0.5;
+  if (LEADING_HALF.test(lead)) return 0.5;
   if (isTypedCount(pieces, beside)) return pieces;
-  return LEADING_ONE.test(beside) ? 1 : null;
+  return LEADING_ONE.test(lead) ? 1 : null;
 }
 
 function isBowlWithoutAccent(amount: string, mealText: string): boolean {

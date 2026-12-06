@@ -221,6 +221,31 @@ describe('shapeAnswer and holdAnswerToText', () => {
     expect(decomposition.mealItems[2].vesselToken).toBe('tô');
   });
 
+  it('gives a soup named in the plural its bowl', () => {
+    const { decomposition } = held(
+      'had instant noodles for lunch, then noodle soups, chicken with broths',
+      [
+        dish({ n: 'Instant noodles', en: 'instant noodles', how: 'boiled' }),
+        dish({ n: 'Noodle soups', en: 'noodle soups', how: 'boiled' }),
+        dish({
+          n: 'Chicken',
+          en: 'chicken',
+          how: 'boiled',
+          parts: [
+            { n: 'chicken', en: 'chicken', g: 120 },
+            { n: 'broths', en: 'broths', g: 300 },
+          ],
+        }),
+      ],
+      'en'
+    );
+    expect(decomposition.mealItems.map((item) => item.vesselToken)).toEqual([
+      'bowl',
+      'bowl',
+      'bowl',
+    ]);
+  });
+
   it('keeps a typed zero as a dish at zero grams', () => {
     const { decomposition, estimates } = held(
       '0 slices of pizza, 1 can of coke',

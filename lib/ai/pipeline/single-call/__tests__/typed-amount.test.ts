@@ -138,6 +138,36 @@ describe('readTypedAmount, counts and containers', () => {
     ).toMatchObject({ vessel: 'cups', count: null, size: null });
   });
 
+  it('keeps a count typed beside a range of calories', () => {
+    expect(
+      read('2 bowls - 300 to 400 kcal', '2 bowls of chili - 300 to 400 kcal', {
+        pieces: 2,
+        kcal: 700,
+      })
+    ).toMatchObject({ vessel: 'bowls', count: 2, size: null });
+    expect(
+      read('2, 100 to 150 kcal each', '2 cookies, 100 to 150 kcal each', {
+        pieces: 2,
+        kcal: 250,
+      }).count
+    ).toBe(2);
+  });
+
+  it('reads the count typed after a calorie figure', () => {
+    expect(
+      read('160 kcal 2 cups', '160 kcal 2 cups of yogurt', { kcal: 160 })
+    ).toMatchObject({ vessel: 'cups', count: 2 });
+    expect(
+      read('160 kcal half a cup', '160 kcal half a cup of yogurt', {
+        kcal: 160,
+      }).count
+    ).toBe(0.5);
+    expect(
+      read('160 kcal 1-2 cups', '160 kcal 1-2 cups of yogurt', { kcal: 160 })
+        .count
+    ).toBeNull();
+  });
+
   it('reads a counter word, a container word and its size', () => {
     expect(read('2 slices', '2 slices of sourdough toast')).toMatchObject({
       unitWord: 'slices',

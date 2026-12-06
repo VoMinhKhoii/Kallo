@@ -84,8 +84,8 @@ const NAMED_SOUP = wordsPattern('soup|súp|laksa|canh|lẩu|hotpot');
 const NOT_SERVED_AS_SOUP = wordsPattern(
   'xào|chiên|trộn|cuốn|khô|stir-fried|fried|dry'
 );
-const SOUP_DISH_WORDS = wordsPattern(SOUP_DISH.source);
-const SOUP_PART_WORDS = wordsPattern(SOUP_INGREDIENT.source);
+const SOUP_DISH_WORDS = wordsPattern(`(?:${SOUP_DISH.source})s?`);
+const SOUP_PART_WORDS = wordsPattern(`(?:${SOUP_INGREDIENT.source})s?`);
 
 export function isSoupDish(name: string, partNames: string[]): boolean {
   const text = nfc(name);
