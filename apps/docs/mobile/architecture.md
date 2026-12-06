@@ -29,14 +29,17 @@ lib/
     auth/                supabase_service.dart, session_provider.dart
     billing/             RevenueCat purchases + entitlement state
     analytics/           PostHog wrapper (no-op until keys set)
+    monitoring/          Sentry
+    push/                push notifications
     env/                 compile-time config (String.fromEnvironment / --dart-define)
   models/              DTOs grouped by domain: http/ nutrition/ logging/ social/ profile/
   features/            one folder per surface (see below)
-  shared/widgets/      cross-cutting primitives, one folder each: avatar/ brand/
-                       chrome/ dialog/ feedback/ form/ gauge/ list/ motion/
-                       nutrition/ sheet/ surface/ toast/ typography/
-                       (`apps/mobile-flutter/AGENTS.md` §3 is the authoritative
-                       folder map; keep this line in step with it)
+  shared/widgets/      cross-cutting primitives, one folder each: avatar/ badges/
+                       brand/ chrome/ dialog/ feedback/ form/ gauge/ icons/ list/
+                       mascot/ menu/ motion/ nutrition/ panes/ sheet/ surface/
+                       toast/ typography/ (the folder map in `docs/ARCHITECTURE.md`,
+                       "`apps/mobile-flutter/lib/` — Flutter", is the one to keep
+                       current; keep this tree in step with it)
   shared/logic/        pure functions >1 feature reads: tdee.dart, display_format.dart,
                        time_of_day.dart (the day buckets the composer prompt and
                        the surface-state night pose share)
@@ -46,7 +49,8 @@ lib/
                        launch intro: a curtain over the whole app that redraws
                        the native launch K, clacks "allo" into it and lifts
                        off onto the app once the router has left `/`),
-                       tab_scaffold.dart, placeholder_screen.dart,
+                       window/ (what the window's size and insets ask of
+                       the layout), tab_scaffold.dart, splash_screen.dart,
                        route_error_screen.dart (go_router errorBuilder: unknown
                        deep link / route failure)
   theme/               kallo_colors, kallo_palette (light / Dark / Aurora values),
@@ -57,8 +61,9 @@ lib/
 There is no `lib/data/`: everything it held was infrastructure and merged into `services/`.
 
 There is no offline detection (no connectivity package, no banner): a lost connection surfaces as the ordinary retryable error state. The surface-state cast carries an `offline` pose for parity with the web offline page, unused on mobile until detection exists.
-The tree has no barrels — see `apps/mobile-flutter/AGENTS.md` §3 for the rule and the two
-shapes it covers.
+The tree has no barrels: `bun check:structure` fails a file made only of exports, and
+`bun check:conventions` fails a re-export of another folder's file. A module may re-export a
+file in its own folder.
 
 ### Features (one module per surface)
 
@@ -161,7 +166,7 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   Membership/moderation invalidation and account changes still rebuild the affected
   providers, and signed-out cached providers make no request. Failed initial loads
   are not retained. Server `readThroughAt` receipts clear only an older group-list
-  snapshot's covered unread state (`data/read_state/`); newer messages/list snapshots
+  snapshot's covered unread state (`lib/features/circle/data/read_state/`); newer messages/list snapshots
   stay unread. Remote group-list changes reconcile at most once per minute of feed
   loads. Older servers without receipts keep the original list-refetch behavior.
 - **Navigation:** `go_router` with a `StatefulShellRoute` behind a **floating pill
@@ -302,12 +307,9 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
 
 ## Web parity
 
-`apps/mobile-flutter/FIDELITY_AUDIT.md` tracks web↔Flutter divergences per surface
-(**298 catalogued, 141 applied** at last audit) with `web ↔ Flutter` file:line refs. It's the
-source of truth for "does this match the web view." `flutter analyze` is kept clean (0 errors).
-
-For the opposite direction — hand-built widgets that should become native Cupertino ones —
-see [native-components-audit.md](./native-components-audit.md).
+Parity work matches the web source 1:1 (`apps/mobile-flutter/AGENTS.md` §3); hand-built widgets
+that should be native Cupertino ones are covered in `.agents/skills/kallo-design/mobile.md`.
+`flutter analyze` is kept clean (0 errors).
 
 ## History: the RN app
 

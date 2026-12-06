@@ -25,8 +25,8 @@ one-line sentence. Nutrients are never edited on a card.
   card backfill.
 - A **new data source** needs its rows in `vietnamese_food_composition`, its
   `ingredient_sources.code` in `MATCHING_SOURCE_BUCKETS` (`lib/ai/matching/match-constants.ts`),
-  and cards for its rows. No retrieval code changes. Curation runs on the `food-data-curator`
-  agent (Opus, high effort).
+  and cards for its rows. No retrieval code changes. Curation runs on an Opus
+  subagent at high effort.
 - Names on a card must differ from each other by more than case, punctuation, missing
   diacritics or word order (each copy is another vector that crowds the search). A plain
   generic name ("beef", "thịt heo") stays on the generic row of every source that has one:

@@ -131,8 +131,7 @@ These are all client-public values (the Supabase key is a publishable key).
 
 The app calls the `/api/v1` REST + SSE surface. Without it running you'll see
 "Unable to load today's meals" (the app still boots and auth still works). Start the Next.js
-dev server on `localhost:3000` from the worktree that carries `/api/v1`
-(the `feat/api-v1-mobile-backend` / RN branch):
+dev server on `localhost:3000` from this checkout:
 
 ```bash
 bun run dev

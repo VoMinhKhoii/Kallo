@@ -9,6 +9,7 @@ describe('gatesFor', () => {
     expect(names(null)).toEqual([
       'structure',
       'comments',
+      'conventions',
       'biome',
       'tsc',
       'migrations',
@@ -22,6 +23,7 @@ describe('gatesFor', () => {
     expect(names(['docs/X.md', 'content/docs/en/a.mdx'])).toEqual([
       'structure',
       'comments',
+      'conventions',
       'biome',
     ]);
   });
@@ -32,10 +34,11 @@ describe('gatesFor', () => {
     expect(names(['messages/en/errors.json'])).toContain('tsc');
   });
 
-  it('runs only structure, comments and the Flutter gates for a mobile-only change', () => {
+  it('runs only structure, comments, conventions and the Flutter gates for a mobile-only change', () => {
     expect(names(['apps/mobile-flutter/lib/main.dart'])).toEqual([
       'structure',
       'comments',
+      'conventions',
       'flutter pub get',
       'dart format',
       'flutter analyze',

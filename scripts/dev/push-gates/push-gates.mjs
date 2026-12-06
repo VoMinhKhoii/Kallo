@@ -144,12 +144,24 @@ function failingGates(root, sha) {
 }
 
 const root = git('rev-parse', '--show-toplevel') ?? process.cwd();
-const failures = pushedCommits(readFileSync(0, 'utf8')).flatMap((sha) =>
-  failingGates(root, sha)
-);
-if (failures.length > 0) {
-  process.stderr.write(
-    `Push blocked: ${failures.length} CI gate(s) fail on the commit being pushed. Fix them, commit, and push again. Do not bypass with --no-verify.\n\n${failures.join('\n\n')}\n`
-  );
+const onHead = process.argv.includes('--head');
+const head = onHead ? git('rev-parse', 'HEAD') : null;
+if (onHead && !head) {
+  process.stderr.write('Could not read HEAD: run this inside the repo.\n');
   process.exit(1);
+}
+const commits = onHead ? [head] : pushedCommits(readFileSync(0, 'utf8'));
+const failures = commits.flatMap((sha) => failingGates(root, sha));
+if (failures.length > 0) {
+  const verdict = onHead
+    ? `${failures.length} CI gate(s) fail on HEAD. Fix them and commit.`
+    : `Push blocked: ${failures.length} CI gate(s) fail on the commit being pushed. Fix them, commit, and push again. Do not bypass with --no-verify.`;
+  process.stderr.write(`${verdict}\n\n${failures.join('\n\n')}\n`);
+  process.exit(1);
+}
+if (onHead) {
+  const dirty = git('status', '--porcelain') !== '';
+  process.stdout.write(
+    `Gates pass on ${head.slice(0, 10)}.${dirty ? ' Uncommitted changes were not checked.' : ''}\n`
+  );
 }

@@ -84,10 +84,12 @@ the resulting REVOKE broke the OG route (`f6072383` L621→L1934).
   `list_projects` — never from memory. `apply_migration` was called against an id stale
   memory labelled prod; only the permission classifier stopped it (`346d3ece` L2662,
   L2750). Read the deploy workflow before explaining how migrations reach prod.
-- **Never `apply_migration`, `supabase db push` or `migration repair`** — dev included
-  (AGENTS.md §1). Migrations that lived only in the dev DB for five days had to be
+- **Never `apply_migration` or `supabase db push`** — dev included (AGENTS.md §1; the
+  owner applies migrations, and `supabase migration repair` only after a failed remote
+  push, AGENTS.md §7). Migrations that lived only in the dev DB for five days had to be
   recovered by md5 and broke CI ordering (`5182cdc4` L4988→L5953→L6192).
-- **New migration file:** `bun db:generate`, never hand-written; timestamp after
+- **New migration file:** tables and columns come from `bun db:generate`, never by hand
+  (RLS, policies, functions and triggers are hand-written SQL, AGENTS.md §7); timestamp after
   `git ls-tree origin/main supabase/migrations | tail -1` and after open sibling PRs
   (four CI failures on record).
 - MCP `execute_sql` returns only the LAST statement — one statement per probe
