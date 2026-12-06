@@ -110,31 +110,3 @@ $$;
 
 REVOKE ALL ON FUNCTION public.grant_launch_prize(text, text)
   FROM PUBLIC, anon, authenticated;
-
-CREATE OR REPLACE FUNCTION public.queue_waitlist_launch_emails(p_count integer)
-RETURNS integer
-LANGUAGE sql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-  WITH picked AS (
-    SELECT w.id
-    FROM public.waitlist_signups AS w
-    WHERE w.confirmed_at IS NOT NULL
-      AND w.launch_email_queued_at IS NULL
-    ORDER BY w.confirmed_at
-    LIMIT greatest(p_count, 0)
-    FOR UPDATE SKIP LOCKED
-  ),
-  queued AS (
-    UPDATE public.waitlist_signups AS w
-    SET launch_email_queued_at = now()
-    FROM picked
-    WHERE w.id = picked.id
-    RETURNING 1
-  )
-  SELECT count(*)::integer FROM queued;
-$$;
-
-REVOKE ALL ON FUNCTION public.queue_waitlist_launch_emails(integer)
-  FROM PUBLIC, anon, authenticated;

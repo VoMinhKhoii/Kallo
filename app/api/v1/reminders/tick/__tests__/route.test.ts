@@ -4,6 +4,12 @@ const { runReminderTick } = vi.hoisted(() => ({ runReminderTick: vi.fn() }));
 vi.mock('@/lib/domain/reminders/tick', () => ({ runReminderTick }));
 const { runLaunchTick } = vi.hoisted(() => ({ runLaunchTick: vi.fn() }));
 vi.mock('@/lib/domain/launch/tick', () => ({ runLaunchTick }));
+const { syncEmailTemplateDefaults } = vi.hoisted(() => ({
+  syncEmailTemplateDefaults: vi.fn(),
+}));
+vi.mock('@/lib/infra/email/template-defaults', () => ({
+  syncEmailTemplateDefaults,
+}));
 vi.mock('@/lib/infra/push/sender', () => ({ getPushSender: () => ({}) }));
 
 import { POST } from '@/app/api/v1/reminders/tick/route';
@@ -23,6 +29,8 @@ describe('POST /api/v1/reminders/tick', () => {
     runReminderTick.mockResolvedValue({ candidates: 0 });
     runLaunchTick.mockReset();
     runLaunchTick.mockResolvedValue({ active: false });
+    syncEmailTemplateDefaults.mockReset();
+    syncEmailTemplateDefaults.mockResolvedValue(0);
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -39,6 +47,7 @@ describe('POST /api/v1/reminders/tick', () => {
     const response = await POST(request('Bearer tick-secret'));
 
     expect(runLaunchTick).toHaveBeenCalledTimes(1);
+    expect(syncEmailTemplateDefaults).toHaveBeenCalledTimes(1);
     expect(await response.json()).toEqual({
       candidates: 0,
       launch: { active: false },

@@ -26,12 +26,3 @@ export function fromAddress(): string {
 export function replyToAddress(): string {
   return process.env.EMAIL_REPLY_TO?.trim() || DEFAULT_REPLY_TO;
 }
-
-/** True when a real provider call can be made; false in local dev / tests. */
-export function emailSendingConfigured(): boolean {
-  return Boolean(process.env.CLOUDFLARE_EMAIL_API_TOKEN);
-}
-
-export function resendFallbackConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY);
-}

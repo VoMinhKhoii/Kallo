@@ -1,8 +1,8 @@
 import 'server-only';
 import { AppError } from '@/lib/core/errors/app-error';
-import { emailSendingConfigured } from '@/lib/infra/email/config';
+import { emailSendingConfigured } from '@/lib/infra/email/providers';
 import { type SendEmailInput, sendEmail } from '@/lib/infra/email/send';
-import { type LaunchEmailKind, launchEmailKinds } from './outbox';
+import { LAUNCH_EMAIL_KINDS, type LaunchEmailKind } from './outbox';
 import {
   completeMission,
   enrollNewParticipants,
@@ -66,7 +66,7 @@ export async function runLaunchTick(
   if (!emailSendingConfigured()) return summary;
 
   const delivery = await deliver(
-    launchEmailKinds(settings.welcomeDays + settings.waitlistBonusDays),
+    LAUNCH_EMAIL_KINDS,
     now,
     input.send ?? sendEmail
   );

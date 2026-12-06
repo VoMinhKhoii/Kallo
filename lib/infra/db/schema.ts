@@ -2304,6 +2304,32 @@ export const premiumSettings = pgTable(
   ]
 );
 
+export const emailTemplates = pgTable(
+  'email_templates',
+  {
+    key: text('key').notNull(),
+    locale: text('locale').notNull(),
+    description: text('description').notNull(),
+    variables: jsonb('variables').notNull(),
+    defaultSubject: text('default_subject').notNull(),
+    defaultHtml: text('default_html').notNull(),
+    defaultText: text('default_text').notNull(),
+    defaultsSyncedAt: timestamp('defaults_synced_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    overrideEnabled: boolean('override_enabled').notNull().default(false),
+    overrideSubject: text('override_subject'),
+    overrideHtml: text('override_html'),
+    overrideText: text('override_text'),
+    overrideUpdatedAt: timestamp('override_updated_at', { withTimezone: true }),
+    overrideUpdatedByEmail: text('override_updated_by_email'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.key, table.locale] }),
+    check('email_templates_locale_check', sql`${table.locale} IN ('en', 'vi')`),
+  ]
+);
+
 export const launchParticipants = pgTable(
   'launch_participants',
   {
@@ -2406,12 +2432,6 @@ export const waitlistSignups = pgTable(
     // HMAC of the submitter's IP (same pepper as the analysis guards), used for
     // rate limiting. Never the raw address.
     ipHash: text('ip_hash'),
-    launchEmailQueuedAt: timestamp('launch_email_queued_at', {
-      withTimezone: true,
-    }),
-    launchEmailSentAt: timestamp('launch_email_sent_at', {
-      withTimezone: true,
-    }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

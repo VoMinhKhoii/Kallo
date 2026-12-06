@@ -10,6 +10,7 @@ import {
   renderLayout,
   renderText,
 } from './layout';
+import { type TemplateRef, withTemplate } from './ref';
 
 export const KALLO_APP_STORE_URL = 'https://apps.apple.com/app/id6775761392';
 
@@ -33,23 +34,24 @@ const FALLBACK: Record<EmailLocale, string> = {
   vi: 'Nút không hoạt động? Dán liên kết này vào trình duyệt:',
 };
 
-function luckyNumberBlock(value: number): string {
-  return `<p style="margin:8px 0 24px;font-family:Georgia,'Times New Roman',serif;font-size:56px;line-height:1;color:${EMAIL_COLORS.text}">${value}</p>`;
+function luckyNumberBlock(value: number | string): string {
+  return `<p style="margin:8px 0 24px;font-family:Georgia,'Times New Roman',serif;font-size:56px;line-height:1;color:${EMAIL_COLORS.text}">${escapeHtml(String(value))}</p>`;
 }
 
 function render(
-  locale: EmailLocale,
+  ref: TemplateRef,
   block: Block,
   url: string,
-  extraHtml = ''
+  highlight?: { html: string; text: string }
 ): EmailMessage {
+  const locale = ref.locale;
   const [first, ...rest] = block.lines;
   const html = renderLayout(
     locale,
     block.heading,
     [
       first ? paragraph(escapeHtml(first)) : '',
-      extraHtml,
+      highlight?.html ?? '',
       ...rest.map((line) => paragraph(escapeHtml(line))),
       button(block.cta, url),
       block.note ? muted(escapeHtml(block.note)) : '',
@@ -59,59 +61,18 @@ function render(
   const text = renderText(locale, [
     block.heading,
     '',
-    ...block.lines.flatMap((line) => [line, '']),
+    ...(first ? [first, ''] : []),
+    ...(highlight ? [highlight.text, ''] : []),
+    ...rest.flatMap((line) => [line, '']),
     url,
     ...(block.note ? ['', block.note] : []),
   ]);
-  return { subject: block.subject, html, text };
-}
-
-function premiumDays(locale: EmailLocale, days: number): string {
-  if (locale === 'vi') return `${days} ngày Premium`;
-  return days === 1 ? '1 day of Premium' : `${days} days of Premium`;
-}
-
-export function waitlistLaunchEmail(
-  locale: EmailLocale,
-  input: { trialDays: number }
-): EmailMessage {
-  const trial =
-    input.trialDays > 0
-      ? {
-          en: `Sign in with this email address and your account starts with ${premiumDays('en', input.trialDays)}.`,
-          vi: `Đăng nhập bằng địa chỉ email này, tài khoản của bạn sẽ có sẵn ${premiumDays('vi', input.trialDays)}.`,
-        }[locale]
-      : null;
-  const block: Record<EmailLocale, Block> = {
-    en: {
-      subject: 'Kallo is out on iOS',
-      heading: 'Kallo is out',
-      lines: [
-        'You asked us to tell you when Kallo opened up. It’s on the App Store now.',
-        ...(trial ? [trial] : []),
-        'After you sign in we’ll email you a lucky number for our weekly draw. Each week one number wins 30 days of Premium.',
-      ],
-      cta: 'Get Kallo on the App Store',
-      note: 'This is the launch email we promised when you joined the waitlist.',
-    },
-    vi: {
-      subject: 'Kallo đã có trên iOS',
-      heading: 'Kallo đã ra mắt',
-      lines: [
-        'Bạn đã nhờ chúng tôi báo khi Kallo mở cửa. Giờ Kallo đã có trên App Store.',
-        ...(trial ? [trial] : []),
-        'Sau khi bạn đăng nhập, chúng tôi sẽ gửi email kèm con số may mắn cho đợt bốc thăm hằng tuần. Mỗi tuần, một con số trúng 30 ngày Premium.',
-      ],
-      cta: 'Tải Kallo trên App Store',
-      note: 'Đây là email ra mắt chúng tôi đã hứa khi bạn đăng ký danh sách chờ.',
-    },
-  };
-  return render(locale, block[locale], KALLO_APP_STORE_URL);
+  return withTemplate({ subject: block.subject, html, text }, ref);
 }
 
 export function launchWelcomeEmail(
   locale: EmailLocale,
-  input: { luckyNumber: number }
+  input: { luckyNumber: number | string }
 ): EmailMessage {
   const n = input.luckyNumber;
   const block: Record<EmailLocale, Block> = {
@@ -139,10 +100,10 @@ export function launchWelcomeEmail(
     },
   };
   return render(
-    locale,
+    { key: 'launch_welcome', locale, vars: { lucky_number: String(n) } },
     block[locale],
     KALLO_APP_STORE_URL,
-    luckyNumberBlock(n)
+    { html: luckyNumberBlock(n), text: String(n) }
   );
 }
 
@@ -167,7 +128,11 @@ export function launchPrizeEmail(locale: EmailLocale): EmailMessage {
       cta: OPEN_APP.vi,
     },
   };
-  return render(locale, block[locale], KALLO_APP_STORE_URL);
+  return render(
+    { key: 'launch_prize', locale, vars: {} },
+    block[locale],
+    KALLO_APP_STORE_URL
+  );
 }
 
 export function missionCompleteEmail(
@@ -214,7 +179,11 @@ export function missionCompleteEmail(
       },
     },
   };
-  return render(locale, block[kind][locale], KALLO_APP_STORE_URL);
+  return render(
+    { key: `mission_complete_${kind}`, locale, vars: {} },
+    block[kind][locale],
+    KALLO_APP_STORE_URL
+  );
 }
 
 export function missionReminderEmail(
@@ -245,5 +214,9 @@ export function missionReminderEmail(
       cta: OPEN_APP.vi,
     },
   };
-  return render(locale, block[locale], KALLO_APP_STORE_URL);
+  return render(
+    { key: `mission_reminder_${kind}`, locale, vars: {} },
+    block[locale],
+    KALLO_APP_STORE_URL
+  );
 }

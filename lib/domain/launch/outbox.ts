@@ -8,7 +8,6 @@ import {
   launchWelcomeEmail,
   missionCompleteEmail,
   missionReminderEmail,
-  waitlistLaunchEmail,
 } from '@/lib/infra/email/templates/launch';
 import type { EmailLocale } from '@/lib/infra/email/templates/layout';
 import { REMINDER_LEAD_HOURS } from './store';
@@ -172,49 +171,9 @@ const missionReminder = missionEmail(
   missionReminderEmail
 );
 
-function waitlistLaunch(trialDays: number): LaunchEmailKind {
-  return {
-    name: 'waitlist_launch',
-    async claim(limit) {
-      const claimed = await rows<{
-        id: string;
-        email: string;
-        locale: string;
-      }>(sql`
-        UPDATE public.waitlist_signups AS w
-        SET launch_email_sent_at = now()
-        WHERE w.id IN (
-          SELECT q.id FROM public.waitlist_signups AS q
-          WHERE q.confirmed_at IS NOT NULL
-            AND q.launch_email_queued_at IS NOT NULL
-            AND q.launch_email_sent_at IS NULL
-          ORDER BY q.launch_email_queued_at, q.confirmed_at
-          LIMIT ${limit}
-          FOR UPDATE SKIP LOCKED
-        )
-        RETURNING w.id, w.email, w.locale
-      `);
-      return claimed.map((row) => ({
-        key: row.id,
-        to: row.email,
-        message: waitlistLaunchEmail(asLocale(row.locale), { trialDays }),
-      }));
-    },
-    async release(key) {
-      await db.execute(sql`
-        UPDATE public.waitlist_signups SET launch_email_sent_at = NULL
-        WHERE id = ${key}::uuid
-      `);
-    },
-  };
-}
-
-export function launchEmailKinds(trialDays: number): LaunchEmailKind[] {
-  return [
-    prize,
-    missionComplete,
-    welcome,
-    waitlistLaunch(trialDays),
-    missionReminder,
-  ];
-}
+export const LAUNCH_EMAIL_KINDS: LaunchEmailKind[] = [
+  prize,
+  missionComplete,
+  welcome,
+  missionReminder,
+];

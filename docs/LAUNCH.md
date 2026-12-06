@@ -2,7 +2,7 @@
 
 The launch engine runs the marketing launch: a lucky number for every account, the weekly lucky-number draw, and two missions that add Premium days. The marketing plan it follows is "Waitlist, Lucky Draw & Onboarding Mission System" (2026-12-01).
 
-Code: `lib/domain/launch/` (`store.ts` reads and writes the tables, `outbox.ts` claims and renders emails, `tick.ts` runs one pass). Emails: `lib/infra/email/templates/launch.ts`. SQL functions: `supabase/migrations/20261206184400_launch_engine_functions.sql`.
+Code: `lib/domain/launch/` (`store.ts` reads and writes the tables, `outbox.ts` claims and renders emails, `tick.ts` runs one pass). Emails: `lib/infra/email/templates/launch.ts`. SQL functions: `supabase/migrations/20261206190100_launch_engine_functions.sql`.
 
 ## Switching it on
 
@@ -45,12 +45,11 @@ Each email is claimed by setting its `*_sent_at` column before it is sent, so tw
 | Prize | after `grant_launch_prize` | `launch_participants.prize_email_sent_at` |
 | Mission complete | a mission passes | `launch_missions.completion_email_sent_at` |
 | Welcome + lucky number | after enrollment | `launch_participants.welcome_email_sent_at` |
-| Waitlist launch | an admin queued it | `waitlist_signups.launch_email_sent_at` |
 | Mission reminder | 48 hours or less left on an unfinished mission | `launch_missions.reminder_email_sent_at` |
 
-Emails go out in that order of priority, in the user's `preferred_locale` (the waitlist row's `locale` for the launch email).
+Emails go out in that order of priority, in the user's `preferred_locale`. Their text can be edited in the admin console (docs/EMAIL.md, "Editable templates").
 
-The waitlist launch email is never sent on its own. The admin console's "send next N" button calls `SELECT public.queue_waitlist_launch_emails(<N>);`, which queues the N oldest confirmed addresses not queued yet and returns how many it queued. The next run sends them.
+The waitlist launch announcement is not part of the engine: it is a campaign in the admin console's Email tab, sent to the confirmed waitlist in batches the founder chooses.
 
 ## Admin queries
 
@@ -59,10 +58,4 @@ SELECT u.email, p.lucky_number, p.enrolled_at, p.prize_granted_at
 FROM public.launch_participants AS p
 JOIN auth.users AS u ON u.id = p.user_id
 WHERE p.lucky_number = $1;
-
-SELECT count(*) FILTER (WHERE launch_email_queued_at IS NULL) AS waiting,
-       count(*) FILTER (WHERE launch_email_queued_at IS NOT NULL AND launch_email_sent_at IS NULL) AS queued,
-       count(launch_email_sent_at) AS sent
-FROM public.waitlist_signups
-WHERE confirmed_at IS NOT NULL;
 ```

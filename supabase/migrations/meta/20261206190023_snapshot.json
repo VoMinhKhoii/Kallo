@@ -1,5 +1,5 @@
 {
-  "id": "c2c791e2-5fec-4dae-9cd2-44da04c19a4c",
+  "id": "9d5263b7-d357-4b3f-b848-caea6e2836f5",
   "prevId": "4ef9321a-0160-4a2e-aa2d-616dca613fde",
   "version": "7",
   "dialect": "postgresql",
@@ -1667,6 +1667,118 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.email_templates": {
+      "name": "email_templates",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "variables": {
+          "name": "variables",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "default_subject": {
+          "name": "default_subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "default_html": {
+          "name": "default_html",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "default_text": {
+          "name": "default_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "defaults_synced_at": {
+          "name": "defaults_synced_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "override_enabled": {
+          "name": "override_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "override_subject": {
+          "name": "override_subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "override_html": {
+          "name": "override_html",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "override_text": {
+          "name": "override_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "override_updated_at": {
+          "name": "override_updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "override_updated_by_email": {
+          "name": "override_updated_by_email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "email_templates_key_locale_pk": {
+          "name": "email_templates_key_locale_pk",
+          "columns": [
+            "key",
+            "locale"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "email_templates_locale_check": {
+          "name": "email_templates_locale_check",
+          "value": "\"email_templates\".\"locale\" IN ('en', 'vi')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.entitlement_grants": {
@@ -7839,18 +7951,6 @@
         "ip_hash": {
           "name": "ip_hash",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "launch_email_queued_at": {
-          "name": "launch_email_queued_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "launch_email_sent_at": {
-          "name": "launch_email_sent_at",
-          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

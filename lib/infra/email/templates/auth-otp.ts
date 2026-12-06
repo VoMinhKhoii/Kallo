@@ -7,6 +7,7 @@ import {
   renderLayout,
   renderText,
 } from './layout';
+import { withTemplate } from './ref';
 
 /**
  * Code-only auth email — there is no link to click, just the 6-digit code the
@@ -98,5 +99,12 @@ export function authOtpEmail(
   // fresh code under a stale one.
   const subject = kind === 'signin' ? `${copy.subject}: ${otp}` : copy.subject;
 
-  return { subject, html, text };
+  return withTemplate(
+    { subject, html, text },
+    {
+      key: kind === 'signin' ? 'auth_otp_signin' : 'auth_otp_reauthentication',
+      locale,
+      vars: { code: otp },
+    }
+  );
 }

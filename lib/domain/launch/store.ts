@@ -10,7 +10,6 @@ export const REMINDER_LEAD_HOURS = 48;
 export interface LaunchSettings {
   launchStartsAt: Date | null;
   waitlistBonusDays: number;
-  welcomeDays: number;
 }
 
 async function rows<T>(statement: SQL): Promise<T[]> {
@@ -21,10 +20,8 @@ export async function loadLaunchSettings(): Promise<LaunchSettings | null> {
   const [row] = await rows<{
     launch_starts_at: Date | string | null;
     waitlist_bonus_days: number;
-    welcome_days: number;
-    welcome_enabled: boolean;
   }>(sql`
-    SELECT launch_starts_at, waitlist_bonus_days, welcome_days, welcome_enabled
+    SELECT launch_starts_at, waitlist_bonus_days
     FROM public.premium_settings
     WHERE id = 1
   `);
@@ -34,7 +31,6 @@ export async function loadLaunchSettings(): Promise<LaunchSettings | null> {
       ? new Date(row.launch_starts_at)
       : null,
     waitlistBonusDays: row.waitlist_bonus_days,
-    welcomeDays: row.welcome_enabled ? row.welcome_days : 0,
   };
 }
 

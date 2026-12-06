@@ -1,19 +1,11 @@
 import { withDeadline } from '@/lib/core/async/with-deadline';
 import { Errors } from '@/lib/core/errors/catalog';
 import { reportError } from '@/lib/infra/telemetry/monitoring/report-error';
-import {
-  type OutboundEmail,
-  type ProviderSendResponse,
-  postEmail,
-} from './client';
-import {
-  EMAIL_SEND_TIMEOUT_MS,
-  emailSendingConfigured,
-  fromAddress,
-  replyToAddress,
-  resendFallbackConfigured,
-} from './config';
-import { postResendEmail } from './resend-client';
+import type { OutboundEmail, ProviderSendResponse } from './client';
+import { EMAIL_SEND_TIMEOUT_MS, fromAddress, replyToAddress } from './config';
+import { type EmailProvider, providerChain } from './providers';
+import { applyTemplateOverride } from './template-overrides';
+import type { TemplateRef } from './templates/ref';
 
 /** What every template in lib/email/templates returns. */
 export interface EmailMessage {
@@ -22,6 +14,7 @@ export interface EmailMessage {
   /** Plain-text alternative — required, not optional: a missing text/plain
    *  part is one of the strongest spam signals there is. */
   text: string;
+  template?: TemplateRef;
 }
 
 export interface SendEmailInput {
@@ -38,14 +31,6 @@ export interface SendEmailResult {
 }
 
 class SendDeadline extends Error {}
-
-interface Provider {
-  name: string;
-  post: (email: OutboundEmail) => Promise<ProviderSendResponse>;
-}
-
-const cloudflare: Provider = { name: 'Cloudflare', post: postEmail };
-const resend: Provider = { name: 'Resend', post: postResendEmail };
 
 type Attempt =
   | { kind: 'answered'; response: ProviderSendResponse }
@@ -70,19 +55,19 @@ function failureOf(response: ProviderSendResponse): string | null {
 }
 
 function watchLateOutcome(
-  provider: Provider,
+  provider: EmailProvider,
   subject: string,
   pending: Promise<ProviderSendResponse>
 ): void {
   console.warn(
-    `[email] "${subject}" not answered by ${provider.name} within the deadline; counting it as sent`
+    `[email] "${subject}" not answered by ${provider.label} within the deadline; counting it as sent`
   );
   pending.then(
     (late) => {
       const failure = failureOf(late);
       if (failure) {
         console.error(
-          `[email] "${subject}" failed after the deadline (${provider.name}): ${failure}`
+          `[email] "${subject}" failed after the deadline (${provider.label}): ${failure}`
         );
         reportError(
           new Error(`send failed after the deadline: ${failure}`),
@@ -92,7 +77,7 @@ function watchLateOutcome(
     },
     (error: unknown) => {
       console.error(
-        `[email] "${subject}" failed after the deadline (${provider.name}):`,
+        `[email] "${subject}" failed after the deadline (${provider.label}):`,
         error
       );
       reportError(error, '[email]');
@@ -101,7 +86,7 @@ function watchLateOutcome(
 }
 
 async function attempt(
-  provider: Provider,
+  provider: EmailProvider,
   email: OutboundEmail,
   waitMs: number
 ): Promise<Attempt> {
@@ -149,14 +134,14 @@ function settle(outcome: Attempt, subject: string): SendEmailResult {
 }
 
 /**
- * Send one transactional email through Cloudflare Email Sending, or through
- * Resend when Cloudflare is throttled, over its daily quota or unreachable.
+ * Send one transactional email through the providers in `providers.ts`, in
+ * `EMAIL_PROVIDER_ORDER` (default Cloudflare, Resend, SES), moving to the next
+ * when one is throttled, over its quota or unreachable. An edited template
+ * from the admin console replaces the built-in one (`template-overrides.ts`).
  *
- * Deliberately forgiving about configuration: with no
- * `CLOUDFLARE_EMAIL_API_TOKEN` the call is a logged no-op rather than a throw,
- * so local dev and the test suite exercise the surrounding flow (sign-up,
- * waitlist) without a provider account or a network round-trip. Every
- * deployed environment sets the token.
+ * Deliberately forgiving about configuration: with no provider configured the
+ * call is a logged no-op rather than a throw, so local dev and the test suite
+ * exercise the surrounding flow without a provider account.
  *
  * Failures surface as `AppError`s so `handleRouteError` renders them with the
  * right status, and so the auth hook can tell Supabase which failures are
@@ -170,14 +155,18 @@ function settle(outcome: Attempt, subject: string): SendEmailResult {
  */
 export async function sendEmail({
   to,
-  message,
+  message: draft,
 }: SendEmailInput): Promise<SendEmailResult> {
-  if (!emailSendingConfigured()) {
+  const chain = providerChain();
+  const [first, ...fallbacks] = chain;
+  if (!first) {
     console.warn(
-      `[email] CLOUDFLARE_EMAIL_API_TOKEN unset — skipping "${message.subject}" to ${to}`
+      `[email] no email provider configured; skipping "${draft.subject}" to ${to}`
     );
     return { id: null, skipped: true };
   }
+
+  const message = await applyTemplateOverride(draft);
 
   const email: OutboundEmail = {
     from: fromAddress(),
@@ -188,18 +177,16 @@ export async function sendEmail({
     text: message.text,
   };
   const startedAt = Date.now();
-  const first = await attempt(cloudflare, email, EMAIL_SEND_TIMEOUT_MS);
-
-  const remainingMs = EMAIL_SEND_TIMEOUT_MS - (Date.now() - startedAt);
-  if (
-    worthFallingBack(first) &&
-    resendFallbackConfigured() &&
-    remainingMs > 0
-  ) {
+  let provider = first;
+  let outcome = await attempt(provider, email, EMAIL_SEND_TIMEOUT_MS);
+  for (const next of fallbacks) {
+    const remainingMs = EMAIL_SEND_TIMEOUT_MS - (Date.now() - startedAt);
+    if (!worthFallingBack(outcome) || remainingMs <= 0) break;
     console.warn(
-      `[email] "${message.subject}" refused by Cloudflare; sending through Resend`
+      `[email] "${message.subject}" refused by ${provider.label}; sending through ${next.label}`
     );
-    return settle(await attempt(resend, email, remainingMs), message.subject);
+    provider = next;
+    outcome = await attempt(provider, email, remainingMs);
   }
-  return settle(first, message.subject);
+  return settle(outcome, message.subject);
 }

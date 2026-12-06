@@ -5,7 +5,6 @@ import {
   launchWelcomeEmail,
   missionCompleteEmail,
   missionReminderEmail,
-  waitlistLaunchEmail,
 } from '@/lib/infra/email/templates/launch';
 
 const LOCALES = ['en', 'vi'] as const;
@@ -13,7 +12,6 @@ const KINDS = ['log_meals', 'invite_friends'] as const;
 
 function all() {
   return LOCALES.flatMap((locale) => [
-    waitlistLaunchEmail(locale, { trialDays: 7 }),
     launchWelcomeEmail(locale, { luckyNumber: 42 }),
     launchPrizeEmail(locale),
     ...KINDS.map((kind) => missionCompleteEmail(locale, kind)),
@@ -37,18 +35,6 @@ describe('launch emails', () => {
       expect(email.subject).toContain('537');
       expect(email.html).toContain('>537</p>');
     }
-  });
-
-  it('states the trial length only when there is one', () => {
-    expect(waitlistLaunchEmail('en', { trialDays: 7 }).text).toContain(
-      '7 days of Premium'
-    );
-    expect(waitlistLaunchEmail('vi', { trialDays: 7 }).text).toContain(
-      '7 ngày Premium'
-    );
-    expect(waitlistLaunchEmail('en', { trialDays: 0 }).text).not.toContain(
-      'starts with'
-    );
   });
 
   it('gives each mission email its own subject', () => {

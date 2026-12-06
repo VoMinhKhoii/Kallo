@@ -53,14 +53,29 @@ the API response, so watch the dashboard. Read it with
 `GET /accounts/<id>/email/sending/limits`; it was 200 a day on 2026-12-06, and
 a raise to 5,000 a day was requested through the form that day.
 
-### Resend fallback
+### Providers and fallback
 
-When Cloudflare answers 429, 408 or 5xx, or cannot be reached, `sendEmail`
-sends the same email through Resend (`resend-client.ts`, one POST to
-`https://api.resend.com/emails`) with whatever is left of the 4 s deadline.
-It needs `RESEND_API_KEY`; without it a Cloudflare refusal is thrown as
-before. A request Cloudflare rejected as invalid and an address it saw bounce
-are not resent.
+`providers.ts` is the registry: each provider is one client file
+(`client.ts` for Cloudflare, `resend-client.ts`, `ses-client.ts`) plus one
+entry with an id, a label, a `configured()` check and a `post()` that returns
+the shared `ProviderSendResponse`. `sendEmail` tries the configured providers
+in `EMAIL_PROVIDER_ORDER` (comma-separated ids, default
+`cloudflare,resend,ses`) and moves to the next one when a provider answers
+429, 408 or 5xx or cannot be reached, with whatever is left of the 4 s
+deadline. A request rejected as invalid and an address that bounced are not
+resent. To add a provider: write its client returning `ProviderSendResponse`
+(map its quota and throttling errors to status 429), add it to
+`EMAIL_PROVIDERS`, and add its id to the order.
+
+Amazon SES (`ses-client.ts`) signs one POST to the SES v2 API with AWS
+Signature Version 4, so there is no SDK. It reads `SES_ACCESS_KEY_ID`,
+`SES_SECRET_ACCESS_KEY` and `SES_REGION` (default `ap-southeast-1`) and maps
+SES's throttling, quota and paused-sending errors to 429. The keys belong to
+the IAM user `kallo-ses-sender` (AWS account 678117253939), which may only send
+from `@mail.kallo.fit`. `mail.kallo.fit` is verified in SES with Easy DKIM
+(three `*._domainkey.mail` CNAMEs). Production access was requested on
+2026-12-07; until AWS approves it, SES only delivers to verified addresses and
+its simulator. A $5 monthly AWS budget alerts founder@kallo.fit.
 
 Resend sends from the same `mail.kallo.fit` address: its DKIM
 (`resend._domainkey.mail`) and return-path (`send.mail`) records are still in
@@ -69,8 +84,22 @@ and 3,000 a month; past that it also answers 429 and queues nothing. Resend
 Pro ($20 a month) has no daily cap.
 
 Cloudflare Email Sending is for transactional email only. Marketing sends,
-such as a launch announcement to the waitlist, go through Resend Broadcasts,
-which do not count toward the transactional quota.
+such as a launch announcement to the waitlist, are campaigns in the admin
+console's Email tab (admin.kallo.fit), which sends them through Resend.
+
+### Editable templates
+
+Every automatic email carries a template key (`templates/ref.ts`, catalog in
+`templates/catalog.ts`). On each 15-minute tick the app writes its built-in
+version of each template, in both languages and with `{{placeholders}}` for
+the per-send values, to `public.email_templates` (`template-defaults.ts`). The
+admin console's Email tab edits the `override_*` columns. When an override is
+enabled, `sendEmail` sends it with the placeholders filled in (HTML-escaped in
+the HTML) instead of the built-in version (`template-overrides.ts`). An
+override missing a required placeholder, such as `{{code}}` in the sign-in
+email, is ignored and the built-in version goes out. Overrides are cached for
+a minute; if they cannot be read within 250 ms, the built-in version goes
+out.
 
 ## Auth email
 
@@ -181,10 +210,12 @@ and skip the quota, so use one for testing.
 
 ## Deployment
 
-`CLOUDFLARE_EMAIL_API_TOKEN`, `RESEND_API_KEY` and `SEND_EMAIL_HOOK_SECRET`
-come from Secret Manager (`kallo-prod-cloudflare-email-api-token`,
-`kallo-prod-resend-api-key`, `kallo-prod-send-email-hook-secret`) — see
-`docs/GOOGLE_CLOUD_RUN.md`. The Resend key is send-only.
+`CLOUDFLARE_EMAIL_API_TOKEN`, `RESEND_API_KEY`, `SES_ACCESS_KEY_ID`,
+`SES_SECRET_ACCESS_KEY` and `SEND_EMAIL_HOOK_SECRET` come from Secret Manager
+(`kallo-prod-cloudflare-email-api-token`, `kallo-prod-resend-api-key`,
+`kallo-prod-ses-access-key-id`, `kallo-prod-ses-secret-access-key`,
+`kallo-prod-send-email-hook-secret`) — see `docs/GOOGLE_CLOUD_RUN.md`. The
+Resend key and the SES user are send-only.
 `CLOUDFLARE_ACCOUNT_ID` is the `R2_ACCOUNT_ID` repo variable (same account).
 Domain onboarding, the hook URI, and the required Cloudflare WAF skip rule are
 in `docs/PROD_DOMAIN_SETUP.md` §7b.
