@@ -166,6 +166,31 @@ function lockTypedWeights(dish: Dish, estimate: DishEstimate): void {
   estimate.grams = locked;
 }
 
+function holdCaloriesWithoutCounts(
+  decomposition: MealDecompositionV2,
+  mealText: string
+): void {
+  const uncounted = structuredClone(decomposition);
+  for (const dish of uncounted.mealItems) {
+    dish.dishCount = null;
+    for (const ingredient of dish.ingredients) {
+      delete ingredient.count;
+      delete ingredient.unitToken;
+    }
+  }
+  holdCaloriesToText(uncounted, mealText);
+  decomposition.mealItems.forEach((dish, at) => {
+    const held = uncounted.mealItems[at];
+    if (held.statedKcal === undefined) delete dish.statedKcal;
+    else dish.statedKcal = held.statedKcal;
+    dish.ingredients.forEach((ingredient, part) => {
+      const kcal = held.ingredients[part]?.statedKcal;
+      if (kcal === undefined) delete ingredient.statedKcal;
+      else ingredient.statedKcal = kcal;
+    });
+  });
+}
+
 export function holdAnswerToText(
   shaped: ShapedAnswer,
   mealText: string,
@@ -174,7 +199,7 @@ export function holdAnswerToText(
   const { decomposition } = shaped;
   holdDishCountsToText(decomposition, mealText);
   holdWeightsToText(decomposition, mealText);
-  holdCaloriesToText(decomposition, mealText);
+  holdCaloriesWithoutCounts(decomposition, mealText);
   holdWeighStateToDescription(decomposition);
   if (outputLanguage === 'en') holdNamesToEnglish(decomposition, mealText);
   for (const dish of decomposition.mealItems) {

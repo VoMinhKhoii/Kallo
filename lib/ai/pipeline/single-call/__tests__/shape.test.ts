@@ -365,4 +365,32 @@ describe('shapeAnswer and holdAnswerToText', () => {
     });
     expect(decomposition.mealItems[0].vesselSize).toBeUndefined();
   });
+
+  it('keeps two typed bowls when calories are typed beside them, without multiplying', () => {
+    const { decomposition } = held(
+      '2 tô phở bò, 500 kcal mỗi tô',
+      [
+        dish({
+          n: 'Phở bò',
+          en: 'beef noodle soup',
+          how: 'nấu',
+          amt: '2 tô, 500 kcal mỗi tô',
+          pieces: 2,
+          gramsEach: 600,
+          grams: 1200,
+          kcal: 1000,
+          parts: [
+            { n: 'bánh phở', en: 'rice noodles', g: 400 },
+            { n: 'nước dùng', en: 'beef broth', g: 800 },
+          ],
+        }),
+      ],
+      'vi'
+    );
+    expect(decomposition.mealItems[0]).toMatchObject({
+      statedKcal: 1000,
+      vesselToken: 'tô',
+      dishCount: { count: 2, unitToken: 'tô' },
+    });
+  });
 });

@@ -39,7 +39,7 @@ describe('readTypedAmount', () => {
   });
 
   it('converts ounces and kilograms through the shared reader', () => {
-    expect(read('6 oz', '6 oz sirloin', 170).grams).toBe(170);
+    expect(read('6 oz', '6 oz sirloin', 170).grams).toBeCloseTo(170.1, 1);
     expect(read('6 oz', '6 oz sirloin', 200).grams).toBeCloseTo(170.1, 1);
     expect(read('1kg', 'ăn chung 1kg tôm luộc với 3 đứa bạn', 250).grams).toBe(
       250
@@ -107,7 +107,7 @@ describe('readTypedAmount', () => {
   it('keeps the calories the person ate of a per-unit or shared figure', () => {
     expect(
       read('2, 80 kcal each', '2 cookies, 80 kcal each', 60, 160)
-    ).toMatchObject({ kcal: 160, count: null });
+    ).toMatchObject({ kcal: 160, count: 2 });
     expect(
       read('half of a 300 kcal', 'half of a 300 kcal muffin', 60, 150).kcal
     ).toBe(150);
@@ -132,10 +132,42 @@ describe('readTypedAmount', () => {
     ).toBe(300);
   });
 
-  it('never reads a count out of an amount that carries calories', () => {
+  it('snaps to a figure of the dish’s own amount, never another dish’s', () => {
     expect(
-      read('200-250 kcal per bar', 'granola bar, 200-250 kcal per bar', 40, 225)
-    ).toMatchObject({ count: null, kcal: 250 });
+      read(
+        'half of a 500 kcal',
+        '245 kcal latte and half of a 500 kcal pizza',
+        300,
+        250
+      ).kcal
+    ).toBe(250);
+    expect(
+      read(
+        '2, 80 kcal each',
+        '162 kcal latte and 2 cookies 80 kcal each',
+        30,
+        160
+      ).kcal
+    ).toBe(160);
+    expect(
+      read('78 kcal each', '1 yogurt 155 kcal, 2 eggs 78 kcal each', 100, 156)
+        .kcal
+    ).toBe(156);
+    expect(
+      read(
+        '250 kcal',
+        'strawberry yogurt 245 kcal, chocolate yogurt 250 kcal',
+        150,
+        250
+      ).kcal
+    ).toBe(250);
+    expect(read('150g', '150g chicken and 200g rice', 200).grams).toBe(150);
+  });
+
+  it('keeps a count typed before calories, and reads no count from a range', () => {
+    expect(
+      read('2 tô, 500 kcal mỗi tô', '2 tô phở bò, 500 kcal mỗi tô', 1200, 1000)
+    ).toMatchObject({ count: 2, vessel: 'tô', kcal: 1000 });
     expect(
       read(
         '15, 160 kcal per serving',
@@ -143,7 +175,14 @@ describe('readTypedAmount', () => {
         28,
         160
       )
-    ).toMatchObject({ count: null, kcal: 160 });
+    ).toMatchObject({ count: 15, kcal: 160 });
+    expect(
+      read('200-250 kcal per bar', 'granola bar, 200-250 kcal per bar', 40, 225)
+    ).toMatchObject({ count: null, kcal: 250 });
+    expect(
+      read('200 to 250 kcal', 'granola bar, 200 to 250 kcal', 40, 225)
+    ).toMatchObject({ count: null, vessel: null });
+    expect(read('1 to 2 slices', '1 to 2 slices of pizza').count).toBeNull();
   });
 
   it('never lets an unaccented word stand for a different accented one', () => {
@@ -160,7 +199,7 @@ describe('readTypedAmount', () => {
     expect(read('1 lon', '1 tô phở lớn')).toEqual(nothing);
   });
 
-  it('reads an unaccented "to" right after a count as the bowl', () => {
+  it('reads an unaccented "to" as the bowl only where the person typed it after the count', () => {
     expect(read('2 to', '2 to pho bo')).toMatchObject({
       vessel: 'tô',
       count: 2,
@@ -171,6 +210,18 @@ describe('readTypedAmount', () => {
       vessel: 'tô',
       count: 1,
     });
+    expect(read('1 to', '1 bánh mì to')).toMatchObject({
+      vessel: null,
+      size: 'large',
+      count: 1,
+    });
+    expect(read('3 to 4 oz', '3 to 4 oz grilled salmon', 100)).toMatchObject({
+      vessel: null,
+      count: null,
+    });
+    expect(
+      read('100 to 150g', '100 to 150g chicken breast', 125)
+    ).toMatchObject({ vessel: null, count: null });
   });
 
   it('does not read the Vietnamese or English word "to" as a bowl', () => {

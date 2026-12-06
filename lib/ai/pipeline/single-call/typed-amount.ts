@@ -1,6 +1,5 @@
 import {
   isTypedAmount,
-  isTypedWeight,
   near,
   typedKcals,
   typedWeights,
@@ -69,6 +68,8 @@ const LARGE = wholeWords(
 );
 const BIG_IN_VIETNAMESE = wholeWords('to');
 const NUMBER_RANGE = /\d\s+to\s+\d/i;
+const RANGE = /\d\s*(?:-|–|to|đến)\s*\d/iu;
+const RANGE_CONNECTOR_AT_END = /(?:-|–|(?<!\p{L})to|(?<!\p{L})đến)$/iu;
 const COUNT_THEN_TO =
   /^\s*(?:\d+(?:[.,]\d+)?|\d+\s*\/\s*\d+|[½¼¾]|nửa|nua|một|mot|hai|ba)\s+to\s*$/iu;
 const MEDIUM = wholeWords('medium|regular|vừa');
@@ -180,19 +181,38 @@ function sizeOf(amount: string): TypedAmountFacts['size'] {
   return MEDIUM.test(amount) ? 'medium' : null;
 }
 
-function typedCalories(
-  modelKcal: number,
-  inAmount: number | null,
+function snapToTyped(
+  modelValue: number,
+  ownFigures: number[],
   mealText: string
 ): number | null {
-  if (inAmount === null) return null;
-  const everyFigure = typedKcals(mealText).map((figure) => figure.kcal);
-  let matched: number | null = null;
-  isTypedAmount(modelKcal, everyFigure, mealText, (value, typed) => {
-    if (matched === null && near(value, typed)) matched = typed;
-    return matched !== null;
+  if (ownFigures.length === 0) return null;
+  let nearest: number | null = null;
+  isTypedAmount(modelValue, ownFigures, mealText, (value, typed) => {
+    const closer =
+      nearest === null || Math.abs(value - typed) < Math.abs(value - nearest);
+    if (near(value, typed) && closer) nearest = typed;
+    return false;
   });
-  return matched ?? inAmount;
+  return nearest ?? ownFigures[0];
+}
+
+function countBefore(amount: string, firstFigureAt: number): number | null {
+  if (RANGE.test(amount)) return null;
+  const before = amount.slice(0, firstFigureAt).trim();
+  if (!before) return null;
+  if (firstFigureAt < amount.length && RANGE_CONNECTOR_AT_END.test(before))
+    return null;
+  return readTypedCount(before);
+}
+
+function isBowlWithoutAccent(amount: string, mealText: string): boolean {
+  if (!COUNT_THEN_TO.test(amount)) return false;
+  const text = mealText.normalize('NFC').toLowerCase();
+  const at = text.indexOf(amount.toLowerCase());
+  if (at < 0) return false;
+  const after = text.slice(at + amount.length);
+  return /^\s+\p{L}/u.test(after);
 }
 
 export function readTypedAmount(
@@ -203,35 +223,38 @@ export function readTypedAmount(
   if (!amount || !standsInText(amount, mealText)) return NOTHING_TYPED;
   const weights = typedWeights(amount) ?? [];
   const kcals = typedKcals(amount);
-  const rest = [...weights, ...kcals]
-    .sort((a, b) => b.start - a.start)
-    .reduce(
-      (text, span) =>
-        text.slice(0, span.start) +
-        ' '.repeat(span.end - span.start) +
-        text.slice(span.end),
-      amount
-    );
+  const figures = [...weights, ...kcals].sort((a, b) => a.start - b.start);
+  const rest = figures.reduceRight(
+    (text, span) =>
+      text.slice(0, span.start) +
+      ' '.repeat(span.end - span.start) +
+      text.slice(span.end),
+    amount
+  );
   const words = rest.toLowerCase().split(WORD_BREAK).filter(Boolean);
-  const bowlTypedWithoutAccent = COUNT_THEN_TO.test(rest);
+  const bowlTypedWithoutAccent = isBowlWithoutAccent(amount, mealText);
   const vessel = bowlTypedWithoutAccent
     ? 'tô'
     : (words.find(
         (word) => !NOT_A_UNIT.has(word) && resolveVesselFromToken(word)
       ) ?? null);
-  const everyWeight = typedWeights(mealText) ?? weights;
-  const grams =
-    weights.length === 0
-      ? null
-      : isTypedWeight(dish.grams, everyWeight, mealText)
-        ? dish.grams
-        : weights[0].grams;
   return {
     vessel,
     size: bowlTypedWithoutAccent ? null : sizeOf(amount),
-    count: weights.length > 0 || kcals.length > 0 ? null : readTypedCount(rest),
+    count:
+      weights.length > 0
+        ? null
+        : countBefore(amount, figures[0]?.start ?? amount.length),
     unitWord: vessel ?? words.filter((w) => !NOT_A_UNIT.has(w)).at(-1) ?? null,
-    grams,
-    kcal: typedCalories(dish.kcal, kcals[0]?.kcal ?? null, mealText),
+    grams: snapToTyped(
+      dish.grams,
+      weights.map((weight) => weight.grams),
+      mealText
+    ),
+    kcal: snapToTyped(
+      dish.kcal,
+      kcals.map((figure) => figure.kcal),
+      mealText
+    ),
   };
 }
