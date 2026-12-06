@@ -55,8 +55,10 @@ function shapeDish(
   const query = (name: string, en: string) => en.trim() || name;
   const typedVessel =
     facts.vessel && (!single || !counted) ? facts.vessel : null;
+  const nothingTyped =
+    !facts.vessel && facts.grams === null && facts.count === null;
   const soupBowl =
-    !facts.vessel &&
+    nothingTyped &&
     isSoupDish(
       dish.n,
       parts.flatMap((part) => [part.n, part.en])
@@ -166,6 +168,24 @@ function lockTypedWeights(dish: Dish, estimate: DishEstimate): void {
   estimate.grams = locked;
 }
 
+function holdDishWeightsToText(
+  decomposition: MealDecompositionV2,
+  mealText: string
+): void {
+  const served = decomposition.mealItems.map((dish) =>
+    dish.ingredients.length > 1 ? (dish.servedMassG ?? null) : null
+  );
+  holdWeightsToText(decomposition, mealText);
+  decomposition.mealItems.forEach((dish, at) => {
+    const weight = served[at];
+    if (weight === null) return;
+    const movedToPart = dish.ingredients.some((part) => part.explicitMass);
+    if (dish.servedMassG === undefined && !movedToPart) return;
+    for (const part of dish.ingredients) delete part.explicitMass;
+    dish.servedMassG = weight;
+  });
+}
+
 function holdCaloriesWithoutCounts(
   decomposition: MealDecompositionV2,
   mealText: string
@@ -198,7 +218,7 @@ export function holdAnswerToText(
 ): void {
   const { decomposition } = shaped;
   holdDishCountsToText(decomposition, mealText);
-  holdWeightsToText(decomposition, mealText);
+  holdDishWeightsToText(decomposition, mealText);
   holdCaloriesWithoutCounts(decomposition, mealText);
   holdWeighStateToDescription(decomposition);
   if (outputLanguage === 'en') holdNamesToEnglish(decomposition, mealText);

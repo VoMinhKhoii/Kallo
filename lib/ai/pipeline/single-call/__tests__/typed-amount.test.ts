@@ -40,10 +40,27 @@ describe('readTypedAmount', () => {
 
   it('converts ounces and kilograms through the shared reader', () => {
     expect(read('6 oz', '6 oz sirloin', 170).grams).toBeCloseTo(170.1, 1);
-    expect(read('6 oz', '6 oz sirloin', 200).grams).toBeCloseTo(170.1, 1);
+    expect(read('6 oz', '6 oz sirloin', 165).grams).toBeCloseTo(170.1, 1);
     expect(read('1kg', 'ăn chung 1kg tôm luộc với 3 đứa bạn', 250).grams).toBe(
       250
     );
+  });
+
+  it('leaves a drink the model read in fluid ounces as the model wrote it', () => {
+    expect(read('12 oz', '12 oz beer', 355).grams).toBeNull();
+    expect(
+      read('2 16 oz cans', '2 16 oz cans of sugar free monster', 946).grams
+    ).toBeNull();
+    expect(
+      read('5 light beers (12 oz cans)', '5 light beers (12 oz cans)', 1775)
+        .grams
+    ).toBeNull();
+  });
+
+  it('keeps a multiple of a typed weight and never forces one unit’s weight on it', () => {
+    expect(read('2, 150g each', '2 burgers, 150g each', 300).grams).toBe(300);
+    expect(read('6 12oz', '6 12oz light beers', 2130).grams).toBeNull();
+    expect(read('150g', '150g chicken', 420).grams).toBeNull();
   });
 
   it('reads typed calories, with no count beside them', () => {
@@ -161,7 +178,8 @@ describe('readTypedAmount', () => {
         250
       ).kcal
     ).toBe(250);
-    expect(read('150g', '150g chicken and 200g rice', 200).grams).toBe(150);
+    expect(read('150g', '150g chicken and 200g rice', 200).grams).toBeNull();
+    expect(read('150g', '150g chicken and 200g rice', 156).grams).toBe(150);
   });
 
   it('keeps a count typed before calories, and reads no count from a range', () => {

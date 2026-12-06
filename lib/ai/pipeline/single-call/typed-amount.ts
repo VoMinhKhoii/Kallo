@@ -68,6 +68,9 @@ const LARGE = wholeWords(
 );
 const BIG_IN_VIETNAMESE = wholeWords('to');
 const NUMBER_RANGE = /\d\s+to\s+\d/i;
+const OUNCES = /(?<!\p{L})(?:oz|ounces?)(?!\p{L})/iu;
+const FLUID_OUNCE_PER_OUNCE = 29.57 / 28.35;
+const MODEL_ADJUSTED_TYPED_WEIGHT = 0.15;
 const RANGE = /\d\s*(?:-|–|to|đến)\s*\d/iu;
 const RANGE_CONNECTOR_AT_END = /(?:-|–|(?<!\p{L})to|(?<!\p{L})đến)$/iu;
 const COUNT_THEN_TO =
@@ -181,20 +184,50 @@ function sizeOf(amount: string): TypedAmountFacts['size'] {
   return MEDIUM.test(amount) ? 'medium' : null;
 }
 
-function snapToTyped(
+function nearestTyped(
   modelValue: number,
+  ownFigures: number[],
+  mealText: string,
+  scale = 1
+): number | null {
+  let nearest: number | null = null;
+  isTypedAmount(modelValue, ownFigures, mealText, (value, typed) => {
+    const candidate = typed * scale;
+    const closer =
+      nearest === null ||
+      Math.abs(value - candidate) < Math.abs(value - nearest);
+    if (near(value, candidate) && closer) nearest = candidate;
+    return false;
+  });
+  return nearest;
+}
+
+function typedCalories(
+  modelKcal: number,
   ownFigures: number[],
   mealText: string
 ): number | null {
   if (ownFigures.length === 0) return null;
-  let nearest: number | null = null;
-  isTypedAmount(modelValue, ownFigures, mealText, (value, typed) => {
-    const closer =
-      nearest === null || Math.abs(value - typed) < Math.abs(value - nearest);
-    if (near(value, typed) && closer) nearest = typed;
-    return false;
-  });
-  return nearest ?? ownFigures[0];
+  return nearestTyped(modelKcal, ownFigures, mealText) ?? ownFigures[0];
+}
+
+function typedGrams(
+  modelGrams: number,
+  ownFigures: number[],
+  amount: string,
+  mealText: string
+): number | null {
+  if (ownFigures.length === 0) return null;
+  const typed = nearestTyped(modelGrams, ownFigures, mealText);
+  if (typed !== null) return typed;
+  const asFluidOunces =
+    OUNCES.test(amount) &&
+    nearestTyped(modelGrams, ownFigures, mealText, FLUID_OUNCE_PER_OUNCE);
+  if (asFluidOunces) return null;
+  const literal = ownFigures[0];
+  const close =
+    Math.abs(modelGrams / literal - 1) <= MODEL_ADJUSTED_TYPED_WEIGHT;
+  return close ? literal : null;
 }
 
 function countBefore(amount: string, firstFigureAt: number): number | null {
@@ -246,12 +279,13 @@ export function readTypedAmount(
         ? null
         : countBefore(amount, figures[0]?.start ?? amount.length),
     unitWord: vessel ?? words.filter((w) => !NOT_A_UNIT.has(w)).at(-1) ?? null,
-    grams: snapToTyped(
+    grams: typedGrams(
       dish.grams,
       weights.map((weight) => weight.grams),
+      amount,
       mealText
     ),
-    kcal: snapToTyped(
+    kcal: typedCalories(
       dish.kcal,
       kcals.map((figure) => figure.kcal),
       mealText

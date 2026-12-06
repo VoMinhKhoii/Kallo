@@ -73,14 +73,14 @@ describe('shapeAnswer and holdAnswerToText', () => {
           en: 'stir-fried egg noodles with beef',
           how: 'xào',
           amt: '300g',
-          grams: 360,
-          kcal: 600,
-          p: 24,
-          c: 78,
-          f: 21,
+          grams: 330,
+          kcal: 550,
+          p: 22,
+          c: 70,
+          f: 19,
           parts: [
-            { n: 'mì trứng', en: 'stir-fried egg noodles', g: 240 },
-            { n: 'thịt bò', en: 'stir-fried beef', g: 90 },
+            { n: 'mì trứng', en: 'stir-fried egg noodles', g: 220 },
+            { n: 'thịt bò', en: 'stir-fried beef', g: 80 },
             { n: 'dầu ăn', en: 'vegetable oil', g: 30 },
           ],
         }),
@@ -91,6 +91,31 @@ describe('shapeAnswer and holdAnswerToText', () => {
     expect(estimates[0].partGrams.reduce((a, b) => a + b, 0)).toBeCloseTo(300);
     expect(estimates[0].partGrams[0]).toBeCloseTo(200);
     expect(estimates[0].kcal).toBeCloseTo(500);
+  });
+
+  it('does not force a typed weight on a dish the model sized far from it', () => {
+    const { decomposition, estimates } = held(
+      '100g beef hot dog on a white bun',
+      [
+        dish({
+          n: 'Beef hot dog in bun',
+          en: 'beef hot dog on a white bun',
+          amt: '100g',
+          grams: 185,
+          kcal: 450,
+          parts: [
+            { n: 'beef hot dog', en: 'beef frankfurter', g: 100 },
+            { n: 'bun', en: 'white hot dog bun', g: 85 },
+          ],
+        }),
+      ]
+    );
+    expect(decomposition.mealItems[0].servedMassG).toBeUndefined();
+    expect(estimates[0]).toMatchObject({
+      grams: 185,
+      kcal: 450,
+      partGrams: [100, 85],
+    });
   });
 
   it('carries typed calories onto the dish', () => {
@@ -258,9 +283,9 @@ describe('shapeAnswer and holdAnswerToText', () => {
     expect(short.grams).toBeCloseTo(400);
     expect(short.kcal).toBeCloseTo(410);
     expect(short.partGrams.reduce((a, b) => a + b, 0)).toBeCloseTo(400);
-    const over = poke(300, [300, 100]);
+    const over = poke(360, [240, 120]);
     expect(over.grams).toBeCloseTo(400);
-    expect(over.kcal).toBeCloseTo(410 * (400 / 300));
+    expect(over.kcal).toBeCloseTo(410 * (400 / 360));
   });
 
   it('leaves a dish with no typed weight exactly as the model wrote it', () => {
@@ -392,5 +417,67 @@ describe('shapeAnswer and holdAnswerToText', () => {
       vesselToken: 'tô',
       dishCount: { count: 2, unitToken: 'tô' },
     });
+  });
+
+  it('keeps a typed dish weight on the dish when the text names one of its parts beside it', () => {
+    const { decomposition, estimates } = held(
+      'vegetarian ramen bowl with egg 810g, 60g parmesan',
+      [
+        dish({
+          n: 'Vegetarian ramen bowl with egg',
+          en: 'vegetarian ramen noodle soup with egg',
+          amt: '810g',
+          grams: 810,
+          kcal: 670,
+          p: 28,
+          c: 90,
+          f: 20,
+          parts: [
+            { n: 'ramen noodles', en: 'cooked ramen noodles', g: 250 },
+            { n: 'broth', en: 'vegetable broth', g: 400 },
+            { n: 'egg', en: 'boiled egg', g: 50 },
+            { n: 'vegetables', en: 'mixed vegetables', g: 110 },
+          ],
+        }),
+        dish({
+          n: 'Parmesan',
+          en: 'grated parmesan cheese',
+          amt: '60g',
+          grams: 60,
+          kcal: 240,
+          p: 21,
+          c: 2,
+          f: 16,
+        }),
+      ]
+    );
+    const ramen = decomposition.mealItems[0];
+    expect(ramen.servedMassG).toBe(810);
+    expect(
+      ramen.ingredients.every((part) => part.explicitMass === undefined)
+    ).toBe(true);
+    expect(estimates[0].grams).toBeCloseTo(810);
+    expect(estimates[0].kcal).toBeCloseTo(670);
+    expect(estimates[0].partGrams.reduce((a, b) => a + b, 0)).toBeCloseTo(810);
+  });
+
+  it('gives no default bowl to a soup the person weighed or counted', () => {
+    const soup = (amt: string, text: string) =>
+      held(text, [
+        dish({
+          n: 'Chicken soup',
+          en: 'chicken noodle soup',
+          how: 'simmered',
+          amt,
+          grams: 500,
+          parts: [
+            { n: 'broth', en: 'chicken broth', g: 400 },
+            { n: 'chicken', en: 'boiled chicken', g: 100 },
+          ],
+        }),
+      ]).decomposition.mealItems[0].vesselToken;
+    expect(soup('500g', '500g chicken soup')).toBeUndefined();
+    expect(soup('2 servings', '2 servings chicken soup')).toBeUndefined();
+    expect(soup('', 'chicken soup')).toBe('bowl');
   });
 });
