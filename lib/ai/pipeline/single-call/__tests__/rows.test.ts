@@ -125,6 +125,18 @@ describe('chooseRows, mixed dishes', () => {
     expect(ids(rows)).toEqual([null, null]);
   });
 
+  it('drops the part furthest off when the dish has almost no calories', () => {
+    const rows = chooseRows(
+      [2],
+      [
+        match(row('lemon', { caloriesKcal: 5 })),
+        match(row('syrup', { caloriesKcal: 22 })),
+      ],
+      [estimate(0, [100, 100])]
+    );
+    expect(ids(rows)).toEqual(['lemon', null]);
+  });
+
   it('walks dishes in order across the flat match list', () => {
     const rows = chooseRows(
       [1, 2],

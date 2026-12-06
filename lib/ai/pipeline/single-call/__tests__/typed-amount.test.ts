@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readTypedAmount, readTypedCount } from '../typed-amount';
 
-const read = (amt: string, text: string, grams = 100) =>
-  readTypedAmount({ amt, grams }, text);
+const read = (amt: string, text: string, grams = 100, kcal = 100) =>
+  readTypedAmount({ amt, grams, kcal }, text);
 
 describe('readTypedCount', () => {
   it.each([
@@ -102,5 +102,60 @@ describe('readTypedAmount', () => {
     expect(read('', 'a banana')).toEqual(nothing);
     expect(read('3 large bowls', 'a banana')).toEqual(nothing);
     expect(read('500 kcal', 'a banana')).toEqual(nothing);
+  });
+
+  it('keeps the calories the person ate of a per-unit or shared figure', () => {
+    expect(
+      read('2, 80 kcal each', '2 cookies, 80 kcal each', 60, 160)
+    ).toMatchObject({
+      kcal: 160,
+      count: 2,
+      unitWord: null,
+    });
+    expect(
+      read('half of a 300 kcal', 'half of a 300 kcal muffin', 60, 150).kcal
+    ).toBe(150);
+    expect(
+      read('110kcal mỗi hộp', '2 hộp sữa 110kcal mỗi hộp', 360, 220).kcal
+    ).toBe(220);
+  });
+
+  it('falls back to the typed figure when the model wrote calories nobody typed', () => {
+    expect(read('160 kcal', 'a 160 kcal yogurt cup', 150, 190).kcal).toBe(160);
+    expect(
+      read('half of a 300 kcal', 'half of a 300 kcal muffin', 60, 170).kcal
+    ).toBe(300);
+  });
+
+  it('never lets an unaccented word stand for a different accented one', () => {
+    const nothing = {
+      vessel: null,
+      size: null,
+      count: null,
+      unitWord: null,
+      grams: null,
+      kcal: null,
+    };
+    expect(read('1 tô to', '1 tô phở bò')).toEqual(nothing);
+    expect(read('1 lon lớn', '1 lon coca')).toEqual(nothing);
+    expect(read('1 lon', '1 tô phở lớn')).toEqual(nothing);
+  });
+
+  it('does not read the Vietnamese or English word "to" as a bowl', () => {
+    expect(read('1 ổ to', '1 ổ bánh mì to')).toMatchObject({
+      vessel: null,
+      size: 'large',
+      unitWord: 'ổ',
+      count: 1,
+    });
+    expect(read('1 to 2 slices', '1 to 2 slices of pizza')).toMatchObject({
+      vessel: null,
+      size: null,
+      unitWord: 'slices',
+    });
+    expect(read('1 tô', 'an 1 to pho')).toMatchObject({
+      vessel: 'tô',
+      count: 1,
+    });
   });
 });

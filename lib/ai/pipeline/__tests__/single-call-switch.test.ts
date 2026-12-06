@@ -68,6 +68,24 @@ describe('the single-call switch', () => {
     expect(isPublishable(hold)).toBe(true);
   });
 
+  it('passes the abort signal and the diagnostics callback to the single call', async () => {
+    vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', 'true');
+    const signal = new AbortController().signal;
+    const onDiagnostics = vi.fn();
+    await runPreciseAnalysis({
+      rawInput: '1 tô phở bò',
+      userContext: {} as UserContext,
+      db: {} as AppDb,
+      gemini: {} as GeminiClient,
+      signal,
+      onDiagnostics,
+    });
+    expect(analyzeMealSingleCall.mock.calls[0][5]).toMatchObject({
+      signal,
+      onDiagnostics,
+    });
+  });
+
   it('reports a meal without calories as not publishable', async () => {
     vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', 'true');
     analyzeMealSingleCall.mockResolvedValue({

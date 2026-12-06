@@ -106,6 +106,7 @@ async function runSingleCall(args: {
   signal: AbortSignal;
   onEvent?: (event: StreamEvent) => void;
   traceContext?: AnalyzeMealTraceContext;
+  onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
 }): Promise<PreciseAnalysis> {
   const response = await analyzeMealSingleCall(
     args.rawInput,
@@ -113,7 +114,11 @@ async function runSingleCall(args: {
     args.db,
     args.gemini,
     args.onEvent,
-    { traceContext: args.traceContext, signal: args.signal }
+    {
+      traceContext: args.traceContext,
+      signal: args.signal,
+      onDiagnostics: args.onDiagnostics,
+    }
   );
   if (args.signal.aborted || !response.success) {
     return { response, hold: null };

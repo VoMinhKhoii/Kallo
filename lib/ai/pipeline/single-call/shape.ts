@@ -141,28 +141,29 @@ export function shapeAnswer(
 const sum = (values: number[]) => values.reduce((total, v) => total + v, 0);
 
 function lockTypedWeights(dish: Dish, estimate: DishEstimate): void {
-  const before = sum(estimate.partGrams);
   const typed = dish.ingredients.map((ing) => ing.explicitMass?.grams ?? null);
+  const served = dish.servedMassG ?? null;
+  if (served === null && typed.every((grams) => grams === null)) return;
   typed.forEach((grams, at) => {
     if (grams !== null) estimate.partGrams[at] = grams;
   });
   const fixed = sum(typed.map((grams) => grams ?? 0));
   const free = sum(estimate.partGrams) - fixed;
-  const served = dish.servedMassG;
-  if (served && free > 0 && served > fixed) {
+  if (served !== null && free > 0 && served > fixed) {
     const factor = (served - fixed) / free;
     estimate.partGrams = estimate.partGrams.map((grams, at) =>
       typed[at] === null ? grams * factor : grams
     );
   }
-  const after = sum(estimate.partGrams);
-  if (!(before > 0) || near(before, after)) return;
-  const factor = after / before;
-  estimate.grams *= factor;
-  estimate.kcal *= factor;
-  estimate.p *= factor;
-  estimate.c *= factor;
-  estimate.f *= factor;
+  const locked = sum(estimate.partGrams);
+  if (estimate.grams > 0 && !near(estimate.grams, locked)) {
+    const factor = locked / estimate.grams;
+    estimate.kcal *= factor;
+    estimate.p *= factor;
+    estimate.c *= factor;
+    estimate.f *= factor;
+  }
+  estimate.grams = locked;
 }
 
 export function holdAnswerToText(

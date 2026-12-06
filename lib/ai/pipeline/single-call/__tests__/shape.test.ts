@@ -234,4 +234,70 @@ describe('shapeAnswer and holdAnswerToText', () => {
     expect(decomposition.mealItems[0].ingredients).toHaveLength(1);
     expect(estimates[0].partGrams).toEqual([100]);
   });
+
+  it('scales macros from the dish grams they were priced for, not from the parts’ sum', () => {
+    const poke = (grams: number, partGrams: number[]) =>
+      held('400g poke bowl', [
+        dish({
+          n: 'Poke bowl',
+          en: 'salmon poke bowl with rice',
+          amt: '400g',
+          grams,
+          kcal: 410,
+          p: 25,
+          c: 50,
+          f: 12,
+          parts: partGrams.map((g, at) => ({
+            n: `part ${at}`,
+            en: `part ${at}`,
+            g,
+          })),
+        }),
+      ]).estimates[0];
+    const short = poke(400, [200, 100]);
+    expect(short.grams).toBeCloseTo(400);
+    expect(short.kcal).toBeCloseTo(410);
+    expect(short.partGrams.reduce((a, b) => a + b, 0)).toBeCloseTo(400);
+    const over = poke(300, [300, 100]);
+    expect(over.grams).toBeCloseTo(400);
+    expect(over.kcal).toBeCloseTo(410 * (400 / 300));
+  });
+
+  it('leaves a dish with no typed weight exactly as the model wrote it', () => {
+    const { estimates } = held('poke bowl', [
+      dish({
+        n: 'Poke bowl',
+        en: 'salmon poke bowl',
+        grams: 400,
+        kcal: 410,
+        parts: [
+          { n: 'rice', en: 'rice', g: 200 },
+          { n: 'salmon', en: 'salmon', g: 100 },
+        ],
+      }),
+    ]);
+    expect(estimates[0]).toMatchObject({
+      grams: 400,
+      kcal: 410,
+      partGrams: [200, 100],
+    });
+  });
+
+  it('sets per-unit typed calories to the total the person ate', () => {
+    const { decomposition } = held('2 cookies, 80 kcal each', [
+      dish({
+        n: 'Cookies',
+        en: 'chocolate chip cookie',
+        amt: '2, 80 kcal each',
+        pieces: 2,
+        gramsEach: 16,
+        grams: 32,
+        kcal: 160,
+        p: 2,
+        c: 22,
+        f: 7,
+      }),
+    ]);
+    expect(decomposition.mealItems[0].statedKcal).toBe(160);
+  });
 });

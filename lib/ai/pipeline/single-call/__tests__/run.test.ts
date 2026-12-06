@@ -258,6 +258,31 @@ describe('analyzeMealSingleCall', () => {
     );
   });
 
+  it('hands the match results to the diagnostics callback', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    matchWith = () => ({
+      candidates: [pizzaRow],
+      retrieval: { vectorSource: 'none' },
+    });
+    const { client } = model(MEAL);
+    const onDiagnostics = vi.fn();
+    await analyzeMealSingleCall(
+      '2 slices of pepperoni pizza and a coke',
+      user(),
+      {} as AppDb,
+      client,
+      undefined,
+      { onDiagnostics }
+    );
+    const [{ matchResults, decomposition }] = onDiagnostics.mock.calls[0];
+    expect(
+      matchResults.every(
+        (m: IngredientV2MatchResult) => m.retrieval?.vectorSource === 'none'
+      )
+    ).toBe(true);
+    expect(decomposition.mealItems).toHaveLength(2);
+  });
+
   it('stays silent about vector search when it ran', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { client } = model(MEAL);

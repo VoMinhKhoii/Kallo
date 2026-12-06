@@ -1,9 +1,12 @@
 import {
+  isTypedAmount,
   isTypedWeight,
   typedKcals,
   typedWeights,
+  wordsOf,
 } from '@/lib/ai/pipeline/grounded/text-checks/typed-amounts';
 import { resolveVesselFromToken } from '@/lib/ai/portion/vessel/geometry';
+import { fold } from '@/lib/core/text/fold';
 
 export interface TypedAmountFacts {
   vessel: string | null;
@@ -61,8 +64,10 @@ const SMALL = wholeWords(
   "small|little|mini|kids?|kid’s|kid's|snack|fun size|dipping|short|bite size|nhỏ|bé"
 );
 const LARGE = wholeWords(
-  'large|big|huge|jumbo|tall|grande|venti|king size|lớn|bự|to|đầy'
+  'large|big|huge|jumbo|tall|grande|venti|king size|lớn|bự|đầy'
 );
+const BIG_IN_VIETNAMESE = wholeWords('to');
+const NUMBER_RANGE = /\d\s+to\s+\d/i;
 const MEDIUM = wholeWords('medium|regular|vừa');
 const HALF_DOZEN = /half a dozen/i;
 const DOZEN = wholeWords('dozen');
@@ -71,7 +76,6 @@ const MIXED_FRACTION = /(\d+)\s+(\d+)\s*\/\s*(\d+)/;
 const FRACTION = /(\d+)\s*\/\s*(\d+)/;
 const NUMBER = /(\d+(?:[.,]\d+)?)\s*([½¼¾])?/;
 const WORD_BREAK = /[^\p{L}]+/u;
-const TOKEN_BREAK = /[^\p{L}\p{N}]+/u;
 
 const NOT_A_UNIT = new Set([
   ...Object.keys(NUMBER_WORDS),
@@ -125,20 +129,20 @@ const NOT_A_UNIT = new Set([
   'vừa',
 ]);
 
-function fold(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/gi, 'd')
-    .toLowerCase();
-}
-
 function standsInText(amount: string, mealText: string): boolean {
-  const typed = new Set(fold(mealText).split(TOKEN_BREAK));
-  return fold(amount)
-    .split(TOKEN_BREAK)
-    .filter(Boolean)
-    .every((token) => typed.has(token));
+  const left = new Map<string, number>();
+  for (const word of wordsOf(mealText))
+    left.set(word, (left.get(word) ?? 0) + 1);
+  const take = (word: string) => {
+    const count = left.get(word) ?? 0;
+    if (count === 0) return false;
+    left.set(word, count - 1);
+    return true;
+  };
+  const accentRestored = wordsOf(amount).filter((word) => !take(word));
+  return accentRestored.every(
+    (word) => fold(word) !== word && take(fold(word))
+  );
 }
 
 export function readTypedCount(text: string): number | null {
@@ -168,11 +172,23 @@ export function readTypedCount(text: string): number | null {
 function sizeOf(amount: string): TypedAmountFacts['size'] {
   if (SMALL.test(amount)) return 'small';
   if (LARGE.test(amount)) return 'large';
+  if (BIG_IN_VIETNAMESE.test(amount) && !NUMBER_RANGE.test(amount))
+    return 'large';
   return MEDIUM.test(amount) ? 'medium' : null;
 }
 
+function typedCalories(
+  modelKcal: number,
+  inAmount: number | null,
+  mealText: string
+): number | null {
+  if (inAmount === null) return null;
+  const everyFigure = typedKcals(mealText).map((figure) => figure.kcal);
+  return isTypedAmount(modelKcal, everyFigure, mealText) ? modelKcal : inAmount;
+}
+
 export function readTypedAmount(
-  dish: { amt: string; grams: number },
+  dish: { amt: string; grams: number; kcal: number },
   mealText: string
 ): TypedAmountFacts {
   const amount = dish.amt.normalize('NFC').trim();
@@ -189,8 +205,10 @@ export function readTypedAmount(
       amount
     );
   const words = rest.toLowerCase().split(WORD_BREAK).filter(Boolean);
-  const vessel = words.find((word) => resolveVesselFromToken(word)) ?? null;
-  const typedAmount = weights.length > 0 || kcals.length > 0;
+  const vessel =
+    words.find(
+      (word) => !NOT_A_UNIT.has(word) && resolveVesselFromToken(word)
+    ) ?? null;
   const everyWeight = typedWeights(mealText) ?? weights;
   const grams =
     weights.length === 0
@@ -201,9 +219,9 @@ export function readTypedAmount(
   return {
     vessel,
     size: sizeOf(amount),
-    count: typedAmount ? null : readTypedCount(rest),
+    count: weights.length > 0 ? null : readTypedCount(rest),
     unitWord: vessel ?? words.filter((w) => !NOT_A_UNIT.has(w)).at(-1) ?? null,
     grams,
-    kcal: kcals[0]?.kcal ?? null,
+    kcal: typedCalories(dish.kcal, kcals[0]?.kcal ?? null, mealText),
   };
 }

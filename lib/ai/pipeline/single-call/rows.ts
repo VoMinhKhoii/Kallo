@@ -73,7 +73,7 @@ function chooseParts(
     if (!option) return;
     const without = base - option.kcal + density(part);
     if (!energyFits(without, estimate.kcal)) return;
-    const distance = Math.abs(Math.log(without / estimate.kcal));
+    const distance = Math.abs(without - estimate.kcal);
     if (!dropped || distance < dropped.distance) dropped = { part, distance };
   });
   if (dropped) {

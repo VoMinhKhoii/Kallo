@@ -463,8 +463,9 @@ To start the trial:
 2. `gh variable set PIPELINE_MODEL_PROFILE --body haiku`, then deploy.
 
 To stop it, `gh variable delete PIPELINE_MODEL_PROFILE` and deploy. The secret is
-mounted only while the variable is `haiku`; with `haiku` set and the secret
-missing or unreadable, the deploy fails before it starts.
+mounted while the variable is `haiku` or the single-call analysis is on (see
+above); with either and the secret missing or unreadable, the deploy fails before
+it starts.
 
 ## Recommended naming
 

@@ -16,6 +16,7 @@ import {
   handleError,
   nonFoodResponse,
 } from '@/lib/ai/pipeline/contracts/failure';
+import type { V2PipelineDiagnostics } from '@/lib/ai/pipeline/grounded/orchestrator';
 import { withStageLogV2 } from '@/lib/ai/pipeline/grounded/stage-log';
 import { initV2BudgetAccounting } from '@/lib/ai/pipeline/telemetry/budget';
 import { buildLlmStageTrace } from '@/lib/ai/pipeline/telemetry/trace';
@@ -49,7 +50,11 @@ export async function analyzeMealSingleCall(
   db: AppDb,
   gemini: GeminiClient,
   onEvent?: (event: StreamEvent) => void,
-  options: { traceContext?: AnalyzeMealTraceContext; signal?: AbortSignal } = {}
+  options: {
+    traceContext?: AnalyzeMealTraceContext;
+    signal?: AbortSignal;
+    onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
+  } = {}
 ): Promise<PipelineResponse> {
   const emit = onEvent ?? (() => {});
   const trace = options.traceContext;
@@ -177,6 +182,13 @@ export async function analyzeMealSingleCall(
         return dropWholeDishRowsFromParts(decomposition, matched);
       }
     );
+    options.onDiagnostics?.({
+      decomposition,
+      matchResults: matches,
+      portionResolutions: [],
+      verdicts: [],
+      plausibility: [],
+    });
     const withoutVectorSearch = matches.filter(
       (match) => match.retrieval?.vectorSource === 'none'
     ).length;
