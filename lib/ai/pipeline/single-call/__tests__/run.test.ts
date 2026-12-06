@@ -290,6 +290,25 @@ describe('analyzeMealSingleCall', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it('ships the model’s numbers without food rows when matching fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    matchWith = () => {
+      throw new Error('database unreachable');
+    };
+    const { client } = model(MEAL);
+    const { response } = await run(
+      '2 slices of pepperoni pizza and a coke',
+      client
+    );
+    if (!response.success) throw new Error('expected success');
+    expect(response.data.displayedNutrition.caloriesKcal).toBeCloseTo(729);
+    expect(
+      response.data.mealItems[0].ingredients[0].foodCompositionId
+    ).toBeNull();
+    expect(response.data.mealItems[0].displayedNutrition.sodiumMg).toBeNull();
+    expect(error.mock.calls[0][0]).toContain('matching failed');
+  });
+
   it('fails the meal with a retryable error when no model answers', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { client } = model(new Error('boom'));

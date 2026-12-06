@@ -1,4 +1,5 @@
 import { checkDecompositionLanguage } from '@/lib/ai/language/guard';
+import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
 import { createMatchingPrewarm } from '@/lib/ai/matching/match-ingredients';
 import { dropWholeDishRowsFromParts } from '@/lib/ai/matching/rank/part-vs-dish';
 import {
@@ -181,7 +182,16 @@ export async function analyzeMealSingleCall(
         );
         return dropWholeDishRowsFromParts(decomposition, matched);
       }
-    );
+    ).catch((error: unknown): IngredientV2MatchResult[] => {
+      console.error(
+        '[single-call] matching failed, the meal ships without food rows:',
+        safeError(error)
+      );
+      return flat.map((_, ingredientIndex) => ({
+        ingredientIndex,
+        candidates: [],
+      }));
+    });
     options.onDiagnostics?.({
       decomposition,
       matchResults: matches,
