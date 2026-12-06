@@ -1,17 +1,24 @@
 # Email
 
-Every email the app sends goes through **Cloudflare Email Sending** (beta,
-Workers Paid plan), composed by code in this repo. Nothing is templated in a
-third-party dashboard.
+Every email the app sends is composed by code in this repo and goes out
+through **Cloudflare Email Sending** (beta, Workers Paid plan), or through
+Resend or Amazon SES when Cloudflare is over quota or down ("Providers and
+fallback"). The admin console can replace the text of any automatic email
+("Editable templates"); no provider dashboard templates anything.
 
 ## Layout
 
 ```text
-lib/infra/email/config.ts          — sender identity, send timeout, "is it configured?"
+lib/infra/email/config.ts          — sender identity, send timeout
+lib/infra/email/providers.ts       — the provider registry and order, "is it configured?"
 lib/infra/email/client.ts          — Cloudflare Email Sending REST call (importable with no token)
+lib/infra/email/resend-client.ts   — Resend REST call
+lib/infra/email/ses-client.ts      — Amazon SES v2 call, SigV4-signed
 lib/infra/email/send.ts            — the only send seam: sendEmail({ to, message })
+lib/infra/email/template-overrides.ts — swaps in an admin-edited template
+lib/infra/email/template-defaults.ts  — writes the built-in templates to email_templates
 lib/infra/email/auth-email.ts      — Supabase hook payload → the emails to send
-lib/infra/email/templates/   — plain HTML builders returning { subject, html, text }
+lib/infra/email/templates/   — plain HTML builders returning { subject, html, text, template }
 app/api/auth/send-email/     — the Supabase "Send Email" auth hook endpoint
 ```
 
@@ -172,7 +179,7 @@ cooldown across Gmail aliases, while delivery keeps the submitted address
 
 ## Launch emails
 
-The launch engine sends the welcome + lucky number email, the prize email, the mission emails and the waitlist launch email from the 15-minute scheduler, at most 60 per run, and stops for the run when both providers are over quota so sign-in codes keep what is left. See `docs/LAUNCH.md`.
+The launch engine sends the welcome + lucky number email, the prize email and the mission emails from the 15-minute scheduler, at most 60 per run, and stops for the run when every provider is over quota so sign-in codes keep what is left. The waitlist launch announcement is an admin campaign, not one of these. See `docs/LAUNCH.md`.
 
 ## Content-report alerts
 
@@ -186,8 +193,9 @@ target by the same person does not alert again.
 
 ## Local development
 
-`CLOUDFLARE_EMAIL_API_TOKEN` is intentionally **unset** locally. `sendEmail`
-then logs and returns `{ id: null, skipped: true }` instead of throwing, so
+`CLOUDFLARE_EMAIL_API_TOKEN`, `RESEND_API_KEY` and the SES keys are
+intentionally **unset** locally. With no provider configured, `sendEmail`
+logs and returns `{ id: null, skipped: true }` instead of throwing, so
 sign-up and the waitlist work end-to-end offline — you just don't get mail.
 
 To exercise real delivery:
