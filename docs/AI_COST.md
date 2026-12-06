@@ -10,8 +10,8 @@ when `PIPELINE_TRACE_ENABLED=true`.
 
 | Column | Meaning |
 |---|---|
-| `route` | `/api/analyze-meal` (text meals), `/api/analyze-meal#cheat`, `nutrition-label-ocr` |
-| `request_id` | the analysis request; `null` for label OCR |
+| `route` | `/api/analyze-meal` (text meals), `/api/analyze-meal#cheat`, `nutrition-label-ocr`, `macro-card-ocr` (Menu card scans) |
+| `request_id` | the analysis request; `null` for label and menu card OCR |
 | `request_count` | `1` on the one reservation row per analysis (no tokens), `0` on every attempt row |
 | `input_tokens` | prompt tokens, cached ones included |
 | `cached_tokens` | the part of `input_tokens` served from the provider cache (billed ~10%) |
@@ -20,7 +20,7 @@ when `PIPELINE_TRACE_ENABLED=true`.
 | `thought_tokens` | thinking tokens — billed as output, **not** included in `output_tokens` |
 | `cost_usd` | what the attempt cost, priced from `lib/ai/cost/pricing.ts` when the row is written. `NULL` (unknown, never zero) on the reservation row, an attempt that reported no usage, or a model not on the rate card. Rows before 2026-10-15 were backfilled from their tokens at that day's rates |
 | `latency_ms` | wall time of that one attempt; `NULL` on reservation rows and rows before 2026-10-15 |
-| `fallback_from` | on a Gemini attempt that re-ran a failed Claude call, the Claude model it stood in for. A Claude model run on Gemini because there is no `ANTHROPIC_API_KEY`, or because the call carries an image, is not a fallback and leaves it `NULL` |
+| `fallback_from` | on a Gemini attempt that re-ran a failed Claude call, the Claude model it stood in for. A Claude call with a JPEG, PNG, GIF or WebP image goes to Claude first and falls back like any other. A Claude model run on Gemini because there is no `ANTHROPIC_API_KEY`, or because its image is in another format, is not a fallback and leaves it `NULL` |
 | `error_category` | set on failed attempts (retries are separate rows). A failure no provider category fits (a schema slip, a refusal) is `unknown` |
 
 Count model calls with `request_count = 0`: the reservation row is not a call.
