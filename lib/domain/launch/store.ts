@@ -1,7 +1,7 @@
 import 'server-only';
 import { type SQL, sql } from 'drizzle-orm';
 import { db } from '@/lib/infra/db/client';
-import type { LaunchMissionKind } from '@/lib/infra/email/templates/launch';
+import type { LaunchMissionKind } from './mission-kind';
 
 export const MISSION_WINDOW_DAYS = 7;
 export const MISSION_REWARD_DAYS = 7;

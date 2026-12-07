@@ -1,3 +1,4 @@
+import type { LaunchMissionKind } from '@/lib/domain/launch/mission-kind';
 import type { EmailMessage } from '@/lib/infra/email/send';
 import {
   button,
@@ -13,8 +14,6 @@ import {
 import { type TemplateRef, withTemplate } from './ref';
 
 export const KALLO_APP_STORE_URL = 'https://apps.apple.com/app/id6775761392';
-
-export type LaunchMissionKind = 'log_meals' | 'invite_friends';
 
 interface Block {
   heading: string;

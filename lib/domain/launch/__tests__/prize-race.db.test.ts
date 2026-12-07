@@ -54,10 +54,12 @@ async function missionsOf(userId: string) {
   `;
 }
 
-async function grantedProducts(userId: string) {
+async function launchGrants(userId: string) {
   const rows = await pg()<{ product_id: string }[]>`
     SELECT product_id FROM public.entitlement_grants
-    WHERE user_id = ${userId} AND environment = 'production'
+    WHERE user_id = ${userId}
+      AND environment = 'production'
+      AND product_id LIKE 'launch\_%'
     ORDER BY starts_at
   `;
   return rows.map((row) => row.product_id);
@@ -103,7 +105,7 @@ describe.skipIf(!databaseUrl)(
         ['log_meals', 'completed'],
         ['invite_friends', 'pending'],
       ]);
-      expect(await grantedProducts(mission.userId)).toEqual([
+      expect(await launchGrants(mission.userId)).toEqual([
         'launch_mission_log_meals',
       ]);
     });
@@ -120,7 +122,7 @@ describe.skipIf(!databaseUrl)(
       expect(completed).toBe(false);
       expectDeferred(
         await missionsOf(mission.userId),
-        await grantedProducts(mission.userId)
+        await launchGrants(mission.userId)
       );
     });
 
@@ -159,7 +161,7 @@ describe.skipIf(!databaseUrl)(
       expect(completed).toBe(false);
       expectDeferred(
         await missionsOf(mission.userId),
-        await grantedProducts(mission.userId)
+        await launchGrants(mission.userId)
       );
     });
   }

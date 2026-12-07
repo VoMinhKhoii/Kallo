@@ -3,13 +3,13 @@ import { type SQL, sql } from 'drizzle-orm';
 import { db } from '@/lib/infra/db/client';
 import type { EmailMessage } from '@/lib/infra/email/send';
 import {
-  type LaunchMissionKind,
   launchPrizeEmail,
   launchWelcomeEmail,
   missionCompleteEmail,
   missionReminderEmail,
 } from '@/lib/infra/email/templates/launch';
 import type { EmailLocale } from '@/lib/infra/email/templates/layout';
+import type { LaunchMissionKind } from './mission-kind';
 import { REMINDER_LEAD_HOURS } from './store';
 
 export interface ClaimedEmail {
