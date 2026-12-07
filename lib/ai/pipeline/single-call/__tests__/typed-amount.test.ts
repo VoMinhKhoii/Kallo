@@ -216,6 +216,21 @@ describe('readTypedAmount, counts and containers', () => {
     expect(count('1 cup to 2 cups', '1 cup to 2 cups of rice', 1.5)).toBeNull();
   });
 
+  it('reads no count out of a weight written in a way the weight reader skips', () => {
+    expect(
+      read('16 fl oz cup', '16 fl oz cup of iced latte', { grams: 473 })
+    ).toMatchObject({ vessel: 'cup', count: null });
+    expect(
+      read('12-oz bowl', '12-oz bowl of chicken noodle soup', { grams: 340 })
+    ).toMatchObject({ vessel: 'bowl', count: null });
+    expect(
+      read('2-l pitcher', '2-l pitcher of lemonade', { grams: 2000 }).count
+    ).toBeNull();
+    expect(
+      read('10-kcal cup', '10-kcal cup of jelly', { kcal: 10 }).count
+    ).toBeNull();
+  });
+
   it('reads no count out of a zero figure', () => {
     expect(read('0 kcal', '0 kcal coke zero').count).toBeNull();
     expect(read('0g', '0g sugar yogurt').count).toBeNull();

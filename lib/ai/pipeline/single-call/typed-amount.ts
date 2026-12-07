@@ -52,7 +52,7 @@ const LEADING_WORD_RANGE = new RegExp(
 const LEADING_NUMBER =
   /^(?:(\d+)\s+(\d+)\s*\/\s*(\d+)|(\d+)\s*\/\s*(\d+)|(\d+(?:[.,]\d+)?)\s*([½¼¾])?|([½¼¾]))/u;
 const NOT_A_COUNT_NEXT = new RegExp(
-  `^(?:[.,]?\\d|\\s*[%/]|${RANGE_LINK}|\\s*(?:k?cal|calories?|calo|g|gr|grams?|kg|ml|l|oz|lbs?)(?!\\p{L}))`,
+  `^(?:[.,]?\\d|\\s*[%/]|${RANGE_LINK}|[\\s-]*(?:fl\\.?\\s*)?(?:k?cal|calories?|calo|g|gr|grams?|kg|ml|l|oz|lbs?)(?!\\p{L}))`,
   'iu'
 );
 const LEADING_HALF =
@@ -285,7 +285,8 @@ export function readTypedAmount(
 ): TypedAmountFacts {
   const amount = dish.amt.normalize('NFC').trim();
   if (!amount || !standsInText(amount, mealText)) return NOTHING_TYPED;
-  const weights = typedWeights(amount) ?? [];
+  const readWeights = typedWeights(amount);
+  const weights = readWeights ?? [];
   const kcals = typedKcals(amount);
   const figures = [...weights, ...kcals].sort((a, b) => a.start - b.start);
   const rest = figures.reduceRight(
@@ -318,7 +319,10 @@ export function readTypedAmount(
   return {
     vessel,
     size: bowlTypedWithoutAccent ? null : sizeOf(rest),
-    count: weights.length > 0 ? null : typedCount(dish, lead),
+    count:
+      readWeights === null || weights.length > 0
+        ? null
+        : typedCount(dish, lead),
     unitWord: vessel ?? counterWord,
     grams: typedGrams(
       dish.grams,
