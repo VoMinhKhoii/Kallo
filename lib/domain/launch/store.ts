@@ -159,10 +159,17 @@ export async function completeMission(
   now: Date
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
+    await tx.execute(sql`
+      SELECT 1 FROM public.launch_participants
+      WHERE user_id = ${mission.userId}::uuid
+      FOR UPDATE
+    `);
     const updated = (await tx.execute(sql`
       UPDATE public.launch_missions
       SET status = 'completed', completed_at = ${now.toISOString()}::timestamptz
-      WHERE id = ${mission.id}::uuid AND status = 'pending'
+      WHERE id = ${mission.id}::uuid
+        AND status = 'pending'
+        AND starts_at <= ${now.toISOString()}::timestamptz
       RETURNING id
     `)) as unknown as Array<{ id: string }>;
     if (updated.length === 0) return false;

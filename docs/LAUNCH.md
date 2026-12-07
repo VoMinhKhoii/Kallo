@@ -36,6 +36,8 @@ SELECT public.grant_launch_prize('<winner email>', '<admin email>');
 
 It returns `granted`, `no_account` (no account with that email), `not_enrolled` (the account has not been enrolled yet, usually an unconfirmed email) or `already_granted`. A grant adds 30 days of Premium after the user's current Premium and moves every unfinished mission to start when the prize ends, with a fresh window. The next run sends the prize email.
 
+Progress made before the prize does not carry over, even when the user met the goal minutes earlier and the tick had not completed the mission yet: the prize email says missions start again from the beginning. `completeMission` and `grant_launch_prize` both lock the `launch_participants` row first, so they run one after the other for the same user and cannot deadlock, and `completeMission` only completes a mission whose window has started. `lib/domain/launch/__tests__/prize-race.db.test.ts` runs both orders against a real database.
+
 ## Emails
 
 Each email is claimed by setting its `*_sent_at` column before it is sent, so two runs never send the same email. When every provider is over quota (a rate-limit error) or none can be reached (`EmailProviderUnreachableError`), the claim is undone and the run stops sending, so sign-in codes keep the remaining quota and the email goes out on a later run. A permanent refusal (a bounced, suppressed or rejected address) stays marked, is counted as failed and is not retried, and the run moves on to the next email.
