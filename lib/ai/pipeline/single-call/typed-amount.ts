@@ -37,23 +37,27 @@ const LARGE = wholeWords(
   'large|big|huge|jumbo|tall|grande|venti|king size|lớn|bự|đầy'
 );
 const MEDIUM = wholeWords('medium|regular|vừa');
-const BIG_IN_VIETNAMESE = wholeWords('to');
+const BIG_IN_VIETNAMESE = /(?<!\p{L})to(?=\s*(?:$|[,;.()]))/iu;
 const FIGURE_MARK = '#';
 const NUMBER_WORD =
-  'one|two|three|four|five|six|seven|eight|nine|ten|half|a|an';
-const NUMBER_RANGE = wholeWords(
-  `(?:[\\d#½¼¾]|${NUMBER_WORD})\\s+to\\s+(?:[\\d#½¼¾]|${NUMBER_WORD})`
-);
-const LEADING_FIGURES = /^[\s#]+/;
+  'one|two|three|four|five|six|seven|eight|nine|ten|half|a|an|một|mot|hai|ba|bốn|năm|nửa|nua';
+const RANGE_END = `(?:[\\d#½¼¾]|(?:${NUMBER_WORD})(?!\\p{L}))`;
+const RANGE_LINK = `\\s*(?:[-–—~]\\s*|(?:to|or|đến|den|hoặc)\\s+)${RANGE_END}`;
+const LEADING_FILLER =
+  /^(?:[\s#~≈:–—-]|(?:about|around|roughly|approximately|maybe|khoảng|tầm|chừng|cỡ)(?!\p{L}))+/iu;
 const LEADING_WORD_RANGE = new RegExp(
-  `^(?:${NUMBER_WORD})\\s+to\\s+(?:[\\d#½¼¾]|(?:${NUMBER_WORD})(?!\\p{L}))`,
+  `^(?:${NUMBER_WORD})(?!\\p{L})${RANGE_LINK}`,
   'iu'
 );
 const LEADING_NUMBER =
   /^(?:(\d+)\s+(\d+)\s*\/\s*(\d+)|(\d+)\s*\/\s*(\d+)|(\d+(?:[.,]\d+)?)\s*([½¼¾])?|([½¼¾]))/u;
-const NUMBER_GOES_ON = /^(?:[.,]?\d|\s*(?:[-–%/]|to\s+[\d#]|đến\s+[\d#]))/iu;
-const LEADING_HALF = /^(?:half|nửa|nua)(?!\p{L})(?!\s+(?:a\s+)?dozen)/iu;
-const LEADING_ONE = /^(?:a|an|one|một|mot)(?!\p{L})/iu;
+const NOT_A_COUNT_NEXT = new RegExp(
+  `^(?:[.,]?\\d|\\s*[%/]|${RANGE_LINK}|\\s*(?:k?cal|calories?|calo|g|gr|grams?|kg|ml|l|oz|lbs?)(?!\\p{L}))`,
+  'iu'
+);
+const LEADING_HALF =
+  /^(?:half|nửa|nua)(?!\p{L})(?!\s+(?:of\s+)?(?:(?:a\s+)?dozen|\d))/iu;
+const HALF_MORE = wholeWords('rưỡi|ruoi|and a half');
 const FRACTION_SIGNS: Record<string, number> = {
   '½': 0.5,
   '¼': 0.25,
@@ -70,6 +74,7 @@ const SCALING_WORDS = wholeWords(
 const SCALING_SIGNS = /[\d½¼¾%/]/;
 const WORD_BREAK = /[^\p{L}]+/u;
 const CLAUSE_BREAK = /[;(]|,(?!\d)/;
+const HAS_WORDS = /[\p{L}\d]/u;
 
 const NOT_A_UNIT = new Set([
   'a',
@@ -145,6 +150,9 @@ const NOT_A_UNIT = new Set([
   'bự',
   'to',
   'đến',
+  'den',
+  'or',
+  'hoặc',
   'đầy',
   'vừa',
 ]);
@@ -167,9 +175,7 @@ function standsInText(amount: string, mealText: string): boolean {
 
 function sizeOf(amount: string): TypedAmountFacts['size'] {
   if (SMALL.test(amount)) return 'small';
-  if (LARGE.test(amount)) return 'large';
-  if (BIG_IN_VIETNAMESE.test(amount) && !NUMBER_RANGE.test(amount))
-    return 'large';
+  if (LARGE.test(amount) || BIG_IN_VIETNAMESE.test(amount)) return 'large';
   return MEDIUM.test(amount) ? 'medium' : null;
 }
 
@@ -238,17 +244,29 @@ function leadingNumber(number: RegExpMatchArray): number | null {
   return FRACTION_SIGNS[sign] ?? null;
 }
 
-function typedCount(pieces: number, beside: string): number | null {
-  const lead = beside.replace(LEADING_FIGURES, '');
+const same = (a: number, b: number) => Math.abs(a - b) < 0.02;
+
+function typedCount(
+  model: { pieces: number; grams: number },
+  lead: string
+): number | null {
   if (LEADING_WORD_RANGE.test(lead)) return null;
+  const fitsModel = (count: number) =>
+    same(count, model.pieces) ||
+    (model.pieces === 1 && !(count > 0 && same(count, model.grams)));
   const number = lead.match(LEADING_NUMBER);
-  if (number) {
-    const goesOn = NUMBER_GOES_ON.test(lead.slice(number[0].length));
-    return goesOn ? null : leadingNumber(number);
-  }
-  if (LEADING_HALF.test(lead)) return 0.5;
-  if (isTypedCount(pieces, beside)) return pieces;
-  return LEADING_ONE.test(lead) ? 1 : null;
+  const half = number ? null : lead.match(LEADING_HALF);
+  const after = lead.slice((number ?? half)?.[0].length ?? 0);
+  if ((number || half) && NOT_A_COUNT_NEXT.test(after)) return null;
+  const whole = number ? leadingNumber(number) : null;
+  const read =
+    whole === null
+      ? half
+        ? 0.5
+        : null
+      : whole + (HALF_MORE.test(after) ? 0.5 : 0);
+  if (read !== null && fitsModel(read)) return read;
+  return isTypedCount(model.pieces, lead) ? model.pieces : null;
 }
 
 function isBowlWithoutAccent(amount: string, mealText: string): boolean {
@@ -277,7 +295,6 @@ export function readTypedAmount(
       text.slice(span.end),
     amount
   );
-  const beforeFigures = rest.slice(0, figures[0]?.start ?? rest.length);
   const plainFigure =
     figures.length === 1 &&
     !SCALING_SIGNS.test(rest) &&
@@ -291,15 +308,17 @@ export function readTypedAmount(
   const clauses = rest.split(CLAUSE_BREAK);
   const counted =
     clauses.find((clause) => vessel && wordsIn(clause).includes(vessel)) ??
-    clauses[0];
+    clauses.find((clause) => HAS_WORDS.test(clause)) ??
+    '';
+  const lead = counted.replace(LEADING_FILLER, '');
   const counterWord =
-    wordsIn(beforeFigures)
+    wordsIn(lead.split(FIGURE_MARK)[0])
       .filter((word) => !NOT_A_UNIT.has(word))
       .at(-1) ?? null;
   return {
     vessel,
     size: bowlTypedWithoutAccent ? null : sizeOf(rest),
-    count: weights.length > 0 ? null : typedCount(dish.pieces, counted),
+    count: weights.length > 0 ? null : typedCount(dish, lead),
     unitWord: vessel ?? counterWord,
     grams: typedGrams(
       dish.grams,

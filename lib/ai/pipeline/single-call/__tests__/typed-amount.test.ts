@@ -168,6 +168,79 @@ describe('readTypedAmount, counts and containers', () => {
     ).toBeNull();
   });
 
+  it('adds the half typed after the count', () => {
+    expect(
+      read('1 bát rưỡi', '1 bát rưỡi phở bò', { pieces: 1.5 })
+    ).toMatchObject({ vessel: 'bát', count: 1.5 });
+    expect(
+      read('2 and a half cups', '2 and a half cups of rice', { pieces: 2.5 })
+        .count
+    ).toBe(2.5);
+  });
+
+  it('gives no count when the read does not fit the model’s own numbers', () => {
+    const count = (amt: string, text: string, model: object) =>
+      read(amt, text, model).count;
+    expect(
+      count('a fifth', 'a fifth of the pizza', { pieces: 0.2 })
+    ).toBeNull();
+    expect(
+      count('a few slices', 'a few slices of pizza', { pieces: 3 })
+    ).toBeNull();
+    expect(count('150 גרם', '150 גרם אורז', { grams: 150 })).toBeNull();
+    expect(
+      count('1 dĩa ăn chung 3 người', '1 dĩa ăn chung 3 người', {
+        pieces: 0.33,
+      })
+    ).toBeNull();
+    expect(
+      count('half of 2 bowls', 'half of 2 bowls of rice', { pieces: 1 })
+    ).toBeNull();
+    expect(
+      count('a third of a cup', 'a third of a cup of oats', { pieces: 0.33 })
+    ).toBe(0.33);
+  });
+
+  it('gives no count for a range however it is written', () => {
+    const count = (amt: string, text: string, pieces: number) =>
+      read(amt, text, { pieces }).count;
+    expect(count('1 or 2 bowls', '1 or 2 bowls of soup', 1)).toBeNull();
+    expect(count('one or two cups', 'one or two cups of rice', 1)).toBeNull();
+    expect(count('một đến hai tô', 'một đến hai tô phở', 1)).toBeNull();
+    expect(count('1~2 tô', '1~2 tô phở', 1)).toBeNull();
+    expect(count('half-1 cup', 'half-1 cup of rice', 1)).toBeNull();
+    expect(count('about 1-2 cups', 'about 1-2 cups of rice', 1)).toBeNull();
+    expect(
+      count('about 50% of a bowl', 'about 50% of a bowl of rice', 1)
+    ).toBeNull();
+    expect(count('1 cup to 2 cups', '1 cup to 2 cups of rice', 1.5)).toBeNull();
+  });
+
+  it('reads no count out of a zero figure', () => {
+    expect(read('0 kcal', '0 kcal coke zero').count).toBeNull();
+    expect(read('0g', '0g sugar yogurt').count).toBeNull();
+  });
+
+  it('reads the count and its unit after a calorie figure and a comma', () => {
+    expect(
+      read('160 kcal, 2 slices', '160 kcal, 2 slices of toast', {
+        pieces: 2,
+        kcal: 160,
+      })
+    ).toMatchObject({ count: 2, unitWord: 'slices', kcal: 160 });
+  });
+
+  it('reads "to" as big only where a Vietnamese size word stands', () => {
+    expect(read('up to 2 bowls', 'up to 2 bowls of soup').size).toBeNull();
+    expect(read('1 cup to 2 cups', '1 cup to 2 cups of rice').size).toBeNull();
+    expect(
+      read('close to 300 kcal bowl', 'close to 300 kcal bowl of soup', {
+        kcal: 300,
+      }).size
+    ).toBeNull();
+    expect(read('ly to', 'trà sữa ly to').size).toBe('large');
+  });
+
   it('reads a counter word, a container word and its size', () => {
     expect(read('2 slices', '2 slices of sourdough toast')).toMatchObject({
       unitWord: 'slices',
