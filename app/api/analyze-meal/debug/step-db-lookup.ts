@@ -1,15 +1,4 @@
-import { sql } from 'drizzle-orm';
-import {
-  cacheQueryEmbedding,
-  normalizeIngredientKey,
-  resolveQueryEmbedding,
-} from '@/lib/ai/cache/embedding-cache';
-import { fetchNutritionPer100g } from '@/lib/ai/cache/nutrition-rows';
-import {
-  classifyConfidence,
-  FUZZY_SIMILARITY_THRESHOLD,
-  VECTOR_SIMILARITY_THRESHOLD,
-} from '@/lib/ai/matching/match-constants';
+import { matchCardCandidates } from '@/lib/ai/matching/cards/retrieval';
 import type { ensureIdsOnDecomposition } from '@/lib/ai/pipeline/contracts/decomposition-ids';
 import {
   ingredientDisplayName,
@@ -20,12 +9,10 @@ import type {
   MatchedIngredient,
   UnmatchedIngredient,
 } from '@/lib/ai/types/matching';
-import { safeError } from '@/lib/core/errors/safe-error';
 import { db } from '@/lib/infra/db/client';
 
-import { type FuzzyMatchRow, pickMacros } from './debug-shared';
+import { pickMacros } from './debug-shared';
 
-/** Step 2: fuzzy→vector DB lookup per ingredient, with per-query traces. */
 export async function runDbLookupDebugStep({
   gemini,
   decomposition,
@@ -36,7 +23,7 @@ export async function runDbLookupDebugStep({
   const matched: MatchedIngredient[] = [];
   const unmatched: UnmatchedIngredient[] = [];
   const s2Start = Date.now();
-  const step2: Record<string, any> = {
+  const step2: Record<string, unknown> = {
     queries: [],
     matched: [],
     unmatched: [],
@@ -48,176 +35,75 @@ export async function runDbLookupDebugStep({
     if (!decomposition || !decomposition.isFood) {
       step2.error = 'Skipped: no valid decomposition from step 1';
     } else {
-      const queries: Record<string, any>[] = [];
+      const flat = decomposition.mealItems.flatMap((mealItem) =>
+        mealItem.ingredients.map((ingredient) => ({
+          mealItem,
+          ingredient,
+          displayName: ingredientDisplayName(ingredient),
+          searchName: ingredientSearchName(ingredient),
+        }))
+      );
+      const cardResults = await matchCardCandidates(
+        flat.map((item) => ({
+          rawName: item.displayName,
+          canonicalName: item.searchName,
+        })),
+        db,
+        gemini
+      );
+      const resolved = Array.isArray(cardResults) ? cardResults : [];
+      const queries: Record<string, unknown>[] = [];
 
-      for (const mealItem of decomposition.mealItems) {
-        for (const ingredient of mealItem.ingredients) {
-          const searchName = ingredientSearchName(ingredient);
-          const displayName = ingredientDisplayName(ingredient);
-          const q: Record<string, any> = {
-            ingredientName: displayName,
-            canonicalName: searchName,
-            searchMethod: 'none' as const,
-            fuzzyMatches: [],
-            vectorMatches: [],
-            selectedMatch: null,
-            matchStatus: 'miss' as const,
-          };
-
-          try {
-            // Fuzzy search
-            const fuzzyRows = await db.execute<FuzzyMatchRow>(
-              sql`SELECT * FROM fuzzy_match_ingredients(
-                ${searchName}, 3, 0.15
-              )`
-            );
-
-            const fuzzyMatches = fuzzyRows.map((r) => ({
-              id: r.id,
-              name: r.name_primary,
-              similarity: r.similarity,
-            }));
-            q.fuzzyMatches = fuzzyMatches;
-
-            const fuzzyTop = fuzzyMatches[0];
-            const fuzzyAccepted =
-              fuzzyTop && fuzzyTop.similarity >= FUZZY_SIMILARITY_THRESHOLD;
-
-            if (fuzzyAccepted) {
-              q.searchMethod = 'fuzzy';
-              const top = fuzzyTop;
-              const confidence = classifyConfidence(top.similarity);
-              const nutrition = await fetchNutritionPer100g(top.id, db);
-
-              q.selectedMatch = {
-                id: top.id,
-                name: top.name,
-                similarity: top.similarity,
-                confidence,
-                nutritionPer100g: pickMacros(nutrition),
-                dbState: 'raw',
-              };
-              q.matchStatus = confidence === 'low' ? 'low_confidence' : 'hit';
-
-              if (nutrition) {
-                matched.push({
-                  ingredientName: displayName,
-                  ingredientId: ingredient.ingredientId,
-                  foodCompositionId: top.id,
-                  matchedName: top.name,
-                  similarity: top.similarity,
-                  confidence,
-                  nutritionPer100g: nutrition,
-                  dbState: 'raw',
-                });
-              } else {
-                unmatched.push({
-                  ingredientName: displayName,
-                  mealContext: mealItem.name,
-                });
+      flat.forEach((item, index) => {
+        const result = resolved[index];
+        const top = result?.candidates[0];
+        const q: Record<string, unknown> = {
+          ingredientName: item.displayName,
+          canonicalName: item.searchName,
+          searchMethod: top ? top.info.matchType : 'none',
+          candidates: (result?.candidates ?? []).map((c) => ({
+            id: c.info.foodCompositionId,
+            name: c.info.matchedName,
+            similarity: c.info.similarity,
+            matchType: c.info.matchType,
+          })),
+          selectedMatch: top
+            ? {
+                id: top.info.foodCompositionId,
+                name: top.info.matchedName,
+                similarity: top.info.similarity,
+                confidence: top.info.confidence,
+                nutritionPer100g: pickMacros(top.nutrition),
+                dbState: top.info.state,
               }
-            } else {
-              // Vector fallback — fuzzy match absent or below threshold
-              try {
-                // Use embedding cache (same as production pipeline)
-                let embedding = await resolveQueryEmbedding(searchName, db);
-                let embeddingSource: 'cache' | 'gemini_api' = 'cache';
+            : null,
+          matchStatus: top
+            ? top.info.confidence === 'low'
+              ? 'low_confidence'
+              : 'hit'
+            : 'miss',
+        };
 
-                if (!embedding) {
-                  embedding = await gemini.generateEmbedding(searchName);
-                  cacheQueryEmbedding(searchName, embedding, db);
-                  embeddingSource = 'gemini_api';
-                }
-
-                q.embeddingCache = {
-                  normalizedKey: normalizeIngredientKey(searchName),
-                  source: embeddingSource,
-                };
-                const vectorRows = await db.execute<FuzzyMatchRow>(
-                  sql`SELECT * FROM match_ingredients(
-                    ${JSON.stringify(embedding)}::vector,
-                    3, 0.5
-                  )`
-                );
-
-                const vectorMatches = vectorRows.map((r) => ({
-                  id: r.id,
-                  name: r.name_primary,
-                  similarity: r.similarity,
-                }));
-                q.vectorMatches = vectorMatches;
-
-                const vectorTop = vectorMatches[0];
-                const vectorAccepted =
-                  vectorTop &&
-                  vectorTop.similarity >= VECTOR_SIMILARITY_THRESHOLD;
-
-                if (vectorAccepted) {
-                  q.searchMethod = 'vector';
-                  const top = vectorTop;
-                  const confidence = classifyConfidence(top.similarity);
-                  const nutrition = await fetchNutritionPer100g(top.id, db);
-
-                  q.selectedMatch = {
-                    id: top.id,
-                    name: top.name,
-                    similarity: top.similarity,
-                    confidence,
-                    nutritionPer100g: pickMacros(nutrition),
-                    dbState: 'raw',
-                  };
-                  q.matchStatus =
-                    confidence === 'low' ? 'low_confidence' : 'hit';
-
-                  if (nutrition) {
-                    matched.push({
-                      ingredientName: displayName,
-                      ingredientId: ingredient.ingredientId,
-                      foodCompositionId: top.id,
-                      matchedName: top.name,
-                      similarity: top.similarity,
-                      confidence,
-                      nutritionPer100g: nutrition,
-                      dbState: 'raw',
-                    });
-                  } else {
-                    unmatched.push({
-                      ingredientName: displayName,
-                      mealContext: mealItem.name,
-                    });
-                  }
-                } else {
-                  unmatched.push({
-                    ingredientName: displayName,
-                    mealContext: mealItem.name,
-                  });
-                }
-              } catch (vectorErr) {
-                console.error(
-                  '[debug] Vector search failed:',
-                  safeError(vectorErr)
-                );
-                unmatched.push({
-                  ingredientName: displayName,
-                  mealContext: mealItem.name,
-                });
-              }
-            }
-          } catch (ingredientErr) {
-            q.matchStatus = 'miss';
-            q.error =
-              ingredientErr instanceof Error
-                ? ingredientErr.message
-                : String(ingredientErr);
-            unmatched.push({
-              ingredientName: displayName,
-              mealContext: mealItem.name,
-            });
-          }
-
-          queries.push(q);
+        if (top?.nutrition) {
+          matched.push({
+            ingredientName: item.displayName,
+            ingredientId: item.ingredient.ingredientId,
+            foodCompositionId: top.info.foodCompositionId,
+            matchedName: top.info.matchedName,
+            similarity: top.info.similarity,
+            confidence: top.info.confidence,
+            nutritionPer100g: top.nutrition,
+            dbState: top.info.state,
+          });
+        } else {
+          unmatched.push({
+            ingredientName: item.displayName,
+            mealContext: item.mealItem.name,
+          });
         }
-      }
+
+        queries.push(q);
+      });
 
       step2.queries = queries;
       step2.matched = matched;

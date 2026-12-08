@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging';
-import { rrfFuse } from '../rrf-fusion';
+import { mergeUncardedHits, rrfFuse } from '../rrf-fusion';
 
 function result(
   id: string,
@@ -113,5 +113,30 @@ describe('rrfFuse', () => {
     expect(rrfFuse(lexical, [], 10).map((r) => r.id)).toEqual(['a', 'b']);
     expect(rrfFuse([], semantic, 10).map((r) => r.id)).toEqual(['c', 'd']);
     expect(rrfFuse([], [], 10)).toEqual([]);
+  });
+});
+
+describe('mergeUncardedHits', () => {
+  it('never evicts the top card match when limit is 1 and uncarded score is lower', () => {
+    const merged = mergeUncardedHits(
+      [result('card-milk', 'Whole milk', { similarity: 1 })],
+      [result('off-milk', '[Fairlife] Milk', { similarity: 0.7 })],
+      1,
+      1
+    );
+    expect(merged.map((r) => r.id)).toEqual(['card-milk']);
+  });
+
+  it('keeps at least one card when promoted hits leave only one slot', () => {
+    const merged = mergeUncardedHits(
+      [result('card-milk', 'Whole milk', { similarity: 0.8 })],
+      [
+        result('off-exact', '[Fairlife] Milk', { similarity: 1 }),
+        result('off-lower', '[Other] Milk', { similarity: 0.6 }),
+      ],
+      0.8,
+      2
+    );
+    expect(merged.map((r) => r.id)).toEqual(['off-exact', 'card-milk']);
   });
 });
