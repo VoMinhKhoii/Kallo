@@ -134,6 +134,7 @@ class TimelineDayCellState extends State<TimelineDayCell> {
       onTapDown: isFuture ? null : (_) => setState(() => _pressed = true),
       onTapUp: isFuture ? null : (_) => setState(() => _pressed = false),
       onTapCancel: isFuture ? null : () => setState(() => _pressed = false),
+      excludeFromSemantics: isFuture,
       onTap: _selectStartedDay,
       child: AnimatedScale(
         scale: _pressed ? 0.97 : 1, // active:scale-[0.97]

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -39,12 +40,14 @@ void main() {
     final tomorrow = addDays(today, 1);
 
     expect(await _tapDay(tester, date: tomorrow, stripToday: today), isEmpty);
+    expect(find.semantics.byAction(SemanticsAction.tap), findsNothing);
   });
 
   testWidgets('today can be picked', (tester) async {
     final today = todayDateString();
 
     expect(await _tapDay(tester, date: today, stripToday: today), [today]);
+    expect(find.semantics.byAction(SemanticsAction.tap), findsOne);
   });
 
   testWidgets('a strip left open since yesterday still picks the new day', (
