@@ -44,8 +44,7 @@ function region(width = 400) {
   return element;
 }
 
-function renderScanner(box = region()) {
-  const onDecode = vi.fn();
+function renderScanner(box = region(), onDecode = vi.fn()) {
   const hook = renderHook(() =>
     useBarcodeCameraScanner({ isActive: true, onDecode })
   );
@@ -140,6 +139,28 @@ describe('useBarcodeCameraScanner', () => {
 
     await waitFor(() => expect(scanner.start).toHaveBeenCalledTimes(2));
     expect(scanner.stop).toHaveBeenCalledOnce();
+    unmount();
+  });
+
+  it('still reads after the replaced camera delivers a late code', async () => {
+    scanner.start.mockImplementation(async () => {
+      scanner.state = 2;
+    });
+    const onDecode = vi.fn();
+    const { result, unmount } = renderScanner(region(), onDecode);
+    await waitFor(() => expect(scanner.start).toHaveBeenCalledOnce());
+    act(() => {
+      result.current.regionRef(null);
+      result.current.regionRef(region());
+    });
+    await waitFor(() => expect(scanner.start).toHaveBeenCalledTimes(2));
+    const [late, current] = scanner.start.mock.calls.map((call) => call[2]);
+
+    await act(async () => late('8938507849131'));
+    expect(onDecode).not.toHaveBeenCalled();
+    await act(async () => current('8938507849131'));
+
+    await waitFor(() => expect(onDecode).toHaveBeenCalledOnce());
     unmount();
   });
 

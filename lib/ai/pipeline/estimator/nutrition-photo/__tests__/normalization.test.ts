@@ -445,6 +445,7 @@ describe('normalizeNutritionPhoto', () => {
     ['0.006', 'g', 2.4],
     ['0,10', 'g', 40],
     ['750', 'mg', 300],
+    ['100', '', null],
   ])('turns %s %s of salt into %s mg of sodium', (value, unit, sodiumMg) => {
     const label = read(
       photo({

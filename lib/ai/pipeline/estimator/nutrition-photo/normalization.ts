@@ -49,7 +49,7 @@ const CORE_NUTRIENTS = [
 const SALT_PER_SODIUM = 2.5;
 
 function sodiumFromSalt(salt: { value: string; unit: string }) {
-  const grams = printedGrams(salt);
+  const grams = salt.unit.trim() ? printedGrams(salt) : null;
   if (grams === null) return null;
   const sodiumMg = (grams * 1000) / SALT_PER_SODIUM;
   return { value: sodiumMg.toFixed(1), unit: 'mg' };

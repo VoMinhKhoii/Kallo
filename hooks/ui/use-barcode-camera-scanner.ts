@@ -192,7 +192,7 @@ export function useBarcodeCameraScanner({
             aspectRatio: 1.333333,
           },
           (decodedText: string) => {
-            if (hasDecodedRef.current) return;
+            if (!isMounted || hasDecodedRef.current) return;
             hasDecodedRef.current = true;
 
             playBeep();
