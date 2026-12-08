@@ -209,6 +209,11 @@ Create or confirm these resources:
   - `kallo-prod-revenuecat-webhook-secret`
   - `kallo-prod-cloudflare-email-api-token` (`CLOUDFLARE_EMAIL_API_TOKEN`; the
     account id comes from the `R2_ACCOUNT_ID` variable as `CLOUDFLARE_ACCOUNT_ID`)
+  - `kallo-prod-resend-api-key` (`RESEND_API_KEY`, send-only; the fallback when
+    Cloudflare refuses an email, see `docs/EMAIL.md`)
+  - `kallo-prod-ses-access-key-id` and `kallo-prod-ses-secret-access-key`
+    (`SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`; the send-only IAM user for
+    the Amazon SES fallback)
   - `kallo-prod-send-email-hook-secret`
   - `kallo-prod-apns-key-p8`
   - optional: `kallo-prod-apple-signin-key-p8` and

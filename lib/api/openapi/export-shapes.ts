@@ -21,6 +21,8 @@ import {
   entitlementGrants,
   friendRemovals,
   friendships,
+  launchMissions,
+  launchParticipants,
   mealItems,
   mealReminders,
   mealShareInvites,
@@ -375,6 +377,8 @@ export const EXPORT_SCHEMAS: Record<string, JsonSchema> = {
           ])
         )
       ),
+      launchParticipants: list(object(columns(launchParticipants))),
+      launchMissions: list(object(columns(launchMissions))),
       files: list(
         object({
           bucket: {

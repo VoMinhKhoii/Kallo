@@ -58,7 +58,7 @@ code.
 
 | Policy | Key | min / hr / day | failMode |
 |---|---|---|---|
-| `authEmailIp` (signup, recover, otp, resend, email-change) | ip | 10 / 30 / 100 | degraded |
+| `authEmailIp` (signup, recover, otp, resend, email-change) | ip | 20 / 120 / 300 | degraded |
 | `authEmailRecipient` (same ops, keyed on the target mailbox) | recipient | 2 / 6 / 20 | degraded |
 | `authLoginIp` (password grant, verify, MFA) | ip | 30 / 300 / 1000 | degraded |
 | `authLoginAccount` (password grant, keyed on the target account) | account | 10 / 30 / 100 | degraded |

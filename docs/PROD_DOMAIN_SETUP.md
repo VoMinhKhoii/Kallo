@@ -366,6 +366,12 @@ hour** to about 300 as well: it is the project-wide cap on auth email, so the
 spend ceiling if bots ever get past everything else (about $2.50 a day at
 Cloudflare's $0.35 per 1,000).
 
+Prod values on 2026-12-06, set through the Management API
+(`PATCH /v1/projects/<ref>/config/auth`): sign-ins / sign-ups (`rate_limit_otp`)
+300 and token verifications (`rate_limit_verify`) 300 per 5 minutes, token
+refreshes 1,500 per 5 minutes, and emails per hour (`rate_limit_email_sent`)
+1,000, sized for a launch day of about 1,000 email sign-ups.
+
 ### Email sign-in codes
 
 Supabase dashboard → **Authentication** → **Providers** → **Email**:
