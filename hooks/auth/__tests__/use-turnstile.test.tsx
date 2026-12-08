@@ -1,12 +1,11 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  TURNSTILE_ANSWER_DEADLINE_MS,
-  type TurnstileState,
-  useTurnstile,
-} from '@/hooks/auth/use-turnstile';
+import { type TurnstileState, useTurnstile } from '@/hooks/auth/use-turnstile';
 import type { TurnstileRenderOptions } from '@/lib/infra/security/turnstile-script';
-import { resetTurnstileLoader } from '@/lib/infra/security/turnstile-script';
+import {
+  resetTurnstileLoader,
+  TURNSTILE_ANSWER_DEADLINE_MS,
+} from '@/lib/infra/security/turnstile-script';
 
 let options: TurnstileRenderOptions | undefined;
 const api = {
@@ -107,6 +106,37 @@ describe('useTurnstile', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('starts a retry from a clean slate, and lets a late checkbox hold the send', async () => {
+    await mount('site-key');
+    act(() => options?.['error-callback']?.('300010'));
+    act(() => state.reset());
+    expect(state.failed).toBe(false);
+
+    act(() => options?.['error-callback']?.('300010'));
+    act(() => options?.['before-interactive-callback']?.());
+    expect(state).toMatchObject({ failed: false, interactive: true });
+  });
+
+  it('loads the script again when a retry follows a failed load', async () => {
+    delete window.turnstile;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await mount('site-key');
+    const script = () =>
+      document.head.querySelector<HTMLScriptElement>(
+        'script[src*="turnstile"]'
+      );
+    await act(async () => script()?.onerror?.(new Event('error')));
+    expect(state.failed).toBe(true);
+    expect(script()).toBeNull();
+
+    act(() => state.reset());
+    expect(script()).not.toBeNull();
+    window.turnstile = api;
+    await act(async () => script()?.onload?.(new Event('load')));
+    act(() => options?.callback?.('tok-1'));
+    expect(state).toMatchObject({ failed: false, token: 'tok-1' });
   });
 
   it('does nothing without a site key (local dev)', async () => {

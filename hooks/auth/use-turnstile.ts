@@ -10,10 +10,9 @@ import {
 import {
   loadTurnstile,
   TURNSTILE_ACTION,
+  TURNSTILE_ANSWER_DEADLINE_MS,
   type TurnstileApi,
 } from '@/lib/infra/security/turnstile-script';
-
-export const TURNSTILE_ANSWER_DEADLINE_MS = 30_000;
 
 export interface TurnstileState {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -34,7 +33,9 @@ export function useTurnstile(
   const [token, setToken] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [interactive, setInteractive] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loadAttempt loads the script again after a failed load, it is not read
   useEffect(() => {
     if (!siteKey) return;
     let cancelled = false;
@@ -59,7 +60,10 @@ export function useTurnstile(
             setToken(null);
             setFailed(true);
           },
-          'before-interactive-callback': () => setInteractive(true),
+          'before-interactive-callback': () => {
+            setFailed(false);
+            setInteractive(true);
+          },
           'after-interactive-callback': () => setInteractive(false),
         });
       })
@@ -73,7 +77,7 @@ export function useTurnstile(
       if (widgetRef.current) apiRef.current?.remove(widgetRef.current);
       widgetRef.current = null;
     };
-  }, [siteKey, language]);
+  }, [siteKey, language, loadAttempt]);
 
   const waiting = siteKey !== null && !token && !failed && !interactive;
   useEffect(() => {
@@ -84,7 +88,10 @@ export function useTurnstile(
 
   const reset = useCallback(() => {
     setToken(null);
+    setFailed(false);
+    setInteractive(false);
     if (widgetRef.current) apiRef.current?.reset(widgetRef.current);
+    else setLoadAttempt((attempt) => attempt + 1);
   }, []);
 
   return {

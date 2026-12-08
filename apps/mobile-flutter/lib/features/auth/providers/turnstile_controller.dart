@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// test runner does not have.
 final turnstileEnabledProvider = Provider<bool>((ref) => true);
 
+typedef TurnstileRestart = void Function({required bool reload});
+
 /// The state of one Cloudflare Turnstile widget, fed by the messages the
 /// `/auth/turnstile` page posts over its JavaScript channel (see
 /// `app/auth/turnstile/route.ts` on the web side, and [TurnstileView]).
@@ -24,7 +26,7 @@ class TurnstileController extends ChangeNotifier {
   String? _token;
   bool _failed = false;
   bool _interactive = false;
-  void Function({required bool reload})? _restartPage;
+  TurnstileRestart? _restartPage;
   Timer? _deadline;
 
   /// False when the check is off — in tests, or when the server has no site
@@ -67,6 +69,7 @@ class TurnstileController extends ChangeNotifier {
         _failed = true;
       case 'interactive':
         _interactive = decoded['on'] == true;
+        if (_interactive) _failed = false;
       case 'disabled':
         _required = false;
       default:
@@ -93,12 +96,14 @@ class TurnstileController extends ChangeNotifier {
   }
 
   /// Wired by [TurnstileView] once its page is loading.
-  void attach(void Function({required bool reload}) restartPage) {
+  void attach(TurnstileRestart restartPage) {
     _restartPage = restartPage;
     _restartDeadline();
   }
 
-  void detach() => _restartPage = null;
+  void detach(TurnstileRestart restartPage) {
+    if (_restartPage == restartPage) _restartPage = null;
+  }
 
   void _changed() {
     _restartDeadline();

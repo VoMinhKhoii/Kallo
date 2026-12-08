@@ -41,6 +41,7 @@ class TurnstileView extends StatefulWidget {
 
 class _TurnstileViewState extends State<TurnstileView> {
   WebViewController? _web;
+  late final Uri _page;
 
   /// Hosts the page may load: its own (main frame) and Cloudflare's challenge
   /// iframe. Everything else is refused, so the view can never wander off.
@@ -91,16 +92,17 @@ class _TurnstileViewState extends State<TurnstileView> {
             ),
           )
           ..loadRequest(page);
-    widget.controller.attach(
-      ({required reload}) =>
-          reload
-              ? web.loadRequest(page)
-              : web.runJavaScript(
-                'window.kalloTurnstileReset && window.kalloTurnstileReset()',
-              ),
-    );
     _web = web;
+    _page = page;
+    widget.controller.attach(_restart);
   }
+
+  void _restart({required bool reload}) =>
+      reload
+          ? _web?.loadRequest(_page)
+          : _web?.runJavaScript(
+            'window.kalloTurnstileReset && window.kalloTurnstileReset()',
+          );
 
   static bool _allowed(NavigationRequest request, Uri page) {
     final uri = Uri.tryParse(request.url);
@@ -111,7 +113,7 @@ class _TurnstileViewState extends State<TurnstileView> {
 
   @override
   void dispose() {
-    widget.controller.detach();
+    widget.controller.detach(_restart);
     super.dispose();
   }
 

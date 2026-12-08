@@ -83,6 +83,32 @@ void main() {
     expect(c.token, 'late');
   });
 
+  test('a checkbox that shows up late holds the send again', () {
+    final c =
+        TurnstileController()
+          ..markFailed()
+          ..handleMessage('{"type":"interactive","on":true}');
+    addTearDown(c.dispose);
+
+    expect(c.ready, isFalse);
+  });
+
+  test('a replaced view cannot disconnect the one that took over', () {
+    var reloads = 0;
+    void first({required bool reload}) {}
+    void second({required bool reload}) => reloads++;
+    final c =
+        TurnstileController()
+          ..attach(first)
+          ..attach(second)
+          ..detach(first)
+          ..markFailed()
+          ..reset();
+    addTearDown(c.dispose);
+
+    expect(reloads, 1);
+  });
+
   testWidgets('a person gets as long as they need at the checkbox', (
     tester,
   ) async {
