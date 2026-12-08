@@ -253,7 +253,7 @@ void main() {
         contains(
           '<key>com.apple.security.application-groups</key>\n'
           '\t<array>\n'
-          '\t\t<string>$appGroup</string>',
+          '\t\t<string>\$(KALLO_APP_GROUP)</string>',
         ),
         reason: path,
       );
@@ -261,7 +261,17 @@ void main() {
     // The app writes through home_widget with these; the extension reads them.
     expect(kTodayWidgetAppGroup, appGroup);
     final snapshot = read('$widgetDir/TodaySnapshot.swift');
-    expect(snapshot, contains('appGroup = "$kTodayWidgetAppGroup"'));
+    expect(snapshot, contains('forInfoDictionaryKey: "KalloAppGroup"'));
+    expect(
+      read('$widgetDir/Info.plist'),
+      contains(
+        '<key>KalloAppGroup</key>\n\t<string>\$(KALLO_APP_GROUP)</string>',
+      ),
+    );
+    expect(
+      read('ios/Flutter/App.xcconfig'),
+      contains('KALLO_APP_GROUP = $appGroup\n'),
+    );
     expect(snapshot, contains('key = "$kTodayWidgetKey"'));
     expect(
       read('$widgetDir/TodayWidgetBundle.swift'),

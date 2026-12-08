@@ -1,0 +1,4 @@
+KALLO_APP_NAME = Kallo Beta
+KALLO_APP_ICON = AppIconBeta
+KALLO_APP_GROUP = group.com.khoivo.nham.beta
+KALLO_URL_SCHEME = nham-beta

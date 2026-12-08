@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../env/env.dart';
 import '../http/api_client.dart';
 import 'push_channel.dart';
 
@@ -35,11 +36,16 @@ const Duration kCheckInInterval = Duration(minutes: 5);
 /// Nothing here is allowed to break auth: every network and channel call is
 /// caught and logged. Push is a nice-to-have; sign-in is not.
 class PushService {
-  PushService(this._api, {PushChannel channel = const PushChannel()})
-    : _channel = channel;
+  PushService(
+    this._api, {
+    PushChannel channel = const PushChannel(),
+    bool enabled = !Env.isBeta,
+  }) : _channel = channel,
+       _enabled = enabled;
 
   final ApiClient _api;
   final PushChannel _channel;
+  final bool _enabled;
 
   String? _token;
   bool _listening = false;
@@ -91,6 +97,7 @@ class PushService {
   /// Start the session's registration: listen to the native bridge and, if
   /// notifications are already allowed, register with APNs. Never prompts.
   Future<void> registerForPush() async {
+    if (!_enabled) return;
     _active = true;
     try {
       if (!_listening) {

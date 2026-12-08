@@ -89,7 +89,8 @@ release-capable keys must use the matching `appl_` / `goog_` prefix, while
 `test_` is accepted only in debug builds; secret-looking or wrong-platform keys
 are rejected before SDK configuration. When the current platform's key is empty the purchases service reports
 `purchasesAvailable = false` and the paywall renders a graceful "unavailable" state, so a
-dev build without RevenueCat config still boots).
+dev build without RevenueCat config still boots), and `KALLO_BETA` (`true` only in the separate
+[Kallo Beta](./releasing.md#kallo-beta-a-second-app-on-the-same-phone) app).
 
 > **Native Google sign-in setup.** `GOOGLE_WEB_CLIENT_ID` is the Google Cloud **Web**
 > OAuth client ID, passed to `google_sign_in` as `serverClientId` on Android and used by

@@ -111,6 +111,19 @@ void main() {
     expect(service.token, 'deadbeef');
   });
 
+  test('Kallo Beta never registers, prompts or posts a token', () async {
+    final api = FakeApiClient();
+    final service = PushService(api, enabled: false);
+
+    await service.registerForPush();
+    await service.askPermission();
+    await service.checkIn();
+    await service.unregister();
+
+    expect(nativeCalls, isEmpty);
+    expect(api.requests, isEmpty);
+  });
+
   test('re-posts whenever iOS rotates the token', () async {
     final api = FakeApiClient();
     final service = PushService(api);

@@ -59,6 +59,52 @@ The Key ID / Issuer ID / Team ID are baked into the `Fastfile` (they're useless 
   Information) gets a password field. Change them together, and keep the auth proxy's password
   grant ungated while reviews use this account.
 
+## Kallo Beta (a second app on the same phone)
+
+iOS keeps one app per bundle id, so a TestFlight build of `com.khoivo.nham` replaces the App Store
+install. Kallo Beta is a separate app, `com.khoivo.nham.beta`, with its own App Store Connect record.
+It goes to TestFlight only and is never submitted for review. A release candidate is still a build of
+`com.khoivo.nham`.
+
+Beta talks to the production backend, so it shows the same account and meals as the App Store app.
+
+| | Kallo | Kallo Beta |
+|---|---|---|
+| Build profile (`KALLO_BUILD_PROFILE`) | `app_store_release` | `kallo_beta` |
+| Bundle id (`ASC_APP_IDENTIFIER`) | `com.khoivo.nham` | `com.khoivo.nham.beta` |
+| Name, icon, App Group, URL scheme | `ios/Flutter/App.xcconfig` | `ios/Flutter/Beta.xcconfig` |
+| Sign-in | Apple, Google, email | email code |
+| Push, purchases, invite links | on | off |
+
+The lane passes `Beta.xcconfig` to `xcodebuild archive`, where it overrides `App.xcconfig` in every
+target, and sets the `KALLO_BETA` dart-define (`Env.isBeta`). A mismatched profile and bundle id stops
+the lane before it builds.
+
+Push stays off because the server sends to one APNs topic, `APNS_BUNDLE_ID`, and a Beta token
+registered there can never be delivered to. Account linking is hidden because it returns through
+`nham://`, which opens the App Store app.
+
+Ship a build from any branch:
+
+```bash
+gh workflow run ios-testflight.yml --ref <branch> -f profile=kallo_beta
+```
+
+One-time Apple setup, before the first build:
+
+1. Apple Developer → Identifiers → App Groups → **+** → `group.com.khoivo.nham.beta`.
+2. Identifiers → **+** → three App IDs: `com.khoivo.nham.beta` (Push Notifications, Communication
+   Notifications, Sign in with Apple, Associated Domains, App Groups),
+   `com.khoivo.nham.beta.NotificationService` (none) and `com.khoivo.nham.beta.TodayWidget` (App
+   Groups). Both App Groups entries tick `group.com.khoivo.nham.beta`. Beta shares
+   `Runner.entitlements` with Kallo, so its App ID needs the same capabilities even for the features
+   it turns off.
+3. App Store Connect → Apps → **+** → New App → "Kallo Beta", bundle id `com.khoivo.nham.beta`. The
+   API cannot create an app record. Then add an internal testing group under TestFlight.
+4. From `apps/mobile-flutter/ios`, with `MATCH_GIT_URL` / `MATCH_PASSWORD` exported:
+   `ASC_APP_IDENTIFIER=com.khoivo.nham.beta bundle exec fastlane match appstore`. CI fails at `match`
+   until this has run.
+
 ## Production config
 
 The `beta` lane injects the **prod** backend via `--dart-define` (mirrors the RN EAS "production"
@@ -249,7 +295,8 @@ to your testers.
 
 `.github/workflows/ios-testflight.yml` runs `fastlane ios beta` on GitHub's `xcode-27` runner
 (macOS 27, arm64) with Xcode 27.1 selected and Flutter 3.47.9. It runs on a
-**manual trigger only** (Actions tab → "iOS TestFlight" → Run workflow). Signing comes from
+**manual trigger only** (Actions tab → "iOS TestFlight" → Run workflow). Its `profile` input picks the
+app and defaults to the App Store one (see [Kallo Beta](#kallo-beta-a-second-app-on-the-same-phone)). Signing comes from
 [`fastlane match`](https://docs.fastlane.tools/actions/match/): certs + the App Store profile
 live **encrypted in a private git repo** and are fetched **read-only** in CI, so a fresh runner
 never mints a new certificate (which would burn Apple's cert cap). The `signing` lane uses match;
@@ -300,8 +347,7 @@ Dependabot opens these bumps as lockfile PRs.
    | `NHAM_KEYCHAIN_PASSWORD` | any string; password for the ephemeral CI keychain |
    | `KALLO_REVENUECAT_APPLE_API_KEY` | client-public RevenueCat iOS SDK key (`appl_...`) |
 
-   The workflow always creates the `app_store_release` profile against
-   `https://kallo.fit`. The retired internal service must not be revived just
+   Both build profiles run against `https://kallo.fit`. The retired internal service must not be revived just
    for billing tests. Until a separately approved QA backend exists, test the
    complete sandbox server flow locally (or through a short-lived tunnel);
    TestFlight store transactions are sandbox transactions and production

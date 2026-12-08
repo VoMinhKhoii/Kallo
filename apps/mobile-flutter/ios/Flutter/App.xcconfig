@@ -1,0 +1,4 @@
+KALLO_APP_NAME = Kallo
+KALLO_APP_ICON = AppIcon
+KALLO_APP_GROUP = group.com.khoivo.nham
+KALLO_URL_SCHEME = nham

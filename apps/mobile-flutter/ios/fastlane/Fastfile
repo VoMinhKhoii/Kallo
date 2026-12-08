@@ -34,6 +34,11 @@ API_BASE_URL      = ENV["KALLO_API_BASE_URL"] || ENV["NHAM_API_BASE_URL"] ||
 WEB_BASE_URL      = ENV["KALLO_WEB_BASE_URL"] || ENV["NHAM_WEB_BASE_URL"] ||
                     "https://kallo.fit"
 BUILD_PROFILE     = ENV["KALLO_BUILD_PROFILE"] || "app_store_release"
+BUILD_PROFILE_APP_IDS = {
+  "app_store_release" => "com.khoivo.nham",
+  "kallo_beta"        => "com.khoivo.nham.beta",
+}.freeze
+KALLO_BETA        = BUILD_PROFILE == "kallo_beta"
 # Auth goes through the Cloud Run proxy (see app/api/supabase-proxy) because
 # some VN ISPs blackhole the supabase.co Cloudflare edge. Anon key unchanged.
 SUPABASE_URL      = ENV["NHAM_SUPABASE_URL"]  || "#{API_BASE_URL}/api/supabase-proxy"
@@ -48,7 +53,7 @@ GOOGLE_WEB_CLIENT_ID = ENV["NHAM_GOOGLE_WEB_CLIENT_ID"] ||
                        "714321235532-2voptgejsba4bkm6fe440omv9q4bmbq1.apps.googleusercontent.com"
 GOOGLE_IOS_CLIENT_ID = ENV["NHAM_GOOGLE_IOS_CLIENT_ID"] ||
                        "714321235532-psunb7uh1ddgm7veditd2shmbjln7m1t.apps.googleusercontent.com"
-REVENUECAT_APPLE_API_KEY = ENV["KALLO_REVENUECAT_APPLE_API_KEY"] || ""
+REVENUECAT_APPLE_API_KEY = KALLO_BETA ? "" : (ENV["KALLO_REVENUECAT_APPLE_API_KEY"] || "")
 # Optional: empty ships a build with analytics / crash reporting switched off.
 POSTHOG_KEY = ENV["KALLO_POSTHOG_KEY"] || ""
 SENTRY_DSN  = ENV["KALLO_SENTRY_DSN"]  || ""
@@ -124,19 +129,23 @@ platform :ios do
 
   desc "Build the Flutter release IPA (prod config) and upload to TestFlight"
   lane :beta do
-    key = asc_api_key
-    next_build = latest_testflight_build_number(api_key: key, app_identifier: APP_ID, initial_build_number: 0) + 1
-    case BUILD_PROFILE
-    when "app_store_release"
-      unless API_BASE_URL == "https://kallo.fit"
-        UI.user_error!("app_store_release must use https://kallo.fit through Cloudflare")
-      end
-    else
+    expected_app_id = BUILD_PROFILE_APP_IDS.fetch(BUILD_PROFILE) do
       UI.user_error!("Unknown KALLO_BUILD_PROFILE: #{BUILD_PROFILE}")
     end
+    unless APP_ID == expected_app_id
+      UI.user_error!("#{BUILD_PROFILE} must build #{expected_app_id}, not #{APP_ID}; set ASC_APP_IDENTIFIER")
+    end
+    unless API_BASE_URL == "https://kallo.fit"
+      UI.user_error!("#{BUILD_PROFILE} must use https://kallo.fit through Cloudflare")
+    end
+
+    key = asc_api_key
+    next_build = latest_testflight_build_number(api_key: key, app_identifier: APP_ID, initial_build_number: 0) + 1
     UI.message("Building #{APP_ID} → build #{next_build} (#{BUILD_PROFILE})")
-    UI.user_error!("KALLO_REVENUECAT_APPLE_API_KEY is required for a TestFlight build") if REVENUECAT_APPLE_API_KEY.empty?
-    validate_revenuecat_apple_sdk_key!(REVENUECAT_APPLE_API_KEY)
+    unless KALLO_BETA
+      UI.user_error!("KALLO_REVENUECAT_APPLE_API_KEY is required for a TestFlight build") if REVENUECAT_APPLE_API_KEY.empty?
+      validate_revenuecat_apple_sdk_key!(REVENUECAT_APPLE_API_KEY)
+    end
 
     # The app boots fine without these (the Google button self-disables), so a
     # blank value is not fatal — but a TestFlight build with broken Google
@@ -165,6 +174,7 @@ platform :ios do
       begin
         sh("flutter", "build", "ios", "--release", "--no-codesign",
            "--build-name=1.0.4", "--build-number=#{next_build}",
+           "--dart-define=KALLO_BETA=#{KALLO_BETA}",
            "--dart-define=API_BASE_URL=#{API_BASE_URL}",
            "--dart-define=WEB_BASE_URL=#{WEB_BASE_URL}",
            "--dart-define=SUPABASE_URL=#{SUPABASE_URL}",
@@ -199,6 +209,7 @@ platform :ios do
     Dir.chdir(File.expand_path("..", __dir__)) do # ios/
       sh("xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release " \
          "-sdk iphoneos -destination 'generic/platform=iOS' " \
+         "#{'-xcconfig Flutter/Beta.xcconfig ' if KALLO_BETA}" \
          "-archivePath ../build/Runner.xcarchive archive")
 
       sh("xcodebuild -exportArchive -archivePath ../build/Runner.xcarchive " \

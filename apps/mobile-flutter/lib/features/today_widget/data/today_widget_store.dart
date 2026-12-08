@@ -17,9 +17,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 
+import '../../../services/env/env.dart';
+
 /// Shared with `Runner.entitlements`, `TodayWidget.entitlements` and the
 /// extension's `TodaySnapshotStore.appGroup`.
-const String kTodayWidgetAppGroup = 'group.com.khoivo.nham';
+const String kTodayWidgetAppGroup =
+    Env.isBeta ? 'group.com.khoivo.nham.beta' : 'group.com.khoivo.nham';
 
 /// The `UserDefaults` key the snapshot lives under.
 const String kTodayWidgetKey = 'today.snapshot';

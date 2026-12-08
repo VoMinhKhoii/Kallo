@@ -73,7 +73,8 @@ enum TodaySnapshotStore {
   /// Shared with the app (`kTodayWidgetAppGroup` in Dart, which `home_widget`
   /// writes through): `Runner.entitlements` and `TodayWidget.entitlements`
   /// both carry it, and both App IDs need it in the developer portal.
-  static let appGroup = "group.com.khoivo.nham"
+  static let appGroup =
+    Bundle.main.object(forInfoDictionaryKey: "KalloAppGroup") as? String
   static let key = "today.snapshot"
 
   static func read(_ defaults: UserDefaults? = UserDefaults(suiteName: appGroup))

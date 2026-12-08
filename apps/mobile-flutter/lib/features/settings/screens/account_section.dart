@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../services/env/env.dart';
 import '../../../services/http/api_client.dart';
 import '../../../models/http/api_error.dart';
 import '../../../services/auth/session_provider.dart';
@@ -48,7 +49,9 @@ void _showErrorToast(BuildContext context, String message) =>
 /// refresh identities on the next app resume. The last remaining identity can't
 /// be removed (it would lock the user out).
 class AccountSection extends ConsumerStatefulWidget {
-  const AccountSection({super.key});
+  const AccountSection({super.key, this.emailOnly = Env.isBeta});
+
+  final bool emailOnly;
 
   @override
   ConsumerState<AccountSection> createState() => _AccountSectionState();
@@ -69,7 +72,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!widget.emailOnly) _load();
     // Linking hands off to the browser; refresh identities when we return.
     _lifecycle = AppLifecycleListener(
       onResume: () {
@@ -247,7 +250,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
           onTap: _load,
         ),
       );
-    } else {
+    } else if (!widget.emailOnly) {
       rows.add(
         _providerRow(
           OAuthProvider.google,

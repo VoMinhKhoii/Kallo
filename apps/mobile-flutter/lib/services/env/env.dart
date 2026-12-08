@@ -72,6 +72,8 @@ abstract final class Env {
     'REVENUECAT_GOOGLE_API_KEY',
   );
 
+  static const bool isBeta = bool.fromEnvironment('KALLO_BETA');
+
   /// PostHog project key. Empty => analytics is a complete no-op (RN parity).
   static const String posthogKey = String.fromEnvironment('POSTHOG_KEY');
 

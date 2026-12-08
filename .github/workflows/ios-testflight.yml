@@ -7,6 +7,14 @@ name: iOS TestFlight
 # apps/docs/mobile/releasing.md → "CI".
 on:
   workflow_dispatch:
+    inputs:
+      profile:
+        description: app_store_release is the App Store app; kallo_beta is the separate Kallo Beta app
+        type: choice
+        default: app_store_release
+        options:
+          - app_store_release
+          - kallo_beta
 
 # Never run two TestFlight builds at once (build-number races on upload).
 concurrency:
@@ -26,7 +34,7 @@ jobs:
     env:
       # Public, mirror the Fastfile defaults. Secrets are set only on the steps
       # that read them, so the gem install never runs with them in its env.
-      ASC_APP_IDENTIFIER: com.khoivo.nham
+      ASC_APP_IDENTIFIER: ${{ inputs.profile == 'kallo_beta' && 'com.khoivo.nham.beta' || 'com.khoivo.nham' }}
       ASC_TEAM_ID: ZNG57U88R5
       # Install exactly what Gemfile.lock pins (with checksums); a missing or
       # stale lock fails the job instead of resolving fresh gems.
@@ -34,7 +42,7 @@ jobs:
       # Optional (empty → analytics / crash reporting off). Public ingest keys.
       KALLO_POSTHOG_KEY: ${{ vars.KALLO_POSTHOG_KEY }}
       KALLO_SENTRY_DSN: ${{ vars.KALLO_SENTRY_DSN }}
-      KALLO_BUILD_PROFILE: app_store_release
+      KALLO_BUILD_PROFILE: ${{ inputs.profile }}
       # Mobile must traverse Cloudflare; the raw run.app origin rejects requests
       # without the private origin header, and the old internal service is retired.
       KALLO_API_BASE_URL: https://kallo.fit

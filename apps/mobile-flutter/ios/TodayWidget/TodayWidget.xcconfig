@@ -4,3 +4,4 @@
 // the app's build name/number to Generated.xcconfig. Not Release.xcconfig,
 // which pulls in the Runner's Pods settings — the extension links no pods.
 #include "../Flutter/Generated.xcconfig"
+#include "../Flutter/App.xcconfig"

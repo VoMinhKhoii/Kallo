@@ -43,7 +43,8 @@ signed-in user, locale ────┘   (lib/features/today_widget)       + Wid
 `HomeWidget.saveWidgetData<String>('today.snapshot', json, appGroupId: 'group.com.khoivo.nham')`,
 which the plugin stores with `UserDefaults(suiteName:)`, then `HomeWidget.updateWidget(iOSName:
 'TodayWidget')`, which is `WidgetCenter.reloadTimelines(ofKind:)`. The widget UI is native SwiftUI;
-the extension links nothing from the plugin and reads the suite directly. The plugin only claims
+the extension links nothing from the plugin and reads the suite directly, taking the group's name
+from `KalloAppGroup` in its Info.plist (Kallo Beta has its own group). The plugin only claims
 URLs carrying a `homeWidget` query item, so the plain `nham://today` tap still reaches `app_links`.
 
 ## The drawing

@@ -20,6 +20,12 @@
 		<string>match AppStore com.khoivo.nham.NotificationService</string>
 		<key>com.khoivo.nham.TodayWidget</key>
 		<string>match AppStore com.khoivo.nham.TodayWidget</string>
+		<key>com.khoivo.nham.beta</key>
+		<string>match AppStore com.khoivo.nham.beta</string>
+		<key>com.khoivo.nham.beta.NotificationService</key>
+		<string>match AppStore com.khoivo.nham.beta.NotificationService</string>
+		<key>com.khoivo.nham.beta.TodayWidget</key>
+		<string>match AppStore com.khoivo.nham.beta.TodayWidget</string>
 	</dict>
 </dict>
 </plist>
