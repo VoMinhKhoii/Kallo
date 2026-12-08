@@ -3,6 +3,7 @@ import type {
   OcrErrorCode,
   ParsedNutritionLabel,
 } from '@/lib/domain/nutrition/ocr/schema';
+import type { ScanDraft } from '@/lib/domain/scan/editor';
 import {
   type ScanFood,
   scanFoodFromBarcode,
@@ -22,7 +23,7 @@ export type ScanMode = 'barcode' | 'label';
 export type ScanView =
   | { kind: 'camera' }
   | { kind: 'busy'; text: 'lookingUp' | 'reading' }
-  | { kind: 'editor'; food: ScanFood; isNew: boolean }
+  | { kind: 'editor'; food: ScanFood; isNew: boolean; draft: ScanDraft }
   | { kind: 'result'; food: ScanFood; key: string }
   | { kind: 'typing' }
   | { kind: 'notFound'; code: string }
@@ -47,7 +48,7 @@ export function scanViewFor({
     photo: string | null;
   };
   typing: boolean;
-  editing: { food: ScanFood; isNew: boolean } | null;
+  editing: { food: ScanFood; isNew: boolean; draft: ScanDraft } | null;
   editedFood: ScanFood | null;
   fallbackName: string;
 }): ScanView {

@@ -31,7 +31,25 @@ vi.mock('html5-qrcode', () => {
   };
 });
 
-import { useBarcodeCameraScanner } from '../use-barcode-camera-scanner';
+import {
+  BARCODE_SCANNER_ELEMENT_ID,
+  useBarcodeCameraScanner,
+} from '../use-barcode-camera-scanner';
+
+function region() {
+  const element = document.createElement('div');
+  element.id = BARCODE_SCANNER_ELEMENT_ID;
+  return element;
+}
+
+function renderScanner() {
+  const onDecode = vi.fn();
+  const hook = renderHook(() =>
+    useBarcodeCameraScanner({ isActive: true, onDecode })
+  );
+  act(() => hook.result.current.regionRef(region()));
+  return hook;
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -49,12 +67,7 @@ beforeEach(() => {
 describe('useBarcodeCameraScanner', () => {
   it('prefers a labeled rear camera over devices[0]', async () => {
     scanner.start.mockResolvedValue(undefined);
-    const { result, unmount } = renderHook(() =>
-      useBarcodeCameraScanner({
-        isActive: true,
-        onDecode: vi.fn(),
-      })
-    );
+    const { result, unmount } = renderScanner();
 
     await waitFor(() => expect(scanner.start).toHaveBeenCalledOnce());
     expect(scanner.start.mock.calls[0][0]).toBe('rear-camera');
@@ -72,12 +85,7 @@ describe('useBarcodeCameraScanner', () => {
           resolveStart = resolve;
         })
     );
-    const { unmount } = renderHook(() =>
-      useBarcodeCameraScanner({
-        isActive: true,
-        onDecode: vi.fn(),
-      })
-    );
+    const { unmount } = renderScanner();
     await waitFor(() => expect(scanner.start).toHaveBeenCalledOnce());
 
     unmount();
@@ -88,12 +96,7 @@ describe('useBarcodeCameraScanner', () => {
 
   it('starts on the 4:3 crop the scan stage shows and clamps qrbox inside the stream', async () => {
     scanner.start.mockResolvedValue(undefined);
-    const { unmount } = renderHook(() =>
-      useBarcodeCameraScanner({
-        isActive: true,
-        onDecode: vi.fn(),
-      })
-    );
+    const { unmount } = renderScanner();
 
     await waitFor(() => expect(scanner.start).toHaveBeenCalledOnce());
     const config = scanner.start.mock.calls[0][1] as {
@@ -118,6 +121,23 @@ describe('useBarcodeCameraScanner', () => {
       expect(box.height).toBeGreaterThanOrEqual(Math.min(h, 50));
       expect(box.height).toBeLessThanOrEqual(h);
     }
+    unmount();
+  });
+
+  it('moves to the new box when the old one is replaced', async () => {
+    scanner.start.mockImplementation(async () => {
+      scanner.isScanning = true;
+    });
+    const { result, unmount } = renderScanner();
+    await waitFor(() => expect(result.current.cameraStatus).toBe('scanning'));
+
+    act(() => {
+      result.current.regionRef(null);
+      result.current.regionRef(region());
+    });
+
+    await waitFor(() => expect(scanner.start).toHaveBeenCalledTimes(2));
+    expect(scanner.stop).toHaveBeenCalledOnce();
     unmount();
   });
 });

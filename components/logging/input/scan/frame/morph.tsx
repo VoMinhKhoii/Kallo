@@ -62,7 +62,7 @@ export function ScanCameraSlot({ className }: { className?: string }) {
     <div
       ref={register}
       aria-hidden
-      className={cn('aspect-[4/3] w-full rounded-xl', className)}
+      className={cn('aspect-[4/3] min-h-24 w-full rounded-xl', className)}
     />
   );
 }

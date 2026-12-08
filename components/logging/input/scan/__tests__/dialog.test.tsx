@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.unmock('next-intl');
 
 const h = vi.hoisted(() => ({
+  phone: false,
   locked: false,
   openPaywall: vi.fn(),
   onDecode: null as null | ((code: string, frame: string | null) => void),
@@ -14,7 +15,7 @@ const h = vi.hoisted(() => ({
   capturePhoto: vi.fn(),
 }));
 
-vi.mock('@/hooks/ui/use-mobile', () => ({ useIsMobile: () => false }));
+vi.mock('@/hooks/ui/use-mobile', () => ({ useIsMobile: () => h.phone }));
 vi.mock('@/components/billing/premium-guard-provider', () => ({
   usePremiumGuard: () => ({
     locked: () => h.locked,
@@ -33,12 +34,17 @@ vi.mock('@/hooks/ui/use-barcode-camera-scanner', () => ({
   }) => {
     h.onDecode = onDecode;
     h.decoders.add(onDecode);
-    return { cameraStatus: 'scanning', cameras: [], stopScanner: vi.fn() };
+    return {
+      regionRef: vi.fn(),
+      cameraStatus: 'scanning',
+      cameras: [],
+      stopScanner: vi.fn(),
+    };
   },
 }));
 vi.mock('@/hooks/meals/entry/use-ocr-camera', () => ({
   useOcrCamera: () => ({
-    videoRef: { current: null },
+    videoRef: vi.fn(),
     cameraError: null,
     capabilities: { torch: false },
     torchEnabled: false,
@@ -113,7 +119,7 @@ const coconutWater: ParsedBarcodeProduct = {
 function open() {
   const onSuccess = vi.fn();
   const onOpenChange = vi.fn();
-  render(
+  const ui = () => (
     <NextIntlClientProvider
       locale="en"
       messages={{ logging: enLogging, billing: enBilling }}
@@ -126,7 +132,12 @@ function open() {
       />
     </NextIntlClientProvider>
   );
-  return { onSuccess, onOpenChange, user: userEvent.setup() };
+  const { rerender } = render(ui());
+  const resizeToPhone = () => {
+    h.phone = true;
+    rerender(ui());
+  };
+  return { onSuccess, onOpenChange, resizeToPhone, user: userEvent.setup() };
 }
 
 async function decode(code = coconutWater.barcode) {
@@ -138,6 +149,7 @@ beforeEach(() => {
   // clearAllMocks keeps a queued once-value a failed test left behind.
   h.scanLabel.mockReset();
   h.locked = false;
+  h.phone = false;
   globalThis.URL.createObjectURL = vi.fn(() => 'blob:label');
   globalThis.URL.revokeObjectURL = vi.fn();
   vi.mocked(searchBarcodeAction).mockResolvedValue({
@@ -301,6 +313,33 @@ describe('ScanDialog — barcode', () => {
       confidence: 'low',
     });
     expect(payload).not.toHaveProperty('fiberGrams');
+  });
+
+  it('keeps what was typed when the window crosses to phone width', async () => {
+    const { user, resizeToPhone } = open();
+    await user.click(screen.getByRole('button', { name: 'Enter manually' }));
+    await user.type(screen.getByRole('textbox', { name: 'Food name' }), 'Chè');
+    await user.type(screen.getByRole('textbox', { name: 'Calories' }), '250');
+
+    resizeToPhone();
+
+    expect(screen.getByRole('textbox', { name: 'Food name' })).toHaveValue(
+      'Chè'
+    );
+    expect(screen.getByRole('textbox', { name: 'Calories' })).toHaveValue(
+      '250'
+    );
+  });
+
+  it('keeps a half-typed barcode when the window crosses to phone width', async () => {
+    const { user, resizeToPhone } = open();
+    await user.click(screen.getByRole('button', { name: 'Type barcode' }));
+    const field = () => screen.getByRole('textbox', { name: 'Type barcode' });
+    await user.type(field(), '89385');
+
+    resizeToPhone();
+
+    expect(field()).toHaveValue('8938 5');
   });
 
   it('a failed lookup offers another scan', async () => {

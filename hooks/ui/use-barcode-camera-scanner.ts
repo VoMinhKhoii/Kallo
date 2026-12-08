@@ -82,6 +82,7 @@ export function useBarcodeCameraScanner({
   const [effectiveCameraId, setEffectiveCameraId] = useState<string | null>(
     null
   );
+  const [region, setRegion] = useState<HTMLElement | null>(null);
   const qrCodeScannerRef = useRef<Html5Qrcode | null>(null);
   const isStoppingRef = useRef(false);
   const hasDecodedRef = useRef(false);
@@ -102,7 +103,7 @@ export function useBarcodeCameraScanner({
   }, []);
 
   useEffect(() => {
-    if (!isActive) return;
+    if (!isActive || !region) return;
 
     let isMounted = true;
     hasDecodedRef.current = false;
@@ -129,7 +130,7 @@ export function useBarcodeCameraScanner({
         await new Promise((resolve) => setTimeout(resolve, 150));
         if (!isMounted) return;
 
-        const scanner = new Html5Qrcode(BARCODE_SCANNER_ELEMENT_ID, {
+        const scanner = new Html5Qrcode(region.id, {
           formatsToSupport: [
             Html5QrcodeSupportedFormats.EAN_13,
             Html5QrcodeSupportedFormats.EAN_8,
@@ -218,9 +219,10 @@ export function useBarcodeCameraScanner({
         } catch {}
       }
     };
-  }, [isActive, onDecode, selectedCameraId, stopScanner]);
+  }, [isActive, onDecode, region, selectedCameraId, stopScanner]);
 
   return {
+    regionRef: setRegion,
     cameraStatus,
     cameras,
     selectedCameraId,

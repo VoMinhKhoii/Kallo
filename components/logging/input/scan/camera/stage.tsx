@@ -1,7 +1,7 @@
 'use client';
 
 import { Flashlight, Loader2 } from 'lucide-react';
-import type { RefObject } from 'react';
+import type { Ref } from 'react';
 import { BARCODE_SCANNER_ELEMENT_ID } from '@/hooks/ui/use-barcode-camera-scanner';
 import { cn } from '@/lib/core/ui/cn';
 import type { ScanMode } from '../view';
@@ -22,6 +22,7 @@ import type { ScanMode } from '../view';
 export function ScanCameraStage({
   mode,
   held,
+  barcodeRef,
   labelVideoRef,
   problem,
   busy,
@@ -30,7 +31,8 @@ export function ScanCameraStage({
   mode: ScanMode;
   /** The frame a code was read in, or the label photo — a data/blob URL. */
   held: string | null;
-  labelVideoRef: RefObject<HTMLVideoElement | null>;
+  barcodeRef: Ref<HTMLDivElement>;
+  labelVideoRef: Ref<HTMLVideoElement>;
   /** Why there is no picture: the camera was refused or would not start. */
   problem: string | null;
   /** "Looking up" / "Reading the label": the frame darkens, one line shows. */
@@ -39,10 +41,11 @@ export function ScanCameraStage({
   light?: { label: string; on: boolean; toggle: () => void };
 }) {
   return (
-    <div className="absolute inset-0 flex items-center bg-black">
-      <div className="relative aspect-[4/3] w-full overflow-hidden">
+    <div className="absolute inset-0 flex items-center justify-center bg-black [container-type:size]">
+      <div className="relative aspect-[4/3] w-[min(100cqw,133.34cqh)] overflow-hidden">
         {mode === 'barcode' ? (
           <div
+            ref={barcodeRef}
             id={BARCODE_SCANNER_ELEMENT_ID}
             className="[&_#qr-shaded-region]:hidden! absolute inset-0 [&_video]:size-full! [&_video]:object-cover"
           />

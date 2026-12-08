@@ -92,9 +92,7 @@ describe('useOcrCamera', () => {
       ({ active }: { active: boolean }) => useOcrCamera(active),
       { initialProps: { active: true } }
     );
-    result.current.videoRef.current = {
-      srcObject: null,
-    } as HTMLVideoElement;
+    result.current.videoRef(document.createElement('video'));
     await act(async () => resolveStream?.(stream));
     await waitFor(() => expect(enumerateDevices).toHaveBeenCalledOnce());
 
@@ -103,5 +101,39 @@ describe('useOcrCamera', () => {
 
     expect(stop).toHaveBeenCalledOnce();
     expect(result.current.isCameraActive).toBe(false);
+  });
+
+  it('carries the picture over to a new video element without asking again', async () => {
+    const track = {
+      stop: vi.fn(),
+      getCapabilities: () => ({}),
+      getSettings: () => ({}),
+    };
+    const stream = {
+      getTracks: () => [track],
+      getVideoTracks: () => [track],
+    } as unknown as MediaStream;
+    const getUserMedia = vi.fn().mockResolvedValue(stream);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia, enumerateDevices: async () => [] },
+    });
+    const video = () => ({ srcObject: null }) as HTMLVideoElement;
+
+    const { result } = renderHook(() => useOcrCamera(true));
+    const inDialog = video();
+    result.current.videoRef(inDialog);
+    await waitFor(() => expect(result.current.isCameraActive).toBe(true));
+    expect(inDialog.srcObject).toBe(stream);
+
+    const inSheet = video();
+    act(() => {
+      result.current.videoRef(null);
+      result.current.videoRef(inSheet);
+    });
+
+    expect(inSheet.srcObject).toBe(stream);
+    expect(getUserMedia).toHaveBeenCalledOnce();
+    expect(track.stop).not.toHaveBeenCalled();
   });
 });
