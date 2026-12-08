@@ -1,7 +1,7 @@
 ---
 title: Privacy policy
 description: What Kallo collects, what actually reaches the AI model, how long it is kept, and the control you have over it.
-lastUpdated: '2026-12-08'
+lastUpdated: '2026-12-09'
 ---
 
 This policy describes how VÕ MINH KHÔI ("Kallo", "we") collects, uses,
@@ -110,9 +110,9 @@ prevention. We do not retain the raw IP address for this purpose.
 
 ### Operational and anti-abuse data
 
-Technical records of each analysis: processing stages, timings, token counts and
-errors. Anti-abuse events are recorded against **HMAC-hashed identifiers**
-rather than raw account identifiers.
+Technical records of each analysis: the meal text, the AI's answers, processing
+stages, timings, token counts and errors (see section 7). Anti-abuse events are
+recorded against **HMAC-hashed identifiers** rather than raw account identifiers.
 
 ### Usage events and error reports
 
@@ -173,10 +173,11 @@ We do **not** use your content to train shared AI models.
 Kallo asks for your permission the first time you use AI meal analysis or label
 scanning, **before anything is sent** to the model. If you agreed before this
 policy named Anthropic, the website and updated versions of the app ask you once
-more. You can withdraw your permission at any time in **Settings → Preferences →
-AI meal analysis**. After that, AI analysis and label scanning stop, and
-ingredient search sends nothing to Google. Manual logging keeps working, with
-ingredient search falling back to text matching, and so does barcode scanning.
+more. You can withdraw your permission at any time with the **AI meal analysis**
+switch, in **Settings → Privacy** on the web and **Settings → Preferences** in the
+app. After that, AI analysis and label scanning stop, and ingredient search sends
+nothing to Google. Manual logging keeps working, with ingredient search falling
+back to text matching, and so does barcode scanning.
 
 ### Which companies run the model
 
@@ -263,13 +264,13 @@ advertising.
 
 | Provider | Role | Data reached |
 | --- | --- | --- |
-| Supabase | Authentication, database, file storage | Account, all app data, avatars, feedback screenshots and label photos |
+| Supabase | Authentication, database | Account, all app data except uploaded files |
 | Anthropic (Claude API) | AI meal analysis, reading scanned photos | Meal text, country, cooking habits, language; photos you scan, when Claude reads them |
 | Google Cloud (Vertex AI: Gemini, and Claude as a backup) | AI meal analysis, reading scanned photos, ingredient search | Meal text, country, cooking habits, language; photos you scan; ingredient search text |
-| Google Cloud Run | Application hosting | Request traffic, server logs |
+| Google Cloud (Cloud Run, Cloud Logging) | Application hosting; a copy of the diagnostic records of AI meal analyses, kept for 10 years | Request traffic, server logs; meal text and the AI's answers, stored without your account identifier |
 | Google Cloud Translate | Translating ingredient data | Ingredient names |
-| Cloudflare | Content delivery, attack protection; diagnostic records of AI meal analyses, kept 14 days | Request metadata, IP address; meal text and the AI's answers, stored without your account identifier |
-| Resend | Authentication and notification email; content-report alerts to our team | Email address, message content; the details of reports you file |
+| Cloudflare | Content delivery, attack protection; file storage; diagnostic records of AI meal analyses, kept with no end date (see section 7) | Request metadata, IP address; avatars, feedback screenshots and label photos; meal text and the AI's answers, stored without your account identifier |
+| Cloudflare, Resend, Amazon Web Services (SES) | Authentication, notification and announcement email; content-report alerts to our team | Email address, message content; the details of reports you file |
 | RevenueCat | Cross-platform subscription state | Account identifier, purchase metadata |
 | Apple App Store, Google Play | In-app payments | Your payment details, held by the store |
 | Stripe (via RevenueCat Billing) | Web payments | Payment details |
@@ -344,6 +345,12 @@ until they are overwritten; during that window it is not used to serve the app
 and is not accessible in it. We do not currently publish a fixed backup
 retention period, and we will state one here once we set it.
 
+**Diagnostic records of AI meal analyses stay after deletion.** For each analysis
+we keep the meal text, the AI's answers and technical details such as timings, so
+we can find and fix wrong estimates. We have set no end date for these records.
+They are stored without your account identifier, so deleting a meal or your
+account does not delete them.
+
 ## 8. Security
 
 We apply several layers of protection:
@@ -377,8 +384,11 @@ you live. Specifically:
   Cloud, go through Vertex AI's global endpoint, so they may run in any region
   Google operates in. Ingredient names go to Google in Singapore. Only the data
   listed in section 3 travels these paths.
+- **Photos and screenshots you upload** are stored by Cloudflare in its
+  Asia-Pacific region.
 - **Diagnostic records of AI meal analyses** are stored by Cloudflare in its
-  Asia-Pacific region for 14 days.
+  Asia-Pacific region. Google Cloud keeps a copy, which may sit in any region
+  Google operates in. Sections 5 and 7 say how long.
 - **Error reports** (Sentry) are stored in the United States, and **usage
   events** (PostHog) in the European Union.
 - **Every other provider** processes data in the regions it operates.
@@ -408,17 +418,18 @@ identity first, and will respond within the statutory period.
 Most requests you can handle yourself immediately: edit your profile, delete an
 individual meal, or delete your whole account — all in **Settings**.
 
-**Access and portability.** **Settings → Account → Export my data** gives you a
-machine-readable JSON copy straight away: your account and sign-in details,
-profile, meal and weight history, Circle profile, friendships, the content you
-shared or wrote in the Circle and in chats, notifications, registered devices
-(with device tokens shortened), feedback, billing records, and recent app
-activity. Files you uploaded, such as a profile photo or a feedback screenshot,
-are listed by storage location rather than included; label photos are listed
-with their identifier, date and linked meal. Other people's messages
-and reactions, and internal security and debugging records, are not part of the
-file; [Your data](/docs/account/your-data) lists what is left out and why. For a
-copy of anything not in the file, email us as above.
+**Access and portability.** **Export my data**, in **Settings → Privacy** on the
+web and **Settings → Account** in the app, gives you a machine-readable JSON
+copy straight away: your account and sign-in details, profile, meal and weight
+history, Circle profile, friendships, the content you shared or wrote in the
+Circle and in chats, notifications, registered devices (with device tokens
+shortened), feedback, billing records, and recent app activity. Files you
+uploaded, such as a profile photo or a feedback screenshot, are listed by
+storage location rather than included; label photos are listed with their
+identifier, date and linked meal. Other people's messages and reactions, and
+internal security and debugging records, are not part of the file; [Your
+data](/docs/account/your-data) lists what is left out and why. For a copy of
+anything not in the file, email us as above.
 
 ## 11. Children
 

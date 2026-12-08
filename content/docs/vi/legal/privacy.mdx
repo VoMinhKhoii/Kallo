@@ -1,7 +1,7 @@
 ---
 title: Chính sách quyền riêng tư
 description: Kallo thu thập dữ liệu gì, gửi những gì tới mô hình AI, giữ trong bao lâu, và bạn kiểm soát ra sao.
-lastUpdated: '2026-12-08'
+lastUpdated: '2026-12-09'
 ---
 
 Chính sách này giải thích VÕ MINH KHÔI ("Kallo", "chúng tôi") thu thập, sử
@@ -115,9 +115,10 @@ ngữ, nguồn đăng ký, một mã xác nhận đã băm, và **một giá tr�
 
 ### Dữ liệu vận hành và chống lạm dụng
 
-Nhật ký kỹ thuật của mỗi lần phân tích: các bước xử lý, thời gian chạy, số
-token, và lỗi nếu có. Các sự kiện chống lạm dụng được ghi kèm **mã định danh đã
-băm bằng HMAC** chứ không phải mã tài khoản nguyên bản.
+Nhật ký kỹ thuật của mỗi lần phân tích: nội dung bữa ăn, câu trả lời của AI, các
+bước xử lý, thời gian chạy, số token, và lỗi nếu có (xem mục 7). Các sự kiện chống
+lạm dụng được ghi kèm **mã định danh đã băm bằng HMAC** chứ không phải mã tài khoản
+nguyên bản.
 
 ### Sự kiện sử dụng và báo cáo lỗi
 
@@ -181,11 +182,11 @@ Chúng tôi **không** dùng nội dung của bạn để huấn luyện mô hì
 Lần đầu bạn dùng tính năng phân tích bữa ăn bằng AI hoặc quét nhãn, Kallo sẽ hỏi
 ý bạn **trước khi gửi bất cứ thứ gì** tới mô hình. Nếu bạn đã đồng ý từ trước khi
 chính sách này nêu tên Anthropic, trang web và các bản ứng dụng đã cập nhật sẽ hỏi
-lại bạn một lần. Bạn có thể rút lại sự đồng ý bất cứ lúc nào trong **Cài đặt → Tùy
-chỉnh → Phân tích bữa ăn bằng AI**. Khi đó, tính năng phân tích bằng AI và quét
-nhãn sẽ ngừng, và tìm nguyên liệu không gửi gì tới Google nữa. Ghi thủ công vẫn
-dùng bình thường, với tìm nguyên liệu chuyển sang so khớp chữ, và quét mã vạch cũng
-vậy.
+lại bạn một lần. Bạn có thể rút lại sự đồng ý bất cứ lúc nào bằng công tắc **Phân
+tích bữa ăn bằng AI**, nằm trong **Cài đặt → Quyền riêng tư** trên web và **Cài đặt →
+Tùy chỉnh** trong ứng dụng. Khi đó, tính năng phân tích bằng AI và quét nhãn sẽ
+ngừng, và tìm nguyên liệu không gửi gì tới Google nữa. Ghi thủ công vẫn dùng bình
+thường, với tìm nguyên liệu chuyển sang so khớp chữ, và quét mã vạch cũng vậy.
 
 ### Công ty nào vận hành mô hình
 
@@ -277,13 +278,13 @@ thứ ba làm quảng cáo.
 
 | Nhà cung cấp | Vai trò | Dữ liệu tiếp cận |
 | --- | --- | --- |
-| Supabase | Xác thực, cơ sở dữ liệu, lưu trữ tệp | Tài khoản, toàn bộ dữ liệu ứng dụng, ảnh đại diện, ảnh góp ý và ảnh nhãn dinh dưỡng |
+| Supabase | Xác thực, cơ sở dữ liệu | Tài khoản, toàn bộ dữ liệu ứng dụng trừ các tệp bạn tải lên |
 | Anthropic (Claude API) | Phân tích bữa ăn bằng AI, đọc ảnh quét | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét, khi Claude đọc ảnh |
 | Google Cloud (Vertex AI: Gemini, và Claude khi cần dự phòng) | Phân tích bữa ăn bằng AI, đọc ảnh quét, tìm nguyên liệu | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét; chữ tìm nguyên liệu |
-| Google Cloud Run | Hạ tầng vận hành ứng dụng | Lưu lượng truy cập, nhật ký máy chủ |
+| Google Cloud (Cloud Run, Cloud Logging) | Hạ tầng vận hành ứng dụng; giữ một bản sao của bản ghi chẩn đoán các lần phân tích bữa ăn bằng AI trong 10 năm | Lưu lượng truy cập, nhật ký máy chủ; nội dung bữa ăn và câu trả lời của AI, lưu không kèm mã định danh tài khoản của bạn |
 | Google Cloud Translate | Dịch dữ liệu nguyên liệu | Tên nguyên liệu |
-| Cloudflare | Phân phối nội dung, chống tấn công; lưu bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI trong 14 ngày | Siêu dữ liệu yêu cầu, địa chỉ IP; nội dung bữa ăn và câu trả lời của AI, lưu không kèm mã định danh tài khoản của bạn |
-| Resend | Gửi email xác thực và thông báo; báo cáo nội dung gửi tới đội ngũ | Địa chỉ email, nội dung email; chi tiết báo cáo bạn gửi |
+| Cloudflare | Phân phối nội dung, chống tấn công; lưu trữ tệp; lưu bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI, không đặt thời hạn xóa (xem mục 7) | Siêu dữ liệu yêu cầu, địa chỉ IP; ảnh đại diện, ảnh góp ý và ảnh nhãn dinh dưỡng; nội dung bữa ăn và câu trả lời của AI, lưu không kèm mã định danh tài khoản của bạn |
+| Cloudflare, Resend, Amazon Web Services (SES) | Gửi email xác thực, email thông báo và tin về Kallo; báo cáo nội dung gửi tới đội ngũ | Địa chỉ email, nội dung email; chi tiết báo cáo bạn gửi |
 | RevenueCat | Quản lý quyền đăng ký đa nền tảng | Mã tài khoản, siêu dữ liệu giao dịch |
 | Apple App Store, Google Play | Thanh toán trong ứng dụng | Thông tin thanh toán của bạn với cửa hàng |
 | Stripe (qua RevenueCat Billing) | Thanh toán trên web | Thông tin thanh toán |
@@ -362,6 +363,12 @@ cho tới khi bị ghi đè; trong khoảng thời gian ấy, dữ liệu không
 phục vụ ứng dụng và bạn cũng không truy cập được nó. Hiện chúng tôi chưa đặt
 thời hạn cố định cho bản sao lưu, và sẽ ghi rõ tại đây khi có.
 
+**Bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI vẫn được giữ sau khi bạn
+xóa.** Với mỗi lần phân tích, chúng tôi giữ nội dung bữa ăn, câu trả lời của AI và
+các chi tiết kỹ thuật như thời gian xử lý, để tìm và sửa những ước tính sai. Chúng
+tôi không đặt thời hạn xóa cho các bản ghi này. Chúng được lưu không kèm mã định
+danh tài khoản của bạn, nên việc xóa một bữa ăn hay xóa tài khoản không xóa chúng.
+
 ## 8. Bảo mật
 
 Chúng tôi bảo vệ dữ liệu bằng nhiều lớp:
@@ -397,8 +404,11 @@ Cụ thể:
   điểm cuối toàn cầu của Vertex AI, nên có thể chạy ở bất kỳ vùng nào Google vận
   hành. Tên nguyên liệu được gửi tới Google tại Singapore. Chỉ những dữ liệu nêu ở
   mục 3 đi theo các đường này.
+- **Ảnh và ảnh chụp màn hình bạn tải lên** được Cloudflare lưu tại khu vực châu
+  Á - Thái Bình Dương.
 - **Bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI** được Cloudflare lưu
-  tại khu vực châu Á - Thái Bình Dương trong 14 ngày.
+  tại khu vực châu Á - Thái Bình Dương. Google Cloud giữ một bản sao, có thể nằm ở
+  bất kỳ vùng nào Google vận hành. Mục 5 và mục 7 nêu thời gian lưu.
 - **Báo cáo lỗi** (Sentry) được lưu tại Hoa Kỳ, còn **sự kiện sử dụng**
   (PostHog) được lưu tại Liên minh châu Âu.
 - **Các nhà cung cấp còn lại** xử lý dữ liệu ở những vùng họ vận hành.
@@ -429,15 +439,16 @@ danh tính trước khi xử lý, và sẽ phản hồi trong thời hạn luậ
 Phần lớn yêu cầu bạn làm được ngay trong **Cài đặt**: sửa hồ sơ, xóa từng bữa
 ăn, hoặc xóa cả tài khoản.
 
-**Truy cập và mang dữ liệu đi.** **Cài đặt → Tài khoản → Xuất dữ liệu của tôi**
-cho bạn ngay một bản sao JSON máy đọc được: thông tin tài khoản và đăng nhập,
-hồ sơ, lịch sử bữa ăn và cân nặng, hồ sơ Vòng kết nối, quan hệ bạn bè, nội dung
-bạn chia sẻ hoặc viết trong Vòng kết nối và trò chuyện, thông báo, thiết bị đã
-đăng ký (mã thiết bị được rút gọn), góp ý, hồ sơ thanh toán, và hoạt động gần
-đây trong ứng dụng. Các tệp bạn tải lên, như ảnh đại diện hay ảnh chụp màn hình
+**Truy cập và mang dữ liệu đi.** Mục **Xuất dữ liệu của tôi**, nằm trong **Cài
+đặt → Quyền riêng tư** trên web và **Cài đặt → Tài khoản** trong ứng dụng, cho
+bạn ngay một bản sao JSON máy đọc được: thông tin tài khoản và đăng nhập, hồ sơ,
+lịch sử bữa ăn và cân nặng, hồ sơ Vòng kết nối, quan hệ bạn bè, nội dung bạn
+chia sẻ hoặc viết trong Vòng kết nối và trò chuyện, thông báo, thiết bị đã đăng
+ký (mã thiết bị được rút gọn), góp ý, hồ sơ thanh toán, và hoạt động gần đây
+trong ứng dụng. Các tệp bạn tải lên, như ảnh đại diện hay ảnh chụp màn hình
 trong góp ý, được liệt kê theo vị trí lưu trữ thay vì đính kèm; ảnh nhãn dinh
-dưỡng được liệt kê kèm mã định danh, ngày và bữa ăn liên quan. Tin nhắn và
-cảm xúc của người khác, cùng các bản ghi nội bộ về bảo mật và gỡ lỗi, không nằm
+dưỡng được liệt kê kèm mã định danh, ngày và bữa ăn liên quan. Tin nhắn và cảm
+xúc của người khác, cùng các bản ghi nội bộ về bảo mật và gỡ lỗi, không nằm
 trong tệp; [Dữ liệu của bạn](/docs/account/your-data) liệt kê những gì không có
 và lý do. Muốn nhận bản sao của bất cứ thứ gì không có trong tệp, hãy gửi email
 như trên.
