@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_motion.dart';
-import '../../data/logging_keys.dart' show todayDateString;
 import '../../logic/timeline_utils.dart';
 
 class TimelineWeekRow extends StatelessWidget {
@@ -80,11 +79,6 @@ class TimelineDayCell extends StatefulWidget {
 class TimelineDayCellState extends State<TimelineDayCell> {
   bool _pressed = false;
 
-  void _selectStartedDay() {
-    if (widget.date.compareTo(todayDateString()) > 0) return;
-    widget.onSelect(widget.date);
-  }
-
   @override
   Widget build(BuildContext context) {
     final dateObj = dateStringToDate(widget.date);
@@ -134,8 +128,7 @@ class TimelineDayCellState extends State<TimelineDayCell> {
       onTapDown: isFuture ? null : (_) => setState(() => _pressed = true),
       onTapUp: isFuture ? null : (_) => setState(() => _pressed = false),
       onTapCancel: isFuture ? null : () => setState(() => _pressed = false),
-      excludeFromSemantics: isFuture,
-      onTap: _selectStartedDay,
+      onTap: isFuture ? null : () => widget.onSelect(widget.date),
       child: AnimatedScale(
         scale: _pressed ? 0.97 : 1, // active:scale-[0.97]
         duration: const Duration(milliseconds: 150), // duration-150

@@ -49,13 +49,4 @@ void main() {
     expect(await _tapDay(tester, date: today, stripToday: today), [today]);
     expect(find.semantics.byAction(SemanticsAction.tap), findsOne);
   });
-
-  testWidgets('a strip left open since yesterday still picks the new day', (
-    tester,
-  ) async {
-    final today = todayDateString();
-    final yesterday = addDays(today, -1);
-
-    expect(await _tapDay(tester, date: today, stripToday: yesterday), [today]);
-  });
 }

@@ -8,6 +8,7 @@ import '../../../shared/widgets/feedback/skeleton.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_theme.dart';
+import '../data/days/local_today.dart';
 import '../data/logging_keys.dart';
 import '../data/logging_models.dart';
 import '../data/logging_providers.dart';
@@ -86,7 +87,7 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
       userId,
       profileAsync.valueOrNull,
     );
-    final today = todayDateString();
+    final today = ref.watch(localTodayProvider);
     final yesterday = addDays(today, -1);
     final twoPane = WindowLayout.of(context).twoPane;
 
@@ -159,7 +160,7 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
                 builder:
                     (_, expanded, _) => DateMorph(
                       dates: mealDates,
-                      today: todayDateString(),
+                      today: today,
                       selectedDate: _selectedDate,
                       expanded: expanded,
                       // Changing the DAY does have to rebuild the feed.
