@@ -22,7 +22,8 @@ together, fix once, push once. A round is clean when every reviewer that ran is 
 
 ## The brief
 
-Write `$SCR/review-brief.md` before round 1. `Intent` and `Frozen` never change after that.
+Write `$SCR/review-brief.md` before round 1 and fill in `Frozen` when you start that round.
+Neither `Intent` nor `Frozen` changes after that.
 
 ```text
 Base: origin/<base>
@@ -54,6 +55,7 @@ task notification, never a foreground `sleep`. Leave the pass file out in round 
 ```bash
 "$K"/neon-review.sh find "$CK" <sha> $SCR/neon-<name> $SCR/review-brief.md [$SCR/pass-<name>.md]
 # merge duplicates from the four find-*.md files; write each finding to $SCR/neon-<name>/F<n>.md
+# no findings: the round is clean, skip verify
 "$K"/neon-review.sh verify "$CK" <sha> $SCR/neon-<name> $SCR/review-brief.md $SCR/neon-<name>/F*.md
 ```
 A finding counts only when its `F<n>.verdict.md` starts with `VALID`.
@@ -72,15 +74,16 @@ or `@codex review`.
 **Intent:** <from the brief>
 **Check in particular:** <path: invariant>, ...
 **Out of scope:** <from the brief>
-Report only bugs this diff introduces, including in unchanged code that reads what it changed,
-and that something in the codebase reaches today. No hardening, extra validation, refactors or
+Report only bugs that something in the codebase reaches today and that this diff introduces
+(including in unchanged code that reads what it changed) or that leave the Intent unmet. No hardening, extra validation, refactors or
 test requests. No findings is a fine answer.
 ```
 Later rounds add the "Already answered" list and `Round <n>. Review git diff
-<last-reviewed-sha>..HEAD and the callers it changed.` (round 3: `Review the whole branch.`).
+<last-reviewed-sha>..HEAD and the callers it changed.` (round 3: `Review the whole branch.` and the "Step
+back" section).
 Then poll in the background:
 ```bash
-"$K"/pr-review.sh receipt <pr>    # claude: and codex: verdicts for HEAD, then inline findings
+"$K"/pr-review.sh receipt <pr> <sha>    # claude: and codex: verdicts for <sha>, then inline findings
 ```
 Claude's job can take 50 minutes; Codex usually takes 2-10. `clean` / `No major issues found`
 and `<n> findings` are verdicts. An approval of an older commit, a 👍 or silence is not.
@@ -98,7 +101,7 @@ not run again; post that result.
    `neon-review.sh`. Never add a folder that holds credentials or env files (`~/.gemini`
    itself, `~/.claude`, `~/.codex`, `~/.ssh`, `~/.config`, `~/.aws`, any checkout).
 2. `QUOTA`, `MISSING`, `exit quota` or a usage-limit reply: don't retry.
-3. `@codex review` failed, or no reaction after 20 minutes (the bot is not connected to every
+3. `@codex review` failed, or no verdict after 20 minutes (the bot is not connected to every
    repo): run Astra locally on that commit and post it. Don't ask the bot again in this
    `/kship`.
 4. `@claude review` failed, or no receipt after 50 minutes: look at
@@ -169,7 +172,8 @@ rejected with evidence. Don't change code to quiet a reviewer.
 ## Threads
 
 Every thread gets a reply (`Fixed in <sha>.`, `Not changing: <reason>.`, `Pre-existing: <where>.`,
-or another the repo's review rules define) and is resolved before the next round.
+or another the repo's review rules define) and is resolved before the next round. A dispute the user is deciding, or chose to leave
+open, stays open and is named in the hand-off.
 ```bash
 "$K"/pr-review.sh threads <pr>
 "$K"/pr-review.sh reply <pr> <comment-id> "Fixed in <sha>."

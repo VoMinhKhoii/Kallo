@@ -24,7 +24,7 @@ case $MODE in
     SHA=$(git rev-parse --verify "${2:-HEAD}^{commit}")
     COMMENTS=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | {user: .user.login, created_at, body}')
     INLINE=$(gh api "repos/$REPO/pulls/$PR/comments" --paginate \
-      --jq ".[] | select(.original_commit_id==\"$SHA\") | {user: .user.login, id, path, line, body}")
+      --jq ".[] | select(.original_commit_id==\"$SHA\" and .in_reply_to_id==null) | {user: .user.login, id, path, line, body}")
 
     claude=$(jq -rs --arg u "$CLAUDE" --arg sha "$SHA" '
       [.[] | select(.user==$u and (.body|contains("claude-review-receipt:v1")) and (.body|contains($sha)))]

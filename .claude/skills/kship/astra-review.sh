@@ -23,10 +23,10 @@ mkdir -p "$(dirname "$OUT")"
 OUT=$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")
 rm -f "$OUT"
 WT=$(mktemp -d "$(dirname "$OUT")/wt.XXXXXX") && rmdir "$WT"
-git -C "$CK" worktree add -q --detach "$WT" "$SHA" || exit 1
 trap 'git -C "$CK" worktree remove --force "$WT" 2>/dev/null' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+git -C "$CK" worktree add -q --detach "$WT" "$SHA" || exit 1
 
 cat "$@" | "$CODEX" exec -m gpt-6.2-astra -C "$WT" -s read-only --ephemeral \
   --ignore-user-config --strict-config \

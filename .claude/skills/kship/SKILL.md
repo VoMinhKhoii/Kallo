@@ -127,7 +127,7 @@ finding. When two ask for opposite things, pick one and say why on the other.
 
 **6e. Done when** all checks pass, the last round on the current `HEAD` found nothing we fix (or the
 user accepted an open dispute), the evidence still matches `HEAD`, and `pr-review.sh threads` prints
-nothing. Any push starts again at 6a.
+nothing except such a dispute. Any push starts again at 6a.
 
 ## Phase 7: Hand off
 
