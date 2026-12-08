@@ -4,8 +4,13 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DIMS } from '@/lib/ai/matching/cards/search-index/search-core.mjs';
 import type { ReadOnlySql } from '../../connect';
-import type { Storage } from '../../publish';
-import { EMBEDDING_STORE_POINTER, resolveCardEmbeddings } from '../embeddings';
+import type { Storage } from '../../gcs';
+import {
+  createGcsEmbeddingStore,
+  createLocalEmbeddingStore,
+  EMBEDDING_STORE_POINTER,
+  resolveCardEmbeddings,
+} from '../embeddings';
 
 const tempDirs: string[] = [];
 
@@ -70,9 +75,7 @@ describe('resolveCardEmbeddings — model version safety', () => {
         begin: async (_mode: string, fn: (tx: unknown) => Promise<unknown>) =>
           fn({ unsafe: async () => [{ present: false }] }),
       } as unknown as ReadOnlySql,
-      storage,
-      bucket: 'test-bucket',
-      dryRun: false,
+      store: createGcsEmbeddingStore(storage, 'test-bucket'),
       texts: ['pho bo', 'com trang'],
       embedMissing,
       embeddingModel: 'gemini-embedding-001',
@@ -83,9 +86,7 @@ describe('resolveCardEmbeddings — model version safety', () => {
     embedMissing.mockClear();
     const second = await resolveCardEmbeddings({
       sql,
-      storage,
-      bucket: 'test-bucket',
-      dryRun: false,
+      store: createGcsEmbeddingStore(storage, 'test-bucket'),
       texts: ['pho bo', 'com trang'],
       embedMissing,
       embeddingModel: 'gemini-embedding-002',
@@ -107,7 +108,6 @@ describe('resolveCardEmbeddings — model version safety', () => {
   it('reuses local cache for the same model and ignores it on model change or missing meta.json', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'card-emb-cache-'));
     tempDirs.push(dir);
-    const { storage } = makeMemoryStorage();
     const { sql } = makeSqlSpy();
     const embedMissing = vi.fn(async (texts: string[]) =>
       texts.map((_, i) => unitVec(i + 1))
@@ -115,10 +115,7 @@ describe('resolveCardEmbeddings — model version safety', () => {
 
     const run1 = await resolveCardEmbeddings({
       sql,
-      storage,
-      bucket: null,
-      dryRun: true,
-      localCacheDir: dir,
+      store: createLocalEmbeddingStore(dir),
       texts: ['pho bo'],
       embedMissing,
       embeddingModel: 'gemini-embedding-002',
@@ -130,10 +127,7 @@ describe('resolveCardEmbeddings — model version safety', () => {
     embedMissing.mockClear();
     const run2 = await resolveCardEmbeddings({
       sql,
-      storage,
-      bucket: null,
-      dryRun: true,
-      localCacheDir: dir,
+      store: createLocalEmbeddingStore(dir),
       texts: ['pho bo'],
       embedMissing,
       embeddingModel: 'gemini-embedding-002',
@@ -144,10 +138,7 @@ describe('resolveCardEmbeddings — model version safety', () => {
 
     const run3 = await resolveCardEmbeddings({
       sql,
-      storage,
-      bucket: null,
-      dryRun: true,
-      localCacheDir: dir,
+      store: createLocalEmbeddingStore(dir),
       texts: ['pho bo'],
       embedMissing,
       embeddingModel: 'gemini-embedding-003',
@@ -169,10 +160,7 @@ describe('resolveCardEmbeddings — model version safety', () => {
     embedMissing.mockClear();
     const run4 = await resolveCardEmbeddings({
       sql,
-      storage,
-      bucket: null,
-      dryRun: true,
-      localCacheDir: unversionedDir,
+      store: createLocalEmbeddingStore(unversionedDir),
       texts: ['pho bo'],
       embedMissing,
       embeddingModel: 'gemini-embedding-002',

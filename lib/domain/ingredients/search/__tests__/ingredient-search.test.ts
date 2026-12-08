@@ -39,7 +39,7 @@ vi.mock('../card-enrichment', () => ({
 
 const { searchIngredients } = await import('../ingredient-search');
 const { MIN_LEXICAL_SCORE } = await import('../lexical-search');
-const { clearUncardedRowsCacheForTests } = await import('../search-rows');
+const { clearUncardedRowsCacheForTests } = await import('../uncarded-search');
 
 const riceDbRow = {
   id: 'fct-rice',

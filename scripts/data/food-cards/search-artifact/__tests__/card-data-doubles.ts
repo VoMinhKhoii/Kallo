@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
 import { vi } from 'vitest';
-import type { CardTextSourceRow } from '@/lib/ai/matching/cards/catalog-sql';
 import {
   DIMS,
   floatToHalf,
 } from '@/lib/ai/matching/cards/search-index/search-core.mjs';
 import type { ReadOnlySql } from '../connect';
-import type { EmbedTextsFn } from '../embeddings/gemini-embedder';
-import type { Storage } from '../publish';
+import type { EmbedTextsFn } from '../embeddings/embeddings';
+import type { CardTextSourceRow } from '../fingerprint';
+import type { Storage } from '../gcs';
 
 export function rng(seed: number) {
   let a = seed;

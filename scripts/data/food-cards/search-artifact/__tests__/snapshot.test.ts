@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CardTextSourceRow } from '@/lib/ai/matching/cards/catalog-sql';
 import type { ReadOnlySql } from '../connect';
+import type { CardTextSourceRow } from '../fingerprint';
 import { NotReadyError, readCatalogSnapshot } from '../snapshot';
 
 function fakeSql(opts: {

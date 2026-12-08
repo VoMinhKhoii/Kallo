@@ -42,10 +42,7 @@ describe('checkParity', () => {
   });
 
   it('fails with no samples', () => {
-    const report = checkParity(input(data.texts), {
-      queries: [],
-      selfIndices: [],
-    });
+    const report = checkParity(input(data.texts), []);
     expect(report.passed).toBe(false);
   });
 });

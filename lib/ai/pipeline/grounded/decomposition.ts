@@ -148,9 +148,10 @@ export async function runGroundedDecomposition(args: {
         resolvePromptLocale(promptCtx)
       ),
       builder: buildDecompositionV2Prompt as (...a: unknown[]) => string,
-      templateSample: buildDecompositionV2Prompt(
-        samplePromptContext(promptCtx.outputLanguage)
-      ),
+      templateSample: () =>
+        buildDecompositionV2Prompt(
+          samplePromptContext(promptCtx.outputLanguage)
+        ),
       model: profile.decompositionModel,
     });
     let maxAttempt = 0;

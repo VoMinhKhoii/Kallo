@@ -4,22 +4,19 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { buildIndex, FILE_NAMES, writeArtifactFiles } from './artifact-files';
 import type { ReadOnlySql } from './connect';
-import { resolveCardEmbeddings } from './embeddings/embeddings';
 import {
+  createGcsEmbeddingStore,
+  createLocalEmbeddingStore,
   type EmbedTextsFn,
-  embedTextsWithGemini,
-} from './embeddings/gemini-embedder';
+  resolveCardEmbeddings,
+} from './embeddings/embeddings';
 import { readFingerprint } from './fingerprint';
-import type { createImmutable, download, upload } from './gcs';
+import type { Storage } from './gcs';
 import { checkParity, sampleQueries } from './parity';
 import { readCatalogSnapshot, type Snapshot } from './snapshot';
 import { ARTIFACT_FORMAT, artifactKey, buildSpec } from './spec';
 
-export interface Storage {
-  download: typeof download;
-  upload: typeof upload;
-  createImmutable: typeof createImmutable;
-}
+export type { Storage };
 
 export interface BuildDeps {
   sql: ReadOnlySql;
@@ -95,14 +92,17 @@ export async function runBuild(
   if (!isDeepStrictEqual(catalogSnapshot.fingerprint, fingerprint)) {
     throw new Error('card data changed while building; run the build again');
   }
+  const embeddingStore =
+    opts.bucket && !opts.dryRun
+      ? createGcsEmbeddingStore(storage, opts.bucket)
+      : opts.localCacheDir
+        ? createLocalEmbeddingStore(opts.localCacheDir)
+        : null;
   const { vectors, persistCache } = await resolveCardEmbeddings({
     sql,
-    storage,
-    bucket: opts.bucket,
-    dryRun: opts.dryRun,
-    localCacheDir: opts.localCacheDir,
+    store: embeddingStore,
     texts: catalogSnapshot.textStrings,
-    embedMissing: deps.embedMissing ?? embedTextsWithGemini,
+    embedMissing: deps.embedMissing,
     log,
   });
   const snapshot: Snapshot = { ...catalogSnapshot, texts: vectors };

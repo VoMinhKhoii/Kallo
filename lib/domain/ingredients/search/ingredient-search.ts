@@ -6,10 +6,10 @@ import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging
 import { attachCardDisplay } from './card-enrichment';
 import { lexicalSearch, MIN_LEXICAL_SCORE } from './lexical-search';
 import { loadRecentIngredients } from './recent-ingredients';
-import { rrfFuse } from './rrf-fusion';
-import { searchUncardedRows } from './search-rows';
+import { mergeUncardedHits, rrfFuse } from './rrf-fusion';
 import { semanticSupplement } from './semantic-search';
 import { backfillWithSubstringMatches } from './substring-backfill';
+import { searchUncardedRows } from './uncarded-search';
 
 export interface IngredientSearchParams {
   /** Whose recents to show when `q` is empty. */
@@ -53,55 +53,19 @@ export async function searchIngredients({
   );
 }
 
-function mergeUncardedHits(
-  fused: IngredientSearchResult[],
-  uncarded: IngredientSearchResult[],
-  bestCardLexicalScore: number,
-  limit: number
-): IngredientSearchResult[] {
-  if (uncarded.length === 0 || limit <= 0) return fused.slice(0, limit);
-  const promoted: IngredientSearchResult[] = [];
-  const reserved: IngredientSearchResult[] = [];
-  for (const row of uncarded) {
-    if (row.similarity > bestCardLexicalScore) promoted.push(row);
-    else reserved.push(row);
-  }
-  const reserveSlots =
-    reserved.length > 0
-      ? Math.min(reserved.length, Math.max(1, Math.floor(limit / 4)))
-      : 0;
-  const maxPromoted = Math.min(promoted.length, limit);
-  const topUncarded = promoted.slice(0, maxPromoted);
-  const usedIds = new Set(topUncarded.map((r) => r.id));
-  const uniqueFused = fused.filter((r) => !usedIds.has(r.id));
-  const remainingAfterTop = limit - topUncarded.length;
-  const cardBudget = Math.max(0, remainingAfterTop - reserveSlots);
-  const keptCards = uniqueFused.slice(
-    0,
-    Math.min(
-      uniqueFused.length,
-      Math.max(cardBudget, remainingAfterTop - reserved.length)
-    )
-  );
-  for (const card of keptCards) usedIds.add(card.id);
-  const tailUncarded = reserved
-    .filter((r) => !usedIds.has(r.id))
-    .slice(0, limit - topUncarded.length - keptCards.length);
-  return [...topUncarded, ...keptCards, ...tailUncarded];
-}
-
 async function rankedResults({
   userId,
   q,
   limit,
   allowLiveEmbedding,
 }: IngredientSearchParams): Promise<IngredientSearchResult[]> {
-  if (!q) return loadRecentIngredients(userId, limit);
+  const normalizedQ = q.normalize('NFC').trim();
+  if (!normalizedQ) return loadRecentIngredients(userId, limit);
 
   const [lexical, semantic, uncarded] = await Promise.all([
-    lexicalSearch(q, limit),
-    semanticSupplement(q, limit, allowLiveEmbedding),
-    searchUncardedRows(q, limit, MIN_LEXICAL_SCORE),
+    lexicalSearch(normalizedQ, limit),
+    semanticSupplement(normalizedQ, limit, allowLiveEmbedding),
+    searchUncardedRows(normalizedQ, limit, MIN_LEXICAL_SCORE),
   ]);
   const fused =
     semantic.length > 0 ? rrfFuse(lexical, semantic, limit) : lexical;
@@ -112,5 +76,5 @@ async function rankedResults({
     limit
   );
   if (ranked.length >= limit) return ranked;
-  return backfillWithSubstringMatches(ranked, q, limit);
+  return backfillWithSubstringMatches(ranked, normalizedQ, limit);
 }

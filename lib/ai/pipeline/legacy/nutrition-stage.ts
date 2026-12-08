@@ -222,10 +222,10 @@ export async function runNutritionStage(args: {
         stageLogId,
         name: 'nutrition',
         builder: nutritionPromptBuilder as (...a: unknown[]) => string,
-        templateSample: nutritionPromptBuilder([], [], [], SAMPLE_PROMPT_CTX),
+        templateSample: () =>
+          nutritionPromptBuilder([], [], [], SAMPLE_PROMPT_CTX),
         model: selectedNutritionModel,
       });
-
       let rawNutrition: RawNutritionAdjustment = await fetchWithTimeout(
         (signal) =>
           gemini.generateStructuredOutputStream(

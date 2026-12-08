@@ -20,7 +20,7 @@ export async function recordPromptVersion(args: {
   db: AppDb;
   name: string;
   builder: (...a: unknown[]) => string;
-  templateSample: string;
+  templateSample: string | (() => string);
   model: string;
 }): Promise<string | null> {
   if (!enabled()) return null;
@@ -29,12 +29,16 @@ export async function recordPromptVersion(args: {
   const cached = cache.get(key);
   if (cached) return cached;
   try {
+    const sample =
+      typeof args.templateSample === 'function'
+        ? args.templateSample()
+        : args.templateSample;
     const inserted = await args.db
       .insert(promptVersions)
       .values({
         name: args.name,
         codeHash,
-        templateSample: args.templateSample,
+        templateSample: sample,
         model: args.model,
         gitSha:
           process.env.GIT_COMMIT_SHA ??
@@ -148,7 +152,7 @@ export function buildLlmStageTrace(args: {
     | 'grounded-estimation'
     | 'grounded-estimation:global';
   builder: (...a: unknown[]) => string;
-  templateSample: string;
+  templateSample: string | (() => string);
   model: string;
 }):
   | {
@@ -182,6 +186,7 @@ export function buildLlmStageTrace(args: {
     get promptVersionId() {
       return resolvedPromptVersionId ?? pvIdPromise;
     },
-    promptRendered: args.templateSample,
+    promptRendered:
+      typeof args.templateSample === 'function' ? '' : args.templateSample,
   };
 }

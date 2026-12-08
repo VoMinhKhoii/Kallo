@@ -190,7 +190,7 @@ export async function runDecompositionStage(args: {
       stageLogId,
       name: 'decomposition',
       builder: decompositionPromptBuilder as (...a: unknown[]) => string,
-      templateSample: decompositionPromptBuilder(samplePromptContext()),
+      templateSample: () => decompositionPromptBuilder(samplePromptContext()),
       model: DECOMPOSITION_MODEL,
     });
 

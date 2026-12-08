@@ -1,12 +1,15 @@
 import {
-  CARD_TEXT_SOURCE_SQL,
   CATALOG_ROWS_SQL,
-  type CardTextSourceRow,
   type CatalogQueryRow,
-  deriveCardTextLinks,
 } from '@/lib/ai/matching/cards/catalog-sql';
 import type { ReadOnlySql } from './connect';
-import { type Fingerprint, readFingerprint } from './fingerprint';
+import {
+  CARD_TEXT_SOURCE_SQL,
+  type CardTextSourceRow,
+  deriveCardTextLinks,
+  type Fingerprint,
+  readFingerprint,
+} from './fingerprint';
 
 export interface CatalogSnapshot {
   fingerprint: Fingerprint;

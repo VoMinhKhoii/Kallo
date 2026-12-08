@@ -172,12 +172,13 @@ export async function runCallTwoStage(args: {
           resolvePromptLocale(promptCtx)
         ),
         builder: renderGeminiEstimatorPrompt as (...a: unknown[]) => string,
-        templateSample: renderGeminiEstimatorPrompt({
-          originalPrompt: '<user_meal>',
-          mealItems: [],
-          userContext: samplePromptContext(promptCtx.outputLanguage),
-          temperature: args.temperature,
-        }),
+        templateSample: () =>
+          renderGeminiEstimatorPrompt({
+            originalPrompt: '<user_meal>',
+            mealItems: [],
+            userContext: samplePromptContext(promptCtx.outputLanguage),
+            temperature: args.temperature,
+          }),
         model: args.profile.nutritionModel,
       });
       const result = await runCallTwo({

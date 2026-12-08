@@ -70,6 +70,40 @@ describe('recordPromptVersion — cache', () => {
     expect(mock.insert).toHaveBeenCalledTimes(1);
   });
 
+  it('evaluates a lazy templateSample thunk only on cache miss when enabled', async () => {
+    const mock = makeReturningMock([{ id: 'pv-lazy' }]);
+    const db = { ...mock, select: vi.fn() } as unknown as AppDb;
+    const builder = () => 'lazy-template';
+    const sample = vi.fn(() => 'static-sample');
+
+    await recordPromptVersion({
+      db,
+      name: 'lazy-test',
+      builder,
+      templateSample: sample,
+      model: 'gpt-4',
+    });
+    await recordPromptVersion({
+      db,
+      name: 'lazy-test',
+      builder,
+      templateSample: sample,
+      model: 'gpt-4',
+    });
+    expect(sample).toHaveBeenCalledTimes(1);
+
+    vi.stubEnv('PIPELINE_TRACE_ENABLED', 'false');
+    const disabledSample = vi.fn(() => 'never');
+    await recordPromptVersion({
+      db,
+      name: 'lazy-disabled',
+      builder,
+      templateSample: disabledSample,
+      model: 'gpt-4',
+    });
+    expect(disabledSample).not.toHaveBeenCalled();
+  });
+
   it('skips prompt_versions registration when PIPELINE_TRACE_ENABLED is false', async () => {
     vi.stubEnv('PIPELINE_TRACE_ENABLED', 'false');
     const mock = makeReturningMock([{ id: 'pv-d1' }]);

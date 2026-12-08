@@ -17,9 +17,9 @@ export interface ParityInput {
   index: Parameters<typeof indexTopK>[0];
 }
 
-export interface ParitySamples {
-  queries: number[][];
-  selfIndices: number[];
+export interface SampleQuery {
+  vector: number[];
+  selfText?: number;
 }
 
 export interface ParityReport {
@@ -35,9 +35,9 @@ export interface ParityReport {
 
 const top = (hits: Hit[], n: number) => hits.slice(0, n).map((h) => h.id);
 
-export function sampleQueries(texts: Uint16Array): ParitySamples {
+export function sampleQueries(texts: Uint16Array): SampleQuery[] {
   const count = texts.length / DIMS;
-  if (count === 0) return { queries: [], selfIndices: [] };
+  if (count === 0) return [];
   const selfCount = Math.min(15, count);
   const selfSet = new Set<number>();
   for (let k = 0; k < selfCount; k++) {
@@ -45,34 +45,35 @@ export function sampleQueries(texts: Uint16Array): ParitySamples {
       selfCount === 1 ? 0 : Math.floor((k * (count - 1)) / (selfCount - 1));
     selfSet.add(idx);
   }
-  const selfIndices = [...selfSet];
-  const queries: number[][] = [];
-  for (const idx of selfIndices) {
-    queries.push(
-      Array.from({ length: DIMS }, (_, j) => halfToFloat(texts[idx * DIMS + j]))
-    );
+  const samples: SampleQuery[] = [];
+  for (const idx of selfSet) {
+    samples.push({
+      vector: Array.from({ length: DIMS }, (_, j) =>
+        halfToFloat(texts[idx * DIMS + j])
+      ),
+      selfText: idx,
+    });
   }
   const pairCount = Math.min(15, Math.max(0, count - 1));
   for (let k = 0; k < pairCount; k++) {
     const a = Math.floor((k * (count - 1)) / Math.max(1, pairCount));
     const b = Math.min(count - 1, a + 1);
-    queries.push(
-      Array.from(
+    samples.push({
+      vector: Array.from(
         { length: DIMS },
         (_, j) =>
           halfToFloat(texts[a * DIMS + j]) + halfToFloat(texts[b * DIMS + j])
-      )
-    );
+      ),
+    });
   }
-  return { queries, selfIndices };
+  return samples;
 }
 
 export function checkParity(
   input: ParityInput,
-  samples: ParitySamples
+  samples: readonly SampleQuery[]
 ): ParityReport {
-  const { queries, selfIndices } = samples;
-  if (queries.length === 0) {
+  if (samples.length === 0) {
     return {
       samples: 0,
       minRecall: 0,
@@ -84,6 +85,7 @@ export function checkParity(
       passed: false,
     };
   }
+  const queries = samples.map((s) => s.vector);
   const viaIndex = searchTexts(
     input.store,
     queries,
@@ -106,7 +108,10 @@ export function checkParity(
 
   const recalls: number[] = [];
   let maxGap = 0;
-  queries.forEach((_, q) => {
+  let selfChecksTotal = 0;
+  let selfChecksPassed = 0;
+
+  samples.forEach((sample, q) => {
     const truth = new Set(top(exact[q], 30));
     const ours = top(viaIndex[q], 30);
     recalls.push(
@@ -114,7 +119,7 @@ export function checkParity(
         ? 0
         : ours.filter((id) => truth.has(id)).length / truth.size
     );
-    const prepared = prepareQuery(queries[q]);
+    const prepared = prepareQuery(sample.vector);
     for (const h of viaIndex[q].slice(0, 30)) {
       let gap = 1;
       for (const i of stringsOfRow.get(h.id) ?? []) {
@@ -123,40 +128,43 @@ export function checkParity(
       }
       maxGap = Math.max(maxGap, gap);
     }
-  });
-
-  let selfChecksPassed = 0;
-  selfIndices.forEach((textIdx, q) => {
-    const expectedRows = input.store.textRows[textIdx] ?? [];
-    if (expectedRows.length === 0) return;
-    const byId = new Map(viaIndex[q].map((h) => [h.id, h.similarity]));
-    const prepared = prepareQuery(queries[q]);
-    const selfSim = stringSimilarity(input.store, prepared, textIdx);
-    const allPresent = expectedRows.every((rowId) => {
-      const hitSim = byId.get(rowId);
-      return (
-        hitSim !== undefined &&
-        hitSim >= 0.999 &&
-        Math.abs(hitSim - selfSim) <= 1e-4
-      );
-    });
-    if (allPresent) selfChecksPassed++;
+    if (sample.selfText !== undefined) {
+      selfChecksTotal++;
+      const expectedRows = input.store.textRows[sample.selfText] ?? [];
+      if (expectedRows.length > 0) {
+        const byId = new Map(viaIndex[q].map((h) => [h.id, h.similarity]));
+        const selfSim = stringSimilarity(
+          input.store,
+          prepared,
+          sample.selfText
+        );
+        const allPresent = expectedRows.every((rowId) => {
+          const hitSim = byId.get(rowId);
+          return (
+            hitSim !== undefined &&
+            hitSim >= 0.999 &&
+            Math.abs(hitSim - selfSim) <= 1e-4
+          );
+        });
+        if (allPresent) selfChecksPassed++;
+      }
+    }
   });
 
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b) / xs.length;
   const report = {
-    samples: queries.length,
+    samples: samples.length,
     minRecall: Math.min(...recalls),
     meanRecall: mean(recalls),
     recallAtLeast08: recalls.filter((r) => r >= 0.8).length / recalls.length,
     selfChecksPassed,
-    selfChecksTotal: selfIndices.length,
+    selfChecksTotal,
     maxSimilarityGap: maxGap,
   };
   return {
     ...report,
     passed:
-      queries.length > 0 &&
+      samples.length > 0 &&
       viaIndex.every((hits) => hits.length > 0) &&
       report.selfChecksTotal > 0 &&
       report.selfChecksPassed === report.selfChecksTotal &&

@@ -4,7 +4,7 @@ import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging
 import { db } from '@/lib/infra/db/client';
 import { fetchRankedSearchRows } from './search-rows';
 
-const CATALOG_WAIT_MS = 500;
+const LEXICAL_CATALOG_WAIT_MS = 500;
 export const MIN_LEXICAL_SCORE = 0.4;
 
 export async function lexicalSearch(
@@ -12,7 +12,8 @@ export async function lexicalSearch(
   limit: number
 ): Promise<IngredientSearchResult[]> {
   const catalog =
-    (await cardIndexCatalog(CATALOG_WAIT_MS)) ?? (await getCardCatalog(db));
+    (await cardIndexCatalog(LEXICAL_CATALOG_WAIT_MS)) ??
+    (await getCardCatalog(db));
   if (!catalog) return [];
   const cardHits = catalog.lexical.searchScored(q, limit, MIN_LEXICAL_SCORE);
   if (cardHits.length === 0) return [];
