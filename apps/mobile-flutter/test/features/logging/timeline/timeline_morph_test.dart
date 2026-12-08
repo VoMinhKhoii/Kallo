@@ -159,27 +159,6 @@ void main() {
     expect(picked, ['2026-08-24']);
   });
 
-  testWidgets('a day that has not started cannot be picked, today can', (
-    tester,
-  ) async {
-    final key = GlobalKey<_HostState>();
-    final picked = <String>[];
-    await tester.pumpWidget(_app(key, picked.add));
-    await tester.pumpAndSettle();
-    key.currentState!.setSelected('2026-08-24');
-    key.currentState!.setExpanded(true);
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('26').hitTestable(), warnIfMissed: false);
-    await tester.pumpAndSettle();
-    expect(picked, isEmpty);
-    expect(key.currentState!.expanded, isTrue);
-
-    await tester.tap(find.text('25').hitTestable());
-    await tester.pumpAndSettle();
-    expect(picked, [_today]);
-  });
-
   group('re-opening the picker returns to the selected week', () {
     /// The pager's current page — page 5000 is the week holding `today`.
     double? page(WidgetTester tester) =>

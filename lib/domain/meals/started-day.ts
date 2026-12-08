@@ -8,6 +8,8 @@ export function assertDayHasStarted(
 ): void {
   const { dayStart } = getUtcDayRangeForLocalDate(date, timezoneOffset);
   if (dayStart.getTime() > now.getTime()) {
-    throw Errors.validationFailed('Chưa thể ghi bữa ăn cho một ngày chưa tới.');
+    throw Errors.validationFailed(
+      "You can't log a meal for a day that hasn't started yet."
+    );
   }
 }
