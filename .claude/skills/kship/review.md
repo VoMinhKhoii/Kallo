@@ -55,7 +55,7 @@ task notification, never a foreground `sleep`. Leave the pass file out in round 
 ```bash
 "$K"/neon-review.sh find "$CK" <sha> $SCR/neon-<name> $SCR/review-brief.md [$SCR/pass-<name>.md]
 # merge duplicates from the four find-*.md files; write each finding to $SCR/neon-<name>/F<n>.md
-# no findings: the round is clean, skip verify
+# no Neon findings: skip verify
 "$K"/neon-review.sh verify "$CK" <sha> $SCR/neon-<name> $SCR/review-brief.md $SCR/neon-<name>/F*.md
 ```
 A finding counts only when its `F<n>.verdict.md` starts with `VALID`.

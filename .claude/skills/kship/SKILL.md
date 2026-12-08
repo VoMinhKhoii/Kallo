@@ -23,7 +23,7 @@ allowed-tools:
 # Ship
 
 Local changes to a draft PR with green CI, a clean last review round on the current head, and
-every thread resolved. Reviewers are second opinions; we decide.
+every thread resolved or left open by the user. Reviewers are second opinions; we decide.
 
 Read `review.md` (next to this file) before the first review round and `evidence.md` before
 Phase 3c. `K` is `"$CK"/.claude/skills/kship`.
@@ -105,7 +105,7 @@ carries and when a fix-forward PR is reviewed as low. Fill every section of
 gh pr create --draft --base main --label "risk:<tier>" --title "<conventional title>" --body-file $SCR/pr-body.md
 ```
 
-- **Changes** ends with the last `scope.sh` line, the finding behind anything review added, and
+- **Changes** ends with the last `scope.sh` line (add it after review round 1), the finding behind anything review added, and
   `Not in this PR`: real problems found and left alone.
 - **Evidence** has 3c's output plus each review round: who ran, how many findings, what did not run.
 - **Regression of** is never blank. It is how fix-forward breakage gets counted.
@@ -136,7 +136,7 @@ PR ready for review: <url>  (draft, <branch>)
 Tier:      <tier, and what the owner reads>
 CI:        green
 Local:     <rounds, who, findings>
-PR review: <rounds, who>; clean on <sha>. Fixed <n>, rejected <n>
+PR review: <rounds, who>; <clean | open dispute: thread> on <sha>. Fixed <n>, rejected <n>
 Scope:     <lines when review started> to <lines now>; left out: <n>
 Evidence:  <what was shown>; not run: <what and why>
 ```
