@@ -66,6 +66,10 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(localTodayProvider, (previous, today) {
+      if (_selectedDate == previous) setState(() => _selectedDate = today);
+    });
+
     final session = ref.watch(currentSessionProvider);
     final userId = session?.user.id;
 

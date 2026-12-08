@@ -113,6 +113,37 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }
 
+  testWidgets('a screen showing today moves to the new day at midnight', (
+    tester,
+  ) async {
+    var now = at(0, 23, 50);
+    await openStripAt(tester, () => now);
+
+    now = at(1, 0, 0);
+    await tester.pump(const Duration(minutes: 10));
+    await tester.pumpAndSettle();
+
+    expect(loggingTo(tester), tomorrow);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a screen showing another day stays there at midnight', (
+    tester,
+  ) async {
+    var now = at(0, 23, 50);
+    await openStripAt(tester, () => now);
+    final earlier = addDays(today, -2);
+    await tester.tap(cell(earlier));
+    await tester.pumpAndSettle();
+
+    now = at(1, 0, 0);
+    await tester.pump(const Duration(minutes: 10));
+    await tester.pumpAndSettle();
+
+    expect(loggingTo(tester), earlier);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a strip open at midnight starts accepting the new day', (
     tester,
   ) async {
