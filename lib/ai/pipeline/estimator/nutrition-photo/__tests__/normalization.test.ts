@@ -283,6 +283,111 @@ describe('normalizeNutritionPhoto', () => {
     expect(core(label).calories).toBe(520);
   });
 
+  it('keeps every nutrient and the weight a menu prints', () => {
+    const label = read(
+      photo({
+        photoKind: 'menu_card',
+        servingSizeValue: '380',
+        servingSizeUnit: 'g',
+        servingSizeDescription: '1 bowl',
+        values: entries('per_serving', [
+          ['calories', '520', 'kcal'],
+          ['proteinGrams', '42', ''],
+          ['saltGrams', '1.8', 'g'],
+        ]),
+      })
+    );
+
+    expect(label).toMatchObject({
+      origin: 'menu',
+      servingSize: { value: 380, unit: 'g' },
+      perServing: { calories: 520, proteinGrams: 42, sodiumMg: 720 },
+    });
+  });
+
+  it('leaves calories blank when a menu prints only the macros', () => {
+    const label = read(
+      photo({
+        photoKind: 'menu_card',
+        values: entries('per_serving', [
+          ['proteinGrams', '10', 'g'],
+          ['carbsGrams', '20', 'g'],
+          ['fatGrams', '5', 'g'],
+        ]),
+      })
+    );
+
+    expect(core(label).calories).toBeNull();
+  });
+
+  it('reads a menu that prints calories alone, per 100 g and per serving', () => {
+    const label = read(
+      photo({
+        photoKind: 'menu_card',
+        values: [
+          ...entries('per_100', [['calories', '60', 'kcal']]),
+          ...entries('per_serving', [['calories', '210', 'kcal']]),
+        ],
+      })
+    );
+
+    expect(label).toMatchObject({
+      basis: 'per_serving',
+      perServing: { calories: 210, proteinGrams: null },
+    });
+  });
+
+  it('keeps whole-pack numbers on the pack when a smaller serving is printed', () => {
+    const pack = photo({
+      servingSizeValue: '100',
+      servingSizeUnit: 'g',
+      values: entries('per_container', [
+        ['calories', '600', 'kcal'],
+        ['proteinGrams', '12', 'g'],
+      ]),
+    });
+
+    expect(
+      read({ ...pack, netContentValue: '300', netContentUnit: 'g' })
+    ).toMatchObject({
+      basis: 'per_container',
+      netContent: { value: 300, unit: 'g' },
+      servingSize: { value: 100, unit: 'g' },
+      perContainer: { calories: 600 },
+    });
+    expect(read(pack)).toMatchObject({
+      basis: 'per_serving',
+      servingSize: null,
+      perServing: { calories: 600 },
+    });
+  });
+
+  it('keeps a half-readable table over the estimate', () => {
+    const label = read(
+      photo({
+        values: entries('per_100', [
+          ['proteinGrams', '3.2', 'g'],
+          ['carbsGrams', '4.8', 'g'],
+        ]),
+        estimate: {
+          basis: 'per_100ml',
+          calories: 64,
+          proteinGrams: 3.4,
+          carbsGrams: 4.7,
+          fatGrams: 3.6,
+        },
+      })
+    );
+
+    expect(label.origin).toBe('label');
+    expect(core(label)).toEqual({
+      calories: null,
+      proteinGrams: 3.2,
+      carbsGrams: 4.8,
+      fatGrams: null,
+    });
+  });
+
   it('keeps a menu that prints only per 100 g on that basis', () => {
     const label = read(
       photo({

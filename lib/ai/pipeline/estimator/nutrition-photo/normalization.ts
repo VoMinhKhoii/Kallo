@@ -1,16 +1,19 @@
-import { normalizeNutritionLabelOcr } from '@/lib/ai/pipeline/estimator/label-ocr/normalization';
+import {
+  hasMaterialMacroDisagreement,
+  normalizeNutritionColumn,
+  normalizeNutritionLabelOcr,
+} from '@/lib/ai/pipeline/estimator/label-ocr/normalization';
 import type {
   RawNutritionLabelOcr,
   RawNutritionValues,
 } from '@/lib/ai/pipeline/estimator/label-ocr/raw-schema';
-import { normalizeMacroCardOcr } from '@/lib/ai/pipeline/estimator/macro-card-ocr/normalization';
-import { rawMacroCardOcrSchema } from '@/lib/ai/pipeline/estimator/macro-card-ocr/raw-schema';
 import { NutritionLabelOcrError } from '@/lib/domain/nutrition/ocr/error';
 import {
   normalizeAmount,
   normalizeMeasure,
 } from '@/lib/domain/nutrition/ocr/printed-units';
 import {
+  macroCardScanSchema,
   type NutritionValues,
   nutritionLabelScanSchema,
   OCR_NUTRIENT_KEYS,
@@ -64,31 +67,11 @@ function printedColumns(raw: RawNutritionPhoto) {
     columns[entry.column] = column;
   }
   const present = Object.keys(columns) as PhotoColumn[];
-  if (present.length < 2) return columns;
-  for (const name of present) {
-    const column = columns[name];
-    const core = CORE_NUTRIENTS.filter((key) => column?.[key]).length;
-    if (core < 2) delete columns[name];
-  }
+  const core = (name: PhotoColumn) =>
+    CORE_NUTRIENTS.filter((key) => columns[name]?.[key]).length;
+  if (!present.some((name) => core(name) >= 2)) return columns;
+  for (const name of present) if (core(name) < 2) delete columns[name];
   return columns;
-}
-
-function hasCore(values: NutritionValues): boolean {
-  return (
-    values.calories !== null ||
-    (values.proteinGrams !== null &&
-      values.carbsGrams !== null &&
-      values.fatGrams !== null)
-  );
-}
-
-function hasCoreColumn(label: ParsedNutritionLabel): boolean {
-  return [
-    'per100g' in label ? label.per100g : null,
-    'per100ml' in label ? label.per100ml : null,
-    'perServing' in label ? label.perServing : null,
-    'perContainer' in label ? label.perContainer : null,
-  ].some((column) => column !== null && hasCore(column));
 }
 
 function per100Unit(raw: RawNutritionPhoto): 'g' | 'ml' {
@@ -99,6 +82,10 @@ function per100Unit(raw: RawNutritionPhoto): 'g' | 'ml' {
     unit: raw.netContentUnit || raw.servingSizeUnit,
   })?.unit;
   return printedUnit ?? 'g';
+}
+
+function clip(text: string, max: number): string | null {
+  return text.trim().slice(0, max) || null;
 }
 
 function measure(value: string, unit: string) {
@@ -164,25 +151,32 @@ function readTable(
 
 function readMenuCard(raw: RawNutritionPhoto): ParsedNutritionLabel {
   const { per_100, per_serving, per_container } = printedColumns(raw);
-  const column = per_serving ?? per_container ?? null;
-  if (per_100 && !column) {
-    const table = readTable(raw, 'menu');
-    if (table && hasCoreColumn(table)) return table;
+  const column = per_serving ?? per_container;
+  if (!column) {
+    const table = per_100 ? readTable(raw, 'menu') : null;
+    if (table) return table;
     throw new NutritionLabelOcrError('no_label_detected');
   }
-  const card = rawMacroCardOcrSchema.parse({
-    cardDetected: column !== null,
-    itemName: raw.productName || null,
-    servingSizeDescription: raw.servingSizeDescription || null,
-    evidence: raw.evidence || null,
-    calories: column?.calories ?? null,
-    proteinGrams: column?.proteinGrams ?? null,
-    carbsGrams: column?.carbsGrams ?? null,
-    fatGrams: column?.fatGrams ?? null,
-    fiberGrams: column?.fiberGrams ?? null,
-    confidence: raw.confidence,
+  const perServing = normalizeNutritionColumn(column);
+  const parsed = macroCardScanSchema.safeParse({
+    origin: 'menu',
+    basis: 'per_serving',
+    productName: clip(raw.productName, 200),
+    labelEvidence: clip(raw.evidence, 500),
+    servingSize: normalizeMeasure(
+      per_serving
+        ? { value: raw.servingSizeValue, unit: raw.servingSizeUnit }
+        : { value: raw.netContentValue, unit: raw.netContentUnit }
+    ),
+    servingSizeDescription: clip(raw.servingSizeDescription, 200),
+    servingsPerContainer: null,
+    confidence: hasMaterialMacroDisagreement(perServing)
+      ? 'low'
+      : raw.confidence,
+    perServing,
   });
-  return { ...normalizeMacroCardOcr(card), origin: 'menu' };
+  if (!parsed.success) throw new NutritionLabelOcrError('no_label_detected');
+  return parsed.data;
 }
 
 function estimateFrom(raw: RawNutritionPhoto): ParsedNutritionLabel | null {
@@ -202,7 +196,7 @@ function estimateFrom(raw: RawNutritionPhoto): ParsedNutritionLabel | null {
     carbsGrams: estimate.carbsGrams,
     fatGrams: estimate.fatGrams,
   };
-  const productName = raw.productName.trim().slice(0, 200) || null;
+  const productName = clip(raw.productName, 200);
   const parsed = nutritionLabelScanSchema.safeParse({
     origin: 'estimate',
     productName,
@@ -225,11 +219,10 @@ export function normalizeNutritionPhoto(
   raw: RawNutritionPhoto,
   { allowEstimate }: NormalizeNutritionPhotoOptions
 ): ParsedNutritionLabel {
-  const estimateOrThrow = (partial: ParsedNutritionLabel | null = null) => {
+  const estimateOrThrow = () => {
     const estimate = allowEstimate ? estimateFrom(raw) : null;
-    const result = estimate ?? partial;
-    if (!result) throw new NutritionLabelOcrError('no_label_detected');
-    return result;
+    if (!estimate) throw new NutritionLabelOcrError('no_label_detected');
+    return estimate;
   };
   switch (raw.photoKind) {
     case 'none':
@@ -238,10 +231,7 @@ export function normalizeNutritionPhoto(
       return readMenuCard(raw);
     case 'product_no_table':
       return estimateOrThrow();
-    case 'nutrition_table': {
-      const table = readTable(raw, 'label');
-      if (table && hasCoreColumn(table)) return table;
-      return estimateOrThrow(table);
-    }
+    case 'nutrition_table':
+      return readTable(raw, 'label') ?? estimateOrThrow();
   }
 }

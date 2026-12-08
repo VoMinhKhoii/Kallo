@@ -29,13 +29,15 @@ import {
 
 export { NutritionLabelOcrError } from '@/lib/domain/nutrition/ocr/error';
 
-function normalizeNutritionColumn(raw: RawNutritionValues): NutritionValues {
+export function normalizeNutritionColumn(
+  raw: RawNutritionValues
+): NutritionValues {
   return Object.fromEntries(
     NUTRIENT_KEYS.map((key) => [key, normalizeAmount(raw[key], key)])
   ) as NutritionValues;
 }
 
-function hasMaterialMacroDisagreement(values: NutritionValues): boolean {
+export function hasMaterialMacroDisagreement(values: NutritionValues): boolean {
   const { calories, proteinGrams, carbsGrams, fatGrams } = values;
   if (
     calories === null ||
@@ -112,10 +114,10 @@ export function normalizeNutritionLabelOcr(
       break;
     case 'per_container': {
       const netContent = normalizeMeasure(raw.netContent);
-      if (!netContent || metadata.servingsPerContainer === null) {
+      if (!netContent) {
         candidate = {
           ...metadata,
-          servingSize: metadata.servingSize ?? netContent,
+          servingSize: null,
           servingsPerContainer: 1,
           basis: 'per_serving',
           perServing: normalizeNutritionColumn(raw.perContainer),
@@ -126,7 +128,7 @@ export function normalizeNutritionLabelOcr(
         ...metadata,
         basis: raw.basis,
         netContent,
-        servingsPerContainer: metadata.servingsPerContainer,
+        servingsPerContainer: metadata.servingsPerContainer ?? 1,
         perContainer: normalizeNutritionColumn(raw.perContainer),
       };
       break;

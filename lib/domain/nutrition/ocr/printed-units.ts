@@ -199,6 +199,8 @@ export function normalizeAmount(
     return null;
   }
 
+  if (unit === '' && GRAM_NUTRIENTS.has(nutrient)) return value;
+
   const targetUnit = GRAM_NUTRIENTS.has(nutrient)
     ? 'g'
     : MICROGRAM_NUTRIENTS.has(nutrient)
