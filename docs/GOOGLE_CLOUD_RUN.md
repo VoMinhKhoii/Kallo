@@ -426,6 +426,14 @@ DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifa
 DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifact.ts --bucket kallo-prod-card-search --force
 ```
 
+## Single-call meal analysis
+
+Typed meals run one Claude Opus 5.5 call (`lib/ai/pipeline/single-call/`, ADR 0037) unless the repository variable `SINGLE_CALL_PIPELINE_ENABLED` is `false`. The deploy passes the variable to the service and mounts the Anthropic key whenever it is not `false`; a missing or unreadable key then fails the deploy before it starts.
+
+A failed call walks this waterfall: Opus on the Claude API, Opus on Vertex AI (needs its own quota, as Haiku does below), Sonnet 5.5 on the same answer schema, then the stable Gemini model.
+
+To turn it off, `gh variable set SINGLE_CALL_PIPELINE_ENABLED --body false` and deploy. For an immediate rollback without a deploy, `gcloud run services update <service> --update-env-vars SINGLE_CALL_PIPELINE_ENABLED=false`; the next deploy keeps whatever the repository variable says. With it off, meals run the grounded pipeline, the plain read and the hold described below.
+
 ## Meal pipeline model
 
 The repository variable `PIPELINE_MODEL_PROFILE` picks the models both meal
@@ -455,8 +463,9 @@ To start the trial:
 2. `gh variable set PIPELINE_MODEL_PROFILE --body haiku`, then deploy.
 
 To stop it, `gh variable delete PIPELINE_MODEL_PROFILE` and deploy. The secret is
-mounted only while the variable is `haiku`; with `haiku` set and the secret
-missing or unreadable, the deploy fails before it starts.
+mounted while the variable is `haiku` or the single-call analysis is on (see
+above); with either and the secret missing or unreadable, the deploy fails before
+it starts.
 
 ## Recommended naming
 

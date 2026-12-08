@@ -4,6 +4,8 @@ Read this before changing anything under `lib/ai/`. The root `AGENTS.md` still a
 
 ## The run, in order
 
+A typed meal first reaches `pipeline/precise-analysis.ts`. Unless `SINGLE_CALL_PIPELINE_ENABLED=false`, it runs **the single call** (`pipeline/single-call/`, [ADR 0037](../../docs/adr/0037-one-opus-call-reads-the-meal.md)): one Opus call returns dishes, parts, grams and macros; the answer is put in Call 1's shape and held to the text by the same text checks; matching only attaches micronutrients, the source id and alcohol to parts whose row agrees with the model's calories. Steps 1 to 7 below are the grounded pipeline, which runs when the switch is off.
+
 1. `pipeline/analyze-meal.ts` dispatches to `pipeline/grounded/orchestrator.ts` (v2, the default) or the flagged `pipeline/legacy/` fallback.
 2. **Call 1** decomposes the meal text into items and ingredients, with no grams. `pipeline/grounded/text-checks/` then holds its answer to the text: a weight, a calorie figure or a count stays only when the user typed it.
 3. **Matching** (`matching/`) starts per meal item while Call 1 still streams (`matching/streamed-matching.ts`). Card vector search runs in the container from the search artifact the deploy builds (`matching/cards/search-index/`), with the database search as fallback.
@@ -19,12 +21,15 @@ Read this before changing anything under `lib/ai/`. The root `AGENTS.md` still a
 - A count of the whole dish ("2 tô phở", "nửa dĩa cơm chiên") is the dish's `dishCount`, and its parts describe one unit. A part keeps a count only for an amount typed for that part.
 - The selector overrides Call 2's pick only on the same raw or cooked state.
 - `runPreciseAnalysis` is the one entry shared by the streaming route and the offline page captures, so a captured number is the app's number. Do not add a second path.
+- The single call's answer schema has no optional field and no per-part macros, and the model has no vessel field: each costs latency or accuracy that was measured (ADR 0037). Typed weights and typed calories are locked in code there too, and a food row never prices a food.
 - The plain read counts only the person's share of shared food, and is told their country's bowl of rice only when the text names rice (`plain-read/mentions-rice.ts`).
 - Call 2 chunks run against a wall-clock deadline and degrade to unresolved. A failed chunk is retried as two halves. A rescue mini-meal is waited for only briefly past Call 2.
 - An instance's database pool is small (2 by default, 8 in prod on the transaction-mode pooler), so matching sends one batched query at a time while Call 1 streams and flushes the queue when Call 1 ends.
 - `pipeline/grounded/call-two/fast-path.ts` (fully grounded simple meals skip Call 2) is unwired on purpose and tracked separately. Do not delete it.
 
 ## Switches
+
+- `SINGLE_CALL_PIPELINE_ENABLED=false` turns the single call off and sends typed meals through the grounded pipeline, the plain read and the hold. It is on by default and needs `ANTHROPIC_API_KEY`.
 
 - `PIPELINE_MODEL_PROFILE=haiku`: both calls run on Claude Haiku 5.5, falling back per call to Haiku on Vertex, then Gemini (`createPipelineLlm` in `provider/provider.ts`; setup in `docs/GOOGLE_CLOUD_RUN.md`). Gemini is the default.
 - `CANDIDATE_SELECTOR_ENABLED=false` turns the selector off.

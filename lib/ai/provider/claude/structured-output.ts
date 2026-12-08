@@ -35,12 +35,16 @@ const MAX_ATTEMPTS = 2;
 const CHUNK_INTERVAL_MS = 150;
 
 /**
- * Thinking off, per model. Sonnet 5.5 rejects `disabled` with a 400; its
- * thinking-off setting is `between_tools` (accepted at effort high or below).
+ * The least thinking each model accepts. Sonnet 5.5 rejects `disabled` with a 400;
+ * its off setting is `between_tools` (effort high or below). Opus 5.5 takes `adaptive`.
  */
-function thinkingOff(
+function leastThinking(
   model: string
-): Anthropic.ThinkingConfigDisabled | Anthropic.ThinkingConfigBetweenTools {
+):
+  | Anthropic.ThinkingConfigDisabled
+  | Anthropic.ThinkingConfigBetweenTools
+  | Anthropic.ThinkingConfigAdaptive {
+  if (model.startsWith('claude-opus-5-5')) return { type: 'adaptive' };
   return model.startsWith('claude-sonnet-5-5')
     ? { type: 'between_tools' }
     : { type: 'disabled' };
@@ -153,11 +157,11 @@ export function createClaudeStructuredOutput(
           {
             model: params.model,
             max_tokens: 16_000,
-            thinking: thinkingOff(params.model),
+            thinking: leastThinking(params.model),
             system: systemBlocks(params.systemPrompt),
             messages: [{ role: 'user', content: params.userMessage }],
             output_config: {
-              effort: 'medium',
+              effort: params.effort ?? 'medium',
               format: { type: 'json_schema', schema },
             },
           },

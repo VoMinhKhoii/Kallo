@@ -49,3 +49,7 @@ export const NUTRITION_TIMEOUT_MS = readStageTimeoutMs(
   'PIPELINE_NUTRITION_TIMEOUT_MS',
   30_000
 );
+export const SINGLE_CALL_TIMEOUT_MS = readStageTimeoutMs(
+  'PIPELINE_SINGLE_CALL_TIMEOUT_MS',
+  25_000
+);

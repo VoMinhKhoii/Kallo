@@ -36,7 +36,7 @@ const FORBIDDEN_PERSONALIZATION_FIELDS = new Set([
 export interface BuildPipelineRunRowInput {
   userId: string;
   requestId: string | null;
-  pipelineVersion: 'v1' | 'v2';
+  pipelineVersion: 'v1' | 'v2' | 'single';
   modelCall1: string;
   modelCall2: string;
   timings: { total: number };

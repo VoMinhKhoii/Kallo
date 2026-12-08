@@ -15,6 +15,8 @@ export interface StructuredOutputParams<T> {
   abortSignal?: AbortSignal;
   /** Fixes known value slips in a streamed answer before the schema parse. */
   repair?: (raw: unknown) => unknown;
+  effort?: 'low' | 'medium' | 'high';
+  claudeFallbackModel?: string;
 }
 
 export interface GeminiCallTrace {

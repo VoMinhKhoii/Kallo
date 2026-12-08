@@ -65,19 +65,21 @@ export function withClaudeRouting(
       }
       if (params.image) return viaGemini(fallback, opts);
       let attempts = 0;
-      for (const step of steps) {
-        const counted = countAttempts(
-          attempts ? fallbackHooks(opts, attempts, params.model) : opts
-        );
-        try {
-          return await viaClaude(step)(params, counted.opts);
-        } catch (err) {
-          if (params.abortSignal?.aborted) throw err;
-          attempts += counted.attempts();
-          console.warn(`[llm] ${params.model} failed (${describe(err)})`);
-          // The SDK's own errors are the provider failing, a dropped stream
-          // included; a bad answer is never one.
-          if (!(err instanceof Anthropic.AnthropicError)) break;
+      for (const call of claudeCalls(params)) {
+        for (const step of steps) {
+          const counted = countAttempts(
+            attempts ? fallbackHooks(opts, attempts, params.model) : opts
+          );
+          try {
+            return await viaClaude(step)(call, counted.opts);
+          } catch (err) {
+            if (params.abortSignal?.aborted) throw err;
+            attempts += counted.attempts();
+            console.warn(`[llm] ${call.model} failed (${describe(err)})`);
+            // The SDK's own errors are the provider failing, a dropped stream
+            // included; a bad answer is never one.
+            if (!(err instanceof Anthropic.AnthropicError)) break;
+          }
         }
       }
       console.warn(`[llm] re-running on ${options.fallbackModel}`);
@@ -96,6 +98,15 @@ export function withClaudeRouting(
       gemini.generateStructuredOutputStream
     ),
   };
+}
+
+function claudeCalls<T>(
+  params: StructuredOutputParams<T>
+): StructuredOutputParams<T>[] {
+  const { claudeFallbackModel, effort: _effort, ...rest } = params;
+  return claudeFallbackModel
+    ? [params, { ...rest, model: claudeFallbackModel }]
+    : [params];
 }
 
 type AttemptHooks = Pick<StreamOptions, 'onAttemptStart' | 'onAttemptComplete'>;

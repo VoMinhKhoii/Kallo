@@ -136,6 +136,22 @@ describe('createClaudeStructuredOutput', () => {
     });
   });
 
+  it('sends Opus adaptive thinking and the effort the call asks for', async () => {
+    const { client, stream } = fakeClaude([
+      { text: '{"dish":"Phở bò","grams":450}' },
+    ]);
+    await createClaudeStructuredOutput(client).generateStructuredOutputStream({
+      ...params(),
+      model: 'claude-opus-5-5',
+      effort: 'low',
+    });
+    expect(stream.mock.calls[0][0]).toMatchObject({
+      model: 'claude-opus-5-5',
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'low' },
+    });
+  });
+
   it('re-asks once after a schema slip', async () => {
     const { client, stream } = fakeClaude([
       { text: '{"dish":"Phở bò"}' },
