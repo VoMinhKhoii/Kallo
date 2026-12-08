@@ -27,8 +27,8 @@ export const food: FoodContent = {
   copy: {
     name: 'Trứng chiên',
     title: 'Trứng chiên bao nhiêu calo?',
-    metaTitle: (span) =>
-      `1 quả trứng chiên bao nhiêu calo? Trứng rán: ${span} kcal`,
+    metaTitle: () =>
+      '1 quả trứng chiên (trứng rán) bao nhiêu calo? Khoảng 111 kcal',
     description: (span) =>
       `Khoảng ${span} calo. Bốn lần ăn: một quả ốp la, hai quả rán hành, hai quả chiên không dầu và trứng chiên thịt bằm với cơm. Một quả ốp la khoảng 111 calo.`,
     lead: (span) =>
