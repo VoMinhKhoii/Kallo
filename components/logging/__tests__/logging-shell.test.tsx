@@ -385,6 +385,21 @@ describe('LoggingShell', () => {
       expect(mockReplace).not.toHaveBeenCalled();
     });
 
+    it('still opens yesterday from a link after moving to the new day', () => {
+      const { rerender } = renderShell({});
+      returnNextMorning();
+      expect(shownDate()).toBe('2026-05-07');
+
+      mockSearchParams.set('date', '2026-05-06');
+      rerender(
+        <QueryClientProvider client={queryClient}>
+          <LoggingShell profile={mockProfile} />
+        </QueryClientProvider>
+      );
+
+      expect(shownDate()).toBe('2026-05-06');
+    });
+
     it('moves the date in the URL along', () => {
       mockSearchParams.set('date', '2026-05-06');
       mockReplace.mockImplementationOnce((href: string) => {

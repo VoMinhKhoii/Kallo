@@ -105,8 +105,12 @@ export function LoggingShell({
     const previousToday = previousTodayRef.current;
     previousTodayRef.current = today;
     if (today === previousToday || selectedDate !== previousToday) return;
-    if (searchParams.get('date')) handleSelectDate(today);
-    else setSelectedDate(today);
+    if (searchParams.get('date')) {
+      handleSelectDate(today);
+      return;
+    }
+    lastUrlDateRef.current = today;
+    setSelectedDate(today);
   }, [today, selectedDate, searchParams, handleSelectDate]);
 
   const handleInitialMealApplied = useCallback(() => {
