@@ -90,7 +90,7 @@ class TurnstileController extends ChangeNotifier {
     final reload = _failed;
     _token = null;
     _failed = false;
-    if (reload) _interactive = false;
+    _interactive = false;
     _changed();
     _restartPage?.call(reload: reload);
   }

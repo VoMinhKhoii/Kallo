@@ -109,6 +109,21 @@ void main() {
     expect(reloads, 1);
   });
 
+  testWidgets('a retry after the checkbox has its own deadline', (
+    tester,
+  ) async {
+    final c =
+        TurnstileController()
+          ..attach(({required reload}) {})
+          ..handleMessage('{"type":"interactive","on":true}')
+          ..handleMessage('{"type":"token","token":"tok-1"}')
+          ..reset();
+    addTearDown(c.dispose);
+
+    await tester.pump(TurnstileController.answerDeadline);
+    expect(c.ready, isTrue);
+  });
+
   testWidgets('a new view does not inherit the old one\'s checkbox', (
     tester,
   ) async {
