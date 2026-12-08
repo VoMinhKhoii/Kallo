@@ -37,7 +37,7 @@ Future<bool> showAiConsentSheet(BuildContext context) async {
   return agreed ?? false;
 }
 
-/// Who receives what (Google Gemini on Vertex AI), that it is not used for
+/// Who receives what (Anthropic and Google), that it is not used for
 /// training, and where to read more — then Continue / Not now. Web
 /// counterpart: `components/privacy/ai-consent-dialog.tsx`.
 class AiConsentSheet extends ConsumerStatefulWidget {

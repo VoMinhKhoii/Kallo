@@ -1,7 +1,7 @@
 ---
 title: Chính sách quyền riêng tư
 description: Kallo thu thập dữ liệu gì, gửi những gì tới mô hình AI, giữ trong bao lâu, và bạn kiểm soát ra sao.
-lastUpdated: '2026-10-25'
+lastUpdated: '2026-12-08'
 ---
 
 Chính sách này giải thích VÕ MINH KHÔI ("Kallo", "chúng tôi") thu thập, sử
@@ -179,20 +179,53 @@ Chúng tôi **không** dùng nội dung của bạn để huấn luyện mô hì
 ### Hỏi ý bạn trước
 
 Lần đầu bạn dùng tính năng phân tích bữa ăn bằng AI hoặc quét nhãn, Kallo sẽ hỏi
-ý bạn **trước khi gửi bất cứ thứ gì** tới mô hình. Bạn có thể rút lại sự đồng ý
-bất cứ lúc nào trong **Cài đặt → Tùy chỉnh → Phân tích bữa ăn bằng AI**. Khi đó,
-tính năng phân tích bằng AI và quét nhãn sẽ ngừng, và tìm nguyên liệu không gửi
-gì tới Google nữa. Ghi thủ công vẫn dùng bình thường, với tìm nguyên liệu chuyển
-sang so khớp chữ, và quét mã vạch cũng vậy.
+ý bạn **trước khi gửi bất cứ thứ gì** tới mô hình. Nếu bạn đã đồng ý từ trước khi
+chính sách này nêu tên Anthropic, trang web và các bản ứng dụng đã cập nhật sẽ hỏi
+lại bạn một lần. Bạn có thể rút lại sự đồng ý bất cứ lúc nào trong **Cài đặt → Tùy
+chỉnh → Phân tích bữa ăn bằng AI**. Khi đó, tính năng phân tích bằng AI và quét
+nhãn sẽ ngừng, và tìm nguyên liệu không gửi gì tới Google nữa. Ghi thủ công vẫn
+dùng bình thường, với tìm nguyên liệu chuyển sang so khớp chữ, và quét mã vạch cũng
+vậy.
+
+### Công ty nào vận hành mô hình
+
+Kallo dùng mô hình của **Anthropic** (Claude) và **Google** (Gemini).
+
+- **Mô tả bữa ăn** được gửi tới Claude qua API của Anthropic. Nếu bước đó lỗi,
+  chính yêu cầu đó được gửi tới Claude chạy trên Google Cloud, hoặc tới Gemini. Mô
+  tả của Bữa xả được gửi tới Gemini.
+- **Ảnh bạn quét** được gửi tới Anthropic hoặc Google.
+- **Tên nguyên liệu** Kallo nhận ra trong bữa ăn, và chữ bạn gõ khi tìm nguyên
+  liệu, được gửi tới mô hình nhúng của Google để tìm thực phẩm khớp.
+
+### Điều gì xảy ra với dữ liệu đó ở phía Anthropic
+
+Phần này nói về những yêu cầu Kallo gửi thẳng tới API của Anthropic. Khi Claude
+chạy trên Google Cloud, Google là bên xử lý dữ liệu và phần tiếp theo được áp
+dụng.
+
+[Điều khoản thương mại](https://www.anthropic.com/legal/commercial-terms) của
+Anthropic **không** cho phép công ty này huấn luyện mô hình bằng nội dung Kallo gửi
+hay câu trả lời nhận về.
+
+Anthropic [xóa cả hai trong vòng 30 ngày](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data),
+trừ khi phải giữ lâu hơn để thực thi chính sách sử dụng của họ hoặc để tuân thủ
+pháp luật. Nếu hệ thống an toàn tự động đánh dấu một yêu cầu là vi phạm chính sách
+đó, Anthropic giữ yêu cầu và câu trả lời tối đa 2 năm, và giữ điểm đánh giá an toàn
+tối đa 7 năm.
+
+Anthropic [có thể xử lý yêu cầu tại Hoa Kỳ, châu Âu, châu Á hoặc Úc](https://privacy.claude.com/en/articles/7996890-where-are-your-servers-located-do-you-host-your-models-on-eu-servers),
+và lưu dữ liệu tại Hoa Kỳ. Mục 9 nói kỹ hơn.
 
 ### Điều gì xảy ra với dữ liệu đó ở phía Google
 
 Bản chính thức của Kallo gọi Gemini qua **Vertex AI trên Google Cloud**, tức bản
 dành cho doanh nghiệp chứ không phải ứng dụng Gemini cho người dùng phổ thông.
+Claude trên Google Cloud cũng chạy trên dịch vụ này.
 Theo điều khoản Google Cloud, nội dung gửi lên và kết quả trả về **không được
 dùng để huấn luyện hay tinh chỉnh mô hình của Google**.
 
-Có hai ngoại lệ:
+Có hai ngoại lệ khi Gemini xử lý yêu cầu:
 
 - **Lưu tạm tối đa 24 giờ.** Google giữ tạm nội dung đầu vào để những yêu cầu kế
   tiếp chạy nhanh hơn. Bản lưu tạm nằm tại trung tâm dữ liệu đã xử lý yêu cầu
@@ -245,7 +278,8 @@ thứ ba làm quảng cáo.
 | Nhà cung cấp | Vai trò | Dữ liệu tiếp cận |
 | --- | --- | --- |
 | Supabase | Xác thực, cơ sở dữ liệu, lưu trữ tệp | Tài khoản, toàn bộ dữ liệu ứng dụng, ảnh đại diện, ảnh góp ý và ảnh nhãn dinh dưỡng |
-| Google Cloud (Vertex AI, Gemini) | Phân tích bữa ăn bằng AI, đọc nhãn dinh dưỡng, tìm nguyên liệu | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh nhãn dinh dưỡng; chữ tìm nguyên liệu |
+| Anthropic (Claude API) | Phân tích bữa ăn bằng AI, đọc ảnh quét | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét, khi Claude đọc ảnh |
+| Google Cloud (Vertex AI: Gemini, và Claude khi cần dự phòng) | Phân tích bữa ăn bằng AI, đọc ảnh quét, tìm nguyên liệu | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét; chữ tìm nguyên liệu |
 | Google Cloud Run | Hạ tầng vận hành ứng dụng | Lưu lượng truy cập, nhật ký máy chủ |
 | Google Cloud Translate | Dịch dữ liệu nguyên liệu | Tên nguyên liệu |
 | Cloudflare | Phân phối nội dung, chống tấn công; lưu bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI trong 14 ngày | Siêu dữ liệu yêu cầu, địa chỉ IP; nội dung bữa ăn và câu trả lời của AI, lưu không kèm mã định danh tài khoản của bạn |
@@ -357,9 +391,11 @@ Cụ thể:
   ứng dụng được xử lý ngoài lãnh thổ Việt Nam.
 - **Cơ sở dữ liệu** do Supabase vận hành cũng đặt tại Singapore, ngay cạnh máy
   chủ ứng dụng.
-- **Phân tích bữa ăn bằng AI** đi qua điểm cuối toàn cầu của Vertex AI, nên có
-  thể chạy ở bất kỳ vùng nào Google vận hành, kể cả ngoài Việt Nam. Chỉ những
-  dữ liệu nêu ở mục 3 đi theo đường này.
+- **Phân tích bữa ăn và đọc ảnh bằng AI** có thể được xử lý ngoài Việt Nam.
+  Anthropic có thể xử lý yêu cầu tại Hoa Kỳ, châu Âu, châu Á hoặc Úc, và lưu dữ
+  liệu tại Hoa Kỳ. Yêu cầu gửi tới Google đi qua điểm cuối toàn cầu của Vertex AI,
+  nên có thể chạy ở bất kỳ vùng nào Google vận hành. Chỉ những dữ liệu nêu ở mục 3
+  đi theo các đường này.
 - **Bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI** được Cloudflare lưu
   tại khu vực châu Á - Thái Bình Dương trong 14 ngày.
 - **Báo cáo lỗi** (Sentry) được lưu tại Hoa Kỳ, còn **sự kiện sử dụng**

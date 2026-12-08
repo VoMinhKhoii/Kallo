@@ -9,7 +9,7 @@
  */
 export interface AiConsentGate {
   /**
-   * Whether consent is on record as far as this page knows — false means
+   * Whether consent to the current text is on record here — false means
    * `ensure()` will ask, so a "true" from it is consent granted just now.
    */
   consented: boolean;

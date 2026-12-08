@@ -20,9 +20,10 @@ class FakeApiClient extends ApiClient {
 
 const _consentedAt = '2026-09-25T12:10:00.000Z';
 
-ProfileRow _profile({String? consentedAt}) => ProfileRow({
+ProfileRow _profile({String? consentedAt, int? version}) => ProfileRow({
   'onboardingStep': 3,
   if (consentedAt != null) 'aiProcessingConsentedAt': consentedAt,
+  if (version != null) 'aiProcessingConsentVersion': version,
 });
 
 void main() {
@@ -73,6 +74,55 @@ void main() {
     });
   });
 
+  group('aiConsentIsCurrent — does the person have to be asked', () {
+    test('a consent from before versions, or to an older text, asks', () {
+      final unversioned = _profile(consentedAt: _consentedAt);
+      final older = _profile(
+        consentedAt: _consentedAt,
+        version: kAiConsentVersion - 1,
+      );
+
+      expect(aiConsentIsCurrent(profile: unversioned), isFalse);
+      expect(aiConsentIsCurrent(profile: older), isFalse);
+      expect(aiConsentOnRecord(profile: unversioned), isTrue);
+    });
+
+    test('a consent to this text does not ask', () {
+      expect(
+        aiConsentIsCurrent(
+          profile: _profile(
+            consentedAt: _consentedAt,
+            version: kAiConsentVersion,
+          ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('a version without a consent is no consent', () {
+      expect(
+        aiConsentIsCurrent(profile: _profile(version: kAiConsentVersion)),
+        isFalse,
+      );
+      expect(aiConsentIsCurrent(), isFalse);
+    });
+
+    test('an answer from this session wins over the profile', () {
+      final outdated = _profile(consentedAt: _consentedAt);
+      expect(aiConsentIsCurrent(recorded: true, profile: outdated), isTrue);
+      expect(
+        aiConsentIsCurrent(
+          recorded: false,
+          profile: _profile(
+            consentedAt: _consentedAt,
+            version: kAiConsentVersion,
+          ),
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('AiConsentRecord.record', () {
     late FakeApiClient api;
     late ProviderContainer container;
@@ -106,7 +156,10 @@ void main() {
       expect(stored, isTrue);
       // Records compare maps by identity, so check the two halves apart.
       expect(api.puts.single.$1, '/api/v1/profile/ai-consent');
-      expect(api.puts.single.$2, {'consented': true});
+      expect(api.puts.single.$2, {
+        'consented': true,
+        'version': kAiConsentVersion,
+      });
       expect(container.read(aiConsentProvider), isTrue);
       await container.read(profileProvider.future);
       expect(profileFetches, 2);

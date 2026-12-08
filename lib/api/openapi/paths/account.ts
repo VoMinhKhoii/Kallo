@@ -12,6 +12,7 @@ import {
   ref,
 } from '@/lib/api/openapi/components';
 import { appleTokenLinkBodySchema } from '@/lib/domain/apple-sign-in/contracts';
+import { AI_CONSENT_VERSION } from '@/lib/domain/privacy/consent-version';
 
 const TAGS = ['Account'];
 
@@ -140,8 +141,7 @@ export const ACCOUNT_PATHS: Record<string, PathItem> = {
     put: authed({
       operationId: 'updateAiProcessingConsent',
       summary: 'Grant or withdraw consent to third-party AI processing',
-      description:
-        'Meal descriptions, nutrition-label photos and ingredient search text are sent to Google Gemini (Vertex AI) to estimate nutrition. `consented: true` records the consent (now); `false` withdraws it. While no consent is recorded, `POST /api/analyze-meal` and `POST /api/v1/nutrition-label/scan` answer 403 `ai_consent_required`, and ingredient search skips live embedding calls.',
+      description: `Meal descriptions and scanned photos are sent to Anthropic (Claude) or Google (Gemini) to estimate nutrition, and ingredient search text to Google. \`consented: true\` records the consent (now); \`false\` withdraws it. Send \`version\` with a \`true\`: the version of the consent text the user was shown, currently ${AI_CONSENT_VERSION}. Without it the consent is accepted but does not count as agreement to any text newer than the one already on record. While no consent is recorded, \`POST /api/analyze-meal\` and \`POST /api/v1/nutrition-label/scan\` answer 403 \`ai_consent_required\`, and ingredient search skips live embedding calls.`,
       tags: TAGS,
       extraErrors: PAYLOAD_TOO_LARGE_ERROR,
       body: fromZod(aiConsentSchema),

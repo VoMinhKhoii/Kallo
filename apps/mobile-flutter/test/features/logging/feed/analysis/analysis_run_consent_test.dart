@@ -93,6 +93,7 @@ Future<_Harness> _pump(WidgetTester tester, {required bool consented}) async {
             'onboardingStep': 3,
             if (consented)
               'aiProcessingConsentedAt': '2026-09-25T12:10:00.000Z',
+            if (consented) 'aiProcessingConsentVersion': kAiConsentVersion,
           }),
         ),
       ],

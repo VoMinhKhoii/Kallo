@@ -1,0 +1,1 @@
+ALTER TABLE "user_profiles" ADD COLUMN "ai_processing_consent_version" smallint;

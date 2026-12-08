@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 
 /**
- * The one-time ask before Kallo first sends anything to the third-party AI
+ * The ask, once per consent text, before Kallo sends anything to the AI
  * (App Store 5.1.2(i)): who receives what, that it is not used for training,
  * and where to read more. "Continue" records consent; "Not now" sends nothing.
  *

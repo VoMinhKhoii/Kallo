@@ -65,6 +65,40 @@ describe('setAiProcessingConsent', () => {
     expect(result).toEqual({ aiProcessingConsentedAt: null });
   });
 
+  it('records which text was agreed to', async () => {
+    mockReturning.mockResolvedValue([{ consentedAt: new Date() }]);
+
+    await setAiProcessingConsent(true, 2);
+
+    expect(mockSet.mock.calls[0][0]).toMatchObject({
+      aiProcessingConsentVersion: 2,
+    });
+  });
+
+  it('leaves the recorded version alone when an old client says yes', async () => {
+    mockReturning.mockResolvedValue([{ consentedAt: new Date() }]);
+
+    await setAiProcessingConsent(true);
+
+    expect(mockSet.mock.calls[0][0].aiProcessingConsentVersion).toBeUndefined();
+  });
+
+  it('clears the version on withdrawal, so a later old-client yes is unversioned', async () => {
+    mockReturning.mockResolvedValue([{ consentedAt: null }]);
+
+    await setAiProcessingConsent(false, 2);
+
+    expect(mockSet.mock.calls[0][0]).toMatchObject({
+      aiProcessingConsentedAt: null,
+      aiProcessingConsentVersion: null,
+    });
+  });
+
+  it('rejects a version newer than the text this server knows', async () => {
+    await expect(setAiProcessingConsent(true, 3)).rejects.toThrow();
+    expect(mockSet).not.toHaveBeenCalled();
+  });
+
   it('rejects a non-boolean from a direct caller before touching the DB', async () => {
     await expect(setAiProcessingConsent('yes' as never)).rejects.toThrow();
     expect(mockSet).not.toHaveBeenCalled();

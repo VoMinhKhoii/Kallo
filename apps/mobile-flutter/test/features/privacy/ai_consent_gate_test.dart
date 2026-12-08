@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
+import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/features/privacy/logic/ai_consent_gate.dart';
 import 'package:kallo_mobile/features/privacy/widgets/ai_consent_sheet.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
@@ -20,6 +21,7 @@ Future<List<bool>> _pumpGate(
   WidgetTester tester, {
   required FakeApiClient api,
   required bool consented,
+  int? version = kAiConsentVersion,
 }) async {
   final answers = <bool>[];
   tester.view.physicalSize = const Size(390, 844);
@@ -35,6 +37,7 @@ Future<List<bool>> _pumpGate(
             'onboardingStep': 3,
             if (consented)
               'aiProcessingConsentedAt': '2026-09-25T12:10:00.000Z',
+            if (consented) 'aiProcessingConsentVersion': version,
           }),
         ),
       ],
@@ -97,7 +100,8 @@ void main() {
     await tester.tap(find.text('log meal'));
     await tester.pumpAndSettle();
     expect(find.byType(AiConsentSheet), findsOneWidget);
-    expect(find.textContaining('Gemini'), findsOneWidget);
+    expect(find.textContaining('Anthropic (Claude)'), findsOneWidget);
+    expect(find.textContaining('Google (Gemini)'), findsOneWidget);
     // The disclosure names every kind of text that reaches the AI.
     expect(find.textContaining('ingredient searches'), findsOneWidget);
     // The shared modal host owns safe-pane placement.
@@ -141,13 +145,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(answers, [true]);
-    expect(api.puts.single.$2, {'consented': true});
+    expect(api.puts.single.$2, {
+      'consented': true,
+      'version': kAiConsentVersion,
+    });
     expect(find.byType(AiConsentSheet), findsNothing);
 
     // The second AI action goes through without the sheet.
     await tester.tap(find.text('log meal'));
     await tester.pumpAndSettle();
     expect(answers, [true, true]);
+    expect(api.puts, hasLength(1));
+  });
+
+  testWidgets('someone who agreed to the older text is asked exactly once', (
+    tester,
+  ) async {
+    api.reply = (_) => {'aiProcessingConsentedAt': '2026-12-08T12:10:00.000Z'};
+    final answers = await _pumpGate(
+      tester,
+      api: api,
+      consented: true,
+      version: null,
+    );
+
+    await tester.tap(find.text('log meal'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AiConsentSheet), findsOneWidget);
+    expect(answers, isEmpty);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('log meal'));
+    await tester.pumpAndSettle();
+
+    expect(answers, [true, true]);
+    expect(find.byType(AiConsentSheet), findsNothing);
     expect(api.puts, hasLength(1));
   });
 
@@ -221,6 +254,7 @@ void main() {
       fetchGate.complete(const {
         'onboardingStep': 6,
         'aiProcessingConsentedAt': '2026-09-25T12:10:00.000Z',
+        'aiProcessingConsentVersion': kAiConsentVersion,
       });
       await tester.pumpAndSettle();
 

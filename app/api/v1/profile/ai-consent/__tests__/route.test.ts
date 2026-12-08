@@ -38,13 +38,24 @@ describe('PUT /api/v1/profile/ai-consent', () => {
       aiProcessingConsentedAt: '2026-09-25T12:10:00.000Z',
     });
 
-    const res = await PUT(put({ consented: true }));
+    const res = await PUT(put({ consented: true, version: 2 }));
 
     expect(res.status).toBe(200);
-    expect(setAiProcessingConsent).toHaveBeenCalledWith(true);
+    expect(setAiProcessingConsent).toHaveBeenCalledWith(true, 2);
     expect(await res.json()).toEqual({
       aiProcessingConsentedAt: '2026-09-25T12:10:00.000Z',
     });
+  });
+
+  it('accepts the body an iPhone build without versions sends', async () => {
+    setAiProcessingConsent.mockResolvedValue({
+      aiProcessingConsentedAt: '2026-12-08T12:10:00.000Z',
+    });
+
+    const res = await PUT(put({ consented: true }));
+
+    expect(res.status).toBe(200);
+    expect(setAiProcessingConsent).toHaveBeenCalledWith(true, undefined);
   });
 
   it('withdraws consent and returns null', async () => {
@@ -53,13 +64,15 @@ describe('PUT /api/v1/profile/ai-consent', () => {
     const res = await PUT(put({ consented: false }));
 
     expect(res.status).toBe(200);
-    expect(setAiProcessingConsent).toHaveBeenCalledWith(false);
+    expect(setAiProcessingConsent).toHaveBeenCalledWith(false, undefined);
     expect(await res.json()).toEqual({ aiProcessingConsentedAt: null });
   });
 
   it.each([
     [{}],
     [{ consented: 'yes' }],
+    [{ consented: true, version: 0 }],
+    [{ consented: true, version: 3 }],
     [{ autoShareToCircle: true }],
   ])('answers 400 for %j without writing', async (body) => {
     const res = await PUT(put(body));

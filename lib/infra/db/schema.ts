@@ -68,12 +68,13 @@ export const userProfiles = pgTable(
       withTimezone: true,
     }),
     // App Store 5.1.2(i) consent to send meal text and label photos to the
-    // third-party AI (Gemini on Vertex AI). NULL = never agreed or withdrawn:
+    // third-party AI (Claude or Gemini). NULL = never agreed or withdrawn:
     // every AI entry point refuses with `ai_consent_required` until the user
     // agrees through the one-time sheet (PUT /api/v1/profile/ai-consent).
     aiProcessingConsentedAt: timestamp('ai_processing_consented_at', {
       withTimezone: true,
     }),
+    aiProcessingConsentVersion: smallint('ai_processing_consent_version'),
     // Meal reminders (docs/NOTIFICATIONS.md → "Reminders"): on by default, one
     // switch in Settings. `time_zone` is the IANA zone the iOS app reports with
     // its push registration — the reminder tick reads the user's local clock

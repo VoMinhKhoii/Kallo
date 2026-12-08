@@ -1,7 +1,7 @@
 ---
 title: Privacy policy
 description: What Kallo collects, what actually reaches the AI model, how long it is kept, and the control you have over it.
-lastUpdated: '2026-10-25'
+lastUpdated: '2026-12-08'
 ---
 
 This policy describes how VÕ MINH KHÔI ("Kallo", "we") collects, uses,
@@ -171,19 +171,49 @@ We do **not** use your content to train shared AI models.
 ### Your permission comes first
 
 Kallo asks for your permission the first time you use AI meal analysis or label
-scanning, **before anything is sent** to the model. You can withdraw it at any
-time in **Settings → Preferences → AI meal analysis**. After that, AI analysis
-and label scanning stop, and ingredient search sends nothing to Google. Manual
-logging keeps working, with ingredient search falling back to text matching, and
-so does barcode scanning.
+scanning, **before anything is sent** to the model. If you agreed before this
+policy named Anthropic, the website and updated versions of the app ask you once
+more. You can withdraw your permission at any time in **Settings → Preferences →
+AI meal analysis**. After that, AI analysis and label scanning stop, and
+ingredient search sends nothing to Google. Manual logging keeps working, with
+ingredient search falling back to text matching, and so does barcode scanning.
+
+### Which companies run the model
+
+Kallo uses models from **Anthropic** (Claude) and **Google** (Gemini).
+
+- **Meal descriptions** go to Claude through Anthropic's API. If that fails, the
+  same request goes to Claude hosted on Google Cloud, or to Gemini. Cheat meal
+  descriptions go to Gemini.
+- **Photos you scan** go to Anthropic or Google.
+- **Ingredient names** Kallo finds in a meal, and the ones you search for, go to
+  Google's embedding model to find matching foods.
+
+### What happens to it on Anthropic's side
+
+This section covers requests Kallo sends straight to Anthropic's API. When Claude
+runs on Google Cloud, Google handles the data and the next section applies.
+
+Anthropic's [commercial terms](https://www.anthropic.com/legal/commercial-terms)
+do **not** allow it to train models on what Kallo sends or on the answers.
+
+Anthropic [deletes both within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data),
+unless it has to keep them longer to enforce its usage policy or to comply with
+the law. If its automated safety systems flag a request as breaking that policy,
+it keeps the request and the answer for up to 2 years, and the safety scores for
+up to 7 years.
+
+Anthropic [may process a request in the United States, Europe, Asia or Australia](https://privacy.claude.com/en/articles/7996890-where-are-your-servers-located-do-you-host-your-models-on-eu-servers),
+and it stores data in the United States. See section 9.
 
 ### What happens to it on Google's side
 
 Production Kallo calls Gemini through **Vertex AI on Google Cloud** — the
-enterprise service, not the consumer Gemini app. Under Google Cloud's terms,
-prompts and responses are **not used to train or fine-tune Google's models**.
+enterprise service, not the consumer Gemini app. Claude hosted on Google Cloud
+runs on the same service. Under Google Cloud's terms, prompts and responses are
+**not used to train or fine-tune Google's models**.
 
-There are two exceptions:
+There are two exceptions when Gemini runs the request:
 
 - **Caching for up to 24 hours.** Google caches inputs to reduce latency on
   subsequent requests. The cached copy sits in the data centre that served the
@@ -233,7 +263,8 @@ advertising.
 | Provider | Role | Data reached |
 | --- | --- | --- |
 | Supabase | Authentication, database, file storage | Account, all app data, avatars, feedback screenshots and label photos |
-| Google Cloud (Vertex AI, Gemini) | AI meal analysis, label reading, ingredient search | Meal text, country, cooking habits, language; nutrition label photos; ingredient search text |
+| Anthropic (Claude API) | AI meal analysis, reading scanned photos | Meal text, country, cooking habits, language; photos you scan, when Claude reads them |
+| Google Cloud (Vertex AI: Gemini, and Claude as a backup) | AI meal analysis, reading scanned photos, ingredient search | Meal text, country, cooking habits, language; photos you scan; ingredient search text |
 | Google Cloud Run | Application hosting | Request traffic, server logs |
 | Google Cloud Translate | Translating ingredient data | Ingredient names |
 | Cloudflare | Content delivery, attack protection; diagnostic records of AI meal analyses, kept 14 days | Request metadata, IP address; meal text and the AI's answers, stored without your account identifier |
@@ -339,9 +370,11 @@ you live. Specifically:
   is processed outside Vietnam.
 - **The database**, operated by Supabase, is also in Singapore, next to the
   application servers.
-- **AI meal analysis** goes through Vertex AI's global endpoint, so it may be
-  processed in any region Google operates in, including outside Vietnam. Only
-  the data listed in section 3 travels this path.
+- **AI meal analysis and photo reading** may be processed outside Vietnam.
+  Anthropic may process requests in the United States, Europe, Asia or Australia,
+  and stores data in the United States. Requests to Google go through Vertex AI's
+  global endpoint, so they may run in any region Google operates in. Only the data
+  listed in section 3 travels these paths.
 - **Diagnostic records of AI meal analyses** are stored by Cloudflare in its
   Asia-Pacific region for 14 days.
 - **Error reports** (Sentry) are stored in the United States, and **usage
