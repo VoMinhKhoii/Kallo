@@ -13,6 +13,8 @@ import {
   type TurnstileApi,
 } from '@/lib/infra/security/turnstile-script';
 
+export const TURNSTILE_ANSWER_DEADLINE_MS = 30_000;
+
 export interface TurnstileState {
   containerRef: RefObject<HTMLDivElement | null>;
   token: string | null;
@@ -72,6 +74,13 @@ export function useTurnstile(
       widgetRef.current = null;
     };
   }, [siteKey, language]);
+
+  const waiting = siteKey !== null && !token && !failed && !interactive;
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setTimeout(() => setFailed(true), TURNSTILE_ANSWER_DEADLINE_MS);
+    return () => clearTimeout(id);
+  }, [waiting]);
 
   const reset = useCallback(() => {
     setToken(null);

@@ -13,6 +13,12 @@ import 'turnstile_slot.dart';
 bool httpErrorEndsTurnstileCheck(Uri? failed, Uri page) =>
     failed == null || _isPage(failed, page);
 
+const int _nsUrlErrorCancelled = -999;
+
+@visibleForTesting
+bool loadErrorEndsTurnstileCheck(WebResourceError error) =>
+    (error.isForMainFrame ?? true) && error.errorCode != _nsUrlErrorCancelled;
+
 bool _isPage(Uri uri, Uri page) =>
     uri.host == page.host && uri.path == page.path;
 
@@ -70,7 +76,7 @@ class _TurnstileViewState extends State<TurnstileView> {
                           ? NavigationDecision.navigate
                           : NavigationDecision.prevent,
               onWebResourceError: (error) {
-                if (error.isForMainFrame ?? true) {
+                if (loadErrorEndsTurnstileCheck(error)) {
                   widget.controller.markFailed();
                 }
               },
@@ -86,9 +92,12 @@ class _TurnstileViewState extends State<TurnstileView> {
           )
           ..loadRequest(page);
     widget.controller.attach(
-      () => web.runJavaScript(
-        'window.kalloTurnstileReset && window.kalloTurnstileReset()',
-      ),
+      ({required reload}) =>
+          reload
+              ? web.loadRequest(page)
+              : web.runJavaScript(
+                'window.kalloTurnstileReset && window.kalloTurnstileReset()',
+              ),
     );
     _web = web;
   }

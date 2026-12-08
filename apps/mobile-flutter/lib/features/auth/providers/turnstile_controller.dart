@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -17,11 +18,14 @@ final turnstileEnabledProvider = Provider<bool>((ref) => true);
 class TurnstileController extends ChangeNotifier {
   TurnstileController({bool enabled = true}) : _required = enabled;
 
+  static const Duration answerDeadline = Duration(seconds: 30);
+
   bool _required;
   String? _token;
   bool _failed = false;
   bool _interactive = false;
-  Future<void> Function()? _resetPage;
+  void Function({required bool reload})? _restartPage;
+  Timer? _deadline;
 
   /// False when the check is off — in tests, or when the server has no site
   /// key — so sends go without a token.
@@ -68,25 +72,48 @@ class TurnstileController extends ChangeNotifier {
       default:
         return;
     }
-    notifyListeners();
+    _changed();
   }
 
   /// The page itself could not load.
   void markFailed() {
     if (_failed) return;
     _failed = true;
-    notifyListeners();
+    _changed();
   }
 
   /// Spend the current token and ask the widget for a fresh one.
   void reset() {
+    final reload = _failed;
     _token = null;
-    notifyListeners();
-    _resetPage?.call();
+    _failed = false;
+    if (reload) _interactive = false;
+    _changed();
+    _restartPage?.call(reload: reload);
   }
 
   /// Wired by [TurnstileView] once its page is loading.
-  void attach(Future<void> Function() resetPage) => _resetPage = resetPage;
+  void attach(void Function({required bool reload}) restartPage) {
+    _restartPage = restartPage;
+    _restartDeadline();
+  }
 
-  void detach() => _resetPage = null;
+  void detach() => _restartPage = null;
+
+  void _changed() {
+    _restartDeadline();
+    notifyListeners();
+  }
+
+  void _restartDeadline() {
+    _deadline?.cancel();
+    _deadline =
+        ready || _interactive ? null : Timer(answerDeadline, markFailed);
+  }
+
+  @override
+  void dispose() {
+    _deadline?.cancel();
+    super.dispose();
+  }
 }

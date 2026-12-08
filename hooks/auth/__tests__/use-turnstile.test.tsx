@@ -1,6 +1,10 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type TurnstileState, useTurnstile } from '@/hooks/auth/use-turnstile';
+import {
+  TURNSTILE_ANSWER_DEADLINE_MS,
+  type TurnstileState,
+  useTurnstile,
+} from '@/hooks/auth/use-turnstile';
 import type { TurnstileRenderOptions } from '@/lib/infra/security/turnstile-script';
 import { resetTurnstileLoader } from '@/lib/infra/security/turnstile-script';
 
@@ -84,6 +88,25 @@ describe('useTurnstile', () => {
     expect(state.interactive).toBe(true);
     act(() => options?.['after-interactive-callback']?.());
     expect(state.interactive).toBe(false);
+  });
+
+  it('stops waiting for a check that never answers, but not for a person at the checkbox', async () => {
+    vi.useFakeTimers();
+    try {
+      await mount('site-key');
+      act(() => options?.['before-interactive-callback']?.());
+      act(() => vi.advanceTimersByTime(TURNSTILE_ANSWER_DEADLINE_MS * 2));
+      expect(state.failed).toBe(false);
+
+      act(() => options?.['after-interactive-callback']?.());
+      act(() => vi.advanceTimersByTime(TURNSTILE_ANSWER_DEADLINE_MS));
+      expect(state.failed).toBe(true);
+
+      act(() => options?.callback?.('late'));
+      expect(state).toMatchObject({ failed: false, token: 'late' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does nothing without a site key (local dev)', async () => {
