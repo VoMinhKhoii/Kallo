@@ -36,7 +36,10 @@ const MICROGRAM_NUTRIENTS = new Set<keyof NutritionValues>([
   'vitaminHMcg',
 ]);
 
-export function parsePrintedNumber(token: string): number | null {
+export function parsePrintedNumber(
+  token: string,
+  grouping = true
+): number | null {
   const compact = token
     .trim()
     .replace(/[\s\u00a0']/g, '')
@@ -61,9 +64,10 @@ export function parsePrintedNumber(token: string): number | null {
     const separator = lastComma >= 0 ? ',' : '.';
     const escaped = separator === ',' ? ',' : '\\.';
     const grouped = new RegExp(`^[+-]?[1-9]\\d{0,2}(?:${escaped}\\d{3})+$`);
-    normalized = grouped.test(compact)
-      ? compact.replaceAll(separator, '')
-      : compact.replace(separator, '.');
+    normalized =
+      grouping && grouped.test(compact)
+        ? compact.replaceAll(separator, '')
+        : compact.replace(separator, '.');
   }
 
   if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized)) return null;
@@ -179,9 +183,11 @@ export function normalizeAmount(
   nutrient: keyof NutritionValues
 ): number | null {
   if (!raw || isPercentageToken(raw.value, raw.unit)) return null;
-  const value = parsePrintedNumber(raw.value);
-  if (value === null) return null;
   const unit = normalizeUnitToken(raw.unit).split('/')[0];
+  const inGrams =
+    GRAM_NUTRIENTS.has(nutrient) && ['', 'g', 'gram', 'grams'].includes(unit);
+  const value = parsePrintedNumber(raw.value, !inGrams);
+  if (value === null || inGrams) return value;
 
   if (nutrient === 'calories') {
     if (['', 'kcal', 'cal', 'calorie', 'calories'].includes(unit)) {
@@ -198,8 +204,6 @@ export function normalizeAmount(
     if (nutrient === 'vitaminDMcg') return value * 0.025;
     return null;
   }
-
-  if (unit === '' && GRAM_NUTRIENTS.has(nutrient)) return value;
 
   const targetUnit = GRAM_NUTRIENTS.has(nutrient)
     ? 'g'

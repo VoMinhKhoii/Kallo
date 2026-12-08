@@ -92,6 +92,16 @@ function measure(value: string, unit: string) {
   return value.trim() ? { value, unit } : null;
 }
 
+function servingMeasure(raw: RawNutritionPhoto) {
+  const described = raw.servingSizeDescription.match(/(\d[\d.,]*)\s*(g|ml)\b/i);
+  return (
+    normalizeMeasure(measure(raw.servingSizeValue, raw.servingSizeUnit)) ??
+    (described
+      ? normalizeMeasure({ value: described[1], unit: described[2] })
+      : null)
+  );
+}
+
 function rawLabelFrom(raw: RawNutritionPhoto): RawNutritionLabelOcr | null {
   const { per_100, per_serving, per_container } = printedColumns(raw);
   const metadata = {
@@ -114,23 +124,24 @@ function rawLabelFrom(raw: RawNutritionPhoto): RawNutritionLabelOcr | null {
       perServing: per_serving,
     } as RawNutritionLabelOcr;
   }
+  const netContent = measure(raw.netContentValue, raw.netContentUnit);
+  if (per_serving) {
+    return { ...metadata, basis: 'per_serving', perServing: per_serving };
+  }
+  if (per_container && (!per_100 || normalizeMeasure(netContent))) {
+    return {
+      ...metadata,
+      basis: 'per_container',
+      netContent,
+      perContainer: per_container,
+    };
+  }
   if (per_100) {
     return {
       ...metadata,
       basis: unit === 'ml' ? 'per_100ml' : 'per_100g',
       ...per100(per_100),
     } as RawNutritionLabelOcr;
-  }
-  if (per_serving) {
-    return { ...metadata, basis: 'per_serving', perServing: per_serving };
-  }
-  if (per_container) {
-    return {
-      ...metadata,
-      basis: 'per_container',
-      netContent: measure(raw.netContentValue, raw.netContentUnit),
-      perContainer: per_container,
-    };
   }
   return null;
 }
@@ -163,11 +174,9 @@ function readMenuCard(raw: RawNutritionPhoto): ParsedNutritionLabel {
     basis: 'per_serving',
     productName: clip(raw.productName, 200),
     labelEvidence: clip(raw.evidence, 500),
-    servingSize: normalizeMeasure(
-      per_serving
-        ? { value: raw.servingSizeValue, unit: raw.servingSizeUnit }
-        : { value: raw.netContentValue, unit: raw.netContentUnit }
-    ),
+    servingSize: per_serving
+      ? servingMeasure(raw)
+      : normalizeMeasure(measure(raw.netContentValue, raw.netContentUnit)),
     servingSizeDescription: clip(raw.servingSizeDescription, 200),
     servingsPerContainer: null,
     confidence: hasMaterialMacroDisagreement(perServing)

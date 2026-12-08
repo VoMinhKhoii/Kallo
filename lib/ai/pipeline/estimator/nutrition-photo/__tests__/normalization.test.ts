@@ -362,6 +362,84 @@ describe('normalizeNutritionPhoto', () => {
     });
   });
 
+  it('splits whole-pack numbers by the printed serving count', () => {
+    const pack = photo({
+      servingsPerContainer: '3',
+      values: entries('per_container', [
+        ['calories', '600', 'kcal'],
+        ['proteinGrams', '12', 'g'],
+      ]),
+    });
+
+    expect(
+      read({ ...pack, servingSizeValue: '100', servingSizeUnit: 'g' })
+    ).toMatchObject({
+      basis: 'per_container',
+      netContent: { value: 300, unit: 'g' },
+      perContainer: { calories: 600 },
+    });
+    expect(read(pack)).toMatchObject({
+      basis: 'per_serving',
+      servingsPerContainer: 3,
+      perServing: { calories: 200, proteinGrams: 4 },
+    });
+  });
+
+  it('opens on the pack when both per 100 g and the whole pack are printed', () => {
+    const both = photo({
+      netContentValue: '397',
+      netContentUnit: 'g',
+      values: [
+        ...entries('per_100', [
+          ['calories', '132', 'kcal'],
+          ['proteinGrams', '5.2', 'g'],
+        ]),
+        ...entries('per_container', [
+          ['calories', '524', 'kcal'],
+          ['proteinGrams', '20.64', 'g'],
+        ]),
+      ],
+    });
+
+    expect(read(both)).toMatchObject({
+      basis: 'per_container',
+      netContent: { value: 397, unit: 'g' },
+      perContainer: { calories: 524 },
+    });
+    expect(
+      read({ ...both, basis: 'per_100g', netContentValue: '' })
+    ).toMatchObject({ basis: 'per_100g', per100g: { calories: 132 } });
+  });
+
+  it('takes a menu weight from the serving wording when it is only there', () => {
+    const label = read(
+      photo({
+        photoKind: 'menu_card',
+        servingSizeValue: '9.2oz (261g)',
+        servingSizeDescription: '9.2oz (261g)',
+        values: entries('per_serving', [['calories', '500', 'kcal']]),
+      })
+    );
+
+    expect(label.servingSize).toEqual({ value: 261, unit: 'g' });
+  });
+
+  it('reads three decimals as decimals for grams and as thousands for mg', () => {
+    const label = read(
+      photo({
+        values: entries('per_serving', [
+          ['calories', '1.250', 'kcal'],
+          ['fatGrams', '21.835', 'g'],
+          ['sodiumMg', '1,250', 'mg'],
+        ]),
+      })
+    );
+
+    expect(label).toMatchObject({
+      perServing: { calories: 1250, fatGrams: 21.835, sodiumMg: 1250 },
+    });
+  });
+
   it('keeps a half-readable table over the estimate', () => {
     const label = read(
       photo({

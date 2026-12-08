@@ -37,6 +37,15 @@ export function normalizeNutritionColumn(
   ) as NutritionValues;
 }
 
+function divideColumn(values: NutritionValues, by: number): NutritionValues {
+  return Object.fromEntries(
+    NUTRIENT_KEYS.map((key) => {
+      const value = values[key];
+      return [key, value === null ? null : value / by];
+    })
+  ) as NutritionValues;
+}
+
 export function hasMaterialMacroDisagreement(values: NutritionValues): boolean {
   const { calories, proteinGrams, carbsGrams, fatGrams } = values;
   if (
@@ -113,24 +122,30 @@ export function normalizeNutritionLabelOcr(
       };
       break;
     case 'per_container': {
-      const netContent = normalizeMeasure(raw.netContent);
-      if (!netContent) {
-        candidate = {
-          ...metadata,
-          servingSize: null,
-          servingsPerContainer: 1,
-          basis: 'per_serving',
-          perServing: normalizeNutritionColumn(raw.perContainer),
-        };
-        break;
-      }
-      candidate = {
-        ...metadata,
-        basis: raw.basis,
-        netContent,
-        servingsPerContainer: metadata.servingsPerContainer ?? 1,
-        perContainer: normalizeNutritionColumn(raw.perContainer),
-      };
+      const { servingSize } = metadata;
+      const servings = metadata.servingsPerContainer;
+      const netContent =
+        normalizeMeasure(raw.netContent) ??
+        (servingSize && servings
+          ? { ...servingSize, value: servingSize.value * servings }
+          : null);
+      const pack = normalizeNutritionColumn(raw.perContainer);
+      const count = { servingsPerContainer: servings ?? 1 };
+      candidate = netContent
+        ? {
+            ...metadata,
+            ...count,
+            basis: raw.basis,
+            netContent,
+            perContainer: pack,
+          }
+        : {
+            ...metadata,
+            ...count,
+            servingSize: null,
+            basis: 'per_serving',
+            perServing: divideColumn(pack, count.servingsPerContainer),
+          };
       break;
     }
     case 'per_100g_and_serving':
