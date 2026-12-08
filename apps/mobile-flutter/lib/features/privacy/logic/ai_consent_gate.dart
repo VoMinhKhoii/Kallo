@@ -13,7 +13,7 @@ import '../../onboarding/providers/onboarding_providers.dart';
 import '../data/ai_consent_providers.dart';
 import '../widgets/ai_consent_sheet.dart';
 
-/// Resolves true when consent is on record — showing the one-time sheet first
+/// Resolves true when consent to this text is on record — showing the sheet first
 /// when it is not. False means the user chose "Not now": send nothing.
 ///
 /// A profile still loading is awaited rather than read as "no consent", so a

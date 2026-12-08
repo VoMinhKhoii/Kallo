@@ -6,17 +6,7 @@ import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 
-/// Records PUTs and answers with a canned consent state — never touches HTTP.
-class FakeApiClient extends ApiClient {
-  final List<(String, Object?)> puts = [];
-  Object? Function(Object? body)? reply;
-
-  @override
-  Future<T> put<T>(String path, [Object? body]) async {
-    puts.add((path, body));
-    return reply!(body) as T;
-  }
-}
+import 'ai_consent_test_support.dart';
 
 const _consentedAt = '2026-09-25T12:10:00.000Z';
 

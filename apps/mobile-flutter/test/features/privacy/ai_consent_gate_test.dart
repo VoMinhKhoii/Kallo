@@ -14,7 +14,7 @@ import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/shell/kallo_app_theme.dart';
 
 import '../../l10n_test_loader.dart';
-import 'ai_consent_providers_test.dart' show FakeApiClient;
+import 'ai_consent_test_support.dart';
 
 /// Mounts a button that asks the gate, in English, and records each answer.
 Future<List<bool>> _pumpGate(

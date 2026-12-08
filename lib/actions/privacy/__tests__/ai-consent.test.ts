@@ -25,6 +25,7 @@ vi.mock('@/lib/infra/db/client', () => ({
 }));
 
 import { setAiProcessingConsent } from '@/lib/actions/privacy/ai-consent';
+import { AI_CONSENT_VERSION } from '@/lib/domain/privacy/consent-version';
 
 const USER_ID = '9d1f2c44-7b3e-4a55-9c22-1aa2bb334455';
 
@@ -68,10 +69,10 @@ describe('setAiProcessingConsent', () => {
   it('records which text was agreed to', async () => {
     mockReturning.mockResolvedValue([{ consentedAt: new Date() }]);
 
-    await setAiProcessingConsent(true, 2);
+    await setAiProcessingConsent(true, AI_CONSENT_VERSION);
 
     expect(mockSet.mock.calls[0][0]).toMatchObject({
-      aiProcessingConsentVersion: 2,
+      aiProcessingConsentVersion: AI_CONSENT_VERSION,
     });
   });
 
@@ -86,7 +87,7 @@ describe('setAiProcessingConsent', () => {
   it('clears the version on withdrawal, so a later old-client yes is unversioned', async () => {
     mockReturning.mockResolvedValue([{ consentedAt: null }]);
 
-    await setAiProcessingConsent(false, 2);
+    await setAiProcessingConsent(false);
 
     expect(mockSet.mock.calls[0][0]).toMatchObject({
       aiProcessingConsentedAt: null,
@@ -95,7 +96,9 @@ describe('setAiProcessingConsent', () => {
   });
 
   it('rejects a version newer than the text this server knows', async () => {
-    await expect(setAiProcessingConsent(true, 3)).rejects.toThrow();
+    await expect(
+      setAiProcessingConsent(true, AI_CONSENT_VERSION + 1)
+    ).rejects.toThrow();
     expect(mockSet).not.toHaveBeenCalled();
   });
 

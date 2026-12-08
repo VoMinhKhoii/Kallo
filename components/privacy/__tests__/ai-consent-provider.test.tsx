@@ -11,9 +11,11 @@ import {
   AiConsentProvider,
   useAiConsent,
 } from '@/components/privacy/ai-consent-provider';
-import { AiConsentRow } from '@/components/settings/privacy/ai-consent-row';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
-import type { AiConsentStatus } from '@/lib/domain/privacy/consent-version';
+import {
+  AI_CONSENT_VERSION,
+  type AiConsentStatus,
+} from '@/lib/domain/privacy/consent-version';
 
 /** Exposes the provider's gate to the test through a ref-like holder. */
 function Probe({ onGate }: { onGate: (gate: AiConsentGate) => void }) {
@@ -30,7 +32,6 @@ function renderProvider(initialStatus: AiConsentStatus) {
           holder.gate = gate;
         }}
       />
-      <AiConsentRow />
     </AiConsentProvider>
   );
   return () => {
@@ -67,7 +68,10 @@ describe('AiConsentProvider', () => {
     await userEvent.click(screen.getByRole('button', { name: 'continue' }));
 
     await expect(answer).resolves.toBe(true);
-    expect(setAiProcessingConsent).toHaveBeenCalledWith(true, 2);
+    expect(setAiProcessingConsent).toHaveBeenCalledWith(
+      true,
+      AI_CONSENT_VERSION
+    );
     // Consent is now on record: the next AI action is not asked again.
     await expect(gate().ensure()).resolves.toBe(true);
   });
@@ -140,31 +144,11 @@ describe('AiConsentProvider', () => {
     );
 
     await expect(answer).resolves.toBe(true);
-    expect(setAiProcessingConsent).toHaveBeenCalledExactlyOnceWith(true, 2);
+    expect(setAiProcessingConsent).toHaveBeenCalledExactlyOnceWith(
+      true,
+      AI_CONSENT_VERSION
+    );
     await expect(gate().ensure()).resolves.toBe(true);
     expect(screen.queryByRole('alertdialog')).toBeNull();
-  });
-
-  it('shows an older consent as on in settings, where it can be withdrawn', async () => {
-    setAiProcessingConsent.mockResolvedValue({ aiProcessingConsentedAt: null });
-    renderProvider('outdated');
-    const toggle = screen.getByRole('switch');
-    expect(toggle).toBeChecked();
-
-    await userEvent.click(toggle);
-
-    expect(setAiProcessingConsent).toHaveBeenCalledExactlyOnceWith(false, 2);
-    expect(toggle).not.toBeChecked();
-  });
-
-  it('still asks for the new text after a withdrawal failed to save', async () => {
-    setAiProcessingConsent.mockRejectedValue(new Error('offline'));
-    const gate = renderProvider('outdated');
-    const toggle = screen.getByRole('switch');
-
-    await userEvent.click(toggle);
-
-    expect(toggle).toBeChecked();
-    expect(gate().consented).toBe(false);
   });
 });

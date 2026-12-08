@@ -14,7 +14,7 @@ export interface AiConsentGate {
    */
   consented: boolean;
   /**
-   * Resolve true when consent is on record — asking first when it is not.
+   * Resolve true when that consent is on record — asking first when it is not.
    * False means the user chose "Not now": send nothing.
    */
   ensure: () => Promise<boolean>;

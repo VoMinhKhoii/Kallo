@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AI_CONSENT_VERSION } from '@/lib/domain/privacy/consent-version';
 
 // Auth-before-body, malformed JSON and the 413 cap are covered for this route
 // in `lib/api/__tests__/protected-body-routes.test.ts`; this file covers the
@@ -38,10 +39,15 @@ describe('PUT /api/v1/profile/ai-consent', () => {
       aiProcessingConsentedAt: '2026-09-25T12:10:00.000Z',
     });
 
-    const res = await PUT(put({ consented: true, version: 2 }));
+    const res = await PUT(
+      put({ consented: true, version: AI_CONSENT_VERSION })
+    );
 
     expect(res.status).toBe(200);
-    expect(setAiProcessingConsent).toHaveBeenCalledWith(true, 2);
+    expect(setAiProcessingConsent).toHaveBeenCalledWith(
+      true,
+      AI_CONSENT_VERSION
+    );
     expect(await res.json()).toEqual({
       aiProcessingConsentedAt: '2026-09-25T12:10:00.000Z',
     });
@@ -72,7 +78,7 @@ describe('PUT /api/v1/profile/ai-consent', () => {
     [{}],
     [{ consented: 'yes' }],
     [{ consented: true, version: 0 }],
-    [{ consented: true, version: 3 }],
+    [{ consented: true, version: AI_CONSENT_VERSION + 1 }],
     [{ autoShareToCircle: true }],
   ])('answers 400 for %j without writing', async (body) => {
     const res = await PUT(put(body));

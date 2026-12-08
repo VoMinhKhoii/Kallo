@@ -117,7 +117,9 @@ export function AiConsentProvider({
     async (next: boolean) => {
       setStatus(next ? 'current' : 'none');
       try {
-        await setAiProcessingConsent(next, AI_CONSENT_VERSION);
+        await (next
+          ? setAiProcessingConsent(true, AI_CONSENT_VERSION)
+          : setAiProcessingConsent(false));
       } catch (error) {
         setStatus(status);
         throw error;
