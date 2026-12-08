@@ -1,0 +1,231 @@
+{
+  "capturedAt": "2026-11-26T04:16:40.205Z",
+  "modelProfile": "haiku",
+  "variants": [
+    {
+      "key": "mot-cai",
+      "text": "1 cái bánh giò cỡ vừa nhân thịt băm, mộc nhĩ, 1 quả trứng cút",
+      "ingredients": [
+        {
+          "name": "Vỏ bánh giò",
+          "grams": 82,
+          "kcal": 112,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Thịt heo băm",
+          "grams": 47,
+          "kcal": 107,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Mộc nhĩ",
+          "grams": 6,
+          "kcal": 17,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Trứng cút",
+          "grams": 10,
+          "kcal": 14,
+          "source": "FAO/INFOODS"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh giò nhân thịt băm mộc nhĩ",
+          "calories": 237,
+          "protein": 10,
+          "carbs": 16,
+          "fat": 15
+        },
+        {
+          "name": "Trứng cút luộc",
+          "calories": 14,
+          "protein": 1,
+          "carbs": 0,
+          "fat": 1
+        }
+      ]
+    },
+    {
+      "key": "kem-cha",
+      "text": "1 cái bánh giò nhân thịt kèm 2 lát chả lụa, chấm tương ớt",
+      "ingredients": [
+        {
+          "name": "Vỏ bánh giò",
+          "grams": 62,
+          "kcal": 140,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Thịt heo xay",
+          "grams": 41,
+          "kcal": 103,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Hành khô",
+          "grams": 5,
+          "kcal": 3,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Mộc nhĩ",
+          "grams": 3,
+          "kcal": 1,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Chả lụa",
+          "grams": 51,
+          "kcal": 68,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Tương",
+          "grams": 10,
+          "kcal": 5,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Ớt",
+          "grams": 1,
+          "kcal": 0,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Đường",
+          "grams": 2,
+          "kcal": 8,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Giấm",
+          "grams": 1,
+          "kcal": 0,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Tỏi",
+          "grams": 1,
+          "kcal": 1,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 1,
+          "kcal": 11,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh giò nhân thịt",
+          "calories": 248,
+          "protein": 9,
+          "carbs": 11,
+          "fat": 19
+        },
+        {
+          "name": "Chả lụa",
+          "calories": 68,
+          "protein": 11,
+          "carbs": 0,
+          "fat": 3
+        },
+        {
+          "name": "Tương ớt",
+          "calories": 24,
+          "protein": 1,
+          "carbs": 3,
+          "fat": 1
+        }
+      ]
+    },
+    {
+      "key": "hai-cai-nho",
+      "text": "2 cái bánh giò nhỏ nhân thịt băm mộc nhĩ, không có trứng",
+      "ingredients": [
+        {
+          "name": "Vỏ bánh giò",
+          "grams": 87,
+          "kcal": 171,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Thịt heo băm",
+          "grams": 101,
+          "kcal": 220,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Mộc nhĩ",
+          "grams": 3,
+          "kcal": 7,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Hành",
+          "grams": 9,
+          "kcal": 2,
+          "source": "FAO/INFOODS"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh giò nhân thịt băm mộc nhĩ",
+          "calories": 400,
+          "protein": 17,
+          "carbs": 14,
+          "fat": 31
+        }
+      ]
+    },
+    {
+      "key": "dac-biet",
+      "text": "1 cái bánh giò cỡ lớn khoảng 250g, nhân thịt băm, 2 quả trứng cút, lạp xưởng, nấm hương",
+      "ingredients": [
+        {
+          "name": "Vỏ bánh giò",
+          "grams": 157,
+          "kcal": 202,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Thịt heo băm",
+          "grams": 52,
+          "kcal": 135,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Trứng cút",
+          "grams": 18,
+          "kcal": 28,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Lạp xưởng",
+          "grams": 16,
+          "kcal": 91,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Nấm hương",
+          "grams": 5,
+          "kcal": 13,
+          "source": "FAO/INFOODS"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh giò nhân thịt",
+          "calories": 469,
+          "protein": 20,
+          "carbs": 27,
+          "fat": 31
+        }
+      ]
+    }
+  ]
+}

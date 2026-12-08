@@ -1,0 +1,139 @@
+{
+  "capturedAt": "2026-11-26T04:21:23.093Z",
+  "modelProfile": "haiku",
+  "variants": [
+    {
+      "key": "mot-qua",
+      "text": "1 quả trứng gà chiên ốp la, chiên với 1 muỗng cà phê dầu ăn",
+      "ingredients": [
+        {
+          "name": "Trứng gà",
+          "grams": 45,
+          "kcal": 67,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 5,
+          "kcal": 45,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Trứng gà chiên ốp la",
+          "calories": 111,
+          "protein": 6,
+          "carbs": 0,
+          "fat": 10
+        }
+      ]
+    },
+    {
+      "key": "hai-qua-ran-hanh",
+      "text": "Trứng rán hành 2 quả trứng gà, rán với 1 thìa canh dầu",
+      "ingredients": [
+        {
+          "name": "Trứng gà",
+          "grams": 89,
+          "kcal": 133,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Hành lá",
+          "grams": 14,
+          "kcal": 5,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 13,
+          "kcal": 117,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Trứng rán hành",
+          "calories": 254,
+          "protein": 11,
+          "carbs": 2,
+          "fat": 22
+        }
+      ]
+    },
+    {
+      "key": "khong-dau",
+      "text": "2 quả trứng gà chiên bằng chảo chống dính, không dùng dầu",
+      "ingredients": [
+        {
+          "name": "Trứng gà",
+          "grams": 97,
+          "kcal": 141,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Trứng gà chiên",
+          "calories": 141,
+          "protein": 13,
+          "carbs": 1,
+          "fat": 10
+        }
+      ]
+    },
+    {
+      "key": "thit-bam-com",
+      "text": "Trứng chiên thịt bằm: 2 quả trứng gà, 50g thịt heo bằm, hành lá, 1 muỗng canh dầu, ăn với 1 chén cơm",
+      "ingredients": [
+        {
+          "name": "Trứng gà",
+          "grams": 101,
+          "kcal": 151,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Thịt heo bằm",
+          "grams": 50,
+          "kcal": 129,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Hành lá",
+          "grams": 14,
+          "kcal": 5,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 14,
+          "kcal": 122,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Cơm",
+          "grams": 120,
+          "kcal": 152,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Trứng chiên thịt bằm",
+          "calories": 408,
+          "protein": 21,
+          "carbs": 2,
+          "fat": 35
+        },
+        {
+          "name": "Cơm trắng",
+          "calories": 152,
+          "protein": 3,
+          "carbs": 34,
+          "fat": 0
+        }
+      ]
+    }
+  ]
+}
