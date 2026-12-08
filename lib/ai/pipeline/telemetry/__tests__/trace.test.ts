@@ -27,6 +27,7 @@ function makeReturningMock(rows: { id: string }[]) {
 }
 
 beforeEach(async () => {
+  vi.stubEnv('PIPELINE_TRACE_ENABLED', 'true');
   emitSpy.mockReset();
   vi.resetModules();
   const mod = await import('@/lib/ai/pipeline/telemetry/trace');
@@ -69,10 +70,11 @@ describe('recordPromptVersion — cache', () => {
     expect(mock.insert).toHaveBeenCalledTimes(1);
   });
 
-  it('registers prompt versions even when PIPELINE_TRACE_ENABLED is false', async () => {
+  it('skips prompt_versions registration when PIPELINE_TRACE_ENABLED is false', async () => {
     vi.stubEnv('PIPELINE_TRACE_ENABLED', 'false');
     const mock = makeReturningMock([{ id: 'pv-d1' }]);
     const db = { ...mock, select: vi.fn() } as unknown as AppDb;
+    const promptVersionsUsed = new Map<string, string>();
 
     const id = await recordPromptVersion({
       db,
@@ -81,9 +83,18 @@ describe('recordPromptVersion — cache', () => {
       templateSample: 'tpl',
       model: 'claude-haiku-5-5',
     });
+    const callTrace = buildLlmStageTrace({
+      trace: { db, requestId: 'req-1', promptVersionsUsed },
+      stageLogId: 'stage-1',
+      name: 'grounded-estimation',
+      builder: () => 'template',
+      templateSample: 'tpl',
+      model: 'claude-haiku-5-5',
+    });
 
-    expect(id).toBe('pv-d1');
-    expect(mock.insert).toHaveBeenCalledTimes(1);
+    expect(id).toBeNull();
+    expect(callTrace).toBeUndefined();
+    expect(mock.insert).not.toHaveBeenCalled();
   });
 });
 

@@ -326,7 +326,7 @@ build that does not load, not a flake to retry around.
 - **Rollback.** Moving traffic back to an older revision keeps that
   revision's build. Redeploying an older commit rebuilds from today's database
   if that commit has the builder; a commit without it gets `CARD_INDEX_URI=`
-  (empty: the database path).
+  (empty).
 - **Card data changed outside a deploy** (`translate-usda`, `sync-cards.ts`,
   NIN scripts, SQL by hand): running containers keep their pinned build, so a
   new or renamed food is not searchable until a deploy rebuilds it (nutrition
@@ -334,7 +334,7 @@ build that does not load, not a flake to retry around.
   meal). `card-index-refresh.yml` closes the gap: nightly at 02:00 Vietnam
   time, and when `translate-usda.yml` finishes, it runs the serving commit's
   builder against today's data and, when the build differs from the one the
-  serving revision is pinned to (or card strings await embeddings), dispatches
+  serving revision is pinned to, dispatches
   the prod deploy of that same commit, never main's tip; the deploy waits for
   approval like any other. That deploy carries `expected_serving_sha`: after
   approval, under the lease, it stops before changing anything unless that
@@ -345,11 +345,12 @@ build that does not load, not a flake to retry around.
   script reported a held lease as acquired. The refresh skips while a prod deploy is open, while traffic is
   split, and when the kill switch is on. Run it by hand after a data edit:
   `gh workflow run card-index-refresh.yml --ref main`.
-- **Kill switch.** `CARD_INDEX_ENABLED=false` sends every search back to the
-  database. `--update-env-vars` merges, so it stays set across deploys until
-  removed. A service update creates a revision from the service template,
-  which after a failed smoke is the unpromoted candidate, so check where
-  traffic is first:
+- **Kill switch.** `CARD_INDEX_ENABLED=false` disables the vector search worker
+  and puts every meal and manual search on in-memory lexical-only matching (no
+  Postgres vector fallback). `--update-env-vars` merges, so it stays set across
+  deploys until removed. A service update creates a revision from the service
+  template, which after a failed smoke is the unpromoted candidate, so check
+  where traffic is first:
 
   ```bash
   gcloud run services describe kallo-prod --region=asia-southeast1 \
@@ -363,11 +364,8 @@ build that does not load, not a flake to retry around.
 
   To turn it back on: `--remove-env-vars=CARD_INDEX_ENABLED`.
 
-  On the database path, each matching call has 9 s in all (the vector search
-  8 s, nutrition a 1 s reserve) and a cold container's catalog load now counts
-  inside it, so with the kill switch on a cold container matches more meals on
-  the word arms alone than before; before, the same wait could run past the
-  10 s stage deadline and fail the meal instead.
+  Use it only as a last resort when the native vector worker itself is crashing
+  or hanging, because disabling it drops semantic vector recall until re-enabled.
 - **A hung worker.** A search gets at most 2 s; the worker is replaced after
   three searches in a row that had the full 2 s and still got no answer, spread
   over at least 2 s (one stall that times out several searches at once is not
@@ -421,9 +419,9 @@ owner's gcloud login):
 ```bash
 # Build and gate without uploading:
 DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifact.ts --dry-run --out /tmp/card-artifact
-# Publish, replacing the build for the current key. Required after
-# re-embedding card strings under unchanged ids, which the fingerprint only
-# samples:
+# Publish, replacing the build for the current key (reuses cached vectors from
+# f1/by-key/embeddings.json; changing EMBEDDING_MODEL in spec.ts automatically
+# discards the old-model cache and re-embeds all strings):
 DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifact.ts --bucket kallo-prod-card-search --force
 ```
 
@@ -567,8 +565,8 @@ export GCP_RUNTIME_SERVICE_ACCOUNT="$GCP_RUNTIME_SA_ID@$GCP_PROJECT_ID.iam.gserv
 The deployer must be able to push images, create/update/delete Cloud Run
 services, attach the runtime service account, access Secret Manager for
 pre-deploy validation and database reset operations, and call Vertex AI — the
-"Backfill food embeddings" deploy step runs `scripts/db/backfill_embeddings.ts`
-with `AI_PROVIDER=vertex` under the deployer's own ADC.
+"Build card search artifact" deploy step embeds new card strings via Vertex AI
+(`AI_PROVIDER=vertex`) under the deployer's own ADC.
 
 ```bash
 gcloud projects add-iam-policy-binding "$GCP_PROJECT_ID" \

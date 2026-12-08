@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildLexicalIndex } from '@/lib/ai/matching/cards/lexical-index';
 
 const execute = vi.fn();
 const resolveQueryEmbedding = vi.fn();
@@ -7,7 +8,7 @@ const generateEmbeddingBatch = vi.fn();
 const cardIndexCatalog = vi.fn();
 const searchCardIndex = vi.fn();
 const getCardCatalog = vi.fn();
-const lexicalCatalogSearch = vi.fn();
+const lexicalCatalogSearchScored = vi.fn();
 
 vi.mock('@/lib/infra/db/client', () => ({
   db: { execute },
@@ -37,6 +38,7 @@ vi.mock('../card-enrichment', () => ({
 }));
 
 const { searchIngredients } = await import('../ingredient-search');
+const { MIN_LEXICAL_SCORE } = await import('../lexical-search');
 
 const riceDbRow = {
   id: 'fct-rice',
@@ -54,6 +56,10 @@ function sqlOfCall(index: number): string {
   return JSON.stringify(execute.mock.calls[index][0]);
 }
 
+function scoredHits(ids: string[], score = 0.9) {
+  return ids.map((id, i) => ({ id, score: Math.max(0.3, score - i * 0.01) }));
+}
+
 beforeEach(() => {
   execute.mockReset();
   resolveQueryEmbedding.mockReset();
@@ -62,23 +68,26 @@ beforeEach(() => {
   cardIndexCatalog.mockReset();
   searchCardIndex.mockReset();
   getCardCatalog.mockReset();
-  lexicalCatalogSearch.mockReset();
+  lexicalCatalogSearchScored.mockReset();
 
   cardIndexCatalog.mockResolvedValue({
-    lexical: { search: lexicalCatalogSearch },
+    lexical: { searchScored: lexicalCatalogSearchScored },
   });
   getCardCatalog.mockResolvedValue(null);
-  lexicalCatalogSearch.mockReturnValue([]);
+  lexicalCatalogSearchScored.mockReturnValue([]);
   searchCardIndex.mockResolvedValue([[]]);
   resolveQueryEmbedding.mockResolvedValue(null);
   generateEmbeddingBatch.mockResolvedValue([]);
+  execute.mockResolvedValue([]);
 });
 
 describe('searchIngredients — row parsing', () => {
   it('maps a row, parsing the numeric strings the driver returns', async () => {
     const ids = Array.from({ length: 10 }, (_, i) => `fct-${i}`);
-    lexicalCatalogSearch.mockReturnValueOnce(ids);
-    execute.mockResolvedValueOnce(ids.map((id) => ({ ...riceDbRow, id })));
+    lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(ids, 1));
+    execute
+      .mockResolvedValueOnce(ids.map((id) => ({ ...riceDbRow, id })))
+      .mockResolvedValueOnce([]);
 
     const results = await searchIngredients({
       userId: 'user-123',
@@ -102,17 +111,21 @@ describe('searchIngredients — row parsing', () => {
         fatG: null,
       },
     });
-    expect(execute).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(2);
     expect(sqlOfCall(0)).toContain('WHERE v.id IN');
+    expect(sqlOfCall(1)).toContain('NOT EXISTS');
   });
 
   it('normalises a null or non-array name_alt to null', async () => {
-    lexicalCatalogSearch.mockReturnValueOnce(['null-alt', 'string-alt']);
+    lexicalCatalogSearchScored.mockReturnValueOnce(
+      scoredHits(['null-alt', 'string-alt'])
+    );
     execute
       .mockResolvedValueOnce([
         { ...riceDbRow, id: 'null-alt', name_alt: null },
         { ...riceDbRow, id: 'string-alt', name_alt: 'com' },
       ])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([]);
 
     const results = await searchIngredients({
@@ -126,7 +139,7 @@ describe('searchIngredients — row parsing', () => {
   });
 
   it('carries a null name_en and null macros through as null', async () => {
-    lexicalCatalogSearch.mockReturnValueOnce(['fct-rice']);
+    lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(['fct-rice']));
     execute
       .mockResolvedValueOnce([
         {
@@ -137,6 +150,7 @@ describe('searchIngredients — row parsing', () => {
           carbohydrate_g: null,
         },
       ])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([]);
 
     const [result] = await searchIngredients({
@@ -177,9 +191,12 @@ describe('searchIngredients — recent foods', () => {
 });
 
 describe('searchIngredients — retrieval arms', () => {
-  it('uses the in-container card lexical index instead of Postgres fuzzy_match', async () => {
-    lexicalCatalogSearch.mockReturnValueOnce(['fct-rice']);
-    execute.mockResolvedValueOnce([riceDbRow]).mockResolvedValueOnce([]);
+  it('uses the in-container card lexical index with a score floor instead of Postgres fuzzy_match', async () => {
+    lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(['fct-rice']));
+    execute
+      .mockResolvedValueOnce([riceDbRow])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
 
     await searchIngredients({
       userId: 'user-123',
@@ -188,18 +205,122 @@ describe('searchIngredients — retrieval arms', () => {
       allowLiveEmbedding: true,
     });
 
-    expect(lexicalCatalogSearch).toHaveBeenCalledWith('com trang', 10);
+    expect(lexicalCatalogSearchScored).toHaveBeenCalledWith(
+      'com trang',
+      10,
+      MIN_LEXICAL_SCORE
+    );
     expect(sqlOfCall(0)).not.toContain('fuzzy_match_ingredients');
     expect(sqlOfCall(0)).toContain('WHERE v.id IN');
+  });
+
+  it('finds uncarded barcode-scanned products even when the card index has no hits', async () => {
+    const fairlifeRow = {
+      ...riceDbRow,
+      id: 'off_0811620021425',
+      name_primary: 'Fairlife 2% Ultra-Filtered Milk',
+      name_en: 'Fairlife 2% Ultra-Filtered Milk',
+      name_alt: null,
+      similarity: 0.9,
+    };
+    lexicalCatalogSearchScored.mockReturnValueOnce([]);
+    execute.mockResolvedValueOnce([fairlifeRow]).mockResolvedValueOnce([]);
+
+    const results = await searchIngredients({
+      userId: 'user-123',
+      q: 'fairlife',
+      limit: 10,
+      allowLiveEmbedding: false,
+    });
+
+    expect(results.map((r) => r.id)).toEqual(['off_0811620021425']);
+    expect(sqlOfCall(0)).toContain('NOT EXISTS');
+    expect(sqlOfCall(0)).toContain('extensions.unaccent');
+  });
+
+  it('preserves diacritics when querying uncarded products', async () => {
+    const haoHaoRow = {
+      ...riceDbRow,
+      id: 'off_8934563138165',
+      name_primary: 'Mì ăn liền Hảo Hảo tôm chua cay',
+      name_en: null,
+      name_alt: null,
+      similarity: 0.7,
+    };
+    lexicalCatalogSearchScored.mockReturnValueOnce([]);
+    execute.mockResolvedValueOnce([haoHaoRow]).mockResolvedValueOnce([]);
+
+    const results = await searchIngredients({
+      userId: 'user-123',
+      q: 'hảo hảo',
+      limit: 10,
+      allowLiveEmbedding: false,
+    });
+
+    expect(results.map((r) => r.id)).toEqual(['off_8934563138165']);
+    expect(sqlOfCall(0)).toContain('NOT EXISTS');
+    expect(sqlOfCall(0)).not.toContain('extensions.unaccent');
+  });
+
+  it('merges matching uncarded products alongside card hits', async () => {
+    const cardMilk = {
+      ...riceDbRow,
+      id: 'usda_milk',
+      name_primary: 'Sữa tươi',
+      name_en: 'Whole milk',
+    };
+    const scannedMilk = {
+      ...riceDbRow,
+      id: 'fdc_fairlife',
+      name_primary: 'Fairlife Milk',
+      name_en: 'Fairlife Milk',
+      similarity: 0.9,
+    };
+    lexicalCatalogSearchScored.mockReturnValueOnce([
+      { id: 'usda_milk', score: 0.8 },
+    ]);
+    execute
+      .mockResolvedValueOnce([cardMilk])
+      .mockResolvedValueOnce([scannedMilk])
+      .mockResolvedValueOnce([]);
+
+    const results = await searchIngredients({
+      userId: 'user-123',
+      q: 'milk',
+      limit: 10,
+      allowLiveEmbedding: false,
+    });
+
+    expect(results.map((r) => r.id)).toEqual(['fdc_fairlife', 'usda_milk']);
+  });
+
+  it('drops accidental single-trigram noise below MIN_LEXICAL_SCORE', () => {
+    const index = buildLexicalIndex(
+      new Map([
+        ['kefir', new Set(['Lifeway kefir', 'Quaker Life cereal'])],
+        ['ribs', new Set(['Beef short ribs', 'Sườn bò'])],
+        ['rice', new Set(['Cơm trắng', 'White rice'])],
+      ])
+    );
+
+    expect(index.searchScored('fairlife', 10, MIN_LEXICAL_SCORE)).toEqual([]);
+    expect(index.searchScored('hảo hảo', 10, MIN_LEXICAL_SCORE)).toEqual([]);
+    expect(index.searchScored('zzqx', 10, MIN_LEXICAL_SCORE)).toEqual([]);
+    expect(
+      index.searchScored('com trang', 10, MIN_LEXICAL_SCORE).map((h) => h.id)
+    ).toEqual(['rice']);
   });
 
   it('falls back to DB card catalog when the artifact catalog is not loaded', async () => {
     cardIndexCatalog.mockResolvedValueOnce(null);
     getCardCatalog.mockResolvedValueOnce({
-      lexical: { search: lexicalCatalogSearch },
+      lexical: { searchScored: lexicalCatalogSearchScored },
     });
-    lexicalCatalogSearch.mockReturnValueOnce(['fct-rice']);
-    execute.mockResolvedValueOnce([riceDbRow]).mockResolvedValueOnce([]);
+    lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(['fct-rice']));
+    execute
+      .mockResolvedValueOnce([riceDbRow])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
 
     const results = await searchIngredients({
       userId: 'user-123',
@@ -214,7 +335,7 @@ describe('searchIngredients — retrieval arms', () => {
 
   it('supplements lexical results with flagged semantic matches from the in-container worker', async () => {
     resolveQueryEmbedding.mockResolvedValue([0.1, 0.2, 0.3]);
-    lexicalCatalogSearch.mockReturnValueOnce(['fct-rice']);
+    lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(['fct-rice']));
     searchCardIndex.mockResolvedValueOnce([
       [
         { id: 'fct-rice', similarity: 0.9 },
@@ -222,13 +343,17 @@ describe('searchIngredients — retrieval arms', () => {
         { id: 'fct-below', similarity: 0.5 },
       ],
     ]);
-    execute
-      .mockResolvedValueOnce([riceDbRow])
-      .mockResolvedValueOnce([
-        riceDbRow,
-        { ...riceDbRow, id: 'fct-breast', name_primary: 'Ức gà' },
-      ])
-      .mockResolvedValueOnce([]);
+    execute.mockImplementation(async (query: unknown) => {
+      const text = JSON.stringify(query);
+      if (text.includes('fct-breast')) {
+        return [
+          riceDbRow,
+          { ...riceDbRow, id: 'fct-breast', name_primary: 'Ức gà' },
+        ];
+      }
+      if (text.includes('WHERE v.id IN')) return [riceDbRow];
+      return [];
+    });
 
     const results = await searchIngredients({
       userId: 'user-123',
@@ -238,7 +363,6 @@ describe('searchIngredients — retrieval arms', () => {
     });
 
     expect(searchCardIndex).toHaveBeenCalledWith([[0.1, 0.2, 0.3]], 3_000);
-    expect(sqlOfCall(1)).not.toContain('match_ingredients');
     expect(results.map((r) => r.id)).toEqual(['fct-rice', 'fct-breast']);
     expect(results[0].semantic).toBeUndefined();
     expect(results[1].semantic).toBe(true);
@@ -250,7 +374,11 @@ describe('searchIngredients — retrieval arms', () => {
     searchCardIndex.mockResolvedValueOnce([
       [{ id: 'fct-rice', similarity: 0.8 }],
     ]);
-    execute.mockResolvedValueOnce([riceDbRow]).mockResolvedValueOnce([]);
+    execute.mockImplementation(async (query: unknown) => {
+      const text = JSON.stringify(query);
+      if (text.includes('WHERE v.id IN')) return [riceDbRow];
+      return [];
+    });
 
     const results = await searchIngredients({
       userId: 'user-123',
@@ -268,8 +396,11 @@ describe('searchIngredients — retrieval arms', () => {
     it('never live-embeds the query on a cache miss — lexical results only', async () => {
       resolveQueryEmbedding.mockResolvedValue(null);
       generateEmbeddingBatch.mockResolvedValue([[0.5, 0.6]]);
-      lexicalCatalogSearch.mockReturnValueOnce(['fct-rice']);
-      execute.mockResolvedValueOnce([riceDbRow]).mockResolvedValueOnce([]);
+      lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(['fct-rice']));
+      execute
+        .mockResolvedValueOnce([riceDbRow])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([]);
 
       const results = await searchIngredients({
         userId: 'user-123',
@@ -289,7 +420,11 @@ describe('searchIngredients — retrieval arms', () => {
       searchCardIndex.mockResolvedValueOnce([
         [{ id: 'fct-rice', similarity: 0.8 }],
       ]);
-      execute.mockResolvedValueOnce([riceDbRow]).mockResolvedValueOnce([]);
+      execute.mockImplementation(async (query: unknown) => {
+        const text = JSON.stringify(query);
+        if (text.includes('WHERE v.id IN')) return [riceDbRow];
+        return [];
+      });
 
       const results = await searchIngredients({
         userId: 'user-123',
@@ -304,8 +439,11 @@ describe('searchIngredients — retrieval arms', () => {
   });
 
   it('skips the embedding arm entirely for a 1-character query', async () => {
-    lexicalCatalogSearch.mockReturnValueOnce(['fct-rice']);
-    execute.mockResolvedValueOnce([riceDbRow]).mockResolvedValueOnce([]);
+    lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(['fct-rice']));
+    execute
+      .mockResolvedValueOnce([riceDbRow])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
 
     await searchIngredients({
       userId: 'user-123',
@@ -321,8 +459,11 @@ describe('searchIngredients — retrieval arms', () => {
 
   it('degrades to lexical-only when the embedding lookup fails', async () => {
     resolveQueryEmbedding.mockRejectedValue(new Error('embed infra down'));
-    lexicalCatalogSearch.mockReturnValueOnce(['fct-rice']);
-    execute.mockResolvedValueOnce([riceDbRow]).mockResolvedValueOnce([]);
+    lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(['fct-rice']));
+    execute
+      .mockResolvedValueOnce([riceDbRow])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
 
     const results = await searchIngredients({
       userId: 'user-123',
@@ -336,9 +477,12 @@ describe('searchIngredients — retrieval arms', () => {
 
   it('degrades to lexical-only when the worker search throws', async () => {
     resolveQueryEmbedding.mockResolvedValue([0.1, 0.2, 0.3]);
-    lexicalCatalogSearch.mockReturnValueOnce(['fct-rice']);
+    lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(['fct-rice']));
     searchCardIndex.mockRejectedValueOnce(new Error('worker unavailable'));
-    execute.mockResolvedValueOnce([riceDbRow]).mockResolvedValueOnce([]);
+    execute
+      .mockResolvedValueOnce([riceDbRow])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
 
     const results = await searchIngredients({
       userId: 'user-123',
@@ -353,9 +497,10 @@ describe('searchIngredients — retrieval arms', () => {
 
 describe('searchIngredients — substring backfill', () => {
   it('backfills a short-query result set, deduped against what ranked', async () => {
-    lexicalCatalogSearch.mockReturnValueOnce(['fct-rice']);
+    lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(['fct-rice']));
     execute
       .mockResolvedValueOnce([riceDbRow])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([
         riceDbRow,
         { ...riceDbRow, id: 'fct-rice-2', name_primary: 'Cơm gạo lứt' },
@@ -368,16 +513,17 @@ describe('searchIngredients — substring backfill', () => {
       limit: 10,
     });
 
-    expect(execute).toHaveBeenCalledTimes(2);
-    expect(sqlOfCall(1)).toContain('search_text_ascii');
+    expect(execute).toHaveBeenCalledTimes(3);
+    expect(sqlOfCall(2)).toContain('search_text_ascii');
     expect(results.map((r) => r.id)).toEqual(['fct-rice', 'fct-rice-2']);
   });
 
   it('stops backfilling at the limit', async () => {
     const ids = Array.from({ length: 9 }, (_, i) => `lex-${i}`);
-    lexicalCatalogSearch.mockReturnValueOnce(ids);
+    lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(ids));
     execute
       .mockResolvedValueOnce(ids.map((id) => ({ ...riceDbRow, id })))
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([
         { ...riceDbRow, id: 'sub-0' },
         { ...riceDbRow, id: 'sub-1' },
@@ -397,15 +543,22 @@ describe('searchIngredients — substring backfill', () => {
 
   it('does not fire when the ranked list already fills the limit', async () => {
     resolveQueryEmbedding.mockResolvedValue([0.1, 0.2, 0.3]);
-    lexicalCatalogSearch.mockReturnValueOnce(['lex-0', 'lex-1', 'lex-2']);
+    lexicalCatalogSearchScored.mockReturnValueOnce(
+      scoredHits(['lex-0', 'lex-1', 'lex-2'])
+    );
     searchCardIndex.mockResolvedValueOnce([[{ id: 'sem-0', similarity: 0.9 }]]);
-    execute
-      .mockResolvedValueOnce([
-        { ...riceDbRow, id: 'lex-0' },
-        { ...riceDbRow, id: 'lex-1' },
-        { ...riceDbRow, id: 'lex-2' },
-      ])
-      .mockResolvedValueOnce([{ ...riceDbRow, id: 'sem-0' }]);
+    execute.mockImplementation(async (query: unknown) => {
+      const text = JSON.stringify(query);
+      if (text.includes('sem-0')) return [{ ...riceDbRow, id: 'sem-0' }];
+      if (text.includes('WHERE v.id IN')) {
+        return [
+          { ...riceDbRow, id: 'lex-0' },
+          { ...riceDbRow, id: 'lex-1' },
+          { ...riceDbRow, id: 'lex-2' },
+        ];
+      }
+      return [];
+    });
 
     const results = await searchIngredients({
       userId: 'user-123',
@@ -414,7 +567,11 @@ describe('searchIngredients — substring backfill', () => {
       limit: 2,
     });
 
-    expect(execute).toHaveBeenCalledTimes(2);
+    expect(
+      execute.mock.calls.some((call) =>
+        JSON.stringify(call[0]).includes('search_text_ascii')
+      )
+    ).toBe(false);
     expect(results.map((r) => r.id)).toEqual(['sem-0', 'lex-0']);
   });
 });

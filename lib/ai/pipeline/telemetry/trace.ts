@@ -2,10 +2,12 @@ import { safeError } from '@/lib/core/errors/safe-error';
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
+import { readBooleanEnv } from '@/lib/ai/pipeline/config/feature-flags';
 import { cloudTrace } from '@/lib/ai/pipeline/telemetry/cloud-trace/cloud-trace';
 import type { AppDb } from '@/lib/infra/db/client';
 import { promptVersions } from '@/lib/infra/db/schema';
 
+const enabled = () => readBooleanEnv('PIPELINE_TRACE_ENABLED', false);
 const cache = new Map<string, string>();
 
 export function hashPromptBuilder(
@@ -21,6 +23,7 @@ export async function recordPromptVersion(args: {
   templateSample: string;
   model: string;
 }): Promise<string | null> {
+  if (!enabled()) return null;
   const codeHash = hashPromptBuilder(args.builder);
   const key = `${args.name}:${codeHash}`;
   const cached = cache.get(key);
@@ -156,7 +159,7 @@ export function buildLlmStageTrace(args: {
       promptRendered: string;
     }
   | undefined {
-  if (!args.trace) return undefined;
+  if (!args.trace || !enabled()) return undefined;
   const traceCtx = args.trace;
   let resolvedPromptVersionId: string | null = null;
   const pvIdPromise = recordPromptVersion({

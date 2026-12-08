@@ -33,9 +33,6 @@ one-line sentence. Nutrients are never edited on a card.
   removing a card from `cards.jsonl` excludes its row from card retrieval. Every matchable row
   needs a card.
 
-The section below covers the legacy row matcher, which still serves until a database has embedded
-card vectors.
-
 ## Diagnosing a food that finds no candidates
 
 When an ingredient comes back with `candidates: []`, settle first whether the
@@ -45,17 +42,10 @@ row is **absent** or **present but unreachable** — the two have opposite fixes
 bun --env-file=.env.local scripts/db/probe_food_coverage.ts "mì gói" "mì ăn liền"
 ```
 
-The script lists up to 20 rows carrying the phrase, then re-runs the lexical arm
-(`fuzzy_match_ingredients_all_sources`) at the loose SQL floor and marks which
-rows would survive the much stricter JS acceptance floors in
-`lib/ai/matching/match-constants.ts` (FAO vector `0.80`, USDA vector `0.70`,
-fuzzy `0.70`). Postgres returning a row at `0.15` says nothing about whether
-the matcher will accept it.
-
 | Verdict | Fix | Precedent migration |
 |---|---|---|
-| `NO LEXICAL NAME MATCH` | Re-probe the English name and scan the category first — an untranslated USDA row keeps its English `name_primary`. Only if that is empty too, insert a curated row citing a verified source ID | `20260729130000_add_banh_uot_row.sql` |
-| `PRESENT BUT UNREACHABLE` | Curate `name_primary` / `name_alt`; set `embedding = NULL` to re-queue the backfill | `20260801120000_curate_broth_search_names.sql` |
+| `NO LEXICAL NAME MATCH` | Check the English name and category first — an untranslated USDA row keeps its English `name_primary`. Only if absent, insert a curated row citing a verified source ID and add its card in `data/food-cards/cards.jsonl` | `20260729130000_add_banh_uot_row.sql` |
+| `PRESENT BUT UNREACHABLE` | Add the missing aliases / Vietnamese names to the row's card in `data/food-cards/cards.jsonl`, generate a seed migration with `build-seed-migration.ts`, and let the deploy artifact builder embed the new strings into GCS | `20261125170100_seed_food_cards.sql` |
 
 Do **not** lower the acceptance floors to rescue one food — they are shared by
 every ingredient, so loosening them trades a silent miss for silent wrong

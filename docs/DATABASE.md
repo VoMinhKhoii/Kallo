@@ -244,49 +244,31 @@ Both columns are populated by a trigger on INSERT/UPDATE.
 - **Backfill script**: `scripts/db/backfill_embeddings.ts`
 - All 526 rows have embeddings pre-populated
 
-#### Query Embedding Cache (Tiered Lookup)
+#### Query Embedding Cache (L1 Memory + Live Embed)
 
-The query-side embedding (for the ingredient name output by the LLM) is resolved via a tiered cache to avoid runtime Gemini API calls:
+The query-side embedding (for an ingredient name or manual search query) is resolved through an in-process LRU cache in `lib/ai/cache/embedding-cache.ts` (capped at 5,000 entries):
 
 | Tier | Source | Latency | Location |
 |------|--------|---------|----------|
-| L1 | In-memory `Map<string, number[]>` | ~0ms | `lib/ai/cache/embedding-cache.ts` |
-| L2 | Exact match: `WHERE name_vi = $1` | ~1-3ms | Supabase (PK scan) |
-| L3 | Gemini API (`gemini-embedding-001`) | ~400-700ms | External API (rare after seed) |
+| L1 | In-memory LRU `Map<string, number[]>` (5,000 cap) | ~0ms | `lib/ai/cache/embedding-cache.ts` |
+| Live | Vertex / Gemini API (`gemini-embedding-001`) | ~150-400ms | External API (hidden behind Call 1 prewarm) |
 
-**Input normalization**: All inputs are normalized via `normalizeIngredientKey()` (NFC + lowercase + trim) at the entry point of both `resolveQueryEmbedding()` and `cacheQueryEmbedding()`, before any tier is checked.
+**Input normalization**: All inputs are normalized via `normalizeIngredientKey()` (NFC + lowercase + trim) at the entry point of both `resolveQueryEmbedding()` and `cacheQueryEmbedding()`.
 
-- **L1 hit**: Returns immediately from process memory. Lost on server restart.
-- **L2 hit**: Exact match on `name_vi` or `lower(name_en)`. Promotes both `name_vi` and `name_en` into L1.
-- **L2 miss**: Neither `name_vi` nor `lower(name_en)` matched. The system logs a `synonym_candidates` row asynchronously (fire-and-forget) and continues to L3.
-- **L3 fallback**: Calls Gemini API, then fire-and-forget inserts into L2 (as `name_vi`) + sets L1. `ON CONFLICT DO NOTHING` for concurrency safety.
-- **Provider memo (in front of L3)**: `lib/ai/cache/provider-embedding-memo.ts` is a second in-memory map at the SDK call boundary, keyed on the **raw** text (no `normalizeIngredientKey`), so it is not interchangeable with L1. It catches the speculative-prewarm race (background embed lands after the matcher's L1 read) and is the only cache left when `PIPELINE_EMBEDDING_CACHE_ENABLED=false`. Unbounded, no TTL.
-- **L1 priming**: `warmEmbeddingCache()` is now explicit only; the live request path does not kick off a full-table warm-up on cache miss. L1 is primarily primed by `nutrition-cache.loadAll()` when VN FCT rows are fetched, avoiding extra DB contention on cold requests.
-- **pg_trgm**: Removed from the live lookup path. GIN trgm indexes remain for a future background synonym discovery job that writes to `synonym_candidates`.
-- **Seed migration**: `20260319034000_seed_query_embeddings_from_fct.sql` copies `(name_primary, name_en, embedding)` from `vietnamese_food_composition`.
-- **Table**: `ingredient_query_embeddings(name_vi TEXT PK, name_en TEXT, embedding VECTOR(768), created_at TIMESTAMPTZ)`
-- **Indexes**: B-tree on `name_en`, GIN trgm on `name_vi` and `name_en` (for background job)
-- **Translation backfill**: `scripts/db/backfill-translations.ts` fills NULL `name_en` (vi→en) or `name_vi` (en→vi) via Google Cloud Translation API
-
-#### Synonym Candidates
-
-Cross-language and near-miss matches are logged for human review:
-
-- **Table**: `synonym_candidates(id SERIAL PK, queried_vi TEXT, matched_en TEXT, matched_vi TEXT, created_at TIMESTAMPTZ, reviewed BOOLEAN)`
-- **Written by**: (1) Async name_en check on embedding cache miss, (2) future background trgm job
-- **Not used in live path** — candidates are surfaced for review only, never auto-resolved
+- **L1 hit**: Returns immediately from process memory and refreshes LRU recency. Lost on server restart.
+- **L1 miss**: Calls Vertex/Gemini API (subject to consent in manual search), then stores the vector in L1. The legacy Postgres L2 table (`ingredient_query_embeddings`) and `synonym_candidates` logging were retired from the live path; `warmEmbeddingCache()` is a no-op.
+- **Provider memo (in front of live embed)**: `lib/ai/cache/provider-embedding-memo.ts` is a second in-memory map at the SDK call boundary, keyed on the **raw** text (no `normalizeIngredientKey`), catching the speculative-prewarm race and serving when `PIPELINE_EMBEDDING_CACHE_ENABLED=false`.
 
 ### Pipeline Flow (App-Level)
 
 ```
-User describes meal → LLM decomposes into ingredients
+User describes meal → LLM decomposes into ingredients (Call 1, speculative prewarm embeds in parallel)
   → For each ingredient:
     1. Normalize name: NFC + lowercase + trim
-    2. Resolve query embedding (L1 memory → L2 exact name_vi → L3 Gemini API)
-       On L2 miss: async check name_en → log synonym_candidate if match
-    3. match_ingredients(embedding) via pgvector
-    4. If no good vector match → fuzzy_match_ingredients(name) via pg_trgm
-    5. LLM picks the best candidate from results
+    2. Resolve query embedding (L1 LRU → Vertex/Gemini API)
+    3. Search in-container GCS card index (usearch HNSW + in-memory lexical index; degrades to lexical-only if unavailable)
+    4. Fetch per-100g nutrition rows from vietnamese_food_composition by PK
+    5. Call 2 estimates portions & macros from grounded candidates
 ```
 
 ## DB Client Usage
@@ -340,20 +322,9 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 
 ## Seeding Reference Data
 
-`bun dbr:reset` runs `supabase db reset --linked` which applies all migrations and runs `supabase/seed.sql` automatically.
-The seed file inserts all 526 VTN FCT 2007 records into `vietnamese_food_composition`.
+`bun dbr:reset` runs `supabase db reset --linked` (applying all migrations and `supabase/seed.sql`, which inserts the 526 VTN FCT 2007 records into `vietnamese_food_composition`) and then runs `scripts/data/food-cards/sync-cards.ts` to sync `food_cards`.
 
-**After seeding**, `dbr:reset` automatically runs the embedding backfill via Gemini API. This takes ~5 minutes due to rate limiting (100 req/min free tier). Use `dbr:reset:nobackfill` to skip this step if embeddings are not needed.
-
-Data-curation migrations that change food names should set the affected
-`embedding` values to `NULL`. The production Cloud Run deploy detects those rows
-after applying migrations and runs the backfill before deploying the new revision.
-Because Supabase applies migrations before `seed.sql`, curation migrations for
-separately imported USDA rows must tolerate those rows being absent in a fresh
-FAO-only reset. The backfill script verifies that no rows in its scope still have
-NULL embeddings before the deploy can continue.
-For a local or targeted repair, pass the affected IDs to `backfill_embeddings.ts`
-with `--ids` so existing non-null vectors are regenerated from the new names.
+Data-curation migrations that change food names or cards are picked up automatically by the production deploy's card search artifact builder (`scripts/data/food-cards/search-artifact/build-search-artifact.ts`), which embeds only newly added card strings via Vertex into the GCS embedding store — there is no longer a Postgres `embedding = NULL` backfill step. Because Supabase applies migrations before `seed.sql`, curation migrations for separately imported USDA rows must still tolerate those rows being absent in a fresh FAO-only reset.
 
 ## Known Quirks & Gotchas
 

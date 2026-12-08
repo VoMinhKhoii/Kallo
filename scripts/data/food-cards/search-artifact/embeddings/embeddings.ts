@@ -14,6 +14,7 @@ import type { EmbedTextsFn } from './gemini-embedder';
 const PREFIX = `f${ARTIFACT_FORMAT}`;
 export const EMBEDDING_STORE_POINTER = `${PREFIX}/by-key/embeddings.json`;
 const LEGACY_FULL_SCAN_THRESHOLD = 5_000;
+const LEGACY_TABLE_MODEL = 'gemini-embedding-001';
 
 const EmbeddingPointerSchema = z.object({
   version: z.literal(1),
@@ -22,6 +23,11 @@ const EmbeddingPointerSchema = z.object({
   count: z.number().int().nonnegative(),
   textsPath: z.string().min(1),
   vectorsPath: z.string().min(1),
+});
+
+const LocalCacheMetaSchema = z.object({
+  version: z.literal(1),
+  model: z.string().min(1),
 });
 
 type EmbeddingPointer = z.infer<typeof EmbeddingPointerSchema>;
@@ -85,7 +91,11 @@ function encodeStore(entries: Map<string, Uint16Array>) {
   return { textsBytes, vectorBytes, sha256, count: keys.length };
 }
 
-async function loadFromBucket(storage: Storage, bucket: string) {
+async function loadFromBucket(
+  storage: Storage,
+  bucket: string,
+  embeddingModel: string
+) {
   const found = await storage.download(bucket, EMBEDDING_STORE_POINTER);
   if (!found) {
     return {
@@ -97,7 +107,7 @@ async function loadFromBucket(storage: Storage, bucket: string) {
   const pointer = EmbeddingPointerSchema.parse(
     JSON.parse(found.body.toString('utf8'))
   );
-  if (pointer.model !== EMBEDDING_MODEL) {
+  if (pointer.model !== embeddingModel) {
     return {
       entries: new Map<string, Uint16Array>(),
       pointer,
@@ -120,10 +130,24 @@ async function loadFromBucket(storage: Storage, bucket: string) {
   };
 }
 
-function loadFromLocalDir(localCacheDir: string): Map<string, Uint16Array> {
+function loadFromLocalDir(
+  localCacheDir: string,
+  embeddingModel: string
+): Map<string, Uint16Array> {
+  const metaFile = join(localCacheDir, 'meta.json');
   const textsFile = join(localCacheDir, 'texts.json');
   const vectorsFile = join(localCacheDir, 'vectors.f16');
-  if (!existsSync(textsFile) || !existsSync(vectorsFile)) {
+  if (
+    !existsSync(metaFile) ||
+    !existsSync(textsFile) ||
+    !existsSync(vectorsFile)
+  ) {
+    return new Map();
+  }
+  const parsedMeta = LocalCacheMetaSchema.safeParse(
+    JSON.parse(readFileSync(metaFile, 'utf8'))
+  );
+  if (!parsedMeta.success || parsedMeta.data.model !== embeddingModel) {
     return new Map();
   }
   return decodeStore(readFileSync(textsFile), readFileSync(vectorsFile));
@@ -131,10 +155,15 @@ function loadFromLocalDir(localCacheDir: string): Map<string, Uint16Array> {
 
 function saveToLocalDir(
   localCacheDir: string,
+  embeddingModel: string,
   textsBytes: Buffer,
   vectorBytes: Buffer
 ) {
   mkdirSync(localCacheDir, { recursive: true });
+  writeFileSync(
+    join(localCacheDir, 'meta.json'),
+    JSON.stringify({ version: 1, model: embeddingModel })
+  );
   writeFileSync(join(localCacheDir, 'texts.json'), textsBytes);
   writeFileSync(join(localCacheDir, 'vectors.f16'), vectorBytes);
 }
@@ -179,8 +208,9 @@ async function persistToBucket(args: {
   bucket: string;
   entries: Map<string, Uint16Array>;
   generation: string;
+  embeddingModel: string;
 }): Promise<EmbeddingPointer> {
-  const { storage, bucket, entries } = args;
+  const { storage, bucket, entries, embeddingModel } = args;
   let generation = args.generation;
   for (let attempt = 1; attempt <= 2; attempt++) {
     const encoded = encodeStore(entries);
@@ -195,7 +225,7 @@ async function persistToBucket(args: {
     await storage.createImmutable(bucket, vectorsPath, encoded.vectorBytes);
     const pointer: EmbeddingPointer = {
       version: 1,
-      model: EMBEDDING_MODEL,
+      model: embeddingModel,
       sha256: encoded.sha256,
       count: encoded.count,
       textsPath,
@@ -209,7 +239,7 @@ async function persistToBucket(args: {
       'application/json'
     );
     if (ok) return pointer;
-    const latest = await loadFromBucket(storage, bucket);
+    const latest = await loadFromBucket(storage, bucket, embeddingModel);
     for (const [k, v] of latest.entries) {
       if (!entries.has(k)) entries.set(k, v);
     }
@@ -226,6 +256,7 @@ export async function resolveCardEmbeddings(args: {
   localCacheDir?: string;
   texts: string[];
   embedMissing: EmbedTextsFn;
+  embeddingModel?: string;
   log: (message: string, detail?: unknown) => void;
 }): Promise<{
   vectors: Uint16Array;
@@ -241,6 +272,7 @@ export async function resolveCardEmbeddings(args: {
     localCacheDir,
     texts,
     embedMissing,
+    embeddingModel = EMBEDDING_MODEL,
     log,
   } = args;
   let entries = new Map<string, Uint16Array>();
@@ -248,7 +280,7 @@ export async function resolveCardEmbeddings(args: {
   let bucketHasPointer = false;
 
   if (bucket && !dryRun) {
-    const loaded = await loadFromBucket(storage, bucket);
+    const loaded = await loadFromBucket(storage, bucket, embeddingModel);
     entries = loaded.entries;
     generation = loaded.generation;
     bucketHasPointer = loaded.pointer !== null;
@@ -256,7 +288,7 @@ export async function resolveCardEmbeddings(args: {
       log(`loaded ${entries.size} cached embeddings from GCS`);
     }
   } else if (localCacheDir) {
-    entries = loadFromLocalDir(localCacheDir);
+    entries = loadFromLocalDir(localCacheDir, embeddingModel);
     if (entries.size > 0) {
       log(`loaded ${entries.size} cached embeddings from ${localCacheDir}`);
     }
@@ -264,7 +296,7 @@ export async function resolveCardEmbeddings(args: {
 
   let missing = texts.filter((t) => !entries.has(t));
   let seededFromDb = 0;
-  if (missing.length > 0) {
+  if (missing.length > 0 && embeddingModel === LEGACY_TABLE_MODEL) {
     seededFromDb = await seedFromLegacyTable(sql, missing, entries);
     if (seededFromDb > 0) {
       log(`seeded ${seededFromDb} embeddings from food_card_texts`);
@@ -304,13 +336,19 @@ export async function resolveCardEmbeddings(args: {
         bucket,
         entries: entriesToSave(),
         generation,
+        embeddingModel,
       });
       log(
         `saved embedding store ${pointer.sha256.slice(0, 12)} (${pointer.count} texts)`
       );
     } else if (localCacheDir && changed) {
       const encoded = encodeStore(entriesToSave());
-      saveToLocalDir(localCacheDir, encoded.textsBytes, encoded.vectorBytes);
+      saveToLocalDir(
+        localCacheDir,
+        embeddingModel,
+        encoded.textsBytes,
+        encoded.vectorBytes
+      );
       log(`saved local embedding cache (${encoded.count} texts)`);
     }
   };
