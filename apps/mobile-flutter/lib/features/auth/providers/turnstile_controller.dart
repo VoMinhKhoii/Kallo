@@ -41,6 +41,8 @@ class TurnstileController extends ChangeNotifier {
   /// request; once it enforces, it refuses with `captcha_failed`.
   bool get ready => !_required || _token != null || _failed;
 
+  bool get checking => !ready && !_interactive;
+
   /// One JSON message from the page. Unknown or malformed ones are ignored.
   void handleMessage(String raw) {
     final Object? decoded;

@@ -133,21 +133,29 @@ class _EmailAuthFormState extends ConsumerState<EmailAuthForm> {
     final check = TurnstileView(controller: _turnstile);
     final submit = ListenableBuilder(
       listenable: _turnstile,
-      builder:
-          (context, _) => AuthSubmitButton(
-            label:
-                _isReviewAccount
-                    ? tr('auth.dialog.signInTab')
-                    : tr('auth.email.sendCode'),
-            // Held until the address looks like one, and while the check
-            // is still producing a token.
-            busy:
-                busy ||
-                !_emailLooksValid ||
-                (!_isReviewAccount && !_turnstile.ready),
-            loading: state.emailBusy,
-            onPressed: _submit,
-          ),
+      builder: (context, _) {
+        final checking =
+            !busy &&
+            !_isReviewAccount &&
+            _emailLooksValid &&
+            _turnstile.checking;
+        return AuthSubmitButton(
+          label:
+              _isReviewAccount
+                  ? tr('auth.dialog.signInTab')
+                  : checking
+                  ? tr('auth.email.checking')
+                  : tr('auth.email.sendCode'),
+          // Held until the address looks like one, and while the check
+          // is still producing a token.
+          busy:
+              busy ||
+              !_emailLooksValid ||
+              (!_isReviewAccount && !_turnstile.ready),
+          loading: state.emailBusy || checking,
+          onPressed: _submit,
+        );
+      },
     );
     final arrange = widget.arrange;
     if (arrange != null) return arrange(_stack([...field, check]), submit);
