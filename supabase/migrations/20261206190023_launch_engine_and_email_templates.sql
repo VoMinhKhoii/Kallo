@@ -46,6 +46,7 @@ CREATE TABLE "launch_participants" (
 );
 --> statement-breakpoint
 ALTER TABLE "premium_settings" ADD COLUMN "launch_starts_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "premium_settings" ADD COLUMN "launch_join_ends_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "premium_settings" ADD COLUMN "waitlist_bonus_days" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "launch_missions" ADD CONSTRAINT "launch_missions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "launch_participants" ADD CONSTRAINT "launch_participants_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

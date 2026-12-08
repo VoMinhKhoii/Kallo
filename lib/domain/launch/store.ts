@@ -9,6 +9,7 @@ export const REMINDER_LEAD_HOURS = 48;
 
 export interface LaunchSettings {
   launchStartsAt: Date | null;
+  joinEndsAt: Date | null;
   waitlistBonusDays: number;
 }
 
@@ -19,9 +20,10 @@ async function rows<T>(statement: SQL): Promise<T[]> {
 export async function loadLaunchSettings(): Promise<LaunchSettings | null> {
   const [row] = await rows<{
     launch_starts_at: Date | string | null;
+    launch_join_ends_at: Date | string | null;
     waitlist_bonus_days: number;
   }>(sql`
-    SELECT launch_starts_at, waitlist_bonus_days
+    SELECT launch_starts_at, launch_join_ends_at, waitlist_bonus_days
     FROM public.premium_settings
     WHERE id = 1
   `);
@@ -30,6 +32,9 @@ export async function loadLaunchSettings(): Promise<LaunchSettings | null> {
     launchStartsAt: row.launch_starts_at
       ? new Date(row.launch_starts_at)
       : null,
+    joinEndsAt: row.launch_join_ends_at
+      ? new Date(row.launch_join_ends_at)
+      : null,
     waitlistBonusDays: row.waitlist_bonus_days,
   };
 }
@@ -37,9 +42,13 @@ export async function loadLaunchSettings(): Promise<LaunchSettings | null> {
 export async function enrollNewParticipants(input: {
   now: Date;
   limit: number;
+  joinEndsAt: Date | null;
   waitlistBonusDays: number;
 }): Promise<Array<{ userId: string; fromWaitlist: boolean }>> {
-  const { now, limit, waitlistBonusDays } = input;
+  const { now, limit, joinEndsAt, waitlistBonusDays } = input;
+  const joinedInTime = joinEndsAt
+    ? sql`AND u.email_confirmed_at < ${joinEndsAt.toISOString()}::timestamptz`
+    : sql``;
   return db.transaction(async (tx) => {
     const enrolled = (await tx.execute(sql`
     WITH candidates AS (
@@ -47,6 +56,7 @@ export async function enrollNewParticipants(input: {
       FROM auth.users AS u
       WHERE u.email IS NOT NULL
         AND u.email_confirmed_at IS NOT NULL
+        ${joinedInTime}
         AND u.deleted_at IS NULL
         AND u.is_anonymous IS NOT TRUE
         AND NOT EXISTS (

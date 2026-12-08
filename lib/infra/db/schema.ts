@@ -2285,6 +2285,7 @@ export const premiumSettings = pgTable(
     // Optional: the offer stops on its own from this moment.
     welcomeAutoOffAt: timestamp('welcome_auto_off_at', { withTimezone: true }),
     launchStartsAt: timestamp('launch_starts_at', { withTimezone: true }),
+    launchJoinEndsAt: timestamp('launch_join_ends_at', { withTimezone: true }),
     waitlistBonusDays: integer('waitlist_bonus_days').notNull().default(0),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()

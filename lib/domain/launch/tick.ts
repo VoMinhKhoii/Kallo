@@ -51,6 +51,7 @@ export async function runLaunchTick(
   const enrolled = await enrollNewParticipants({
     now,
     limit: ENROLL_BATCH,
+    joinEndsAt: settings.joinEndsAt,
     waitlistBonusDays: settings.waitlistBonusDays,
   });
 

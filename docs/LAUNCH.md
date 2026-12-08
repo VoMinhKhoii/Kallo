@@ -13,6 +13,8 @@ Nothing happens until `premium_settings.launch_starts_at` is set and has passed.
 3. Checks every started, unfinished mission and completes the ones that passed, then fails the ones whose window has closed.
 4. Sends the emails that are due, at most 60 per run, 5 at a time.
 
+`premium_settings.launch_join_ends_at` is the last join date. An account whose email was confirmed before it is enrolled, even if the next run comes a few minutes later. An account confirmed at or after it gets the normal trial and nothing else. People already enrolled keep their number and finish their missions, and prizes can still be granted. Empty means no last date. To end the campaign, set this date; clearing `launch_starts_at` instead stops missions, rewards and emails for everyone.
+
 The trial length is still `premium_settings.welcome_days`. The plan is 7 days at launch.
 
 ## Missions

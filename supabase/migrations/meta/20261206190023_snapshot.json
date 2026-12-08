@@ -6026,6 +6026,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "launch_join_ends_at": {
+          "name": "launch_join_ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "waitlist_bonus_days": {
           "name": "waitlist_bonus_days",
           "type": "integer",
