@@ -4,6 +4,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../services/env/env.dart';
 import '../providers/turnstile_controller.dart';
+import 'turnstile_slot.dart';
 
 /// Whether an HTTP error response ends the check: one for our own page (or
 /// one WebKit cannot attribute) means the page will never post a token; one
@@ -22,16 +23,11 @@ bool _isPage(Uri uri, Uri page) =>
 /// loads `<API_BASE_URL>/auth/turnstile` (kallo.fit in every release build) and
 /// relays the page's messages to [controller].
 ///
-/// It is 1pt tall — invisible, but laid out, so the check runs — until
-/// Cloudflare asks for a click; then it opens to the widget's own height.
 /// Nothing is drawn when the check is off ([TurnstileController.required]).
 class TurnstileView extends StatefulWidget {
   const TurnstileView({super.key, required this.controller});
 
   final TurnstileController controller;
-
-  /// Turnstile's interactive widget is 65pt tall; this leaves it a margin.
-  static const double interactiveHeight = 72;
 
   @override
   State<TurnstileView> createState() => _TurnstileViewState();
@@ -119,21 +115,9 @@ class _TurnstileViewState extends State<TurnstileView> {
         if (web == null || !widget.controller.required) {
           return const SizedBox.shrink();
         }
-        return AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          child: SizedBox(
-            height:
-                widget.controller.interactive
-                    ? TurnstileView.interactiveHeight
-                    : 1,
-            // Drawn only while Cloudflare asks for a click. After it, the
-            // widget stays on the page with its border, and at 1pt its top
-            // row showed as a line under the email field.
-            child: Opacity(
-              opacity: widget.controller.interactive ? 1 : 0,
-              child: WebViewWidget(controller: web),
-            ),
-          ),
+        return TurnstileSlot(
+          interactive: widget.controller.interactive,
+          child: WebViewWidget(controller: web),
         );
       },
     );
