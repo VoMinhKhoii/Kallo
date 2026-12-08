@@ -1,4 +1,5 @@
 import { act, render } from '@testing-library/react';
+import { Activity } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type TurnstileState, useTurnstile } from '@/hooks/auth/use-turnstile';
 import type { TurnstileRenderOptions } from '@/lib/infra/security/turnstile-script';
@@ -155,6 +156,22 @@ describe('useTurnstile', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('forgets the checkbox of a page that was hidden and shown again', async () => {
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <Host siteKey="site-key" />
+      </Activity>
+    );
+    const view = render(page('visible'));
+    await act(async () => {});
+    act(() => options?.['before-interactive-callback']?.());
+    expect(state.interactive).toBe(true);
+
+    await act(async () => view.rerender(page('hidden')));
+    await act(async () => view.rerender(page('visible')));
+    expect(state.interactive).toBe(false);
   });
 
   it('does nothing without a site key (local dev)', async () => {

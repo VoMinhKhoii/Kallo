@@ -77,6 +77,7 @@ export function useTurnstile(
       cancelled = true;
       if (widgetRef.current) apiRef.current?.remove(widgetRef.current);
       widgetRef.current = null;
+      setInteractive(false);
     };
   }, [siteKey, language, loadAttempt]);
 
