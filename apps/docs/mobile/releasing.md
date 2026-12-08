@@ -73,7 +73,7 @@ Beta talks to the production backend, so it shows the same account and meals as 
 | Build profile (`KALLO_BUILD_PROFILE`) | `app_store_release` | `kallo_beta` |
 | Bundle id (`ASC_APP_IDENTIFIER`) | `com.khoivo.nham` | `com.khoivo.nham.beta` |
 | Name, icon, App Group, URL scheme | `ios/Flutter/App.xcconfig` | `ios/Flutter/Beta.xcconfig` |
-| Sign-in | Apple, Google, email | email code |
+| Sign-in, account linking | Apple, Google, email | the same |
 | Push, purchases, invite links | on | off |
 
 The lane passes `Beta.xcconfig` to `xcodebuild archive`, where it overrides `App.xcconfig` in every
@@ -81,8 +81,14 @@ target, and sets the `KALLO_BETA` dart-define (`Env.isBeta`). A mismatched profi
 the lane before it builds.
 
 Push stays off because the server sends to one APNs topic, `APNS_BUNDLE_ID`, and a Beta token
-registered there can never be delivered to. Account linking is hidden because it returns through
-`nham://`, which opens the App Store app.
+registered there can never be delivered to.
+
+Sign-in needs two entries in the prod Supabase auth config: `com.khoivo.nham.beta` in the Apple
+provider's client IDs, because Apple's token names the app that asked for it, and
+`nham-beta://auth-callback` in the redirect URLs, for account linking. Apple gives one team the same
+user id in all its apps, so both apps reach the same account. Google uses Kallo's iOS client. Beta does
+not send Apple's authorization code to the server, which can only exchange codes issued to
+`com.khoivo.nham`, so deleting an account in Beta leaves Beta's own Apple authorization in place.
 
 Ship a build from any branch:
 

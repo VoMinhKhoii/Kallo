@@ -12,7 +12,6 @@ import 'package:kallo_mobile/features/auth/widgets/auth_page.dart';
 import 'package:kallo_mobile/features/auth/widgets/email_auth_form.dart';
 import 'package:kallo_mobile/features/auth/widgets/welcome/apple_button.dart';
 import 'package:kallo_mobile/features/auth/widgets/welcome/auth_legal_links.dart';
-import 'package:kallo_mobile/features/auth/widgets/welcome/auth_options.dart';
 import 'package:kallo_mobile/features/auth/widgets/welcome/google_button.dart';
 import 'package:kallo_mobile/features/onboarding/widgets/backdrop/step_backdrop.dart';
 
@@ -53,26 +52,6 @@ GoRouter _router(String initialLocation) => GoRouter(
               (context, state) => const EmailAuthScreen(createAccount: true),
         ),
       ],
-    ),
-    GoRoute(
-      path: '/beta-email',
-      builder:
-          (context, state) =>
-              const EmailAuthScreen(createAccount: false, emailOnly: true),
-    ),
-    GoRoute(
-      path: '/beta-options',
-      builder:
-          (context, state) => Scaffold(
-            body: AuthOptions(
-              busy: false,
-              googleBusy: false,
-              onApple: () {},
-              onGoogle: () {},
-              onEmail: () {},
-              emailOnly: true,
-            ),
-          ),
     ),
   ],
 );
@@ -131,24 +110,6 @@ void main() {
     expect(find.text('or'), findsOneWidget);
     debugDefaultTargetPlatformOverride = null;
   });
-
-  for (final (route, email) in [
-    ('/beta-email', find.byType(EmailAuthForm)),
-    ('/beta-options', find.text('Continue with email')),
-  ]) {
-    testWidgets('Kallo Beta offers only email at $route', (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      await tester.pumpWidget(_app(route));
-      await tester.pumpAndSettle();
-
-      expect(email, findsOneWidget);
-      expect(find.byType(AuthLegalLinks), findsOneWidget);
-      expect(find.byType(AppleButton), findsNothing);
-      expect(find.byType(GoogleButton), findsNothing);
-      expect(find.text('or'), findsNothing);
-      debugDefaultTargetPlatformOverride = null;
-    });
-  }
 
   testWidgets('leaves Apple out on Android, where there is no Apple ID sheet', (
     tester,

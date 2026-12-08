@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../services/env/env.dart';
 import '../../../services/http/api_client.dart';
 import '../logic/apple_token_link.dart';
 import 'provider_sign_in_outcome.dart';
@@ -49,7 +50,9 @@ Future<ProviderSignInOutcome> runAppleSignIn({
   );
   // Not awaited: lets account deletion revoke this Apple authorization, and
   // must never delay or fail the sign-in that just succeeded.
-  unawaited(postAppleCodeBestEffort(api, credential.authorizationCode));
+  if (!Env.isBeta) {
+    unawaited(postAppleCodeBestEffort(api, credential.authorizationCode));
+  }
   return ProviderSignInOutcome.signedIn;
 }
 

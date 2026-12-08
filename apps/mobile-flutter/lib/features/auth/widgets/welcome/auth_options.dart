@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../services/env/env.dart';
 import '../../../../shared/widgets/typography/balanced_text.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
@@ -28,7 +27,6 @@ class AuthOptions extends StatelessWidget {
     required this.onApple,
     required this.onGoogle,
     required this.onEmail,
-    this.emailOnly = Env.isBeta,
   });
 
   /// Any auth request is in flight — dims and blocks every option.
@@ -40,11 +38,10 @@ class AuthOptions extends StatelessWidget {
   final VoidCallback onApple;
   final VoidCallback onGoogle;
   final VoidCallback onEmail;
-  final bool emailOnly;
 
   @override
   Widget build(BuildContext context) {
-    final showApple = !emailOnly && appleSignInAvailable();
+    final showApple = appleSignInAvailable();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -54,10 +51,8 @@ class AuthOptions extends StatelessWidget {
           AppleButton(busy: busy, onPressed: onApple),
           const SizedBox(height: KalloSpacing.sp3),
         ],
-        if (!emailOnly) ...[
-          GoogleButton(busy: busy, loading: googleBusy, onPressed: onGoogle),
-          const SizedBox(height: KalloSpacing.sp3),
-        ],
+        GoogleButton(busy: busy, loading: googleBusy, onPressed: onGoogle),
+        const SizedBox(height: KalloSpacing.sp3),
         _EmailEntryButton(busy: busy, onPressed: onEmail),
         const SizedBox(height: KalloSpacing.sp6),
         BalancedText(

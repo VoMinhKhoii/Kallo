@@ -25,7 +25,8 @@ import '../widgets/chrome/settings_navigator.dart';
 
 /// OAuth redirect for the manual-link browser flow — reuses the `nham://`
 /// deep link the app already registers (Android intent-filter + iOS URL scheme).
-const String _kLinkRedirect = 'nham://auth-callback';
+const String _kLinkRedirect =
+    Env.isBeta ? 'nham-beta://auth-callback' : 'nham://auth-callback';
 
 /// File-private helper: show a top-anchored error toast.
 void _showErrorToast(BuildContext context, String message) =>
@@ -49,9 +50,7 @@ void _showErrorToast(BuildContext context, String message) =>
 /// refresh identities on the next app resume. The last remaining identity can't
 /// be removed (it would lock the user out).
 class AccountSection extends ConsumerStatefulWidget {
-  const AccountSection({super.key, this.emailOnly = Env.isBeta});
-
-  final bool emailOnly;
+  const AccountSection({super.key});
 
   @override
   ConsumerState<AccountSection> createState() => _AccountSectionState();
@@ -72,7 +71,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
   @override
   void initState() {
     super.initState();
-    if (!widget.emailOnly) _load();
+    _load();
     // Linking hands off to the browser; refresh identities when we return.
     _lifecycle = AppLifecycleListener(
       onResume: () {
@@ -250,7 +249,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
           onTap: _load,
         ),
       );
-    } else if (!widget.emailOnly) {
+    } else {
       rows.add(
         _providerRow(
           OAuthProvider.google,

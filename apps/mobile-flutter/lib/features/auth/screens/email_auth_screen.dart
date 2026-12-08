@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shell/window/window_layout.dart';
 import '../../../shared/widgets/panes/narrative_panes.dart';
 
-import '../../../services/env/env.dart';
 import '../../../shared/widgets/brand/wordmark_bar.dart';
 import '../../../shared/widgets/typography/balanced_text.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
@@ -46,18 +45,13 @@ import '../widgets/welcome/google_button.dart';
 /// email" and then changing your mind costs no navigation. Once a code is
 /// sent, the code-entry state replaces the form in place.
 class EmailAuthScreen extends ConsumerStatefulWidget {
-  const EmailAuthScreen({
-    super.key,
-    required this.createAccount,
-    this.emailOnly = Env.isBeta,
-  });
+  const EmailAuthScreen({super.key, required this.createAccount});
 
   /// Which title the screen wears. Comes from the route: `/save-plan/email` is
   /// reached by someone who just built a plan and has no account yet, so it
   /// reads "Create your account"; `/sign-in/email` reads "Welcome back". The
   /// form is the same either way — the code creates the account if needed.
   final bool createAccount;
-  final bool emailOnly;
 
   @override
   ConsumerState<EmailAuthScreen> createState() => _EmailAuthScreenState();
@@ -221,27 +215,30 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
     // controller — so nobody has to go back to reach them — and the terms
     // that continuing with any of them agrees to.
     final others = <Widget>[
-      if (!widget.emailOnly) ...[
-        const OrRule(),
-        seam,
-        if (appleSignInAvailable()) ...[
-          AppleButton(busy: state.busy, onPressed: _controller.signInWithApple),
-          const SizedBox(height: KalloSpacing.sp3),
-        ],
-        GoogleButton(
-          busy: state.busy,
-          loading: state.googleBusy,
-          onPressed: _controller.signInWithGoogle,
-        ),
-        const SizedBox(height: KalloSpacing.sp6),
+      if (appleSignInAvailable()) ...[
+        AppleButton(busy: state.busy, onPressed: _controller.signInWithApple),
+        const SizedBox(height: KalloSpacing.sp3),
       ],
+      GoogleButton(
+        busy: state.busy,
+        loading: state.googleBusy,
+        onPressed: _controller.signInWithGoogle,
+      ),
+      const SizedBox(height: KalloSpacing.sp6),
       BalancedText(
         tr('auth.welcome.terms'),
         style: dashMeta().copyWith(fontSize: kAuthFootnote),
       ),
       const AuthLegalLinks(),
     ];
-    return _column([if (foldTop == null) ...heading, form, seam, ...others]);
+    return _column([
+      if (foldTop == null) ...heading,
+      form,
+      seam,
+      const OrRule(),
+      seam,
+      ...others,
+    ]);
   }
 
   static Widget _column(List<Widget> children) => Column(

@@ -42,6 +42,16 @@ void main() {
     );
   });
 
+  test('account linking returns to the app that started it', () {
+    expect(
+      read('lib/features/settings/screens/account_section.dart'),
+      contains(
+        "Env.isBeta ? '${beta['KALLO_URL_SCHEME']}://auth-callback' : "
+        "'${app['KALLO_URL_SCHEME']}://auth-callback'",
+      ),
+    );
+  });
+
   test('the app and its widget read the settings', () {
     for (final path in [
       'ios/Flutter/Debug.xcconfig',
