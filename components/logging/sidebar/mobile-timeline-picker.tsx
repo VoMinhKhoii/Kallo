@@ -97,8 +97,9 @@ function DayCell({
     <button
       type="button"
       onClick={() => onSelect(date)}
+      disabled={isFuture}
       className={cn(
-        'flex min-h-11 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[0.9rem] px-0.5 py-1 transition-[background-color,color,transform] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-1 active:scale-[0.97] motion-reduce:transition-none',
+        'flex min-h-11 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[0.9rem] px-0.5 py-1 transition-[background-color,color,transform] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-1 active:scale-[0.97] disabled:pointer-events-none disabled:text-kallo-stone/50 motion-reduce:transition-none',
         isSelected
           ? 'bg-kallo-hover font-semibold text-kallo-text'
           : 'text-kallo-text-muted hover:bg-kallo-hover/40',

@@ -159,7 +159,7 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
                 builder:
                     (_, expanded, _) => DateMorph(
                       dates: mealDates,
-                      today: today,
+                      today: todayDateString(),
                       selectedDate: _selectedDate,
                       expanded: expanded,
                       // Changing the DAY does have to rebuild the feed.
