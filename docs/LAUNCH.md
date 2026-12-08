@@ -21,7 +21,7 @@ The trial length is still `premium_settings.welcome_days`. The plan is 7 days at
 
 | Mission | Window | Passes when | Reward |
 | --- | --- | --- | --- |
-| `log_meals` | 7 days from enrollment | at least 2 days, in the user's time zone, with at least 3 meals each; meals logged for a past day (`is_backfilled`) don't count | 7 days of Premium, then `invite_friends` starts |
+| `log_meals` | 7 days from enrollment | at least 2 days, in the user's time zone, with at least 3 meals each; meals logged for a past day (`is_backfilled`) don't count, and a meal logged for a future day counts only once that time has come | 7 days of Premium, then `invite_friends` starts |
 | `invite_friends` | 7 days from Mission 1's completion | 2 friendships the user requested were accepted inside the window | 7 days of Premium |
 
 A mission that fails is final: there is no second Mission 1, and Mission 2 only exists after Mission 1 passes. An unknown or missing time zone counts days in UTC.
