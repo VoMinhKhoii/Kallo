@@ -5,7 +5,7 @@
 /// The record lives on the profile (`aiProcessingConsentedAt`), so a reinstall
 /// does not ask again. The server enforces it — every AI endpoint answers 403
 /// `ai_consent_required` without it — and this side only decides when to show
-/// the sheet, once per version of its text.
+/// the sheet, once per consent text.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +15,7 @@ import '../../../services/http/api_client.dart';
 import '../../onboarding/data/profile_row.dart';
 import '../../onboarding/providers/onboarding_providers.dart';
 
-const int kAiConsentVersion = 2;
+final DateTime kAiConsentTextDate = DateTime.utc(2026, 12, 8, 17);
 
 /// Whether consent is on record: the answer the server last accepted in this
 /// session wins over the profile row, which lags behind a write until its
@@ -23,10 +23,11 @@ const int kAiConsentVersion = 2;
 bool aiConsentOnRecord({bool? recorded, ProfileRow? profile}) =>
     recorded ?? profile?.hasAiConsent ?? false;
 
-bool aiConsentIsCurrent({bool? recorded, ProfileRow? profile}) =>
-    recorded ??
-    (aiConsentOnRecord(profile: profile) &&
-        (profile?.aiProcessingConsentVersion ?? 1) >= kAiConsentVersion);
+bool aiConsentIsCurrent({bool? recorded, ProfileRow? profile}) {
+  if (recorded != null) return recorded;
+  final consentedAt = profile?.aiProcessingConsentedAt;
+  return consentedAt != null && !consentedAt.isBefore(kAiConsentTextDate);
+}
 
 /// The last consent answer the server accepted (or refused with a 403) in this
 /// session; null until one happens. Rebuilt — so cleared — when the signed-in
@@ -43,7 +44,7 @@ class AiConsentRecord extends Notifier<bool?> {
   Future<bool> record(bool consented) async {
     final json = await ref.read(apiClientProvider).put<Map<String, dynamic>>(
       '/api/v1/profile/ai-consent',
-      {'consented': consented, if (consented) 'version': kAiConsentVersion},
+      {'consented': consented},
     );
     final stored = json['aiProcessingConsentedAt'] != null;
     state = stored;

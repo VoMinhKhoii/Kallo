@@ -13,10 +13,7 @@ import { toast } from 'sonner';
 import { AiConsentDialog } from '@/components/privacy/ai-consent-dialog';
 import { setAiProcessingConsent } from '@/lib/actions/privacy/ai-consent';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
-import {
-  AI_CONSENT_VERSION,
-  type AiConsentStatus,
-} from '@/lib/domain/privacy/consent-version';
+import type { AiConsentStatus } from '@/lib/domain/privacy/consent-status';
 
 interface AiConsentContextValue {
   /** Whether any consent is on record, to this text or an older one. */
@@ -96,7 +93,7 @@ export function AiConsentProvider({
   const handleContinue = async () => {
     setIsSaving(true);
     try {
-      await setAiProcessingConsent(true, AI_CONSENT_VERSION);
+      await setAiProcessingConsent(true);
       setStatus('current');
       setOpen(false);
       settle(true);
@@ -117,9 +114,7 @@ export function AiConsentProvider({
     async (next: boolean) => {
       setStatus(next ? 'current' : 'none');
       try {
-        await (next
-          ? setAiProcessingConsent(true, AI_CONSENT_VERSION)
-          : setAiProcessingConsent(false));
+        await setAiProcessingConsent(next);
       } catch (error) {
         setStatus(status);
         throw error;

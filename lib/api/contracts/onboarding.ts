@@ -21,7 +21,6 @@ import {
   countrySchema,
   goalEnumSchema,
 } from '@/lib/domain/onboarding/schemas';
-import { AI_CONSENT_VERSION } from '@/lib/domain/privacy/consent-version';
 
 /**
  * Request body for `POST /api/v1/onboarding/screen` → `saveOnboardingScreen`.
@@ -143,7 +142,6 @@ export const reminderPreferencesSchema = z.object({
  */
 export const aiConsentSchema = z.object({
   consented: z.boolean(),
-  version: z.number().int().min(1).max(AI_CONSENT_VERSION).optional(),
 });
 
 /** Response of `PUT /api/v1/profile/ai-consent` and the matching action. */

@@ -174,7 +174,7 @@
   },
   "aiConsent": {
     "label": "AI meal analysis",
-    "hint": "Sends the meals you type and the photos you scan to Anthropic (Claude) or Google (Gemini) to estimate nutrition, and your ingredient searches to Google. While off, AI logging and label scanning stay paused.",
+    "hint": "Sends your meals, scan photos and food searches to Anthropic and Google to estimate nutrition. While off, AI logging and label scanning stay paused.",
     "error": "Couldn't update your AI choice"
   }
 }

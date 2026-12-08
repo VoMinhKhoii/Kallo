@@ -15,10 +15,8 @@ export async function PUT(req: NextRequest) {
     // own check as the authoritative boundary.
     await requireUserId();
 
-    const { consented, version } = aiConsentSchema.parse(
-      await readJsonBody(req)
-    );
-    return Response.json(await setAiProcessingConsent(consented, version));
+    const { consented } = aiConsentSchema.parse(await readJsonBody(req));
+    return Response.json(await setAiProcessingConsent(consented));
   } catch (error) {
     return handleRouteError(error);
   }

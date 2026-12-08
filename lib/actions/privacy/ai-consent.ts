@@ -19,12 +19,11 @@ import { createClient } from '@/lib/infra/supabase/server';
  * dialog and `PUT /api/v1/profile/ai-consent`.
  */
 export async function setAiProcessingConsent(
-  consented: boolean,
-  version?: number
+  consented: boolean
 ): Promise<AiConsentState> {
   // Server Actions are network entry points — the TypeScript signature doesn't
   // validate what a direct caller actually sends.
-  const parsed = aiConsentSchema.parse({ consented, version });
+  const parsed = aiConsentSchema.parse({ consented });
 
   const supabase = await createClient();
   const {
@@ -35,11 +34,7 @@ export async function setAiProcessingConsent(
   const consentedAt = parsed.consented ? new Date() : null;
   const updated = await db
     .update(userProfiles)
-    .set({
-      aiProcessingConsentedAt: consentedAt,
-      aiProcessingConsentVersion: parsed.consented ? parsed.version : null,
-      updatedAt: new Date(),
-    })
+    .set({ aiProcessingConsentedAt: consentedAt, updatedAt: new Date() })
     .where(eq(userProfiles.userId, user.id))
     .returning({ consentedAt: userProfiles.aiProcessingConsentedAt });
 

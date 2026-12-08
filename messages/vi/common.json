@@ -26,8 +26,8 @@
   "notSignedIn": "Chưa đăng nhập.",
   "aiConsent": {
     "title": "Dùng AI để ước tính bữa ăn?",
-    "body": "Để ước tính dinh dưỡng, Kallo gửi mô tả bữa ăn bạn nhập và ảnh bạn quét đến Anthropic (Claude) hoặc Google (Gemini). Từ khoá bạn tìm nguyên liệu được gửi đến Google.",
-    "training": "Cả hai công ty đều không dùng dữ liệu này để huấn luyện mô hình. Bạn có thể tắt bất cứ lúc nào trong Cài đặt.",
+    "body": "Kallo gửi bữa ăn, ảnh quét và từ khoá tìm nguyên liệu của bạn đến Anthropic và Google để ước tính dinh dưỡng.",
+    "training": "Họ không dùng dữ liệu này để huấn luyện AI. Bạn có thể tắt trong Cài đặt.",
     "privacyLink": "Cách chúng tôi xử lý dữ liệu",
     "continue": "Tiếp tục",
     "notNow": "Để sau",

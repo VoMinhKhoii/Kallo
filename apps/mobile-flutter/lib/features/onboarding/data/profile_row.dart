@@ -94,8 +94,6 @@ class ProfileRow {
   /// Fails closed: a missing or unparseable field never reads as consent.
   bool get hasAiConsent => aiProcessingConsentedAt != null;
 
-  int? get aiProcessingConsentVersion => _int('aiProcessingConsentVersion');
-
   /// Generic field read for the progress-resume heuristic.
   Object? field(String key) => _get(key);
 }

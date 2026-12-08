@@ -12,7 +12,7 @@ import { getMyPublicProfile } from '@/lib/actions/groups/profile';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { getBillingConfig } from '@/lib/domain/billing/billing';
 import { getOnboardingProfile } from '@/lib/domain/onboarding/actions';
-import { aiConsentStatus } from '@/lib/domain/privacy/consent-version';
+import { aiConsentStatus } from '@/lib/domain/privacy/consent-status';
 import { externalAvatarUrl } from '@/lib/domain/social/identity/external-avatar-url';
 import { getRequestUser } from '@/lib/infra/auth/session';
 import {

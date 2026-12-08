@@ -26,8 +26,8 @@
   "notSignedIn": "Not signed in.",
   "aiConsent": {
     "title": "Use AI to estimate your meals?",
-    "body": "To estimate nutrition, Kallo sends the meal descriptions you type and the photos you scan to Anthropic (Claude) or Google (Gemini). Your ingredient searches go to Google.",
-    "training": "Neither company uses any of this to train its models. You can turn this off anytime in Settings.",
+    "body": "Kallo sends your meals, scan photos and food searches to Anthropic and Google to estimate nutrition.",
+    "training": "They don’t use your data to train AI. You can turn this off in Settings.",
     "privacyLink": "How we handle your data",
     "continue": "Continue",
     "notNow": "Not now",

@@ -21,7 +21,7 @@ Future<List<bool>> _pumpGate(
   WidgetTester tester, {
   required FakeApiClient api,
   required bool consented,
-  int? version = kAiConsentVersion,
+  DateTime? consentedAt,
 }) async {
   final answers = <bool>[];
   tester.view.physicalSize = const Size(390, 844);
@@ -36,8 +36,8 @@ Future<List<bool>> _pumpGate(
           (ref) async => ProfileRow({
             'onboardingStep': 3,
             if (consented)
-              'aiProcessingConsentedAt': '2026-09-25T12:10:00.000Z',
-            if (consented) 'aiProcessingConsentVersion': version,
+              'aiProcessingConsentedAt':
+                  (consentedAt ?? kAiConsentTextDate).toIso8601String(),
           }),
         ),
       ],
@@ -100,10 +100,9 @@ void main() {
     await tester.tap(find.text('log meal'));
     await tester.pumpAndSettle();
     expect(find.byType(AiConsentSheet), findsOneWidget);
-    expect(find.textContaining('Anthropic (Claude)'), findsOneWidget);
-    expect(find.textContaining('Google (Gemini)'), findsOneWidget);
+    expect(find.textContaining('Anthropic and Google'), findsOneWidget);
     // The disclosure names every kind of text that reaches the AI.
-    expect(find.textContaining('ingredient searches'), findsOneWidget);
+    expect(find.textContaining('food searches'), findsOneWidget);
     // The shared modal host owns safe-pane placement.
     expect(
       ModalRoute.of(tester.element(find.byType(AiConsentSheet))),
@@ -145,10 +144,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(answers, [true]);
-    expect(api.puts.single.$2, {
-      'consented': true,
-      'version': kAiConsentVersion,
-    });
+    expect(api.puts.single.$2, {'consented': true});
     expect(find.byType(AiConsentSheet), findsNothing);
 
     // The second AI action goes through without the sheet.
@@ -166,7 +162,7 @@ void main() {
       tester,
       api: api,
       consented: true,
-      version: null,
+      consentedAt: DateTime.utc(2026, 9, 25),
     );
 
     await tester.tap(find.text('log meal'));
@@ -251,10 +247,9 @@ void main() {
       expect(find.byType(AiConsentSheet), findsNothing);
       expect(answers, isEmpty);
 
-      fetchGate.complete(const {
+      fetchGate.complete({
         'onboardingStep': 6,
-        'aiProcessingConsentedAt': '2026-09-25T12:10:00.000Z',
-        'aiProcessingConsentVersion': kAiConsentVersion,
+        'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
       });
       await tester.pumpAndSettle();
 

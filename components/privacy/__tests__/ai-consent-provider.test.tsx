@@ -12,10 +12,7 @@ import {
   useAiConsent,
 } from '@/components/privacy/ai-consent-provider';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
-import {
-  AI_CONSENT_VERSION,
-  type AiConsentStatus,
-} from '@/lib/domain/privacy/consent-version';
+import type { AiConsentStatus } from '@/lib/domain/privacy/consent-status';
 
 /** Exposes the provider's gate to the test through a ref-like holder. */
 function Probe({ onGate }: { onGate: (gate: AiConsentGate) => void }) {
@@ -68,10 +65,7 @@ describe('AiConsentProvider', () => {
     await userEvent.click(screen.getByRole('button', { name: 'continue' }));
 
     await expect(answer).resolves.toBe(true);
-    expect(setAiProcessingConsent).toHaveBeenCalledWith(
-      true,
-      AI_CONSENT_VERSION
-    );
+    expect(setAiProcessingConsent).toHaveBeenCalledWith(true);
     // Consent is now on record: the next AI action is not asked again.
     await expect(gate().ensure()).resolves.toBe(true);
   });
@@ -144,10 +138,7 @@ describe('AiConsentProvider', () => {
     );
 
     await expect(answer).resolves.toBe(true);
-    expect(setAiProcessingConsent).toHaveBeenCalledExactlyOnceWith(
-      true,
-      AI_CONSENT_VERSION
-    );
+    expect(setAiProcessingConsent).toHaveBeenCalledExactlyOnceWith(true);
     await expect(gate().ensure()).resolves.toBe(true);
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });

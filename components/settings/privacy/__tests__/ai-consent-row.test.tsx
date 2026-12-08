@@ -12,10 +12,7 @@ import {
   useAiConsent,
 } from '@/components/privacy/ai-consent-provider';
 import { AiConsentRow } from '@/components/settings/privacy/ai-consent-row';
-import {
-  AI_CONSENT_VERSION,
-  type AiConsentStatus,
-} from '@/lib/domain/privacy/consent-version';
+import type { AiConsentStatus } from '@/lib/domain/privacy/consent-status';
 
 function NextAiRequest() {
   return <p>{useAiConsent().gate.consented ? 'goes out' : 'asks first'}</p>;
@@ -58,7 +55,7 @@ describe('AiConsentRow', () => {
     expect(screen.getByText('asks first')).toBeInTheDocument();
   });
 
-  it('records the current text when switched on', async () => {
+  it('records consent when switched on', async () => {
     setAiProcessingConsent.mockResolvedValue({
       aiProcessingConsentedAt: '2026-12-08T12:10:00.000Z',
     });
@@ -66,10 +63,7 @@ describe('AiConsentRow', () => {
 
     await userEvent.click(toggle);
 
-    expect(setAiProcessingConsent).toHaveBeenCalledExactlyOnceWith(
-      true,
-      AI_CONSENT_VERSION
-    );
+    expect(setAiProcessingConsent).toHaveBeenCalledExactlyOnceWith(true);
     expect(toggle).toBeChecked();
   });
 });
