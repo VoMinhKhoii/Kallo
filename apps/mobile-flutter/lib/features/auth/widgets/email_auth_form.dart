@@ -134,11 +134,12 @@ class _EmailAuthFormState extends ConsumerState<EmailAuthForm> {
     final submit = ListenableBuilder(
       listenable: _turnstile,
       builder: (context, _) {
+        final waitingForCheck = !_isReviewAccount && !_turnstile.ready;
         final checking =
-            !busy &&
-            !_isReviewAccount &&
+            waitingForCheck &&
             _emailLooksValid &&
-            _turnstile.checking;
+            !busy &&
+            !_turnstile.interactive;
         return AuthSubmitButton(
           label:
               _isReviewAccount
@@ -148,10 +149,7 @@ class _EmailAuthFormState extends ConsumerState<EmailAuthForm> {
                   : tr('auth.email.sendCode'),
           // Held until the address looks like one, and while the check
           // is still producing a token.
-          busy:
-              busy ||
-              !_emailLooksValid ||
-              (!_isReviewAccount && !_turnstile.ready),
+          busy: busy || !_emailLooksValid || waitingForCheck,
           loading: state.emailBusy || checking,
           onPressed: _submit,
         );

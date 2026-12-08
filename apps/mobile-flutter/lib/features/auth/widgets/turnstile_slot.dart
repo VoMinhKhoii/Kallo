@@ -8,6 +8,7 @@ class TurnstileSlot extends StatelessWidget {
   });
 
   static const double interactiveHeight = 72;
+  static const double _paintedButUnseen = 0.01;
 
   final bool interactive;
   final Widget child;
@@ -20,7 +21,10 @@ class TurnstileSlot extends StatelessWidget {
         height: interactive ? interactiveHeight : 1,
         child: ExcludeSemantics(
           excluding: !interactive,
-          child: Opacity(opacity: interactive ? 1 : 0.01, child: child),
+          child: Opacity(
+            opacity: interactive ? 1 : _paintedButUnseen,
+            child: child,
+          ),
         ),
       ),
     );

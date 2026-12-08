@@ -23,8 +23,6 @@ bool _isPage(Uri uri, Uri page) =>
 /// loads `<API_BASE_URL>/auth/turnstile` (kallo.fit in every release build) and
 /// relays the page's messages to [controller].
 ///
-/// It is 1pt tall — invisible, but laid out, so the check runs — until
-/// Cloudflare asks for a click; then it opens to the widget's own height.
 /// Nothing is drawn when the check is off ([TurnstileController.required]).
 class TurnstileView extends StatefulWidget {
   const TurnstileView({super.key, required this.controller});
