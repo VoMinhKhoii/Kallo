@@ -42,7 +42,7 @@ CREATE TABLE "launch_participants" (
 	"prize_granted_at" timestamp with time zone,
 	"prize_granted_by_email" text,
 	"prize_email_sent_at" timestamp with time zone,
-	CONSTRAINT "launch_participants_lucky_number_check" CHECK ("launch_participants"."lucky_number" BETWEEN 1 AND 600)
+	CONSTRAINT "launch_participants_lucky_number_check" CHECK ("launch_participants"."lucky_number" BETWEEN 1 AND 999)
 );
 --> statement-breakpoint
 ALTER TABLE "premium_settings" ADD COLUMN "launch_starts_at" timestamp with time zone;--> statement-breakpoint

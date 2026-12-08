@@ -2352,7 +2352,7 @@ export const launchParticipants = pgTable(
     index('launch_participants_lucky_number_idx').on(table.luckyNumber),
     check(
       'launch_participants_lucky_number_check',
-      sql`${table.luckyNumber} BETWEEN 1 AND 600`
+      sql`${table.luckyNumber} BETWEEN 1 AND 999`
     ),
   ]
 );

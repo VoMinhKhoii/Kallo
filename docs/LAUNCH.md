@@ -8,7 +8,7 @@ Code: `lib/domain/launch/` (`store.ts` reads and writes the tables, `outbox.ts` 
 
 Nothing happens until `premium_settings.launch_starts_at` is set and has passed. After that, every run of the 15-minute scheduler (`POST /api/v1/reminders/tick`, which runs reminders and the launch engine side by side) does this:
 
-1. Enrolls every account with a confirmed email that is not enrolled yet: a lucky number from 1 to 600 (numbers repeat on purpose) and Mission 1 starting at that moment. Accounts that exist at launch are enrolled on the first run, so they get the same treatment as new sign-ups.
+1. Enrolls every account with a confirmed email that is not enrolled yet: a lucky number from 1 to 999 (numbers repeat on purpose) and Mission 1 starting at that moment. Accounts that exist at launch are enrolled on the first run, so they get the same treatment as new sign-ups.
 2. If `premium_settings.waitlist_bonus_days` is above 0, an account whose email is on the confirmed waitlist also gets that many extra Premium days. It is 0 at launch; changing it affects accounts enrolled after the change.
 3. Checks every started, unfinished mission and completes the ones that passed, then fails the ones whose window has closed.
 4. Sends the emails that are due, at most 60 per run, 5 at a time.

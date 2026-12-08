@@ -2776,7 +2776,7 @@
       "checkConstraints": {
         "launch_participants_lucky_number_check": {
           "name": "launch_participants_lucky_number_check",
-          "value": "\"launch_participants\".\"lucky_number\" BETWEEN 1 AND 600"
+          "value": "\"launch_participants\".\"lucky_number\" BETWEEN 1 AND 999"
         }
       },
       "isRLSEnabled": false

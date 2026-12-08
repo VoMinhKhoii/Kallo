@@ -59,7 +59,7 @@ export async function enrollNewParticipants(input: {
       INSERT INTO public.launch_participants (user_id, lucky_number, from_waitlist)
       SELECT
         c.id,
-        floor(random() * 600)::int + 1,
+        floor(random() * 999)::int + 1,
         EXISTS (
           SELECT 1 FROM public.waitlist_signups AS w
           WHERE w.email = c.email AND w.confirmed_at IS NOT NULL

@@ -101,7 +101,7 @@ export const EMAIL_TEMPLATE_CATALOG: Record<
       {
         name: 'lucky_number',
         required: true,
-        description: 'The person’s lucky number for the weekly draw (1 to 600)',
+        description: 'The person’s lucky number for the weekly draw (1 to 999)',
       },
     ],
     render: (locale, vars) =>
