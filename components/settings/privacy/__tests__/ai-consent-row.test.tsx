@@ -7,17 +7,25 @@ const { setAiProcessingConsent } = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/actions/privacy/ai-consent', () => ({ setAiProcessingConsent }));
 
-import { AiConsentProvider } from '@/components/privacy/ai-consent-provider';
+import {
+  AiConsentProvider,
+  useAiConsent,
+} from '@/components/privacy/ai-consent-provider';
 import { AiConsentRow } from '@/components/settings/privacy/ai-consent-row';
 import {
   AI_CONSENT_VERSION,
   type AiConsentStatus,
 } from '@/lib/domain/privacy/consent-version';
 
+function NextAiRequest() {
+  return <p>{useAiConsent().gate.consented ? 'goes out' : 'asks first'}</p>;
+}
+
 function renderRow(initialStatus: AiConsentStatus) {
   render(
     <AiConsentProvider initialStatus={initialStatus}>
       <AiConsentRow />
+      <NextAiRequest />
     </AiConsentProvider>
   );
   return screen.getByRole('switch');
@@ -40,13 +48,14 @@ describe('AiConsentRow', () => {
     expect(toggle).not.toBeChecked();
   });
 
-  it('goes back to on when the withdrawal could not be saved', async () => {
+  it('goes back to on, and still asks for the new text, when a withdrawal fails', async () => {
     setAiProcessingConsent.mockRejectedValue(new Error('offline'));
     const toggle = renderRow('outdated');
 
     await userEvent.click(toggle);
 
     expect(toggle).toBeChecked();
+    expect(screen.getByText('asks first')).toBeInTheDocument();
   });
 
   it('records the current text when switched on', async () => {
