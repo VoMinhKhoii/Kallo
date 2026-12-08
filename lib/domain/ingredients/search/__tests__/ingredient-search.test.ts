@@ -39,6 +39,7 @@ vi.mock('../card-enrichment', () => ({
 
 const { searchIngredients } = await import('../ingredient-search');
 const { MIN_LEXICAL_SCORE } = await import('../lexical-search');
+const { clearUncardedRowsCacheForTests } = await import('../search-rows');
 
 const riceDbRow = {
   id: 'fct-rice',
@@ -75,6 +76,7 @@ function routeExecute(routes: {
 }
 
 beforeEach(() => {
+  clearUncardedRowsCacheForTests();
   execute.mockReset();
   resolveQueryEmbedding.mockReset();
   cacheQueryEmbedding.mockReset();
@@ -294,6 +296,51 @@ describe('searchIngredients — retrieval arms', () => {
     });
 
     expect(results.map((r) => r.id)).toEqual(['off_bo']);
+  });
+
+  it('caches the uncarded lexical index across searches and shares in-flight loads', async () => {
+    const fairlifeRow = {
+      ...riceDbRow,
+      id: 'off_fairlife',
+      name_primary: '[Fairlife] Milk',
+      name_en: 'Milk',
+      name_alt: null,
+    };
+    let uncardedLoads = 0;
+    execute.mockImplementation(async (query: unknown) => {
+      if (JSON.stringify(query).includes('NOT EXISTS')) {
+        uncardedLoads += 1;
+        await Promise.resolve();
+        return [fairlifeRow];
+      }
+      return [];
+    });
+
+    const [a, b] = await Promise.all([
+      searchIngredients({
+        userId: 'user-123',
+        q: 'fairlife',
+        limit: 10,
+        allowLiveEmbedding: false,
+      }),
+      searchIngredients({
+        userId: 'user-123',
+        q: 'fairlife milk',
+        limit: 10,
+        allowLiveEmbedding: false,
+      }),
+    ]);
+    const c = await searchIngredients({
+      userId: 'user-123',
+      q: 'milk fairlife',
+      limit: 10,
+      allowLiveEmbedding: false,
+    });
+
+    expect(uncardedLoads).toBe(1);
+    expect(a[0].id).toBe('off_fairlife');
+    expect(b[0].id).toBe('off_fairlife');
+    expect(c[0].id).toBe('off_fairlife');
   });
 
   it('keeps scanned products visible even when 10 semantic card hits fill the limit', async () => {
