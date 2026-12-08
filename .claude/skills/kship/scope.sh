@@ -7,17 +7,17 @@ scope.sh <base> <frozen-sha> [head]
 
 How much review has grown the change. <frozen-sha> is the commit the first review round
 saw. Counts changed lines and files against <base>, leaving out tests, snapshots and
-lockfiles. Exits 3 (OVER) when review added a product file, or more than 25% and 40 lines.
+lockfiles. Reads commits, so commit the fixes first. Exits 3 (OVER) when review added a product file, or more than 25% and 40 lines.
 TEXT
   exit 2
 fi
 
 BASE=$1 FROZEN=$2 HEAD_SHA=${3:-HEAD}
-SKIP='(^|/)(__tests__|__snapshots__|tests?|e2e|integration_test)/|[._-](test|spec)\.[a-z]+$|(Test|Tests)\.(java|kt|swift)$|\.(snap|lock|lockb)$|(^|/)(package-lock\.json|pnpm-lock\.yaml)$'
+export SKIP='(^|/)(__tests__|__snapshots__|__fixtures__|tests?|e2e|integration_test)/|[._-](test|spec)\.[a-z]+$|(Test|Tests)\.(java|kt|swift)$|\.(snap|lock|lockb)$|(^|/)(package-lock\.json|pnpm-lock\.yaml|Package\.resolved)$'
 
 stat() {
   git diff --numstat --no-renames "$(git merge-base "$BASE" "$1")" "$1" \
-    | awk -F'\t' -v skip="$SKIP" '$1 != "-" && $3 !~ skip { print $1 + $2 "\t" $3 }'
+    | awk -F'\t' '$3 !~ ENVIRON["SKIP"] { print $1 + $2 "\t" $3 }'
 }
 total() { awk -F'\t' '{ n += $1 } END { print n + 0 }'; }
 

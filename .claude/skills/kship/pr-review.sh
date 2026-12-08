@@ -35,7 +35,7 @@ case $MODE in
       | ([$c[] | .body | capture("codex-review-state:v1 (?<j>\\{.*\\}) -->") | .j | fromjson | .code_review] | last) as $s
       | if any($c[]; (.body|contains("find any major issues")) and (.body|contains($sha[0:10]))) then "clean"
         elif $n > 0 then "\($n) findings (inline)"
-        elif $s.commit_sha == $sha and $s.status == "failed" then "failed (\(if any($c[]; .body|contains("reached your Codex usage limits")) then "out of usage" else "see the PR" end))"
+        elif $s.commit_sha == $sha and $s.status == "failed" then "failed (see the PR)"
         elif $s.commit_sha == $sha then "\($s.status), no verdict posted yet"
         else "none for this commit" end' <<<"$COMMENTS")
 

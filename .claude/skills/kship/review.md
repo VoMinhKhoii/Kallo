@@ -35,9 +35,10 @@ Out of scope: <what was left alone on purpose>
 
 If writing "Where it could break" turns up a bug, fix it first.
 
-Every round after the first gets its own `$SCR/pass-<name>.md` with
-`Scope: git diff <last-reviewed-sha>..HEAD` and an "Already answered" list (each earlier
-finding with `Fixed in <sha>`, `Not changing: <reason>` or `Not in this PR`).
+Every round after the first gets its own `$SCR/pass-<name>.md` with an "Already answered" list
+(each earlier finding with `Fixed in <sha>`, `Not changing: <reason>` or `Not in this PR`) and
+`Scope: git diff <last-reviewed-sha>..HEAD`. Round 3 has no `Scope:` line: it reviews the whole
+branch.
 
 ## Run a reviewer
 
@@ -75,8 +76,9 @@ Report only bugs this diff introduces, including in unchanged code that reads wh
 and that something in the codebase reaches today. No hardening, extra validation, refactors or
 test requests. No findings is a fine answer.
 ```
-Later rounds add `Round <n>. Review git diff <last-reviewed-sha>..HEAD and the callers it
-changed.` and the "Already answered" list. Then poll in the background:
+Later rounds add the "Already answered" list and `Round <n>. Review git diff
+<last-reviewed-sha>..HEAD and the callers it changed.` (round 3: `Review the whole branch.`).
+Then poll in the background:
 ```bash
 "$K"/pr-review.sh receipt <pr>    # claude: and codex: verdicts for HEAD, then inline findings
 ```
@@ -99,9 +101,12 @@ not run again; post that result.
 3. `@codex review` failed, or no reaction after 20 minutes (the bot is not connected to every
    repo): run Astra locally on that commit and post it. Don't ask the bot again in this
    `/kship`.
-4. In a round with other reviewers left, go on with them. With none left, use the first that
+4. `@claude review` failed, or no receipt after 50 minutes: look at
+   `gh run list --workflow claude-review.yml --limit 1`. The comment only counts from an owner,
+   member or collaborator. Treat Claude as unable to run in this round.
+5. In a round with other reviewers left, go on with them. With none left, use the first that
    runs: Neon, Astra, Claude, skipping the family that wrote the change until last.
-5. Nobody can run: say so under Evidence and, on the PR, stop and hand it to the user.
+6. Nobody can run: say so under Evidence and, on the PR, stop and hand it to the user.
 
 Say on the PR who did not run and why. A review that did not run is never a clean pass.
 
@@ -134,7 +139,8 @@ the bug: reject the finding.
 broke, for the same mistake and fix every site in this round. The same mistake where the base
 commit already had it goes under `Not in this PR`.
 
-**After each round's fixes, measure:**
+**Commit each round's fixes** with explicit paths (`fix: address review round <n>`), then
+measure:
 ```bash
 "$K"/scope.sh origin/<base> <Frozen sha>
 ```
@@ -145,8 +151,7 @@ If the brief named a risk no reviewer mentioned, check it again yourself.
 
 ## Iterate
 
-Commit fixes with explicit paths (`fix: address review round <n>`), then start the next round.
-A round that found nothing we fix ends the loop.
+A round that found nothing we fix ends the loop. Otherwise start the next one.
 
 Before round 3, list the findings so far by class. If they share a cause, change the approach
 instead of adding cases; undoing the last fixes counts. Round 3 reviews the whole branch, with
