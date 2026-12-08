@@ -70,7 +70,7 @@ export function ScanViewColumn({ s }: { s: ScanDialogState }) {
           : s.labelCamera.setSelectedCameraId
       }
       onTypeBarcode={() => result.setTyping(true)}
-      onPickFile={s.pickFile}
+      onPickFile={s.label.read}
       onShutter={s.shoot}
       onEnterManually={s.enterManually}
     />

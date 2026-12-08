@@ -191,7 +191,10 @@ export function createClaudeStructuredOutput(
             model: params.model,
             max_tokens: 16_000,
             thinking: thinkingOff(params.model),
-            system: systemBlocks(params.systemPrompt),
+            system:
+              params.cacheSystemPrompt === false
+                ? params.systemPrompt
+                : systemBlocks(params.systemPrompt),
             messages: [{ role: 'user', content: userContent(params) }],
             output_config: {
               effort: 'medium',

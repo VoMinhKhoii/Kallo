@@ -40,7 +40,8 @@ export function parsePrintedNumber(token: string): number | null {
   const compact = token
     .trim()
     .replace(/[\s\u00a0']/g, '')
-    .replace(/[−–—]/g, '-');
+    .replace(/[−–—]/g, '-')
+    .replace(/^(?:<=?|≤|‹)/, '');
   if (!compact || compact.includes('%') || !/^[+-]?[\d.,]+$/.test(compact)) {
     return null;
   }
@@ -70,8 +71,73 @@ export function parsePrintedNumber(token: string): number | null {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+const LOCAL_UNIT_TOKENS: Record<string, string> = {
+  г: 'g',
+  гр: 'g',
+  грам: 'g',
+  грамм: 'g',
+  мг: 'mg',
+  мкг: 'mcg',
+  ккал: 'kcal',
+  кал: 'kcal',
+  кдж: 'kj',
+  мл: 'ml',
+  ก: 'g',
+  กรัม: 'g',
+  มก: 'mg',
+  มิลลิกรัม: 'mg',
+  ไมโครกรัม: 'mcg',
+  กิโลแคลอรี: 'kcal',
+  กิโลแคลอรี่: 'kcal',
+  แคลอรี: 'kcal',
+  แคลอรี่: 'kcal',
+  กิโลจูล: 'kj',
+  克: 'g',
+  公克: 'g',
+  毫克: 'mg',
+  微克: 'mcg',
+  千卡: 'kcal',
+  大卡: 'kcal',
+  卡路里: 'kcal',
+  千焦: 'kj',
+  千焦耳: 'kj',
+  毫升: 'ml',
+  グラム: 'g',
+  ミリグラム: 'mg',
+  キロカロリー: 'kcal',
+  그램: 'g',
+  밀리그램: 'mg',
+  킬로칼로리: 'kcal',
+  칼로리: 'kcal',
+  غ: 'g',
+  غم: 'g',
+  جم: 'g',
+  جرام: 'g',
+  غرام: 'g',
+  ملغ: 'mg',
+  مجم: 'mg',
+  ملجم: 'mg',
+  uغ: 'mcg',
+  سعرة: 'kcal',
+  سعرةحرارية: 'kcal',
+  سعرحراري: 'kcal',
+  كيلوكالوري: 'kcal',
+  كيلوجول: 'kj',
+  مل: 'ml',
+  גרם: 'g',
+  'מ"ג': 'mg',
+  קלוריות: 'kcal',
+  kkal: 'kcal',
+  kalori: 'kcal',
+};
+
 export function normalizeUnitToken(token: string): string {
-  return token.trim().toLowerCase().replace(/[µμ]/g, 'u').replace(/[.\s]/g, '');
+  const latin = token
+    .trim()
+    .toLowerCase()
+    .replace(/[µμ]/g, 'u')
+    .replace(/[.\s]/g, '');
+  return LOCAL_UNIT_TOKENS[latin] ?? latin;
 }
 
 export function isPercentageToken(value: string, unit: string): boolean {
@@ -118,7 +184,9 @@ export function normalizeAmount(
   const unit = normalizeUnitToken(raw.unit).split('/')[0];
 
   if (nutrient === 'calories') {
-    if (['kcal', 'cal', 'calorie', 'calories'].includes(unit)) return value;
+    if (['', 'kcal', 'cal', 'calorie', 'calories'].includes(unit)) {
+      return value;
+    }
     if (['kj', 'kilojoule', 'kilojoules'].includes(unit)) {
       return value / 4.184;
     }

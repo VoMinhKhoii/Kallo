@@ -10,7 +10,7 @@ import {
 } from '@/lib/domain/scan/food';
 import type { ScanLookup } from './use-lookup';
 
-export type ScanMode = 'barcode' | 'label' | 'card';
+export type ScanMode = 'barcode' | 'label';
 
 /**
  * The dialog's current view — the web twin of the Flutter app's

@@ -33,14 +33,14 @@ void main() {
   }) async {
     final h = ScanHarness(tester)..api.handler = handler ?? reads;
     await h.open();
-    await h.tapText('Nutrition label');
+    await h.tapText('Nutrition');
     expect(h.cameraIsLive, isTrue);
     expect(find.text('Library'), findsOneWidget);
     return h;
   }
 
   group('a read label', () {
-    testWidgets('reads the picked photo at once, under "Reading the label"', (
+    testWidgets('reads the picked photo at once, under "Reading the photo"', (
       tester,
     ) async {
       final reply = Completer<Object?>();
@@ -52,14 +52,15 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Reading the label'), findsOneWidget);
+      expect(find.text('Reading the photo'), findsOneWidget);
       expect(h.cameraIsLive, isFalse, reason: 'no shutter mid-read');
       final body = h.api.bodiesTo(scan).single! as Map<String, Object?>;
       expect(body['mimeType'], 'image/png');
+      expect(body['allowEstimate'], isTrue);
 
       reply.complete(<String, dynamic>{'label': biscuitLabelJson});
       await tester.pumpAndSettle();
-      expect(find.text('Reading the label'), findsNothing);
+      expect(find.text('Reading the photo'), findsNothing);
       expect(find.text('Bánh quy Cosy'), findsOneWidget);
     });
 
@@ -123,7 +124,7 @@ void main() {
       );
       final h = ScanHarness(tester, consented: false)..api.handler = reads;
       await h.open();
-      await h.tapText('Nutrition label');
+      await h.tapText('Nutrition');
       final before = opens;
 
       await h.tapText('Library');
@@ -133,6 +134,69 @@ void main() {
       expect(h.cameraIsLive, isTrue);
       expect(h.api.bodiesTo(scan), isEmpty, reason: 'nothing sent');
       expect(opens, greaterThan(before), reason: 'the camera is opened again');
+    });
+
+    testWidgets('a can with no table rises as an estimate, never the label', (
+      tester,
+    ) async {
+      final h = await inLabelMode(
+        tester,
+        handler:
+            (_, path, _) =>
+                path == scan
+                    ? <String, dynamic>{
+                      'label': {
+                        'origin': 'estimate',
+                        'basis': 'per_100ml',
+                        'confidence': 'low',
+                        'labelEvidence': 'Cola Zero 330 ml',
+                        'productName': 'Cola Zero',
+                        'servingSize': {'value': 330, 'unit': 'ml'},
+                        'per100ml': {
+                          'calories': 0.3,
+                          'proteinGrams': 0,
+                          'carbsGrams': 0,
+                          'fatGrams': 0,
+                        },
+                      },
+                    }
+                    : null,
+      );
+      await h.tapText('Library');
+
+      expect(find.text('Estimated nutrition'), findsOneWidget);
+      expect(find.text('Cola Zero'), findsOneWidget);
+      expect(find.text('Estimated: no readable table'), findsOneWidget);
+      expect(find.text('From the label'), findsNothing);
+    });
+
+    testWidgets('a menu card says it was read from the menu', (tester) async {
+      final h = await inLabelMode(
+        tester,
+        handler:
+            (_, path, _) =>
+                path == scan
+                    ? <String, dynamic>{
+                      'label': {
+                        'origin': 'menu',
+                        'basis': 'per_serving',
+                        'confidence': 'high',
+                        'labelEvidence': '520 kcal',
+                        'productName': 'Chicken bowl',
+                        'perServing': {
+                          'calories': 520,
+                          'proteinGrams': 38,
+                          'carbsGrams': 52,
+                          'fatGrams': 16,
+                        },
+                      },
+                    }
+                    : null,
+      );
+      await h.tapText('Library');
+
+      expect(find.text('Extracted nutrition'), findsOneWidget);
+      expect(find.text('From the menu'), findsOneWidget);
     });
 
     testWidgets('rises as the extracted table, one serving to start', (
@@ -237,9 +301,9 @@ void main() {
       final h = await inLabelMode(tester, handler: noLabel);
       await h.tapText('Library');
 
-      expect(find.text("Couldn't read the label"), findsOneWidget);
+      expect(find.text('No nutrition numbers found'), findsOneWidget);
       expect(
-        find.text('Make sure the whole table is in the photo.'),
+        find.text('Get the whole table or menu in the photo.'),
         findsOneWidget,
       );
       expect(find.text('Try again'), findsNothing);
@@ -257,7 +321,7 @@ void main() {
 
       expect(h.cameraIsLive, isTrue);
       expect(find.text('Type barcode'), findsOneWidget, reason: 'barcode mode');
-      expect(find.text("Couldn't read the label"), findsNothing);
+      expect(find.text('No nutrition numbers found'), findsNothing);
     });
 
     testWidgets('a busy service offers the same photo again', (tester) async {
@@ -289,7 +353,7 @@ void main() {
       await h.tapText('Library');
 
       expect(find.byType(ScanCameraProblem), findsOneWidget);
-      expect(find.text("Couldn't read the label"), findsNothing);
+      expect(find.text('No nutrition numbers found'), findsNothing);
       expect(h.cameraIsLive, isTrue);
       expect(h.api.bodiesTo(scan), isEmpty);
 

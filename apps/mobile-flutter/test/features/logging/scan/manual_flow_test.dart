@@ -169,7 +169,7 @@ void main() {
 
     testWidgets('meets the paywall on the label mode', (tester) async {
       final h = await free(tester);
-      await h.tapText('Nutrition label');
+      await h.tapText('Nutrition');
       expect(find.text('paywall-route'), findsOneWidget);
     });
 

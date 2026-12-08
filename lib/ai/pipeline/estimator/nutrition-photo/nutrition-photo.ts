@@ -1,7 +1,7 @@
 import { ThinkingLevel } from '@google/genai';
 import {
   createBudgetAttemptRecorder,
-  MACRO_CARD_OCR_BUDGET_ROUTE,
+  LABEL_OCR_BUDGET_ROUTE,
 } from '@/lib/ai/pipeline/telemetry/budget';
 import {
   createPipelineLlm,
@@ -9,31 +9,35 @@ import {
 } from '@/lib/ai/provider/provider';
 import type { ParsedNutritionLabel } from '@/lib/domain/nutrition/ocr/schema';
 import { db } from '@/lib/infra/db/client';
-import { normalizeMacroCardOcr } from './normalization';
-import { MACRO_CARD_OCR_SYSTEM_PROMPT } from './prompt';
-import { rawMacroCardOcrSchema } from './raw-schema';
+import { normalizeNutritionPhoto } from './normalization';
+import {
+  NUTRITION_PHOTO_SYSTEM_PROMPT,
+  NUTRITION_PHOTO_USER_MESSAGE,
+} from './prompt';
+import { rawNutritionPhotoSchema } from './raw-schema';
 
+export { normalizeNutritionPhoto } from './normalization';
 export {
-  normalizeCardAmount,
-  normalizeMacroCardOcr,
-} from './normalization';
-export { MACRO_CARD_OCR_SYSTEM_PROMPT } from './prompt';
-export { rawMacroCardOcrSchema } from './raw-schema';
+  NUTRITION_PHOTO_SYSTEM_PROMPT,
+  NUTRITION_PHOTO_USER_MESSAGE,
+} from './prompt';
+export { type RawNutritionPhoto, rawNutritionPhotoSchema } from './raw-schema';
 
-export interface ScanMacroCardOptions {
+export const NUTRITION_PHOTO_MODEL = 'claude-sonnet-5-5';
+export const NUTRITION_PHOTO_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+export const NUTRITION_PHOTO_DEADLINE_MS = 20_000;
+export const NUTRITION_PHOTO_CLAUDE_STEP_MS = 8_000;
+
+export interface ScanNutritionPhotoOptions {
   imageBase64: string;
   mimeType: string;
-  model?: string;
+  allowEstimate: boolean;
   abortSignal?: AbortSignal;
   deadlineMs?: number;
   onModelResolved?: (model: string) => void;
 }
 
-export const MACRO_CARD_OCR_DEADLINE_MS = 20_000;
-export const MACRO_CARD_OCR_MODEL = 'claude-haiku-5-5';
-export const MACRO_CARD_OCR_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
-
-function createDeadlineController(options: ScanMacroCardOptions) {
+function createDeadlineController(options: ScanNutritionPhotoOptions) {
   const controller = new AbortController();
   const abortFromCaller = () => controller.abort(options.abortSignal?.reason);
   if (options.abortSignal?.aborted) {
@@ -46,9 +50,9 @@ function createDeadlineController(options: ScanMacroCardOptions) {
   const timeout = setTimeout(
     () =>
       controller.abort(
-        new DOMException('Macro card OCR timed out', 'AbortError')
+        new DOMException('Nutrition photo read timed out', 'AbortError')
       ),
-    options.deadlineMs ?? MACRO_CARD_OCR_DEADLINE_MS
+    options.deadlineMs ?? NUTRITION_PHOTO_DEADLINE_MS
   );
 
   return {
@@ -60,38 +64,37 @@ function createDeadlineController(options: ScanMacroCardOptions) {
   };
 }
 
-export async function scanMacroCardWithGemini(
-  options: ScanMacroCardOptions
+export async function scanNutritionPhoto(
+  options: ScanNutritionPhotoOptions
 ): Promise<ParsedNutritionLabel> {
-  const providerConfig = resolveGeminiProvider();
-  const llm = createPipelineLlm(providerConfig, {
-    fallbackModel: MACRO_CARD_OCR_FALLBACK_MODEL,
+  const llm = createPipelineLlm(resolveGeminiProvider(), {
+    fallbackModel: NUTRITION_PHOTO_FALLBACK_MODEL,
   });
-  const model = options.model ?? MACRO_CARD_OCR_MODEL;
   const deadline = createDeadlineController(options);
   const recordBudgetAttempt = createBudgetAttemptRecorder({
     db,
     requestId: null,
     workKind: 'primary',
-    model,
-    route: MACRO_CARD_OCR_BUDGET_ROUTE,
+    model: NUTRITION_PHOTO_MODEL,
+    route: LABEL_OCR_BUDGET_ROUTE,
   });
 
   try {
     const raw = await llm.generateStructuredOutput(
       {
-        schema: rawMacroCardOcrSchema,
-        systemPrompt: MACRO_CARD_OCR_SYSTEM_PROMPT,
-        userMessage:
-          'Extract the single printed dish name and macro callouts accurately according to the JSON schema.',
+        schema: rawNutritionPhotoSchema,
+        systemPrompt: NUTRITION_PHOTO_SYSTEM_PROMPT,
+        userMessage: NUTRITION_PHOTO_USER_MESSAGE,
         image: {
           mimeType: options.mimeType,
           base64Data: options.imageBase64,
         },
-        model,
+        model: NUTRITION_PHOTO_MODEL,
         temperature: 0.1,
         thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         abortSignal: deadline.signal,
+        cacheSystemPrompt: false,
+        claudeStepTimeoutMs: NUTRITION_PHOTO_CLAUDE_STEP_MS,
       },
       {
         onAttemptComplete: (metadata) => {
@@ -103,7 +106,9 @@ export async function scanMacroCardWithGemini(
       }
     );
 
-    return normalizeMacroCardOcr(raw);
+    return normalizeNutritionPhoto(raw, {
+      allowEstimate: options.allowEstimate,
+    });
   } finally {
     deadline.dispose();
   }

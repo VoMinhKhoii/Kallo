@@ -1,34 +1,36 @@
 ---
-title: Quét nhãn dinh dưỡng
-description: Chụp bảng dinh dưỡng trên bao bì, Kallo đọc số liệu và ghi thành bữa ăn, kể cả khi mã vạch chưa có trong cơ sở dữ liệu.
-lastUpdated: '2026-11-10'
+title: Quét ảnh dinh dưỡng
+description: Chụp bảng dinh dưỡng hoặc thực đơn có ghi calo, Kallo đọc số liệu và ghi thành bữa ăn, kể cả khi mã vạch chưa có trong cơ sở dữ liệu.
+lastUpdated: '2026-12-08'
 ---
 
 Quét mã vạch chỉ dùng được khi sản phẩm đã có trong cơ sở dữ liệu. Còn bảng dinh
 dưỡng in trên bao bì thì lúc nào cũng có số liệu, nên khi mã vạch không cho kết
-quả, bạn chụp bảng đó và Kallo sẽ đọc giúp. Quét nhãn dinh dưỡng thuộc gói
-[Premium](/docs/account/premium).
+quả, bạn chụp bảng đó và Kallo sẽ đọc giúp. Cách quét này cũng đọc được thực đơn,
+thẻ món ở quán cà phê và ảnh chụp màn hình app giao đồ ăn có ghi calo hoặc đạm,
+carb, béo. Tính năng này thuộc gói [Premium](/docs/account/premium).
 
 ## Cách dùng
 
 <Steps>
 <Step index={1} title="Mở trình quét">
-Mở phần quét ở khu vực nhập liệu và chuyển từ Mã vạch sang Nhãn dinh dưỡng. Bạn
-có thể chụp ảnh, chọn ảnh trong Thư viện, hoặc bấm Tự nhập để gõ số liệu.
+Mở phần quét ở khu vực nhập liệu và chuyển từ Mã vạch sang Dinh dưỡng. Bạn có thể
+chụp ảnh, chọn ảnh trong Thư viện, hoặc bấm Tự nhập để gõ số liệu.
 </Step>
 
-<Step index={2} title="Chụp trọn bảng dinh dưỡng">
-Để mọi dòng của bảng nằm trong khung, chụp thẳng và đủ sáng. Kallo cần chính
-bảng in trên bao bì, nên ảnh mặt trước, thực đơn, hóa đơn hay chữ viết tay sẽ
-nhận về lời nhắc chụp đúng mặt có bảng. Nếu ảnh bị mờ hoặc mất một phần bảng,
-hãy chụp lại.
+<Step index={2} title="Chụp trọn phần số liệu">
+Để mọi dòng của bảng nằm trong khung, chụp thẳng và đủ sáng. Nếu thực đơn có
+nhiều món, hãy để món bạn ăn ở giữa, vì mỗi ảnh Kallo chỉ đọc một món. Ảnh đồ ăn
+thông thường, hóa đơn hay chữ viết tay sẽ nhận về thông báo không thấy số liệu.
+Nếu ảnh bị mờ hoặc mất một phần bảng, hãy chụp lại.
 </Step>
 
 <Step index={3} title="Kiểm tra số liệu Kallo đọc được">
-Bạn sẽ thấy tên sản phẩm nếu nó được in gần bảng, rồi đến calo, đạm, carb và
-chất béo, bên dưới là các chất khác mà nhãn có ghi. Bấm Sửa để chỉnh một con
-số. Ô để trống nghĩa là nhãn không ghi chất đó, còn 0 nghĩa là món ăn không có
-chất đó.
+Bạn sẽ thấy tên sản phẩm hoặc tên món nếu nó được in gần số liệu, rồi đến calo,
+đạm, carb và chất béo, bên dưới là các chất khác mà nhãn có ghi. Ngay dưới tên,
+Kallo cho biết số liệu lấy từ nhãn, từ thực đơn hay là ước tính. Bấm Sửa để chỉnh
+một con số. Ô để trống nghĩa là ảnh không ghi chất đó, còn 0 nghĩa là món ăn
+không có chất đó.
 </Step>
 
 <Step index={4} title="Chọn lượng bạn đã ăn">
@@ -40,6 +42,13 @@ phần nặng bao nhiêu, bạn ghi theo số khẩu phần. Sau đó thêm bữ
 </Step>
 </Steps>
 
+## Lon và bao bì không thấy bảng dinh dưỡng
+
+Nếu ảnh có lon, chai hay gói nhưng không có bảng nào Kallo đọc được, Kallo điền số
+liệu thường gặp của sản phẩm đó và ghi rõ là ước tính. Khó đoán nhất là đồ uống
+vừa có đường vừa có chất tạo ngọt. Nếu bao bì có bảng, hãy xoay lại và chụp bảng
+đó.
+
 ## Kallo đọc gì trên bảng
 
 Nhãn ghi số liệu theo 100 g, 100 ml, một khẩu phần hoặc cả gói, có nhãn in hai
@@ -47,9 +56,10 @@ cột cạnh nhau. Kallo ghi nhận bảng dùng cách nào, để lượng bạ
 được tính từ đúng mốc.
 
 Mỗi giá trị được chép kèm đơn vị in bên cạnh. Năng lượng ghi bằng kJ được đổi
-sang kcal, và dấu phẩy thập phân như 1,5 g được đọc là một gam rưỡi. Chất nào
-chỉ ghi theo phần trăm nhu cầu hằng ngày thì để trống, vì phần trăm không phải
-là lượng.
+sang kcal, và dấu phẩy thập phân như 1,5 g được đọc là một gam rưỡi. Nhãn châu Âu
+ghi muối chứ không ghi natri, nên Kallo lấy lượng muối chia cho 2,5 để ra natri.
+Chất nào chỉ ghi theo phần trăm nhu cầu hằng ngày thì để trống, vì phần trăm
+không phải là lượng.
 
 Ngoài calo, đạm, carb và chất béo, Kallo đọc chất xơ, natri, canxi, sắt, magie,
 phốt pho, kali, kẽm, đồng, mangan, beta caroten và các vitamin A, B1, B2, B3

@@ -1,0 +1,383 @@
+import { describe, expect, it } from 'vitest';
+import { toProviderJsonSchema } from '@/lib/ai/prompts/schema';
+import { toClaudeSchema } from '@/lib/ai/provider/claude/schema';
+import type { NutritionLabelOcrError } from '@/lib/domain/nutrition/ocr/error';
+import type { ParsedNutritionLabel } from '@/lib/domain/nutrition/ocr/schema';
+import { normalizeNutritionPhoto } from '../normalization';
+import { type RawNutritionPhoto, rawNutritionPhotoSchema } from '../raw-schema';
+
+type Entry = RawNutritionPhoto['values'][number];
+
+function photo(overrides: Partial<RawNutritionPhoto> = {}): RawNutritionPhoto {
+  return {
+    photoKind: 'nutrition_table',
+    productName: 'Oat drink',
+    evidence: 'Nutrition information per 100 ml',
+    confidence: 'high',
+    basis: 'per_100ml',
+    servingSizeValue: '',
+    servingSizeUnit: '',
+    servingSizeDescription: '',
+    servingsPerContainer: '',
+    netContentValue: '',
+    netContentUnit: '',
+    values: [],
+    estimate: {
+      basis: 'none',
+      calories: 0,
+      proteinGrams: 0,
+      carbsGrams: 0,
+      fatGrams: 0,
+    },
+    ...overrides,
+  };
+}
+
+function entries(
+  column: Entry['column'],
+  rows: Array<[Entry['nutrient'], string, string]>
+): Entry[] {
+  return rows.map(([nutrient, value, unit]) => ({
+    column,
+    nutrient,
+    value,
+    unit,
+  }));
+}
+
+function core(label: ParsedNutritionLabel) {
+  const column =
+    'per100ml' in label
+      ? label.per100ml
+      : 'per100g' in label
+        ? label.per100g
+        : 'perServing' in label
+          ? label.perServing
+          : label.perContainer;
+  return {
+    calories: column.calories,
+    proteinGrams: column.proteinGrams,
+    carbsGrams: column.carbsGrams,
+    fatGrams: column.fatGrams,
+  };
+}
+
+const read = (raw: RawNutritionPhoto, allowEstimate = true) =>
+  normalizeNutritionPhoto(raw, { allowEstimate });
+
+const noLabel = expect.objectContaining<Partial<NutritionLabelOcrError>>({
+  code: 'no_label_detected',
+});
+
+describe('normalizeNutritionPhoto', () => {
+  it('keeps the schema within Claude structured-output limits', () => {
+    const schema = toClaudeSchema(
+      toProviderJsonSchema(rawNutritionPhotoSchema, { mode: 'slim' })
+    ) as Record<string, unknown>;
+
+    expect(schema.type).toBe('object');
+    expect(JSON.stringify(schema)).not.toContain('"null"');
+  });
+
+  it('reads a nutrition table as the label', () => {
+    const label = read(
+      photo({
+        values: entries('per_100', [
+          ['calories', '46', 'kcal'],
+          ['proteinGrams', '1,0', 'g'],
+          ['carbsGrams', '6,7', 'g'],
+          ['fatGrams', '1,5', 'g'],
+        ]),
+      })
+    );
+
+    expect(label.origin).toBe('label');
+    expect(label.basis).toBe('per_100ml');
+    expect(core(label)).toEqual({
+      calories: 46,
+      proteinGrams: 1,
+      carbsGrams: 6.7,
+      fatGrams: 1.5,
+    });
+  });
+
+  it('reads "<0.5" as 0.5 instead of dropping it', () => {
+    const label = read(
+      photo({
+        values: entries('per_100', [
+          ['calories', '269', 'kcal'],
+          ['proteinGrams', '<0.5', 'g'],
+          ['carbsGrams', '67', 'g'],
+          ['fatGrams', '< 0,5', 'g'],
+        ]),
+      })
+    );
+
+    expect(core(label)).toMatchObject({ proteinGrams: 0.5, fatGrams: 0.5 });
+  });
+
+  it.each([
+    ['Russian', 'ккал', 'г'],
+    ['Thai', 'กิโลแคลอรี', 'ก.'],
+    ['Chinese', '千卡', '克'],
+    ['Arabic', 'سعرة حرارية', 'غ'],
+  ])('reads %s units', (_language, energyUnit, gramUnit) => {
+    const label = read(
+      photo({
+        basis: 'per_100g',
+        values: entries('per_100', [
+          ['calories', '120', energyUnit],
+          ['proteinGrams', '3', gramUnit],
+          ['carbsGrams', '20', gramUnit],
+          ['fatGrams', '3', gramUnit],
+        ]),
+      })
+    );
+
+    expect(core(label)).toEqual({
+      calories: 120,
+      proteinGrams: 3,
+      carbsGrams: 20,
+      fatGrams: 3,
+    });
+  });
+
+  it('converts printed salt to the sodium in it', () => {
+    const label = read(
+      photo({
+        basis: 'per_100g',
+        values: entries('per_100', [
+          ['calories', '485', 'kcal'],
+          ['proteinGrams', '8,0', 'g'],
+          ['carbsGrams', '60,5', 'g'],
+          ['fatGrams', '23', 'g'],
+          ['saltGrams', '2,78', 'g'],
+        ]),
+      })
+    );
+
+    expect('per100g' in label && label.per100g.sodiumMg).toBe(1112);
+  });
+
+  it.each([
+    ['before', ['sodiumMg', 'saltGrams'] as const],
+    ['after', ['saltGrams', 'sodiumMg'] as const],
+  ])('keeps printed sodium when it comes %s salt', (_order, nutrients) => {
+    const label = read(
+      photo({
+        basis: 'per_100g',
+        values: entries('per_100', [
+          ['calories', '485', 'kcal'],
+          ['proteinGrams', '8', 'g'],
+          ['carbsGrams', '60', 'g'],
+          ['fatGrams', '23', 'g'],
+          ...nutrients.map((nutrient): [Entry['nutrient'], string, string] =>
+            nutrient === 'sodiumMg'
+              ? [nutrient, '1100', 'mg']
+              : [nutrient, '2,78', 'g']
+          ),
+        ]),
+      })
+    );
+
+    expect('per100g' in label && label.per100g.sodiumMg).toBe(1100);
+  });
+
+  it('reads US calories printed without a unit as kcal', () => {
+    const label = read(
+      photo({
+        basis: 'per_serving',
+        servingSizeValue: '28',
+        servingSizeUnit: 'g',
+        values: entries('per_serving', [
+          ['calories', '140', ''],
+          ['proteinGrams', '2', 'g'],
+          ['carbsGrams', '18', 'g'],
+          ['fatGrams', '7', 'g'],
+        ]),
+      })
+    );
+
+    expect(core(label).calories).toBe(140);
+  });
+
+  it('reads a per-pack table without a printed pack size as one serving', () => {
+    const label = read(
+      photo({
+        basis: 'per_container',
+        values: entries('per_container', [
+          ['calories', '320', 'kcal'],
+          ['proteinGrams', '12', 'g'],
+          ['carbsGrams', '45', 'g'],
+          ['fatGrams', '10', 'g'],
+        ]),
+      })
+    );
+
+    expect(label.basis).toBe('per_serving');
+    expect(label.servingsPerContainer).toBe(1);
+    expect(core(label).calories).toBe(320);
+  });
+
+  it('takes the basis from the columns printed, not the one the model named', () => {
+    const label = read(
+      photo({
+        basis: 'per_100ml_and_serving',
+        values: entries('per_100', [
+          ['calories', '44', 'kcal'],
+          ['proteinGrams', '0,7', 'g'],
+          ['carbsGrams', '9,1', 'g'],
+          ['fatGrams', '0,2', 'g'],
+        ]),
+      })
+    );
+
+    expect(label.basis).toBe('per_100ml');
+    expect(core(label).fatGrams).toBe(0.2);
+  });
+
+  it('drops a thin second column instead of the whole label', () => {
+    const label = read(
+      photo({
+        basis: 'per_100ml_and_serving',
+        servingSizeValue: '250',
+        servingSizeUnit: 'ml',
+        values: [
+          ...entries('per_100', [
+            ['calories', '44', 'kcal'],
+            ['proteinGrams', '0,7', 'g'],
+            ['carbsGrams', '9,1', 'g'],
+            ['fatGrams', '0,2', 'g'],
+          ]),
+          ...entries('per_serving', [
+            ['proteinGrams', '1,8', 'g'],
+            ['fiberGrams', '0,8', 'g'],
+          ]),
+        ],
+      })
+    );
+
+    expect(label.origin).toBe('label');
+    expect(label.basis).toBe('per_100ml');
+    expect(core(label).calories).toBe(44);
+  });
+
+  it('reads a menu card per serving', () => {
+    const label = read(
+      photo({
+        photoKind: 'menu_card',
+        productName: 'Chicken bowl',
+        evidence: '520 kcal P 38g C 52g F 16g',
+        basis: 'per_serving',
+        values: entries('per_serving', [
+          ['calories', '520', 'kcal'],
+          ['proteinGrams', '38', 'g'],
+          ['carbsGrams', '52', 'g'],
+          ['fatGrams', '16', 'g'],
+        ]),
+      })
+    );
+
+    expect(label.origin).toBe('menu');
+    expect(label.basis).toBe('per_serving');
+    expect(core(label).calories).toBe(520);
+  });
+
+  it('keeps a menu that prints only per 100 g on that basis', () => {
+    const label = read(
+      photo({
+        photoKind: 'menu_card',
+        productName: 'Grill burger',
+        evidence: 'per 100 g: 212 kcal, 6,2g, 25g, 8,4g',
+        basis: 'per_100g',
+        servingSizeValue: '160',
+        servingSizeUnit: 'g',
+        values: entries('per_100', [
+          ['calories', '212', 'kcal'],
+          ['proteinGrams', '6,2', 'g'],
+          ['carbsGrams', '25', 'g'],
+          ['fatGrams', '8,4', 'g'],
+        ]),
+      })
+    );
+
+    expect(label.origin).toBe('menu');
+    expect(label.basis).toBe('per_100g');
+    expect(label.servingSize).toEqual({ value: 160, unit: 'g' });
+    expect(core(label).calories).toBe(212);
+  });
+
+  it('estimates a can with no table and marks it', () => {
+    const label = read(
+      photo({
+        photoKind: 'product_no_table',
+        productName: 'Cola Zero',
+        evidence: 'Cola Zero 330 ml',
+        basis: 'none',
+        netContentValue: '330',
+        netContentUnit: 'ml',
+        estimate: {
+          basis: 'per_100ml',
+          calories: 0.3,
+          proteinGrams: 0,
+          carbsGrams: 0,
+          fatGrams: 0,
+        },
+      })
+    );
+
+    expect(label.origin).toBe('estimate');
+    expect(label.confidence).toBe('low');
+    expect(label.basis).toBe('per_100ml');
+    expect(label.servingSize).toEqual({ value: 330, unit: 'ml' });
+    expect(core(label).calories).toBe(0.3);
+  });
+
+  it('never estimates for a client that cannot mark an estimate', () => {
+    const can = photo({
+      photoKind: 'product_no_table',
+      basis: 'none',
+      estimate: {
+        basis: 'per_100ml',
+        calories: 42,
+        proteinGrams: 0,
+        carbsGrams: 10.6,
+        fatGrams: 0,
+      },
+    });
+
+    expect(() => read(can, false)).toThrowError(noLabel);
+  });
+
+  it('estimates when a table was seen but no core value could be read', () => {
+    const label = read(
+      photo({
+        values: entries('per_100', [['sodiumMg', '20', 'mg']]),
+        estimate: {
+          basis: 'per_100ml',
+          calories: 42,
+          proteinGrams: 0,
+          carbsGrams: 10.6,
+          fatGrams: 0,
+        },
+      })
+    );
+
+    expect(label.origin).toBe('estimate');
+    expect(core(label).calories).toBe(42);
+  });
+
+  it.each([
+    ['nothing nutritional', photo({ photoKind: 'none', basis: 'none' })],
+    [
+      'a product it cannot estimate',
+      photo({ photoKind: 'product_no_table', basis: 'none' }),
+    ],
+    [
+      'a menu without numbers',
+      photo({ photoKind: 'menu_card', basis: 'per_serving' }),
+    ],
+  ])('reports no label for %s', (_name, raw) => {
+    expect(() => read(raw)).toThrowError(noLabel);
+  });
+});

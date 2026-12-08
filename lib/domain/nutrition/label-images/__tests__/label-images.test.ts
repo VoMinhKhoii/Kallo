@@ -30,8 +30,8 @@ vi.mock('@/lib/infra/storage/object-storage', () => ({
   removeObjects: mocks.removeObjects,
   signedReadUrl: mocks.signedReadUrl,
 }));
-vi.mock('@/lib/ai/pipeline/estimator/label-ocr/label-ocr', () => ({
-  NUTRITION_LABEL_OCR_MODEL: 'test-ocr-model',
+vi.mock('@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo', () => ({
+  NUTRITION_PHOTO_MODEL: 'test-ocr-model',
 }));
 vi.mock('@/lib/infra/db/client', () => ({
   db: {

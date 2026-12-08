@@ -1,9 +1,8 @@
 import type { NextRequest } from 'next/server';
-import { scanNutritionLabelWithGemini } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
 import {
-  MACRO_CARD_OCR_MODEL,
-  scanMacroCardWithGemini,
-} from '@/lib/ai/pipeline/estimator/macro-card-ocr/macro-card-ocr';
+  NUTRITION_PHOTO_MODEL,
+  scanNutritionPhoto,
+} from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 import { scanNutritionLabelSchema } from '@/lib/api/contracts/nutrition-label';
 import { handleRouteError } from '@/lib/api/respond';
 import { assertFeatureAccess } from '@/lib/domain/billing/feature-gate';
@@ -20,10 +19,10 @@ import { withOcrGuard } from '@/lib/infra/rate-limit/ocr-guard';
 import { mapNutritionLabelError } from '../_errors';
 
 /**
- * `POST /api/v1/nutrition-label/scan` — read a packaged product's Nutrition
- * Facts table out of a photo. Body is `{ imageBase64, mimeType }`; the reply is
- * `{ label: ParsedNutritionLabel, labelImageId?: string }`, the same values
- * the web Server Action `scanNutritionLabelAction` returns.
+ * `POST /api/v1/nutrition-label/scan` — read a nutrition table, a menu card or
+ * a pack out of a photo (ADR 0037). Body is `{ imageBase64, mimeType,
+ * allowEstimate? }`; the reply is `{ label: ParsedNutritionLabel,
+ * labelImageId?: string }`, as the web `scanNutritionLabelAction` returns.
  *
  * No meal is written: the client reviews and edits the extracted values, then
  * posts them (with `labelImageId`) to the sibling `/log` route. The photo
@@ -67,33 +66,19 @@ export async function POST(req: NextRequest) {
         await readBoundedJson(req, OCR_MAX_BODY_BYTES)
       );
       await validateNutritionLabelImage(body);
-      const isMacroCard = body.kind === 'macro_card';
-      const prepared = isMacroCard ? await prepareOcrImageForModel(body) : body;
+      const prepared = await prepareOcrImageForModel(body);
       await chargeGlobal();
-      let resolvedModel: string = MACRO_CARD_OCR_MODEL;
-      const scanRunner = isMacroCard
-        ? () =>
-            scanMacroCardWithGemini({
-              imageBase64: prepared.imageBase64,
-              mimeType: prepared.mimeType,
-              onModelResolved: (model) => {
-                resolvedModel = model;
-              },
-            })
-        : () =>
-            scanNutritionLabelWithGemini({
-              imageBase64: body.imageBase64,
-              mimeType: body.mimeType,
-            });
-      // The photo is kept best-effort, in parallel with the model call.
+      let resolvedModel: string = NUTRITION_PHOTO_MODEL;
       return scanWithStoredLabelImage(
-        {
-          userId: user.id,
-          imageBase64: prepared.imageBase64,
-          mimeType: prepared.mimeType,
-          ...(isMacroCard && { model: () => resolvedModel }),
-        },
-        scanRunner
+        { userId: user.id, ...prepared, model: () => resolvedModel },
+        () =>
+          scanNutritionPhoto({
+            ...prepared,
+            allowEstimate: body.allowEstimate,
+            onModelResolved: (model) => {
+              resolvedModel = model;
+            },
+          })
       );
     });
     // `labelImageId` is omitted when the photo could not be kept.

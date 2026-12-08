@@ -11,6 +11,7 @@ import {
   isClaudeModel,
   withClaudeRouting,
 } from '../routing';
+import { createClaudeStructuredOutput } from '../structured-output';
 
 const params = (
   model: string,
@@ -91,6 +92,61 @@ describe('the Claude waterfall', () => {
     expect(
       await llm.generateStructuredOutputStream(params('claude-haiku-5-5'))
     ).toEqual({ by: 'vertex', model: 'claude-haiku-5-5' });
+  });
+
+  const hanging = () =>
+    createClaudeStructuredOutput(
+      new Anthropic({
+        apiKey: 'test',
+        maxRetries: 0,
+        fetch: (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('aborted', 'AbortError'))
+            );
+          }),
+      })
+    );
+
+  it('moves a Claude step that runs past its time limit to the next one', async () => {
+    const llm = withClaudeRouting(gemini(), hanging(), {
+      fallbackModel: FALLBACK,
+      vertexClaude: vertex(),
+    });
+    expect(
+      await llm.generateStructuredOutput(
+        params('claude-sonnet-5-5', {
+          abortSignal: new AbortController().signal,
+          claudeStepTimeoutMs: 20,
+        })
+      )
+    ).toEqual({ by: 'vertex', model: 'claude-sonnet-5-5' });
+  });
+
+  it('ends on Gemini when both Claude steps run past the limit', async () => {
+    const llm = withClaudeRouting(gemini(), hanging(), {
+      fallbackModel: FALLBACK,
+      vertexClaude: hanging(),
+    });
+    expect(
+      await llm.generateStructuredOutput(
+        params('claude-sonnet-5-5', { claudeStepTimeoutMs: 20 })
+      )
+    ).toEqual({ by: 'gemini', model: FALLBACK });
+  });
+
+  it('stops for good when the caller gives up before the step limit', async () => {
+    const g = gemini();
+    const llm = withClaudeRouting(g, hanging(), { fallbackModel: FALLBACK });
+    await expect(
+      llm.generateStructuredOutput(
+        params('claude-sonnet-5-5', {
+          abortSignal: AbortSignal.timeout(20),
+          claudeStepTimeoutMs: 5_000,
+        })
+      )
+    ).rejects.toThrow();
+    expect(g.generateStructuredOutput).not.toHaveBeenCalled();
   });
 
   it.each([

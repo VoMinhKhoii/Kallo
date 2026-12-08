@@ -114,7 +114,11 @@ export const labelMeasureSchema = z
   })
   .strict();
 
+export const LABEL_ORIGINS = ['label', 'menu', 'estimate'] as const;
+export type LabelOrigin = (typeof LABEL_ORIGINS)[number];
+
 const labelMetadataShape = {
+  origin: z.enum(LABEL_ORIGINS).optional(),
   productName: z.string().trim().min(1).max(200).nullable(),
   labelEvidence: z.string().trim().min(1).max(500),
   servingSize: labelMeasureSchema.nullable(),

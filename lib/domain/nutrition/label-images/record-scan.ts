@@ -6,7 +6,7 @@
  */
 
 import sharp from 'sharp';
-import { NUTRITION_LABEL_OCR_MODEL } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
+import { NUTRITION_PHOTO_MODEL } from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 import { AppError } from '@/lib/core/errors/app-error';
 import { safeError } from '@/lib/core/errors/safe-error';
 import {
@@ -141,7 +141,7 @@ async function removeOrphanedImage(stored: StoredLabelImage): Promise<void> {
 export async function insertScanRow(
   stored: StoredLabelImage,
   outcome: ScanOutcome,
-  model: string = NUTRITION_LABEL_OCR_MODEL
+  model: string = NUTRITION_PHOTO_MODEL
 ): Promise<boolean> {
   try {
     await db.insert(nutritionLabelImages).values({

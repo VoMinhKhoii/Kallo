@@ -265,9 +265,10 @@ describe('every model the app runs is priced', () => {
     const { HAIKU_PROFILE, NEXT_PROFILE, STABLE_PROFILE } = await import(
       '@/lib/ai/pipeline/config/model-profile'
     );
-    const { NUTRITION_LABEL_OCR_MODEL } = await import(
-      '@/lib/ai/pipeline/estimator/label-ocr/label-ocr'
-    );
+    const { NUTRITION_PHOTO_FALLBACK_MODEL, NUTRITION_PHOTO_MODEL } =
+      await import(
+        '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo'
+      );
 
     const models = [STABLE_PROFILE, NEXT_PROFILE, HAIKU_PROFILE].flatMap(
       (profile) => [
@@ -277,7 +278,11 @@ describe('every model the app runs is priced', () => {
         ...(profile.escalationModel ? [profile.escalationModel] : []),
       ]
     );
-    for (const model of [...models, NUTRITION_LABEL_OCR_MODEL]) {
+    for (const model of [
+      ...models,
+      NUTRITION_PHOTO_MODEL,
+      NUTRITION_PHOTO_FALLBACK_MODEL,
+    ]) {
       expect(MODEL_RATES, model).toHaveProperty([model]);
     }
     // The OCR module's import graph is large; give it room on a busy runner.

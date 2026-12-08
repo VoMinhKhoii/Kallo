@@ -302,6 +302,15 @@ describe('createClaudeStructuredOutput', () => {
     });
   });
 
+  it('sends the prompt uncached when the caller turns caching off', async () => {
+    const { client, stream } = fakeClaude([
+      { text: '{"dish":"Phở","grams":500}' },
+    ]);
+    const p = params({ cacheSystemPrompt: false });
+    await createClaudeStructuredOutput(client).generateStructuredOutput(p);
+    expect(stream.mock.calls[0][0]).toMatchObject({ system: p.systemPrompt });
+  });
+
   it('sends base64 image + text blocks when params.image is provided', async () => {
     const { client, stream } = fakeClaude([
       { text: '{"dish":"Salad Bowl","grams":350}' },

@@ -10,8 +10,8 @@ when `PIPELINE_TRACE_ENABLED=true`.
 
 | Column | Meaning |
 |---|---|
-| `route` | `/api/analyze-meal` (text meals), `/api/analyze-meal#cheat`, `nutrition-label-ocr`, `macro-card-ocr` (Menu card scans) |
-| `request_id` | the analysis request; `null` for label and menu card OCR |
+| `route` | `/api/analyze-meal` (text meals), `/api/analyze-meal#cheat`, `nutrition-label-ocr` (every Nutrition photo scan: labels, menu cards and cans) |
+| `request_id` | the analysis request; `null` for Nutrition photo scans |
 | `request_count` | `1` on the one reservation row per analysis (no tokens), `0` on every attempt row |
 | `input_tokens` | prompt tokens, cached ones included |
 | `cached_tokens` | the part of `input_tokens` served from the provider cache (billed ~10%) |

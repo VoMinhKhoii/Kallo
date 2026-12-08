@@ -113,7 +113,14 @@ export function normalizeNutritionLabelOcr(
     case 'per_container': {
       const netContent = normalizeMeasure(raw.netContent);
       if (!netContent || metadata.servingsPerContainer === null) {
-        throw new NutritionLabelOcrError('no_label_detected');
+        candidate = {
+          ...metadata,
+          servingSize: metadata.servingSize ?? netContent,
+          servingsPerContainer: 1,
+          basis: 'per_serving',
+          perServing: normalizeNutritionColumn(raw.perContainer),
+        };
+        break;
       }
       candidate = {
         ...metadata,

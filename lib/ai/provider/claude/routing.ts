@@ -73,7 +73,7 @@ export function withClaudeRouting(
           attempts ? fallbackHooks(opts, attempts, params.model) : opts
         );
         try {
-          return await viaClaude(step)(params, counted.opts);
+          return await viaClaude(step)(withStepTimeout(params), counted.opts);
         } catch (err) {
           if (params.abortSignal?.aborted) throw err;
           attempts += counted.attempts();
@@ -98,6 +98,19 @@ export function withClaudeRouting(
       (c) => c.generateStructuredOutputStream,
       gemini.generateStructuredOutputStream
     ),
+  };
+}
+
+function withStepTimeout<T>(
+  params: StructuredOutputParams<T>
+): StructuredOutputParams<T> {
+  if (params.claudeStepTimeoutMs === undefined) return params;
+  const timeout = AbortSignal.timeout(params.claudeStepTimeoutMs);
+  return {
+    ...params,
+    abortSignal: params.abortSignal
+      ? AbortSignal.any([params.abortSignal, timeout])
+      : timeout,
   };
 }
 

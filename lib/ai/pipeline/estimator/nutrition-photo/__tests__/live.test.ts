@@ -1,9 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { scanNutritionLabelWithGemini } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
-
-const LIVE_OCR_MODEL = 'gemini-3.1-flash-lite';
+import { scanNutritionPhoto } from '../nutrition-photo';
 
 const fixtures = [
   {
@@ -36,7 +34,7 @@ const fixtures = [
   },
 ];
 
-describe('Live Nutrition Label OCR extraction', () => {
+describe('Live nutrition photo read', () => {
   it.skipIf(process.env.RUN_LIVE_OCR_TESTS !== 'true').each(fixtures)(
     'extracts exact normalized values from $name',
     async ({ file, expected }) => {
@@ -44,10 +42,10 @@ describe('Live Nutrition Label OCR extraction', () => {
       const base64Data = (await sharp(fixture).png().toBuffer()).toString(
         'base64'
       );
-      const result = await scanNutritionLabelWithGemini({
+      const result = await scanNutritionPhoto({
         imageBase64: base64Data,
         mimeType: 'image/png',
-        model: LIVE_OCR_MODEL,
+        allowEstimate: false,
       });
 
       expect(result.basis).toBe(expected.basis);

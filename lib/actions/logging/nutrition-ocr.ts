@@ -1,13 +1,11 @@
 'use server';
 
-import { scanNutritionLabelWithGemini } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
 import {
-  MACRO_CARD_OCR_MODEL,
-  scanMacroCardWithGemini,
-} from '@/lib/ai/pipeline/estimator/macro-card-ocr/macro-card-ocr';
+  NUTRITION_PHOTO_MODEL,
+  scanNutritionPhoto,
+} from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 import {
   logNutritionLabelMealSchema,
-  type ScanNutritionLabelKind,
   scanNutritionLabelSchema,
 } from '@/lib/api/contracts/nutrition-label';
 import { safeError } from '@/lib/core/errors/safe-error';
@@ -63,7 +61,6 @@ function parseScanInput(input: { imageBase64: string; mimeType: string }) {
 export async function scanNutritionLabelAction(input: {
   imageBase64: string;
   mimeType: string;
-  kind?: ScanNutritionLabelKind;
 }): Promise<
   | { success: true; data: ParsedNutritionLabel }
   | { success: false; code: OcrErrorCode }
@@ -92,35 +89,19 @@ export async function scanNutritionLabelAction(input: {
     const scanned = await withOcrGuard(user.id, async (chargeGlobal) => {
       const parsed = parseScanInput(input);
       await validateNutritionLabelImage(parsed);
-      const isMacroCard = parsed.kind === 'macro_card';
-      const prepared = isMacroCard
-        ? await prepareOcrImageForModel(parsed)
-        : parsed;
+      const prepared = await prepareOcrImageForModel(parsed);
       await chargeGlobal();
-      let resolvedModel: string = MACRO_CARD_OCR_MODEL;
-      const scanRunner = isMacroCard
-        ? () =>
-            scanMacroCardWithGemini({
-              imageBase64: prepared.imageBase64,
-              mimeType: prepared.mimeType,
-              onModelResolved: (model) => {
-                resolvedModel = model;
-              },
-            })
-        : () =>
-            scanNutritionLabelWithGemini({
-              imageBase64: parsed.imageBase64,
-              mimeType: parsed.mimeType,
-            });
-      // The photo is kept best-effort, in parallel with the model call.
+      let resolvedModel: string = NUTRITION_PHOTO_MODEL;
       return scanWithStoredLabelImage(
-        {
-          userId: user.id,
-          imageBase64: prepared.imageBase64,
-          mimeType: prepared.mimeType,
-          ...(isMacroCard && { model: () => resolvedModel }),
-        },
-        scanRunner
+        { userId: user.id, ...prepared, model: () => resolvedModel },
+        () =>
+          scanNutritionPhoto({
+            ...prepared,
+            allowEstimate: true,
+            onModelResolved: (model) => {
+              resolvedModel = model;
+            },
+          })
       );
     });
 

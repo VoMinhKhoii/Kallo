@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { PremiumDot } from '@/components/billing/premium-dot';
+import { PremiumChip } from '@/components/billing/premium-chip';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ScanMode } from '../view';
 
@@ -21,17 +21,6 @@ export function ScanModeSwitch({
   onChange: (mode: ScanMode) => void;
 }) {
   const t = useTranslations('logging.scan');
-  const tBilling = useTranslations('billing');
-  const premium = (text: string) =>
-    locked ? (
-      <span className="relative">
-        {text}
-        <span className="sr-only"> {tBilling('premium.chip')}</span>
-        <PremiumDot className="-right-[8px]" />
-      </span>
-    ) : (
-      text
-    );
   return (
     <Tabs
       value={mode}
@@ -45,10 +34,8 @@ export function ScanModeSwitch({
           {t('modeBarcode')}
         </TabsTrigger>
         <TabsTrigger value="label" disabled={disabled} className={TRIGGER}>
-          {premium(t('modeLabel'))}
-        </TabsTrigger>
-        <TabsTrigger value="card" disabled={disabled} className={TRIGGER}>
-          {premium(t('modeCard'))}
+          {t('modeLabel')}
+          {locked && <PremiumChip />}
         </TabsTrigger>
       </TabsList>
     </Tabs>

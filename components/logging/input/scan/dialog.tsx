@@ -70,7 +70,7 @@ export function ScanDialog(props: ScanDialogProps) {
                 : null
             }
             light={
-              mode !== 'barcode' && live && labelCamera.capabilities.torch
+              mode === 'label' && live && labelCamera.capabilities.torch
                 ? {
                     label: t('scan.light'),
                     on: labelCamera.torchEnabled,

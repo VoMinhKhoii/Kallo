@@ -52,7 +52,7 @@ export function ScanCameraFooter({
   const fileInput = useRef<HTMLInputElement>(null);
   // On a phone the label footer would not fit three worded buttons: the two
   // quiet ones keep their icon and name it for screen readers.
-  const compact = phone && mode !== 'barcode';
+  const compact = phone && mode === 'label';
   const word = (text: string) => (
     <span className={cn(compact && 'sr-only')}>{text}</span>
   );
@@ -100,7 +100,7 @@ export function ScanCameraFooter({
             onCamera={onCamera}
           />
         )}
-        {mode !== 'barcode' && (
+        {mode === 'label' && (
           <button
             type="button"
             disabled={disabled}

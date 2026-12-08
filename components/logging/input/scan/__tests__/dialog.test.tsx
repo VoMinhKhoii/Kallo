@@ -10,10 +10,8 @@ const h = vi.hoisted(() => ({
   openPaywall: vi.fn(),
   onDecode: null as null | ((code: string, frame: string | null) => void),
   decoders: new Set<unknown>(),
-  ocrCameraActive: false,
   scanLabel: vi.fn(),
   capturePhoto: vi.fn(),
-  stopCamera: vi.fn(),
 }));
 
 vi.mock('@/hooks/ui/use-mobile', () => ({ useIsMobile: () => false }));
@@ -39,21 +37,17 @@ vi.mock('@/hooks/ui/use-barcode-camera-scanner', () => ({
   },
 }));
 vi.mock('@/hooks/meals/entry/use-ocr-camera', () => ({
-  useOcrCamera: (active: boolean) => {
-    h.ocrCameraActive = active;
-    return {
-      videoRef: { current: null },
-      cameraError: null,
-      capabilities: { torch: false },
-      torchEnabled: false,
-      setTorch: vi.fn(),
-      capturePhoto: h.capturePhoto,
-      stopCamera: h.stopCamera,
-      cameras: [],
-      selectedCameraId: null,
-      setSelectedCameraId: vi.fn(),
-    };
-  },
+  useOcrCamera: () => ({
+    videoRef: { current: null },
+    cameraError: null,
+    capabilities: { torch: false },
+    torchEnabled: false,
+    setTorch: vi.fn(),
+    capturePhoto: h.capturePhoto,
+    cameras: [],
+    selectedCameraId: null,
+    setSelectedCameraId: vi.fn(),
+  }),
 }));
 // Like the real hook, a failed read throws an `OcrScanError` carrying its code.
 vi.mock('@/hooks/meals/entry/use-nutrition-ocr', () => {
@@ -65,9 +59,9 @@ vi.mock('@/hooks/meals/entry/use-nutrition-ocr', () => {
   return {
     OcrScanError,
     useNutritionOcr: () => ({
-      scanLabel: async (file: File, kind?: string) => {
+      scanLabel: async (file: File) => {
         try {
-          return await h.scanLabel(file, kind);
+          return await h.scanLabel(file);
         } catch (failure) {
           throw new OcrScanError((failure as Error).message);
         }
@@ -435,24 +429,16 @@ describe('ScanDialog — reopening', () => {
 });
 
 describe('ScanDialog — Premium', () => {
-  it('a free account meets the paywall on the label and card modes and Enter manually', async () => {
+  it('a free account meets the paywall on the label mode and Enter manually', async () => {
     h.locked = true;
     const { user, onOpenChange } = open();
-    expect(screen.getAllByText('Premium')).toHaveLength(2);
-    expect(document.querySelectorAll('[data-premium-dot]')).toHaveLength(2);
-    await user.click(screen.getByRole('tab', { name: /Nutrition label/ }));
+    expect(screen.getByText('Premium')).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: /Nutrition/ }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(h.openPaywall).toHaveBeenCalledOnce();
 
-    await user.click(screen.getByRole('tab', { name: /Menu card/ }));
-    expect(h.openPaywall).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('tab', { name: /Barcode/ })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
-
     await user.click(screen.getByRole('button', { name: 'Enter manually' }));
-    expect(h.openPaywall).toHaveBeenCalledTimes(3);
+    expect(h.openPaywall).toHaveBeenCalledTimes(2);
     expect(screen.queryByText('New food')).not.toBeInTheDocument();
   });
 });
@@ -478,7 +464,7 @@ describe('ScanDialog — nutrition label', () => {
       },
     });
     const { user, onSuccess } = open();
-    await user.click(screen.getByRole('tab', { name: /Nutrition label/ }));
+    await user.click(screen.getByRole('tab', { name: /Nutrition/ }));
     await user.upload(
       document.querySelector('input[type="file"]') as HTMLInputElement,
       photo
@@ -499,8 +485,40 @@ describe('ScanDialog — nutrition label', () => {
     });
   });
 
+  it.each([
+    ['menu', 'From the menu'],
+    ['estimate', 'Estimated: no readable table'],
+  ] as const)('a %s read says where its numbers came from', async (origin, subtitle) => {
+    h.scanLabel.mockResolvedValueOnce({
+      origin,
+      basis: 'per_100ml',
+      confidence: 'low',
+      labelEvidence: 'Cola Zero 330 ml',
+      productName: 'Cola Zero',
+      servingSize: { value: 330, unit: 'ml' },
+      servingSizeDescription: null,
+      servingsPerContainer: null,
+      per100ml: {
+        calories: 0.3,
+        proteinGrams: 0,
+        carbsGrams: 0,
+        fatGrams: 0,
+      },
+    });
+    const { user } = open();
+    await user.click(screen.getByRole('tab', { name: /Nutrition/ }));
+    await user.upload(
+      document.querySelector('input[type="file"]') as HTMLInputElement,
+      photo
+    );
+
+    expect(await screen.findByText('Cola Zero')).toBeVisible();
+    expect(screen.getByText(subtitle)).toBeVisible();
+    expect(screen.queryByText('From the label')).toBeNull();
+  });
+
   async function pickPhoto(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole('tab', { name: /Nutrition label/ }));
+    await user.click(screen.getByRole('tab', { name: /Nutrition/ }));
     await user.upload(
       document.querySelector('input[type="file"]') as HTMLInputElement,
       photo
@@ -512,9 +530,9 @@ describe('ScanDialog — nutrition label', () => {
     const { user } = open();
     await pickPhoto(user);
 
-    expect(await screen.findByText("Couldn't read the label")).toBeVisible();
+    expect(await screen.findByText('No nutrition numbers found')).toBeVisible();
     expect(
-      screen.getByText('Make sure the whole table is in the photo.')
+      screen.getByText('Get the whole table or menu in the photo.')
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Retake photo' }));
@@ -539,16 +557,16 @@ describe('ScanDialog — nutrition label', () => {
     );
     const { user } = open();
     await pickPhoto(user);
-    expect(await screen.findByText('Reading the label')).toBeVisible();
+    expect(await screen.findByText('Reading the photo')).toBeVisible();
 
     // Mid-read the tools are hidden; the way out is closing the sheet. The
     // dialog stays mounted, so the next session starts in the same instance.
     await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('tab', { name: /Nutrition label/ }));
+    await user.click(screen.getByRole('tab', { name: /Nutrition/ }));
     await act(async () => fail(new Error('no_label_detected')));
 
-    expect(screen.queryByText("Couldn't read the label")).toBeNull();
-    expect(screen.queryByText('Reading the label')).toBeNull();
+    expect(screen.queryByText('No nutrition numbers found')).toBeNull();
+    expect(screen.queryByText('Reading the photo')).toBeNull();
     expect(screen.getByRole('button', { name: 'Upload photo' })).toBeVisible();
   });
 
@@ -567,11 +585,11 @@ describe('ScanDialog — nutrition label', () => {
     // photo B is picked in the next session.
     await user.keyboard('{Escape}');
     await pickPhoto(user);
-    expect(await screen.findByText("Couldn't read the label")).toBeVisible();
+    expect(await screen.findByText('No nutrition numbers found')).toBeVisible();
 
     await act(async () => failFirst(new Error('rate_limited')));
     expect(
-      screen.getByText('Make sure the whole table is in the photo.')
+      screen.getByText('Get the whole table or menu in the photo.')
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
@@ -599,46 +617,5 @@ describe('ScanDialog — nutrition label', () => {
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Bánh quy Cosy')).toBeVisible();
     expect(h.scanLabel).toHaveBeenCalledTimes(2);
-  });
-
-  it('a menu card is read as a macro card, from the camera or a picked photo', async () => {
-    h.scanLabel.mockReturnValue(new Promise(() => {}));
-    const { user } = open();
-    await user.click(screen.getByRole('tab', { name: /Menu card/ }));
-    expect(h.ocrCameraActive).toBe(true);
-
-    h.capturePhoto.mockResolvedValueOnce(photo);
-    await user.click(screen.getByRole('button', { name: 'Take photo' }));
-    expect(await screen.findByText('Reading the label')).toBeVisible();
-    expect(h.stopCamera).toHaveBeenCalledOnce();
-    expect(h.scanLabel).toHaveBeenLastCalledWith(photo, 'macro_card');
-
-    await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('tab', { name: /Menu card/ }));
-    await user.upload(
-      document.querySelector('input[type="file"]') as HTMLInputElement,
-      photo
-    );
-    expect(h.scanLabel).toHaveBeenCalledTimes(2);
-    expect(h.scanLabel).toHaveBeenLastCalledWith(photo, 'macro_card');
-  });
-
-  it('a shot taken before switching mode is dropped and the camera keeps running', async () => {
-    let resolveStaleCapture: (file: File | null) => void = () => {};
-    h.capturePhoto.mockReturnValueOnce(
-      new Promise<File | null>((resolve) => {
-        resolveStaleCapture = resolve;
-      })
-    );
-    const { user } = open();
-    await user.click(screen.getByRole('tab', { name: /Nutrition label/ }));
-    await user.click(screen.getByRole('button', { name: 'Take photo' }));
-    await user.click(screen.getByRole('tab', { name: /Menu card/ }));
-    await act(async () => resolveStaleCapture(photo));
-
-    expect(h.stopCamera).not.toHaveBeenCalled();
-    expect(h.scanLabel).not.toHaveBeenCalled();
-    expect(h.ocrCameraActive).toBe(true);
-    expect(screen.getByRole('button', { name: 'Take photo' })).toBeVisible();
   });
 });
