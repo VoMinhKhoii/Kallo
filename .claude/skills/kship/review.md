@@ -36,7 +36,7 @@ Out of scope: <what was left alone on purpose>
 If writing "Where it could break" turns up a bug, fix it first.
 
 Every round after the first gets its own `$SCR/pass-<name>.md` with an "Already answered" list
-(each earlier finding with `Fixed in <sha>`, `Not changing: <reason>` or `Not in this PR`) and
+(each earlier finding with the reply it got) and
 `Scope: git diff <last-reviewed-sha>..HEAD`. Round 3 has no `Scope:` line: it reviews the whole
 branch.
 
@@ -93,11 +93,11 @@ not run again; post that result.
 
 ## When a reviewer cannot run
 
-1. `FAILED`, an empty file, or output that is not a review: rerun once. After a Neon refusal
+1. `FAILED`, a non-zero exit, an empty file, or output that is not a review: rerun once. After a Neon refusal
    the rerun may add a read-only command, or a folder without secrets, to `NEON_READ_ONLY` in
    `neon-review.sh`. Never add a folder that holds credentials or env files (`~/.gemini`
    itself, `~/.claude`, `~/.codex`, `~/.ssh`, `~/.config`, `~/.aws`, any checkout).
-2. `QUOTA`, a usage-limit reply or a missing CLI: don't retry.
+2. `QUOTA`, `MISSING`, `exit quota` or a usage-limit reply: don't retry.
 3. `@codex review` failed, or no reaction after 20 minutes (the bot is not connected to every
    repo): run Astra locally on that commit and post it. Don't ask the bot again in this
    `/kship`.
@@ -145,7 +145,7 @@ measure:
 "$K"/scope.sh origin/<base> <Frozen sha>
 ```
 On `OVER`, look at what review added and take out what the `Intent` does not need. For what
-stays, the PR body's Scope line names the finding behind it. Never raise `Frozen` to get `ok`.
+stays, the PR body names the finding behind it. Never raise `Frozen` to get `ok`.
 
 If the brief named a risk no reviewer mentioned, check it again yourself.
 
@@ -168,8 +168,8 @@ rejected with evidence. Don't change code to quiet a reviewer.
 
 ## Threads
 
-Every thread gets a reply (`Fixed in <sha>.`, `Not changing: <reason>.` or `Pre-existing:
-<where>.`) and is resolved before the next round.
+Every thread gets a reply (`Fixed in <sha>.`, `Not changing: <reason>.`, `Pre-existing: <where>.`,
+or another the repo's review rules define) and is resolved before the next round.
 ```bash
 "$K"/pr-review.sh threads <pr>
 "$K"/pr-review.sh reply <pr> <comment-id> "Fixed in <sha>."

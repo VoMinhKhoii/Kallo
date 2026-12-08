@@ -26,8 +26,11 @@ Local changes to a draft PR with green CI, a clean last review round on the curr
 every thread resolved. Reviewers are second opinions; we decide.
 
 Read `review.md` (next to this file) before the first review round and `evidence.md` before
-Phase 3c. `pipeline-findings.md` is for PRs that touch the meal pipeline. `K` is
-`"$CK"/.claude/skills/kship`.
+Phase 3c. `K` is `"$CK"/.claude/skills/kship`.
+
+`docs/REVIEW_RULES.md` sets what counts as a finding. On a PR that touches `lib/ai/prompts/`,
+`lib/ai/pipeline/` or `lib/ai/matching/`, sort every finding with `pipeline-findings.md` first, in
+local rounds too: food judgment goes to the arena, not into a patch.
 
 ## Phase 0: Check
 
@@ -117,9 +120,7 @@ a second failure is real. If `main` fails the same way, stop and tell the user; 
 from here. A check the repo lacks is a suggestion for the end, not a commit.
 
 **6c. Review rounds.** Every tier, on the pushed head with CI green (`review.md`). Don't push while a
-round is running. `docs/REVIEW_RULES.md` sets what counts as a finding. On a PR that touches
-`lib/ai/prompts/`, `lib/ai/pipeline/` or `lib/ai/matching/`, sort each finding with
-`pipeline-findings.md` first: food judgment goes to the arena, not into a patch.
+round is running.
 
 **6d. Other comments** (CodeRabbit, gemini-code-assist, people). Same scope check as a reviewer's
 finding. When two ask for opposite things, pick one and say why on the other.

@@ -14,14 +14,14 @@ TEXT
 [ $# -ge 2 ] || usage
 MODE=$1
 shift
-REPO=${KSHIP_REPO:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}
+REPO=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 CLAUDE='github-actions[bot]'
 CODEX='chatgpt-codex-connector[bot]'
 
 case $MODE in
   receipt)
     PR=$1
-    SHA=$(git rev-parse "${2:-HEAD}" 2>/dev/null || echo "$2")
+    SHA=$(git rev-parse --verify "${2:-HEAD}^{commit}")
     COMMENTS=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | {user: .user.login, created_at, body}')
     INLINE=$(gh api "repos/$REPO/pulls/$PR/comments" --paginate \
       --jq ".[] | select(.original_commit_id==\"$SHA\") | {user: .user.login, id, path, line, body}")

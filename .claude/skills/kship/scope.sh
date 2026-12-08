@@ -36,5 +36,5 @@ if [ -n "$NEW" ]; then
 fi
 [ $((B - A)) -gt 40 ] && [ $(((B - A) * 4)) -gt "$A" ] && OVER=1
 [ "$OVER" = 0 ] && { echo "ok"; exit 0; }
-echo "OVER: cut it back, or name the finding behind each addition under Scope in the PR body"
+echo "OVER: cut it back, or name the finding behind each addition in the PR body"
 exit 3

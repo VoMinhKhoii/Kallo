@@ -8,13 +8,15 @@ astra-review.sh <checkout> <sha> <out-file> <prompt-file>...
 One read-only Codex review of a pinned commit, always on gpt-6.2-astra. The prompt files
 are joined in order. Codex reads a throwaway worktree of <sha> in its own read-only
 sandbox, without your config, MCP servers or the checkout's AGENTS.md. The review lands in
-<out-file>, the run log in <out-file>.log. Prints ok, FAILED or QUOTA; exits 0 only on ok.
+<out-file>, the run log in <out-file>.log. Prints ok, FAILED, QUOTA or MISSING; exits 0 only on ok.
 TEXT
   exit 2
 fi
 
 CK=$1 SHA=$2 OUT=$3
 shift 3
+CODEX=$(command -v codex || echo "$HOME/.local/bin/codex")
+[ -x "$CODEX" ] || { echo "MISSING codex CLI (switch reviewer, don't retry)"; exit 1; }
 for f in "$@"; do [ -f "$f" ] || { echo "missing prompt file: $f" >&2; exit 2; }; done
 
 mkdir -p "$(dirname "$OUT")"
@@ -26,7 +28,6 @@ trap 'git -C "$CK" worktree remove --force "$WT" 2>/dev/null' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-CODEX=$(command -v codex || echo "$HOME/.local/bin/codex")
 cat "$@" | "$CODEX" exec -m gpt-6.2-astra -C "$WT" -s read-only --ephemeral \
   --ignore-user-config --strict-config \
   -c 'model_reasoning_effort="high"' -c 'approval_policy="never"' \
