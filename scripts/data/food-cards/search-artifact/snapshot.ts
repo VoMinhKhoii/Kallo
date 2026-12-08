@@ -1,83 +1,54 @@
-/**
- * Everything the artifact holds, read in one REPEATABLE READ, READ ONLY
- * transaction, so the catalog, the strings, their vectors and their links all
- * come from one database state, and the fingerprint read in the same
- * transaction describes exactly that state.
- */
 import {
+  CARD_TEXT_SOURCE_SQL,
   CATALOG_ROWS_SQL,
+  type CardTextSourceRow,
   type CatalogQueryRow,
+  deriveCardTextLinks,
 } from '@/lib/ai/matching/cards/catalog-sql';
-import {
-  DIMS,
-  decodeHalfvecSend,
-} from '@/lib/ai/matching/cards/search-index/search-core.mjs';
 import type { ReadOnlySql } from './connect';
 import { type Fingerprint, readFingerprint } from './fingerprint';
 
-export interface Snapshot {
+export interface CatalogSnapshot {
   fingerprint: Fingerprint;
   catalogRows: CatalogQueryRow[];
-  /** Linked strings in id order: count × DIMS half bit patterns. */
-  texts: Uint16Array;
-  textIds: number[];
-  /** For each string (same order), the food rows it names. */
+  textStrings: string[];
   textRows: string[][];
+}
+
+export interface Snapshot extends CatalogSnapshot {
+  texts: Uint16Array;
 }
 
 export class NotReadyError extends Error {}
 
-export async function readSnapshot(sql: ReadOnlySql): Promise<Snapshot> {
+export async function readCatalogSnapshot(
+  sql: ReadOnlySql
+): Promise<CatalogSnapshot> {
   return sql.begin('isolation level repeatable read read only', async (tx) => {
     const fingerprint = await readFingerprint(tx);
-    if (fingerprint.unembedded > 0 || fingerprint.linkRows === 0) {
+    if (fingerprint.catalogRows === 0 || fingerprint.cardRows === 0) {
       throw new NotReadyError(
-        `card strings not ready: ${fingerprint.unembedded} unembedded, ${fingerprint.linkRows} links`
+        `card data not ready: ${fingerprint.catalogRows} catalog rows, ${fingerprint.cardRows} cards`
       );
     }
-    // Ordered, so the same data always writes the same catalog.json bytes.
     const catalogRows = await tx.unsafe<CatalogQueryRow[]>(
       `${CATALOG_ROWS_SQL}\nORDER BY v.id`
     );
-    // Only strings that name a row: an orphan could never be returned, and
-    // the runtime self-test picks strings that must map to rows.
-    const vectorRows = await tx.unsafe<{ id: number; b: Uint8Array }[]>(
-      `SELECT t.id, halfvec_send(t.embedding) AS b
-       FROM food_card_texts t
-       WHERE EXISTS (SELECT 1 FROM food_card_text_rows r WHERE r.text_id = t.id)
-       ORDER BY t.id`
+    const cardRows = await tx.unsafe<CardTextSourceRow[]>(
+      `${CARD_TEXT_SOURCE_SQL}\nORDER BY c.food_composition_id`
     );
-    const links = await tx.unsafe<
-      { text_id: number; food_composition_id: string }[]
-    >(
-      `SELECT text_id, food_composition_id FROM food_card_text_rows
-       ORDER BY text_id, food_composition_id`
-    );
-
-    const texts = new Uint16Array(vectorRows.length * DIMS);
-    const textIds: number[] = [];
-    const position = new Map<number, number>();
-    vectorRows.forEach((row, i) => {
-      texts.set(decodeHalfvecSend(row.b), i * DIMS);
-      textIds.push(row.id);
-      position.set(row.id, i);
-    });
-    const textRows: string[][] = textIds.map(() => []);
-    for (const link of links) {
-      const i = position.get(link.text_id);
-      if (i === undefined) {
-        throw new Error(`link to unknown string ${link.text_id}`);
-      }
-      textRows[i].push(link.food_composition_id);
+    if (cardRows.length !== fingerprint.cardRows) {
+      throw new Error(
+        `expected ${fingerprint.cardRows} cards, read ${cardRows.length}`
+      );
+    }
+    const { texts: textStrings, textRows } = deriveCardTextLinks(cardRows);
+    if (textStrings.length === 0) {
+      throw new NotReadyError('card data produced zero searchable strings');
     }
     if (textRows.some((rows) => rows.length === 0)) {
       throw new Error('a string with no rows slipped into the snapshot');
     }
-    if (textIds.length !== fingerprint.linkedTexts) {
-      throw new Error(
-        `expected ${fingerprint.linkedTexts} linked strings, read ${textIds.length}`
-      );
-    }
-    return { fingerprint, catalogRows, texts, textIds, textRows };
+    return { fingerprint, catalogRows, textStrings, textRows };
   });
 }

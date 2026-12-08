@@ -1,11 +1,3 @@
-/**
- * The card catalog query, shared by the runtime catalog (`catalog.ts`) and the
- * deploy-time search artifact builder (`scripts/data/food-cards/
- * search-artifact/`), so the artifact always holds exactly the rows and columns
- * the runtime reads. Plain SQL text with the matchable source codes inlined as
- * literals (they are code constants, not input), so both a Drizzle
- * transaction and a bare postgres.js script can run it.
- */
 import { MATCHABLE_SOURCE_CODES } from '@/lib/ai/matching/match-constants';
 
 export type CatalogQueryRow = {
@@ -22,16 +14,21 @@ export type CatalogQueryRow = {
   cooking_method: string | null;
   fat_level: string | null;
   brand: string | null;
-  /**
-   * Optional: a search artifact built before the column existed has no such
-   * field, and reads as 'ingredient'.
-   */
   eaten_state?: string | null;
+};
+
+export type CardTextSourceRow = {
+  id: string;
+  name_en: string | null;
+  name_primary: string;
+  food: string;
+  card: string;
+  aliases_en: string[] | null;
+  names_vi: string[] | null;
 };
 
 const literal = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
-/** Every card's composition row from a matchable source. */
 export const CATALOG_ROWS_SQL = `SELECT v.id, s.code AS source_code, v.state, v.name_en, v.name_primary,
        c.food, c.aliases_en, c.names_vi, c.part_cut, c.form_processing,
        c.cooking_method, c.fat_level, c.brand, c.eaten_state
@@ -39,3 +36,43 @@ FROM vietnamese_food_composition v
 JOIN ingredient_sources s ON s.id = v.source_id
 JOIN food_cards c ON c.food_composition_id = v.id
 WHERE s.code IN (${MATCHABLE_SOURCE_CODES.map(literal).join(', ')})`;
+
+export const CARD_TEXT_SOURCE_SQL = `SELECT c.food_composition_id AS id,
+       f.name_en, f.name_primary, c.food, c.card, c.aliases_en, c.names_vi
+FROM food_cards c
+JOIN vietnamese_food_composition f ON f.id = c.food_composition_id`;
+
+const compareCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+export function deriveCardTextLinks(rows: readonly CardTextSourceRow[]): {
+  texts: string[];
+  textRows: string[][];
+} {
+  const byText = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const rawValues = [
+      row.name_en,
+      row.name_primary,
+      row.food,
+      row.card,
+      ...(row.aliases_en ?? []),
+      ...(row.names_vi ?? []),
+    ];
+    for (const raw of rawValues) {
+      if (typeof raw !== 'string') continue;
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      let ids = byText.get(trimmed);
+      if (!ids) {
+        ids = new Set<string>();
+        byText.set(trimmed, ids);
+      }
+      ids.add(row.id);
+    }
+  }
+  const texts = [...byText.keys()].sort(compareCodePoint);
+  const textRows = texts.map((text) =>
+    [...(byText.get(text) ?? [])].sort(compareCodePoint)
+  );
+  return { texts, textRows };
+}

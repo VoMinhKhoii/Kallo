@@ -1,40 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DIMS } from '@/lib/ai/matching/cards/search-index/search-core.mjs';
+import type { CardTextSourceRow } from '@/lib/ai/matching/cards/catalog-sql';
 import type { ReadOnlySql } from '../connect';
-import { NotReadyError, readSnapshot } from '../snapshot';
-
-/** `halfvec_send` bytes: big-endian dims, unused int16, big-endian halves. */
-function halfvecSend(first: number): Uint8Array {
-  const bytes = new Uint8Array(4 + 2 * DIMS);
-  const view = new DataView(bytes.buffer);
-  view.setInt16(0, DIMS);
-  view.setUint16(4, first);
-  return bytes;
-}
+import { NotReadyError, readCatalogSnapshot } from '../snapshot';
 
 function fakeSql(opts: {
-  unembedded?: number;
-  links: { text_id: number; food_composition_id: string }[];
-  vectors: { id: number; b: Uint8Array }[];
-  linkedTexts?: number;
+  catalogRowsCount?: number;
+  cardRows: CardTextSourceRow[];
+  reportedCardRows?: number;
 }) {
   const unsafe = vi.fn(async (query: string) => {
-    if (query.includes("E'\\n' ORDER BY q.id")) return [{ md5: 'c', n: '1' }];
-    if (query.includes('count(DISTINCT r.text_id)'))
+    if (query.includes("E'\\n' ORDER BY q.id"))
+      return [{ md5: 'c', n: String(opts.catalogRowsCount ?? 1) }];
+    if (query.includes("E'\\n' ORDER BY c.id"))
       return [
         {
-          md5: 'l',
-          n: String(opts.links.length),
-          texts: String(opts.linkedTexts ?? opts.vectors.length),
+          md5: 'k',
+          n: String(opts.reportedCardRows ?? opts.cardRows.length),
         },
       ];
-    if (query.includes('min(id)')) return [{ min: 1, max: 2 }];
-    if (query.includes('embedding IS NULL'))
-      return [{ n: String(opts.unembedded ?? 0) }];
-    if (query.includes('id = ANY')) return [{ md5: 's' }];
-    if (query.includes('halfvec_send(t.embedding)')) return opts.vectors;
-    if (query.includes('FROM food_card_text_rows')) return opts.links;
-    return [{ id: 'row_a', source_code: 'USDA_SR' }]; // the catalog query
+    if (query.includes('ORDER BY c.food_composition_id')) return opts.cardRows;
+    return [{ id: 'row_a', source_code: 'USDA_SR' }];
   });
   const begin = vi.fn(async (_mode: string, fn: (tx: unknown) => unknown) =>
     fn({ unsafe })
@@ -42,56 +27,64 @@ function fakeSql(opts: {
   return { sql: { begin } as unknown as ReadOnlySql, begin, unsafe };
 }
 
-describe('readSnapshot', () => {
-  it('reads one repeatable-read snapshot and orders strings with their rows', async () => {
+describe('readCatalogSnapshot', () => {
+  it('reads one repeatable-read snapshot and derives sorted strings with their rows', async () => {
     const { sql, begin } = fakeSql({
-      vectors: [
-        { id: 1, b: halfvecSend(0x3c00) },
-        { id: 2, b: halfvecSend(0xc000) },
-      ],
-      links: [
-        { text_id: 1, food_composition_id: 'row_a' },
-        { text_id: 2, food_composition_id: 'row_a' },
-        { text_id: 2, food_composition_id: 'row_b' },
+      cardRows: [
+        {
+          id: 'row_a',
+          name_en: 'Beef',
+          name_primary: 'Thịt bò',
+          food: 'beef',
+          card: 'Raw beef cut.',
+          aliases_en: ['shared'],
+          names_vi: ['bò'],
+        },
+        {
+          id: 'row_b',
+          name_en: 'Pork',
+          name_primary: 'Thịt heo',
+          food: 'pork',
+          card: 'Raw pork cut.',
+          aliases_en: [' shared '],
+          names_vi: [],
+        },
       ],
     });
 
-    const snap = await readSnapshot(sql);
+    const snap = await readCatalogSnapshot(sql);
 
     expect(begin.mock.calls[0][0]).toBe(
       'isolation level repeatable read read only'
     );
-    expect(snap.textIds).toEqual([1, 2]);
-    expect(snap.textRows).toEqual([['row_a'], ['row_a', 'row_b']]);
-    expect(snap.texts[0]).toBe(0x3c00);
-    expect(snap.texts[DIMS]).toBe(0xc000);
+    const sharedIdx = snap.textStrings.indexOf('shared');
+    expect(sharedIdx).toBeGreaterThan(-1);
+    expect(snap.textRows[sharedIdx]).toEqual(['row_a', 'row_b']);
     expect(snap.catalogRows).toHaveLength(1);
   });
 
-  it('refuses while strings are still unembedded', async () => {
-    const { sql } = fakeSql({ unembedded: 3, vectors: [], links: [] });
-    await expect(readSnapshot(sql)).rejects.toBeInstanceOf(NotReadyError);
+  it('refuses when food_cards is empty', async () => {
+    const { sql } = fakeSql({ cardRows: [] });
+    await expect(readCatalogSnapshot(sql)).rejects.toBeInstanceOf(
+      NotReadyError
+    );
   });
 
-  it('refuses a link to a string it did not read', async () => {
+  it('refuses when card count diverges from the fingerprint', async () => {
     const { sql } = fakeSql({
-      vectors: [{ id: 1, b: halfvecSend(0x3c00) }],
-      links: [
-        { text_id: 1, food_composition_id: 'row_a' },
-        { text_id: 9, food_composition_id: 'row_b' },
+      reportedCardRows: 2,
+      cardRows: [
+        {
+          id: 'row_a',
+          name_en: 'Beef',
+          name_primary: 'Bò',
+          food: 'beef',
+          card: 'Raw beef.',
+          aliases_en: [],
+          names_vi: [],
+        },
       ],
     });
-    await expect(readSnapshot(sql)).rejects.toThrow(/unknown string 9/);
-  });
-
-  it('refuses a string with no rows', async () => {
-    const { sql } = fakeSql({
-      vectors: [
-        { id: 1, b: halfvecSend(0x3c00) },
-        { id: 2, b: halfvecSend(0x3c00) },
-      ],
-      links: [{ text_id: 1, food_composition_id: 'row_a' }],
-    });
-    await expect(readSnapshot(sql)).rejects.toThrow(/no rows/);
+    await expect(readCatalogSnapshot(sql)).rejects.toThrow(/expected 2 cards/);
   });
 });

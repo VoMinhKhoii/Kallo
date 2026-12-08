@@ -182,15 +182,22 @@ Once the new revision is fully promoted and no older revision can serve traffic,
 
 ## Ingredient Search Architecture
 
-> **Current matcher: food-card retrieval** (`lib/ai/matching/cards/`, since 2026-10). Each
-> ingredient is searched by four strings Call 1 writes (rawName, canonicalName, queryEn,
-> nameVi) against every distinct string that names a card (`match_food_card_texts`, HNSW over
-> `food_card_texts`, expanded to rows via `food_card_text_rows`, max-sim per row),
-> plus an in-memory trigram index over card names. Arms are fused by RRF, collapsed to one row per concept (grade/salt
-> siblings) and cut to 8 candidates; all sources compete equally. Until a database has embedded
-> card vectors, the legacy tiers below still serve (they remain as that fallback).
-> Cards are curated data: edit `data/food-cards/cards.jsonl`, regenerate the seed migration, and
-> the deploy's `backfill_card_embeddings.ts` step embeds new strings.
+> **Current matcher: in-container GCS card search** (`lib/ai/matching/cards/`, since 2026-10;
+> vectors moved to GCS in 2026-12). Every Cloud Run container loads the search artifact
+> (`catalog.json`, `index.usearch`, `texts.f16`, `text-rows.json`) pinned by `CARD_INDEX_URI`
+> from `gs://kallo-prod-card-search` and runs both meal matching and manual ingredient search
+> (`lib/domain/ingredients/search/`) in memory, fetching per-100g nutrition from
+> `vietnamese_food_composition` by primary key. Cards are curated in `data/food-cards/cards.jsonl`
+> and synced into `food_cards`; `scripts/data/food-cards/search-artifact/build-search-artifact.ts`
+> derives every card string from `food_cards` + `vietnamese_food_composition`, loads existing
+> embeddings from the GCS embedding store (`f1/by-key/embeddings.json`, seeding from legacy
+> `food_card_texts` on the first run), embeds only newly added strings via Vertex
+> (`gemini-embedding-001`), verifies index-vs-exact parity, and publishes the artifact.
+> `lib/ai/cache/embedding-cache.ts` is an L1 in-memory LRU cache only; Postgres vector and
+> trigram indexes were dropped in `20261208040000_drop_unused_search_indexes.sql`, and the
+> retired `food_card_texts`, `food_card_text_rows`, `ingredient_query_embeddings`, and
+> `vietnamese_food_composition.embedding` structures drop in the follow-up contract PR once this
+> release is promoted.
 
 The app uses a two-tier search pipeline to match user meal descriptions to the 526 food composition records:
 
@@ -455,13 +462,12 @@ Account export includes meal name, displayed kcal/macros and item count; model
 configuration, attempted model versions, internal error code and capture status
 remain documented operational exclusions.
 
-`pipeline_llm_calls.prompt_rendered` is nullable: a registered template sample
-is stored only in `prompt_versions.template_sample`. Kallo's detail reader
-joins that template as the fallback; distinct rendered prompts remain stored.
-Omission requires matching SHA-256 content hashes of the rendered text and
-the persisted sample. Builder/version identity alone does not imply equality;
-an existing version is read with its stored sample during registration.
-Existing stage/LLM payload writes continue during dual capture.
+`pipeline_llm_calls.prompt_rendered` and `pipeline_stage_logs` are no longer written by the app
+(`lib/ai/pipeline/telemetry/trace.ts`): full stage and LLM traces emit only to `cloudTrace`
+(Cloudflare D1 via `kallo-trace-ingest`), while `recordPromptVersion` continues registering
+`prompt_versions` rows so D1 traces keep their `promptVersionId`. The legacy tables stay in
+place until `admin.kallo.fit` removes its Postgres fallback queries and the contract migration
+drops them.
 
 `20261015183834_trace_retention_and_request_summaries.sql` installs these daily
 service-role-only reapers (UTC schedules, following the existing pg_cron jobs);

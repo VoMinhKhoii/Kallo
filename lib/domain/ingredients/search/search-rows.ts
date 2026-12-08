@@ -1,33 +1,7 @@
-// The row shapes the ingredient-search SQL returns, and the single parser that
-// turns one into an `IngredientSearchResult`.
-//
-// `db.execute` hands back rows the driver cannot type, so these declarations
-// are the only description of the shape — each field below was read off the
-// SELECT that produces it and the `vietnamese_food_composition` column it comes
-// from. They must never claim more than the SQL proves.
-
+import { sql } from 'drizzle-orm';
 import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging';
+import { db } from '@/lib/infra/db/client';
 
-/**
- * The projection shared by all four ingredient-search queries: two read
- * `vietnamese_food_composition` directly (recents, substring backfill), two go
- * through the `fuzzy_match_ingredients_all_sources` / `match_ingredients`
- * set-returning functions and JOIN the table back for the macros.
- *
- * Nullability, verified column by column:
- * - `id`, `name_primary`, `state` are NOT NULL on the table.
- * - `name_en` is NOT NULL on the table too, but the lexical and semantic arms
- *   re-emit it through a `RETURNS TABLE` OUT parameter, which PostgreSQL types
- *   as nullable whatever the source column says. Widened, and the parser has
- *   always tolerated a null here.
- * - `name_alt` is a nullable `text[]`.
- * - the four macro columns are nullable `numeric`; postgres.js returns
- *   `numeric` as a **string** (never a number) to avoid precision loss.
- * - `similarity` is `float8` from the two search functions and a literal
- *   `0::float` in the substring backfill — and is ABSENT from the recents
- *   projection, which is why it is optional and why the parser defaults a
- *   missing value to 1.
- */
 export type IngredientSearchRow = {
   id: string;
   name_primary: string;
@@ -41,8 +15,6 @@ export type IngredientSearchRow = {
   fat_g: string | null;
 };
 
-/** The recents projection adds `MAX(m.logged_at) AS last_used` (a `timestamptz`
- *  aggregate, so a `Date`). It only orders the query — the parser ignores it. */
 export type RecentIngredientRow = IngredientSearchRow & { last_used: Date };
 
 export function toSearchResult(
@@ -64,4 +36,28 @@ export function toSearchResult(
       fatG: row.fat_g == null ? null : Number(row.fat_g),
     },
   };
+}
+
+export async function fetchRankedSearchRows(
+  hits: readonly { id: string; similarity: number }[]
+): Promise<IngredientSearchResult[]> {
+  if (hits.length === 0) return [];
+  const idList = sql.join(
+    hits.map((h) => sql`${h.id}`),
+    sql`, `
+  );
+  const rows = await db.execute<IngredientSearchRow>(sql`
+    SELECT v.id, v.name_primary, v.name_alt, v.name_en, v.state,
+           v.calories_kcal, v.protein_g, v.carbohydrate_g, v.fat_g
+    FROM vietnamese_food_composition v
+    WHERE v.id IN (${idList})
+  `);
+  const byId = new Map(rows.map((row) => [String(row.id), row]));
+  const results: IngredientSearchResult[] = [];
+  for (const hit of hits) {
+    const row = byId.get(hit.id);
+    if (!row) continue;
+    results.push(toSearchResult({ ...row, similarity: hit.similarity }));
+  }
+  return results;
 }

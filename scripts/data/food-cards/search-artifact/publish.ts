@@ -1,28 +1,18 @@
-/**
- * The build-and-publish flow, with its database and storage passed in so the
- * reuse, force, race and ordering rules are testable without either.
- *
- *   1. Fingerprint the card data and hash it with the spec into a key. A
- *      published build for that key is reused (unless forced).
- *   2. Read one snapshot, build the index, run the parity gate. A failure
- *      publishes nothing.
- *   3. Upload the files as immutable objects, manifest last, then point
- *      f<format>/by-key/<key>.json at the build: create it when absent, or
- *      (forced) replace exactly the version read in step 1.
- *
- * Every query runs inside an explicit READ ONLY transaction: the session's
- * default is not relied on (Supabase's pooler may drop startup settings).
- */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { buildIndex, FILE_NAMES, writeArtifactFiles } from './artifact-files';
 import type { ReadOnlySql } from './connect';
+import { resolveCardEmbeddings } from './embeddings/embeddings';
+import {
+  type EmbedTextsFn,
+  embedTextsWithGemini,
+} from './embeddings/gemini-embedder';
 import { readFingerprint } from './fingerprint';
 import type { createImmutable, download, upload } from './gcs';
 import { checkParity, sampleQueries } from './parity';
-import { readSnapshot } from './snapshot';
+import { readCatalogSnapshot, type Snapshot } from './snapshot';
 import { ARTIFACT_FORMAT, artifactKey, buildSpec } from './spec';
 
 export interface Storage {
@@ -37,6 +27,7 @@ export interface BuildDeps {
   gitSha: string | null;
   now: () => Date;
   log: (message: string, detail?: unknown) => void;
+  embedMissing?: EmbedTextsFn;
 }
 
 export interface BuildOptions {
@@ -44,6 +35,7 @@ export interface BuildOptions {
   force: boolean;
   dryRun: boolean;
   outDir: string;
+  localCacheDir?: string;
 }
 
 export type BuildResult =
@@ -59,7 +51,6 @@ const PointerSchema = z.object({
 });
 type Pointer = z.infer<typeof PointerSchema>;
 
-/** The key's pointer and its generation ('0' = absent), validated. */
 async function readPointer(
   storage: Storage,
   bucket: string,
@@ -91,7 +82,6 @@ export async function runBuild(
   const key = artifactKey(fingerprint, spec);
   log(`key ${key} (${elapsed()})`, fingerprint);
 
-  // A dry run always builds and gates; it never reuses or publishes.
   const existing =
     opts.bucket && !opts.dryRun
       ? await readPointer(storage, opts.bucket, key)
@@ -101,35 +91,44 @@ export async function runBuild(
     return { kind: 'reused', uri: existing.pointer.uri };
   }
 
-  const snapshot = await readSnapshot(sql);
-  if (!isDeepStrictEqual(snapshot.fingerprint, fingerprint)) {
+  const catalogSnapshot = await readCatalogSnapshot(sql);
+  if (!isDeepStrictEqual(catalogSnapshot.fingerprint, fingerprint)) {
     throw new Error('card data changed while building; run the build again');
   }
+  const { vectors, persistCache } = await resolveCardEmbeddings({
+    sql,
+    storage,
+    bucket: opts.bucket,
+    dryRun: opts.dryRun,
+    localCacheDir: opts.localCacheDir,
+    texts: catalogSnapshot.textStrings,
+    embedMissing: deps.embedMissing ?? embedTextsWithGemini,
+    log,
+  });
+  const snapshot: Snapshot = { ...catalogSnapshot, texts: vectors };
   log(
-    `snapshot: ${snapshot.catalogRows.length} catalog rows, ${snapshot.textIds.length} strings (${elapsed()})`
+    `snapshot: ${snapshot.catalogRows.length} catalog rows, ${snapshot.textStrings.length} strings (${elapsed()})`
   );
   const built = buildIndex(snapshot.texts);
   log(`index built (${elapsed()})`);
 
-  const parity = await sql.begin('read only', async (tx) => {
-    const queries = await sampleQueries(tx, snapshot.texts);
-    return checkParity(
-      tx,
-      {
-        store: {
-          texts: snapshot.texts,
-          norms: built.norms,
-          textRows: snapshot.textRows,
-        },
-        prefixes: built.prefixes,
-        count: built.count,
-        index: built.index,
+  const parity = checkParity(
+    {
+      store: {
+        texts: snapshot.texts,
+        norms: built.norms,
+        textRows: snapshot.textRows,
       },
-      queries
-    );
-  });
+      prefixes: built.prefixes,
+      count: built.count,
+      index: built.index,
+    },
+    sampleQueries(snapshot.texts)
+  );
   log('parity', parity);
   if (!parity.passed) throw new Error('parity gate failed; nothing published');
+
+  await persistCache();
 
   const stamp = deps.now().toISOString().replace(/[-:]/g, '').slice(0, 15);
   const buildId = `${key.slice(0, 12)}-${stamp}Z`;
@@ -172,10 +171,6 @@ export async function runBuild(
       log(`published (${elapsed()})`);
       return { kind: 'published', uri };
     }
-    // Precondition failed: another build created or replaced the pointer, or
-    // our own write landed and its response was lost. Without --force the
-    // pointer's build serves this key; with --force, replace it once more
-    // unless it is already ours.
     const now = await readPointer(storage, bucket, key);
     if (now.pointer && (!opts.force || now.pointer.buildId === buildId)) {
       log(`pointer already names ${now.pointer.buildId}`);

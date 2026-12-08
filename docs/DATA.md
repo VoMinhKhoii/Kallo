@@ -10,19 +10,16 @@ one-line sentence. Nutrients are never edited on a card.
 - Source of truth: `data/food-cards/cards.jsonl` (one JSON object per row id).
 - To change cards: edit that file, run
   `bun scripts/data/food-cards/build-seed-migration.ts supabase/migrations/<new timestamp>_seed_food_cards.sql`,
-  and ship the migration. Each distinct string is stored and embedded once
-  (`food_card_texts`), linked to every row it names (`food_card_text_rows`), so a name shared by
-  sibling rows costs one vector. The SQL also deletes cards removed from the file, pairs a card
-  no longer has, and strings no row uses. The prod deploy
-  embeds any new strings (`scripts/db/backfill_card_embeddings.ts`) and rebuilds the card
-  search index the containers load; locally run that script against `.env.local`. Card data
-  changed in prod outside a deploy reaches the search through `card-index-refresh.yml`: nightly,
-  or on demand with `gh workflow run card-index-refresh.yml --ref main`; either way it
-  dispatches a redeploy that waits for approval (`docs/GOOGLE_CLOUD_RUN.md`, "Card search
-  artifact").
+  and ship the migration. The SQL upserts `food_cards` and deletes cards removed from the file.
+  The prod deploy's artifact builder (`scripts/data/food-cards/search-artifact/build-search-artifact.ts`)
+  derives each distinct card string once, reuses cached vectors from the GCS embedding store
+  (`f1/by-key/embeddings.json`), embeds only newly added strings via Vertex, and publishes the
+  card search index the containers load. Card data changed in prod outside a deploy reaches the
+  search through `card-index-refresh.yml`: nightly, or on demand with
+  `gh workflow run card-index-refresh.yml --ref main`; either way it dispatches a redeploy that
+  waits for approval (`docs/GOOGLE_CLOUD_RUN.md`, "Card search artifact").
 - After a `supabase db reset` (the base rows arrive from `seed.sql`, after migrations),
-  `scripts/data/food-cards/sync-cards.ts` re-applies the cards; `bun dbr:reset` runs it and the
-  card backfill.
+  `scripts/data/food-cards/sync-cards.ts` re-applies the cards; `bun dbr:reset` runs it.
 - A **new data source** needs its rows in `vietnamese_food_composition`, its
   `ingredient_sources.code` in `MATCHING_SOURCE_BUCKETS` (`lib/ai/matching/match-constants.ts`),
   and cards for its rows. No retrieval code changes. Curation runs on an Opus

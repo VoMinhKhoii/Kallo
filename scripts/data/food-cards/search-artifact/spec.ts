@@ -36,6 +36,8 @@ export const SPEC_FILES = [
   'scripts/data/food-cards/search-artifact/artifact-files.ts',
   'scripts/data/food-cards/search-artifact/build-search-artifact.ts',
   'scripts/data/food-cards/search-artifact/connect.ts',
+  'scripts/data/food-cards/search-artifact/embeddings/embeddings.ts',
+  'scripts/data/food-cards/search-artifact/embeddings/gemini-embedder.ts',
   'scripts/data/food-cards/search-artifact/fingerprint.ts',
   'scripts/data/food-cards/search-artifact/gcs.ts',
   'scripts/data/food-cards/search-artifact/parity.ts',

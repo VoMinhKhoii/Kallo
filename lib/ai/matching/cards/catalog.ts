@@ -203,24 +203,14 @@ export function buildCardCatalog(
 
 async function loadCatalog(db: AppDb): Promise<CardCatalog | null> {
   const t0 = Date.now();
-  // Readiness and rows from one snapshot: a card migration committing between
-  // two separate reads could load cards whose vectors are still NULL and mark
-  // the catalog ready anyway.
   const result = await db.transaction(
     async (tx) => {
-      // Its own statement: Postgres resolves table names when it parses a
-      // statement, so on a database without the card tables a combined query
-      // would fail instead of answering "not ready".
       const [table] = await tx.execute<{ present: boolean }>(sql`
-        SELECT to_regclass('public.food_card_texts') IS NOT NULL AS present
+        SELECT to_regclass('public.food_cards') IS NOT NULL AS present
       `);
       if (!table?.present) return null;
-      const [state] = await tx.execute<{ ready: boolean }>(sql`
-        SELECT EXISTS (SELECT 1 FROM food_card_text_rows)
-          AND NOT EXISTS (SELECT 1 FROM food_card_texts WHERE embedding IS NULL) AS ready
-      `);
-      if (!state?.ready) return null;
-      return tx.execute<CatalogQueryRow>(sql.raw(CATALOG_ROWS_SQL));
+      const rows = await tx.execute<CatalogQueryRow>(sql.raw(CATALOG_ROWS_SQL));
+      return rows.length > 0 ? rows : null;
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' }
   );

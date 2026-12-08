@@ -232,26 +232,27 @@ pre-deploy validation.
 
 ## Card search artifact
 
-Each prod deploy builds the card search artifact after the card-embedding
-backfill (`scripts/data/food-cards/search-artifact/`): the card catalog rows,
-every card string's vector, and an HNSW index over them, so matching can search
-in the container instead of in Supabase. The builder fingerprints the card data
-in Postgres (one small row back) and reuses the published build when the data,
+Each prod deploy builds the card search artifact (`scripts/data/food-cards/search-artifact/`): the card catalog rows,
+every card string's vector, and an HNSW index over them, so matching and manual ingredient search run
+in the container instead of in Supabase. The builder fingerprints `food_cards` and the matchable
+`vietnamese_food_composition` rows in Postgres (one small row back) and reuses the published build when the data,
 the format, the search parameters and the builder's own code are unchanged;
-otherwise it reads a consistent snapshot (~90 MB), builds the index on one
-thread (the same data always gives the same bytes), and runs a parity gate
-before uploading anything: on ~30 fixed sample queries the index must match an
-exact search (recall@30 ≥ 0.97 on average, ≥ 0.8 for 90% of samples), and every row
-`match_food_card_texts` returns must have a string whose similarity, computed
-by the artifact's search code, equals the database's within 1e-4. Every query
-runs in an explicit READ ONLY transaction.
+otherwise it derives every card string from `food_cards` + `vietnamese_food_composition`, loads existing
+embeddings from the bucket's embedding store (`f1/by-key/embeddings.json`, seeding from legacy
+`food_card_texts` on the first run), embeds any new strings via Vertex (`gemini-embedding-001`),
+builds the index on one thread (the same data always gives the same bytes), and runs a self-contained
+parity gate before uploading anything: on 30 sampled queries (15 self queries + 15 pair blends) the index must
+match exact search (recall@30 ≥ 0.97 on average, ≥ 0.8 for 90% of samples), every self query must retrieve
+all rows linked to that string at similarity ≥ 0.999, and every hit's score must match `stringSimilarity`
+within 1e-4. Every Postgres query runs in an explicit READ ONLY transaction.
 
-Layout, all immutable (created with `ifGenerationMatch=0`):
+Layout, all immutable (created with `ifGenerationMatch=0`), except the two pointers under `f1/by-key/`:
 
 - `gs://kallo-prod-card-search/f1/<buildId>/{catalog.json,texts.f16,text-rows.json,index.usearch,manifest.json}`
+- `gs://kallo-prod-card-search/f1/embeddings/<sha256>/{texts.json,vectors.f16}` — durable card-string embedding cache
+- `gs://kallo-prod-card-search/f1/by-key/embeddings.json` — pointer to the latest embedding cache snapshot
 - `gs://kallo-prod-card-search/f1/by-key/<key>.json` — which build serves a
-  given (data fingerprint, spec) key; the only objects ever overwritten, and
-  only by `--force`
+  given (data fingerprint, spec) key; overwritten only by `--force`
 
 The step prints `CARD_INDEX_URI=gs://kallo-prod-card-search/f1/<buildId>`,
 exports it to the job, records it in the deploy record, and passes it to the
@@ -261,9 +262,9 @@ an older revision can always load the build it was deployed with.
 At runtime (`lib/ai/matching/cards/search-index/`) each container loads its
 pinned build once, at boot: the catalog on the main thread, the vectors and
 HNSW index in a worker thread, which self-tests the build before serving.
-Matching then searches in the container; while the build loads, after a
-failure, or with no build pinned, it uses the database path
-(`match_food_card_texts`). `/api/healthz` reports one word for it,
+Matching and manual ingredient search then run in the container; while the build loads, after a
+failure, or with no build pinned, retrieval degrades to the in-memory lexical card index
+without querying Postgres vector tables. `/api/healthz` reports one word for it,
 `"cardIndex":"disabled|loading|ready|failed"`, without changing its status
 code. The deploy's smoke check requires a healthy `ready` answer within 60 s
 (polling through `failed`: the app retries a failed load up to three times, on
@@ -276,7 +277,7 @@ while a request is in flight, and a timer-started retry on an idle container
 timed out every read and used up all three retries within minutes (2026-11-03
 and 2026-11-05, on containers started by a crawler burst that then got no
 traffic). A failure is a log line; only running out of retries goes to Sentry,
-because only then does the container search the database for the rest of its
+because only then does the container stay on lexical-only matching for the rest of its
 life.
 
 A new container loads the build **before it takes traffic**. Cloud Run gives a

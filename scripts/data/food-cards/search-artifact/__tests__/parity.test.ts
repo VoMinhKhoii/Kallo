@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildIndex } from '../artifact-files';
-import type { ReadOnlySql } from '../connect';
-import { checkParity } from '../parity';
-import {
-  type CardData,
-  cardData,
-  matchFoodCardTexts,
-} from './card-data-doubles';
+import { checkParity, sampleQueries } from '../parity';
+import { cardData } from './card-data-doubles';
 
-const data = cardData(400, 12, 7);
+const data = cardData(400, 7);
 
 function input(stored: Uint16Array, textRows = data.textRows) {
   const built = buildIndex(stored);
@@ -20,102 +15,37 @@ function input(stored: Uint16Array, textRows = data.textRows) {
   };
 }
 
-/** A database answering with an independent re-implementation of the SQL. */
-function database(
-  truth: Pick<CardData, 'texts' | 'textRows'>,
-  rows?: unknown[]
-) {
-  return {
-    unsafe: async () => rows ?? matchFoodCardTexts(truth, data.queries),
-  } as unknown as ReadOnlySql;
-}
-
 describe('checkParity', () => {
-  it('passes when the artifact holds the database vectors', async () => {
-    const report = await checkParity(
-      database(data),
-      input(data.texts),
-      data.queries
-    );
+  it('passes when the index matches exact search and every self-check hits its own rows', () => {
+    const report = checkParity(input(data.texts), sampleQueries(data.texts));
     expect(report.passed).toBe(true);
+    expect(report.selfChecksPassed).toBe(report.selfChecksTotal);
     expect(report.maxSimilarityGap).toBeLessThan(1e-6);
   });
 
-  it('fails when the vectors were decoded with the wrong byte order', async () => {
+  it('fails when stored vectors do not match the sampled queries', () => {
     const swapped = data.texts.map((h) => ((h & 0xff) << 8) | (h >> 8));
-    const report = await checkParity(
-      database(data),
-      input(swapped),
-      data.queries
-    );
+    const report = checkParity(input(swapped), sampleQueries(data.texts));
     expect(report.passed).toBe(false);
   });
 
-  it('fails when the database knows a row the artifact lacks', async () => {
-    const report = await checkParity(
-      database(data),
+  it('fails when row links are missing', () => {
+    const report = checkParity(
       input(
         data.texts,
         data.textRows.map(() => [])
       ),
-      data.queries
+      sampleQueries(data.texts)
     );
     expect(report.passed).toBe(false);
-    expect(report.maxSimilarityGap).toBe(1);
+    expect(report.selfChecksPassed).toBe(0);
   });
 
-  it('fails when the database returns nothing', async () => {
-    const report = await checkParity(
-      database(data, []),
-      input(data.texts),
-      data.queries
-    );
-    expect(report.passed).toBe(false);
-  });
-
-  it('fails when the database answers only some samples', async () => {
-    const some = matchFoodCardTexts(data, data.queries).filter(
-      (r) => r.query_index <= 6
-    );
-    const report = await checkParity(
-      database(data, some),
-      input(data.texts),
-      data.queries
-    );
-    expect(report.passed).toBe(false);
-  });
-
-  it('refuses malformed database rows', async () => {
-    await expect(
-      checkParity(
-        database(data, [
-          { query_index: 99, food_composition_id: 'r', similarity: 0.5 },
-        ]),
-        input(data.texts),
-        data.queries
-      )
-    ).rejects.toThrow(/query_index 99/);
-    await expect(
-      checkParity(
-        database(data, [
-          { query_index: 1, food_composition_id: 'r', similarity: 'NaN' },
-        ]),
-        input(data.texts),
-        data.queries
-      )
-    ).rejects.toThrow(/similarity NaN/);
-  });
-
-  it('fails with no samples, without asking the database', async () => {
-    const report = await checkParity(
-      {
-        unsafe: async () => {
-          throw new Error('should not query');
-        },
-      } as unknown as ReadOnlySql,
-      input(data.texts),
-      []
-    );
+  it('fails with no samples', () => {
+    const report = checkParity(input(data.texts), {
+      queries: [],
+      selfIndices: [],
+    });
     expect(report.passed).toBe(false);
   });
 });
