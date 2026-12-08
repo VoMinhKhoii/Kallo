@@ -151,6 +151,12 @@ export async function renderFoodPageMarkdown(page: FoodPage): Promise<string> {
     ),
     '',
     ...mealSections(page, card('total')),
+    ...(page.answers ?? []).flatMap(({ question, answer }) => [
+      `## ${question}`,
+      '',
+      answer,
+      '',
+    ]),
     `## ${chrome.movesHeading}`,
     '',
     page.breakdownLead,

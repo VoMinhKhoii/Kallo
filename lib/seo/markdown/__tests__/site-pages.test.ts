@@ -22,6 +22,14 @@ describe('renderSitePageMarkdown', () => {
     expect(body).toContain('https://kallo.fit/en/data/meal-calorie-variation');
   });
 
+  it('puts a food page answer under its question as a heading', async () => {
+    const body = await render('en', '/calories/bibimbap');
+    expect(body).toMatch(/^## Is bibimbap healthy\?\n\nFor a restaurant meal/m);
+    expect(body.indexOf('## Is bibimbap healthy?')).toBeLessThan(
+      body.indexOf('## What moves the number')
+    );
+  });
+
   it('writes a Vietnamese food page in Vietnamese', async () => {
     const body = await render('vi', '/calories/pho-bo');
     expect(body).toMatch(/^\| Bữa \| Calo \| Đạm \| Tinh bột \| Chất béo \|$/m);
