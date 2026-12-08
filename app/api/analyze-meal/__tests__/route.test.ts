@@ -975,6 +975,20 @@ describe('POST /api/analyze-meal', () => {
     );
   });
 
+  it.each([
+    ['a new meal', { loggedDate: '2999-01-01' }],
+    ['a refine', { inheritLoggedAt: '2999-01-01T05:00:00.000Z' }],
+  ])('refuses %s for a day that has not started before any analysis', async (_, day) => {
+    const res = await POST(
+      createRequest({ ...mealRequestBody('Phở bò tái'), ...day })
+    );
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe('VALIDATION_FAILED');
+    expect(mockAnalyzeMeal).not.toHaveBeenCalled();
+    expect(mockInsertValues).not.toHaveBeenCalled();
+  });
+
   it("stages a refine at the original's instant, flagged by its own day", async () => {
     mockAnalyzeMeal.mockResolvedValue({
       success: true,

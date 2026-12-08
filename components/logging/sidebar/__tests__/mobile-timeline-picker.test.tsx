@@ -52,6 +52,22 @@ describe('MobileTimelinePicker', () => {
     expect(screen.getByLabelText('hasMealIndicator')).toBeInTheDocument();
   });
 
+  it('lets nobody pick a day that has not started, and still lets them pick today', async () => {
+    const user = userEvent.setup();
+    render(
+      <MobileTimelinePicker {...defaultProps} selectedDate="2026-05-05" />
+    );
+    await user.click(screen.getByLabelText('selectDate'));
+
+    const tomorrow = getDateButton('Thursday, May 7, 2026');
+    expect(tomorrow).toBeDisabled();
+    fireEvent.click(tomorrow);
+    expect(defaultProps.onSelectDate).not.toHaveBeenCalled();
+
+    await user.click(getDateButton('Wednesday, May 6, 2026'));
+    expect(defaultProps.onSelectDate).toHaveBeenCalledWith('2026-05-06');
+  });
+
   it('does not show meal indicator when selected date has no meal', () => {
     render(
       <MobileTimelinePicker
@@ -155,7 +171,7 @@ describe('MobileTimelinePicker', () => {
     expect(screen.getByLabelText('nextWeek')).not.toBeDisabled();
   });
 
-  it('selects future days inside the visible window and collapses to the chip', async () => {
+  it('selects a day inside the visible window and collapses to the chip', async () => {
     const user = userEvent.setup();
     const onSelectDate = vi.fn();
     render(
@@ -163,10 +179,9 @@ describe('MobileTimelinePicker', () => {
     );
 
     await user.click(screen.getByLabelText('selectDate'));
-    // May 9 is selected+3 (the right edge of the centered window from today=May 6).
-    await user.click(getDateButton('May 9, 2026'));
+    await user.click(getDateButton('May 3, 2026'));
 
-    expect(onSelectDate).toHaveBeenCalledWith('2026-05-09');
+    expect(onSelectDate).toHaveBeenCalledWith('2026-05-03');
     await waitFor(() =>
       expect(screen.queryByTestId('mobile-week-slider')).not.toBeInTheDocument()
     );

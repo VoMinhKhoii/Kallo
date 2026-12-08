@@ -47,6 +47,7 @@ export function useDashboardDateRefresh(queryClient: QueryClient) {
       invalidateDashboardQueries();
     };
 
+    syncTodayDate();
     scheduleMidnightRefresh();
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('focus', handleWindowFocus);
