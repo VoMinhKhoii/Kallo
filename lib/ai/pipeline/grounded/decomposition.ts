@@ -22,7 +22,10 @@ import {
   wrapUserMealTextAsData,
 } from '@/lib/ai/prompts/build/decomposition-v2';
 import { promptTraceName, resolvePromptLocale } from '@/lib/ai/prompts/locale';
-import type { PromptPersonalizationContext } from '@/lib/ai/prompts/types';
+import {
+  type PromptPersonalizationContext,
+  samplePromptContext,
+} from '@/lib/ai/prompts/types';
 import { repairPipelineOutput } from '@/lib/ai/provider/claude/schema';
 import type { GeminiClient } from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
@@ -145,7 +148,10 @@ export async function runGroundedDecomposition(args: {
         resolvePromptLocale(promptCtx)
       ),
       builder: buildDecompositionV2Prompt as (...a: unknown[]) => string,
-      templateSample: decompSystemPrompt,
+      templateSample: () =>
+        buildDecompositionV2Prompt(
+          samplePromptContext(promptCtx.outputLanguage)
+        ),
       model: profile.decompositionModel,
     });
     let maxAttempt = 0;

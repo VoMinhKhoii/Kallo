@@ -3,6 +3,7 @@ import {
   createMockGemini,
   createSourceAwareMockDb,
 } from '@/lib/ai/__fixtures__/test-helpers';
+import { __resetCardCatalogForTests } from '@/lib/ai/matching/cards/catalog';
 import {
   decompositionCallSchema,
   type MealDecompositionV2,
@@ -12,6 +13,7 @@ import { analyzeMealV2 } from '@/lib/ai/pipeline/grounded/orchestrator';
 import type { UserContext } from '@/lib/ai/types/user-context';
 
 afterEach(() => {
+  __resetCardCatalogForTests();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });

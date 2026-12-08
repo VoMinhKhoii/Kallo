@@ -19,6 +19,7 @@ import {
 import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
 import { buildLlmStageTrace } from '@/lib/ai/pipeline/telemetry/trace';
 import { getNutritionPromptBuilder } from '@/lib/ai/prompts/build/nutrition';
+import { SAMPLE_PROMPT_CTX } from '@/lib/ai/prompts/types';
 import type { GeminiClient } from '@/lib/ai/provider/provider';
 import {
   computeStreamingMealItem,
@@ -221,10 +222,10 @@ export async function runNutritionStage(args: {
         stageLogId,
         name: 'nutrition',
         builder: nutritionPromptBuilder as (...a: unknown[]) => string,
-        templateSample: systemPrompt,
+        templateSample: () =>
+          nutritionPromptBuilder([], [], [], SAMPLE_PROMPT_CTX),
         model: selectedNutritionModel,
       });
-
       let rawNutrition: RawNutritionAdjustment = await fetchWithTimeout(
         (signal) =>
           gemini.generateStructuredOutputStream(

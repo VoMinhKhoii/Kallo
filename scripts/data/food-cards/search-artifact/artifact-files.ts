@@ -99,7 +99,7 @@ export function writeArtifactFiles(args: {
     fingerprint: snapshot.fingerprint,
     counts: {
       catalogRows: snapshot.catalogRows.length,
-      texts: snapshot.textIds.length,
+      texts: snapshot.textStrings.length,
       links: snapshot.textRows.reduce((n, rows) => n + rows.length, 0),
     },
     files: {
