@@ -109,6 +109,20 @@ void main() {
     expect(reloads, 1);
   });
 
+  testWidgets('a new view does not inherit the old one\'s checkbox', (
+    tester,
+  ) async {
+    final c =
+        TurnstileController()
+          ..attach(({required reload}) {})
+          ..handleMessage('{"type":"interactive","on":true}')
+          ..attach(({required reload}) {});
+    addTearDown(c.dispose);
+
+    await tester.pump(TurnstileController.answerDeadline);
+    expect(c.ready, isTrue);
+  });
+
   testWidgets('a person gets as long as they need at the checkbox', (
     tester,
   ) async {

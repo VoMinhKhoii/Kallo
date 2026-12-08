@@ -83,7 +83,6 @@ export function loadTurnstile(): Promise<TurnstileApi> {
   return scriptPromise;
 }
 
-/** Test seam: forget the injected-script memo. */
 export function resetTurnstileLoader(): void {
   scriptPromise = null;
 }

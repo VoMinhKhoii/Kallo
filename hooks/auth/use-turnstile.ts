@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   loadTurnstile,
+  resetTurnstileLoader,
   TURNSTILE_ACTION,
   TURNSTILE_ANSWER_DEADLINE_MS,
   type TurnstileApi,
@@ -90,8 +91,12 @@ export function useTurnstile(
     setToken(null);
     setFailed(false);
     setInteractive(false);
-    if (widgetRef.current) apiRef.current?.reset(widgetRef.current);
-    else setLoadAttempt((attempt) => attempt + 1);
+    if (widgetRef.current) {
+      apiRef.current?.reset(widgetRef.current);
+      return;
+    }
+    resetTurnstileLoader();
+    setLoadAttempt((attempt) => attempt + 1);
   }, []);
 
   return {

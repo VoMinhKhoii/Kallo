@@ -139,6 +139,24 @@ describe('useTurnstile', () => {
     expect(state).toMatchObject({ failed: false, token: 'tok-1' });
   });
 
+  it('asks for the script again when the first request hung', async () => {
+    delete window.turnstile;
+    vi.useFakeTimers();
+    try {
+      await mount('site-key');
+      const scripts = () =>
+        document.head.querySelectorAll('script[src*="turnstile"]').length;
+      const before = scripts();
+      act(() => vi.advanceTimersByTime(TURNSTILE_ANSWER_DEADLINE_MS));
+      expect(state.failed).toBe(true);
+
+      act(() => state.reset());
+      expect(scripts()).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does nothing without a site key (local dev)', async () => {
     await mount(null);
 

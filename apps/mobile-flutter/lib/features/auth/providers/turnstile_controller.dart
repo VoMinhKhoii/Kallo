@@ -98,6 +98,7 @@ class TurnstileController extends ChangeNotifier {
   /// Wired by [TurnstileView] once its page is loading.
   void attach(TurnstileRestart restartPage) {
     _restartPage = restartPage;
+    _interactive = false;
     _restartDeadline();
   }
 
