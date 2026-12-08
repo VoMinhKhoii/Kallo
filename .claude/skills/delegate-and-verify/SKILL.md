@@ -79,4 +79,4 @@ rule 1 was untestable — arms cannot spawn subagents; `_evidence/validation/res
 Condensed 2026-09-20; rules 4–5 and the additions to 2, 3, 6 are round-2,
 transcript-derived, NOT blind-validated.
 Evidence: `_evidence/findings.md` §F7/§D2/§D7, `_evidence/findings-r2.md` §3/§4.
-Drift re-check: `ls .claude/skills/kship/local-review.md`
+Drift re-check: `ls .claude/skills/kship/review.md`
