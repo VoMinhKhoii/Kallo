@@ -37,7 +37,10 @@ export function normalizeNutritionColumn(
   ) as NutritionValues;
 }
 
-function divideColumn(values: NutritionValues, by: number): NutritionValues {
+export function divideColumn(
+  values: NutritionValues,
+  by: number
+): NutritionValues {
   return Object.fromEntries(
     NUTRIENT_KEYS.map((key) => {
       const value = values[key];

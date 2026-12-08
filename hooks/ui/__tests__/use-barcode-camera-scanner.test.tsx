@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const scanner = vi.hoisted(() => ({
-  isScanning: false,
+  state: 1,
   start: vi.fn(),
   stop: vi.fn(),
   getCameras: vi.fn(),
@@ -14,9 +14,7 @@ vi.mock('html5-qrcode', () => {
     static getCameras = scanner.getCameras;
     start = scanner.start;
     stop = scanner.stop;
-    get isScanning() {
-      return scanner.isScanning;
-    }
+    getState = () => scanner.state;
     getRunningTrackSettings = scanner.getRunningTrackSettings;
   }
   return {
@@ -36,24 +34,28 @@ import {
   useBarcodeCameraScanner,
 } from '../use-barcode-camera-scanner';
 
-function region() {
+function region(width = 400) {
   const element = document.createElement('div');
   element.id = BARCODE_SCANNER_ELEMENT_ID;
+  Object.defineProperty(element, 'clientWidth', {
+    configurable: true,
+    value: width,
+  });
   return element;
 }
 
-function renderScanner() {
+function renderScanner(box = region()) {
   const onDecode = vi.fn();
   const hook = renderHook(() =>
     useBarcodeCameraScanner({ isActive: true, onDecode })
   );
-  act(() => hook.result.current.regionRef(region()));
+  act(() => hook.result.current.regionRef(box));
   return hook;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  scanner.isScanning = false;
+  scanner.state = 1;
   scanner.stop.mockResolvedValue(undefined);
   scanner.getRunningTrackSettings.mockReturnValue({
     deviceId: 'rear-camera',
@@ -89,7 +91,7 @@ describe('useBarcodeCameraScanner', () => {
     await waitFor(() => expect(scanner.start).toHaveBeenCalledOnce());
 
     unmount();
-    scanner.isScanning = true;
+    scanner.state = 2;
     await act(async () => resolveStart?.());
     await waitFor(() => expect(scanner.stop).toHaveBeenCalledOnce());
   });
@@ -126,7 +128,7 @@ describe('useBarcodeCameraScanner', () => {
 
   it('moves to the new box when the old one is replaced', async () => {
     scanner.start.mockImplementation(async () => {
-      scanner.isScanning = true;
+      scanner.state = 2;
     });
     const { result, unmount } = renderScanner();
     await waitFor(() => expect(result.current.cameraStatus).toBe('scanning'));
@@ -139,5 +141,33 @@ describe('useBarcodeCameraScanner', () => {
     await waitFor(() => expect(scanner.start).toHaveBeenCalledTimes(2));
     expect(scanner.stop).toHaveBeenCalledOnce();
     unmount();
+  });
+
+  it('starts again at the new size when its box is resized in place', async () => {
+    let resized = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      }
+    );
+    scanner.start.mockImplementation(async () => {
+      scanner.state = 2;
+    });
+    const box = region(128);
+    const { result, unmount } = renderScanner(box);
+    await waitFor(() => expect(result.current.cameraStatus).toBe('scanning'));
+
+    Object.defineProperty(box, 'clientWidth', { value: 400 });
+    act(() => resized());
+
+    await waitFor(() => expect(scanner.start).toHaveBeenCalledTimes(2));
+    expect(scanner.stop).toHaveBeenCalledOnce();
+    unmount();
+    vi.unstubAllGlobals();
   });
 });

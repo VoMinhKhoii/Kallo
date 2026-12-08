@@ -440,6 +440,89 @@ describe('normalizeNutritionPhoto', () => {
     });
   });
 
+  it.each([
+    ['1.250', 'g', 500],
+    ['0.006', 'g', 2.4],
+    ['0,10', 'g', 40],
+    ['750', 'mg', 300],
+  ])('turns %s %s of salt into %s mg of sodium', (value, unit, sodiumMg) => {
+    const label = read(
+      photo({
+        values: entries('per_serving', [
+          ['calories', '100', 'kcal'],
+          ['fatGrams', '2', 'g'],
+          ['saltGrams', value, unit],
+        ]),
+      })
+    );
+
+    expect(label).toMatchObject({ perServing: { sodiumMg } });
+  });
+
+  it.each([
+    ['33', 'cl', { value: 330, unit: 'ml' }],
+    ['1,5', 'L', { value: 1500, unit: 'ml' }],
+    ['50', 'gram', { value: 50, unit: 'g' }],
+    ['1.250', 'kg', { value: 1250, unit: 'g' }],
+    ['1.000', 'ml', { value: 1000, unit: 'ml' }],
+  ])('reads a pack size of %s %s', (netContentValue, netContentUnit, size) => {
+    const can = read(
+      photo({
+        photoKind: 'product_no_table',
+        netContentValue,
+        netContentUnit,
+        estimate: {
+          basis: size.unit === 'ml' ? 'per_100ml' : 'per_100g',
+          calories: 42,
+          proteinGrams: 0,
+          carbsGrams: 10.6,
+          fatGrams: 0,
+        },
+      })
+    );
+
+    expect(can.servingSize).toEqual(size);
+  });
+
+  it('splits a menu tray by how many it serves', () => {
+    const label = read(
+      photo({
+        photoKind: 'menu_card',
+        servingsPerContainer: '3',
+        netContentValue: '900',
+        netContentUnit: 'g',
+        values: entries('per_container', [['calories', '600', 'kcal']]),
+      })
+    );
+
+    expect(label).toMatchObject({
+      servingSize: { value: 300, unit: 'g' },
+      servingsPerContainer: 3,
+      perServing: { calories: 200 },
+    });
+  });
+
+  it('takes ml for an unlabelled "per 100" on something the model knows is a drink', () => {
+    const label = read(
+      photo({
+        basis: 'none',
+        values: entries('per_100', [
+          ['calories', '45', 'kcal'],
+          ['carbsGrams', '11', 'g'],
+        ]),
+        estimate: {
+          basis: 'per_100ml',
+          calories: 45,
+          proteinGrams: 0.1,
+          carbsGrams: 11,
+          fatGrams: 0,
+        },
+      })
+    );
+
+    expect(label.basis).toBe('per_100ml');
+  });
+
   it('keeps a half-readable table over the estimate', () => {
     const label = read(
       photo({

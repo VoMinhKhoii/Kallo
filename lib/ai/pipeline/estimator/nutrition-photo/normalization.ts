@@ -1,4 +1,5 @@
 import {
+  divideColumn,
   hasMaterialMacroDisagreement,
   normalizeNutritionColumn,
   normalizeNutritionLabelOcr,
@@ -9,8 +10,9 @@ import type {
 } from '@/lib/ai/pipeline/estimator/label-ocr/raw-schema';
 import { NutritionLabelOcrError } from '@/lib/domain/nutrition/ocr/error';
 import {
-  normalizeAmount,
   normalizeMeasure,
+  parsePositiveNumber,
+  printedGrams,
 } from '@/lib/domain/nutrition/ocr/printed-units';
 import {
   macroCardScanSchema,
@@ -47,10 +49,10 @@ const CORE_NUTRIENTS = [
 const SALT_PER_SODIUM = 2.5;
 
 function sodiumFromSalt(salt: { value: string; unit: string }) {
-  const saltMg = normalizeAmount(salt, 'sodiumMg');
-  return saltMg === null
-    ? null
-    : { value: String(Math.round(saltMg / SALT_PER_SODIUM)), unit: 'mg' };
+  const grams = printedGrams(salt);
+  if (grams === null) return null;
+  const sodiumMg = (grams * 1000) / SALT_PER_SODIUM;
+  return { value: sodiumMg.toFixed(1), unit: 'mg' };
 }
 
 function printedColumns(raw: RawNutritionPhoto) {
@@ -81,7 +83,7 @@ function per100Unit(raw: RawNutritionPhoto): 'g' | 'ml' {
     value: raw.netContentValue || raw.servingSizeValue,
     unit: raw.netContentUnit || raw.servingSizeUnit,
   })?.unit;
-  return printedUnit ?? 'g';
+  return printedUnit ?? (raw.estimate.basis === 'per_100ml' ? 'ml' : 'g');
 }
 
 function clip(text: string, max: number): string | null {
@@ -160,25 +162,41 @@ function readTable(
   }
 }
 
+function menuPack(raw: RawNutritionPhoto, pack: NutritionValues) {
+  const servingsPerContainer = parsePositiveNumber(raw.servingsPerContainer);
+  const servings = servingsPerContainer ?? 1;
+  const net = normalizeMeasure(
+    measure(raw.netContentValue, raw.netContentUnit)
+  );
+  return {
+    perServing: divideColumn(pack, servings),
+    servingSize: net && { ...net, value: net.value / servings },
+    servingsPerContainer,
+  };
+}
+
 function readMenuCard(raw: RawNutritionPhoto): ParsedNutritionLabel {
   const { per_100, per_serving, per_container } = printedColumns(raw);
-  const column = per_serving ?? per_container;
-  if (!column) {
+  if (!per_serving && !per_container) {
     const table = per_100 ? readTable(raw, 'menu') : null;
     if (table) return table;
     throw new NutritionLabelOcrError('no_label_detected');
   }
-  const perServing = normalizeNutritionColumn(column);
+  const { perServing, servingSize, servingsPerContainer } = per_serving
+    ? {
+        perServing: normalizeNutritionColumn(per_serving),
+        servingSize: servingMeasure(raw),
+        servingsPerContainer: null,
+      }
+    : menuPack(raw, normalizeNutritionColumn(per_container as PrintedColumn));
   const parsed = macroCardScanSchema.safeParse({
     origin: 'menu',
     basis: 'per_serving',
     productName: clip(raw.productName, 200),
     labelEvidence: clip(raw.evidence, 500),
-    servingSize: per_serving
-      ? servingMeasure(raw)
-      : normalizeMeasure(measure(raw.netContentValue, raw.netContentUnit)),
+    servingSize,
     servingSizeDescription: clip(raw.servingSizeDescription, 200),
-    servingsPerContainer: null,
+    servingsPerContainer,
     confidence: hasMaterialMacroDisagreement(perServing)
       ? 'low'
       : raw.confidence,

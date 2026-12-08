@@ -123,6 +123,18 @@ describe('the Claude waterfall', () => {
     ).toEqual({ by: 'vertex', model: 'claude-sonnet-5-5' });
   });
 
+  it('moves on from a step that ignores its signal', async () => {
+    const deaf = {
+      generateStructuredOutput: () => new Promise(() => {}),
+    } as unknown as ClaudeStructuredOutput;
+    const llm = withClaudeRouting(gemini(), deaf, { fallbackModel: FALLBACK });
+    expect(
+      await llm.generateStructuredOutput(
+        params('claude-sonnet-5-5', { claudeStepTimeoutMs: 20 })
+      )
+    ).toEqual({ by: 'gemini', model: FALLBACK });
+  });
+
   it('ends on Gemini when both Claude steps run past the limit', async () => {
     const llm = withClaudeRouting(gemini(), hanging(), {
       fallbackModel: FALLBACK,

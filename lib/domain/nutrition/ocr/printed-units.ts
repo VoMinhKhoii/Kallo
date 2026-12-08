@@ -178,16 +178,23 @@ function convertMass(
     : (value * factor) / targetInGrams[targetUnit];
 }
 
+export function printedGrams(raw: RawAmountToken): number | null {
+  if (isPercentageToken(raw.value, raw.unit)) return null;
+  const unit = normalizeUnitToken(raw.unit).split('/')[0];
+  const bare = ['', 'g', 'gram', 'grams'].includes(unit);
+  const value = parsePrintedNumber(raw.value, !bare);
+  return value === null || bare ? value : convertMass(value, unit, 'g');
+}
+
 export function normalizeAmount(
   raw: RawAmountToken | null | undefined,
   nutrient: keyof NutritionValues
 ): number | null {
   if (!raw || isPercentageToken(raw.value, raw.unit)) return null;
+  if (GRAM_NUTRIENTS.has(nutrient)) return printedGrams(raw);
+  const value = parsePrintedNumber(raw.value);
+  if (value === null) return null;
   const unit = normalizeUnitToken(raw.unit).split('/')[0];
-  const inGrams =
-    GRAM_NUTRIENTS.has(nutrient) && ['', 'g', 'gram', 'grams'].includes(unit);
-  const value = parsePrintedNumber(raw.value, !inGrams);
-  if (value === null || inGrams) return value;
 
   if (nutrient === 'calories') {
     if (['', 'kcal', 'cal', 'calorie', 'calories'].includes(unit)) {
@@ -205,12 +212,11 @@ export function normalizeAmount(
     return null;
   }
 
-  const targetUnit = GRAM_NUTRIENTS.has(nutrient)
-    ? 'g'
-    : MICROGRAM_NUTRIENTS.has(nutrient)
-      ? 'mcg'
-      : 'mg';
-  return convertMass(value, unit, targetUnit);
+  return convertMass(
+    value,
+    unit,
+    MICROGRAM_NUTRIENTS.has(nutrient) ? 'mcg' : 'mg'
+  );
 }
 
 export function parsePositiveNumber(value: string | null): number | null {
@@ -219,10 +225,23 @@ export function parsePositiveNumber(value: string | null): number | null {
   return parsed !== null && parsed > 0 ? parsed : null;
 }
 
+const MEASURE_UNITS: Record<string, { unit: 'g' | 'ml'; times: number }> = {
+  g: { unit: 'g', times: 1 },
+  gr: { unit: 'g', times: 1 },
+  gram: { unit: 'g', times: 1 },
+  grams: { unit: 'g', times: 1 },
+  kg: { unit: 'g', times: 1000 },
+  ml: { unit: 'ml', times: 1 },
+  cl: { unit: 'ml', times: 10 },
+  dl: { unit: 'ml', times: 100 },
+  l: { unit: 'ml', times: 1000 },
+};
+
 export function normalizeMeasure(raw: RawMeasureToken | null | undefined) {
   if (!raw) return null;
-  const value = parsePositiveNumber(raw.value);
-  const unit = normalizeUnitToken(raw.unit);
-  if (value === null || (unit !== 'g' && unit !== 'ml')) return null;
-  return { value, unit } as const;
+  const measure = MEASURE_UNITS[normalizeUnitToken(raw.unit)];
+  if (!measure) return null;
+  const value = parsePrintedNumber(raw.value, measure.times === 1);
+  if (!value) return null;
+  return { value: value * measure.times, unit: measure.unit };
 }
