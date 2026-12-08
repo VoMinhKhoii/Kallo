@@ -18,7 +18,10 @@ class TurnstileSlot extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       child: SizedBox(
         height: interactive ? interactiveHeight : 1,
-        child: Opacity(opacity: interactive ? 1 : 0.01, child: child),
+        child: ExcludeSemantics(
+          excluding: !interactive,
+          child: Opacity(opacity: interactive ? 1 : 0.01, child: child),
+        ),
       ),
     );
   }
