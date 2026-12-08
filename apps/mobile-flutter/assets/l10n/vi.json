@@ -782,7 +782,8 @@
     },
     "email": {
       "or": "hoặc",
-      "sendCode": "Gửi mã"
+      "sendCode": "Gửi mã",
+      "checking": "Đang kiểm tra…"
     },
     "code": {
       "title": "Kiểm tra email của bạn",

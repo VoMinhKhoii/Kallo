@@ -9,6 +9,7 @@ import {
   renderLayout,
   renderText,
 } from './layout';
+import { withTemplate } from './ref';
 
 /**
  * The one template behind every emailed auth link.
@@ -143,5 +144,8 @@ export function authLinkEmail({
     copy.note,
   ]);
 
-  return { subject: copy.subject, html, text };
+  return withTemplate(
+    { subject: copy.subject, html, text },
+    { key: `auth_link_${kind}`, locale, vars: { url } }
+  );
 }

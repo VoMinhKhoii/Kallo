@@ -2285,6 +2285,9 @@ export const premiumSettings = pgTable(
     welcomeDays: integer('welcome_days').notNull().default(14),
     // Optional: the offer stops on its own from this moment.
     welcomeAutoOffAt: timestamp('welcome_auto_off_at', { withTimezone: true }),
+    launchStartsAt: timestamp('launch_starts_at', { withTimezone: true }),
+    launchJoinEndsAt: timestamp('launch_join_ends_at', { withTimezone: true }),
+    waitlistBonusDays: integer('waitlist_bonus_days').notNull().default(0),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -2295,6 +2298,105 @@ export const premiumSettings = pgTable(
     check(
       'premium_settings_welcome_days_check',
       sql`${table.welcomeDays} BETWEEN 1 AND 365`
+    ),
+    check(
+      'premium_settings_waitlist_bonus_days_check',
+      sql`${table.waitlistBonusDays} BETWEEN 0 AND 365`
+    ),
+  ]
+);
+
+export const emailTemplates = pgTable(
+  'email_templates',
+  {
+    key: text('key').notNull(),
+    locale: text('locale').notNull(),
+    description: text('description').notNull(),
+    variables: jsonb('variables').notNull(),
+    defaultSubject: text('default_subject').notNull(),
+    defaultHtml: text('default_html').notNull(),
+    defaultText: text('default_text').notNull(),
+    defaultsSyncedAt: timestamp('defaults_synced_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    overrideEnabled: boolean('override_enabled').notNull().default(false),
+    overrideSubject: text('override_subject'),
+    overrideHtml: text('override_html'),
+    overrideText: text('override_text'),
+    overrideUpdatedAt: timestamp('override_updated_at', { withTimezone: true }),
+    overrideUpdatedByEmail: text('override_updated_by_email'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.key, table.locale] }),
+    check('email_templates_locale_check', sql`${table.locale} IN ('en', 'vi')`),
+  ]
+);
+
+export const launchParticipants = pgTable(
+  'launch_participants',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    luckyNumber: smallint('lucky_number').notNull(),
+    fromWaitlist: boolean('from_waitlist').notNull().default(false),
+    enrolledAt: timestamp('enrolled_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    welcomeEmailSentAt: timestamp('welcome_email_sent_at', {
+      withTimezone: true,
+    }),
+    prizeGrantedAt: timestamp('prize_granted_at', { withTimezone: true }),
+    prizeGrantedByEmail: text('prize_granted_by_email'),
+    prizeEmailSentAt: timestamp('prize_email_sent_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('launch_participants_lucky_number_idx').on(table.luckyNumber),
+    check(
+      'launch_participants_lucky_number_check',
+      sql`${table.luckyNumber} BETWEEN 1 AND 999`
+    ),
+  ]
+);
+
+export const launchMissions = pgTable(
+  'launch_missions',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    status: text('status').notNull().default('pending'),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    reminderEmailSentAt: timestamp('reminder_email_sent_at', {
+      withTimezone: true,
+    }),
+    completionEmailSentAt: timestamp('completion_email_sent_at', {
+      withTimezone: true,
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('launch_missions_user_kind_key').on(table.userId, table.kind),
+    index('launch_missions_pending_ends_idx')
+      .on(table.endsAt)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      'launch_missions_kind_check',
+      sql`${table.kind} IN ('log_meals', 'invite_friends')`
+    ),
+    check(
+      'launch_missions_status_check',
+      sql`${table.status} IN ('pending', 'completed', 'failed')`
+    ),
+    check(
+      'launch_missions_window_check',
+      sql`${table.endsAt} > ${table.startsAt}`
     ),
   ]
 );

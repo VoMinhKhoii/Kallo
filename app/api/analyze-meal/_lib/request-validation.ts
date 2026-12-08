@@ -20,6 +20,7 @@ import {
   type LoggedAtStamp,
   stampLoggedAt,
 } from '@/lib/domain/meals/logged-at';
+import { assertDayHasStarted } from '@/lib/domain/meals/started-day';
 import { getRequestUser } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
 import { userProfiles } from '@/lib/infra/db/schema';
@@ -138,6 +139,15 @@ export async function validateRequest(request: NextRequest) {
         parsed.error.issues[0]?.message ?? 'Invalid input'
       );
     }
+
+    const { inheritLoggedAt, loggedDate, timezoneOffset } = parsed.data;
+    assertDayHasStarted(
+      inheritLoggedAt
+        ? toLocalDayKey(new Date(inheritLoggedAt), timezoneOffset)
+        : loggedDate,
+      timezoneOffset,
+      requestedAt
+    );
 
     await assertScannedPicksAreCached(parsed.data.refs);
 

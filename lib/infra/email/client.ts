@@ -38,7 +38,7 @@ const responseSchema = z.object({
     .catch(null),
 });
 
-export interface CloudflareSendResponse {
+export interface ProviderSendResponse {
   status: number;
   /** False on any HTTP error, and when the body is not the API's envelope
    *  (e.g. an HTML error page from the edge). */
@@ -57,7 +57,7 @@ export interface CloudflareSendResponse {
  */
 export async function postEmail(
   email: OutboundEmail
-): Promise<CloudflareSendResponse> {
+): Promise<ProviderSendResponse> {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_EMAIL_API_TOKEN;
   if (!accountId || !token) {

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { todayDateString } from '@/components/logging/sidebar/timeline-utils';
 import type { LoggingProfile } from '@/lib/domain/logging/types';
 import { LoggingShell } from '../logging-shell';
 
@@ -328,6 +329,24 @@ describe('LoggingShell', () => {
         '2026-05-05'
       );
     });
+  });
+
+  it('opens today when the URL asks for a day that has not started', async () => {
+    const today = todayDateString();
+    mockSearchParams.set('date', '2999-01-01');
+    mockReplace.mockImplementationOnce((href: string) => {
+      const date = new URL(href, 'https://kallo.test').searchParams.get('date');
+      if (date) mockSearchParams.set('date', date);
+    });
+
+    renderShell({ initialDate: '2999-01-01' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mobile-selected-date')).toHaveTextContent(
+        today
+      );
+    });
+    expect(mockSearchParams.get('date')).toBe(today);
   });
 
   it('does not trigger state changes when URL date matches current selectedDate', async () => {

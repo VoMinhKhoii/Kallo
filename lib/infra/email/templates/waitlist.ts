@@ -10,6 +10,7 @@ import {
   renderLayout,
   renderText,
 } from './layout';
+import { withTemplate } from './ref';
 
 /**
  * The two waitlist emails. Kept in one file because they are one conversation:
@@ -97,7 +98,10 @@ export function waitlistConfirmEmail(
     copy.note,
   ]);
 
-  return { subject: copy.subject, html, text };
+  return withTemplate(
+    { subject: copy.subject, html, text },
+    { key: 'waitlist_confirm', locale, vars: { url } }
+  );
 }
 
 /** Sent once, immediately after the confirm link is followed. */
@@ -125,5 +129,8 @@ export function waitlistWelcomeEmail(locale: EmailLocale): EmailMessage {
     copy.note,
   ]);
 
-  return { subject: copy.subject, html, text };
+  return withTemplate(
+    { subject: copy.subject, html, text },
+    { key: 'waitlist_welcome', locale, vars: {} }
+  );
 }

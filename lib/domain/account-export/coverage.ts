@@ -235,6 +235,8 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
 
   // --- Billing -------------------------------------------------------------
   entitlement_grants: { exported: 'billingGrants' },
+  launch_participants: { exported: 'launchParticipants' },
+  launch_missions: { exported: 'launchMissions' },
   billing_provider_syncs: {
     exported: 'billingSyncs',
     excludedColumns: {
@@ -255,6 +257,10 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
       "The operator's record of who granted complimentary Premium from the admin page, written for accountability. The grant itself is the user's data and is exported as billingGrants.",
   },
 
+  email_templates: {
+    excluded:
+      'The text of the emails Kallo sends automatically (built-in defaults and admin edits). It holds no per-user data.',
+  },
   premium_settings: {
     excluded:
       'The single app-wide welcome-offer setting (on/off, length, auto-off date) edited by admins. It holds no per-user data.',
