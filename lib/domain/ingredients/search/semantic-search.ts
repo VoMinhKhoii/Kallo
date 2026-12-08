@@ -2,7 +2,11 @@ import {
   cacheQueryEmbedding,
   resolveQueryEmbedding,
 } from '@/lib/ai/cache/embedding-cache';
-import { searchCardIndex } from '@/lib/ai/matching/cards/search-index/search-index';
+import {
+  cardIndexCatalog,
+  cardIndexStatus,
+  searchCardIndex,
+} from '@/lib/ai/matching/cards/search-index/search-index';
 import {
   createGeminiClient,
   resolveGeminiProvider,
@@ -36,13 +40,22 @@ export async function semanticSupplement(
   allowLiveEmbedding: boolean
 ): Promise<IngredientSearchResult[]> {
   if (q.length < MIN_SEMANTIC_QUERY_LENGTH) return [];
+  const status = cardIndexStatus();
+  if (status !== 'loading' && status !== 'ready') return [];
   try {
-    const embedding = await resolveEmbedding(q, allowLiveEmbedding);
-    if (!embedding) return [];
-    const [hits = []] = await searchCardIndex(
-      [embedding],
-      SEMANTIC_SEARCH_TIMEOUT_MS
+    const startedAt = Date.now();
+    const [embedding, catalogReady] = await Promise.all([
+      resolveEmbedding(q, allowLiveEmbedding),
+      status === 'loading'
+        ? cardIndexCatalog(SEMANTIC_SEARCH_TIMEOUT_MS)
+        : Promise.resolve(true),
+    ]);
+    if (!embedding || !catalogReady) return [];
+    const remainingMs = Math.max(
+      1,
+      SEMANTIC_SEARCH_TIMEOUT_MS - (Date.now() - startedAt)
     );
+    const [hits = []] = await searchCardIndex([embedding], remainingMs);
     const matched = hits
       .filter((hit) => hit.similarity >= SEMANTIC_VECTOR_THRESHOLD)
       .slice(0, limit);

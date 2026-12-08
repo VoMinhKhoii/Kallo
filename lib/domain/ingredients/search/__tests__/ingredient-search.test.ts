@@ -6,6 +6,7 @@ const resolveQueryEmbedding = vi.fn();
 const cacheQueryEmbedding = vi.fn();
 const generateEmbeddingBatch = vi.fn();
 const cardIndexCatalog = vi.fn();
+const cardIndexStatus = vi.fn();
 const searchCardIndex = vi.fn();
 const getCardCatalog = vi.fn();
 const lexicalCatalogSearchScored = vi.fn();
@@ -21,6 +22,7 @@ vi.mock('@/lib/ai/cache/embedding-cache', () => ({
 
 vi.mock('@/lib/ai/matching/cards/search-index/search-index', () => ({
   cardIndexCatalog,
+  cardIndexStatus,
   searchCardIndex,
 }));
 
@@ -82,6 +84,7 @@ beforeEach(() => {
   cacheQueryEmbedding.mockReset();
   generateEmbeddingBatch.mockReset();
   cardIndexCatalog.mockReset();
+  cardIndexStatus.mockReset();
   searchCardIndex.mockReset();
   getCardCatalog.mockReset();
   lexicalCatalogSearchScored.mockReset();
@@ -89,6 +92,7 @@ beforeEach(() => {
   cardIndexCatalog.mockResolvedValue({
     lexical: { searchScored: lexicalCatalogSearchScored },
   });
+  cardIndexStatus.mockReturnValue('ready');
   getCardCatalog.mockResolvedValue(null);
   lexicalCatalogSearchScored.mockReturnValue([]);
   searchCardIndex.mockResolvedValue([[]]);
@@ -451,10 +455,54 @@ describe('searchIngredients — retrieval arms', () => {
       limit: 10,
     });
 
-    expect(searchCardIndex).toHaveBeenCalledWith([[0.1, 0.2, 0.3]], 3_000);
+    expect(searchCardIndex).toHaveBeenCalledWith(
+      [[0.1, 0.2, 0.3]],
+      expect.any(Number)
+    );
     expect(results.map((r) => r.id)).toEqual(['fct-rice', 'fct-breast']);
     expect(results[0].semantic).toBeUndefined();
     expect(results[1].semantic).toBe(true);
+  });
+
+  it('skips live embedding when the card index is disabled or failed', async () => {
+    for (const status of ['disabled', 'failed'] as const) {
+      generateEmbeddingBatch.mockClear();
+      searchCardIndex.mockClear();
+      cardIndexStatus.mockReturnValueOnce(status);
+      lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(['fct-rice']));
+      routeExecute({ byId: [riceDbRow] });
+
+      const results = await searchIngredients({
+        userId: 'user-123',
+        allowLiveEmbedding: true,
+        q: 'lườn gà',
+        limit: 10,
+      });
+
+      expect(generateEmbeddingBatch).not.toHaveBeenCalled();
+      expect(searchCardIndex).not.toHaveBeenCalled();
+      expect(results.map((r) => r.id)).toEqual(['fct-rice']);
+    }
+  });
+
+  it('waits for cardIndexCatalog before searching while the card index is loading', async () => {
+    cardIndexStatus.mockReturnValueOnce('loading');
+    resolveQueryEmbedding.mockResolvedValueOnce([0.1, 0.2, 0.3]);
+    searchCardIndex.mockResolvedValueOnce([
+      [{ id: 'fct-rice', similarity: 0.85 }],
+    ]);
+    routeExecute({ byId: [riceDbRow] });
+
+    const results = await searchIngredients({
+      userId: 'user-123',
+      allowLiveEmbedding: true,
+      q: 'lườn gà',
+      limit: 10,
+    });
+
+    expect(cardIndexCatalog).toHaveBeenCalledWith(3_000);
+    expect(searchCardIndex).toHaveBeenCalledTimes(1);
+    expect(results[0].id).toBe('fct-rice');
   });
 
   it('live-embeds and caches when the query has no cached embedding', async () => {

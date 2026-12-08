@@ -83,16 +83,17 @@ export function mergeUncardedHits(
     if (row.similarity > bestCardLexicalScore) promoted.push(row);
     else reserved.push(row);
   }
-  const reserveSlots =
-    reserved.length > 0
-      ? Math.min(reserved.length, Math.max(1, Math.floor(limit / 4)))
-      : 0;
   const maxPromoted = Math.min(promoted.length, limit);
   const topUncarded = promoted.slice(0, maxPromoted);
   const usedIds = new Set(topUncarded.map((r) => r.id));
   const uniqueFused = fused.filter((r) => !usedIds.has(r.id));
   const remainingAfterTop = limit - topUncarded.length;
-  const cardBudget = Math.max(0, remainingAfterTop - reserveSlots);
+  const maxTailReserve = Math.min(
+    reserved.length,
+    Math.max(1, Math.floor(limit / 4)),
+    uniqueFused.length > 0 ? Math.max(0, remainingAfterTop - 1) : limit
+  );
+  const cardBudget = Math.max(0, remainingAfterTop - maxTailReserve);
   const keptCards = uniqueFused.slice(
     0,
     Math.min(

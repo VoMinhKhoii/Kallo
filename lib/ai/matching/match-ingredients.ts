@@ -29,6 +29,9 @@ export function createMatchingPrewarm(
   signal: AbortSignal
 ): (accumulated: string) => void {
   const status = cardIndexStatus();
-  if (status !== 'loading' && status !== 'ready') void getCardCatalog(db);
+  if (status !== 'loading' && status !== 'ready') {
+    void getCardCatalog(db);
+    return () => {};
+  }
   return createCardEmbeddingPrewarm(gemini, signal);
 }
