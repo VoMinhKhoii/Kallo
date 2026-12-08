@@ -1537,7 +1537,7 @@
         "featureLocked": "Quét bảng dinh dưỡng là tính năng Premium. Nâng cấp Premium để dùng.",
         "permissionDenied": "Chưa cấp quyền camera và ảnh. Hãy bật cho Kallo trong phần cài đặt của điện thoại, hoặc nhập số bằng tay.",
         "imageTooLarge": "Ảnh này quá lớn để gửi. Hãy chụp lại, ảnh mới sẽ được tự động thu nhỏ.",
-        "aiConsentRequired": "Khi quét, ảnh của bạn được gửi đến Anthropic hoặc Google. Hãy cho phép phân tích bằng AI để quét."
+        "aiConsentRequired": "Kallo dùng Claude hoặc Google Gemini để đọc ảnh bạn quét. Hãy cho phép phân tích bằng AI để quét."
       }
     },
     "stagedMealCard": {
@@ -1551,9 +1551,9 @@
     "draftReplaced": "Đã thay bản nháp",
     "aiConsent": {
       "title": "Dùng AI để ước tính bữa ăn?",
-      "body": "Kallo gửi bữa ăn, ảnh quét và từ khoá tìm nguyên liệu của bạn đến Anthropic và Google để ước tính dinh dưỡng.",
-      "training": "Họ không dùng dữ liệu này để huấn luyện AI. Bạn có thể tắt trong Cài đặt.",
-      "privacyLink": "Cách chúng tôi xử lý dữ liệu",
+      "body": "Kallo dùng Claude và Google Gemini để ước tính món ăn của bạn.",
+      "shared": "AI nhận bữa ăn, ảnh quét và từ khoá tìm kiếm của bạn, không bao giờ kèm tên hay email.",
+      "privacyLink": "Tìm hiểu thêm",
       "continue": "Tiếp tục",
       "notNow": "Để sau",
       "error": "Không thể lưu lựa chọn"
@@ -1966,7 +1966,7 @@
     },
     "aiConsent": {
       "label": "Phân tích bữa ăn bằng AI",
-      "subline": "Gửi bữa ăn, ảnh quét và từ khoá tìm kiếm đến Anthropic và Google",
+      "subline": "Dùng Claude và Google Gemini",
       "error": "Không thể cập nhật tùy chọn AI"
     },
     "me": {

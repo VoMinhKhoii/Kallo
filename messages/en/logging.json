@@ -44,7 +44,7 @@
     "vitaminH": "Vitamin H"
   },
   "ocrError": {
-    "ai_consent_required": "Scanning sends your photo to Anthropic or Google. Allow AI analysis to scan.",
+    "ai_consent_required": "Scanning uses Claude or Google Gemini to read your photo. Allow AI analysis to scan.",
     "feature_locked": "Label scanning is a Premium feature. Upgrade to scan nutrition labels.",
     "invalid_image": "Please upload a clear image of a nutrition facts table.",
     "no_label_detected": "This does not look like a printed nutrition table. It may be the logo side, a menu, or handwritten notes. Choose the label photo or enter nutrition manually.",

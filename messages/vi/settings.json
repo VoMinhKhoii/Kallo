@@ -174,7 +174,7 @@
   },
   "aiConsent": {
     "label": "Phân tích bữa ăn bằng AI",
-    "hint": "Gửi bữa ăn, ảnh quét và từ khoá tìm nguyên liệu của bạn đến Anthropic và Google để ước tính dinh dưỡng. Khi tắt, việc ghi bữa ăn bằng AI và quét nhãn sẽ tạm dừng.",
+    "hint": "Kallo dùng Claude và Google Gemini để ước tính bữa ăn của bạn. Khi tắt, việc ghi bữa ăn bằng AI và quét nhãn sẽ tạm dừng.",
     "error": "Không thể cập nhật tùy chọn AI"
   }
 }

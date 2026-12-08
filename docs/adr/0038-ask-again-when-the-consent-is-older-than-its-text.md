@@ -15,7 +15,7 @@ Each app holds the date its current text came in and asks again when the stored 
 
 The server gate (`hasAiConsent`) accepts any consent date. The Settings switch shows an older consent as on, so it can be withdrawn.
 
-The dialog names what is sent and the two companies, because App Review asks the app itself to say both. Everything else is in the privacy policy it links to.
+The dialog says what is shared and names the two AIs, because App Review asks the app itself to "specify who the data is sent to". It names Claude and Google Gemini, which people know better than the companies, and says what is never shared. "Never your name or email" holds because prompts are built from `PromptPersonalizationContext` (`lib/ai/prompts/types.ts`), which has neither; keep it that way. Everything else is in the privacy policy it links to.
 
 To ask everyone again after another change of text, move both dates. Set each one to about when that text goes live, and never later: while the date is in the future, people are asked on every visit. The iPhone date can be later than the web one, so move `kAiConsentTextDate` to the day the build with the new text is cut.
 

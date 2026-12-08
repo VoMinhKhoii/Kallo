@@ -174,7 +174,7 @@
   },
   "aiConsent": {
     "label": "AI meal analysis",
-    "hint": "Sends your meals, scan photos and food searches to Anthropic and Google to estimate nutrition. While off, AI logging and label scanning stay paused.",
+    "hint": "Kallo uses Claude and Google Gemini to estimate your meals. While off, AI logging and label scanning stay paused.",
     "error": "Couldn't update your AI choice"
   }
 }

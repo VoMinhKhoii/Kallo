@@ -100,9 +100,12 @@ void main() {
     await tester.tap(find.text('log meal'));
     await tester.pumpAndSettle();
     expect(find.byType(AiConsentSheet), findsOneWidget);
-    expect(find.textContaining('Anthropic and Google'), findsOneWidget);
+    expect(find.textContaining('Claude and Google Gemini'), findsOneWidget);
     // The disclosure names every kind of text that reaches the AI.
-    expect(find.textContaining('food searches'), findsOneWidget);
+    expect(
+      find.textContaining('meals, scan photos and searches'),
+      findsOneWidget,
+    );
     // The shared modal host owns safe-pane placement.
     expect(
       ModalRoute.of(tester.element(find.byType(AiConsentSheet))),

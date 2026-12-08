@@ -1540,7 +1540,7 @@
         "featureLocked": "Label scanning is a Premium feature. Go Premium to scan nutrition tables.",
         "permissionDenied": "Camera and photo access are off. Turn them on for Kallo in your phone's settings, or enter the values by hand.",
         "imageTooLarge": "That photo is too large to send. Take another one and it will be resized automatically.",
-        "aiConsentRequired": "Scanning sends your photo to Anthropic or Google. Allow AI analysis to scan."
+        "aiConsentRequired": "Scanning uses Claude or Google Gemini to read your photo. Allow AI analysis to scan."
       }
     },
     "stagedMealCard": {
@@ -1554,9 +1554,9 @@
     "draftReplaced": "Draft replaced",
     "aiConsent": {
       "title": "Use AI to estimate your meals?",
-      "body": "Kallo sends your meals, scan photos and food searches to Anthropic and Google to estimate nutrition.",
-      "training": "They don’t use your data to train AI. You can turn this off in Settings.",
-      "privacyLink": "How we handle your data",
+      "body": "Kallo uses Claude and Google Gemini to work out what’s in your food.",
+      "shared": "We share your meals, scan photos and searches with them, never your name or email.",
+      "privacyLink": "Learn more",
       "continue": "Continue",
       "notNow": "Not now",
       "error": "Couldn’t save your choice"
@@ -1969,7 +1969,7 @@
     },
     "aiConsent": {
       "label": "AI meal analysis",
-      "subline": "Sends meals, photos and searches to Anthropic and Google",
+      "subline": "Uses Claude and Google Gemini",
       "error": "Couldn't update your AI choice"
     },
     "me": {

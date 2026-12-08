@@ -57,13 +57,13 @@ void main() {
   });
 
   for (final code in ['en', 'vi']) {
-    testWidgets('the $code line names both companies without being cut off', (
+    testWidgets('the $code line names both AIs without being cut off', (
       tester,
     ) async {
       await _pumpToggle(tester, api: FakeApiClient(), locale: Locale(code));
 
-      final line = find.textContaining('Anthropic');
-      expect(tester.widget<Text>(line).data, endsWith('Google'));
+      final line = find.textContaining('Claude');
+      expect(tester.widget<Text>(line).data, endsWith('Google Gemini'));
       expect(
         tester
             .renderObject<RenderParagraph>(
