@@ -70,6 +70,7 @@ export interface FoodPageCopy {
   /** The meal whose ingredients explain what moves the number. */
   breakdownOf: string;
   breakdownLead: string;
+  answers?: { question: string; answer: string }[];
   tryLine: string;
 }
 
