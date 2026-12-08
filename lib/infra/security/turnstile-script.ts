@@ -15,6 +15,8 @@ const TURNSTILE_SRC =
 /** The action every Kallo widget declares; shows up in Turnstile analytics. */
 export const TURNSTILE_ACTION = 'auth-email';
 
+export const TURNSTILE_ANSWER_DEADLINE_MS = 30_000;
+
 export interface TurnstileRenderOptions {
   sitekey: string;
   action?: string;
@@ -81,7 +83,6 @@ export function loadTurnstile(): Promise<TurnstileApi> {
   return scriptPromise;
 }
 
-/** Test seam: forget the injected-script memo. */
 export function resetTurnstileLoader(): void {
   scriptPromise = null;
 }

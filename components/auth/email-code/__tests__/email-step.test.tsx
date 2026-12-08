@@ -90,6 +90,27 @@ describe('EmailStep', () => {
     expect(screen.getByRole('button', { name: 'sendCode' })).toBeDisabled();
   });
 
+  it('says it is checking once only the security check holds the button', async () => {
+    turnstile = turnstileWith(null);
+    const user = userEvent.setup();
+    const { rerender } = render(<EmailStep />);
+    await user.type(
+      screen.getByPlaceholderText('emailPlaceholder'),
+      'khoi@example.com'
+    );
+    expect(
+      await screen.findByRole('button', { name: 'checking' })
+    ).toBeDisabled();
+
+    turnstile = { ...turnstileWith(null), interactive: true };
+    rerender(<EmailStep />);
+    expect(screen.getByRole('button', { name: 'sendCode' })).toBeDisabled();
+
+    turnstile = turnstileWith('tok-1');
+    rerender(<EmailStep />);
+    expect(screen.getByRole('button', { name: 'sendCode' })).toBeEnabled();
+  });
+
   // `khoi@example` passes the browser's own type=email check, so this reaches
   // the schema, which wants a real domain.
   it('lets the server decide when the check could not run at all', async () => {
