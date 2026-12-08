@@ -33,8 +33,8 @@ case $MODE in
     codex=$(jq -rs --arg u "$CODEX" --arg sha "$SHA" --argjson n "$(jq -s --arg u "$CODEX" '[.[]|select(.user==$u)]|length' <<<"$INLINE")" '
       [.[] | select(.user==$u)] as $c
       | ([$c[] | .body | capture("codex-review-state:v1 (?<j>\\{.*\\}) -->") | .j | fromjson | .code_review] | last) as $s
-      | if any($c[]; (.body|contains("find any major issues")) and (.body|contains($sha[0:10]))) then "clean"
-        elif $n > 0 then "\($n) findings (inline)"
+      | if $n > 0 then "\($n) findings (inline)"
+        elif any($c[]; (.body|contains("find any major issues")) and (.body|contains($sha[0:10]))) then "clean"
         elif $s.commit_sha == $sha and $s.status == "failed" then "failed (see the PR)"
         elif $s.commit_sha == $sha then "\($s.status), no verdict posted yet"
         else "none for this commit" end' <<<"$COMMENTS")

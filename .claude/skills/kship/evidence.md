@@ -1,6 +1,7 @@
 # Evidence
 
-Pick the row that matches what changed. One row is enough for most PRs. Each item names the
+Pick the row that matches what changed. One row is enough for most PRs, and a docs-only
+change needs none. Each item names the
 commit it ran on; if a later commit touches the same files, run it again.
 
 | Changed | Show |

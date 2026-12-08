@@ -105,7 +105,7 @@ carries and when a fix-forward PR is reviewed as low. Fill every section of
 gh pr create --draft --base main --label "risk:<tier>" --title "<conventional title>" --body-file $SCR/pr-body.md
 ```
 
-- **Changes** ends with the last `scope.sh` line (add it after review round 1), the finding behind anything review added, and
+- **Changes** ends with the latest `product lines changed` line from `scope.sh` (add it after review round 1), the finding behind anything review added, and
   `Not in this PR`: real problems found and left alone.
 - **Evidence** has 3c's output plus each review round: who ran, how many findings, what did not run.
 - **Regression of** is never blank. It is how fix-forward breakage gets counted.
@@ -122,7 +122,7 @@ from here. A check the repo lacks is a suggestion for the end, not a commit.
 **6c. Review rounds.** Every tier, on the pushed head with CI green (`review.md`). Don't push while a
 round is running.
 
-**6d. Other comments** (CodeRabbit, gemini-code-assist, people). Same scope check as a reviewer's
+**6d. Other comments** (CodeRabbit, gemini-code-assist, people). Read them with `gh pr view <pr> --comments`. Same scope check as a reviewer's
 finding. When two ask for opposite things, pick one and say why on the other.
 
 **6e. Done when** all checks pass, the last round on the current `HEAD` found nothing we fix (or the

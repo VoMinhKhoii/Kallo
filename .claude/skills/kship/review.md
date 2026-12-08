@@ -22,8 +22,8 @@ together, fix once, push once. A round is clean when every reviewer that ran is 
 
 ## The brief
 
-Write `$SCR/review-brief.md` before round 1 and fill in `Frozen` when you start that round.
-Neither `Intent` nor `Frozen` changes after that.
+Write `$SCR/review-brief.md` before round 1. When you start that round, fill in `Frozen` and
+correct anything the branch has outgrown. Neither `Intent` nor `Frozen` changes after that.
 
 ```text
 Base: origin/<base>
@@ -139,8 +139,8 @@ without it and goes through the real caller. If you cannot write that test, noth
 the bug: reject the finding.
 
 **Fix the class, inside the change.** Search the lines this branch changed, and the code it
-broke, for the same mistake and fix every site in this round. The same mistake where the base
-commit already had it goes under `Not in this PR`.
+broke, for the same mistake and fix every site in this round. Where the base commit already had
+it and the `Intent` does not cover it, it goes under `Not in this PR`.
 
 **Commit each round's fixes** with explicit paths (`fix: address review round <n>`), then
 measure:
