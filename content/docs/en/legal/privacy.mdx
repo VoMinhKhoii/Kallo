@@ -222,9 +222,10 @@ There are two exceptions when Gemini runs the request:
   request as suspicious, Google may retain that prompt to investigate a policy
   violation. That data is still **not** used to train models.
 
-Kallo calls Vertex AI's **global endpoint**, so a request may be served from any
-region Google operates in. That means the data listed above — and only that
-data — can leave Vietnam while it is being processed. See section 9.
+Kallo calls Gemini and Claude through Vertex AI's **global endpoint**, so a request
+may be served from any region Google operates in. Ingredient names go to Google's
+Singapore region. That means the data listed above — and only that data — can leave
+Vietnam while it is being processed. See section 9.
 
 Developer machines and internal scripts use a different connection (Google AI
 Studio) with test data, not your account data.
@@ -372,8 +373,9 @@ you live. Specifically:
   application servers.
 - **AI meal analysis and photo reading** may be processed outside Vietnam.
   Anthropic may process requests in the United States, Europe, Asia or Australia,
-  and stores data in the United States. Requests to Google go through Vertex AI's
-  global endpoint, so they may run in any region Google operates in. Only the data
+  and stores data in the United States. Requests to Gemini, and to Claude on Google
+  Cloud, go through Vertex AI's global endpoint, so they may run in any region
+  Google operates in. Ingredient names go to Google in Singapore. Only the data
   listed in section 3 travels these paths.
 - **Diagnostic records of AI meal analyses** are stored by Cloudflare in its
   Asia-Pacific region for 14 days.

@@ -235,10 +235,10 @@ Có hai ngoại lệ khi Gemini xử lý yêu cầu:
   chính sách hay không. Dữ liệu này vẫn **không** được dùng để huấn luyện mô
   hình.
 
-Kallo gọi **điểm cuối toàn cầu** của Vertex AI, nên một yêu cầu có thể được xử
-lý ở bất kỳ vùng nào Google đang vận hành. Nói cách khác, những dữ liệu nêu ở
-trên, và chỉ những dữ liệu đó, có thể rời khỏi Việt Nam trong lúc được xử lý.
-Mục 9 nói kỹ hơn.
+Kallo gọi Gemini và Claude qua **điểm cuối toàn cầu** của Vertex AI, nên một yêu
+cầu có thể được xử lý ở bất kỳ vùng nào Google đang vận hành. Tên nguyên liệu được
+gửi tới vùng Singapore của Google. Nói cách khác, những dữ liệu nêu ở trên, và chỉ
+những dữ liệu đó, có thể rời khỏi Việt Nam trong lúc được xử lý. Mục 9 nói kỹ hơn.
 
 Khi lập trình viên chạy thử trên máy cá nhân, ứng dụng dùng một đường kết nối
 khác (Google AI Studio) với dữ liệu thử nghiệm, không phải dữ liệu tài khoản của
@@ -393,9 +393,10 @@ Cụ thể:
   chủ ứng dụng.
 - **Phân tích bữa ăn và đọc ảnh bằng AI** có thể được xử lý ngoài Việt Nam.
   Anthropic có thể xử lý yêu cầu tại Hoa Kỳ, châu Âu, châu Á hoặc Úc, và lưu dữ
-  liệu tại Hoa Kỳ. Yêu cầu gửi tới Google đi qua điểm cuối toàn cầu của Vertex AI,
-  nên có thể chạy ở bất kỳ vùng nào Google vận hành. Chỉ những dữ liệu nêu ở mục 3
-  đi theo các đường này.
+  liệu tại Hoa Kỳ. Yêu cầu gửi tới Gemini, và tới Claude trên Google Cloud, đi qua
+  điểm cuối toàn cầu của Vertex AI, nên có thể chạy ở bất kỳ vùng nào Google vận
+  hành. Tên nguyên liệu được gửi tới Google tại Singapore. Chỉ những dữ liệu nêu ở
+  mục 3 đi theo các đường này.
 - **Bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI** được Cloudflare lưu
   tại khu vực châu Á - Thái Bình Dương trong 14 ngày.
 - **Báo cáo lỗi** (Sentry) được lưu tại Hoa Kỳ, còn **sự kiện sử dụng**

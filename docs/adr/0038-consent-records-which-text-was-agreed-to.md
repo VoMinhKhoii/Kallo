@@ -28,3 +28,5 @@ If `hasAiConsent` checked the version, every older iPhone build would get 403 `a
 If the server filled in the current version itself, or compared dates with a cutoff, a yes in an old build would count as agreement to text that person never saw.
 
 Until they update, people on older iPhone builds keep seeing the old text.
+
+Two limits come with leaving the check to the clients. Ingredient search asks nothing: under an older consent it keeps sending the search text to Google, which that text already named. And a client that is open while the same person withdraws and agrees again in an older iPhone build does not notice until it next loads the profile.
