@@ -135,9 +135,8 @@ export async function findPassedMissions(now: Date): Promise<PassedMission[]> {
           SELECT 1
           FROM public.meals AS ml
           WHERE ml.user_id = m.user_id
-            AND ml.logged_at >= m.starts_at
+            AND ml.logged_at >= date_trunc('day', m.starts_at, coalesce(tz.name, 'UTC'))
             AND ml.logged_at < m.ends_at
-            AND NOT ml.is_backfilled
           GROUP BY (ml.logged_at AT TIME ZONE coalesce(tz.name, 'UTC'))::date
           HAVING count(*) >= 3
         ) AS full_days
