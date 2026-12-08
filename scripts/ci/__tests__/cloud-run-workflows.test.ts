@@ -45,85 +45,58 @@ describe('Cloud Run prod workflow', () => {
     );
   });
 
-  it('delegates embedding completion verification to the backfill script', () => {
+  it('embeds missing card strings via Vertex inside the search artifact build', () => {
     const workflow = readWorkflow('cloud-run-prod.yml');
-    const backfill = readFileSync(
-      resolve('scripts/db/backfill_embeddings.ts'),
+    const store = readFileSync(
+      resolve(
+        'scripts/data/food-cards/search-artifact/embeddings/gemini-embedder.ts'
+      ),
       'utf8'
     );
 
-    expect(workflow).not.toContain('Verify curated broth embeddings');
-    expect(workflow).not.toContain('usda_6008_raw');
-    expect(workflow).toContain('bun scripts/db/backfill_embeddings.ts');
-    expect(backfill).toContain('countMissingEmbeddings');
-    expect(backfill).toContain('Embedding backfill incomplete');
-  });
-
-  it('runs the embedding backfill on Vertex, not a free-tier API key', () => {
-    const workflow = readWorkflow('cloud-run-prod.yml');
-    const backfill = readFileSync(
-      resolve('scripts/db/backfill_embeddings.ts'),
-      'utf8'
-    );
-
-    // The deploy must embed with the same provider the service it ships runs
-    // on. Exporting a GEMINI_API_KEY here would silently bill an abandoned
-    // AI Studio free-tier key and reinstate the 35s-per-batch pacing.
     expect(workflow).not.toContain('export GEMINI_API_KEY=');
+    expect(workflow).not.toContain('food_card_texts');
+    expect(workflow).not.toContain('backfill_embeddings.ts');
+    expect(workflow).not.toContain('backfill_card_embeddings.ts');
     expect(workflow).toContain('AI_PROVIDER: vertex');
     expect(workflow).toContain(
       `GOOGLE_CLOUD_PROJECT: \${{ vars.GCP_PROJECT_ID }}`
     );
     expect(workflow).toContain('GOOGLE_CLOUD_LOCATION: global');
-    // Query embeddings go to the regional endpoint next to the service (same
-    // model and vectors as global, a fraction of the latency).
+    expect(workflow).toContain(
+      'GOOGLE_CLOUD_EMBEDDING_LOCATION: asia-southeast1'
+    );
     expect(workflow).toContain(
       'GOOGLE_CLOUD_EMBEDDING_LOCATION=asia-southeast1'
     );
-    expect(backfill).toContain('vertexai: true');
-    expect(backfill).toContain(
+    expect(store).toContain('vertexai: true');
+    expect(store).toContain(
       'AI_PROVIDER=vertex requires GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION'
     );
-    // The AI Studio path stays intact for local `dbr:reset` against .env.local.
-    expect(backfill).toContain('apiKey: process.env.GEMINI_API_KEY');
-    // Card retrieval stays on the legacy matcher until the card strings are
-    // embedded, so the deploy must backfill them after the seed migration.
-    expect(workflow).toContain('id: card_embed_check');
-    // Postgres resolves tables at parse time, so the existence check must be
-    // its own statement for an older DEPLOY_SHA with no card tables.
-    expect(workflow).toContain(
-      `SELECT to_regclass('public.food_card_texts') IS NOT NULL`
-    );
-    expect(workflow).not.toContain(
-      'ELSE (SELECT count(*) FROM food_card_texts'
-    );
-    expect(workflow).toContain('bun scripts/db/backfill_card_embeddings.ts');
+    expect(store).toContain('apiKey: process.env.GEMINI_API_KEY');
   });
 
-  it('builds the card search artifact after the card backfill, skipping older commits', () => {
+  it('builds the card search artifact after migrations, skipping older commits', () => {
     const workflow = readWorkflow('cloud-run-prod.yml');
     const step = workflow.indexOf('- name: Build card search artifact');
-    const backfill = workflow.indexOf('- name: Backfill food-card embeddings');
+    const verify = workflow.indexOf('- name: Verify migrations applied');
     const digest = workflow.indexOf('- name: Resolve image digest');
 
-    expect(step).toBeGreaterThan(backfill);
+    expect(step).toBeGreaterThan(verify);
     expect(step).toBeLessThan(digest);
     const body = workflow.slice(step, digest);
-    // A redeploy checks out an older DEPLOY_SHA that may not have the builder.
     expect(body).toContain('if [ ! -f "$builder" ]; then');
     expect(body).toContain('bun "$builder" --bucket "$CARD_INDEX_BUCKET"');
     expect(body).toContain(`DATABASE_URL: \${{ env.PROD_DATABASE_URL }}`);
     expect(workflow).toContain('CARD_INDEX_BUCKET: kallo-prod-card-search');
-    // bun must be set up on every deploy now, not only when a backfill runs.
     expect(workflow).toMatch(
-      /- uses: \.\/\.github\/actions\/setup-bun\n\s+- name: Backfill food embeddings/
+      /- uses: \.\/\.github\/actions\/setup-bun\n\s+- name: Build card search artifact/
     );
     expect(
       existsSync(
         'scripts/data/food-cards/search-artifact/build-search-artifact.ts'
       )
     ).toBe(true);
-    // The deploy record names the artifact each revision was deployed with.
     expect(workflow).toContain(
       `\\"card_index_uri\\":\\"\${CARD_INDEX_URI:-}\\"`
     );
@@ -607,18 +580,15 @@ describe('Card index refresh workflow', () => {
     });
 
     describe('Compare the card data with the serving build', () => {
-      // The builder fake records that it ran, and refuses to run with
-      // GITHUB_ENV set (the URI would leak into the job's environment).
       const bun = `[ -z "$GITHUB_ENV" ] || exit 9
 touch "$RUNNER_TEMP/bun-ran"
 echo "[card-artifact] key abc"
 [ -z "$FAKE_BUILT" ] || echo "CARD_INDEX_URI=$FAKE_BUILT"`;
-      const compare = (pending: string, built: string) =>
+      const compare = (built: string) =>
         runStep(
           'Compare the card data with the serving build',
-          { psql: `printf '%s\\n' "$FAKE_PENDING"`, bun },
+          { bun },
           {
-            FAKE_PENDING: pending,
             FAKE_BUILT: built,
             SERVING_URI: URI,
             GITHUB_ENV: '/dev/null',
@@ -626,14 +596,13 @@ echo "[card-artifact] key abc"
         );
 
       it('leaves an up-to-date build alone', () => {
-        const run = compare('0', URI);
+        const run = compare(URI);
         expect(run.status).toBe(0);
         expect(run.outputs).toEqual({ stale: 'false' });
       });
 
       it('redeploys when the data built into a different build', () => {
         const run = compare(
-          '0',
           'gs://kallo-prod-card-search/f1/aaaa-20261016T190000Z'
         );
         expect(run.status).toBe(0);
@@ -641,26 +610,8 @@ echo "[card-artifact] key abc"
         expect(run.outputs.reason).toContain('the card data changed since');
       });
 
-      it('redeploys without building while strings await embeddings', () => {
-        const run = compare('3', URI);
-        expect(run.status).toBe(0);
-        expect(run.outputs).toEqual({
-          stale: 'true',
-          reason: '3 card strings need embeddings',
-        });
-        expect(existsSync(join(run.dir, 'bun-ran'))).toBe(false);
-      });
-
-      it('fails, never redeploys, when the count is not a number', () => {
-        for (const pending of ['', 'BEGIN', 'COMMIT']) {
-          const run = compare(pending, URI);
-          expect(run.status).not.toBe(0);
-          expect(run.outputs.stale).toBeUndefined();
-        }
-      });
-
       it('fails when the builder prints no URI', () => {
-        const run = compare('0', '');
+        const run = compare('');
         expect(run.status).not.toBe(0);
         expect(run.outputs.stale).toBeUndefined();
       });
@@ -669,7 +620,6 @@ echo "[card-artifact] key abc"
         const run = runStep(
           'Compare the card data with the serving build',
           {
-            psql: 'echo 0',
             bun: 'echo "CARD_INDEX_URI=gs://b/f1/new"; exit 3',
           },
           { SERVING_URI: URI }

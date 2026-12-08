@@ -10,19 +10,16 @@ one-line sentence. Nutrients are never edited on a card.
 - Source of truth: `data/food-cards/cards.jsonl` (one JSON object per row id).
 - To change cards: edit that file, run
   `bun scripts/data/food-cards/build-seed-migration.ts supabase/migrations/<new timestamp>_seed_food_cards.sql`,
-  and ship the migration. Each distinct string is stored and embedded once
-  (`food_card_texts`), linked to every row it names (`food_card_text_rows`), so a name shared by
-  sibling rows costs one vector. The SQL also deletes cards removed from the file, pairs a card
-  no longer has, and strings no row uses. The prod deploy
-  embeds any new strings (`scripts/db/backfill_card_embeddings.ts`) and rebuilds the card
-  search index the containers load; locally run that script against `.env.local`. Card data
-  changed in prod outside a deploy reaches the search through `card-index-refresh.yml`: nightly,
-  or on demand with `gh workflow run card-index-refresh.yml --ref main`; either way it
-  dispatches a redeploy that waits for approval (`docs/GOOGLE_CLOUD_RUN.md`, "Card search
-  artifact").
+  and ship the migration. The SQL upserts `food_cards` and deletes cards removed from the file.
+  The prod deploy's artifact builder (`scripts/data/food-cards/search-artifact/build-search-artifact.ts`)
+  derives each distinct card string once, reuses cached vectors from the GCS embedding store
+  (`f1/by-key/embeddings.json`), embeds only newly added strings via Vertex, and publishes the
+  card search index the containers load. Card data changed in prod outside a deploy reaches the
+  search through `card-index-refresh.yml`: nightly, or on demand with
+  `gh workflow run card-index-refresh.yml --ref main`; either way it dispatches a redeploy that
+  waits for approval (`docs/GOOGLE_CLOUD_RUN.md`, "Card search artifact").
 - After a `supabase db reset` (the base rows arrive from `seed.sql`, after migrations),
-  `scripts/data/food-cards/sync-cards.ts` re-applies the cards; `bun dbr:reset` runs it and the
-  card backfill.
+  `scripts/data/food-cards/sync-cards.ts` re-applies the cards; `bun dbr:reset` runs it.
 - A **new data source** needs its rows in `vietnamese_food_composition`, its
   `ingredient_sources.code` in `MATCHING_SOURCE_BUCKETS` (`lib/ai/matching/match-constants.ts`),
   and cards for its rows. No retrieval code changes. Curation runs on an Opus
@@ -36,9 +33,6 @@ one-line sentence. Nutrients are never edited on a card.
   removing a card from `cards.jsonl` excludes its row from card retrieval. Every matchable row
   needs a card.
 
-The section below covers the legacy row matcher, which still serves until a database has embedded
-card vectors.
-
 ## Diagnosing a food that finds no candidates
 
 When an ingredient comes back with `candidates: []`, settle first whether the
@@ -48,17 +42,10 @@ row is **absent** or **present but unreachable** — the two have opposite fixes
 bun --env-file=.env.local scripts/db/probe_food_coverage.ts "mì gói" "mì ăn liền"
 ```
 
-The script lists up to 20 rows carrying the phrase, then re-runs the lexical arm
-(`fuzzy_match_ingredients_all_sources`) at the loose SQL floor and marks which
-rows would survive the much stricter JS acceptance floors in
-`lib/ai/matching/match-constants.ts` (FAO vector `0.80`, USDA vector `0.70`,
-fuzzy `0.70`). Postgres returning a row at `0.15` says nothing about whether
-the matcher will accept it.
-
 | Verdict | Fix | Precedent migration |
 |---|---|---|
-| `NO LEXICAL NAME MATCH` | Re-probe the English name and scan the category first — an untranslated USDA row keeps its English `name_primary`. Only if that is empty too, insert a curated row citing a verified source ID | `20260729130000_add_banh_uot_row.sql` |
-| `PRESENT BUT UNREACHABLE` | Curate `name_primary` / `name_alt`; set `embedding = NULL` to re-queue the backfill | `20260801120000_curate_broth_search_names.sql` |
+| `NO LEXICAL NAME MATCH` | Check the English name and category first — an untranslated USDA row keeps its English `name_primary`. Only if absent, insert a curated row citing a verified source ID and add its card in `data/food-cards/cards.jsonl` | `20260729130000_add_banh_uot_row.sql` |
+| `PRESENT BUT UNREACHABLE` | Add the missing aliases / Vietnamese names to the row's card in `data/food-cards/cards.jsonl`, generate a seed migration with `build-seed-migration.ts`, and let the deploy artifact builder embed the new strings into GCS | `20261125170100_seed_food_cards.sql` |
 
 Do **not** lower the acceptance floors to rescue one food — they are shared by
 every ingredient, so loosening them trades a silent miss for silent wrong

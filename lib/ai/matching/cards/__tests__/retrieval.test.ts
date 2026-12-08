@@ -4,17 +4,27 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/ai/matching/candidate', () => ({
   attachCandidateNutrition: vi.fn(async () => {}),
 }));
+const resolveCardBackend = vi.fn();
+vi.mock('../search-index/search-index', () => ({
+  resolveCardBackend: (...args: unknown[]) => resolveCardBackend(...args),
+}));
 
 import type { DecomposedIngredientV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type { GeminiClient } from '@/lib/ai/provider/provider';
 import type { AppDb } from '@/lib/infra/db/client';
-import { __resetCardCatalogForTests, getCardCatalog } from '../catalog';
+import {
+  __resetCardCatalogForTests,
+  buildCardCatalog,
+  getCardCatalog,
+} from '../catalog';
+import type { CatalogQueryRow } from '../catalog-sql';
 import { cardLabel } from '../label';
 import { createCardEmbeddingPrewarm } from '../prewarm';
 import { cardQueryStrings } from '../query-strings';
 import { MATCH_EXPIRED, matchCardCandidates } from '../retrieval';
+import type { VectorHit } from '../vector-arm';
 
-const ROWS = [
+const ROWS: CatalogQueryRow[] = [
   {
     id: 'usda_brisket_choice',
     source_code: 'USDA_SR',
@@ -107,27 +117,32 @@ const ROWS = [
   },
 ];
 
-function mockDb(
-  ready: boolean,
-  hits: {
-    query_index: number;
-    food_composition_id: string;
-    similarity: number;
-  }[],
-  rows: readonly object[] = ROWS
-) {
+function mockDb(ready: boolean, rows: readonly object[] = ROWS) {
   const execute = vi.fn(async (q: unknown) => {
     const text = JSON.stringify(q);
     if (text.includes('to_regclass')) return [{ present: ready }];
-    if (text.includes('embedding IS NULL')) return [{ ready }];
-    if (text.includes('match_food_card_texts')) return hits;
-    return rows;
+    return ready ? rows : [];
   });
-  // The catalog reads readiness and rows inside one transaction.
   const transaction = vi.fn(async (fn: (tx: unknown) => unknown) =>
     fn({ execute })
   );
   return { execute, transaction } as unknown as AppDb;
+}
+
+function useIndexBackend(
+  hitsByQuery: (embeddings: number[][]) => VectorHit[][],
+  rows: readonly CatalogQueryRow[] = ROWS
+) {
+  const search = vi.fn(async (embeddings: number[][]) =>
+    hitsByQuery(embeddings)
+  );
+  resolveCardBackend.mockResolvedValue({
+    kind: 'index',
+    catalog: buildCardCatalog(rows),
+    build: 'test-build',
+    search,
+  });
+  return { search };
 }
 
 const gemini = {
@@ -143,7 +158,6 @@ const ing: DecomposedIngredientV2 = {
   nameVi: 'ức bò',
 };
 
-/** The candidate lists of a call that must neither expire nor go legacy. */
 async function cards(...args: Parameters<typeof matchCardCandidates>) {
   const outcome = await matchCardCandidates(...args);
   if (outcome === MATCH_EXPIRED) throw new Error('matching expired');
@@ -157,32 +171,25 @@ beforeEach(() => {
 
 describe('matchCardCandidates', () => {
   it('returns null while the card index is not ready', async () => {
-    expect(
-      await matchCardCandidates([ing], mockDb(false, []), gemini)
-    ).toBeNull();
+    resolveCardBackend.mockResolvedValue(null);
+    expect(await matchCardCandidates([ing], mockDb(false), gemini)).toBeNull();
   });
 
   it('fuses the arms, keeps one row per concept and labels candidates', async () => {
-    const hits = [0, 1, 2, 3].flatMap((q) => [
-      {
-        query_index: q + 1,
-        food_composition_id: 'usda_brisket_choice',
-        similarity: 0.91,
-      },
-      {
-        query_index: q + 1,
-        food_composition_id: 'usda_brisket_select',
-        similarity: 0.9,
-      },
-      { query_index: q + 1, food_composition_id: 'fao_beef', similarity: 0.8 },
-    ]);
-    const [result] = await cards([ing], mockDb(true, hits), gemini);
+    useIndexBackend((embeddings) =>
+      embeddings.map(() => [
+        { id: 'usda_brisket_choice', similarity: 0.91 },
+        { id: 'usda_brisket_select', similarity: 0.9 },
+        { id: 'fao_beef', similarity: 0.8 },
+      ])
+    );
+    const [result] = await cards([ing], mockDb(true), gemini);
     const ids = result.candidates.map((c) => c.info.foodCompositionId);
     expect(ids).toContain('usda_brisket_choice');
-    expect(ids).not.toContain('usda_brisket_select'); // same concept as choice
-    expect(ids).toContain('fao_beef'); // sources compete equally
+    expect(ids).not.toContain('usda_brisket_select');
+    expect(ids).toContain('fao_beef');
     const top = result.candidates[0].info;
-    expect(top.matchedName).toBe('Ức bò'); // the row's own name, not the label
+    expect(top.matchedName).toBe('Ức bò');
     expect(result.candidates[0].prompt.name).toContain(
       '[row: Beef, brisket, flat half, choice, raw]'
     );
@@ -190,7 +197,8 @@ describe('matchCardCandidates', () => {
   });
 
   it('embeds the four query strings per ingredient in order', async () => {
-    await matchCardCandidates([ing], mockDb(true, []), gemini);
+    useIndexBackend((embeddings) => embeddings.map(() => []));
+    await matchCardCandidates([ing], mockDb(true), gemini);
     expect(gemini.generateEmbeddingBatch).toHaveBeenCalledWith(
       cardQueryStrings(ing)
     );
@@ -214,28 +222,18 @@ describe('matchCardCandidates', () => {
   });
 
   it('searches a repeated query string once and shares its hits', async () => {
-    // queryEn and nameVi fall back to the other two fields, and the same food
-    // is logged twice: eight query strings, two distinct.
     const sparse = { rawName: 'Ức bò', canonicalName: 'Beef' };
-    const hits = [
-      {
-        query_index: 1,
-        food_composition_id: 'usda_brisket_choice',
-        similarity: 0.9,
-      },
-      { query_index: 2, food_composition_id: 'fao_beef', similarity: 0.85 },
-    ];
-    const db = mockDb(true, hits);
-    const results = await cards([sparse, sparse], db, gemini);
+    const { search } = useIndexBackend(() => [
+      [{ id: 'usda_brisket_choice', similarity: 0.9 }],
+      [{ id: 'fao_beef', similarity: 0.85 }],
+    ]);
+    const results = await cards([sparse, sparse], mockDb(true), gemini);
     expect(gemini.generateEmbeddingBatch).toHaveBeenCalledWith([
       'Ức bò',
       'Beef',
     ]);
-    const search = vi
-      .mocked(db.execute)
-      .mock.calls.map(([q]) => JSON.stringify(q))
-      .find((text) => text.includes('match_food_card_texts'));
-    expect(search?.match(/\[0\.1,0\.2\]/g)).toHaveLength(2);
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(search.mock.calls[0][0]).toHaveLength(2);
     for (const result of results) {
       const vectorIds = result.candidates
         .filter((c) => c.info.matchType === 'vector')
@@ -247,13 +245,14 @@ describe('matchCardCandidates', () => {
   });
 
   it('keeps the lexical arms when the vector arm fails', async () => {
+    useIndexBackend((embeddings) => embeddings.map(() => []));
     const failing = {
       generateEmbeddingBatch: vi.fn(async () => {
         throw new Error('embedding API down');
       }),
     } as unknown as GeminiClient;
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const [result] = await cards([ing], mockDb(true, []), failing);
+    const [result] = await cards([ing], mockDb(true), failing);
     expect(result.candidates.length).toBeGreaterThan(0);
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
@@ -264,19 +263,13 @@ describe('matchCardCandidates', () => {
       rawName: 'Ức gà',
       canonicalName: 'Chicken breast',
     };
-    const hits = [
-      {
-        query_index: 1,
-        food_composition_id: 'usda_chicken_skin',
-        similarity: 0.95,
-      },
-      {
-        query_index: 1,
-        food_composition_id: 'usda_chicken_breast',
-        similarity: 0.9,
-      },
-    ];
-    const [result] = await cards([chicken], mockDb(true, hits), gemini);
+    useIndexBackend((embeddings) =>
+      embeddings.map(() => [
+        { id: 'usda_chicken_skin', similarity: 0.95 },
+        { id: 'usda_chicken_breast', similarity: 0.9 },
+      ])
+    );
+    const [result] = await cards([chicken], mockDb(true), gemini);
     const ids = result.candidates.map((c) => c.info.foodCompositionId);
     expect(ids).toContain('usda_chicken_breast');
     expect(ids).not.toContain('usda_chicken_skin');
@@ -284,11 +277,12 @@ describe('matchCardCandidates', () => {
 
   it('falls back to the lexical arms when the vector arm stalls', async () => {
     vi.useFakeTimers();
+    useIndexBackend((embeddings) => embeddings.map(() => []));
     const stalled = {
       generateEmbeddingBatch: vi.fn(() => new Promise<number[][]>(() => {})),
     } as unknown as GeminiClient;
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const pending = cards([ing], mockDb(true, []), stalled);
+    const pending = cards([ing], mockDb(true), stalled);
     await vi.advanceTimersByTimeAsync(8_000);
     const [result] = await pending;
     expect(result.candidates.length).toBeGreaterThan(0);
@@ -296,8 +290,11 @@ describe('matchCardCandidates', () => {
     vi.useRealTimers();
   });
 
-  it('starts no vector query once the vector arm has timed out', async () => {
+  it('starts no vector search once the vector arm has timed out', async () => {
     vi.useFakeTimers();
+    const { search } = useIndexBackend((embeddings) =>
+      embeddings.map(() => [])
+    );
     let land: (v: number[][]) => void = () => {};
     const late = {
       generateEmbeddingBatch: vi.fn(
@@ -308,24 +305,18 @@ describe('matchCardCandidates', () => {
       ),
     } as unknown as GeminiClient;
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const db = mockDb(true, []);
-    const pending = matchCardCandidates([ing], db, late);
+    const pending = matchCardCandidates([ing], mockDb(true), late);
     await vi.advanceTimersByTimeAsync(8_000);
     await pending;
     land([]);
     await vi.advanceTimersByTimeAsync(10);
-    const vectorQueries = vi
-      .mocked(db.execute)
-      .mock.calls.filter(([q]) =>
-        JSON.stringify(q).includes('match_food_card_texts')
-      );
-    expect(vectorQueries).toHaveLength(0);
+    expect(search).not.toHaveBeenCalled();
     errorSpy.mockRestore();
     vi.useRealTimers();
   });
 
   it('keeps the salt variant the user asked for when siblings collapse', async () => {
-    const peanut = (id: string, salt: string) => ({
+    const peanut = (id: string, salt: string): CatalogQueryRow => ({
       ...ROWS[0],
       id,
       name_en: `Peanuts, all types, dry-roasted, ${salt}`,
@@ -339,45 +330,39 @@ describe('matchCardCandidates', () => {
       peanut('usda_peanut_salt', 'with salt'),
       peanut('usda_peanut_nosalt', 'without salt'),
     ];
-    // The salted row ranks first on every vector arm.
-    const hits = [0, 1, 2, 3].flatMap((q) => [
-      {
-        query_index: q,
-        food_composition_id: 'usda_peanut_salt',
-        similarity: 0.92,
-      },
-      {
-        query_index: q,
-        food_composition_id: 'usda_peanut_nosalt',
-        similarity: 0.9,
-      },
-    ]);
+    useIndexBackend(
+      (embeddings) =>
+        embeddings.map(() => [
+          { id: 'usda_peanut_salt', similarity: 0.92 },
+          { id: 'usda_peanut_nosalt', similarity: 0.9 },
+        ]),
+      rows
+    );
     const unsalted: DecomposedIngredientV2 = {
       rawName: 'Đậu phộng rang không muối',
       canonicalName: 'Peanuts, unsalted',
       queryEn: 'unsalted dry roasted peanuts',
       nameVi: 'đậu phộng rang không muối',
     };
-    const [result] = await cards([unsalted], mockDb(true, hits, rows), gemini);
+    const [result] = await cards([unsalted], mockDb(true, rows), gemini);
     const ids = result.candidates.map((c) => c.info.foodCompositionId);
     expect(ids).toContain('usda_peanut_nosalt');
     expect(ids).not.toContain('usda_peanut_salt');
   });
 
-  it('probes for the card tables before any query that names them', async () => {
-    const db = mockDb(false, []);
+  it('probes for food_cards before querying it', async () => {
+    const db = mockDb(false);
     expect(await getCardCatalog(db)).toBeNull();
     const texts = vi
       .mocked(db.execute)
       .mock.calls.map(([q]) => JSON.stringify(q));
     expect(texts).toHaveLength(1);
     expect(texts[0]).toContain('to_regclass');
+    expect(texts[0]).toContain('public.food_cards');
   });
 
   it('shares one catalog load between separately bundled copies of the module', async () => {
-    // Next bundles catalog.ts into the boot hook and into each route as
-    // separate module instances; the boot warm must reach the route's copy.
-    const db = mockDb(true, []);
+    const db = mockDb(true);
     const first = await getCardCatalog(db);
     vi.resetModules();
     const copy = await import('../catalog');
@@ -387,14 +372,13 @@ describe('matchCardCandidates', () => {
     expect(db.transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('re-reads a ready catalog after 30 minutes and hands back to legacy mid-backfill', async () => {
+  it('re-reads a ready catalog after 30 minutes and clears if cards vanish', async () => {
     vi.useFakeTimers();
-    let ready = true;
+    let hasCards = true;
     const execute = vi.fn(async (q: unknown) => {
       const text = JSON.stringify(q);
       if (text.includes('to_regclass')) return [{ present: true }];
-      if (text.includes('embedding IS NULL')) return [{ ready }];
-      return ROWS;
+      return hasCards ? ROWS : [];
     });
     const db = {
       execute,
@@ -404,14 +388,13 @@ describe('matchCardCandidates', () => {
     } as unknown as AppDb;
 
     expect(await getCardCatalog(db)).not.toBeNull();
-    // A card migration lands; its new strings are not embedded yet.
-    ready = false;
+    hasCards = false;
     vi.advanceTimersByTime(29 * 60_000);
-    expect(await getCardCatalog(db)).not.toBeNull(); // still fresh: no re-read
+    expect(await getCardCatalog(db)).not.toBeNull();
     vi.advanceTimersByTime(2 * 60_000);
-    expect(await getCardCatalog(db)).not.toBeNull(); // serves while re-reading
+    expect(await getCardCatalog(db)).not.toBeNull();
     await vi.runAllTimersAsync();
-    expect(await getCardCatalog(db)).toBeNull(); // legacy until the backfill ends
+    expect(await getCardCatalog(db)).toBeNull();
     vi.useRealTimers();
   });
 
@@ -422,7 +405,6 @@ describe('matchCardCandidates', () => {
       const text = JSON.stringify(q);
       if (failing) throw new Error('connection reset');
       if (text.includes('to_regclass')) return [{ present: true }];
-      if (text.includes('embedding IS NULL')) return [{ ready: true }];
       return ROWS;
     });
     const db = {
@@ -436,12 +418,12 @@ describe('matchCardCandidates', () => {
     expect(await getCardCatalog(db)).not.toBeNull();
     failing = true;
     vi.advanceTimersByTime(31 * 60_000);
-    expect(await getCardCatalog(db)).not.toBeNull(); // the refresh fails
+    expect(await getCardCatalog(db)).not.toBeNull();
     await vi.runAllTimersAsync();
     const callsAfterFailure = execute.mock.calls.length;
     failing = false;
     vi.advanceTimersByTime(61_000);
-    expect(await getCardCatalog(db)).not.toBeNull(); // retried after a minute
+    expect(await getCardCatalog(db)).not.toBeNull();
     await vi.runAllTimersAsync();
     expect(execute.mock.calls.length).toBeGreaterThan(callsAfterFailure);
     errorSpy.mockRestore();
@@ -449,21 +431,15 @@ describe('matchCardCandidates', () => {
   });
 
   it('drops opposite-state rows when the user stated the weighing basis', async () => {
-    const hits = [
-      {
-        query_index: 1,
-        food_composition_id: 'usda_brisket_cooked',
-        similarity: 0.95,
-      },
-      {
-        query_index: 1,
-        food_composition_id: 'usda_brisket_choice',
-        similarity: 0.9,
-      },
-    ];
+    useIndexBackend((embeddings) =>
+      embeddings.map(() => [
+        { id: 'usda_brisket_cooked', similarity: 0.95 },
+        { id: 'usda_brisket_choice', similarity: 0.9 },
+      ])
+    );
     const [result] = await cards(
       [{ ...ing, stateHint: 'raw_weight' }],
-      mockDb(true, hits),
+      mockDb(true),
       gemini
     );
     expect(result.candidates.map((c) => c.info.state)).not.toContain('cooked');
@@ -476,22 +452,19 @@ describe('matchCardCandidates', () => {
       name_en: `Beef, brisket, cut ${i}, braised`,
     }));
     const rows = [...cooked, ROWS[0]];
-    const hits = rows.map((r, i) => ({
-      query_index: 1,
-      food_composition_id: r.id,
-      similarity: 0.95 - i * 0.01,
-    }));
-    // Names no row shares, so only the vector arm ranks (lexical arms stay empty).
+    useIndexBackend(
+      (embeddings) =>
+        embeddings.map(() =>
+          rows.map((r, i) => ({ id: r.id, similarity: 0.95 - i * 0.01 }))
+        ),
+      rows
+    );
     const vectorOnly: DecomposedIngredientV2 = {
       rawName: 'Zzq',
       canonicalName: 'Zzq',
       stateHint: 'raw_weight',
     };
-    const [result] = await cards(
-      [vectorOnly],
-      mockDb(true, hits, rows),
-      gemini
-    );
+    const [result] = await cards([vectorOnly], mockDb(true, rows), gemini);
     expect(result.candidates.map((c) => c.info.foodCompositionId)).toEqual([
       'usda_brisket_choice',
     ]);
@@ -499,7 +472,7 @@ describe('matchCardCandidates', () => {
 });
 
 describe('eaten_state from the catalog to MatchInfo', () => {
-  const DISH_ROWS = [
+  const DISH_ROWS: CatalogQueryRow[] = [
     {
       id: 'nin_cha_la_lot',
       source_code: 'NIN_WEB_2026',
@@ -532,7 +505,6 @@ describe('eaten_state from the catalog to MatchInfo', () => {
       brand: null,
       eaten_state: 'ingredient',
     },
-    // A search artifact built before the column existed: no eaten_state.
     {
       id: 'fao_la_lot_dried',
       source_code: 'FAO_VN_2007',
@@ -552,7 +524,8 @@ describe('eaten_state from the catalog to MatchInfo', () => {
   const laLot = { rawName: 'Lá lốt', canonicalName: 'Lolot leaves' };
 
   it('carries eatenState, and a dish row its names, onto each candidate', async () => {
-    const [result] = await cards([laLot], mockDb(true, [], DISH_ROWS), gemini);
+    useIndexBackend((embeddings) => embeddings.map(() => []), DISH_ROWS);
+    const [result] = await cards([laLot], mockDb(true, DISH_ROWS), gemini);
     const byId = new Map(
       result.candidates.map((c) => [c.info.foodCompositionId, c.info])
     );
@@ -568,9 +541,7 @@ describe('eaten_state from the catalog to MatchInfo', () => {
       ])
     );
     expect(byId.get('fao_la_lot')?.eatenState).toBe('ingredient');
-    // Only a dish row carries its names (the stage log stores candidates).
     expect(byId.get('fao_la_lot')?.rowNames).toBeUndefined();
-    // Missing column (old artifact) reads as an ingredient.
     expect(byId.get('fao_la_lot_dried')?.eatenState).toBe('ingredient');
   });
 });

@@ -32,13 +32,8 @@ export function writeFixture() {
     fingerprint: {
       catalog: 'c',
       catalogRows: COUNT,
-      links: 'l',
-      linkRows: COUNT,
-      linkedTexts: COUNT,
-      minTextId: 1,
-      maxTextId: COUNT,
-      unembedded: 0,
-      sampledVectors: 's',
+      cards: 'k',
+      cardRows: COUNT,
     },
     catalogRows: textRows.map(([id], i) => ({
       id,
@@ -56,7 +51,7 @@ export function writeFixture() {
       brand: null,
     })),
     texts,
-    textIds: Array.from({ length: COUNT }, (_, i) => i + 1),
+    textStrings: Array.from({ length: COUNT }, (_, i) => `text_${i}`),
     textRows,
   };
   const dir = mkdtempSync(join(tmpdir(), 'card-index-fixture-'));

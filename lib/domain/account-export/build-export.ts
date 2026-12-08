@@ -198,6 +198,8 @@ export async function buildDataExport(db: AppDb, user: ExportAccountSource) {
     billingSyncs: billing.billingSyncs,
     analysis: activity.analysis,
     telemetry: activity.telemetry,
+    launchParticipants: billing.launchParticipants,
+    launchMissions: billing.launchMissions,
     files,
   };
 }

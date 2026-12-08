@@ -32,6 +32,7 @@ import {
 import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
 import { buildLlmStageTrace } from '@/lib/ai/pipeline/telemetry/trace';
 import { getDecompositionPromptBuilder } from '@/lib/ai/prompts/build/decomposition';
+import { samplePromptContext } from '@/lib/ai/prompts/types';
 import type { GeminiClient } from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { MealDecomposition } from '@/lib/ai/types/decomposition';
@@ -189,7 +190,7 @@ export async function runDecompositionStage(args: {
       stageLogId,
       name: 'decomposition',
       builder: decompositionPromptBuilder as (...a: unknown[]) => string,
-      templateSample: systemPrompt,
+      templateSample: () => decompositionPromptBuilder(samplePromptContext()),
       model: DECOMPOSITION_MODEL,
     });
 

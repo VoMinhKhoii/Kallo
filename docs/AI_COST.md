@@ -2,9 +2,9 @@
 
 Every model attempt (Gemini or Claude) writes one row to `analysis_model_budget_events`.
 The table is always on in prod (`ANALYSIS_BUDGET_EVENTS_ENABLED=false` silences
-it) and is the source of truth for spend. `pipeline_llm_calls` and
-`pipeline_llm_call_metadata` carry the same counts plus the prompt text, but only
-when `PIPELINE_TRACE_ENABLED=true`.
+it) and is the source of truth for spend. Full per-stage and per-LLM traces emit
+to Cloudflare D1 via `kallo-trace-ingest`; the legacy `pipeline_llm_calls` and
+`pipeline_llm_call_metadata` Postgres tables are no longer written.
 
 ## What a row holds
 

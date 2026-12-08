@@ -782,7 +782,8 @@
     },
     "email": {
       "or": "or",
-      "sendCode": "Send code"
+      "sendCode": "Send code",
+      "checking": "Checking…"
     },
     "code": {
       "title": "Check your email",

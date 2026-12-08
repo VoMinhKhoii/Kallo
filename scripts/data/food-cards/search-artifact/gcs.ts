@@ -46,6 +46,12 @@ export interface ObjectMeta {
   md5Hash: string;
 }
 
+export interface Storage {
+  download: typeof download;
+  upload: typeof upload;
+  createImmutable: typeof createImmutable;
+}
+
 export async function getMeta(
   bucket: string,
   name: string

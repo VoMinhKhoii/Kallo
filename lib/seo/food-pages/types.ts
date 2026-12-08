@@ -45,7 +45,9 @@ export const FOOD_GROUPS = {
     'bun-cuon': 'Bún, bánh cuốn và món cuốn',
     'com-tam-banh-mi': 'Cơm tấm, bánh mì và xôi',
     'do-uong': 'Đồ uống',
+    'banh-an-vat': 'Bánh và ăn vặt',
     'nau-o-nha': 'Nấu ở nhà',
+    'mon-xao': 'Món xào và chiên',
   },
 } as const satisfies Record<FoodLocale, Record<string, string>>;
 
@@ -70,6 +72,7 @@ export interface FoodPageCopy {
   /** The meal whose ingredients explain what moves the number. */
   breakdownOf: string;
   breakdownLead: string;
+  answers?: { question: string; answer: string }[];
   tryLine: string;
 }
 

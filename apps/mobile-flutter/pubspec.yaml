@@ -4,7 +4,7 @@ publish_to: "none"
 # Marketing version (CFBundleShortVersionString). The build number (+N) is
 # overridden at release time by fastlane (`--build-number`) to the next
 # TestFlight build for com.khoivo.nham.
-version: 1.0.4+7
+version: 1.0.5+8
 
 environment:
   sdk: ^3.7.0
@@ -60,6 +60,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  webview_flutter_platform_interface: ^2.15.1
 
 flutter:
   uses-material-design: true
