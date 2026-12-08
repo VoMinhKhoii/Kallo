@@ -199,50 +199,25 @@ Once the new revision is fully promoted and no older revision can serve traffic,
 > `vietnamese_food_composition.embedding` structures drop in the follow-up contract PR once this
 > release is promoted.
 
-The app uses a two-tier search pipeline to match user meal descriptions to the 526 food composition records:
+### In-Container Search & Diacritic Routing
 
-### Tier 1: pg_trgm Fuzzy Search (Primary)
-
-**Function**: `fuzzy_match_ingredients(query_text, match_count, threshold)`
-
-- Free, instant, no external API calls
-- Uses trigram similarity (`pg_trgm`) against concatenated name fields
-- Handles partial matches, typos, and cooking method prefixes
+Card retrieval (`lib/ai/matching/cards/`) and manual ingredient search (`lib/domain/ingredients/search/`) run in container memory over the GCS card search artifact (HNSW `usearch` vector index + in-memory trigram `LexicalIndex`), plus a lightweight lexical match over uncarded rows (barcode-scanned packaged products in `vietnamese_food_composition` with no `food_cards` entry). Nutrition macros are fetched by primary key from `vietnamese_food_composition`.
 
 #### Diacritic Routing (Critical Design Decision)
 
-Vietnamese diacritics are **semantically load-bearing**: `bò` = beef, `bơ` = butter, `bổ` = nutritious. The function detects whether the query contains diacritics and routes to the correct search column:
+Vietnamese diacritics are **semantically load-bearing**: `bò` = beef, `bơ` = butter, `bổ` = nutritious. `LexicalIndex` (`lib/ai/matching/cards/lexical-index.ts`) maintains both a raw NFC trigram side and an ASCII-folded side and routes each query by diacritics:
 
-| Query type | Detection | Column searched | Example |
+| Query type | Detection | Index side searched | Example |
 |---|---|---|---|
-| Has diacritics | `unaccent(query) != query` | `search_text` (original Vietnamese) | "Nước mắm" → exact match |
-| No diacritics | `unaccent(query) == query` | `search_text_ascii` (lowered + unaccented) | "nuoc mam" → finds "Nước mắm" |
+| Has diacritics | `fold(query) !== normalized` | Raw NFC trigram index | "Nước mắm" → exact match |
+| No diacritics | `fold(query) === normalized` | ASCII-folded trigram index | "nuoc mam" → finds "Nước mắm" |
 
 **Never normalize both sides** — this causes semantic collisions (bò/bơ/bổ would all collapse to "bo").
 
-#### Search Text Columns
-
-| Column | Content | Purpose |
-|---|---|---|
-| `search_text` | `name_primary \| name_alt \| name_en` | Diacritic-aware trigram search |
-| `search_text_ascii` | `lower(unaccent(search_text))` | No-diacritic fallback search |
-
-Both columns are populated by a trigger on INSERT/UPDATE.
-
-### Tier 2: pgvector Cosine Similarity (Fallback)
-
-**Function**: `match_ingredients(query_embedding, match_count, threshold)`
-
-- Used when trgm fails (e.g., synonyms: "cơm trắng" → "Gạo tẻ máy")
-- Requires query embedding — resolved via tiered cache (see below)
-- HNSW index for fast approximate nearest neighbor search
-
 #### Embeddings
 
-- **Model**: `gemini-embedding-001` (768 dimensions)
-- **Embedding text**: `name_primary | name_alt | name_en | type_vn | type_en` (food group categories add semantic context)
-- **Backfill script**: `scripts/db/backfill_embeddings.ts`
-- All 526 rows have embeddings pre-populated
+- **Model**: `gemini-embedding-001` (768 dimensions, stored as little-endian float16 in GCS)
+- **Builder**: `scripts/data/food-cards/search-artifact/build-search-artifact.ts` (reuses cached vectors from `f1/by-key/embeddings.json` and embeds only newly added card strings via Vertex)
 
 #### Query Embedding Cache (L1 Memory + Live Embed)
 
@@ -317,8 +292,8 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 
 | Command | Description |
 |---------|-------------|
-| `bun --env-file=.env.local scripts/db/backfill_embeddings.ts` | Backfill embeddings via Gemini API (rate-limited) |
-| `bun --env-file=.env.local scripts/db/backfill_embeddings.ts --ids=<id,...>` | Force-regenerate embeddings for specific food rows |
+| `bun card-index:local` | Build a local card search artifact dry-run with local embedding cache |
+| `bun --env-file=.env.local scripts/data/food-cards/sync-cards.ts` | Sync `data/food-cards/cards.jsonl` into `food_cards` |
 
 ## Seeding Reference Data
 

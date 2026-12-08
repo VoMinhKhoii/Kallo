@@ -891,12 +891,15 @@ Run these after setup:
 
 ## Structured pipeline trace capture
 
-`TRACE_LOG_ENABLED` defaults to **on**. It controls additional stdout capture,
-independently of `PIPELINE_TRACE_ENABLED` (the existing Postgres payload writer).
-Dual capture preserves admin detail, replay and ingredient views. Set
-`TRACE_LOG_ENABLED=false` to stop stdout details while keeping Postgres writes
-and request summary updates. No Cloud Logging API call or credential is needed
-by the writer; Cloud Run collects its single-line structured stdout JSON.
+`TRACE_LOG_ENABLED` defaults to **on**. It controls both stdout trace emission
+and the Cloudflare D1 copy (`kallo-trace-ingest`). `PIPELINE_TRACE_ENABLED`
+only registers `prompt_versions` rows for trace correlation; legacy Postgres
+writes to `pipeline_stage_logs` and `pipeline_llm_calls` are retired. Do **not**
+set `TRACE_LOG_ENABLED=false` expecting a Postgres fallback — turning it off
+drops all stage and LLM detail (only `pipeline_requests` summaries and
+`analysis_model_budget_events` remain). No Cloud Logging API call or credential
+is needed by the writer; Cloud Run collects its single-line structured stdout
+JSON.
 
 Entries have `severity=INFO`, `message=kallo_trace_v1` and
 `jsonPayload.kind=kallo_trace_v1`. Event types are `request`, `stage`, `llm` and
@@ -915,7 +918,8 @@ preserve Unicode surrogate pairs. Total serialized output is capped at
 missing payload after that cap. Serialization and writes are synchronous and
 bounded, never awaited. Synchronous failures and stdout backpressure drop
 capture; there is no drain wait, remote retry or delivery guarantee. Downstream
-readers must accept incomplete traces and fall back to retained Postgres data.
+readers (admin.kallo.fit) read Cloudflare D1 first and fall back to Cloud
+Logging for incomplete captures.
 
 Payload filtering drops user IDs, user-context objects, email/image/credential
 fields, email-like text, URLs and data URLs. Images and signed URLs never belong
