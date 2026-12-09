@@ -244,13 +244,12 @@ class LabelScanController extends AutoDisposeNotifier<LabelScanState> {
       errorKey: () => null,
     );
     try {
-      final json = await api.post<Map<String, dynamic>>(
-        '/api/v1/nutrition-label/scan',
-        {
-          'imageBase64': base64EncodeLabelImage(image),
-          'mimeType': image.mimeType,
-        },
-      );
+      final json = await api
+          .post<Map<String, dynamic>>('/api/v1/nutrition-label/scan', {
+            'imageBase64': base64EncodeLabelImage(image),
+            'mimeType': image.mimeType,
+            'allowEstimate': true,
+          });
       final label = NutritionLabel.fromJson(
         (json['label'] as Map<String, dynamic>?) ?? const {},
       );

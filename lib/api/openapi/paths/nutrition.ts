@@ -69,9 +69,9 @@ export const NUTRITION_PATHS: Record<string, PathItem> = {
   '/api/v1/nutrition-label/scan': {
     post: authed({
       operationId: 'scanNutritionLabel',
-      summary: 'Read a nutrition label from an image',
+      summary: 'Read nutrition from a photo',
       description:
-        'OCR over a photographed nutrition label. Logs no meal: it returns what it read. Once the image passes validation, the photo and the scan outcome (what was read, or the failure) are kept in private storage linked to the account — readable only by its owner and the Kallo team (OCR quality work) — until the account is deleted. The stored copy is re-encoded without its metadata (EXIF, including GPS). Keeping them is best-effort and never changes this reply; when the photo and its record are already stored, the reply carries `labelImageId`, which the client passes back to `/log`. Returns 422 with `OCR_NO_LABEL_DETECTED` when the image contains no label it can parse — which is a normal outcome, not an error to retry blindly.',
+        'Reads one photo of a nutrition table, or of a menu or card that prints calories or macros. `label.origin` says where the numbers came from: `label`, `menu` or `estimate`. An estimate (typical values for a pack with no readable table) is returned only when the body sets `allowEstimate: true`, so show it as one. Logs no meal: it returns what it read. Once the image passes validation, the photo and the scan outcome (what was read, or the failure) are kept in private storage linked to the account — readable only by its owner and the Kallo team (OCR quality work) — until the account is deleted. The stored copy is re-encoded without its metadata (EXIF, including GPS). Keeping them is best-effort and never changes this reply; when the photo and its record are already stored, the reply carries `labelImageId`, which the client passes back to `/log`. Returns 422 with `OCR_NO_LABEL_DETECTED` when the image shows no nutrition numbers it can read — which is a normal outcome, not an error to retry blindly.',
       tags: TAGS,
       body: fromZod(scanNutritionLabelSchema),
       bodyDescription: 'Base64-encoded image bytes.',

@@ -25,6 +25,12 @@ export interface ScanBasis {
 
 export type ScanFieldTexts = Record<keyof NutritionValues, string>;
 
+export interface ScanDraft {
+  name: string;
+  basis: ScanBasis;
+  fields: ScanFieldTexts;
+}
+
 /** The server's product-name limit. */
 const MAX_NAME = 200;
 
@@ -48,6 +54,14 @@ export function fieldTexts(values: NutritionValues): ScanFieldTexts {
       values[key] === null ? '' : formatDecimal(values[key] as number),
     ])
   ) as ScanFieldTexts;
+}
+
+export function draftOf(food: ScanFood): ScanDraft {
+  return {
+    name: food.name,
+    basis: { amount: food.basisAmount, unit: food.unit },
+    fields: fieldTexts(food.values),
+  };
 }
 
 /** A typed value that will not be accepted: malformed or out of range. */
@@ -86,11 +100,7 @@ export function basesFor(source: ScanBasis): ScanBasis[] {
  *  relabels them, it never rescales them. */
 export function draftToFood(
   source: ScanFood,
-  {
-    name,
-    basis,
-    fields,
-  }: { name: string; basis: ScanBasis; fields: ScanFieldTexts }
+  { name, basis, fields }: ScanDraft
 ): ScanFood {
   return editScanFood(source, {
     name: name.trim(),

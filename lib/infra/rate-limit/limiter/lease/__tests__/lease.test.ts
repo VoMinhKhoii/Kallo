@@ -80,7 +80,7 @@ describe('acquireSpendLease', () => {
   });
 
   it.each([
-    ['labelOcr', 10_000],
+    ['labelOcr', 20_000],
     ['shadow', 30_000],
     ['debug', 50_000],
   ] as const)('reserves %s at its own estimate', async (kind, micro) => {

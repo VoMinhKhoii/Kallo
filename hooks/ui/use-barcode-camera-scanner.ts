@@ -1,6 +1,6 @@
 'use client';
 
-import type { Html5Qrcode } from 'html5-qrcode';
+import type { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type CameraStatus =
@@ -20,6 +20,33 @@ interface UseBarcodeCameraScannerOptions {
 }
 
 export const BARCODE_SCANNER_ELEMENT_ID = 'kallo-barcode-scanner';
+
+const RESIZE_SETTLE_MS = 200;
+const SCANNING_STATE = 2 satisfies Html5QrcodeScannerState.SCANNING;
+
+async function stopIfRunning(scanner: Html5Qrcode) {
+  if (scanner.getState() === SCANNING_STATE) await scanner.stop();
+}
+
+function useSettledWidth(element: HTMLElement | null): number | null {
+  const [width, setWidth] = useState<number | null>(null);
+  useEffect(() => {
+    if (!element) return setWidth(null);
+    setWidth(element.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setWidth(element.clientWidth), RESIZE_SETTLE_MS);
+    });
+    observer.observe(element);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [element]);
+  return width;
+}
 
 function grabFrame(): string | null {
   const video = document.querySelector<HTMLVideoElement>(
@@ -82,6 +109,8 @@ export function useBarcodeCameraScanner({
   const [effectiveCameraId, setEffectiveCameraId] = useState<string | null>(
     null
   );
+  const [region, setRegion] = useState<HTMLElement | null>(null);
+  const regionWidth = useSettledWidth(region);
   const qrCodeScannerRef = useRef<Html5Qrcode | null>(null);
   const isStoppingRef = useRef(false);
   const hasDecodedRef = useRef(false);
@@ -90,9 +119,7 @@ export function useBarcodeCameraScanner({
     if (!qrCodeScannerRef.current || isStoppingRef.current) return;
     isStoppingRef.current = true;
     try {
-      if (qrCodeScannerRef.current.isScanning) {
-        await qrCodeScannerRef.current.stop();
-      }
+      await stopIfRunning(qrCodeScannerRef.current);
     } catch (err) {
       console.error('Error stopping scanner:', err);
     } finally {
@@ -102,7 +129,7 @@ export function useBarcodeCameraScanner({
   }, []);
 
   useEffect(() => {
-    if (!isActive) return;
+    if (!isActive || !region || !regionWidth) return;
 
     let isMounted = true;
     hasDecodedRef.current = false;
@@ -129,7 +156,7 @@ export function useBarcodeCameraScanner({
         await new Promise((resolve) => setTimeout(resolve, 150));
         if (!isMounted) return;
 
-        const scanner = new Html5Qrcode(BARCODE_SCANNER_ELEMENT_ID, {
+        const scanner = new Html5Qrcode(region.id, {
           formatsToSupport: [
             Html5QrcodeSupportedFormats.EAN_13,
             Html5QrcodeSupportedFormats.EAN_8,
@@ -155,14 +182,17 @@ export function useBarcodeCameraScanner({
           {
             fps: 25,
             qrbox: (width: number, height: number) => {
-              const w = Math.max(50, Math.round(width * 0.9));
-              const h = Math.max(50, Math.round(height * 0.7));
+              const w = Math.min(width, Math.max(50, Math.round(width * 0.9)));
+              const h = Math.min(
+                height,
+                Math.max(50, Math.round(height * 0.7))
+              );
               return { width: w, height: h };
             },
             aspectRatio: 1.333333,
           },
           (decodedText: string) => {
-            if (hasDecodedRef.current) return;
+            if (!isMounted || hasDecodedRef.current) return;
             hasDecodedRef.current = true;
 
             playBeep();
@@ -178,7 +208,7 @@ export function useBarcodeCameraScanner({
         );
 
         if (!isMounted) {
-          if (scanner.isScanning) await scanner.stop();
+          await stopIfRunning(scanner);
           if (qrCodeScannerRef.current === scanner) {
             qrCodeScannerRef.current = null;
           }
@@ -207,17 +237,12 @@ export function useBarcodeCameraScanner({
 
     return () => {
       isMounted = false;
-      if (scannerInstance) {
-        try {
-          if (scannerInstance.isScanning) {
-            scannerInstance.stop().catch(console.error);
-          }
-        } catch {}
-      }
+      if (scannerInstance) stopIfRunning(scannerInstance).catch(console.error);
     };
-  }, [isActive, onDecode, selectedCameraId, stopScanner]);
+  }, [isActive, onDecode, region, regionWidth, selectedCameraId, stopScanner]);
 
   return {
+    regionRef: setRegion,
     cameraStatus,
     cameras,
     selectedCameraId,

@@ -536,7 +536,7 @@ work ends, `rate_limit_release` swaps the estimate for the metered cost.
 | Kind | Path | Reserved | Settled by |
 |---|---|---|---|
 | `meal` | `POST /api/analyze-meal` (typed meals, cheat mode; dish rescue and chunked Call 2 run inside it) | $0.03 | the stream's guard release (close or client abort) |
-| `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.01 | `withOcrGuard`'s `finally` |
+| `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.02 | `withOcrGuard`'s `finally` |
 | `shadow` | the legacy shadow candidate run | $0.03 | `withAiSpend` |
 | `debug` | `POST /api/analyze-meal/debug` | $0.05 | the route's `finally` |
 

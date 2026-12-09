@@ -19,7 +19,7 @@ export const aiSpendEstimatesUsd = {
   /** `/api/analyze-meal`, cheat mode included; dish rescue runs inside it. */
   meal: 0.03,
   /** Nutrition-label OCR, web action and REST route alike. */
-  labelOcr: 0.01,
+  labelOcr: 0.02,
   /** A legacy shadow candidate run. */
   shadow: 0.03,
   /** `/api/analyze-meal/debug`. */

@@ -73,6 +73,11 @@ export function useOcrCamera(isActive: boolean) {
     null
   );
 
+  const attachVideo = useCallback((video: HTMLVideoElement | null) => {
+    videoRef.current = video;
+    if (video) video.srcObject = streamRef.current;
+  }, []);
+
   const stopCamera = useCallback(() => {
     requestGenerationRef.current += 1;
     for (const track of streamRef.current?.getTracks() ?? []) track.stop();
@@ -222,7 +227,7 @@ export function useOcrCamera(isActive: boolean) {
   }, [stopCamera]);
 
   return {
-    videoRef,
+    videoRef: attachVideo,
     isCameraActive,
     cameraError,
     cameras,

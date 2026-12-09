@@ -1,5 +1,5 @@
 import '@/lib/__test-utils__/server-only-shim';
-import { scanNutritionLabelWithGemini } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
+import { scanNutritionPhoto } from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 
 const SAMPLE_URLS = [
   {
@@ -51,8 +51,9 @@ async function runTest() {
       const base64Data = Buffer.from(arrayBuffer).toString('base64');
       const mimeType = contentType.split(';')[0] || 'image/jpeg';
 
-      console.log(`Running Gemini OCR for ${item.name}...`);
-      const result = await scanNutritionLabelWithGemini({
+      console.log(`Reading ${item.name}...`);
+      const result = await scanNutritionPhoto({
+        allowEstimate: false,
         imageBase64: base64Data,
         mimeType,
       });
