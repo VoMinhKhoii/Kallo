@@ -204,7 +204,7 @@ export async function matchCardCandidates(
   ingredients: DecomposedIngredientV2[],
   db: AppDb,
   gemini: GeminiClient,
-  opts: { deadlineAt?: number; candidateLimit?: number } = {}
+  opts: { deadlineAt?: number } = {}
 ): Promise<IngredientV2MatchResult[] | null | typeof MATCH_EXPIRED> {
   const deadlineAt = Math.min(
     opts.deadlineAt ?? Number.POSITIVE_INFINITY,
@@ -262,7 +262,7 @@ export async function matchCardCandidates(
     );
     const candidates = eligible
       .filter((p) => allowed.has(p.info))
-      .slice(0, opts.candidateLimit ?? CARD_K)
+      .slice(0, CARD_K)
       .map(
         (p, rank): V2MatchCandidate => ({
           info: p.info,

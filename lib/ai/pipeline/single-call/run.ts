@@ -2,7 +2,10 @@ import { checkDecompositionLanguage } from '@/lib/ai/language/guard';
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
 import { createMatchingPrewarm } from '@/lib/ai/matching/match-ingredients';
 import { dropWholeDishRowsFromParts } from '@/lib/ai/matching/rank/part-vs-dish';
-import { DEFAULT_MATCH_CONCURRENCY } from '@/lib/ai/matching/retrieve/top-k-cascade';
+import {
+  DEFAULT_K,
+  DEFAULT_MATCH_CONCURRENCY,
+} from '@/lib/ai/matching/retrieve/top-k-cascade';
 import { createStreamedMatching } from '@/lib/ai/matching/streamed-matching';
 import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import { isPortionVesselEnabled } from '@/lib/ai/pipeline/config/portion-vessel-flag';
@@ -69,9 +72,7 @@ export async function analyzeMealSingleCall(
     decompositionModel: SINGLE_CALL_MODEL,
     nutritionModel: IDENTITY_MODEL,
   });
-  const streamedMatching = createStreamedMatching(db, gemini, {
-    candidateLimit: 10,
-  });
+  const streamedMatching = createStreamedMatching(db, gemini);
   const prewarmAbort = new AbortController();
   const stream = createSingleCallStream({
     emit,
@@ -181,7 +182,7 @@ export async function analyzeMealSingleCall(
           streamedMatching.match(
             flat.map((entry) => entry.ingredient),
             flat.map((entry) => entry.method),
-            { k: 10, concurrency: DEFAULT_MATCH_CONCURRENCY },
+            { k: DEFAULT_K, concurrency: DEFAULT_MATCH_CONCURRENCY },
             { deadlineAt: Date.now() + MATCHING_TIMEOUT_MS - 750 }
           ),
           MATCHING_TIMEOUT_MS

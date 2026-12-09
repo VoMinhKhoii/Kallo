@@ -53,7 +53,7 @@ describe('recordSingleCallRun', () => {
         anomalyTypes: [
           'single_call_run',
           'matching_without_vector_search',
-          'identity_check_failed:0:Error: timed out',
+          'identity_check_failed',
         ],
       })
     );

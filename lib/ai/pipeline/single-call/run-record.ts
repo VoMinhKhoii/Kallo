@@ -33,6 +33,11 @@ export function recordSingleCallRun(args: {
   console.info(
     `[single-call] ${args.result.mealItems.length} dishes, ${parts.length} parts, ${matched} with a row, ${args.totalMs} ms`
   );
+  if (args.identityFailures.length > 0) {
+    console.warn(
+      `[single-call] identity check failed on ${args.identityFailures.length} part(s): ${args.identityFailures[0].error}`
+    );
+  }
   const { trace } = args;
   if (!trace) return;
   try {
@@ -53,10 +58,7 @@ export function recordSingleCallRun(args: {
         ...(args.withoutVectorSearch > 0
           ? ['matching_without_vector_search']
           : []),
-        ...args.identityFailures.map(
-          (failure) =>
-            `identity_check_failed:${failure.ingredientIndex}:${failure.error}`
-        ),
+        ...(args.identityFailures.length > 0 ? ['identity_check_failed'] : []),
       ],
       ambiguityFlagCounts: {},
       rrf: {
