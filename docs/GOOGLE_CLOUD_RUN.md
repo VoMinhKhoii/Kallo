@@ -932,11 +932,12 @@ in trace logs. Raw meal text and model answers remain sensitive operator data.
 JSON response strings receive the same bounded recursive key filtering as
 structured payloads. Malformed responses containing sensitive key-value text
 are redacted in full; oversized response strings are omitted before parsing.
-The deployment operator must provision a **dedicated seven-day Logging bucket**,
-a sink filtered on `jsonPayload.kind="kallo_trace_v1"`, an exclusion with that
-same filter on `_Default`, and restricted sink-writer/reader IAM. Verify both
-routing and retention before relying on the seven-day policy. This code does
-not create or verify those resources and emits even when they are absent.
+The deployment operator must provision a **dedicated Logging bucket**
+(`kallo-traces`, global, kept 3,650 days since 2026-11-27), a sink filtered on
+`jsonPayload.kind="kallo_trace_v1"`, an exclusion with that same filter on
+`_Default`, and restricted sink-writer/reader IAM. Verify both routing and
+retention before relying on them. This code does not create or verify those
+resources and emits even when they are absent.
 Account deletion cascades the Postgres request row; Logging entries have no
 user ID and expire under the bucket policy, without per-entry deletion.
 
@@ -944,8 +945,9 @@ user ID and expire under the bucket policy, without per-entry deletion.
 
 Every line written to stdout is also sent to the `kallo-trace-ingest` Worker
 (kallo-aws-analytics repo, `trace-ingest/`), which keeps it in the
-`kallo-traces` D1 database for admin.kallo.fit: traces 14 days, flattened
-ingredient decisions 30 days. Same lines, same redaction, no user ID. It is on
+`kallo-traces` D1 database for admin.kallo.fit, with no scheduled deletion (owner,
+2026-11-27). The privacy policy states this retention, sections 5 and 7, so change
+both together. Same lines, same redaction, no user ID. It is on
 when both `TRACE_INGEST_URL` (repo variable, the Worker's `/v1/events` URL) and
 `TRACE_INGEST_SECRET` (Secret Manager `kallo-prod-trace-ingest-secret`, the
 same value as the Worker's `wrangler secret`) are set; the prod workflow mounts

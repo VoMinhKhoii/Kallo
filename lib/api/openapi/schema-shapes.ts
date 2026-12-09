@@ -157,7 +157,7 @@ const onboardingProfile = object(
       type: ['string', 'null'],
       format: 'date-time',
       description:
-        'When the user agreed to send meal text, label photos and ingredient search text to the third-party AI; null until they agree (or after they withdraw). AI endpoints answer 403 ai_consent_required while null.',
+        'When the user agreed to send meal text, scanned photos and ingredient search text to the third-party AI; null until they agree (or after they withdraw). AI endpoints answer 403 ai_consent_required while null.',
     },
   },
   ['userId', 'onboardingStep']

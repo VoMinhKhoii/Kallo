@@ -1,7 +1,7 @@
 ---
 title: Your data
 description: What Kallo stores, what reaches the AI model, and how to get it back or delete it.
-lastUpdated: '2026-09-25'
+lastUpdated: '2026-12-09'
 ---
 
 This is the readable summary. The full, legally operative version is the
@@ -60,17 +60,19 @@ happens on our servers **after** the model returns, so the underlying estimate i
 never bent toward your goal.
 </Callout>
 
-Your content is **not** used to train shared AI models. Kallo calls Gemini
-through Vertex AI on Google Cloud, where the enterprise terms say prompts and
-responses are not used to train Google's models. Google does cache inputs for up
-to 24 hours to reduce latency, and may retain a request for up to 30 days if a
-safety classifier flags it as suspicious — detail in the
-[privacy policy](/docs/legal/privacy).
+Your content is **not** used to train shared AI models. Meals and photos go to
+Anthropic (Claude) or Google (Gemini, on Google Cloud), and the business terms of
+both say what Kallo sends is not used to train their models. Anthropic deletes API
+requests within 30 days, or keeps them for up to 2 years if its safety systems
+flag them. For Gemini, Google caches inputs for up to 24 hours to reduce latency,
+and may retain a request for up to 30 days if a safety classifier flags it as
+suspicious. The [privacy policy](/docs/legal/privacy) has the details.
 
 ## Getting your data out
 
-**Settings → Account → Export my data** downloads a JSON file straight away, on
-the web and in the mobile app. It contains:
+**Export my data** downloads a JSON file straight away. It is in **Settings →
+Privacy** on the web and **Settings → Account** in the mobile app. The file
+contains:
 
 - **Account** — your id, email, when you signed up and last signed in, and your
   sign-in methods: each linked Google, Apple or email identity with its dates,
@@ -118,6 +120,10 @@ Google. Cancel in the store first. See [Kallo Premium](/docs/account/premium).
 
 Backups rotate on a cycle, so deleted data can sit in a backup briefly before
 being overwritten. During that window it is no longer used to serve the app.
+
+Diagnostic records of AI meal analyses stay after you delete a meal or your
+account. They hold the meal text and the AI's answers, without your account
+identifier, and have no end date. Kallo uses them to find and fix wrong estimates.
 
 ## Your rights
 

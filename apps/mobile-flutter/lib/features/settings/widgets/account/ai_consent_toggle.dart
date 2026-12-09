@@ -42,7 +42,7 @@ class _AiConsentToggleState extends ConsumerState<AiConsentToggle> {
 
   @override
   Widget build(BuildContext context) {
-    final bool onRecord = ref.watch(aiConsentProvider);
+    final bool onRecord = ref.watch(aiConsentOnRecordProvider);
     final consented = _optimistic ?? onRecord;
     return ListRow(
       icon: LucideIcons.sparkles300,

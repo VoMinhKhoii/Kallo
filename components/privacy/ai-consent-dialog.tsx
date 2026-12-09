@@ -15,9 +15,9 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 
 /**
- * The one-time ask before Kallo first sends anything to the third-party AI
- * (App Store 5.1.2(i)): who receives what, that it is not used for training,
- * and where to read more. "Continue" records consent; "Not now" sends nothing.
+ * The ask, once per consent text, before Kallo sends anything to the AI
+ * (App Store 5.1.2(i)): who receives what, what they never get, and where to
+ * read more. "Continue" records consent; "Not now" sends nothing.
  *
  * Controlled and presentational — `AiConsentProvider` owns when it opens and
  * what the answer does.
@@ -49,7 +49,7 @@ export function AiConsentDialog({
           </AlertDialogTitle>
           <AlertDialogDescription className="space-y-2 font-sans-display text-[14px] text-kallo-text-muted leading-relaxed">
             <span className="block">{t('body')}</span>
-            <span className="block">{t('training')}</span>
+            <span className="block">{t('shared')}</span>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <Link
