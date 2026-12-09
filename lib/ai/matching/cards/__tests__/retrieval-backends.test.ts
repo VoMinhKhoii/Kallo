@@ -95,17 +95,18 @@ describe('matchCardCandidates backends', () => {
     expect(result.candidates[0].info.matchType).toBe('fuzzy');
   });
 
-  it('uses the SQL search and the cached nutrition on the database path', async () => {
-    execute.mockResolvedValue([
-      { query_index: 1, food_composition_id: 'usda_brisket', similarity: 0.9 },
-    ]);
+  it('degrades to lexical arms without SQL vector search on the database path', async () => {
     resolveCardBackend.mockResolvedValue({ kind: 'db', catalog });
 
     const out = await matchCardCandidates([ing], db, gemini);
 
     const [result] = out as Exclude<typeof out, null | typeof MATCH_EXPIRED>;
-    expect(result.retrieval).toEqual({ vectorSource: 'db' });
-    expect(execute).toHaveBeenCalled();
+    expect(result.retrieval).toEqual({ vectorSource: 'none' });
+    expect(execute).not.toHaveBeenCalled();
+    expect(gemini.generateEmbeddingBatch).not.toHaveBeenCalled();
+    expect(result.candidates.map((c) => c.info.foodCompositionId)).toEqual([
+      'usda_brisket',
+    ]);
     expect(attach.mock.calls[0][2]).toEqual({ fresh: false });
   });
 

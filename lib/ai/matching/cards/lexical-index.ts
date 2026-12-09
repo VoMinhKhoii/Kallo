@@ -60,8 +60,18 @@ function buildSide(names: Map<string, Set<string>>, ascii: boolean): Side {
   return { strs, inv, hits: new Uint16Array(strs.length) };
 }
 
+export interface ScoredLexicalHit {
+  id: string;
+  score: number;
+}
+
 export interface LexicalIndex {
   search(query: string, k?: number): string[];
+  searchScored(
+    query: string,
+    k?: number,
+    minScore?: number
+  ): ScoredLexicalHit[];
 }
 
 /** `names`: row id → the names it can be found by. */
@@ -70,34 +80,42 @@ export function buildLexicalIndex(
 ): LexicalIndex {
   const raw = buildSide(names, false);
   const ascii = buildSide(names, true);
+  const searchScored = (
+    query: string,
+    k = 30,
+    minScore = 0
+  ): ScoredLexicalHit[] => {
+    const side = hasNoDiacritics(query) ? ascii : raw;
+    const tq = trigrams(query);
+    if (tq.size === 0) return [];
+    const touched: number[] = [];
+    for (const g of tq) {
+      const list = side.inv.get(g);
+      if (list) for (const i of list) if (side.hits[i]++ === 0) touched.push(i);
+    }
+    const best = new Map<string, [number, number]>();
+    for (const i of touched) {
+      const shared = side.hits[i];
+      side.hits[i] = 0;
+      const s = side.strs[i];
+      const score = Math.max(
+        shared / (tq.size + s.size - shared),
+        shared / tq.size
+      );
+      if (score < minScore) continue;
+      const b = best.get(s.row);
+      if (!b || score > b[0] || (score === b[0] && s.len < b[1]))
+        best.set(s.row, [score, s.len]);
+    }
+    return [...best]
+      .sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1])
+      .slice(0, k)
+      .map(([id, [score]]) => ({ id, score }));
+  };
   return {
+    searchScored,
     search(query, k = 30) {
-      const side = hasNoDiacritics(query) ? ascii : raw;
-      const tq = trigrams(query);
-      if (tq.size === 0) return [];
-      const touched: number[] = [];
-      for (const g of tq) {
-        const list = side.inv.get(g);
-        if (list)
-          for (const i of list) if (side.hits[i]++ === 0) touched.push(i);
-      }
-      const best = new Map<string, [number, number]>();
-      for (const i of touched) {
-        const shared = side.hits[i];
-        side.hits[i] = 0;
-        const s = side.strs[i];
-        const score = Math.max(
-          shared / (tq.size + s.size - shared),
-          shared / tq.size
-        );
-        const b = best.get(s.row);
-        if (!b || score > b[0] || (score === b[0] && s.len < b[1]))
-          best.set(s.row, [score, s.len]);
-      }
-      return [...best]
-        .sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1])
-        .slice(0, k)
-        .map(([row]) => row);
+      return searchScored(query, k).map((hit) => hit.id);
     },
   };
 }

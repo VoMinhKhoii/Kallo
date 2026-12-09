@@ -361,6 +361,9 @@ async function main() {
     );
   }
 
+  if (process.env.ANALYSIS_BUDGET_EVENTS_ENABLED === undefined) {
+    process.env.ANALYSIS_BUDGET_EVENTS_ENABLED = 'false';
+  }
   const dependencies = await loadPipeline(options.estimator);
   const results = applyEvalRelations(
     await mapConcurrent(selected, options.concurrency, (item) =>

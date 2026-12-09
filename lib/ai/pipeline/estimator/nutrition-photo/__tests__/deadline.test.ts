@@ -9,17 +9,17 @@ vi.mock('@/lib/ai/provider/provider', () => ({
     provider: 'ai-studio',
     apiKey: 'test-key',
   })),
-  createGeminiClient: vi.fn(() => ({ generateStructuredOutput })),
+  createPipelineLlm: vi.fn(() => ({ generateStructuredOutput })),
 }));
 
-import { scanNutritionLabelWithGemini } from '../label-ocr';
+import { scanNutritionPhoto } from '../nutrition-photo';
 
 afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
 });
 
-describe('scanNutritionLabelWithGemini deadline', () => {
+describe('scanNutritionPhoto deadline', () => {
   it('aborts a stalled provider at the end-to-end deadline', async () => {
     vi.useFakeTimers();
     generateStructuredOutput.mockImplementation(
@@ -31,9 +31,10 @@ describe('scanNutritionLabelWithGemini deadline', () => {
         })
     );
 
-    const scan = scanNutritionLabelWithGemini({
+    const scan = scanNutritionPhoto({
       imageBase64: 'unused-by-mock',
       mimeType: 'image/png',
+      allowEstimate: false,
       deadlineMs: 100,
     });
     const rejection = expect(scan).rejects.toMatchObject({
@@ -58,9 +59,10 @@ describe('scanNutritionLabelWithGemini deadline', () => {
         })
     );
 
-    const scan = scanNutritionLabelWithGemini({
+    const scan = scanNutritionPhoto({
       imageBase64: 'unused-by-mock',
       mimeType: 'image/png',
+      allowEstimate: false,
       abortSignal: controller.signal,
     });
     const rejection = expect(scan).rejects.toThrow('cancelled by caller');

@@ -1,6 +1,9 @@
 'use server';
 
-import { scanNutritionLabelWithGemini } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
+import {
+  NUTRITION_PHOTO_MODEL,
+  scanNutritionPhoto,
+} from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 import {
   logNutritionLabelMealSchema,
   scanNutritionLabelSchema,
@@ -11,6 +14,7 @@ import { scanWithStoredLabelImage } from '@/lib/domain/nutrition/label-images/la
 import { scanErrorCode } from '@/lib/domain/nutrition/ocr/error';
 import {
   NutritionOcrImageError,
+  prepareOcrImageForModel,
   validateNutritionLabelImage,
 } from '@/lib/domain/nutrition/ocr/image';
 import { OCR_MAX_IMAGE_BASE64_CHARS } from '@/lib/domain/nutrition/ocr/image-constants';
@@ -85,13 +89,19 @@ export async function scanNutritionLabelAction(input: {
     const scanned = await withOcrGuard(user.id, async (chargeGlobal) => {
       const parsed = parseScanInput(input);
       await validateNutritionLabelImage(parsed);
+      const prepared = await prepareOcrImageForModel(parsed);
       await chargeGlobal();
-      // The photo is kept best-effort, in parallel with the model call.
-      return scanWithStoredLabelImage({ userId: user.id, ...parsed }, () =>
-        scanNutritionLabelWithGemini({
-          imageBase64: parsed.imageBase64,
-          mimeType: parsed.mimeType,
-        })
+      let resolvedModel: string = NUTRITION_PHOTO_MODEL;
+      return scanWithStoredLabelImage(
+        { userId: user.id, ...prepared, model: () => resolvedModel },
+        () =>
+          scanNutritionPhoto({
+            ...prepared,
+            allowEstimate: true,
+            onModelResolved: (model) => {
+              resolvedModel = model;
+            },
+          })
       );
     });
 

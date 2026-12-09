@@ -26,9 +26,9 @@
   "notSignedIn": "Chưa đăng nhập.",
   "aiConsent": {
     "title": "Dùng AI để ước tính bữa ăn?",
-    "body": "Để ước tính dinh dưỡng, Kallo gửi mô tả bữa ăn bạn nhập, ảnh nhãn bạn quét và từ khoá bạn tìm nguyên liệu đến Gemini AI của Google (Vertex AI trên Google Cloud).",
-    "training": "Google không dùng dữ liệu này để huấn luyện mô hình. Bạn có thể tắt bất cứ lúc nào trong Cài đặt.",
-    "privacyLink": "Cách chúng tôi xử lý dữ liệu",
+    "body": "Kallo dùng Claude và Google Gemini để ước tính món ăn của bạn.",
+    "shared": "AI nhận bữa ăn, ảnh quét và từ khoá tìm kiếm của bạn, không bao giờ kèm tên hay email.",
+    "privacyLink": "Tìm hiểu thêm",
     "continue": "Tiếp tục",
     "notNow": "Để sau",
     "error": "Không thể lưu lựa chọn"

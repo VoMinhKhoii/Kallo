@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { carryAmount, type ScanAmount } from '@/lib/domain/scan/amount';
+import { draftOf, type ScanDraft } from '@/lib/domain/scan/editor';
 import type { ScanFood } from '@/lib/domain/scan/food';
 import { saveScanFood } from './save';
 
@@ -21,10 +22,12 @@ export function useScanResult({
   /** The server refused the save as Premium. */
   onLocked: () => void;
 }) {
-  const [typing, setTyping] = useState(false);
+  const [typing, setTypingState] = useState(false);
+  const [typedCode, setTypedCode] = useState('');
   const [editing, setEditing] = useState<{
     food: ScanFood;
     isNew: boolean;
+    draft: ScanDraft;
   } | null>(null);
   /** A food the user edited or typed — it wins over the scanned one. */
   const [editedFood, setEditedFood] = useState<ScanFood | null>(null);
@@ -37,6 +40,11 @@ export function useScanResult({
    *  a different food or amount is a different meal, and a new id. */
   const mealIdRef = useRef<string | null>(null);
 
+  const setTyping = useCallback((next: boolean) => {
+    setTypingState(next);
+    setTypedCode('');
+  }, []);
+
   const clear = useCallback(() => {
     mealIdRef.current = null;
     setTyping(false);
@@ -44,7 +52,7 @@ export function useScanResult({
     setEditedFood(null);
     setAmountState(null);
     setSaveError(null);
-  }, []);
+  }, [setTyping]);
 
   const finishEditing = useCallback(
     (food: ScanFood) => {
@@ -101,8 +109,13 @@ export function useScanResult({
   return {
     typing,
     setTyping,
+    typedCode,
+    setTypedCode,
     editing,
-    openEditor: (food: ScanFood, isNew: boolean) => setEditing({ food, isNew }),
+    openEditor: (food: ScanFood, isNew: boolean) =>
+      setEditing({ food, isNew, draft: draftOf(food) }),
+    changeDraft: (change: Partial<ScanDraft>) =>
+      setEditing((e) => e && { ...e, draft: { ...e.draft, ...change } }),
     cancelEditing: () => setEditing(null),
     finishEditing,
     editedFood,

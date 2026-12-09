@@ -782,7 +782,8 @@
     },
     "email": {
       "or": "or",
-      "sendCode": "Send code"
+      "sendCode": "Send code",
+      "checking": "Checking…"
     },
     "code": {
       "title": "Check your email",
@@ -1410,10 +1411,13 @@
       "edit": "Edit",
       "enterManually": "Enter manually",
       "foodName": "Food name",
+      "estimated": "Estimated: no readable table",
+      "estimateTitle": "Estimated nutrition",
       "fromLabel": "From the label",
+      "fromMenu": "From the menu",
       "inAmount": "In {amount}",
-      "labelFailedBody": "Make sure the whole table is in the photo.",
-      "labelFailedTitle": "Couldn't read the label",
+      "labelFailedBody": "Get the whole table or menu in the photo.",
+      "labelFailedTitle": "No nutrition numbers found",
       "labelTitle": "Extracted nutrition",
       "library": "Library",
       "light": "Light",
@@ -1423,7 +1427,7 @@
       "macronutrients": "Macronutrients",
       "missingValues": "Add a name, calories, protein, carbs and fat first.",
       "modeBarcode": "Barcode",
-      "modeLabel": "Nutrition label",
+      "modeLabel": "Nutrition",
       "newFood": "New food",
       "notANumber": "Enter a valid number",
       "notFoundBody": "Barcode {code} isn't in our database yet.",
@@ -1445,7 +1449,7 @@
       "portionCustom": "Custom",
       "portionPack": "Pack",
       "portionServing": "Serving",
-      "reading": "Reading the label",
+      "reading": "Reading the photo",
       "retake": "Retake photo",
       "scanAgain": "Scan again",
       "scanBarcode": "Scan barcode",
@@ -1539,7 +1543,7 @@
         "featureLocked": "Label scanning is a Premium feature. Go Premium to scan nutrition tables.",
         "permissionDenied": "Camera and photo access are off. Turn them on for Kallo in your phone's settings, or enter the values by hand.",
         "imageTooLarge": "That photo is too large to send. Take another one and it will be resized automatically.",
-        "aiConsentRequired": "Label scanning sends your photo to Google Gemini. Allow AI analysis to scan labels."
+        "aiConsentRequired": "Scanning uses Claude or Google Gemini to read your photo. Allow AI analysis to scan."
       }
     },
     "stagedMealCard": {
@@ -1553,9 +1557,9 @@
     "draftReplaced": "Draft replaced",
     "aiConsent": {
       "title": "Use AI to estimate your meals?",
-      "body": "To estimate nutrition, Kallo sends the meal descriptions you type, the label photos you scan and your ingredient searches to Google’s Gemini AI (Vertex AI on Google Cloud).",
-      "training": "Google doesn’t use them to train its models. You can turn this off anytime in Settings.",
-      "privacyLink": "How we handle your data",
+      "body": "Kallo uses Claude and Google Gemini to work out what’s in your food.",
+      "shared": "We share your meals, scan photos and searches with them, never your name or email.",
+      "privacyLink": "Learn more",
       "continue": "Continue",
       "notNow": "Not now",
       "error": "Couldn’t save your choice"
@@ -1968,7 +1972,7 @@
     },
     "aiConsent": {
       "label": "AI meal analysis",
-      "subline": "Sends meals, label photos and searches to Google Gemini",
+      "subline": "Uses Claude and Google Gemini",
       "error": "Couldn't update your AI choice"
     },
     "me": {

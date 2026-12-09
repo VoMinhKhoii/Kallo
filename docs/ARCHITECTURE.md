@@ -187,7 +187,7 @@ another domain module is a smell worth a second look.
 | `auth/` | session/profile guard, redirect and next-param safety, and the email-code request + its error copy (`email-code.ts`); `signing-keys/` holds the project's token-signing keys in memory so a session check never fetches them per request |
 | `crypto/` | dependency-free primitives on `node:crypto`: the ES256 JWT signer Apple's APNs and Sign in with Apple both need (`es256-jwt.ts`), and `secret-box.ts` — versioned AES-256-GCM for credentials held at rest |
 | `db/` | Drizzle schema and client |
-| `email/` | transactional send + templates |
+| `email/` | transactional send through the provider registry (Cloudflare, Resend, Amazon SES), the templates, and the admin-editable overrides (`docs/EMAIL.md`) |
 | `platform/` | runtime environment detection from the user agent |
 | `push/` | the native-push transport: the `PushSender` seam, the dependency-free APNs HTTP/2 sender, and the no-op used when the `APNS_*` vars are unset |
 | `route-template/` | the app's route tree as data (`app-route-patterns.ts`, checked against `app/` by a test) and `routeTemplate`, which redacts a URL path by segment position — shared by CSP reports and telemetry |
@@ -211,6 +211,7 @@ another domain module is a smell worth a second look.
 | `dashboard/` | dashboard aggregations |
 | `docs/` | in-app docs loader, toc, nav, search |
 | `ingredients/` | `search/` — the food-composition picker: recents, lexical + semantic arms, rank fusion, then `card-enrichment.ts` attaching each row's display fields in one query; `display/` — those fields from the row's food card: clean English name, a raw/cooked label only where the card says so, brand, and the vessel family its amount ruler offers |
+| `launch/` | the marketing launch engine run by the 15-minute tick: lucky numbers, the two Premium missions, the prize, and their emails (`store.ts` reads and writes, `outbox.ts` claims and renders emails, `tick.ts` runs one pass) — `docs/LAUNCH.md` |
 | `logging/` | meal logging and relog, plus the contracts its UI and hooks share: `types.ts`, `meal-input-handle.ts`, `stream-ticker.ts`; `manual-logging.ts` / `manual-display.ts` — manual logging's rows, totals, default meal title, and what its sheets print and compute (subtitle, vessel default, gram steps); `drafts/` owns account-scoped browser persistence and the account-exit write barrier |
 | `meals/` | dish quantity edits and the macro rescaling they imply, plus `meal-edit/` (the meal edit dialog's model: servings, amount and whole-meal steps per dish, and the saved/unsaved payloads it produces; Dart twin in the Flutter `logic/meal_edit/`), `save/` (the optimistic-meal builders and the cache choreography a save runs through) and `query-keys.ts`, the cache addresses that write side shares with `hooks/meals/` |
 | `notifications/` | the activity layer's shared vocabulary: `types.ts`, `group-keys.ts` (the aggregation identities), `notify.ts` (the single write path producers call inside their tx), the isomorphic `contracts.ts`, the after-commit push fan-out (`push.ts` + its server-side `push-copy.ts` templates, `push-devices.ts`, the one owner of `push_tokens` rows: registration, iOS token reads, booking APNs results), plus `client.ts` and `query-keys.ts` |
@@ -218,7 +219,7 @@ another domain module is a smell worth a second look.
 | `nutrition/` | nutrition overview, catalog, pattern analysis, plus the OCR label contracts (`ocr/schema.ts`, `ocr/camera-types.ts`) its UI and hooks share, and `label-images/` — keeping each scanned label photo with its scan outcome (private `nutrition-labels` R2 bucket + `nutrition_label_images`) |
 | `scan/` | what the scan dialog computes on a scanned product or label before it is saved: `amount.ts` (the gram clamp, per-100g scaling and mode→grams resolution the quantity picker runs on), plus the editor, food, format and nutrient helpers |
 | `onboarding/` | onboarding steps, schemas, TDEE, country data; actions validate full profile writes and step-keyed partial writes before reading or updating a profile; country fields use the existing 100-character bound and exclude angle brackets and embedded CR/LF; partial Settings edits and empty skips remain valid |
-| `privacy/` | consent to third-party AI processing (App Store 5.1.2(i)): `ai-consent.ts` (the server gate every AI entry point asks — `hasAiConsent` / `assertAiConsent`, 403 `ai_consent_required`) and `consent-gate.ts` (the `AiConsentGate` interface the client entry-point hooks receive) |
+| `privacy/` | consent to third-party AI processing (App Store 5.1.2(i)): `ai-consent.ts` (the server gate every AI entry point asks — `hasAiConsent` / `assertAiConsent`, 403 `ai_consent_required`), `consent-status.ts` (whether a consent is older than the current text, so the client asks again: [ADR 0038](adr/0038-ask-again-when-the-consent-is-older-than-its-text.md)) and `consent-gate.ts` (the `AiConsentGate` interface the client entry-point hooks receive) |
 | `settings/` | the contracts the settings dialog, its pages and hooks share: `pages.ts` (page ids, rail groups, the `?settings=` URL param), `profile-form.ts` (the profile form's data model) |
 | `social/` | `identity/` `feed/` `shares/` `chat/` — the circle and its group chats, plus `query-keys.ts`, the cache addresses its write side shares with `hooks/social/`; `moderation/` (App Store 1.2): `blocks.ts` (the one symmetric block predicate over `user_blocks`, and the pair lock block/accept/remove share), `removals.ts` (`hasRemoved` over `friend_removals`: a removed friend cannot reconnect through the remover's link), `text-filter.ts` over the curated `objectionable-terms.ts` (422 `objectionable_content` on UGC writes), and `report-targets.ts` (resolves a reported target to its owner, gated on what the reporter could see ignoring blocks). Visibility seams every read folds in: `shares/share-visibility.ts` (`shareAccessSql` for share-by-id, `groupShareVisibleSql` for group reads), `chat/message-visibility.ts` (`visibleChatMessageSql`) and `shares/shareable-meal.ts` (the text filter at the moment a meal becomes visible to others) |
 | `waitlist/` | signup, confirm, token |
@@ -240,7 +241,7 @@ another domain module is a smell worth a second look.
 
 | Folder | Concern | Status |
 |---|---|---|
-| `provider/` | the only folder allowed to touch an LLM SDK: Gemini (AI Studio / Vertex), plus `claude/` — Claude structured output and the router that sends `claude-*` models there with a per-call Gemini fallback (`createPipelineLlm`) | ok |
+| `provider/` | the only folder allowed to touch an LLM SDK: Gemini (AI Studio / Vertex), plus `claude/` — Claude structured output (text + supported base64 images) and the router that sends `claude-*` models there with a per-call Vertex Claude → Gemini fallback (`createPipelineLlm`) | ok |
 | `cost/` | the model rate card, mirrored by `scripts/bench/ai-cost.sql` (`docs/AI_COST.md`); the per-request spend meter the provider layer feeds (`spend-meter.ts`) and the brake wrapper over it (`ai-spend.ts`, `docs/RATE_LIMITING.md`) | ok |
 | `types/` | the shared vocabulary, split by stage | ok |
 | `cache/` | every pipeline cache in one place | ok |
@@ -251,6 +252,8 @@ another domain module is a smell worth a second look.
 | `language/` | language detect + guard | ok |
 | `pipeline/` | `contracts/ config/ grounded/ estimator/ resolve/ assemble/ stream/ telemetry/ legacy/` | ok |
 | `pipeline/estimator/` | provider-agnostic Call-2 seam | **reference shape** |
+| `pipeline/estimator/nutrition-photo/` | the Nutrition photo reader: one call reads a nutrition table, a menu card, or a pack with no table (estimated and marked, ADR 0037); runs `claude-sonnet-5-5` through `createPipelineLlm` with Vertex Claude → `gemini-3.1-flash-lite` (`MINIMAL`) fallback | ok |
+| `pipeline/estimator/label-ocr/` | printed nutrition-table tokens → app units, used by `nutrition-photo/` | ok |
 | `pipeline/grounded/call-two/selector/` | per-ingredient candidate selector beside Call 2: re-ranks Call 2's candidates against the user's words, overrides only mass-equivalent rows | ok |
 | `pipeline/grounded/review.ts` | reviews Call 2's row picks around the rescue (`reviewPicks`, the one entry): a row contradicting Call 2's own estimate becomes a rejection; a fried dish's separate oil is dropped when its foods matched rows that are already fried; last, weighed dishes are scaled (`resolve/served-mass.ts`) | ok |
 | `pipeline/grounded/rescue/` | dish rescue: an ingredient Call 2 rejects, or a mixed dish logged as one ingredient, is re-run as a mini-meal and replaced by its single foods, scaled to the main run's shipped mass | ok |
@@ -303,7 +306,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `logging/sidebar/calendar/` | the sidebar's month-picker dialog: DayPicker config (`timeline-calendar-panel.tsx`, loaded on demand), the per-day calorie ring and its day button, the legend | ok |
 | `nutrition/` | nutrition page — primitives/rows/sections/states | **reference shape** |
 | `onboarding/` | onboarding wizard and screens | split |
-| `privacy/` | `AiConsentProvider` (the app-wide AI-processing consent state, mounted in the `(app)` layout) and the one-time consent dialog it opens; its `gate` goes to the two transports that own the ask — `useStreamAnalysis` (every meal analysis) and `useNutritionOcr` (label scans) | ok |
+| `privacy/` | `AiConsentProvider` (the app-wide AI-processing consent state, mounted in the `(app)` layout) and the consent dialog it opens once per consent text; its `gate` goes to the two transports that own the ask — `useStreamAnalysis` (every meal analysis) and `useNutritionOcr` (label scans) | ok |
 | `providers/` | root client providers: TanStack Query, the auth listener that keeps PostHog/Sentry identity in step, and `ComposerDraftSession` (purges composer storage on `SIGNED_OUT`, even without telemetry); `theme/` paints Settings → Appearance onto the app's own pages (a before-paint script plus an applier that re-reads the stored choice on every reveal, so pages kept alive by Next never disagree) and forces the marketing pages light (`LightOnly`) | split |
 | `settings/` | `dialog/` (the settings dialog: desktop rail, phone sheet, page switch) and `chrome/` (the rows every page renders into) plus one folder per panel — `account/` `appearance/` `feedback/` `identity/` `privacy/` `profile/` `reminders/` `sharing/` | ok |
 | `shared/` | cross-feature UI atoms | split |

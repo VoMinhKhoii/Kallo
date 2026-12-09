@@ -113,32 +113,17 @@ jobs:
           echo "::add-mask::$encoded_db_url"
           { echo 'PROD_DATABASE_URL<<EOF'; echo "$db_url"; echo 'EOF'; } >> "$GITHUB_ENV"
           { echo 'PROD_DATABASE_URL_ENCODED<<EOF'; echo "$encoded_db_url"; echo 'EOF'; } >> "$GITHUB_ENV"
-      # Strings added without vectors need the deploy's embedding backfill
-      # before any build can include them, so they go straight to a deploy.
-      # Otherwise the serving commit's builder answers with the build for
-      # today's data: the pinned one when nothing changed.
       - name: Compare the card data with the serving build
         id: compare
         if: steps.serving.outputs.check == 'true'
         env:
           SERVING_URI: ${{ steps.serving.outputs.uri }}
+          AI_PROVIDER: vertex
+          GOOGLE_CLOUD_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          GOOGLE_CLOUD_LOCATION: global
+          GOOGLE_CLOUD_EMBEDDING_LOCATION: asia-southeast1
         run: |
           set -euo pipefail
-          pending="$(psql "$PROD_DATABASE_URL_ENCODED" -X -v ON_ERROR_STOP=1 -A -t \
-            -c 'SELECT count(*) FROM food_card_texts WHERE embedding IS NULL' \
-            | tr -d '[:space:]')"
-          # Anything but a count fails the run: read as "not 0", it would
-          # dispatch a deploy every night.
-          if ! [[ "$pending" =~ ^[0-9]+$ ]]; then
-            echo "::error::Could not count card strings needing embeddings (got '$pending')."
-            exit 1
-          fi
-          echo "Card strings needing embeddings: $pending"
-          if [ "$pending" != "0" ]; then
-            echo "stale=true" >> "$GITHUB_OUTPUT"
-            echo "reason=$pending card strings need embeddings" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           cd serving
           GITHUB_ENV= DATABASE_URL="$PROD_DATABASE_URL" \
             bun scripts/data/food-cards/search-artifact/build-search-artifact.ts \

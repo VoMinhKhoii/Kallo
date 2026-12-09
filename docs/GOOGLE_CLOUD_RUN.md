@@ -209,6 +209,11 @@ Create or confirm these resources:
   - `kallo-prod-revenuecat-webhook-secret`
   - `kallo-prod-cloudflare-email-api-token` (`CLOUDFLARE_EMAIL_API_TOKEN`; the
     account id comes from the `R2_ACCOUNT_ID` variable as `CLOUDFLARE_ACCOUNT_ID`)
+  - `kallo-prod-resend-api-key` (`RESEND_API_KEY`, send-only; the fallback when
+    Cloudflare refuses an email, see `docs/EMAIL.md`)
+  - `kallo-prod-ses-access-key-id` and `kallo-prod-ses-secret-access-key`
+    (`SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`; the send-only IAM user for
+    the Amazon SES fallback)
   - `kallo-prod-send-email-hook-secret`
   - `kallo-prod-apns-key-p8`
   - optional: `kallo-prod-apple-signin-key-p8` and
@@ -232,26 +237,27 @@ pre-deploy validation.
 
 ## Card search artifact
 
-Each prod deploy builds the card search artifact after the card-embedding
-backfill (`scripts/data/food-cards/search-artifact/`): the card catalog rows,
-every card string's vector, and an HNSW index over them, so matching can search
-in the container instead of in Supabase. The builder fingerprints the card data
-in Postgres (one small row back) and reuses the published build when the data,
+Each prod deploy builds the card search artifact (`scripts/data/food-cards/search-artifact/`): the card catalog rows,
+every card string's vector, and an HNSW index over them, so matching and manual ingredient search run
+in the container instead of in Supabase. The builder fingerprints `food_cards` and the matchable
+`vietnamese_food_composition` rows in Postgres (one small row back) and reuses the published build when the data,
 the format, the search parameters and the builder's own code are unchanged;
-otherwise it reads a consistent snapshot (~90 MB), builds the index on one
-thread (the same data always gives the same bytes), and runs a parity gate
-before uploading anything: on ~30 fixed sample queries the index must match an
-exact search (recall@30 ≥ 0.97 on average, ≥ 0.8 for 90% of samples), and every row
-`match_food_card_texts` returns must have a string whose similarity, computed
-by the artifact's search code, equals the database's within 1e-4. Every query
-runs in an explicit READ ONLY transaction.
+otherwise it derives every card string from `food_cards` + `vietnamese_food_composition`, loads existing
+embeddings from the bucket's embedding store (`f1/by-key/embeddings.json`, seeding from legacy
+`food_card_texts` on the first run), embeds any new strings via Vertex (`gemini-embedding-001`),
+builds the index on one thread (the same data always gives the same bytes), and runs a self-contained
+parity gate before uploading anything: on 30 sampled queries (15 self queries + 15 pair blends) the index must
+match exact search (recall@30 ≥ 0.97 on average, ≥ 0.8 for 90% of samples), every self query must retrieve
+all rows linked to that string at similarity ≥ 0.999, and every hit's score must match `stringSimilarity`
+within 1e-4. Every Postgres query runs in an explicit READ ONLY transaction.
 
-Layout, all immutable (created with `ifGenerationMatch=0`):
+Layout, all immutable (created with `ifGenerationMatch=0`), except the two pointers under `f1/by-key/`:
 
 - `gs://kallo-prod-card-search/f1/<buildId>/{catalog.json,texts.f16,text-rows.json,index.usearch,manifest.json}`
+- `gs://kallo-prod-card-search/f1/embeddings/<sha256>/{texts.json,vectors.f16}` — durable card-string embedding cache
+- `gs://kallo-prod-card-search/f1/by-key/embeddings.json` — pointer to the latest embedding cache snapshot
 - `gs://kallo-prod-card-search/f1/by-key/<key>.json` — which build serves a
-  given (data fingerprint, spec) key; the only objects ever overwritten, and
-  only by `--force`
+  given (data fingerprint, spec) key; overwritten only by `--force`
 
 The step prints `CARD_INDEX_URI=gs://kallo-prod-card-search/f1/<buildId>`,
 exports it to the job, records it in the deploy record, and passes it to the
@@ -261,9 +267,9 @@ an older revision can always load the build it was deployed with.
 At runtime (`lib/ai/matching/cards/search-index/`) each container loads its
 pinned build once, at boot: the catalog on the main thread, the vectors and
 HNSW index in a worker thread, which self-tests the build before serving.
-Matching then searches in the container; while the build loads, after a
-failure, or with no build pinned, it uses the database path
-(`match_food_card_texts`). `/api/healthz` reports one word for it,
+Matching and manual ingredient search then run in the container; while the build loads, after a
+failure, or with no build pinned, retrieval degrades to the in-memory lexical card index
+without querying Postgres vector tables. `/api/healthz` reports one word for it,
 `"cardIndex":"disabled|loading|ready|failed"`, without changing its status
 code. The deploy's smoke check requires a healthy `ready` answer within 60 s
 (polling through `failed`: the app retries a failed load up to three times, on
@@ -276,7 +282,7 @@ while a request is in flight, and a timer-started retry on an idle container
 timed out every read and used up all three retries within minutes (2026-11-03
 and 2026-11-05, on containers started by a crawler burst that then got no
 traffic). A failure is a log line; only running out of retries goes to Sentry,
-because only then does the container search the database for the rest of its
+because only then does the container stay on lexical-only matching for the rest of its
 life.
 
 A new container loads the build **before it takes traffic**. Cloud Run gives a
@@ -325,7 +331,7 @@ build that does not load, not a flake to retry around.
 - **Rollback.** Moving traffic back to an older revision keeps that
   revision's build. Redeploying an older commit rebuilds from today's database
   if that commit has the builder; a commit without it gets `CARD_INDEX_URI=`
-  (empty: the database path).
+  (empty).
 - **Card data changed outside a deploy** (`translate-usda`, `sync-cards.ts`,
   NIN scripts, SQL by hand): running containers keep their pinned build, so a
   new or renamed food is not searchable until a deploy rebuilds it (nutrition
@@ -333,7 +339,7 @@ build that does not load, not a flake to retry around.
   meal). `card-index-refresh.yml` closes the gap: nightly at 02:00 Vietnam
   time, and when `translate-usda.yml` finishes, it runs the serving commit's
   builder against today's data and, when the build differs from the one the
-  serving revision is pinned to (or card strings await embeddings), dispatches
+  serving revision is pinned to, dispatches
   the prod deploy of that same commit, never main's tip; the deploy waits for
   approval like any other. That deploy carries `expected_serving_sha`: after
   approval, under the lease, it stops before changing anything unless that
@@ -344,11 +350,12 @@ build that does not load, not a flake to retry around.
   script reported a held lease as acquired. The refresh skips while a prod deploy is open, while traffic is
   split, and when the kill switch is on. Run it by hand after a data edit:
   `gh workflow run card-index-refresh.yml --ref main`.
-- **Kill switch.** `CARD_INDEX_ENABLED=false` sends every search back to the
-  database. `--update-env-vars` merges, so it stays set across deploys until
-  removed. A service update creates a revision from the service template,
-  which after a failed smoke is the unpromoted candidate, so check where
-  traffic is first:
+- **Kill switch.** `CARD_INDEX_ENABLED=false` disables the vector search worker
+  and puts every meal and manual search on in-memory lexical-only matching (no
+  Postgres vector fallback). `--update-env-vars` merges, so it stays set across
+  deploys until removed. A service update creates a revision from the service
+  template, which after a failed smoke is the unpromoted candidate, so check
+  where traffic is first:
 
   ```bash
   gcloud run services describe kallo-prod --region=asia-southeast1 \
@@ -362,11 +369,8 @@ build that does not load, not a flake to retry around.
 
   To turn it back on: `--remove-env-vars=CARD_INDEX_ENABLED`.
 
-  On the database path, each matching call has 9 s in all (the vector search
-  8 s, nutrition a 1 s reserve) and a cold container's catalog load now counts
-  inside it, so with the kill switch on a cold container matches more meals on
-  the word arms alone than before; before, the same wait could run past the
-  10 s stage deadline and fail the meal instead.
+  Use it only as a last resort when the native vector worker itself is crashing
+  or hanging, because disabling it drops semantic vector recall until re-enabled.
 - **A hung worker.** A search gets at most 2 s; the worker is replaced after
   three searches in a row that had the full 2 s and still got no answer, spread
   over at least 2 s (one stall that times out several searches at once is not
@@ -420,9 +424,9 @@ owner's gcloud login):
 ```bash
 # Build and gate without uploading:
 DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifact.ts --dry-run --out /tmp/card-artifact
-# Publish, replacing the build for the current key. Required after
-# re-embedding card strings under unchanged ids, which the fingerprint only
-# samples:
+# Publish, replacing the build for the current key (reuses cached vectors from
+# f1/by-key/embeddings.json; changing EMBEDDING_MODEL in spec.ts automatically
+# discards the old-model cache and re-embeds all strings):
 DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifact.ts --bucket kallo-prod-card-search --force
 ```
 
@@ -457,6 +461,12 @@ To start the trial:
 To stop it, `gh variable delete PIPELINE_MODEL_PROFILE` and deploy. The secret is
 mounted only while the variable is `haiku`; with `haiku` set and the secret
 missing or unreadable, the deploy fails before it starts.
+
+Nutrition photo scans (`lib/ai/pipeline/estimator/nutrition-photo/`) use the
+same three-step waterfall with `claude-sonnet-5-5` (Sonnet on the Claude API →
+Vertex Sonnet → `gemini-3.1-flash-lite` at `MINIMAL` thinking). The key is
+mounted only while `PIPELINE_MODEL_PROFILE=haiku`; without it, scans fall
+through to Gemini without failing.
 
 ## Recommended naming
 
@@ -566,8 +576,8 @@ export GCP_RUNTIME_SERVICE_ACCOUNT="$GCP_RUNTIME_SA_ID@$GCP_PROJECT_ID.iam.gserv
 The deployer must be able to push images, create/update/delete Cloud Run
 services, attach the runtime service account, access Secret Manager for
 pre-deploy validation and database reset operations, and call Vertex AI — the
-"Backfill food embeddings" deploy step runs `scripts/db/backfill_embeddings.ts`
-with `AI_PROVIDER=vertex` under the deployer's own ADC.
+"Build card search artifact" deploy step embeds new card strings via Vertex AI
+(`AI_PROVIDER=vertex`) under the deployer's own ADC.
 
 ```bash
 gcloud projects add-iam-policy-binding "$GCP_PROJECT_ID" \
@@ -892,12 +902,15 @@ Run these after setup:
 
 ## Structured pipeline trace capture
 
-`TRACE_LOG_ENABLED` defaults to **on**. It controls additional stdout capture,
-independently of `PIPELINE_TRACE_ENABLED` (the existing Postgres payload writer).
-Dual capture preserves admin detail, replay and ingredient views. Set
-`TRACE_LOG_ENABLED=false` to stop stdout details while keeping Postgres writes
-and request summary updates. No Cloud Logging API call or credential is needed
-by the writer; Cloud Run collects its single-line structured stdout JSON.
+`TRACE_LOG_ENABLED` defaults to **on**. It controls both stdout trace emission
+and the Cloudflare D1 copy (`kallo-trace-ingest`). `PIPELINE_TRACE_ENABLED`
+only registers `prompt_versions` rows for trace correlation; legacy Postgres
+writes to `pipeline_stage_logs` and `pipeline_llm_calls` are retired. Do **not**
+set `TRACE_LOG_ENABLED=false` expecting a Postgres fallback — turning it off
+drops all stage and LLM detail (only `pipeline_requests` summaries and
+`analysis_model_budget_events` remain). No Cloud Logging API call or credential
+is needed by the writer; Cloud Run collects its single-line structured stdout
+JSON.
 
 Entries have `severity=INFO`, `message=kallo_trace_v1` and
 `jsonPayload.kind=kallo_trace_v1`. Event types are `request`, `stage`, `llm` and
@@ -916,7 +929,8 @@ preserve Unicode surrogate pairs. Total serialized output is capped at
 missing payload after that cap. Serialization and writes are synchronous and
 bounded, never awaited. Synchronous failures and stdout backpressure drop
 capture; there is no drain wait, remote retry or delivery guarantee. Downstream
-readers must accept incomplete traces and fall back to retained Postgres data.
+readers (admin.kallo.fit) read Cloudflare D1 first and fall back to Cloud
+Logging for incomplete captures.
 
 Payload filtering drops user IDs, user-context objects, email/image/credential
 fields, email-like text, URLs and data URLs. Images and signed URLs never belong
@@ -924,11 +938,12 @@ in trace logs. Raw meal text and model answers remain sensitive operator data.
 JSON response strings receive the same bounded recursive key filtering as
 structured payloads. Malformed responses containing sensitive key-value text
 are redacted in full; oversized response strings are omitted before parsing.
-The deployment operator must provision a **dedicated seven-day Logging bucket**,
-a sink filtered on `jsonPayload.kind="kallo_trace_v1"`, an exclusion with that
-same filter on `_Default`, and restricted sink-writer/reader IAM. Verify both
-routing and retention before relying on the seven-day policy. This code does
-not create or verify those resources and emits even when they are absent.
+The deployment operator must provision a **dedicated Logging bucket**
+(`kallo-traces`, global, kept 3,650 days since 2026-11-27), a sink filtered on
+`jsonPayload.kind="kallo_trace_v1"`, an exclusion with that same filter on
+`_Default`, and restricted sink-writer/reader IAM. Verify both routing and
+retention before relying on them. This code does not create or verify those
+resources and emits even when they are absent.
 Account deletion cascades the Postgres request row; Logging entries have no
 user ID and expire under the bucket policy, without per-entry deletion.
 
@@ -936,8 +951,9 @@ user ID and expire under the bucket policy, without per-entry deletion.
 
 Every line written to stdout is also sent to the `kallo-trace-ingest` Worker
 (kallo-aws-analytics repo, `trace-ingest/`), which keeps it in the
-`kallo-traces` D1 database for admin.kallo.fit: traces 14 days, flattened
-ingredient decisions 30 days. Same lines, same redaction, no user ID. It is on
+`kallo-traces` D1 database for admin.kallo.fit, with no scheduled deletion (owner,
+2026-11-27). The privacy policy states this retention, sections 5 and 7, so change
+both together. Same lines, same redaction, no user ID. It is on
 when both `TRACE_INGEST_URL` (repo variable, the Worker's `/v1/events` URL) and
 `TRACE_INGEST_SECRET` (Secret Manager `kallo-prod-trace-ingest-secret`, the
 same value as the Worker's `wrangler secret`) are set; the prod workflow mounts

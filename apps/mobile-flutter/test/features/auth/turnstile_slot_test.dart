@@ -43,4 +43,24 @@ void main() {
       TurnstileSlot.interactiveHeight,
     );
   });
+
+  testWidgets('screen readers reach it only when it needs a tap', (
+    tester,
+  ) async {
+    for (final interactive in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TurnstileSlot(
+            interactive: interactive,
+            child: const Text('check'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel('check'),
+        interactive ? findsOneWidget : findsNothing,
+      );
+    }
+  });
 }

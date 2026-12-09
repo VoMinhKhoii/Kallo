@@ -6,7 +6,7 @@
  */
 
 import sharp from 'sharp';
-import { NUTRITION_LABEL_OCR_MODEL } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
+import { NUTRITION_PHOTO_MODEL } from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 import { AppError } from '@/lib/core/errors/app-error';
 import { safeError } from '@/lib/core/errors/safe-error';
 import {
@@ -28,6 +28,7 @@ export interface LabelImageInput {
   /** Already validated by `validateNutritionLabelImage`. */
   imageBase64: string;
   mimeType: OcrImageMimeType;
+  model?: string | (() => string);
 }
 
 /** The object actually written to the bucket: the re-encoded photo. */
@@ -139,7 +140,8 @@ async function removeOrphanedImage(stored: StoredLabelImage): Promise<void> {
  */
 export async function insertScanRow(
   stored: StoredLabelImage,
-  outcome: ScanOutcome
+  outcome: ScanOutcome,
+  model: string = NUTRITION_PHOTO_MODEL
 ): Promise<boolean> {
   try {
     await db.insert(nutritionLabelImages).values({
@@ -151,7 +153,7 @@ export async function insertScanRow(
       status: outcome.status,
       result: outcome.status === 'succeeded' ? outcome.result : null,
       errorCode: outcome.status === 'failed' ? outcome.errorCode : null,
-      model: NUTRITION_LABEL_OCR_MODEL,
+      model,
       latencyMs: outcome.latencyMs,
     });
     return true;

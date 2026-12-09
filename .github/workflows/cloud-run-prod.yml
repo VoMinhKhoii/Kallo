@@ -194,75 +194,8 @@ jobs:
         run: yes | supabase db push --db-url "$PROD_DATABASE_URL_ENCODED"
       - name: Verify migrations applied
         run: node ./scripts/cloud-run/shared-db.mjs assert-migrations-applied --db-url "$PROD_DATABASE_URL" --migrations-dir ./supabase/migrations
-      # Curation migrations insert food rows with a NULL embedding, and every
-      # match function filters `WHERE vfc.embedding IS NOT NULL` — so an
-      # un-embedded row is silently invisible to the matcher. The script selects
-      # only `WHERE embedding IS NULL`, making it idempotent and resumable: a run
-      # that fails or times out is simply retried by the next deploy.
-      #
-      # Gate on the DB rather than on which migrations are pending: asking for
-      # the actual NULL count is authoritative, and it also catches rows left
-      # behind by an earlier partial run that a migration-list check would miss.
-      # Most deploys carry no curation, so this skips the install and the Gemini
-      # calls entirely.
-      - name: Check for rows needing embeddings
-        id: embed_check
-        run: |
-          # pipefail: without it the pipe below would report tr's status, so a
-          # failed psql would silently yield an empty count.
-          set -euo pipefail
-          pending="$(psql "$PROD_DATABASE_URL_ENCODED" -X -v ON_ERROR_STOP=1 -A -t \
-            -c 'SELECT count(*) FROM vietnamese_food_composition WHERE embedding IS NULL' \
-            | tr -d '[:space:]')"
-          echo "Rows needing embeddings: $pending"
-          echo "pending=$pending" >> "$GITHUB_OUTPUT"
-      # Food-card strings (seeded by *_seed_food_cards.sql) need vectors before
-      # card retrieval switches on; the matcher keeps the legacy path until every
-      # card string is embedded. The table check is its own statement: Postgres
-      # resolves a table at parse time, so a CASE cannot guard the count when an
-      # older DEPLOY_SHA has no card tables.
-      - name: Check for food-card strings needing embeddings
-        id: card_embed_check
-        run: |
-          set -euo pipefail
-          exists="$(psql "$PROD_DATABASE_URL_ENCODED" -X -v ON_ERROR_STOP=1 -A -t \
-            -c "SELECT to_regclass('public.food_card_texts') IS NOT NULL" \
-            | tr -d '[:space:]')"
-          pending=0
-          if [ "$exists" = "t" ]; then
-            pending="$(psql "$PROD_DATABASE_URL_ENCODED" -X -v ON_ERROR_STOP=1 -A -t \
-              -c 'SELECT count(*) FROM food_card_texts WHERE embedding IS NULL' \
-              | tr -d '[:space:]')"
-          fi
-          echo "Card strings needing embeddings: $pending"
-          echo "pending=$pending" >> "$GITHUB_OUTPUT"
-      # A failure here deliberately fails the deploy: a row that never gets
-      # embedded is dead weight, and a silently skipped backfill is worse than a
-      # red build. The script verifies that no rows in its scope remain NULL after
-      # the batches complete. The timeout keeps a stuck run from holding the prod
-      # lease for the job's full 110 minutes.
-      #
-      # Runs on Vertex (the same provider the service below is deployed with) via
-      # the deployer service account's ADC — no API key is fetched or exported.
-      # That SA needs roles/aiplatform.user on ${{ vars.GCP_PROJECT_ID }}; without
-      # it the script fails on the first embedContent call. On Vertex the batch
-      # pacing drops from 35s to 2s (the 35s existed only for the AI Studio free
-      # tier's 100 req/min), so the step is no longer rate-limit bound.
-      # Every deploy: the card search artifact step below runs bun scripts too.
       - uses: ./.github/actions/setup-bun
-      - name: Backfill food embeddings
-        if: steps.embed_check.outputs.pending != '0'
-        timeout-minutes: 15
-        env:
-          DATABASE_URL: ${{ env.PROD_DATABASE_URL }}
-          AI_PROVIDER: vertex
-          GOOGLE_CLOUD_PROJECT: ${{ vars.GCP_PROJECT_ID }}
-          GOOGLE_CLOUD_LOCATION: global
-        run: bun scripts/db/backfill_embeddings.ts
-      # First run embeds ~71k strings (~11 min on Vertex at the script's pacing);
-      # later deploys only embed strings a card migration added or changed.
-      - name: Backfill food-card embeddings
-        if: steps.card_embed_check.outputs.pending != '0'
+      - name: Build card search artifact
         timeout-minutes: 30
         env:
           DATABASE_URL: ${{ env.PROD_DATABASE_URL }}
@@ -270,19 +203,6 @@ jobs:
           GOOGLE_CLOUD_PROJECT: ${{ vars.GCP_PROJECT_ID }}
           GOOGLE_CLOUD_LOCATION: global
           GOOGLE_CLOUD_EMBEDDING_LOCATION: asia-southeast1
-        run: bun scripts/db/backfill_card_embeddings.ts
-      # The card search artifact (catalog + vector index) the containers load,
-      # built from the card data the steps above just migrated and embedded.
-      # The builder fingerprints that data in Postgres and reuses a published
-      # build when nothing changed, so most deploys read one small row; a
-      # rebuild reads ~90 MB. Nothing is published unless its parity gate
-      # passes, and a failure fails the deploy like the backfill above.
-      # Deploying a commit from before the builder existed skips the step.
-      # Bucket and IAM: docs/GOOGLE_CLOUD_RUN.md ("Card search artifact").
-      - name: Build card search artifact
-        timeout-minutes: 15
-        env:
-          DATABASE_URL: ${{ env.PROD_DATABASE_URL }}
         run: |
           builder=scripts/data/food-cards/search-artifact/build-search-artifact.ts
           if [ ! -f "$builder" ]; then
@@ -524,7 +444,7 @@ jobs:
             --min-instances=0
             --max-instances=20
             ${{ steps.probe.outputs.flag }}
-            --set-secrets=DATABASE_URL=kallo-prod-database-url-tx:latest,GEMINI_API_KEY=kallo-prod-gemini-api-key:latest,ANALYSIS_GUARD_HASH_SECRET=kallo-prod-analysis-guard-hash-secret:latest,ORIGIN_SHARED_SECRET=kallo-prod-origin-shared-secret:latest,SUPABASE_SERVICE_ROLE_KEY=kallo-prod-supabase-service-role-key:latest,REVENUECAT_CUSTOMER_DELETE_API_KEY=kallo-prod-revenuecat-customer-delete-api-key:latest,REVENUECAT_REST_API_KEY=kallo-prod-revenuecat-rest-api-key:latest,REVENUECAT_WEBHOOK_SECRET=kallo-prod-revenuecat-webhook-secret:latest,CLOUDFLARE_EMAIL_API_TOKEN=kallo-prod-cloudflare-email-api-token:latest,SEND_EMAIL_HOOK_SECRET=kallo-prod-send-email-hook-secret:latest,USDA_API_KEY=kallo-prod-usda-api-key:latest,R2_ACCESS_KEY_ID=kallo-prod-r2-access-key-id:latest,R2_SECRET_ACCESS_KEY=kallo-prod-r2-secret-access-key:latest,CLOUDFLARE_ANALYTICS_TOKEN=kallo-prod-cloudflare-analytics-token:latest,APNS_KEY_P8=kallo-prod-apns-key-p8:latest${{ steps.apple.outputs.secrets }}${{ steps.llm.outputs.secrets }}${{ steps.traceingest.outputs.secrets }}${{ steps.turnstile.outputs.secrets }}${{ steps.reminders.outputs.secrets }}
+            --set-secrets=DATABASE_URL=kallo-prod-database-url-tx:latest,GEMINI_API_KEY=kallo-prod-gemini-api-key:latest,ANALYSIS_GUARD_HASH_SECRET=kallo-prod-analysis-guard-hash-secret:latest,ORIGIN_SHARED_SECRET=kallo-prod-origin-shared-secret:latest,SUPABASE_SERVICE_ROLE_KEY=kallo-prod-supabase-service-role-key:latest,REVENUECAT_CUSTOMER_DELETE_API_KEY=kallo-prod-revenuecat-customer-delete-api-key:latest,REVENUECAT_REST_API_KEY=kallo-prod-revenuecat-rest-api-key:latest,REVENUECAT_WEBHOOK_SECRET=kallo-prod-revenuecat-webhook-secret:latest,CLOUDFLARE_EMAIL_API_TOKEN=kallo-prod-cloudflare-email-api-token:latest,RESEND_API_KEY=kallo-prod-resend-api-key:latest,SES_ACCESS_KEY_ID=kallo-prod-ses-access-key-id:latest,SES_SECRET_ACCESS_KEY=kallo-prod-ses-secret-access-key:latest,SEND_EMAIL_HOOK_SECRET=kallo-prod-send-email-hook-secret:latest,USDA_API_KEY=kallo-prod-usda-api-key:latest,R2_ACCESS_KEY_ID=kallo-prod-r2-access-key-id:latest,R2_SECRET_ACCESS_KEY=kallo-prod-r2-secret-access-key:latest,CLOUDFLARE_ANALYTICS_TOKEN=kallo-prod-cloudflare-analytics-token:latest,APNS_KEY_P8=kallo-prod-apns-key-p8:latest${{ steps.apple.outputs.secrets }}${{ steps.llm.outputs.secrets }}${{ steps.traceingest.outputs.secrets }}${{ steps.turnstile.outputs.secrets }}${{ steps.reminders.outputs.secrets }}
             --update-env-vars=^|^AI_PROVIDER=vertex|DB_POOL_MAX=8|NODE_OPTIONS=--max-semi-space-size=64|SENTRY_ENVIRONMENT=production|GOOGLE_CLOUD_PROJECT=${{ vars.GCP_PROJECT_ID }}|GOOGLE_CLOUD_LOCATION=global|GOOGLE_CLOUD_EMBEDDING_LOCATION=asia-southeast1|PIPELINE_V2_ENABLED=true|PIPELINE_MODEL_PROFILE=${{ vars.PIPELINE_MODEL_PROFILE || 'stable' }}|BILLING_ENVIRONMENT=production|BILLING_ENFORCEMENT_ENABLED=${{ vars.BILLING_ENFORCEMENT_ENABLED || 'false' }}|BILLING_PURCHASES_ENABLED=${{ vars.BILLING_PURCHASES_ENABLED || 'false' }}|BILLING_SANDBOX_USER_IDS=${{ vars.BILLING_SANDBOX_USER_IDS }}|REVENUECAT_PROJECT_ID=${{ vars.REVENUECAT_PROJECT_ID }}|REVENUECAT_WEB_API_KEY=${{ vars.REVENUECAT_WEB_API_KEY }}|REVENUECAT_WEB_API_KEY_SANDBOX=${{ vars.REVENUECAT_WEB_API_KEY_SANDBOX }}|REVENUECAT_ALLOWED_APP_IDS=${{ vars.REVENUECAT_ALLOWED_APP_IDS }}|REVENUECAT_INFER_MISSING_EVENT_ENVIRONMENT=${{ vars.REVENUECAT_INFER_MISSING_EVENT_ENVIRONMENT }}|REVENUECAT_ALLOW_OWNERSHIP_TRANSFER=false|GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}|TURNSTILE_SITE_KEY=${{ vars.TURNSTILE_SITE_KEY }}|TURNSTILE_MODE=${{ vars.TURNSTILE_MODE }}|APNS_KEY_ID=${{ vars.APNS_KEY_ID }}|APNS_TEAM_ID=ZNG57U88R5|APNS_BUNDLE_ID=com.khoivo.nham|APNS_PRODUCTION=true|APPLE_TEAM_ID=ZNG57U88R5|APPLE_SIGNIN_CLIENT_ID=com.khoivo.nham|APPLE_SIGNIN_KEY_ID=${{ vars.APPLE_SIGNIN_KEY_ID }}|R2_ACCOUNT_ID=${{ vars.R2_ACCOUNT_ID }}|CLOUDFLARE_ACCOUNT_ID=${{ vars.R2_ACCOUNT_ID }}|R2_BUCKET_PREFIX=kallo-prod|CARD_INDEX_URI=${{ env.CARD_INDEX_URI }}|TRACE_INGEST_URL=${{ vars.TRACE_INGEST_URL }}
       - name: Resolve smoke URL
         # Existing service → the candidate was deployed with --no-traffic, so smoke

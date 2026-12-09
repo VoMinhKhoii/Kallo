@@ -60,6 +60,7 @@ export function ScanDialog(props: ScanDialogProps) {
           <ScanCameraStage
             mode={mode}
             held={held}
+            barcodeRef={barcodeCamera.regionRef}
             labelVideoRef={labelCamera.videoRef}
             problem={cameraProblem}
             busy={

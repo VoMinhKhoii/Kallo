@@ -35,12 +35,13 @@ const kFullProfile = <String, dynamic>{
   'onboardingCompletedAt': '2026-09-01T00:00:00.000Z',
 };
 
-/// Pumps [home] in the app's theme, in Vietnamese, on the 390×844 phone the
+/// Pumps [home] in the app's theme, in [locale], on the 390×844 phone the
 /// settings pages were designed on, and lets it settle.
 Future<void> pumpSettingsPage(
   WidgetTester tester,
   Widget home, {
   List<Override> overrides = const [],
+  Locale locale = const Locale('vi'),
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -50,7 +51,7 @@ Future<void> pumpSettingsPage(
       overrides: overrides,
       child: EasyLocalization(
         supportedLocales: const [Locale('en'), Locale('vi')],
-        startLocale: const Locale('vi'),
+        startLocale: locale,
         path: 'assets/l10n',
         fallbackLocale: const Locale('en'),
         assetLoader: const FsL10nLoader(),

@@ -41,7 +41,7 @@ import { saltVariant } from './concept-key';
 import { cardLabel } from './label';
 import { cardQueryStrings, QUERY_FIELDS } from './query-strings';
 import { resolveCardBackend } from './search-index/search-index';
-import { searchCardVectors, type VectorHit } from './vector-arm';
+import type { VectorHit } from './vector-arm';
 
 /** Candidates per ingredient Call 2 sees from card retrieval. */
 export const CARD_K = 8;
@@ -219,14 +219,16 @@ export async function matchCardCandidates(
   // A catalog that was already loaded comes back however late it is.
   if (remaining() <= 0) return MATCH_EXPIRED;
 
-  const { hits, ok } = await vectorArms(
-    ingredients.flatMap(cardQueryStrings),
-    gemini,
+  const queries = ingredients.flatMap(cardQueryStrings);
+  const { hits, ok } =
     backend.kind === 'index'
-      ? backend.search
-      : (embeddings) => searchCardVectors(embeddings, db),
-    Math.min(VECTOR_ARM_TIMEOUT_MS, remaining() - NUTRITION_RESERVE_MS)
-  );
+      ? await vectorArms(
+          queries,
+          gemini,
+          backend.search,
+          Math.min(VECTOR_ARM_TIMEOUT_MS, remaining() - NUTRITION_RESERVE_MS)
+        )
+      : { hits: queries.map((): VectorHit[] => []), ok: false };
   const retrieval: CardRetrieval = {
     vectorSource: ok ? backend.kind : 'none',
     ...(backend.kind === 'index' && backend.build

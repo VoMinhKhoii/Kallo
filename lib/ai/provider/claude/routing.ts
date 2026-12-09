@@ -8,6 +8,7 @@ import type {
 } from '../types';
 import {
   type createClaudeStructuredOutput,
+  isClaudeImageMimeType,
   slipReason,
 } from './structured-output';
 
@@ -63,14 +64,18 @@ export function withClaudeRouting(
         warnNoKeyOnce();
         return viaGemini(fallback, opts);
       }
-      if (params.image) return viaGemini(fallback, opts);
+      if (params.image && !isClaudeImageMimeType(params.image.mimeType)) {
+        return viaGemini(fallback, opts);
+      }
       let attempts = 0;
       for (const step of steps) {
         const counted = countAttempts(
           attempts ? fallbackHooks(opts, attempts, params.model) : opts
         );
         try {
-          return await viaClaude(step)(params, counted.opts);
+          return await runStep(params, (timed) =>
+            viaClaude(step)(timed, counted.opts)
+          );
         } catch (err) {
           if (params.abortSignal?.aborted) throw err;
           attempts += counted.attempts();
@@ -96,6 +101,22 @@ export function withClaudeRouting(
       gemini.generateStructuredOutputStream
     ),
   };
+}
+
+function runStep<T>(
+  params: StructuredOutputParams<T>,
+  run: (params: StructuredOutputParams<T>) => Promise<T>
+): Promise<T> {
+  if (params.claudeStepTimeoutMs === undefined) return run(params);
+  const signals = [AbortSignal.timeout(params.claudeStepTimeoutMs)];
+  if (params.abortSignal) signals.push(params.abortSignal);
+  const abortSignal = AbortSignal.any(signals);
+  const aborted = new Promise<never>((_resolve, reject) => {
+    const stop = () => reject(new Anthropic.APIUserAbortError());
+    if (abortSignal.aborted) stop();
+    else abortSignal.addEventListener('abort', stop, { once: true });
+  });
+  return Promise.race([run({ ...params, abortSignal }), aborted]);
 }
 
 type AttemptHooks = Pick<StreamOptions, 'onAttemptStart' | 'onAttemptComplete'>;

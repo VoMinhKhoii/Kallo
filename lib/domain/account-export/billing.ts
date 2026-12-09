@@ -1,6 +1,11 @@
 import { eq } from 'drizzle-orm';
 import type { AppDb } from '@/lib/infra/db/client';
-import { billingProviderSyncs, entitlementGrants } from '@/lib/infra/db/schema';
+import {
+  billingProviderSyncs,
+  entitlementGrants,
+  launchMissions,
+  launchParticipants,
+} from '@/lib/infra/db/schema';
 
 /**
  * Premium access as Kallo records it: the grants (what the user is entitled to
@@ -32,5 +37,19 @@ export async function loadBillingExport(
     .from(billingProviderSyncs)
     .where(eq(billingProviderSyncs.userId, userId));
 
-  return { billingGrants: grantRows, billingSyncs: syncRows };
+  const launchParticipantRows = await db
+    .select()
+    .from(launchParticipants)
+    .where(eq(launchParticipants.userId, userId));
+  const launchMissionRows = await db
+    .select()
+    .from(launchMissions)
+    .where(eq(launchMissions.userId, userId));
+
+  return {
+    billingGrants: grantRows,
+    billingSyncs: syncRows,
+    launchParticipants: launchParticipantRows,
+    launchMissions: launchMissionRows,
+  };
 }

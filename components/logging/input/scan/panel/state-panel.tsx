@@ -2,7 +2,9 @@
 
 import { PencilLine } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/core/ui/cn';
 import { SCAN_BARE, SCAN_PRIMARY, ScanFooter } from '../frame/chrome';
+import { useScanOnPhone } from '../frame/shell';
 
 export interface ScanStateAction {
   label: string;
@@ -23,6 +25,7 @@ export function ScanMissFooter({
   onEnterManually: () => void;
 }) {
   const t = useTranslations('logging.scan');
+  const phone = useScanOnPhone();
   const [first, ...rest] = actions;
   return (
     <ScanFooter>
@@ -32,7 +35,7 @@ export function ScanMissFooter({
         className={`${SCAN_BARE} -ml-3`}
       >
         <PencilLine />
-        {t('enterManually')}
+        <span className={cn(phone && 'sr-only')}>{t('enterManually')}</span>
       </button>
       <div className="ml-auto flex items-center gap-1">
         {rest.map(({ label, onClick }) => (

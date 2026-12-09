@@ -58,7 +58,7 @@ code.
 
 | Policy | Key | min / hr / day | failMode |
 |---|---|---|---|
-| `authEmailIp` (signup, recover, otp, resend, email-change) | ip | 10 / 30 / 100 | degraded |
+| `authEmailIp` (signup, recover, otp, resend, email-change) | ip | 20 / 120 / 300 | degraded |
 | `authEmailRecipient` (same ops, keyed on the target mailbox) | recipient | 2 / 6 / 20 | degraded |
 | `authLoginIp` (password grant, verify, MFA) | ip | 30 / 300 / 1000 | degraded |
 | `authLoginAccount` (password grant, keyed on the target account) | account | 10 / 30 / 100 | degraded |
@@ -536,7 +536,7 @@ work ends, `rate_limit_release` swaps the estimate for the metered cost.
 | Kind | Path | Reserved | Settled by |
 |---|---|---|---|
 | `meal` | `POST /api/analyze-meal` (typed meals, cheat mode; dish rescue and chunked Call 2 run inside it) | $0.03 | the stream's guard release (close or client abort) |
-| `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.01 | `withOcrGuard`'s `finally` |
+| `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.02 | `withOcrGuard`'s `finally` |
 | `shadow` | the legacy shadow candidate run | $0.03 | `withAiSpend` |
 | `debug` | `POST /api/analyze-meal/debug` | $0.05 | the route's `finally` |
 

@@ -13,6 +13,12 @@ import 'turnstile_slot.dart';
 bool httpErrorEndsTurnstileCheck(Uri? failed, Uri page) =>
     failed == null || _isPage(failed, page);
 
+const int _nsUrlErrorCancelled = -999;
+
+@visibleForTesting
+bool loadErrorEndsTurnstileCheck(WebResourceError error) =>
+    (error.isForMainFrame ?? true) && error.errorCode != _nsUrlErrorCancelled;
+
 bool _isPage(Uri uri, Uri page) =>
     uri.host == page.host && uri.path == page.path;
 
@@ -23,8 +29,6 @@ bool _isPage(Uri uri, Uri page) =>
 /// loads `<API_BASE_URL>/auth/turnstile` (kallo.fit in every release build) and
 /// relays the page's messages to [controller].
 ///
-/// It is 1pt tall — invisible, but laid out, so the check runs — until
-/// Cloudflare asks for a click; then it opens to the widget's own height.
 /// Nothing is drawn when the check is off ([TurnstileController.required]).
 class TurnstileView extends StatefulWidget {
   const TurnstileView({super.key, required this.controller});
@@ -37,6 +41,7 @@ class TurnstileView extends StatefulWidget {
 
 class _TurnstileViewState extends State<TurnstileView> {
   WebViewController? _web;
+  late final Uri _page;
 
   /// Hosts the page may load: its own (main frame) and Cloudflare's challenge
   /// iframe. Everything else is refused, so the view can never wander off.
@@ -72,7 +77,7 @@ class _TurnstileViewState extends State<TurnstileView> {
                           ? NavigationDecision.navigate
                           : NavigationDecision.prevent,
               onWebResourceError: (error) {
-                if (error.isForMainFrame ?? true) {
+                if (loadErrorEndsTurnstileCheck(error)) {
                   widget.controller.markFailed();
                 }
               },
@@ -87,13 +92,17 @@ class _TurnstileViewState extends State<TurnstileView> {
             ),
           )
           ..loadRequest(page);
-    widget.controller.attach(
-      () => web.runJavaScript(
-        'window.kalloTurnstileReset && window.kalloTurnstileReset()',
-      ),
-    );
     _web = web;
+    _page = page;
+    widget.controller.attach(_restart);
   }
+
+  void _restart({required bool reload}) =>
+      reload
+          ? _web?.loadRequest(_page)
+          : _web?.runJavaScript(
+            'window.kalloTurnstileReset && window.kalloTurnstileReset()',
+          );
 
   static bool _allowed(NavigationRequest request, Uri page) {
     final uri = Uri.tryParse(request.url);
@@ -104,7 +113,7 @@ class _TurnstileViewState extends State<TurnstileView> {
 
   @override
   void dispose() {
-    widget.controller.detach();
+    widget.controller.detach(_restart);
     super.dispose();
   }
 

@@ -167,7 +167,7 @@ void main() {
     testWidgets('dims the camera out before handing it over', (tester) async {
       final h = ScanHarness(tester)..api.handler = found;
       await h.open();
-      await tester.tap(find.text('Nutrition label').last);
+      await tester.tap(find.text('Nutrition').last);
       await tester.pump();
 
       // The chip has moved; the barcode camera is still up under the veil.
@@ -190,7 +190,7 @@ void main() {
     ) async {
       final h = ScanHarness(tester)..api.handler = found;
       await h.open();
-      await tester.tap(find.text('Nutrition label').last);
+      await tester.tap(find.text('Nutrition').last);
       await tester.pump();
       await tester.tap(find.text('Barcode').last);
       await tester.pumpAndSettle();
