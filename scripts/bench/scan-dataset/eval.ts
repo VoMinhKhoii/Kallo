@@ -174,15 +174,15 @@ async function loadDataset(extra: string[]): Promise<EvalItem[]> {
       });
     });
   }
-  const files = [
-    ...['restaurants', 'packaged'].map((b) =>
-      path.join(DATA_ROOT, b, 'items.jsonl')
-    ),
-    ...extra,
-  ];
-  for (const file of files) {
+  const builtIn = ['restaurants', 'packaged'].map((b) =>
+    path.join(DATA_ROOT, b, 'items.jsonl')
+  );
+  for (const file of [...builtIn, ...extra]) {
     const bucket = path.basename(path.dirname(file));
-    const text = await readFile(file, 'utf8').catch(() => '');
+    const text = await readFile(file, 'utf8').catch((error) => {
+      if (extra.includes(file)) throw error;
+      return '';
+    });
     for (const line of text.split('\n')) {
       if (!line.trim()) continue;
       const r = JSON.parse(line) as Record<string, any>;
@@ -254,17 +254,22 @@ function per100mlFrom(
 ): Macros | null {
   const direct = columnFor(parsed, 'per_100ml');
   if (direct) return direct;
-  const serving =
-    columnFor(parsed, 'per_serving') ?? columnFor(parsed, 'per_container');
-  if (!serving || !servingMl) return null;
-  const f = 100 / servingMl;
+  const serving = columnFor(parsed, 'per_serving');
+  const portion = serving ?? columnFor(parsed, 'per_container');
+  const packMl =
+    'netContent' in parsed && parsed.netContent?.unit === 'ml'
+      ? parsed.netContent.value
+      : null;
+  const ml = serving ? servingMl : packMl;
+  if (!portion || !ml) return null;
+  const f = 100 / ml;
   const scale = (v: number | null) =>
     v === null ? null : Math.round(v * f * 10) / 10;
   return {
-    calories: scale(serving.calories),
-    proteinGrams: scale(serving.proteinGrams),
-    carbsGrams: scale(serving.carbsGrams),
-    fatGrams: scale(serving.fatGrams),
+    calories: scale(portion.calories),
+    proteinGrams: scale(portion.proteinGrams),
+    carbsGrams: scale(portion.carbsGrams),
+    fatGrams: scale(portion.fatGrams),
   };
 }
 
@@ -609,6 +614,7 @@ async function main() {
     'out',
     path.join(DATA_ROOT, 'eval-runs', 'run.jsonl')
   ) as string;
+  if (!out.endsWith('.jsonl')) throw new Error('--out must end in .jsonl');
   const models = (arg('models', 'haiku') as string).split(',').map((m) => {
     const cfg = MODELS[m.trim()];
     if (!cfg) throw new Error(`unknown model ${m}`);
