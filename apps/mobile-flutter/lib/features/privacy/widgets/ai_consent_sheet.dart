@@ -37,8 +37,8 @@ Future<bool> showAiConsentSheet(BuildContext context) async {
   return agreed ?? false;
 }
 
-/// Who receives what (Google Gemini on Vertex AI), that it is not used for
-/// training, and where to read more — then Continue / Not now. Web
+/// Who receives what (Claude and Gemini), what they never get, and where to
+/// read more — then Continue / Not now. Web
 /// counterpart: `components/privacy/ai-consent-dialog.tsx`.
 class AiConsentSheet extends ConsumerStatefulWidget {
   const AiConsentSheet({super.key});
@@ -96,7 +96,7 @@ class _AiConsentSheetState extends ConsumerState<AiConsentSheet> {
             const SizedBox(height: KalloSpacing.sp2),
             Text(tr('logging.aiConsent.body'), style: dashBody()),
             const SizedBox(height: KalloSpacing.sp2),
-            Text(tr('logging.aiConsent.training'), style: muted),
+            Text(tr('logging.aiConsent.shared'), style: muted),
             Align(
               alignment: Alignment.centerLeft,
               child: MetaAction(

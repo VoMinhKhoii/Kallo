@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
+import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/features/privacy/logic/ai_consent_gate.dart';
 import 'package:kallo_mobile/features/privacy/widgets/ai_consent_sheet.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
@@ -13,13 +14,14 @@ import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/shell/kallo_app_theme.dart';
 
 import '../../l10n_test_loader.dart';
-import 'ai_consent_providers_test.dart' show FakeApiClient;
+import 'ai_consent_test_support.dart';
 
 /// Mounts a button that asks the gate, in English, and records each answer.
 Future<List<bool>> _pumpGate(
   WidgetTester tester, {
   required FakeApiClient api,
   required bool consented,
+  DateTime? consentedAt,
 }) async {
   final answers = <bool>[];
   tester.view.physicalSize = const Size(390, 844);
@@ -34,7 +36,8 @@ Future<List<bool>> _pumpGate(
           (ref) async => ProfileRow({
             'onboardingStep': 3,
             if (consented)
-              'aiProcessingConsentedAt': '2026-09-25T12:10:00.000Z',
+              'aiProcessingConsentedAt':
+                  (consentedAt ?? kAiConsentTextDate).toIso8601String(),
           }),
         ),
       ],
@@ -97,9 +100,12 @@ void main() {
     await tester.tap(find.text('log meal'));
     await tester.pumpAndSettle();
     expect(find.byType(AiConsentSheet), findsOneWidget);
-    expect(find.textContaining('Gemini'), findsOneWidget);
+    expect(find.textContaining('Claude and Google Gemini'), findsOneWidget);
     // The disclosure names every kind of text that reaches the AI.
-    expect(find.textContaining('ingredient searches'), findsOneWidget);
+    expect(
+      find.textContaining('meals, scan photos and searches'),
+      findsOneWidget,
+    );
     // The shared modal host owns safe-pane placement.
     expect(
       ModalRoute.of(tester.element(find.byType(AiConsentSheet))),
@@ -148,6 +154,32 @@ void main() {
     await tester.tap(find.text('log meal'));
     await tester.pumpAndSettle();
     expect(answers, [true, true]);
+    expect(api.puts, hasLength(1));
+  });
+
+  testWidgets('someone who agreed to the older text is asked exactly once', (
+    tester,
+  ) async {
+    api.reply = (_) => {'aiProcessingConsentedAt': '2026-12-08T12:10:00.000Z'};
+    final answers = await _pumpGate(
+      tester,
+      api: api,
+      consented: true,
+      consentedAt: DateTime.utc(2026, 9, 25),
+    );
+
+    await tester.tap(find.text('log meal'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AiConsentSheet), findsOneWidget);
+    expect(answers, isEmpty);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('log meal'));
+    await tester.pumpAndSettle();
+
+    expect(answers, [true, true]);
+    expect(find.byType(AiConsentSheet), findsNothing);
     expect(api.puts, hasLength(1));
   });
 
@@ -218,9 +250,9 @@ void main() {
       expect(find.byType(AiConsentSheet), findsNothing);
       expect(answers, isEmpty);
 
-      fetchGate.complete(const {
+      fetchGate.complete({
         'onboardingStep': 6,
-        'aiProcessingConsentedAt': '2026-09-25T12:10:00.000Z',
+        'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
       });
       await tester.pumpAndSettle();
 

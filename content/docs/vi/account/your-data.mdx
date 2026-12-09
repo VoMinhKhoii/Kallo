@@ -1,7 +1,7 @@
 ---
 title: Dữ liệu của bạn
 description: Kallo lưu gì, gửi gì cho mô hình AI, và cách bạn lấy lại hoặc xóa đi.
-lastUpdated: '2026-09-25'
+lastUpdated: '2026-12-09'
 ---
 
 Đây là bản tóm tắt dễ đọc. Bản đầy đủ, có tính pháp lý, nằm ở
@@ -60,17 +60,20 @@ máy chủ **sau khi** mô hình trả kết quả, nên ước lượng gốc k
 bạn kéo lệch.
 </Callout>
 
-Nội dung của bạn **không** được dùng để huấn luyện mô hình AI dùng chung. Kallo
-gọi Gemini qua Vertex AI trên Google Cloud, nơi điều khoản doanh nghiệp quy định
-câu lệnh và kết quả không được dùng để huấn luyện mô hình của Google. Google có
-lưu tạm đầu vào tối đa 24 giờ để giảm độ trễ, và có thể giữ tối đa 30 ngày nếu
-bộ lọc an toàn đánh dấu một yêu cầu là đáng ngờ — chi tiết ở
+Nội dung của bạn **không** được dùng để huấn luyện mô hình AI dùng chung. Bữa ăn
+và ảnh được gửi tới Anthropic (Claude) hoặc Google (Gemini, trên Google Cloud), và
+điều khoản doanh nghiệp của cả hai quy định nội dung Kallo gửi không được dùng để
+huấn luyện mô hình của họ. Anthropic xóa các yêu cầu gửi qua API trong vòng 30
+ngày, hoặc giữ tối đa 2 năm nếu hệ thống an toàn đánh dấu chúng. Với Gemini, Google
+lưu tạm đầu vào tối đa 24 giờ để giảm độ trễ, và có thể giữ tối đa 30 ngày nếu bộ
+lọc an toàn đánh dấu một yêu cầu là đáng ngờ. Chi tiết ở
 [chính sách quyền riêng tư](/docs/legal/privacy).
 
 ## Lấy dữ liệu ra
 
-**Cài đặt → Tài khoản → Xuất dữ liệu của tôi** tải về ngay một tệp JSON, trên
-web và trong ứng dụng di động. Tệp gồm:
+**Xuất dữ liệu của tôi** tải về ngay một tệp JSON. Mục này nằm trong **Cài đặt →
+Quyền riêng tư** trên web và **Cài đặt → Tài khoản** trong ứng dụng di động. Tệp
+gồm:
 
 - **Tài khoản** — mã người dùng, email, thời điểm đăng ký và lần đăng nhập gần
   nhất, cùng các phương thức đăng nhập: từng danh tính Google, Apple hoặc email
@@ -122,6 +125,11 @@ hàng trước. Xem [Kallo Premium](/docs/account/premium).
 Bản sao lưu được luân chuyển theo chu kỳ, nên dữ liệu đã xóa có thể còn trong
 bản sao lưu một thời gian ngắn trước khi bị ghi đè. Trong thời gian đó nó không
 còn được dùng để phục vụ ứng dụng.
+
+Bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI vẫn được giữ sau khi bạn xóa
+một bữa ăn hoặc xóa tài khoản. Chúng gồm nội dung bữa ăn và câu trả lời của AI, không
+kèm mã định danh tài khoản của bạn, và không có thời hạn xóa. Kallo dùng chúng để tìm
+và sửa những ước tính sai.
 
 ## Quyền của bạn
 
