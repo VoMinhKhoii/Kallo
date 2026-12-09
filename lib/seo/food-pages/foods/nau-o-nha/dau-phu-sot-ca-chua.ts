@@ -28,7 +28,7 @@ export const food: FoodContent = {
     name: 'Đậu phụ sốt cà chua',
     title: 'Đậu phụ sốt cà chua bao nhiêu calo?',
     metaTitle: (span) =>
-      `Đậu phụ sốt cà chua bao nhiêu calo? ${span} kcal, 4 bữa thật`,
+      `Đậu phụ sốt cà chua bao nhiêu calo? Rán, nhồi thịt, đậu non: ${span} kcal một bữa`,
     description: (span) =>
       `Khoảng ${span} calo một bữa. Bốn bữa có đậu sốt cà chua thật: một bìa đậu rán với hai bát cơm, cơm bụi thêm vá cơm, đậu nhồi thịt và đậu hũ non không chiên.`,
     lead: (span) =>
@@ -36,6 +36,18 @@ export const food: FoodContent = {
     breakdownOf: 'mot-bia',
     breakdownLead:
       'Một bìa đậu phụ rán (120 g) là 351 calo, gần bằng hai bát cơm (303). Đậu hũ non không chiên, 150 g chỉ 101; phần sốt cà chua chỉ vài chục calo.',
+    answers: [
+      {
+        question: 'Riêng đĩa đậu hũ sốt cà chua bao nhiêu calo?',
+        answer:
+          'Chưa tính cơm canh, một phần đậu hũ sốt cà chua ở quán cơm bụi khoảng 170 calo, còn cả bìa đậu rán sốt cà chua khoảng 440 calo. Chênh lệch nằm ở lượng đậu và dầu: phần ở quán chỉ khoảng 80 g đậu, bìa đậu rán là 120 g và đã ngấm dầu. Đậu hũ non không chiên, một dĩa nhỏ 150 g đậu, khoảng 180 calo.',
+      },
+      {
+        question: 'Đậu phụ nhồi thịt sốt cà chua bao nhiêu calo?',
+        answer:
+          'Ba miếng đậu phụ nhồi thịt sốt cà chua khoảng 490 calo, tức hơn 160 calo một miếng. Thịt heo xay nhồi bên trong (90 g) là 233 calo, nhiều hơn cả 180 g đậu (149); dầu thêm 68. Ăn cùng một bát rưỡi cơm (227 calo) là khoảng 715 calo, chưa kể canh và rau.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “đậu sốt cà chua 3 miếng, 1 bát cơm, canh rau”, Kallo lo phần còn lại.',
   },
