@@ -1,9 +1,14 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const DEV_PROJECT_REF = 'jqgmcnlfxzzhrvrzpoye';
-const command = process.argv[2] ?? 'this command';
-const devAllowed = process.argv.includes('--dev-ok');
+const args = process.argv.slice(2);
+const split = args.indexOf('--');
+const guardArgs = split === -1 ? args : args.slice(0, split);
+const commandToRun = split === -1 ? [] : args.slice(split + 1);
+const command = guardArgs[0] ?? 'this command';
+const devAllowed = guardArgs.includes('--dev-ok');
 const fromAgent =
   process.env.CLAUDECODE === '1' || process.env.KALLO_AGENT === '1';
 
@@ -15,16 +20,32 @@ function linkedProjectRef() {
   }
 }
 
-if (fromAgent) {
-  const linkedRef = linkedProjectRef();
-  if (devAllowed && linkedRef === DEV_PROJECT_REF) {
-    process.exit(0);
+function refusal() {
+  if (!devAllowed) {
+    return 'It changes the remote database, so only the owner runs it, from their own terminal.';
   }
-  const reason = devAllowed
-    ? `An agent may run it only against the dev project (${DEV_PROJECT_REF}); this checkout is linked to ${linkedRef ?? 'no project'}.`
-    : 'It changes the remote database, so only the owner runs it, from their own terminal.';
-  console.error(
-    `\`bun ${command}\` refused. ${reason} Prepare the migration and stop there.`
-  );
-  process.exit(1);
+  if (commandToRun.some((arg) => arg.startsWith('--db-url'))) {
+    return 'An agent may not point it at another database with --db-url.';
+  }
+  const linkedRef = linkedProjectRef();
+  if (linkedRef !== DEV_PROJECT_REF) {
+    return `An agent may run it only against the dev project (${DEV_PROJECT_REF}); this checkout is linked to ${linkedRef ?? 'no project'}.`;
+  }
+  return null;
+}
+
+if (fromAgent) {
+  const reason = refusal();
+  if (reason) {
+    console.error(
+      `\`bun ${command}\` refused. ${reason} Prepare the migration and stop there.`
+    );
+    process.exit(1);
+  }
+}
+
+if (commandToRun.length > 0) {
+  const [bin, ...rest] = commandToRun;
+  const result = spawnSync(bin, rest, { stdio: 'inherit' });
+  process.exit(result.status ?? 1);
 }
