@@ -36,6 +36,13 @@ describe('cup vessels', () => {
     expect(resolveVesselEnvelope(dish(name, 'cup'))).toBeNull();
   });
   it.each([
+    'Iced latte',
+    'Cappuccino',
+    'Bạc xỉu',
+    'Matcha đá xay',
+    'Coke',
+    'Kombucha',
+    'Energy drink',
     'Milk',
     'Sữa bò',
     'Orange juice',

@@ -103,7 +103,7 @@ const LARGE_CUP_DRINK = wordsPattern(
   'trà sữa|tra sua|milk ?tea|bubble tea|boba|trân châu'
 );
 const DRINK_WORDS = wordsPattern(
-  'milk|tea|coffee|juice|water|beer|wine|soda|cola|smoothie|shake|lemonade|cocoa|chocolate drink|beverage|sữa|trà|cà phê|nước|bia|rượu|sinh tố'
+  'milk|tea|coffee|latte|cappuccino|espresso|americano|macchiato|mocha|frapp[eé]|frappuccino|matcha|juice|water|beer|wine|cider|cocktail|soda|cola|coke|pepsi|sprite|kombucha|kefir|smoothie|shake|lemonade|cocoa|cacao|drink|beverage|sữa|trà|cà phê|bạc xỉu|nước|bia|rượu|sinh tố'
 );
 const FOOD_IN_CUP = wordsPattern(
   'noodles?|ramen|soup|súp|cháo|rice|cơm|cakes?|yogurt|granola|oatmeal|cereal|bột|powder|sauce'
