@@ -28,7 +28,7 @@ export async function matchIngredients(
   db: AppDb,
   gemini: GeminiClient,
   legacy: { k: number; concurrency: number },
-  opts: { deadlineAt?: number } = {}
+  opts: { deadlineAt?: number; candidateLimit?: number } = {}
 ): Promise<IngredientV2MatchResult[]> {
   const cards = await matchCardCandidates(ingredients, db, gemini, opts);
   if (cards !== null && cards !== MATCH_EXPIRED) return cards;

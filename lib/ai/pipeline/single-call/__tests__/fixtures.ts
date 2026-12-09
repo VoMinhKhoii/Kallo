@@ -4,10 +4,16 @@ import {
   type NutritionValues,
 } from '@/lib/ai/types/nutrition-values';
 import type { UserContext } from '@/lib/ai/types/user-context';
-import type { SingleCallDish } from '../schema';
+import type { SingleCallDish, SingleCallPart } from '../schema';
 
-export function dish(partial: Partial<SingleCallDish> = {}): SingleCallDish {
-  return {
+export function dish(
+  partial: Partial<Omit<SingleCallDish, 'parts'>> & {
+    parts?: Array<
+      Pick<SingleCallPart, 'n' | 'en' | 'g'> & Partial<SingleCallPart>
+    >;
+  } = {}
+): SingleCallDish {
+  const base = {
     n: 'Grilled chicken breast',
     en: 'grilled skinless chicken breast',
     how: 'grilled',
@@ -19,9 +25,21 @@ export function dish(partial: Partial<SingleCallDish> = {}): SingleCallDish {
     c: 0,
     f: 5,
     kcal: 240,
-    parts: [],
+    adj: false,
     ...partial,
   };
+  const parts = (partial.parts ?? []).map((part) => {
+    const fraction = base.grams > 0 ? part.g / base.grams : 0;
+    return {
+      k: base.kcal * fraction,
+      p: base.p * fraction,
+      c: base.c * fraction,
+      f: base.f * fraction,
+      adj: false,
+      ...part,
+    };
+  });
+  return { ...base, parts };
 }
 
 export function row(

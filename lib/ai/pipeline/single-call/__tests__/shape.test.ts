@@ -49,7 +49,7 @@ describe('shapeAnswer and holdAnswerToText', () => {
     expect(decomposition.mealItems[0].ingredients[0].explicitMass?.grams).toBe(
       330
     );
-    expect(estimates[0].partGrams).toEqual([330]);
+    expect(estimates[0].parts.map((p) => p.grams)).toEqual([330]);
     expect(estimates[0].grams).toBeCloseTo(330);
     expect(estimates[0].kcal).toBeCloseTo(86.5 * (330 / 346));
   });
@@ -88,8 +88,10 @@ describe('shapeAnswer and holdAnswerToText', () => {
       'vi'
     );
     expect(decomposition.mealItems[0].servedMassG).toBe(300);
-    expect(estimates[0].partGrams.reduce((a, b) => a + b, 0)).toBeCloseTo(300);
-    expect(estimates[0].partGrams[0]).toBeCloseTo(200);
+    expect(
+      estimates[0].parts.map((p) => p.grams).reduce((a, b) => a + b, 0)
+    ).toBeCloseTo(300);
+    expect(estimates[0].parts.map((p) => p.grams)[0]).toBeCloseTo(200);
     expect(estimates[0].kcal).toBeCloseTo(500);
   });
 
@@ -114,7 +116,7 @@ describe('shapeAnswer and holdAnswerToText', () => {
     expect(estimates[0]).toMatchObject({
       grams: 185,
       kcal: 450,
-      partGrams: [100, 85],
+      parts: [{ grams: 100 }, { grams: 85 }],
     });
   });
 
@@ -305,7 +307,7 @@ describe('shapeAnswer and holdAnswerToText', () => {
     ]);
     expect(decomposition.mealItems).toHaveLength(1);
     expect(decomposition.mealItems[0].ingredients).toHaveLength(1);
-    expect(estimates[0].partGrams).toEqual([100]);
+    expect(estimates[0].parts.map((p) => p.grams)).toEqual([100]);
   });
 
   it('scales macros from the dish grams they were priced for, not from the parts’ sum', () => {
@@ -330,7 +332,9 @@ describe('shapeAnswer and holdAnswerToText', () => {
     const short = poke(400, [200, 100]);
     expect(short.grams).toBeCloseTo(400);
     expect(short.kcal).toBeCloseTo(410);
-    expect(short.partGrams.reduce((a, b) => a + b, 0)).toBeCloseTo(400);
+    expect(
+      short.parts.map((p) => p.grams).reduce((a, b) => a + b, 0)
+    ).toBeCloseTo(400);
     const over = poke(360, [240, 120]);
     expect(over.grams).toBeCloseTo(400);
     expect(over.kcal).toBeCloseTo(410 * (400 / 360));
@@ -352,7 +356,7 @@ describe('shapeAnswer and holdAnswerToText', () => {
     expect(estimates[0]).toMatchObject({
       grams: 400,
       kcal: 410,
-      partGrams: [200, 100],
+      parts: [{ grams: 200 }, { grams: 100 }],
     });
   });
 
@@ -506,7 +510,9 @@ describe('shapeAnswer and holdAnswerToText', () => {
     ).toBe(true);
     expect(estimates[0].grams).toBeCloseTo(810);
     expect(estimates[0].kcal).toBeCloseTo(670);
-    expect(estimates[0].partGrams.reduce((a, b) => a + b, 0)).toBeCloseTo(810);
+    expect(
+      estimates[0].parts.map((p) => p.grams).reduce((a, b) => a + b, 0)
+    ).toBeCloseTo(810);
   });
 
   it('gives no default bowl to a soup the person weighed or counted', () => {
@@ -527,5 +533,83 @@ describe('shapeAnswer and holdAnswerToText', () => {
     expect(soup('500g', '500g chicken soup')).toBeUndefined();
     expect(soup('2 servings', '2 servings chicken soup')).toBeUndefined();
     expect(soup('', 'chicken soup')).toBe('bowl');
+  });
+});
+
+describe('counted single-food and soup vessels', () => {
+  it.each([
+    ['2 chén cơm', '2 chén', 2],
+    ['1 bát rưỡi cơm', '1 bát rưỡi', 1.5],
+  ] as const)('keeps the rice vessel in %s', (text, amt, count) => {
+    const { decomposition } = held(
+      text,
+      [
+        dish({
+          n: 'Cơm',
+          en: 'cooked white rice',
+          amt,
+          pieces: count,
+          grams: count * 120,
+        }),
+      ],
+      'vi'
+    );
+    expect(decomposition.mealItems[0].vesselToken).toBeDefined();
+    expect(decomposition.mealItems[0].ingredients[0].count).toBe(count);
+  });
+  it('keeps a soup default and carries a bare count', () => {
+    const { decomposition } = held(
+      '2 canh chua cá',
+      [
+        dish({
+          n: 'Canh chua cá',
+          en: 'sour fish soup',
+          amt: '2',
+          pieces: 2,
+          parts: [
+            { n: 'cá', en: 'fish', g: 200 },
+            { n: 'nước dùng', en: 'broth', g: 600 },
+          ],
+        }),
+      ],
+      'vi'
+    );
+    expect(decomposition.mealItems[0]).toMatchObject({
+      vesselToken: 'tô',
+      dishCount: { count: 2, unitToken: 'tô' },
+    });
+  });
+  it('rescales every part number with the part grams when typed mass changes', () => {
+    const { estimates } = held(
+      '300g mì xào bò',
+      [
+        dish({
+          n: 'Mì xào bò',
+          en: 'beef noodles',
+          amt: '300g',
+          grams: 330,
+          parts: [
+            {
+              n: 'mì',
+              en: 'noodles',
+              g: 220,
+              k: 300,
+              p: 10,
+              c: 50,
+              f: 5,
+              adj: true,
+            },
+            { n: 'bò', en: 'beef', g: 110, k: 200, p: 20, c: 0, f: 10 },
+          ],
+        }),
+      ],
+      'vi'
+    );
+    expect(estimates[0].parts[0]).toMatchObject({ adjusted: true });
+    expect(estimates[0].parts[0].grams).toBeCloseTo(200);
+    expect(estimates[0].parts[0].kcal).toBeCloseTo((300 * 300) / 330);
+    expect(estimates[0].parts[0].p).toBeCloseTo((10 * 300) / 330);
+    expect(estimates[0].parts[0].c).toBeCloseTo((50 * 300) / 330);
+    expect(estimates[0].parts[0].f).toBeCloseTo((5 * 300) / 330);
   });
 });

@@ -2,10 +2,7 @@ import { checkDecompositionLanguage } from '@/lib/ai/language/guard';
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
 import { createMatchingPrewarm } from '@/lib/ai/matching/match-ingredients';
 import { dropWholeDishRowsFromParts } from '@/lib/ai/matching/rank/part-vs-dish';
-import {
-  DEFAULT_K,
-  DEFAULT_MATCH_CONCURRENCY,
-} from '@/lib/ai/matching/retrieve/top-k-cascade';
+import { DEFAULT_MATCH_CONCURRENCY } from '@/lib/ai/matching/retrieve/top-k-cascade';
 import { createStreamedMatching } from '@/lib/ai/matching/streamed-matching';
 import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import { isPortionVesselEnabled } from '@/lib/ai/pipeline/config/portion-vessel-flag';
@@ -31,14 +28,19 @@ import { withDeadline } from '@/lib/core/async/with-deadline';
 import { safeError } from '@/lib/core/errors/safe-error';
 import type { AppDb } from '@/lib/infra/db/client';
 import { assembleSingleCall } from './assemble';
+import { checkIdentities, IDENTITY_MODEL } from './identity/identity-check';
 import {
   languageRetryMessage,
   SINGLE_CALL_SYSTEM_PROMPT,
   singleCallUserMessage,
 } from './prompt';
-import { chooseRows } from './rows';
+import { chooseRow } from './rows';
 import { recordSingleCallRun } from './run-record';
-import { type SingleCallAnswer, singleCallAnswerSchema } from './schema';
+import {
+  clampParts,
+  type SingleCallAnswer,
+  singleCallAnswerSchema,
+} from './schema';
 import { holdAnswerToText, shapeAnswer } from './shape';
 import { createSingleCallStream } from './stream';
 
@@ -65,9 +67,11 @@ export async function analyzeMealSingleCall(
     db,
     requestId: trace?.requestId ?? null,
     decompositionModel: SINGLE_CALL_MODEL,
-    nutritionModel: SINGLE_CALL_MODEL,
+    nutritionModel: IDENTITY_MODEL,
   });
-  const streamedMatching = createStreamedMatching(db, gemini);
+  const streamedMatching = createStreamedMatching(db, gemini, {
+    candidateLimit: 10,
+  });
   const prewarmAbort = new AbortController();
   const stream = createSingleCallStream({
     emit,
@@ -135,7 +139,7 @@ export async function analyzeMealSingleCall(
   try {
     emit({ type: 'stage', stage: 'decomposing' });
     const userMessage = singleCallUserMessage(rawInput, userContext);
-    let answer = await ask(userMessage);
+    let answer = clampParts(await ask(userMessage));
     let shaped = shapeAnswer(answer, rawInput, outputLanguage);
     const wrongLanguage = () =>
       !checkDecompositionLanguage(
@@ -144,7 +148,9 @@ export async function analyzeMealSingleCall(
       ).ok;
     if (answer.isFood && outputLanguage && wrongLanguage()) {
       languageRetries++;
-      answer = await ask(languageRetryMessage(userMessage, outputLanguage));
+      answer = clampParts(
+        await ask(languageRetryMessage(userMessage, outputLanguage))
+      );
       shaped = shapeAnswer(answer, rawInput, outputLanguage);
     }
     if (!answer.isFood || shaped.decomposition.mealItems.length === 0) {
@@ -175,7 +181,7 @@ export async function analyzeMealSingleCall(
           streamedMatching.match(
             flat.map((entry) => entry.ingredient),
             flat.map((entry) => entry.method),
-            { k: DEFAULT_K, concurrency: DEFAULT_MATCH_CONCURRENCY },
+            { k: 10, concurrency: DEFAULT_MATCH_CONCURRENCY },
             { deadlineAt: Date.now() + MATCHING_TIMEOUT_MS - 750 }
           ),
           MATCHING_TIMEOUT_MS
@@ -208,19 +214,34 @@ export async function analyzeMealSingleCall(
       );
     }
 
+    emit({ type: 'stage', stage: 'estimating' });
+    const identities = await withStageLogV2(
+      trace,
+      'nutrition',
+      3,
+      { ingredientCount: flat.length, model: IDENTITY_MODEL },
+      () =>
+        checkIdentities({
+          client: gemini,
+          mealText: rawInput,
+          decomposition,
+          estimates,
+          matches,
+          onAttemptComplete: budget.nutritionRecorder,
+          signal: options.signal,
+          deadlineAt: startedAt + 45_000,
+        })
+    );
     const result = await withStageLogV2(
       trace,
       'assembly',
-      3,
+      4,
       { ingredientCount: flat.length },
       async () => {
-        emit({ type: 'stage', stage: 'estimating' });
         emit({ type: 'stage', stage: 'assembling' });
-        const rows = chooseRows(
-          decomposition.mealItems.map((dish) => dish.ingredients.length),
-          matches,
-          estimates
-        );
+        const rows = estimates
+          .flatMap((dish) => dish.parts)
+          .map((part, at) => chooseRow(part, identities.accepted[at]));
         return assembleSingleCall({
           decomposition,
           estimates,
@@ -240,6 +261,7 @@ export async function analyzeMealSingleCall(
       providerRetries,
       languageRetries,
       withoutVectorSearch,
+      identityFailures: identities.failures,
     });
     return { success: true, data: result };
   } catch (error) {

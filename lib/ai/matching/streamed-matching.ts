@@ -95,7 +95,8 @@ export interface StreamedMatching {
 
 export function createStreamedMatching(
   db: AppDb,
-  gemini: GeminiClient
+  gemini: GeminiClient,
+  options: { candidateLimit?: number } = {}
 ): StreamedMatching {
   const started = new Map<string, Promise<IngredientV2MatchResult | null>>();
   // Ingredients waiting for the next batch. While Call 1 streams, one batch
@@ -120,7 +121,8 @@ export function createStreamedMatching(
     matchCardCandidates(
       batch.map((p) => p.ing),
       db,
-      gemini
+      gemini,
+      options
     )
       // An expired batch counts as missing: `match` covers it in time or
       // leaves it unmatched.
@@ -177,7 +179,7 @@ export function createStreamedMatching(
             db,
             gemini,
             legacy,
-            opts
+            { ...opts, ...options }
           )
         : [];
       let next = 0;

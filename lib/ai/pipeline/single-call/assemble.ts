@@ -33,26 +33,14 @@ import type {
 } from '@/lib/ai/types/result';
 import type { UserContext } from '@/lib/ai/types/user-context';
 import type { MealItem } from '@/lib/core/types/meal';
-import type { ChosenRow } from './rows';
-import type { DishEstimate } from './shape';
+import { type ChosenRow, MACROS, rowNumbers } from './rows';
+import type { DishEstimate, PartEstimate } from './shape';
 
-export interface PartNumbers {
-  grams: number;
-  kcal: number;
-  p: number;
-  c: number;
-  f: number;
-}
+export type PartNumbers = Omit<PartEstimate, 'adjusted'>;
 
 const FAT_BAND = 0.1;
 const KCAL_PER_G_FAT = 9;
 const KCAL_PER_G_ALCOHOL = 7;
-const MACROS = [
-  ['kcal', 'caloriesKcal'],
-  ['p', 'proteinG'],
-  ['c', 'carbohydrateG'],
-  ['f', 'fatG'],
-] as const;
 const MACRO_KEYS = new Set<keyof NutritionValues>(MACROS.map(([, key]) => key));
 
 const flat = (value: number): BoundedEstimate => ({
@@ -61,34 +49,16 @@ const flat = (value: number): BoundedEstimate => ({
   high: value,
 });
 
-export function splitDish(
+export function priceParts(
   estimate: DishEstimate,
   rows: ChosenRow[]
 ): PartNumbers[] {
-  const grams = estimate.partGrams;
-  const dishGrams = grams.reduce((total, g) => total + g, 0);
-  const share = (at: number) =>
-    dishGrams > 0 ? grams[at] / dishGrams : 1 / grams.length;
-  const parts: PartNumbers[] = grams.map((g) => ({
-    grams: g,
-    kcal: 0,
-    p: 0,
-    c: 0,
-    f: 0,
-  }));
-  for (const [field, key] of MACROS) {
-    const dishValue = estimate[field];
-    const raw = grams.map((g, at) => {
-      const per100g = rows[at]?.nutrition?.[key];
-      return per100g == null ? dishValue * share(at) : (per100g * g) / 100;
-    });
-    const total = raw.reduce((sum, value) => sum + value, 0);
-    parts.forEach((part, at) => {
-      part[field] =
-        total > 0 ? (raw[at] * dishValue) / total : dishValue * share(at);
-    });
-  }
-  return parts;
+  return estimate.parts.map((part, at) => {
+    const chosen = rows[at];
+    return chosen?.tier === 1
+      ? { grams: part.grams, ...rowNumbers(chosen.row, part.grams) }
+      : { ...part };
+  });
 }
 
 function macroBounds(
@@ -110,7 +80,10 @@ function macroBounds(
   };
 }
 
-function boundedNutrition(part: PartNumbers, row: ChosenRow): BoundedNutrition {
+function boundedNutrition(
+  part: PartNumbers,
+  row: ChosenRow['row']
+): BoundedNutrition {
   const micronutrients = Object.fromEntries(
     NUTRITION_KEYS.filter((key) => !MACRO_KEYS.has(key)).map((key) => {
       const per100g = row?.nutrition?.[key];
@@ -120,7 +93,7 @@ function boundedNutrition(part: PartNumbers, row: ChosenRow): BoundedNutrition {
   return { ...micronutrients, ...macroBounds(part) } as BoundedNutrition;
 }
 
-function alcoholGrams(part: PartNumbers, row: ChosenRow): number {
+function alcoholGrams(part: PartNumbers, row: ChosenRow['row']): number {
   if (!row?.nutrition) return 0;
   const kcalPer100g = alcoholKcalPer100g(row.nutrition, row.info.foodGroupEn);
   return (kcalPer100g * part.grams) / 100 / KCAL_PER_G_ALCOHOL;
@@ -129,7 +102,7 @@ function alcoholGrams(part: PartNumbers, row: ChosenRow): number {
 export function previewMealItem(
   index: number,
   name: string,
-  estimate: DishEstimate,
+  estimate: PartNumbers,
   userContext: Pick<UserContext, 'goal' | 'aggression'>
 ): MealItem {
   const shown = goalAdjustNutrition(
@@ -166,10 +139,11 @@ export function assembleSingleCall(args: {
     (dish, at) => {
       const dishRows = rows.slice(next, next + dish.ingredients.length);
       next += dish.ingredients.length;
-      const parts = splitDish(estimates[at], dishRows);
+      const parts = priceParts(estimates[at], dishRows);
       const ingredients: ProcessedIngredient[] = dish.ingredients.map(
         (ingredient, part) => {
-          const row = dishRows[part] ?? null;
+          const chosen = dishRows[part];
+          const row = chosen?.row ?? null;
           const bounded = boundedNutrition(parts[part], row);
           const alcoholG = alcoholGrams(parts[part], row);
           if (!row)
@@ -179,7 +153,8 @@ export function assembleSingleCall(args: {
             });
           return {
             ingredientName: ingredient.rawName,
-            foodCompositionId: row?.info.foodCompositionId ?? null,
+            foodCompositionId:
+              chosen?.tier === 1 ? chosen.row.info.foodCompositionId : null,
             foodGroupEn: row?.info.foodGroupEn,
             estimatedGrams: parts[part].grams,
             rawEquivalentGrams: parts[part].grams,
@@ -213,13 +188,17 @@ export function assembleSingleCall(args: {
     attachVesselToMealItems(
       mealItems,
       decomposition.mealItems,
-      decomposition.mealItems.map((dish) =>
-        resolveVesselEnvelope(dish, riceBowl)
+      decomposition.mealItems.map((dish, at) =>
+        resolveVesselEnvelope(
+          dish,
+          riceBowl,
+          estimates[at].parts.reduce((sum, part) => sum + part.grams, 0)
+        )
       )
     );
   }
   const everyPart = mealItems.flatMap((item) => item.ingredients);
-  const matched = rows.flatMap((row) =>
+  const matched = rows.flatMap(({ row }) =>
     row ? [{ confidence: row.info.confidence } as MatchedIngredient] : []
   );
   const result: PipelineResult = {

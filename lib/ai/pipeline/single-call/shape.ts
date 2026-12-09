@@ -16,13 +16,17 @@ import { capitalizeFirst } from '@/lib/core/text/capitalize';
 import type { SingleCallAnswer, SingleCallDish } from './schema';
 import { readTypedAmount } from './typed-amount';
 
-export interface DishEstimate {
+export interface PartEstimate {
   grams: number;
   kcal: number;
   p: number;
   c: number;
   f: number;
-  partGrams: number[];
+  adjusted: boolean;
+}
+
+export interface DishEstimate extends PartEstimate {
+  parts: PartEstimate[];
 }
 
 export interface ShapedAnswer {
@@ -55,10 +59,8 @@ function shapeDish(
       ? name
       : en;
   const query = (name: string, en: string) => en.trim() || name;
-  const typedVessel =
-    facts.vessel && (!single || !counted) ? facts.vessel : null;
-  const nothingTyped =
-    !facts.vessel && facts.grams === null && facts.count === null;
+  const typedVessel = facts.vessel;
+  const nothingTyped = !facts.vessel && facts.grams === null && !facts.unitWord;
   const soupBowl =
     nothingTyped &&
     isSoupDish(
@@ -104,8 +106,11 @@ function shapeDish(
     ...(vesselToken ? { vesselToken } : {}),
     ...(facts.size ? { vesselSize: facts.size } : {}),
     dishCount:
-      !single && counted && facts.count !== null && unit
-        ? { count: facts.count, unitToken: unit }
+      (!single || soupBowl) &&
+      counted &&
+      facts.count !== null &&
+      (unit || soupBowl)
+        ? { count: facts.count, unitToken: unit ?? (soupBowl as string) }
         : null,
     ...(!single && facts.grams ? { servedMassG: facts.grams } : {}),
     ...(facts.kcal ? { statedKcal: facts.kcal } : {}),
@@ -135,8 +140,27 @@ export function shapeAnswer(
         p: dish.p,
         c: dish.c,
         f: dish.f,
-        partGrams:
-          parts.length === 0 ? [dish.grams] : parts.map((part) => part.g),
+        adjusted: dish.adj,
+        parts:
+          parts.length === 0
+            ? [
+                {
+                  grams: dish.grams,
+                  kcal: dish.kcal,
+                  p: dish.p,
+                  c: dish.c,
+                  f: dish.f,
+                  adjusted: dish.adj,
+                },
+              ]
+            : parts.map((part) => ({
+                grams: Math.max(0, part.g),
+                kcal: Math.max(0, part.k),
+                p: Math.max(0, part.p),
+                c: Math.max(0, part.c),
+                f: Math.max(0, part.f),
+                adjusted: part.adj || (dish.adj && !parts.some((p) => p.adj)),
+              })),
       };
     }),
   };
@@ -148,18 +172,23 @@ function lockTypedWeights(dish: Dish, estimate: DishEstimate): void {
   const typed = dish.ingredients.map((ing) => ing.explicitMass?.grams ?? null);
   const served = dish.servedMassG ?? null;
   if (served === null && typed.every((grams) => grams === null)) return;
+  const originalGrams = estimate.parts.map((part) => part.grams);
   typed.forEach((grams, at) => {
-    if (grams !== null) estimate.partGrams[at] = grams;
+    if (grams !== null) estimate.parts[at].grams = grams;
   });
   const fixed = sum(typed.map((grams) => grams ?? 0));
-  const free = sum(estimate.partGrams) - fixed;
+  const free = sum(estimate.parts.map((part) => part.grams)) - fixed;
   if (served !== null && free > 0 && served > fixed) {
     const factor = (served - fixed) / free;
-    estimate.partGrams = estimate.partGrams.map((grams, at) =>
-      typed[at] === null ? grams * factor : grams
-    );
+    estimate.parts.forEach((part, at) => {
+      if (typed[at] === null) part.grams *= factor;
+    });
   }
-  const locked = sum(estimate.partGrams);
+  estimate.parts.forEach((part, at) => {
+    const factor = originalGrams[at] > 0 ? part.grams / originalGrams[at] : 0;
+    for (const field of ['kcal', 'p', 'c', 'f'] as const) part[field] *= factor;
+  });
+  const locked = sum(estimate.parts.map((part) => part.grams));
   if (estimate.grams > 0 && !near(estimate.grams, locked)) {
     const factor = locked / estimate.grams;
     estimate.kcal *= factor;

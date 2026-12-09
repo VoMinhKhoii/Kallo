@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { assembleSingleCall, previewMealItem, splitDish } from '../assemble';
+import type { V2MatchCandidate } from '@/lib/ai/matching/candidate';
+import {
+  NUTRITION_KEYS,
+  type NutritionValues,
+} from '@/lib/ai/types/nutrition-values';
+import { assembleSingleCall, previewMealItem, priceParts } from '../assemble';
 import type { ChosenRow } from '../rows';
 import { holdAnswerToText, shapeAnswer } from '../shape';
 import { dish, row, user } from './fixtures';
@@ -7,7 +12,7 @@ import { dish, row, user } from './fixtures';
 function assemble(
   text: string,
   dishes: ReturnType<typeof dish>[],
-  rows: ChosenRow[],
+  rows: Array<V2MatchCandidate | ChosenRow | null>,
   context = user()
 ) {
   const shaped = shapeAnswer(
@@ -18,7 +23,13 @@ function assemble(
   holdAnswerToText(shaped, text, context.outputLanguage);
   return assembleSingleCall({
     ...shaped,
-    rows,
+    rows: rows.map((r) =>
+      r === null
+        ? { tier: 3, row: null }
+        : 'tier' in r
+          ? r
+          : { tier: 1, row: r }
+    ),
     rawInput: text,
     userContext: context,
     vesselEnabled: true,
@@ -36,9 +47,17 @@ const pho = dish({
   c: 60,
   f: 12,
   parts: [
-    { n: 'bánh phở', en: 'cooked flat rice noodles', g: 200 },
-    { n: 'thịt bò', en: 'lean beef', g: 70 },
-    { n: 'nước dùng', en: 'beef broth', g: 330 },
+    {
+      n: 'bánh phở',
+      en: 'cooked flat rice noodles',
+      g: 200,
+      k: 220,
+      p: 4,
+      c: 50,
+      f: 0.6,
+    },
+    { n: 'thịt bò', en: 'lean beef', g: 70, k: 140, p: 19.6, c: 0, f: 6.3 },
+    { n: 'nước dùng', en: 'beef broth', g: 330, k: 120, p: 6.4, c: 10, f: 5.1 },
   ],
 });
 const noodles = row('noodles', {
@@ -57,11 +76,16 @@ const beef = row('beef', {
   ironMg: 2.5,
 });
 
-describe('splitDish', () => {
-  it('splits by row x grams and scales each nutrient to the dish', () => {
-    const parts = splitDish(
-      { grams: 600, kcal: 480, p: 30, c: 60, f: 12, partGrams: [200, 70, 330] },
-      [noodles, beef, null]
+describe('priceParts', () => {
+  it('uses each tier’s own part numbers without redistributing dish macros', () => {
+    const parts = priceParts(
+      shapeAnswer({ isFood: true, mealSlot: null, dishes: [pho] }, '', 'vi')
+        .estimates[0],
+      [
+        { tier: 1, row: noodles },
+        { tier: 1, row: beef },
+        { tier: 3, row: null },
+      ]
     );
     const total = (key: 'kcal' | 'p' | 'c' | 'f') =>
       parts.reduce((sum, part) => sum + part[key], 0);
@@ -73,10 +97,33 @@ describe('splitDish', () => {
     expect(parts[2].kcal).toBeGreaterThan(0);
   });
 
-  it('splits by grams when no part has a row', () => {
-    const parts = splitDish(
-      { grams: 400, kcal: 400, p: 20, c: 40, f: 10, partGrams: [300, 100] },
-      [null, null]
+  it('keeps each part’s own numbers when no part has a row', () => {
+    const parts = priceParts(
+      shapeAnswer(
+        {
+          isFood: true,
+          mealSlot: null,
+          dishes: [
+            dish({
+              grams: 400,
+              kcal: 400,
+              p: 20,
+              c: 40,
+              f: 10,
+              parts: [
+                { n: 'a', en: 'a', g: 300 },
+                { n: 'b', en: 'b', g: 100 },
+              ],
+            }),
+          ],
+        },
+        '',
+        'en'
+      ).estimates[0],
+      [
+        { tier: 3, row: null },
+        { tier: 3, row: null },
+      ]
     );
     expect(parts.map((part) => part.kcal)).toEqual([300, 100]);
   });
@@ -167,7 +214,7 @@ describe('assembleSingleCall', () => {
     );
     const alcoholG = result.mealItems[0].ingredients[0].alcoholG ?? 0;
     expect(alcoholG).toBeCloseTo(((43 - 2 - 14.4) * 3.55) / 7, 1);
-    expect(result.displayedNutrition.caloriesKcal).toBeCloseTo(153);
+    expect(result.displayedNutrition.caloriesKcal).toBeCloseTo(43 * 3.55);
   });
 
   it('sets a dish to the calories the person typed and marks it typed', () => {
@@ -266,7 +313,6 @@ describe('previewMealItem', () => {
           p: 30.4,
           c: 60,
           f: 12,
-          partGrams: [600.4],
         },
         user()
       )
@@ -277,5 +323,67 @@ describe('previewMealItem', () => {
       unit: 'g',
       macros: { calories: 480, protein: 30, carbs: 60, fat: 12 },
     });
+  });
+});
+
+describe('three-tier assembly', () => {
+  const numbers = {
+    caloriesKcal: 187,
+    proteinG: 21,
+    carbohydrateG: 13,
+    fatG: 5,
+  };
+  const per100 = Object.fromEntries(
+    NUTRITION_KEYS.map((key, at) => [
+      key,
+      numbers[key as keyof typeof numbers] ?? at + 0.25,
+    ])
+  ) as unknown as NutritionValues;
+  const base = row('base', per100);
+  it.each([
+    1, 2, 3,
+  ] as const)('assembles tier %s with exact micronutrient and link semantics', (tier) => {
+    const source = dish({ grams: 137, kcal: 400, p: 40, c: 25, f: 15 });
+    const chosen: ChosenRow =
+      tier === 3 ? { tier, row: null } : { tier, row: base };
+    const result = assemble('grilled chicken breast', [source], [chosen]);
+    const part = result.mealItems[0].ingredients[0];
+    const macroKeys = ['caloriesKcal', 'proteinG', 'carbohydrateG', 'fatG'];
+    for (const key of NUTRITION_KEYS) {
+      if (macroKeys.includes(key)) continue;
+      expect(part.displayedNutrition[key]).toBe(
+        tier === 3 ? null : (per100[key]! * 137) / 100
+      );
+    }
+    expect(part.foodCompositionId).toBe(tier === 1 ? 'base' : null);
+    expect(part.displayedNutrition.caloriesKcal).toBe(
+      tier === 1 ? (187 * 137) / 100 : 400
+    );
+    expect(part.displayedNutrition.proteinG).toBe(
+      tier === 1 ? (21 * 137) / 100 : 40
+    );
+    expect(part.displayedNutrition.carbohydrateG).toBe(
+      tier === 1 ? (13 * 137) / 100 : 25
+    );
+    expect(part.displayedNutrition.fatG).toBe(
+      tier === 1 ? (5 * 137) / 100 : 15
+    );
+    expect(result.unmatchedIngredients).toHaveLength(tier === 3 ? 1 : 0);
+  });
+  it('keeps tier 2 alcohol from its base row with no source link', () => {
+    const beer = row(
+      'beer',
+      { caloriesKcal: 43, proteinG: 0.5, carbohydrateG: 3.6, fatG: 0 },
+      { foodGroupEn: 'Beverages' }
+    );
+    const result = assemble(
+      'beer',
+      [dish({ n: 'Beer', en: 'beer', grams: 355, kcal: 200 })],
+      [{ tier: 2, row: beer }]
+    );
+    const part = result.mealItems[0].ingredients[0];
+    expect(part.foodCompositionId).toBeNull();
+    expect(part.displayedNutrition.caloriesKcal).toBe(200);
+    expect(part.alcoholG).toBeCloseTo(((43 - 2 - 14.4) * 355) / 100 / 7);
   });
 });

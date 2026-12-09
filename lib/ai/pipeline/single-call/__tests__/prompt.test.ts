@@ -96,3 +96,20 @@ describe('languageRetryMessage', () => {
     );
   });
 });
+
+describe('the measured per-part prompt', () => {
+  it('requires per-part macros, the adjustment mark, separate frying oil and base sauce foods', () => {
+    expect(SINGLE_CALL_SYSTEM_PROMPT).toContain('then k, p, c, f');
+    expect(SINGLE_CALL_SYSTEM_PROMPT).toContain('then adj');
+    expect(SINGLE_CALL_SYSTEM_PROMPT).toContain('Frying oil is its own part.');
+    expect(SINGLE_CALL_SYSTEM_PROMPT).toContain(
+      'A home-mixed sauce or topping is never one part'
+    );
+    expect(SINGLE_CALL_SYSTEM_PROMPT).toContain(
+      'nước mắm pha is two parts, fish sauce and sugar'
+    );
+    expect(SINGLE_CALL_SYSTEM_PROMPT).toContain(
+      'When the dish has parts, mark the parts the words change and leave the dish false.'
+    );
+  });
+});

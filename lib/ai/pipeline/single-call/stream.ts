@@ -4,9 +4,12 @@ import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { MealDecomposition } from '@/lib/ai/types/decomposition';
 import type { UserContext } from '@/lib/ai/types/user-context';
 import { capitalizeFirst } from '@/lib/core/text/capitalize';
-import { previewMealItem } from './assemble';
-import { type SingleCallDish, singleCallDishSchema } from './schema';
-import type { DishEstimate } from './shape';
+import { type PartNumbers, previewMealItem } from './assemble';
+import {
+  clampParts,
+  type SingleCallDish,
+  singleCallDishSchema,
+} from './schema';
 
 const OPEN_DISH_NAME = /^\{\s*"n"\s*:\s*"((?:[^"\\]|\\.)*)"/;
 const QUERY_STRING = /"(n|en)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
@@ -77,7 +80,10 @@ function scanDishes(accumulated: string): {
 function parseDish(json: string): SingleCallDish | null {
   try {
     const parsed = singleCallDishSchema.safeParse(JSON.parse(json));
-    return parsed.success && parsed.data.n.trim() ? parsed.data : null;
+    return parsed.success && parsed.data.n.trim()
+      ? clampParts({ isFood: true, mealSlot: null, dishes: [parsed.data] })
+          .dishes[0]
+      : null;
   } catch {
     return null;
   }
@@ -99,13 +105,12 @@ function namesOf(
   return { mealItems: [...closed, ...open] } as unknown as MealDecomposition;
 }
 
-const estimateOf = (dish: SingleCallDish): DishEstimate => ({
+const estimateOf = (dish: SingleCallDish): PartNumbers => ({
   grams: dish.grams,
   kcal: dish.kcal,
   p: dish.p,
   c: dish.c,
   f: dish.f,
-  partGrams: [dish.grams],
 });
 
 export function createSingleCallStream(args: {
@@ -126,7 +131,7 @@ export function createSingleCallStream(args: {
     emit({ type: 'item_name', name, index: named.length, mealItemId });
     named.push(mealItemId);
   };
-  const announceMacros = (name: string, estimate: DishEstimate) => {
+  const announceMacros = (name: string, estimate: PartNumbers) => {
     const index = withMacros;
     emit({
       type: 'item_macros',
@@ -169,7 +174,7 @@ export function createSingleCallStream(args: {
         announceName(capitalizeFirst(openName));
       }
     },
-    finish(names: string[], estimates: DishEstimate[]) {
+    finish(names: string[], estimates: Array<PartNumbers>) {
       for (let index = withMacros; index < names.length; index++) {
         if (named.length === index) announceName(names[index]);
         announceMacros(names[index], estimates[index]);

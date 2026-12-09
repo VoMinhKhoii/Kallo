@@ -1,9 +1,25 @@
-# 0037. One Opus call reads the meal, and food rows only add micronutrients
+# 0037. One Opus call reads the meal, with identity-checked three-tier pricing
 
-Status: Accepted (2026-12-07)
-Code: `lib/ai/pipeline/single-call/` (`analyzeMealSingleCall`, `SINGLE_CALL_SYSTEM_PROMPT`, `singleCallAnswerSchema`, `readTypedAmount`, `holdAnswerToText`, `chooseRows`, `assembleSingleCall`, `createSingleCallStream`), `lib/ai/pipeline/precise-analysis.ts` (`runPreciseAnalysis`), `lib/ai/pipeline/config/single-call-flag.ts` (`isSingleCallPipelineEnabled`), `lib/ai/provider/claude/routing.ts` (`claudeCalls`), `lib/ai/provider/claude/structured-output.ts` (`leastThinking`)
+Status: Accepted (2026-12-07), revised 2026-12-09
+Code: `lib/ai/pipeline/single-call/` (`analyzeMealSingleCall`, `SINGLE_CALL_SYSTEM_PROMPT`, `singleCallAnswerSchema`, `readTypedAmount`, `holdAnswerToText`, `chooseRow`, `assembleSingleCall`, `createSingleCallStream`), `lib/ai/pipeline/precise-analysis.ts` (`runPreciseAnalysis`), `lib/ai/pipeline/config/single-call-flag.ts` (`isSingleCallPipelineEnabled`), `lib/ai/provider/claude/routing.ts` (`claudeCalls`), `lib/ai/provider/claude/structured-output.ts` (`leastThinking`)
 
-## Context
+## Revision: identity checks and three tiers (2026-12-09)
+
+The validated T2b design supersedes the original row-selection and macro-allocation decisions below. The existing feature switch still bypasses the single-call path entirely.
+
+- Opus returns each part’s own `g/k/p/c/f` and a dish/part `adj` mark. Part numbers are finite without sign constraints; negatives are clamped after parsing so they do not trigger a second attempt. Frying oil is a separate part and home-mixed sauces split into base foods.
+- Matching retrieves ten candidates per part. Rows within 2× of the part’s calories (or within 10 kcal) are pre-ranked by their position in the filtered retrieval list plus a calorie-distance penalty. Haiku 5.5 checks the first five in parallel across all parts, with thinking disabled by the existing provider adapter. Every call uses the same five yes/no/absent slots.
+- Tier 1 chooses the closest identity-accepted row agreeing on calories, protein, carbs and fat within 1.5×, with 10 kcal / 3 g slack. An adjusted part uses 1.15× and 10 kcal / 2 g. Macros, micronutrients and alcohol are row × grams, and the part is linked.
+- Tier 2 keeps the closest accepted row as a micronutrient and alcohol base; the part keeps Opus’s macros and has no source id. Tier 3 keeps Opus’s macros, null micronutrients and no id, and is logged as unmatched.
+- Dish totals sum their parts. Typed weights rescale each part’s numbers with its grams. Typed calories and the existing cut/bulk low-mid-high band remain authoritative exceptions.
+- Identity calls use the nutrition timeout and stop by 45 seconds from run start, leaving time under the route’s 60-second limit. Failed or timed-out checks supply no rows; their flat ingredient indices and errors are recorded as run anomalies.
+- The shared vessel resolver only assigns cups to liquids. When final grams are available, an unspecified size shows the nearest tier; an explicit size remains authoritative. Rice tiers scale the country’s bowl by 1 / 1.5 / 2.5 / 3.5; small and large rice bowls use the country band’s low and high endpoint as their base. Piece dominance excludes separate oil and coating parts.
+
+The supplied sealed validation measured 342 meals: calorie miss 9.9%, protein 15.4%, carbs 10.3%, fat 15.4%; tier shares 86% / 9% / 5%, median total time 5.6 seconds and $10.15 per 1,000 meals. These are reference-study results, not a new production run. Tier-2 micronutrients remain approximate, and some preparation pairs remain erased or reversed by model variation.
+
+The original rationale follows as historical context; its grams-only parts, energy-only selection and redistribution are superseded.
+
+## Original context
 
 A two-night study on 688 meals with official calories and macros (US survey meals, world dishes, chain orders) compared the grounded pipeline with single model reads. Tables are in the pull request that added this record.
 
@@ -21,7 +37,7 @@ Three measurements shaped the answer format:
 
 With no model picking a row, the first-ranked food row is more than 2x off the model's calories for about 6% of foods (a drink powder for a drink, dry noodles for cooked). On typed-weight foods the model's calories missed truth by 6.7%; the first-ranked row times the typed grams missed by 14.7%, and keeping the row unless it was over 35% from the model missed by 11.9%.
 
-## Decision
+## Original decision
 
 `runPreciseAnalysis` runs one call when `SINGLE_CALL_PIPELINE_ENABLED` is not `false`. The grounded pipeline, the plain read and the hold stay in the code and run when the switch is off.
 
@@ -36,14 +52,14 @@ What code owns:
 - `readTypedAmount` reads `amt` with the readers the text checks already use. The answer is put in Call 1's shape and the existing text checks run on it unchanged, so a weight, a count or calories stay only when the person typed them.
 - A typed weight locks the grams; the model's macros are scaled to it. Typed calories lock the dish's calories through the existing typed-facts step.
 - A container comes from the typed word. A named soup, or a dish with a broth part, gets a bowl when no container was typed. The model has no vessel field: one that named the usual container produced 418 vessels where the old pipeline produced 118.
-- `chooseRows` gives a single food the first candidate row whose energy at the model's grams is within 1.5x of the model's calories, or no row. For a mixed dish it checks the sum of its parts' first rows against the dish, then tries moving one part to a lower-ranked row, then one part without a row, then no rows.
+- `chooseRow` gives a single food the first candidate row whose energy at the model's grams is within 1.5x of the model's calories, or no row. For a mixed dish it checks the sum of its parts' first rows against the dish, then tries moving one part to a lower-ranked row, then one part without a row, then no rows.
 - `assembleSingleCall` gives each part row x grams (a part without a row takes the dish's own density), then scales each nutrient so the parts add up to the model's dish numbers. Micronutrients, the source id and alcohol come only from parts that kept a row.
 - Low and high values are a fixed band: fat plus or minus 10%, protein and carbs flat, calories following fat. That matches the old pipeline's median band (calories 1.037, fat 1.106), so the goal adjustment moves a number as far as it did before.
 - A meal that matched without vector search logs `[single-call] matching ran without vector search`. The old pipeline did this silently.
 
 `runPreciseAnalysis` still returns a hold. With the single call the meal is its own read, so the hold reports `within_band` with a factor of 1, or `no_calories`.
 
-## Consequences
+## Original consequences
 
 Turning the switch off, or removing the Anthropic key, returns every meal to the grounded pipeline numbers above. The deploy workflow mounts the key whenever the switch is on.
 

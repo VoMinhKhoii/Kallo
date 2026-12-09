@@ -6,6 +6,10 @@ import {
 import type { PipelineResult } from '@/lib/ai/types/result';
 import type { UserContext } from '@/lib/ai/types/user-context';
 import { safeError } from '@/lib/core/errors/safe-error';
+import {
+  IDENTITY_MODEL,
+  type IdentityFailure,
+} from './identity/identity-check';
 
 const PROMPT_PROFILE_FIELDS = [
   'countryOfOrigin',
@@ -22,6 +26,7 @@ export function recordSingleCallRun(args: {
   providerRetries: number;
   languageRetries: number;
   withoutVectorSearch: number;
+  identityFailures: IdentityFailure[];
 }): void {
   const parts = args.result.mealItems.flatMap((item) => item.ingredients);
   const matched = parts.filter((part) => part.foodCompositionId).length;
@@ -36,17 +41,23 @@ export function recordSingleCallRun(args: {
       requestId: trace.requestId,
       pipelineVersion: 'single',
       modelCall1: args.model,
-      modelCall2: args.model,
+      modelCall2: IDENTITY_MODEL,
       timings: { total: args.totalMs },
       counts: {
         ingredient: parts.length,
         matched,
         unmatched: parts.length - matched,
       },
-      anomalyTypes:
-        args.withoutVectorSearch > 0
-          ? ['single_call_run', 'matching_without_vector_search']
-          : ['single_call_run'],
+      anomalyTypes: [
+        'single_call_run',
+        ...(args.withoutVectorSearch > 0
+          ? ['matching_without_vector_search']
+          : []),
+        ...args.identityFailures.map(
+          (failure) =>
+            `identity_check_failed:${failure.ingredientIndex}:${failure.error}`
+        ),
+      ],
       ambiguityFlagCounts: {},
       rrf: {
         rrfSampled: false,

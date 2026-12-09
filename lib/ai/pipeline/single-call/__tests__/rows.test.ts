@@ -1,148 +1,102 @@
 import { describe, expect, it } from 'vitest';
-import { chooseRows, energyFits } from '../rows';
-import type { DishEstimate } from '../shape';
+import { chooseRow, withinBand } from '../rows';
+import type { PartEstimate } from '../shape';
 import { row } from './fixtures';
 
-const estimate = (kcal: number, partGrams: number[]): DishEstimate => ({
-  grams: partGrams.reduce((a, b) => a + b, 0),
-  kcal,
-  p: 0,
-  c: 0,
-  f: 0,
-  partGrams,
-});
-const match = (...candidates: ReturnType<typeof row>[]) => ({
-  ingredientIndex: 0,
-  candidates,
-});
-const ids = (rows: ReturnType<typeof chooseRows>) =>
-  rows.map((r) => r?.info.foodCompositionId ?? null);
+const part: PartEstimate = {
+  grams: 100,
+  kcal: 200,
+  p: 20,
+  c: 10,
+  f: 8,
+  adjusted: false,
+};
+const base = { caloriesKcal: 200, proteinG: 20, carbohydrateG: 10, fatG: 8 };
 
-describe('energyFits', () => {
-  it('accepts a row within 1.5x of the model either way', () => {
-    expect(energyFits(150, 100)).toBe(true);
-    expect(energyFits(67, 100)).toBe(true);
-    expect(energyFits(151, 100)).toBe(false);
-    expect(energyFits(60, 100)).toBe(false);
-  });
-
-  it('judges a near-zero food by the row’s own calories', () => {
-    expect(energyFits(4, 2)).toBe(true);
-    expect(energyFits(40, 2)).toBe(false);
+describe('withinBand', () => {
+  it.each([
+    [150, 100, true],
+    [67, 100, true],
+    [151, 100, false],
+    [60, 100, false],
+    [4, 2, true],
+    [40, 2, false],
+    [10, 0, true],
+    [11, 0, false],
+  ])('compares %s with %s', (a, b, expected) => {
+    expect(withinBand(a as number, b as number, 1.5, 10)).toBe(expected);
   });
 });
 
-describe('chooseRows, single foods', () => {
-  it('keeps the first-ranked row when its energy fits', () => {
-    const rows = chooseRows(
-      [1],
-      [
-        match(
-          row('rice-cooked', { caloriesKcal: 130 }),
-          row('rice-dry', { caloriesKcal: 360 })
-        ),
-      ],
-      [estimate(208, [160])]
-    );
-    expect(ids(rows)).toEqual(['rice-cooked']);
+describe('chooseRow', () => {
+  it.each([
+    ['ordinary match', false, base, 1],
+    ['wide band', false, { ...base, proteinG: 26 }, 1],
+    ['marked mismatch', true, { ...base, proteinG: 26 }, 2],
+    ['marked match', true, { ...base, proteinG: 22 }, 1],
+    ['macro mismatch', false, { ...base, fatG: 14 }, 2],
+    [
+      'zero slack',
+      true,
+      { caloriesKcal: 10, proteinG: 2, carbohydrateG: 2, fatG: 2 },
+      2,
+    ],
+  ] as const)('%s', (_, adjusted, nutrients, tier) => {
+    const candidate = row('base', nutrients);
+    expect(chooseRow({ ...part, adjusted }, [candidate])).toEqual({
+      tier,
+      row: candidate,
+    });
   });
 
-  it('moves past a wrong-form row to the first one that fits', () => {
-    const rows = chooseRows(
-      [1],
-      [
-        match(
-          row('drink-powder', { caloriesKcal: 380 }),
-          row('sports-drink', { caloriesKcal: 26 })
-        ),
-      ],
-      [estimate(140, [590])]
-    );
-    expect(ids(rows)).toEqual(['sports-drink']);
+  it('keeps the model when no row passed identity', () => {
+    expect(chooseRow(part, [])).toEqual({ tier: 3, row: null });
   });
 
-  it('ships no row when none fits, has no candidates, or lacks calories', () => {
+  it('uses absolute slack for near-zero parts, including marked parts', () => {
+    const zero = { grams: 100, kcal: 0, p: 0, c: 0, f: 0, adjusted: true };
     expect(
-      ids(
-        chooseRows(
-          [1],
-          [match(row('peanuts', { caloriesKcal: 599 }))],
-          [estimate(145, [100])]
-        )
-      )
-    ).toEqual([null]);
-    expect(ids(chooseRows([1], [match()], [estimate(145, [100])]))).toEqual([
-      null,
-    ]);
+      chooseRow(zero, [
+        row('tiny', {
+          caloriesKcal: 10,
+          proteinG: 2,
+          carbohydrateG: 2,
+          fatG: 2,
+        }),
+      ]).tier
+    ).toBe(1);
+  });
+
+  it('uses all four numbers in the distance, rather than retrieval order or calories alone', () => {
+    const first = row('first', { ...base, caloriesKcal: 201, fatG: 11 });
+    const nearest = row('nearest', { ...base, caloriesKcal: 205 });
+    expect(chooseRow(part, [first, nearest])).toEqual({
+      tier: 1,
+      row: nearest,
+    });
+    const far = row('far', { ...base, proteinG: 60 });
+    const close = row('close', { ...base, proteinG: 40 });
+    expect(chooseRow(part, [far, close])).toEqual({ tier: 2, row: close });
+  });
+
+  it('prefers a qualifying row over a closer nonqualifying row', () => {
+    const fails = row('fails', { ...base, carbohydrateG: 0 });
+    const fits = row('fits', { ...base, caloriesKcal: 260 });
+    expect(chooseRow(part, [fails, fits])).toEqual({ tier: 1, row: fits });
+  });
+
+  it('keeps retrieval order on equal weighted distances', () => {
+    const a = row('a', { ...base, caloriesKcal: 199 });
+    const b = row('b', { ...base, caloriesKcal: 201 });
+    expect(chooseRow(part, [a, b]).row).toBe(a);
+  });
+
+  it('judges parts independently even when their dish totals agree', () => {
     expect(
-      ids(chooseRows([1], [match(row('no-kcal', {}))], [estimate(145, [100])]))
-    ).toEqual([null]);
-  });
-});
-
-describe('chooseRows, mixed dishes', () => {
-  const noodles = row('noodles', { caloriesKcal: 110 });
-  const beef = row('beef', { caloriesKcal: 200 });
-  const dryNoodles = row('noodles-dry', { caloriesKcal: 450 });
-  const broth = row('broth', { caloriesKcal: 10 });
-
-  it('keeps every first-ranked row when the sum fits the dish', () => {
-    const rows = chooseRows(
-      [3],
-      [match(noodles), match(beef), match(broth)],
-      [estimate(460, [200, 70, 330])]
-    );
-    expect(ids(rows)).toEqual(['noodles', 'beef', 'broth']);
-  });
-
-  it('moves one part to a lower-ranked row when that fixes the sum', () => {
-    const rows = chooseRows(
-      [3],
-      [match(dryNoodles, noodles), match(beef), match(broth)],
-      [estimate(400, [200, 70, 330])]
-    );
-    expect(ids(rows)).toEqual(['noodles', 'beef', 'broth']);
-  });
-
-  it('ships one part without a row when no lower rank fixes it', () => {
-    const rows = chooseRows(
-      [3],
-      [match(dryNoodles), match(beef), match(broth)],
-      [estimate(400, [200, 70, 330])]
-    );
-    expect(ids(rows)).toEqual([null, 'beef', 'broth']);
-  });
-
-  it('ships no rows when nothing brings the sum near the dish', () => {
-    const rows = chooseRows(
-      [2],
       [
-        match(row('oil', { caloriesKcal: 884 })),
-        match(row('butter', { caloriesKcal: 717 })),
-      ],
-      [estimate(100, [200, 200])]
-    );
-    expect(ids(rows)).toEqual([null, null]);
-  });
-
-  it('drops the part furthest off when the dish has almost no calories', () => {
-    const rows = chooseRows(
-      [2],
-      [
-        match(row('lemon', { caloriesKcal: 5 })),
-        match(row('syrup', { caloriesKcal: 22 })),
-      ],
-      [estimate(0, [100, 100])]
-    );
-    expect(ids(rows)).toEqual(['lemon', null]);
-  });
-
-  it('walks dishes in order across the flat match list', () => {
-    const rows = chooseRows(
-      [1, 2],
-      [match(noodles), match(beef), match(broth)],
-      [estimate(220, [200]), estimate(175, [70, 330])]
-    );
-    expect(ids(rows)).toEqual(['noodles', 'beef', 'broth']);
+        chooseRow(part, [row('oil', { caloriesKcal: 884 })]),
+        chooseRow({ ...part, kcal: 884 }, [row('oil', { caloriesKcal: 884 })]),
+      ].map((x) => x.tier)
+    ).toEqual([2, 2]);
   });
 });

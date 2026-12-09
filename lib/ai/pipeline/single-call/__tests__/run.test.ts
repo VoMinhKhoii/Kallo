@@ -84,7 +84,16 @@ function model(...answers: Array<SingleCallAnswer | Error>) {
   );
   return {
     calls,
-    client: { generateStructuredOutputStream } as unknown as GeminiClient,
+    client: {
+      generateStructuredOutputStream,
+      generateStructuredOutput: vi.fn(async () => ({
+        r1: 'yes',
+        r2: 'absent',
+        r3: 'absent',
+        r4: 'absent',
+        r5: 'absent',
+      })),
+    } as unknown as GeminiClient,
   };
 }
 
@@ -135,7 +144,7 @@ describe('analyzeMealSingleCall', () => {
     if (!response.success) throw new Error('expected success');
     const [first, second] = response.data.mealItems;
     expect(first.name).toBe('Pepperoni pizza');
-    expect(first.displayedNutrition.caloriesKcal).toBeCloseTo(590);
+    expect(first.displayedNutrition.caloriesKcal).toBeCloseTo(266 * 2.2);
     expect(first.ingredients[0]).toMatchObject({
       foodCompositionId: 'usda_pizza',
       estimatedGrams: 220,
@@ -143,7 +152,9 @@ describe('analyzeMealSingleCall', () => {
     expect(first.displayedNutrition.sodiumMg).toBeCloseTo(598 * 2.2);
     expect(second.ingredients[0].foodCompositionId).toBeNull();
     expect(response.data.mealSlot).toBe('dinner');
-    expect(response.data.displayedNutrition.caloriesKcal).toBeCloseTo(729);
+    expect(response.data.displayedNutrition.caloriesKcal).toBeCloseTo(
+      266 * 2.2 + 139
+    );
     expect(response.unresolved).toBeUndefined();
   });
 
@@ -352,5 +363,69 @@ describe('analyzeMealSingleCall', () => {
     });
     expect(yogurt.displayedNutrition.caloriesKcal).toBeCloseTo(160);
     expect(yogurt.ingredients[0].typedAmount).toBe('kcal');
+  });
+});
+
+describe('single-call clamp and identity fallback', () => {
+  it('clamps negative part fields without another Opus attempt', async () => {
+    matchWith = () => ({ candidates: [] });
+    const meal = {
+      isFood: true,
+      mealSlot: null,
+      dishes: [
+        dish({
+          n: 'Chicken with oil',
+          en: 'chicken with oil',
+          parts: [
+            {
+              n: 'chicken',
+              en: 'chicken',
+              g: 150,
+              k: 240,
+              p: 46,
+              c: -0.1,
+              f: 5,
+            },
+            {
+              n: 'oil',
+              en: 'oil',
+              g: -0.1,
+              k: -0.2,
+              p: -0.3,
+              c: -0.4,
+              f: -0.5,
+            },
+          ],
+        }),
+      ],
+    };
+    const { calls, client } = model(meal);
+    const { response } = await run('chicken with oil', client);
+    expect(calls).toHaveLength(1);
+    if (!response.success) throw new Error('expected success');
+    const oil = response.data.mealItems[0].ingredients[1];
+    expect(oil.estimatedGrams).toBe(0);
+    expect(oil.displayedNutrition).toMatchObject({
+      caloriesKcal: 0,
+      proteinG: 0,
+      carbohydrateG: 0,
+      fatG: 0,
+    });
+  });
+  it('ships model macros with no link or micronutrients when identity fails', async () => {
+    const { client } = model(MEAL);
+    vi.mocked(client.generateStructuredOutput).mockRejectedValue(
+      new Error('identity unavailable')
+    );
+    const { response } = await run(
+      '2 slices of pepperoni pizza and a coke',
+      client
+    );
+    if (!response.success) throw new Error('expected success');
+    const part = response.data.mealItems[0].ingredients[0];
+    expect(part.foodCompositionId).toBeNull();
+    expect(part.displayedNutrition.caloriesKcal).toBe(590);
+    expect(part.displayedNutrition.sodiumMg).toBeNull();
+    expect(response.data.unmatchedIngredients).toHaveLength(2);
   });
 });

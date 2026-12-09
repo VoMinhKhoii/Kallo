@@ -142,8 +142,8 @@ describe('createSingleCallStream', () => {
     stream.finish(
       ['Broken rice with pork chop', 'Coke'],
       [
-        { grams: 400, kcal: 700, p: 30, c: 80, f: 25, partGrams: [400] },
-        { grams: 330, kcal: 139, p: 0, c: 35, f: 0, partGrams: [330] },
+        { grams: 400, kcal: 700, p: 30, c: 80, f: 25 },
+        { grams: 330, kcal: 139, p: 0, c: 35, f: 0 },
       ]
     );
     expect(events.map((e) => e.type)).toEqual([
@@ -164,8 +164,8 @@ describe('createSingleCallStream', () => {
     stream.finish(
       ['Pepperoni pizza', 'Coke'],
       [
-        { grams: 220, kcal: 590, p: 26, c: 66, f: 24, partGrams: [220] },
-        { grams: 330, kcal: 139, p: 0, c: 35, f: 0, partGrams: [330] },
+        { grams: 220, kcal: 590, p: 26, c: 66, f: 24 },
+        { grams: 330, kcal: 139, p: 0, c: 35, f: 0 },
       ]
     );
     expect(events.filter((e) => e.type === 'item_name')).toHaveLength(2);

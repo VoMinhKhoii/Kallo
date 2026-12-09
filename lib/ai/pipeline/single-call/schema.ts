@@ -5,7 +5,12 @@ const amount = () => z.number().nonnegative().finite();
 export const singleCallPartSchema = z.object({
   n: z.string(),
   en: z.string(),
-  g: amount(),
+  g: z.number().finite(),
+  k: z.number().finite(),
+  p: z.number().finite(),
+  c: z.number().finite(),
+  f: z.number().finite(),
+  adj: z.boolean(),
 });
 
 export const singleCallDishSchema = z.object({
@@ -20,6 +25,7 @@ export const singleCallDishSchema = z.object({
   c: amount(),
   f: amount(),
   kcal: amount(),
+  adj: z.boolean(),
   parts: z.array(singleCallPartSchema),
 });
 
@@ -34,3 +40,14 @@ export const singleCallAnswerSchema = z.object({
 export type SingleCallPart = z.infer<typeof singleCallPartSchema>;
 export type SingleCallDish = z.infer<typeof singleCallDishSchema>;
 export type SingleCallAnswer = z.infer<typeof singleCallAnswerSchema>;
+
+export function clampParts(answer: SingleCallAnswer): SingleCallAnswer {
+  for (const dish of answer.dishes) {
+    for (const part of dish.parts) {
+      for (const key of ['g', 'k', 'p', 'c', 'f'] as const) {
+        part[key] = Math.max(0, part[key]);
+      }
+    }
+  }
+  return answer;
+}

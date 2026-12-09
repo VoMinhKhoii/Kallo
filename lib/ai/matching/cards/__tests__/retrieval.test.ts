@@ -616,3 +616,25 @@ describe('createCardEmbeddingPrewarm', () => {
     expect(embed).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('candidate limits', () => {
+  it('retrieves ten distinct rows for the single-call path and retains the eight-row default', async () => {
+    const rows = Array.from({ length: 12 }, (_, at) => ({
+      ...ROWS[0],
+      id: `beef_${at}`,
+      name_en: `Beef brisket variant ${at}, raw`,
+    }));
+    const hits = [0, 1, 2, 3].flatMap((query_index) =>
+      rows.map((row, at) => ({
+        query_index,
+        food_composition_id: row.id,
+        similarity: 0.99 - at * 0.01,
+      }))
+    );
+    const db = mockDb(true, hits, rows);
+    expect((await cards([ing], db, gemini))[0].candidates).toHaveLength(8);
+    expect(
+      (await cards([ing], db, gemini, { candidateLimit: 10 }))[0].candidates
+    ).toHaveLength(10);
+  });
+});
