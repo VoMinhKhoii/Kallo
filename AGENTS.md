@@ -72,7 +72,7 @@ Write no code comments, in any language; `bun check:comments` fails a new one (t
 
 - **Two domains, never mixed**: Drizzle owns tables/columns/FKs/indexes (`lib/infra/db/schema.ts` → `bun db:generate`); RLS/policies/functions/triggers are hand-written SQL in `supabase/migrations/`. Drizzle migrations must be timestamped before manual ones referencing their columns.
 - **`supabase/migrations/` is a flat, committed ledger** (`bun check:structure` fails a subfolder, CI a renamed migration); group migrations in `supabase/migrations/README.md` instead.
-- **Migration flow**: edit schema → generate → rename the random migration name to something meaningful (SQL filename + `meta/_journal.json` tag) → review SQL → user pushes. After a failed remote push: `supabase migration repair --status reverted <timestamp> --linked`.
+- **Migration flow**: edit schema → generate → rename the random migration name to something meaningful (SQL filename + `meta/_journal.json` tag) → review SQL → `bun dbr:push` to dev (agents may; production gets it through the prod deploy). After a failed remote push: `supabase migration repair --status reverted <timestamp> --linked`.
 - **Ingredient search**: pg_trgm fuzzy first, pgvector fallback. Vietnamese diacritics are semantically load-bearing (bò=beef, bơ=butter, bổ=nutritious) — never unaccent query AND data; short words need threshold 0.15, not 0.25+; "wrong" trigram matches are expected (the LLM layer judges quality).
 - **Supabase quirks**: `bun` scripts need `--env-file=.env.local`; use `encodeDbUrl()` for special-char passwords.
 

@@ -3,6 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const DEV_PROJECT_REF = 'jqgmcnlfxzzhrvrzpoye';
+const PUSH_COMMAND_LENGTH = 3;
+const AGENT_PUSH_FLAGS = new Set(['--dry-run', '--include-all', '--yes']);
 const args = process.argv.slice(2);
 const split = args.indexOf('--');
 const guardArgs = split === -1 ? args : args.slice(0, split);
@@ -24,8 +26,10 @@ function refusal() {
   if (!devAllowed) {
     return 'It changes the remote database, so only the owner runs it, from their own terminal.';
   }
-  if (commandToRun.some((arg) => arg.startsWith('--db-url'))) {
-    return 'An agent may not point it at another database with --db-url.';
+  const extraArgs = commandToRun.slice(PUSH_COMMAND_LENGTH);
+  const blocked = extraArgs.filter((arg) => !AGENT_PUSH_FLAGS.has(arg));
+  if (blocked.length > 0 || process.env.SUPABASE_WORKDIR) {
+    return `An agent may add only ${[...AGENT_PUSH_FLAGS].join(', ')}, and may not set SUPABASE_WORKDIR; got ${blocked.join(' ') || 'SUPABASE_WORKDIR'}.`;
   }
   const linkedRef = linkedProjectRef();
   if (linkedRef !== DEV_PROJECT_REF) {
