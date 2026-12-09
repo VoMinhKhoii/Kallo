@@ -142,6 +142,10 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   fails. Validation is NOT vendored: `toParsedMeal` (`lib/ai/adapters/parsed-meal.ts`) drops any vessel
   a picker can't safely render, so both clients inherit one guarantee — the Dart parser's
   own checks are defense in depth for rows written before that guard existed.
+  For plain rice, every container anchor scales `smallBowlG` by 1 / 1.5 / 2.5 / 3.5,
+  then by the vessel count, matching the web `containerAnchorG` helper. The server
+  chooses the country bowl band's low or high endpoint when a small or large size
+  was typed; the client uses that supplied base unchanged.
 - **nutrition** — editorial overview, 7/30/90 toggle, macro composition, nutrient rows. Both clients send `range: 'auto'` and the SERVER picks the opening window (`lib/domain/nutrition/pattern/summary.ts`) — it is `7d` for everyone since 2026-09-10, where it used to promote heavy loggers to `30d`.
 - **settings** — two-level nav. The root's "Hồ sơ dinh dưỡng" rows ARE the onboarding steps
   (body metrics, goal & pace, cooking, region & language), each with a summary subline

@@ -97,12 +97,9 @@ List<PortionAnchor> buildContainerAnchors(
     for (var tier = 1; tier <= 4; tier++)
       PortionAnchor(
         tier: tier,
-        // A plain-rice bowl's own size for the small bowl (web
-        // `containerAnchorG`), else the tier's fill-and-density midpoint;
-        // either way for all `count` vessels.
         value:
-            (tier == 1 && vessel.smallBowlG != null
-                ? vessel.smallBowlG!
+            (vessel.smallBowlG != null
+                ? vessel.smallBowlG! * [1, 1.5, 2.5, 3.5][tier - 1]
                 : midG(vessel.family, tier, vessel.dishClass).toDouble()) *
             vessel.count,
         label: '$prefix${vesselFamilies[vessel.family]![tier]!.label(locale)}',

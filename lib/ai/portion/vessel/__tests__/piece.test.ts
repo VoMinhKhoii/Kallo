@@ -479,3 +479,57 @@ describe('nearestPieceTier', () => {
     ]);
   });
 });
+
+describe('piece dominance without oil and coating', () => {
+  it('gives three fried chicken pieces their poultry vessel', () => {
+    const meal = item([
+      { name: 'Thịt gà có da', grams: 270 },
+      { name: 'Bột chiên xù', grams: 60 },
+      { name: 'Dầu chiên', grams: 30 },
+    ]);
+    const source = {
+      dishCount: { count: 3, unitToken: 'miếng' },
+      ingredients: [
+        { rawName: 'Thịt gà có da', canonicalName: 'chicken with skin' },
+        { rawName: 'Bột chiên xù', canonicalName: 'breading' },
+        { rawName: 'Dầu chiên', canonicalName: 'frying oil' },
+      ],
+    };
+    expect(resolvePieceVessel(meal, source)).toMatchObject({
+      family: 'piece',
+      kind: 'poultry',
+      count: 3,
+      tier: 2,
+    });
+    expect(meal.ingredients.map((part) => part.estimatedGrams)).toEqual([
+      270, 60, 30,
+    ]);
+  });
+  it('does not ignore other substantial foods or a food merely named for oil', () => {
+    const source = {
+      dishCount: { count: 3, unitToken: 'pieces' },
+      ingredients: [{ rawName: 'Chicken' }, { rawName: 'Rice' }],
+    };
+    expect(
+      resolvePieceVessel(
+        item([
+          { name: 'Chicken', grams: 270 },
+          { name: 'Rice', grams: 100 },
+        ]),
+        source
+      )
+    ).toBeNull();
+    expect(
+      resolvePieceVessel(
+        item([
+          { name: 'Chicken', grams: 270 },
+          { name: 'Peanut butter', grams: 100 },
+        ]),
+        {
+          ...source,
+          ingredients: [{ rawName: 'Chicken' }, { rawName: 'Peanut butter' }],
+        }
+      )
+    ).toBeNull();
+  });
+});

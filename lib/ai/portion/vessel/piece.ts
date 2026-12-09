@@ -4,6 +4,11 @@ import {
 } from '@/lib/ai/portion/vessel/geometry';
 import type { PieceVessel } from '@/lib/ai/portion/vessel/types';
 
+import { isDiscreteOilIngredient } from '@/lib/domain/nutrition/absorbed-oil';
+
+const COATING_PART =
+  /(?<![\p{L}\p{M}])(?:batter|breading|breadcrumbs?|bread crumbs|panko|coating|bột chiên(?: giòn| xù)?)(?![\p{L}\p{M}])/iu;
+
 const DOMINANT_SHARE = 0.85;
 
 /**
@@ -140,13 +145,23 @@ export function resolvePieceVessel(
 ): (PieceVessel & { provenance: 'piece_prior' }) | null {
   if (mealItem.vessel || mealItem.ingredients.length === 0) return null;
 
-  const displayedTotal = mealItem.ingredients.reduce(
+  const substantial = mealItem.ingredients.filter((ingredient) => {
+    const source = dish.ingredients.find(
+      (part) => part.rawName === ingredient.ingredientName
+    );
+    const names = [ingredient.ingredientName, source?.canonicalName ?? ''];
+    return (
+      !names.some(isDiscreteOilIngredient) &&
+      !names.some((name) => COATING_PART.test(name.normalize('NFC')))
+    );
+  });
+  const displayedTotal = substantial.reduce(
     (sum, ingredient) => sum + ingredient.estimatedGrams,
     0
   );
   if (!(displayedTotal > 0)) return null;
 
-  const dominantIngredients = mealItem.ingredients
+  const dominantIngredients = substantial
     .map((ingredient) => ({
       ingredient,
       share: ingredient.estimatedGrams / displayedTotal,

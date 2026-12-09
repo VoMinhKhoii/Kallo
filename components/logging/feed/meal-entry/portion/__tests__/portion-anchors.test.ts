@@ -145,18 +145,18 @@ describe('glyphWidthRatio', () => {
 });
 
 describe('buildContainerAnchors', () => {
-  it("shows a plain-rice bowl's own size for the small bowl only", () => {
+  it('scales every rice tier from the country bowl size', () => {
     const rice = buildContainerAnchors(
       { family: 'bowl', tier: 1, dishClass: 'solid', smallBowlG: 210 },
       'en'
     );
     expect(rice[0]).toEqual({ tier: 1, value: 210, label: 'small bowl' });
-    // Bigger bowls, and any bowl without the rice size, keep the geometry.
     const plain = buildContainerAnchors(
       { family: 'bowl', tier: 1, dishClass: 'solid' },
       'en'
     );
     expect(plain[0].value).toBe(174);
-    expect(rice.slice(1)).toEqual(plain.slice(1));
+    expect(rice.map((anchor) => anchor.value)).toEqual([210, 315, 525, 735]);
+    expect(plain.map((anchor) => anchor.value)).toEqual([174, 407, 581, 872]);
   });
 });
