@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../theme/calm_tokens.dart';
-import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_motion.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/circle_spacing.dart';
@@ -113,7 +112,7 @@ class ReplyPill extends StatelessWidget {
       listenable: focusNode,
       child: row,
       builder: (context, child) {
-        final stroke = focusNode.hasFocus ? 2.0 : 1.0;
+        const stroke = 1.0;
         return AnimatedContainer(
           // The app's "a control changing shape" duration.
           duration: KalloMotion.emphasis,
@@ -127,18 +126,21 @@ class ReplyPill extends StatelessWidget {
           // [AnimatedContainer] interpolates padding and decoration over the
           // same duration and curve, so the sum holds for every frame of the
           // transition, not just at its ends.
-          padding: EdgeInsets.all(kReplyDockGap - stroke),
+          padding: const EdgeInsets.all(kReplyDockGap - stroke),
           decoration: BoxDecoration(
             color: kFieldFill,
             // The app's input radius; at [kReplyDockHeight] it clamps to a
             // capsule, and at four lines it is the same full-round field every
             // other surface uses.
             borderRadius: BorderRadius.circular(KalloRadii.input),
-            // The focus ring the app theme used to paint on the field itself
-            // (`kallo_theme.dart`, `focusedBorder`), moved out to the shell
+            // The focus border the app theme paints on other fields
+            // (`kallo_theme.dart`, `focusedBorder`), drawn here on the shell
             // with the rest of the box.
             border: Border.all(
-              color: focusNode.hasFocus ? KalloColors.accent40 : kHairline,
+              color:
+                  focusNode.hasFocus
+                      ? KalloFieldFocus.border(kHairline)
+                      : kHairline,
               width: stroke,
             ),
           ),
