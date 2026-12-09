@@ -25,7 +25,7 @@
     "card-index:local": "bun --env-file=.env.local scripts/data/food-cards/search-artifact/build-search-artifact.ts --dry-run --out .cache/card-index",
     "dbr:reset": "node scripts/dev/guards/owner-only.mjs dbr:reset && supabase db reset --linked && bun --env-file=.env.local scripts/data/food-cards/sync-cards.ts",
     "dbr:reset:nobackfill": "node scripts/dev/guards/owner-only.mjs dbr:reset:nobackfill && supabase db reset --linked",
-    "dbr:push": "node scripts/dev/guards/owner-only.mjs dbr:push && supabase db push",
+    "dbr:push": "node scripts/dev/guards/owner-only.mjs dbr:push --dev-ok -- supabase db push",
     "dbr:pull": "supabase db pull",
     "dbr:diff": "supabase db diff",
     "dbr:status": "supabase migration list --linked"

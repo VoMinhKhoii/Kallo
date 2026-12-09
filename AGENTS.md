@@ -5,7 +5,7 @@ This file is the **single source of truth** for agent behavior in this repo. Rul
 ## 1. Hard Prohibitions (NEVER DO)
 
 - **Long-running commands**: never run `bun dev` / `bun run build` / `bun start` unless the user explicitly asks. Exception: `bun dev` while actively testing in a browser via Chrome DevTools MCP or Playwright MCP (routing in §2).
-- **Remote DB**: prepare migrations; the owner applies them (`bun dbr:push` and `bun dbr:reset` refuse an agent).
+- **Remote DB**: prepare migrations. An agent may apply them to **dev** with `bun dbr:push` (the guard checks the checkout is linked to the dev project); production gets them only through the prod deploy. `bun dbr:reset` and a raw `supabase db push` refuse an agent.
 - **Secrets**: never commit API keys/tokens/credentials; reference env vars by name only.
 - **`package.json` dependencies**: never hand-edit; use `bun add <package>`. (Editing `scripts` is fine.)
 - **`components/ui`**: never hand-edit; `bunx shadcn@latest add <component>`.
@@ -31,7 +31,7 @@ This file is the **single source of truth** for agent behavior in this repo. Rul
 
 - Quality: the gates in §2. Each prints what to run next (`--write-baseline` locks in a ratchet shrink; `bun check:comments --list <path>` shows a folder's comments).
 - Tests: `bun run test` / `bun run test:watch` (never `bun test`) · `bun run test:e2e` (Playwright, `e2e/**/*.spec.ts`; boots `bun dev` on :3100 and stubs third parties per spec — `playwright.config.ts`)
-- DB: `bun db:generate` (Drizzle migration from schema) · `bun db:migrate` (apply locally) · `bun db:studio` · `bun dbr:status` · `bun dbr:push` / `bun dbr:reset` (**user only**)
+- DB: `bun db:generate` (Drizzle migration from schema) · `bun db:migrate` (apply locally) · `bun db:studio` · `bun dbr:status` · `bun dbr:push` (dev only for agents) · `bun dbr:reset` (**user only**)
 - DB search tests (remote DB): `bun --env-file=.env.local run test -- lib/infra/db/__tests__/`
 - **Task board** ("ttr"): team planning board is **Tuturuuu** via the `ttr` CLI (installed + logged in; workspace **Kallo**). Log roadmap items to the Planning board → Backlog. Full doc: `docs/TASK_BOARD.md`.
 
@@ -72,7 +72,7 @@ Write no code comments, in any language; `bun check:comments` fails a new one (t
 
 - **Two domains, never mixed**: Drizzle owns tables/columns/FKs/indexes (`lib/infra/db/schema.ts` → `bun db:generate`); RLS/policies/functions/triggers are hand-written SQL in `supabase/migrations/`. Drizzle migrations must be timestamped before manual ones referencing their columns.
 - **`supabase/migrations/` is a flat, committed ledger** (`bun check:structure` fails a subfolder, CI a renamed migration); group migrations in `supabase/migrations/README.md` instead.
-- **Migration flow**: edit schema → generate → rename the random migration name to something meaningful (SQL filename + `meta/_journal.json` tag) → review SQL → user pushes. After a failed remote push: `supabase migration repair --status reverted <timestamp> --linked`.
+- **Migration flow**: edit schema → generate → rename the random migration name to something meaningful (SQL filename + `meta/_journal.json` tag) → review SQL → `bun dbr:push` to dev (agents may; production gets it through the prod deploy). After a failed remote push: `supabase migration repair --status reverted <timestamp> --linked`.
 - **Ingredient search**: pg_trgm fuzzy first, pgvector fallback. Vietnamese diacritics are semantically load-bearing (bò=beef, bơ=butter, bổ=nutritious) — never unaccent query AND data; short words need threshold 0.15, not 0.25+; "wrong" trigram matches are expected (the LLM layer judges quality).
 - **Supabase quirks**: `bun` scripts need `--env-file=.env.local`; use `encodeDbUrl()` for special-char passwords.
 
