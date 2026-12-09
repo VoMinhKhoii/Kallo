@@ -21,7 +21,7 @@ This project enforces a two-domain model. Do not mix responsibilities.
 1. Edit `lib/infra/db/schema.ts`
 2. Run `bunx drizzle-kit generate` → outputs a new timestamped SQL file to `supabase/migrations/`
 3. Rename the generated file to match a real Supabase timestamp if needed (see Naming Convention below)
-4. The owner applies it (`bun dbr:push` refuses an agent, `AGENTS.md` §1)
+4. Apply it to dev with `bun dbr:push` (an agent may, only while the checkout is linked to the dev project, `AGENTS.md` §1); production gets it through the prod deploy
 
 Never hand-write DDL for tables/columns. Never add CHECK constraints directly in SQL files.
 

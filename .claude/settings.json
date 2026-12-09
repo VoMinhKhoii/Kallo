@@ -1,8 +1,10 @@
 {
   "permissions": {
     "deny": [
-      "Bash(bun dbr:push:*)",
-      "Bash(bun run dbr:push:*)",
+      "Bash(bun dbr:push --db-url:*)",
+      "Bash(bun run dbr:push --db-url:*)",
+      "Bash(bun dbr:push --linked:*)",
+      "Bash(bun run dbr:push --linked:*)",
       "Bash(bun dbr:reset:*)",
       "Bash(bun run dbr:reset:*)",
       "Bash(bun dbr:reset:nobackfill:*)",
