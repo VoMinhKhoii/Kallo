@@ -25,20 +25,18 @@ export function useIngredientSearch(query: string, enabled: boolean) {
   const typed = query.trim();
   const q = useDebouncedValue(typed, DEBOUNCE_MS);
 
-  const { data, isFetching, isError, isPlaceholderData } = useQuery<
-    IngredientSearchResult[]
-  >({
+  const { data, isFetching, isError } = useQuery({
     queryKey: ['ingredient-search', q],
-    queryFn: () => fetchIngredients(q),
+    queryFn: async () => ({ query: q, results: await fetchIngredients(q) }),
     enabled,
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
   });
 
   return {
-    data,
+    data: data?.results,
     isFetching,
     isError,
-    isForEarlierQuery: isPlaceholderData || q !== typed,
+    isForEarlierQuery: data !== undefined && data.query !== typed,
   };
 }

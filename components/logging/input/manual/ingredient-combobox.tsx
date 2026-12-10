@@ -80,7 +80,8 @@ export function IngredientCombobox({
       setHighlighted((i) => Math.max(i - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      const result = isForEarlierQuery ? undefined : results[highlighted];
+      if (isForEarlierQuery) return;
+      const result = results[highlighted];
       if (result) select(result);
     } else if (e.key === 'Escape') {
       setOpen(false);
