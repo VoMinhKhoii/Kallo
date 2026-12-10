@@ -423,6 +423,86 @@ void main() {
     expect(api.tokens, [null]);
   });
 
+  group('an account change while a request waits for the refresh', () {
+    final expiring = _jwt('expiring', ttl: const Duration(seconds: 30));
+    final otherToken = _jwt('other');
+    late Completer<void> held;
+    late Future<http.Response> Function() reply;
+    late _AuthServer server;
+    late _Api api;
+    late GoTrueClient gotrue;
+    late Future<Object?> request;
+
+    setUp(() async {
+      held = Completer<void>();
+      server = _AuthServer(() async {
+        await held.future;
+        return reply();
+      }, signInToken: otherToken);
+      api = _Api(status: 200);
+      gotrue = GoTrueClient(
+        url: 'https://auth.test/auth/v1',
+        httpClient: server.client,
+        autoRefreshToken: false,
+      );
+      await gotrue.setInitialSession(jsonEncode(_sessionJson(expiring)));
+      request = _client(api, gotrue).get<Object?>('/x');
+      while (server.refreshes == 0) {
+        await pumpEventQueue();
+      }
+    });
+
+    Future<void> switchAccount() async {
+      await gotrue.signOut(scope: SignOutScope.local);
+      await gotrue.signInWithPassword(email: 'b@test.dev', password: 'pw');
+    }
+
+    Matcher notAuthenticated() => throwsA(
+      isA<ApiError>()
+          .having((e) => e.code, 'code', 'NOT_AUTHENTICATED')
+          .having((e) => e.status, 'status', 401),
+    );
+
+    test(
+      'a refresh lost to the network sends nothing as the new account',
+      () async {
+        reply = () async => http.Response('down', 503);
+        await switchAccount();
+        held.complete();
+
+        await expectLater(request, notAuthenticated());
+        expect(gotrue.currentSession?.user.id, 'user-2');
+        expect(api.tokens, isNot(contains(otherToken)));
+        expect(api.tokens, isEmpty);
+      },
+      timeout: const Timeout(Duration(seconds: 30)),
+    );
+
+    test(
+      'a refresh that leaves the new account in place sends nothing as it',
+      () async {
+        reply =
+            () async => _json(_sessionJson(otherToken, userId: 'user-2'), 200);
+        await switchAccount();
+        held.complete();
+
+        await expectLater(request, notAuthenticated());
+        expect(gotrue.currentSession?.user.id, 'user-2');
+        expect(api.tokens, isNot(contains(otherToken)));
+        expect(api.tokens, isEmpty);
+      },
+    );
+
+    test('the same account on a new token sends once with it', () async {
+      reply = _refreshed;
+      held.complete();
+
+      expect(await request, isA<Map<String, dynamic>>());
+      expect(server.refreshes, 1);
+      expect(api.tokens, [_newToken]);
+    });
+  });
+
   test('the analyze-meal stream refreshes and resends too', () async {
     final server = _AuthServer(_refreshed);
     final api = _Api();
