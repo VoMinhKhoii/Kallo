@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/data/manual_log_providers.dart';
 import 'package:kallo_mobile/features/logging/widgets/sheets/manual/manual_log_sheet.dart';
 import 'package:kallo_mobile/models/nutrition/ingredient.dart';
-import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 
 import '../../../l10n_test_loader.dart';
@@ -220,7 +219,6 @@ Widget wrapManual(
 }) => ProviderScope(
   overrides: [
     apiClientProvider.overrideWithValue(api),
-    signedInUserIdProvider.overrideWithValue('user-1'),
     if (seed != null)
       manualLogProvider.overrideWith(() => SeededManualLog(seed)),
   ],

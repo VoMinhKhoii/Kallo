@@ -8,7 +8,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../services/auth/session_provider.dart';
 import '../../../services/http/api_client.dart';
 import '../../../models/nutrition/ingredient.dart';
 import '../logic/manual/manual_amount.dart';
@@ -18,14 +17,15 @@ import '../../../services/push/ask_after_save.dart';
 
 const _uuid = Uuid();
 
+typedef IngredientSearchArgs = ({String userId, String query});
+
 /// Deterministic ingredient search. An empty query returns the user's recent
 /// foods (instant suggestions before typing). Results are cached per account
 /// and query for a short while so backspacing through a word doesn't refetch.
 final ingredientSearchProvider = FutureProvider.autoDispose.family<
   List<IngredientSearchResult>,
-  String
->((ref, query) async {
-  requireSignedIn(ref);
+  IngredientSearchArgs
+>((ref, args) async {
   // Mirror the meal-dates staleTime trick: keep entries alive briefly so
   // retyping a just-seen query (and the recents list) resolves instantly.
   final link = ref.keepAlive();
@@ -37,7 +37,7 @@ final ingredientSearchProvider = FutureProvider.autoDispose.family<
   ref.onResume(() => timer?.cancel());
 
   final api = ref.watch(apiClientProvider);
-  final q = query.trim();
+  final q = args.query.trim();
   final path =
       q.isEmpty
           ? '/api/v1/ingredients/search?limit=10'

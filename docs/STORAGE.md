@@ -150,4 +150,9 @@ bun --env-file=<env> scripts/ops/delete-supabase-storage-buckets.ts --confirm  #
   against real R2 (conditional put, presigned and public reads, prefix purge).
   Skipped unless `R2_INTEGRATION_TEST=1`, and never runs on a `*prod*` prefix:
   `R2_INTEGRATION_TEST=1 bun --env-file=.env.local run test -- lib/infra/storage/`
+- `lib/infra/storage/__tests__/sdk-loading.test.ts`: the S3 SDK loads on the
+  first storage call, not when `object-storage.ts` is imported. About 30 routes
+  import that file only for `storageReadsAllowed()` (through `avatarUrlFor`),
+  and a top-level SDK import made each server's first friends or notifications
+  request load 28 SDK modules it never used.
 - Callers' tests mock `@/lib/infra/storage/object-storage` itself.

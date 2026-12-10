@@ -10,6 +10,7 @@ import 'services/billing/entitlement_lifecycle_sync.dart';
 import 'services/monitoring/monitoring.dart';
 import 'services/billing/purchases_service.dart';
 import 'services/auth/session_provider.dart';
+import 'services/http/api_client.dart';
 import 'features/circle/logic/circle_deep_links.dart';
 import 'features/dashboard/data/dashboard_cache.dart';
 import 'features/logging/data/logging_providers.dart';
@@ -46,6 +47,7 @@ class _NhamAppState extends ConsumerState<KalloApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(ref.read(apiClientProvider).warmup());
   }
 
   @override

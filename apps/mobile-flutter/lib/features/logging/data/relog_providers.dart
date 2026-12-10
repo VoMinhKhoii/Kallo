@@ -25,9 +25,9 @@ import 'logging_providers.dart';
 /// previous account's meals with no request made. The server's ownership checks
 /// stop it being COPIED; they cannot stop it being SHOWN.
 ///
-/// `ingredientSearchProvider` has no id in its key, so it opens with
-/// `requireSignedIn`: its empty query returns the user's own recent foods.
-/// Anything user-scoped carries the id or opens with that guard.
+/// `ingredientSearchProvider` carries the id for the same reason: its empty
+/// query returns the user's own recent foods. Anything user-scoped follows
+/// `recentCheatOccasionsProvider` and carries the id.
 class RelogCandidatesArgs {
   const RelogCandidatesArgs(this.userId, this.query);
   final String userId;
