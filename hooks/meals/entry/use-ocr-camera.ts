@@ -5,57 +5,12 @@ import type {
   OcrCameraCapabilities,
   OcrCameraDevice,
   OcrCameraError,
-  OcrCameraResolution,
 } from '@/lib/domain/nutrition/ocr/camera-types';
 
-type ExtendedCapabilities = MediaTrackCapabilities & {
-  torch?: boolean;
-  focusMode?: string[];
-};
-type ExtendedSettings = MediaTrackSettings & { focusMode?: string };
-type ExtendedConstraint = MediaTrackConstraintSet & {
-  torch?: boolean;
-  focusMode?: string;
-};
+type ExtendedCapabilities = MediaTrackCapabilities & { torch?: boolean };
+type ExtendedConstraint = MediaTrackConstraintSet & { torch?: boolean };
 
-const EMPTY_CAPABILITIES: OcrCameraCapabilities = {
-  torch: false,
-  focusModes: [],
-  resolutions: [],
-};
-
-function supportedResolutions(
-  capabilities: MediaTrackCapabilities
-): OcrCameraResolution[] {
-  const width = capabilities.width;
-  const height = capabilities.height;
-  if (
-    !width ||
-    width.min === undefined ||
-    width.max === undefined ||
-    !height ||
-    height.min === undefined ||
-    height.max === undefined
-  ) {
-    return [];
-  }
-  const minWidth = width.min;
-  const maxWidth = width.max;
-  const minHeight = height.min;
-  const maxHeight = height.max;
-  return [
-    { width: 1280, height: 720 },
-    { width: 1920, height: 1080 },
-    { width: 2560, height: 1440 },
-    { width: 3840, height: 2160 },
-  ].filter(
-    (item) =>
-      item.width >= minWidth &&
-      item.width <= maxWidth &&
-      item.height >= minHeight &&
-      item.height <= maxHeight
-  );
-}
+const EMPTY_CAPABILITIES: OcrCameraCapabilities = { torch: false };
 
 export function useOcrCamera(isActive: boolean) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -68,10 +23,6 @@ export function useOcrCamera(isActive: boolean) {
   const [capabilities, setCapabilities] =
     useState<OcrCameraCapabilities>(EMPTY_CAPABILITIES);
   const [torchEnabled, setTorchEnabled] = useState(false);
-  const [focusMode, setFocusModeState] = useState<string | null>(null);
-  const [resolution, setResolutionState] = useState<OcrCameraResolution | null>(
-    null
-  );
 
   const attachVideo = useCallback((video: HTMLVideoElement | null) => {
     videoRef.current = video;
@@ -113,19 +64,7 @@ export function useOcrCamera(isActive: boolean) {
       const track = stream.getVideoTracks()[0];
       if (track) {
         const rawCapabilities = track.getCapabilities() as ExtendedCapabilities;
-        const resolutions = supportedResolutions(rawCapabilities);
-        const settings = track.getSettings() as ExtendedSettings;
-        setCapabilities({
-          torch: rawCapabilities.torch === true,
-          focusModes: rawCapabilities.focusMode ?? [],
-          resolutions,
-        });
-        setFocusModeState(settings.focusMode ?? null);
-        const currentResolution =
-          settings.width && settings.height
-            ? { width: settings.width, height: settings.height }
-            : (resolutions.at(-1) ?? null);
-        setResolutionState(currentResolution);
+        setCapabilities({ torch: rawCapabilities.torch === true });
       }
       const devices = await navigator.mediaDevices.enumerateDevices();
       if (requestGeneration === requestGenerationRef.current) {
@@ -180,27 +119,6 @@ export function useOcrCamera(isActive: boolean) {
     },
     [applyAdvancedConstraint]
   );
-  const setFocusMode = useCallback(
-    async (mode: string) => {
-      if (await applyAdvancedConstraint({ focusMode: mode })) {
-        setFocusModeState(mode);
-      }
-    },
-    [applyAdvancedConstraint]
-  );
-  const setResolution = useCallback(async (next: OcrCameraResolution) => {
-    const track = streamRef.current?.getVideoTracks()[0];
-    if (!track) return;
-    try {
-      await track.applyConstraints({
-        width: { ideal: next.width },
-        height: { ideal: next.height },
-      });
-      setResolutionState(next);
-    } catch (error) {
-      console.warn('Could not apply OCR camera resolution:', error);
-    }
-  }, []);
 
   const capturePhoto = useCallback((): Promise<File | null> => {
     return new Promise((resolve) => {
@@ -236,11 +154,6 @@ export function useOcrCamera(isActive: boolean) {
     capabilities,
     torchEnabled,
     setTorch,
-    focusMode,
-    setFocusMode,
-    resolution,
-    setResolution,
     capturePhoto,
-    stopCamera,
   };
 }

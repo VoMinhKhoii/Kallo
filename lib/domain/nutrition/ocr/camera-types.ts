@@ -5,13 +5,6 @@ export interface OcrCameraDevice {
   label: string;
 }
 
-export interface OcrCameraResolution {
-  width: number;
-  height: number;
-}
-
 export interface OcrCameraCapabilities {
   torch: boolean;
-  focusModes: string[];
-  resolutions: OcrCameraResolution[];
 }
