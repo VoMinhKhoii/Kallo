@@ -181,7 +181,6 @@ export function createClaudeStructuredOutput(
       const t0 = Date.now();
       opts?.onAttemptStart?.(attempt);
       state.accumulated = null;
-      state.rawResponse = undefined;
       state.usage = null;
       let stream: ReturnType<typeof anthropic.messages.stream> | undefined;
       try {
@@ -241,10 +240,6 @@ export function createClaudeStructuredOutput(
           parsed = params.schema.safeParse(answer);
         }
         if (!parsed.success) throw parsed.error;
-        // Trace the answer the pipeline used, so a dry-run replay of it
-        // (which skips repair and validation) matches the live run.
-        state.rawResponse = state.accumulated ?? undefined;
-        state.accumulated = JSON.stringify(answer);
         onAttempt(attempt, t0, parsed.data, undefined);
         return parsed.data;
       } catch (err) {

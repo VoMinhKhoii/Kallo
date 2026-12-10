@@ -33,7 +33,6 @@ export function readAttemptUsage(
  */
 export interface StreamAttemptState {
   accumulated: string | null;
-  rawResponse?: string;
   usage: StreamUsageMetadata | null;
 }
 
@@ -82,7 +81,7 @@ export function createAttemptObserver({
       ...usage,
       latencyMs,
       error: err,
-      response: state.rawResponse ?? state.accumulated,
+      response: state.accumulated,
       promptHash,
       stage: trace?.stageLogId,
       promptVersionId:
