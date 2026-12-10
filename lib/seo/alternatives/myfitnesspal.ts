@@ -16,10 +16,10 @@ const LI_2024: Source = {
 };
 
 export const MYFITNESSPAL_ALTERNATIVES: AlternativePage = {
-  metaTitle: 'MyFitnessPal Alternatives (2026): 7 Apps, Free and Paid',
+  metaTitle: 'MyFitnessPal Alternatives (2026): 7 Apps Like It, Free and Paid',
   description:
     'Seven MyFitnessPal alternatives, what each one gives you free (barcode scanner included or not), and the US price, checked on the vendors’ own pages.',
-  title: 'MyFitnessPal alternatives in 2026: 7 apps, free and paid',
+  title: 'Apps like MyFitnessPal in 2026: 7 alternatives, free and paid',
   publishedOn: '2026-11-11',
   checkedOn: '2026-11-11',
   answer:
@@ -221,9 +221,10 @@ export const MYFITNESSPAL_ALTERNATIVES: AlternativePage = {
     },
   ],
   extra: {
-    heading: 'MyFitnessPal alternatives with a free barcode scanner',
+    heading: 'Is there a free MyFitnessPal alternative?',
     body: [
-      'MyFitnessPal has kept its barcode scanner for Premium since 1 October 2022. Cronometer, MyNetDiary, Yazio and Kallo scan barcodes on their free plans. FatSecret lists its scanner with its general features, not its Premium ones. Lose It! keeps barcode scanning for Premium, and MacroFactor has no free plan.',
+      'Yes. Cronometer, MyNetDiary and Yazio scan barcodes on their free plans, and MyFitnessPal has kept its scanner for Premium since 1 October 2022. MyNetDiary’s free plan also has no ads, and FatSecret’s app and web diary cost nothing.',
+      'Kallo scans barcodes for free as well. FatSecret lists its scanner with its general features, not its Premium ones. Lose It! keeps barcode scanning for Premium, and MacroFactor has no free plan.',
     ],
   },
   choose: {
