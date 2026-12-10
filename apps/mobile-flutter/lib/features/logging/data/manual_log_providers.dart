@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../services/auth/session_provider.dart';
 import '../../../services/http/api_client.dart';
 import '../../../models/nutrition/ingredient.dart';
 import '../logic/manual/manual_amount.dart';
@@ -24,6 +25,7 @@ final ingredientSearchProvider = FutureProvider.autoDispose.family<
   List<IngredientSearchResult>,
   String
 >((ref, query) async {
+  ref.watch(signedInUserIdProvider);
   // Mirror the meal-dates staleTime trick: keep entries alive briefly so
   // retyping a just-seen query (and the recents list) resolves instantly.
   final link = ref.keepAlive();
