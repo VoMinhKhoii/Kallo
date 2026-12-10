@@ -28,6 +28,7 @@ import 'days/day_list_provider.dart';
 import 'logging_keys.dart';
 import 'logging_models.dart';
 import 'handoff_slots.dart';
+import 'stream_analysis_controller.dart';
 import '../../../services/push/ask_after_save.dart';
 
 /// Identity for the day query family: (userId, date). The timezone offset is
@@ -220,6 +221,7 @@ bool resetComposerStateForAccountChange(
   ref.invalidate(pendingLoggingDayProvider);
   ref.invalidate(mealLogModeProvider);
   ref.invalidate(cheatIntensityProvider);
+  ref.invalidate(streamAnalysisProvider);
   return true;
 }
 
