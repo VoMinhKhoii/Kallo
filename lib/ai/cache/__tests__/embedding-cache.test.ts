@@ -14,7 +14,6 @@ import {
   getMemoryCacheStats,
   normalizeIngredientKey,
   resolveQueryEmbedding,
-  warmEmbeddingCache,
 } from '@/lib/ai/cache/embedding-cache';
 import type * as schema from '@/lib/infra/db/schema';
 
@@ -111,13 +110,6 @@ describe('L1 query embedding cache', () => {
 
     expect(getMemoryCacheStats().size).toBe(1);
     expect(await resolveQueryEmbedding('thịt bò', asDb(db))).toEqual(second);
-  });
-
-  it('warmEmbeddingCache is a no-op that never queries Postgres', async () => {
-    const db = createMockDb();
-    await warmEmbeddingCache(asDb(db));
-    expect(db.execute).not.toHaveBeenCalled();
-    expect(getMemoryCacheStats().size).toBe(0);
   });
 });
 
