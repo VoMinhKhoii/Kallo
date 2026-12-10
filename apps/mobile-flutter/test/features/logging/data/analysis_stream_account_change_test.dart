@@ -16,6 +16,14 @@ class _ScriptedApi extends ApiClient {
   Stream<StreamEvent> analyzeMeal(StreamAnalyzeInput input) => events.stream;
 }
 
+const _input = StreamAnalyzeInput(
+  message: 'two fried eggs on toast',
+  loggedDate: '2026-12-10',
+  timezoneOffset: 0,
+);
+
+const _answer = AnalysisCompleteEvent(analysisId: 'analysis-of-user-a');
+
 class _Ref implements WidgetRef {
   _Ref(this._container);
   final ProviderContainer _container;
@@ -28,38 +36,40 @@ class _Ref implements WidgetRef {
       throw UnsupportedError('not needed by these tests');
 }
 
-const _input = StreamAnalyzeInput(
-  message: 'two fried eggs on toast',
-  loggedDate: '2026-12-10',
-  timezoneOffset: 0,
-);
+void _accountChanges(ProviderContainer container, {required String? to}) {
+  resetComposerStateForAccountChange(
+    _Ref(container),
+    previousUserId: 'user-a',
+    nextUserId: to,
+  );
+}
 
-Future<(ProviderContainer, _ScriptedApi)> _answerWaitingToBeSaved() async {
+(ProviderContainer, _ScriptedApi) _analysisRunningForUserA() {
   final api = _ScriptedApi();
   final container = ProviderContainer(
     overrides: [apiClientProvider.overrideWithValue(api)],
   );
+  addTearDown(container.dispose);
   unawaited(container.read(streamAnalysisProvider.notifier).analyze(_input));
-  api.events.add(const AnalysisCompleteEvent(analysisId: 'analysis-of-user-a'));
-  await Future<void>.delayed(Duration.zero);
-  expect(
-    container.read(streamAnalysisProvider).analysisId,
-    'analysis-of-user-a',
-  );
   return (container, api);
+}
+
+Future<void> _deliver(_ScriptedApi api) async {
+  api.events.add(_answer);
+  await Future<void>.delayed(Duration.zero);
 }
 
 void main() {
   group('a meal analysis is scoped to the account that sent it', () {
-    test('signing out drops an answer that was waiting to be saved', () async {
-      final (container, _) = await _answerWaitingToBeSaved();
-      addTearDown(container.dispose);
-
-      resetComposerStateForAccountChange(
-        _Ref(container),
-        previousUserId: 'user-a',
-        nextUserId: 'user-b',
+    test('an answer waiting to be saved leaves with the account', () async {
+      final (container, api) = _analysisRunningForUserA();
+      await _deliver(api);
+      expect(
+        container.read(streamAnalysisProvider).analysisId,
+        'analysis-of-user-a',
       );
+
+      _accountChanges(container, to: 'user-b');
 
       final stream = container.read(streamAnalysisProvider);
       expect(stream.status, StreamStatus.idle);
@@ -67,25 +77,29 @@ void main() {
       expect(stream.loggedDate, isNull);
     });
 
-    test('signing out stops an analysis that is still running', () async {
-      final api = _ScriptedApi();
-      final container = ProviderContainer(
-        overrides: [apiClientProvider.overrideWithValue(api)],
-      );
-      addTearDown(container.dispose);
-      unawaited(
-        container.read(streamAnalysisProvider.notifier).analyze(_input),
-      );
+    test(
+      'an analysis still running stops when the account signs out',
+      () async {
+        final (container, api) = _analysisRunningForUserA();
 
-      resetComposerStateForAccountChange(
-        _Ref(container),
-        previousUserId: 'user-a',
-        nextUserId: null,
-      );
-      api.events.add(
-        const AnalysisCompleteEvent(analysisId: 'analysis-of-user-a'),
-      );
-      await Future<void>.delayed(Duration.zero);
+        _accountChanges(container, to: null);
+        expect(
+          container.read(streamAnalysisProvider).status,
+          StreamStatus.idle,
+        );
+        await _deliver(api);
+
+        final stream = container.read(streamAnalysisProvider);
+        expect(stream.status, StreamStatus.idle);
+        expect(stream.analysisId, isNull);
+      },
+    );
+
+    test('an answer that lands after the switch is not shown', () async {
+      final (container, api) = _analysisRunningForUserA();
+
+      _accountChanges(container, to: 'user-b');
+      await _deliver(api);
 
       final stream = container.read(streamAnalysisProvider);
       expect(stream.status, StreamStatus.idle);
@@ -93,14 +107,10 @@ void main() {
     });
 
     test('a token refresh for the same account keeps the answer', () async {
-      final (container, _) = await _answerWaitingToBeSaved();
-      addTearDown(container.dispose);
+      final (container, api) = _analysisRunningForUserA();
+      await _deliver(api);
 
-      resetComposerStateForAccountChange(
-        _Ref(container),
-        previousUserId: 'user-a',
-        nextUserId: 'user-a',
-      );
+      _accountChanges(container, to: 'user-a');
 
       expect(
         container.read(streamAnalysisProvider).analysisId,
