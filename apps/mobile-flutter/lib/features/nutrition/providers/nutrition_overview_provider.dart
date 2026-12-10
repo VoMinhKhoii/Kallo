@@ -12,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/billing/entitlement_state.dart';
 import '../../../services/billing/entitlements_provider.dart';
 import '../../../services/http/api_client.dart';
-import '../../../services/http/query.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../models/nutrition/nutrition.dart';
 
@@ -145,12 +144,3 @@ class NutritionOverviewNotifier
     }
   }
 }
-
-/// Convenience matching the RN `nutritionKeys.overview` tuple, exposed for
-/// invalidation parity (prefix matching — never exact).
-List<Object?> nutritionOverviewKey(NutritionOverviewArg arg) =>
-    QueryKeys.nutritionOverview(
-      arg.range.value,
-      nutritionTimezoneOffset(),
-      arg.scope.value,
-    );
