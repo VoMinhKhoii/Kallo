@@ -48,7 +48,6 @@ class PaywallState {
     this.phase = PaywallPhase.loading,
     this.packages = const [],
     this.trialEligibleProductIds = const {},
-    this.busyPackageId,
   });
 
   final PaywallPhase phase;
@@ -59,21 +58,15 @@ class PaywallState {
   /// offerings load, and empty wherever eligibility is unknown (Android).
   final Set<String> trialEligibleProductIds;
 
-  /// The package whose card should show a spinner (the one being purchased).
-  final String? busyPackageId;
-
   PaywallState copyWith({
     PaywallPhase? phase,
     List<Package>? packages,
     Set<String>? trialEligibleProductIds,
-    String? busyPackageId,
-    bool clearBusy = false,
   }) => PaywallState(
     phase: phase ?? this.phase,
     packages: packages ?? this.packages,
     trialEligibleProductIds:
         trialEligibleProductIds ?? this.trialEligibleProductIds,
-    busyPackageId: clearBusy ? null : (busyPackageId ?? this.busyPackageId),
   );
 }
 
@@ -222,29 +215,18 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
       if (entitlement == null) {
         // A transient reconciliation failure is not evidence that commerce
         // was disabled. Block this attempt but keep packages retryable.
-        _set(state.copyWith(phase: PaywallPhase.ready, clearBusy: true));
+        _set(state.copyWith(phase: PaywallPhase.ready));
         return PaywallActionResult.error;
       }
       if (entitlement.hasPaidPremium) {
-        _set(
-          state.copyWith(
-            phase: PaywallPhase.ready,
-            packages: const [],
-            clearBusy: true,
-          ),
-        );
+        _set(state.copyWith(phase: PaywallPhase.ready, packages: const []));
         return PaywallActionResult.unlocked;
       }
       if (!entitlement.purchasesEnabled) {
         _set(state.copyWith(phase: PaywallPhase.unavailable));
         return PaywallActionResult.error;
       }
-      _set(
-        state.copyWith(
-          phase: PaywallPhase.purchasing,
-          busyPackageId: package.identifier,
-        ),
-      );
+      _set(state.copyWith(phase: PaywallPhase.purchasing));
       // Record the attempt BEFORE handing control to the store. The likeliest
       // interruption is a purchase whose app is backgrounded or killed before
       // the future below completes — a marker written afterwards would be
@@ -262,24 +244,19 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
       if (result.isCancelled) {
         // Explicitly dismissed, so no money moved and nothing needs healing.
         await pendingStore.clear(userId);
-        _set(state.copyWith(phase: PaywallPhase.ready, clearBusy: true));
+        _set(state.copyWith(phase: PaywallPhase.ready));
         return PaywallActionResult.cancelled;
       }
       if (!result.needsReconcile) {
         if (result.outcome == PurchaseOutcome.accountConflict) {
-          _set(state.copyWith(phase: PaywallPhase.ready, clearBusy: true));
+          _set(state.copyWith(phase: PaywallPhase.ready));
           return PaywallActionResult.accountConflict;
         }
         if (result.outcome == PurchaseOutcome.paymentPending) {
-          _set(
-            state.copyWith(
-              phase: PaywallPhase.activationPending,
-              clearBusy: true,
-            ),
-          );
+          _set(state.copyWith(phase: PaywallPhase.activationPending));
           return PaywallActionResult.paymentPending;
         }
-        _set(state.copyWith(phase: PaywallPhase.ready, clearBusy: true));
+        _set(state.copyWith(phase: PaywallPhase.ready));
         return PaywallActionResult.error;
       }
       return await _pollAfterStoreSuccess(userId: userId);
@@ -300,7 +277,7 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
       if (!_isCurrentUser(userId)) return PaywallActionResult.error;
       final immediateResult = immediateResultForRestore(restoreAttempt.outcome);
       if (immediateResult != null) {
-        _set(state.copyWith(phase: PaywallPhase.ready, clearBusy: true));
+        _set(state.copyWith(phase: PaywallPhase.ready));
         return immediateResult;
       }
       return await _pollAfterStoreSuccess(userId: userId);
@@ -358,7 +335,7 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
   Future<PaywallActionResult> _pollAfterStoreSuccess({
     required String userId,
   }) async {
-    _set(state.copyWith(phase: PaywallPhase.verifying, clearBusy: true));
+    _set(state.copyWith(phase: PaywallPhase.verifying));
     // `purchase` already marked the attempt before the store call; `restore`
     // and `retryActivation` arrive here without one, and both can equally
     // surface a transaction the server has not projected yet.
