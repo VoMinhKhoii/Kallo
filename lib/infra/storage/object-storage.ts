@@ -3,8 +3,8 @@ import 'server-only';
 import { assertFitsBucket } from './bucket-rules';
 import {
   assertR2Configured,
+  r2,
   r2BucketName,
-  r2Client,
   type StorageBucket,
 } from './r2-client';
 import {
@@ -66,10 +66,9 @@ export async function putObject(
 ): Promise<void> {
   assertFitsBucket(bucket, body, options.contentType);
   await assertWritesWithinCap();
-  const client = await r2Client();
-  const { PutObjectCommand } = await import('@aws-sdk/client-s3');
+  const { client, s3 } = await r2();
   await client.send(
-    new PutObjectCommand({
+    new s3.PutObjectCommand({
       Bucket: r2BucketName(bucket),
       Key: key,
       Body: body,
@@ -88,11 +87,10 @@ export async function listObjects(
 ): Promise<StoredObject[]> {
   const objects: StoredObject[] = [];
   let token: string | undefined;
-  const client = await r2Client();
-  const { ListObjectsV2Command } = await import('@aws-sdk/client-s3');
+  const { client, s3 } = await r2();
   do {
     const page = await client.send(
-      new ListObjectsV2Command({
+      new s3.ListObjectsV2Command({
         Bucket: r2BucketName(bucket),
         Prefix: prefix,
         ContinuationToken: token,
@@ -117,12 +115,11 @@ export async function removeObjects(
   keys: string[]
 ): Promise<void> {
   if (keys.length === 0) return;
-  const client = await r2Client();
-  const { DeleteObjectsCommand } = await import('@aws-sdk/client-s3');
+  const { client, s3 } = await r2();
   for (let start = 0; start < keys.length; start += DELETE_BATCH) {
     const batch = keys.slice(start, start + DELETE_BATCH);
     const result = await client.send(
-      new DeleteObjectsCommand({
+      new s3.DeleteObjectsCommand({
         Bucket: r2BucketName(bucket),
         Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
       })
@@ -169,14 +166,11 @@ export async function signedReadUrl(
   ttlSeconds: number
 ): Promise<string> {
   await assertReadsWithinCap();
-  const client = await r2Client();
-  const [{ GetObjectCommand }, { getSignedUrl }] = await Promise.all([
-    import('@aws-sdk/client-s3'),
-    import('@aws-sdk/s3-request-presigner'),
-  ]);
+  const { client, s3 } = await r2();
+  const { getSignedUrl } = await import('@aws-sdk/s3-request-presigner');
   return getSignedUrl(
     client,
-    new GetObjectCommand({ Bucket: r2BucketName(bucket), Key: key }),
+    new s3.GetObjectCommand({ Bucket: r2BucketName(bucket), Key: key }),
     { expiresIn: ttlSeconds }
   );
 }
