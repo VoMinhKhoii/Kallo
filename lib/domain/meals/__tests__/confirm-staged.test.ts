@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const confirmAndSaveMealAction = vi.fn();
+const loadOwnMeal = vi.fn();
 const deleteWhere = vi.fn();
 const db = {
   delete: vi.fn(() => ({ where: deleteWhere })),
@@ -8,6 +9,13 @@ const db = {
 
 vi.mock('@/lib/actions/meals/confirm-and-save', () => ({
   confirmAndSaveMealAction,
+}));
+vi.mock(
+  '@/lib/actions/meals/persisted-meal-loader/persisted-meal-loader',
+  () => ({ loadOwnMeal })
+);
+vi.mock('@/lib/actions/meals/viewer-scope/viewer-scope', () => ({
+  scopeMealResponseForViewer: (_userId: string, response: unknown) => response,
 }));
 vi.mock('@/lib/infra/db/client', () => ({ db }));
 
@@ -19,6 +27,7 @@ const run = () => confirmStagedMeal('user-1', 'analysis-1', 'meal-1');
 beforeEach(() => {
   vi.clearAllMocks();
   deleteWhere.mockResolvedValue(undefined);
+  loadOwnMeal.mockResolvedValue(null);
 });
 
 describe('confirmStagedMeal', () => {
@@ -33,12 +42,32 @@ describe('confirmStagedMeal', () => {
     expect(db.delete).not.toHaveBeenCalled();
   });
 
-  it('passes a meal id conflict through unchanged, and drops the card', async () => {
+  it('answers with the saved meal when an overlapping try won the insert, and drops the card', async () => {
+    const saved = { id: 'meal-1' };
+    confirmAndSaveMealAction.mockRejectedValue(Errors.conflict('taken'));
+    loadOwnMeal.mockResolvedValue(saved);
+
+    await expect(run()).resolves.toEqual({ mealId: 'meal-1', meal: saved });
+    expect(loadOwnMeal).toHaveBeenCalledWith(db, 'user-1', 'meal-1');
+    expect(db.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the plain conflict for an id the caller does not own, and drops the card', async () => {
     const conflict = Errors.conflict('taken');
     confirmAndSaveMealAction.mockRejectedValue(conflict);
 
     await expect(run()).rejects.toBe(conflict);
     expect(db.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it('never claims a save it cannot read', async () => {
+    const conflict = Errors.conflict('taken');
+    confirmAndSaveMealAction.mockRejectedValue(conflict);
+    loadOwnMeal.mockRejectedValue(new Error('db down'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(run()).rejects.toBe(conflict);
+    log.mockRestore();
   });
 
   it('never masks the conflict when dropping the card fails', async () => {
@@ -56,5 +85,6 @@ describe('confirmStagedMeal', () => {
 
     await expect(run()).rejects.toThrow('boom');
     expect(db.delete).toHaveBeenCalledTimes(1);
+    expect(loadOwnMeal).not.toHaveBeenCalled();
   });
 });

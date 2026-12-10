@@ -17,7 +17,7 @@ The lookup uses the transaction's own handle. The connection pool is small, and 
 
 The day loader and the replay share one loader (`hydrateMeals`), so a replayed meal cannot drift from what the day shows.
 
-`confirmStagedMeal` no longer translates a conflict. It still discards the staged analysis when a confirm fails. The `MEAL_ALREADY_SAVED` code stays in the error catalogue because shipped iPhone builds check for it; the server no longer sends it, and a success answer is what those builds do with it anyway.
+Two tries that overlap can both pass that check before either commits; the loser then hits the primary key. `confirmStagedMeal`, which wraps the one-shot saves that retry this way, answers that lost insert with the same saved meal when the caller owns it. It still discards the staged analysis when a confirm fails. The `MEAL_ALREADY_SAVED` code stays in the error catalogue because shipped iPhone builds check for it; the server no longer sends it, and a success answer is what those builds do with it anyway.
 
 ## Consequences
 
