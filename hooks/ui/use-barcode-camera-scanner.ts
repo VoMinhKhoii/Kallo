@@ -248,6 +248,5 @@ export function useBarcodeCameraScanner({
     selectedCameraId,
     effectiveCameraId,
     setSelectedCameraId,
-    stopScanner,
   };
 }

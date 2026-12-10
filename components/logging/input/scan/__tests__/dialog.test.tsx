@@ -38,7 +38,6 @@ vi.mock('@/hooks/ui/use-barcode-camera-scanner', () => ({
       regionRef: vi.fn(),
       cameraStatus: 'scanning',
       cameras: [],
-      stopScanner: vi.fn(),
     };
   },
 }));
