@@ -21,10 +21,11 @@ import 'manual_search_session.dart';
 /// onto that item's food page, and leaving the page closes the sheet.
 Future<void> showManualAddSheet(
   BuildContext context, {
+  required String userId,
   ManualLogItem? editing,
 }) => showNhamSheet<void>(
   context,
-  builder: (_) => ManualAddSheet(editing: editing),
+  builder: (_) => ManualAddSheet(userId: userId, editing: editing),
 );
 
 /// The second sheet: search, then a food's page, then back to search with the
@@ -35,8 +36,9 @@ Future<void> showManualAddSheet(
 /// swap rebuilds both pages from scratch, so anything kept inside one would
 /// reset.
 class ManualAddSheet extends ConsumerStatefulWidget {
-  const ManualAddSheet({super.key, this.editing});
+  const ManualAddSheet({super.key, required this.userId, this.editing});
 
+  final String userId;
   final ManualLogItem? editing;
 
   @override
@@ -107,7 +109,9 @@ class _ManualAddSheetState extends ConsumerState<ManualAddSheet> {
   Widget build(BuildContext context) {
     final state = ref.watch(manualLogProvider);
     final shown = _search.shown(
-      ref.watch(ingredientSearchProvider(_search.query)),
+      ref.watch(
+        ingredientSearchProvider((userId: widget.userId, query: _search.query)),
+      ),
     );
     final media = MediaQuery.of(context);
     final strip = ManualPeekStrip.visibleHeight(context);
