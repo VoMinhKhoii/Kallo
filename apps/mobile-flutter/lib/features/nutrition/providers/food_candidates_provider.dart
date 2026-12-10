@@ -18,7 +18,7 @@ final foodCandidatesProvider =
       ref,
       nutrient,
     ) async {
-      ref.watch(signedInUserIdProvider);
+      requireSignedIn(ref);
       // Keep the resolved pool for the whole session (gcTime: Infinity).
       ref.keepAlive();
 

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/features/logging/data/manual_log_providers.dart';
 import 'package:kallo_mobile/features/logging/logic/manual/manual_amount.dart';
@@ -40,7 +41,10 @@ void main() {
   setUp(() {
     api = FakeApiClient();
     container = ProviderContainer(
-      overrides: [apiClientProvider.overrideWithValue(api)],
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        signedInUserIdProvider.overrideWithValue('user-1'),
+      ],
     );
     addTearDown(container.dispose);
     // manualLogProvider is autoDispose — hold a listener for the test's

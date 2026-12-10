@@ -25,7 +25,7 @@ final ingredientSearchProvider = FutureProvider.autoDispose.family<
   List<IngredientSearchResult>,
   String
 >((ref, query) async {
-  ref.watch(signedInUserIdProvider);
+  requireSignedIn(ref);
   // Mirror the meal-dates staleTime trick: keep entries alive briefly so
   // retyping a just-seen query (and the recents list) resolves instantly.
   final link = ref.keepAlive();
