@@ -47,7 +47,7 @@ When in doubt, pattern-match against these specific files. They are the hand-des
 
 - `components/landing-page/header.tsx` and `components/landing-page/hero/` — the landing page
 - `components/app/navigation/desktop-sidebar.tsx` — the rail
-- `components/onboarding/wizard-shell.tsx` + `onboarding-card.tsx` — the onboarding modal pattern
+- `components/onboarding/wizard-shell.tsx` — the onboarding modal pattern
 - `components/logging/feed/feed-area.tsx`, `components/logging/feed/persisted/persisted-meal-card.tsx` and `components/logging/input/composer/meal-input.tsx` — the full logging surface
 - `components/dashboard/progress/adherence-heatmap.tsx` + `heatmap-colors.ts` — the consistency map
 

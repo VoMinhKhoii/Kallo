@@ -1843,7 +1843,6 @@
     "components/onboarding/body-metrics/constants.ts": 4,
     "components/onboarding/body-metrics/custom-select.tsx": 6,
     "components/onboarding/body-metrics/goal-tuning.tsx": 5,
-    "components/onboarding/nudge-dialog.tsx": 3,
     "components/onboarding/screen-body-metrics.tsx": 10,
     "components/onboarding/screen-cooking.tsx": 5,
     "components/onboarding/screen-origin.tsx": 14,
