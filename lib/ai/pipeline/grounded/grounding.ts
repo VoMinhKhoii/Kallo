@@ -11,6 +11,7 @@ import type { StreamedMatching } from '@/lib/ai/matching/streamed-matching';
 import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import { MATCHING_TIMEOUT_MS } from '@/lib/ai/pipeline/config/stage-timeouts';
 import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
+import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
 import { riceBowlFor } from '@/lib/ai/portion/data/rice-bowls';
 import { resolvePortionsForCallTwo } from '@/lib/ai/portion/ingredient-portion';
 import type { PortionResolution } from '@/lib/ai/portion/types';
@@ -22,7 +23,6 @@ import type { MealItemWithCandidates } from '@/lib/ai/prompts/build/grounded-can
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { UserContext } from '@/lib/ai/types/user-context';
 import { withDeadline } from '@/lib/core/async/with-deadline';
-import { withStageLogV2 } from './stage-log';
 
 export interface GroundingPreparation {
   matchResults: IngredientV2MatchResult[];
@@ -50,7 +50,7 @@ export async function prepareGrounding(args: {
       dishCookingMethod: mi.cookingMethod,
     }))
   );
-  const matchResults: IngredientV2MatchResult[] = await withStageLogV2(
+  const matchResults: IngredientV2MatchResult[] = await withStageLog(
     traceContext,
     'matching',
     2,

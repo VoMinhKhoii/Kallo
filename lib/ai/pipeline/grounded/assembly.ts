@@ -15,6 +15,7 @@ import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/de
 import type { GroundedEstimation } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
 import { reconcileNutritionIds } from '@/lib/ai/pipeline/resolve/macro-resolution';
 import { bridgeV2ToV1 } from '@/lib/ai/pipeline/resolve/resolve';
+import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
 import type { PortionResolution } from '@/lib/ai/portion/types';
 import {
   attachVesselToMealItems,
@@ -22,7 +23,6 @@ import {
 } from '@/lib/ai/portion/vessel/envelope';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { UserContext } from '@/lib/ai/types/user-context';
-import { withStageLogV2 } from './stage-log';
 import { holdToTypedCalories, markTypedParts } from './text-checks/typed-facts';
 
 export type AssemblyStageResult = ReturnType<typeof assembleResult> & {
@@ -55,7 +55,7 @@ export function runAssemblyStage(args: {
     rawInput,
     userContext,
   } = args;
-  return withStageLogV2(
+  return withStageLog(
     traceContext,
     'assembly',
     4,
