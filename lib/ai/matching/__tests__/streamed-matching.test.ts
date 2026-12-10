@@ -53,14 +53,10 @@ describe('createStreamedMatching', () => {
       '{"mealItems":[{"name":"Cơm","ingredients":[{"rawName":"cơm","canonicalName":"Cơm"}]},'
     );
     // The final decomposition capitalises names and adds a dish the stream never closed.
-    const out = await streamed.match(
-      [
-        { rawName: 'Cơm', canonicalName: 'Cơm' },
-        { rawName: 'Cá kho', canonicalName: 'Cá kho' },
-      ],
-      [null, null],
-      { k: 8, concurrency: 4 }
-    );
+    const out = await streamed.match([
+      { rawName: 'Cơm', canonicalName: 'Cơm' },
+      { rawName: 'Cá kho', canonicalName: 'Cá kho' },
+    ]);
     expect(
       out.map((r) => (r.candidates[0] as never as { label: string }).label)
     ).toEqual(['early:Cơm', 'late:Cá kho']);
@@ -84,15 +80,13 @@ describe('streamed matching deadlines', () => {
 
     const out = await streamed.match(
       [{ rawName: 'Cơm', canonicalName: 'Cơm' }],
-      [null],
-      { k: 8, concurrency: 4 },
       { deadlineAt: 12_345 }
     );
 
     expect(
       out.map((r) => (r.candidates[0] as never as { label: string }).label)
     ).toEqual(['late:Cơm']);
-    expect(matchMock.mock.calls[0][5]).toEqual({ deadlineAt: 12_345 });
+    expect(matchMock.mock.calls[0][3]).toEqual({ deadlineAt: 12_345 });
   });
 });
 
@@ -143,9 +137,7 @@ describe('streamed matching batches', () => {
     streamed.onChunk(`{"mealItems":[${item('a')},${item('b')},${item('c')}]}`);
     expect(batches).toEqual([['A']]);
     const done = streamed.match(
-      ['A', 'B', 'C'].map((n) => ({ rawName: n, canonicalName: n })),
-      [null, null, null],
-      { k: 8, concurrency: 4 }
+      ['A', 'B', 'C'].map((n) => ({ rawName: n, canonicalName: n }))
     );
     expect(batches).toEqual([['A'], ['B', 'C']]);
     release();

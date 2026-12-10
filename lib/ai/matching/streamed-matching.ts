@@ -81,8 +81,6 @@ export interface StreamedMatching {
    */
   match: (
     ingredients: Ingredient[],
-    dishCookingMethods: Array<string | null>,
-    legacy: { k: number; concurrency: number },
     opts?: { deadlineAt?: number }
   ) => Promise<IngredientV2MatchResult[]>;
   /**
@@ -164,7 +162,7 @@ export function createStreamedMatching(
       seen = items.length;
       flush();
     },
-    async match(ingredients, dishCookingMethods, legacy, opts = {}) {
+    async match(ingredients, opts = {}) {
       flush(true);
       const early = await Promise.all(
         ingredients.map((ing) => started.get(matchKey(ing)) ?? null)
@@ -173,10 +171,8 @@ export function createStreamedMatching(
       const late = missing.length
         ? await matchIngredients(
             missing.map((i) => ingredients[i]),
-            missing.map((i) => dishCookingMethods[i]),
             db,
             gemini,
-            legacy,
             opts
           )
         : [];

@@ -39,8 +39,6 @@ export async function prepareGrounding(args: {
   userContext: UserContext;
   traceContext: AnalyzeMealTraceContext | undefined;
   emit: (event: StreamEvent) => void;
-  topK: number;
-  matchConcurrency: number;
   vesselEnabled: boolean;
 }): Promise<GroundingPreparation> {
   const { decomposition, traceContext, emit } = args;
@@ -58,13 +56,11 @@ export async function prepareGrounding(args: {
     async (_ctx) => {
       emit({ type: 'stage', stage: 'matching' });
       const ingredients = flatIngredients.map((f) => f.ingredient);
-      const methods = flatIngredients.map((f) => f.dishCookingMethod);
-      const legacy = { k: args.topK, concurrency: args.matchConcurrency };
       // Work still to start must finish inside the stage deadline, with a
       // margin for assembling the results; past it, matching leaves an
       // ingredient unmatched rather than fail the meal.
       const matched = await withDeadline(
-        args.streamedMatching.match(ingredients, methods, legacy, {
+        args.streamedMatching.match(ingredients, {
           deadlineAt: Date.now() + MATCHING_TIMEOUT_MS - 750,
         }),
         MATCHING_TIMEOUT_MS
