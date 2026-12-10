@@ -163,7 +163,7 @@ export function createClaudeStructuredOutput(
     opts: StreamOptions | undefined,
     shape: CallShape
   ): Promise<T> {
-    const { jsonSchema } = prepareRequest(params, shape);
+    const jsonSchema = prepareRequest(params, shape);
     const schema = toClaudeSchema(jsonSchema) as Record<string, unknown>;
     const state = createAttemptState();
     const onAttempt = createAttemptObserver({

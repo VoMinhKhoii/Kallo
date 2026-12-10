@@ -24,7 +24,7 @@ export function createStructuredOutputStream({
     opts?: StreamOptions
   ): Promise<T> {
     const { onAttemptComplete, onAttemptStart, onChunk, trace } = opts ?? {};
-    const { jsonSchema } = prepareRequest(params, 'streaming output');
+    const jsonSchema = prepareRequest(params, 'streaming output');
 
     // Mutable across the retry loop: updated as each chunk is streamed so the
     // observer can still read partial text and token counts after a throw.
