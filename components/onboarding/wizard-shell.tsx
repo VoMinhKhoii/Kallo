@@ -74,7 +74,6 @@ export function WizardShell({
 }: WizardShellProps) {
   const activeLocale = useLocale();
   const router = useRouter();
-  const tCommon = useTranslations('common');
   const t = useTranslations('common');
   const tOnboarding = useTranslations('onboarding');
   const [isPending, startTransition] = useTransition();
@@ -268,7 +267,7 @@ export function WizardShell({
             <button
               type="button"
               onClick={onClose}
-              aria-label={tCommon('close')}
+              aria-label={t('close')}
               className="-mr-2 rounded-full p-2 text-[#8B8682] transition-colors hover:bg-kallo-border/50 hover:text-kallo-text"
             >
               <X className="size-icon-primary" />
