@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { S3Client } from '@aws-sdk/client-s3';
+import type { S3Client } from '@aws-sdk/client-s3';
 
 /**
  * The three logical buckets. Each maps to its own R2 bucket because R2 sets
@@ -41,11 +41,12 @@ function readConfig(): R2Config {
 let cached: { signature: string; client: S3Client } | null = null;
 
 /** One client per credential set, reused across requests. */
-export function r2Client(): S3Client {
+export async function r2Client(): Promise<S3Client> {
   const config = readConfig();
   const signature = `${config.accountId}:${config.accessKeyId}:${config.secretAccessKey}`;
   if (cached?.signature === signature) return cached.client;
-  const client = new S3Client({
+  const sdk = await import('@aws-sdk/client-s3');
+  const client = new sdk.S3Client({
     region: 'auto',
     endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
     // Path-style keeps every presigned URL on the one account origin, which
