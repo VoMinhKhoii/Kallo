@@ -101,36 +101,6 @@ export function logStage(a: StageLogArgs): void {
   });
 }
 
-export interface LlmCallArgs {
-  db: AppDb;
-  requestId: string;
-  stageLogId: string;
-  promptVersionId: string | Promise<string | null>;
-  model: string;
-  promptRendered: string;
-  responseRaw: string | null;
-  inputTokens: number | null;
-  outputTokens: number | null;
-  latencyMs: number;
-  attempt: number;
-  error?: string;
-  metadata?: LlmCallMetadataArgs;
-}
-
-export interface LlmCallMetadataArgs {
-  provider?: string | null;
-  region?: string | null;
-  cacheStatus?: string | null;
-  inputTokens?: number | null;
-  outputTokens?: number | null;
-  cachedTokens?: number | null;
-  thoughtTokens?: number | null;
-  promptChars?: number | null;
-  schemaChars?: number | null;
-}
-
-export function logLlmCall(_a: LlmCallArgs): void {}
-
 export function _resetPromptVersionCacheForTests() {
   cache.clear();
 }

@@ -6,7 +6,6 @@ import type { AppDb } from '@/lib/infra/db/client';
 // ---------------------------------------------------------------------------
 const {
   mockLogStage,
-  mockLogLlmCall,
   mockRecordPromptVersion,
   mockMatchIngredients,
   mockAssembleResult,
@@ -16,7 +15,6 @@ const {
   mockDbValues,
 } = vi.hoisted(() => ({
   mockLogStage: vi.fn(),
-  mockLogLlmCall: vi.fn(),
   mockRecordPromptVersion: vi.fn().mockResolvedValue('pv-test-id'),
   mockMatchIngredients: vi.fn(),
   mockAssembleResult: vi.fn(),
@@ -39,7 +37,6 @@ vi.mock('@/lib/infra/rate-limit/limiter/limiter', async (importOriginal) => ({
 
 vi.mock('@/lib/ai/pipeline/telemetry/trace', () => ({
   logStage: mockLogStage,
-  logLlmCall: mockLogLlmCall,
   recordPromptVersion: mockRecordPromptVersion,
   buildLlmStageTrace: vi.fn(
     async (args: {

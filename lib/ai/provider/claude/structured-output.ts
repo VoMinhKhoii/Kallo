@@ -163,13 +163,12 @@ export function createClaudeStructuredOutput(
     opts: StreamOptions | undefined,
     shape: CallShape
   ): Promise<T> {
-    const { jsonSchema, promptBudget } = prepareRequest(params, shape);
+    const { jsonSchema } = prepareRequest(params, shape);
     const schema = toClaudeSchema(jsonSchema) as Record<string, unknown>;
     const state = createAttemptState();
     const onAttempt = createAttemptObserver({
       model: `${params.model}${options.rateSuffix ?? ''}`,
       maxRetries: MAX_ATTEMPTS,
-      promptBudget,
       state,
       trace: opts?.trace,
       onAttemptComplete: opts?.onAttemptComplete,
