@@ -106,9 +106,7 @@ describe('generateStructuredOutputStream', () => {
   });
 });
 
-// ── trace logging tests ────────────────────────────────────────────────────
-
-describe('generateStructuredOutputStream with trace', () => {
+describe('generateStructuredOutputStream attempt reporting', () => {
   const traceSchema = z.object({ items: z.array(z.string()) });
 
   function streamChunks(

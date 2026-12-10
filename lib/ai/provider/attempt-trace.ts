@@ -41,8 +41,8 @@ export function createAttemptState(): StreamAttemptState {
 }
 
 /**
- * Build the per-attempt observer for a streaming call: forwards token
- * counts to the caller.
+ * Build the per-attempt observer for a streaming call: meters its spend
+ * (`meterAttemptSpend`) and forwards token counts to the caller.
  */
 export function createAttemptObserver({
   model,
