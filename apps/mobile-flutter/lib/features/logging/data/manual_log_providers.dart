@@ -19,8 +19,8 @@ import '../../../services/push/ask_after_save.dart';
 const _uuid = Uuid();
 
 /// Deterministic ingredient search. An empty query returns the user's recent
-/// foods (instant suggestions before typing). Results are cached per query
-/// string for a short while so backspacing through a word doesn't refetch.
+/// foods (instant suggestions before typing). Results are cached per account
+/// and query for a short while so backspacing through a word doesn't refetch.
 final ingredientSearchProvider = FutureProvider.autoDispose.family<
   List<IngredientSearchResult>,
   String
