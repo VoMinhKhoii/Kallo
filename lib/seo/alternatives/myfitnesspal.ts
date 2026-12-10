@@ -23,7 +23,7 @@ export const MYFITNESSPAL_ALTERNATIVES: AlternativePage = {
   publishedOn: '2026-11-11',
   checkedOn: '2026-11-11',
   answer:
-    'The closest MyFitnessPal alternatives are Lose It! for the same simple calorie budget, Cronometer and MyNetDiary for free plans that still include a barcode scanner, and FatSecret for a free diary on phone and web. Yazio and MacroFactor add AI photo logging; MacroFactor has no free plan. Kallo, which we make, drops the database search: you type the meal the way you would say it, and that is a Premium feature, with the first 30 days on us.',
+    'The closest MyFitnessPal alternatives are Lose It! for the same simple calorie budget, Cronometer and MyNetDiary for free plans that still include a barcode scanner, and FatSecret for a free diary on phone and web. Yazio and MacroFactor add AI photo logging; MacroFactor has no free plan. Kallo, which we make, drops the database search: you type the meal the way you would say it, and that is a Premium feature, with the first 7 days on us.',
   disclosure:
     'Kallo is our app. It is listed last, because it is the least like MyFitnessPal. Prices are US prices from each vendor’s site or US App Store listing, checked on 11 November 2026. Each app gets one real drawback, Kallo included.',
   leaveHeading: 'Why people look for a MyFitnessPal alternative',
@@ -193,7 +193,7 @@ export const MYFITNESSPAL_ALTERNATIVES: AlternativePage = {
       headline: 'type the meal instead of searching for it',
       ours: true,
       logs: 'Typed text, barcode, nutrition label',
-      free: 'Barcode scanning, manual logging, macros. Typing a meal is Premium, with the first 30 days on us',
+      free: 'Barcode scanning, manual logging, macros. Typing a meal is Premium, with the first 7 days on us',
       paid: 'Premium, $29.99 a year on the web',
       platforms: 'Web and iPhone',
       bestFor: 'People tired of picking the right entry from a list.',

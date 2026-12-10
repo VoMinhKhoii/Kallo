@@ -16,7 +16,7 @@ export const KALLO_VS_CAL_AI: ComparePage = {
   publishedOn: '2026-11-11',
   checkedOn: '2026-11-11',
   answer:
-    'Cal AI starts from a photo of your plate. Kallo starts from a sentence: you type what you ate, and it shows the portion it assumed and asks when the words leave one open. MyFitnessPal has owned Cal AI since March 2026. Cal AI runs on iOS and Android, and nothing is free after a 3-day trial. Kallo runs on the web and on iPhone. Its free plan has barcode scanning and manual logging, and typing a meal is Premium, with the first 30 days on us.',
+    'Cal AI starts from a photo of your plate. Kallo starts from a sentence: you type what you ate, and it shows the portion it assumed and asks when the words leave one open. MyFitnessPal has owned Cal AI since March 2026. Cal AI runs on iOS and Android, and nothing is free after a 3-day trial. Kallo runs on the web and on iPhone. Its free plan has barcode scanning and manual logging, and typing a meal is Premium, with the first 7 days on us.',
   disclosure:
     'We make Kallo, so this is a vendor’s comparison. Cal AI’s facts come from its own site and US App Store listing, checked on 11 November 2026. The sources are listed at the end.',
   rows: [
@@ -29,7 +29,7 @@ export const KALLO_VS_CAL_AI: ComparePage = {
     {
       label: 'Free',
       kallo:
-        'Barcode scanning, manual logging, macros. Typing a meal is Premium, with the first 30 days on us',
+        'Barcode scanning, manual logging, macros. Typing a meal is Premium, with the first 7 days on us',
       them: 'Nothing after a 3-day trial: scan results need a subscription',
     },
     {

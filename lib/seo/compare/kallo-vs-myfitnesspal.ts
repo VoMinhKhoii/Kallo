@@ -29,7 +29,7 @@ export const KALLO_VS_MYFITNESSPAL: ComparePage = {
     {
       label: 'Free',
       kallo:
-        'Barcode scanning, manual logging, macros. Typing a meal is Premium, with the first 30 days on us',
+        'Barcode scanning, manual logging, macros. Typing a meal is Premium, with the first 7 days on us',
       them: 'Calorie, weight and exercise tracking by search, with ads',
     },
     {
