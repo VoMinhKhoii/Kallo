@@ -232,7 +232,7 @@ void main() {
     h.run.fail(h.context, h.ref, _serverError);
     await tester.pump();
 
-    h.run.retry(h.context, h.ref, userId: 'u1', date: _tuesday);
+    h.run.retry(h.context, h.ref, userId: 'u1');
     await tester.pump();
 
     expect(h.api.sent, hasLength(2));

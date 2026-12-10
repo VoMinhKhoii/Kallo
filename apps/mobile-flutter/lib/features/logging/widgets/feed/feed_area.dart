@@ -269,13 +269,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       revealRawInput: _analysis.revealRawInput,
       failedText: _analysis.failedTextOn(widget.date),
       failedRetryable: _analysis.failedRetryable,
-      onRetry:
-          () => _analysis.retry(
-            context,
-            ref,
-            userId: profile.userId,
-            date: widget.date,
-          ),
+      onRetry: () => _analysis.retry(context, ref, userId: profile.userId),
       onDiscardFailed: _analysis.discardFailed,
       onDiscardReveal: mealActions.discardStaged,
     );
