@@ -43,7 +43,10 @@ export function IngredientCombobox({
   const listboxId = useId();
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
-  const { data, isFetching } = useIngredientSearch(query, open);
+  const { data, isFetching, isForEarlierQuery } = useIngredientSearch(
+    query,
+    open
+  );
   // Stable fallback identity — `data ?? []` inline would mint a new array
   // every render and re-trigger the render-adjustment below forever.
   const results = data ?? EMPTY_RESULTS;
@@ -77,7 +80,7 @@ export function IngredientCombobox({
       setHighlighted((i) => Math.max(i - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      const result = results[highlighted];
+      const result = isForEarlierQuery ? undefined : results[highlighted];
       if (result) select(result);
     } else if (e.key === 'Escape') {
       setOpen(false);
