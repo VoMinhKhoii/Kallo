@@ -253,11 +253,11 @@ describe('useDashboardMealLog', () => {
     expect(fake.confirm).not.toHaveBeenCalled();
   });
 
-  it('hands the text back when the page is hidden mid-analysis', async () => {
+  it('hands the text back when the analysis is aborted, and resubmits it under the same attempt id', async () => {
     fake.analyze.mockImplementation(() => {
       setStream({ status: 'connecting', isAnalyzing: true });
       return new Promise<AnalyzeOutcome>((resolve) => {
-        fake.abortOnHide.mockImplementation(() => resolve('notStaged'));
+        fake.abortOnHide.mockImplementation(() => resolve('aborted'));
       });
     });
     const { result, show } = renderMealLog();
@@ -274,6 +274,19 @@ describe('useDashboardMealLog', () => {
     expect(result.current.streaming.error).toBeNull();
     expect(result.current.restoredDraft?.text).toBe('banh mi');
     expect(fake.reset).toHaveBeenCalled();
+
+    fake.analyze.mockImplementation(async () => 'aborted');
+    await act(async () => {
+      result.current.submit('banh mi');
+    });
+    expect(attemptIdOf(1)).toBe(attemptIdOf(0));
+    expect(result.current.restoredDraft?.text).toBe('banh mi');
+
+    await act(async () => {
+      result.current.submit('banh mi with pate');
+    });
+    expect(attemptIdOf(2)).not.toBe(attemptIdOf(0));
+    expect(fake.confirm).not.toHaveBeenCalled();
   });
 
   it('lands a save that settles while the page is hidden', async () => {

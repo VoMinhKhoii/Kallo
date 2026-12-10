@@ -1,5 +1,8 @@
 export type QuickLog =
-  | { phase: 'idle'; restoredDraft: { text: string } | null }
+  | {
+      phase: 'idle';
+      restoredDraft: { text: string; attemptId?: string } | null;
+    }
   | { phase: 'analyzing'; text: string; attemptId: string; sentAt: Date }
   | {
       phase: 'saving';
@@ -29,6 +32,17 @@ export const INITIAL_QUICK_LOG: QuickLog = {
 
 function handBack(text: string): QuickLog {
   return { phase: 'idle', restoredDraft: { text } };
+}
+
+export function attemptIdForSubmit(
+  state: QuickLog,
+  text: string,
+  freshId: string
+): string {
+  if (state.phase !== 'idle') return freshId;
+  const draft = state.restoredDraft;
+  if (draft?.attemptId === undefined || draft.text !== text) return freshId;
+  return draft.attemptId;
 }
 
 function fail(
@@ -68,8 +82,12 @@ export function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
           return fail(state, event.message);
         case 'consentDeclined':
         case 'locked':
-        case 'interrupted':
           return handBack(state.text);
+        case 'interrupted':
+          return {
+            phase: 'idle',
+            restoredDraft: { text: state.text, attemptId: state.attemptId },
+          };
         default:
           return state;
       }

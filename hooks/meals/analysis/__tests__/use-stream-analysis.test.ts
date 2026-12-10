@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type StreamAnalyzeInput,
@@ -160,5 +160,61 @@ describe('useStreamAnalysis — the AI-processing consent gate', () => {
     expect(outcome).toBe('notStaged');
     expect(state.status).toBe('error');
     expect(state.error).toBe('Allow AI processing first.');
+  });
+});
+
+function openStream(chunks: string[]) {
+  fetchMock.mockImplementation(
+    async (_url: string, init: { signal: AbortSignal }) =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const chunk of chunks) {
+              controller.enqueue(new TextEncoder().encode(chunk));
+            }
+            init.signal.addEventListener('abort', () =>
+              controller.error(new DOMException('Aborted', 'AbortError'))
+            );
+          },
+        }),
+        { status: 200 }
+      )
+  );
+}
+
+async function abortMidStream(
+  until: (state: { analysisId: string | null }) => boolean
+) {
+  const { result, unmount } = renderHook(() =>
+    useStreamAnalysis({ aiConsent: gate() })
+  );
+  let pending: Promise<AnalyzeOutcome> | undefined;
+  act(() => {
+    pending = result.current.analyze(input);
+  });
+  await waitFor(() => expect(until(result.current)).toBe(true));
+  unmount();
+  return pending;
+}
+
+describe('useStreamAnalysis — an abort', () => {
+  it('reports aborted when the run is cut before any result', async () => {
+    openStream([]);
+
+    const outcome = await abortMidStream(() => fetchMock.mock.calls.length > 0);
+
+    expect(outcome).toBe('aborted');
+  });
+
+  it('does not report aborted once analysis_complete has arrived', async () => {
+    openStream([
+      encodeSSE({ type: 'analysis_complete', analysisId: 'analysis-1' }),
+    ]);
+
+    const outcome = await abortMidStream(
+      (state) => state.analysisId === 'analysis-1'
+    );
+
+    expect(outcome).toBe('notStaged');
   });
 });

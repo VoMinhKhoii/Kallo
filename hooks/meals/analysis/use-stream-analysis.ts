@@ -176,7 +176,7 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
 
         if (error instanceof DOMException && error.name === 'AbortError') {
           if (timedOut) fail('Analysis timed out');
-          return 'notStaged';
+          return !timedOut && !durablyStaged ? 'aborted' : 'notStaged';
         }
 
         fail(error instanceof Error ? error.message : 'Failed to analyze meal');

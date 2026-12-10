@@ -26,12 +26,13 @@ export interface StreamAnalysisState {
  * before it: `staged` — an `analysis_complete` arrived, the card is confirmable;
  * `consentDeclined` — the user said "Not now" to AI processing, so NOTHING was
  * sent and whatever the caller added optimistically is its own to take back;
- * `paymentRequired` — a pre-stream 402; `notStaged` — any other end.
+ * `paymentRequired` — a pre-stream 402; `aborted` — cancelled before a result; `notStaged` — any other end.
  */
 export type AnalyzeOutcome =
   | 'staged'
   | 'consentDeclined'
   | 'paymentRequired'
+  | 'aborted'
   | 'notStaged';
 
 export const INITIAL_STREAM_STATE: StreamAnalysisState = {

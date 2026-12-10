@@ -6,9 +6,9 @@ import {
   type StreamAnalyzeInput,
   useStreamAnalysis,
 } from '@/hooks/meals/analysis/use-stream-analysis';
-import { useResetOnReveal } from '@/hooks/ui/use-reset-on-reveal';
 import { pickLoaderIndex } from '@/lib/core/ui/loaders/registry';
 import {
+  attemptIdForSubmit,
   INITIAL_QUICK_LOG,
   stepQuickLog,
 } from '@/lib/domain/dashboard/quick-log';
@@ -48,12 +48,6 @@ export function useDashboardMealLog({
 
   useDashboardAutoSave({ userId, stream, todayDate, log, dispatch });
 
-  useResetOnReveal(() => {
-    if (log.phase !== 'analyzing') return;
-    dispatch({ type: 'interrupted' });
-    reset();
-  });
-
   const run = useCallback(
     (input: StreamAnalyzeInput) => {
       setLoaderIndex(pickLoaderIndex());
@@ -65,6 +59,9 @@ export function useDashboardMealLog({
           dispatch({ type: 'locked' });
           reset();
           openPaywall();
+        } else if (outcome === 'aborted') {
+          dispatch({ type: 'interrupted' });
+          reset();
         }
       });
     },
@@ -85,11 +82,11 @@ export function useDashboardMealLog({
   const submit = useCallback(
     (text: string) => {
       if (log.phase !== 'idle') return;
-      const attemptId = crypto.randomUUID();
+      const attemptId = attemptIdForSubmit(log, text, crypto.randomUUID());
       dispatch({ type: 'submitted', text, attemptId, sentAt: new Date() });
       run(analysisInput(text, attemptId));
     },
-    [analysisInput, log.phase, run]
+    [analysisInput, log, run]
   );
 
   const onRetry = useCallback(() => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attemptIdForSubmit,
   INITIAL_QUICK_LOG,
   type QuickLog,
   type QuickLogEvent,
@@ -31,6 +32,10 @@ const failed: QuickLog = {
 const handedBack: QuickLog = {
   phase: 'idle',
   restoredDraft: { text: 'two eggs' },
+};
+const interrupted: QuickLog = {
+  phase: 'idle',
+  restoredDraft: { text: 'two eggs', attemptId: 'attempt-1' },
 };
 
 const EVENTS: QuickLogEvent[] = [
@@ -64,7 +69,8 @@ describe('stepQuickLog transitions', () => {
     ],
     ['analyzing consentDeclined', analyzing, 'consentDeclined', handedBack],
     ['analyzing locked', analyzing, 'locked', handedBack],
-    ['analyzing interrupted', analyzing, 'interrupted', handedBack],
+    ['analyzing interrupted', analyzing, 'interrupted', interrupted],
+    ['interrupted submitted', interrupted, 'submitted', analyzing],
     ['saving saved', saving, 'saved', INITIAL_QUICK_LOG],
     [
       'saving saveFailed',
@@ -103,6 +109,38 @@ describe('stepQuickLog transitions', () => {
   });
 });
 
+describe('attemptIdForSubmit', () => {
+  it.each<[string, QuickLog, string, string]>([
+    [
+      'reuses an interrupted id for the same text',
+      interrupted,
+      'two eggs',
+      'attempt-1',
+    ],
+    [
+      'mints a new id for edited text',
+      interrupted,
+      'two eggs and toast',
+      'fresh',
+    ],
+    [
+      'mints a new id for a draft without an id',
+      handedBack,
+      'two eggs',
+      'fresh',
+    ],
+    [
+      'mints a new id from a clean idle',
+      INITIAL_QUICK_LOG,
+      'two eggs',
+      'fresh',
+    ],
+    ['mints a new id outside idle', analyzing, 'two eggs', 'fresh'],
+  ])('%s', (_name, state, text, expected) => {
+    expect(attemptIdForSubmit(state, text, 'fresh')).toBe(expected);
+  });
+});
+
 interface Edge {
   from: QuickLog;
   event: QuickLogEvent;
@@ -133,6 +171,7 @@ function walk(): { states: QuickLog[]; edges: Edge[] } {
 
 function label(state: QuickLog): string {
   if (state.phase !== 'idle') return state.phase;
+  if (state.restoredDraft?.attemptId) return 'idle_interrupted';
   return state.restoredDraft ? 'idle_draft' : 'idle';
 }
 
@@ -151,7 +190,14 @@ describe('stepQuickLog walk', () => {
       `quick-log walk: ${states.length} states, ${edges.length} edges\n${mermaid(edges)}`
     );
     expect(new Set(states.map(label))).toEqual(
-      new Set(['idle', 'idle_draft', 'analyzing', 'saving', 'failed'])
+      new Set([
+        'idle',
+        'idle_draft',
+        'idle_interrupted',
+        'analyzing',
+        'saving',
+        'failed',
+      ])
     );
   });
 
@@ -180,6 +226,25 @@ describe('stepQuickLog walk', () => {
       expect(to.phase === 'analyzing' && to.attemptId).toBe(
         from.phase === 'failed' && from.attemptId
       );
+    }
+  });
+
+  it('resubmits an interrupted, unedited text under its attempt id', () => {
+    const interruptions = edges.filter((e) => e.event.type === 'interrupted');
+    expect(interruptions.length).toBeGreaterThan(0);
+    for (const { from, to } of interruptions) {
+      if (from.phase !== 'analyzing') throw new Error(from.phase);
+      expect(attemptIdForSubmit(to, from.text, 'fresh')).toBe(from.attemptId);
+      expect(attemptIdForSubmit(to, `${from.text} and toast`, 'fresh')).toBe(
+        'fresh'
+      );
+    }
+  });
+
+  it('mints a fresh id for every other submit', () => {
+    for (const { event, to } of edges) {
+      if (event.type === 'interrupted') continue;
+      expect(attemptIdForSubmit(to, 'two eggs', 'fresh')).toBe('fresh');
     }
   });
 
