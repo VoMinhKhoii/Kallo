@@ -126,11 +126,8 @@ export function buildLlmStageTrace(args: {
   model: string;
 }):
   | {
-      db: AppDb;
-      requestId: string;
       stageLogId: string;
       promptVersionId: string | Promise<string | null>;
-      promptRendered: string;
     }
   | undefined {
   if (!args.trace || !enabled()) return undefined;
@@ -150,13 +147,9 @@ export function buildLlmStageTrace(args: {
     return pvId;
   });
   return {
-    db: traceCtx.db,
-    requestId: traceCtx.requestId,
     stageLogId: args.stageLogId,
     get promptVersionId() {
       return resolvedPromptVersionId ?? pvIdPromise;
     },
-    promptRendered:
-      typeof args.templateSample === 'function' ? '' : args.templateSample,
   };
 }

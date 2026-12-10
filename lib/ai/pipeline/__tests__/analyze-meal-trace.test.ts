@@ -57,11 +57,8 @@ vi.mock('@/lib/ai/pipeline/telemetry/trace', () => ({
       if (!pvId) return undefined;
       args.trace.promptVersionsUsed.set(args.name, pvId);
       return {
-        db: {} as unknown,
-        requestId: 'test-request-id',
         stageLogId: args.stageLogId,
         promptVersionId: pvId,
-        promptRendered: args.templateSample,
       };
     }
   ),
