@@ -94,7 +94,8 @@ class FeedAnalysisRun {
   /// there.
   AnalysisAttempt? _failed;
 
-  String? get failedText => _failed?.text;
+  String? failedTextOn(String date) =>
+      (_runDate ?? date) == date ? _failed?.text : null;
 
   /// Whether the failed attempt is worth retrying (from the error's `retryable`
   /// flag). When false the failed card offers only Discard, no "Try again".
@@ -203,7 +204,7 @@ class FeedAnalysisRun {
       // Reuse the failed attempt's id so the retry supersedes its staging row
       // (kept on error precisely for this). Fall back to a fresh id.
       _attemptId ??= _uuid.v4();
-      _replay(ref, userId: userId, date: date, attempt: attempt);
+      _replay(ref, userId: userId, date: _runDate ?? date, attempt: attempt);
     });
   }
 

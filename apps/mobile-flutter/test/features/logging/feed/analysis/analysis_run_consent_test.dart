@@ -269,7 +269,11 @@ void main() {
 
     expect(h.api.sent, hasLength(2));
     expect(h.api.sent[1].toJson(), h.api.sent[0].toJson());
-    expect(h.run.failedText, isNull, reason: 'no error card for a consent ask');
+    expect(
+      h.run.failedTextOn('2026-09-25'),
+      isNull,
+      reason: 'no error card for a consent ask',
+    );
 
     h.ref.read(streamAnalysisProvider.notifier).cancel();
     await tester.pump();
