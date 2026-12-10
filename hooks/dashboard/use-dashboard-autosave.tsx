@@ -2,7 +2,7 @@
 
 import { Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type Dispatch, useEffect } from 'react';
+import { type Dispatch, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import type { useStreamAnalysis } from '@/hooks/meals/analysis/use-stream-analysis';
 import { useConfirmMeal } from '@/hooks/meals/mutations/use-confirm-meal';
@@ -21,6 +21,7 @@ export function useDashboardAutoSave(args: {
   const { mutateAsync: confirm } = useConfirmMeal(userId);
   const { mutate: removeMeal } = useDeleteMeal(userId, todayDate);
   const { reset } = stream;
+  const savedFor = useRef<QuickLog | null>(null);
 
   useEffect(() => {
     if (log.phase !== 'analyzing') return;
@@ -31,6 +32,8 @@ export function useDashboardAutoSave(args: {
     if (stream.status !== 'done' || !stream.result || !stream.analysisId) {
       return;
     }
+    if (savedFor.current === log) return;
+    savedFor.current = log;
 
     const mealId = crypto.randomUUID();
     dispatch({ type: 'staged', analysisId: stream.analysisId });

@@ -109,7 +109,7 @@ function deferred<T>() {
 
 let mode: 'visible' | 'hidden' = 'visible';
 
-function renderMealLog() {
+function renderMealLog({ strict = false }: { strict?: boolean } = {}) {
   const client = new QueryClient();
   function Page({ children }: { children: ReactNode }) {
     return (
@@ -126,7 +126,7 @@ function renderMealLog() {
         aiConsent,
         openPaywall: fake.openPaywall,
       }),
-    { wrapper: Page }
+    { wrapper: Page, reactStrictMode: strict }
   );
   return {
     ...view,
@@ -287,6 +287,36 @@ describe('useDashboardMealLog', () => {
     });
     expect(attemptIdOf(2)).not.toBe(attemptIdOf(0));
     expect(fake.confirm).not.toHaveBeenCalled();
+  });
+
+  it('confirms an analysis that completed while hidden once, under Strict Mode', async () => {
+    fake.analyze.mockImplementation(() => {
+      setStream({ status: 'connecting', isAnalyzing: true });
+      return new Promise<AnalyzeOutcome>(() => {});
+    });
+    fake.confirm.mockReturnValue(deferred<unknown>().promise);
+    const { result, show } = renderMealLog({ strict: true });
+
+    await act(async () => {
+      result.current.submit('rice and fish');
+    });
+    await act(async () => show('hidden'));
+    await act(async () => {
+      setStream({
+        status: 'done',
+        result: RESULT,
+        analysisId: 'analysis-4',
+        isAnalyzing: false,
+      });
+    });
+    await act(async () => show('visible'));
+
+    await waitFor(() => expect(fake.confirm).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(fake.confirm).toHaveBeenCalledTimes(1);
+    expect(result.current.streaming.ticker?.key).toBe('saving');
   });
 
   it('lands a save that settles while the page is hidden', async () => {

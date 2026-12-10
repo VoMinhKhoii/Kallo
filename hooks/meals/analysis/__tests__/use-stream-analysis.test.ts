@@ -218,3 +218,88 @@ describe('useStreamAnalysis — an abort', () => {
     expect(outcome).toBe('notStaged');
   });
 });
+
+function pending<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => {
+    resolve = settle;
+  });
+  return { promise, resolve };
+}
+
+describe('useStreamAnalysis — an abort around the consent dialog and a refusal', () => {
+  it('reports aborted when the page goes away while the consent dialog is open', async () => {
+    const answer = pending<boolean>();
+    const aiConsent = {
+      ...gate({ consented: false }),
+      ensure: vi.fn(() => answer.promise),
+    };
+    const { result, unmount } = renderHook(() =>
+      useStreamAnalysis({ aiConsent })
+    );
+    let outcome: Promise<AnalyzeOutcome> | undefined;
+    act(() => {
+      outcome = result.current.analyze(input);
+    });
+
+    unmount();
+    answer.resolve(true);
+
+    expect(await outcome).toBe('aborted');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('reports aborted when the page goes away while the server consent re-ask is open', async () => {
+    fetchMock.mockResolvedValueOnce(consentRefusal());
+    const answer = pending<boolean>();
+    const aiConsent = { ...gate(), onRequired: vi.fn(() => answer.promise) };
+    const { result, unmount } = renderHook(() =>
+      useStreamAnalysis({ aiConsent })
+    );
+    let outcome: Promise<AnalyzeOutcome> | undefined;
+    act(() => {
+      outcome = result.current.analyze(input);
+    });
+    await waitFor(() => expect(aiConsent.onRequired).toHaveBeenCalled());
+
+    unmount();
+    answer.resolve(true);
+
+    expect(await outcome).toBe('aborted');
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('reports aborted, and publishes nothing, when a 402 is cut before its body', async () => {
+    fetchMock.mockImplementation(
+      async (_url: string, init: { signal: AbortSignal }) =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              init.signal.addEventListener('abort', () =>
+                controller.error(new DOMException('Aborted', 'AbortError'))
+              );
+            },
+          }),
+          { status: 402 }
+        )
+    );
+    const { result } = renderHook(() =>
+      useStreamAnalysis({ aiConsent: gate() })
+    );
+    let outcome: Promise<AnalyzeOutcome> | undefined;
+    act(() => {
+      outcome = result.current.analyze(input);
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+
+    let settled: AnalyzeOutcome | undefined;
+    await act(async () => {
+      result.current.cancel();
+      settled = await outcome;
+    });
+
+    expect(settled).toBe('aborted');
+    expect(result.current.status).toBe('idle');
+    expect(result.current.error).toBeNull();
+  });
+});

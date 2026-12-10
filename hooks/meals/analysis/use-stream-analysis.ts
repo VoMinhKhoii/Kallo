@@ -67,6 +67,17 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
     []
   );
 
+  const interruption = useCallback(
+    (
+      controller: AbortController,
+      thisRequestId: number
+    ): 'aborted' | 'notStaged' | null => {
+      if (thisRequestId !== requestIdRef.current) return 'notStaged';
+      return controller.signal.aborted ? 'aborted' : null;
+    },
+    []
+  );
+
   const fail = useCallback((error: string) => {
     setState((prev) => ({
       ...prev,
@@ -119,6 +130,8 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
 
         if (!response.ok) {
           const body = await response.json().catch(() => null);
+          const halted = interruption(controller, thisRequestId);
+          if (halted) return halted;
           const refusal = classifyPreStreamRefusal(response.status, body);
           if (refusal === 'consentRequired' && !consentGranted) {
             return 'consentRequired';
@@ -185,7 +198,7 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
       }
       return durablyStaged ? 'staged' : 'notStaged';
     },
-    [fail, processEvent]
+    [fail, interruption, processEvent]
   );
 
   const analyze = useCallback(
@@ -195,8 +208,7 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
       const controller = new AbortController();
       abortRef.current = controller;
       const thisRequestId = ++requestIdRef.current;
-      const isCurrent = () =>
-        thisRequestId === requestIdRef.current && !controller.signal.aborted;
+      const halted = () => interruption(controller, thisRequestId);
 
       setState({
         ...INITIAL_STREAM_STATE,
@@ -205,24 +217,28 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
       });
 
       const declined = (): AnalyzeOutcome => {
-        if (!isCurrent()) return 'notStaged';
+        const stop = halted();
+        if (stop) return stop;
         setState({ ...INITIAL_STREAM_STATE, status: 'consentRequired' });
         return 'consentDeclined';
       };
 
       const askedNow = !aiConsent.consented;
       if (!(await aiConsent.ensure())) return declined();
-      if (!isCurrent()) return 'notStaged';
+      const afterAsk = halted();
+      if (afterAsk) return afterAsk;
 
       const outcome = await send(input, controller, thisRequestId, askedNow);
       if (outcome !== 'consentRequired') return outcome;
-      if (!isCurrent()) return 'notStaged';
+      const afterRefusal = halted();
+      if (afterRefusal) return afterRefusal;
       if (!(await aiConsent.onRequired())) return declined();
-      if (!isCurrent()) return 'notStaged';
+      const afterReask = halted();
+      if (afterReask) return afterReask;
       const resent = await send(input, controller, thisRequestId, true);
       return resent === 'consentRequired' ? 'notStaged' : resent;
     },
-    [aiConsent, send]
+    [aiConsent, interruption, send]
   );
 
   return {
