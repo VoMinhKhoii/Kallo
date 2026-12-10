@@ -146,6 +146,62 @@ describe('confirmAndSaveMealAction replayed after its response was lost', () => 
     expect(db.select).not.toHaveBeenCalled();
   });
 
+  it('returns the saved meal when the pending row is still there, and consumes it', async () => {
+    const captured: unknown[] = [];
+    mockTxInsert.mockImplementation(mockInsertRouting(captured));
+    deleteReturns([pendingRow()]);
+    const first = await confirmAndSaveMealAction({
+      analysisId: UUID_1,
+      mealId: UUID_MEAL,
+    });
+    storeConfirmedMeal(captured, UUID_MEAL);
+    mockTxInsert.mockClear();
+    mockTxDelete.mockClear();
+
+    deleteReturns([pendingRow({ id: UUID_2 })]);
+    const replay = await confirmAndSaveMealAction({
+      analysisId: UUID_2,
+      mealId: UUID_MEAL,
+    });
+
+    expect(replay).toEqual({
+      mealId: first.mealId,
+      meal: { ...first.meal, portionFactor: 1 },
+    });
+    expect(mockTxDelete).toHaveBeenCalledTimes(1);
+    expect(mockTxInsert).not.toHaveBeenCalled();
+    expect(mockTxUpdate).not.toHaveBeenCalled();
+  });
+
+  it("ends in CONFLICT for another account's meal id with a pending row", async () => {
+    stored.meals.push({
+      id: UUID_MEAL,
+      userId: 'user-456',
+      rawInput: 'Phở bò',
+      mealSlot: 'lunch',
+      confidenceOverall: 'high',
+      loggedAt: LOGGED_AT,
+      entryMode: 'precise',
+      cheatSliders: null,
+      portionFactor: 1,
+    });
+    mockTxInsert.mockImplementation(() => ({
+      values: () => ({
+        returning: () =>
+          Promise.reject(
+            Object.assign(new Error('Failed query'), {
+              cause: { code: '23505', constraint_name: 'meals_pkey' },
+            })
+          ),
+      }),
+    }));
+    deleteReturns([pendingRow()]);
+
+    await expect(
+      confirmAndSaveMealAction({ analysisId: UUID_1, mealId: UUID_MEAL })
+    ).rejects.toMatchObject({ code: 'CONFLICT', status: 409 });
+  });
+
   it('returns a saved cheat meal on replay, with its sliders and no items', async () => {
     const cheatSliders = {
       spec: { mealSlot: 'dinner', confidence: 'medium', sliders: [] },

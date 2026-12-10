@@ -20,17 +20,7 @@ const { mockTxDelete, mockTxInsert, mockTxUpdate, mockTxSelect, mockTx } =
     const mockTxDelete = vi.fn();
     const mockTxInsert = vi.fn();
     const mockTxUpdate = vi.fn();
-    const mockTxSelect = vi.fn(() => ({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue(
-          // Thenable + .for('update') — the share helper locks the row. The owner
-          // has opted in to auto-share (the column default is off).
-          Object.assign(Promise.resolve([{ autoShareToCircle: true }]), {
-            for: vi.fn().mockResolvedValue([{ autoShareToCircle: true }]),
-          })
-        ),
-      }),
-    }));
+    const mockTxSelect = vi.fn();
     return {
       mockTxDelete,
       mockTxInsert,
@@ -92,6 +82,7 @@ import {
   LOGGED_AT,
   makeBoundedNutrition,
   mockInsertRouting,
+  mockSelectRouting,
   MOCK_USER as mockUser,
   samplePipelineResult,
   UUID_1,
@@ -102,6 +93,11 @@ import {
 describe('confirmAndSaveMealAction', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockTxSelect.mockImplementation(
+      mockSelectRouting({
+        userProfiles: [{ userId: mockUser.id, autoShareToCircle: true }],
+      })
+    );
   });
 
   it('should throw when pending analysis not found', async () => {

@@ -35,14 +35,6 @@ describe('confirmScanMealAction', () => {
     );
   });
 
-  it('answers a retry of a save that landed as saved', async () => {
-    confirmStagedMeal.mockRejectedValue(Errors.mealAlreadySaved());
-
-    await expect(confirmScanMealAction(input)).resolves.toEqual({
-      success: true,
-    });
-  });
-
   it('keeps any other failure a failure — a foreign id included', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     confirmStagedMeal.mockRejectedValue(Errors.conflict('taken'));
