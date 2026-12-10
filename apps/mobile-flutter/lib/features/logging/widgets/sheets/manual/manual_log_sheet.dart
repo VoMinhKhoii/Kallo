@@ -113,12 +113,18 @@ class _ManualLogSheetState extends ConsumerState<ManualLogSheet> {
                       onAdd:
                           saving || state.isFull
                               ? null
-                              : () => showManualAddSheet(context),
+                              : () => showManualAddSheet(
+                                context,
+                                userId: widget.userId,
+                              ),
                       onOpen:
                           saving
                               ? null
-                              : (item) =>
-                                  showManualAddSheet(context, editing: item),
+                              : (item) => showManualAddSheet(
+                                context,
+                                userId: widget.userId,
+                                editing: item,
+                              ),
                     ),
                     const SizedBox(height: KalloSpacing.sp6),
                   ],
