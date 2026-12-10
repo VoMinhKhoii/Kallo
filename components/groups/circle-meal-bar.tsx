@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { InlineMealTrigger } from '@/components/dashboard/today/meal-trigger';
 import { useAiConsent } from '@/components/privacy/ai-consent-provider';
 import { useDashboardDateRefresh } from '@/hooks/dashboard/use-dashboard-date-refresh';
@@ -18,10 +19,12 @@ export function CircleMealBar() {
   const todayDate = useDashboardDateRefresh(queryClient);
   const { data: profile } = useMyProfile();
   const { gate: aiConsent } = useAiConsent();
+  const { openPaywall } = usePremiumGuard();
   const { submit, streaming, restoredDraft } = useDashboardMealLog({
     userId: profile?.userId ?? '',
     todayDate,
     aiConsent,
+    openPaywall,
   });
 
   // Hold the bar until we have the real userId so a submit can never target an

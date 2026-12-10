@@ -100,7 +100,7 @@ describe('useStreamAnalysis — the AI-processing consent gate', () => {
     const { outcome, state } = await analyzeWith(aiConsent);
 
     expect(aiConsent.onRequired).not.toHaveBeenCalled();
-    expect(outcome).toBe('notStaged');
+    expect(outcome).toBe('paymentRequired');
     expect(state.status).toBe('paymentRequired');
   });
 

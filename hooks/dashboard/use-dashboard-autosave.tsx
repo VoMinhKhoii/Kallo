@@ -2,47 +2,46 @@
 
 import { Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type Dispatch, useEffect } from 'react';
 import { toast } from 'sonner';
 import type { useStreamAnalysis } from '@/hooks/meals/analysis/use-stream-analysis';
 import { useConfirmMeal } from '@/hooks/meals/mutations/use-confirm-meal';
 import { useDeleteMeal } from '@/hooks/meals/mutations/use-delete-meal';
+import type { QuickLog, QuickLogEvent } from '@/lib/domain/dashboard/quick-log';
 
 export function useDashboardAutoSave(args: {
   userId: string;
   stream: ReturnType<typeof useStreamAnalysis>;
   todayDate: string;
-  submittedText: string | null;
-  submittedAtRef: RefObject<Date | null>;
-  onSaved: () => void;
-}): boolean {
-  const { userId, stream, todayDate, submittedText, submittedAtRef, onSaved } =
-    args;
+  log: QuickLog;
+  dispatch: Dispatch<QuickLogEvent>;
+}): void {
+  const { userId, stream, todayDate, log, dispatch } = args;
   const t = useTranslations('dashboard');
   const { mutate: confirm } = useConfirmMeal(userId);
   const { mutate: removeMeal } = useDeleteMeal(userId, todayDate);
   const { reset } = stream;
 
-  const [isSaving, setIsSaving] = useState(false);
-  const confirmedAnalysisRef = useRef<string | null>(null);
-
   useEffect(() => {
+    if (log.phase !== 'analyzing') return;
+    if (stream.status === 'error' && stream.error !== null) {
+      dispatch({ type: 'analysisFailed', message: stream.error });
+      return;
+    }
     if (stream.status !== 'done' || !stream.result || !stream.analysisId) {
       return;
     }
-    if (confirmedAnalysisRef.current === stream.analysisId) return;
-    confirmedAnalysisRef.current = stream.analysisId;
 
     const mealId = crypto.randomUUID();
-    setIsSaving(true);
+    dispatch({ type: 'staged', analysisId: stream.analysisId });
     confirm(
       {
         analysisId: stream.analysisId,
         mealId,
         originDate: todayDate,
         parsedMeal: stream.result,
-        rawInput: submittedText ?? '',
-        loggedAt: (submittedAtRef.current ?? new Date()).toISOString(),
+        rawInput: log.text,
+        loggedAt: log.sentAt.toISOString(),
       },
       {
         onSuccess: () => {
@@ -61,30 +60,26 @@ export function useDashboardAutoSave(args: {
               </button>
             ),
           });
-          onSaved();
+          dispatch({ type: 'saved' });
           reset();
         },
         onError: () => {
-          confirmedAnalysisRef.current = null;
-        },
-        onSettled: () => {
-          setIsSaving(false);
+          dispatch({ type: 'saveFailed', message: t('streaming.saveFailed') });
+          reset();
         },
       }
     );
   }, [
     confirm,
+    dispatch,
+    log,
     removeMeal,
     reset,
-    onSaved,
     stream.analysisId,
+    stream.error,
     stream.result,
     stream.status,
-    submittedText,
-    submittedAtRef,
     t,
     todayDate,
   ]);
-
-  return isSaving;
 }

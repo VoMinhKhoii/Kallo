@@ -1,9 +1,16 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useStreamAnalysis } from '@/hooks/meals/analysis/use-stream-analysis';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import {
+  type StreamAnalyzeInput,
+  useStreamAnalysis,
+} from '@/hooks/meals/analysis/use-stream-analysis';
 import { pickLoaderIndex } from '@/lib/core/ui/loaders/registry';
+import {
+  INITIAL_QUICK_LOG,
+  stepQuickLog,
+} from '@/lib/domain/dashboard/quick-log';
 import {
   deriveStreamTicker,
   type StreamTickerFrame,
@@ -24,75 +31,72 @@ export function useDashboardMealLog({
   userId,
   todayDate,
   aiConsent,
+  openPaywall,
 }: {
   userId: string;
   todayDate: string;
   aiConsent: AiConsentGate;
+  openPaywall: () => void;
 }) {
   const t = useTranslations('dashboard');
   const stream = useStreamAnalysis({ aiConsent });
-
-  const [submittedText, setSubmittedText] = useState<string | null>(null);
+  const [log, dispatch] = useReducer(stepQuickLog, INITIAL_QUICK_LOG);
   const [loaderIndex, setLoaderIndex] = useState(0);
-  const [restoredDraft, setRestoredDraft] = useState<{ text: string } | null>(
-    null
-  );
-  const submittedAtRef = useRef<Date | null>(null);
-  const attemptIdRef = useRef<string | null>(null);
 
   const { analyze, reset } = stream;
 
-  const clearSubmitted = useCallback(() => {
-    setSubmittedText(null);
-    attemptIdRef.current = null;
-  }, []);
-  const isSaving = useDashboardAutoSave({
-    userId,
-    stream,
-    todayDate,
-    submittedText,
-    submittedAtRef,
-    onSaved: clearSubmitted,
-  });
+  useDashboardAutoSave({ userId, stream, todayDate, log, dispatch });
 
-  const submit = useCallback(
-    (text: string, options?: { retry?: boolean }) => {
-      if (stream.isAnalyzing || isSaving) return;
-      setSubmittedText(text);
-      setRestoredDraft(null);
+  const run = useCallback(
+    (input: StreamAnalyzeInput) => {
       setLoaderIndex(pickLoaderIndex());
-      submittedAtRef.current = new Date();
-      if (!options?.retry || !attemptIdRef.current) {
-        attemptIdRef.current = crypto.randomUUID();
-      }
-      void analyze({
-        message: text,
-        loggedDate: todayDate,
-        timezoneOffset: new Date().getTimezoneOffset(),
-        mode: 'precise',
-        attemptId: attemptIdRef.current,
-      }).then((outcome) => {
-        if (outcome !== 'consentDeclined') return;
-        setRestoredDraft({ text });
-        setSubmittedText(null);
-        attemptIdRef.current = null;
-        reset();
+      void analyze(input).then((outcome) => {
+        if (outcome === 'consentDeclined') {
+          dispatch({ type: 'consentDeclined' });
+          reset();
+        } else if (outcome === 'paymentRequired') {
+          dispatch({ type: 'locked' });
+          reset();
+          openPaywall();
+        }
       });
     },
-    [analyze, isSaving, reset, stream.isAnalyzing, todayDate]
+    [analyze, openPaywall, reset]
+  );
+
+  const analysisInput = useCallback(
+    (text: string, attemptId: string): StreamAnalyzeInput => ({
+      message: text,
+      loggedDate: todayDate,
+      timezoneOffset: new Date().getTimezoneOffset(),
+      mode: 'precise',
+      attemptId,
+    }),
+    [todayDate]
+  );
+
+  const submit = useCallback(
+    (text: string) => {
+      if (log.phase !== 'idle') return;
+      const attemptId = crypto.randomUUID();
+      dispatch({ type: 'submitted', text, attemptId, sentAt: new Date() });
+      run(analysisInput(text, attemptId));
+    },
+    [analysisInput, log.phase, run]
   );
 
   const onRetry = useCallback(() => {
-    if (submittedText) submit(submittedText, { retry: true });
-  }, [submit, submittedText]);
+    if (log.phase !== 'failed') return;
+    dispatch({ type: 'retried', sentAt: new Date() });
+    run(analysisInput(log.text, log.attemptId));
+  }, [analysisInput, log, run]);
 
   const onDismiss = useCallback(() => {
-    if (submittedText) setRestoredDraft({ text: submittedText });
-    setSubmittedText(null);
-    attemptIdRef.current = null;
+    dispatch({ type: 'dismissed' });
     reset();
-  }, [reset, submittedText]);
+  }, [reset]);
 
+  const isSaving = log.phase === 'saving';
   const ticker = useMemo<StreamTickerFrame | null>(() => {
     if (isSaving) {
       return { key: 'saving', kind: 'phase', text: t('saving'), stage: null };
@@ -100,7 +104,7 @@ export function useDashboardMealLog({
     return deriveStreamTicker(stream);
   }, [isSaving, stream, t]);
 
-  const isActive = stream.isAnalyzing || isSaving;
+  const isActive = log.phase === 'analyzing' || isSaving;
   useEffect(() => {
     if (isActive) {
       document.body.setAttribute('data-meal-streaming', '');
@@ -114,10 +118,11 @@ export function useDashboardMealLog({
     isActive,
     ticker,
     loaderIndex,
-    error: stream.status === 'error' ? stream.error : null,
+    error: log.phase === 'failed' ? log.message : null,
     onRetry,
     onDismiss,
   };
 
+  const restoredDraft = log.phase === 'idle' ? log.restoredDraft : null;
   return { submit, streaming, restoredDraft };
 }

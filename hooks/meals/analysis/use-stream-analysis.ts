@@ -130,7 +130,9 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
             error,
             isAnalyzing: false,
           }));
-          return 'notStaged';
+          return refusal === 'paymentRequired'
+            ? 'paymentRequired'
+            : 'notStaged';
         }
 
         const reader = response.body?.getReader();
