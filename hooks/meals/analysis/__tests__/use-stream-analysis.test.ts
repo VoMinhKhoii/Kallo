@@ -269,7 +269,7 @@ describe('useStreamAnalysis — an abort around the consent dialog and a refusal
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
-  it('reports aborted, and publishes nothing, when a 402 is cut before its body', async () => {
+  it('reports aborted, and still settles the stream, when a 402 is cut before its body', async () => {
     fetchMock.mockImplementation(
       async (_url: string, init: { signal: AbortSignal }) =>
         new Response(
@@ -299,7 +299,7 @@ describe('useStreamAnalysis — an abort around the consent dialog and a refusal
     });
 
     expect(settled).toBe('aborted');
-    expect(result.current.status).toBe('idle');
-    expect(result.current.error).toBeNull();
+    expect(result.current.status).toBe('paymentRequired');
+    expect(result.current.isAnalyzing).toBe(false);
   });
 });

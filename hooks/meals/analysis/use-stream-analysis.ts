@@ -131,10 +131,10 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
         if (!response.ok) {
           const body = await response.json().catch(() => null);
           const halted = interruption(controller, thisRequestId);
-          if (halted) return halted;
+          if (halted === 'notStaged') return halted;
           const refusal = classifyPreStreamRefusal(response.status, body);
           if (refusal === 'consentRequired' && !consentGranted) {
-            return 'consentRequired';
+            return halted ?? 'consentRequired';
           }
           const error = preStreamErrorMessage(response.status, body);
           setState((prev) => ({
@@ -143,6 +143,7 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
             error,
             isAnalyzing: false,
           }));
+          if (halted) return halted;
           return refusal === 'paymentRequired'
             ? 'paymentRequired'
             : 'notStaged';
