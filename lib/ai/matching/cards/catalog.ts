@@ -130,11 +130,6 @@ function refresh(db: AppDb): void {
     });
 }
 
-/** True once the catalog has loaded in this process (sync, no I/O). */
-export function isCardCatalogReady(): boolean {
-  return state.cache?.ready ?? false;
-}
-
 /** Visible for testing. */
 export function __resetCardCatalogForTests() {
   state.cache = null;
