@@ -1,11 +1,11 @@
 'use server';
 
-import { and, desc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, desc, eq, gte, lt } from 'drizzle-orm';
 import { z } from 'zod';
 import { isStillStaged } from '@/lib/actions/meals/day/abandoned';
 import { reapAbandonedPendingAnalyses } from '@/lib/actions/meals/day/reap-abandoned';
 import { toStagedCard } from '@/lib/actions/meals/day/staged-card';
-import { persistedMealFromRows } from '@/lib/actions/meals/saved-meal/saved-meal';
+import { hydrateMeals } from '@/lib/actions/meals/persisted-meal-loader/persisted-meal-loader';
 import { scopeMealResponseForViewer } from '@/lib/actions/meals/viewer-scope/viewer-scope';
 import { getUtcDayRangeForLocalDate } from '@/lib/core/date/local-day';
 import {
@@ -16,8 +16,6 @@ import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
 import {
   dayCompletionMarks,
-  mealItems,
-  mealShares,
   meals,
   pendingAnalyses,
 } from '@/lib/infra/db/schema';
@@ -71,41 +69,7 @@ async function loadMealsByDateForUser(
     )
     .orderBy(desc(meals.loggedAt));
 
-  if (mealRows.length === 0) return [];
-
-  // The items and each meal's share row (at most one per meal, so the card can
-  // seed its share toggle from real state) both need only the meal ids, so
-  // they run side by side: one round trip instead of two.
-  const mealIds = mealRows.map((m) => m.id);
-  const [itemRows, shareRows] = await Promise.all([
-    db.select().from(mealItems).where(inArray(mealItems.mealId, mealIds)),
-    db
-      .select({
-        mealId: mealShares.mealId,
-        id: mealShares.id,
-        visibility: mealShares.visibility,
-      })
-      .from(mealShares)
-      .where(inArray(mealShares.mealId, mealIds)),
-  ]);
-
-  // Group items by mealId
-  const itemsByMealId = new Map<string, typeof itemRows>();
-  for (const item of itemRows) {
-    const existing = itemsByMealId.get(item.mealId) ?? [];
-    existing.push(item);
-    itemsByMealId.set(item.mealId, existing);
-  }
-
-  const shareByMealId = new Map(shareRows.map((s) => [s.mealId, s]));
-
-  return mealRows.map((meal) =>
-    persistedMealFromRows(
-      meal,
-      itemsByMealId.get(meal.id) ?? [],
-      shareByMealId.get(meal.id)
-    )
-  );
+  return hydrateMeals(db, mealRows);
 }
 
 export async function loadPendingAnalysesByDate(input: {

@@ -11,7 +11,7 @@ import {
   nutritionValuesToRow,
   sumAlcoholG,
 } from '@/lib/actions/logging/persisted-meal';
-import { loadOwnMeal } from '@/lib/actions/meals/saved-meal/saved-meal';
+import { loadOwnMeal } from '@/lib/actions/meals/persisted-meal-loader/persisted-meal-loader';
 import { scopeMealResponseForViewer } from '@/lib/actions/meals/viewer-scope/viewer-scope';
 import {
   goalAdjustNutrition,
