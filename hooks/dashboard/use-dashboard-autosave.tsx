@@ -18,7 +18,7 @@ export function useDashboardAutoSave(args: {
 }): void {
   const { userId, stream, todayDate, log, dispatch } = args;
   const t = useTranslations('dashboard');
-  const { mutate: confirm } = useConfirmMeal(userId);
+  const { mutateAsync: confirm } = useConfirmMeal(userId);
   const { mutate: removeMeal } = useDeleteMeal(userId, todayDate);
   const { reset } = stream;
 
@@ -34,39 +34,36 @@ export function useDashboardAutoSave(args: {
 
     const mealId = crypto.randomUUID();
     dispatch({ type: 'staged', analysisId: stream.analysisId });
-    confirm(
-      {
-        analysisId: stream.analysisId,
-        mealId,
-        originDate: todayDate,
-        parsedMeal: stream.result,
-        rawInput: log.text,
-        loggedAt: log.sentAt.toISOString(),
+    confirm({
+      analysisId: stream.analysisId,
+      mealId,
+      originDate: todayDate,
+      parsedMeal: stream.result,
+      rawInput: log.text,
+      loggedAt: log.sentAt.toISOString(),
+    }).then(
+      () => {
+        const toastId = toast.success(t('streaming.saved'), {
+          action: (
+            <button
+              type="button"
+              onClick={() => {
+                removeMeal({ mealId });
+                toast.dismiss(toastId);
+              }}
+              className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg bg-kallo-btn px-2.5 py-1.5 font-medium text-kallo-btn-ink text-xs transition-colors hover:bg-kallo-btn-hover"
+            >
+              <Undo2 aria-hidden className="h-3.5 w-3.5" />
+              {t('streaming.undo')}
+            </button>
+          ),
+        });
+        dispatch({ type: 'saved' });
+        reset();
       },
-      {
-        onSuccess: () => {
-          const toastId = toast.success(t('streaming.saved'), {
-            action: (
-              <button
-                type="button"
-                onClick={() => {
-                  removeMeal({ mealId });
-                  toast.dismiss(toastId);
-                }}
-                className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg bg-kallo-btn px-2.5 py-1.5 font-medium text-kallo-btn-ink text-xs transition-colors hover:bg-kallo-btn-hover"
-              >
-                <Undo2 aria-hidden className="h-3.5 w-3.5" />
-                {t('streaming.undo')}
-              </button>
-            ),
-          });
-          dispatch({ type: 'saved' });
-          reset();
-        },
-        onError: () => {
-          dispatch({ type: 'saveFailed', message: t('streaming.saveFailed') });
-          reset();
-        },
+      () => {
+        dispatch({ type: 'saveFailed', message: t('streaming.saveFailed') });
+        reset();
       }
     );
   }, [

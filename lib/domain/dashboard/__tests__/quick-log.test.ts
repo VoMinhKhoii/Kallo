@@ -43,6 +43,7 @@ const EVENTS: QuickLogEvent[] = [
   { type: 'locked' },
   { type: 'saved' },
   { type: 'saveFailed', message: 'Could not save' },
+  { type: 'interrupted' },
 ];
 
 function eventOf(type: QuickLogEvent['type']): QuickLogEvent {
@@ -63,6 +64,7 @@ describe('stepQuickLog transitions', () => {
     ],
     ['analyzing consentDeclined', analyzing, 'consentDeclined', handedBack],
     ['analyzing locked', analyzing, 'locked', handedBack],
+    ['analyzing interrupted', analyzing, 'interrupted', handedBack],
     ['saving saved', saving, 'saved', INITIAL_QUICK_LOG],
     [
       'saving saveFailed',
@@ -83,6 +85,9 @@ describe('stepQuickLog transitions', () => {
     ['analyzing ignores saved', analyzing, 'saved'],
     ['saving ignores staged', saving, 'staged'],
     ['saving ignores locked', saving, 'locked'],
+    ['idle ignores interrupted', INITIAL_QUICK_LOG, 'interrupted'],
+    ['saving ignores interrupted', saving, 'interrupted'],
+    ['failed ignores interrupted', failed, 'interrupted'],
     ['failed ignores submitted', failed, 'submitted'],
     ['failed ignores saved', failed, 'saved'],
   ])('%s', (_name, from, type) => {

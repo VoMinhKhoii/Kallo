@@ -6,6 +6,7 @@ import {
   type StreamAnalyzeInput,
   useStreamAnalysis,
 } from '@/hooks/meals/analysis/use-stream-analysis';
+import { useResetOnReveal } from '@/hooks/ui/use-reset-on-reveal';
 import { pickLoaderIndex } from '@/lib/core/ui/loaders/registry';
 import {
   INITIAL_QUICK_LOG,
@@ -46,6 +47,12 @@ export function useDashboardMealLog({
   const { analyze, reset } = stream;
 
   useDashboardAutoSave({ userId, stream, todayDate, log, dispatch });
+
+  useResetOnReveal(() => {
+    if (log.phase !== 'analyzing') return;
+    dispatch({ type: 'interrupted' });
+    reset();
+  });
 
   const run = useCallback(
     (input: StreamAnalyzeInput) => {

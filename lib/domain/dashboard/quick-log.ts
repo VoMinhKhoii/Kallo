@@ -19,7 +19,8 @@ export type QuickLogEvent =
   | { type: 'consentDeclined' }
   | { type: 'locked' }
   | { type: 'saved' }
-  | { type: 'saveFailed'; message: string };
+  | { type: 'saveFailed'; message: string }
+  | { type: 'interrupted' };
 
 export const INITIAL_QUICK_LOG: QuickLog = {
   phase: 'idle',
@@ -67,6 +68,7 @@ export function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
           return fail(state, event.message);
         case 'consentDeclined':
         case 'locked':
+        case 'interrupted':
           return handBack(state.text);
         default:
           return state;

@@ -1,5 +1,11 @@
-import { act, renderHook } from '@testing-library/react';
-import { useSyncExternalStore } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import {
+  Activity,
+  type ReactNode,
+  useEffect,
+  useSyncExternalStore,
+} from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StreamAnalyzeInput } from '@/hooks/meals/analysis/use-stream-analysis';
 import {
@@ -11,12 +17,6 @@ import type { ParsedMeal } from '@/lib/core/types/meal';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
 import { useDashboardMealLog } from '../use-dashboard-meal-log';
 
-interface ConfirmCallbacks {
-  onSuccess?: () => void;
-  onError?: (error: unknown) => void;
-  onSettled?: () => void;
-}
-
 const fake = vi.hoisted(() => {
   const listeners = new Set<() => void>();
   const store = { state: null as unknown };
@@ -25,6 +25,7 @@ const fake = vi.hoisted(() => {
     listeners,
     analyze: vi.fn(),
     reset: vi.fn(),
+    abortOnHide: vi.fn(),
     confirm: vi.fn(),
     openPaywall: vi.fn(),
     toastSuccess: vi.fn(() => 'toast-id'),
@@ -48,6 +49,7 @@ vi.mock('@/hooks/meals/analysis/use-stream-analysis', () => ({
       },
       () => fake.store.state as StreamAnalysisState
     );
+    useEffect(() => () => fake.abortOnHide(), []);
     return {
       ...state,
       analyze: fake.analyze,
@@ -57,9 +59,15 @@ vi.mock('@/hooks/meals/analysis/use-stream-analysis', () => ({
   },
 }));
 
-vi.mock('@/hooks/meals/mutations/use-confirm-meal', () => ({
-  useConfirmMeal: () => ({ mutate: fake.confirm }),
-}));
+vi.mock('@/hooks/meals/mutations/use-confirm-meal', async () => {
+  const { useMutation } = await import('@tanstack/react-query');
+  return {
+    useConfirmMeal: () =>
+      useMutation({
+        mutationFn: (variables: unknown) => fake.confirm(variables),
+      }),
+  };
+});
 
 vi.mock('@/hooks/meals/mutations/use-delete-meal', () => ({
   useDeleteMeal: () => ({ mutate: vi.fn() }),
@@ -91,15 +99,42 @@ function stagedRun(analysisId: string) {
   };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => {
+    resolve = settle;
+  });
+  return { promise, resolve };
+}
+
+let mode: 'visible' | 'hidden' = 'visible';
+
 function renderMealLog() {
-  return renderHook(() =>
-    useDashboardMealLog({
-      userId: 'user-1',
-      todayDate: '2026-12-10',
-      aiConsent,
-      openPaywall: fake.openPaywall,
-    })
+  const client = new QueryClient();
+  function Page({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={client}>
+        <Activity mode={mode}>{children}</Activity>
+      </QueryClientProvider>
+    );
+  }
+  const view = renderHook(
+    () =>
+      useDashboardMealLog({
+        userId: 'user-1',
+        todayDate: '2026-12-10',
+        aiConsent,
+        openPaywall: fake.openPaywall,
+      }),
+    { wrapper: Page }
   );
+  return {
+    ...view,
+    show: (next: 'visible' | 'hidden') => {
+      mode = next;
+      view.rerender();
+    },
+  };
 }
 
 function attemptIdOf(call: number): string | undefined {
@@ -108,12 +143,14 @@ function attemptIdOf(call: number): string | undefined {
 
 describe('useDashboardMealLog', () => {
   beforeEach(() => {
+    mode = 'visible';
     fake.store.state = { ...INITIAL_STREAM_STATE };
     fake.listeners.clear();
     fake.analyze.mockReset();
     fake.confirm.mockReset();
     fake.openPaywall.mockReset();
     fake.toastSuccess.mockClear();
+    fake.abortOnHide.mockReset();
     fake.reset.mockReset();
     fake.reset.mockImplementation(() => setStream(INITIAL_STREAM_STATE));
   });
@@ -141,20 +178,17 @@ describe('useDashboardMealLog', () => {
 
   it('keeps a failed save on screen and retries under the same attempt id', async () => {
     fake.analyze.mockImplementation(stagedRun('analysis-1'));
-    fake.confirm.mockImplementation(
-      (_vars: unknown, callbacks: ConfirmCallbacks) => {
-        callbacks.onError?.(new Error('Could not save'));
-        callbacks.onSettled?.();
-      }
-    );
+    fake.confirm.mockRejectedValue(new Error('Could not save'));
     const { result } = renderMealLog();
 
     await act(async () => {
       result.current.submit('bowl of oatmeal');
     });
 
+    await waitFor(() =>
+      expect(result.current.streaming.error).toBe('streaming.saveFailed')
+    );
     expect(fake.confirm).toHaveBeenCalledTimes(1);
-    expect(result.current.streaming.error).toBe('streaming.saveFailed');
     expect(result.current.streaming.isActive).toBe(false);
 
     await act(async () => {
@@ -170,12 +204,8 @@ describe('useDashboardMealLog', () => {
 
   it('saves a staged analysis once however often the hook re-renders', async () => {
     fake.analyze.mockImplementation(stagedRun('analysis-2'));
-    let pending: ConfirmCallbacks | undefined;
-    fake.confirm.mockImplementation(
-      (_vars: unknown, callbacks: ConfirmCallbacks) => {
-        pending = callbacks;
-      }
-    );
+    const save = deferred<unknown>();
+    fake.confirm.mockReturnValue(save.promise);
     const { result, rerender } = renderMealLog();
 
     await act(async () => {
@@ -184,7 +214,7 @@ describe('useDashboardMealLog', () => {
     rerender();
     rerender();
 
-    expect(fake.confirm).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fake.confirm).toHaveBeenCalledTimes(1));
     expect(fake.confirm.mock.calls[0]?.[0]).toMatchObject({
       analysisId: 'analysis-2',
       rawInput: 'chicken salad',
@@ -193,9 +223,8 @@ describe('useDashboardMealLog', () => {
     expect(result.current.streaming.isActive).toBe(true);
     expect(result.current.streaming.ticker?.key).toBe('saving');
 
-    act(() => {
-      pending?.onSuccess?.();
-      pending?.onSettled?.();
+    await act(async () => {
+      save.resolve({ meal: { id: 'meal-1' } });
     });
 
     expect(fake.toastSuccess).toHaveBeenCalledTimes(1);
@@ -222,5 +251,50 @@ describe('useDashboardMealLog', () => {
     expect(result.current.streaming.isActive).toBe(false);
     expect(fake.openPaywall).not.toHaveBeenCalled();
     expect(fake.confirm).not.toHaveBeenCalled();
+  });
+
+  it('hands the text back when the page is hidden mid-analysis', async () => {
+    fake.analyze.mockImplementation(() => {
+      setStream({ status: 'connecting', isAnalyzing: true });
+      return new Promise<AnalyzeOutcome>((resolve) => {
+        fake.abortOnHide.mockImplementation(() => resolve('notStaged'));
+      });
+    });
+    const { result, show } = renderMealLog();
+
+    await act(async () => {
+      result.current.submit('banh mi');
+    });
+    expect(result.current.streaming.isActive).toBe(true);
+
+    await act(async () => show('hidden'));
+    await act(async () => show('visible'));
+
+    expect(result.current.streaming.isActive).toBe(false);
+    expect(result.current.streaming.error).toBeNull();
+    expect(result.current.restoredDraft?.text).toBe('banh mi');
+    expect(fake.reset).toHaveBeenCalled();
+  });
+
+  it('lands a save that settles while the page is hidden', async () => {
+    fake.analyze.mockImplementation(stagedRun('analysis-3'));
+    const save = deferred<unknown>();
+    fake.confirm.mockReturnValue(save.promise);
+    const { result, show } = renderMealLog();
+
+    await act(async () => {
+      result.current.submit('greek yogurt');
+    });
+    await waitFor(() => expect(fake.confirm).toHaveBeenCalledTimes(1));
+
+    await act(async () => show('hidden'));
+    await act(async () => {
+      save.resolve({ meal: { id: 'meal-3' } });
+    });
+    await act(async () => show('visible'));
+
+    expect(fake.toastSuccess).toHaveBeenCalledTimes(1);
+    expect(result.current.streaming.isActive).toBe(false);
+    expect(result.current.restoredDraft).toBeNull();
   });
 });
