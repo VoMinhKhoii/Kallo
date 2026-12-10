@@ -2,17 +2,12 @@
 
 import { and, desc, eq, gte, inArray, lt } from 'drizzle-orm';
 import { z } from 'zod';
-import {
-  buildMealItemGroupsFromRows,
-  buildPersistedMeal,
-  extractNutritionValues,
-} from '@/lib/actions/logging/persisted-meal';
 import { isStillStaged } from '@/lib/actions/meals/day/abandoned';
 import { reapAbandonedPendingAnalyses } from '@/lib/actions/meals/day/reap-abandoned';
 import { toStagedCard } from '@/lib/actions/meals/day/staged-card';
+import { persistedMealFromRows } from '@/lib/actions/meals/saved-meal/saved-meal';
 import { scopeMealResponseForViewer } from '@/lib/actions/meals/viewer-scope/viewer-scope';
 import { getUtcDayRangeForLocalDate } from '@/lib/core/date/local-day';
-import type { CheatSlidersPersisted } from '@/lib/core/types/cheat';
 import {
   dateStringSchema,
   timezoneOffsetSchema,
@@ -104,33 +99,13 @@ async function loadMealsByDateForUser(
 
   const shareByMealId = new Map(shareRows.map((s) => [s.mealId, s]));
 
-  return mealRows.map((meal) => {
-    const items = itemsByMealId.get(meal.id) ?? [];
-
-    const mealItemGroups = buildMealItemGroupsFromRows(
-      items.map((item) => ({
-        ...item,
-        nutrition: extractNutritionValues(item),
-      }))
-    );
-
-    const share = shareByMealId.get(meal.id);
-
-    return buildPersistedMeal({
-      id: meal.id,
-      rawInput: meal.rawInput,
-      mealSlot: meal.mealSlot,
-      confidenceOverall: meal.confidenceOverall,
-      loggedAt: meal.loggedAt.toISOString(),
-      nutrition: extractNutritionValues(meal),
-      mealItemGroups,
-      entryMode: meal.entryMode === 'cheat' ? 'cheat' : 'precise',
-      alcoholG: meal.alcoholG ?? null,
-      cheatSliders: (meal.cheatSliders as CheatSlidersPersisted | null) ?? null,
-      share: share ? { shareId: share.id, visibility: share.visibility } : null,
-      portionFactor: meal.portionFactor ?? 1,
-    });
-  });
+  return mealRows.map((meal) =>
+    persistedMealFromRows(
+      meal,
+      itemsByMealId.get(meal.id) ?? [],
+      shareByMealId.get(meal.id)
+    )
+  );
 }
 
 export async function loadPendingAnalysesByDate(input: {
