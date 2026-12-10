@@ -1,7 +1,6 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
 import { scanNutritionLabelAction } from '@/lib/actions/logging/nutrition-ocr';
 import {
   isOcrSourceImageMimeType,
@@ -129,14 +128,8 @@ async function compressNutritionLabelImage(file: File): Promise<{
 }
 
 export function useNutritionOcr(aiConsent: AiConsentGate) {
-  const [isCompressing, setIsCompressing] = useState(false);
-  const [errorCode, setErrorCode] = useState<OcrErrorCode | null>(null);
-
   const mutation = useMutation<ParsedNutritionLabel | null, Error, File>({
     mutationFn: async (file: File) => {
-      setErrorCode(null);
-      setIsCompressing(true);
-
       let compressed: Awaited<ReturnType<typeof compressNutritionLabelImage>>;
       try {
         compressed = await compressNutritionLabelImage(file);
@@ -145,10 +138,7 @@ export function useNutritionOcr(aiConsent: AiConsentGate) {
           error instanceof OcrImageEnvironmentError
             ? 'server_error'
             : 'invalid_image';
-        setErrorCode(code);
         throw new OcrScanError(code, { cause: error });
-      } finally {
-        setIsCompressing(false);
       }
 
       const send = async () => {
@@ -158,7 +148,6 @@ export function useNutritionOcr(aiConsent: AiConsentGate) {
             mimeType: compressed.mimeType,
           });
         } catch (error) {
-          setErrorCode('server_error');
           throw new OcrScanError('server_error', { cause: error });
         }
       };
@@ -170,7 +159,6 @@ export function useNutritionOcr(aiConsent: AiConsentGate) {
       }
 
       if (!result.success) {
-        setErrorCode(result.code);
         throw new OcrScanError(result.code);
       }
 
@@ -181,15 +169,5 @@ export function useNutritionOcr(aiConsent: AiConsentGate) {
   const scanLabel = async (file: File) =>
     (await aiConsent.ensure()) ? mutation.mutateAsync(file) : null;
 
-  return {
-    scanLabel,
-    isScanning: mutation.isPending,
-    isCompressing,
-    data: mutation.data ?? null,
-    error: errorCode,
-    resetError: () => {
-      setErrorCode(null);
-      mutation.reset();
-    },
-  };
+  return { scanLabel };
 }
