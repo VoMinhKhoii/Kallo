@@ -2,15 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
-  OcrCameraCapabilities,
   OcrCameraDevice,
   OcrCameraError,
 } from '@/lib/domain/nutrition/ocr/camera-types';
 
 type ExtendedCapabilities = MediaTrackCapabilities & { torch?: boolean };
-type ExtendedConstraint = MediaTrackConstraintSet & { torch?: boolean };
-
-const EMPTY_CAPABILITIES: OcrCameraCapabilities = { torch: false };
 
 export function useOcrCamera(isActive: boolean) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -20,8 +16,7 @@ export function useOcrCamera(isActive: boolean) {
   const [cameraError, setCameraError] = useState<OcrCameraError | null>(null);
   const [cameras, setCameras] = useState<OcrCameraDevice[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState<string | null>(null);
-  const [capabilities, setCapabilities] =
-    useState<OcrCameraCapabilities>(EMPTY_CAPABILITIES);
+  const [torchSupported, setTorchSupported] = useState(false);
   const [torchEnabled, setTorchEnabled] = useState(false);
 
   const attachVideo = useCallback((video: HTMLVideoElement | null) => {
@@ -35,7 +30,7 @@ export function useOcrCamera(isActive: boolean) {
     streamRef.current = null;
     setIsCameraActive(false);
     setTorchEnabled(false);
-    setCapabilities(EMPTY_CAPABILITIES);
+    setTorchSupported(false);
   }, []);
 
   const startCamera = useCallback(async () => {
@@ -64,7 +59,7 @@ export function useOcrCamera(isActive: boolean) {
       const track = stream.getVideoTracks()[0];
       if (track) {
         const rawCapabilities = track.getCapabilities() as ExtendedCapabilities;
-        setCapabilities({ torch: rawCapabilities.torch === true });
+        setTorchSupported(rawCapabilities.torch === true);
       }
       const devices = await navigator.mediaDevices.enumerateDevices();
       if (requestGeneration === requestGenerationRef.current) {
@@ -94,31 +89,18 @@ export function useOcrCamera(isActive: boolean) {
     return stopCamera;
   }, [isActive, startCamera, stopCamera]);
 
-  const applyAdvancedConstraint = useCallback(
-    async (constraint: ExtendedConstraint) => {
-      const track = streamRef.current?.getVideoTracks()[0];
-      if (!track) return false;
-      try {
-        await track.applyConstraints({
-          advanced: [constraint as MediaTrackConstraintSet],
-        });
-        return true;
-      } catch (error) {
-        console.warn('Could not apply OCR camera control:', error);
-        return false;
-      }
-    },
-    []
-  );
-
-  const setTorch = useCallback(
-    async (enabled: boolean) => {
-      if (await applyAdvancedConstraint({ torch: enabled })) {
-        setTorchEnabled(enabled);
-      }
-    },
-    [applyAdvancedConstraint]
-  );
+  const setTorch = useCallback(async (enabled: boolean) => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    try {
+      await track.applyConstraints({
+        advanced: [{ torch: enabled } as MediaTrackConstraintSet],
+      });
+      setTorchEnabled(enabled);
+    } catch (error) {
+      console.warn('Could not apply OCR camera control:', error);
+    }
+  }, []);
 
   const capturePhoto = useCallback((): Promise<File | null> => {
     return new Promise((resolve) => {
@@ -151,7 +133,7 @@ export function useOcrCamera(isActive: boolean) {
     cameras,
     selectedCameraId,
     setSelectedCameraId,
-    capabilities,
+    torchSupported,
     torchEnabled,
     setTorch,
     capturePhoto,

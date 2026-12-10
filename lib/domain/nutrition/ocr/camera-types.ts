@@ -4,7 +4,3 @@ export interface OcrCameraDevice {
   id: string;
   label: string;
 }
-
-export interface OcrCameraCapabilities {
-  torch: boolean;
-}

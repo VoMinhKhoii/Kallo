@@ -245,7 +245,6 @@ export function useBarcodeCameraScanner({
     regionRef: setRegion,
     cameraStatus,
     cameras,
-    selectedCameraId,
     effectiveCameraId,
     setSelectedCameraId,
   };
