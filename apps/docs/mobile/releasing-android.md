@@ -60,8 +60,9 @@ flutter build apk --release
 bash test/android/barcode_release.sh build/app/outputs/flutter-apk/app-release.apk
 ```
 
-On a device with camera permission, open **Scan product → Barcode** in the
-release build and scan a retail barcode. The product lookup should start.
+Install the configured app from the Play internal testing track for the device
+check. With camera permission granted, open **Scan product → Barcode** and
+scan a retail barcode. The product lookup should start.
 
 ## Play Console
 
