@@ -50,6 +50,19 @@ as `ios/fastlane/Fastfile`. `BUILD_NUMBER` is Play's `versionCode` and must be h
 than the last upload. `KALLO_POSTHOG_KEY` and `KALLO_SENTRY_DSN` are optional.
 The output is `build/app/outputs/bundle/release/app-release.aab`.
 
+To check barcode startup before a Play upload, build a release APK from the
+same checkout and test that ML Kit can still find its component constructors
+in the packaged DEX. Run these commands from the Flutter app directory with
+`ANDROID_HOME` pointing to the Android SDK:
+
+```bash
+flutter build apk --release
+bash test/android/barcode_release.sh build/app/outputs/flutter-apk/app-release.apk
+```
+
+On a device with camera permission, open **Scan product → Barcode** in the
+release build and scan a retail barcode. The product lookup should start.
+
 ## Play Console
 
 1. Create the app with package `fit.kallo.app` and turn on Play App Signing (the default).
