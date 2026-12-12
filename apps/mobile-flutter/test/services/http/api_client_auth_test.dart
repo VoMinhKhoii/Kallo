@@ -142,6 +142,53 @@ ApiClient _client(_Api api, GoTrueClient gotrue) =>
     ApiClient(httpClient: api.client, auth: ApiAuth(client: () => gotrue));
 
 void main() {
+  test(
+    'push cleanup sends the outgoing token before a slow refresh can outlive sign-out',
+    () async {
+      final refresh = Completer<http.Response>();
+      final held = _jwt('expiring', ttl: const Duration(seconds: 30));
+      final server = _AuthServer(() => refresh.future);
+      final gotrue = await _signedIn(server);
+      await gotrue.setInitialSession(jsonEncode(_sessionJson(held)));
+      final api = _Api(status: 200);
+      final client = _client(api, gotrue);
+      addTearDown(client.close);
+
+      final release = client.delete<dynamic>(
+        '/api/v1/notifications/push-tokens',
+        {'token': 'feed'},
+      );
+      await pumpEventQueue();
+      final beforeSignOut = List.of(api.tokens);
+      await gotrue.signOut(scope: SignOutScope.local);
+      refresh.complete(await _refreshed());
+      await release;
+
+      expect(beforeSignOut, [held]);
+      expect(api.tokens, [held]);
+      expect(server.refreshes, 0);
+      expect(gotrue.currentSession, isNull);
+    },
+  );
+
+  test(
+    'push cleanup still recovers once if the outgoing token is rejected',
+    () async {
+      final server = _AuthServer(_refreshed);
+      final gotrue = await _signedIn(server);
+      final api = _Api();
+      final client = _client(api, gotrue);
+      addTearDown(client.close);
+
+      await client.delete<dynamic>('/api/v1/notifications/push-tokens', {
+        'token': 'feed',
+      });
+
+      expect(server.refreshes, 1);
+      expect(api.tokens, [_oldToken, _newToken]);
+    },
+  );
+
   test('a 401 refreshes once and resends with the new token', () async {
     final server = _AuthServer(_refreshed);
     final api = _Api();

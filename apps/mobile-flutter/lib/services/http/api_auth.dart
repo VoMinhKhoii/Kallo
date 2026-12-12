@@ -79,10 +79,10 @@ class ApiAuth {
   /// a launch used to wait the whole refresh (0.9 s p50, 4.8 s p95 on the
   /// auth server) before its first request, for a token still good for
   /// minutes.
-  Future<Session?> session() async {
+  Future<Session?> session({bool refreshAhead = true}) async {
     final auth = _client();
     final session = auth.currentSession;
-    if (session != null) {
+    if (refreshAhead && session != null) {
       if (_expiresWithin(session, _mustRefreshSkew)) {
         // Send what is held if it fails; a 401 brings the request back here.
         await _refreshOnce(session.user.id);

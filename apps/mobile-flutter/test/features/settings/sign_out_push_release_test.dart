@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +10,8 @@ import 'package:kallo_mobile/features/settings/widgets/account/sign_out_row.dart
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/services/push/push_service.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show GoTrueClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show GoTrueClient, Session, User;
 
 import '../../l10n_test_loader.dart';
 
@@ -20,8 +23,13 @@ final List<String> _calls = [];
 class _FakePushService extends PushService {
   _FakePushService() : super(ApiClient());
 
+  final released = Completer<void>();
+
   @override
-  Future<void> unregister() async => _calls.add('unregister');
+  Future<void> unregister() {
+    _calls.add('unregister');
+    return released.future;
+  }
 }
 
 class _FakeAuthController extends AuthController {
@@ -48,9 +56,11 @@ void main() {
 
   setUp(_calls.clear);
 
-  testWidgets('sign-out releases the push token before ending the session', (
-    tester,
+  Future<_FakePushService> startSignOut(
+    WidgetTester tester,
+    Session Function() session,
   ) async {
+    final push = _FakePushService();
     final router = GoRouter(
       routes: [
         GoRoute(path: '/', builder: (_, __) => const SignOutRow()),
@@ -69,7 +79,8 @@ void main() {
           builder:
               (context) => ProviderScope(
                 overrides: [
-                  pushServiceProvider.overrideWithValue(_FakePushService()),
+                  pushServiceProvider.overrideWithValue(push),
+                  currentSessionReaderProvider.overrideWithValue(session),
                   authControllerProvider.overrideWithValue(
                     _FakeAuthController(),
                   ),
@@ -91,8 +102,46 @@ void main() {
 
     // The confirm dialog repeats the row's label; the dialog's copy is last.
     await tester.tap(find.text(tr('settings.account.signOut')).last);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
+    expect(_calls, ['unregister']);
+    return push;
+  }
+
+  Session sessionFor(String id) => Session(
+    accessToken: 'token',
+    tokenType: 'bearer',
+    user: User(
+      id: id,
+      appMetadata: const {},
+      userMetadata: const {},
+      aud: 'authenticated',
+      createdAt: '2026-07-28T00:00:00.000Z',
+    ),
+  );
+
+  testWidgets('sign-out finishes after leaving Settings during token release', (
+    tester,
+  ) async {
+    final push = await startSignOut(tester, () => sessionFor('first'));
+    final router = GoRouter.of(tester.element(find.byType(SignOutRow)));
+    router.go('/sign-in');
+    await tester.pumpAndSettle();
+    expect(find.byType(SignOutRow), findsNothing);
+    push.released.complete();
+    await tester.pumpAndSettle();
     expect(_calls, ['unregister', 'signOut']);
+  });
+
+  testWidgets('a delayed release cannot sign out the next account', (
+    tester,
+  ) async {
+    var session = sessionFor('first');
+    final push = await startSignOut(tester, () => session);
+    session = sessionFor('second');
+    push.released.complete();
+    await tester.pumpAndSettle();
+    expect(_calls, ['unregister']);
   });
 }

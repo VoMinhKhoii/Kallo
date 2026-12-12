@@ -47,8 +47,15 @@ class _SignOutRowState extends ConsumerState<SignOutRow> {
       // Release the APNs device token BEFORE the session goes: the DELETE
       // rides the same Bearer token. It never throws — a failed release must
       // not strand the user in a signed-in app.
+      final auth = ref.read(authControllerProvider);
+      final session = ref.read(currentSessionReaderProvider);
+      final owner = session()?.user.id;
       await ref.read(pushServiceProvider).unregister();
-      await ref.read(authControllerProvider).signOut();
+      if (session()?.user.id != owner) {
+        if (mounted) setState(() => _signingOut = false);
+        return;
+      }
+      await auth.signOut();
       if (!mounted) return;
       context.go('/sign-in');
     } catch (_) {
