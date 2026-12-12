@@ -11,6 +11,7 @@ import {
   stepWhole,
   sumTotals,
 } from '@/lib/domain/meals/meal-edit/meal-edit-draft';
+import { roundToTotal } from '@/lib/domain/meals/rounded-rows';
 import {
   canStepServingMultiplier,
   formatServingTimes,
@@ -81,6 +82,11 @@ function MealEditBody({
   const t = useTranslations('logging.mealEdit');
   const locale = useLocale();
   const [draft, setDraft] = useState(initial);
+  const totals = sumTotals(draft.dishes);
+  const dishKcal = roundToTotal(
+    draft.dishes.map((dish) => sumTotals([dish]).kcal),
+    totals.kcal
+  );
 
   const commit = async () => {
     setSaving(true);
@@ -96,7 +102,7 @@ function MealEditBody({
   return (
     <div className="font-sans-display">
       <fieldset disabled={saving} className="min-w-0">
-        <NutritionSummary totals={sumTotals(draft.dishes)} />
+        <NutritionSummary totals={totals} />
         <div className="mt-4 rounded-xl border border-kallo-border/60 bg-card px-3.5">
           <MealEditStepperRow
             label={t('wholeMeal')}
@@ -111,11 +117,12 @@ function MealEditBody({
             onPlus={() => setDraft(stepWhole(draft, 1))}
           />
         </div>
-        {draft.dishes.map((dish) => (
+        {draft.dishes.map((dish, i) => (
           <MealEditDish
             key={dish.key}
             draft={draft}
             dish={dish}
+            kcal={dishKcal[i]}
             openedOn={openOnDish === dish.key}
             onDraft={setDraft}
           />

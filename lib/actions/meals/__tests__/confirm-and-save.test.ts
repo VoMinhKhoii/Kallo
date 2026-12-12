@@ -866,13 +866,9 @@ describe('confirmAndSaveMealAction: saved total equals the staged total', () => 
 
     const { meal } = await confirmAndSaveMealAction({ analysisId: UUID_1 });
 
-    expect(Math.round(meal.nutrition.caloriesKcal ?? 0)).toBe(
-      draftTotal.calories
-    );
-    expect(Math.round(meal.nutrition.fatG ?? 0)).toBe(draftTotal.fat);
-    expect(Math.round(captured[0].caloriesKcal as number)).toBe(
-      draftTotal.calories
-    );
-    expect(Math.round(captured[0].fatG as number)).toBe(draftTotal.fat);
+    expect(meal.nutrition.caloriesKcal).toBe(draftTotal.calories);
+    expect(meal.nutrition.fatG).toBe(draftTotal.fat);
+    expect(captured[0].caloriesKcal).toBe(draftTotal.calories);
+    expect(captured[0].fatG).toBe(draftTotal.fat);
   });
 });

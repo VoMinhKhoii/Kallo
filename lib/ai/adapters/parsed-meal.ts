@@ -17,10 +17,10 @@ function toMacros(nutrition: {
   fatG: number | null;
 }): MacroBreakdown {
   return {
-    calories: Math.round(nutrition.caloriesKcal ?? 0),
-    protein: Math.round(nutrition.proteinG ?? 0),
-    carbs: Math.round(nutrition.carbohydrateG ?? 0),
-    fat: Math.round(nutrition.fatG ?? 0),
+    calories: nutrition.caloriesKcal ?? 0,
+    protein: nutrition.proteinG ?? 0,
+    carbs: nutrition.carbohydrateG ?? 0,
+    fat: nutrition.fatG ?? 0,
   };
 }
 
