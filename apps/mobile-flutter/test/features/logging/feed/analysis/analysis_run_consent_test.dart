@@ -103,6 +103,38 @@ void main() {
     },
   );
 
+  for (final refused in [false, true]) {
+    testWidgets(
+      'clarification restores the original meal (consent refused: $refused)',
+      (tester) async {
+        final h = await pumpAnalysis(tester);
+        h.send('buffet');
+        h.api.events.add(
+          const CheatEstimateEvent(
+            spec: CheatSliderSpec(
+              sliders: [],
+              clarifyingQuestion: CheatClarifyingQuestion(
+                prompt: 'Which buffet?',
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        h.run.restartClarify('Lẩu');
+        expect(h.api.sent.last.clarifyAnswer, 'Lẩu');
+        if (refused) {
+          h.refuse();
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Not now'));
+          await tester.pumpAndSettle();
+        } else {
+          h.run.cancel(h.stream.inFlight);
+        }
+        expect(h.composer.text, 'buffet');
+      },
+    );
+  }
+
   testWidgets('"Continue" after a server refusal re-sends the same request', (
     tester,
   ) async {

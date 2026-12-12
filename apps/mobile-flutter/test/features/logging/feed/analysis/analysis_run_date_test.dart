@@ -77,18 +77,18 @@ void main() {
     expect(h.composer.text, isEmpty);
     expect(h.stream.failedTextOn(_monday), 'phở bò');
     expect(h.stream.failedTextOn(_tuesday), isNull);
-    h.composer.text = 'bún chả';
+    h.composer.text = 'phở bò';
     h.run.retry();
     expect(h.api.sent, hasLength(2));
     expect(h.api.sent.last.toJson(), h.api.sent.first.toJson());
     expect(h.api.sent.last.loggedDate, _monday);
     expect(h.pins, 1);
-    expect(h.composer.text, 'bún chả');
+    expect(h.composer.text, 'phở bò');
 
     h.run.cancel(h.stream.inFlight);
     h.run.retry();
     expect(h.api.sent, hasLength(2));
-    expect(h.composer.text, 'bún chả');
+    expect(h.composer.text, 'phở bò');
     expect(h.stream.failed, isNull);
   });
 

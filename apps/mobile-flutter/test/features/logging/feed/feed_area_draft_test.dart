@@ -196,6 +196,10 @@ void main() {
     await tester.tap(find.byIcon(LucideIcons.square300));
     await tester.pumpAndSettle();
     expect(container.read(composerDraftProvider).text, isEmpty);
+    await tester.enterText(find.byType(TextField), 'bún chả');
+    await send(tester);
+    api.streams.last.add(const AnalysisCompleteEvent(analysisId: 'staged'));
+    await tester.pump();
     await tester.pumpWidget(app(container, feed));
     await tester.pumpAndSettle();
     expect(container.read(composerDraftProvider).text, 'phở bò');

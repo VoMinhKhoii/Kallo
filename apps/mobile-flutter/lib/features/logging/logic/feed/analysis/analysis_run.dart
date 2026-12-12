@@ -30,7 +30,7 @@ class FeedAnalysisRun {
   final VoidCallback onScrollToAnswer;
 
   AiConsentAsk _consent = AiConsentAsk();
-  AnalysisAttempt? _deferredDraft;
+  final _deferredDrafts = <String, MentionSnapshot>{};
 
   StreamAnalysisState get _stream => ref.read(streamAnalysisProvider);
   bool get _ownsFeed => ref.read(loggingUiOwnerProvider) == day().userId;
@@ -38,7 +38,7 @@ class FeedAnalysisRun {
   void listen() {
     ref.listen(loggingUiOwnerProvider, (_, _) {
       _consent = AiConsentAsk();
-      _deferredDraft = null;
+      _deferredDrafts.clear();
     });
     ref.listen(streamAnalysisProvider, (previous, next) {
       final attempt = next.attempt;
@@ -54,12 +54,18 @@ class FeedAnalysisRun {
         _fail(next, attempt);
       }
     });
-    final pending = _deferredDraft;
-    if (pending != null && pending.request.loggedDate == day().date) {
+    final date = day().date;
+    final pending = _deferredDrafts[date];
+    if (pending != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!ref.context.mounted || _deferredDraft != pending) return;
-        _deferredDraft = null;
-        _restore(pending);
+        if (!ref.context.mounted ||
+            !_ownsFeed ||
+            day().date != date ||
+            _deferredDrafts[date] != pending) {
+          return;
+        }
+        _deferredDrafts.remove(date);
+        if (composer.text.isEmpty) composer.restore(pending);
       });
     }
   }
@@ -96,8 +102,9 @@ class FeedAnalysisRun {
   }
 
   void restartClarify(String answer) {
-    final request = _stream.revealed?.request;
-    if (request == null) return;
+    final question = _stream.revealed;
+    if (question == null) return;
+    final request = question.request;
     _gated(
       StreamAnalyzeInput(
         message: request.message,
@@ -108,7 +115,7 @@ class FeedAnalysisRun {
         clarifyAnswer: answer,
         attemptId: request.attemptId,
       ),
-      null,
+      question.draft,
     );
   }
 
@@ -128,10 +135,12 @@ class FeedAnalysisRun {
       () {
         if (!current()) return;
         final attempt = AnalysisAttempt(request, draft);
-        _deferredDraft = null;
+        _deferredDrafts.remove(request.loggedDate);
         refreshStagedAnalysisDay(ref, day().userId);
-        if (attempt.owns(composer.snapshot())) composer.clear();
-        if (request.loggedDate == day().date) onScrollToAnswer();
+        if (request.loggedDate == day().date) {
+          if (attempt.owns(composer.snapshot())) composer.clear();
+          onScrollToAnswer();
+        }
         ref.read(streamAnalysisProvider.notifier).start(attempt);
       },
       onDeclined: () {
@@ -154,10 +163,10 @@ class FeedAnalysisRun {
 
   void _restore(AnalysisAttempt attempt) {
     final draft = attempt.draft;
-    if (draft == null || !_ownsFeed || composer.text.isNotEmpty) return;
+    if (draft == null || !_ownsFeed) return;
     if (attempt.request.loggedDate != day().date) {
-      _deferredDraft = attempt;
-    } else {
+      _deferredDrafts[attempt.request.loggedDate] = draft;
+    } else if (composer.text.isEmpty) {
       composer.restore(draft);
     }
   }

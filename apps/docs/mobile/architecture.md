@@ -98,7 +98,8 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   draft, including its picks. Retry and consent replay the original request on its
   original day. Cancel stops the stream immediately and returns the draft to an
   empty composer. If another day is open, `FeedAnalysisRun` waits for the original
-  day during that Log visit. A newer draft takes precedence. Changing accounts
+  day during that Log visit. A submit only replaces a draft for its own day.
+  A clarification keeps the original meal. A newer edit takes precedence. Changing accounts
   drops the stream and any deferred draft without restoring either.
   Any sent message can be **held for Copy / Edit** (`widgets/turn/user_message_bubble.dart`,
   an iOS `CupertinoContextMenu`). Edit is the path back to your own words: it parks the
