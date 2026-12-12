@@ -1,0 +1,27 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { InviteLinkSection } from '../invite-link-section';
+
+const mutate = vi.fn();
+vi.mock('@/hooks/profile/use-profile', () => ({
+  useMyProfile: () => ({ data: { handle: 'an01' } }),
+  useSaveProfile: () => ({ mutate, isPending: false }),
+}));
+
+it('keeps the handle open during composition and after a newer edit', () => {
+  render(<InviteLinkSection />);
+  fireEvent.click(screen.getByRole('button', { name: 'editLink' }));
+  const field = screen.getByRole('textbox', { name: 'editTitle' });
+  fireEvent.change(field, { target: { value: 'minh' } });
+  fireEvent.keyDown(field, { key: 'Enter', isComposing: true });
+  fireEvent.keyDown(field, { key: 'Escape', isComposing: true });
+  expect(mutate).not.toHaveBeenCalled();
+  expect(field).toBeInTheDocument();
+  fireEvent.keyDown(field, { key: 'Enter' });
+  expect(mutate).toHaveBeenCalledWith({ handle: 'minh' }, expect.any(Object));
+  fireEvent.change(field, { target: { value: 'minhanh' } });
+  act(() => mutate.mock.lastCall?.[1].onSuccess());
+  expect(screen.getByRole('textbox', { name: 'editTitle' })).toHaveValue(
+    'minhanh'
+  );
+});

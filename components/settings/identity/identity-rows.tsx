@@ -23,8 +23,7 @@ export function IdentityRows() {
   const locale = useLocale();
   const { data: profile, isPending } = useMyProfile();
   const rename = useRenameProfile();
-  // null = untouched (mirror the saved name); string = user's draft.
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ name: string } | null>(null);
 
   if (isPending || !profile) {
     return (
@@ -40,7 +39,7 @@ export function IdentityRows() {
   }
 
   const saved = profile.displayName ?? '';
-  const value = draft ?? saved;
+  const value = draft?.name ?? saved;
   const dirty = value.trim() !== saved && value.trim().length > 0;
 
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
@@ -50,7 +49,7 @@ export function IdentityRows() {
     if (!dirty || rename.isPending) return;
     rename.mutate(value.trim(), {
       onSuccess: () => {
-        setDraft(null);
+        setDraft((current) => (current === draft ? null : current));
         toast.success(t('nameSaved'));
       },
       onError: (error) => {
@@ -72,8 +71,9 @@ export function IdentityRows() {
             id="identity-display-name"
             type="text"
             value={value}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => setDraft({ name: event.target.value })}
             onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
               if (event.key === 'Enter') {
                 event.preventDefault();
                 handleSave();

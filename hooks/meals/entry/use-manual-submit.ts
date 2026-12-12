@@ -51,10 +51,21 @@ export function useManualSubmit(args: {
   const { inputRef, save, isSaving } = args;
   return useCallback(() => {
     const input = inputRef.current;
-    const items = completeItems(input?.getManualRows() ?? []);
-    if (items.length === 0 || isSaving) return;
-    save(items, input?.getManualName() ?? '').then(
-      () => input?.clear(),
+    if (!input || isSaving) return;
+    const rows = input.getManualRows();
+    const items = completeItems(rows);
+    if (items.length === 0) return;
+    const name = input.getManualName();
+    save(items, name).then(
+      () => {
+        const current = inputRef.current;
+        if (
+          current?.getManualRows() === rows &&
+          current.getManualName() === name
+        ) {
+          input.clear();
+        }
+      },
       () => {}
     );
   }, [inputRef, save, isSaving]);
