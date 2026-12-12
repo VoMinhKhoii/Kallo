@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'ca-loc',
     breakdownLead:
       'Một tô canh chua cá lóc chỉ khoảng 160 calo: cá 76, phần còn lại là rau, thơm và chút đường. Chén cơm ăn kèm đã 152; bữa có thêm cá rô kho và hai chén cơm lên tới 766.',
+    answers: [
+      {
+        question: '1 chén canh chua bao nhiêu calo?',
+        answer:
+          'Một chén canh chua cá basa khoảng 95 calo, không tính cơm: hai chén ở trên là 188 calo, riêng cá đã 82. Ăn cả tô thì canh chua cá lóc khoảng 157 calo, canh chua tôm khoảng 111. Thêm một chén cơm là cộng khoảng 150.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “canh chua cá lóc 1 tô, 1 chén cơm, ít cá kho”, Kallo lo phần còn lại.',
   },

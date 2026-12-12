@@ -36,6 +36,14 @@ export const food: FoodContent = {
     breakdownOf: 'restaurant',
     breakdownLead:
       'At the restaurant, 280 g of cooked spaghetti is nearly half of the plate. The meat sauce adds 376 kcal.',
+    answers: [
+      {
+        question:
+          'How many calories are in spag bol, and how much of it is the pasta?',
+        answer:
+          'A plate of spag bol is about 300 to 920 kcal in the four meals here, and the pasta is the biggest part. In the 918 kcal restaurant plate, 280 g of cooked spaghetti is 433 kcal. The small portion is 298, and 217 of that is a cup of pasta. Turkey sauce on zucchini noodles comes to 389 kcal, with 15 g of carbs against 90 g for the restaurant plate.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “spaghetti bolognese, small plate, extra sauce, no cheese”, and Kallo works out the rest.',
   },
