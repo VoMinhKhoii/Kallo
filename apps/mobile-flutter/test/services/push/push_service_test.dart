@@ -25,9 +25,11 @@ class FakeApiClient extends ApiClient {
   /// registration racing a sign-out. Requests are recorded on completion so
   /// their order reflects what the server actually saw.
   Completer<void>? holdPost;
+  Completer<void>? holdDelete;
 
   Future<T> _record<T>(String method, String path, Object? body) async {
     if (method == 'POST' && holdPost != null) await holdPost!.future;
+    if (method == 'DELETE' && holdDelete != null) await holdDelete!.future;
     requests.add((method: method, path: path, body: body));
     if (fail || (failDelete && method == 'DELETE')) {
       throw ApiError('BOOM', 500, true, 'nope');
@@ -207,6 +209,24 @@ void main() {
       expect(api.requests.last.body, {'token': 'first'});
     },
   );
+
+  testWidgets('a stalled DELETE cannot hold sign-out open', (tester) async {
+    final api = FakeApiClient();
+    final service = PushService(api);
+    await service.registerForPush();
+    await fromNative('onToken', 'feed');
+    await tester.pump();
+    expect(api.requests.single.method, 'POST');
+    api.holdDelete = Completer<void>();
+    var finished = false;
+    final release = service.unregister().then((_) => finished = true);
+    await tester.pump();
+    expect(finished, isFalse);
+    await tester.pump(const Duration(seconds: 4));
+    expect(finished, isTrue);
+    api.holdDelete!.complete();
+    await release;
+  });
 
   test('a lost DELETE is retried by the next sign-out', () async {
     final api = FakeApiClient();

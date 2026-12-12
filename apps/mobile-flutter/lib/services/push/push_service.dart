@@ -169,7 +169,9 @@ class PushService {
 
   Future<void> _releaseToken(String token) async {
     try {
-      await _api.delete<dynamic>(kPushTokensPath, {'token': token});
+      await _api
+          .delete<dynamic>(kPushTokensPath, {'token': token})
+          .timeout(const Duration(seconds: 3));
     } catch (error) {
       _tokensToRelease.add(token);
       debugPrint('[push] token release failed: $error');
