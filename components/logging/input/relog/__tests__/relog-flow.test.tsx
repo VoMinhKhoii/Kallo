@@ -121,22 +121,26 @@ const RESULTS: RelogCandidatesResponse = {
 };
 
 /** The composer as the feed wires it — MealInput plus the two relog slots. */
-function Harness({
-  onSubmitted,
-  onAiSubmit,
-  mode = 'normal',
-}: {
-  onSubmitted?: () => void;
+interface HarnessProps {
+  selectedDate?: string;
+  userId?: string;
   onAiSubmit?: (override?: {
     message: string;
     refs?: unknown[];
   }) => boolean | undefined | Promise<boolean>;
   mode?: InputMode;
-} = {}) {
+}
+
+function Harness({
+  onAiSubmit,
+  mode = 'normal',
+  selectedDate = '2026-07-30',
+  userId = 'test-user',
+}: HarnessProps) {
   const inputRef = useRef<MealInputHandle>(null);
   const relog = useRelogComposer({
-    userId: 'test-user',
-    selectedDate: '2026-07-30',
+    userId,
+    selectedDate,
     loggingMode: mode,
     inputRef,
     scrollToBottom: () => {},
@@ -157,13 +161,10 @@ function Harness({
 
   return (
     <MealInput
-      userId="test-user"
+      userId={userId}
       ref={inputRef}
       mode={mode}
-      onSubmit={() => {
-        void relog.handleNormalSubmit();
-        onSubmitted?.();
-      }}
+      onSubmit={relog.handleNormalSubmit}
       hasExternalContent={hasStagedRelog}
       onTextareaKeyDown={relogPicker.handleKeyDown}
       onTextareaSync={relogPicker.syncFromTextarea}
@@ -197,24 +198,22 @@ function Harness({
   );
 }
 
-function renderHarness(
-  onSubmitted?: () => void,
-  mode: InputMode = 'normal',
-  onAiSubmit?: (override?: {
-    message: string;
-    refs?: unknown[];
-  }) => boolean | undefined | Promise<boolean>
-) {
+function renderHarness(props: HarnessProps = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  const view = render(
+  const composer = (next: HarnessProps) => (
     <QueryClientProvider client={client}>
-      <Harness onSubmitted={onSubmitted} onAiSubmit={onAiSubmit} mode={mode} />
+      <Harness key={next.userId} {...props} {...next} />
     </QueryClientProvider>
   );
+  const view = render(composer(props));
   const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
-  return { ...view, textarea };
+  return {
+    ...view,
+    textarea,
+    show: (next: HarnessProps = {}) => view.rerender(composer(next)),
+  };
 }
 
 /** Type into the uncontrolled textarea the way a user would. */
@@ -236,16 +235,18 @@ const mentionText = () =>
     (el) => el.textContent
   );
 
+const stagedMeal = {
+  analysisId: 'analysis-1',
+  parsedMeal: { mealName: 'Phở bò', items: [], totalMacros: {} },
+  rawInput: 'Phở bò',
+  loggedAt: '2026-07-30T08:00:00.000Z',
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   loadCandidates.mockResolvedValue(RESULTS);
-  stageRelog.mockResolvedValue({
-    analysisId: 'analysis-1',
-    parsedMeal: { mealName: 'Phở bò', items: [], totalMacros: {} },
-    rawInput: 'Phở bò',
-    loggedAt: '2026-07-30T08:00:00.000Z',
-  });
+  stageRelog.mockResolvedValue(stagedMeal);
 });
 
 describe('relog `/` flow', () => {
@@ -414,9 +415,16 @@ describe('relog `/` flow', () => {
     expect(textarea.value).toBe('/phob');
   });
 
-  it('pure relog: stages a review card from the picks alone (no AI)', async () => {
+  it.each([
+    'unchanged',
+    'manual',
+    'date',
+    'account',
+  ])('stages only the submitted picks (composer change = %s)', async (transition) => {
+    const staging = Promise.withResolvers<typeof stagedMeal>();
+    stageRelog.mockReturnValueOnce(staging.promise);
     const onAiSubmit = vi.fn();
-    const { textarea } = renderHarness(undefined, 'normal', onAiSubmit);
+    const { textarea, show } = renderHarness({ onAiSubmit });
     type(textarea, '/');
     await screen.findAllByRole('option');
     key(textarea, 'Enter');
@@ -434,13 +442,36 @@ describe('relog `/` flow', () => {
         mealItemOrder: 0,
       },
     ]);
-    // The mention text is consumed once staged.
-    await waitFor(() => expect(textarea.value).toBe(''));
+    if (transition === 'manual') {
+      show({ mode: 'manual' });
+      show();
+    }
+    if (transition === 'date') show({ selectedDate: '2026-07-31' });
+    if (transition === 'account') show({ userId: 'second-user' });
+    const edited = transition !== 'unchanged';
+    if (edited) {
+      const live = screen.getByRole('textbox') as HTMLTextAreaElement;
+      type(live, 'Bún chả /');
+      await screen.findAllByRole('option');
+      key(live, 'ArrowDown');
+      key(live, 'Enter');
+      expect(stagedRow('Phở gà')).toBeVisible();
+    }
+    await act(async () => staging.resolve(stagedMeal));
+    expect(screen.getByRole('textbox')).toHaveValue(
+      edited ? 'Bún chả Phở gà ' : ''
+    );
+    expect(mentionText()).toEqual(edited ? ['Phở gà'] : []);
+    if (transition === 'date') {
+      show();
+      expect(textarea).toHaveValue('');
+      expect(mentionText()).toEqual([]);
+    }
   });
 
   it('restores the picks when a combined submit fails to durably stage', async () => {
     const onAiSubmit = vi.fn();
-    const { textarea } = renderHarness(undefined, 'normal', onAiSubmit);
+    const { textarea } = renderHarness({ onAiSubmit });
     // Make the AI submit report "did not durably stage".
     onAiSubmit.mockReturnValue(false);
 
@@ -471,7 +502,7 @@ describe('relog `/` flow', () => {
           settle = resolve;
         })
     );
-    const { textarea } = renderHarness(undefined, 'normal', onAiSubmit);
+    const { textarea } = renderHarness({ onAiSubmit });
     type(textarea, '/');
     await screen.findAllByRole('option');
     key(textarea, 'Enter');
@@ -495,7 +526,7 @@ describe('relog `/` flow', () => {
 
   it('combined: free text runs the AI with the picks passed as refs', async () => {
     const onAiSubmit = vi.fn();
-    const { textarea } = renderHarness(undefined, 'normal', onAiSubmit);
+    const { textarea } = renderHarness({ onAiSubmit });
     type(textarea, '/');
     await screen.findAllByRole('option');
     key(textarea, 'Enter');
@@ -564,7 +595,7 @@ describe('relog `/` flow', () => {
     first.unmount();
 
     // Same draft, cheat mode.
-    const cheat = renderHarness(undefined, 'cheat');
+    const cheat = renderHarness({ mode: 'cheat' });
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
     });
@@ -585,7 +616,7 @@ describe('relog `/` flow', () => {
   });
 
   it('does not open the picker in cheat mode', async () => {
-    const { textarea } = renderHarness(undefined, 'cheat');
+    const { textarea } = renderHarness({ mode: 'cheat' });
     type(textarea, '/');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 350));

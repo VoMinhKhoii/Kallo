@@ -98,37 +98,26 @@ export function useFeedController(args: {
   const lastAnalysisIdRef = useRef<string | null>(null);
   const lastErrorRef = useRef<string | null>(null);
 
-  const confirmHandlers = useConfirmHandlers({
+  const analysis = {
     stream,
     selectedDate,
+    setMessages,
+    setStreamingMsgId,
+    lastAnalysisIdRef,
+    lastErrorRef,
+  };
+
+  const confirmHandlers = useConfirmHandlers({
+    ...analysis,
     confirmMeal,
     replaceOldMeal,
-    setMessages,
-    setStreamingMsgId,
-    lastAnalysisIdRef,
-    lastErrorRef,
     scrollToBottom,
-  });
-
-  const clarifyHandlers = useClarifyHandlers({
-    stream,
-    selectedDate,
-    cheatIntensity,
-    setMessages,
-    setStreamingMsgId,
-    lastAnalysisIdRef,
-    lastErrorRef,
   });
 
   const { handleSubmit } = useFeedSubmit({
-    stream,
-    selectedDate,
-    setMessages,
-    setStreamingMsgId,
+    ...analysis,
     scrollToBottom,
     guard,
-    lastAnalysisIdRef,
-    lastErrorRef,
     isCheat,
     cheatIntensity,
   });
@@ -160,6 +149,12 @@ export function useFeedController(args: {
     handleSubmit,
   });
 
+  const clarifyHandlers = useClarifyHandlers({
+    ...analysis,
+    cheatIntensity,
+    startSubmission: relog.startSubmission,
+  });
+
   const { handleAnalysisComplete, handleBarcodeSuccess } = useFeedInvalidation({
     userId: profile.userId,
     selectedDate,
@@ -168,13 +163,9 @@ export function useFeedController(args: {
   });
 
   useStreamingTerminalEffects({
-    stream,
+    ...analysis,
     streamingMsgId,
-    setStreamingMsgId,
-    setMessages,
     scrollToBottom,
-    lastAnalysisIdRef,
-    lastErrorRef,
     onAnalysisComplete: handleAnalysisComplete,
     onPaymentRequired,
   });

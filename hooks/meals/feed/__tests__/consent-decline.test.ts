@@ -69,6 +69,7 @@ describe('a declined AI consent', () => {
     const { result } = renderHook(() =>
       useClarifyHandlers({
         stream,
+        startSubmission: () => vi.fn(),
         selectedDate: '2026-09-25',
         cheatIntensity: 'medium',
         setMessages,

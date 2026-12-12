@@ -87,12 +87,11 @@ export function useRelogComposer(args: {
     [getTextarea, setText, staged]
   );
 
-  const { handleNormalSubmit, cancelSubmit } = useRelogSubmit({
+  const submit = useRelogSubmit({
     staged,
     selectedDate,
     scrollToBottom,
-    getTextarea,
-    setText,
+    inputRef,
     setMessages,
     handleSubmit,
     enabled,
@@ -102,8 +101,7 @@ export function useRelogComposer(args: {
     relogPicker: { ...picker, syncFromTextarea },
     relogCandidates: candidates,
     relogStaged: { ...staged, remove: removeStaged },
-    handleNormalSubmit,
-    cancelSubmit,
+    ...submit,
     mentionSegments: enabled ? staged.segments : NO_SEGMENTS,
     isRelogEnabled: enabled,
     hasStagedRelog: enabled && staged.entries.length > 0,

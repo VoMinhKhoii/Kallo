@@ -1,15 +1,23 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { Dispatch, SetStateAction } from 'react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import { toast } from 'sonner';
 import type { useFeedSubmit } from '@/hooks/meals/feed/use-feed-submit';
 import type { StagedEntriesApi } from '@/hooks/meals/relog/use-staged-entries';
 import { stageRelogAnalysisAction } from '@/lib/actions/meals/relog/stage-relog-analysis';
+import type { AnalyzeOutcome } from '@/lib/ai/streaming/client-state';
 import type { ChatMessage } from '@/lib/core/types/meal';
+import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 import {
   type RelogMention,
+  reconcileMentions,
   stripMentions,
 } from '@/lib/domain/logging/relog/mentions';
 import { capRawInput } from '@/lib/domain/logging/relog/relog';
@@ -17,20 +25,18 @@ import { capRawInput } from '@/lib/domain/logging/relog/relog';
 const selectionKey = (stageIds: readonly string[]) =>
   [...stageIds].sort().join('|');
 
-interface Submission {
-  date: string;
-  textarea: HTMLTextAreaElement;
+interface Draft {
   text: string;
   picks: RelogMention[];
-  phase: 'analyzing' | 'cancelled' | 'retry';
 }
+
+const EMPTY: Draft = { text: '', picks: [] };
 
 export function useRelogSubmit(args: {
   staged: StagedEntriesApi;
   selectedDate: string;
   scrollToBottom: () => void;
-  getTextarea: () => HTMLTextAreaElement | null;
-  setText: (text: string, caret?: number) => void;
+  inputRef: RefObject<MealInputHandle | null>;
   setMessages: Dispatch<SetStateAction<ChatMessage[]>>;
   handleSubmit: ReturnType<typeof useFeedSubmit>['handleSubmit'];
   enabled: boolean;
@@ -39,94 +45,100 @@ export function useRelogSubmit(args: {
     staged,
     selectedDate,
     scrollToBottom,
-    getTextarea,
-    setText,
+    inputRef,
     setMessages,
     handleSubmit,
     enabled,
   } = args;
   const t = useTranslations('logging.feedArea');
-  const [isStagingRelog, setIsStagingRelog] = useState(false);
-  const [submission, setSubmission] = useState<Submission | null>(null);
+  const isStagingRelog = useRef(false);
+  const attemptIds = useRef(new Map<string, string>());
+  const drafts = useRef(new Map<string, Draft>());
+  const visible = useRef({ date: selectedDate, picks: staged.entries });
+  const pending = useRef<(() => void) | null>(null);
 
-  const cancelSubmit = () => {
-    setSubmission((draft) =>
-      draft?.phase === 'analyzing' ? { ...draft, phase: 'cancelled' } : draft
-    );
+  const show = ({ text, picks }: Draft) => {
+    inputRef.current?.setText(text, text.length);
+    staged.restore(text, picks);
   };
 
-  const restorePicks = staged.restore;
   useLayoutEffect(() => {
-    if (
-      !submission ||
-      submission.phase === 'analyzing' ||
-      submission.date !== selectedDate
-    )
-      return;
-    const { textarea, text, picks } = submission;
-    if (getTextarea() !== textarea || textarea.value) {
-      setSubmission(null);
-      return;
-    }
-    setText(text, text.length);
-    if (picks.length) restorePicks(text, picks);
-    if (submission.phase === 'retry') {
-      setSubmission(null);
-      return;
-    }
-    return () => {
-      if (getTextarea() !== textarea) return;
-      if (textarea.value !== text) {
-        setSubmission((current) => (current === submission ? null : current));
-        return;
-      }
-      setText('');
-      if (picks.length) restorePicks('', []);
-    };
-  }, [submission, selectedDate, getTextarea, setText, restorePicks]);
+    const { date, picks } = visible.current;
+    visible.current = { date: selectedDate, picks: staged.entries };
+    if (date === selectedDate) return;
+    const text = inputRef.current?.getText() ?? '';
+    if (text || picks.length) drafts.current.set(date, { text, picks });
+    show(drafts.current.get(selectedDate) ?? EMPTY);
+    drafts.current.delete(selectedDate);
+  });
 
-  const attemptIds = useRef(new Map<string, string>());
+  const updateDraft = (update: (draft: Draft) => Draft | undefined) => {
+    const input = inputRef.current;
+    if (!input) return;
+    const live = visible.current.date === selectedDate;
+    const next = update(
+      live
+        ? { text: input.getText(), picks: visible.current.picks }
+        : (drafts.current.get(selectedDate) ?? EMPTY)
+    );
+    if (!next) return;
+    if (live) show(next);
+    else drafts.current.set(selectedDate, next);
+  };
+
+  const cancelSubmit = () => {
+    pending.current?.();
+    pending.current = null;
+  };
+
+  const startSubmission = (text: string, picks?: RelogMention[]) => {
+    const restore = () =>
+      updateDraft((current) =>
+        current.text || current.picks.length
+          ? undefined
+          : { text, picks: picks ?? [] }
+      );
+    pending.current = restore;
+    if (picks) {
+      inputRef.current?.setText('');
+      if (picks.length) staged.restore('', []);
+    }
+    return (outcome: AnalyzeOutcome) => {
+      if (pending.current !== restore) return;
+      pending.current = null;
+      if (
+        outcome === 'paymentRequired' ||
+        (picks &&
+          (outcome === 'consentDeclined' ||
+            (picks.length && outcome !== 'staged')))
+      )
+        restore();
+    };
+  };
 
   const handleNormalSubmit = async () => {
-    const textarea = getTextarea();
-    if (!textarea) return;
-    const text = textarea.value;
+    const text = inputRef.current?.getText();
+    if (text === undefined) return;
     const picks = enabled ? staged.entries : [];
     const refs = picks.map((entry) => entry.ref);
     const freeText = stripMentions(text, picks);
 
     if (!picks.length || freeText) {
-      const draft: Submission = {
-        date: selectedDate,
-        textarea,
-        text,
-        picks,
-        phase: 'analyzing',
-      };
+      let finish: ReturnType<typeof startSubmission> | undefined;
       const outcome = await handleSubmit({
         message: freeText,
-        ...(picks.length ? { refs, label: capRawInput(text) } : {}),
+        label: picks.length ? capRawInput(text) : text,
+        refs,
         onStart: () => {
-          setSubmission(draft);
-          setText('');
-          if (picks.length) staged.consume('');
+          finish = startSubmission(text, picks);
         },
       });
-      setSubmission((current) => {
-        if (current !== draft) return current;
-        if (
-          outcome === 'consentDeclined' ||
-          outcome === 'paymentRequired' ||
-          (picks.length && outcome !== 'staged')
-        )
-          return { ...draft, phase: 'retry' };
-        return null;
-      });
+      if (outcome) finish?.(outcome);
       return;
     }
 
-    if (isStagingRelog) return;
-    setIsStagingRelog(true);
+    if (isStagingRelog.current) return;
+    isStagingRelog.current = true;
     const stageIds = picks.map((entry) => entry.stageId);
     const key = selectionKey(stageIds);
     const attemptId = attemptIds.current.get(key) ?? crypto.randomUUID();
@@ -154,16 +166,24 @@ export function useRelogSubmit(args: {
           attemptId,
         },
       ]);
-      const remaining = staged.consume(textarea.value, stageIds);
       attemptIds.current.delete(key);
-      setText(remaining, remaining.length);
+      updateDraft(({ text, picks }) => {
+        const consumed = reconcileMentions(text, picks).filter((pick) =>
+          stageIds.includes(pick.stageId)
+        );
+        if (!consumed.length) return;
+        return {
+          text: stripMentions(text, consumed),
+          picks: picks.filter((pick) => !stageIds.includes(pick.stageId)),
+        };
+      });
       scrollToBottom();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('saveError'));
     } finally {
-      setIsStagingRelog(false);
+      isStagingRelog.current = false;
     }
   };
 
-  return { handleNormalSubmit, cancelSubmit };
+  return { handleNormalSubmit, cancelSubmit, startSubmission };
 }

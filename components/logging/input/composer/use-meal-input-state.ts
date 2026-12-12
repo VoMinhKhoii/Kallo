@@ -55,9 +55,7 @@ export function useMealInputState(
 ) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
-  const [hasContent, setHasContent] = useState(() =>
-    hasMeaningfulText(readDraft(userId))
-  );
+  const [text, setText] = useState(() => readDraft(userId));
   const [manualRows, setManualRows] = useState<ManualMealRow[]>(() =>
     readManualRowsDraft(userId)
   );
@@ -77,9 +75,10 @@ export function useMealInputState(
         if (caret !== undefined) el.setSelectionRange(caret, caret);
         autoResize(el);
       }
-      setHasContent(hasMeaningfulText(text));
+      setText(text);
       writeDraft(text, userId);
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = null;
     },
     [userId]
   );
@@ -87,8 +86,7 @@ export function useMealInputState(
   useImperativeHandle(
     ref,
     () => ({
-      getText: () => textareaRef.current?.value ?? '',
-      // Read through the ref so the handle isn't rebuilt on every keystroke.
+      getText: () => textareaRef.current?.value ?? text,
       getManualRows: () => manualRowsRef.current,
       getManualName: () => manualNameRef.current,
       clear: () => {
@@ -101,23 +99,24 @@ export function useMealInputState(
         }
       },
       focus: () => textareaRef.current?.focus(),
-      setText: (text: string, caret?: number) => {
-        updateText(text, caret);
-      },
+      setText: updateText,
       getTextarea: () => textareaRef.current,
     }),
-    [isManual, updateText, userId]
+    [isManual, text, updateText, userId]
   );
 
   useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
+    const el = isManual ? null : textareaRef.current;
+    if (el) autoResize(el);
 
-    autoResize(el);
-
-    const flushDraft = () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+    const flushText = () => {
+      if (!el || !debounceRef.current) return;
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
       writeDraft(el.value, userId);
+    };
+    const flushDraft = () => {
+      flushText();
       writeManualRowsDraft(manualRowsRef.current, userId);
     };
 
@@ -125,13 +124,9 @@ export function useMealInputState(
 
     return () => {
       window.removeEventListener('beforeunload', flushDraft);
-      // Flush on unmount (covers in-app navigation)
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-        writeDraft(el.value, userId);
-      }
+      flushText();
     };
-  }, [userId]);
+  }, [isManual, userId]);
 
   // Persist manual rows draft on change.
   useEffect(() => {
@@ -145,10 +140,11 @@ export function useMealInputState(
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const el = e.currentTarget;
     autoResize(el);
-    setHasContent(hasMeaningfulText(el.value));
+    setText(el.value);
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
+      debounceRef.current = null;
       writeDraft(el.value, userId);
     }, DRAFT_DEBOUNCE_MS);
     onTextareaSync?.();
@@ -208,9 +204,10 @@ export function useMealInputState(
     !disabled &&
     (isManual
       ? hasCompleteRow(manualRows)
-      : hasContent || Boolean(hasExternalContent));
+      : hasMeaningfulText(text) || Boolean(hasExternalContent));
 
   return {
+    text,
     textareaRef,
     manualRows,
     manualName,

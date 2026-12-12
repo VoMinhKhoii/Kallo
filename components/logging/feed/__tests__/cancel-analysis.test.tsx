@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { encodeSSE } from '@/lib/ai/streaming/encoder';
+import type { ChatMessage } from '@/lib/core/types/meal';
 import { readDraft } from '@/lib/domain/logging/meal-input-draft';
 import {
   readStagedDraft,
@@ -27,7 +29,21 @@ vi.mock('@/components/logging/feed/composer/empty-prompt', () => ({
   EmptyPrompt: () => null,
 }));
 vi.mock('@/components/logging/feed/feed-cards', () => ({
-  FeedCards: () => <div data-testid="cards" />,
+  FeedCards: ({
+    unconfirmedMessages: [card],
+    onCheatClarify,
+  }: {
+    unconfirmedMessages: ChatMessage[];
+    onCheatClarify: (card: ChatMessage, answer: string) => void;
+  }) => (
+    <div data-testid="cards">
+      {card?.cheatSpec?.clarifyingQuestion && (
+        <button type="button" onClick={() => onCheatClarify(card, 'Lẩu')}>
+          Lẩu
+        </button>
+      )}
+    </div>
+  ),
 }));
 
 const day = '2026-05-04';
@@ -120,7 +136,7 @@ async function start(mixed = false) {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'stopAnalyzing' }));
       });
-      expect(fetchAnalysis.mock.calls[0][1].signal?.aborted).toBe(true);
+      expect(fetchAnalysis.mock.lastCall?.[1].signal?.aborted).toBe(true);
       expect(screen.queryByTestId('cards')).not.toBeInTheDocument();
     },
   };
@@ -168,9 +184,55 @@ describe.each([
     show(otherDay);
     expect(input).toHaveValue('');
     expect(readStagedDraft('A')).toEqual([]);
+    fireEvent.change(input, { target: { value: 'Bún chả' } });
+    await submit();
+    expect(fetchAnalysis).toHaveBeenCalledTimes(2);
     show(day);
     expect(input).toHaveValue(text);
+    expect(readStagedDraft('A')).toHaveLength(mixed ? 1 : 0);
+    await cancel();
+    fireEvent.change(input, { target: { value: 'Trà đá' } });
+    show(otherDay);
+    expect(input).toHaveValue('Bún chả');
+    show(day);
+    expect(input).toHaveValue('Trà đá');
+    expect(readStagedDraft('A')).toEqual([]);
   });
+});
+
+it.each([
+  'cancel',
+  'paywall',
+  'newer draft',
+])('keeps the meal after a Cheat clarification ends with %s', async (end) => {
+  fetchAnalysis.mockResolvedValueOnce(
+    new Response(
+      encodeSSE({
+        type: 'cheat_estimate',
+        spec: {
+          sliders: [],
+          mealSlot: null,
+          confidence: 'low',
+          clarifyingQuestion: { prompt: 'Which meal?' },
+        },
+      })
+    )
+  );
+  const { input } = mountFeed();
+  await submit();
+  if (end === 'paywall')
+    fetchAnalysis.mockResolvedValueOnce(Response.json({}, { status: 402 }));
+  if (end === 'newer draft')
+    fireEvent.change(input, { target: { value: 'Bún chả' } });
+  await act(async () => {
+    fireEvent.click(screen.getByText('Lẩu'));
+  });
+  if (end !== 'paywall')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'stopAnalyzing' }));
+    });
+  expect(screen.queryByTestId('cards')).toBeNull();
+  expect(input).toHaveValue(end === 'newer draft' ? 'Bún chả' : text);
 });
 
 it.each([

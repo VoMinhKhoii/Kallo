@@ -34,7 +34,6 @@ export interface StagedEntriesApi {
   ) => { value: string; caret: number } | null;
   remove: (stageId: string, value: string) => string;
   sync: (value: string) => void;
-  consume: (value: string, stageIds?: readonly string[]) => string;
   restore: (value: string, entries: RelogMention[]) => void;
   isFull: boolean;
 }
@@ -104,25 +103,6 @@ export function useStagedEntries(userId: string): StagedEntriesApi {
     [entries]
   );
 
-  const consume = useCallback(
-    (current: string, stageIds?: readonly string[]) => {
-      const ids = stageIds ? new Set(stageIds) : null;
-      const consumed = ids
-        ? entries.filter((entry) => ids.has(entry.stageId))
-        : entries;
-      const kept = ids
-        ? entries.filter((entry) => !ids.has(entry.stageId))
-        : [];
-      const next = stripMentions(current, consumed);
-      const remaining = reconcileMentions(next, kept);
-      setEntries(remaining);
-      setValue(next);
-      writeStagedDraft(remaining, userId);
-      return next;
-    },
-    [entries, userId]
-  );
-
   const restore = useCallback(
     (next: string, picks: RelogMention[]) => {
       const restored = reconcileMentions(next, picks);
@@ -146,7 +126,6 @@ export function useStagedEntries(userId: string): StagedEntriesApi {
     add,
     remove,
     sync,
-    consume,
     restore,
     isFull: entries.length >= RELOG_MAX_STAGED,
   };
