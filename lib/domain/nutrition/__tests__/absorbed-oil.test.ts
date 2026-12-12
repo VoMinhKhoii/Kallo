@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RawNutritionAdjustment } from '@/lib/ai/pipeline/resolve/macro-resolution';
+import type { RawIngredientMacros } from '@/lib/ai/pipeline/resolve/macro-resolution';
 import { __testing } from '@/lib/ai/pipeline/resolve/macro-resolution';
 import {
   ABSORBED_OIL_RANGES,
@@ -13,13 +13,12 @@ import {
   saysNoOil,
 } from '@/lib/domain/nutrition/absorbed-oil';
 
-const vegetableEstimate: RawNutritionAdjustment['mealItems'][number]['ingredients'][number] =
-  {
-    ingredientName: 'rau muống',
-    proteinG: { low: 2, mid: 3, high: 4 },
-    carbohydrateG: { low: 4, mid: 5, high: 6 },
-    fatG: { low: 6, mid: 7, high: 8 },
-  };
+const vegetableEstimate: RawIngredientMacros = {
+  ingredientName: 'rau muống',
+  proteinG: { low: 2, mid: 3, high: 4 },
+  carbohydrateG: { low: 4, mid: 5, high: 6 },
+  fatG: { low: 6, mid: 7, high: 8 },
+};
 
 describe('absorbed cooking oil', () => {
   it('uses one shared set of figures for the prompt and server allowance', () => {
