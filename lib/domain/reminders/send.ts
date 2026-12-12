@@ -88,9 +88,13 @@ export async function sendReminders(
     );
     let delivered = 0;
     for (let i = 0; i < messages.length; i += SEND_CHUNK) {
-      const results = await sender.send(messages.slice(i, i + SEND_CHUNK));
-      delivered += results.filter((r) => r.ok).length;
-      await recordPushResults(results, now);
+      try {
+        const results = await sender.send(messages.slice(i, i + SEND_CHUNK));
+        delivered += results.filter((r) => r.ok).length;
+        await recordPushResults(results, now);
+      } catch (error) {
+        console.error('Reminder batch failed', safeError(error));
+      }
     }
     return delivered;
   } catch (error) {
