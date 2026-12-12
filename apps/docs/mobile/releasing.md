@@ -183,28 +183,38 @@ same team. The widget needs iOS 17 (its deployment target); on iOS 15–16 the a
 the widget is simply not offered. How the widget works and how to test it:
 [today-widget.md](./today-widget.md).
 
-### Invite links open the app (Universal Links / App Links)
+### Invites and meal logging (Universal Links / App Links)
 
-A shared invite link, `https://kallo.fit/<locale>/invite/<slug>`, opens the app when it is
-installed and the web invite page when it is not. Three pieces have to agree:
+The apps handle invitations and two exact logger paths, `https://kallo.fit/en/logging`
+and `https://kallo.fit/vi/logging`. Desktop browsers and phones without a handler keep
+the localized web page and its sign-in flow. The app keeps the account language.
+The logger opens above the current tab, or Today on a cold start. A signed-out
+visitor can sign in to continue. Back cancels that request. Onboarding and pending
+invitations keep their normal priority.
 
 - **Web**: `kallo.fit/.well-known/apple-app-site-association` and
   `kallo.fit/.well-known/assetlinks.json` (`app/.well-known/`), built from
   `lib/app-links/associations.ts`: the iOS app id, the Play package `fit.kallo.app`, its two
-  signing-cert SHA-256s (Play app signing + our upload key) and the invite path prefixes. They
-  only take effect once the web is deployed.
+  signing-cert SHA-256s (Play app signing + our upload key), invite prefixes and exact paths.
 - **iOS**: `applinks:kallo.fit` in `Runner.entitlements`. The App ID `com.khoivo.nham` has the
   **Associated Domains** capability (enabled 2026-11-27) and the match profile was regenerated
-  with it; a profile without it fails codesign. iOS fetches the file through Apple's CDN at
-  install, so a new path shows up on devices about a day after a deploy.
-- **Android**: the `autoVerify` intent filter in `AndroidManifest.xml`, whose `pathPrefix`
-  list a web test holds equal to the web's. Android checks `assetlinks.json` at install. A
+  with it. A profile without it fails codesign.
+- **Android**: the `autoVerify` intent filter in `AndroidManifest.xml` uses `pathPrefix`
+  for invitations and `path` for logging. Android checks `assetlinks.json` at install. A
   new signing key (or a new package) must be added to `ANDROID_CERT_SHA256`, or links open in
   the browser.
 
 Both apps set Flutter's own deep linking off (`FlutterDeepLinkingEnabled`,
 `flutter_deeplinking_enabled`): `app_links` listeners route every link, and go_router would
 otherwise get `/en/invite/<slug>` too and show the error screen.
+
+**Rollout order.** Release the mobile builds with the new listener before publishing
+the expanded Apple association. Older iOS builds with the same entitlement can pick
+up the new paths and open Kallo without navigating to Log. The association cannot
+distinguish those versions. Allow for adoption and [Apple's CDN and device caches](https://developer.apple.com/documentation/technotes/tn3155-debugging-universal-links).
+Older Android builds keep logging on the web until the manifest update is installed.
+The Android signing statement stays the same. Check both URLs from an external app
+on signed builds, cold and warm, and verify Back returns to the previous tab.
 
 Checks: on iOS, long-press a link in Notes → "Open in Kallo"; Apple's cached copy is at
 `https://app-site-association.cdn-apple.com/a/v1/kallo.fit`. On Android,

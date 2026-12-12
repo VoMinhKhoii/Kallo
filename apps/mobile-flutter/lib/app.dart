@@ -19,6 +19,7 @@ import 'features/today_widget/logic/today_widget_sync.dart';
 import 'router.dart';
 import 'shell/kallo_app_theme.dart';
 import 'shell/launch/launch_curtain.dart';
+import 'shell/launch/logging_link.dart';
 import 'shell/launch/route_settled.dart';
 import 'shell/window/column_slack.dart';
 import 'theme/theme_controller.dart';
@@ -70,6 +71,7 @@ class _NhamAppState extends ConsumerState<KalloApp>
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final launchReady = ref.watch(launchReadyProvider);
+    ref.watch(loggingLinkProvider);
     // Builds the theme controller — which starts it observing the phone's
     // brightness — and rebuilds `theme:` below from the palette it applied.
     ref.watch(kalloThemeProvider);
