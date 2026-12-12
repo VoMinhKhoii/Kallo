@@ -38,7 +38,6 @@ vi.mock('@/hooks/ui/use-barcode-camera-scanner', () => ({
       regionRef: vi.fn(),
       cameraStatus: 'scanning',
       cameras: [],
-      stopScanner: vi.fn(),
     };
   },
 }));
@@ -46,7 +45,7 @@ vi.mock('@/hooks/meals/entry/use-ocr-camera', () => ({
   useOcrCamera: () => ({
     videoRef: vi.fn(),
     cameraError: null,
-    capabilities: { torch: false },
+    torchSupported: false,
     torchEnabled: false,
     setTorch: vi.fn(),
     capturePhoto: h.capturePhoto,
