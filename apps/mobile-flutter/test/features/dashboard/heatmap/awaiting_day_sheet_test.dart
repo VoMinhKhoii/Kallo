@@ -108,7 +108,7 @@ Widget _app({
                 'm2',
                 'Cơm tấm',
                 '2026-10-20T12:00:00Z',
-                600,
+                600.4,
                 protein: 20.4,
                 fat: 10,
               ),
@@ -116,7 +116,7 @@ Widget _app({
                 'm1',
                 'Phở bò',
                 '2026-10-20T01:00:00Z',
-                300,
+                300.4,
                 protein: 15.3,
                 fat: 4.4,
               ),
@@ -241,7 +241,7 @@ void main() {
     // The total is one line: label, macros, then kcal. No meal measured carbs,
     // so the total has none rather than a confident zero.
     expect(find.text('Total'), findsOneWidget);
-    expect(find.text('P 36g'), findsOneWidget);
+    expect(find.text('P 35g'), findsOneWidget);
     expect(find.text('F 14g'), findsOneWidget);
     expect(find.text('900 kcal'), findsOneWidget);
     expect(find.textContaining('C '), findsNothing);

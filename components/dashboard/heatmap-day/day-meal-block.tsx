@@ -35,7 +35,12 @@ export function DayMealBlock({ label, calories, grams }: DayMealBlockProps) {
         <CompositionBar segments={composition.segments} variant="compact" />
       )}
       <MacroScale
-        grams={grams}
+        grams={{
+          protein: grams.protein == null ? null : Math.round(grams.protein),
+          carbohydrate:
+            grams.carbohydrate == null ? null : Math.round(grams.carbohydrate),
+          fat: grams.fat == null ? null : Math.round(grams.fat),
+        }}
         trailing={
           <span className="font-medium font-sans-display text-[15px] text-kallo-text tabular-nums">
             {formatLocalizedNumber(calories, locale)} kcal
