@@ -110,6 +110,7 @@ describe('SettingsDialog', () => {
     renderDialog(PROFILE);
     const dialog = screen.getByRole('dialog');
     fireEvent.keyDown(dialog, { key: 'Escape', isComposing: true });
+    fireEvent.keyDown(dialog, { key: 'Escape', keyCode: 229 });
     expect(window.location.search).toContain('settings');
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(window.location.search).not.toContain('settings');

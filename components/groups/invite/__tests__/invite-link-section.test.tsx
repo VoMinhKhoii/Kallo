@@ -22,6 +22,8 @@ it('keeps the handle open during composition and after a newer edit', () => {
   fireEvent.change(field, { target: { value: 'minh' } });
   fireEvent.keyDown(field, { key: 'Enter', isComposing: true });
   fireEvent.keyDown(field, { key: 'Escape', isComposing: true });
+  fireEvent.keyDown(field, { key: 'Enter', keyCode: 229 });
+  fireEvent.keyDown(field, { key: 'Escape', keyCode: 229 });
   expect(mutate).not.toHaveBeenCalled();
   expect(onOpenChange).not.toHaveBeenCalled();
   expect(field).toBeInTheDocument();

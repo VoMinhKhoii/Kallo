@@ -8,6 +8,7 @@ import {
 } from '@/components/logging/input/manual/manual-food-row';
 import { useIngredientSearch } from '@/hooks/meals/queries/use-ingredient-search';
 import { cn } from '@/lib/core/ui/cn';
+import { isComposingKey } from '@/lib/core/ui/input-composition';
 import { searchSubtitle } from '@/lib/domain/logging/manual-display';
 import {
   formatKcal,
@@ -65,7 +66,7 @@ export function IngredientCombobox({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return;
+    if (isComposingKey(e.nativeEvent)) return;
     if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
       setOpen(true);
