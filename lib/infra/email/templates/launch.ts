@@ -71,9 +71,21 @@ function render(
 
 export function launchWelcomeEmail(
   locale: EmailLocale,
-  input: { luckyNumber: number | string }
+  input: {
+    luckyNumber: number | string;
+    deadline?: string | null;
+    missionDetails?: string;
+  }
 ): EmailMessage {
   const n = input.luckyNumber;
+  const details =
+    input.missionDetails ??
+    (input.deadline
+      ? {
+          en: `During Kallo’s first 14 days, complete either mission or both in any order. Log at least 3 meals each day on 2 different days, or have 2 friends accept your Circle invites. Each mission earns 7 days of Premium. Both end at ${input.deadline}.`,
+          vi: `Trong 14 ngày đầu ra mắt Kallo, bạn có thể làm một hoặc cả hai nhiệm vụ theo thứ tự bất kỳ. Ghi ít nhất 3 bữa mỗi ngày trong 2 ngày khác nhau hoặc mời 2 người bạn chấp nhận lời mời vào Vòng kết nối. Mỗi nhiệm vụ hoàn thành mang lại 7 ngày Premium. Cả hai cùng kết thúc vào ${input.deadline}.`,
+        }[locale]
+      : '');
   const block: Record<EmailLocale, Block> = {
     en: {
       subject: `Your Kallo lucky number is ${n}`,
@@ -81,7 +93,7 @@ export function launchWelcomeEmail(
       lines: [
         'Your lucky number for the weekly draw:',
         'Every week we post a winning number on Kallo’s Instagram, Facebook and Threads. If it’s yours, comment it under the post and send us a screenshot in a DM. The winner gets 30 days of Premium.',
-        'Your first mission starts today. Log at least 3 meals on 2 different days in the next 7 days and we’ll add 7 days of Premium.',
+        ...(details ? [details] : []),
       ],
       cta: OPEN_APP.en,
       note: 'Keep this email. Your number stays the same for every draw.',
@@ -92,14 +104,18 @@ export function launchWelcomeEmail(
       lines: [
         'Con số may mắn của bạn cho đợt bốc thăm hằng tuần:',
         'Mỗi tuần, chúng tôi đăng một con số trúng thưởng trên Instagram, Facebook và Threads của Kallo. Nếu đó là số của bạn, hãy bình luận con số dưới bài đăng và nhắn tin cho chúng tôi kèm ảnh chụp màn hình. Người thắng nhận 30 ngày Premium.',
-        'Nhiệm vụ đầu tiên bắt đầu từ hôm nay. Ghi ít nhất 3 bữa ăn vào 2 ngày khác nhau trong 7 ngày tới, chúng tôi sẽ tặng thêm 7 ngày Premium.',
+        ...(details ? [details] : []),
       ],
       cta: OPEN_APP.vi,
       note: 'Hãy giữ email này. Con số của bạn dùng cho mọi đợt bốc thăm.',
     },
   };
   return render(
-    { key: 'launch_welcome', locale, vars: { lucky_number: String(n) } },
+    {
+      key: 'launch_welcome',
+      locale,
+      vars: { lucky_number: String(n), mission_details: details },
+    },
     block[locale],
     KALLO_APP_STORE_URL,
     { html: luckyNumberBlock(n), text: String(n) }
@@ -113,7 +129,6 @@ export function launchPrizeEmail(locale: EmailLocale): EmailMessage {
       heading: 'You won the draw',
       lines: [
         'Your lucky number came up and we checked your comment. We’ve added 30 days of Premium to your account, after any Premium you already have.',
-        'Your missions wait until the prize runs out, then start again from the beginning.',
       ],
       cta: OPEN_APP.en,
     },
@@ -122,7 +137,6 @@ export function launchPrizeEmail(locale: EmailLocale): EmailMessage {
       heading: 'Bạn đã trúng thưởng',
       lines: [
         'Con số may mắn của bạn đã trúng và chúng tôi đã xác nhận bình luận của bạn. Tài khoản của bạn được cộng 30 ngày Premium, tính sau thời gian Premium bạn đang có.',
-        'Các nhiệm vụ sẽ tạm dừng tới khi hết phần thưởng, rồi bắt đầu lại từ đầu.',
       ],
       cta: OPEN_APP.vi,
     },
@@ -144,8 +158,7 @@ export function missionCompleteEmail(
         subject: 'Mission done: 7 more days of Premium',
         heading: '7 more days of Premium',
         lines: [
-          'You logged 3 meals on 2 different days, so we’ve added 7 days of Premium after the Premium you already have.',
-          'Next mission: get 2 friends to accept your circle invite in the next 7 days and we’ll add 7 more.',
+          'You logged at least 3 meals on each of 2 different days. We’ve added 7 days of Premium to your account.',
         ],
         cta: OPEN_APP.en,
       },
@@ -153,26 +166,25 @@ export function missionCompleteEmail(
         subject: 'Hoàn thành nhiệm vụ: thêm 7 ngày Premium',
         heading: 'Thêm 7 ngày Premium',
         lines: [
-          'Bạn đã ghi 3 bữa ăn vào 2 ngày khác nhau, nên chúng tôi cộng 7 ngày Premium sau thời gian Premium bạn đang có.',
-          'Nhiệm vụ tiếp theo: mời 2 người bạn chấp nhận lời mời vào Vòng kết nối của bạn trong 7 ngày tới để nhận thêm 7 ngày.',
+          'Bạn đã ghi ít nhất 3 bữa mỗi ngày trong 2 ngày khác nhau. Chúng tôi đã cộng 7 ngày Premium vào tài khoản của bạn.',
         ],
         cta: OPEN_APP.vi,
       },
     },
     invite_friends: {
       en: {
-        subject: 'Mission done: another 7 days of Premium',
-        heading: 'Another 7 days of Premium',
+        subject: 'Your Circle invites earned you 7 days of Premium',
+        heading: 'You earned 7 days of Premium',
         lines: [
-          '2 friends accepted your circle invite, so we’ve added 7 more days of Premium. That was the last mission. Thanks for bringing friends along.',
+          'Two friends accepted your Circle invites. We’ve added 7 days of Premium to your account. Thanks for bringing friends along.',
         ],
         cta: OPEN_APP.en,
       },
       vi: {
-        subject: 'Hoàn thành nhiệm vụ: thêm 7 ngày Premium nữa',
-        heading: 'Thêm 7 ngày Premium nữa',
+        subject: 'Bạn nhận được 7 ngày Premium nhờ mời bạn bè',
+        heading: 'Bạn đã nhận 7 ngày Premium',
         lines: [
-          '2 người bạn đã chấp nhận lời mời vào Vòng kết nối của bạn, nên chúng tôi cộng thêm 7 ngày Premium. Đó là nhiệm vụ cuối cùng. Cảm ơn bạn đã rủ bạn bè cùng dùng Kallo.',
+          'Hai người bạn đã chấp nhận lời mời vào Vòng kết nối của bạn. Chúng tôi đã cộng 7 ngày Premium vào tài khoản của bạn. Cảm ơn bạn đã rủ bạn bè cùng dùng Kallo.',
         ],
         cta: OPEN_APP.vi,
       },
@@ -187,12 +199,13 @@ export function missionCompleteEmail(
 
 export function missionReminderEmail(
   locale: EmailLocale,
-  kind: LaunchMissionKind
+  kind: LaunchMissionKind,
+  deadline: string
 ): EmailMessage {
   const goal: Record<LaunchMissionKind, Record<EmailLocale, string>> = {
     log_meals: {
-      en: 'Log at least 3 meals on 2 different days before it ends and we’ll add 7 days of Premium.',
-      vi: 'Ghi ít nhất 3 bữa ăn vào 2 ngày khác nhau trước khi hết hạn để nhận thêm 7 ngày Premium.',
+      en: 'Log at least 3 meals on each of 2 different days to earn 7 days of Premium.',
+      vi: 'Ghi ít nhất 3 bữa mỗi ngày trong 2 ngày khác nhau để nhận thêm 7 ngày Premium.',
     },
     invite_friends: {
       en: 'Get 2 friends to accept your circle invite before it ends and we’ll add 7 days of Premium.',
@@ -201,20 +214,26 @@ export function missionReminderEmail(
   };
   const block: Record<EmailLocale, Block> = {
     en: {
-      subject: 'Your Kallo mission ends in 2 days',
-      heading: '2 days left on your mission',
-      lines: [goal[kind].en],
+      subject:
+        kind === 'log_meals'
+          ? 'Your meal mission ends soon'
+          : 'Your Circle invite mission ends soon',
+      heading: 'Your mission ends soon',
+      lines: [goal[kind].en, `Finish before ${deadline}.`],
       cta: OPEN_APP.en,
     },
     vi: {
-      subject: 'Nhiệm vụ Kallo của bạn còn 2 ngày',
-      heading: 'Nhiệm vụ còn 2 ngày',
-      lines: [goal[kind].vi],
+      subject:
+        kind === 'log_meals'
+          ? 'Nhiệm vụ ghi bữa ăn sắp kết thúc'
+          : 'Nhiệm vụ mời bạn bè sắp kết thúc',
+      heading: 'Nhiệm vụ sắp kết thúc',
+      lines: [goal[kind].vi, `Hoàn thành trước ${deadline}.`],
       cta: OPEN_APP.vi,
     },
   };
   return render(
-    { key: `mission_reminder_${kind}`, locale, vars: {} },
+    { key: `mission_reminder_${kind}`, locale, vars: { deadline } },
     block[locale],
     KALLO_APP_STORE_URL
   );

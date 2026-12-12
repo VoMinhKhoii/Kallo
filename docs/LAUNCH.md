@@ -2,13 +2,13 @@
 
 The launch engine runs the marketing launch: a lucky number for every account, the weekly lucky-number draw, and two missions that add Premium days. The marketing plan it follows is "Waitlist, Lucky Draw & Onboarding Mission System" (2026-12-01).
 
-Code: `lib/domain/launch/` (`store.ts` reads and writes the tables, `outbox.ts` claims and renders emails, `tick.ts` runs one pass). Emails: `lib/infra/email/templates/launch.ts`. SQL functions: `supabase/migrations/20261206190100_launch_engine_functions.sql`.
+The scheduler lives in `lib/domain/launch/`. `store.ts` reads and writes the tables, `outbox.ts` claims and renders emails, and `tick.ts` runs one pass. The email templates live in `lib/infra/email/templates/launch.ts`. The Premium grant function is in `supabase/migrations/20261206190100_launch_engine_functions.sql` and the current prize function is in `supabase/migrations/20261212171916_independent_launch_missions.sql`.
 
 ## Switching it on
 
 Nothing happens until `premium_settings.launch_starts_at` is set and has passed. After that, every run of the 15-minute scheduler (`POST /api/v1/reminders/tick`, which runs reminders and the launch engine side by side) does this:
 
-1. Enrolls every account with a confirmed email that is not enrolled yet: a lucky number from 1 to 999 (numbers repeat on purpose) and Mission 1 starting at that moment. Accounts that exist at launch are enrolled on the first run, so they get the same treatment as new sign-ups.
+1. Enrolls eligible accounts with confirmed emails, including existing accounts. Each gets a lucky number from 1 to 999 (numbers repeat on purpose). Accounts confirmed before the mission deadline also get both missions.
 2. If `premium_settings.waitlist_bonus_days` is above 0, an account whose email is on the confirmed waitlist also gets that many extra Premium days. It is 0 at launch; changing it affects accounts enrolled after the change.
 3. Checks every started, unfinished mission and completes the ones that passed, then fails the ones whose window has closed.
 4. Sends the emails that are due, at most 60 per run, 5 at a time.
@@ -19,12 +19,16 @@ The trial length is still `premium_settings.welcome_days`. The plan is 7 days at
 
 ## Missions
 
-| Mission | Window | Passes when | Reward |
-| --- | --- | --- | --- |
-| `log_meals` | 7 days from enrollment | at least 2 days, in the user's time zone, with at least 3 meals each. A meal counts for the day it was logged for, whenever it was entered, and the whole day the mission starts on counts | 7 days of Premium, then `invite_friends` starts |
-| `invite_friends` | 7 days from Mission 1's completion | 2 friendships the user requested were accepted inside the window | 7 days of Premium |
+Both missions open at `premium_settings.launch_starts_at` and close exactly 14 days (336 hours) later. Everyone shares the deadline, including late signups. Either mission can be completed first. One earns 7 days of Premium and both earn 14 days. Each pays once, even when both pass in the same scheduler run.
 
-A mission that fails is final: there is no second Mission 1, and Mission 2 only exists after Mission 1 passes. An unknown or missing time zone counts days in UTC.
+| Mission | Goal | Reward |
+| --- | --- | --- |
+| `log_meals` | Log at least 3 meals on each of 2 different days in the user's time zone. Both the logged time and entry time must fall inside the campaign. Backfilled meals count toward their logged day. | 7 days of Premium |
+| `invite_friends` | Have 2 friends accept the user's Circle invites during the campaign. | 7 days of Premium |
+
+The launch instant counts and the closing instant is excluded. A delayed scheduler run checks qualifying activity before marking any unfinished missions failed. An unknown or missing time zone falls back to UTC. The join cutoff still controls the draw and waitlist bonus separately. Keep the launch start fixed once enrollment begins.
+
+The migration adds missing missions for eligible participants and rechecks unfinished or previously failed missions against the shared window. Completed missions and existing grants stay intact.
 
 Every reward goes through `grant_launch_premium`, which starts the grant when the user's latest production Premium grant ends (or now), so rewards never overlap a trial, a prize or each other. Each grant has its own `external_ref` (`launch_mission:<mission id>`, `launch_prize:<user id>`, `waitlist_bonus:<user id>`), so a retried run cannot grant twice.
 
@@ -36,9 +40,9 @@ Lucky numbers live in `launch_participants.lucky_number`. To grant a prize after
 SELECT public.grant_launch_prize('<winner email>', '<admin email>');
 ```
 
-It returns `granted`, `no_account` (no account with that email), `not_enrolled` (the account has not been enrolled yet, usually an unconfirmed email) or `already_granted`. A grant adds 30 days of Premium after the user's current Premium and moves every unfinished mission to start when the prize ends, with a fresh window. The next run sends the prize email.
+It returns `granted`, `no_account` (no account with that email), `not_enrolled` (the account has not been enrolled yet, usually an unconfirmed email) or `already_granted`. A grant adds 30 days of Premium after the user's current Premium. The next run sends the prize email.
 
-Progress made before the prize does not carry over, even when the user met the goal minutes earlier and the tick had not completed the mission yet: the prize email says missions start again from the beginning. `completeMission` and `grant_launch_prize` both lock the `launch_participants` row first, so they run one after the other for the same user and cannot deadlock, and `completeMission` only completes a mission whose window has started. `lib/domain/launch/__tests__/prize-race.db.test.ts` runs both orders against a real database.
+Winning leaves mission progress and deadlines unchanged. `completeMission` and `grant_launch_prize` both lock the `launch_participants` row first so simultaneous rewards stack. See `lib/domain/launch/__tests__/prize-race.db.test.ts`.
 
 ## Emails
 
@@ -51,7 +55,7 @@ Each email is claimed by setting its `*_sent_at` column before it is sent, so tw
 | Welcome + lucky number | after enrollment | `launch_participants.welcome_email_sent_at` |
 | Mission reminder | 48 hours or less left on an unfinished mission | `launch_missions.reminder_email_sent_at` |
 
-Emails go out in that order of priority, in the user's `preferred_locale`. Their text can be edited in the admin console (docs/EMAIL.md, "Editable templates").
+Emails go out in that order of priority, in the user's `preferred_locale`. The welcome email includes mission details only while a mission is still open. Reminders show the shared deadline in the user's time zone. Review any admin-edited launch emails for old weekly rules. The welcome template supports `{{mission_details}}` and both reminders require `{{deadline}}` (docs/EMAIL.md, "Editable templates").
 
 The waitlist launch announcement is not part of the engine: it is a campaign in the admin console's Email tab, sent to the confirmed waitlist in batches the founder chooses.
 
