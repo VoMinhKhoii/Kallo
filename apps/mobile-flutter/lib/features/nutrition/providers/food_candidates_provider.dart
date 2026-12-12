@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../services/auth/session_provider.dart';
 import '../../../services/http/api_client.dart';
 import '../../../models/nutrition/nutrition.dart';
 import 'candidates_response.dart';
@@ -17,6 +18,7 @@ final foodCandidatesProvider =
       ref,
       nutrient,
     ) async {
+      requireSignedIn(ref);
       // Keep the resolved pool for the whole session (gcTime: Infinity).
       ref.keepAlive();
 
