@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/drawer';
 import { useIsMobile } from '@/hooks/ui/use-mobile';
 import { cn } from '@/lib/core/ui/cn';
+import { preventComposingEscape } from '@/lib/core/ui/composing-escape';
 
 /**
  * One modal that is a bottom drawer on phones and a centered dialog on wider
@@ -88,6 +89,7 @@ export function ResponsiveSheet({
       >
         {trigger ? <DrawerTrigger asChild>{trigger}</DrawerTrigger> : null}
         <DrawerContent
+          onEscapeKeyDown={preventComposingEscape}
           aria-describedby={undefined}
           onCloseAutoFocus={handleCloseAutoFocus}
           className={cn(
@@ -113,6 +115,7 @@ export function ResponsiveSheet({
         onCloseAutoFocus={handleCloseAutoFocus}
         showCloseButton={false}
         onEscapeKeyDown={(event) => {
+          preventComposingEscape(event);
           if (!dismissible) event.preventDefault();
         }}
         onPointerDownOutside={(event) => {

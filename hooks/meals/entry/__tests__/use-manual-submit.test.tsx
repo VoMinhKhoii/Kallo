@@ -87,6 +87,26 @@ describe('useManualSubmit — the md+ composer rows', () => {
     expect(inputRef.current.clear).not.toHaveBeenCalled();
   });
 
+  it.each([
+    false,
+    true,
+  ])('settles a hidden composer with edits %s', async (edited) => {
+    const submitted = composer(rows).current;
+    const inputRef: { current: MealInputHandle | null } = {
+      current: submitted,
+    };
+    const saving = Promise.withResolvers<void>();
+    const { result } = renderHook(() =>
+      useManualSubmit({ inputRef, save: () => saving.promise, isSaving: false })
+    );
+    result.current();
+    if (edited) submitted.getManualName = () => 'New meal';
+    inputRef.current = null;
+    saving.resolve();
+    await saving.promise;
+    expect(submitted.clear).toHaveBeenCalledTimes(edited ? 0 : 1);
+  });
+
   it('keeps the rows when the save fails', async () => {
     const save = vi.fn<ManualSave>(async () => {
       throw new Error('offline');

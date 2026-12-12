@@ -58,9 +58,9 @@ export function useManualSubmit(args: {
     const name = input.getManualName();
     save(items, name).then(
       () => {
-        const current = inputRef.current;
+        const current = inputRef.current ?? input;
         if (
-          current?.getManualRows() === rows &&
+          current.getManualRows() === rows &&
           current.getManualName() === name
         ) {
           input.clear();
