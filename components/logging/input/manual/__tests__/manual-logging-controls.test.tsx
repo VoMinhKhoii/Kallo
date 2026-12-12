@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -193,9 +193,30 @@ describe('ManualLoggingControls', () => {
       'manualLogging.searchPlaceholder'
     );
     await user.click(input);
+    expect(fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })).toBe(true);
+    expect(input).toHaveValue('');
     await user.keyboard('{ArrowDown}{Enter}');
 
     expect(input).toHaveValue('Thịt gà ta');
+  });
+
+  it('Enter picks nothing while the list belongs to an earlier search', async () => {
+    mockUseIngredientSearch.mockReturnValue({
+      data: [riceResult, chickenResult],
+      isFetching: true,
+      isForEarlierQuery: true,
+    });
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    const input = screen.getByPlaceholderText(
+      'manualLogging.searchPlaceholder'
+    );
+    await user.type(input, 'egg{Enter}');
+
+    expect(input).toHaveValue('egg');
+    expect(screen.queryByText('Cơm trắng', { selector: 'p' })).toBeNull();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 
   it('computes live row kcal and totals from grams', async () => {

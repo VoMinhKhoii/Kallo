@@ -6,11 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../http/api_client.dart';
 import 'push_channel.dart';
 
-/// Where device tokens are registered / released (Phase 5 of the notification
-/// design). POST is an upsert keyed on the token — the OS hands one token to
-/// whoever signs in next, so re-posting simply reassigns the owner.
-const String kPushTokensPath = '/api/v1/notifications/push-tokens';
-
 /// The shortest gap between two foreground check-ins. The reminder gates read
 /// "opened in the last 45 minutes", so five minutes of slack is plenty and
 /// keeps flipping between apps from posting on every switch.
@@ -53,10 +48,7 @@ class PushService {
   /// slow POST cannot land after the DELETE and resurrect the token.
   Future<void>? _inflight;
 
-  /// The last token the server actually accepted. The DELETE matches on the
-  /// stored row, so releasing [_token] — which may be a rotation that never
-  /// got posted — would match nothing and strand the real registration.
-  String? _registered;
+  final _tokensToRelease = <String>{};
 
   /// When the server last accepted a registration — [checkIn] spaces its
   /// re-posts by [kCheckInInterval] from this.
@@ -165,17 +157,25 @@ class PushService {
     _active = false;
     final pending = _inflight;
     if (pending != null) await pending;
-    final token = _registered;
-    if (token == null) return;
+    final tokens = _tokensToRelease.toList();
+    _tokensToRelease.clear();
+    await Future.wait(tokens.map(_releaseToken));
+  }
+
+  Future<void> _releaseToken(String token) async {
+    try {
+      await _deleteToken(token).timeout(const Duration(seconds: 3));
+    } catch (error) {
+      _tokensToRelease.add(token);
+      debugPrint('[push] token release failed: $error');
+    }
+  }
+
+  Future<void> _deleteToken(String token) async {
     try {
       await _api.delete<dynamic>(kPushTokensPath, {'token': token});
-      // Only what this DELETE released — a re-registration mid-flight may have
-      // already claimed a newer token that is still live on the server.
-      if (_registered == token) _registered = null;
-    } catch (error) {
-      // Left in place so the next sign-out retries it; a lost DELETE otherwise
-      // leaves the signed-out device receiving pushes forever.
-      debugPrint('[push] token release failed: $error');
+    } finally {
+      if (_active && _token == token) unawaited(_postToken(token));
     }
   }
 
@@ -239,12 +239,12 @@ class PushService {
     if (!_active) return;
     try {
       final timeZone = await _timeZone();
+      _tokensToRelease.add(token);
       await _api.post<dynamic>(kPushTokensPath, {
         'token': token,
         'platform': 'ios',
         if (timeZone != null) 'timeZone': timeZone,
       });
-      _registered = token;
       _lastPostedAt = DateTime.now();
     } catch (error) {
       debugPrint('[push] token registration failed: $error');

@@ -296,6 +296,8 @@ describe('relog `/` flow', () => {
     type(textarea, 'xem /pho');
     await screen.findAllByRole('option');
 
+    fireEvent.keyDown(textarea, { key: 'Enter', keyCode: 229 });
+    expect(textarea.value).toBe('xem /pho');
     key(textarea, 'Enter');
 
     // The token is replaced by the dish name in place — the pick is visible

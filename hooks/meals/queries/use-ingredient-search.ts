@@ -22,13 +22,21 @@ async function fetchIngredients(q: string): Promise<IngredientSearchResult[]> {
 }
 
 export function useIngredientSearch(query: string, enabled: boolean) {
-  const q = useDebouncedValue(query.trim(), DEBOUNCE_MS);
+  const typed = query.trim();
+  const q = useDebouncedValue(typed, DEBOUNCE_MS);
 
-  return useQuery<IngredientSearchResult[]>({
+  const { data, isFetching, isError } = useQuery({
     queryKey: ['ingredient-search', q],
-    queryFn: () => fetchIngredients(q),
+    queryFn: async () => ({ query: q, results: await fetchIngredients(q) }),
     enabled,
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
   });
+
+  return {
+    data: data?.results,
+    isFetching,
+    isError,
+    isForEarlierQuery: data !== undefined && data.query !== typed,
+  };
 }

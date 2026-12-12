@@ -4,6 +4,7 @@ import { Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
+import { isComposingKey } from '@/lib/core/ui/input-composition';
 import { MEAL_TEXT_MAX_LENGTH } from '@/lib/core/validation/meal';
 
 // The NL-refine is submitted as `${rawInput} (${correction})` — the joining
@@ -64,6 +65,7 @@ export function RefineField({
           value={correction}
           onChange={(event) => setCorrection(event.target.value)}
           onKeyDown={(event) => {
+            if (isComposingKey(event.nativeEvent)) return;
             if (event.key === 'Enter') {
               event.preventDefault();
               submitRefine();
