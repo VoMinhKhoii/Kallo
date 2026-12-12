@@ -6,7 +6,7 @@ import type { GroundedEstimation } from '@/lib/ai/pipeline/contracts/schemas/gro
 // output does NOT fire; the gate's own suite is `completeness-gate.test.ts`.
 import { resolveCompletenessGate } from '@/lib/ai/pipeline/resolve/completeness-gate';
 import { __testing as nutritionTesting } from '@/lib/ai/pipeline/resolve/macro-resolution';
-import { bridgeV2ToV1 } from '@/lib/ai/pipeline/resolve/resolve';
+import { resolveGroundedMeal } from '@/lib/ai/pipeline/resolve/resolve';
 import { ZERO_TRIPLE } from '@/lib/ai/pipeline/resolve/verdicts';
 import {
   groundedAccepted,
@@ -15,7 +15,7 @@ import {
   v2Decomp,
 } from './bridge-fixtures';
 
-describe('bridgeV2ToV1 — accepted verdict', () => {
+describe('resolveGroundedMeal — accepted verdict', () => {
   it('derives edible resolvedGrams from grossG and refusePct', () => {
     const v2: MealDecompositionV2 = {
       isFood: true,
@@ -46,7 +46,7 @@ describe('bridgeV2ToV1 — accepted verdict', () => {
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2,
       matches: [{ ingredientIndex: 0, candidates: [] }],
       grounded,
@@ -95,7 +95,7 @@ describe('bridgeV2ToV1 — accepted verdict', () => {
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2,
       matches: [{ ingredientIndex: 0, candidates: [] }],
       grounded,
@@ -158,7 +158,7 @@ describe('bridgeV2ToV1 — accepted verdict', () => {
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2,
       matches: [{ ingredientIndex: 0, candidates: [] }],
       grounded,
@@ -185,7 +185,7 @@ describe('bridgeV2ToV1 — accepted verdict', () => {
   });
 
   it('produces a v1 decomposition with grams from Call 2 and weightBasis omitted for cooked candidates', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedAccepted(),
@@ -205,7 +205,7 @@ describe('bridgeV2ToV1 — accepted verdict', () => {
   });
 
   it('builds a MatchedIngredient with run-scoped ingredientId from the accepted candidate', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedAccepted(),
@@ -220,7 +220,7 @@ describe('bridgeV2ToV1 — accepted verdict', () => {
   });
 
   it('emits exactly one verdict per ingredient and no unmatched entries', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedAccepted(),
@@ -235,7 +235,7 @@ describe('bridgeV2ToV1 — accepted verdict', () => {
   it('forces weightBasis="raw" when accepted candidate has dbState="raw"', () => {
     const matches = matchResultWithCandidate();
     matches[0].candidates[0].info.state = 'raw';
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches,
       grounded: groundedAccepted(),
@@ -247,7 +247,7 @@ describe('bridgeV2ToV1 — accepted verdict', () => {
   });
 });
 
-describe('bridgeV2ToV1 — rejected verdict ("none")', () => {
+describe('resolveGroundedMeal — rejected verdict ("none")', () => {
   it('treats the ingredient as unmatched and records rejectReason', () => {
     const grounded: GroundedEstimation = {
       mealItems: [
@@ -269,7 +269,7 @@ describe('bridgeV2ToV1 — rejected verdict ("none")', () => {
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded,
@@ -284,7 +284,7 @@ describe('bridgeV2ToV1 — rejected verdict ("none")', () => {
   });
 });
 
-describe('bridgeV2ToV1 — unmatched (no candidates emitted)', () => {
+describe('resolveGroundedMeal — unmatched (no candidates emitted)', () => {
   it('routes Call 2 macros verbatim via the unmatched path', () => {
     const matchesNoCands: IngredientV2MatchResult[] = [
       { ingredientIndex: 0, candidates: [] },
@@ -307,7 +307,7 @@ describe('bridgeV2ToV1 — unmatched (no candidates emitted)', () => {
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchesNoCands,
       grounded,
@@ -321,9 +321,9 @@ describe('bridgeV2ToV1 — unmatched (no candidates emitted)', () => {
   });
 });
 
-describe('bridgeV2ToV1 — Call 2 macros into v1 nutrition shape', () => {
+describe('resolveGroundedMeal — Call 2 macros into v1 nutrition shape', () => {
   it('synthesizes a v1 RawNutritionAdjustment with the same names + macros', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedAccepted(),
@@ -335,7 +335,7 @@ describe('bridgeV2ToV1 — Call 2 macros into v1 nutrition shape', () => {
   });
 });
 
-describe('bridgeV2ToV1 — matched P/C/kcal are DB-anchored regardless of LLM values', () => {
+describe('resolveGroundedMeal — matched P/C/kcal are DB-anchored regardless of LLM values', () => {
   // Every triple is now schema-REQUIRED (the D3 optionality is reverted). For
   // a matched-without-prep-notes ingredient the model emits cheap placeholder
   // triples; the server anchors P/C/kcal from the DB row, so the resolved
@@ -364,7 +364,7 @@ describe('bridgeV2ToV1 — matched P/C/kcal are DB-anchored regardless of LLM va
   }
 
   it('bridges a placeholder-triple matched ingredient; grams + fat preserved', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedPlaceholders(),
@@ -432,7 +432,7 @@ describe('bridgeV2ToV1 — matched P/C/kcal are DB-anchored regardless of LLM va
   });
 });
 
-describe('bridgeV2ToV1 — unmatched macro plausibility (all triples required)', () => {
+describe('resolveGroundedMeal — unmatched macro plausibility (all triples required)', () => {
   const matchesNoCands: IngredientV2MatchResult[] = [
     { ingredientIndex: 0, candidates: [] },
   ];
@@ -472,7 +472,7 @@ describe('bridgeV2ToV1 — unmatched macro plausibility (all triples required)',
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2SingleIngredient('nước lọc'),
       matches: matchesNoCands,
       grounded,
@@ -504,7 +504,7 @@ describe('bridgeV2ToV1 — unmatched macro plausibility (all triples required)',
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2SingleIngredient('ức gà'),
       matches: matchesNoCands,
       grounded,
@@ -538,7 +538,7 @@ describe('bridgeV2ToV1 — unmatched macro plausibility (all triples required)',
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedSlimMatched,
@@ -553,7 +553,7 @@ describe('bridgeV2ToV1 — unmatched macro plausibility (all triples required)',
   });
 });
 
-describe('bridgeV2ToV1 — selectedCandidateId out of range', () => {
+describe('resolveGroundedMeal — selectedCandidateId out of range', () => {
   it('treats invalid candidate ids as rejected with reason for telemetry', () => {
     const grounded: GroundedEstimation = {
       mealItems: [
@@ -574,7 +574,7 @@ describe('bridgeV2ToV1 — selectedCandidateId out of range', () => {
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded,
@@ -586,11 +586,11 @@ describe('bridgeV2ToV1 — selectedCandidateId out of range', () => {
   });
 });
 
-describe('bridgeV2ToV1 — unresolved (Call 2 dropped the ingredient)', () => {
+describe('resolveGroundedMeal — unresolved (Call 2 dropped the ingredient)', () => {
   it('emits no 1g placeholder row and marks the ingredient unresolved_estimate', () => {
     // Call 2 returned NO grounded estimate for this ingredient (verdict=missing).
     const grounded: GroundedEstimation = { mealItems: [] };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded,
@@ -614,7 +614,7 @@ describe('bridgeV2ToV1 — unresolved (Call 2 dropped the ingredient)', () => {
   });
 
   it('classifies a resolved matched ingredient as ok', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedAccepted(),
@@ -625,7 +625,7 @@ describe('bridgeV2ToV1 — unresolved (Call 2 dropped the ingredient)', () => {
   });
 });
 
-describe('bridgeV2ToV1 — case-insensitive name matching', () => {
+describe('resolveGroundedMeal — case-insensitive name matching', () => {
   it('pairs v2 decomp (capitalized) with grounded output (lowercase) correctly', () => {
     // Mimics what happens in production: the orchestrator capitalizes
     // decomposition names before sending to Call 2, but the LLM may echo
@@ -662,7 +662,7 @@ describe('bridgeV2ToV1 — case-insensitive name matching', () => {
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2,
       matches: matchResultWithCandidate(),
       grounded,
@@ -674,9 +674,9 @@ describe('bridgeV2ToV1 — case-insensitive name matching', () => {
   });
 });
 
-describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
+describe('resolveGroundedMeal — Phase 3 portion-resolution anchor', () => {
   it('OVERRIDES the LLM grams with the resolver anchor (steps 1–4)', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedAccepted(), // Call 2 said 150g
@@ -696,7 +696,7 @@ describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
   });
 
   it('keeps the LLM grams when the resolver deferred (llm_range)', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedAccepted(),
@@ -715,7 +715,7 @@ describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
   });
 
   it('labels unresolved_estimate + ambiguous_food but still ships on the LLM grams', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedAccepted(),
@@ -764,7 +764,7 @@ describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
         },
       ],
     };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches,
       grounded,
@@ -788,7 +788,7 @@ describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
   });
 
   it('leaves macros untouched when the LLM grams stand', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: [{ ingredientIndex: 0, candidates: [] }],
       grounded: groundedAccepted(),
@@ -806,7 +806,7 @@ describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
     // 4.5 kcal, 0P, 0C). Call 2 supplied a complete triple here, so the row
     // must ship via the LLM path rather than be dropped.
     const matches = nullNutritionMatch();
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches,
       grounded: groundedAccepted(),
@@ -827,7 +827,7 @@ describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
     grounded.mealItems[0].ingredients[0].proteinG = { low: 0, mid: 0, high: 0 };
     grounded.mealItems[0].ingredients[0].carbohydrateG = ZERO_TRIPLE;
     grounded.mealItems[0].ingredients[0].fatG = { low: 0, mid: 0, high: 0 };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: nullNutritionMatch(),
       grounded,
@@ -848,7 +848,7 @@ describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
     ing.grossG = 14; // a pat of butter: fat is ~80% of the mass
     ing.refusePct = 0;
     ing.fatG = { low: 10, mid: 11, high: 12 };
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: [{ ingredientIndex: 0, candidates: [] }],
       grounded,
@@ -859,7 +859,7 @@ describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
   });
 
   it('withholds an explicit zero count so it never yields calories', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedAccepted(),
@@ -883,7 +883,7 @@ describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
   it('withholds a row only when there is nothing to scale', () => {
     // Call 2 dropped the ingredient entirely (verdict='missing'): no grams and
     // no macros, so neither a matched nor a nutrition row can be synthesized.
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: { mealItems: [{ mealItemName: 'phở bò', ingredients: [] }] },
@@ -896,7 +896,7 @@ describe('bridgeV2ToV1 — Phase 3 portion-resolution anchor', () => {
   });
 });
 
-describe('bridgeV2ToV1 — carb-staple floor (bánh ướt chả bò)', () => {
+describe('resolveGroundedMeal — carb-staple floor (bánh ướt chả bò)', () => {
   it('still labels an unmatched staple with C≈0, but ships it instead of clarifying', () => {
     const v2: MealDecompositionV2 = {
       isFood: true,
@@ -945,7 +945,12 @@ describe('bridgeV2ToV1 — carb-staple floor (bánh ướt chả bò)', () => {
         },
       ],
     };
-    const out = bridgeV2ToV1({ v2, matches, grounded, mealContext: 'm' });
+    const out = resolveGroundedMeal({
+      v2,
+      matches,
+      grounded,
+      mealContext: 'm',
+    });
 
     const banhUot = out.plausibility.find(
       (p) => p.ingredientName === 'bánh ướt'
@@ -970,7 +975,7 @@ describe('bridgeV2ToV1 — carb-staple floor (bánh ướt chả bò)', () => {
   });
 });
 
-describe('bridgeV2ToV1 — unmatched staple with an explicit zero carb (mì gói)', () => {
+describe('resolveGroundedMeal — unmatched staple with an explicit zero carb (mì gói)', () => {
   // Prod incident "mì gói sứa": retrieval found nothing for the noodles, and
   // Call 2 OMITTED `carbohydrateG` (then optional) — the absence became a
   // persisted C:0g / 412 kcal. The schema now REQUIRES every triple, so the
@@ -1017,7 +1022,7 @@ describe('bridgeV2ToV1 — unmatched staple with an explicit zero carb (mì gói
   }
 
   it('ships an explicit C:0 staple and flags it in plausibility telemetry', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: miGoiDecomp(),
       matches: [{ ingredientIndex: 0, candidates: [] }],
       grounded: miGoiGrounded('mì gói', ZERO_TRIPLE),
@@ -1032,7 +1037,7 @@ describe('bridgeV2ToV1 — unmatched staple with an explicit zero carb (mì gói
   });
 
   it('ships a staple with real carbs as plain ok', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: miGoiDecomp(),
       matches: [{ ingredientIndex: 0, candidates: [] }],
       grounded: miGoiGrounded('mì gói', { low: 50, mid: 55, high: 60 }),
@@ -1049,7 +1054,7 @@ describe('bridgeV2ToV1 — unmatched staple with an explicit zero carb (mì gói
   it('does not flag an EXEMPT `mì` word with zero carbs (mì chính = MSG)', () => {
     // `viWord('mì')` matches "mì chính", but the exempt list rescues it —
     // MSG genuinely has no carbs.
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: miGoiDecomp('mì chính'),
       matches: [{ ingredientIndex: 0, candidates: [] }],
       grounded: {

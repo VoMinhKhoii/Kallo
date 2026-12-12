@@ -140,8 +140,8 @@ vi.mock('@/lib/ai/pipeline/telemetry/logging', () => ({
   logPipelineEnd: (...args: unknown[]) => mockLogPipelineEnd(...args),
 }));
 
-vi.mock('@/lib/ai/pipeline/analyze-meal', () => ({
-  analyzeMeal: (...args: unknown[]) => mockAnalyzeMeal(...args),
+vi.mock('@/lib/ai/pipeline/grounded/orchestrator', () => ({
+  analyzeMealV2: (...args: unknown[]) => mockAnalyzeMeal(...args),
 }));
 
 vi.mock('@/lib/ai/matching/unmatched-log', () => ({
@@ -1532,9 +1532,11 @@ describe('POST /api/analyze-meal', () => {
         _db: unknown,
         _gemini: unknown,
         _emit: unknown,
-        trace: { promptVersionsUsed: Map<string, string> }
+        {
+          traceContext,
+        }: { traceContext: { promptVersionsUsed: Map<string, string> } }
       ) => {
-        trace.promptVersionsUsed.set('decomposition', 'v2');
+        traceContext.promptVersionsUsed.set('decomposition-grounded', 'v2');
         return { success: true, data: mockPipelineData };
       }
     );
@@ -1548,7 +1550,7 @@ describe('POST /api/analyze-meal', () => {
       expect.any(Number),
       expect.anything(),
       undefined,
-      { decomposition: 'v2' },
+      { 'decomposition-grounded': 'v2' },
       { result: mockPipelineData }
     );
   });

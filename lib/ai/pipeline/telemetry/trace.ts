@@ -110,6 +110,11 @@ export interface BuildLlmStageTraceContext {
   promptVersionsUsed: Map<string, string>;
 }
 
+export interface AnalyzeMealTraceContext extends BuildLlmStageTraceContext {
+  requestId: string;
+  userId: string;
+}
+
 export function buildLlmStageTrace(args: {
   trace: BuildLlmStageTraceContext | undefined;
   stageLogId: string;

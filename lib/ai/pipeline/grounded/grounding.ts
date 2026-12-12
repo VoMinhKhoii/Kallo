@@ -8,10 +8,10 @@
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
 import { dropWholeDishRowsFromParts } from '@/lib/ai/matching/rank/part-vs-dish';
 import type { StreamedMatching } from '@/lib/ai/matching/streamed-matching';
-import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import { MATCHING_TIMEOUT_MS } from '@/lib/ai/pipeline/config/stage-timeouts';
 import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
+import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import { riceBowlFor } from '@/lib/ai/portion/data/rice-bowls';
 import { resolvePortionsForCallTwo } from '@/lib/ai/portion/ingredient-portion';
 import type { PortionResolution } from '@/lib/ai/portion/types';

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   createCompactIdSequence,
   isCompactPipelineId,
-  isLegacyPipelineUuid,
 } from '@/lib/ai/pipeline/contracts/compact-id';
 
 describe('createCompactIdSequence', () => {
@@ -30,12 +29,5 @@ describe('pipeline id predicates', () => {
     expect(isCompactPipelineId('i42')).toBe(true);
     expect(isCompactPipelineId('meal-1')).toBe(false);
     expect(isCompactPipelineId('m0')).toBe(false);
-  });
-
-  it('recognizes legacy UUIDs for migration normalization', () => {
-    expect(isLegacyPipelineUuid('11111111-1111-4111-8111-111111111111')).toBe(
-      true
-    );
-    expect(isLegacyPipelineUuid('m1')).toBe(false);
   });
 });

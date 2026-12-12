@@ -91,7 +91,7 @@ export function extractCompletedGroundedMealItems(
 
 /**
  * Resolve a streamed v2 meal item into the v1 `MealItemNutrition` shape with
- * server-anchored macros applied. Mirrors `bridgeV2ToV1` per-ingredient but
+ * server-anchored macros applied. Mirrors `resolveGroundedMeal` per-ingredient but
  * works on ONE meal item at a time, on the fly.
  *
  * For each ingredient in the streamed item:
@@ -277,7 +277,7 @@ export interface MealItemOffset {
   flatIngredientStart: number;
   /**
    * The dish's key in the streamed `item_name` id map, built the way final
-   * assembly looks it up (`bridgeV2ToV1`): the decomposition's own spelling
+   * assembly looks it up (`resolveGroundedMeal`): the decomposition's own spelling
    * and its occurrence among identical spellings. Streaming reads the id
    * through this key, so `item_macros` and the final result never disagree.
    */

@@ -48,7 +48,7 @@ export interface VerdictPerIngredient {
  * Per-ingredient plausibility trail (flat order, one entry per decomposed
  * ingredient). TELEMETRY ONLY — it does not gate: an `unresolved_estimate`
  * ingredient still ships with real grams and the user corrects the portion with
- * the visual picker. Only `bridgeV2ToV1`'s no-data carve-out withholds a row.
+ * the visual picker. Only `resolveGroundedMeal`'s no-data carve-out withholds a row.
  */
 export interface PlausibilityPerIngredient {
   mealItemIdx: number;
@@ -68,16 +68,13 @@ export interface PlausibilityPerIngredient {
   unresolvedReason?: 'ambiguous_food' | 'unresolved_portion' | 'explicit_zero';
 }
 
-export interface V2BridgeOutput {
-  /** v1-shape decomposition with run-scoped IDs and grams emitted by Call 2. */
+export interface ResolvedMeal {
   decomposition: MealDecompositionWithIds;
   /** Matched ingredients with DB-anchored per_100g and run-scoped IDs. */
   matched: MatchedIngredient[];
   /** Unmatched ingredients (no candidates OR verdict=rejected). */
   unmatched: UnmatchedIngredient[];
-  /** v1-shape RawNutritionAdjustment built from Call 2 macros. */
   rawNutrition: RawNutritionAdjustment;
-  /** Per-ingredient verdict trail for telemetry / shadow-divergence dashboards. */
   verdicts: VerdictPerIngredient[];
   /** Per-ingredient plausibility classification (Phase 1 silent-zero kill). */
   plausibility: PlausibilityPerIngredient[];

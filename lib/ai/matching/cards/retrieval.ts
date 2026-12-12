@@ -190,10 +190,6 @@ function toMatchInfo(
 export const MATCH_EXPIRED = 'expired' as const;
 
 /**
- * Candidates per ingredient; `null` when card retrieval is not ready (the
- * caller's legacy matcher runs, with time left); MATCH_EXPIRED when the
- * deadline passed (the caller leaves the ingredients unmatched).
- *
  * The whole call is bounded by `deadlineAt` and by CALL_BUDGET_MS from its
  * start: the catalog wait, the vector arm and the nutrition fetch each get
  * only what is left (the arm leaves NUTRITION_RESERVE_MS), so a cold start

@@ -10,7 +10,6 @@
  */
 
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
-import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import type { ModelProfile } from '@/lib/ai/pipeline/config/model-profile';
 import { NUTRITION_TIMEOUT_MS } from '@/lib/ai/pipeline/config/stage-timeouts';
 import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
@@ -21,6 +20,7 @@ import {
 } from '@/lib/ai/pipeline/estimator/gemini-estimator';
 import type { GroundedEstimator } from '@/lib/ai/pipeline/estimator/types';
 import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
+import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import { buildLlmStageTrace } from '@/lib/ai/pipeline/telemetry/trace';
 import type { MealItemWithCandidates } from '@/lib/ai/prompts/build/grounded-candidates';
 import { promptTraceName, resolvePromptLocale } from '@/lib/ai/prompts/locale';

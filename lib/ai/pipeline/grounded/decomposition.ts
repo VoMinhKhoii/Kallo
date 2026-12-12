@@ -7,7 +7,6 @@ import {
   createStreamedMatching,
   type StreamedMatching,
 } from '@/lib/ai/matching/streamed-matching';
-import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import { readBooleanEnv } from '@/lib/ai/pipeline/config/feature-flags';
 import type { ModelProfile } from '@/lib/ai/pipeline/config/model-profile';
 import { DECOMPOSITION_TIMEOUT_MS } from '@/lib/ai/pipeline/config/stage-timeouts';
@@ -17,6 +16,7 @@ import {
 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type { EstimatorAttemptUsage } from '@/lib/ai/pipeline/estimator/types';
 import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
+import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import { buildLlmStageTrace } from '@/lib/ai/pipeline/telemetry/trace';
 import {
   buildDecompositionV2Prompt,

@@ -3,7 +3,7 @@
  *
  * Two questions get asked about every ingredient on the v2 bridge path, and
  * before this module they were answered in three different shapes scattered
- * through `bridgeV2ToV1`:
+ * through `resolveGroundedMeal`:
  *   1. is there ANY real macro source, or would a row carry only zeros?
  *   2. are Call 2's absolute triples scoped to the mass we are actually
  *      shipping, or did a server portion anchor override it?

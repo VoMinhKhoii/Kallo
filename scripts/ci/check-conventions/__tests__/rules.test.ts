@@ -305,7 +305,7 @@ describe('paths named in docs', () => {
 
   it('reads backticked repo paths and nothing else', () => {
     const markdown = [
-      'See `lib/ai/pipeline/analyze-meal.ts:42` and `docs/adr/`.',
+      'See `lib/ai/pipeline/precise-analysis.ts:42` and `docs/adr/`.',
       'Also `components/logging/feed/{feed-area,feed-cards}.tsx`,',
       '`lib/ai/provider/client.ts:resolveGeminiProvider` and `docs/DATA.md#floors`.',
       'Not paths: `bun run test`, `@/lib/core/ui/cn`, `components/<feature>/`,',
@@ -314,7 +314,7 @@ describe('paths named in docs', () => {
       '`docs/adr/NNNN-the-decision.md`, `lib`, `unknown/folder/file.ts`.',
     ].join('\n');
     expect(repoPathsIn(markdown, roots)).toEqual([
-      'lib/ai/pipeline/analyze-meal.ts',
+      'lib/ai/pipeline/precise-analysis.ts',
       'docs/adr',
       'components/logging/feed/feed-area.tsx',
       'components/logging/feed/feed-cards.tsx',
@@ -326,13 +326,13 @@ describe('paths named in docs', () => {
   const known = {
     roots,
     paths: new Set([
-      'lib/ai/pipeline/analyze-meal.ts',
+      'lib/ai/pipeline/precise-analysis.ts',
       'apps/mobile-flutter/lib/shell/window',
       'docs/adr/README.md',
     ]),
   };
   const markdown =
-    '`lib/ai/pipeline/analyze-meal.ts` `lib/shell/window/` `lib/gone.ts` `docs/adr/README.md` `lib/data/`';
+    '`lib/ai/pipeline/precise-analysis.ts` `lib/shell/window/` `lib/gone.ts` `docs/adr/README.md` `lib/data/`';
 
   it('resolves a path against the Flutter app only in a mobile doc', () => {
     expect(deadPaths(markdown, 'apps/mobile-flutter/AGENTS.md', known)).toEqual(

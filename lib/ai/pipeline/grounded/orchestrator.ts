@@ -1,18 +1,4 @@
-/**
- * The grounded (v2) run — the entry `lib/ai/pipeline/analyze-meal.ts` dispatches
- * to. Sequences four stages, one file each, and owns nothing but the wiring
- * between them:
- *   1. `decomposition.ts` — Call 1: ingredient names + prep hints, no grams.
- *   2. `grounding.ts`     — top-K DB candidates + server-resolved portions.
- *   3. `call-two/`        — Call 2: CRAG verdicts, grams, bounded macros.
- *   4. `assembly.ts`      — bridge → reconcile → assemble the PipelineResult.
- *
- * Cross-cutting: `stage-log.ts` (admin timeline), `escalation.ts` (anomaly pass
- * + gated re-run), `run-record.ts` (console telemetry + `pipeline_runs`).
- */
-
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
-import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import { resolveModelProfile } from '@/lib/ai/pipeline/config/model-profile';
 import { isPortionVesselEnabled } from '@/lib/ai/pipeline/config/portion-vessel-flag';
 import {
@@ -22,8 +8,9 @@ import {
 import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type { GroundedEstimator } from '@/lib/ai/pipeline/estimator/types';
 import { resolveCompletenessGate } from '@/lib/ai/pipeline/resolve/completeness-gate';
-import type { bridgeV2ToV1 } from '@/lib/ai/pipeline/resolve/resolve';
+import type { resolveGroundedMeal } from '@/lib/ai/pipeline/resolve/resolve';
 import { initV2BudgetAccounting } from '@/lib/ai/pipeline/telemetry/budget';
+import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import { riceBowlFor } from '@/lib/ai/portion/data/rice-bowls';
 import type { PortionResolution } from '@/lib/ai/portion/types';
 import { resolveVesselEnvelope } from '@/lib/ai/portion/vessel/envelope';
@@ -48,12 +35,6 @@ import { recordV2RunTelemetry } from './run-record';
 export interface AnalyzeMealV2Options {
   /** Optional Call 2 temperature (default 0, so the same meal gives the same answer on Gemini; Claude ignores it). */
   call2Temperature?: number;
-  /**
-   * Request-level trace context (user id, request id, db handle). When
-   * present, the v2 orchestrator persists a `pipeline_runs` row so the
-   * admin/audit dashboards and shadow-runner infrastructure observe v2
-   * runs alongside v1.
-   */
   traceContext?: AnalyzeMealTraceContext;
   /** Read-only internals used by the offline eval harness. */
   onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
@@ -70,18 +51,12 @@ export interface V2PipelineDiagnostics {
   decomposition: MealDecompositionV2;
   matchResults: IngredientV2MatchResult[];
   portionResolutions: PortionResolution[];
-  verdicts: ReturnType<typeof bridgeV2ToV1>['verdicts'];
+  verdicts: ReturnType<typeof resolveGroundedMeal>['verdicts'];
   /** Per-ingredient plausibility trail — lets consumers (eval harness) tell a
    *  FLAGGED zero (genuinely_noncaloric, unresolved_estimate) from a silent one. */
-  plausibility: ReturnType<typeof bridgeV2ToV1>['plausibility'];
+  plausibility: ReturnType<typeof resolveGroundedMeal>['plausibility'];
 }
 
-/**
- * Run the v2 pipeline end-to-end. Mirrors `analyzeMeal` from v1 in signature
- * (minus `traceContext` / `options.shadow` which are v1-shadow-specific) so
- * the dispatch at v1's analyzeMeal can swap implementations behind the
- * feature flag.
- */
 export async function analyzeMealV2(
   rawInput: string,
   userContext: UserContext,
