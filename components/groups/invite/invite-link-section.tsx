@@ -23,8 +23,7 @@ export function InviteLinkSection() {
   const locale = useLocale();
   const { data: profile, isLoading } = useMyProfile();
   const saveProfile = useSaveProfile();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState<{ handle: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   if (isLoading || !profile) {
@@ -46,7 +45,10 @@ export function InviteLinkSection() {
     }
   };
 
-  const normalized = draft.trim().toLowerCase().replace(/^@+/, '');
+  const normalized = (draft?.handle ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, '');
   const validation =
     normalized.length === 0 ? null : validateHandle(normalized);
   const canSave =
@@ -70,7 +72,7 @@ export function InviteLinkSection() {
       { handle: normalized },
       {
         onSuccess: () => {
-          setEditing(false);
+          setDraft((current) => (current === draft ? null : current));
           toast.success(t('endSaved'));
         },
         onError: (error) => {
@@ -82,8 +84,7 @@ export function InviteLinkSection() {
   };
 
   const startEdit = () => {
-    setDraft(profile.handle);
-    setEditing(true);
+    setDraft({ handle: profile.handle });
   };
 
   return (
@@ -94,20 +95,21 @@ export function InviteLinkSection() {
       </p>
 
       <div className="flex items-stretch gap-2">
-        {editing ? (
+        {draft ? (
           <div className="relative flex-1">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-sans-display text-[13px] text-kallo-text-muted">
               …/invite/
             </span>
             <Input
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              value={draft.handle}
+              onChange={(event) => setDraft({ handle: event.target.value })}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
                 if (event.key === 'Enter') {
                   event.preventDefault();
                   save();
                 }
-                if (event.key === 'Escape') setEditing(false);
+                if (event.key === 'Escape') setDraft(null);
               }}
               aria-label={t('editTitle')}
               aria-invalid={Boolean(issue)}
@@ -128,7 +130,7 @@ export function InviteLinkSection() {
           />
         )}
 
-        {editing ? (
+        {draft ? (
           <>
             <button
               type="button"
@@ -145,7 +147,7 @@ export function InviteLinkSection() {
             </button>
             <button
               type="button"
-              onClick={() => setEditing(false)}
+              onClick={() => setDraft(null)}
               aria-label={t('cancel')}
               className="inline-flex shrink-0 items-center rounded-lg border border-kallo-border bg-card px-3 text-kallo-text-muted transition-colors hover:text-kallo-text"
             >
@@ -187,7 +189,7 @@ export function InviteLinkSection() {
         aria-live="polite"
         className={`px-1 font-sans-display text-[11px] ${issue ? 'text-kallo-danger' : 'text-kallo-text-muted'}`}
       >
-        {editing ? issue || t('editHint') : t('hint')}
+        {draft ? issue || t('editHint') : t('hint')}
       </p>
     </div>
   );

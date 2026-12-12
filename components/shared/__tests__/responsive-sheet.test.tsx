@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,6 +37,18 @@ beforeEach(() => {
 });
 
 describe('ResponsiveSheet', () => {
+  it.each([
+    true,
+    false,
+  ])('does not dismiss on composing Escape (mobile %s)', (isMobile) => {
+    const { onOpenChange } = renderSheet({ isMobile });
+    const dialog = screen.getByRole('dialog');
+    fireEvent.keyDown(dialog, { key: 'Escape', isComposing: true });
+    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it('renders a bottom drawer below the mobile breakpoint', () => {
     renderSheet({ isMobile: true });
 

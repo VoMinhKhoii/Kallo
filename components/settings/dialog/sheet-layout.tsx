@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useReturnFocus } from '@/hooks/settings/use-return-focus';
 import { cn } from '@/lib/core/ui/cn';
+import { preventComposingEscape } from '@/lib/core/ui/composing-escape';
 import { SettingsMenu } from './settings-menu';
 import type { SettingsLayoutProps } from './types';
 
@@ -38,6 +39,7 @@ export function SheetLayout({
 
   return (
     <DialogPrimitive.Content
+      onEscapeKeyDown={preventComposingEscape}
       aria-describedby={undefined}
       onOpenAutoFocus={returnFocus.onOpenAutoFocus}
       onCloseAutoFocus={returnFocus.onCloseAutoFocus}

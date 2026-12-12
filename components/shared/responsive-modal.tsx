@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { useIsMobile } from '@/hooks/ui/use-mobile';
 import { cn } from '@/lib/core/ui/cn';
+import { preventComposingEscape } from '@/lib/core/ui/composing-escape';
 import { dialogShell } from './dialog-shell/dialog-shell';
 import { ResponsiveSheet } from './responsive-sheet';
 import { ResponsiveSheetHeader } from './responsive-sheet-header';
@@ -122,6 +123,7 @@ export function ResponsiveModal({
     >
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent
+        onEscapeKeyDown={preventComposingEscape}
         aria-describedby={undefined}
         onCloseAutoFocus={handleCloseAutoFocus}
         className={cn(
