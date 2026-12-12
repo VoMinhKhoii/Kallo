@@ -12,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/billing/entitlement_state.dart';
 import '../../../services/billing/entitlements_provider.dart';
 import '../../../services/http/api_client.dart';
-import '../../../services/http/query.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../models/nutrition/nutrition.dart';
 
@@ -25,9 +24,6 @@ int nutritionTimezoneOffset() => -DateTime.now().timeZoneOffset.inMinutes;
 typedef NutritionOverviewArg =
     ({NutritionRangeInput range, NutritionDayScope scope});
 
-/// Family keyed by (range, scope). The query key registry tuple is
-/// `QueryKeys.nutritionOverview(range, tz, scope)`.
-///
 /// `keepPreviousData` semantics: a provider instance seeds from its own last
 /// overview when it has one, and otherwise from whatever the account last saw —
 /// so switching range or day scope keeps the page standing while the new
@@ -145,12 +141,3 @@ class NutritionOverviewNotifier
     }
   }
 }
-
-/// Convenience matching the RN `nutritionKeys.overview` tuple, exposed for
-/// invalidation parity (prefix matching — never exact).
-List<Object?> nutritionOverviewKey(NutritionOverviewArg arg) =>
-    QueryKeys.nutritionOverview(
-      arg.range.value,
-      nutritionTimezoneOffset(),
-      arg.scope.value,
-    );

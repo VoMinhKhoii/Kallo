@@ -37,7 +37,6 @@ final routerRefreshProvider = Provider<GoRouterAuthRefresh>((ref) {
 /// `onAuthStateChange` re-render.
 class GoRouterAuthRefresh extends ChangeNotifier {
   GoRouterAuthRefresh(Stream<AuthState> events) {
-    notifyListeners();
     _sub = events.listen(
       (_) => notifyListeners(),
       // gotrue surfaces auth failures (refresh blips, expired-session
