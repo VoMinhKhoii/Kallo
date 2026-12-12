@@ -34,6 +34,7 @@ describe('roundToTotal', () => {
 
   it('breaks equal fractions by row order', () => {
     expect(roundToTotal([1.5, 1.5, 1.5], 4.5)).toEqual([2, 2, 1]);
+    expect(roundToTotal([46.4, 121.4], 167.8)).toEqual([47, 121]);
   });
 
   it('ignores float noise on a .5 boundary', () => {

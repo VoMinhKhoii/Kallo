@@ -17,7 +17,7 @@ List<double?> roundToTotal(List<double?> values, double? total) {
   final floorSum = known.fold<int>(0, (sum, i) => sum + floors[i]!.toInt());
   final missing = total.round() - floorSum;
   if (missing < 0 || missing > known.length) return plain;
-  double fraction(int i) => snapped[i]! - floors[i]!;
+  double fraction(int i) => _snapped(snapped[i]! - floors[i]!);
   final order = [...known]..sort((a, b) {
     final byFraction = fraction(b).compareTo(fraction(a));
     return byFraction != 0 ? byFraction : a.compareTo(b);

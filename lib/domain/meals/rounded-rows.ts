@@ -16,7 +16,7 @@ export function roundToTotal(
   const floorSum = known.reduce((sum, i) => sum + (floors[i] ?? 0), 0);
   const missing = Math.round(total) - floorSum;
   if (missing < 0 || missing > known.length) return plain;
-  const fraction = (i: number) => (snapped[i] ?? 0) - (floors[i] ?? 0);
+  const fraction = (i: number) => snap((snapped[i] ?? 0) - (floors[i] ?? 0));
   const bumped = new Set(
     [...known]
       .sort((a, b) => fraction(b) - fraction(a) || a - b)

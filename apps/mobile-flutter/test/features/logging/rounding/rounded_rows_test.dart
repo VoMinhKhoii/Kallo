@@ -101,6 +101,7 @@ void main() {
 
     test('breaks equal fractions by row order', () {
       expect(roundToTotal([1.5, 1.5, 1.5], 4.5), [2, 2, 1]);
+      expect(roundToTotal([46.4, 121.4], 167.8), [47, 121]);
     });
 
     test('ignores float noise on a .5 boundary', () {
