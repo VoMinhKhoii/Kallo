@@ -257,10 +257,61 @@ void main() {
     await pumpEventQueue();
     await expectLater(service.unregister(), completes);
 
-    // The POST never landed, so there is no row to release — deleting anyway
-    // would be a guess at what the server holds.
-    expect(api.requests.where((r) => r.method == 'DELETE'), isEmpty);
+    expect(api.requests.map((r) => r.method), ['POST', 'DELETE']);
   });
+
+  test(
+    'sign-out releases an earlier launch’s token after a failed check-in',
+    () async {
+      final api = FakeApiClient();
+      final first = PushService(api);
+      await first.registerForPush();
+      await fromNative('onToken', 'feed');
+      await pumpEventQueue();
+      expect(api.requests.single.method, 'POST');
+
+      final restarted = PushService(api);
+      api.fail = true;
+      await restarted.registerForPush();
+      await fromNative('onToken', 'feed');
+      await pumpEventQueue();
+      expect(api.requests, hasLength(2));
+      api.fail = false;
+      api.requests.clear();
+      await restarted.unregister();
+
+      expect(api.requests.single.method, 'DELETE');
+      expect(api.requests.single.body, {'token': 'feed'});
+    },
+  );
+
+  test(
+    'sign-out releases each attempted token once across rotations',
+    () async {
+      final api = FakeApiClient();
+      final service = PushService(api);
+      await service.registerForPush();
+      for (final token in ['feed', 'feed', 'cafe', 'beef']) {
+        api.fail = token == 'beef';
+        await fromNative('onToken', token);
+        await pumpEventQueue();
+      }
+      api.fail = false;
+      api.requests.clear();
+      await service.unregister();
+      await service.unregister();
+
+      expect(api.requests.map((r) => r.method), everyElement('DELETE'));
+      expect(
+        api.requests.map((r) => r.body),
+        unorderedEquals([
+          {'token': 'feed'},
+          {'token': 'cafe'},
+          {'token': 'beef'},
+        ]),
+      );
+    },
+  );
 
   test(
     'the prompt is asked for once, after sign-in, and never while signed out',

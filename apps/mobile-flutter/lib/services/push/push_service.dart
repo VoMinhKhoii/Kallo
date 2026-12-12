@@ -53,10 +53,7 @@ class PushService {
   /// slow POST cannot land after the DELETE and resurrect the token.
   Future<void>? _inflight;
 
-  /// The last token the server actually accepted. The DELETE matches on the
-  /// stored row, so releasing [_token] — which may be a rotation that never
-  /// got posted — would match nothing and strand the real registration.
-  String? _registered;
+  final _tokensToRelease = <String>{};
 
   /// When the server last accepted a registration — [checkIn] spaces its
   /// re-posts by [kCheckInInterval] from this.
@@ -165,16 +162,16 @@ class PushService {
     _active = false;
     final pending = _inflight;
     if (pending != null) await pending;
-    final token = _registered;
-    if (token == null) return;
+    final tokens = _tokensToRelease.toList();
+    _tokensToRelease.clear();
+    await Future.wait(tokens.map(_releaseToken));
+  }
+
+  Future<void> _releaseToken(String token) async {
     try {
       await _api.delete<dynamic>(kPushTokensPath, {'token': token});
-      // Only what this DELETE released — a re-registration mid-flight may have
-      // already claimed a newer token that is still live on the server.
-      if (_registered == token) _registered = null;
     } catch (error) {
-      // Left in place so the next sign-out retries it; a lost DELETE otherwise
-      // leaves the signed-out device receiving pushes forever.
+      _tokensToRelease.add(token);
       debugPrint('[push] token release failed: $error');
     }
   }
@@ -239,12 +236,12 @@ class PushService {
     if (!_active) return;
     try {
       final timeZone = await _timeZone();
+      _tokensToRelease.add(token);
       await _api.post<dynamic>(kPushTokensPath, {
         'token': token,
         'platform': 'ios',
         if (timeZone != null) 'timeZone': timeZone,
       });
-      _registered = token;
       _lastPostedAt = DateTime.now();
     } catch (error) {
       debugPrint('[push] token registration failed: $error');
