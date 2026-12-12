@@ -1,7 +1,10 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { compositionFromGrams } from '@/components/shared/nutrition/composition';
+import {
+  compositionFromGrams,
+  roundedMacroGrams,
+} from '@/components/shared/nutrition/composition';
 import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import { MacroScale } from '@/components/shared/nutrition/macro-scale';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
@@ -108,7 +111,7 @@ function MealRow({ meal }: { meal: MealEntry }) {
             segments={composition.segments}
             variant="compact"
           />
-          <MacroScale className="mt-1" grams={grams} />
+          <MacroScale className="mt-1" grams={roundedMacroGrams(grams)} />
         </>
       )}
     </div>
