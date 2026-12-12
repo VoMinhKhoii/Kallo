@@ -103,11 +103,7 @@ class FeedViewState {
         stream.analysisId != null &&
         pendingRemovalIds.contains(stream.analysisId);
 
-    final isStreaming =
-        streamIsForThisDay &&
-        stream.status != StreamStatus.idle &&
-        stream.status != StreamStatus.done &&
-        stream.status != StreamStatus.error;
+    final isStreaming = streamIsForThisDay && stream.isAnalyzing;
 
     // The completed-but-not-yet-confirmed answer, held in place as a morph of
     // the streaming card (built from the locally-held stream.result).

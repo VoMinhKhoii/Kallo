@@ -94,6 +94,12 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   `MentionTextEditingController.buildTextSpan`, not the web's mirror-element overlay.
   The mode sheet's Scan row still logs in one shot — the composer icon composes, every
   other entry point saves.
+  The analysis stream owns one `AnalysisAttempt` with the request and the editable
+  draft, including its picks. Retry and consent replay the original request on its
+  original day. Cancel stops the stream immediately and returns the draft to an
+  empty composer. If another day is open, `FeedAnalysisRun` waits for the original
+  day during that Log visit. A newer draft takes precedence. Changing accounts
+  drops the stream and any deferred draft without restoring either.
   Any sent message can be **held for Copy / Edit** (`widgets/turn/user_message_bubble.dart`,
   an iOS `CupertinoContextMenu`). Edit is the path back to your own words: it parks the
   message in `composerRefillProvider` and the dock refills the field from there

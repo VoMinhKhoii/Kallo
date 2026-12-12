@@ -1,131 +1,15 @@
-import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:kallo_mobile/features/logging/data/logging_providers.dart';
 import 'package:kallo_mobile/features/logging/data/stream_analysis_controller.dart';
-import 'package:kallo_mobile/features/logging/logic/feed/analysis/analysis_run.dart';
-import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
-import 'package:kallo_mobile/features/logging/widgets/relog/mention_text_controller.dart';
-import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
-import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
+import 'package:kallo_mobile/features/logging/logic/feed/analysis/analysis_actions.dart';
+import 'package:kallo_mobile/features/logging/logic/meal_log_mode.dart';
 import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/features/privacy/widgets/ai_consent_sheet.dart';
-import 'package:kallo_mobile/models/http/stream_analyze_input.dart';
+import 'package:kallo_mobile/models/logging/cheat.dart';
 import 'package:kallo_mobile/models/logging/streaming.dart';
-import 'package:kallo_mobile/services/auth/session_provider.dart';
-import 'package:kallo_mobile/services/http/api_client.dart';
-import 'package:kallo_mobile/shell/kallo_app_theme.dart';
 
 import '../../../../l10n_test_loader.dart';
-
-/// Records every analyze request and every consent write, answering neither
-/// stream: the test decides how each run ends.
-class _Api extends ApiClient {
-  final List<StreamAnalyzeInput> sent = [];
-  final List<Object?> puts = [];
-
-  @override
-  Stream<StreamEvent> analyzeMeal(StreamAnalyzeInput input) {
-    sent.add(input);
-    return const Stream<StreamEvent>.empty();
-  }
-
-  @override
-  Future<T> put<T>(String path, [Object? body]) async {
-    puts.add(body);
-    return {'aiProcessingConsentedAt': '2026-09-25T12:10:00.000Z'} as T;
-  }
-}
-
-/// Holds the composer's text and counts clears: the composer is untouched
-/// until a run actually starts.
-class _Input extends MealInputController {
-  int cleared = 0;
-  String text = '';
-
-  @override
-  String getText() => text;
-
-  @override
-  void setText(String value) => text = value;
-
-  @override
-  void clear() {
-    cleared++;
-    text = '';
-  }
-}
-
-class _Harness {
-  _Harness(this.api, this.run, this.input);
-  final _Api api;
-  final FeedAnalysisRun run;
-  final _Input input;
-  late BuildContext context;
-  late WidgetRef ref;
-}
-
-Future<_Harness> _pump(WidgetTester tester, {required bool consented}) async {
-  tester.view.physicalSize = const Size(390, 844);
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.reset);
-  final composer = MentionTextEditingController();
-  addTearDown(composer.dispose);
-  final input = _Input();
-  final h = _Harness(
-    _Api(),
-    FeedAnalysisRun(
-      composer: composer,
-      input: input,
-      onChanged: () {},
-      onScrollToAnswer: () {},
-    ),
-    input,
-  );
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        apiClientProvider.overrideWithValue(h.api),
-        currentSessionProvider.overrideWith((ref) => null),
-        profileProvider.overrideWith(
-          (ref) async => ProfileRow({
-            'onboardingStep': 3,
-            if (consented)
-              'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
-          }),
-        ),
-      ],
-      child: EasyLocalization(
-        supportedLocales: const [Locale('en'), Locale('vi')],
-        startLocale: const Locale('en'),
-        path: 'assets/l10n',
-        fallbackLocale: const Locale('en'),
-        assetLoader: const FsL10nLoader(),
-        child: Builder(
-          builder:
-              (context) => MaterialApp(
-                theme: kalloAppTheme(),
-                localizationsDelegates: context.localizationDelegates,
-                supportedLocales: context.supportedLocales,
-                locale: context.locale,
-                home: Scaffold(
-                  body: Consumer(
-                    builder: (c, r, _) {
-                      h.context = c;
-                      h.ref = r;
-                      return const SizedBox();
-                    },
-                  ),
-                ),
-              ),
-        ),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-  return h;
-}
+import 'analysis_host.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -134,62 +18,40 @@ void main() {
   testWidgets('"Not now" sends nothing and leaves the composer alone', (
     tester,
   ) async {
-    final h = await _pump(tester, consented: false);
-    h.input.text = 'phở bò, half eaten';
-    h.run.startPlain(
-      h.context,
-      h.ref,
-      userId: 'u1',
-      date: '2026-09-25',
-      text: 'phở bò, half eaten',
-    );
+    final h = await pumpAnalysis(tester, consented: false);
+    h.send('phở bò, half eaten');
     await tester.pumpAndSettle();
     expect(find.byType(AiConsentSheet), findsOneWidget);
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
 
     expect(h.api.sent, isEmpty);
-    expect(h.input.cleared, 0);
-    expect(h.input.text, 'phở bò, half eaten');
-    expect(h.run.inFlightLabel, isNull);
+    expect(h.composer.text, 'phở bò, half eaten');
+    expect(h.stream.inFlight, isNull);
   });
 
   testWidgets('"Not now" hands a quick-log meal to the empty composer', (
     tester,
   ) async {
-    final h = await _pump(tester, consented: false);
+    final h = await pumpAnalysis(tester, consented: false);
     // Parked by the dashboard's quick-log sheet, which is gone by now: the
     // feed composer below has never held these words.
-    expect(h.input.text, isEmpty);
-    h.run.startPlain(
-      h.context,
-      h.ref,
-      userId: 'u1',
-      date: '2026-09-25',
-      text: 'cơm tấm sườn',
-    );
+    expect(h.composer.text, isEmpty);
+    h.run.startParked('cơm tấm sườn');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
 
     expect(h.api.sent, isEmpty);
-    expect(h.input.text, 'cơm tấm sườn', reason: 'the typed meal survives');
+    expect(h.composer.text, 'cơm tấm sườn', reason: 'the typed meal survives');
   });
 
   testWidgets('a double tap opens one consent sheet and sends once', (
     tester,
   ) async {
-    final h = await _pump(tester, consented: false);
-    h.input.text = 'bánh mì';
-    for (var i = 0; i < 2; i++) {
-      h.run.startPlain(
-        h.context,
-        h.ref,
-        userId: 'u1',
-        date: '2026-09-25',
-        text: 'bánh mì',
-      );
-    }
+    final h = await pumpAnalysis(tester, consented: false);
+    h.send('bánh mì');
+    h.run.submit('bánh mì');
     await tester.pumpAndSettle();
     expect(find.byType(AiConsentSheet), findsOneWidget);
     await tester.tap(find.text('Continue'));
@@ -206,62 +68,54 @@ void main() {
   testWidgets(
     'a clarify goes through the same gate and keeps its card on "Not now"',
     (tester) async {
-      final h = await _pump(tester, consented: false);
+      final h = await pumpAnalysis(tester, consented: false);
       // Agreed for the first run, then withdrawn elsewhere while its question
       // card sat there.
-      h.run.startPlain(
-        h.context,
-        h.ref,
-        userId: 'u1',
-        date: '2026-09-25',
-        text: 'buffet',
-      );
+      h.send('buffet');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      h.run.reveal(h.ref, userId: 'u1', date: '2026-09-25');
-      h.ref.read(streamAnalysisProvider.notifier).cancel();
+      h.api.events.add(
+        const CheatEstimateEvent(
+          spec: CheatSliderSpec(
+            sliders: [],
+            clarifyingQuestion: CheatClarifyingQuestion(
+              prompt: 'Which buffet?',
+            ),
+          ),
+        ),
+      );
       h.ref.read(aiConsentRecordProvider.notifier).markMissing();
       await tester.pumpAndSettle();
 
-      h.run.restartClarify(
-        h.context,
-        h.ref,
-        userId: 'u1',
-        date: '2026-09-25',
-        answer: 'Lẩu',
-      );
+      h.run.restartClarify('Lẩu');
       await tester.pumpAndSettle();
       expect(find.byType(AiConsentSheet), findsOneWidget);
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
 
       expect(h.api.sent, hasLength(1), reason: 'only the first run went out');
-      expect(h.run.revealRawInput, 'buffet', reason: 'the question card stays');
+      expect(
+        h.stream.revealed?.shownLabel,
+        'buffet',
+        reason: 'the question card stays',
+      );
     },
   );
 
   testWidgets('"Continue" after a server refusal re-sends the same request', (
     tester,
   ) async {
-    final h = await _pump(tester, consented: true);
+    final h = await pumpAnalysis(tester);
 
-    h.run.startPlain(
-      h.context,
-      h.ref,
-      userId: 'u1',
-      date: '2026-09-25',
-      text: 'phở bò',
-    );
+    h.ref.read(mealLogModeProvider.notifier).state = MealLogMode.cheat;
+    h.send('phở bò');
     await tester.pump();
     expect(h.api.sent, hasLength(1));
 
     // The server answered 403 ai_consent_required.
-    h.run.fail(h.context, h.ref, (
-      retryable: false,
-      paymentRequired: false,
-      consentRequired: true,
-    ));
+    h.ref.read(cheatIntensityProvider.notifier).state = CheatIntensity.heavy;
+    h.refuse();
     await tester.pumpAndSettle();
     expect(find.byType(AiConsentSheet), findsOneWidget);
     await tester.tap(find.text('Continue'));
@@ -270,12 +124,56 @@ void main() {
     expect(h.api.sent, hasLength(2));
     expect(h.api.sent[1].toJson(), h.api.sent[0].toJson());
     expect(
-      h.run.failedTextOn('2026-09-25'),
+      h.stream.failedTextOn('2026-09-25'),
       isNull,
       reason: 'no error card for a consent ask',
     );
 
-    h.ref.read(streamAnalysisProvider.notifier).cancel();
+    h.run.cancel(h.stream.inFlight);
+    expect(h.composer.text, 'phở bò');
+    h.run.retry();
+    expect(h.api.sent, hasLength(2));
+    h.send('cơm gà');
+    expect(h.api.sent.last.message, 'cơm gà');
+    expect(h.api.sent.last.attemptId, isNot(h.api.sent.first.attemptId));
+    h.run.cancel(h.stream.inFlight);
+  });
+
+  testWidgets('consent after a refusal cannot erase a newer draft', (
+    tester,
+  ) async {
+    final h = await pumpAnalysis(tester);
+    h.send('phở bò');
     await tester.pump();
+    h.composer.text = 'cơm gà';
+    h.refuse();
+    await tester.pumpAndSettle();
+    expect(h.stream.refusal, PreStreamRefusal.consentRequired);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(h.api.sent, hasLength(2));
+    expect(h.api.sent.last.toJson(), h.api.sent.first.toJson());
+    expect(h.composer.text, 'cơm gà');
+    h.run.cancel(h.stream.inFlight);
+    expect(h.composer.text, 'cơm gà');
+  });
+
+  testWidgets('a late consent answer cannot send the previous account’s meal', (
+    tester,
+  ) async {
+    final h = await pumpAnalysis(tester);
+    h.send('phở bò');
+    await tester.pump();
+    h.refuse();
+    await tester.pumpAndSettle();
+    expect(h.stream.refusal, PreStreamRefusal.consentRequired);
+    h.ref.read(h.owner.notifier).state = 'u2';
+    await tester.pump();
+    h.composer.text = 'bún chả';
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(h.api.sent, hasLength(1));
+    expect(h.composer.text, 'bún chả');
+    expect(h.stream.status, StreamStatus.idle);
   });
 }
