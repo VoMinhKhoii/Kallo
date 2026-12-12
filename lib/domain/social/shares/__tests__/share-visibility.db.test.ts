@@ -9,6 +9,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { listMyChatGroups } from '@/lib/actions/chat-groups/create-and-list';
 import { getOrCreateDirectChatGroup } from '@/lib/actions/chat-groups/direct-chats';
 import { listGroupMealFeed } from '@/lib/actions/chat-groups/feed';
+import { listChatGroupMessages } from '@/lib/actions/chat-groups/messages';
 import { listFriendsThreadFeed } from '@/lib/actions/groups/feed';
 import { removeFriend } from '@/lib/actions/groups/friendship';
 import { newestGroupSharedAt } from '@/lib/domain/social/feed/group-meals';
@@ -96,9 +97,9 @@ describe.skipIf(!databaseUrl)('feed read markers', () => {
       const share = await shareMeal(tx, owner);
       await tx.execute(sql`
         UPDATE meal_shares SET shared_at = date_trunc('second', clock_timestamp())
-          + interval '1.123456 seconds' WHERE id = ${share.id}
+          + interval '1 day 0.123456 seconds' WHERE id = ${share.id}
       `);
-      const read = async () => {
+      const openFeeds = async () => {
         const page = await listGroupMealFeed(viewer, { groupId: group.id }, tx);
         expect(page.entries.map((entry) => entry.meal.shareId)).toContain(
           share.id
@@ -108,6 +109,8 @@ describe.skipIf(!databaseUrl)('feed read markers', () => {
           {},
           tx as unknown as Parameters<typeof listFriendsThreadFeed>[2]
         );
+      };
+      const markers = async () => {
         const [row] = await tx.execute(sql`
           SELECT m.ctid::text AS member, f.ctid::text AS friend,
             m.last_read_at = s.shared_at AS group_caught_up,
@@ -119,11 +122,15 @@ describe.skipIf(!databaseUrl)('feed read markers', () => {
         `);
         return row;
       };
-      const first = await read();
+      await openFeeds();
+      const first = await markers();
       expect
         .soft(first)
         .toMatchObject({ group_caught_up: true, friends_caught_up: true });
-      expect(await read()).toEqual(first);
+      await openFeeds();
+      expect(await markers()).toEqual(first);
+      await listChatGroupMessages(viewer, { groupId: group.id }, tx);
+      expect(await markers()).toEqual(first);
     });
   });
 });

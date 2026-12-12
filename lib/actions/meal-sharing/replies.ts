@@ -159,6 +159,7 @@ export async function createShareReplyAction(input: {
         lockedShares[0].actorId,
         ...visibleReplierIds,
       ].filter((id) => id !== user.id);
+      const previewBody = notificationPreview(reply.body);
       await notify(
         recipientIds.map((recipientId) => ({
           recipientId,
@@ -167,7 +168,7 @@ export async function createShareReplyAction(input: {
           objectType: 'share',
           objectId: parsed.shareId,
           groupKey: shareReplyKey(parsed.shareId),
-          data: { previewBody: notificationPreview(reply.body) },
+          data: { previewBody },
         })),
         {
           actorName: author?.displayName?.trim() || author?.handle || undefined,

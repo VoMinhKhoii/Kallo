@@ -413,7 +413,7 @@ describe('getFriendsFeedReadMarker', () => {
       orderBy: vi.fn(),
       limit: vi
         .fn()
-        .mockResolvedValue([{ sharedAt: new Date('2026-01-02T00:00:00Z') }]),
+        .mockResolvedValue([{ sharedAt: '2026-01-02 00:00:00.123456+00' }]),
     };
     newest.where.mockReturnValue(newest);
     newest.orderBy.mockReturnValue(newest);
@@ -424,7 +424,7 @@ describe('getFriendsFeedReadMarker', () => {
     expect(mockDbInsert).toHaveBeenCalledTimes(1);
     expect(marker).toEqual({
       lastReadAt: '2026-01-01T00:00:00.000Z',
-      latestSharedAt: '2026-01-02T00:00:00.000Z',
+      latestSharedAt: '2026-01-02T00:00:00.123Z',
     });
   });
 });
