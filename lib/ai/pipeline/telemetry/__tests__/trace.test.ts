@@ -116,7 +116,7 @@ describe('recordPromptVersion — cache', () => {
       model: 'claude-haiku-5-5',
     });
     const callTrace = buildLlmStageTrace({
-      trace: { db, requestId: 'req-1', promptVersionsUsed },
+      trace: { db, promptVersionsUsed },
       stageLogId: 'stage-1',
       name: 'grounded-estimation',
       builder: () => 'template',
@@ -209,7 +209,7 @@ describe('logStage — D1-only traces', () => {
     const promptVersionsUsed = new Map<string, string>();
 
     const callTrace = buildLlmStageTrace({
-      trace: { db, requestId: 'req-1', promptVersionsUsed },
+      trace: { db, promptVersionsUsed },
       stageLogId: 'stage-1',
       name: 'grounded-estimation',
       builder: () => 'template',

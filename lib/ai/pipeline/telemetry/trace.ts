@@ -106,7 +106,6 @@ export function _resetPromptVersionCacheForTests() {
 }
 
 export interface BuildLlmStageTraceContext {
-  requestId: string;
   db: AppDb;
   promptVersionsUsed: Map<string, string>;
 }
