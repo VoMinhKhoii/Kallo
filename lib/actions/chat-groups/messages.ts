@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, lt } from 'drizzle-orm';
 import { after } from 'next/server';
 import { Errors } from '@/lib/core/errors/catalog';
 import {
@@ -31,6 +31,7 @@ export async function listChatGroupMessages(
   const parsed = getChatGroupSchema.parse(input);
   await requireGroupAccess(actorId, parsed.groupId, db);
 
+  const openedAt = new Date();
   const [rows] = await Promise.all([
     db
       .select({
@@ -54,11 +55,12 @@ export async function listChatGroupMessages(
       .limit(MESSAGE_PAGE_SIZE),
     db
       .update(chatGroupMembers)
-      .set({ lastReadAt: new Date() })
+      .set({ lastReadAt: openedAt })
       .where(
         and(
           eq(chatGroupMembers.groupId, parsed.groupId),
-          eq(chatGroupMembers.userId, actorId)
+          eq(chatGroupMembers.userId, actorId),
+          lt(chatGroupMembers.lastReadAt, openedAt)
         )
       ),
   ]);

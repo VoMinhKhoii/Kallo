@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import { PersistedMealCard } from '../persisted-meal-card';
+import { RefineField } from '../refine-field';
 
 // The action bar asks the app-wide premium provider, which this test does not
 // mount. Unlocked — the gate itself is tested elsewhere.
@@ -104,6 +105,18 @@ const mealWithUnknownMacros: PersistedMeal = {
 };
 
 describe('PersistedMealCard', () => {
+  it('lets the IME finish a correction before submitting it', () => {
+    const onRefine = vi.fn();
+    render(<RefineField meal={mealWithUnknownMacros} onRefine={onRefine} />);
+    const field = screen.getByRole('textbox');
+    fireEvent.change(field, { target: { value: 'thêm bò' } });
+    fireEvent.keyDown(field, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(field, { key: 'Enter', keyCode: 229 });
+    expect(onRefine).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onRefine).toHaveBeenCalledExactlyOnceWith('thêm bò');
+  });
+
   it('renders unknown persisted macros as N/A instead of zero', async () => {
     const user = userEvent.setup();
     renderCard(mealWithUnknownMacros);

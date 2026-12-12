@@ -18,6 +18,7 @@ import { RateLimitedError } from '@/lib/core/errors/app-error';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { avatarUrlFor } from '@/lib/domain/social/identity/avatar-url';
 import { externalAvatarUrl } from '@/lib/domain/social/identity/external-avatar-url';
+import { notificationPreview } from '@/lib/domain/social/notification-preview';
 import { db } from '@/lib/infra/db/client';
 import { publicProfiles, userProfiles } from '@/lib/infra/db/schema';
 import { getPushSender } from '@/lib/infra/push/sender';
@@ -37,9 +38,6 @@ import {
   toPushLocale,
 } from './push-copy';
 import { loadIosTokens, recordPushResults } from './push-devices';
-
-/** Longest chat preview that still reads as one glance on a lock screen. */
-const PREVIEW_MAX = 140;
 
 export interface NotificationPushPayload {
   type: PushCopyType;
@@ -292,7 +290,7 @@ export async function sendChatMessagePush(
     {
       type: 'chat.message',
       actor: { id: input.senderId, name: input.senderName },
-      data: { preview: input.preview.slice(0, PREVIEW_MAX) },
+      data: { preview: notificationPreview(input.preview) },
       targetType: 'chat_group',
       targetId: input.groupId,
       // One conversation, one live notice — the newest message replaces the

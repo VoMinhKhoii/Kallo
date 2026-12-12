@@ -8,6 +8,7 @@ import {
 } from '@/components/logging/input/manual/manual-food-row';
 import { useIngredientSearch } from '@/hooks/meals/queries/use-ingredient-search';
 import { cn } from '@/lib/core/ui/cn';
+import { isComposingKey } from '@/lib/core/ui/input-composition';
 import { searchSubtitle } from '@/lib/domain/logging/manual-display';
 import {
   formatKcal,
@@ -43,7 +44,10 @@ export function IngredientCombobox({
   const listboxId = useId();
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
-  const { data, isFetching } = useIngredientSearch(query, open);
+  const { data, isFetching, isForEarlierQuery } = useIngredientSearch(
+    query,
+    open
+  );
   // Stable fallback identity — `data ?? []` inline would mint a new array
   // every render and re-trigger the render-adjustment below forever.
   const results = data ?? EMPTY_RESULTS;
@@ -62,7 +66,7 @@ export function IngredientCombobox({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return;
+    if (isComposingKey(e.nativeEvent)) return;
     if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
       setOpen(true);
@@ -77,6 +81,7 @@ export function IngredientCombobox({
       setHighlighted((i) => Math.max(i - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
+      if (isForEarlierQuery) return;
       const result = results[highlighted];
       if (result) select(result);
     } else if (e.key === 'Escape') {

@@ -64,7 +64,7 @@ void main() {
           };
 
       final results = await container.read(
-        ingredientSearchProvider('thịt gà').future,
+        ingredientSearchProvider((userId: 'user-1', query: 'thịt gà')).future,
       );
 
       expect(results, hasLength(1));
@@ -80,10 +80,41 @@ void main() {
     test('empty query requests the recents list', () async {
       api.handler = (_, __, ___) => <String, dynamic>{'results': []};
 
-      await container.read(ingredientSearchProvider('').future);
+      await container.read(
+        ingredientSearchProvider((userId: 'user-1', query: '')).future,
+      );
 
       expect(api.requests.single.$2, '/api/v1/ingredients/search?limit=10');
     });
+
+    test(
+      'a second account is not handed the first account\'s recents',
+      () async {
+        var account = 'account-a';
+        api.handler =
+            (_, __, ___) => <String, dynamic>{
+              'results': [
+                {
+                  'id': 'food-of-$account',
+                  'namePrimary': 'Recent food of $account',
+                  'per100g': {'caloriesKcal': 100},
+                },
+              ],
+            };
+
+        final first = await container.read(
+          ingredientSearchProvider((userId: 'account-a', query: '')).future,
+        );
+        account = 'account-b';
+        final second = await container.read(
+          ingredientSearchProvider((userId: 'account-b', query: '')).future,
+        );
+
+        expect(first.single.namePrimary, 'Recent food of account-a');
+        expect(second.single.namePrimary, 'Recent food of account-b');
+        expect(api.requests, hasLength(2));
+      },
+    );
   });
 
   group('ManualLogController', () {

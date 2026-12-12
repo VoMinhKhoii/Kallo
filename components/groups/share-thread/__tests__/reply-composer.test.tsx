@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -15,8 +15,9 @@ vi.mock('next-intl', () => ({
 vi.mock('@/components/shared/profile-avatar', () => ({
   ProfileAvatar: () => null,
 }));
+const mutate = vi.fn();
 vi.mock('@/hooks/social/sharing/use-create-reply', () => ({
-  useCreateReply: () => ({ isPending: false, mutate: vi.fn() }),
+  useCreateReply: () => ({ isPending: false, mutate }),
 }));
 vi.mock('@/hooks/profile/use-profile', () => ({
   useMyProfile: () => ({ data: null }),
@@ -26,6 +27,27 @@ import { SHARE_ID } from '@/components/groups/__tests__/fixtures';
 import { ReplyComposer } from '@/components/groups/share-thread/reply-composer';
 
 describe('ReplyComposer', () => {
+  it.each([
+    null,
+    'More',
+    'Thanks',
+  ])('clears only the submitted reply, next draft %s', (next) => {
+    render(<ReplyComposer shareId={SHARE_ID} />);
+    const field = screen.getByRole('textbox');
+    fireEvent.change(field, { target: { value: 'Thanks' } });
+    fireEvent.click(screen.getByRole('button', { name: 'send' }));
+    expect(mutate).toHaveBeenCalledWith(
+      { shareId: SHARE_ID, body: 'Thanks' },
+      expect.any(Object)
+    );
+    if (next !== null) {
+      fireEvent.change(field, { target: { value: '' } });
+      fireEvent.change(field, { target: { value: next } });
+    }
+    act(() => mutate.mock.lastCall?.[1].onSuccess());
+    expect(field).toHaveValue(next ?? '');
+  });
+
   it('opens addressed to the post author, with no toggle', () => {
     render(<ReplyComposer authorName="Minh" shareId={SHARE_ID} />);
 
