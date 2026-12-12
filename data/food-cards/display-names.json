@@ -17,7 +17,7 @@
     "en": "Cooked fat trimmings from brined pork"
   },
   "usda_10002_raw": {
-    "en": "Lean pork, · USDA"
+    "en": "Lean pork · USDA"
   },
   "usda_10096_raw": {
     "en": "Pork brain · USDA"
@@ -53,7 +53,7 @@
     "en": "Whole milk powder · USDA"
   },
   "usda_11024_raw": {
-    "en": "Bitter melon, · USDA"
+    "en": "Bitter melon · USDA"
   },
   "usda_11025_cooked": {
     "en": "Bitter melon, boiled · USDA"
@@ -118,25 +118,25 @@
     "en": "Evaporated milk with vitamin D"
   },
   "usda_11109_raw": {
-    "en": "Cabbage, · USDA"
+    "en": "Cabbage · USDA"
   },
   "usda_11110_cooked": {
     "en": "Cabbage, boiled · USDA"
   },
   "usda_11112_raw": {
-    "en": "Red cabbage, · USDA"
+    "en": "Red cabbage · USDA"
   },
   "usda_11113_cooked": {
     "en": "Red cabbage, boiled · USDA"
   },
   "usda_11116_raw": {
-    "en": "Bok choy, · USDA"
+    "en": "Bok choy · USDA"
   },
   "usda_11117_cooked": {
     "en": "Bok choy, boiled · USDA"
   },
   "usda_11119_raw": {
-    "en": "Napa cabbage, · USDA"
+    "en": "Napa cabbage · USDA"
   },
   "usda_11120_cooked": {
     "en": "Napa cabbage, boiled · USDA"
@@ -145,7 +145,7 @@
     "en": "Carrots, boiled · USDA"
   },
   "usda_11043_raw": {
-    "en": "Mung bean sprouts, · USDA"
+    "en": "Mung bean sprouts · USDA"
   },
   "usda_11044_cooked": {
     "en": "Mung bean sprouts, boiled · USDA"
@@ -157,13 +157,13 @@
     "en": "Goat milk · USDA"
   },
   "usda_11090_raw": {
-    "en": "Broccoli, · USDA"
+    "en": "Broccoli · USDA"
   },
   "usda_11091_cooked": {
     "en": "Broccoli, boiled · USDA"
   },
   "usda_11149_raw": {
-    "en": "Chayote, · USDA"
+    "en": "Chayote · USDA"
   },
   "usda_11242_cooked": {
     "en": "Kohlrabi, boiled · USDA"
@@ -172,16 +172,16 @@
     "en": "Mustard greens, boiled · USDA"
   },
   "usda_11205_raw": {
-    "en": "Cucumber, · USDA"
+    "en": "Cucumber · USDA"
   },
   "usda_11210_cooked": {
     "en": "Eggplant, boiled · USDA"
   },
   "usda_11215_raw": {
-    "en": "Garlic, · USDA"
+    "en": "Garlic · USDA"
   },
   "usda_11333_raw": {
-    "en": "Green bell pepper, · USDA"
+    "en": "Green bell pepper · USDA"
   },
   "usda_11422_raw": {
     "en": "Pumpkin · USDA"
@@ -209,13 +209,13 @@
     "en": "Watercress · USDA"
   },
   "usda_11821_raw": {
-    "en": "Red bell pepper, · USDA"
+    "en": "Red bell pepper · USDA"
   },
   "usda_11950_raw": {
-    "en": "Enoki mushrooms, · USDA"
+    "en": "Enoki mushrooms · USDA"
   },
   "usda_11951_raw": {
-    "en": "Yellow bell pepper, · USDA"
+    "en": "Yellow bell pepper · USDA"
   },
   "usda_1242_raw": {
     "vi": "Bánh kẹp kem không thêm đường",
@@ -252,10 +252,10 @@
     "en": "Lean rib eye, small end, Select"
   },
   "usda_13321_raw": {
-    "en": "Beef heart, · USDA"
+    "en": "Beef heart · USDA"
   },
   "usda_13323_raw": {
-    "en": "Beef kidney, · USDA"
+    "en": "Beef kidney · USDA"
   },
   "usda_13386_cooked": {
     "en": "Beef rib roast, large end, roasted, Choice, fully trimmed"
@@ -596,7 +596,7 @@
     "en": "Sweetened lemonade mix"
   },
   "usda_15072_raw": {
-    "en": "Fish roe, · USDA"
+    "en": "Fish roe · USDA"
   },
   "usda_16117_raw": {
     "en": "Defatted soy flour · USDA"
@@ -683,13 +683,13 @@
     "en": "Lamb shoulder blade, roasted, 1/4″ fat trim"
   },
   "usda_17088_raw": {
-    "en": "Veal, lean and fat, · USDA"
+    "en": "Veal, lean and fat · USDA"
   },
   "usda_17090_raw": {
-    "en": "Lean veal, · USDA"
+    "en": "Lean veal · USDA"
   },
   "usda_17170_raw": {
-    "en": "Horse meat, · USDA"
+    "en": "Horse meat · USDA"
   },
   "usda_17234_raw": {
     "en": "Leg of lamb, sirloin half, 1/8″ fat trim"
@@ -1657,9 +1657,123 @@
     "en": "Dry gravy mix"
   },
   "usda_80200_raw": {
-    "en": "Frog legs, · USDA"
+    "en": "Frog legs · USDA"
   },
   "usda_9173_raw": {
     "en": "Dried longan · USDA"
+  },
+  "nin_web_1043": {
+    "vi": "Mì ăn liền từ lúa mì"
+  },
+  "nin_web_12063": {
+    "vi": "Thạch POKE hương trái cây"
+  },
+  "nin_web_2008014": {
+    "vi": "Khoai lang nướng"
+  },
+  "nin_web_4114": {
+    "vi": "Cà pháo muối sổi"
+  },
+  "usda_11135_raw": {
+    "en": "Cauliflower · USDA"
+  },
+  "usda_11143_raw": {
+    "en": "Celery · USDA"
+  },
+  "usda_11209_raw": {
+    "en": "Eggplant · USDA"
+  },
+  "usda_11220_raw": {
+    "en": "Sponge gourd (luffa) · USDA"
+  },
+  "usda_11231_raw": {
+    "en": "Jute leaves · USDA"
+  },
+  "usda_11241_raw": {
+    "en": "Kohlrabi · USDA"
+  },
+  "usda_11268_raw": {
+    "en": "Dried shiitake mushrooms · USDA"
+  },
+  "usda_11282_raw": {
+    "en": "Onion · USDA"
+  },
+  "usda_11304_raw": {
+    "en": "Green peas · USDA"
+  },
+  "usda_11352_raw": {
+    "en": "Potato · USDA"
+  },
+  "usda_1138_raw": {
+    "en": "Duck egg, whole · USDA"
+  },
+  "usda_11503_raw": {
+    "en": "Water spinach · USDA"
+  },
+  "usda_11587_raw": {
+    "en": "Malabar spinach · USDA"
+  },
+  "usda_11603_raw": {
+    "en": "Jicama · USDA"
+  },
+  "usda_11697_raw": {
+    "en": "Arrowroot tuber · USDA"
+  },
+  "usda_11988_raw": {
+    "en": "Dried wood ear mushroom · USDA"
+  },
+  "usda_12013_raw": {
+    "en": "Dried lotus seeds · USDA"
+  },
+  "usda_12205_raw": {
+    "en": "Fresh lotus seeds · USDA"
+  },
+  "usda_13325_raw": {
+    "en": "Beef liver · USDA"
+  },
+  "usda_13339_raw": {
+    "en": "Beef tongue · USDA"
+  },
+  "usda_15261_raw": {
+    "en": "Tilapia · USDA"
+  },
+  "usda_17160_raw": {
+    "en": "Water buffalo meat · USDA"
+  },
+  "usda_19296_raw": {
+    "en": "Honey · USDA"
+  },
+  "usda_2047_raw": {
+    "en": "Table salt · USDA"
+  },
+  "usda_4025_raw": {
+    "en": "Mayonnaise · USDA"
+  },
+  "usda_4058_raw": {
+    "en": "Sesame oil · USDA"
+  },
+  "usda_4518_raw": {
+    "en": "Corn oil · USDA"
+  },
+  "usda_5023_raw": {
+    "en": "Chicken gizzard · USDA"
+  },
+  "usda_6176_raw": {
+    "en": "Oyster sauce · USDA"
+  },
+  "usda_9181_raw": {
+    "en": "Cantaloupe · USDA"
+  },
+  "usda_9295_raw": {
+    "en": "Pomelo · USDA"
+  },
+  "usda_9313_raw": {
+    "en": "Sapodilla · USDA"
+  },
+  "usda_9315_raw": {
+    "en": "Soursop · USDA"
+  },
+  "usda_9326_raw": {
+    "en": "Watermelon · USDA"
   }
 }
