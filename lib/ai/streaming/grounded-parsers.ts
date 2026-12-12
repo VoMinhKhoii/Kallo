@@ -1,27 +1,10 @@
-/**
- * V2 streaming parsers — adapt v1's incremental decode for the grounded
- * estimation schema. The Call 1 (decomposition) regex in `./parsers.ts` is
- * schema-agnostic (matches `"name": "..."` followed by `cookingMethod` or
- * `ingredients`) and works against v2 verbatim, so it is reused as-is.
- *
- * What's v2-specific:
- *   1. `extractCompletedGroundedMealItems` — same outer detection as v1's
- *      `extractCompletedMealItemNutrition` (looks for `{"mealItemName":` markers)
- *      but parses into the v2 `GroundedMealItem` shape (with `grams`,
- *      `selectedCandidateId`).
- *   2. `resolveStreamingV2MealItem` — bridges a streamed v2 meal item into
- *      the v1 `MealItemNutrition` shape with server-anchored macros, so the
- *      existing `computeStreamingMealItem` (goal-adjusted display sum) can
- *      run unchanged.
- */
-
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
 import type { DecomposedIngredientV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type {
   GroundedIngredientEstimate,
   GroundedMealItem,
 } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
-import type { RawNutritionAdjustment } from '@/lib/ai/pipeline/resolve/macro-resolution';
+import type { RawIngredientMacros } from '@/lib/ai/pipeline/resolve/macro-resolution';
 import { __testing as nutritionTesting } from '@/lib/ai/pipeline/resolve/macro-resolution';
 import { scalePer100g } from '@/lib/ai/pipeline/resolve/macros/macro-base';
 import { resolveGroundedMass } from '@/lib/ai/pipeline/resolve/refuse-mass';
@@ -190,13 +173,12 @@ export function resolveStreamingV2MealItem(
     // is the safe placeholder — a matched ingredient has it replaced by
     // resolveIngredientMacros from the DB anchor, and the final reconciliation
     // re-parses the complete payload.
-    const rawAdjustment: RawNutritionAdjustment['mealItems'][number]['ingredients'][number] =
-      {
-        ingredientName: rawIng.ingredientName,
-        proteinG: rawIng.proteinG ?? ZERO_TRIPLE,
-        carbohydrateG: rawIng.carbohydrateG ?? ZERO_TRIPLE,
-        fatG: rawIng.fatG,
-      };
+    const rawAdjustment: RawIngredientMacros = {
+      ingredientName: rawIng.ingredientName,
+      proteinG: rawIng.proteinG ?? ZERO_TRIPLE,
+      carbohydrateG: rawIng.carbohydrateG ?? ZERO_TRIPLE,
+      fatG: rawIng.fatG,
+    };
 
     const resolved = nutritionTesting.resolveIngredientMacros(
       rawAdjustment,

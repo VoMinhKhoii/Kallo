@@ -53,7 +53,6 @@ export interface VerdictPerIngredient {
 export interface PlausibilityPerIngredient {
   mealItemIdx: number;
   ingredientIdx: number;
-  /** Run-scoped ingredient id (assigned after `ensureIdsOnDecomposition`). */
   ingredientId: string;
   /** Ingredient display name (rawName). */
   ingredientName: string;

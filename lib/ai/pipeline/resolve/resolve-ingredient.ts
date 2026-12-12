@@ -10,7 +10,7 @@ import type {
   MatchedIngredient,
   UnmatchedIngredient,
 } from '@/lib/ai/types/matching';
-import type { RawNutritionAdjustment } from './macro-resolution';
+import type { RawIngredientMacros } from './macro-resolution';
 import {
   resolveMacroSource,
   scaleGroundedMacros,
@@ -27,9 +27,6 @@ import {
   buildResolvedIngredient,
   classifyVerdict,
 } from './verdicts';
-
-type RawIngredientMacros =
-  RawNutritionAdjustment['mealItems'][number]['ingredients'][number];
 
 /**
  * How the no-data carve-out disposed of an ingredient. `explicit_zero` is

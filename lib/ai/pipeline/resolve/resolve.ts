@@ -103,7 +103,8 @@ export function resolveGroundedMeal(args: {
         matched.push({ ...resolved.matched, ingredientId });
       }
       if (resolved.unmatched) unmatched.push(resolved.unmatched);
-      if (resolved.rawMacros) rawIngs.push(resolved.rawMacros);
+      if (resolved.rawMacros)
+        rawIngs.push({ ...resolved.rawMacros, ingredientId });
 
       flatIngredientIdx++;
     });
@@ -116,7 +117,11 @@ export function resolveGroundedMeal(args: {
       ingredients,
     });
     if (rawIngs.length > 0) {
-      rawMealItems.push({ mealItemName: mi.name, ingredients: rawIngs });
+      rawMealItems.push({
+        mealItemId,
+        mealItemName: mi.name,
+        ingredients: rawIngs,
+      });
     }
   });
 

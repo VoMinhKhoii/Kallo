@@ -321,8 +321,8 @@ describe('resolveGroundedMeal — unmatched (no candidates emitted)', () => {
   });
 });
 
-describe('resolveGroundedMeal — Call 2 macros into v1 nutrition shape', () => {
-  it('synthesizes a v1 RawNutritionAdjustment with the same names + macros', () => {
+describe('resolveGroundedMeal — nutrition from Call 2', () => {
+  it('preserves the names and macros from Call 2', () => {
     const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),

@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
 import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type { GroundedEstimation } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
+import { reconcileNutritionIds } from '@/lib/ai/pipeline/resolve/macro-resolution';
 import { resolveGroundedMeal } from '@/lib/ai/pipeline/resolve/resolve';
 import { pairIngredientsWithGrounded } from '@/lib/ai/pipeline/resolve/verdicts';
 
@@ -327,6 +328,46 @@ describe('resolveGroundedMeal — duplicate meal-item names', () => {
     expect(out.plausibility.map((p) => p.ingredientId)).toEqual(['i1', 'i2']);
     expect(out.matched.map((match) => match.ingredientId)).toEqual([
       'i1',
+      'i2',
+    ]);
+  });
+
+  it.each([
+    true,
+    false,
+  ])('keeps the eaten rice after a zero serving with the same name (separate dishes %s)', (separate) => {
+    const v2 = twoBowlsOfRice();
+    const grounded = twoBowlsGrounded();
+    if (!separate) {
+      v2.mealItems[0].ingredients.push(...v2.mealItems.pop()!.ingredients);
+      grounded.mealItems[0].ingredients.push(
+        ...grounded.mealItems.pop()!.ingredients
+      );
+    }
+    const out = resolveGroundedMeal({
+      v2,
+      matches: riceMatches(),
+      grounded,
+      mealContext: '0 chén cơm + 1 chén cơm',
+      portionResolutions: [
+        {
+          grams: null,
+          massBasis: null,
+          provenance: 'unresolved',
+          confidence: 'none',
+          unresolvedReason: 'explicit_zero',
+          note: 'zero',
+        },
+      ],
+    });
+    const result = reconcileNutritionIds(
+      out.rawNutrition,
+      out.decomposition,
+      out.matched
+    );
+    expect(result.mealItems).toHaveLength(1);
+    expect(result.mealItems[0].mealItemId).toBe(separate ? 'm2' : 'm1');
+    expect(result.mealItems[0].ingredients.map((i) => i.ingredientId)).toEqual([
       'i2',
     ]);
   });

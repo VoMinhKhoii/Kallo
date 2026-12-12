@@ -285,9 +285,6 @@ export async function runGroundedDecomposition(args: {
   if (userContext.outputLanguage === 'en')
     holdNamesToEnglish(decomposition, rawInput);
 
-  // Capitalize meal-item and ingredient display names in place — same
-  // pattern v1 uses (decomposition-stage.ts emitUnstreamed flush) so the UI always shows
-  // titlecase regardless of how the user typed the input.
   for (const mi of decomposition.mealItems) {
     mi.name = capitalizeFirst(mi.name);
     for (const ing of mi.ingredients) {
