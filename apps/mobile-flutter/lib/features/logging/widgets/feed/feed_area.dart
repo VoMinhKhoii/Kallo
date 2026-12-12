@@ -208,7 +208,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       profile: profile,
       date: widget.date,
       pendingRemovalIds: _pendingRemovalIds,
-      hasFailedAttempt: _analysis.failedText != null,
+      hasFailedAttempt: _analysis.failedTextOn(widget.date) != null,
     );
 
     final confirmActions = FeedConfirmActions(
@@ -267,15 +267,9 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       onConfirmCheatReveal: confirmActions.confirmCheatReveal,
       onClarifyCheat: cheatActions.clarify,
       revealRawInput: _analysis.revealRawInput,
-      failedText: _analysis.failedText,
+      failedText: _analysis.failedTextOn(widget.date),
       failedRetryable: _analysis.failedRetryable,
-      onRetry:
-          () => _analysis.retry(
-            context,
-            ref,
-            userId: profile.userId,
-            date: widget.date,
-          ),
+      onRetry: () => _analysis.retry(context, ref, userId: profile.userId),
       onDiscardFailed: _analysis.discardFailed,
       onDiscardReveal: mealActions.discardStaged,
     );

@@ -94,7 +94,8 @@ class FeedAnalysisRun {
   /// there.
   AnalysisAttempt? _failed;
 
-  String? get failedText => _failed?.text;
+  String? failedTextOn(String date) =>
+      _failed?.date == date ? _failed?.text : null;
 
   /// Whether the failed attempt is worth retrying (from the error's `retryable`
   /// flag). When false the failed card offers only Discard, no "Try again".
@@ -109,13 +110,6 @@ class FeedAnalysisRun {
   /// discarded; kept on error so the retry supersedes. Mirrors the web
   /// attemptId semantics (use-feed-submit / use-confirm-handlers).
   String? _attemptId;
-
-  /// The day the run in flight was submitted ON, frozen at send. This object
-  /// is not keyed by date (see the library note), so paging moves the day under
-  /// it while an analysis is still out — and the completion used to take
-  /// whatever day was on screen, riding Tuesday's feed to its tail for
-  /// Monday's answer.
-  String? _runDate;
 
   /// The raw text of the just-revealed answer — shown as the morph card's Lora
   /// quote so the confirmable card carries the user's own words, not a derived
@@ -148,8 +142,11 @@ class FeedAnalysisRun {
       _analyze(
         ref,
         userId: userId,
-        date: date,
-        attempt: AnalysisAttempt(text: text, isCheat: _modeIsCheat(ref)),
+        attempt: AnalysisAttempt(
+          date: date,
+          text: text,
+          isCheat: _modeIsCheat(ref),
+        ),
       );
     },
     // A meal parked by the quick-log sheet or a chip was never in the
@@ -178,8 +175,8 @@ class FeedAnalysisRun {
     _analyze(
       ref,
       userId: userId,
-      date: date,
       attempt: AnalysisAttempt(
+        date: date,
         text: freeText,
         refs: refs,
         pickNames: pickNames,
@@ -191,19 +188,14 @@ class FeedAnalysisRun {
 
   /// "Try again" on the failed card. Asks for consent again too: it may have
   /// been withdrawn in Settings while the card sat there.
-  void retry(
-    BuildContext context,
-    WidgetRef ref, {
-    required String userId,
-    required String date,
-  }) {
+  void retry(BuildContext context, WidgetRef ref, {required String userId}) {
     _gated(context, ref, () {
       final attempt = _failed;
       if (attempt == null) return;
       // Reuse the failed attempt's id so the retry supersedes its staging row
       // (kept on error precisely for this). Fall back to a fresh id.
       _attemptId ??= _uuid.v4();
-      _replay(ref, userId: userId, date: date, attempt: attempt);
+      _replay(ref, userId: userId, attempt: attempt);
     });
   }
 
@@ -214,7 +206,6 @@ class FeedAnalysisRun {
   void _replay(
     WidgetRef ref, {
     required String userId,
-    required String date,
     required AnalysisAttempt attempt,
   }) {
     if (attempt.refs.isNotEmpty) {
@@ -222,7 +213,7 @@ class FeedAnalysisRun {
       // would otherwise have nothing to hand back.
       _relogSnapshot = composer.snapshot();
     }
-    _analyze(ref, userId: userId, date: date, attempt: attempt);
+    _analyze(ref, userId: userId, attempt: attempt);
   }
 
   /// Discard a failed attempt: drop the card and retire its attempt id (the raw
@@ -242,7 +233,7 @@ class FeedAnalysisRun {
   /// changed, which is what brought us here.
   void reveal(WidgetRef ref, {required String userId, required String date}) {
     // The run's OWN day, not the one the user happens to be looking at now.
-    final runDate = _runDate ?? date;
+    final runDate = _inFlight?.date ?? date;
     _revealRawInput = inFlightLabel;
     _inFlight = null;
     // A combined submit reached a confirmable card, so its picks are logged —
@@ -330,9 +321,9 @@ class FeedAnalysisRun {
       _analyze(
         ref,
         userId: userId,
-        date: date,
         // No picks: cheat mode cannot carry them.
         attempt: AnalysisAttempt(
+          date: date,
           text: text,
           isCheat: true,
           clarifyAnswer: answer,
@@ -357,13 +348,10 @@ class FeedAnalysisRun {
   void _analyze(
     WidgetRef ref, {
     required String userId,
-    required String date,
     required AnalysisAttempt attempt,
   }) {
-    _resend =
-        (ref) => _replay(ref, userId: userId, date: date, attempt: attempt);
-    refreshStagedAnalysisDay(ref, userId: userId, fallbackDate: date);
-    _runDate = date;
+    _resend = (ref) => _replay(ref, userId: userId, attempt: attempt);
+    refreshStagedAnalysisDay(ref, userId: userId, fallbackDate: attempt.date);
     _failed = null;
     // Kept in lockstep with _failed (only read while _failed != null), reset
     // explicitly rather than trusting the error branch to rewrite both.
@@ -379,7 +367,7 @@ class FeedAnalysisRun {
     startMealAnalysis(
       ref,
       message: attempt.text,
-      date: date,
+      date: attempt.date,
       isCheat: attempt.isCheat,
       cheatIntensity: ref.read(cheatIntensityProvider),
       clarifyAnswer: attempt.clarifyAnswer,

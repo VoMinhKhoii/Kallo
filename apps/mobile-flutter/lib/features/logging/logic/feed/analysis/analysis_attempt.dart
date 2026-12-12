@@ -29,6 +29,7 @@ class AnalysisAttempt {
   /// failed card, and the saved meal came back without them. [label] arrives
   /// already trimmed by `capDisplayText`.
   AnalysisAttempt({
+    required this.date,
     required String text,
     this.refs = const [],
     this.pickNames = const [],
@@ -40,6 +41,8 @@ class AnalysisAttempt {
          label == null || refs.isNotEmpty,
          'a displayText without refs is rejected server-side',
        );
+
+  final String date;
 
   /// The text the AI actually analyzed. STRIPPED on a combined submit — the
   /// picks were pulled out of it before the model saw them, so use [displayText]
