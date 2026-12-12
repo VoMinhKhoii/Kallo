@@ -20,6 +20,7 @@ import {
   renderGeminiEstimatorPrompt,
 } from '@/lib/ai/pipeline/estimator/gemini-estimator';
 import type { GroundedEstimator } from '@/lib/ai/pipeline/estimator/types';
+import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
 import { buildLlmStageTrace } from '@/lib/ai/pipeline/telemetry/trace';
 import type { MealItemWithCandidates } from '@/lib/ai/prompts/build/grounded-candidates';
 import { promptTraceName, resolvePromptLocale } from '@/lib/ai/prompts/locale';
@@ -32,7 +33,6 @@ import type { MealItemOffset } from '@/lib/ai/streaming/grounded-parsers';
 import { buildMealItemOffsetByName } from '@/lib/ai/streaming/grounded-parsers';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { UserContext } from '@/lib/ai/types/user-context';
-import { withStageLogV2 } from '../stage-log';
 import {
   createCall2StreamHandler,
   createChunkEmitContext,
@@ -150,7 +150,7 @@ export async function runCallTwoStage(args: {
       : null;
 
   let nutritionMaxAttempt = 0;
-  const call2 = await withStageLogV2(
+  const call2 = await withStageLog(
     traceContext,
     'nutrition',
     3,

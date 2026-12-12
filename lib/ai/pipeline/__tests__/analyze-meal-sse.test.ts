@@ -15,7 +15,6 @@ vi.mock('server-only', () => ({}));
 
 vi.mock('@/lib/ai/pipeline/telemetry/trace', () => ({
   logStage: vi.fn(),
-  logLlmCall: vi.fn(),
   recordPromptVersion: vi.fn().mockResolvedValue(undefined),
   buildLlmStageTrace: vi.fn().mockResolvedValue(undefined),
   _resetPromptVersionCacheForTests: vi.fn(),

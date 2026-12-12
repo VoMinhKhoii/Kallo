@@ -16,6 +16,7 @@ import {
   type MealDecompositionV2,
 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type { EstimatorAttemptUsage } from '@/lib/ai/pipeline/estimator/types';
+import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
 import { buildLlmStageTrace } from '@/lib/ai/pipeline/telemetry/trace';
 import {
   buildDecompositionV2Prompt,
@@ -35,7 +36,6 @@ import { fetchWithTimeout } from '@/lib/core/async/fetch-with-timeout';
 import { capitalizeFirst } from '@/lib/core/text/capitalize';
 import type { AppDb } from '@/lib/infra/db/client';
 import { createDecompositionStreamController } from './decomposition-stream';
-import { withStageLogV2 } from './stage-log';
 import { holdCaloriesToText } from './text-checks/calories';
 import {
   holdNamesToEnglish,
@@ -204,7 +204,7 @@ export async function runGroundedDecomposition(args: {
     return decomposition;
   };
 
-  let decomposition: MealDecompositionV2 = await withStageLogV2(
+  let decomposition: MealDecompositionV2 = await withStageLog(
     traceContext,
     'decomposition',
     1,
@@ -236,7 +236,7 @@ export async function runGroundedDecomposition(args: {
     // Reset the telemetry probes so "decomposeChunkCount" reflects the
     // final (post-retry) attempt only.
     decomposeChunkCount = 0;
-    decomposition = await withStageLogV2(
+    decomposition = await withStageLog(
       traceContext,
       'decomposition',
       1,

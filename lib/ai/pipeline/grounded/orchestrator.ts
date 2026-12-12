@@ -12,10 +12,6 @@
  */
 
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
-import {
-  DEFAULT_K,
-  DEFAULT_MATCH_CONCURRENCY,
-} from '@/lib/ai/matching/retrieve/top-k-cascade';
 import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import { resolveModelProfile } from '@/lib/ai/pipeline/config/model-profile';
 import { isPortionVesselEnabled } from '@/lib/ai/pipeline/config/portion-vessel-flag';
@@ -50,10 +46,6 @@ import { reviewPicks } from './review';
 import { recordV2RunTelemetry } from './run-record';
 
 export interface AnalyzeMealV2Options {
-  /** Top-K candidates to pass to Call 2 per ingredient. Default 3. */
-  topK?: number;
-  /** Concurrency for embedding + matching fan-out. Default 4. */
-  matchConcurrency?: number;
   /** Optional Call 2 temperature (default 0, so the same meal gives the same answer on Gemini; Claude ignores it). */
   call2Temperature?: number;
   /**
@@ -99,9 +91,6 @@ export async function analyzeMealV2(
   options: AnalyzeMealV2Options = {}
 ): Promise<PipelineResponse> {
   const emit = onEvent ?? (() => {});
-  const topK = options.topK ?? DEFAULT_K;
-  const matchConcurrency =
-    options.matchConcurrency ?? DEFAULT_MATCH_CONCURRENCY;
   const call2Temperature = options.call2Temperature ?? 0;
   const traceContext = options.traceContext;
   const profile = resolveModelProfile();
@@ -158,8 +147,6 @@ export async function analyzeMealV2(
             db,
             gemini,
             profile,
-            topK,
-            matchConcurrency,
             vesselEnabled,
             temperature: call2Temperature,
             estimator: options.estimator,
@@ -182,8 +169,6 @@ export async function analyzeMealV2(
       userContext,
       traceContext,
       emit,
-      topK,
-      matchConcurrency,
       vesselEnabled,
     });
 

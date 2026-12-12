@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isPipelineV2Enabled,
-  isPipelineV2ShadowEnabled,
-} from '@/lib/ai/pipeline/config/grounded-path-flag';
+import { isPipelineV2Enabled } from '@/lib/ai/pipeline/config/grounded-path-flag';
 
 describe('isPipelineV2Enabled', () => {
   it('defaults to true (v2 is the production default)', () => {
@@ -22,21 +19,5 @@ describe('isPipelineV2Enabled', () => {
 
   it('falls back to the default (true) on unknown values', () => {
     expect(isPipelineV2Enabled({ PIPELINE_V2_ENABLED: 'garbage' })).toBe(true);
-  });
-});
-
-describe('isPipelineV2ShadowEnabled', () => {
-  it('defaults to false and toggles independently of the master flag', () => {
-    expect(isPipelineV2ShadowEnabled({})).toBe(false);
-    expect(
-      isPipelineV2ShadowEnabled({
-        PIPELINE_V2_ENABLED: 'true',
-      })
-    ).toBe(false);
-    expect(
-      isPipelineV2ShadowEnabled({
-        PIPELINE_V2_SHADOW: 'true',
-      })
-    ).toBe(true);
   });
 });

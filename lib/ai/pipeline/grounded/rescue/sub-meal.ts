@@ -26,8 +26,6 @@ export interface SubMealDeps {
   db: AppDb;
   gemini: GeminiClient;
   profile: ModelProfile;
-  topK: number;
-  matchConcurrency: number;
   vesselEnabled: boolean;
   temperature: number;
   /** The main run's Call 2 estimator override (offline bakeoffs), if any. */
@@ -74,8 +72,6 @@ export async function runRescueSubMeal(
     userContext: deps.userContext,
     traceContext: undefined,
     emit: silent,
-    topK: deps.topK,
-    matchConcurrency: deps.matchConcurrency,
     vesselEnabled: deps.vesselEnabled,
   });
   if (shouldStop()) return null;

@@ -10,7 +10,6 @@ vi.mock('@/lib/ai/pipeline/telemetry/cloud-trace/cloud-trace', () => ({
 
 let recordPromptVersion: typeof import('@/lib/ai/pipeline/telemetry/trace').recordPromptVersion;
 let logStage: typeof import('@/lib/ai/pipeline/telemetry/trace').logStage;
-let logLlmCall: typeof import('@/lib/ai/pipeline/telemetry/trace').logLlmCall;
 let buildLlmStageTrace: typeof import('@/lib/ai/pipeline/telemetry/trace').buildLlmStageTrace;
 let _resetPromptVersionCacheForTests: typeof import('@/lib/ai/pipeline/telemetry/trace')._resetPromptVersionCacheForTests;
 
@@ -33,7 +32,6 @@ beforeEach(async () => {
   const mod = await import('@/lib/ai/pipeline/telemetry/trace');
   recordPromptVersion = mod.recordPromptVersion;
   logStage = mod.logStage;
-  logLlmCall = mod.logLlmCall;
   buildLlmStageTrace = mod.buildLlmStageTrace;
   _resetPromptVersionCacheForTests = mod._resetPromptVersionCacheForTests;
   _resetPromptVersionCacheForTests();
@@ -118,7 +116,7 @@ describe('recordPromptVersion — cache', () => {
       model: 'claude-haiku-5-5',
     });
     const callTrace = buildLlmStageTrace({
-      trace: { db, requestId: 'req-1', promptVersionsUsed },
+      trace: { db, promptVersionsUsed },
       stageLogId: 'stage-1',
       name: 'grounded-estimation',
       builder: () => 'template',
@@ -175,7 +173,7 @@ describe('recordPromptVersion — no negative cache', () => {
   });
 });
 
-describe('logStage and logLlmCall — D1-only traces', () => {
+describe('logStage — D1-only traces', () => {
   it('logStage emits to cloudTrace without writing to Postgres', () => {
     const insert = vi.fn();
     const db = { insert } as unknown as AppDb;
@@ -205,34 +203,13 @@ describe('logStage and logLlmCall — D1-only traces', () => {
     );
   });
 
-  it('logLlmCall does not write to Postgres', () => {
-    const insert = vi.fn();
-    const db = { insert } as unknown as AppDb;
-
-    logLlmCall({
-      db,
-      requestId: 'req-1',
-      stageLogId: 'sl-1',
-      promptVersionId: 'pv-1',
-      model: 'gpt-4',
-      promptRendered: 'hello',
-      responseRaw: null,
-      inputTokens: 12,
-      outputTokens: 34,
-      latencyMs: 100,
-      attempt: 1,
-    });
-
-    expect(insert).not.toHaveBeenCalled();
-  });
-
   it('buildLlmStageTrace records promptVersionsUsed for D1 traces', async () => {
     const mock = makeReturningMock([{ id: 'pv-1' }]);
     const db = { ...mock, select: vi.fn() } as unknown as AppDb;
     const promptVersionsUsed = new Map<string, string>();
 
     const callTrace = buildLlmStageTrace({
-      trace: { db, requestId: 'req-1', promptVersionsUsed },
+      trace: { db, promptVersionsUsed },
       stageLogId: 'stage-1',
       name: 'grounded-estimation',
       builder: () => 'template',

@@ -1,15 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-// ── hoisted mocks (must run before module imports) ───────────────────────────
-const { mockLogLlmCall } = vi.hoisted(() => ({
-  mockLogLlmCall: vi.fn(),
-}));
-
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/ai/pipeline/telemetry/trace', () => ({
-  logLlmCall: mockLogLlmCall,
-}));
 
 const mockGenerateContent = vi.fn();
 const mockGenerateContentStream = vi.fn();
