@@ -1,119 +1,95 @@
+import type { ConfirmMealVariables } from '@/lib/domain/meals/save/optimistic-meal';
+
+interface Draft {
+  text: string;
+  attemptId: string;
+}
+
+type Run =
+  | { phase: 'analyzing'; draft: Draft; originDate: string; sentAt: Date }
+  | { phase: 'saving'; draft: Draft; input: ConfirmMealVariables };
+
 export type QuickLog =
-  | {
-      phase: 'idle';
-      restoredDraft: { text: string; attemptId: string } | null;
-    }
-  | { phase: 'analyzing'; text: string; attemptId: string; sentAt: Date }
-  | {
-      phase: 'saving';
-      text: string;
-      attemptId: string;
-      sentAt: Date;
-      analysisId: string;
-    }
-  | { phase: 'failed'; text: string; attemptId: string; message: string };
+  | { phase: 'idle'; restored: Run | null }
+  | Run
+  | { phase: 'failed'; retry: Run; message: string };
 
 export type QuickLogEvent =
-  | { type: 'submitted'; text: string; attemptId: string; sentAt: Date }
-  | { type: 'retried'; sentAt: Date }
+  | { type: 'submitted'; draft: Draft; originDate: string; sentAt: Date }
+  | { type: 'retried' }
   | { type: 'dismissed' }
-  | { type: 'staged'; analysisId: string }
-  | { type: 'analysisFailed'; message: string }
-  | { type: 'consentDeclined' }
-  | { type: 'locked' }
-  | { type: 'saved' }
-  | { type: 'saveFailed'; message: string }
-  | { type: 'interrupted' };
+  | {
+      type: 'staged';
+      mealId: string;
+      analysisId: string;
+      parsedMeal: ConfirmMealVariables['parsedMeal'];
+      loggedAt: string | null;
+    }
+  | { type: 'interrupted' }
+  | { type: 'failed'; message: string }
+  | { type: 'saved' };
 
-export const INITIAL_QUICK_LOG: QuickLog = {
-  phase: 'idle',
-  restoredDraft: null,
-};
-
-function handBack(state: { text: string; attemptId: string }): QuickLog {
-  return {
-    phase: 'idle',
-    restoredDraft: { text: state.text, attemptId: state.attemptId },
-  };
-}
-
-export function attemptIdForSubmit(
-  state: QuickLog,
-  text: string,
-  freshId: string
-): string {
-  if (state.phase !== 'idle') return freshId;
-  const draft = state.restoredDraft;
-  if (draft === null || draft.text !== text) return freshId;
-  return draft.attemptId;
-}
-
-function fail(
-  state: { text: string; attemptId: string },
-  message: string
-): QuickLog {
-  return {
-    phase: 'failed',
-    text: state.text,
-    attemptId: state.attemptId,
-    message,
-  };
-}
-
-export function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
-  switch (state.phase) {
-    case 'idle':
-      if (event.type !== 'submitted') return state;
-      return {
-        phase: 'analyzing',
-        text: event.text,
-        attemptId: event.attemptId,
-        sentAt: event.sentAt,
-      };
-
-    case 'analyzing':
-      switch (event.type) {
-        case 'staged':
-          return {
-            phase: 'saving',
-            text: state.text,
-            attemptId: state.attemptId,
-            sentAt: state.sentAt,
-            analysisId: event.analysisId,
-          };
-        case 'analysisFailed':
-          return fail(state, event.message);
-        case 'consentDeclined':
-        case 'locked':
-        case 'interrupted':
-          return handBack(state);
-        default:
-          return state;
+function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
+  switch (event.type) {
+    case 'submitted': {
+      if (state.phase !== 'idle') return state;
+      const { draft, originDate, sentAt } = event;
+      if (state.restored?.draft.text === draft.text) {
+        return { ...state.restored };
       }
-
-    case 'saving':
-      switch (event.type) {
-        case 'saved':
-          return INITIAL_QUICK_LOG;
-        case 'saveFailed':
-          return fail(state, event.message);
-        default:
-          return state;
-      }
-
+      return { phase: 'analyzing', draft, originDate, sentAt };
+    }
+    case 'retried':
+      return state.phase === 'failed' ? { ...state.retry } : state;
+    case 'dismissed':
+      return state.phase === 'failed'
+        ? { phase: 'idle', restored: state.retry }
+        : state;
+    case 'interrupted':
+      return state.phase === 'analyzing'
+        ? { phase: 'idle', restored: state }
+        : state;
     case 'failed':
-      switch (event.type) {
-        case 'retried':
-          return {
-            phase: 'analyzing',
-            text: state.text,
-            attemptId: state.attemptId,
-            sentAt: event.sentAt,
-          };
-        case 'dismissed':
-          return handBack(state);
-        default:
-          return state;
-      }
+      return state.phase === 'analyzing' || state.phase === 'saving'
+        ? { phase: 'failed', retry: state, message: event.message }
+        : state;
+    case 'saved':
+      return state.phase === 'saving'
+        ? { phase: 'idle', restored: null }
+        : state;
+    case 'staged':
+      if (state.phase !== 'analyzing') return state;
+      return {
+        phase: 'saving',
+        draft: state.draft,
+        input: {
+          mealId: event.mealId,
+          analysisId: event.analysisId,
+          parsedMeal: event.parsedMeal,
+          rawInput: state.draft.text,
+          originDate: state.originDate,
+          loggedAt: event.loggedAt ?? state.sentAt.toISOString(),
+        },
+      };
   }
+}
+
+export function createQuickLog() {
+  let current: QuickLog = { phase: 'idle', restored: null };
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => current,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    advance(from: QuickLog, event: QuickLogEvent) {
+      if (from !== current) return;
+      const next = stepQuickLog(from, event);
+      if (next === from) return;
+      current = next;
+      for (const listener of listeners) listener();
+      return next;
+    },
+  };
 }
