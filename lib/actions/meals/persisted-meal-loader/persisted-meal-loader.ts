@@ -70,7 +70,7 @@ export async function hydrateMeals(
 }
 
 export async function loadOwnMeal(
-  handle: DbHandle,
+  handle: AppTransaction,
   userId: string,
   mealId: string
 ): Promise<PersistedMeal | null> {
@@ -78,7 +78,7 @@ export async function loadOwnMeal(
     .select()
     .from(meals)
     .where(and(eq(meals.id, mealId), eq(meals.userId, userId)))
-    .limit(1);
+    .for('share');
   const [meal] = await hydrateMeals(handle, mealRows);
   return meal ?? null;
 }

@@ -99,6 +99,21 @@ describe('hydrateMeals', () => {
 });
 
 describe('loadOwnMeal', () => {
+  it('holds the owner row through the item and share reads', async () => {
+    const rows = [mealRow(UUID_MEAL, MOCK_USER.id)];
+    const lock = vi.fn().mockResolvedValue(rows);
+    select.mockReturnValueOnce({
+      from: () => ({ where: () => ({ for: lock, limit: () => rows }) }),
+    });
+
+    await loadOwnMeal(handle, MOCK_USER.id, UUID_MEAL);
+
+    expect(lock).toHaveBeenCalledWith('share');
+    expect(lock.mock.invocationCallOrder[0]).toBeLessThan(
+      select.mock.invocationCallOrder[1]
+    );
+  });
+
   it("returns the caller's meal with its items and share", async () => {
     stored.meals = [mealRow(UUID_MEAL, MOCK_USER.id)];
     stored.mealItems = [itemRow('item-a', UUID_MEAL, 0)];

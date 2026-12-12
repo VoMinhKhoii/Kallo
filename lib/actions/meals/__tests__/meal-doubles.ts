@@ -213,7 +213,6 @@ export function mockSelectRouting(stored: StoredTables) {
           conditions.every((condition) => matches(row, condition))
         );
         return Object.assign(Promise.resolve(rows), {
-          limit: (count: number) => Promise.resolve(rows.slice(0, count)),
           for: () => Promise.resolve(rows),
         });
       },

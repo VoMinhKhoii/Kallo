@@ -103,12 +103,11 @@ export async function confirmAndSaveMealAction(input: {
       )
       .returning();
 
-    const saved = parsed.mealId
-      ? await loadOwnMeal(tx, user.id, parsed.mealId)
-      : null;
-    if (saved) return { mealId: saved.id, meal: saved };
-
     if (!pending) {
+      if (parsed.mealId) {
+        const saved = await loadOwnMeal(tx, user.id, parsed.mealId);
+        if (saved) return { mealId: saved.id, meal: saved };
+      }
       throw Errors.validationFailed(
         'Phân tích không tồn tại hoặc đã được lưu.'
       );

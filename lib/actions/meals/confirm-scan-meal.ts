@@ -1,6 +1,7 @@
 'use server';
 
 import { z } from 'zod';
+import { AppError } from '@/lib/core/errors/app-error';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { confirmStagedMeal } from '@/lib/domain/meals/confirm-staged';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
@@ -28,6 +29,9 @@ export async function confirmScanMealAction(input: {
     await confirmStagedMeal(user.id, parsed.analysisId, parsed.mealId);
     return { success: true };
   } catch (error) {
+    if (error instanceof AppError && error.code === 'MEAL_ALREADY_SAVED') {
+      return { success: true };
+    }
     console.error('Error in confirmScanMealAction:', safeError(error));
     return { success: false, code: 'server_error' };
   }
