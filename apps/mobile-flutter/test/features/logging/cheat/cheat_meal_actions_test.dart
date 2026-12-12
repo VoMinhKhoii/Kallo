@@ -4,34 +4,66 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/data/logging_models.dart';
-import 'package:kallo_mobile/features/logging/widgets/cheat/cheat_meal_actions.dart';
+import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_card.dart';
+import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_card_content.dart';
 import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_share_to_circle_button.dart';
 import 'package:kallo_mobile/models/logging/cheat.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
+import '../actions/hold_to_open_menu.dart';
 
 // Cheat meals had no action row at all, which quietly meant two things: no way
 // to offer one to a friend, and — because every cheat meal is auto-shared to
 // the circle on save — no way to see or undo that share either.
 
 const _sliders = CheatSlidersPersisted(
-  spec: CheatSliderSpec(sliders: [], mealSlot: 'dinner', confidence: 'medium'),
-  levels: {},
+  spec: CheatSliderSpec(
+    sliders: [
+      CheatSlider(
+        key: CheatSliderKey.protein,
+        label: 'Thịt nướng và hải sản các loại',
+        defaultLevel: 2,
+        anchors: [
+          CheatSliderAnchor(level: 2, label: 'Một ít'),
+          CheatSliderAnchor(
+            level: 8,
+            label: 'Hai đĩa thịt nướng và một phần hải sản',
+          ),
+        ],
+      ),
+    ],
+    mealSlot: 'dinner',
+    confidence: 'medium',
+  ),
+  levels: {CheatSliderKey.protein: 8},
 );
 
-PersistedMeal _cheatMeal({CheatSlidersPersisted? sliders = _sliders}) =>
-    PersistedMeal(
-      id: 'm1',
-      rawInput: 'Buffet nướng',
-      loggedAt: '2026-08-11T12:15:00.000Z',
-      entryMode: 'cheat',
-      nutrition: const MealNutrition(caloriesKcal: 1400),
-      mealItemGroups: const [],
-      cheatSliders: sliders,
-    );
+PersistedMeal _cheatMeal({
+  CheatSlidersPersisted? sliders = _sliders,
+}) => PersistedMeal(
+  id: 'm1',
+  rawInput:
+      'Buffet nướng hải sản cùng gia đình và bạn bè ở Đà Nẵng vào cuối tuần',
+  loggedAt: '2026-08-11T12:15:00.000Z',
+  alcoholG: 28,
+  entryMode: 'cheat',
+  nutrition: const MealNutrition(
+    caloriesKcal: 1400,
+    proteinG: 81,
+    carbohydrateG: 112,
+    fatG: 48,
+  ),
+  mealItemGroups: const [],
+  cheatSliders: sliders,
+);
 
-Future<void> _pump(WidgetTester tester, PersistedMeal meal) async {
+Future<void> _pump(
+  WidgetTester tester,
+  PersistedMeal meal, {
+  VoidCallback? onRemove,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       child: EasyLocalization(
@@ -45,7 +77,14 @@ Future<void> _pump(WidgetTester tester, PersistedMeal meal) async {
                 localizationsDelegates: context.localizationDelegates,
                 supportedLocales: context.supportedLocales,
                 locale: context.locale,
-                home: Scaffold(body: CheatMealActions(meal: meal)),
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: PersistedMealCard(meal: meal, onRemove: onRemove),
+                    ),
+                  ),
+                ),
               ),
         ),
       ),
@@ -63,6 +102,7 @@ void main() {
           const MethodChannel('plugins.flutter.io/shared_preferences'),
           (call) async => call.method == 'getAll' ? <String, Object>{} : null,
         );
+    await loadAppFonts();
     await EasyLocalization.ensureInitialized();
   });
 
@@ -94,5 +134,60 @@ void main() {
     expect(find.byIcon(LucideIcons.userPlus300), findsNothing);
     // The circle toggle is unrelated to the sliders and must survive.
     expect(find.byType(PersistedMealShareToCircleButton), findsOneWidget);
+  });
+
+  testWidgets('hold offers only removal and waits for confirmation', (
+    tester,
+  ) async {
+    var removed = 0;
+    await _pump(tester, _cheatMeal(), onRemove: () => removed++);
+    expect(find.byIcon(LucideIcons.trash2300), findsNothing);
+    expect(find.byIcon(LucideIcons.rotateCcw300), findsNothing);
+    final card = find.byType(PersistedMealCardContent);
+    for (final choice in ['Keep', 'Remove']) {
+      await holdToOpenMenu(tester, card);
+      expect(find.text('Edit'), findsNothing);
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(removed, 0);
+      await tester.tap(find.text(choice));
+      await tester.pumpAndSettle();
+    }
+    expect(removed, 1);
+  });
+
+  testWidgets('keyboard deletion also confirms on meals without sliders', (
+    tester,
+  ) async {
+    var removed = 0;
+    await _pump(tester, _cheatMeal(sliders: null), onRemove: () => removed++);
+    expect(find.byIcon(LucideIcons.chevronDown300), findsNothing);
+    Focus.of(
+      tester.element(find.byType(PersistedMealCardContent)),
+    ).requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pumpAndSettle();
+    expect(removed, 0);
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(removed, 1);
+  });
+
+  testWidgets('a narrow card keeps totals and wraps the chosen portion', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _pump(tester, _cheatMeal());
+    final card = find.byType(PersistedMealCardContent);
+    final closed = tester.getSize(card).height;
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(card).height, greaterThan(closed));
+    expect(find.text('Hai đĩa thịt nướng và một phần hải sản'), findsOneWidget);
+    expect(find.text('Cheat meal · Alc 28g'), findsOneWidget);
+    expect(find.textContaining('≈'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

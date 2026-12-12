@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
+import { CheatMealCard } from '../cheat-meal-card';
 
 // Cheat meals had no action row at all, which quietly meant two things: no way
 // to offer one to a friend, and — because every cheat meal is auto-shared to
@@ -48,6 +50,7 @@ function cheatMeal(overrides: Partial<PersistedMeal> = {}) {
   return {
     id: 'c2aade11-be2d-4aa0-8d8f-8ddbdf502c33',
     rawInput: 'Buffet nướng',
+    loggedAt: '2026-08-11T12:15:00.000Z',
     entryMode: 'cheat',
     nutrition: { caloriesKcal: 1400 },
     cheatSliders: sliders,
@@ -99,5 +102,59 @@ describe('CheatMealActions', () => {
     // No dialog mounted at all: a picker whose only outcome is a 402 is worse
     // than no picker.
     expect(screen.queryByTestId('share-dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('CheatMealCard', () => {
+  it('offers only removal on the card and via the keyboard menu, with confirmation', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    render(<CheatMealCard meal={cheatMeal()} onDelete={onDelete} />);
+    expect(screen.queryByRole('button', { name: 'remove' })).toBeNull();
+    fireEvent.contextMenu(screen.getByText('badge'));
+    await user.click(await screen.findByRole('menuitem', { name: 'remove' }));
+    await user.click(await screen.findByRole('button', { name: 'cancel' }));
+    expect(onDelete).not.toHaveBeenCalled();
+    screen.getByRole('button', { name: 'moreOptions' }).focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(1);
+    await user.click(screen.getByRole('menuitem', { name: 'remove' }));
+    expect(onDelete).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'remove' }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the saved estimate visible while disclosing the selected portion', async () => {
+    const user = userEvent.setup();
+    const meal = cheatMeal({ alcoholG: 28 });
+    meal.cheatSliders = {
+      ...sliders,
+      spec: {
+        ...sliders.spec,
+        sliders: [
+          {
+            key: 'protein',
+            label: 'Thịt',
+            defaultLevel: 2,
+            anchors: [
+              { level: 2, label: 'Một ít' },
+              { level: 8, label: 'Hai đĩa' },
+            ],
+          },
+        ],
+      },
+    } as PersistedMeal['cheatSliders'];
+    render(<CheatMealCard meal={meal} />);
+    expect(screen.queryByText('Hai đĩa')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'toggleDetails' }));
+    await waitFor(() => expect(screen.getByText('Hai đĩa')).toBeVisible());
+    expect(screen.getByText('≈ 1400 kcal')).toBeVisible();
+    expect(screen.getByText(/alcoholShort 28g/)).toBeVisible();
+  });
+
+  it('hides unavailable menus and empty disclosures for read-only legacy meals', () => {
+    render(<CheatMealCard meal={cheatMeal({ cheatSliders: null })} />);
+    expect(screen.queryByRole('button', { name: 'moreOptions' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'toggleDetails' })).toBeNull();
   });
 });

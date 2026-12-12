@@ -1108,12 +1108,8 @@
     },
     "cheatMealCard": {
       "badge": "Cheat meal",
-      "remove": "Remove",
       "toggleDetails": "Toggle meal details",
-      "total": "Total",
-      "youSet": "You set",
-      "alcoholShort": "Alc",
-      "reassurance": "One meal is a rounding error on your trend — tomorrow's plan is unchanged."
+      "alcoholShort": "Alc"
     },
     "barcode": {
       "title": "Scan barcode",

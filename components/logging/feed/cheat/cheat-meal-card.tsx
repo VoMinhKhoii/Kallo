@@ -1,24 +1,21 @@
 'use client';
 
-import { PartyPopper } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CardDisclosureButton } from '@/components/logging/feed/card-disclosure-button';
 import { CheatMealActions } from '@/components/logging/feed/cheat/cheat-meal-actions';
-import { StopScale } from '@/components/logging/feed/cheat/stop-scale';
 import {
   formatCaloriesOrNA,
   formatMacroOrNA,
 } from '@/components/logging/feed/format-inline-nutrition';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
-import { Badge } from '@/components/ui/badge';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import { formatTime } from '@/lib/core/date/format-time';
-import {
-  activeAnchorLabel,
-  CHEAT_SLIDER_COLORS,
-} from '@/lib/domain/cheat/slider-nutrition';
+import { activeAnchorLabel } from '@/lib/domain/cheat/slider-nutrition';
+import { MealCardContextMenu } from '../meal-edit/meal-card-context-menu';
 
 interface CheatMealCardProps {
   meal: PersistedMeal;
@@ -28,6 +25,19 @@ interface CheatMealCardProps {
 
 export function CheatMealCard({ meal, onDelete }: CheatMealCardProps) {
   const t = useTranslations('logging.cheatMealCard');
+  const saved = useTranslations('logging.persistedMealCard');
+  const common = useTranslations('common');
+  const [removing, setRemoving] = useState(false);
+  const menuItems = onDelete
+    ? [
+        {
+          label: saved('remove'),
+          icon: Trash2,
+          danger: true,
+          onSelect: () => setRemoving(true),
+        },
+      ]
+    : [];
   const locale = useLocale();
   const [isCollapsed, setIsCollapsed] = useState(true);
 
@@ -49,131 +59,83 @@ export function CheatMealCard({ meal, onDelete }: CheatMealCardProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, height: 0 }}
-      className="relative"
+      className="relative [overflow-wrap:anywhere]"
     >
       <TurnHeader timeLabel={timeLabel} message={meal.rawInput} />
 
-      <div className="rounded-2xl border border-kallo-accent/30 bg-kallo-accent/[0.04] p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Badge className="mb-2 gap-1 border-transparent bg-kallo-accent/15 font-sans-display text-kallo-text">
-              <PartyPopper className="size-icon-micro" />
-              {t('badge')}
-            </Badge>
-            <p className="font-sans-display text-kallo-text text-sm leading-relaxed">
-              {meal.rawInput}
-            </p>
+      <MealCardContextMenu items={menuItems}>
+        <div className="rounded-2xl border border-kallo-border/60 bg-card p-4 font-sans-display shadow-sm transition-shadow hover:shadow-md sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-kallo-text text-sm leading-relaxed">
+                {meal.rawInput}
+              </p>
+              <p className="text-kallo-text-muted text-xs leading-relaxed">
+                {t('badge')}
+                {meal.alcoholG != null &&
+                  meal.alcoholG > 0 &&
+                  ` · ${t('alcoholShort')} ${formatMacroOrNA(meal.alcoholG)}`}
+              </p>
+            </div>
+            {persisted && persisted.spec.sliders.length > 0 && (
+              <CardDisclosureButton
+                label={t('toggleDetails')}
+                isExpanded={!isCollapsed}
+                onToggle={() => setIsCollapsed((prev) => !prev)}
+              />
+            )}
           </div>
-          <CardDisclosureButton
-            label={t('toggleDetails')}
-            isExpanded={!isCollapsed}
-            onToggle={() => setIsCollapsed((prev) => !prev)}
-          />
-        </div>
-
-        {/* Collapsed summary */}
-        <AnimatePresence initial={false}>
-          {isCollapsed && (
-            <motion.div
-              key="summary"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              className="mt-2 flex items-center justify-between font-sans-display"
-            >
-              <span className="text-[11px] text-kallo-text-muted tabular-nums">
-                P: {protein}
-                {'  '}C: {carbs}
-                {'  '}F: {fat}
-                {meal.alcoholG != null && meal.alcoholG > 0
-                  ? `  ${t('alcoholShort')}: ${formatMacroOrNA(meal.alcoholG)}`
-                  : ''}
-              </span>
-              <span className="font-bold text-kallo-text text-sm tabular-nums">
-                {caloriesApprox}
-              </span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Expanded details */}
-        <AnimatePresence initial={false}>
-          {!isCollapsed && (
-            <motion.div
-              key="details"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2, ease: 'easeInOut' }}
-              style={{ overflow: 'hidden' }}
-            >
-              <div className="mt-5 border-kallo-border border-t pt-4">
-                {/* "You set" slider summary */}
-                {persisted && (
-                  <div className="mb-4 space-y-2">
-                    <span className="font-bold font-sans-display text-[11px] text-kallo-text-muted/70 tracking-widest">
-                      {t('youSet')}
-                    </span>
-                    {persisted.spec.sliders.map((slider) => {
-                      const level =
-                        persisted.levels[slider.key] ?? slider.defaultLevel;
-                      return (
-                        <div
-                          key={slider.key}
-                          className="flex items-center justify-between gap-3 font-sans-display text-[13px]"
-                        >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <span className="font-medium text-kallo-text">
-                              {slider.label}
-                            </span>
-                            <StopScale
-                              level={level}
-                              color={CHEAT_SLIDER_COLORS[slider.key]}
-                            />
-                          </span>
-                          <span className="min-w-0 truncate text-right text-kallo-text-muted text-xs">
-                            {activeAnchorLabel(slider, level)}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Totals */}
-                <div className="border-kallo-border/50 border-t pt-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold font-sans-display text-[13px] text-kallo-text">
-                      {t('total')}
-                    </span>
-                    <div className="flex items-center gap-4">
-                      <span className="font-sans-display text-[11px] text-kallo-text-muted tabular-nums">
-                        P: {protein}
-                        {'  '}C: {carbs}
-                        {'  '}F: {fat}
-                        {meal.alcoholG != null && meal.alcoholG > 0
-                          ? `  ${t('alcoholShort')}: ${formatMacroOrNA(meal.alcoholG)}`
-                          : ''}
-                      </span>
-                      <span className="font-bold font-sans-display text-kallo-text tabular-nums">
-                        {caloriesApprox}
-                      </span>
+          <AnimatePresence initial={false}>
+            {!isCollapsed && persisted && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2, ease: 'easeInOut' }}
+                className="overflow-hidden"
+              >
+                <dl className="my-3 space-y-2 border-kallo-border/50 border-y py-3">
+                  {persisted.spec.sliders.map((slider) => (
+                    <div
+                      key={slider.key}
+                      className="grid grid-cols-2 gap-3 text-[13px]"
+                    >
+                      <dt className="text-kallo-text">{slider.label}</dt>
+                      <dd className="text-right text-kallo-text-muted">
+                        {activeAnchorLabel(
+                          slider,
+                          persisted.levels[slider.key] ?? slider.defaultLevel
+                        )}
+                      </dd>
                     </div>
-                  </div>
-                </div>
-
-                {/* Reassurance */}
-                <p className="mt-4 font-sans-display text-[12px] text-kallo-text-muted/80 italic leading-relaxed">
-                  {t('reassurance')}
-                </p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-      <CheatMealActions meal={meal} onDelete={onDelete} />
+                  ))}
+                </dl>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 tabular-nums">
+            <span className="text-[11px] text-kallo-text-muted">
+              P: {protein} C: {carbs} F: {fat}
+            </span>
+            <span className="ml-auto font-bold text-kallo-text text-sm">
+              {caloriesApprox}
+            </span>
+          </div>
+        </div>
+      </MealCardContextMenu>
+      <CheatMealActions meal={meal} menuItems={menuItems} />
+      {onDelete && (
+        <ConfirmDialog
+          open={removing}
+          onOpenChange={setRemoving}
+          title={saved('removeConfirmTitle')}
+          description={saved('removeConfirmDescription')}
+          confirmLabel={saved('remove')}
+          cancelLabel={common('cancel')}
+          tone="destructive"
+          onConfirm={onDelete}
+        />
+      )}
     </motion.article>
   );
 }

@@ -10,23 +10,13 @@ import '../../logic/meal_edit/meal_edit_sources.dart';
 import '../actions/confirm_meal_removal.dart';
 import '../actions/meal_hold_menu.dart';
 import '../actions/swipe_to_remove.dart';
+import '../cheat/cheat_meal_actions.dart';
+import '../cheat/cheat_meal_shortcuts.dart';
 import '../meal_edit/meal_edit_sheet.dart';
 import '../turn/turn_header.dart';
 import 'persisted_meal_actions.dart';
 import 'persisted_meal_card_content.dart';
 
-/// A saved meal in the day's feed — collapsed by default, expandable.
-///
-/// Ported from web
-/// `components/logging/feed/persisted/persisted-meal-card.tsx`: the chevron
-/// rotates 0°↔180°, the detail block animates its height open/closed, and the
-/// bar + legend it pushes down travel with it.
-///
-/// The web's flat 200ms ease-in-out is NOT kept. It opened like a drawer being
-/// pulled rather than a row answering a tap, and the chevron ran off the raw
-/// controller while the height ran through the curve, so the two disagreed on
-/// screen. One eased animation now drives every moving part — see
-/// [_PersistedMealCardState._curvedExpand].
 class PersistedMealCard extends ConsumerStatefulWidget {
   const PersistedMealCard({
     super.key,
@@ -139,6 +129,7 @@ class _PersistedMealCardState extends ConsumerState<PersistedMealCard>
     // Only meals with a gram-bearing ingredient row can be edited; a
     // legacy/empty meal has nothing to scale. Mirrors the web card's `canEdit`.
     final canEdit =
+        !meal.isCheat &&
         widget.onUpdate != null &&
         meal.mealItemGroups.any(
           (g) => g.ingredients.any((i) => i.estimatedGrams != null),
@@ -155,21 +146,35 @@ class _PersistedMealCardState extends ConsumerState<PersistedMealCard>
         SwipeToRemove(
           mealId: meal.id,
           onRemove: widget.onRemove,
-          builder:
-              (context, radius) => MealHoldMenu(
-                removeLabel: 'logging.remove'.tr(),
-                onEdit: canEdit ? _openEditor : null,
-                onRemove: widget.onRemove == null ? null : _confirmRemove,
-                child: PersistedMealCardContent(
-                  meal: meal,
-                  curvedExpand: _curvedExpand,
-                  onToggle: _toggle,
-                  borderRadius: radius,
-                ),
+          builder: (context, radius) {
+            final card = MealHoldMenu(
+              removeLabel: 'logging.remove'.tr(),
+              onEdit: canEdit ? _openEditor : null,
+              onRemove: widget.onRemove == null ? null : _confirmRemove,
+              child: PersistedMealCardContent(
+                meal: meal,
+                curvedExpand: _curvedExpand,
+                onToggle: _toggle,
+                borderRadius: radius,
               ),
+            );
+            if (!meal.isCheat) return card;
+            return CheatMealShortcuts(
+              onToggle:
+                  (meal.cheatSliders?.spec.sliders.isNotEmpty ?? false)
+                      ? _toggle
+                      : null,
+              onRemove: widget.onRemove == null ? null : _confirmRemove,
+              radius: radius,
+              child: card,
+            );
+          },
         ),
         const SizedBox(height: LoggingSpacing.actions),
-        PersistedMealActions(meal: meal, onLogAgain: widget.onLogAgain),
+        if (meal.isCheat)
+          CheatMealActions(meal: meal)
+        else
+          PersistedMealActions(meal: meal, onLogAgain: widget.onLogAgain),
       ],
     );
   }

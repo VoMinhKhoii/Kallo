@@ -1108,12 +1108,8 @@
     },
     "cheatMealCard": {
       "badge": "Bữa xả",
-      "remove": "Xoá",
       "toggleDetails": "Bật/tắt chi tiết bữa ăn",
-      "total": "Tổng",
-      "youSet": "Bạn đã chọn",
-      "alcoholShort": "Cồn",
-      "reassurance": "Một bữa ăn chỉ là sai số nhỏ trên hành trình của bạn — kế hoạch ngày mai không đổi."
+      "alcoholShort": "Cồn"
     },
     "barcode": {
       "title": "Quét mã vạch",

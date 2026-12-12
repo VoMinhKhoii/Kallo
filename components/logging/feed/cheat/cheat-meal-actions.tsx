@@ -6,9 +6,12 @@ import { PremiumDot } from '@/components/billing/premium-dot';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { ShareMealDialog } from '@/components/groups/share-meal-dialog';
 import { ActionIconButton } from '@/components/logging/feed/action-bar/action-icon-button';
-import { RemoveMealButton } from '@/components/logging/feed/action-bar/remove-meal-button';
 import { ShareToCircleButton } from '@/components/logging/feed/persisted/share-buttons';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
+import {
+  MealCardMenuButton,
+  type MealCardMenuItem,
+} from '../meal-edit/meal-card-menu-button';
 
 /**
  * The cheat card's action row — the precise card's `MealCardActionBar` minus
@@ -25,13 +28,12 @@ import type { PersistedMeal } from '@/lib/actions/meals/types';
  */
 export function CheatMealActions({
   meal,
-  onDelete,
+  menuItems = [],
 }: {
   meal: PersistedMeal;
-  onDelete?: () => void;
+  menuItems?: MealCardMenuItem[];
 }) {
   const t = useTranslations('logging.persistedMealCard');
-  const tRemove = useTranslations('logging.cheatMealCard');
   const { locked, requirePremium } = usePremiumGuard();
   // Offering a meal to friends is an INITIATED copy — the billable side of the
   // feature — so mark it before the click rather than after a 402.
@@ -67,15 +69,15 @@ export function CheatMealActions({
               }
             />
           ))}
-        {onDelete && (
-          <RemoveMealButton label={tRemove('remove')} onConfirm={onDelete} />
-        )}
       </div>
       {/* Rendered unconditionally, exactly as the precise bar does. With Circle
           auto-share on, cheat meals are shared on save (confirmCheatMeal calls
           insertDefaultCircleShare), so without this toggle the owner had no way
           to see that — or undo it. */}
-      <ShareToCircleButton mealId={meal.id} share={meal.share} />
+      <div className="flex items-center gap-0.5">
+        <ShareToCircleButton mealId={meal.id} share={meal.share} />
+        <MealCardMenuButton items={menuItems} />
+      </div>
     </div>
   );
 }

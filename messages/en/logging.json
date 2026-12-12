@@ -287,12 +287,8 @@
   },
   "cheatMealCard": {
     "badge": "Cheat meal",
-    "remove": "Remove",
     "toggleDetails": "Toggle meal details",
-    "total": "Total",
-    "youSet": "YOU SET",
-    "alcoholShort": "Alc",
-    "reassurance": "One meal is a rounding error on your trend — tomorrow's plan is unchanged."
+    "alcoholShort": "Alc"
   },
   "timelineSidebar": {
     "navigationLabel": "Timeline navigation",
