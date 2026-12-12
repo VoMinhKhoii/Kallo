@@ -26,6 +26,12 @@ import 'l10n_test_loader.dart';
 /// `profileProvider`) runs unmodified.
 class _ColdBootApi extends ApiClient {
   int profileReads = 0;
+  int warmups = 0;
+
+  @override
+  Future<void> warmup() async {
+    warmups++;
+  }
 
   @override
   Future<T> get<T>(String path) async {
@@ -172,6 +178,11 @@ void main() {
         tester.element(find.byType(KalloApp)),
       );
       final profileState = container.read(profileProvider);
+      expect(
+        api.warmups,
+        1,
+        reason: 'launch must ping the backend once so a cold server starts',
+      );
       expect(api.profileReads, 1);
       expect(
         profileState.isLoading,
