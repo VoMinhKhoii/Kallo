@@ -56,20 +56,23 @@ async function loadMealsByDateForUser(
     parsed.timezoneOffset
   );
 
-  // Fetch meals in date range
-  const mealRows = await db
-    .select()
-    .from(meals)
-    .where(
-      and(
-        eq(meals.userId, userId),
-        gte(meals.loggedAt, dayStart),
-        lt(meals.loggedAt, dayEnd)
-      )
-    )
-    .orderBy(desc(meals.loggedAt));
-
-  return hydrateMeals(db, mealRows);
+  return db.transaction(
+    async (tx) => {
+      const mealRows = await tx
+        .select()
+        .from(meals)
+        .where(
+          and(
+            eq(meals.userId, userId),
+            gte(meals.loggedAt, dayStart),
+            lt(meals.loggedAt, dayEnd)
+          )
+        )
+        .orderBy(desc(meals.loggedAt));
+      return hydrateMeals(tx, mealRows);
+    },
+    { isolationLevel: 'repeatable read', accessMode: 'read only' }
+  );
 }
 
 export async function loadPendingAnalysesByDate(input: {

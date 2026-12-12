@@ -6,14 +6,13 @@ import {
 } from '@/lib/actions/logging/persisted-meal';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import type { CheatSlidersPersisted } from '@/lib/core/types/cheat';
-import type { AppDb, AppTransaction } from '@/lib/infra/db/client';
+import type { AppTransaction } from '@/lib/infra/db/client';
 import { mealItems, mealShares, meals } from '@/lib/infra/db/schema';
 
 type MealRow = typeof meals.$inferSelect;
-type DbHandle = AppDb | AppTransaction;
 
 export async function hydrateMeals(
-  handle: DbHandle,
+  handle: AppTransaction,
   mealRows: MealRow[]
 ): Promise<PersistedMeal[]> {
   if (mealRows.length === 0) return [];
