@@ -42,7 +42,7 @@ export function useRelogComposer(args: {
   } = args;
   const enabled = loggingMode === 'normal';
 
-  const staged = useStagedEntries(args.userId);
+  const staged = useStagedEntries(args.userId, selectedDate);
 
   const getTextarea = useCallback(
     () => inputRef.current?.getTextarea() ?? null,
@@ -88,6 +88,8 @@ export function useRelogComposer(args: {
   );
 
   const submit = useRelogSubmit({
+    userId: args.userId,
+    closePicker: picker.close,
     staged,
     selectedDate,
     scrollToBottom,

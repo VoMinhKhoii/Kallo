@@ -26,6 +26,7 @@ import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 
 interface UseMealInputStateOptions {
   userId: string;
+  selectedDate?: string;
   /** Manual mode swaps the textarea for ingredient rows, so `clear()` and the
    *  rows draft only act while it is on. */
   isManual: boolean;
@@ -38,13 +39,11 @@ interface UseMealInputStateOptions {
   ) => boolean;
 }
 
-/** Everything the composer remembers: the uncontrolled textarea and its
- *  debounced draft, the manual ingredient rows and theirs, and the imperative
- *  handle the feed drives it through. Presentation stays in `meal-input.tsx`. */
 export function useMealInputState(
   ref: React.ForwardedRef<MealInputHandle>,
   {
     userId,
+    selectedDate,
     isManual,
     disabled,
     hasExternalContent,
@@ -55,7 +54,7 @@ export function useMealInputState(
 ) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
-  const [text, setText] = useState(() => readDraft(userId));
+  const [text, setText] = useState(() => readDraft(userId, selectedDate));
   const [manualRows, setManualRows] = useState<ManualMealRow[]>(() =>
     readManualRowsDraft(userId)
   );
@@ -76,11 +75,11 @@ export function useMealInputState(
         autoResize(el);
       }
       setText(text);
-      writeDraft(text, userId);
+      writeDraft(text, userId, selectedDate);
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = null;
     },
-    [userId]
+    [userId, selectedDate]
   );
 
   useImperativeHandle(
@@ -113,7 +112,7 @@ export function useMealInputState(
       if (!el || !debounceRef.current) return;
       clearTimeout(debounceRef.current);
       debounceRef.current = null;
-      writeDraft(el.value, userId);
+      writeDraft(el.value, userId, selectedDate);
     };
     const flushDraft = () => {
       flushText();
@@ -126,7 +125,7 @@ export function useMealInputState(
       window.removeEventListener('beforeunload', flushDraft);
       flushText();
     };
-  }, [isManual, userId]);
+  }, [isManual, userId, selectedDate]);
 
   // Persist manual rows draft on change.
   useEffect(() => {
@@ -145,7 +144,7 @@ export function useMealInputState(
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       debounceRef.current = null;
-      writeDraft(el.value, userId);
+      writeDraft(el.value, userId, selectedDate);
     }, DRAFT_DEBOUNCE_MS);
     onTextareaSync?.();
   };

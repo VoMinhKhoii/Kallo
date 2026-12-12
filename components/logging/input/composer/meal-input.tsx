@@ -61,6 +61,7 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
       handleRowRemove,
     } = useMealInputState(ref, {
       userId,
+      selectedDate,
       isManual,
       disabled,
       hasExternalContent,

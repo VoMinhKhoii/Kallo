@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  readStagedDraft,
+  readStagedMentions,
   writeStagedDraft,
 } from '@/lib/domain/logging/relog/draft';
 import {
@@ -38,25 +38,28 @@ export interface StagedEntriesApi {
   isFull: boolean;
 }
 
-export function useStagedEntries(userId: string): StagedEntriesApi {
+export function useStagedEntries(
+  userId: string,
+  date?: string
+): StagedEntriesApi {
   const [entries, setEntries] = useState<RelogMention[]>(() =>
-    readStagedDraft(userId).map((entry, index) => ({ ...entry, start: index }))
+    readStagedMentions(userId, date)
   );
   const [value, setValue] = useState('');
 
   useEffect(() => {
     const timer = setTimeout(
-      () => writeStagedDraft(entries, userId),
+      () => writeStagedDraft(entries, userId, date),
       DRAFT_DEBOUNCE_MS
     );
     return () => clearTimeout(timer);
-  }, [entries, userId]);
+  }, [entries, userId, date]);
 
   useEffect(() => {
-    const flush = () => writeStagedDraft(entries, userId);
+    const flush = () => writeStagedDraft(entries, userId, date);
     window.addEventListener('beforeunload', flush);
     return () => window.removeEventListener('beforeunload', flush);
-  }, [entries, userId]);
+  }, [entries, userId, date]);
 
   const sync = useCallback((next: string) => {
     setValue(next);
@@ -108,9 +111,9 @@ export function useStagedEntries(userId: string): StagedEntriesApi {
       const restored = reconcileMentions(next, picks);
       setEntries(restored);
       setValue(next);
-      writeStagedDraft(restored, userId);
+      writeStagedDraft(restored, userId, date);
     },
-    [userId]
+    [userId, date]
   );
 
   const totals = useMemo(() => sumStagedMacros(entries), [entries]);

@@ -13,6 +13,10 @@ import { FeedArea } from '../feed-area';
 vi.mock('@/components/billing/premium-guard-provider', () => ({
   usePremiumGuard: () => ({ locked: () => false }),
 }));
+const mode = vi.hoisted(() => ({ value: 'normal' }));
+vi.mock('@/hooks/meals/feed/use-logging-mode', () => ({
+  useLoggingMode: () => [mode.value, vi.fn()],
+}));
 const ensure = vi.hoisted(() => vi.fn(async () => true));
 vi.mock('@/components/privacy/ai-consent-provider', () => ({
   useAiConsent: () => ({ gate: { consented: true, ensure } }),
@@ -73,6 +77,7 @@ const fetchAnalysis = vi.fn(
 );
 
 beforeEach(() => {
+  mode.value = 'normal';
   localStorage.clear();
   fetchAnalysis.mockClear();
   vi.stubGlobal('fetch', fetchAnalysis);
@@ -142,6 +147,20 @@ async function start(mixed = false) {
   };
 }
 
+it('restores a cheat submission even when normal-mode picks were hidden', async () => {
+  const { input, show } = mountFeed(true);
+  mode.value = 'cheat';
+  show(day);
+  await submit();
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'stopAnalyzing' }));
+  });
+  expect(input).toHaveValue(text);
+  mode.value = 'normal';
+  show(day);
+  expect(readStagedDraft('A', day)).toHaveLength(1);
+});
+
 describe.each([
   false,
   true,
@@ -150,8 +169,8 @@ describe.each([
     const { input, cancel } = await start(mixed);
     await cancel();
     expect(input).toHaveValue(text);
-    expect(readDraft('A')).toBe(text);
-    expect(readStagedDraft('A').map((entry) => entry.ref)).toEqual(
+    expect(readDraft('A', day)).toBe(text);
+    expect(readStagedDraft('A', day).map((entry) => entry.ref)).toEqual(
       mixed ? [pick.ref] : []
     );
     expect(screen.getByRole('button', { name: 'submit' })).toBeEnabled();
@@ -168,7 +187,7 @@ describe.each([
     show(day, 'Bún chả');
     await cancel();
     expect(input).toHaveValue('Bún chả');
-    expect(readStagedDraft('A')).toEqual([]);
+    expect(readStagedDraft('A', day)).toEqual([]);
   });
 
   it('restores only when the original day is visible', async () => {
@@ -176,27 +195,27 @@ describe.each([
     show(otherDay);
     await cancel();
     expect(input).toHaveValue('');
-    expect(readDraft('A')).toBe('');
-    expect(readStagedDraft('A')).toEqual([]);
+    expect(readDraft('A', otherDay)).toBe('');
+    expect(readStagedDraft('A', otherDay)).toEqual([]);
     show(day);
     expect(input).toHaveValue(text);
-    expect(readStagedDraft('A')).toHaveLength(mixed ? 1 : 0);
+    expect(readStagedDraft('A', day)).toHaveLength(mixed ? 1 : 0);
     show(otherDay);
     expect(input).toHaveValue('');
-    expect(readStagedDraft('A')).toEqual([]);
+    expect(readStagedDraft('A', otherDay)).toEqual([]);
     fireEvent.change(input, { target: { value: 'Bún chả' } });
     await submit();
     expect(fetchAnalysis).toHaveBeenCalledTimes(2);
     show(day);
     expect(input).toHaveValue(text);
-    expect(readStagedDraft('A')).toHaveLength(mixed ? 1 : 0);
+    expect(readStagedDraft('A', day)).toHaveLength(mixed ? 1 : 0);
     await cancel();
     fireEvent.change(input, { target: { value: 'Trà đá' } });
     show(otherDay);
     expect(input).toHaveValue('Bún chả');
     show(day);
     expect(input).toHaveValue('Trà đá');
-    expect(readStagedDraft('A')).toEqual([]);
+    expect(readStagedDraft('A', day)).toEqual([]);
   });
 });
 
@@ -242,9 +261,9 @@ it.each([
   const { show } = await start(mixed);
   await act(async () => show(day, undefined, 'B'));
   expect(screen.getByRole('textbox')).toHaveValue('');
-  expect(readDraft('A')).toBe('');
-  expect(readDraft('B')).toBe('');
-  expect(readStagedDraft('B')).toEqual([]);
+  expect(readDraft('A', day)).toBe('');
+  expect(readDraft('B', day)).toBe('');
+  expect(readStagedDraft('B', day)).toEqual([]);
 });
 
 it('returns a declined meal without starting an analysis', async () => {
@@ -272,6 +291,26 @@ it('preserves the rejected draft through paywall navigation', async () => {
   expect(screen.queryByTestId('cards')).not.toBeInTheDocument();
   expect(input).toHaveValue(text);
   unmount();
-  expect(readDraft('A')).toBe(text);
-  expect(readStagedDraft('A')).toHaveLength(1);
+  expect(readDraft('A', day)).toBe(text);
+  expect(readStagedDraft('A', day)).toHaveLength(1);
+});
+
+it('keeps a rejected meal on its original day if the paywall opens on another day', async () => {
+  const request = Promise.withResolvers<Response>();
+  fetchAnalysis.mockReturnValueOnce(request.promise);
+  const { input, show, unmount } = await start(true);
+  show(otherDay);
+  fireEvent.change(input, { target: { value: 'Bún chả' } });
+  await act(async () => {
+    request.resolve(Response.json({}, { status: 402 }));
+    await request.promise;
+  });
+  expect(input).toHaveValue('Bún chả');
+  unmount();
+  expect(readDraft('A', day)).toBe(text);
+  expect(readStagedDraft('A', day).map((entry) => entry.ref)).toEqual([
+    pick.ref,
+  ]);
+  expect(readDraft('A', otherDay)).toBe('Bún chả');
+  expect(readStagedDraft('A', otherDay)).toEqual([]);
 });

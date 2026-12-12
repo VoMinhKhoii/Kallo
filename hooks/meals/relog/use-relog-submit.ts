@@ -14,7 +14,12 @@ import type { StagedEntriesApi } from '@/hooks/meals/relog/use-staged-entries';
 import { stageRelogAnalysisAction } from '@/lib/actions/meals/relog/stage-relog-analysis';
 import type { AnalyzeOutcome } from '@/lib/ai/streaming/client-state';
 import type { ChatMessage } from '@/lib/core/types/meal';
+import { readDraft, writeDraft } from '@/lib/domain/logging/meal-input-draft';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
+import {
+  readStagedMentions,
+  writeStagedDraft,
+} from '@/lib/domain/logging/relog/draft';
 import {
   type RelogMention,
   reconcileMentions,
@@ -30,9 +35,9 @@ interface Draft {
   picks: RelogMention[];
 }
 
-const EMPTY: Draft = { text: '', picks: [] };
-
 export function useRelogSubmit(args: {
+  userId: string;
+  closePicker: () => void;
   staged: StagedEntriesApi;
   selectedDate: string;
   scrollToBottom: () => void;
@@ -42,6 +47,8 @@ export function useRelogSubmit(args: {
   enabled: boolean;
 }) {
   const {
+    userId,
+    closePicker,
     staged,
     selectedDate,
     scrollToBottom,
@@ -57,7 +64,21 @@ export function useRelogSubmit(args: {
   const visible = useRef({ date: selectedDate, picks: staged.entries });
   const pending = useRef<(() => void) | null>(null);
 
+  const keep = (date: string, draft: Draft) => {
+    if (draft.text || draft.picks.length) drafts.current.set(date, draft);
+    else drafts.current.delete(date);
+    writeDraft(draft.text, userId, date);
+    writeStagedDraft(draft.picks, userId, date);
+  };
+
+  const saved = (): Draft =>
+    drafts.current.get(selectedDate) ?? {
+      text: readDraft(userId, selectedDate),
+      picks: readStagedMentions(userId, selectedDate),
+    };
+
   const show = ({ text, picks }: Draft) => {
+    closePicker();
     inputRef.current?.setText(text, text.length);
     staged.restore(text, picks);
   };
@@ -67,8 +88,8 @@ export function useRelogSubmit(args: {
     visible.current = { date: selectedDate, picks: staged.entries };
     if (date === selectedDate) return;
     const text = inputRef.current?.getText() ?? '';
-    if (text || picks.length) drafts.current.set(date, { text, picks });
-    show(drafts.current.get(selectedDate) ?? EMPTY);
+    keep(date, { text, picks });
+    show(saved());
     drafts.current.delete(selectedDate);
   });
 
@@ -77,13 +98,11 @@ export function useRelogSubmit(args: {
     if (!input) return;
     const live = visible.current.date === selectedDate;
     const next = update(
-      live
-        ? { text: input.getText(), picks: visible.current.picks }
-        : (drafts.current.get(selectedDate) ?? EMPTY)
+      live ? { text: input.getText(), picks: visible.current.picks } : saved()
     );
     if (!next) return;
     if (live) show(next);
-    else drafts.current.set(selectedDate, next);
+    else keep(selectedDate, next);
   };
 
   const cancelSubmit = () => {
@@ -94,9 +113,9 @@ export function useRelogSubmit(args: {
   const startSubmission = (text: string, picks?: RelogMention[]) => {
     const restore = () =>
       updateDraft((current) =>
-        current.text || current.picks.length
+        current.text || (enabled && current.picks.length)
           ? undefined
-          : { text, picks: picks ?? [] }
+          : { text, picks: enabled ? (picks ?? []) : current.picks }
       );
     pending.current = restore;
     if (picks) {

@@ -144,8 +144,13 @@ in `docs/superpowers/`. Flutter uses a single-use in-memory `pendingMealProvider
 and its router does not read a `meal` query. A future web producer that needs
 auto-send must use a same-origin, single-use handoff rather than URL text alone.
 
-The three `nham:meal-input-*` drafts (text, manual rows, staged relog picks) append
-the authenticated user id to their keys. Old global keys are discarded once per
+The web composer stores text and relog picks under `nham:meal-input-*` keys
+scoped by account and selected date. The first date opened adopts the account's
+previous undated text and picks. Manual rows remain account-wide. Leaving a date
+flushes the current input and closes its picker. Cancel and payment refusal
+restore the original draft only into an empty slot on that day. A late pick-only
+response removes only the picks it actually submitted. If storage is unavailable,
+the mounted feed keeps drafts in memory. Old global keys are discarded once per
 document, never assigned to whoever signs in next. `clearComposerDrafts()` purges
 every key with that prefix on successful menu sign-out, Settings sign-out,
 account deletion, and a `SIGNED_OUT` auth event (including another tab's) in a

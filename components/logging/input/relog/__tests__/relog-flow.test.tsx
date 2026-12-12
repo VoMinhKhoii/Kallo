@@ -162,6 +162,7 @@ function Harness({
   return (
     <MealInput
       userId={userId}
+      selectedDate={selectedDate}
       ref={inputRef}
       mode={mode}
       onSubmit={relog.handleNormalSubmit}
@@ -250,6 +251,34 @@ beforeEach(() => {
 });
 
 describe('relog `/` flow', () => {
+  it('dismisses a slash token before displaying another day', async () => {
+    const { textarea, show } = renderHarness();
+    type(textarea, 'Bún chả');
+    show({ selectedDate: '2026-07-31' });
+    type(textarea, '/');
+    await screen.findAllByRole('option');
+    show();
+    expect(textarea).toHaveValue('Bún chả');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('restores text and picks after viewing another date and reloading', async () => {
+    const { textarea, show, unmount } = renderHarness();
+    type(textarea, '/');
+    await screen.findAllByRole('option');
+    key(textarea, 'Enter');
+    await waitFor(() => expect(stagedRow('Phở bò')).toBeVisible());
+    const original = textarea.value;
+    show({ selectedDate: '2026-07-31' });
+    type(textarea, 'Bún chả');
+    unmount();
+    const next = renderHarness({ selectedDate: '2026-07-31' });
+    expect(next.textarea).toHaveValue('Bún chả');
+    next.show({ selectedDate: '2026-07-30' });
+    expect(next.textarea).toHaveValue(original);
+    expect(stagedRow('Phở bò')).toBeVisible();
+  });
+
   it('opens the picker on `/` and lists dishes then meals', async () => {
     const { textarea } = renderHarness();
     expect(screen.queryByRole('listbox')).toBeNull();
