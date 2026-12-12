@@ -138,7 +138,10 @@ class FeedAnalysisRun {
         _deferredDrafts.remove(request.loggedDate);
         refreshStagedAnalysisDay(ref, day().userId);
         if (request.loggedDate == day().date) {
-          if (attempt.owns(composer.snapshot())) composer.clear();
+          if (request.clarifyAnswer == null &&
+              attempt.owns(composer.snapshot())) {
+            composer.clear();
+          }
           onScrollToAnswer();
         }
         ref.read(streamAnalysisProvider.notifier).start(attempt);
