@@ -169,13 +169,16 @@ class PushService {
 
   Future<void> _releaseToken(String token) async {
     try {
-      await _api
-          .delete<dynamic>(kPushTokensPath, {'token': token})
-          .timeout(const Duration(seconds: 3));
+      await _deleteToken(token).timeout(const Duration(seconds: 3));
     } catch (error) {
       _tokensToRelease.add(token);
       debugPrint('[push] token release failed: $error');
     }
+  }
+
+  Future<void> _deleteToken(String token) async {
+    await _api.delete<dynamic>(kPushTokensPath, {'token': token});
+    if (_active && _token == token) unawaited(_postToken(token));
   }
 
   /// The cold-start tap, if the app was launched by one.

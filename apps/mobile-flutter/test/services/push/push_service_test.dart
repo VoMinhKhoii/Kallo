@@ -253,6 +253,34 @@ void main() {
     expect(api.requests, isEmpty);
   });
 
+  testWidgets(
+    'a late DELETE restores a token registered after signing back in',
+    (tester) async {
+      final api = FakeApiClient();
+      final service = PushService(api);
+      await service.registerForPush();
+      await fromNative('onToken', 'feed');
+      await tester.pump();
+      api.holdDelete = Completer<void>();
+      final release = service.unregister();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+      await release;
+      await service.registerForPush();
+      await tester.pump();
+      expect(api.requests.map((r) => r.method), ['POST', 'POST']);
+      api.holdDelete!.complete();
+      await tester.pump();
+      expect(api.requests.map((r) => r.method), [
+        'POST',
+        'POST',
+        'DELETE',
+        'POST',
+      ]);
+      expect(api.requests.last.body, {'token': 'feed', 'platform': 'ios'});
+    },
+  );
+
   test('a token that arrives after sign-out is not registered', () async {
     final api = FakeApiClient();
     final service = PushService(api);
