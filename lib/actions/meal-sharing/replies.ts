@@ -15,6 +15,7 @@ import {
 } from '@/lib/domain/social/identity/public-identity';
 import { notBlockedWithSql } from '@/lib/domain/social/moderation/blocks';
 import { assertAcceptableText } from '@/lib/domain/social/moderation/text-filter';
+import { notificationPreview } from '@/lib/domain/social/notification-preview';
 import type { ShareReply } from '@/lib/domain/social/shares/replies';
 import { canViewShareOwnedBy } from '@/lib/domain/social/shares/share-visibility';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
@@ -158,6 +159,7 @@ export async function createShareReplyAction(input: {
         lockedShares[0].actorId,
         ...visibleReplierIds,
       ].filter((id) => id !== user.id);
+      const previewBody = notificationPreview(reply.body);
       await notify(
         recipientIds.map((recipientId) => ({
           recipientId,
@@ -166,7 +168,7 @@ export async function createShareReplyAction(input: {
           objectType: 'share',
           objectId: parsed.shareId,
           groupKey: shareReplyKey(parsed.shareId),
-          data: { previewBody: reply.body.slice(0, 140) },
+          data: { previewBody },
         })),
         {
           actorName: author?.displayName?.trim() || author?.handle || undefined,

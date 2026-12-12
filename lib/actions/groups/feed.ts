@@ -1,7 +1,7 @@
 // Circle list/feed service functions. SECURITY: the Drizzle db handle bypasses RLS —
 // every query must carry an explicit actor predicate (see ./types.ts).
 
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, lt, or, sql } from 'drizzle-orm';
 import { getUtcDayRangeForLocalDate } from '@/lib/core/date/local-day';
 import {
   circleFeedSchema,
@@ -219,7 +219,7 @@ export async function getFriendsFeedReadMarker(
 
   return {
     lastReadAt: row.lastReadAt.toISOString(),
-    latestSharedAt: latest?.toISOString() ?? null,
+    latestSharedAt: latest ? new Date(latest).toISOString() : null,
   };
 }
 
@@ -275,16 +275,14 @@ export async function listFriendsThreadFeed(
   // Advance only after the complete read/enrichment succeeds, and only to the
   // newest share the actor actually received — never to wall-clock time.
   if (caughtUpTo) {
+    const incoming = sql`excluded.last_read_at`;
     await db
       .insert(friendsFeedReadMarkers)
-      .values({ userId: actorId, lastReadAt: caughtUpTo })
+      .values({ userId: actorId, lastReadAt: sql`${caughtUpTo}::timestamptz` })
       .onConflictDoUpdate({
         target: friendsFeedReadMarkers.userId,
-        set: {
-          // ISO string, not the Date object — raw sql params bypass the column
-          // mapper and postgres.js cannot serialize a bare Date there.
-          lastReadAt: sql`GREATEST(${friendsFeedReadMarkers.lastReadAt}, ${caughtUpTo.toISOString()}::timestamptz)`,
-        },
+        set: { lastReadAt: incoming },
+        setWhere: lt(friendsFeedReadMarkers.lastReadAt, incoming),
       });
   }
 
