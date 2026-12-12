@@ -24,9 +24,6 @@ int nutritionTimezoneOffset() => -DateTime.now().timeZoneOffset.inMinutes;
 typedef NutritionOverviewArg =
     ({NutritionRangeInput range, NutritionDayScope scope});
 
-/// Family keyed by (range, scope). The query key registry tuple is
-/// `QueryKeys.nutritionOverview(range, tz, scope)`.
-///
 /// `keepPreviousData` semantics: a provider instance seeds from its own last
 /// overview when it has one, and otherwise from whatever the account last saw —
 /// so switching range or day scope keeps the page standing while the new
