@@ -123,7 +123,6 @@ export function useFeedController(args: {
   const { handleSubmit } = useFeedSubmit({
     stream,
     selectedDate,
-    inputRef,
     setMessages,
     setStreamingMsgId,
     scrollToBottom,
@@ -168,16 +167,6 @@ export function useFeedController(args: {
     streamingMsgId,
   });
 
-  const handlePaymentRequired = useCallback(
-    (msgId: string) => {
-      const { text } = retractExchange(messages, msgId);
-      setMessages((prev) => retractExchange(prev, msgId).messages);
-      if (text) inputRef.current?.setText(text, text.length);
-      onPaymentRequired?.();
-    },
-    [messages, onPaymentRequired]
-  );
-
   useStreamingTerminalEffects({
     stream,
     streamingMsgId,
@@ -187,7 +176,7 @@ export function useFeedController(args: {
     lastAnalysisIdRef,
     lastErrorRef,
     onAnalysisComplete: handleAnalysisComplete,
-    onPaymentRequired: handlePaymentRequired,
+    onPaymentRequired,
   });
 
   const { pendingMessages, displayMessages, unconfirmedMessages } =
@@ -202,13 +191,14 @@ export function useFeedController(args: {
 
   useStreamingScroll({ stream, scrollToBottom });
 
-  const handleCancel = useCallback(() => {
+  const handleCancel = () => {
     stream.cancel();
     if (streamingMsgId) {
-      setMessages((prev) => prev.filter((m) => m.id !== streamingMsgId));
+      relog.cancelSubmit();
+      setMessages((prev) => retractExchange(prev, streamingMsgId).messages);
     }
     setStreamingMsgId(null);
-  }, [stream, streamingMsgId]);
+  };
 
   const hasPendingMessages = pendingMessages.length > 0;
   const hasStreamingMessages = displayMessages.some(
@@ -255,7 +245,6 @@ export function useFeedController(args: {
     handleDiscardPending,
     handleUpdateMeal,
     handleLogAgain,
-    handleSubmit,
     handleManualSubmit,
     handleManualSheetSave,
     relog,

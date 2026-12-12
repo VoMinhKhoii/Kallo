@@ -7,6 +7,7 @@ import {
   useCallback,
 } from 'react';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
+import type { useFeedSubmit } from '@/hooks/meals/feed/use-feed-submit';
 import { useRelogCandidates } from '@/hooks/meals/relog/use-relog-candidates';
 import { useRelogSubmit } from '@/hooks/meals/relog/use-relog-submit';
 import { useSlashPicker } from '@/hooks/meals/relog/use-slash-picker';
@@ -16,7 +17,6 @@ import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 import type { MentionSegment } from '@/lib/domain/logging/relog/mentions';
 import type {
   RelogCandidate,
-  RelogRef,
   SlashToken,
 } from '@/lib/domain/logging/relog/relog';
 import type { InputMode } from '@/lib/domain/logging/types';
@@ -30,10 +30,7 @@ export function useRelogComposer(args: {
   inputRef: RefObject<MealInputHandle | null>;
   scrollToBottom: () => void;
   setMessages: Dispatch<SetStateAction<ChatMessage[]>>;
-  handleSubmit: (override?: {
-    message: string;
-    refs?: RelogRef[];
-  }) => Promise<boolean>;
+  handleSubmit: ReturnType<typeof useFeedSubmit>['handleSubmit'];
 }) {
   const {
     selectedDate,
@@ -90,11 +87,11 @@ export function useRelogComposer(args: {
     [getTextarea, setText, staged]
   );
 
-  const handleNormalSubmit = useRelogSubmit({
+  const { handleNormalSubmit, cancelSubmit } = useRelogSubmit({
     staged,
     selectedDate,
     scrollToBottom,
-    getText: () => getTextarea()?.value ?? '',
+    getTextarea,
     setText,
     setMessages,
     handleSubmit,
@@ -106,6 +103,7 @@ export function useRelogComposer(args: {
     relogCandidates: candidates,
     relogStaged: { ...staged, remove: removeStaged },
     handleNormalSubmit,
+    cancelSubmit,
     mentionSegments: enabled ? staged.segments : NO_SEGMENTS,
     isRelogEnabled: enabled,
     hasStagedRelog: enabled && staged.entries.length > 0,

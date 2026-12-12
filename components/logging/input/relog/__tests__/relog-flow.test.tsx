@@ -141,14 +141,10 @@ function Harness({
     inputRef,
     scrollToBottom: () => {},
     setMessages: () => {},
-    handleSubmit: async (override) => {
+    handleSubmit: async ({ onStart, ...override }) => {
       const started = onAiSubmit?.(override);
-      // The real useFeedSubmit empties the field as it starts, through the
-      // imperative handle (so no change event), and resolves to whether the
-      // analysis started; let a test force `false` or hold it open from the spy
-      // (default true).
-      inputRef.current?.clear();
-      return (await started) ?? true;
+      onStart();
+      return (await started) === false ? 'notStaged' : 'staged';
     },
   });
   const {
@@ -443,9 +439,6 @@ describe('relog `/` flow', () => {
   });
 
   it('restores the picks when a combined submit fails to durably stage', async () => {
-    // handleSubmit resolves false when the stream errors, clarifies, or ends
-    // without an analysis_complete. The picks must survive so the user can
-    // retry — silently dropping them is the failure this guards.
     const onAiSubmit = vi.fn();
     const { textarea } = renderHarness(undefined, 'normal', onAiSubmit);
     // Make the AI submit report "did not durably stage".
