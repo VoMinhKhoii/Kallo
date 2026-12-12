@@ -29,6 +29,8 @@ import 'api_auth.dart';
 
 part 'api_client_uploads.dart';
 
+const kPushTokensPath = '/api/v1/notifications/push-tokens';
+
 /// Parse a `Retry-After` header: numeric seconds first, else HTTP-date delta.
 /// Returns `null` when absent/unparseable. Mirrors `parseRetryAfter` in RN.
 double? _parseRetryAfter(String? header) {
@@ -84,9 +86,10 @@ class ApiClient {
   /// any work, so a resend is safe for a POST too); otherwise the 401 is
   /// returned for the caller to surface. No second recovery, so no loop.
   Future<http.StreamedResponse> _send(
-    http.BaseRequest Function(Map<String, String> authHeader) build,
-  ) async {
-    final session = await _auth.session();
+    http.BaseRequest Function(Map<String, String> authHeader) build, {
+    bool refreshAhead = true,
+  }) async {
+    final session = await _auth.session(refreshAhead: refreshAhead);
     final res = await _http.send(build(_bearer(session)));
     if (res.statusCode != 401 || !await _auth.recover(session)) return res;
     // Checked here, after every wait, not only inside [ApiAuth.recover]: an
@@ -102,6 +105,7 @@ class ApiClient {
 
   Future<T> _request<T>(String method, String path, [Object? body]) async {
     final uri = Uri.parse('$_baseUrl$path');
+    final releasingPushToken = method == 'DELETE' && path == kPushTokensPath;
     final streamed = await _send((authHeader) {
       final req = http.Request(method, uri)..headers.addAll(authHeader);
       if (body != null) {
@@ -109,7 +113,7 @@ class ApiClient {
         req.body = jsonEncode(body);
       }
       return req;
-    });
+    }, refreshAhead: !releasingPushToken);
     final res = await http.Response.fromStream(streamed);
 
     if (res.statusCode < 200 || res.statusCode >= 300) {

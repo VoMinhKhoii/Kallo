@@ -6,11 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../http/api_client.dart';
 import 'push_channel.dart';
 
-/// Where device tokens are registered / released (Phase 5 of the notification
-/// design). POST is an upsert keyed on the token — the OS hands one token to
-/// whoever signs in next, so re-posting simply reassigns the owner.
-const String kPushTokensPath = '/api/v1/notifications/push-tokens';
-
 /// The shortest gap between two foreground check-ins. The reminder gates read
 /// "opened in the last 45 minutes", so five minutes of slack is plenty and
 /// keeps flipping between apps from posting on every switch.
