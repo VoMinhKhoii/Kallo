@@ -64,7 +64,11 @@ void main() {
           };
 
       final results = await container.read(
-        ingredientSearchProvider((userId: 'user-1', query: 'thịt gà')).future,
+        ingredientSearchProvider((
+          language: 'vi',
+          userId: 'user-1',
+          query: 'thịt gà',
+        )).future,
       );
 
       expect(results, hasLength(1));
@@ -81,7 +85,11 @@ void main() {
       api.handler = (_, __, ___) => <String, dynamic>{'results': []};
 
       await container.read(
-        ingredientSearchProvider((userId: 'user-1', query: '')).future,
+        ingredientSearchProvider((
+          language: 'vi',
+          userId: 'user-1',
+          query: '',
+        )).future,
       );
 
       expect(api.requests.single.$2, '/api/v1/ingredients/search?limit=10');
@@ -103,11 +111,19 @@ void main() {
             };
 
         final first = await container.read(
-          ingredientSearchProvider((userId: 'account-a', query: '')).future,
+          ingredientSearchProvider((
+            language: 'vi',
+            userId: 'account-a',
+            query: '',
+          )).future,
         );
         account = 'account-b';
         final second = await container.read(
-          ingredientSearchProvider((userId: 'account-b', query: '')).future,
+          ingredientSearchProvider((
+            language: 'vi',
+            userId: 'account-b',
+            query: '',
+          )).future,
         );
 
         expect(first.single.namePrimary, 'Recent food of account-a');

@@ -2,9 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
-import { englishName } from '@/lib/domain/logging/manual-display';
+import { secondaryName } from '@/lib/domain/logging/manual-display';
 import {
   type IngredientSearchResult,
+  ingredientName,
   MANUAL_MEAL_MAX_ITEMS,
   macrosAt,
 } from '@/lib/domain/logging/manual-logging';
@@ -58,8 +59,8 @@ export function ManualFoodPage({
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-4">
         <ManualFoodHeader
-          name={food.namePrimary}
-          subtitle={englishName(food)}
+          name={ingredientName(food)}
+          subtitle={secondaryName(food)}
           kcal={at.caloriesKcal}
           grams={{
             protein: at.proteinG,

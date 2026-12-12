@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -110,7 +111,11 @@ class _ManualAddSheetState extends ConsumerState<ManualAddSheet> {
     final state = ref.watch(manualLogProvider);
     final shown = _search.shown(
       ref.watch(
-        ingredientSearchProvider((userId: widget.userId, query: _search.query)),
+        ingredientSearchProvider((
+          userId: widget.userId,
+          query: _search.query,
+          language: context.locale.languageCode,
+        )),
       ),
     );
     final media = MediaQuery.of(context);

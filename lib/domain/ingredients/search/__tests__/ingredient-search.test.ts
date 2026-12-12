@@ -102,6 +102,43 @@ beforeEach(() => {
 });
 
 describe('searchIngredients — row parsing', () => {
+  const query = {
+    userId: 'user-123',
+    allowLiveEmbedding: false,
+    q: 'ức gà hầm',
+    limit: 1,
+  };
+
+  it.each([
+    ['CONNECT_TIMEOUT', 1, 2],
+    ['CONNECT_TIMEOUT', 2, 2],
+    ['42601', 1, 1],
+  ] as const)('handles %s on %i nutrition reads', async (code, failures, attempts) => {
+    lexicalCatalogSearchScored.mockReturnValue(
+      scoredHits(['usda_5746_cooked'])
+    );
+    const failure = new Error('query failed', {
+      cause: Object.assign(new Error(), { code }),
+    });
+    let reads = 0;
+    execute.mockImplementation(async (sql: unknown) => {
+      if (!JSON.stringify(sql).includes('WHERE v.id IN')) return [];
+      if (++reads <= failures) throw failure;
+      return [
+        { ...riceDbRow, id: 'usda_5746_cooked', name_primary: 'Ức gà hầm' },
+      ];
+    });
+    const response = searchIngredients(query);
+    if (failures < attempts) {
+      expect((await response)[0].namePrimary).toBe('Ức gà hầm');
+    } else {
+      await expect(response).rejects.toBe(failure);
+    }
+    expect(reads).toBe(attempts);
+    expect(lexicalCatalogSearchScored).toHaveBeenCalledTimes(1);
+    expect(generateEmbeddingBatch).not.toHaveBeenCalled();
+  });
+
   it('maps a row, parsing the numeric strings the driver returns', async () => {
     const ids = Array.from({ length: 10 }, (_, i) => `fct-${i}`);
     lexicalCatalogSearchScored.mockReturnValueOnce(scoredHits(ids, 1));
@@ -410,6 +447,47 @@ describe('searchIngredients — retrieval arms', () => {
     expect(
       index.searchScored('com trang', 10, MIN_LEXICAL_SCORE).map((h) => h.id)
     ).toEqual(['rice']);
+  });
+
+  it('ranks the boiled chicken breast card first for "ức gà luộc", above other boiled chicken parts', async () => {
+    const names = new Map([
+      [
+        'usda_5065_cooked',
+        new Set([
+          'Thịt gà, gà công nghiệp hoặc gà rán, phần ức, chỉ lấy thịt, đã nấu chín, hầm',
+          'Chicken, broilers or fryers, breast, meat only, cooked, stewed',
+          'skinless chicken breast, stewed',
+          'ức gà luộc',
+          'lườn gà luộc',
+        ]),
+      ],
+      [
+        'usda_5335_cooked',
+        new Set(['Chân gà luộc', 'Chicken, feet, boiled', 'chân gà']),
+      ],
+      [
+        'nin_web_7040002',
+        new Set(['Gan gà, luộc', 'Liver, chicken, boiled', 'gan gà luộc']),
+      ],
+      [
+        'nin_web_7056002',
+        new Set(['Tim gà, luộc', 'Heart, chicken, boiled', 'tim gà luộc']),
+      ],
+    ]);
+    cardIndexCatalog.mockResolvedValue({ lexical: buildLexicalIndex(names) });
+    routeExecute({
+      byId: [...names.keys()].map((id) => ({ ...riceDbRow, id })),
+    });
+
+    const results = await searchIngredients({
+      userId: 'user-123',
+      q: 'ức gà luộc',
+      limit: 10,
+      allowLiveEmbedding: false,
+    });
+
+    expect(results).toHaveLength(4);
+    expect(results[0]?.id).toBe('usda_5065_cooked');
   });
 
   it('falls back to DB card catalog when the artifact catalog is not loaded', async () => {
