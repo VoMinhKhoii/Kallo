@@ -8,7 +8,10 @@ This repo deploys a single production service via `cloud-run-prod.yml`:
 
 ## Deployment Model
 
-1. A pull request runs CI, including a `docker build` (not pushed).
+1. CI builds a local image for same-repository pull requests that touch image
+   inputs, then smoke-tests the card worker. Both PR and main builds use
+   Docker's default builder. The build stage inherits the installed dependencies
+   directly. Only the standalone output and worker dependencies enter the runtime image.
 2. After review and verification, merge to `main`; its CI run pushes
    `kallo:<sha>`, built with `NEXT_DEPLOYMENT_ID=<sha>` so every static asset
    URL carries `?dpl=<sha>` (`deploymentId` in `next.config.ts`). Two builds

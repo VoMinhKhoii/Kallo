@@ -36,6 +36,16 @@ describe('ci.yml agrees with the skip rules', () => {
   const blocks = jobBlocks();
   const gated = [...blocks.keys()].filter((name) => name !== 'ci-passed');
 
+  it('builds once with the default builder and reuses the installed dependencies', () => {
+    const dockerfile = readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
+    expect(dockerfile).toMatch(/^FROM deps AS builder$/m);
+    expect(dockerfile).not.toMatch(/^COPY --from=deps .*node_modules/m);
+    const publish = blocks.get('container-publish');
+    expect(publish).toContain('docker build');
+    expect(publish).not.toContain('docker/setup-buildx-action');
+    expect(blocks.get('container-build')).toContain('steps: *container-steps');
+  });
+
   it('has a verify.mjs rule for every job, and no rule for a missing job', () => {
     expect(Object.keys(JOBS).sort()).toEqual(gated.sort());
   });
