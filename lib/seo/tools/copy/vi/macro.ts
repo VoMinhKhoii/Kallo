@@ -11,9 +11,10 @@ export const macro: ToolCopy = {
   lead: 'Calo cho biết ăn bao nhiêu, còn macro cho biết ăn gì: đạm (protein), tinh bột (carb) và chất béo (fat). Nhập mục tiêu calo, hoặc để công cụ tính từ số đo của bạn, rồi chọn cách chia. Bạn sẽ có số gram cụ thể để nhắm tới.',
   sections: [
     {
-      heading: 'Từ calo ra gram',
+      heading: '1g đạm, tinh bột, chất béo bao nhiêu calo?',
       paragraphs: [
-        'Mỗi gram đạm và tinh bột cho khoảng 4 kcal, mỗi gram chất béo khoảng 9 kcal. Cách chia là phần trăm calo dành cho từng nhóm. Với 1.600 kcal và 30% đạm: 1.600 × 0,30 = 480 kcal, chia 4 = 120 g đạm.',
+        '1 g đạm (protein) khoảng 4 kcal, tức 4 calo như cách mình vẫn gọi. 1 g tinh bột (carb) cũng khoảng 4, còn 1 g chất béo (fat) khoảng 9. Vậy 100 g tinh bột là khoảng 400 kcal, 30 g đạm là 120 kcal, 30 g chất béo là 270 kcal.',
+        'Muốn đổi ngược từ calo ra gram thì làm phép chia. Cách chia là phần trăm calo dành cho từng nhóm. Với 1.600 kcal và 30% đạm: 1.600 × 0,30 = 480 kcal, chia 4 = 120 g đạm.',
       ],
     },
     {
