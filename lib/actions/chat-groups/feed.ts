@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, lt, sql } from 'drizzle-orm';
 import { groupMealFeedSchema } from '@/lib/core/validation/chat';
 import { decodeSharedMealCursor } from '@/lib/domain/social/feed/cursor';
 import {
@@ -82,15 +82,15 @@ export async function listGroupMealFeed(
   // Advance only after the complete read/enrichment succeeds.
   if (caughtUpTo) {
     await timing.measure('read', async () => {
+      const sharedAt = sql`${caughtUpTo}::timestamptz`;
       await db
         .update(chatGroupMembers)
-        .set({
-          lastReadAt: sql`GREATEST(${chatGroupMembers.lastReadAt}, ${caughtUpTo.toISOString()}::timestamptz)`,
-        })
+        .set({ lastReadAt: sharedAt })
         .where(
           and(
             eq(chatGroupMembers.groupId, parsed.groupId),
-            eq(chatGroupMembers.userId, actorId)
+            eq(chatGroupMembers.userId, actorId),
+            lt(chatGroupMembers.lastReadAt, sharedAt)
           )
         );
     });
@@ -99,6 +99,6 @@ export async function listGroupMealFeed(
   return {
     entries,
     nextCursor,
-    readThroughAt: caughtUpTo?.toISOString() ?? null,
+    readThroughAt: caughtUpTo ? new Date(caughtUpTo).toISOString() : null,
   };
 }

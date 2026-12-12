@@ -9,6 +9,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { listMyChatGroups } from '@/lib/actions/chat-groups/create-and-list';
 import { getOrCreateDirectChatGroup } from '@/lib/actions/chat-groups/direct-chats';
 import { listGroupMealFeed } from '@/lib/actions/chat-groups/feed';
+import { listFriendsThreadFeed } from '@/lib/actions/groups/feed';
 import { removeFriend } from '@/lib/actions/groups/friendship';
 import { newestGroupSharedAt } from '@/lib/domain/social/feed/group-meals';
 import { canViewShare } from '@/lib/domain/social/shares/share-visibility';
@@ -87,6 +88,45 @@ async function shareMeal(tx: AppTransaction, owner: string) {
     .returning();
   return share;
 }
+
+describe.skipIf(!databaseUrl)('feed read markers', () => {
+  it('acknowledges the exact share once even when reopening both feeds', async () => {
+    await withPair(async (tx, viewer, owner) => {
+      const group = await getOrCreateDirectChatGroup(viewer, owner, tx);
+      const share = await shareMeal(tx, owner);
+      await tx.execute(sql`
+        UPDATE meal_shares SET shared_at = date_trunc('second', clock_timestamp())
+          + interval '1.123456 seconds' WHERE id = ${share.id}
+      `);
+      const read = async () => {
+        const page = await listGroupMealFeed(viewer, { groupId: group.id }, tx);
+        expect(page.entries.map((entry) => entry.meal.shareId)).toContain(
+          share.id
+        );
+        await listFriendsThreadFeed(
+          viewer,
+          {},
+          tx as unknown as Parameters<typeof listFriendsThreadFeed>[2]
+        );
+        const [row] = await tx.execute(sql`
+          SELECT m.ctid::text AS member, f.ctid::text AS friend,
+            m.last_read_at = s.shared_at AS group_caught_up,
+            f.last_read_at = s.shared_at AS friends_caught_up
+          FROM chat_group_members m
+          JOIN friends_feed_read_markers f ON f.user_id = m.user_id
+          JOIN meal_shares s ON s.id = ${share.id}
+          WHERE m.group_id = ${group.id} AND m.user_id = ${viewer}
+        `);
+        return row;
+      };
+      const first = await read();
+      expect
+        .soft(first)
+        .toMatchObject({ group_caught_up: true, friends_caught_up: true });
+      expect(await read()).toEqual(first);
+    });
+  });
+});
 
 describe.skipIf(!databaseUrl)(
   'group share visibility across re-friending',
@@ -171,9 +211,9 @@ describe.skipIf(!databaseUrl)(
             await listGroupMealFeed(viewer, { groupId: direct.id }, tx)
           ).entries.map((entry) => entry.meal.shareId)
         ).toEqual([current.id]);
-        expect(await newestGroupSharedAt(direct.id, viewer, tx)).toEqual(
-          current.sharedAt
-        );
+        expect(
+          new Date((await newestGroupSharedAt(direct.id, viewer, tx)) ?? '')
+        ).toEqual(current.sharedAt);
         expect(await canViewShare(viewer, current.id, tx)).toBe(true);
       });
     });

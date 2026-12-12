@@ -68,10 +68,10 @@ export async function newestGroupSharedAt(
   groupId: string,
   viewerId: string,
   db: Db = defaultDb
-): Promise<Date | null> {
+): Promise<string | null> {
   const ownerMembership = alias(chatGroupMembers, 'meal_owner_membership');
   const [row] = await db
-    .select({ sharedAt: mealShares.sharedAt })
+    .select({ sharedAt: sharedMealColumns.sharedAtText })
     .from(mealShares)
     .innerJoin(
       ownerMembership,

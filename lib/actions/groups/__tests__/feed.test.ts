@@ -191,7 +191,11 @@ describe('listFriendsThreadFeed', () => {
     const query = {
       where: vi.fn(),
       orderBy: vi.fn(),
-      limit: vi.fn().mockResolvedValue(sharedAt ? [{ sharedAt }] : []),
+      limit: vi
+        .fn()
+        .mockResolvedValue(
+          sharedAt ? [{ sharedAt: sharedAt.toISOString() }] : []
+        ),
     };
     query.where.mockReturnValue(query);
     query.orderBy.mockReturnValue(query);
@@ -244,13 +248,16 @@ describe('listFriendsThreadFeed', () => {
     };
   }
 
-  function stubReadMarkerUpsert(capture?: { values?: unknown; set?: unknown }) {
+  function stubReadMarkerUpsert(capture?: {
+    values?: unknown;
+    setWhere?: unknown;
+  }) {
     mockDbInsert.mockReturnValue({
       values: vi.fn((values: unknown) => {
         if (capture) capture.values = values;
         return {
-          onConflictDoUpdate: vi.fn((config: { set: unknown }) => {
-            if (capture) capture.set = config.set;
+          onConflictDoUpdate: vi.fn((config: { setWhere: unknown }) => {
+            if (capture) capture.setWhere = config.setWhere;
             return Promise.resolve(undefined);
           }),
           onConflictDoNothing: vi.fn().mockResolvedValue(undefined),
@@ -315,7 +322,7 @@ describe('listFriendsThreadFeed', () => {
 
   it('bumps the read marker on page 1', async () => {
     const newest = new Date('2026-01-22T00:00:00.000Z');
-    const marker: { values?: unknown; set?: unknown } = {};
+    const marker: { values?: unknown; setWhere?: unknown } = {};
     newestShareQuery(newest);
     sharedMealsBeforeQuery([sharedMeal(FRIEND, 1, newest)]);
     stubReadMarkerUpsert(marker);
@@ -323,16 +330,17 @@ describe('listFriendsThreadFeed', () => {
     await listFriendsThreadFeed(ACTOR, {});
 
     expect(mockDbInsert).toHaveBeenCalledTimes(1);
-    expect(marker.values).toEqual({ userId: ACTOR, lastReadAt: newest });
-    expect(JSON.stringify(marker.set)).toContain('GREATEST');
-    expect(JSON.stringify(marker.set)).toContain(newest.toISOString());
+    expect(marker.values).toMatchObject({ userId: ACTOR });
+    expect(JSON.stringify(marker.values)).toContain(newest.toISOString());
+    expect(JSON.stringify(marker.setWhere)).toContain(' < ');
+    expect(JSON.stringify(marker.setWhere)).toContain('excluded.last_read_at');
   });
 
   it('advances the marker past a share that sits beyond page one in eaten order', async () => {
     // Eaten last week, shared just now: page one (newest-eaten) does not hold
     // it, yet opening the feed must still clear the unread it caused.
     const backfillSharedAt = new Date('2026-01-22T20:00:00.000Z');
-    const marker: { values?: unknown; set?: unknown } = {};
+    const marker: { values?: unknown } = {};
     newestShareQuery(backfillSharedAt);
     sharedMealsBeforeQuery([
       sharedMeal(FRIEND, 1, new Date('2026-01-22T12:00:00.000Z')),
@@ -341,10 +349,10 @@ describe('listFriendsThreadFeed', () => {
 
     await listFriendsThreadFeed(ACTOR, {});
 
-    expect(marker.values).toEqual({
-      userId: ACTOR,
-      lastReadAt: backfillSharedAt,
-    });
+    expect(marker.values).toMatchObject({ userId: ACTOR });
+    expect(JSON.stringify(marker.values)).toContain(
+      backfillSharedAt.toISOString()
+    );
   });
 
   it('rejects an order it does not know', async () => {
