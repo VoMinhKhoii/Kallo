@@ -17,6 +17,7 @@ it('lets the IME commit a name and retains later edits on save', () => {
   expect(fireEvent.keyDown(field, { key: 'Enter', isComposing: true })).toBe(
     true
   );
+  expect(fireEvent.keyDown(field, { key: 'Enter', keyCode: 229 })).toBe(true);
   expect(mutate).not.toHaveBeenCalled();
   fireEvent.keyDown(field, { key: 'Enter' });
   expect(mutate).toHaveBeenCalledWith('Minh', expect.any(Object));

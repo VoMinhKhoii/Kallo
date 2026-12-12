@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { FIELD_CLASS } from '@/components/settings/chrome/controls';
 import { SettingsRow } from '@/components/settings/chrome/group';
 import { useMyProfile, useRenameProfile } from '@/hooks/profile/use-profile';
+import { isComposingKey } from '@/lib/core/ui/input-composition';
 import { AvatarField } from './avatar-field';
 import { InviteLinkRow } from './invite-link-row';
 
@@ -73,7 +74,7 @@ export function IdentityRows() {
             value={value}
             onChange={(event) => setDraft({ name: event.target.value })}
             onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return;
+              if (isComposingKey(event.nativeEvent)) return;
               if (event.key === 'Enter') {
                 event.preventDefault();
                 handleSave();

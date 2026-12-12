@@ -44,6 +44,7 @@ describe('ResponsiveSheet', () => {
     const { onOpenChange } = renderSheet({ isMobile });
     const dialog = screen.getByRole('dialog');
     fireEvent.keyDown(dialog, { key: 'Escape', isComposing: true });
+    fireEvent.keyDown(dialog, { key: 'Escape', keyCode: 229 });
     expect(onOpenChange).not.toHaveBeenCalled();
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onOpenChange).toHaveBeenCalledWith(false);

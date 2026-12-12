@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -193,6 +193,8 @@ describe('ManualLoggingControls', () => {
       'manualLogging.searchPlaceholder'
     );
     await user.click(input);
+    expect(fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })).toBe(true);
+    expect(input).toHaveValue('');
     await user.keyboard('{ArrowDown}{Enter}');
 
     expect(input).toHaveValue('Thịt gà ta');

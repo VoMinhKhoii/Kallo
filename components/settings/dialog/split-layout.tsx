@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useEffect, useRef } from 'react';
 import { useReturnFocus } from '@/hooks/settings/use-return-focus';
-import { preventComposingEscape } from '@/lib/core/ui/composing-escape';
+import { preventComposingEscape } from '@/lib/core/ui/input-composition';
 import { DEFAULT_SETTINGS_PAGE } from '@/lib/domain/settings/pages';
 import { SettingsRail } from './settings-rail';
 import type { SettingsLayoutProps } from './types';

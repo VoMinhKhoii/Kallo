@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useReturnFocus } from '@/hooks/settings/use-return-focus';
 import { cn } from '@/lib/core/ui/cn';
-import { preventComposingEscape } from '@/lib/core/ui/composing-escape';
+import { preventComposingEscape } from '@/lib/core/ui/input-composition';
 import { SettingsMenu } from './settings-menu';
 import type { SettingsLayoutProps } from './types';
 

@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/drawer';
 import { useIsMobile } from '@/hooks/ui/use-mobile';
 import { cn } from '@/lib/core/ui/cn';
-import { preventComposingEscape } from '@/lib/core/ui/composing-escape';
+import { preventComposingEscape } from '@/lib/core/ui/input-composition';
 
 /**
  * One modal that is a bottom drawer on phones and a centered dialog on wider

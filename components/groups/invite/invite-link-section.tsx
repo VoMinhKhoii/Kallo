@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { useMyProfile, useSaveProfile } from '@/hooks/profile/use-profile';
 import { ApiError } from '@/lib/core/errors/client';
+import { isComposingKey } from '@/lib/core/ui/input-composition';
 import {
   HANDLE_MIN_LENGTH,
   validateHandle,
@@ -104,7 +105,7 @@ export function InviteLinkSection() {
               value={draft.handle}
               onChange={(event) => setDraft({ handle: event.target.value })}
               onKeyDown={(event) => {
-                if (event.nativeEvent.isComposing) return;
+                if (isComposingKey(event.nativeEvent)) return;
                 if (event.key === 'Enter') {
                   event.preventDefault();
                   save();
