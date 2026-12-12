@@ -49,7 +49,7 @@ export async function runLaunchTick(
   if (!settings?.launchStartsAt || settings.launchStartsAt > now) return IDLE;
 
   const enrolled = await enrollNewParticipants({
-    now,
+    launchStartsAt: settings.launchStartsAt,
     limit: ENROLL_BATCH,
     joinEndsAt: settings.joinEndsAt,
     waitlistBonusDays: settings.waitlistBonusDays,

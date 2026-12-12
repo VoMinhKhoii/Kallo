@@ -12,6 +12,7 @@ const created: string[] = [];
 
 interface LoggedMeal {
   at: string;
+  enteredAt?: string;
   forPastDay?: boolean;
 }
 
@@ -42,16 +43,16 @@ async function passes(meals: LoggedMeal[]): Promise<boolean> {
   `;
   await pg()`
     INSERT INTO public.launch_missions (user_id, kind, starts_at, ends_at)
-    VALUES (${userId}, 'log_meals', '2000-01-03T19:10:00+07:00', '2000-01-10T19:10:00+07:00')
+    VALUES (${userId}, 'log_meals', '2000-01-03T19:10:00+07:00', '2000-01-17T19:10:00+07:00')
   `;
   for (const meal of meals) {
     await pg()`
-      INSERT INTO public.meals (user_id, raw_input, logged_at, is_backfilled)
-      VALUES (${userId}, 'two boiled eggs', ${meal.at}, ${meal.forPastDay ?? false})
+      INSERT INTO public.meals (user_id, raw_input, logged_at, created_at, is_backfilled)
+      VALUES (${userId}, 'two boiled eggs', ${meal.at}, ${meal.enteredAt ?? meal.at}, ${meal.forPastDay ?? false})
     `;
   }
   const passed = await findPassedMissions(
-    new Date('2000-01-06T12:00:00+07:00')
+    new Date('2000-01-17T19:15:00+07:00')
   );
   return passed.some((mission) => mission.userId === userId);
 }
@@ -66,14 +67,34 @@ describe.skipIf(!databaseUrl)('the meal mission', () => {
     expect(await passes([...on('04', THREE), ...on('05', THREE)])).toBe(true);
   });
 
-  it('counts a meal for the day it was logged for, whenever it was entered', async () => {
+  it('counts backfilled meals for their logged days through the second week', async () => {
     expect(
-      await passes([...on('04', THREE, true), ...on('05', THREE, true)])
+      await passes(
+        [...on('14', THREE, true), ...on('15', THREE, true)].map((meal) => ({
+          ...meal,
+          enteredAt: '2000-01-17T19:09:59+07:00',
+        }))
+      )
     ).toBe(true);
   });
 
-  it('counts the whole first day, including meals from before the mission started', async () => {
-    expect(await passes([...on('03', THREE), ...on('04', THREE)])).toBe(true);
+  it('excludes meals before launch and meals logged or entered at the deadline', async () => {
+    expect(await passes([...on('03', THREE), ...on('04', THREE)])).toBe(false);
+    expect(
+      await passes([
+        ...on('16', THREE),
+        ...on('17', ['08:00', '12:30', '19:10']),
+      ])
+    ).toBe(false);
+    expect(
+      await passes([
+        ...on('15', THREE),
+        ...on('16', THREE).map((meal) => ({
+          ...meal,
+          enteredAt: '2000-01-17T19:10:00+07:00',
+        })),
+      ])
+    ).toBe(false);
   });
 
   it('splits days at midnight in the time zone of the user', async () => {
