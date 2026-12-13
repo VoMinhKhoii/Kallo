@@ -48,7 +48,7 @@ export function ActionIconButton({
             size="icon-sm"
             aria-label={label}
             className={cn(
-              'size-9 rounded-full text-kallo-text-muted hover:bg-kallo-hover/40',
+              'size-11 rounded-full text-kallo-text-muted hover:bg-kallo-hover/40',
               danger && 'hover:bg-kallo-danger/10 hover:text-kallo-danger',
               active && 'bg-kallo-hover text-kallo-text',
               className
