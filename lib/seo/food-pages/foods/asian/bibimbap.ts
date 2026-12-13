@@ -35,6 +35,13 @@ export const food: FoodContent = {
     breakdownOf: 'restaurant',
     breakdownLead:
       'In the restaurant bowl, the rice and the bulgogi are almost two thirds of it. All the vegetables together are about 40 kcal.',
+    answers: [
+      {
+        question: 'Is bibimbap healthy?',
+        answer:
+          'For a restaurant meal, yes, it is one of the more balanced bowls you can order. The bulgogi bowl above is 615 kcal with 39 g of protein, and its 150 g of vegetables add only 43 kcal. Most of the calories are the rice (202 kcal), the beef (184) and the oil, so less rice changes the number most: the homemade bowl with half a cup of rice and lean beef comes to 556 kcal with 43 g of protein. Gochujang is salty, so keep it to a spoonful if you watch your sodium.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “bibimbap, half rice, extra vegetables, one egg”, and Kallo works out the rest.',
   },

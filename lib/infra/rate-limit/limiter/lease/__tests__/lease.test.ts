@@ -80,9 +80,7 @@ describe('acquireSpendLease', () => {
   });
 
   it.each([
-    ['labelOcr', 10_000],
-    ['shadow', 30_000],
-    ['debug', 50_000],
+    ['labelOcr', 20_000],
   ] as const)('reserves %s at its own estimate', async (kind, micro) => {
     const store = fakeStore();
     await acquireSpendLease(kind, { store, now, recordEvent });

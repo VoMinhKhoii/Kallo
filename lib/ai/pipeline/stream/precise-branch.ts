@@ -41,7 +41,6 @@ export async function runPreciseBranch({
     onPlainReadAttemptComplete: createBudgetAttemptRecorder({
       db,
       requestId,
-      workKind: 'primary',
       model: PLAIN_READ_MODEL,
       stage: 'plain_read',
     }),
@@ -132,7 +131,9 @@ export async function runPreciseBranch({
 
   const meal = toParsedMeal(result.data);
   const hasNutrition = meal.items?.some(
-    (item) => item.macros.calories !== 0 || item.macros.protein !== 0
+    (item) =>
+      Math.round(item.macros.calories) !== 0 ||
+      Math.round(item.macros.protein) !== 0
   );
 
   if (!hasNutrition) {

@@ -98,7 +98,8 @@ class TimelineDayCellState extends State<TimelineDayCell> {
     // Non-selected hover/press affordance: bg-kallo-hover/40.
     if (_pressed && !isSelected) bg = KalloColors.hover40;
 
-    final labelColor = isSelected ? kInk : kInkMuted;
+    final labelColor =
+        isFuture ? KalloColors.stone50 : (isSelected ? kInk : kInkMuted);
 
     Widget dot;
     if (isFuture) {
@@ -124,10 +125,10 @@ class TimelineDayCellState extends State<TimelineDayCell> {
     }
 
     return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: () => widget.onSelect(widget.date),
+      onTapDown: isFuture ? null : (_) => setState(() => _pressed = true),
+      onTapUp: isFuture ? null : (_) => setState(() => _pressed = false),
+      onTapCancel: isFuture ? null : () => setState(() => _pressed = false),
+      onTap: isFuture ? null : () => widget.onSelect(widget.date),
       child: AnimatedScale(
         scale: _pressed ? 0.97 : 1, // active:scale-[0.97]
         duration: const Duration(milliseconds: 150), // duration-150

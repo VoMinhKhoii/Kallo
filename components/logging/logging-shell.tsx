@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -18,6 +18,7 @@ import {
 } from '@/components/logging/sidebar/mobile-timeline-picker';
 import { TimelineSidebar } from '@/components/logging/sidebar/timeline-sidebar';
 import { todayDateString } from '@/components/logging/sidebar/timeline-utils';
+import { useDashboardDateRefresh } from '@/hooks/dashboard/use-dashboard-date-refresh';
 import { mealDatesQueryOptions } from '@/hooks/meals/queries/meal-dates-query';
 import { usePrefetchDates } from '@/hooks/meals/queries/use-prefetch-dates';
 import { usePathname, useRouter } from '@/i18n/navigation';
@@ -46,7 +47,7 @@ export function LoggingShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const today = useMemo(() => todayDateString(), []);
+  const today = useDashboardDateRefresh(useQueryClient());
   const [selectedDate, setSelectedDate] = useState(() => initialDate ?? today);
   // The server answered for the day the page OPENED on. Navigating the timeline
   // is a different question, and answering it with a stale hint would put the
@@ -99,6 +100,19 @@ export function LoggingShell({
     [updateSearchParams]
   );
 
+  const previousTodayRef = useRef(today);
+  useEffect(() => {
+    const previousToday = previousTodayRef.current;
+    previousTodayRef.current = today;
+    if (today === previousToday || selectedDate !== previousToday) return;
+    if (searchParams.get('date')) {
+      handleSelectDate(today);
+      return;
+    }
+    lastUrlDateRef.current = today;
+    setSelectedDate(today);
+  }, [today, selectedDate, searchParams, handleSelectDate]);
+
   const handleInitialMealApplied = useCallback(() => {
     updateSearchParams(selectedDate, { clearMeal: true });
   }, [selectedDate, updateSearchParams]);
@@ -110,11 +124,17 @@ export function LoggingShell({
     const urlDate = searchParams.get('date');
     if (!urlDate || !/^\d{4}-\d{2}-\d{2}$/.test(urlDate)) return;
 
+    const startedToday = todayDateString();
+    if (urlDate > startedToday) {
+      handleSelectDate(startedToday);
+      return;
+    }
+
     if (urlDate === lastUrlDateRef.current) return;
 
     lastUrlDateRef.current = urlDate;
     setSelectedDate(urlDate);
-  }, [searchParams]);
+  }, [searchParams, handleSelectDate]);
 
   // Typed, not an untyped bag: the two surfaces take DIFFERENT props, and a
   // JSX spread gets no excess-property checking — which is how an `allDates`

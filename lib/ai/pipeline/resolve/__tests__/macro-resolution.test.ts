@@ -20,9 +20,11 @@ function rawNutrition(
   return {
     mealItems: [
       {
+        mealItemId: 'meal-A',
         mealItemName,
         ingredients: [
           {
+            ingredientId: 'ing-1',
             ingredientName,
             proteinG: { low: 1, mid: 2, high: 3 },
             carbohydrateG: { low: 1, mid: 2, high: 3 },
@@ -66,7 +68,7 @@ describe('reconcileNutritionIds', () => {
     expect(out.mealItems[0].ingredients[0].ingredientId).toBe('ing-1');
   });
 
-  it('collision path — FIFO peel maps each nutrition entry to a distinct decomposition slot', () => {
+  it('duplicate names retain distinct decomposition slots', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const decomposition: MealDecompositionWithIds = {
@@ -106,9 +108,11 @@ describe('reconcileNutritionIds', () => {
       {
         mealItems: [
           {
+            mealItemId: 'meal-A',
             mealItemName: 'phở bò',
             ingredients: [
               {
+                ingredientId: 'ing-1',
                 ingredientName: 'nước dùng',
                 proteinG: { low: 8, mid: 8, high: 8 },
                 carbohydrateG: { low: 6, mid: 6, high: 6 },
@@ -117,9 +121,11 @@ describe('reconcileNutritionIds', () => {
             ],
           },
           {
+            mealItemId: 'meal-B',
             mealItemName: 'phở bò',
             ingredients: [
               {
+                ingredientId: 'ing-2',
                 ingredientName: 'nước dùng',
                 proteinG: { low: 6, mid: 6, high: 6 },
                 carbohydrateG: { low: 4, mid: 4, high: 4 },
@@ -140,13 +146,13 @@ describe('reconcileNutritionIds', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('no-match path — throws when raw name not in decomposition', () => {
+  it('rejects a meal ID missing from the decomposition', () => {
     const decomposition: MealDecompositionWithIds = {
       isFood: true,
       mealSlot: 'lunch',
       mealItems: [
         {
-          mealItemId: 'meal-A',
+          mealItemId: 'other',
           name: 'phở bò',
           ingredients: [
             {
@@ -163,7 +169,7 @@ describe('reconcileNutritionIds', () => {
 
     expect(() =>
       reconcileNutritionIds(
-        rawNutrition('bún bò Huế', 'nước dùng'),
+        rawNutrition('phở bò', 'nước dùng'),
         decomposition,
         noopMatched
       )
@@ -228,9 +234,11 @@ describe('reconcileNutritionIds — server-anchored P/C, LLM-only F, derived kca
     const raw: RawNutritionAdjustment = {
       mealItems: [
         {
+          mealItemId: 'meal-A',
           mealItemName: 'Chả giò tôm',
           ingredients: [
             {
+              ingredientId: 'ing-1',
               ingredientName: 'Chả giò tôm',
               proteinG: { low: 12, mid: 14, high: 17 },
               carbohydrateG: { low: 30, mid: 33, high: 38 },
@@ -301,9 +309,11 @@ describe('reconcileNutritionIds — server-anchored P/C, LLM-only F, derived kca
     const raw: RawNutritionAdjustment = {
       mealItems: [
         {
+          mealItemId: 'meal-A',
           mealItemName: 'Hủ tíu nam vang khô',
           ingredients: [
             {
+              ingredientId: 'ing-1',
               ingredientName: 'bánh hủ tíu',
               proteinG: { low: 35, mid: 40, high: 45 },
               carbohydrateG: { low: 120, mid: 137, high: 150 },
@@ -364,9 +374,11 @@ describe('reconcileNutritionIds — server-anchored P/C, LLM-only F, derived kca
     const raw: RawNutritionAdjustment = {
       mealItems: [
         {
+          mealItemId: 'meal-A',
           mealItemName: 'trứng ốp la',
           ingredients: [
             {
+              ingredientId: 'ing-1',
               ingredientName: 'trứng gà',
               proteinG: { low: 30, mid: 34, high: 38 },
               carbohydrateG: { low: 0.8, mid: 1, high: 1.5 },
@@ -424,9 +436,11 @@ describe('reconcileNutritionIds — server-anchored P/C, LLM-only F, derived kca
     const raw: RawNutritionAdjustment = {
       mealItems: [
         {
+          mealItemId: 'meal-A',
           mealItemName: 'Sườn non nướng',
           ingredients: [
             {
+              ingredientId: 'ing-1',
               ingredientName: 'Sườn non',
               proteinG: { low: 22, mid: 22, high: 22 },
               carbohydrateG: { low: 0, mid: 0, high: 0 },
@@ -486,9 +500,11 @@ describe('reconcileNutritionIds — server-anchored P/C, LLM-only F, derived kca
     const raw: RawNutritionAdjustment = {
       mealItems: [
         {
+          mealItemId: 'meal-A',
           mealItemName: 'Cơm',
           ingredients: [
             {
+              ingredientId: 'ing-1',
               ingredientName: 'gạo tẻ',
               proteinG: { low: 3, mid: 4, high: 5 },
               carbohydrateG: { low: 38, mid: 42, high: 46 },
@@ -534,9 +550,11 @@ describe('reconcileNutritionIds — server-anchored P/C, LLM-only F, derived kca
     const raw: RawNutritionAdjustment = {
       mealItems: [
         {
+          mealItemId: 'meal-A',
           mealItemName: 'Nem lụi',
           ingredients: [
             {
+              ingredientId: 'ing-1',
               ingredientName: 'nem lụi',
               proteinG: { low: 13, mid: 14, high: 16 },
               carbohydrateG: { low: 2, mid: 2.5, high: 3 },
@@ -583,9 +601,11 @@ describe('reconcileNutritionIds — server-anchored P/C, LLM-only F, derived kca
     const raw: RawNutritionAdjustment = {
       mealItems: [
         {
+          mealItemId: 'meal-A',
           mealItemName: 'Bún thịt nướng nem lụi',
           ingredients: [
             {
+              ingredientId: 'ing-1',
               ingredientName: 'Nem lụi',
               proteinG: { low: 150, mid: 170, high: 190 },
               carbohydrateG: { low: 40, mid: 50, high: 60 },
@@ -637,9 +657,11 @@ describe('reconcileNutritionIds — server-anchored P/C, LLM-only F, derived kca
     const raw: RawNutritionAdjustment = {
       mealItems: [
         {
+          mealItemId: 'meal-A',
           mealItemName: 'Sốt đậu phộng',
           ingredients: [
             {
+              ingredientId: 'ing-1',
               ingredientName: 'sốt đậu phộng',
               proteinG: { low: 8, mid: 12, high: 40 },
               carbohydrateG: { low: 8, mid: 12, high: 40 },
@@ -733,15 +755,18 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Miến xào',
             ingredients: [
               {
+                ingredientId: 'i-mien',
                 ingredientName: 'miến',
                 proteinG: { low: 0, mid: 0, high: 0 },
                 carbohydrateG: { low: 30, mid: 31, high: 32 },
                 fatG: { low: 6, mid: 8, high: 10 },
               },
               {
+                ingredientId: 'i-oil',
                 ingredientName: 'dầu ăn',
                 proteinG: { low: 0, mid: 0, high: 0 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
@@ -808,15 +833,18 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Stir-fried pork with peanut sauce',
             ingredients: [
               {
+                ingredientId: 'i-pork',
                 ingredientName: 'pork ribs',
                 proteinG: { low: 20, mid: 20, high: 20 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
                 fatG: { low: 30, mid: 34, high: 38 },
               },
               {
+                ingredientId: 'i-pb',
                 ingredientName: 'peanut butter',
                 proteinG: { low: 5, mid: 5, high: 5 },
                 carbohydrateG: { low: 4, mid: 4, high: 4 },
@@ -878,15 +906,18 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Sweet and sour pork ribs',
             ingredients: [
               {
+                ingredientId: 'i-pork',
                 ingredientName: 'pork ribs',
                 proteinG: { low: 20, mid: 20, high: 20 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
                 fatG: { low: 40, mid: 45, high: 50 },
               },
               {
+                ingredientId: 'i-oil',
                 ingredientName: 'cooking oil',
                 proteinG: { low: 0, mid: 0, high: 0 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
@@ -912,15 +943,18 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Sweet and sour pork ribs',
             ingredients: [
               {
+                ingredientId: 'i-pork',
                 ingredientName: 'pork ribs',
                 proteinG: { low: 20, mid: 20, high: 20 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
                 fatG: { low: 24, mid: 29, high: 36 },
               },
               {
+                ingredientId: 'i-oil',
                 ingredientName: 'cooking oil',
                 proteinG: { low: 0, mid: 0, high: 0 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
@@ -986,15 +1020,18 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Trứng áp chảo bơ',
             ingredients: [
               {
+                ingredientId: 'i-egg',
                 ingredientName: 'trứng gà',
                 proteinG: { low: 13, mid: 13, high: 13 },
                 carbohydrateG: { low: 1.1, mid: 1.1, high: 1.1 },
                 fatG: { low: 18, mid: 20, high: 22 },
               },
               {
+                ingredientId: 'i-butter',
                 ingredientName: 'bơ',
                 proteinG: { low: 0.1, mid: 0.1, high: 0.1 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
@@ -1054,15 +1091,18 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Pan-seared steak',
             ingredients: [
               {
+                ingredientId: 'i-steak',
                 ingredientName: 'beef steak',
                 proteinG: { low: 25, mid: 26, high: 27 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
                 fatG: { low: 17, mid: 19, high: 20 },
               },
               {
+                ingredientId: 'i-oil',
                 ingredientName: 'oil',
                 proteinG: { low: 0, mid: 0, high: 0 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
@@ -1083,15 +1123,18 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Pan-seared steak',
             ingredients: [
               {
+                ingredientId: 'i-steak',
                 ingredientName: 'beef steak',
                 proteinG: { low: 25, mid: 26, high: 27 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
                 fatG: { low: 5, mid: 6, high: 7 },
               },
               {
+                ingredientId: 'i-oil',
                 ingredientName: 'oil',
                 proteinG: { low: 0, mid: 0, high: 0 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
@@ -1146,9 +1189,11 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Fish noodle soup',
             ingredients: [
               {
+                ingredientId: 'i-fish',
                 ingredientName: 'fried fish',
                 proteinG: { low: 20, mid: 20, high: 20 },
                 carbohydrateG: { low: 5, mid: 5, high: 5 },
@@ -1194,9 +1239,11 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
         {
           mealItems: [
             {
+              mealItemId: 'm1',
               mealItemName: 'Stir-fry',
               ingredients: [
                 {
+                  ingredientId: 'i-oil',
                   ingredientName: 'soybean oil',
                   proteinG: { low: 0, mid: 0, high: 0 },
                   carbohydrateG: { low: 0, mid: 0, high: 0 },
@@ -1254,9 +1301,11 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Buttered toast',
             ingredients: [
               {
+                ingredientId: 'i-butter',
                 ingredientName: 'butter',
                 proteinG: { low: 0.1, mid: 0.1, high: 0.1 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
@@ -1285,9 +1334,11 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Buttered toast',
             ingredients: [
               {
+                ingredientId: 'i-butter',
                 ingredientName: 'butter',
                 proteinG: { low: 0.1, mid: 0.1, high: 0.1 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },
@@ -1314,9 +1365,11 @@ describe('reconcileNutritionIds — double-counted frying oil and pure-fat guard
       {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'Buttered toast',
             ingredients: [
               {
+                ingredientId: 'i-butter',
                 ingredientName: 'butter',
                 proteinG: { low: 0.1, mid: 0.1, high: 0.1 },
                 carbohydrateG: { low: 0, mid: 0, high: 0 },

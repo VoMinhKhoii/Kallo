@@ -5,11 +5,15 @@ vi.mock('@/lib/domain/billing/feature-gate', () => ({
   checkFeatureGate: gate,
 }));
 
-// ---------------------------------------------------------------------------
-// Mocks — the day reads run on the `db` singleton only.
-// ---------------------------------------------------------------------------
-
-const { mockDbSelect } = vi.hoisted(() => ({ mockDbSelect: vi.fn() }));
+const { mockDbSelect, mockTransaction, mockTxSelect } = vi.hoisted(() => {
+  const mockDbSelect = vi.fn();
+  const mockTxSelect = vi.fn(() => mockDbSelect());
+  const mockTransaction = vi.fn(
+    (run: (tx: { select: typeof mockTxSelect }) => Promise<unknown>) =>
+      run({ select: mockTxSelect })
+  );
+  return { mockDbSelect, mockTransaction, mockTxSelect };
+});
 
 vi.mock('@/lib/infra/auth/session', async () => {
   const { MOCK_USER, MOCK_PROFILE } = await import('./meal-doubles');
@@ -22,7 +26,7 @@ vi.mock('@/lib/infra/auth/session', async () => {
 
 vi.mock('@/lib/infra/db/client', () => ({
   db: {
-    transaction: vi.fn(),
+    transaction: mockTransaction,
     select: mockDbSelect,
     delete: vi.fn(),
     selectDistinctOn: vi.fn(),
@@ -155,6 +159,11 @@ describe('loadMealsByDate', () => {
       timezoneOffset: 0,
     });
 
+    expect(mockTransaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: 'repeatable read',
+      accessMode: 'read only',
+    });
+    expect(mockTxSelect).toHaveBeenCalledTimes(3);
     expect(meals).toHaveLength(1);
     expect(meals[0]?.nutrition.caloriesKcal).toBe(830);
     expect(meals[0]?.nutrition.proteinG).toBe(34);

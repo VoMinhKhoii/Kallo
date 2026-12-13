@@ -5,8 +5,7 @@ import { useFeedSubmit } from '../use-feed-submit';
 
 function useSubmitHarness(outcome: AnalyzeOutcome = 'staged') {
   const analyze = vi.fn().mockResolvedValue(outcome);
-  const clear = vi.fn();
-  const setText = vi.fn();
+  const onStart = vi.fn();
   const earlier: ChatMessage = {
     id: 'earlier-user',
     role: 'user',
@@ -17,31 +16,8 @@ function useSubmitHarness(outcome: AnalyzeOutcome = 'staged') {
   const messages: ChatMessage[] = [earlier];
 
   const { handleSubmit } = useFeedSubmit({
-    stream: {
-      status: 'idle',
-      items: [],
-      completedItems: [],
-      result: null,
-      cheatSpec: null,
-      analysisId: null,
-      loggedAt: null,
-      error: null,
-      isAnalyzing: false,
-      analyze,
-      reset: vi.fn(),
-    },
+    stream: { isAnalyzing: false, analyze },
     selectedDate: '2026-04-06',
-    inputRef: {
-      current: {
-        getText: () => 'Phở bò',
-        getManualRows: () => [],
-        getManualName: () => '',
-        clear,
-        focus: vi.fn(),
-        setText,
-        getTextarea: () => null,
-      },
-    },
     setMessages: (updater) => {
       const next = typeof updater === 'function' ? updater(messages) : updater;
       messages.splice(0, messages.length, ...next);
@@ -53,16 +29,17 @@ function useSubmitHarness(outcome: AnalyzeOutcome = 'staged') {
     lastErrorRef: { current: null },
   });
 
-  return { analyze, clear, setText, messages, handleSubmit };
+  const submit = (message = 'Phở bò') => handleSubmit({ message, onStart });
+  return { analyze, onStart, messages, submit };
 }
 
 describe('useFeedSubmit', () => {
   it('date-scopes optimistic messages and analysis requests', async () => {
-    const { analyze, clear, messages, handleSubmit } = useSubmitHarness();
+    const { analyze, onStart, messages, submit } = useSubmitHarness();
 
-    expect(await handleSubmit()).toBe(true);
+    expect(await submit()).toBe('staged');
 
-    expect(clear).toHaveBeenCalled();
+    expect(onStart).toHaveBeenCalledOnce();
     expect(analyze).toHaveBeenCalledWith({
       message: 'Phở bò',
       loggedDate: '2026-04-06',
@@ -75,22 +52,26 @@ describe('useFeedSubmit', () => {
     ).toBe(true);
   });
 
-  it('takes back only its own exchange, and returns the words, when consent is declined', async () => {
-    const { setText, messages, handleSubmit } =
-      useSubmitHarness('consentDeclined');
+  it('takes back only its own exchange and leaves restoration to the composer', async () => {
+    const { messages, submit } = useSubmitHarness('consentDeclined');
 
-    expect(await handleSubmit()).toBe(false);
+    expect(await submit()).toBe('consentDeclined');
 
     expect(messages.map((m) => m.id)).toEqual(['earlier-user']);
-    expect(setText).toHaveBeenCalledWith('Phở bò', 'Phở bò'.length);
   });
 
   it('keeps the exchange for any other unstaged end (the error card owns it)', async () => {
-    const { setText, messages, handleSubmit } = useSubmitHarness('notStaged');
+    const { messages, submit } = useSubmitHarness('notStaged');
 
-    expect(await handleSubmit()).toBe(false);
+    expect(await submit()).toBe('notStaged');
 
     expect(messages).toHaveLength(3);
-    expect(setText).not.toHaveBeenCalled();
+  });
+
+  it('leaves validation failures in the composer', async () => {
+    const { onStart, analyze, submit } = useSubmitHarness();
+    await submit('123');
+    expect(onStart).not.toHaveBeenCalled();
+    expect(analyze).not.toHaveBeenCalled();
   });
 });

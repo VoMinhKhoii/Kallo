@@ -49,7 +49,7 @@ void main() {
       // must be the one listening.
       final h = ScanHarness(tester)..api.handler = found;
       await h.open();
-      await h.tapText('Nutrition label');
+      await h.tapText('Nutrition');
       await h.tapText('Barcode');
       expect(find.text('Type barcode'), findsOneWidget, reason: 'barcode mode');
 

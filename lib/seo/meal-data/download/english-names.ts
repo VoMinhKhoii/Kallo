@@ -27,4 +27,9 @@ export const ENGLISH_NAMES: Record<FoodSlugOf<'vi'>, string> = {
   'ga-rang-gung': 'Ginger chicken',
   'com-chien': 'Fried rice',
   'mi-goi': 'Instant noodles',
+  'banh-gio': 'Pyramid rice dumpling',
+  'banh-khot': 'Mini rice pancakes',
+  'banh-mi-chao': 'Bánh mì skillet breakfast',
+  'suon-xao-chua-ngot': 'Sweet and sour pork ribs',
+  'trung-chien': 'Fried eggs and omelette',
 };

@@ -14,7 +14,6 @@ import {
   setDishGrams,
   stepAmount,
   stepServings,
-  sumTotals,
 } from '@/lib/domain/meals/meal-edit/meal-edit-draft';
 import { formatEditAmount } from '@/lib/domain/meals/meal-edit/meal-edit-format';
 import { formatServingTimes } from '@/lib/domain/meals/serving-ladder';
@@ -24,6 +23,7 @@ import { MealEditStepperRow } from './meal-edit-stepper-row';
 interface MealEditDishProps {
   draft: MealEditDraft;
   dish: EditDish;
+  kcal: number | null;
   /** The dish the card opened the dialog onto: scrolled to on open. */
   openedOn: boolean;
   onDraft: (next: MealEditDraft) => void;
@@ -37,6 +37,7 @@ interface MealEditDishProps {
 export function MealEditDish({
   draft,
   dish,
+  kcal,
   openedOn,
   onDraft,
 }: MealEditDishProps) {
@@ -51,7 +52,6 @@ export function MealEditDish({
   const named = { name: dish.name };
   const removes = removesOnMinus(draft, dish);
   const scalable = isScalable(dish);
-  const kcal = sumTotals([dish]).kcal;
   const times = formatServingTimes(servingsOf(dish), locale);
 
   return (
@@ -61,9 +61,7 @@ export function MealEditDish({
           {dish.name}
         </h3>
         <span className="text-kallo-text-muted tabular-nums">
-          {kcal == null
-            ? '—'
-            : `${formatLocalizedNumber(Math.round(kcal), locale)} kcal`}
+          {kcal == null ? '—' : `${formatLocalizedNumber(kcal, locale)} kcal`}
         </span>
       </div>
       <div className="divide-y divide-kallo-border overflow-hidden rounded-xl border border-kallo-border/60 bg-card px-3.5">

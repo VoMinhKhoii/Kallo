@@ -34,7 +34,14 @@ export const food: FoodContent = {
       `About ${span} kcal. The meat, the pita and whether fries go inside decide a gyro. Four typical ones, each typed into Kallo the way people describe them.`,
     breakdownOf: 'lamb',
     breakdownLead:
-      'In the lamb gyro, the meat is nearly half of it. The fries tucked inside add 98 kcal, while the tzatziki is only 29.',
+      'The lamb accounts for 291 kcal, nearly half the total. The pita adds 162 kcal and the tzatziki adds 29.',
+    answers: [
+      {
+        question: 'How many calories in a gyro with fries?',
+        answer:
+          'The lamb gyro has about 622 kcal, including 98 kcal for the 60 g of fries tucked inside the pita. The same wrap without those fries would be about 524 kcal. If you ordered a side of fries as well, count that portion separately.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “chicken gyro, extra tzatziki, no fries”, and Kallo works out the rest.',
   },

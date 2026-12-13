@@ -1,0 +1,307 @@
+{
+  "capturedAt": "2026-11-26T04:17:34.672Z",
+  "modelProfile": "haiku",
+  "variants": [
+    {
+      "key": "dia-10-cai",
+      "text": "1 đĩa bánh khọt 10 cái nhân tôm, ăn kèm rau sống, chấm nước mắm chua ngọt",
+      "ingredients": [
+        {
+          "name": "Bột gạo",
+          "grams": 70,
+          "kcal": 196,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Nước cốt dừa",
+          "grams": 58,
+          "kcal": 112,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Tôm",
+          "grams": 59,
+          "kcal": 38,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 35,
+          "kcal": 245,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Rau sống",
+          "grams": 84,
+          "kcal": 12,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Nước mắm",
+          "grams": 17,
+          "kcal": 5,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Đường",
+          "grams": 14,
+          "kcal": 43,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Chanh",
+          "grams": 8,
+          "kcal": 3,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Nước",
+          "grams": 46,
+          "kcal": 0,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh khọt",
+          "calories": 592,
+          "protein": 13,
+          "carbs": 48,
+          "fat": 39
+        },
+        {
+          "name": "Rau sống",
+          "calories": 12,
+          "protein": 1,
+          "carbs": 2,
+          "fat": 0
+        },
+        {
+          "name": "Nước mắm chua ngọt",
+          "calories": 51,
+          "protein": 1,
+          "carbs": 12,
+          "fat": 0
+        }
+      ]
+    },
+    {
+      "key": "chay",
+      "text": "1 đĩa bánh khọt chay 10 cái nhân đậu xanh và nấm, ăn với rau sống, chấm nước tương",
+      "ingredients": [
+        {
+          "name": "Bột gạo",
+          "grams": 59,
+          "kcal": 162,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Nước cốt dừa",
+          "grams": 26,
+          "kcal": 49,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Đậu xanh",
+          "grams": 38,
+          "kcal": 96,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Nấm",
+          "grams": 48,
+          "kcal": 22,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 16,
+          "kcal": 108,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Rau sống",
+          "grams": 94,
+          "kcal": 13,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Nước tương",
+          "grams": 20,
+          "kcal": 8,
+          "source": "FAO/INFOODS"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh khọt chay",
+          "calories": 437,
+          "protein": 12,
+          "carbs": 55,
+          "fat": 19
+        },
+        {
+          "name": "Rau sống",
+          "calories": 13,
+          "protein": 1,
+          "carbs": 2,
+          "fat": 0
+        },
+        {
+          "name": "Nước tương chấm",
+          "calories": 8,
+          "protein": 1,
+          "carbs": 1,
+          "fat": 0
+        }
+      ]
+    },
+    {
+      "key": "tom-muc",
+      "text": "1 phần bánh khọt 8 cái nhân tôm và mực, rắc tôm khô, rưới nước cốt dừa và mỡ hành",
+      "ingredients": [
+        {
+          "name": "Bột gạo",
+          "grams": 73,
+          "kcal": 216,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Nước cốt dừa",
+          "grams": 37,
+          "kcal": 73,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Bột nghệ",
+          "grams": 1,
+          "kcal": 3,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Tôm",
+          "grams": 28,
+          "kcal": 19,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Mực",
+          "grams": 38,
+          "kcal": 23,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Tôm khô",
+          "grams": 6,
+          "kcal": 13,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Hành lá",
+          "grams": 11,
+          "kcal": 3,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 15,
+          "kcal": 108,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh khọt",
+          "calories": 459,
+          "protein": 17,
+          "carbs": 53,
+          "fat": 20
+        }
+      ]
+    },
+    {
+      "key": "tu-do",
+      "text": "Tự đổ bánh khọt ở nhà, ăn 12 cái nhân tôm, rưới 1 muỗng canh mỡ hành (dầu ăn phi hành lá), kèm rau cải và đồ chua",
+      "ingredients": [
+        {
+          "name": "Bột gạo",
+          "grams": 120,
+          "kcal": 310,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Nước cốt dừa",
+          "grams": 80,
+          "kcal": 141,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Tôm",
+          "grams": 92,
+          "kcal": 54,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 30,
+          "kcal": 194,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Hành lá",
+          "grams": 9,
+          "kcal": 2,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 10,
+          "kcal": 65,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        },
+        {
+          "name": "Rau cải",
+          "grams": 72,
+          "kcal": 18,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Đồ chua",
+          "grams": 57,
+          "kcal": 8,
+          "source": "FAO/INFOODS"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh khọt nhân tôm",
+          "calories": 700,
+          "protein": 19,
+          "carbs": 75,
+          "fat": 36
+        },
+        {
+          "name": "Mỡ hành",
+          "calories": 67,
+          "protein": 0,
+          "carbs": 0,
+          "fat": 7
+        },
+        {
+          "name": "Rau cải",
+          "calories": 18,
+          "protein": 1,
+          "carbs": 2,
+          "fat": 0
+        },
+        {
+          "name": "Đồ chua",
+          "calories": 8,
+          "protein": 1,
+          "carbs": 1,
+          "fat": 0
+        }
+      ]
+    }
+  ]
+}

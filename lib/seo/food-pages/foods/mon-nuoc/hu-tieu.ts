@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'xao-nha',
     breakdownLead:
       'Ở dĩa hủ tiếu xào tự nấu, 120 g hủ tiếu cân khô là 420 calo, nhiều hơn thịt bò (187) và một muỗng canh dầu (90) cộng lại. Sợi khô nở ra khoảng gấp ba khi trụng, nên cân khô hay cân chín cho con số khác hẳn: 100 g hủ tiếu khô khoảng 350 calo, còn 100 g hủ tiếu đã luộc chỉ khoảng 105 calo.',
+    answers: [
+      {
+        question: '100g sợi hủ tiếu bao nhiêu calo?',
+        answer:
+          '100 g sợi hủ tiếu khô khoảng 350 calo, còn 100 g hủ tiếu đã luộc chỉ khoảng 105 calo, vì sợi hút nước và nở ra gần gấp ba. Tô hủ tiếu Nam Vang ở quán thường có khoảng 80 g sợi tính theo cân khô, tức khoảng 280 calo, chừng một nửa calo của cả tô. Khi tự cân ở nhà, nhớ ghi rõ cân khô hay cân chín, vì cùng một dĩa mà hai con số cách nhau gấp ba.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “hủ tiếu nam vang nước tô nhỏ, không gan, húp nửa nước”, Kallo lo phần còn lại.',
   },

@@ -23,40 +23,6 @@ import type { Goal } from '@/lib/domain/onboarding/types';
 const MEAL_ITEM_NAME_RE =
   /"name"\s*:\s*"((?:\\.|[^"\\])*)"\s*,\s*"(?:cookingMethod|ingredients)"\s*:/g;
 
-/**
- * Extract meal item names from a partial decomposition JSON stream.
- * Only returns newly discovered names (tracked via `seen` set).
- */
-export function extractMealItemNames(
-  accumulated: string,
-  seen: Set<string>
-): string[] {
-  const newNames: string[] = [];
-  MEAL_ITEM_NAME_RE.lastIndex = 0;
-  let match = MEAL_ITEM_NAME_RE.exec(accumulated);
-  while (match !== null) {
-    const name = match[1];
-    if (!seen.has(name)) {
-      seen.add(name);
-      newNames.push(name);
-    }
-    match = MEAL_ITEM_NAME_RE.exec(accumulated);
-  }
-  return newNames;
-}
-
-/**
- * Like {@link extractMealItemNames} but tracks per-name *occurrence counts*
- * instead of unique names. Each occurrence (1-based) of a duplicate display
- * name is emitted as a separate event so that two `cơm trắng` meal items
- * in one meal each get their own streamed announcement and a distinct
- * `mealItemId` minted by the orchestrator.
- *
- * @param emittedCounts In/out — caller-owned map of `name → highest emitted
- *   occurrence`. Mutated to track progress across streaming chunks.
- * @returns Newly emitted occurrences in stream order, each with its
- *   1-based occurrence index for that name.
- */
 export function extractMealItemNameOccurrences(
   accumulated: string,
   emittedCounts: Map<string, number>
@@ -79,72 +45,6 @@ export function extractMealItemNameOccurrences(
     if (count > prev) emittedCounts.set(name, count);
   }
   return newOccurrences;
-}
-
-// ---------------------------------------------------------------------------
-// Call 2: Extract completed meal item nutrition from partial estimation JSON
-// ---------------------------------------------------------------------------
-
-/**
- * Regex to find the start of each meal item object in the nutrition JSON.
- * Each `{"mealItemName":"..."}` marks the boundary of a new meal item.
- */
-const MEAL_ITEM_START_RE = /\{\s*"mealItemName"\s*:\s*"/g;
-
-/**
- * Extract completed meal items from partial nutrition estimation JSON.
- *
- * A meal item is considered "complete" when the NEXT `{"mealItemName":`
- * appears in the stream (meaning the previous item's JSON is fully generated).
- *
- * Returns only newly completed items (skips items already extracted).
- */
-export function extractCompletedMealItemNutrition(
-  accumulated: string,
-  lastExtractedCount: number
-): { items: MealItemNutrition[]; newCount: number } {
-  // Find all meal item object start positions
-  MEAL_ITEM_START_RE.lastIndex = 0;
-  const positions: number[] = [];
-  let match = MEAL_ITEM_START_RE.exec(accumulated);
-  while (match !== null) {
-    positions.push(match.index);
-    match = MEAL_ITEM_START_RE.exec(accumulated);
-  }
-
-  // Need at least 2 positions: the Nth item is only confirmed complete
-  // when the (N+1)th item's start marker appears
-  const completedCount = Math.max(0, positions.length - 1);
-
-  if (completedCount <= lastExtractedCount) {
-    return { items: [], newCount: lastExtractedCount };
-  }
-
-  const newItems: MealItemNutrition[] = [];
-
-  for (let i = lastExtractedCount; i < completedCount; i++) {
-    const start = positions[i];
-    const end = positions[i + 1];
-
-    // Extract the substring for this meal item object
-    let itemStr = accumulated.slice(start, end).trim();
-
-    // Remove trailing comma (separates consecutive array elements)
-    if (itemStr.endsWith(',')) {
-      itemStr = itemStr.slice(0, -1);
-    }
-
-    try {
-      const parsed = JSON.parse(itemStr);
-      if (parsed.mealItemName && Array.isArray(parsed.ingredients)) {
-        newItems.push(parsed as MealItemNutrition);
-      }
-    } catch {
-      // Partial/malformed JSON — skip this item
-    }
-  }
-
-  return { items: newItems, newCount: completedCount };
 }
 
 // ---------------------------------------------------------------------------

@@ -27,6 +27,7 @@ class ScanFood {
     this.barcode,
     this.edited = false,
     this.confidence,
+    this.origin = LabelOrigin.label,
   });
 
   /// A barcode product: per 100 of its unit, sized by its serving and pack.
@@ -65,6 +66,7 @@ class ScanFood {
       unit: column.unit,
       basisAmount: column.referenceAmount,
       source: ScanFoodSource.label,
+      origin: label.origin,
       servingSize: shortcuts.servingAmount,
       packageSize: shortcuts.packageAmount,
       confidence: label.confidence,
@@ -107,6 +109,7 @@ class ScanFood {
   final bool edited;
 
   final LabelConfidence? confidence;
+  final LabelOrigin origin;
 
   /// Logs by barcode: a product the user hasn't changed.
   bool get logsByBarcode => barcode != null && !edited;
@@ -157,5 +160,6 @@ class ScanFood {
     barcode: barcode,
     edited: edited ?? this.edited,
     confidence: confidence,
+    origin: origin,
   );
 }

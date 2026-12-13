@@ -140,8 +140,8 @@ vi.mock('@/lib/ai/pipeline/telemetry/logging', () => ({
   logPipelineEnd: (...args: unknown[]) => mockLogPipelineEnd(...args),
 }));
 
-vi.mock('@/lib/ai/pipeline/analyze-meal', () => ({
-  analyzeMeal: (...args: unknown[]) => mockAnalyzeMeal(...args),
+vi.mock('@/lib/ai/pipeline/grounded/orchestrator', () => ({
+  analyzeMealV2: (...args: unknown[]) => mockAnalyzeMeal(...args),
 }));
 
 vi.mock('@/lib/ai/matching/unmatched-log', () => ({
@@ -975,6 +975,20 @@ describe('POST /api/analyze-meal', () => {
     );
   });
 
+  it.each([
+    ['a new meal', { loggedDate: '2999-01-01' }],
+    ['a refine', { inheritLoggedAt: '2999-01-01T05:00:00.000Z' }],
+  ])('refuses %s for a day that has not started before any analysis', async (_, day) => {
+    const res = await POST(
+      createRequest({ ...mealRequestBody('Phở bò tái'), ...day })
+    );
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe('VALIDATION_FAILED');
+    expect(mockAnalyzeMeal).not.toHaveBeenCalled();
+    expect(mockInsertValues).not.toHaveBeenCalled();
+  });
+
   it("stages a refine at the original's instant, flagged by its own day", async () => {
     mockAnalyzeMeal.mockResolvedValue({
       success: true,
@@ -1518,9 +1532,11 @@ describe('POST /api/analyze-meal', () => {
         _db: unknown,
         _gemini: unknown,
         _emit: unknown,
-        trace: { promptVersionsUsed: Map<string, string> }
+        {
+          traceContext,
+        }: { traceContext: { promptVersionsUsed: Map<string, string> } }
       ) => {
-        trace.promptVersionsUsed.set('decomposition', 'v2');
+        traceContext.promptVersionsUsed.set('decomposition-grounded', 'v2');
         return { success: true, data: mockPipelineData };
       }
     );
@@ -1534,7 +1550,7 @@ describe('POST /api/analyze-meal', () => {
       expect.any(Number),
       expect.anything(),
       undefined,
-      { decomposition: 'v2' },
+      { 'decomposition-grounded': 'v2' },
       { result: mockPipelineData }
     );
   });

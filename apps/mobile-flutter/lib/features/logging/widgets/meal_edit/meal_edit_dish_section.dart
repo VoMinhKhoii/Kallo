@@ -22,11 +22,13 @@ class MealEditDishSection extends StatelessWidget {
     super.key,
     required this.draft,
     required this.dish,
+    required this.kcal,
     required this.onDraft,
   });
 
   final MealEditDraft draft;
   final EditDish dish;
+  final double? kcal;
   final ValueChanged<MealEditDraft> onDraft;
 
   @override
@@ -52,10 +54,7 @@ class MealEditDishSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: KalloSpacing.sp3),
-              Text(
-                fmtKcal(dish.totals.kcal, locale: locale),
-                style: dashMeta(),
-              ),
+              Text(fmtKcal(kcal, locale: locale), style: dashMeta()),
             ],
           ),
         ),

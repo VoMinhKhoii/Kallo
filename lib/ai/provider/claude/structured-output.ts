@@ -97,6 +97,43 @@ function toUsageMetadata(usage: Anthropic.Usage): StreamUsageMetadata {
   };
 }
 
+export const CLAUDE_IMAGE_MEDIA_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+] as const;
+
+export type ClaudeImageMediaType = (typeof CLAUDE_IMAGE_MEDIA_TYPES)[number];
+
+export function isClaudeImageMimeType(
+  mimeType: string
+): mimeType is ClaudeImageMediaType {
+  return (CLAUDE_IMAGE_MEDIA_TYPES as readonly string[]).includes(mimeType);
+}
+
+function userContent(
+  params: Pick<StructuredOutputParams<unknown>, 'image' | 'userMessage'>
+): string | Anthropic.ContentBlockParam[] {
+  if (!params.image) return params.userMessage;
+  if (!isClaudeImageMimeType(params.image.mimeType)) {
+    throw new Error(
+      `Unsupported image media type for Claude: ${params.image.mimeType}`
+    );
+  }
+  return [
+    {
+      type: 'image',
+      source: {
+        type: 'base64',
+        media_type: params.image.mimeType,
+        data: params.image.base64Data,
+      },
+    },
+    { type: 'text', text: params.userMessage },
+  ];
+}
+
 function schemaSlip(message: string): Error {
   const err = new Error(message);
   err.name = 'ZodError';
@@ -130,13 +167,12 @@ export function createClaudeStructuredOutput(
     opts: StreamOptions | undefined,
     shape: CallShape
   ): Promise<T> {
-    const { jsonSchema, promptBudget } = prepareRequest(params, shape);
+    const jsonSchema = prepareRequest(params, shape);
     const schema = toClaudeSchema(jsonSchema) as Record<string, unknown>;
     const state = createAttemptState();
     const onAttempt = createAttemptObserver({
       model: `${params.model}${options.rateSuffix ?? ''}`,
       maxRetries: MAX_ATTEMPTS,
-      promptBudget,
       state,
       trace: opts?.trace,
       onAttemptComplete: opts?.onAttemptComplete,
@@ -149,7 +185,6 @@ export function createClaudeStructuredOutput(
       const t0 = Date.now();
       opts?.onAttemptStart?.(attempt);
       state.accumulated = null;
-      state.rawResponse = undefined;
       state.usage = null;
       let stream: ReturnType<typeof anthropic.messages.stream> | undefined;
       try {
@@ -158,8 +193,11 @@ export function createClaudeStructuredOutput(
             model: params.model,
             max_tokens: 16_000,
             thinking: leastThinking(params.model),
-            system: systemBlocks(params.systemPrompt),
-            messages: [{ role: 'user', content: params.userMessage }],
+            system:
+              params.cacheSystemPrompt === false
+                ? params.systemPrompt
+                : systemBlocks(params.systemPrompt),
+            messages: [{ role: 'user', content: userContent(params) }],
             output_config: {
               effort: params.effort ?? 'medium',
               format: { type: 'json_schema', schema },
@@ -206,10 +244,6 @@ export function createClaudeStructuredOutput(
           parsed = params.schema.safeParse(answer);
         }
         if (!parsed.success) throw parsed.error;
-        // Trace the answer the pipeline used, so a dry-run replay of it
-        // (which skips repair and validation) matches the live run.
-        state.rawResponse = state.accumulated ?? undefined;
-        state.accumulated = JSON.stringify(answer);
         onAttempt(attempt, t0, parsed.data, undefined);
         return parsed.data;
       } catch (err) {

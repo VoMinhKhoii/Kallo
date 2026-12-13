@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { cn } from '@/lib/core/ui/cn';
 import { SCAN_FIELD } from '../editor/field';
 import { SCAN_BARE, SCAN_PRIMARY, ScanFooter } from '../frame/chrome';
@@ -23,14 +22,17 @@ export function groupBarcodeDigits(typed: string): string {
  * whole code. The camera keeps reading meanwhile: a code it catches wins.
  */
 export function TypeBarcodeFooter({
+  value,
+  onValue,
   onCancel,
   onLookUp,
 }: {
+  value: string;
+  onValue: (value: string) => void;
   onCancel: () => void;
   onLookUp: (digits: string) => void;
 }) {
   const t = useTranslations('logging.scan');
-  const [value, setValue] = useState('');
   const digits = value.replace(/\D/g, '');
   const ready = digits.length >= MIN_BARCODE_DIGITS;
 
@@ -51,7 +53,7 @@ export function TypeBarcodeFooter({
           autoComplete="off"
           value={value}
           placeholder={t('digitsPlaceholder')}
-          onChange={(event) => setValue(groupBarcodeDigits(event.target.value))}
+          onChange={(event) => onValue(groupBarcodeDigits(event.target.value))}
           className={cn(
             SCAN_FIELD,
             'mr-1 w-auto min-w-0 flex-1 font-mono tabular-nums placeholder:text-kallo-text-muted/60'

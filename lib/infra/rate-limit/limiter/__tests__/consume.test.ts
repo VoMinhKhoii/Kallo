@@ -508,12 +508,10 @@ describe('policy registry', () => {
     // outages. Auth and lightweight reads must remain degraded.
     expect(closed).toEqual([
       'accountExport',
-      'adminDebugAnalysis',
       'analyzeMeal',
       'analyzeMealClarify',
       'labelOcr',
       'ocrGlobalDaily',
-      'shadowDaily',
     ]);
   });
 });

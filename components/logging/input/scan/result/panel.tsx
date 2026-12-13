@@ -2,6 +2,7 @@
 
 import { Loader2, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { LabelOrigin } from '@/lib/domain/nutrition/ocr/schema';
 import {
   initialScanAmount,
   resolveScanAmount,
@@ -16,6 +17,12 @@ import {
   ScanHeader,
 } from '../frame/chrome';
 import { ScanResultBody } from './body';
+
+const LABEL_SUBTITLE: Record<LabelOrigin, string> = {
+  label: 'scan.fromLabel',
+  menu: 'scan.fromMenu',
+  estimate: 'scan.estimated',
+};
 
 /**
  * A scan result, laid out like Edit meal: the food as the title, its brand
@@ -50,7 +57,10 @@ export function ScanResultPanel({
   const t = useTranslations('logging');
   const amount = chosen ?? initialScanAmount(food);
   const resolved = resolveScanAmount(amount, food);
-  const subtitle = food.source === 'label' ? t('scan.fromLabel') : food.brand;
+  const subtitle =
+    food.source === 'label'
+      ? t(LABEL_SUBTITLE[food.origin ?? 'label'])
+      : food.brand;
 
   return (
     <>

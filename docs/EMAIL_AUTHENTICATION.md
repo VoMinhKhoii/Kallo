@@ -49,6 +49,8 @@ showing `From: billing@kallo.fit`:
 | From: domain | Who sends | Envelope (`Return-Path`) | DKIM `d=` | DMARC result |
 |---|---|---|---|---|
 | `mail.kallo.fit` | Cloudflare Email Sending: every app email, auth mail via the Supabase Send Email hook, waitlist (`lib/infra/email/config.ts`, default `notifications@mail.kallo.fit`) | `bounces@cf-bounce.mail.kallo.fit` | `mail.kallo.fit` (`cf-bounce._domainkey.mail`) | DKIM aligned even under strict; SPF aligned under relaxed only. Gmail showed `dmarc=pass` on 2026-10-25 |
+| `mail.kallo.fit` | Resend, the first fallback (`resend-client.ts`) and the admin console's campaigns | `send.mail.kallo.fit` | `mail.kallo.fit` (`resend._domainkey.mail`) | DKIM aligned |
+| `mail.kallo.fit` | Amazon SES, the last fallback (`ses-client.ts`, AWS account 678117253939) | `amazonses.com` (no custom MAIL FROM) | `mail.kallo.fit` (three Easy DKIM `*._domainkey.mail` CNAMEs) | DKIM aligned; SPF not aligned |
 | `kallo.fit` | **Nothing we know of** | — | — | — |
 
 The apex is onboarded for Cloudflare Email Sending too (since 2026-08-04), so
@@ -144,9 +146,9 @@ DKIM at `cf-bounce._domainkey.mail`, and `_dmarc.mail` (§3 step 3). Do not
 tighten that SPF — it is not what makes DMARC pass here; the aligned DKIM
 signature is.
 
-Resend's old records (`MX`/`TXT send.mail`, `TXT resend._domainkey.mail`) are
-still published so a rollback works; delete them once the Cloudflare sender has
-run in prod for a couple of weeks.
+Resend's records (`MX`/`TXT send.mail`, `TXT resend._domainkey.mail`) and
+Amazon SES's three DKIM CNAMEs (`*._domainkey.mail` → `*.dkim.amazonses.com`)
+are in use: both are fallback senders (`docs/EMAIL.md`). Do not delete them.
 
 ### DMARC — `_dmarc.kallo.fit` TXT
 

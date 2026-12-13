@@ -77,6 +77,24 @@ describe('stampLoggedAt', () => {
   });
 });
 
+describe('a day that has not started', () => {
+  it('is refused, up to the last moment before it starts', async () => {
+    const lastMoment = new Date('2026-11-27T16:59:59.999Z');
+
+    await expect(
+      stampLoggedAt('u1', '2026-11-28', VN, lastMoment)
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+  });
+
+  it('is accepted from its first moment, in the zone of the person logging', async () => {
+    const midnight = new Date('2026-11-27T17:00:00.000Z');
+
+    const { loggedAt } = await stampLoggedAt('u1', '2026-11-28', VN, midnight);
+
+    expect(loggedAt.toISOString()).toBe(midnight.toISOString());
+  });
+});
+
 describe('placeAfterLatest', () => {
   const clock = new Date('2026-11-26T05:11:00.000Z');
   // End of Nov 26 local (UTC+7).

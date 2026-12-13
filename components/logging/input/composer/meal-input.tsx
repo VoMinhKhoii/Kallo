@@ -11,7 +11,6 @@ import { useMealInputState } from '@/components/logging/input/composer/use-meal-
 import { ManualLoggingControls } from '@/components/logging/input/manual/manual-logging-controls';
 import { ManualSheetLauncher } from '@/components/logging/input/manual/sheet/manual-sheet-launcher';
 import { useIsMobile } from '@/hooks/ui/use-mobile';
-import { readDraft } from '@/lib/domain/logging/meal-input-draft';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 
 export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
@@ -49,6 +48,7 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
     const sheetSave = isManual && isMobile ? onManualSave : undefined;
 
     const {
+      text,
       textareaRef,
       manualRows,
       manualName,
@@ -61,6 +61,7 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
       handleRowRemove,
     } = useMealInputState(ref, {
       userId,
+      selectedDate,
       isManual,
       disabled,
       hasExternalContent,
@@ -99,7 +100,7 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
               </label>
               <ComposerTextField
                 textareaRef={textareaRef}
-                defaultValue={readDraft(userId)}
+                defaultValue={text}
                 placeholder={placeholder}
                 disabled={disabled}
                 onChange={handleChange}

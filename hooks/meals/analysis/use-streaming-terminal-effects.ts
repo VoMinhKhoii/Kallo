@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { toast } from 'sonner';
 import type { StreamAnalysisState } from '@/lib/ai/streaming/client-state';
 import type { ChatMessage } from '@/lib/core/types/meal';
+import { retractExchange } from '@/lib/domain/logging/retract-exchange';
 
 interface UseStreamingTerminalEffectsParams {
   stream: StreamAnalysisState & { reset: () => void };
@@ -158,7 +159,7 @@ export function useStreamingTerminalEffects({
     setStreamingMsgId(null);
 
     onPaymentRequired?.(msgId);
-    setMessages((prev) => prev.filter((msg) => msg.id !== msgId));
+    setMessages((prev) => retractExchange(prev, msgId).messages);
     reset();
   }, [
     status,

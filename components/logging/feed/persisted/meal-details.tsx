@@ -7,6 +7,15 @@ import {
 } from '@/components/logging/feed/format-inline-nutrition';
 import type { PersistedMealItemGroup } from '@/lib/actions/meals/types';
 import type { NutritionValues } from '@/lib/ai/types/nutrition-values';
+import {
+  NUTRITION_ROW_KEYS,
+  roundRowsToTotal,
+} from '@/lib/domain/meals/rounded-rows';
+
+export type MealFigures = Pick<
+  NutritionValues,
+  'caloriesKcal' | 'proteinG' | 'carbohydrateG' | 'fatG'
+>;
 
 /**
  * What the dish rows read from a meal. A saved meal is one; so is a meal
@@ -15,10 +24,7 @@ import type { NutritionValues } from '@/lib/ai/types/nutrition-values';
  */
 export interface DishRowsMeal {
   mealItemGroups: (Pick<PersistedMealItemGroup, 'name' | 'order'> & {
-    nutrition: Pick<
-      NutritionValues,
-      'caloriesKcal' | 'proteinG' | 'carbohydrateG' | 'fatG'
-    >;
+    nutrition: MealFigures;
   })[];
 }
 
@@ -28,17 +34,22 @@ export function MealDetails({
   totals,
 }: {
   meal: DishRowsMeal;
-  totals: { calories: string; protein: string; carbs: string; fat: string };
+  totals: MealFigures;
 }) {
   const t = useTranslations('logging.persistedMealCard');
+  const shown = roundRowsToTotal(
+    meal.mealItemGroups.map((group) => group.nutrition),
+    totals,
+    NUTRITION_ROW_KEYS
+  );
   return (
     <div className="mt-5 border-kallo-border border-t pt-4">
       <div className="mb-4 space-y-1">
-        {meal.mealItemGroups.map((group) => {
-          const gProtein = formatMacroOrNA(group.nutrition.proteinG);
-          const gCarbs = formatMacroOrNA(group.nutrition.carbohydrateG);
-          const gFat = formatMacroOrNA(group.nutrition.fatG);
-          const gCal = formatCaloriesOrNA(group.nutrition.caloriesKcal);
+        {meal.mealItemGroups.map((group, idx) => {
+          const gProtein = formatMacroOrNA(shown[idx].proteinG);
+          const gCarbs = formatMacroOrNA(shown[idx].carbohydrateG);
+          const gFat = formatMacroOrNA(shown[idx].fatG);
+          const gCal = formatCaloriesOrNA(shown[idx].caloriesKcal);
           return (
             <div
               key={`${group.order}-${group.name}`}
@@ -70,12 +81,12 @@ export function MealDetails({
           </span>
           <div className="flex items-center gap-4">
             <span className="font-sans-display text-[11px] text-kallo-text-muted tabular-nums">
-              P: {totals.protein}
-              {'  '}C: {totals.carbs}
-              {'  '}F: {totals.fat}
+              P: {formatMacroOrNA(totals.proteinG)}
+              {'  '}C: {formatMacroOrNA(totals.carbohydrateG)}
+              {'  '}F: {formatMacroOrNA(totals.fatG)}
             </span>
             <span className="font-bold font-sans-display text-kallo-text tabular-nums">
-              {totals.calories}
+              {formatCaloriesOrNA(totals.caloriesKcal)}
             </span>
           </div>
         </div>

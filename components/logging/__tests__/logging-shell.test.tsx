@@ -1,7 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from 'vitest';
+import { todayDateString } from '@/components/logging/sidebar/timeline-utils';
 import type { LoggingProfile } from '@/lib/domain/logging/types';
 import { LoggingShell } from '../logging-shell';
 
@@ -327,6 +336,94 @@ describe('LoggingShell', () => {
       expect(screen.getByTestId('sidebar-selected-date')).toHaveTextContent(
         '2026-05-05'
       );
+    });
+  });
+
+  it('opens today when the URL asks for a day that has not started', async () => {
+    const today = todayDateString();
+    mockSearchParams.set('date', '2999-01-01');
+    mockReplace.mockImplementationOnce((href: string) => {
+      const date = new URL(href, 'https://kallo.test').searchParams.get('date');
+      if (date) mockSearchParams.set('date', date);
+    });
+
+    renderShell({ initialDate: '2999-01-01' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mobile-selected-date')).toHaveTextContent(
+        today
+      );
+    });
+    expect(mockSearchParams.get('date')).toBe(today);
+  });
+
+  describe('when the day changes while the page is open', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 4, 6, 22, 0));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const returnNextMorning = () =>
+      act(() => {
+        vi.setSystemTime(new Date(2026, 4, 7, 8, 0));
+        window.dispatchEvent(new Event('focus'));
+      });
+    const shownDate = () =>
+      screen.getByTestId('mobile-selected-date').textContent;
+
+    it('moves from today to the new today and leaves a dateless URL alone', () => {
+      renderShell({});
+      expect(shownDate()).toBe('2026-05-06');
+
+      returnNextMorning();
+
+      expect(shownDate()).toBe('2026-05-07');
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('still opens yesterday from a link after moving to the new day', () => {
+      const { rerender } = renderShell({});
+      returnNextMorning();
+      expect(shownDate()).toBe('2026-05-07');
+
+      mockSearchParams.set('date', '2026-05-06');
+      rerender(
+        <QueryClientProvider client={queryClient}>
+          <LoggingShell profile={mockProfile} />
+        </QueryClientProvider>
+      );
+
+      expect(shownDate()).toBe('2026-05-06');
+    });
+
+    it('moves the date in the URL along', () => {
+      mockSearchParams.set('date', '2026-05-06');
+      mockReplace.mockImplementationOnce((href: string) => {
+        mockSearchParams.set(
+          'date',
+          new URL(href, 'https://kallo.test').searchParams.get('date') ?? ''
+        );
+      });
+      renderShell({ initialDate: '2026-05-06' });
+
+      returnNextMorning();
+
+      expect(shownDate()).toBe('2026-05-07');
+      expect(mockSearchParams.get('date')).toBe('2026-05-07');
+    });
+
+    it('stays on another day the user opened', () => {
+      mockSearchParams.set('date', '2026-05-04');
+      renderShell({ initialDate: '2026-05-04' });
+
+      returnNextMorning();
+
+      expect(shownDate()).toBe('2026-05-04');
+      expect(mockReplace).not.toHaveBeenCalled();
     });
   });
 

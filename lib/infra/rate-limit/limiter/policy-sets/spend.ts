@@ -66,7 +66,7 @@ export const spendPolicies = {
    * before the upload is read, and that read has a size cap but no deadline,
    * so a slow mobile upload is bounded only by Cloud Run's 60 s request
    * timeout. The provider call after it aborts at 20 s
-   * (`NUTRITION_LABEL_OCR_DEADLINE_MS`).
+   * (`NUTRITION_PHOTO_DEADLINE_MS`).
    */
   labelOcr: {
     route: 'ocr:scan',
@@ -134,17 +134,6 @@ export const spendPolicies = {
   // ---------------------------------------------------------------------
   // Global spend budgets
   // ---------------------------------------------------------------------
-
-  /**
-   * Legacy shadow candidate runs, app-wide: a sampled comparison nobody
-   * waits on. A refusal, or a limiter that cannot answer, skips the run.
-   */
-  shadowDaily: {
-    route: 'shadow:global:day',
-    limits: { perDay: 100 },
-    keyKinds: ['global'],
-    failMode: 'closed',
-  },
 
   /**
    * The only FAIL-CLOSED policy in the table. Every OCR call spends Gemini

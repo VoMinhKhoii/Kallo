@@ -9,7 +9,9 @@ const settle = vi.fn();
 const startPlainRead = vi.fn(() => ({ settle, abort: vi.fn() }));
 const holdToPlainRead = vi.fn();
 
-vi.mock('@/lib/ai/pipeline/analyze-meal', () => ({ analyzeMeal }));
+vi.mock('@/lib/ai/pipeline/grounded/orchestrator', () => ({
+  analyzeMealV2: analyzeMeal,
+}));
 vi.mock('@/lib/ai/pipeline/single-call/run', () => ({ analyzeMealSingleCall }));
 vi.mock('@/lib/ai/pipeline/plain-read/plain-read', () => ({ startPlainRead }));
 vi.mock('@/lib/ai/pipeline/plain-read/hold', () => ({ holdToPlainRead }));

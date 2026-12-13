@@ -1,23 +1,21 @@
-# 0005. Dashboard quick capture saves on its own, offers Undo, and retries under the same attempt id
+# 0005. Dashboard quick capture saves automatically and retries the failed step
 
-Status: Accepted (2026-12-02)
-Code: `hooks/dashboard/use-dashboard-meal-log.tsx` (`useDashboardMealLog`), `hooks/dashboard/use-dashboard-autosave.tsx` (`useDashboardAutoSave`), `components/dashboard/today/meal-trigger.tsx`, `app/globals.css` (`body[data-meal-streaming]`)
+Status: Accepted (2026-12-02), amended 2026-12-13
 
 ## Context
 
-The dashboard input bar, and the Circle meal bar that reuses it, logs a meal without a confirm step. The bar streams the AI analysis, shows a one-line ticker, and saves the meal when the stream resolves. The user's way back is an Undo toast that deletes the meal.
-
-A run can fail on the client after the server has already persisted its staging row, for example when the watchdog fires between the insert and `analysis_complete`. The confirm call upserts by `analysisId`, and the same `attemptId` produces the same `analysisId`.
+The dashboard and Circle use the same meal bar. It analyzes the description, saves the staged meal and offers Undo. An analysis can fail after the server has staged a row. A confirmation can fail on the client after the server has already saved the meal. Starting another analysis in the second case can incur another charge and create another meal.
 
 ## Decision
 
-- `useDashboardMealLog` mints `attemptIdRef` on a fresh submit and reuses it on `onRetry`, so a retry upserts the row the first try persisted instead of orphaning it. A save that succeeds, a dismiss and a declined AI consent clear the id; an error leaves the id and the submitted text in place for the retry.
-- `useDashboardAutoSave` saves once per `analysisId`. `onSaved` runs, and the stream resets, only after a successful save, so a failed save keeps the draft. `onError` releases the once-per-analysis guard so the retry can trigger the auto-save again.
-- The Undo toast uses a custom `action` node rather than sonner's `{label, onClick}` form, so the button carries the `Undo2` icon and its hover style. Undo deletes the meal and dismisses the toast by hand.
-- `restoredDraft` is an object (`{ text }`), and every restore makes a new one. The input restores on identity change, so handing back the same text twice still works.
-- The saving frame of the ticker is set in `useDashboardMealLog` and outranks every other frame. `deriveStreamTicker` cannot produce it, because the analysis stream has already finished by the time the save runs.
-- While a run is live the hook sets `data-meal-streaming` on `<body>`. The app sidebar lives outside the dashboard tree, and `app/globals.css` dims it from that attribute.
+`createQuickLog` in `lib/domain/dashboard/quick-log.ts` owns one snapshot per bar. `useDashboardMealLog` in `hooks/dashboard/use-dashboard-meal-log.tsx` subscribes to it. Each handler, stream effect and promise advances only the snapshot it started from. The transition happens synchronously before a request starts. This prevents a second tap or a replayed effect from starting the same work twice, even before React renders. A retry creates a fresh snapshot so a late callback from the previous run cannot settle it.
+
+- A submission captures the text, attempt ID, day and time. An analysis failure keeps that request for Retry. The attempt ID lets the server reuse any pending row.
+- Once the stream supplies a result and analysis ID, the bar constructs the confirmation once. It includes a new meal UUID, the original day, the parsed meal, the text and the staged timestamp, falling back to submission time if the stream omits it. Retry after a save failure sends that exact confirmation again. The shared mutation forwards the analysis ID and meal UUID to the server. Recovery after a lost reply depends on the server returning the owner's saved meal for that UUID when the pending row has already been consumed.
+- Dismissal, declined consent, a payment lock and an interrupted analysis return the draft. A payment lock also opens the paywall. Unchanged text resumes the previous step. Edited text starts a fresh attempt. In `components/dashboard/today/meal-trigger.tsx`, the restored text is a fallback for the locally edited value, so revealing a hidden page cannot overwrite edits.
+- Hiding the page under `<Activity>` aborts an unfinished analysis. A completed stream can still advance to saving on reveal. The confirmation settles through the `mutateAsync` promise even while the bar is hidden. The saving ticker takes precedence over analysis frames. The sidebar dims through `body[data-meal-streaming]` in `app/globals.css`.
+- Success clears the draft and shows one Undo action. The toast lives outside the page's query provider. Its action uses the same query client and binds deletion to the saved meal and original day, even after midnight.
 
 ## Consequences
 
-Minting a new attempt id on retry leaves orphaned staging rows. Clearing the draft or resetting the stream on a failed save loses the user's text, and keeping the guard after an error makes the retry silently do nothing. Passing `restoredDraft` as a plain string stops a second identical restore from reaching the input. Moving the saving frame into `deriveStreamTicker` has no effect, because that function never sees it.
+The bar retains a failed confirmation until the user saves it or submits different text. Recovery is local to the mounted bar. A full reload discards this state.

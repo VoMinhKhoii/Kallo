@@ -159,7 +159,7 @@ The palette is a **neutral canvas / ink / hairline** system (the old cream /
 espresso / biscotti trio is retired). Interaction washes stay **warm** (with one
 carve-out for the press wash, below), and the
 tan accent survives only on **non-text** moments — ring/chart strokes, the streak
-Flame, focus/press rings, and the one deliberate italic-accent phrase. Tan never
+Flame, press rings, and the one deliberate italic-accent phrase. Tan never
 colours running text or ordinary icons; former gold text/marks become ink or
 muted. Tan selection washes become the warm hover wash + ink + semibold, and
 surface-tinted cards that would read grey on the canvas become solid white.
@@ -784,6 +784,15 @@ the boxes were never the thing that looked wrong.
 field painting its own box *inside* your container — the nested-card look. Set
 `border`, `enabledBorder`, `focusedBorder`, `disabledBorder` **and**
 `filled: false`, plus `contentPadding` (the theme's is 16/12).
+
+**Text field focus follows the platform.** iOS never changes a field's border
+on focus; the caret is the only sign. Android's Material fields do mark focus
+with the border. So on iOS our border stays the resting hairline, and on
+Android the 1px hairline turns ink at 30%. Neither gets thicker or turns tan:
+a 2px tan ring on a 52pt pill looked heavy (owner, 2026-12-09). Use
+`KalloFieldFocus.border(resting)` from
+`apps/mobile-flutter/lib/theme/kallo_theme.dart` for any field that draws its
+own border.
 
 **Narrow weekday names are not one character.** Vietnamese renders `T2`…`T7`,
 `CN`. A fixed 16px gutter wrapped them into a column of stacked letters.

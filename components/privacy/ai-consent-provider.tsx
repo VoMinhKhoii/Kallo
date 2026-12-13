@@ -13,9 +13,10 @@ import { toast } from 'sonner';
 import { AiConsentDialog } from '@/components/privacy/ai-consent-dialog';
 import { setAiProcessingConsent } from '@/lib/actions/privacy/ai-consent';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
+import type { AiConsentStatus } from '@/lib/domain/privacy/consent-status';
 
 interface AiConsentContextValue {
-  /** Whether consent is on record, as far as this page knows. */
+  /** Whether any consent is on record, to this text or an older one. */
   consented: boolean;
   /** The gate the AI entry points hand to their hooks. */
   gate: AiConsentGate;
@@ -43,25 +44,27 @@ export function useAiConsent() {
  * `gate.onRequired()`, which forgets the cached answer and asks again.
  */
 export function AiConsentProvider({
-  initialConsented,
+  initialStatus,
   children,
 }: {
-  initialConsented: boolean;
+  initialStatus: AiConsentStatus;
   children: React.ReactNode;
 }) {
   const t = useTranslations('common.aiConsent');
-  const [consented, setConsented] = useState(initialConsented);
+  const [status, setStatus] = useState(initialStatus);
   const [open, setOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // The pending `ensure()` caller, answered when the dialog closes.
   const resolverRef = useRef<((ok: boolean) => void) | null>(null);
 
   // The layout stays mounted across navigations; adopt a fresh server value.
-  const [seen, setSeen] = useState(initialConsented);
-  if (initialConsented !== seen) {
-    setSeen(initialConsented);
-    setConsented(initialConsented);
+  const [seen, setSeen] = useState(initialStatus);
+  if (initialStatus !== seen) {
+    setSeen(initialStatus);
+    setStatus(initialStatus);
   }
+
+  const isCurrent = status === 'current';
 
   const settle = useCallback((ok: boolean) => {
     resolverRef.current?.(ok);
@@ -78,12 +81,12 @@ export function AiConsentProvider({
   }, [settle]);
 
   const ensure = useCallback(
-    () => (consented ? Promise.resolve(true) : ask()),
-    [consented, ask]
+    () => (isCurrent ? Promise.resolve(true) : ask()),
+    [isCurrent, ask]
   );
 
   const onRequired = useCallback(() => {
-    setConsented(false);
+    setStatus('none');
     return ask();
   }, [ask]);
 
@@ -91,7 +94,7 @@ export function AiConsentProvider({
     setIsSaving(true);
     try {
       await setAiProcessingConsent(true);
-      setConsented(true);
+      setStatus('current');
       setOpen(false);
       settle(true);
     } catch (error) {
@@ -107,20 +110,26 @@ export function AiConsentProvider({
     settle(false);
   };
 
-  const setConsent = useCallback(async (next: boolean) => {
-    setConsented(next);
-    try {
-      const { aiProcessingConsentedAt } = await setAiProcessingConsent(next);
-      setConsented(aiProcessingConsentedAt !== null);
-    } catch (error) {
-      setConsented(!next);
-      throw error;
-    }
-  }, []);
+  const setConsent = useCallback(
+    async (next: boolean) => {
+      setStatus(next ? 'current' : 'none');
+      try {
+        await setAiProcessingConsent(next);
+      } catch (error) {
+        setStatus(status);
+        throw error;
+      }
+    },
+    [status]
+  );
 
   const value = useMemo(
-    () => ({ consented, gate: { consented, ensure, onRequired }, setConsent }),
-    [consented, ensure, onRequired, setConsent]
+    () => ({
+      consented: status !== 'none',
+      gate: { consented: isCurrent, ensure, onRequired },
+      setConsent,
+    }),
+    [status, isCurrent, ensure, onRequired, setConsent]
   );
 
   return (

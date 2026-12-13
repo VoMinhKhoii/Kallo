@@ -156,9 +156,9 @@ export function feedCursorAfter(order: FeedOrder, row: SharedMealRow): string {
 export async function newestFriendSharedAt(
   viewerId: string,
   db: Db = defaultDb
-): Promise<Date | null> {
+): Promise<string | null> {
   const [row] = await db
-    .select({ sharedAt: mealShares.sharedAt })
+    .select({ sharedAt: sharedMealColumns.sharedAtText })
     .from(mealShares)
     .where(
       and(

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../../../models/nutrition_label.dart';
 import '../../../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../../../shared/widgets/sheet/sheet_capsule_button.dart';
 import '../../../../../../shared/widgets/surface/kallo_button.dart';
@@ -53,6 +54,8 @@ class ScanResultPanel extends StatelessWidget {
   String get _title =>
       switch (food.source) {
         ScanFoodSource.barcode => 'logging.scan.barcodeTitle',
+        ScanFoodSource.label when food.origin == LabelOrigin.estimate =>
+          'logging.scan.estimateTitle',
         ScanFoodSource.label => 'logging.scan.labelTitle',
         ScanFoodSource.manual => 'logging.scan.newFood',
       }.tr();

@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -124,6 +125,16 @@ abstract final class KalloRadii {
   static const double button = pill; // full-round on any full-width button
 }
 
+abstract final class KalloFieldFocus {
+  static bool get showsRing => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS || TargetPlatform.macOS => false,
+    _ => true,
+  };
+
+  static Color border(Color resting) =>
+      showsRing ? KalloColors.text30 : resting;
+}
+
 /// Neutral ink-tinted, very low-contrast shadows (never #000-based).
 abstract final class KalloShadows {
   static const BoxShadow xs = BoxShadow(
@@ -227,7 +238,7 @@ abstract final class KalloTheme {
       // one tidy-up away (sourcing the duration from `KalloMotion` would do
       // it). `app.dart` composes the two instead, where both are in view.
       // Full-width fields are full-round pills: 52pt, radius 26, 18 left
-      // inset, 2px tan focus border (native pass, 2026-08-31).
+      // inset; focus shows per platform through [KalloFieldFocus].
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: KalloColors.elev,
@@ -241,7 +252,9 @@ abstract final class KalloTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(KalloRadii.input),
-          borderSide: BorderSide(color: KalloColors.accent40, width: 2),
+          borderSide: BorderSide(
+            color: KalloFieldFocus.border(KalloColors.border),
+          ),
         ),
         hintStyle: KalloTextStyles.body().copyWith(
           color: KalloColors.placeholderMuted40,

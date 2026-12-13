@@ -79,20 +79,22 @@ class WeightAmountField extends StatelessWidget {
       enabledBorder: _border(
         hasError ? KalloColors.danger : Colors.transparent,
       ),
-      focusedBorder: _border(
-        hasError ? KalloColors.danger : KalloColors.accent,
-      ),
+      focusedBorder:
+          hasError
+              ? _border(KalloColors.danger)
+              : _border(KalloFieldFocus.border(Colors.transparent), width: 1),
       disabledBorder: _border(Colors.transparent),
     ),
   );
 
   /// Border only on focus or error — a filled pill reads as tappable without
   /// one, and a permanent outline over a fill reads as two edges.
-  OutlineInputBorder _border(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(KalloRadii.input),
-    borderSide: BorderSide(
-      color: color,
-      width: color == Colors.transparent ? 0 : 1.5,
-    ),
-  );
+  OutlineInputBorder _border(Color color, {double width = 1.5}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(KalloRadii.input),
+        borderSide: BorderSide(
+          color: color,
+          width: color == Colors.transparent ? 0 : width,
+        ),
+      );
 }

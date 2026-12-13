@@ -41,7 +41,8 @@ export function ReplyComposer({
   const t = useTranslations('groups.feed');
   const { data: profile } = useMyProfile();
   const createReply = useCreateReply();
-  const [body, setBody] = useState('');
+  const [draft, setDraft] = useState({ body: '' });
+  const { body } = draft;
 
   // The disc stands in while the profile loads: the row's geometry is the same
   // either way, so the field never shifts sideways when the avatar arrives.
@@ -56,7 +57,7 @@ export function ReplyComposer({
       { shareId, body: trimmed },
       {
         onSuccess: () => {
-          setBody('');
+          setDraft((current) => (current === draft ? { body: '' } : current));
           // Back to the field. Clearing the draft collapses the send button,
           // and a focused button that becomes `disabled` drops focus to
           // <body> — so sending with the keyboard used to lose your place mid
@@ -97,7 +98,7 @@ export function ReplyComposer({
         <input
           ref={inputRef}
           value={body}
-          onChange={(event) => setBody(event.target.value)}
+          onChange={(event) => setDraft({ body: event.target.value })}
           placeholder={
             authorName
               ? t('replyTo', { name: authorName })

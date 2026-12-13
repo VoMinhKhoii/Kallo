@@ -10,7 +10,6 @@
  */
 
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
-import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import type { ModelProfile } from '@/lib/ai/pipeline/config/model-profile';
 import { NUTRITION_TIMEOUT_MS } from '@/lib/ai/pipeline/config/stage-timeouts';
 import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
@@ -20,16 +19,20 @@ import {
   renderGeminiEstimatorPrompt,
 } from '@/lib/ai/pipeline/estimator/gemini-estimator';
 import type { GroundedEstimator } from '@/lib/ai/pipeline/estimator/types';
+import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
+import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import { buildLlmStageTrace } from '@/lib/ai/pipeline/telemetry/trace';
 import type { MealItemWithCandidates } from '@/lib/ai/prompts/build/grounded-candidates';
 import { promptTraceName, resolvePromptLocale } from '@/lib/ai/prompts/locale';
-import type { PromptPersonalizationContext } from '@/lib/ai/prompts/types';
+import {
+  type PromptPersonalizationContext,
+  samplePromptContext,
+} from '@/lib/ai/prompts/types';
 import type { GeminiClient } from '@/lib/ai/provider/provider';
 import type { MealItemOffset } from '@/lib/ai/streaming/grounded-parsers';
 import { buildMealItemOffsetByName } from '@/lib/ai/streaming/grounded-parsers';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { UserContext } from '@/lib/ai/types/user-context';
-import { withStageLogV2 } from '../stage-log';
 import {
   createCall2StreamHandler,
   createChunkEmitContext,
@@ -147,7 +150,7 @@ export async function runCallTwoStage(args: {
       : null;
 
   let nutritionMaxAttempt = 0;
-  const call2 = await withStageLogV2(
+  const call2 = await withStageLog(
     traceContext,
     'nutrition',
     3,
@@ -169,7 +172,13 @@ export async function runCallTwoStage(args: {
           resolvePromptLocale(promptCtx)
         ),
         builder: renderGeminiEstimatorPrompt as (...a: unknown[]) => string,
-        templateSample: call2SystemPrompt,
+        templateSample: () =>
+          renderGeminiEstimatorPrompt({
+            originalPrompt: '<user_meal>',
+            mealItems: [],
+            userContext: samplePromptContext(promptCtx.outputLanguage),
+            temperature: args.temperature,
+          }),
         model: args.profile.nutritionModel,
       });
       const result = await runCallTwo({

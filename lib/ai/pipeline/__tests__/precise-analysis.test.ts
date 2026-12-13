@@ -10,7 +10,9 @@ const abort = vi.fn();
 const startPlainRead = vi.fn(() => ({ settle, abort }));
 const holdToPlainRead = vi.fn();
 
-vi.mock('@/lib/ai/pipeline/analyze-meal', () => ({ analyzeMeal }));
+vi.mock('@/lib/ai/pipeline/grounded/orchestrator', () => ({
+  analyzeMealV2: analyzeMeal,
+}));
 vi.mock('@/lib/ai/pipeline/plain-read/plain-read', () => ({ startPlainRead }));
 vi.mock('@/lib/ai/pipeline/plain-read/hold', () => ({ holdToPlainRead }));
 
@@ -53,9 +55,15 @@ describe('runPreciseAnalysis', () => {
     expect(abort).toHaveBeenCalled();
   });
 
-  it('passes diagnostics through to the pipeline', async () => {
+  it('runs the grounded analyzer with the same trace and diagnostics', async () => {
     analyzeMeal.mockResolvedValue({ success: true, data: RAW });
     const onDiagnostics = vi.fn();
+    const traceContext = {
+      requestId: 'test-run',
+      userId: 'test-owner',
+      db: {} as AppDb,
+      promptVersionsUsed: new Map<string, string>(),
+    };
 
     await runPreciseAnalysis({
       rawInput: 'x',
@@ -64,9 +72,13 @@ describe('runPreciseAnalysis', () => {
       gemini: {} as GeminiClient,
       signal: new AbortController().signal,
       onDiagnostics,
+      traceContext,
     });
 
-    expect(analyzeMeal.mock.calls[0]?.[6]).toEqual({ onDiagnostics });
+    expect(analyzeMeal.mock.calls[0]?.[5]).toEqual({
+      traceContext,
+      onDiagnostics,
+    });
   });
 
   it.each([

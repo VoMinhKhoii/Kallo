@@ -12,6 +12,7 @@ import {
   useAiConsent,
 } from '@/components/privacy/ai-consent-provider';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
+import type { AiConsentStatus } from '@/lib/domain/privacy/consent-status';
 
 /** Exposes the provider's gate to the test through a ref-like holder. */
 function Probe({ onGate }: { onGate: (gate: AiConsentGate) => void }) {
@@ -19,10 +20,10 @@ function Probe({ onGate }: { onGate: (gate: AiConsentGate) => void }) {
   return null;
 }
 
-function renderProvider(initialConsented: boolean) {
+function renderProvider(initialStatus: AiConsentStatus) {
   const holder: { gate: AiConsentGate | null } = { gate: null };
   render(
-    <AiConsentProvider initialConsented={initialConsented}>
+    <AiConsentProvider initialStatus={initialStatus}>
       <Probe
         onGate={(gate) => {
           holder.gate = gate;
@@ -43,7 +44,7 @@ afterEach(cleanup);
 
 describe('AiConsentProvider', () => {
   it('lets a consented user straight through without asking', async () => {
-    const gate = renderProvider(true);
+    const gate = renderProvider('current');
 
     await expect(gate().ensure()).resolves.toBe(true);
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -53,7 +54,7 @@ describe('AiConsentProvider', () => {
     setAiProcessingConsent.mockResolvedValue({
       aiProcessingConsentedAt: '2026-09-25T12:10:00.000Z',
     });
-    const gate = renderProvider(false);
+    const gate = renderProvider('none');
 
     let answer: Promise<boolean> = Promise.resolve(false);
     act(() => {
@@ -70,7 +71,7 @@ describe('AiConsentProvider', () => {
   });
 
   it('sends nothing and resolves false on Not now', async () => {
-    const gate = renderProvider(false);
+    const gate = renderProvider('none');
 
     let answer: Promise<boolean> = Promise.resolve(true);
     act(() => {
@@ -88,7 +89,7 @@ describe('AiConsentProvider', () => {
     setAiProcessingConsent.mockResolvedValue({
       aiProcessingConsentedAt: '2026-09-25T12:10:00.000Z',
     });
-    const gate = renderProvider(true);
+    const gate = renderProvider('current');
 
     let answer: Promise<boolean> = Promise.resolve(false);
     act(() => {
@@ -103,7 +104,7 @@ describe('AiConsentProvider', () => {
   });
 
   it('resolves a server re-ask false on Not now', async () => {
-    const gate = renderProvider(true);
+    const gate = renderProvider('current');
 
     let answer: Promise<boolean> = Promise.resolve(true);
     act(() => {
@@ -119,5 +120,26 @@ describe('AiConsentProvider', () => {
       void gate().ensure();
     });
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+  });
+
+  it('asks someone who agreed to an older text once, then never again', async () => {
+    setAiProcessingConsent.mockResolvedValue({
+      aiProcessingConsentedAt: '2026-12-08T12:10:00.000Z',
+    });
+    const gate = renderProvider('outdated');
+    expect(gate().consented).toBe(false);
+
+    let answer: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      answer = gate().ensure();
+    });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'continue' })
+    );
+
+    await expect(answer).resolves.toBe(true);
+    expect(setAiProcessingConsent).toHaveBeenCalledExactlyOnceWith(true);
+    await expect(gate().ensure()).resolves.toBe(true);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 });

@@ -31,15 +31,13 @@ import {
   type RateLimitKey,
 } from '@/lib/infra/rate-limit/limiter/limiter';
 import {
+  notificationPreview,
   type PushCopyType,
   type PushCopyValues,
   pushCopy,
   toPushLocale,
 } from './push-copy';
 import { loadIosTokens, recordPushResults } from './push-devices';
-
-/** Longest chat preview that still reads as one glance on a lock screen. */
-const PREVIEW_MAX = 140;
 
 export interface NotificationPushPayload {
   type: PushCopyType;
@@ -292,7 +290,7 @@ export async function sendChatMessagePush(
     {
       type: 'chat.message',
       actor: { id: input.senderId, name: input.senderName },
-      data: { preview: input.preview.slice(0, PREVIEW_MAX) },
+      data: { preview: notificationPreview(input.preview) },
       targetType: 'chat_group',
       targetId: input.groupId,
       // One conversation, one live notice — the newest message replaces the

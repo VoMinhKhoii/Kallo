@@ -29,11 +29,26 @@ function storage(): Storage | null {
 
 export function readComposerDraft(
   kind: DraftKind,
-  userId: string
+  userId: string,
+  date?: string
 ): string | null {
   if (exiting || !userId) return null;
   try {
-    return storage()?.getItem(`${KEYS[kind]}:${userId}`) ?? null;
+    const store = storage();
+    if (!store) return null;
+    const key = `${KEYS[kind]}:${userId}`;
+    if (!date) return store.getItem(key);
+    const dated = `${key}:${date}`;
+    const value = store.getItem(dated);
+    if (value !== null) return value;
+    const previous = store.getItem(key);
+    if (previous !== null) {
+      try {
+        store.setItem(dated, previous);
+        store.removeItem(key);
+      } catch {}
+    }
+    return previous;
   } catch {
     return null;
   }
@@ -42,12 +57,13 @@ export function readComposerDraft(
 export function writeComposerDraft(
   kind: DraftKind,
   userId: string,
-  value: string | null
+  value: string | null,
+  date?: string
 ): void {
   if (exiting || !userId) return;
   try {
     const store = storage();
-    const key = `${KEYS[kind]}:${userId}`;
+    const key = `${KEYS[kind]}:${userId}${date ? `:${date}` : ''}`;
     if (value === null) store?.removeItem(key);
     else store?.setItem(key, value);
   } catch {

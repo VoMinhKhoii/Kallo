@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 
+import '../../../../models/nutrition_label.dart';
 import '../serving_ladder.dart';
 import 'amount.dart';
 import 'food.dart';
@@ -8,7 +9,11 @@ import 'food.dart';
 /// Shared by the result and its other nutrients, which keep the same header.
 String? scanFoodSubtitle(ScanFood food) =>
     food.source == ScanFoodSource.label
-        ? 'logging.scan.fromLabel'.tr()
+        ? switch (food.origin) {
+          LabelOrigin.label => 'logging.scan.fromLabel',
+          LabelOrigin.menu => 'logging.scan.fromMenu',
+          LabelOrigin.estimate => 'logging.scan.estimated',
+        }.tr()
         : food.brand;
 
 /// What the nutrients shown are for: "In 2 servings · 200 ml", "In 250 ml".

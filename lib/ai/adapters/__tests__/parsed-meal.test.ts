@@ -240,3 +240,36 @@ describe('toParsedMeal vessel mapping', () => {
     });
   });
 });
+
+describe('toParsedMeal macros', () => {
+  it('sends precise macros so clients can round rows to the total', () => {
+    const base = pipelineResult();
+    base.mealItems[0].displayedNutrition = {
+      ...NULL_NUTRITION_VALUES,
+      caloriesKcal: 121.4,
+      proteinG: 10.5,
+      carbohydrateG: null,
+      fatG: 8.4,
+    };
+    base.displayedNutrition = {
+      ...NULL_NUTRITION_VALUES,
+      caloriesKcal: 459.1,
+      proteinG: 32.2,
+      carbohydrateG: 39,
+      fatG: 24.5,
+    };
+    const parsed = toParsedMeal(base);
+    expect(parsed.items[0].macros).toEqual({
+      calories: 121.4,
+      protein: 10.5,
+      carbs: 0,
+      fat: 8.4,
+    });
+    expect(parsed.totalMacros).toEqual({
+      calories: 459.1,
+      protein: 32.2,
+      carbs: 39,
+      fat: 24.5,
+    });
+  });
+});

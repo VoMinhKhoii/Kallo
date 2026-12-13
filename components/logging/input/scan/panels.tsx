@@ -26,7 +26,7 @@ export function ScanViewColumn({ s }: { s: ScanDialogState }) {
         closeLabel={t('scan.close')}
         onClose={s.close}
       />
-      <div className="flex shrink-0 flex-col gap-3.5 px-4 pt-3.5 md:px-[22px]">
+      <div className="flex min-h-0 flex-col gap-3.5 px-4 pt-3.5 md:px-[22px]">
         <ScanModeSwitch
           mode={mode}
           locked={s.labelLocked}
@@ -46,7 +46,7 @@ export function ScanViewColumn({ s }: { s: ScanDialogState }) {
         closeLabel={t('scan.close')}
         onClose={s.close}
       />
-      <div className="shrink-0 px-4 pt-3.5 md:px-[22px]">
+      <div className="flex min-h-0 flex-col px-4 pt-3.5 md:px-[22px]">
         <ScanCameraSlot />
       </div>
       <ScanMissFooter actions={actions} onEnterManually={s.enterManually} />
@@ -84,6 +84,8 @@ export function ScanViewColumn({ s }: { s: ScanDialogState }) {
     case 'typing':
       return scanning(
         <TypeBarcodeFooter
+          value={result.typedCode}
+          onValue={result.setTypedCode}
           onCancel={() => result.setTyping(false)}
           onLookUp={s.searchTyped}
         />
@@ -94,6 +96,8 @@ export function ScanViewColumn({ s }: { s: ScanDialogState }) {
           key="editor"
           food={view.food}
           isNew={view.isNew}
+          draft={view.draft}
+          onDraft={result.changeDraft}
           onDone={result.finishEditing}
           onCancel={result.cancelEditing}
           onClose={s.close}

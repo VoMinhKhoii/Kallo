@@ -1,10 +1,16 @@
 import type { NextRequest } from 'next/server';
-import { scanNutritionLabelWithGemini } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
+import {
+  NUTRITION_PHOTO_MODEL,
+  scanNutritionPhoto,
+} from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 import { scanNutritionLabelSchema } from '@/lib/api/contracts/nutrition-label';
 import { handleRouteError } from '@/lib/api/respond';
 import { assertFeatureAccess } from '@/lib/domain/billing/feature-gate';
 import { scanWithStoredLabelImage } from '@/lib/domain/nutrition/label-images/label-images';
-import { validateNutritionLabelImage } from '@/lib/domain/nutrition/ocr/image';
+import {
+  prepareOcrImageForModel,
+  validateNutritionLabelImage,
+} from '@/lib/domain/nutrition/ocr/image';
 import { OCR_MAX_BODY_BYTES } from '@/lib/domain/nutrition/ocr/image-constants';
 import { assertAiConsent } from '@/lib/domain/privacy/ai-consent';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
@@ -13,10 +19,10 @@ import { withOcrGuard } from '@/lib/infra/rate-limit/ocr-guard';
 import { mapNutritionLabelError } from '../_errors';
 
 /**
- * `POST /api/v1/nutrition-label/scan` — read a packaged product's Nutrition
- * Facts table out of a photo. Body is `{ imageBase64, mimeType }`; the reply is
- * `{ label: ParsedNutritionLabel, labelImageId?: string }`, the same values
- * the web Server Action `scanNutritionLabelAction` returns.
+ * `POST /api/v1/nutrition-label/scan` — read a nutrition table, a menu card or
+ * a pack out of a photo (ADR 0037). Body is `{ imageBase64, mimeType,
+ * allowEstimate? }`; the reply is `{ label: ParsedNutritionLabel,
+ * labelImageId?: string }`, as the web `scanNutritionLabelAction` returns.
  *
  * No meal is written: the client reviews and edits the extracted values, then
  * posts them (with `labelImageId`) to the sibling `/log` route. The photo
@@ -60,13 +66,19 @@ export async function POST(req: NextRequest) {
         await readBoundedJson(req, OCR_MAX_BODY_BYTES)
       );
       await validateNutritionLabelImage(body);
+      const prepared = await prepareOcrImageForModel(body);
       await chargeGlobal();
-      // The photo is kept best-effort, in parallel with the model call.
-      return scanWithStoredLabelImage({ userId: user.id, ...body }, () =>
-        scanNutritionLabelWithGemini({
-          imageBase64: body.imageBase64,
-          mimeType: body.mimeType,
-        })
+      let resolvedModel: string = NUTRITION_PHOTO_MODEL;
+      return scanWithStoredLabelImage(
+        { userId: user.id, ...prepared, model: () => resolvedModel },
+        () =>
+          scanNutritionPhoto({
+            ...prepared,
+            allowEstimate: body.allowEstimate,
+            onModelResolved: (model) => {
+              resolvedModel = model;
+            },
+          })
       );
     });
     // `labelImageId` is omitted when the photo could not be kept.

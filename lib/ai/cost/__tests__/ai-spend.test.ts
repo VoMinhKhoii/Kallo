@@ -13,7 +13,7 @@ vi.mock('@/lib/infra/rate-limit/limiter/limiter', () => ({
   aiSpendEstimatesUsd: { meal: 0.03, labelOcr: 0.01 },
 }));
 
-const { createAiSpend, withAiSpend } = await import('../ai-spend');
+const { createAiSpend } = await import('../ai-spend');
 const { meterAttemptSpend } = await import('../spend-meter');
 
 /** One priced attempt: 1000 input + 100 output on flash-lite = $0.0004. */
@@ -187,13 +187,15 @@ describe('createAiSpend', () => {
     await outer.reserve();
 
     await outer.run(async () => {
-      await withAiSpend('shadow', {}, async () => {
+      const inner = createAiSpend('labelOcr');
+      await inner.reserve();
+      await inner.run(async () => {
         pricedAttempt();
       });
+      await inner.settle();
     });
     await outer.settle();
 
-    // The shadow settled its attempt; the meal saw none.
     expect(settle.mock.calls[0][0]).toBeCloseTo(0.0004, 10);
     expect(settle.mock.calls[1][0]).toBe(0);
   });
@@ -227,34 +229,6 @@ describe('createAiSpend', () => {
   });
 });
 
-describe('withAiSpend', () => {
-  it('reserves before the work and settles after it, even when it throws', async () => {
-    const order: string[] = [];
-    acquireSpendLease.mockImplementationOnce(async () => {
-      order.push('reserve');
-      return { release: settle, addLate };
-    });
-
-    await expect(
-      withAiSpend('debug', { userId: 'admin-1' }, async () => {
-        order.push('work');
-        throw new Error('boom');
-      })
-    ).rejects.toThrow('boom');
-
-    expect(order).toEqual(['reserve', 'work']);
-    expect(settle).toHaveBeenCalledOnce();
-  });
-
-  it('never runs the work when the brake refuses', async () => {
-    acquireSpendLease.mockRejectedValueOnce(new Error('ai paused'));
-    const work = vi.fn();
-
-    await expect(withAiSpend('debug', {}, work)).rejects.toThrow('ai paused');
-    expect(work).not.toHaveBeenCalled();
-  });
-});
-
 describe('every model the app runs is priced', () => {
   // An unpriced model makes every attempt an unknown cost, and an unknown
   // cost keeps a call's whole estimate counted — so a meal on an unpriced
@@ -265,9 +239,10 @@ describe('every model the app runs is priced', () => {
     const { HAIKU_PROFILE, NEXT_PROFILE, STABLE_PROFILE } = await import(
       '@/lib/ai/pipeline/config/model-profile'
     );
-    const { NUTRITION_LABEL_OCR_MODEL } = await import(
-      '@/lib/ai/pipeline/estimator/label-ocr/label-ocr'
-    );
+    const { NUTRITION_PHOTO_FALLBACK_MODEL, NUTRITION_PHOTO_MODEL } =
+      await import(
+        '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo'
+      );
 
     const models = [STABLE_PROFILE, NEXT_PROFILE, HAIKU_PROFILE].flatMap(
       (profile) => [
@@ -277,7 +252,11 @@ describe('every model the app runs is priced', () => {
         ...(profile.escalationModel ? [profile.escalationModel] : []),
       ]
     );
-    for (const model of [...models, NUTRITION_LABEL_OCR_MODEL]) {
+    for (const model of [
+      ...models,
+      NUTRITION_PHOTO_MODEL,
+      NUTRITION_PHOTO_FALLBACK_MODEL,
+    ]) {
       expect(MODEL_RATES, model).toHaveProperty([model]);
     }
     // The OCR module's import graph is large; give it room on a busy runner.

@@ -1,7 +1,4 @@
-import {
-  measurePromptBudget,
-  type PromptBudget,
-} from '@/lib/ai/prompts/budget';
+import { measurePromptBudget } from '@/lib/ai/prompts/budget';
 import {
   getProviderJsonSchemaMode,
   type ProviderJsonSchema,
@@ -30,7 +27,7 @@ export type CallShape = 'structured output' | 'streaming output';
 export function prepareRequest<T>(
   params: StructuredOutputParams<T>,
   shape: CallShape
-): { jsonSchema: ProviderJsonSchema; promptBudget: PromptBudget } {
+): ProviderJsonSchema {
   const jsonSchema = toProviderJsonSchema(params.schema, {
     mode: getProviderJsonSchemaMode(),
   });
@@ -42,7 +39,7 @@ export function prepareRequest<T>(
   console.info(
     `[gemini] ${params.model} ${shape}: prompt=${promptBudget.systemChars + promptBudget.userChars} chars (~${promptBudget.approxTokens} tokens incl schema), schema=${promptBudget.schemaChars} chars`
   );
-  return { jsonSchema, promptBudget };
+  return jsonSchema;
 }
 
 /**

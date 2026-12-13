@@ -58,7 +58,7 @@ code.
 
 | Policy | Key | min / hr / day | failMode |
 |---|---|---|---|
-| `authEmailIp` (signup, recover, otp, resend, email-change) | ip | 10 / 30 / 100 | degraded |
+| `authEmailIp` (signup, recover, otp, resend, email-change) | ip | 20 / 120 / 300 | degraded |
 | `authEmailRecipient` (same ops, keyed on the target mailbox) | recipient | 2 / 6 / 20 | degraded |
 | `authLoginIp` (password grant, verify, MFA) | ip | 30 / 300 / 1000 | degraded |
 | `authLoginAccount` (password grant, keyed on the target account) | account | 10 / 30 / 100 | degraded |
@@ -87,7 +87,6 @@ code.
 | `labelImageView` | user | 30 / 300 / — | degraded |
 | `nutritionCandidates` | user | 30 / 300 / — | degraded |
 | `accountExport` (**one at a time**, shared by web and mobile) | user | — / — / 5 | **closed** |
-| `adminDebugAnalysis` | user | 3 / 20 / — | **closed** |
 | `analyzeMeal` (typed meals + cheat mode; **one at a time**) | user | — / — / 30 | **closed** |
 | `analyzeMealClarify` (a cheat-mode clarify answer, not one of the 30) | user | — / — / 30 | **closed** |
 | `labelOcr` (**one at a time**) | user | 5 / 30 / 100 | **closed** |
@@ -95,7 +94,6 @@ code.
 | `relogWrite` (stage + instant save share it; **one at a time**) | user | 12 / 120 / 500 | degraded |
 | `entitlementsReconcile` (**one at a time**) | user | 3 / 20 / 100 | degraded |
 | `ogMacroCard` | user | 10 / 60 / 200 | degraded |
-| `shadowDaily` (legacy shadow runs; a refusal skips the run) | global | — / — / 100 | **closed** |
 | `ocrGlobalDaily` | global | 60 / — / 5000 | **closed** |
 | `pushGlobalHourly` | global | — / 20000 / — | degraded |
 | `pushActorHourly` | user (actor) | — / 600 / — | degraded |
@@ -438,7 +436,6 @@ except invite lookup (IP) and the two global budgets.
 | `GET /api/v1/groups/invite/{slug}` | `inviteLookupIp` | `ip` (skipped when null) | **429** + `Retry-After`. Anonymous viewers are allowed, so a null IP admits — the memory-only policy has nothing else to key on. |
 | `GET /auth/verify`, `GET /auth/callback` | `authLinkIp` | `ip` (skipped when null) | **A redirect, never JSON.** Both are browser navigations, so a block lands on the same `?error=verify_failed` / `?error=oauth_exchange` screen a failed verify or exchange already produces. |
 | `getFoodSourceCandidates` (`POST /api/v1/nutrition/candidates`) | `nutritionCandidates` | `user` | **429** + `Retry-After`. Guarded in the action, not the route: the web calls it directly as a Server Action. |
-| `POST /api/analyze-meal/debug` | `adminDebugAnalysis` | `user` (the admin) | **429**, or **503** while the limiter is down. Admin auth is a gate, not a budget — the route runs the live pipeline against arbitrary input. |
 | `DELETE /api/v1/groups/profile/avatar` | `avatarUpload` | `user` | **429** + `Retry-After`. The same policy the POST carries: a delete still writes storage and the profile row. |
 | `GET /api/v1/nutrition-label/images/{imageId}` | `labelImageView` | `user` | **429** + `Retry-After`, charged right after auth and before the row read and the Storage signing request. |
 
@@ -522,7 +519,7 @@ paid path. A normal day costs well under $1 (about $0.005 a meal), so it only
 trips on an attack or a bug; when it does, every AI call is refused until the
 next UTC day and the owner is alerted. Code: `lib/infra/rate-limit/limiter/lease/`
 (`acquireSpendLease`, limits in `spend-limits.ts`) and `lib/ai/cost/ai-spend.ts`
-(`createAiSpend` / `withAiSpend`). SQL: the 11-argument `rate_limit_consume`,
+(`createAiSpend`). SQL: the 11-argument `rate_limit_consume`,
 `rate_limit_release`, table `ai_spend_days` (`docs/DATABASE.md`).
 
 **Reserve, run metered, settle.** Before a call, `rate_limit_consume` books the
@@ -536,9 +533,7 @@ work ends, `rate_limit_release` swaps the estimate for the metered cost.
 | Kind | Path | Reserved | Settled by |
 |---|---|---|---|
 | `meal` | `POST /api/analyze-meal` (typed meals, cheat mode; dish rescue and chunked Call 2 run inside it) | $0.03 | the stream's guard release (close or client abort) |
-| `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.01 | `withOcrGuard`'s `finally` |
-| `shadow` | the legacy shadow candidate run | $0.03 | `withAiSpend` |
-| `debug` | `POST /api/analyze-meal/debug` | $0.05 | the route's `finally` |
+| `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.02 | `withOcrGuard`'s `finally` |
 
 Rules that keep the count honest:
 
@@ -549,8 +544,6 @@ Rules that keep the count honest:
 - **A cost that lands after the settle is added on its own.** A client abort
   settles the meal at once, but dish rescue can still finish a model call a few
   seconds later; the meter sends that cost as a separate positive delta.
-- **A nested run bills to itself.** The shadow candidate starts inside a meal's
-  meter and runs in its own, so a meal is never charged for its shadow.
 - **Embeddings are not metered.** Query embeddings cost a fraction of a cent
   per thousand meals and do not go through the attempt hooks.
 - **The day is the reservation's UTC day**, returned by the SQL, so a call

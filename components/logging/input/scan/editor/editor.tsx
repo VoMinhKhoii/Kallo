@@ -15,9 +15,9 @@ import {
   basesFor,
   draftToFood,
   fieldError,
-  fieldTexts,
   isDraftValid,
   type ScanBasis,
+  type ScanDraft,
 } from '@/lib/domain/scan/editor';
 import type { ScanFood } from '@/lib/domain/scan/food';
 import {
@@ -46,12 +46,16 @@ import { SCAN_FIELD, ScanEditorNutrient, scanEditorGroup } from './field';
 export function ScanFoodEditor({
   food,
   isNew,
+  draft,
+  onDraft,
   onDone,
   onCancel,
   onClose,
 }: {
   food: ScanFood;
   isNew: boolean;
+  draft: ScanDraft;
+  onDraft: (change: Partial<ScanDraft>) => void;
   onDone: (food: ScanFood) => void;
   /** Back to where the editor opened from. */
   onCancel: () => void;
@@ -59,12 +63,7 @@ export function ScanFoodEditor({
   onClose: () => void;
 }) {
   const t = useTranslations('logging');
-  const [name, setName] = useState(food.name);
-  const [basis, setBasis] = useState<ScanBasis>({
-    amount: food.basisAmount,
-    unit: food.unit,
-  });
-  const [fields, setFields] = useState(() => fieldTexts(food.values));
+  const { name, basis, fields } = draft;
   const [moreOpen, setMoreOpen] = useState(false);
   const phone = useScanOnPhone();
   const valid = isDraftValid(name, fields);
@@ -82,7 +81,7 @@ export function ScanFoodEditor({
       unit={d.unit}
       value={fields[d.key]}
       error={fieldError(d.key, fields[d.key])}
-      onChange={(value) => setFields((f) => ({ ...f, [d.key]: value }))}
+      onChange={(value) => onDraft({ fields: { ...fields, [d.key]: value } })}
     />
   );
   const group = scanEditorGroup(phone);
@@ -103,7 +102,7 @@ export function ScanFoodEditor({
             aria-label={t('scan.foodName')}
             value={name}
             maxLength={200}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => onDraft({ name: event.target.value })}
             className={SCAN_FIELD}
           />
         </label>
@@ -127,7 +126,7 @@ export function ScanFoodEditor({
                 (b) => (
                   <DropdownMenuItem
                     key={`${b.amount}-${b.unit}`}
-                    onSelect={() => setBasis(b)}
+                    onSelect={() => onDraft({ basis: b })}
                     className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px]"
                   >
                     <Check
@@ -179,7 +178,7 @@ export function ScanFoodEditor({
         <button
           type="button"
           disabled={!valid}
-          onClick={() => onDone(draftToFood(food, { name, basis, fields }))}
+          onClick={() => onDone(draftToFood(food, draft))}
           className={SCAN_PRIMARY}
         >
           {t('scan.done')}

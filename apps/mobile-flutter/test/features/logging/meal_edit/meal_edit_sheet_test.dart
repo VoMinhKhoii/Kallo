@@ -443,4 +443,20 @@ void main() {
       ]);
     },
   );
+
+  testWidgets('dish calories add up to the whole meal', (tester) async {
+    MealItem dish(String id, double kcal) => MealItem(
+      id: id,
+      name: 'Dish $id',
+      quantity: 100,
+      unit: 'g',
+      macros: MacroBreakdown(calories: kcal, protein: 1, carbs: 1, fat: 1),
+    );
+    final items = [dish('a', 121.4), dish('b', 291.3), dish('c', 46.4)];
+    await _open(tester, draftFromStaged(items, items));
+    expect(find.text('459'), findsOneWidget);
+    for (final kcal in ['122 kcal', '291 kcal', '46 kcal']) {
+      expect(find.text(kcal, skipOffstage: false), findsOneWidget);
+    }
+  });
 }

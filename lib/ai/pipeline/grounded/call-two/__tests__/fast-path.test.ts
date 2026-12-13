@@ -9,7 +9,7 @@ import {
   isFullyGrounded,
 } from '@/lib/ai/pipeline/grounded/call-two/fast-path';
 import { reconcileNutritionIds } from '@/lib/ai/pipeline/resolve/macro-resolution';
-import { bridgeV2ToV1 } from '@/lib/ai/pipeline/resolve/resolve';
+import { resolveGroundedMeal } from '@/lib/ai/pipeline/resolve/resolve';
 import type { PortionResolution } from '@/lib/ai/portion/types';
 import type { NutritionPer100g } from '@/lib/ai/types/matching';
 import type { UserContext } from '@/lib/ai/types/user-context';
@@ -261,7 +261,7 @@ function assembleFrom(
   grounded: GroundedEstimation,
   portions: PortionResolution[]
 ) {
-  const bridged = bridgeV2ToV1({
+  const bridged = resolveGroundedMeal({
     v2: decomp,
     matches,
     grounded,

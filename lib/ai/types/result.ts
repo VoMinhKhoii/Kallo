@@ -80,7 +80,6 @@ export interface PipelineResult {
 /**
  * A Call-2 chunk failed after retries, so part of the meal was never analyzed.
  * The route emits a retryable error INSTEAD of persisting a partial meal.
- * Present only on the v2 grounded path; v1 never sets it.
  *
  * There is no portion ask-back: an ingredient whose portion looked shaky ships
  * on its best estimate and the user corrects it with the visual portion picker.
@@ -110,17 +109,8 @@ export type PipelineResponse =
       data: PipelineResult;
       /** Set when ≥1 ingredient couldn't be resolved (see PipelineUnresolved). */
       unresolved?: PipelineUnresolved;
-      __telemetry?: import('@/lib/ai/pipeline/telemetry/run-telemetry').PipelineRunRow;
-      __telemetryRunId?: string;
-      /** Resolves once the pipeline_runs row insert has committed.
-       * Consumers that need the row to exist before referencing it via FK
-       * (e.g. pipeline_shadow_runs.primary_run_id) must await this. */
-      __telemetryRunPersisted?: Promise<void>;
     }
   | {
       success: false;
       error: PipelineError;
-      __telemetry?: import('@/lib/ai/pipeline/telemetry/run-telemetry').PipelineRunRow;
-      __telemetryRunId?: string;
-      __telemetryRunPersisted?: Promise<void>;
     };

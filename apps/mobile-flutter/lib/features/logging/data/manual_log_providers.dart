@@ -17,13 +17,15 @@ import '../../../services/push/ask_after_save.dart';
 
 const _uuid = Uuid();
 
+typedef IngredientSearchArgs = ({String userId, String query, String language});
+
 /// Deterministic ingredient search. An empty query returns the user's recent
-/// foods (instant suggestions before typing). Results are cached per query
-/// string for a short while so backspacing through a word doesn't refetch.
+/// foods (instant suggestions before typing). Results are cached per account
+/// and query for a short while so backspacing through a word doesn't refetch.
 final ingredientSearchProvider = FutureProvider.autoDispose.family<
   List<IngredientSearchResult>,
-  String
->((ref, query) async {
+  IngredientSearchArgs
+>((ref, args) async {
   // Mirror the meal-dates staleTime trick: keep entries alive briefly so
   // retyping a just-seen query (and the recents list) resolves instantly.
   final link = ref.keepAlive();
@@ -35,7 +37,7 @@ final ingredientSearchProvider = FutureProvider.autoDispose.family<
   ref.onResume(() => timer?.cancel());
 
   final api = ref.watch(apiClientProvider);
-  final q = query.trim();
+  final q = args.query.trim();
   final path =
       q.isEmpty
           ? '/api/v1/ingredients/search?limit=10'
@@ -44,7 +46,12 @@ final ingredientSearchProvider = FutureProvider.autoDispose.family<
   final results =
       (json['results'] as List<dynamic>? ?? const [])
           .cast<Map<String, dynamic>>()
-          .map(IngredientSearchResult.fromJson)
+          .map(
+            (row) => IngredientSearchResult.fromJson(
+              row,
+              preferEnglish: args.language == 'en',
+            ),
+          )
           .toList();
   return results;
 });
@@ -148,7 +155,12 @@ class ManualLogController extends AutoDisposeNotifier<ManualLogState> {
         if (trimmed.isNotEmpty) 'name': trimmed,
         'items': [
           for (final item in items)
-            {'foodCompositionId': item.ingredient.id, 'grams': item.grams},
+            {
+              'foodCompositionId': item.ingredient.id,
+              'grams': item.grams,
+              if (item.ingredient.displayName != item.ingredient.namePrimary)
+                'label': item.ingredient.displayName,
+            },
         ],
         'loggedDate': date,
         'timezoneOffset': timezoneOffsetMinutes(),

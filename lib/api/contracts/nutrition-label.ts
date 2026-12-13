@@ -47,6 +47,7 @@ export const scanNutritionLabelSchema = z.object({
       return (value.length * 3) / 4 - padding <= OCR_MAX_IMAGE_BYTES;
     }, 'Image payload is too large'),
   mimeType: z.enum(OCR_UPLOAD_MIME_TYPES),
+  allowEstimate: z.boolean().default(false),
 });
 
 export type ScanNutritionLabelInput = z.infer<typeof scanNutritionLabelSchema>;

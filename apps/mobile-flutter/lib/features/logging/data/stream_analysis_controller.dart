@@ -22,9 +22,12 @@ import '../../../models/logging/cheat.dart';
 import '../../../models/logging/meal.dart';
 import '../../../models/logging/streaming.dart';
 import '../../../models/http/stream_analyze_input.dart';
+import '../logic/feed/analysis/analysis_attempt.dart';
+import 'logging_ui_state.dart';
 
 /// Immutable streaming state — the RN `StreamAnalysisState`.
 class StreamAnalysisState {
+  final AnalysisAttempt? attempt;
   final StreamStatus status;
   final List<String> items; // streamed dish names (item_name)
   final List<MealItem> completedItems; // dishes with macros, upserted by id
@@ -41,15 +44,12 @@ class StreamAnalysisState {
   /// server contract's default and covers the inactivity-timeout error, which
   /// is always retryable). Only a server `error` frame can set it false.
   final bool retryable;
-  final bool isAnalyzing;
+  final PreStreamRefusal? refusal;
 
-  /// Set when the analysis failed with HTTP 402 (feature locked) — the UI
-  /// routes to the paywall instead of showing a retry error.
-  final bool paymentRequired;
-
-  /// Set when the analysis was refused with 403 `ai_consent_required` — the
-  /// UI re-asks for AI-processing consent instead of showing an error card.
-  final bool consentRequired;
+  bool get isAnalyzing => switch (status) {
+    StreamStatus.idle || StreamStatus.done || StreamStatus.error => false,
+    _ => true,
+  };
 
   /// The day this run logs into (`StreamAnalyzeInput.loggedDate`). Lets the
   /// feed pin the streaming/reveal cards to their origin date, so switching
@@ -57,6 +57,7 @@ class StreamAnalysisState {
   final String? loggedDate;
 
   const StreamAnalysisState({
+    this.attempt,
     this.status = StreamStatus.idle,
     this.items = const [],
     this.completedItems = const [],
@@ -65,10 +66,8 @@ class StreamAnalysisState {
     this.analysisId,
     this.error,
     this.retryable = true,
-    this.isAnalyzing = false,
     this.loggedDate,
-    this.paymentRequired = false,
-    this.consentRequired = false,
+    this.refusal,
   });
 
   StreamAnalysisState copyWith({
@@ -80,11 +79,9 @@ class StreamAnalysisState {
     String? analysisId,
     String? error,
     bool? retryable,
-    bool? isAnalyzing,
-    String? loggedDate,
-    bool? paymentRequired,
-    bool? consentRequired,
+    PreStreamRefusal? refusal,
   }) => StreamAnalysisState(
+    attempt: attempt,
     status: status ?? this.status,
     items: items ?? this.items,
     completedItems: completedItems ?? this.completedItems,
@@ -93,10 +90,8 @@ class StreamAnalysisState {
     analysisId: analysisId ?? this.analysisId,
     error: error ?? this.error,
     retryable: retryable ?? this.retryable,
-    isAnalyzing: isAnalyzing ?? this.isAnalyzing,
-    loggedDate: loggedDate ?? this.loggedDate,
-    paymentRequired: paymentRequired ?? this.paymentRequired,
-    consentRequired: consentRequired ?? this.consentRequired,
+    loggedDate: loggedDate,
+    refusal: refusal ?? this.refusal,
   );
 
   static const StreamAnalysisState initial = StreamAnalysisState();
@@ -116,11 +111,6 @@ class StreamAnalysisController extends Notifier<StreamAnalysisState> {
   Timer? _watchdog;
   int _requestId = 0;
 
-  /// Set once any terminal event arrives for the current run, so the watchdog
-  /// stops re-arming — a slow socket close after a successful/settled analysis
-  /// must never trip a spurious timeout.
-  bool _receivedTerminal = false;
-
   // Inactivity watchdog: if the SSE stream goes completely silent for this long
   // (no frame at all, and no terminal event yet), abort and surface a retryable
   // timeout instead of spinning forever. Reset on every frame — a slow but
@@ -131,51 +121,46 @@ class StreamAnalysisController extends Notifier<StreamAnalysisState> {
 
   @override
   StreamAnalysisState build() {
+    ref.watch(loggingUiOwnerProvider);
     ref.onDispose(_closeStream);
     return StreamAnalysisState.initial;
   }
 
   void _closeStream() {
+    _requestId++;
     _sub?.cancel();
     _sub = null;
     _watchdog?.cancel();
     _watchdog = null;
   }
 
-  /// (Re)start the inactivity watchdog for [reqId]. A no-op once the run is
-  /// terminal — the server just needs to close the socket, and its delay must
-  /// not fire a timeout over an already-settled analysis.
   void _armWatchdog(int reqId) {
+    if (reqId != _requestId) return;
     _watchdog?.cancel();
-    if (_receivedTerminal) return;
-    _watchdog = Timer(_inactivityTimeout, () {
-      if (reqId != _requestId || _receivedTerminal) return;
-      state = state.copyWith(
-        status: StreamStatus.error,
-        error: tr('errors.pipelineTimeout'),
-        retryable: true,
-        isAnalyzing: false,
-      );
-      _closeStream();
-    });
+    _watchdog = Timer(
+      _inactivityTimeout,
+      () => _interrupted(reqId, 'errors.pipelineTimeout'),
+    );
   }
 
-  /// Reset to idle WITHOUT bumping the request id (the RN `reset`, called after
-  /// a completed/errored run is consumed). The stream is already torn down.
+  void _interrupted(int reqId, [String key = 'errors.internal']) {
+    if (reqId != _requestId) return;
+    _closeStream();
+    state = state.copyWith(
+      status: StreamStatus.error,
+      error: tr(key),
+      retryable: true,
+    );
+  }
+
   void reset() {
-    state = StreamAnalysisState.initial;
-  }
-
-  /// Cancel an in-flight run: invalidate handlers, tear down, reset.
-  void cancel() {
-    _requestId += 1;
     _closeStream();
     state = StreamAnalysisState.initial;
   }
 
-  /// Apply one event to the state, ignoring events from a superseded run.
-  void _apply(StreamEvent event, int reqId) {
-    if (reqId != _requestId) return;
+  void cancel() => reset();
+
+  void _apply(StreamEvent event) {
     switch (event) {
       case StageEvent(:final stage):
         state = state.copyWith(status: _statusForStage(stage));
@@ -201,11 +186,7 @@ class StreamAnalysisController extends Notifier<StreamAnalysisState> {
         // (the client must re-ask with clarifyAnswer), so settle here. A full
         // spec keeps streaming until analysis_complete. Mirrors the web hook.
         if (spec.clarifyingQuestion != null) {
-          state = state.copyWith(
-            cheatSpec: spec,
-            status: StreamStatus.done,
-            isAnalyzing: false,
-          );
+          state = state.copyWith(cheatSpec: spec, status: StreamStatus.done);
         } else {
           state = state.copyWith(cheatSpec: spec);
         }
@@ -213,31 +194,27 @@ class StreamAnalysisController extends Notifier<StreamAnalysisState> {
         state = state.copyWith(
           status: StreamStatus.done,
           analysisId: analysisId,
-          isAnalyzing: false,
         );
       case StreamErrorEvent(:final message, :final retryable):
         state = state.copyWith(
           status: StreamStatus.error,
           error: message,
           retryable: retryable,
-          isAnalyzing: false,
-          // 402 (feature locked, post Phase E) → route to the paywall instead
-          // of the retry-error card. Flagged here; the feed reads it on error.
-          paymentRequired: event.isPaymentRequired,
-          consentRequired: event.isAiConsentRequired,
+          refusal: event.refusal,
         );
     }
   }
 
-  /// Open a fresh analysis stream. Mirrors the RN `analyze`: tears down any
-  /// prior stream, bumps the request id, seeds `connecting`, then routes frames.
-  Future<void> analyze(StreamAnalyzeInput input) async {
+  Future<void> analyze(StreamAnalyzeInput input) =>
+      start(AnalysisAttempt(input, null));
+
+  Future<void> start(AnalysisAttempt attempt) async {
     _closeStream();
-    final reqId = ++_requestId;
-    _receivedTerminal = false;
+    final reqId = _requestId;
+    final input = attempt.request;
     state = StreamAnalysisState(
+      attempt: attempt,
       status: StreamStatus.connecting,
-      isAnalyzing: true,
       loggedDate: input.loggedDate,
     );
 
@@ -246,48 +223,16 @@ class StreamAnalysisController extends Notifier<StreamAnalysisState> {
         .analyzeMeal(input)
         .listen(
           (event) {
-            _apply(event, reqId);
-            // Terminal frames end the run: analysis_complete, error, or a
-            // cheat_estimate carrying a clarifyingQuestion (which ends the
-            // stream WITHOUT analysis_complete). The rule is the single
-            // `StreamEvent.isTerminal` predicate. Mark terminal and tear down —
-            // this also disarms the inactivity watchdog.
+            if (reqId != _requestId) return;
             if (event.isTerminal) {
-              _receivedTerminal = true;
               _closeStream();
             } else {
-              // Progress frame — reset the inactivity watchdog.
               _armWatchdog(reqId);
             }
+            _apply(event);
           },
-          onError: (_) {
-            if (reqId != _requestId) return;
-            if (state.status == StreamStatus.done) return;
-            state = state.copyWith(
-              status: StreamStatus.error,
-              error: tr('errors.internal'),
-              retryable: true,
-              isAnalyzing: false,
-            );
-            _closeStream();
-          },
-          onDone: () {
-            if (reqId != _requestId || _receivedTerminal) return;
-            // The transport closed without ever delivering a terminal frame:
-            // the server hung up early, or it ended the run with a frame this
-            // client doesn't model (a `clarify` ask-back, say — deliberately
-            // unparsed, so `flush()` drops it). Nothing is staged and nothing
-            // more is coming, so settle IMMEDIATELY as a retryable failure
-            // rather than leaving the UI spinning until the 45s inactivity
-            // watchdog fires.
-            state = state.copyWith(
-              status: StreamStatus.error,
-              error: tr('errors.internal'),
-              retryable: true,
-              isAnalyzing: false,
-            );
-            _closeStream();
-          },
+          onError: (_) => _interrupted(reqId),
+          onDone: () => _interrupted(reqId),
           cancelOnError: true,
         );
 

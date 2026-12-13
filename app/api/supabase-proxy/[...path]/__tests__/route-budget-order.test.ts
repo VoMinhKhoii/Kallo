@@ -85,7 +85,7 @@ describe('auth shared-budget admission', () => {
     {
       op: 'email',
       path: 'recover',
-      admitted: 10,
+      admitted: 20,
       status: 429,
       global: 'auth:global',
     },
@@ -143,12 +143,12 @@ describe('auth shared-budget admission', () => {
   it('stops IP refusals before siteverify', async () => {
     vi.stubEnv('TURNSTILE_MODE', 'codes');
     fetchMock.mockImplementation(async () => Response.json({ success: false }));
-    for (let index = 0; index < 10; index += 1) {
+    for (let index = 0; index < 20; index += 1) {
       expect((await post('otp', emailBody(`token-${index}`))).status).toBe(400);
     }
-    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(fetchMock).toHaveBeenCalledTimes(20);
     expect((await post('otp', emailBody('next-token'))).status).toBe(429);
-    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(fetchMock).toHaveBeenCalledTimes(20);
     expect(count('auth:global')).toBe(0);
   });
 

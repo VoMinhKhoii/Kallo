@@ -1,0 +1,213 @@
+import 'server-only';
+import { type SQL, sql } from 'drizzle-orm';
+import { isValidTimeZone } from '@/lib/core/date/zoned';
+import { db } from '@/lib/infra/db/client';
+import type { EmailMessage } from '@/lib/infra/email/send';
+import {
+  launchPrizeEmail,
+  launchWelcomeEmail,
+  missionCompleteEmail,
+  missionReminderEmail,
+} from '@/lib/infra/email/templates/launch';
+import type { EmailLocale } from '@/lib/infra/email/templates/layout';
+import type { LaunchMissionKind } from './mission-kind';
+import { REMINDER_LEAD_HOURS } from './store';
+
+export interface ClaimedEmail {
+  key: string;
+  to: string | null;
+  message: EmailMessage;
+}
+
+export interface LaunchEmailKind {
+  name: string;
+  claim: (limit: number, now: Date) => Promise<ClaimedEmail[]>;
+  release: (key: string) => Promise<void>;
+}
+
+function asLocale(value: string | null | undefined): EmailLocale {
+  return value === 'vi' ? 'vi' : 'en';
+}
+
+function formatDeadline(
+  locale: EmailLocale,
+  date: Date | string,
+  zone: string | null
+) {
+  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'long',
+    timeZone: zone && isValidTimeZone(zone) ? zone : 'UTC',
+  }).format(new Date(date));
+}
+
+async function rows<T>(statement: SQL): Promise<T[]> {
+  return (await db.execute(statement)) as unknown as T[];
+}
+
+const prize: LaunchEmailKind = {
+  name: 'prize',
+  async claim(limit) {
+    const claimed = await rows<{
+      user_id: string;
+      email: string | null;
+      locale: string | null;
+    }>(sql`
+      UPDATE public.launch_participants AS p
+      SET prize_email_sent_at = now()
+      FROM auth.users AS u
+      LEFT JOIN public.user_profiles AS up ON up.user_id = u.id
+      WHERE u.id = p.user_id
+        AND p.user_id IN (
+          SELECT q.user_id FROM public.launch_participants AS q
+          WHERE q.prize_granted_at IS NOT NULL AND q.prize_email_sent_at IS NULL
+          ORDER BY q.prize_granted_at
+          LIMIT ${limit}
+          FOR UPDATE SKIP LOCKED
+        )
+      RETURNING p.user_id, u.email, up.preferred_locale AS locale
+    `);
+    return claimed.map((row) => ({
+      key: row.user_id,
+      to: row.email,
+      message: launchPrizeEmail(asLocale(row.locale)),
+    }));
+  },
+  async release(key) {
+    await db.execute(sql`
+      UPDATE public.launch_participants SET prize_email_sent_at = NULL
+      WHERE user_id = ${key}::uuid
+    `);
+  },
+};
+
+const welcome: LaunchEmailKind = {
+  name: 'welcome',
+  async claim(limit, now) {
+    const claimed = await rows<{
+      user_id: string;
+      email: string | null;
+      locale: string | null;
+      lucky_number: number;
+      time_zone: string | null;
+      deadline: Date | string | null;
+    }>(sql`
+      UPDATE public.launch_participants AS p
+      SET welcome_email_sent_at = now()
+      FROM auth.users AS u
+      LEFT JOIN public.user_profiles AS up ON up.user_id = u.id
+      WHERE u.id = p.user_id
+        AND p.user_id IN (
+          SELECT q.user_id FROM public.launch_participants AS q
+          WHERE q.welcome_email_sent_at IS NULL
+          ORDER BY q.enrolled_at
+          LIMIT ${limit}
+          FOR UPDATE SKIP LOCKED
+        )
+      RETURNING p.user_id, u.email, up.preferred_locale AS locale, up.time_zone, p.lucky_number,
+        (SELECT max(m.ends_at) FROM public.launch_missions AS m
+         WHERE m.user_id = p.user_id AND m.status = 'pending'
+           AND m.ends_at > ${now.toISOString()}::timestamptz) AS deadline
+    `);
+    return claimed.map((row) => ({
+      key: row.user_id,
+      to: row.email,
+      message: launchWelcomeEmail(asLocale(row.locale), {
+        luckyNumber: row.lucky_number,
+        deadline: row.deadline
+          ? formatDeadline(asLocale(row.locale), row.deadline, row.time_zone)
+          : null,
+      }),
+    }));
+  },
+  async release(key) {
+    await db.execute(sql`
+      UPDATE public.launch_participants SET welcome_email_sent_at = NULL
+      WHERE user_id = ${key}::uuid
+    `);
+  },
+};
+
+function missionEmail(
+  name: string,
+  column: 'completion_email_sent_at' | 'reminder_email_sent_at',
+  due: (now: Date) => SQL,
+  render: (
+    locale: EmailLocale,
+    kind: LaunchMissionKind,
+    endsAt: Date | string,
+    zone: string | null
+  ) => EmailMessage
+): LaunchEmailKind {
+  const columnSql = sql.raw(column);
+  return {
+    name,
+    async claim(limit, now) {
+      const claimed = await rows<{
+        id: string;
+        email: string | null;
+        locale: string | null;
+        kind: LaunchMissionKind;
+        ends_at: Date | string;
+        time_zone: string | null;
+      }>(sql`
+        UPDATE public.launch_missions AS m
+        SET ${columnSql} = now()
+        FROM auth.users AS u
+        LEFT JOIN public.user_profiles AS up ON up.user_id = u.id
+        WHERE u.id = m.user_id
+            AND m.id IN (
+            SELECT q.id FROM public.launch_missions AS q
+            WHERE q.${columnSql} IS NULL AND ${due(now)}
+            ORDER BY q.ends_at
+            LIMIT ${limit}
+            FOR UPDATE SKIP LOCKED
+          )
+        RETURNING m.id, u.email, up.preferred_locale AS locale, m.kind, m.ends_at, up.time_zone
+      `);
+      return claimed.map((row) => ({
+        key: row.id,
+        to: row.email,
+        message: render(
+          asLocale(row.locale),
+          row.kind,
+          row.ends_at,
+          row.time_zone
+        ),
+      }));
+    },
+    async release(key) {
+      await db.execute(sql`
+        UPDATE public.launch_missions SET ${columnSql} = NULL
+        WHERE id = ${key}::uuid
+      `);
+    },
+  };
+}
+
+const missionComplete = missionEmail(
+  'mission_complete',
+  'completion_email_sent_at',
+  () => sql`q.status = 'completed'`,
+  missionCompleteEmail
+);
+
+const missionReminder = missionEmail(
+  'mission_reminder',
+  'reminder_email_sent_at',
+  (now) => sql`
+    q.status = 'pending'
+    AND q.starts_at <= ${now.toISOString()}::timestamptz
+    AND q.ends_at > ${now.toISOString()}::timestamptz
+    AND q.ends_at <= ${now.toISOString()}::timestamptz + make_interval(hours => ${REMINDER_LEAD_HOURS})
+  `,
+  (locale, kind, endsAt, zone) =>
+    missionReminderEmail(locale, kind, formatDeadline(locale, endsAt, zone))
+);
+
+export const LAUNCH_EMAIL_KINDS: LaunchEmailKind[] = [
+  prize,
+  missionComplete,
+  welcome,
+  missionReminder,
+];

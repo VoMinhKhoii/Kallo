@@ -782,7 +782,8 @@
     },
     "email": {
       "or": "hoặc",
-      "sendCode": "Gửi mã"
+      "sendCode": "Gửi mã",
+      "checking": "Đang kiểm tra…"
     },
     "code": {
       "title": "Kiểm tra email của bạn",
@@ -1407,10 +1408,13 @@
       "edit": "Sửa",
       "enterManually": "Tự nhập",
       "foodName": "Tên món",
+      "estimated": "Ước tính: không đọc được bảng dinh dưỡng",
+      "estimateTitle": "Dinh dưỡng ước tính",
       "fromLabel": "Từ nhãn dinh dưỡng",
+      "fromMenu": "Từ thực đơn",
       "inAmount": "Trong {amount}",
-      "labelFailedBody": "Hãy chụp trọn bảng dinh dưỡng trong ảnh.",
-      "labelFailedTitle": "Không đọc được nhãn",
+      "labelFailedBody": "Hãy chụp trọn bảng dinh dưỡng hoặc thực đơn.",
+      "labelFailedTitle": "Không thấy số liệu dinh dưỡng",
       "labelTitle": "Dinh dưỡng đã đọc",
       "library": "Thư viện",
       "light": "Đèn",
@@ -1420,7 +1424,7 @@
       "macronutrients": "Dinh dưỡng đa lượng",
       "missingValues": "Hãy nhập tên, calo, đạm, carb và béo trước.",
       "modeBarcode": "Mã vạch",
-      "modeLabel": "Nhãn dinh dưỡng",
+      "modeLabel": "Dinh dưỡng",
       "newFood": "Món mới",
       "notANumber": "Nhập một số hợp lệ",
       "notFoundBody": "Mã vạch {code} chưa có trong dữ liệu của Kallo.",
@@ -1442,7 +1446,7 @@
       "portionCustom": "Tùy chỉnh",
       "portionPack": "Cả gói",
       "portionServing": "Khẩu phần",
-      "reading": "Đang đọc nhãn",
+      "reading": "Đang đọc ảnh",
       "retake": "Chụp lại",
       "scanAgain": "Quét lại",
       "scanBarcode": "Quét mã vạch",
@@ -1536,7 +1540,7 @@
         "featureLocked": "Quét bảng dinh dưỡng là tính năng Premium. Nâng cấp Premium để dùng.",
         "permissionDenied": "Chưa cấp quyền camera và ảnh. Hãy bật cho Kallo trong phần cài đặt của điện thoại, hoặc nhập số bằng tay.",
         "imageTooLarge": "Ảnh này quá lớn để gửi. Hãy chụp lại, ảnh mới sẽ được tự động thu nhỏ.",
-        "aiConsentRequired": "Quét nhãn sẽ gửi ảnh của bạn đến Google Gemini. Hãy cho phép phân tích bằng AI để quét nhãn."
+        "aiConsentRequired": "Kallo dùng Claude hoặc Google Gemini để đọc ảnh bạn quét. Hãy cho phép phân tích bằng AI để quét."
       }
     },
     "stagedMealCard": {
@@ -1550,9 +1554,9 @@
     "draftReplaced": "Đã thay bản nháp",
     "aiConsent": {
       "title": "Dùng AI để ước tính bữa ăn?",
-      "body": "Để ước tính dinh dưỡng, Kallo gửi mô tả bữa ăn bạn nhập, ảnh nhãn bạn quét và từ khoá bạn tìm nguyên liệu đến Gemini AI của Google (Vertex AI trên Google Cloud).",
-      "training": "Google không dùng dữ liệu này để huấn luyện mô hình. Bạn có thể tắt bất cứ lúc nào trong Cài đặt.",
-      "privacyLink": "Cách chúng tôi xử lý dữ liệu",
+      "body": "Kallo dùng Claude và Google Gemini để ước tính món ăn của bạn.",
+      "shared": "AI nhận bữa ăn, ảnh quét và từ khoá tìm kiếm của bạn, không bao giờ kèm tên hay email.",
+      "privacyLink": "Tìm hiểu thêm",
       "continue": "Tiếp tục",
       "notNow": "Để sau",
       "error": "Không thể lưu lựa chọn"
@@ -1965,7 +1969,7 @@
     },
     "aiConsent": {
       "label": "Phân tích bữa ăn bằng AI",
-      "subline": "Gửi bữa ăn, ảnh nhãn và từ khoá tìm kiếm đến Google Gemini",
+      "subline": "Dùng Claude và Google Gemini",
       "error": "Không thể cập nhật tùy chọn AI"
     },
     "me": {

@@ -1,15 +1,23 @@
 'use client';
 
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { toast } from 'sonner';
 import { useStreamAnalysis } from '@/hooks/meals/analysis/use-stream-analysis';
+import { useConfirmMeal } from '@/hooks/meals/mutations/use-confirm-meal';
+import { useDeleteMeal } from '@/hooks/meals/mutations/use-delete-meal';
 import { pickLoaderIndex } from '@/lib/core/ui/loaders/registry';
+import {
+  createQuickLog,
+  type QuickLogEvent,
+} from '@/lib/domain/dashboard/quick-log';
 import {
   deriveStreamTicker,
   type StreamTickerFrame,
 } from '@/lib/domain/logging/stream-ticker';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
-import { useDashboardAutoSave } from './use-dashboard-autosave';
 
 export interface DashboardMealStream {
   isActive: boolean;
@@ -20,104 +28,141 @@ export interface DashboardMealStream {
   onDismiss: () => void;
 }
 
+interface UndoProps {
+  userId: string;
+  originDate: string;
+  mealId: string;
+  label: string;
+}
+
+function Undo({ userId, originDate, mealId, label }: UndoProps) {
+  const { mutate: removeMeal } = useDeleteMeal(userId, originDate);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        removeMeal({ mealId });
+        toast.dismiss(mealId);
+      }}
+      className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg bg-kallo-btn px-2.5 py-1.5 font-medium text-kallo-btn-ink text-xs transition-colors hover:bg-kallo-btn-hover"
+    >
+      <Undo2 aria-hidden className="h-3.5 w-3.5" />
+      {label}
+    </button>
+  );
+}
+
 export function useDashboardMealLog({
   userId,
   todayDate,
   aiConsent,
+  openPaywall,
 }: {
   userId: string;
   todayDate: string;
   aiConsent: AiConsentGate;
+  openPaywall: () => void;
 }) {
   const t = useTranslations('dashboard');
+  const client = useQueryClient();
+  const { mutateAsync: confirm } = useConfirmMeal(userId);
   const stream = useStreamAnalysis({ aiConsent });
-
-  const [submittedText, setSubmittedText] = useState<string | null>(null);
+  const { analyze, reset, status, error, analysisId, result, loggedAt } =
+    stream;
+  const [{ advance, getSnapshot, subscribe }] = useState(createQuickLog);
+  const log = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const [loaderIndex, setLoaderIndex] = useState(0);
-  const [restoredDraft, setRestoredDraft] = useState<{ text: string } | null>(
-    null
-  );
-  const submittedAtRef = useRef<Date | null>(null);
-  const attemptIdRef = useRef<string | null>(null);
 
-  const { analyze, reset } = stream;
-
-  const clearSubmitted = useCallback(() => {
-    setSubmittedText(null);
-    attemptIdRef.current = null;
-  }, []);
-  const isSaving = useDashboardAutoSave({
-    userId,
-    stream,
-    todayDate,
-    submittedText,
-    submittedAtRef,
-    onSaved: clearSubmitted,
-  });
-
-  const submit = useCallback(
-    (text: string, options?: { retry?: boolean }) => {
-      if (stream.isAnalyzing || isSaving) return;
-      setSubmittedText(text);
-      setRestoredDraft(null);
-      setLoaderIndex(pickLoaderIndex());
-      submittedAtRef.current = new Date();
-      if (!options?.retry || !attemptIdRef.current) {
-        attemptIdRef.current = crypto.randomUUID();
+  const run = useCallback(
+    (event: QuickLogEvent) => {
+      const next = advance(log, event);
+      if (!next) return;
+      if (next.phase === 'analyzing') {
+        setLoaderIndex(pickLoaderIndex());
+        void analyze({
+          message: next.draft.text,
+          attemptId: next.draft.attemptId,
+          loggedDate: next.originDate,
+          timezoneOffset: next.sentAt.getTimezoneOffset(),
+          mode: 'precise',
+        }).then((outcome) => {
+          if (outcome === 'staged' || outcome === 'notStaged') return;
+          if (!advance(next, { type: 'interrupted' })) return;
+          reset();
+          if (outcome === 'paymentRequired') openPaywall();
+        });
+        return;
       }
-      void analyze({
-        message: text,
-        loggedDate: todayDate,
-        timezoneOffset: new Date().getTimezoneOffset(),
-        mode: 'precise',
-        attemptId: attemptIdRef.current,
-      }).then((outcome) => {
-        if (outcome !== 'consentDeclined') return;
-        setRestoredDraft({ text });
-        setSubmittedText(null);
-        attemptIdRef.current = null;
-        reset();
-      });
+
+      reset();
+      if (next.phase !== 'saving') return;
+      const { input } = next;
+      void confirm(input).then(
+        () => {
+          if (!advance(next, { type: 'saved' })) return;
+          toast.success(t('streaming.saved'), {
+            id: input.mealId,
+            action: (
+              <QueryClientProvider client={client}>
+                <Undo
+                  userId={userId}
+                  originDate={input.originDate}
+                  mealId={input.mealId}
+                  label={t('streaming.undo')}
+                />
+              </QueryClientProvider>
+            ),
+          });
+        },
+        () =>
+          advance(next, { type: 'failed', message: t('streaming.saveFailed') })
+      );
     },
-    [analyze, isSaving, reset, stream.isAnalyzing, todayDate]
+    [advance, analyze, client, confirm, log, openPaywall, reset, t, userId]
   );
 
-  const onRetry = useCallback(() => {
-    if (submittedText) submit(submittedText, { retry: true });
-  }, [submit, submittedText]);
-
-  const onDismiss = useCallback(() => {
-    if (submittedText) setRestoredDraft({ text: submittedText });
-    setSubmittedText(null);
-    attemptIdRef.current = null;
-    reset();
-  }, [reset, submittedText]);
-
-  const ticker = useMemo<StreamTickerFrame | null>(() => {
-    if (isSaving) {
-      return { key: 'saving', kind: 'phase', text: t('saving'), stage: null };
-    }
-    return deriveStreamTicker(stream);
-  }, [isSaving, stream, t]);
-
-  const isActive = stream.isAnalyzing || isSaving;
   useEffect(() => {
-    if (isActive) {
-      document.body.setAttribute('data-meal-streaming', '');
-    } else {
-      document.body.removeAttribute('data-meal-streaming');
+    if (log.phase !== 'analyzing') return;
+    if (analysisId && result) {
+      run({
+        type: 'staged',
+        analysisId,
+        parsedMeal: result,
+        loggedAt,
+        mealId: crypto.randomUUID(),
+      });
+    } else if (status === 'error' && error !== null) {
+      run({ type: 'failed', message: error });
     }
+  }, [analysisId, error, log, loggedAt, result, run, status]);
+
+  const isActive = log.phase === 'analyzing' || log.phase === 'saving';
+  useEffect(() => {
+    if (!isActive) return;
+    document.body.setAttribute('data-meal-streaming', '');
     return () => document.body.removeAttribute('data-meal-streaming');
   }, [isActive]);
 
   const streaming: DashboardMealStream = {
     isActive,
-    ticker,
+    ticker:
+      log.phase === 'saving'
+        ? { key: 'saving', kind: 'phase', text: t('saving'), stage: null }
+        : deriveStreamTicker(stream),
     loaderIndex,
-    error: stream.status === 'error' ? stream.error : null,
-    onRetry,
-    onDismiss,
+    error: log.phase === 'failed' ? log.message : null,
+    onRetry: () => run({ type: 'retried' }),
+    onDismiss: () => run({ type: 'dismissed' }),
   };
 
+  const submit = (text: string) =>
+    run({
+      type: 'submitted',
+      draft: { text, attemptId: crypto.randomUUID() },
+      originDate: todayDate,
+      sentAt: new Date(),
+    });
+  const restoredDraft =
+    log.phase === 'idle' ? (log.restored?.draft ?? null) : null;
   return { submit, streaming, restoredDraft };
 }

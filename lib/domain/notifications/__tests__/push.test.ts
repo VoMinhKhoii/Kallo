@@ -711,7 +711,8 @@ describe('sendChatMessagePush', () => {
     });
   });
 
-  it('truncates a long message to a lock-screen-sized preview', async () => {
+  it('omits an emoji crossing the lock-screen preview limit', async () => {
+    const expected = 'a'.repeat(139);
     queueSelects(
       [{ userId: OWNER, token: 'owner-phone' }],
       [{ userId: OWNER, preferredLocale: 'en' }],
@@ -723,13 +724,13 @@ describe('sendChatMessagePush', () => {
       {
         groupId: GROUP,
         senderId: FRIEND,
-        preview: 'a'.repeat(500),
+        preview: `${expected}🍜`,
         recipientIds: [OWNER],
       },
       sender
     );
 
-    expect(sent[0][0].body).toHaveLength(140);
+    expect(sent[0][0].body).toBe(expected);
   });
 
   // The audience is fixed at write time, so an empty list means the sender was

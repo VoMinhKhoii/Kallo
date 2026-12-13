@@ -30,8 +30,8 @@ vi.mock('@/lib/infra/storage/object-storage', () => ({
   removeObjects: mocks.removeObjects,
   signedReadUrl: mocks.signedReadUrl,
 }));
-vi.mock('@/lib/ai/pipeline/estimator/label-ocr/label-ocr', () => ({
-  NUTRITION_LABEL_OCR_MODEL: 'test-ocr-model',
+vi.mock('@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo', () => ({
+  NUTRITION_PHOTO_MODEL: 'test-ocr-model',
 }));
 vi.mock('@/lib/infra/db/client', () => ({
   db: {
@@ -228,6 +228,25 @@ describe('scanWithStoredLabelImage — success', () => {
     await settleAfter();
     expect(mocks.insertValues).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'succeeded', result: label })
+    );
+  });
+
+  it('resolves a lazy model getter after scan() finishes (e.g. fallback model)', async () => {
+    let resolved = 'claude-haiku-5-5';
+    await scanWithStoredLabelImage(
+      { ...input, model: () => resolved },
+      async () => {
+        const scanned = await answersAfterUpload();
+        resolved = 'gemini-3.1-flash-lite';
+        return scanned;
+      }
+    );
+
+    expect(mocks.insertValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'succeeded',
+        model: 'gemini-3.1-flash-lite',
+      })
     );
   });
 });

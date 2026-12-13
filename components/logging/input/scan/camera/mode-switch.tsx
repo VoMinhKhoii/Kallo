@@ -9,12 +9,6 @@ import type { ScanMode } from '../view';
 const TRIGGER =
   'flex-1 rounded-lg py-1.5 font-medium font-sans-display text-[13px] text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border';
 
-/**
- * Barcode or Nutrition label — the segmented control the Add friend dialog
- * uses. Nutrition label is Premium: while locked it wears the app's Premium
- * chip, and choosing it opens the paywall (the dialog's `switchMode` holds the
- * gate), so the selection never moves onto a mode the user cannot use.
- */
 export function ScanModeSwitch({
   mode,
   locked,

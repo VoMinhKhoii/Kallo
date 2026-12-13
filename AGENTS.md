@@ -5,7 +5,7 @@ This file is the **single source of truth** for agent behavior in this repo. Rul
 ## 1. Hard Prohibitions (NEVER DO)
 
 - **Long-running commands**: never run `bun dev` / `bun run build` / `bun start` unless the user explicitly asks. Exception: `bun dev` while actively testing in a browser via Chrome DevTools MCP or Playwright MCP (routing in §2).
-- **Remote DB**: prepare migrations; the owner applies them (`bun dbr:push` and `bun dbr:reset` refuse an agent).
+- **Remote DB**: prepare migrations. An agent may apply them to **dev** with `bun dbr:push` (the guard checks the checkout is linked to the dev project); production gets them only through the prod deploy. `bun dbr:reset` and a raw `supabase db push` refuse an agent.
 - **Secrets**: never commit API keys/tokens/credentials; reference env vars by name only.
 - **`package.json` dependencies**: never hand-edit; use `bun add <package>`. (Editing `scripts` is fine.)
 - **`components/ui`**: never hand-edit; `bunx shadcn@latest add <component>`.
@@ -18,7 +18,7 @@ This file is the **single source of truth** for agent behavior in this repo. Rul
 - **Gates before signing off**: `bun gates` runs CI's fast gates for your diff on the committed HEAD (Biome, `tsc`, `bun check:structure`, `bun check:comments`, `bun check:conventions`, plus the migration and Flutter checks when the diff needs them); then `bun run test`. Add tests for new features and fixes (Vitest). `bunx @biomejs/biome check --write .` auto-fixes formatting. Each gate's failure message says what to do instead.
 - **Opening a PR**: follow `/kship` (`.claude/skills/kship/SKILL.md`): a local cross-model review before the first push, the pre-push gate on the pushed commit (`.githooks/pre-push`; never `--no-verify`; agents other than Claude Code push with `KALLO_AGENT=1`), then PR review rounds.
 - **Zod validation** for all external inputs (API params, form data, URL params); React Hook Form + `@hookform/resolvers` for forms.
-- **Pre-read docs**: `docs/DATABASE.md` before DB/migration work; `docs/DATA.md` before food-data work; `docs/EMAIL.md` before touching anything that sends email (auth emails run through our own Supabase hook, not Supabase's mailer); `lib/ai/AGENTS.md` before anything under `lib/ai/`, plus `docs/superpowers/specs/2026-05-08-pipeline-latency-budget.md` for `analyzeMeal`, the matching cascade or the Gemini wrapper.
+- **Pre-read docs**: `docs/DATABASE.md` before DB/migration work; `docs/DATA.md` before food-data work; `docs/EMAIL.md` before touching anything that sends email (auth emails run through our own Supabase hook, not Supabase's mailer); `lib/ai/AGENTS.md` before anything under `lib/ai/`, plus `docs/superpowers/specs/2026-05-08-pipeline-latency-budget.md` for `analyzeMealV2`, the matching cascade or the Gemini wrapper.
 - **Context7 MCP** for up-to-date library docs — required research before locking designs around third-party behavior (state ownership, routing, persistence).
 - **Browser tools — route by job**: performance traces, Lighthouse audits, network/console debugging and heap snapshots → **Chrome DevTools MCP**; click-through flow and form testing → **Playwright MCP**.
 - **Conventional Commits** (`feat:`, `fix:`, `chore:`, …) drive [release-please](https://github.com/googleapis/release-please) version bumps: `feat!:`/`BREAKING CHANGE` = major (rare — when unsure, downgrade), `feat:` = minor, everything else = patch. Override with a `Release-As: x.y.z` footer or by editing the Release PR. Never hand-edit `CHANGELOG.md` or the version.
@@ -31,7 +31,7 @@ This file is the **single source of truth** for agent behavior in this repo. Rul
 
 - Quality: the gates in §2. Each prints what to run next (`--write-baseline` locks in a ratchet shrink; `bun check:comments --list <path>` shows a folder's comments).
 - Tests: `bun run test` / `bun run test:watch` (never `bun test`) · `bun run test:e2e` (Playwright, `e2e/**/*.spec.ts`; boots `bun dev` on :3100 and stubs third parties per spec — `playwright.config.ts`)
-- DB: `bun db:generate` (Drizzle migration from schema) · `bun db:migrate` (apply locally) · `bun db:studio` · `bun dbr:status` · `bun dbr:push` / `bun dbr:reset` (**user only**)
+- DB: `bun db:generate` (Drizzle migration from schema) · `bun db:migrate` (apply locally) · `bun db:studio` · `bun dbr:status` · `bun dbr:push` (dev only for agents) · `bun dbr:reset` (**user only**)
 - DB search tests (remote DB): `bun --env-file=.env.local run test -- lib/infra/db/__tests__/`
 - **Task board** ("ttr"): team planning board is **Tuturuuu** via the `ttr` CLI (installed + logged in; workspace **Kallo**). Log roadmap items to the Planning board → Backlog. Full doc: `docs/TASK_BOARD.md`.
 
@@ -39,7 +39,7 @@ This file is the **single source of truth** for agent behavior in this repo. Rul
 
 Key files: `lib/infra/db/schema.ts` (schema source of truth) · `lib/infra/db/client.ts` (client + `encodeDbUrl()`) · `proxy.ts` (auth/session + origin lock) · `drizzle.config.ts` · `biome.json` (disabled rules documented there) · `lib/infra/rate-limit/limiter/limiter.ts` (the generic rate limiter — `assertRateLimit`; see `docs/RATE_LIMITING.md`) · `lib/infra/rate-limit/ocr-guard.ts` (`withOcrGuard`, the OCR spend guard) · `lib/ai/cost/ai-spend.ts` (the $10/day app-wide AI spend brake: every paid AI path reserves through it and the provider layer meters each attempt; `docs/RATE_LIMITING.md`) · `lib/api/route-inventory.ts` (the checked-in map of every route handler under `app/**` — auth / body-bound / rate-limit posture — enforced by `route-inventory.test.ts`, which also checks the body-bound and policy claims against the route source).
 
-**AI meal pipeline**: a typed meal runs one Opus call by default (`lib/ai/pipeline/single-call/`, ADR 0037; `SINGLE_CALL_PIPELINE_ENABLED=false` turns it off), and otherwise the grounded pipeline, entry `lib/ai/pipeline/analyze-meal.ts`. `lib/ai/AGENTS.md` walks through it stage by stage; read it before changing anything under `lib/ai/`. The app deploys on **Google Cloud Run** (not Vercel; `docs/GOOGLE_CLOUD_RUN.md`, `.github/workflows/cloud-run-*.yml`), and route `app/api/analyze-meal` has `maxDuration=60`.
+**AI meal pipeline**: a typed meal runs one Opus call by default (`lib/ai/pipeline/single-call/`, ADR 0037; `SINGLE_CALL_PIPELINE_ENABLED=false` turns it off), and otherwise the grounded pipeline, entry `lib/ai/pipeline/precise-analysis.ts`. `lib/ai/AGENTS.md` walks through it stage by stage; read it before changing anything under `lib/ai/`. The app deploys on **Google Cloud Run** (not Vercel; `docs/GOOGLE_CLOUD_RUN.md`, `.github/workflows/cloud-run-*.yml`), and route `app/api/analyze-meal` has `maxDuration=60`.
 
 ## 5. Key Conventions
 
@@ -72,7 +72,7 @@ Write no code comments, in any language; `bun check:comments` fails a new one (t
 
 - **Two domains, never mixed**: Drizzle owns tables/columns/FKs/indexes (`lib/infra/db/schema.ts` → `bun db:generate`); RLS/policies/functions/triggers are hand-written SQL in `supabase/migrations/`. Drizzle migrations must be timestamped before manual ones referencing their columns.
 - **`supabase/migrations/` is a flat, committed ledger** (`bun check:structure` fails a subfolder, CI a renamed migration); group migrations in `supabase/migrations/README.md` instead.
-- **Migration flow**: edit schema → generate → rename the random migration name to something meaningful (SQL filename + `meta/_journal.json` tag) → review SQL → user pushes. After a failed remote push: `supabase migration repair --status reverted <timestamp> --linked`.
+- **Migration flow**: edit schema → generate → rename the random migration name to something meaningful (SQL filename + `meta/_journal.json` tag) → review SQL → `bun dbr:push` to dev (agents may; production gets it through the prod deploy). After a failed remote push: `supabase migration repair --status reverted <timestamp> --linked`.
 - **Ingredient search**: pg_trgm fuzzy first, pgvector fallback. Vietnamese diacritics are semantically load-bearing (bò=beef, bơ=butter, bổ=nutritious) — never unaccent query AND data; short words need threshold 0.15, not 0.25+; "wrong" trigram matches are expected (the LLM layer judges quality).
 - **Supabase quirks**: `bun` scripts need `--env-file=.env.local`; use `encodeDbUrl()` for special-char passwords.
 

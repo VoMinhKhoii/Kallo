@@ -72,6 +72,15 @@ const nutritionColumnSchema = nutritionValuesSchema.refine(
   'At least two absolute calorie or macronutrient values are required'
 );
 
+const macroCardColumnSchema = nutritionValuesSchema.refine(
+  (values) =>
+    values.calories !== null ||
+    (values.proteinGrams !== null &&
+      values.carbsGrams !== null &&
+      values.fatGrams !== null),
+  'Macro cards require printed calories or all three macronutrients'
+);
+
 const per100NutritionColumnSchema = nutritionColumnSchema.superRefine(
   (values, context) => {
     const densityMaximums: Partial<Record<keyof NutritionValues, number>> = {
@@ -105,7 +114,11 @@ export const labelMeasureSchema = z
   })
   .strict();
 
+export const LABEL_ORIGINS = ['label', 'menu', 'estimate'] as const;
+export type LabelOrigin = (typeof LABEL_ORIGINS)[number];
+
 const labelMetadataShape = {
+  origin: z.enum(LABEL_ORIGINS).optional(),
   productName: z.string().trim().min(1).max(200).nullable(),
   labelEvidence: z.string().trim().min(1).max(500),
   servingSize: labelMeasureSchema.nullable(),
@@ -174,6 +187,14 @@ export const nutritionLabelScanSchema = z.discriminatedUnion('basis', [
   per100gAndServingLabelSchema,
   per100mlAndServingLabelSchema,
 ]);
+
+export const macroCardScanSchema = z
+  .object({
+    ...labelMetadataShape,
+    basis: z.literal('per_serving'),
+    perServing: macroCardColumnSchema,
+  })
+  .strict();
 
 export type ParsedNutritionLabel = z.infer<typeof nutritionLabelScanSchema>;
 export type OcrConfidence = z.infer<typeof ocrConfidenceSchema>;

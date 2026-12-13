@@ -60,6 +60,7 @@ export function ScanDialog(props: ScanDialogProps) {
           <ScanCameraStage
             mode={mode}
             held={held}
+            barcodeRef={barcodeCamera.regionRef}
             labelVideoRef={labelCamera.videoRef}
             problem={cameraProblem}
             busy={
@@ -70,7 +71,7 @@ export function ScanDialog(props: ScanDialogProps) {
                 : null
             }
             light={
-              mode === 'label' && live && labelCamera.capabilities.torch
+              mode === 'label' && live && labelCamera.torchSupported
                 ? {
                     label: t('scan.light'),
                     on: labelCamera.torchEnabled,

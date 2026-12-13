@@ -271,7 +271,7 @@ Deliberately silent: unfriend, block, member removal, leave, meal edit/delete, i
 
 ## Phase 1 — Schema + helper + producers (ships silently: rows accumulate, nothing reads them)
 
-**Schema** (edit `lib/infra/db/schema.ts`, then `bun db:generate`; NEVER `dbr:push`/`dbr:reset` — user applies migrations):
+**Schema** (edit `lib/infra/db/schema.ts`, then `bun db:generate`; `bun dbr:push` applies it to dev; never `dbr:reset`):
 
 `notifications`: id uuid PK, recipientId (FK auth.users cascade), type text, actorIds uuid[] (full membership, newest first), actorCount int (= `cardinality(actorIds)`), objectType/objectId, targetType/targetId, groupKey text, data jsonb, createdAt/updatedAt, seenAt, readAt, dismissedAt, rebadged bool NOT NULL DEFAULT false (added by `20260829080007_notifications_rebadged`).
 

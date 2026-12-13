@@ -14,7 +14,7 @@ multilingual input and output.
 
 **Try it at [kallo.fit](https://kallo.fit).** Free tools built on the same data:
 [calories in 50 everyday meals](https://kallo.fit/en/calories),
-[calo trong 25 món Việt](https://kallo.fit/vi/calories),
+[calo trong 30 món Việt](https://kallo.fit/vi/calories),
 [TDEE, deficit, macro, protein and BMI calculators](https://kallo.fit/en/tools) and
 [how much the same meal varies](https://kallo.fit/en/data/meal-calorie-variation).
 

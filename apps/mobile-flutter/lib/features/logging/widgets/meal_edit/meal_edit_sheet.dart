@@ -10,6 +10,7 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_motion.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/meal_edit/meal_edit_draft.dart';
+import '../../logic/rounding/rounded_rows.dart' show roundToTotal;
 import '../../logic/serving_ladder.dart';
 import 'meal_edit_dish_section.dart';
 import 'meal_edit_stepper_row.dart';
@@ -98,6 +99,9 @@ class _MealEditSheetState extends State<MealEditSheet> {
   Widget build(BuildContext context) {
     final locale = localeOf(context);
     final d = _draft;
+    final dishKcal = roundToTotal([
+      for (final dish in d.dishes) dish.totals.kcal,
+    ], d.totals.kcal);
     // A save in flight holds the sheet: a drag or a barrier tap mid-request
     // would throw the edits away if the request then failed.
     return PopScope(
@@ -151,7 +155,7 @@ class _MealEditSheetState extends State<MealEditSheet> {
                           ),
                         ],
                       ),
-                      for (final dish in d.dishes)
+                      for (final (i, dish) in d.dishes.indexed)
                         MealEditDishSection(
                           key:
                               dish.key == widget.openOnDish
@@ -159,6 +163,7 @@ class _MealEditSheetState extends State<MealEditSheet> {
                                   : ValueKey(dish.key),
                           draft: d,
                           dish: dish,
+                          kcal: dishKcal[i],
                           onDraft: _set,
                         ),
                     ],

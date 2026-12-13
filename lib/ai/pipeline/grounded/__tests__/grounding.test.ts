@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserContext } from '@/lib/ai/types/user-context';
 
-const { mockMatchTopK } = vi.hoisted(() => ({
-  mockMatchTopK: vi.fn(),
+const { mockMatchCards } = vi.hoisted(() => ({
+  mockMatchCards: vi.fn(),
 }));
 
-vi.mock('@/lib/ai/matching/retrieve/top-k-cascade', () => ({
-  matchTopKPerIngredient: mockMatchTopK,
+vi.mock('@/lib/ai/matching/cards/retrieval', () => ({
+  MATCH_EXPIRED: 'expired',
+  matchCardCandidates: mockMatchCards,
 }));
 
 vi.mock('@/lib/ai/portion/ingredient-portion', () => ({
@@ -43,7 +44,7 @@ const userContext: UserContext = {
 };
 
 beforeEach(() => {
-  mockMatchTopK.mockImplementation(async (ingredients: unknown[]) =>
+  mockMatchCards.mockImplementation(async (ingredients: unknown[]) =>
     ingredients.map((_, ingredientIndex) => ({
       ingredientIndex,
       candidates: [],
@@ -86,8 +87,6 @@ describe('prepareGrounding vessel envelopes', () => {
       streamedMatching: createStreamedMatching({} as never, {} as never),
       traceContext: undefined,
       emit: vi.fn(),
-      topK: 3,
-      matchConcurrency: 2,
       vesselEnabled: true,
     });
 
@@ -122,8 +121,6 @@ describe('prepareGrounding vessel envelopes', () => {
       streamedMatching: createStreamedMatching({} as never, {} as never),
       traceContext: undefined,
       emit: vi.fn(),
-      topK: 3,
-      matchConcurrency: 2,
       vesselEnabled: false,
     });
 
@@ -153,7 +150,7 @@ describe('prepareGrounding part-vs-dish guard', () => {
       inediblePct: null,
       prompt: { name, nameEn: null, score: 1 },
     });
-    mockMatchTopK.mockImplementation(async (ingredients: unknown[]) =>
+    mockMatchCards.mockImplementation(async (ingredients: unknown[]) =>
       ingredients.map((_, ingredientIndex) => ({
         ingredientIndex,
         candidates: [
@@ -183,8 +180,6 @@ describe('prepareGrounding part-vs-dish guard', () => {
       streamedMatching: createStreamedMatching({} as never, {} as never),
       traceContext: undefined,
       emit: vi.fn(),
-      topK: 3,
-      matchConcurrency: 2,
       vesselEnabled: false,
     });
 
@@ -204,7 +199,7 @@ describe('prepareGrounding part-vs-dish guard', () => {
 describe('prepareGrounding matching deadline', () => {
   it('rejects a matching operation that never settles', async () => {
     vi.useFakeTimers();
-    mockMatchTopK.mockReturnValue(new Promise(() => {}));
+    mockMatchCards.mockReturnValue(new Promise(() => {}));
     const decomposition: MealDecompositionV2 = {
       isFood: true,
       mealSlot: 'lunch',
@@ -223,8 +218,6 @@ describe('prepareGrounding matching deadline', () => {
       streamedMatching: createStreamedMatching({} as never, {} as never),
       traceContext: undefined,
       emit: vi.fn(),
-      topK: 3,
-      matchConcurrency: 2,
       vesselEnabled: false,
     });
     const assertion = expect(pending).rejects.toMatchObject({

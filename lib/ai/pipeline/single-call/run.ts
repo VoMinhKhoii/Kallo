@@ -2,12 +2,7 @@ import { checkDecompositionLanguage } from '@/lib/ai/language/guard';
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
 import { createMatchingPrewarm } from '@/lib/ai/matching/match-ingredients';
 import { dropWholeDishRowsFromParts } from '@/lib/ai/matching/rank/part-vs-dish';
-import {
-  DEFAULT_K,
-  DEFAULT_MATCH_CONCURRENCY,
-} from '@/lib/ai/matching/retrieve/top-k-cascade';
 import { createStreamedMatching } from '@/lib/ai/matching/streamed-matching';
-import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import { isPortionVesselEnabled } from '@/lib/ai/pipeline/config/portion-vessel-flag';
 import {
   MATCHING_TIMEOUT_MS,
@@ -18,8 +13,9 @@ import {
   nonFoodResponse,
 } from '@/lib/ai/pipeline/contracts/failure';
 import type { V2PipelineDiagnostics } from '@/lib/ai/pipeline/grounded/orchestrator';
-import { withStageLogV2 } from '@/lib/ai/pipeline/grounded/stage-log';
 import { initV2BudgetAccounting } from '@/lib/ai/pipeline/telemetry/budget';
+import { withStageLog } from '@/lib/ai/pipeline/telemetry/stage-log';
+import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import { buildLlmStageTrace } from '@/lib/ai/pipeline/telemetry/trace';
 import type { GeminiClient } from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
@@ -93,7 +89,7 @@ export async function analyzeMealSingleCall(
   let languageRetries = 0;
 
   const ask = (userMessage: string): Promise<SingleCallAnswer> =>
-    withStageLogV2(
+    withStageLog(
       trace,
       'decomposition',
       1,
@@ -165,13 +161,8 @@ export async function analyzeMealSingleCall(
       estimates
     );
 
-    const flat = decomposition.mealItems.flatMap((dish) =>
-      dish.ingredients.map((ingredient) => ({
-        ingredient,
-        method: dish.cookingMethod,
-      }))
-    );
-    const matches = await withStageLogV2(
+    const flat = decomposition.mealItems.flatMap((dish) => dish.ingredients);
+    const matches = await withStageLog(
       trace,
       'matching',
       2,
@@ -179,12 +170,9 @@ export async function analyzeMealSingleCall(
       async () => {
         emit({ type: 'stage', stage: 'matching' });
         const matched = await withDeadline(
-          streamedMatching.match(
-            flat.map((entry) => entry.ingredient),
-            flat.map((entry) => entry.method),
-            { k: DEFAULT_K, concurrency: DEFAULT_MATCH_CONCURRENCY },
-            { deadlineAt: Date.now() + MATCHING_TIMEOUT_MS - 750 }
-          ),
+          streamedMatching.match(flat, {
+            deadlineAt: Date.now() + MATCHING_TIMEOUT_MS - 750,
+          }),
           MATCHING_TIMEOUT_MS
         );
         return dropWholeDishRowsFromParts(decomposition, matched);
@@ -216,7 +204,7 @@ export async function analyzeMealSingleCall(
     }
 
     emit({ type: 'stage', stage: 'estimating' });
-    const identities = await withStageLogV2(
+    const identities = await withStageLog(
       trace,
       'nutrition',
       3,
@@ -233,7 +221,7 @@ export async function analyzeMealSingleCall(
           deadlineAt: startedAt + 45_000,
         })
     );
-    const result = await withStageLogV2(
+    const result = await withStageLog(
       trace,
       'assembly',
       4,

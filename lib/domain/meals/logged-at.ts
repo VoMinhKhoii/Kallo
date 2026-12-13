@@ -5,6 +5,7 @@ import {
   getUtcDayRangeForLocalDate,
   getUtcInstantForLocalDate,
 } from '@/lib/core/date/local-day';
+import { assertDayHasStarted } from '@/lib/domain/meals/started-day';
 import { db } from '@/lib/infra/db/client';
 import { meals, pendingAnalyses } from '@/lib/infra/db/schema';
 
@@ -48,8 +49,8 @@ export async function stampLoggedAt(
   timezoneOffset: number,
   now = new Date()
 ): Promise<LoggedAtStamp> {
+  assertDayHasStarted(date, timezoneOffset, now);
   const clockTime = getUtcInstantForLocalDate(date, timezoneOffset, now);
-  // Today (or a future day): nothing on it can be later than now.
   if (!isPastDayKey(date, timezoneOffset, now)) {
     return { loggedAt: clockTime, isBackfilled: false };
   }

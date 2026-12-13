@@ -1,37 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
 import { encodePassword } from '../connect';
-import { readFingerprint, sampleIds } from '../fingerprint';
-
-describe('sampleIds', () => {
-  it('spreads ids evenly from min to max, endpoints included', () => {
-    const ids = sampleIds(1, 61_476);
-    expect(ids).toHaveLength(128);
-    expect(ids[0]).toBe(1);
-    expect(ids.at(-1)).toBe(61_476);
-    expect([...ids].sort((a, b) => a - b)).toEqual(ids);
-  });
-
-  it('deduplicates small ranges and handles an empty table', () => {
-    expect(sampleIds(5, 7)).toEqual([5, 6, 7]);
-    expect(sampleIds(0, -1)).toEqual([]);
-  });
-});
+import { readFingerprint } from '../fingerprint';
 
 describe('readFingerprint', () => {
-  it('serialises rows as JSON in key order, never by concatenation', async () => {
+  it('serialises catalog and card rows as JSON in key order without touching food_card_texts', async () => {
     const unsafe = vi.fn(async (query: string) => {
-      if (query.includes('min(id)')) return [{ min: 1, max: 9 }];
-      return [{ md5: 'x', n: '3', texts: '2' }];
+      if (query.includes('ORDER BY q.id')) return [{ md5: 'cat', n: '3' }];
+      return [{ md5: 'crd', n: '3' }];
     });
     const fp = await readFingerprint({ unsafe } as never);
     const queries = unsafe.mock.calls.map(([q]) => q as string);
 
     expect(queries[0]).toMatch(/to_jsonb\(q\)::text, E'\\n' ORDER BY q\.id/);
-    expect(queries[1]).toMatch(
-      /to_jsonb\(r\)::text, E'\\n'\s+ORDER BY r\.text_id, r\.food_composition_id/
-    );
-    expect(queries.some((q) => q.includes('id = ANY($1::int[])'))).toBe(true);
-    expect(fp).toMatchObject({ minTextId: 1, maxTextId: 9, catalogRows: 3 });
+    expect(queries[1]).toMatch(/to_jsonb\(c\)::text, E'\\n' ORDER BY c\.id/);
+    expect(queries.some((q) => q.includes('food_card_texts'))).toBe(false);
+    expect(fp).toEqual({
+      catalog: 'cat',
+      catalogRows: 3,
+      cards: 'crd',
+      cardRows: 3,
+    });
   });
 });
 

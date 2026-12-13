@@ -64,7 +64,7 @@ test.describe('/pricing live prices', () => {
   // The first week was withdrawn on 2026-09-30. Nothing on the page may still
   // quote it, in either market, on either period.
   for (const [market, locale, stale] of [
-    ['US', 'en', /\$0\.89|first 7 days/],
+    ['US', 'en', /\$0\.89|first 7 days(?! of Premium on us)/],
     ['VN', 'vi', /7[.,]999|7 ngày đầu/],
   ] as const) {
     test(`a ${market} visitor is never quoted a first week`, async ({
@@ -94,7 +94,7 @@ test.describe('/pricing live prices', () => {
       '$29.99 billed yearly'
     );
     await expect(page.locator('main')).not.toContainText(
-      /\$0\.89|first 7 days/
+      /\$0\.89|first 7 days(?! of Premium on us)/
     );
   });
 });

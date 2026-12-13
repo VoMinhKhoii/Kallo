@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'tom-thit',
     breakdownLead:
       'Trong tô mì Quảng tôm thịt, mì và thịt heo chiếm hơn một nửa trong 468 calo; đậu phộng rang thêm 51. Ở tô gà ta, cả cái bánh tráng mè bẻ vào là 174 calo, hơn một chén cơm.',
+    answers: [
+      {
+        question: '1 tô mì Quảng gà bao nhiêu calo?',
+        answer:
+          'Một tô mì Quảng gà ta khoảng 600 calo, chưa kể bánh tráng và trứng cút. Sợi mì là 340 calo, thịt gà 166, nước dùng 66. Bẻ thêm một cái bánh tráng mè (174 calo) thì lên khoảng 780; muốn nhẹ hơn, xin ít mì hoặc để bánh tráng lại.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “mì Quảng gà, ít mì, không bánh tráng”, Kallo lo phần còn lại.',
   },

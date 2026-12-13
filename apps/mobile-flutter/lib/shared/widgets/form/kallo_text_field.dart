@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import '../../../theme/calm_tokens.dart';
 
 /// The full-width text field (native pass, 2026-08-31): a 52pt full-round
-/// pill — white fill, hairline border, 18 left inset, 17pt input text and a
-/// 2px warm accent border when focused. Shape and metrics come from the
+/// pill — white fill, hairline border, 18 left inset, 17pt input text, focus
+/// per platform ([KalloFieldFocus]). Shape and metrics come from the
 /// app-level [InputDecorationTheme]; this wrapper pins the height and text
 /// style so call sites can't drift.
 class KalloTextField extends StatelessWidget {

@@ -1,8 +1,8 @@
-import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import {
   buildPipelineRunRow,
   writePipelineRun,
 } from '@/lib/ai/pipeline/telemetry/run-telemetry';
+import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import type { PipelineResult } from '@/lib/ai/types/result';
 import type { UserContext } from '@/lib/ai/types/user-context';
 import { safeError } from '@/lib/core/errors/safe-error';
@@ -60,27 +60,11 @@ export function recordSingleCallRun(args: {
           : []),
         ...(args.identityFailures.length > 0 ? ['identity_check_failed'] : []),
       ],
-      ambiguityFlagCounts: {},
-      rrf: {
-        rrfSampled: false,
-        rrfDisagreementCount: null,
-        rrfIngredientsObserved: null,
-        rrfMeasurementLatencyMs: null,
-      },
-      counters: {
-        preMatchAliasHits: 0,
-        cookedToRawFactorFires: 0,
-        densityEnvelopeFires: 0,
-        macroInconsistentFires: 0,
-        dbStateUnknownFires: 0,
-        retryStep2Count: 0,
-      },
+      macroInconsistentFires: 0,
       escalated: false,
-      cacheHitL4: false,
       retryCount: args.providerRetries,
       languageGuardMisfire: args.languageRetries > 0,
       languageRetryCount: args.languageRetries,
-      aliasFallbackFired: false,
       promptPersonalizationFields: PROMPT_PROFILE_FIELDS.filter(
         (field) => args.userContext[field]
       ),

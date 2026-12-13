@@ -73,6 +73,8 @@ export function EmailStep() {
   const waitingForCheck =
     requestConfigPending ||
     (turnstile.required && !turnstile.token && !turnstile.failed);
+  const checking =
+    waitingForCheck && isValid && !loading && !turnstile.interactive;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -97,8 +99,10 @@ export function EmailStep() {
           disabled={loading || waitingForCheck || !isValid}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-kallo-ink px-4 py-3 font-medium font-sans-display text-kallo-surface text-sm tracking-tight transition-all duration-200 hover:bg-kallo-ink-hover disabled:opacity-60"
         >
-          {loading && <Loader2 className="size-icon-inline animate-spin" />}
-          {t('sendCode')}
+          {(loading || checking) && (
+            <Loader2 className="size-icon-inline animate-spin" />
+          )}
+          {t(checking ? 'checking' : 'sendCode')}
         </button>
       </div>
     </form>

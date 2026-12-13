@@ -2,8 +2,8 @@ import '../../../../models/logging/streaming.dart';
 import '../../data/logging_keys.dart';
 import '../../data/logging_models.dart';
 import '../../data/stream_analysis_controller.dart';
-import '../format.dart';
 import '../meal_utils.dart' show isLikelyPartialDay;
+import '../rounding/rounded_rows.dart' show sumRounded;
 import 'feed_entries.dart';
 
 /// Everything the day's feed renders off, derived once per frame from the day
@@ -103,11 +103,7 @@ class FeedViewState {
         stream.analysisId != null &&
         pendingRemovalIds.contains(stream.analysisId);
 
-    final isStreaming =
-        streamIsForThisDay &&
-        stream.status != StreamStatus.idle &&
-        stream.status != StreamStatus.done &&
-        stream.status != StreamStatus.error;
+    final isStreaming = streamIsForThisDay && stream.isAnalyzing;
 
     // The completed-but-not-yet-confirmed answer, held in place as a morph of
     // the streaming card (built from the locally-held stream.result).
@@ -126,24 +122,16 @@ class FeedViewState {
         stream.cheatSpec != null &&
         !revealDiscarded;
 
-    final dailyCalories = round0(
-      persistedMeals.fold<double>(
-        0,
-        (s, m) => s + (m.nutrition.caloriesKcal ?? 0),
-      ),
+    final dailyCalories = sumRounded(
+      persistedMeals.map((m) => m.nutrition.caloriesKcal),
     );
-    final dailyProtein = round0(
-      persistedMeals.fold<double>(0, (s, m) => s + (m.nutrition.proteinG ?? 0)),
+    final dailyProtein = sumRounded(
+      persistedMeals.map((m) => m.nutrition.proteinG),
     );
-    final dailyCarbs = round0(
-      persistedMeals.fold<double>(
-        0,
-        (s, m) => s + (m.nutrition.carbohydrateG ?? 0),
-      ),
+    final dailyCarbs = sumRounded(
+      persistedMeals.map((m) => m.nutrition.carbohydrateG),
     );
-    final dailyFat = round0(
-      persistedMeals.fold<double>(0, (s, m) => s + (m.nutrition.fatG ?? 0)),
-    );
+    final dailyFat = sumRounded(persistedMeals.map((m) => m.nutrition.fatG));
 
     // Saved and staged meals read as ONE list, ordered by when they were
     // logged. Kept apart, confirming a staged meal moved its card out of the

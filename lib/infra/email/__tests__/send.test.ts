@@ -63,6 +63,7 @@ describe('sendEmail', () => {
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('CLOUDFLARE_EMAIL_API_TOKEN', 'test-token');
     vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', ACCOUNT_ID);
+    vi.stubEnv('RESEND_API_KEY', '');
     errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
     warnLog = vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
@@ -227,7 +228,12 @@ describe('sendEmail', () => {
 
     await expect(
       sendEmail({ to: 'a@b.co', message: MESSAGE })
-    ).rejects.toMatchObject({ code: 'INTERNAL' });
+    ).rejects.toMatchObject({
+      code: 'INTERNAL',
+      status: 500,
+      retryable: true,
+      name: 'EmailProviderUnreachableError',
+    });
   });
 
   it('fails loudly when the token is set but the account id is not', async () => {
@@ -311,6 +317,144 @@ describe('sendEmail', () => {
         skipped: false,
       });
       expect(warnLog).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('falling back to Resend', () => {
+    const RESEND_URL = 'https://api.resend.com/emails';
+    const throttled = () =>
+      apiResponse(429, {
+        success: false,
+        errors: [{ code: 10004, message: 'email.sending.error.throttled' }],
+        result: null,
+      });
+
+    beforeEach(() => {
+      vi.stubEnv('RESEND_API_KEY', 're_test');
+    });
+
+    it('sends through Resend when Cloudflare is over its quota', async () => {
+      fetchMock
+        .mockResolvedValueOnce(throttled())
+        .mockResolvedValueOnce(apiResponse(200, { id: 'resend-id' }));
+
+      const result = await sendEmail({ to: 'a@b.co', message: MESSAGE });
+
+      expect(result).toEqual({ id: 'resend-id', skipped: false });
+      const [url, init] = fetchMock.mock.calls[1];
+      expect(url).toBe(RESEND_URL);
+      expect(init?.headers).toMatchObject({
+        Authorization: 'Bearer re_test',
+        'Content-Type': 'application/json',
+      });
+      expect(init?.signal).toBeUndefined();
+      expect(JSON.parse(String(init?.body))).toEqual({
+        from: 'Kallo <notifications@mail.kallo.fit>',
+        to: ['a@b.co'],
+        reply_to: 'support@kallo.fit',
+        subject: 'Hi',
+        html: '<p>Hi</p>',
+        text: 'Hi',
+      });
+    });
+
+    it('sends through Resend when Cloudflare fails on its side', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response('<html>Bad gateway</html>', { status: 502 })
+        )
+        .mockResolvedValueOnce(apiResponse(200, { id: 'resend-id' }));
+
+      await expect(
+        sendEmail({ to: 'a@b.co', message: MESSAGE })
+      ).resolves.toEqual({ id: 'resend-id', skipped: false });
+    });
+
+    it('sends through Resend when Cloudflare cannot be reached', async () => {
+      fetchMock
+        .mockRejectedValueOnce(new TypeError('fetch failed'))
+        .mockResolvedValueOnce(apiResponse(200, { id: 'resend-id' }));
+
+      await expect(
+        sendEmail({ to: 'a@b.co', message: MESSAGE })
+      ).resolves.toEqual({ id: 'resend-id', skipped: false });
+    });
+
+    it('does not resend a request Cloudflare rejected as invalid', async () => {
+      fetchMock.mockResolvedValueOnce(
+        apiResponse(400, {
+          success: false,
+          errors: [{ code: 10001, message: 'invalid_request_schema' }],
+          result: null,
+        })
+      );
+
+      await expect(
+        sendEmail({ to: 'a@b.co', message: MESSAGE })
+      ).rejects.toMatchObject({ code: 'INTERNAL', status: 500 });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not resend to an address Cloudflare saw bounce', async () => {
+      fetchMock.mockResolvedValueOnce(
+        apiResponse(200, sent({ permanent_bounces: ['a@b.co'] }))
+      );
+
+      await expect(
+        sendEmail({ to: 'a@b.co', message: MESSAGE })
+      ).rejects.toMatchObject({ code: 'INTERNAL', status: 500 });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports a retryable error when both providers are throttled', async () => {
+      fetchMock.mockResolvedValueOnce(throttled()).mockResolvedValueOnce(
+        apiResponse(429, {
+          name: 'daily_quota_exceeded',
+          message: 'You have reached your daily email sending quota.',
+        })
+      );
+
+      await expect(
+        sendEmail({ to: 'a@b.co', message: MESSAGE })
+      ).rejects.toMatchObject({ retryable: true, status: 429 });
+      expect(errorLog).toHaveBeenCalledWith(
+        expect.stringContaining('daily_quota_exceeded')
+      );
+    });
+
+    describe('when time runs short', () => {
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+      });
+
+      it('gives Resend only what is left of the deadline', async () => {
+        fetchMock
+          .mockImplementationOnce(
+            () =>
+              new Promise((resolve) => {
+                setTimeout(
+                  () => resolve(throttled()),
+                  EMAIL_SEND_TIMEOUT_MS - 1000
+                );
+              })
+          )
+          .mockImplementationOnce(
+            () =>
+              new Promise((resolve) => {
+                setTimeout(
+                  () => resolve(apiResponse(200, { id: 'resend-id' })),
+                  2000
+                );
+              })
+          );
+
+        const result = sendEmail({ to: 'a@b.co', message: MESSAGE });
+        await vi.advanceTimersByTimeAsync(EMAIL_SEND_TIMEOUT_MS);
+
+        await expect(result).resolves.toEqual({ id: null, skipped: false });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(reportError).not.toHaveBeenCalled();
+      });
     });
   });
 });
