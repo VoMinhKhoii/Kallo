@@ -1,13 +1,10 @@
 'use client';
 
-import { Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { CheatMealActions } from '@/components/logging/feed/cheat/cheat-meal-actions';
 import { formatMacroOrNA } from '@/components/logging/feed/format-inline-nutrition';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
-import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import { formatTime } from '@/lib/core/date/format-time';
 import { activeAnchorLabel } from '@/lib/domain/cheat/slider-nutrition';
@@ -21,19 +18,6 @@ interface CheatMealCardProps {
 
 export function CheatMealCard({ meal, onDelete }: CheatMealCardProps) {
   const t = useTranslations('logging.cheatMealCard');
-  const saved = useTranslations('logging.persistedMealCard');
-  const common = useTranslations('common');
-  const [removing, setRemoving] = useState(false);
-  const menuItems = onDelete
-    ? [
-        {
-          label: saved('remove'),
-          icon: Trash2,
-          danger: true,
-          onSelect: () => setRemoving(true),
-        },
-      ]
-    : [];
   const locale = useLocale();
   const persisted = meal.cheatSliders;
   const rows: { key: string; label: string; value: string }[] = persisted
@@ -67,7 +51,10 @@ export function CheatMealCard({ meal, onDelete }: CheatMealCardProps) {
       />
       <SavedMealSurface
         meal={meal}
-        menuItems={menuItems}
+        onDelete={onDelete}
+        renderActions={(menuItems) => (
+          <CheatMealActions meal={meal} menuItems={menuItems} />
+        )}
         toggleLabel={t('toggleDetails')}
         details={
           rows.length > 0 ? (
@@ -84,19 +71,6 @@ export function CheatMealCard({ meal, onDelete }: CheatMealCardProps) {
           ) : null
         }
       />
-      <CheatMealActions meal={meal} menuItems={menuItems} />
-      {onDelete && (
-        <ConfirmDialog
-          open={removing}
-          onOpenChange={setRemoving}
-          title={saved('removeConfirmTitle')}
-          description={saved('removeConfirmDescription')}
-          confirmLabel={saved('remove')}
-          cancelLabel={common('cancel')}
-          tone="destructive"
-          onConfirm={onDelete}
-        />
-      )}
     </motion.article>
   );
 }

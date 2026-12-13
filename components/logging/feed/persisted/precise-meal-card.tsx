@@ -1,14 +1,12 @@
 'use client';
 
-import { Pencil, Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { MealCardActionBar } from '@/components/logging/feed/action-bar/meal-card-action-bar';
-import type { MealCardMenuItem } from '@/components/logging/feed/meal-edit/meal-card-menu-button';
+import { DishNutritionRow } from '@/components/logging/feed/meal-card/dish-nutrition-row';
 import { MealEditDialog } from '@/components/logging/feed/meal-edit/meal-edit-dialog';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
-import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import { formatTime } from '@/lib/core/date/format-time';
 import {
   draftFromPersisted,
@@ -18,7 +16,6 @@ import {
   NUTRITION_ROW_KEYS,
   roundRowsToTotal,
 } from '@/lib/domain/meals/rounded-rows';
-import { DishNutritionRow } from '../meal-entry/dish-nutrition-row';
 import type { PersistedMealCardProps } from './persisted-meal-card';
 import { RefineField } from './refine-field';
 import { SavedMealSurface } from './saved-meal-surface';
@@ -32,11 +29,8 @@ export function PrecisePersistedMealCard({
 }: PersistedMealCardProps) {
   const t = useTranslations('logging.persistedMealCard');
   const tEdit = useTranslations('logging.mealEdit');
-  const tLogging = useTranslations('logging');
-  const tCommon = useTranslations('common');
   const locale = useLocale();
   const [isEditing, setIsEditing] = useState(false);
-  const [isRemoving, setIsRemoving] = useState(false);
   // "Fix with words" from the always-visible action row — opens the refine
   // input directly.
   const [isRefineOpen, setIsRefineOpen] = useState(false);
@@ -64,30 +58,6 @@ export function PrecisePersistedMealCard({
     NUTRITION_ROW_KEYS
   );
 
-  // Edit and Remove live in the card's menus — its ⋯ and a right-click (or a
-  // press and hold on touch) — not as icons in the row under it.
-  const menuItems: MealCardMenuItem[] = [
-    ...(canEdit
-      ? [
-          {
-            label: tLogging('edit'),
-            icon: Pencil,
-            onSelect: () => setIsEditing(true),
-          },
-        ]
-      : []),
-    ...(onDelete
-      ? [
-          {
-            label: t('remove'),
-            icon: Trash2,
-            danger: true,
-            onSelect: () => setIsRemoving(true),
-          },
-        ]
-      : []),
-  ];
-
   return (
     <motion.article
       initial={{ opacity: 0 }}
@@ -108,7 +78,25 @@ export function PrecisePersistedMealCard({
 
       <SavedMealSurface
         meal={meal}
-        menuItems={menuItems}
+        onEdit={canEdit ? () => setIsEditing(true) : undefined}
+        onDelete={onDelete}
+        renderActions={(menuItems) => (
+          <div className="mt-0.5">
+            <MealCardActionBar
+              mealId={meal.id}
+              mealName={meal.rawInput}
+              totalKcal={meal.nutrition.caloriesKcal ?? null}
+              share={meal.share}
+              canShare={canShare}
+              isRefineOpen={isRefineOpen}
+              onLogAgain={onLogAgain}
+              onRefineToggle={
+                refine ? () => setIsRefineOpen((prev) => !prev) : undefined
+              }
+              menuItems={menuItems}
+            />
+          </div>
+        )}
         toggleLabel={t('toggleDetails')}
         details={
           dishes.length > 0 ? (
@@ -143,22 +131,6 @@ export function PrecisePersistedMealCard({
         )}
       </SavedMealSurface>
 
-      <div className="mt-0.5">
-        <MealCardActionBar
-          mealId={meal.id}
-          mealName={meal.rawInput}
-          totalKcal={meal.nutrition.caloriesKcal ?? null}
-          share={meal.share}
-          canShare={canShare}
-          isRefineOpen={isRefineOpen}
-          onLogAgain={onLogAgain}
-          onRefineToggle={
-            refine ? () => setIsRefineOpen((prev) => !prev) : undefined
-          }
-          menuItems={menuItems}
-        />
-      </div>
-
       {canEdit && onUpdate && (
         <MealEditDialog
           open={isEditing}
@@ -173,18 +145,6 @@ export function PrecisePersistedMealCard({
               return;
             await onUpdate(changes);
           }}
-        />
-      )}
-      {onDelete && (
-        <ConfirmDialog
-          open={isRemoving}
-          onOpenChange={setIsRemoving}
-          title={t('removeConfirmTitle')}
-          description={t('removeConfirmDescription')}
-          confirmLabel={t('remove')}
-          cancelLabel={tCommon('cancel')}
-          tone="destructive"
-          onConfirm={onDelete}
         />
       )}
     </motion.article>

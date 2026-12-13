@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CardDisclosureButton } from '@/components/logging/feed/card-disclosure-button';
+import { MealLegend } from '@/components/logging/feed/meal-card/meal-legend';
 import { MealCardContextMenu } from '@/components/logging/feed/meal-edit/meal-card-context-menu';
 import {
   MealCardMenuButton,
@@ -30,7 +31,6 @@ import {
   deriveQuantityEdits,
   draftTotals,
 } from '@/lib/domain/meals/quantity-recalculation';
-import { MealLegend } from '../persisted/meal-legend';
 
 interface MealEntryProps {
   message: ChatMessage;

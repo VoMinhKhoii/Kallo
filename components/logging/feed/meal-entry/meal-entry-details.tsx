@@ -1,11 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { DishNutritionRow } from '@/components/logging/feed/meal-card/dish-nutrition-row';
 import { MealEntryItem } from '@/components/logging/feed/meal-entry/meal-entry-item';
 import { PortionAssumptionLine } from '@/components/logging/feed/meal-entry/portion/portion-assumption-line';
 import type { MacroBreakdown, MealItem } from '@/lib/core/types/meal';
 import { MACRO_KEYS, roundRowsToTotal } from '@/lib/domain/meals/rounded-rows';
-import { DishNutritionRow } from './dish-nutrition-row';
 
 interface MealEntryDetailsProps {
   items: MealItem[];

@@ -2,8 +2,8 @@
 
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
+import { DishNutritionRow } from '@/components/logging/feed/meal-card/dish-nutrition-row';
 import type { MealItem } from '@/lib/core/types/meal';
-import { DishNutritionRow } from './dish-nutrition-row';
 
 interface MealEntryItemProps {
   item: MealItem;

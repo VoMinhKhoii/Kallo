@@ -16,11 +16,11 @@ vi.mock('@/components/billing/premium-guard-provider', () => ({
   }),
 }));
 
-function renderCard(meal: PersistedMeal) {
+function renderCard(meal: PersistedMeal, onDelete?: () => void) {
   const queryClient = new QueryClient();
   return render(
     <QueryClientProvider client={queryClient}>
-      <PersistedMealCard meal={meal} />
+      <PersistedMealCard meal={meal} onDelete={onDelete} />
     </QueryClientProvider>
   );
 }
@@ -105,6 +105,19 @@ const mealWithUnknownMacros: PersistedMeal = {
 };
 
 describe('PersistedMealCard', () => {
+  it('keeps the precise meal until removal is confirmed in the shared menu', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    renderCard(mealWithUnknownMacros, onDelete);
+    for (const choice of ['cancel', 'remove']) {
+      fireEvent.contextMenu(screen.getByText(/P N\/A/));
+      await user.click(await screen.findByRole('menuitem', { name: 'remove' }));
+      expect(onDelete).not.toHaveBeenCalled();
+      await user.click(await screen.findByRole('button', { name: choice }));
+    }
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
   it('rounds expanded dishes to the same calories as the saved legend', async () => {
     const user = userEvent.setup();
     const meal = mealWithUnknownMacros;

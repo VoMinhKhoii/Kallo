@@ -1,6 +1,10 @@
 import { useLocale } from 'next-intl';
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
+  formatLocalizedCaloriesOrNA,
+  formatMacroOrNA,
+} from '@/components/logging/feed/format-inline-nutrition';
+import {
   COMPOSITION_COLORS,
   COMPOSITION_ICONS,
   COMPOSITION_KEYS,
@@ -9,10 +13,6 @@ import {
 import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import { cn } from '@/lib/core/ui/cn';
-import {
-  formatCaloriesOrNA,
-  formatMacroOrNA,
-} from '../format-inline-nutrition';
 
 interface MealLegendProps {
   nutrition: Pick<
@@ -101,7 +101,7 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
           )}
         >
           {approximate && kcal != null ? '≈ ' : ''}
-          {formatCaloriesOrNA(kcal, locale)}
+          {formatLocalizedCaloriesOrNA(kcal, locale)}
         </span>
       </div>
     </div>

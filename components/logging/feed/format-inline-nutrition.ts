@@ -14,12 +14,15 @@ export function formatMacroOrNA(value: number | null): string {
 }
 
 /** Nullable calorie formatter for persisted cards — renders `N/A` when absent. */
-export function formatCaloriesOrNA(
+export function formatCaloriesOrNA(value: number | null): string {
+  return value == null ? 'N/A' : formatCaloriesValue(value);
+}
+
+export function formatLocalizedCaloriesOrNA(
   value: number | null,
-  locale?: string
+  locale: string
 ): string {
-  if (value == null) return 'N/A';
-  return locale
-    ? `${formatLocalizedNumber(Math.round(value), locale)} kcal`
-    : formatCaloriesValue(value);
+  return value == null
+    ? 'N/A'
+    : `${formatLocalizedNumber(Math.round(value), locale)} kcal`;
 }

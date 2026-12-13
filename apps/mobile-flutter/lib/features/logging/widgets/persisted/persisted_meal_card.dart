@@ -8,14 +8,16 @@ import '../../../../theme/kallo_motion.dart';
 import '../../logic/logging_spacing.dart';
 import '../../logic/meal_edit/meal_edit_sources.dart';
 import '../actions/confirm_meal_removal.dart';
+import '../actions/meal_card_shortcuts.dart';
 import '../actions/meal_hold_menu.dart';
 import '../actions/swipe_to_remove.dart';
 import '../cheat/cheat_meal_actions.dart';
-import '../cheat/cheat_meal_shortcuts.dart';
+import '../cheat/cheat_meal_expanded_details.dart';
 import '../meal_edit/meal_edit_sheet.dart';
 import '../turn/turn_header.dart';
 import 'persisted_meal_actions.dart';
 import 'persisted_meal_card_content.dart';
+import 'persisted_meal_expanded_details.dart';
 
 class PersistedMealCard extends ConsumerStatefulWidget {
   const PersistedMealCard({
@@ -135,8 +137,12 @@ class _PersistedMealCardState extends ConsumerState<PersistedMealCard>
           (g) => g.ingredients.any((i) => i.estimatedGrams != null),
         );
 
-    // No bottom margin: the feed's list separator owns the gap to the next
-    // card, so a card never adds spacing of its own.
+    final details = switch (meal.isCheat) {
+      false => PersistedMealExpandedDetails(meal: meal),
+      true when meal.hasCheatDetails => CheatMealExpandedDetails(meal: meal),
+      true => null,
+    };
+    final remove = widget.onRemove == null ? null : _confirmRemove;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -150,18 +156,19 @@ class _PersistedMealCardState extends ConsumerState<PersistedMealCard>
             final card = MealHoldMenu(
               removeLabel: 'logging.remove'.tr(),
               onEdit: canEdit ? _openEditor : null,
-              onRemove: widget.onRemove == null ? null : _confirmRemove,
+              onRemove: remove,
               child: PersistedMealCardContent(
                 meal: meal,
+                details: details,
                 curvedExpand: _curvedExpand,
                 onToggle: _toggle,
                 borderRadius: radius,
               ),
             );
             if (!meal.isCheat) return card;
-            return CheatMealShortcuts(
-              onToggle: meal.hasCheatDetails ? _toggle : null,
-              onRemove: widget.onRemove == null ? null : _confirmRemove,
+            return MealCardShortcuts(
+              onToggle: details != null ? _toggle : null,
+              onRemove: remove,
               radius: radius,
               child: card,
             );

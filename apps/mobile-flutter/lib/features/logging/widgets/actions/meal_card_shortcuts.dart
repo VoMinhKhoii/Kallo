@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 
 import '../../../../theme/kallo_colors.dart';
 
-class CheatMealShortcuts extends StatelessWidget {
-  const CheatMealShortcuts({
+class MealCardShortcuts extends StatelessWidget {
+  const MealCardShortcuts({
     super.key,
     required this.child,
     required this.radius,

@@ -9,14 +9,13 @@ import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/logging_models.dart';
 import '../../logic/format.dart';
-import '../cheat/cheat_meal_expanded_details.dart';
 import 'persisted_meal_chevron_toggle.dart';
-import 'persisted_meal_expanded_details.dart';
 
 class PersistedMealCardContent extends StatelessWidget {
   const PersistedMealCardContent({
     super.key,
     required this.meal,
+    required this.details,
     required this.curvedExpand,
     required this.onToggle,
     this.borderRadius = const BorderRadius.all(
@@ -25,6 +24,7 @@ class PersistedMealCardContent extends StatelessWidget {
   });
 
   final PersistedMeal meal;
+  final Widget? details;
 
   /// The disclosure's single eased progress 0→1. EVERYTHING that moves when
   /// the card opens rides this one animation — the chevron's rotation, the
@@ -46,7 +46,6 @@ class PersistedMealCardContent extends StatelessWidget {
       fat: n.fatG,
     ));
 
-    final hasDetails = !meal.isCheat || meal.hasCheatDetails;
     final kcal = fmtKcal(n.caloriesKcal, locale: localeOf(context));
     return Container(
       padding: LoggingSpacing.card,
@@ -67,18 +66,18 @@ class PersistedMealCardContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Semantics(
-            button: meal.isCheat && hasDetails ? true : null,
+            button: meal.isCheat && details != null ? true : null,
             label:
                 meal.isCheat
                     ? [
                       'logging.cheatMealCard.badge'.tr(),
-                      if (hasDetails)
+                      if (details != null)
                         'logging.cheatMealCard.toggleDetails'.tr(),
                     ].join(', ')
                     : null,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: hasDetails ? onToggle : null,
+              onTap: details != null ? onToggle : null,
               child: MealBlock(
                 title: meal.rawInput,
                 titleMaxLines: 4,
@@ -94,26 +93,23 @@ class PersistedMealCardContent extends StatelessWidget {
                 kcalLabel:
                     meal.isCheat && n.caloriesKcal != null ? '≈ $kcal' : kcal,
                 kcalPlacement: MealBlockKcal.legendTrailing,
-                compactLegend: meal.isCheat,
+                compactNutrition: meal.isCheat,
                 titleTrailing:
-                    !hasDetails
+                    details == null
                         ? null
                         : PersistedMealChevronToggle(
                           expand: curvedExpand,
                           onTap: onToggle,
                         ),
                 middle:
-                    !hasDetails
+                    details == null
                         ? null
                         : SizeTransition(
                           sizeFactor: curvedExpand,
                           alignment: Alignment.topCenter,
                           child: FadeTransition(
                             opacity: curvedExpand,
-                            child:
-                                meal.isCheat
-                                    ? CheatMealExpandedDetails(meal: meal)
-                                    : PersistedMealExpandedDetails(meal: meal),
+                            child: details,
                           ),
                         ),
               ),

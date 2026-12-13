@@ -1,8 +1,8 @@
 import { useLocale } from 'next-intl';
 import {
-  formatCaloriesOrNA,
+  formatLocalizedCaloriesOrNA,
   formatMacroOrNA,
-} from '../format-inline-nutrition';
+} from '@/components/logging/feed/format-inline-nutrition';
 
 interface DishNutritionRowProps {
   name: string;
@@ -31,7 +31,7 @@ export function DishNutritionRow({
             <span className="min-w-[47px]">F:{formatMacroOrNA(fat)}</span>
           </span>
           <span className="min-w-[74px] whitespace-nowrap text-right">
-            {formatCaloriesOrNA(calories, locale)}
+            {formatLocalizedCaloriesOrNA(calories, locale)}
           </span>
         </span>
       </span>

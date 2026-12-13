@@ -37,10 +37,6 @@ class MacroLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries = [
-      for (final key in kCompositionKeys)
-        if (gramLabels[key] != null) _entry(key, gramLabels[key]!),
-    ];
     // Macros alone (the meal edit sheet): three equal columns, each figure
     // centred in its own, so the space either side of every figure is the
     // same and their positions never move with the numbers (the owner's
@@ -62,40 +58,37 @@ class MacroLegend extends StatelessWidget {
         ],
       );
     }
-    final children = <Widget>[
-      if (leading != null) leading!,
-      ...entries,
-      if (trailing != null) trailing!,
-    ];
     return LayoutBuilder(
       builder: (context, bounds) {
+        final spacing = compact ? KalloSpacing.sp2 : KalloSpacing.sp3;
         final width = macroLegendWidth(
           context,
           gramLabels: gramLabels,
           leading: leading,
           trailing: trailing,
-          childCount: children.length,
-          spacing: compact ? KalloSpacing.sp2 : KalloSpacing.sp3,
+          spacing: spacing,
         );
+        final fits = width <= bounds.maxWidth;
+        final entries = [
+          for (final key in kCompositionKeys)
+            if (gramLabels[key] case final label?)
+              _entry(key, label, showIcon: !compact || fits),
+        ];
+        final children = <Widget>[
+          if (leading != null) leading!,
+          ...entries,
+          if (trailing != null) trailing!,
+        ];
         if (compact) {
           return Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: KalloSpacing.sp2,
+            spacing: spacing,
             runSpacing: 6,
-            children:
-                width <= bounds.maxWidth
-                    ? children
-                    : [
-                      if (leading != null) leading!,
-                      for (final key in kCompositionKeys)
-                        if (gramLabels[key] case final label?)
-                          Text(label, style: dashCaption()),
-                      if (trailing != null) trailing!,
-                    ],
+            children: children,
           );
         }
-        if (width > bounds.maxWidth && (leading != null || trailing != null)) {
+        if (!fits && (leading != null || trailing != null)) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -119,16 +112,16 @@ class MacroLegend extends StatelessWidget {
     );
   }
 
-  Widget _entry(String key, String label) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(kMacroIcons[key], size: 14, color: kCompositionColors[key]),
-      const SizedBox(width: 4),
-      // Caption, not Meta. This legend is three icon+figure pairs and a kcal
-      // total on ONE line: at Meta it measured ~253pt of legend plus a ~70pt
-      // kcal, which does not fit a 320pt phone's card. The tier exists for
-      // exactly this — a compact component the secondary size visibly breaks.
-      Text(label, style: dashCaption()),
-    ],
-  );
+  Widget _entry(String key, String label, {bool showIcon = true}) {
+    final text = Text(label, style: dashCaption());
+    if (!showIcon) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(kMacroIcons[key], size: 14, color: kCompositionColors[key]),
+        const SizedBox(width: 4),
+        text,
+      ],
+    );
+  }
 }
