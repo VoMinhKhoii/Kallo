@@ -1,6 +1,8 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useLocale } from 'next-intl';
+import { useMemo } from 'react';
 import { useDebouncedValue } from '@/hooks/ui/use-debounced-value';
 import type {
   IngredientSearchResponse,
@@ -23,6 +25,7 @@ async function fetchIngredients(q: string): Promise<IngredientSearchResult[]> {
 
 export function useIngredientSearch(query: string, enabled: boolean) {
   const typed = query.trim();
+  const locale = useLocale();
   const q = useDebouncedValue(typed, DEBOUNCE_MS);
 
   const { data, isFetching, isError } = useQuery({
@@ -33,10 +36,22 @@ export function useIngredientSearch(query: string, enabled: boolean) {
     placeholderData: keepPreviousData,
   });
 
+  const isForEarlierQuery = data !== undefined && data.query !== typed;
+  const waiting = typed !== q || isForEarlierQuery;
+  const results = useMemo(
+    () =>
+      locale === 'en'
+        ? data?.results.map((row) =>
+            row.displayNameEn ? { ...row, preferEnglish: true } : row
+          )
+        : data?.results,
+    [data, locale]
+  );
   return {
-    data: data?.results,
-    isFetching,
-    isError,
-    isForEarlierQuery: data !== undefined && data.query !== typed,
+    data: isForEarlierQuery ? undefined : results,
+    shownQuery: typed,
+    isFetching: isFetching || waiting,
+    isError: !waiting && isError,
+    isForEarlierQuery,
   };
 }

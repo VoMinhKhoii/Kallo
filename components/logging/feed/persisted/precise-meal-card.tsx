@@ -14,6 +14,10 @@ import {
   draftFromPersisted,
   persistedEditFrom,
 } from '@/lib/domain/meals/meal-edit/meal-edit-sources';
+import {
+  NUTRITION_ROW_KEYS,
+  roundRowsToTotal,
+} from '@/lib/domain/meals/rounded-rows';
 import { DishNutritionRow } from '../meal-entry/dish-nutrition-row';
 import type { PersistedMealCardProps } from './persisted-meal-card';
 import { RefineField } from './refine-field';
@@ -53,6 +57,12 @@ export function PrecisePersistedMealCard({
   // split — so hide "Fix with words" on a fractional meal (the edit dialog
   // still works for tweaking the share).
   const refine = isFractional ? undefined : onRefine;
+  const dishes = [...meal.mealItemGroups].sort((a, b) => a.order - b.order);
+  const shown = roundRowsToTotal(
+    dishes.map((dish) => dish.nutrition),
+    meal.nutrition,
+    NUTRITION_ROW_KEYS
+  );
 
   // Edit and Remove live in the card's menus — its ⋯ and a right-click (or a
   // press and hold on touch) — not as icons in the row under it.
@@ -101,20 +111,18 @@ export function PrecisePersistedMealCard({
         menuItems={menuItems}
         toggleLabel={t('toggleDetails')}
         details={
-          meal.mealItemGroups.length > 0 ? (
+          dishes.length > 0 ? (
             <div className="mt-3 border-kallo-border/50 border-t pt-3">
-              {[...meal.mealItemGroups]
-                .sort((a, b) => a.order - b.order)
-                .map(({ name, order, nutrition }) => (
-                  <DishNutritionRow
-                    key={order}
-                    name={name}
-                    protein={nutrition.proteinG}
-                    carbs={nutrition.carbohydrateG}
-                    fat={nutrition.fatG}
-                    calories={nutrition.caloriesKcal}
-                  />
-                ))}
+              {dishes.map(({ name, order }, index) => (
+                <DishNutritionRow
+                  key={order}
+                  name={name}
+                  protein={shown[index].proteinG}
+                  carbs={shown[index].carbohydrateG}
+                  fat={shown[index].fatG}
+                  calories={shown[index].caloriesKcal}
+                />
+              ))}
             </div>
           ) : null
         }

@@ -178,7 +178,9 @@ export async function POST(request: NextRequest) {
   if (step4.result) {
     const meal = toParsedMeal(step4.result);
     const hasNutrition = meal.items?.some(
-      (item) => item.macros.calories !== 0 || item.macros.protein !== 0
+      (item) =>
+        Math.round(item.macros.calories) !== 0 ||
+        Math.round(item.macros.protein) !== 0
     );
     trace.nullNutritionGuard = {
       parsedMeal: meal,

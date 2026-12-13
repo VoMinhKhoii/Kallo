@@ -5,14 +5,19 @@
 // Pure — the search enrichment feeds it rows; the rules live here alone so the
 // web and mobile pickers can never disagree about a label.
 
+import { SOURCE_USDA } from '@/lib/ai/matching/match-constants';
 import { isPlainRice } from '@/lib/ai/portion/data/rice-bowls';
 import { pieceKindFromFoodGroup } from '@/lib/ai/portion/vessel/piece';
+import { DISPLAY_NAME_OVERRIDES } from '@/lib/domain/ingredients/display/display-overrides';
 import type {
   IngredientStateLabel,
   IngredientVesselHint,
 } from '@/lib/domain/logging/manual-logging';
 
 export interface CardDisplayInput {
+  id?: string;
+  sourceId?: number | null;
+  namesVi?: string[] | null;
   /** The row's own name (Vietnamese), used only to read the food's kind. */
   namePrimary: string;
   /** `vietnamese_food_composition.type_en` — the food group. */
@@ -26,6 +31,7 @@ export interface CardDisplayInput {
 }
 
 export interface CardDisplayFields {
+  displayNameVi: string | null;
   displayNameEn: string | null;
   stateLabel: IngredientStateLabel | null;
   brand: string | null;
@@ -106,12 +112,28 @@ const STATE_GROUPS = [
 export function cardDisplayFields(input: CardDisplayInput): CardDisplayFields {
   const brand = input.brand?.trim() || null;
   const stateLabel = input.food && !brand ? stateLabelOf(input) : null;
+  const override = input.id ? DISPLAY_NAME_OVERRIDES[input.id] : undefined;
   return {
-    displayNameEn: input.food ? cleanCardFoodName(input.food) : null,
+    displayNameVi: override?.vi ?? cardVietnameseName(input, brand),
+    displayNameEn:
+      override?.en ?? (input.food ? cleanCardFoodName(input.food) : null),
     stateLabel,
     brand,
     vessel: vesselHintOf(input, stateLabel),
   };
+}
+
+const BRAND_WORDS =
+  /\b(pepsi|coca|coke|7 ?up|sprite|fanta|mirinda|milo|oreo|nutella)\b/i;
+
+function cardVietnameseName(
+  input: CardDisplayInput,
+  brand: string | null
+): string | null {
+  if (!input.food || input.sourceId !== SOURCE_USDA) return null;
+  const names = (input.namesVi ?? []).map((n) => n.trim()).filter(Boolean);
+  const name = brand ? names[0] : names.find((n) => !BRAND_WORDS.test(n));
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : null;
 }
 
 /**

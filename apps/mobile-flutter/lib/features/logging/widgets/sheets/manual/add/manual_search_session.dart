@@ -8,11 +8,6 @@ import '../../../../../../models/nutrition/ingredient.dart';
 /// The search fetch for one query.
 typedef ManualSearchResults = AsyncValue<List<IngredientSearchResult>>;
 
-/// The add sheet's search, kept above its page swap so a trip to a food's page
-/// and back keeps it: the field's text, the [query] it settles into 300 ms
-/// after the last keystroke, and the last results that arrived — held on
-/// screen while the next query loads, so typing a letter doesn't blank the
-/// list. Notifies when the query settles.
 class ManualSearchSession extends ChangeNotifier {
   ManualSearchSession() {
     field.addListener(_typed);
@@ -21,32 +16,30 @@ class ManualSearchSession extends ChangeNotifier {
   final TextEditingController field = TextEditingController();
   Timer? _debounce;
   String _query = '';
-  ({String query, List<IngredientSearchResult> results})? _last;
+  String _text = '';
 
-  /// The query the results are fetched for.
   String get query => _query;
 
   void _typed() {
+    final text = field.text.trim();
+    if (_text == text) return;
+    _text = text;
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () {
-      _query = field.text.trim();
-      notifyListeners();
-    });
+    if (text != _query) {
+      _debounce = Timer(const Duration(milliseconds: 300), () {
+        _query = text;
+        notifyListeners();
+      });
+    }
+    notifyListeners();
   }
 
-  /// What the list shows for [results] — the fetch for [query]: those, or,
-  /// while they load, the last results that arrived under their own query.
   ({String query, ManualSearchResults results}) shown(
     ManualSearchResults results,
-  ) {
-    if (results.valueOrNull case final list?) {
-      _last = (query: _query, results: list);
-    }
-    final held = results.isLoading ? _last : null;
-    return held == null
-        ? (query: _query, results: results)
-        : (query: held.query, results: AsyncData(held.results));
-  }
+  ) => (
+    query: _text,
+    results: _text == _query ? results : const AsyncLoading(),
+  );
 
   @override
   void dispose() {

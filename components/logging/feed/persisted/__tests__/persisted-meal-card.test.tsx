@@ -105,6 +105,25 @@ const mealWithUnknownMacros: PersistedMeal = {
 };
 
 describe('PersistedMealCard', () => {
+  it('rounds expanded dishes to the same calories as the saved legend', async () => {
+    const user = userEvent.setup();
+    const meal = mealWithUnknownMacros;
+    const dish = meal.mealItemGroups[0];
+    renderCard({
+      ...meal,
+      nutrition: { ...meal.nutrition, caloriesKcal: 201 },
+      mealItemGroups: [0, 1].map((order) => ({
+        ...dish,
+        order,
+        nutrition: { ...dish.nutrition, caloriesKcal: 100.4 },
+      })),
+    });
+    await user.click(screen.getByRole('button', { name: 'toggleDetails' }));
+    expect(await screen.findByText('101 kcal')).toBeVisible();
+    expect(screen.getByText('100 kcal')).toBeVisible();
+    expect(screen.getByText('201 kcal')).toBeVisible();
+  });
+
   it('lets the IME finish a correction before submitting it', () => {
     const onRefine = vi.fn();
     render(<RefineField meal={mealWithUnknownMacros} onRefine={onRefine} />);

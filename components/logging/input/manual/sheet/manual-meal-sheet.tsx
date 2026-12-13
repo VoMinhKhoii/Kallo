@@ -8,6 +8,7 @@ import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-head
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import type { ManualSheetItem } from '@/lib/domain/logging/manual-display';
 import {
+  ingredientName,
   MANUAL_NAME_MAX,
   manualMealTitle,
 } from '@/lib/domain/logging/manual-logging';
@@ -91,7 +92,7 @@ export function ManualMealSheet({
                 meal.items.length
                   ? manualMealTitle(
                       undefined,
-                      meal.items.map((item) => item.ingredient.namePrimary)
+                      meal.items.map((item) => ingredientName(item.ingredient))
                     )
                   : t('mealNameEmpty')
               }

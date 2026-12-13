@@ -102,6 +102,18 @@ const mystery = {
   'per100g': {'caloriesKcal': null, 'proteinG': 4.1},
 };
 
+const cola = {
+  'id': 'usda_14148_raw',
+  'namePrimary': 'Đồ uống có ga, cola, thông thường',
+  'nameEn': 'Carbonated beverage, cola, contains caffeine',
+  'state': 'raw',
+  'displayNameEn': 'Regular cola',
+  'displayNameVi': 'Nước ngọt cola',
+  'stateLabel': null,
+  'vessel': {'family': 'cup', 'dishClass': 'drink'},
+  'per100g': {'caloriesKcal': 37, 'carbohydrateG': 9.6},
+};
+
 /// A name long enough to wrap on any phone.
 const longName = {
   'id': 'fct-long',
@@ -187,6 +199,8 @@ class FakeManualApi extends ApiClient {
               ? [chickenRaw, chickenStewed]
               : q.contains('lá mơ')
               ? [mystery]
+              : q.contains('cola')
+              ? [cola]
               : q.contains('bánh mì')
               ? [longName]
               : q.contains('food')
