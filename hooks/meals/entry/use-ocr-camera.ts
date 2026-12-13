@@ -2,60 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
-  OcrCameraCapabilities,
   OcrCameraDevice,
   OcrCameraError,
-  OcrCameraResolution,
 } from '@/lib/domain/nutrition/ocr/camera-types';
 
-type ExtendedCapabilities = MediaTrackCapabilities & {
-  torch?: boolean;
-  focusMode?: string[];
-};
-type ExtendedSettings = MediaTrackSettings & { focusMode?: string };
-type ExtendedConstraint = MediaTrackConstraintSet & {
-  torch?: boolean;
-  focusMode?: string;
-};
-
-const EMPTY_CAPABILITIES: OcrCameraCapabilities = {
-  torch: false,
-  focusModes: [],
-  resolutions: [],
-};
-
-function supportedResolutions(
-  capabilities: MediaTrackCapabilities
-): OcrCameraResolution[] {
-  const width = capabilities.width;
-  const height = capabilities.height;
-  if (
-    !width ||
-    width.min === undefined ||
-    width.max === undefined ||
-    !height ||
-    height.min === undefined ||
-    height.max === undefined
-  ) {
-    return [];
-  }
-  const minWidth = width.min;
-  const maxWidth = width.max;
-  const minHeight = height.min;
-  const maxHeight = height.max;
-  return [
-    { width: 1280, height: 720 },
-    { width: 1920, height: 1080 },
-    { width: 2560, height: 1440 },
-    { width: 3840, height: 2160 },
-  ].filter(
-    (item) =>
-      item.width >= minWidth &&
-      item.width <= maxWidth &&
-      item.height >= minHeight &&
-      item.height <= maxHeight
-  );
-}
+type ExtendedCapabilities = MediaTrackCapabilities & { torch?: boolean };
 
 export function useOcrCamera(isActive: boolean) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -65,13 +16,8 @@ export function useOcrCamera(isActive: boolean) {
   const [cameraError, setCameraError] = useState<OcrCameraError | null>(null);
   const [cameras, setCameras] = useState<OcrCameraDevice[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState<string | null>(null);
-  const [capabilities, setCapabilities] =
-    useState<OcrCameraCapabilities>(EMPTY_CAPABILITIES);
+  const [torchSupported, setTorchSupported] = useState(false);
   const [torchEnabled, setTorchEnabled] = useState(false);
-  const [focusMode, setFocusModeState] = useState<string | null>(null);
-  const [resolution, setResolutionState] = useState<OcrCameraResolution | null>(
-    null
-  );
 
   const attachVideo = useCallback((video: HTMLVideoElement | null) => {
     videoRef.current = video;
@@ -84,7 +30,7 @@ export function useOcrCamera(isActive: boolean) {
     streamRef.current = null;
     setIsCameraActive(false);
     setTorchEnabled(false);
-    setCapabilities(EMPTY_CAPABILITIES);
+    setTorchSupported(false);
   }, []);
 
   const startCamera = useCallback(async () => {
@@ -113,19 +59,7 @@ export function useOcrCamera(isActive: boolean) {
       const track = stream.getVideoTracks()[0];
       if (track) {
         const rawCapabilities = track.getCapabilities() as ExtendedCapabilities;
-        const resolutions = supportedResolutions(rawCapabilities);
-        const settings = track.getSettings() as ExtendedSettings;
-        setCapabilities({
-          torch: rawCapabilities.torch === true,
-          focusModes: rawCapabilities.focusMode ?? [],
-          resolutions,
-        });
-        setFocusModeState(settings.focusMode ?? null);
-        const currentResolution =
-          settings.width && settings.height
-            ? { width: settings.width, height: settings.height }
-            : (resolutions.at(-1) ?? null);
-        setResolutionState(currentResolution);
+        setTorchSupported(rawCapabilities.torch === true);
       }
       const devices = await navigator.mediaDevices.enumerateDevices();
       if (requestGeneration === requestGenerationRef.current) {
@@ -155,50 +89,16 @@ export function useOcrCamera(isActive: boolean) {
     return stopCamera;
   }, [isActive, startCamera, stopCamera]);
 
-  const applyAdvancedConstraint = useCallback(
-    async (constraint: ExtendedConstraint) => {
-      const track = streamRef.current?.getVideoTracks()[0];
-      if (!track) return false;
-      try {
-        await track.applyConstraints({
-          advanced: [constraint as MediaTrackConstraintSet],
-        });
-        return true;
-      } catch (error) {
-        console.warn('Could not apply OCR camera control:', error);
-        return false;
-      }
-    },
-    []
-  );
-
-  const setTorch = useCallback(
-    async (enabled: boolean) => {
-      if (await applyAdvancedConstraint({ torch: enabled })) {
-        setTorchEnabled(enabled);
-      }
-    },
-    [applyAdvancedConstraint]
-  );
-  const setFocusMode = useCallback(
-    async (mode: string) => {
-      if (await applyAdvancedConstraint({ focusMode: mode })) {
-        setFocusModeState(mode);
-      }
-    },
-    [applyAdvancedConstraint]
-  );
-  const setResolution = useCallback(async (next: OcrCameraResolution) => {
+  const setTorch = useCallback(async (enabled: boolean) => {
     const track = streamRef.current?.getVideoTracks()[0];
     if (!track) return;
     try {
       await track.applyConstraints({
-        width: { ideal: next.width },
-        height: { ideal: next.height },
+        advanced: [{ torch: enabled } as MediaTrackConstraintSet],
       });
-      setResolutionState(next);
+      setTorchEnabled(enabled);
     } catch (error) {
-      console.warn('Could not apply OCR camera resolution:', error);
+      console.warn('Could not apply OCR camera control:', error);
     }
   }, []);
 
@@ -233,14 +133,9 @@ export function useOcrCamera(isActive: boolean) {
     cameras,
     selectedCameraId,
     setSelectedCameraId,
-    capabilities,
+    torchSupported,
     torchEnabled,
     setTorch,
-    focusMode,
-    setFocusMode,
-    resolution,
-    setResolution,
     capturePhoto,
-    stopCamera,
   };
 }
