@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { MealItem } from '@/lib/core/types/meal';
+import type { MealItem, ParsedMeal } from '@/lib/core/types/meal';
 import {
   applyQuantityChange,
   deriveQuantityEdits,
+  draftTotals,
   MIN_DISH_GRAMS,
   recalculateTotals,
 } from '@/lib/domain/meals/quantity-recalculation';
@@ -143,5 +144,42 @@ describe('deriveQuantityEdits', () => {
 
   it('returns no edits when nothing changed', () => {
     expect(deriveQuantityEdits(sampleItems, sampleItems)).toEqual([]);
+  });
+});
+
+describe('draftTotals', () => {
+  const staged: ParsedMeal = {
+    mealName: 'made-up meal',
+    items: [
+      {
+        id: 'item-1',
+        name: 'Rice',
+        quantity: 150,
+        unit: 'g',
+        macros: { calories: 121, protein: 3, carbs: 27, fat: 0 },
+      },
+      {
+        id: 'item-2',
+        name: 'Chicken',
+        quantity: 120,
+        unit: 'g',
+        macros: { calories: 291, protein: 18, carbs: 0, fat: 24 },
+      },
+    ],
+    totalMacros: { calories: 413, protein: 21, carbs: 27, fat: 25 },
+  };
+
+  it('shows the staged total, the one confirm saves, while nothing is edited', () => {
+    expect(draftTotals(staged, staged.items)).toEqual(staged.totalMacros);
+  });
+
+  it('sums the rows once an edit will be sent', () => {
+    const edited = applyQuantityChange(
+      staged.items,
+      staged.items,
+      'item-1',
+      50
+    );
+    expect(draftTotals(staged, edited)).toEqual(recalculateTotals(edited));
   });
 });

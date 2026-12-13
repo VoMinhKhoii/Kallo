@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useIngredientSearch } from '@/hooks/meals/queries/use-ingredient-search';
+import { secondaryName } from '@/lib/domain/logging/manual-display';
+import { ingredientName } from '@/lib/domain/logging/manual-logging';
 
 const row = (id: string) => ({ id, namePrimary: id });
 
@@ -67,7 +69,7 @@ describe('useIngredientSearch isForEarlierQuery', () => {
     expect(result.current.isForEarlierQuery).toBe(true);
 
     await waitFor(() => expect(result.current.isFetching).toBe(true));
-    expect(result.current.data).toEqual([row('rice')]);
+    expect(result.current.data).toBeUndefined();
     expect(result.current.isForEarlierQuery).toBe(true);
 
     await search.answer('egg');
@@ -83,11 +85,57 @@ describe('useIngredientSearch isForEarlierQuery', () => {
 
     rerender({ query: 'rice' });
     await waitFor(() => expect(result.current.isFetching).toBe(true));
-    expect(result.current.isForEarlierQuery).toBe(true);
+    expect(result.current.data).toBeUndefined();
 
     rerender({ query: '' });
 
     expect(result.current.data).toEqual([row('recent')]);
+    expect(result.current.isForEarlierQuery).toBe(false);
+  });
+});
+
+describe('useIngredientSearch shownQuery', () => {
+  it('puts the curated English name first for an English picker', async () => {
+    const cola = {
+      ...row('usda_14148_raw'),
+      displayNameEn: 'Regular cola',
+      displayNameVi: 'Nước ngọt cola',
+    };
+    vi.stubGlobal('fetch', async () => Response.json({ results: [cola] }));
+    const { result } = renderSearch('pepsi');
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    const [food] = result.current.data ?? [];
+    expect(ingredientName(food)).toBe('Regular cola');
+    expect(secondaryName(food)).toBe('Nước ngọt cola');
+  });
+
+  it('hides earlier rows as soon as the user types a new query', async () => {
+    const search = stubSearch();
+    const { result, rerender } = renderSearch('rice');
+    await search.answer('rice');
+    await waitFor(() => expect(result.current.shownQuery).toBe('rice'));
+
+    rerender({ query: 'rice bowl' });
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.shownQuery).toBe('rice bowl');
+  });
+
+  it('never shows recents under typed text', async () => {
+    const search = stubSearch();
+    const { result, rerender } = renderSearch('');
+    await search.answer('');
+    await waitFor(() => expect(result.current.data).toEqual([row('recent')]));
+    expect(result.current.shownQuery).toBe('');
+
+    rerender({ query: 'ức gà hầm' });
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.shownQuery).toBe('ức gà hầm');
+    expect(result.current.isFetching).toBe(true);
+
+    await search.answer('ức gà hầm');
+    await waitFor(() =>
+      expect(result.current.data).toEqual([row('ức gà hầm')])
+    );
     expect(result.current.isForEarlierQuery).toBe(false);
   });
 });

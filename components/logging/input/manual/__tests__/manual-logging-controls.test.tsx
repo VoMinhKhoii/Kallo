@@ -219,6 +219,29 @@ describe('ManualLoggingControls', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 
+  it('a click picks nothing while the list belongs to an earlier search', async () => {
+    mockUseIngredientSearch.mockReturnValue({
+      data: [riceResult, chickenResult],
+      shownQuery: 'rice',
+      isFetching: true,
+      isForEarlierQuery: true,
+    });
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    const input = screen.getByPlaceholderText(
+      'manualLogging.searchPlaceholder'
+    );
+    await user.type(input, 'egg');
+    const rice = screen.getByRole('option', { name: /Cơm trắng/ });
+    expect(rice).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.mouseDown(rice);
+
+    expect(input).toHaveValue('egg');
+    expect(screen.queryByText('Cơm trắng', { selector: 'p' })).toBeNull();
+    expect(screen.getByText('manualLogging.resultsFor')).toBeInTheDocument();
+  });
+
   it('computes live row kcal and totals from grams', async () => {
     mockUseIngredientSearch.mockReturnValue({
       data: [riceResult],

@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging';
 import { db } from '@/lib/infra/db/client';
 
@@ -15,7 +15,20 @@ export type IngredientSearchRow = {
   fat_g: string | null;
 };
 
-export type RecentIngredientRow = IngredientSearchRow & { last_used: Date };
+export async function readSearchRows(query: SQL) {
+  try {
+    return await db.execute<IngredientSearchRow>(query);
+  } catch (error) {
+    const cause = error instanceof Error && error.cause ? error.cause : error;
+    if (
+      !(cause instanceof Error) ||
+      !('code' in cause) ||
+      cause.code !== 'CONNECT_TIMEOUT'
+    )
+      throw error;
+    return db.execute<IngredientSearchRow>(query);
+  }
+}
 
 export const SEARCH_ROW_COLUMNS = sql.raw(
   'v.id, v.name_primary, v.name_alt, v.name_en, v.state, v.calories_kcal, v.protein_g, v.carbohydrate_g, v.fat_g'
@@ -50,7 +63,7 @@ export async function fetchRankedSearchRows(
     hits.map((h) => sql`${h.id}`),
     sql`, `
   );
-  const rows = await db.execute<IngredientSearchRow>(sql`
+  const rows = await readSearchRows(sql`
     SELECT ${SEARCH_ROW_COLUMNS}
     FROM vietnamese_food_composition v
     WHERE v.id IN (${idList})

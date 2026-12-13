@@ -28,7 +28,7 @@ import {
 } from '@/lib/domain/meals/meal-edit/meal-edit-sources';
 import {
   deriveQuantityEdits,
-  recalculateTotals,
+  draftTotals,
 } from '@/lib/domain/meals/quantity-recalculation';
 
 interface MealEntryProps {
@@ -68,7 +68,7 @@ export function MealEntry({
   const meal = message.parsedMeal;
   if (!meal) return null;
 
-  const currentTotals = recalculateTotals(items);
+  const currentTotals = draftTotals(meal, items);
 
   const handleConfirm = () => {
     const edits = deriveQuantityEdits(items, meal.items);
