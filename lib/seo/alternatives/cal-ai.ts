@@ -33,7 +33,7 @@ export const CAL_AI_ALTERNATIVES: AlternativePage = {
   publishedOn: '2026-11-11',
   checkedOn: '2026-11-11',
   answer:
-    'The closest Cal AI alternatives are SnapCalorie for photo logging with a few free logs a day, MacroFactor for photo, typed and voice logging with weekly targets, and Cronometer for the most useful free plan. Yazio, MyFitnessPal and Lose It! keep photo logging behind their paid plans. Kallo, which we make, skips photos: you type the meal the way you would say it, and that is a Premium feature, with the first 30 days on us.',
+    'The closest Cal AI alternatives are SnapCalorie for photo logging with a few free logs a day, MacroFactor for photo, typed and voice logging with weekly targets, and Cronometer for the most useful free plan. Yazio, MyFitnessPal and Lose It! keep photo logging behind their paid plans. Kallo, which we make, skips photos: you type the meal the way you would say it, and that is a Premium feature, with the first 7 days on us.',
   disclosure:
     'Kallo is our app. It is listed last, because it is the least like Cal AI. Prices are US prices from each vendor’s site or US App Store listing, checked on 11 November 2026. Each app gets one real drawback, Kallo included.',
   leaveHeading: 'Why people look for a Cal AI alternative',
@@ -192,7 +192,7 @@ export const CAL_AI_ALTERNATIVES: AlternativePage = {
       headline: 'type the meal instead of photographing it',
       ours: true,
       logs: 'Typed text, barcode, nutrition label',
-      free: 'Barcode scanning, manual logging, macros. Typing a meal is Premium, with the first 30 days on us',
+      free: 'Barcode scanning, manual logging, macros. Typing a meal is Premium, with the first 7 days on us',
       paid: 'Premium, $29.99 a year on the web',
       platforms: 'Web and iPhone',
       bestFor: 'People who would rather type a meal than photograph it.',

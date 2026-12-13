@@ -98,6 +98,22 @@ export function sumAlcoholG(
   return any ? total : null;
 }
 
+const FLOAT_NOISE = 1e-6;
+
+export function stagedTotalWhenSame(
+  computed: NutritionValues,
+  staged: NutritionValues
+): NutritionValues {
+  const out = { ...computed };
+  for (const key of NUTRITION_KEYS) {
+    const value = computed[key];
+    const shown = staged[key];
+    if (value != null && shown != null && Math.abs(value - shown) < FLOAT_NOISE)
+      out[key] = shown;
+  }
+  return out;
+}
+
 /** Build a PersistedIngredient — the single construction point for its shape. */
 export function buildPersistedIngredient(
   fields: PersistedIngredient

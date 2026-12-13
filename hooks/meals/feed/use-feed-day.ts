@@ -2,10 +2,10 @@
 
 import { useMemo } from 'react';
 import { useLoggingDay } from '@/hooks/meals/queries/use-logging-day';
-import { sumDisplayedNutrition } from '@/lib/ai/pipeline/assemble/goal-adjustment';
 import type { NutritionValues } from '@/lib/ai/types/nutrition-values';
 import type { IncompleteTotals } from '@/lib/core/types/meal';
 import type { LoggingProfile } from '@/lib/domain/logging/types';
+import { displayedDayTotals } from '@/lib/domain/meals/rounded-rows';
 
 export function useFeedDay(args: {
   profile: LoggingProfile;
@@ -46,22 +46,10 @@ export function useFeedDay(args: {
     ]
   );
 
-  const dailyTotals = useMemo(() => {
-    if (persistedMeals.length === 0) {
-      return { calories: 0, protein: 0, carbs: 0, fat: 0 };
-    }
-
-    const total = sumDisplayedNutrition(
-      persistedMeals.map((meal) => meal.nutrition)
-    );
-
-    return {
-      calories: Math.round(total.caloriesKcal ?? 0),
-      protein: Math.round(total.proteinG ?? 0),
-      carbs: Math.round(total.carbohydrateG ?? 0),
-      fat: Math.round(total.fatG ?? 0),
-    };
-  }, [persistedMeals]);
+  const dailyTotals = useMemo(
+    () => displayedDayTotals(persistedMeals),
+    [persistedMeals]
+  );
 
   const incompleteTotals = useMemo<IncompleteTotals>(() => {
     const hasGap = (key: keyof NutritionValues) =>

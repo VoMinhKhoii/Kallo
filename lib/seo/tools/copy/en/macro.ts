@@ -11,9 +11,10 @@ export const macro: ToolCopy = {
   lead: 'Calories say how much to eat; macros say what it is made of. Enter your daily target, or let the calculator work it out from your measurements, and pick a split. You get grams of protein, carbohydrate and fat you can actually aim for.',
   sections: [
     {
-      heading: 'How grams come from calories',
+      heading: 'How many calories are in a gram of protein, carbs and fat?',
       paragraphs: [
-        'Protein and carbohydrate carry about 4 kcal per gram, fat about 9. A split is the share of your calories each one gets. On 1,800 kcal with 30% protein: 1,800 × 0.30 = 540 kcal, ÷ 4 = 135 g of protein.',
+        'A gram of protein is about 4 kcal (kilocalories, the calories on a food label). Carbohydrate is also about 4 kcal a gram, and fat is about 9. So 30 g of protein is 120 kcal, and 30 g of fat is 270.',
+        'To go from calories to grams, divide instead. A split is the share of your calories each one gets. On 1,800 kcal with 30% protein: 1,800 × 0.30 = 540 kcal, ÷ 4 = 135 g of protein.',
       ],
     },
     {

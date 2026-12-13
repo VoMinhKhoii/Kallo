@@ -6,10 +6,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { MealCardActionBar } from '@/components/logging/feed/action-bar/meal-card-action-bar';
 import { CardDisclosureButton } from '@/components/logging/feed/card-disclosure-button';
-import {
-  formatCaloriesOrNA,
-  formatMacroOrNA,
-} from '@/components/logging/feed/format-inline-nutrition';
 import { MealCardContextMenu } from '@/components/logging/feed/meal-edit/meal-card-context-menu';
 import type { MealCardMenuItem } from '@/components/logging/feed/meal-edit/meal-card-menu-button';
 import { MealEditDialog } from '@/components/logging/feed/meal-edit/meal-edit-dialog';
@@ -59,13 +55,6 @@ export function PrecisePersistedMealCard({
   // split — so hide "Fix with words" on a fractional meal (the edit dialog
   // still works for tweaking the share).
   const refine = isFractional ? undefined : onRefine;
-
-  const totals = {
-    calories: formatCaloriesOrNA(meal.nutrition.caloriesKcal),
-    protein: formatMacroOrNA(meal.nutrition.proteinG),
-    carbs: formatMacroOrNA(meal.nutrition.carbohydrateG),
-    fat: formatMacroOrNA(meal.nutrition.fatG),
-  };
 
   // Edit and Remove live in the card's menus — its ⋯ and a right-click (or a
   // press and hold on touch) — not as icons in the row under it.
@@ -124,7 +113,7 @@ export function PrecisePersistedMealCard({
           <PersistedMealBody
             meal={meal}
             isCollapsed={isCollapsed}
-            totals={totals}
+            totals={meal.nutrition}
           />
           {/* The refine field opened from the action row — one interaction
               from the collapsed card. */}

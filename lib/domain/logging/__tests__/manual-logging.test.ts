@@ -5,6 +5,8 @@ import {
   createEmptyRow,
   hasCompleteRow,
   type IngredientSearchResult,
+  ingredientName,
+  itemLabel,
   type ManualMealRow,
   parseGrams,
   rowIsComplete,
@@ -38,6 +40,34 @@ describe('rowLabel', () => {
       rowLabel({ id: 'x', query: '  ', ingredient: rice, grams: '1' })
     ).toBe('Cơm trắng');
     expect(rowLabel(createEmptyRow('x'))).toBe('');
+  });
+});
+
+describe('ingredientName', () => {
+  const stew: IngredientSearchResult = {
+    ...rice,
+    id: 'usda_5746_cooked',
+    namePrimary:
+      'Thịt gà (gà công nghiệp hoặc gà rán), phần ức, không da, không xương, chỉ lấy thịt, đã nấu chín hoặc hầm.',
+    displayNameVi: 'Ức gà hầm bỏ da',
+  };
+
+  it('prefers the card name and falls back to the row name', () => {
+    expect(ingredientName(stew)).toBe('Ức gà hầm bỏ da');
+    expect(ingredientName({ ...stew, displayNameVi: '  ' })).toBe(
+      stew.namePrimary
+    );
+    expect(ingredientName(rice)).toBe('Cơm trắng');
+  });
+
+  it('is the label saved for a picked food with no typed text', () => {
+    expect(rowLabel({ id: 'x', query: '', ingredient: stew, grams: '1' })).toBe(
+      'Ức gà hầm bỏ da'
+    );
+    expect(itemLabel({ ingredient: stew, grams: 150 })).toBe('Ức gà hầm bỏ da');
+    expect(itemLabel({ ingredient: stew, grams: 150, label: 'ức gà' })).toBe(
+      'ức gà'
+    );
   });
 });
 

@@ -97,11 +97,11 @@ describe('AwaitingDayDialog', () => {
     vi.clearAllMocks();
     // The server answers newest first.
     mocks.fetchMealsByDate.mockResolvedValue([
-      meal('m2', 'cơm tấm', '2026-10-20T12:00:00.000Z', 600, {
+      meal('m2', 'cơm tấm', '2026-10-20T12:00:00.000Z', 600.4, {
         protein: 20.4,
         fat: 10,
       }),
-      meal('m1', 'phở bò', '2026-10-20T01:00:00.000Z', 300, {
+      meal('m1', 'phở bò', '2026-10-20T01:00:00.000Z', 300.4, {
         protein: 15.3,
         fat: 4.4,
       }),
@@ -132,7 +132,8 @@ describe('AwaitingDayDialog', () => {
     const total = await screen.findByTestId('awaiting-day-total');
     // Label (the key, under the test's translator), macros, then kcal. No meal
     // measured carbs: a dash, not a confident zero.
-    expect(total).toHaveTextContent('totalP: 35.7gC: —F: 14.4g900 kcal');
+    expect(total).toHaveTextContent('totalP: 35gC: —F: 14g900 kcal');
+    expect(document.body).not.toHaveTextContent('20.4g');
   });
 
   it('asks before marking the day, then marks it and closes', async () => {

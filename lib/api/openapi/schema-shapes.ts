@@ -116,6 +116,7 @@ const ingredientSearchResult = object(
       fatG: nullableNumber,
     }),
     displayNameEn: nullableString,
+    displayNameVi: nullableString,
     stateLabel: { type: ['string', 'null'], enum: ['raw', 'cooked', null] },
     brand: nullableString,
     vessel: {

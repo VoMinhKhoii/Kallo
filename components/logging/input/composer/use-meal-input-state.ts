@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { isComposingKey } from '@/lib/core/ui/input-composition';
 import {
   createEmptyRow,
   hasCompleteRow,
@@ -156,7 +157,7 @@ export function useMealInputState(
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // IME guard first: during a Telex composition, Enter commits the
     // composition and must reach neither the overlay nor submit.
-    if (e.nativeEvent.isComposing) return;
+    if (isComposingKey(e.nativeEvent)) return;
     // An overlay (the `/` picker) gets first refusal. When it consumes the
     // key the submit path below is skipped entirely; when nothing is open
     // this is a no-op and Enter behaves exactly as it always has.
