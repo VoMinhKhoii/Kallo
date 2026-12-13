@@ -5,9 +5,6 @@ import { locales } from '@/i18n/config';
  * app builds may claim them, as the two documents iOS and Android read:
  * `/.well-known/apple-app-site-association` (Universal Links) and
  * `/.well-known/assetlinks.json` (App Links). The routes only serve them.
- *
- * Only invite links are claimed. Every other page stays on the web, so a link
- * to the food pages or docs never yanks someone into the app.
  */
 
 /** Apple team id + bundle id of the iOS app (`ios/Runner.xcodeproj`). */
@@ -39,17 +36,17 @@ export const INVITE_PATH_PREFIXES = [
   '/invite/',
 ];
 
-/** The Universal Links document for the iOS app. */
+export const LOGGING_PATHS = ['/en/logging', '/vi/logging'] as const;
+
 export const appleAppSiteAssociation = {
   applinks: {
     details: [
       {
         appIDs: [IOS_APP_ID],
-        // `?*`: at least one character after the prefix, so a bare
-        // `/en/invite/` with no slug stays on the web.
-        components: INVITE_PATH_PREFIXES.map((prefix) => ({
-          '/': `${prefix}?*`,
-        })),
+        components: [
+          ...INVITE_PATH_PREFIXES.map((prefix) => ({ '/': `${prefix}?*` })),
+          ...LOGGING_PATHS.map((path) => ({ '/': path })),
+        ],
       },
     ],
   },

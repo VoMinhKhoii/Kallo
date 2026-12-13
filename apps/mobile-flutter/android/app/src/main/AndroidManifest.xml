@@ -64,6 +64,8 @@
                 <data android:pathPrefix="/en/invite/"/>
                 <data android:pathPrefix="/vi/invite/"/>
                 <data android:pathPrefix="/invite/"/>
+                <data android:path="/en/logging"/>
+                <data android:path="/vi/logging"/>
             </intent-filter>
             <!-- Every link is routed by an app_links listener
                  (CircleDeepLinkListener, TodayWidgetLink, supabase_flutter).
