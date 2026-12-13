@@ -277,18 +277,16 @@ the first request at least 2, 4 and 8 s after each failure, so the smoke check's
 own polls start them) when the checked-out commit has the runtime, a build was
 pinned, and the kill switch is not set; otherwise it smokes as before.
 
-Retries start on requests, never on a timer: a serving container has CPU only
-while a request is in flight, and a timer-started retry on an idle container
-timed out every read and used up all three retries within minutes (2026-11-03
-and 2026-11-05, on containers started by a crawler burst that then got no
-traffic). A failure is a log line; only running out of retries goes to Sentry,
+Requests trigger retries so idle containers that may soon scale down do
+no extra work. Under request-based billing, timer retries on idle containers
+exhausted all three attempts within minutes after crawler bursts on 2026-11-03
+and 2026-11-05. A failure is a log line; only running out of retries goes to Sentry,
 because only then does the container stay on lexical-only matching for the rest of its
 life.
 
-A new container loads the build **before it takes traffic**. Cloud Run gives a
-starting container full CPU (plus the startup boost) and a serving one CPU only
-while a request is in flight; measured 2026-10-15 on a throwaway service, a
-load at that throttled CPU timed out every attempt and gave up, while the same
+A new container loads the build **before it takes traffic** so early requests
+can use the index. On 2026-10-15 on a throwaway service with request-based
+billing, a load at throttled idle CPU timed out every attempt, while the same
 load at startup took ~7.5 s (inferred from the timings: a new container's first
 metadata-server token takes ~3 s; then the catalog and the vectors load one after the other).
 So the deploy sets an HTTP startup probe on
@@ -324,7 +322,7 @@ containers are unaffected, and a scale-out mostly is too: requests keep going
 to the running container (80 at a time) until the new one is ready, so only
 a container already at its limit makes them wait for the new one. Holding containers in startup a few
 seconds longer bills that startup CPU. If a deploy's candidate hits the 15 s
-hold without loading, it then loads at throttled CPU while the smoke check
+hold without loading, it continues loading with CPU allocated while the smoke check
 polls, and the smoke check can fail the deploy: that is the intended hold on a
 build that does not load, not a flake to retry around.
 
@@ -774,7 +772,7 @@ That means:
 
 ### Production service: `kallo-prod`
 
-- CPU: `1`
+- CPU: `2` (`--cpu=2`), instance-based billing (`--no-cpu-throttling`)
 - Memory: `2Gi`
 - Concurrency: `80`
 - Timeout: `60`
@@ -796,12 +794,25 @@ That means:
 - Plain runtime env includes the production billing boundary, RevenueCat app
   allowlist/project/public web key, and the explicit dark-launch controls.
 
-**Post-response work (`after()`) is best-effort here.** The service runs with
-CPU throttling (request-based billing: the workflow does not pass
-`--no-cpu-throttling`) and `--min-instances=0`. Cloud Run only guarantees CPU
-while a request is in flight, so work scheduled with Next's `after()` may run
-slowly once the response is sent, and is lost if the instance scales down
-first. Today that covers the push fan-out (`lib/domain/notifications/`
+**CPU and cost.** Concurrent image resizes on one vCPU delayed static and RSC
+requests by up to 1.38 s in December 2026. A second vCPU lets native encodes
+and index workers run alongside Node. Keep concurrency at 80 until a load test
+shows whether earlier scale-out justifies additional cold starts. Lowering
+concurrency alone would still leave GC and signing-key refreshes throttled
+between requests.
+
+[Instance-based billing](https://cloud.google.com/run/docs/configuring/billing-settings)
+keeps CPU allocated between requests. With `--min-instances=0` the service
+can still scale to zero, but [billing](https://cloud.google.com/run/pricing)
+covers both vCPUs and memory from startup to termination, with a one-minute
+minimum per instance. Idle time can last up to 15 minutes after the last
+request. Intermittent traffic can therefore keep an instance billable all day.
+After rollout compare billable instance time and spend, burst latency,
+`gc-pause` durations and signing-key timeouts against the previous revision.
+To restore request-based billing, explicitly deploy with `--cpu-throttling`.
+
+**Post-response work (`after()`) is best-effort here.** Even with CPU available,
+scale-down can interrupt work after the response. Today that covers the push fan-out (`lib/domain/notifications/`
 `with-notifications.ts` and `push.ts`), the late row write of a kept
 nutrition-label scan, and the scan's link to its meal from
 `/api/v1/nutrition-label/log` (`lib/domain/nutrition/label-images/`). All of
@@ -809,8 +820,7 @@ it is acceptable to lose: the notification row is already committed, and a
 lost label-scan write only costs eval data (a late write cut off between the
 upload and the row can leave a photo with no row, under the owner's prefix
 where account deletion still purges it). Anything that must not be lost
-belongs before the response or in an outbox, not in `after()`. This is a known
-trade-off; the deploy flags are deliberately unchanged.
+belongs before the response or in an outbox, not in `after()`.
 
 ### Vertex AI provider
 
@@ -968,9 +978,8 @@ The sender (`lib/ai/pipeline/telemetry/cloud-trace/ingest-sink.ts`) never
 blocks or fails an analysis: it queues, keeps one POST per request in flight
 with later lines batched behind it, bounds each POST at 3 s, and on any failure
 logs `[trace-ingest] dropped trace <id>` once and drops the rest of that trace.
-No retries. In prod, CPU is throttled once a response ends, so lines still
-queued then (usually only the `final` event) can stall until the next request
-or be lost. The dashboard then falls back to the stdout copy, and the final
+No retries. Scale-down can still drop queued lines (usually only the `final`
+event). The dashboard then falls back to the stdout copy, and the final
 status lives in `pipeline_requests` anyway.
 
 Nutrition reads no longer start a full-table warm automatically. A cold

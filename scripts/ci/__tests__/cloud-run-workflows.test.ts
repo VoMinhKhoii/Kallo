@@ -17,6 +17,24 @@ function readWorkflow(name: string): string {
 }
 
 describe('Cloud Run prod workflow', () => {
+  it('keeps two CPUs available between requests and scales to zero', () => {
+    const flags = readWorkflow('cloud-run-prod.yml')
+      .match(/flags: >-\n((?: {12}[^\n]+\n)+)/)?.[1]
+      .split(/\s+/);
+
+    expect(flags).toEqual(
+      expect.arrayContaining([
+        '--cpu=2',
+        '--no-cpu-throttling',
+        '--memory=2Gi',
+        '--concurrency=80',
+        '--min-instances=0',
+        '--max-instances=20',
+      ])
+    );
+    expect(flags).not.toContain('--cpu-throttling');
+  });
+
   it('deploys only via manual dispatch, scoped to main', () => {
     const workflow = readWorkflow('cloud-run-prod.yml');
 
