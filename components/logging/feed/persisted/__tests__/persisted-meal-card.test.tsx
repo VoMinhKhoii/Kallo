@@ -112,13 +112,16 @@ describe('PersistedMealCard', () => {
     renderCard({
       ...meal,
       nutrition: { ...meal.nutrition, caloriesKcal: 201 },
-      mealItemGroups: [0, 1].map((order) => ({
+      mealItemGroups: ['Soup', 'Rice'].map((name) => ({
         ...dish,
-        order,
+        name,
+        order: 0,
         nutrition: { ...dish.nutrition, caloriesKcal: 100.4 },
       })),
     });
     await user.click(screen.getByRole('button', { name: 'toggleDetails' }));
+    expect(await screen.findByText('Soup')).toBeVisible();
+    expect(screen.getByText('Rice')).toBeVisible();
     expect(await screen.findByText('101 kcal')).toBeVisible();
     expect(screen.getByText('100 kcal')).toBeVisible();
     expect(screen.getByText('201 kcal')).toBeVisible();

@@ -115,7 +115,7 @@ export function PrecisePersistedMealCard({
             <div className="mt-3 border-kallo-border/50 border-t pt-3">
               {dishes.map(({ name, order }, index) => (
                 <DishNutritionRow
-                  key={order}
+                  key={`${order}-${name}`}
                   name={name}
                   protein={shown[index].proteinG}
                   carbs={shown[index].carbohydrateG}
