@@ -14,6 +14,7 @@
  */
 
 import { fetchCrawlerCopy, isCrawlerPageRequest } from './crawler-cache';
+import { isScannerPath } from './scanner-path';
 
 /** The Workers Rate Limiting binding (`ratelimits` in wrangler.jsonc). */
 export interface RateLimiter {
@@ -94,9 +95,11 @@ function normalizePath(pathname: string): string {
   return decoded.toLowerCase().replace(/\/{2,}/g, '/');
 }
 
-export function classifySurface(url: URL, method = 'GET'): Surface | null {
-  const path = normalizePath(url.pathname);
-
+export function classifySurface(
+  url: URL,
+  method = 'GET',
+  path = normalizePath(url.pathname)
+): Surface | null {
   if (path.startsWith('/api/supabase-proxy/auth/v1/')) {
     const refresh =
       path === '/api/supabase-proxy/auth/v1/token' &&
@@ -187,9 +190,9 @@ function refusal(dialect: Dialect): Response {
 
 async function floodRefusal(
   request: Request,
-  env: Env
+  env: Env,
+  surface: Surface | null
 ): Promise<Response | null> {
-  const surface = classifySurface(new URL(request.url), request.method);
   if (!surface) return null;
 
   // Always set by Cloudflare on a proxied request. Without one there is
@@ -227,6 +230,7 @@ export async function runReminderTick(env: Env): Promise<void> {
     headers: {
       'X-Origin-Verify': env.ORIGIN_SECRET,
       Authorization: `Bearer ${env.REMINDER_TICK_SECRET}`,
+      'User-Agent': 'kallo-cron/1.0',
     },
   });
   const body = await response.text();
@@ -243,11 +247,18 @@ export default {
   },
 
   async fetch(request: Request, env: Env): Promise<Response> {
-    const refused = await floodRefusal(request, env);
+    const url = new URL(request.url);
+    const path = normalizePath(url.pathname);
+    if (isScannerPath(path)) return new Response('Not Found', { status: 404 });
+
+    const refused = await floodRefusal(
+      request,
+      env,
+      classifySurface(url, request.method, path)
+    );
     if (refused) return refused;
 
     const crawler = isCrawlerPageRequest(request);
-    const url = new URL(request.url);
     const originalHost = url.hostname;
     url.hostname = env.ORIGIN;
     url.protocol = 'https:';
