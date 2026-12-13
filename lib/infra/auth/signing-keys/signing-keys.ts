@@ -10,9 +10,11 @@ export const RETRY_AFTER_FAILURE_MS = 30 * 1000;
 /** A key fetch slower than this is abandoned. */
 export const FETCH_TIMEOUT_MS = 6000;
 
+type LoadResult = 'ready' | 'timeout' | 'failed';
+
 interface KeyState {
   held?: { value: SigningKeys; loadedAt: number };
-  loading?: Promise<void>;
+  loading?: Promise<LoadResult>;
   failedAt?: number;
 }
 
@@ -44,7 +46,7 @@ async function fetchKeys(): Promise<SigningKeys> {
   return { keys: body.keys };
 }
 
-function startLoad(now: number): Promise<void> {
+function startLoad(now: number): Promise<LoadResult> {
   const state = keyState();
   if (state.loading) return state.loading;
   if (
@@ -52,17 +54,21 @@ function startLoad(now: number): Promise<void> {
     state.failedAt !== undefined &&
     now - state.failedAt < RETRY_AFTER_FAILURE_MS
   ) {
-    return Promise.resolve();
+    return Promise.resolve('ready');
   }
   state.loading = fetchKeys()
-    .then((value) => {
+    .then((value): LoadResult => {
       state.held = { value, loadedAt: now };
       state.failedAt = undefined;
+      return 'ready';
     })
-    .catch((error: unknown) => {
+    .catch((error: unknown): LoadResult => {
       // Keep whatever is held: a failed refresh never drops good keys.
       state.failedAt = now;
       console.warn('[auth] signing key fetch failed', error);
+      return error instanceof Error && error.name === 'TimeoutError'
+        ? 'timeout'
+        : 'failed';
     })
     .finally(() => {
       state.loading = undefined;
@@ -83,8 +89,14 @@ export async function ensureSigningKeys(): Promise<SigningKeys | undefined> {
 }
 
 /** Loads the keys at server boot, without holding up the start. */
-export function preloadSigningKeys(now: number = Date.now()): Promise<void> {
-  return startLoad(now);
+export async function preloadSigningKeys(
+  now: number = Date.now()
+): Promise<void> {
+  const result = await startLoad(now);
+  if (result !== 'timeout' || keyState().held) return;
+  if (await ensureSigningKeys()) {
+    console.info('[auth] signing keys recovered after boot timeout');
+  }
 }
 
 /** Test seam: forget everything. */

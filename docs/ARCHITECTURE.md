@@ -189,7 +189,7 @@ another domain module is a smell worth a second look.
 | Folder | Concern |
 |---|---|
 | `apple-auth/` | Sign in with Apple REST: the per-call ES256 client secret, the authorization-code exchange and refresh-token revocation (`apple-auth.ts`), each returning a typed verdict instead of throwing; `null` config when the `APPLE_*` vars are unset |
-| `auth/` | session/profile guard, redirect and next-param safety, and the email-code request + its error copy (`email-code.ts`). `signing-keys/` shares one JWKS fetch across boot and signed-in requests per process. On a cold cache, only requests with a token wait or retry immediately after failure. If that fetch fails, auth-js can fetch independently. Held keys refresh in the background with a 30-second retry delay. |
+| `auth/` | session/profile guard, redirect and next-param safety, and the email-code request + its error copy (`email-code.ts`). `signing-keys/` shares one JWKS fetch across boot and signed-in requests per process. Boot retries a timeout once in the background when the cache is empty. Only requests with a token wait for an in-flight load or initiate a new one after failure. If that fetch fails, auth-js can fetch independently. Held keys refresh in the background with a 30-second retry delay. |
 | `crypto/` | dependency-free primitives on `node:crypto`: the ES256 JWT signer Apple's APNs and Sign in with Apple both need (`es256-jwt.ts`), and `secret-box.ts` — versioned AES-256-GCM for credentials held at rest |
 | `db/` | Drizzle schema and client |
 | `email/` | transactional send through the provider registry (Cloudflare, Resend, Amazon SES), the templates, and the admin-editable overrides (`docs/EMAIL.md`) |

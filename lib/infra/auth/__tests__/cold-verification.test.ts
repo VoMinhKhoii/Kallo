@@ -73,11 +73,10 @@ it('shares one cold JWKS fetch for seven independent bearer clients', async () =
   expect(fetchKeys).toHaveBeenCalledTimes(1);
 });
 
-it('retries immediately after boot timeout and verifies a cookie token', async () => {
+it('retries on cookie demand after both boot attempts time out', async () => {
   const timeout = vi.spyOn(AbortSignal, 'timeout');
-  fetchKeys.mockRejectedValueOnce(
-    new DOMException('slow boot', 'TimeoutError')
-  );
+  const failure = new DOMException('slow boot', 'TimeoutError');
+  fetchKeys.mockRejectedValueOnce(failure).mockRejectedValueOnce(failure);
   await preloadSigningKeys();
   const web = client();
   vi.spyOn(web.auth, 'getSession').mockResolvedValue({
@@ -86,7 +85,7 @@ it('retries immediately after boot timeout and verifies a cookie token', async (
   });
   expect((await verifyUser(web, database()))?.id).toBe('u1');
   expect(timeout).toHaveBeenCalledWith(6000);
-  expect(fetchKeys).toHaveBeenCalledTimes(2);
+  expect(fetchKeys).toHaveBeenCalledTimes(3);
   expect(web.auth.getSession).toHaveBeenCalledTimes(1);
 });
 
