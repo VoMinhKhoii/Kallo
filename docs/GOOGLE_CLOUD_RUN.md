@@ -806,7 +806,15 @@ keeps CPU allocated between requests. With `--min-instances=0` the service
 can still scale to zero, but [billing](https://cloud.google.com/run/pricing)
 covers both vCPUs and memory from startup to termination, with a one-minute
 minimum per instance. Idle time can last up to 15 minutes after the last
-request. Intermittent traffic can therefore keep an instance billable all day.
+request. Cloud Run can also shut down an idle instance sooner.
+
+Even with no user traffic, the `kallo-proxy` Worker calls
+`POST /api/v1/reminders/tick` every 15 minutes when the Worker has
+`REMINDER_TICK_SECRET` set (see [Meal reminders](#meal-reminders-optional-until-configured)).
+Those 96 scheduled requests per day can make billing nearly continuous if
+instances stay idle for the full window. Check billable time during quiet
+hours before counting on savings from scale-to-zero.
+
 After rollout compare billable instance time and spend, burst latency,
 `gc-pause` durations and signing-key timeouts against the previous revision.
 To restore request-based billing, explicitly deploy with `--cpu-throttling`.
