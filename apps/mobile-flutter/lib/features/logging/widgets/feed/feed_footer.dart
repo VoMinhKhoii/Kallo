@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../models/logging/cheat.dart';
 import '../../../../models/logging/meal.dart';
-import '../../../../models/logging/streaming.dart';
 import '../../data/stream_analysis_controller.dart';
 import '../../logic/feed/view_state.dart';
 import '../../logic/logging_spacing.dart';
@@ -168,10 +167,7 @@ class FeedFooter extends StatelessWidget {
         if (hasFailed)
           FailedAttemptCard(
             rawInput: failedText!,
-            rateLimitMessage:
-                stream.refusal == PreStreamRefusal.rateLimited
-                    ? stream.error
-                    : null,
+            rateLimitMessage: stream.rateLimitMessage,
             retryable: failedRetryable,
             onRetry: onRetry,
             onDiscard: onDiscardFailed,
