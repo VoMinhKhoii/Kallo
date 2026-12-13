@@ -7,10 +7,11 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockSigningKeys } = vi.hoisted(() => ({
-  mockSigningKeys: vi.fn(),
+  mockSigningKeys: vi.fn().mockReturnValue({ keys: [] }),
 }));
 vi.mock('@/lib/infra/auth/signing-keys/signing-keys', () => ({
   signingKeys: mockSigningKeys,
+  ensureSigningKeys: vi.fn(),
 }));
 
 import { verifyUser } from '@/lib/infra/auth/verified-user';
@@ -142,7 +143,8 @@ describe('verifyUser', () => {
     expect(signOut).not.toHaveBeenCalled();
   });
 
-  it('checks the Bearer token it is given', async () => {
+  it('passes the Bearer token to auth-js when shared keys are unavailable', async () => {
+    mockSigningKeys.mockReturnValueOnce(undefined);
     token({ sub: 'u1', session_id: 's1' });
     const fake = createFakeDb();
     fake.queueExecute([liveRow]);

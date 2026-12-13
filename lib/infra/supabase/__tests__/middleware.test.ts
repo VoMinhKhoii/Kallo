@@ -22,6 +22,9 @@ const { createServerClient, execute, signOut } = vi.hoisted(() => ({
 }));
 
 vi.mock('@supabase/ssr', () => ({ createServerClient }));
+vi.mock('@/lib/infra/auth/signing-keys/signing-keys', () => ({
+  signingKeys: () => ({ keys: [] }),
+}));
 vi.mock('@/lib/infra/db/client', () => ({ db: { execute } }));
 
 vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co');
