@@ -206,9 +206,9 @@ jobs:
 
   migrations:
     name: Validate Migrations
-    needs: changes
-    if: needs.changes.outputs.migrations == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      ran: ${{ steps.affected.outputs.run }}
     # This job runs `supabase start` (Postgres and the pooler only), which
     # still parses the whole config.toml up front. The [auth.hook.send_email]
     # block declares secrets = "env(SEND_EMAIL_HOOK_SECRET)", so the CLI rejects
@@ -220,29 +220,44 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
+      - id: affected
+        uses: ./.github/actions/affected
+        with:
+          group: migrations
       - name: Validate migration timestamps
+        if: steps.affected.outputs.run == 'true'
         run: node scripts/ci/check-migration-timestamps.js
       - uses: supabase/setup-cli@v3
+        if: steps.affected.outputs.run == 'true'
         with:
           version: 2.90.0
-      # `start` pulls its images one after another, and the schema setup three
-      # more once the database is up (~40s). Pull all five at once first; the
-      # versions come from the pinned CLI. Best effort: an image this misses is
-      # pulled by `start` as before.
-      - name: Pull the Supabase images in parallel
-        run: |
-          supabase services 2>/dev/null \
-            | awk -F'|' '$1 ~ /supabase\/(postgres|supavisor|realtime|storage-api|gotrue) *$/ { gsub(/ /, "", $1); gsub(/ /, "", $2); print "ghcr.io/" $1 ":" $2 }' \
-            | xargs -P 5 -n 1 docker pull --quiet || true
+      - uses: actions/setup-node@v4
+        if: steps.affected.outputs.run == 'true'
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        if: steps.affected.outputs.run == 'true'
       # `start` applies every migration and supabase/seed.sql to the fresh
       # database, and fails on the first that errors, so no `db reset` follows:
       # it would only apply them all again. Only Postgres and Supavisor (the
       # pooler the rate limiter test goes through) start; the auth, storage and
       # realtime schemas are still created, by running those services' images
       # once without starting them.
-      - name: Start local Supabase, applying migrations and seed
-        run: supabase start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector
+      - name: Install dependencies and start local Supabase with migrations and seed
+        if: steps.affected.outputs.run == 'true'
+        run: |
+          bun install --frozen-lockfile &
+          install_pid=$!
+          supabase services \
+            | awk -F'|' '$1 ~ /supabase\/(supavisor|realtime|storage-api|gotrue) *$/ { gsub(/ /, "", $1); gsub(/ /, "", $2); print "ghcr.io/" $1 ":" $2 }' \
+            | xargs -r -P 4 -n 1 timeout 45s docker pull --quiet &
+          prefetch_pid=$!
+          supabase start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector
+          wait "$install_pid"
+          wait "$prefetch_pid" || true
       - name: Lint database schema
+        if: steps.affected.outputs.run == 'true'
         run: supabase db lint
       # The rate limiter's correctness lives in plpgsql, not TypeScript: UTC
       # window pinning, "a blocked request consumes nothing", and the
@@ -257,16 +272,13 @@ jobs:
       # rejected with "Tenant or user not found". `pooler-dev` is the CLI's
       # fixed local tenant id (_supavisor.tenants in the `_supabase` database),
       # NOT this project's `project_id`.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: ./.github/actions/setup-bun
       # Prove the function is REACHABLE before vitest gets a chance to have an
       # opinion. A test suite is the wrong place to discover that the gate
       # itself is broken — this step fails the job on a wrong tenant, an
       # unapplied migration, or a pooler that never came up, with no test
       # framework in between.
       - name: Assert rate_limit_consume exists (fail-loud gate)
+        if: steps.affected.outputs.run == 'true'
         env:
           DATABASE_URL: postgresql://postgres.pooler-dev:postgres@127.0.0.1:54329/postgres
           QUERY: "select to_regprocedure('public.rate_limit_consume(text,text,text,integer,integer,integer,integer,integer,bigint,bigint,timestamptz)') is not null and to_regprocedure('public.rate_limit_release(text,text,text,date,bigint,timestamptz,timestamptz)') is not null"
@@ -285,6 +297,7 @@ jobs:
       # Every `*.db.test.ts` suite: the naming affected.mjs relies on to know
       # what this job tests. No `supabase stop` after: the runner is discarded.
       - name: Database suites (via transaction pooler)
+        if: steps.affected.outputs.run == 'true'
         env:
           DATABASE_URL: postgresql://postgres.pooler-dev:postgres@127.0.0.1:54329/postgres
         run: bun run test -- .db.test.ts
