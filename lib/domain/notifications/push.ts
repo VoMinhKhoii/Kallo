@@ -18,7 +18,6 @@ import { RateLimitedError } from '@/lib/core/errors/app-error';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { avatarUrlFor } from '@/lib/domain/social/identity/avatar-url';
 import { externalAvatarUrl } from '@/lib/domain/social/identity/external-avatar-url';
-import { notificationPreview } from '@/lib/domain/social/notification-preview';
 import { db } from '@/lib/infra/db/client';
 import { publicProfiles, userProfiles } from '@/lib/infra/db/schema';
 import { getPushSender } from '@/lib/infra/push/sender';
@@ -32,6 +31,7 @@ import {
   type RateLimitKey,
 } from '@/lib/infra/rate-limit/limiter/limiter';
 import {
+  notificationPreview,
   type PushCopyType,
   type PushCopyValues,
   pushCopy,
