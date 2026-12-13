@@ -142,7 +142,7 @@ class _PersistedMealCardState extends ConsumerState<PersistedMealCard>
       children: [
         // Time as a centered divider on top of the card (── 1:04 AM ──) —
         // no left timeline gutter, so the card gets the full row width.
-        TurnHeader(time: time, message: meal.rawInput),
+        TurnHeader(time: time, message: meal.rawInput, isCheat: meal.isCheat),
         SwipeToRemove(
           mealId: meal.id,
           onRemove: widget.onRemove,
@@ -160,10 +160,7 @@ class _PersistedMealCardState extends ConsumerState<PersistedMealCard>
             );
             if (!meal.isCheat) return card;
             return CheatMealShortcuts(
-              onToggle:
-                  (meal.cheatSliders?.spec.sliders.isNotEmpty ?? false)
-                      ? _toggle
-                      : null,
+              onToggle: meal.hasCheatDetails ? _toggle : null,
               onRemove: widget.onRemove == null ? null : _confirmRemove,
               radius: radius,
               child: card,

@@ -12,9 +12,15 @@ import 'user_message_bubble.dart';
 /// something is saved. The card below keeps its own quote; the repetition is a
 /// deliberate, temporary choice.
 class TurnHeader extends StatelessWidget {
-  const TurnHeader({super.key, required this.time, this.message});
+  const TurnHeader({
+    super.key,
+    required this.time,
+    this.message,
+    this.isCheat = false,
+  });
 
   final String time;
+  final bool isCheat;
 
   /// The user's typed words. Null or blank for meals with nothing to quote —
   /// a barcode scan, say — which then show the divider alone.
@@ -26,7 +32,7 @@ class TurnHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        MealTimeDivider(time: time),
+        MealTimeDivider(time: time, isCheat: isCheat),
         const SizedBox(height: LoggingSpacing.turn),
         if (text != null && text.isNotEmpty) ...[
           // The divider's time doubles as the bubble menu's header.

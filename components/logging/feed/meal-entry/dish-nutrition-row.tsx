@@ -1,0 +1,40 @@
+import { useLocale } from 'next-intl';
+import {
+  formatCaloriesOrNA,
+  formatMacroOrNA,
+} from '../format-inline-nutrition';
+
+interface DishNutritionRowProps {
+  name: string;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+  calories: number | null;
+}
+
+export function DishNutritionRow({
+  name,
+  protein,
+  carbs,
+  fat,
+  calories,
+}: DishNutritionRowProps) {
+  const locale = useLocale();
+  return (
+    <span className="@container block w-full font-sans-display text-base text-kallo-text leading-[1.45]">
+      <span className="flex @[334px]:flex-row flex-col items-start justify-between @[334px]:gap-3 gap-1.5 py-1">
+        <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
+        <span className="flex max-w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-1 tabular-nums">
+          <span className="grid grid-cols-3 gap-2 text-kallo-text-muted text-xs">
+            <span className="min-w-[47px]">P:{formatMacroOrNA(protein)}</span>
+            <span className="min-w-[47px]">C:{formatMacroOrNA(carbs)}</span>
+            <span className="min-w-[47px]">F:{formatMacroOrNA(fat)}</span>
+          </span>
+          <span className="min-w-[74px] whitespace-nowrap text-right">
+            {formatCaloriesOrNA(calories, locale)}
+          </span>
+        </span>
+      </span>
+    </span>
+  );
+}

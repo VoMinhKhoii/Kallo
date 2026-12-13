@@ -42,12 +42,13 @@ const _sliders = CheatSlidersPersisted(
 
 PersistedMeal _cheatMeal({
   CheatSlidersPersisted? sliders = _sliders,
+  double? alcohol = 28,
 }) => PersistedMeal(
   id: 'm1',
   rawInput:
       'Buffet nướng hải sản cùng gia đình và bạn bè ở Đà Nẵng vào cuối tuần',
   loggedAt: '2026-08-11T12:15:00.000Z',
-  alcoholG: 28,
+  alcoholG: alcohol,
   entryMode: 'cheat',
   nutrition: const MealNutrition(
     caloriesKcal: 1400,
@@ -160,7 +161,11 @@ void main() {
     tester,
   ) async {
     var removed = 0;
-    await _pump(tester, _cheatMeal(sliders: null), onRemove: () => removed++);
+    await _pump(
+      tester,
+      _cheatMeal(sliders: null, alcohol: null),
+      onRemove: () => removed++,
+    );
     expect(find.byIcon(LucideIcons.chevronDown300), findsNothing);
     Focus.of(
       tester.element(find.byType(PersistedMealCardContent)),
@@ -172,6 +177,16 @@ void main() {
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     expect(removed, 1);
+  });
+
+  testWidgets('alcohol remains available when the saved sliders are missing', (
+    tester,
+  ) async {
+    await _pump(tester, _cheatMeal(sliders: null));
+    expect(find.text('Alcohol').hitTestable(), findsNothing);
+    await tester.tap(find.byIcon(LucideIcons.chevronDown300));
+    await tester.pumpAndSettle();
+    expect(find.text('Alcohol').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a narrow card keeps totals and wraps the chosen portion', (
@@ -186,7 +201,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(card).height, greaterThan(closed));
     expect(find.text('Hai đĩa thịt nướng và một phần hải sản'), findsOneWidget);
-    expect(find.text('Cheat meal · Alc 28g'), findsOneWidget);
+    expect(find.text('Cheat meal'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.pizza300), findsOneWidget);
+    expect(find.text('Alcohol'), findsOneWidget);
+    expect(find.text('28g'), findsOneWidget);
     expect(find.textContaining('≈'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

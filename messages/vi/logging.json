@@ -288,7 +288,7 @@
   "cheatMealCard": {
     "badge": "Bữa xả",
     "toggleDetails": "Bật/tắt chi tiết bữa ăn",
-    "alcoholShort": "Cồn"
+    "alcohol": "Lượng cồn"
   },
   "timelineSidebar": {
     "navigationLabel": "Điều hướng dòng thời gian",

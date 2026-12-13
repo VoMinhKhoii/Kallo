@@ -111,7 +111,7 @@ describe('CheatMealCard', () => {
     const onDelete = vi.fn();
     render(<CheatMealCard meal={cheatMeal()} onDelete={onDelete} />);
     expect(screen.queryByRole('button', { name: 'remove' })).toBeNull();
-    fireEvent.contextMenu(screen.getByText('badge'));
+    fireEvent.contextMenu(screen.getByText(/P N\/A/));
     await user.click(await screen.findByRole('menuitem', { name: 'remove' }));
     await user.click(await screen.findByRole('button', { name: 'cancel' }));
     expect(onDelete).not.toHaveBeenCalled();
@@ -146,10 +146,22 @@ describe('CheatMealCard', () => {
     } as PersistedMeal['cheatSliders'];
     render(<CheatMealCard meal={meal} />);
     expect(screen.queryByText('Hai đĩa')).toBeNull();
+    expect(screen.queryByText('alcohol')).toBeNull();
+    await waitFor(() => expect(screen.getByText('badge')).toBeVisible());
     await user.click(screen.getByRole('button', { name: 'toggleDetails' }));
     await waitFor(() => expect(screen.getByText('Hai đĩa')).toBeVisible());
-    expect(screen.getByText('≈ 1400 kcal')).toBeVisible();
-    expect(screen.getByText(/alcoholShort 28g/)).toBeVisible();
+    expect(screen.getByText('≈ 1,400 kcal')).toBeVisible();
+    expect(screen.getByText('alcohol')).toBeVisible();
+    expect(screen.getByText('28g')).toBeVisible();
+  });
+
+  it('keeps alcohol accessible when slider data is missing', async () => {
+    const user = userEvent.setup();
+    render(
+      <CheatMealCard meal={cheatMeal({ cheatSliders: null, alcoholG: 18 })} />
+    );
+    await user.click(screen.getByRole('button', { name: 'toggleDetails' }));
+    expect(screen.getByText('18g')).toBeInTheDocument();
   });
 
   it('hides unavailable menus and empty disclosures for read-only legacy meals', () => {

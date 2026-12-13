@@ -114,7 +114,10 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   `components/logging/input/manual/sheet/`.
   Meal editing (`logic/meal_edit/` + `widgets/meal_edit/` + `widgets/actions/
   meal_hold_menu.dart`): press and hold any meal card — saved or staged — for the
-  context menu. Saved cheat meals offer only Remove, with the same confirmation,
+  context menu. Saved cheat meals use the same card as regular meals. The time
+  divider carries the mode's pizza icon and label. Expanding the card shows the
+  saved slider descriptions and any alcohol grams above the macro bar.
+  Saved cheat meals offer only Remove, with the same confirmation,
   swipe and undo as other saved meals. With a keyboard, Delete requests removal
   and Enter or Space toggles saved portions. Tapping a staged dish opens Edit
   directly. Edit is one sheet: the whole meal (kcal, bar, legend, a Whole meal

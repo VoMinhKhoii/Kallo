@@ -5,7 +5,6 @@ import '../../../../shared/logic/display_format.dart';
 import '../../logic/logging_spacing.dart';
 import '../../../../shared/logic/macro_composition.dart';
 import '../../../../shared/widgets/nutrition/meal_block.dart';
-import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/logging_models.dart';
@@ -47,11 +46,8 @@ class PersistedMealCardContent extends StatelessWidget {
       fat: n.fatG,
     ));
 
-    final sliders = meal.cheatSliders;
-    final hasDetails =
-        !meal.isCheat || (sliders != null && sliders.spec.sliders.isNotEmpty);
+    final hasDetails = !meal.isCheat || meal.hasCheatDetails;
     final kcal = fmtKcal(n.caloriesKcal, locale: localeOf(context));
-    final alcohol = meal.alcoholG;
     return Container(
       padding: LoggingSpacing.card,
       decoration: BoxDecoration(
@@ -92,32 +88,20 @@ class PersistedMealCardContent extends StatelessWidget {
                           expand: curvedExpand,
                           onTap: onToggle,
                         ),
-                middle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (meal.isCheat)
-                      Text(
-                        [
-                          'logging.cheatMealCard.badge'.tr(),
-                          if (alcohol != null && alcohol > 0)
-                            "${'logging.cheatMealCard.alcoholShort'.tr()} ${fmtG(alcohol)}",
-                        ].join(' · '),
-                        style: dashMeta(),
-                      ),
-                    if (hasDetails)
-                      SizeTransition(
-                        sizeFactor: curvedExpand,
-                        alignment: Alignment.topCenter,
-                        child: FadeTransition(
-                          opacity: curvedExpand,
-                          child:
-                              meal.isCheat
-                                  ? CheatMealExpandedDetails(sliders: sliders!)
-                                  : PersistedMealExpandedDetails(meal: meal),
+                middle:
+                    !hasDetails
+                        ? null
+                        : SizeTransition(
+                          sizeFactor: curvedExpand,
+                          alignment: Alignment.topCenter,
+                          child: FadeTransition(
+                            opacity: curvedExpand,
+                            child:
+                                meal.isCheat
+                                    ? CheatMealExpandedDetails(meal: meal)
+                                    : PersistedMealExpandedDetails(meal: meal),
+                          ),
                         ),
-                      ),
-                  ],
-                ),
               ),
             ),
           ),

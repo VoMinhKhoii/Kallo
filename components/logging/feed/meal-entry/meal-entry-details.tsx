@@ -1,16 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
 import { MealEntryItem } from '@/components/logging/feed/meal-entry/meal-entry-item';
 import { PortionAssumptionLine } from '@/components/logging/feed/meal-entry/portion/portion-assumption-line';
 import type { MacroBreakdown, MealItem } from '@/lib/core/types/meal';
+import { DishNutritionRow } from './dish-nutrition-row';
 
 interface MealEntryDetailsProps {
   items: MealItem[];
   totals: MacroBreakdown;
-  /** The P/C/F run the collapsed summary shows too. */
-  totalsLine: ReactNode;
+  showTotal: boolean;
   /** Opens the edit dialog onto this dish; undefined once the meal is saved. */
   onOpen?: (itemId: string) => void;
 }
@@ -22,13 +21,13 @@ interface MealEntryDetailsProps {
 export function MealEntryDetails({
   items,
   totals,
-  totalsLine,
+  showTotal,
   onOpen,
 }: MealEntryDetailsProps) {
   const t = useTranslations('logging.mealEntry');
   return (
-    <div className="mt-5 border-kallo-border border-t pt-4">
-      <div className="mb-4 space-y-1">
+    <div className="mt-3 border-kallo-border/50 border-t pt-3">
+      <div className="mb-3">
         {items.map((item, idx) => (
           <div key={item.id}>
             <MealEntryItem
@@ -47,18 +46,11 @@ export function MealEntryDetails({
         ))}
       </div>
 
-      {/* Totals — flat, no card */}
-      <div className="flex items-center justify-between border-kallo-border/50 border-t pt-3">
-        <span className="font-bold font-sans-display text-[13px] text-kallo-text">
-          {t('total')}
-        </span>
-        <div className="flex items-center gap-4 font-sans-display">
-          {totalsLine}
-          <span className="font-bold text-kallo-text tabular-nums">
-            {Math.round(totals.calories)} kcal
-          </span>
+      {showTotal && (
+        <div className="border-kallo-border/50 border-t pt-2">
+          <DishNutritionRow name={t('total')} {...totals} />
         </div>
-      </div>
+      )}
     </div>
   );
 }

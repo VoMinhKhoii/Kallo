@@ -43,7 +43,7 @@ export function CheatMealActions({
   const canShare = meal.cheatSliders != null;
 
   return (
-    <div className="mt-1.5 flex items-center justify-between px-1">
+    <div className="mt-0.5 flex items-center justify-between">
       <div className="flex items-center gap-0.5">
         {canShare &&
           (shareLocked ? (

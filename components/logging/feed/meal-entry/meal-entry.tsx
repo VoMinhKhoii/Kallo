@@ -30,6 +30,7 @@ import {
   deriveQuantityEdits,
   recalculateTotals,
 } from '@/lib/domain/meals/quantity-recalculation';
+import { MealLegend } from '../persisted/meal-legend';
 
 interface MealEntryProps {
   message: ChatMessage;
@@ -101,14 +102,6 @@ export function MealEntry({
           : []),
       ];
 
-  const totalsLine = (
-    <span className="text-[11px] text-kallo-text-muted tabular-nums">
-      P: {Math.round(currentTotals.protein)}g{'  '}C:{' '}
-      {Math.round(currentTotals.carbs)}g{'  '}F: {Math.round(currentTotals.fat)}
-      g
-    </span>
-  );
-
   return (
     <motion.article
       // A CONTINUATION, not an arrival: the message and dishes were on screen
@@ -123,11 +116,11 @@ export function MealEntry({
       />
 
       <MealCardContextMenu items={menuItems}>
-        <div className="rounded-2xl border border-kallo-border/60 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+        <div className="rounded-[22px] bg-card px-4 py-3 [overflow-wrap:anywhere]">
           {/* Header: quoted input + its one control */}
           <div className="flex items-start justify-between gap-3">
             {message.userInput && (
-              <p className="font-sans-display text-kallo-text text-sm leading-relaxed">
+              <p className="font-sans-display text-base text-kallo-text leading-[1.45]">
                 {message.userInput}
               </p>
             )}
@@ -144,26 +137,6 @@ export function MealEntry({
             )}
           </div>
 
-          {/* Collapsed summary */}
-          <AnimatePresence initial={false}>
-            {confirmed && isCollapsed && (
-              <motion.div
-                key="summary"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="mt-2 flex items-center justify-between font-sans-display"
-              >
-                {totalsLine}
-                <span className="font-bold text-kallo-text text-sm tabular-nums">
-                  {Math.round(currentTotals.calories)} kcal
-                </span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Expandable details */}
           <AnimatePresence initial={false}>
             {!isCollapsed && (
               <motion.div
@@ -177,12 +150,22 @@ export function MealEntry({
                 <MealEntryDetails
                   items={items}
                   totals={currentTotals}
-                  totalsLine={totalsLine}
+                  showTotal={!confirmed}
                   onOpen={confirmed ? undefined : openEditor}
                 />
               </motion.div>
             )}
           </AnimatePresence>
+          {confirmed && (
+            <MealLegend
+              nutrition={{
+                caloriesKcal: currentTotals.calories,
+                proteinG: currentTotals.protein,
+                carbohydrateG: currentTotals.carbs,
+                fatG: currentTotals.fat,
+              }}
+            />
+          )}
         </div>
       </MealCardContextMenu>
 

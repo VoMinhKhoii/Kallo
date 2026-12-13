@@ -288,7 +288,7 @@
   "cheatMealCard": {
     "badge": "Cheat meal",
     "toggleDetails": "Toggle meal details",
-    "alcoholShort": "Alc"
+    "alcohol": "Alcohol"
   },
   "timelineSidebar": {
     "navigationLabel": "Timeline navigation",

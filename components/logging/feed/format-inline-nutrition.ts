@@ -1,3 +1,5 @@
+import { formatLocalizedNumber } from '@/lib/core/text/format-number';
+
 export function formatMacroValue(value: number): string {
   return `${Math.round(value)}g`;
 }
@@ -12,6 +14,12 @@ export function formatMacroOrNA(value: number | null): string {
 }
 
 /** Nullable calorie formatter for persisted cards — renders `N/A` when absent. */
-export function formatCaloriesOrNA(value: number | null): string {
-  return value == null ? 'N/A' : formatCaloriesValue(value);
+export function formatCaloriesOrNA(
+  value: number | null,
+  locale?: string
+): string {
+  if (value == null) return 'N/A';
+  return locale
+    ? `${formatLocalizedNumber(Math.round(value), locale)} kcal`
+    : formatCaloriesValue(value);
 }

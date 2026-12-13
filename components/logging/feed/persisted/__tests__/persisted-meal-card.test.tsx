@@ -117,11 +117,36 @@ describe('PersistedMealCard', () => {
     expect(onRefine).toHaveBeenCalledExactlyOnceWith('thêm bò');
   });
 
+  it('keeps the macro bar and one calorie total when a dish opens', async () => {
+    const user = userEvent.setup();
+    const { container } = renderCard({
+      ...mealWithUnknownMacros,
+      nutrition: {
+        ...mealWithUnknownMacros.nutrition,
+        caloriesKcal: 540,
+        proteinG: 32,
+        carbohydrateG: 67,
+        fatG: 16,
+      },
+    });
+    expect(screen.getByText('P 32g')).toBeInTheDocument();
+    expect(screen.getByText('C 67g')).toBeInTheDocument();
+    expect(screen.getByText('F 16g')).toBeInTheDocument();
+    const bar = container
+      .querySelector('[style*="--kallo-chart-protein"]')
+      ?.closest('span[style]');
+    expect(bar).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'toggleDetails' }));
+    expect(screen.getByText('540 kcal')).toBeInTheDocument();
+    expect(screen.queryByText('total')).toBeNull();
+    expect(bar).toBeInTheDocument();
+  });
+
   it('renders unknown persisted macros as N/A instead of zero', async () => {
     const user = userEvent.setup();
     renderCard(mealWithUnknownMacros);
 
-    expect(screen.getByText(/P: N\/A/)).toBeInTheDocument();
+    expect(screen.getByText(/P N\/A/)).toBeInTheDocument();
     expect(screen.getAllByText('N/A').length).toBeGreaterThan(0);
     expect(screen.queryByText('0 kcal')).not.toBeInTheDocument();
 
