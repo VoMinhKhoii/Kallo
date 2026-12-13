@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/router.dart';
 import 'package:kallo_mobile/router_redirect.dart';
-import 'package:kallo_mobile/shell/launch/logging_link.dart';
+import 'package:kallo_mobile/features/logging/logic/links/logging_link.dart';
 
 const _en = 'https://kallo.fit/en/logging';
 const _vi = 'https://kallo.fit/vi/logging';

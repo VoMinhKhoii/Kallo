@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../router.dart';
-import '../nav/nav_actions.dart';
-import 'route_settled.dart';
+import '../../../../router.dart';
+import '../../../../shell/nav/nav_actions.dart';
+import '../../../../shell/launch/route_settled.dart';
 
 bool isLoggingLink(Uri uri) =>
     uri.scheme == 'https' &&
