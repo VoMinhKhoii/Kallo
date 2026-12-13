@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ensureSigningKeys,
   preloadSigningKeys,
   REFRESH_AFTER_MS,
   RETRY_AFTER_FAILURE_MS,
@@ -34,6 +35,30 @@ afterEach(() => {
 });
 
 describe('signingKeys', () => {
+  it('recovers a boot timeout before a visitor needs the keys', async () => {
+    fetchMock
+      .mockRejectedValueOnce(new DOMException('slow boot', 'TimeoutError'))
+      .mockResolvedValueOnce(jwksResponse([KEY_A]));
+    await preloadSigningKeys();
+    expect(signingKeys()).toEqual({ keys: [KEY_A] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shares one bounded boot retry without extending the first request', async () => {
+    const timeout = new DOMException('slow boot', 'TimeoutError');
+    const retry = Promise.withResolvers<Response>();
+    fetchMock.mockRejectedValueOnce(timeout).mockReturnValueOnce(retry.promise);
+    const boot = preloadSigningKeys();
+    const first = ensureSigningKeys();
+    expect(await first).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const joined = ensureSigningKeys();
+    retry.reject(timeout);
+    await boot;
+    expect(await joined).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('hands out the keys loaded at boot, without fetching again', async () => {
     fetchMock.mockResolvedValue(jwksResponse([KEY_A]));
     await preloadSigningKeys(0);
