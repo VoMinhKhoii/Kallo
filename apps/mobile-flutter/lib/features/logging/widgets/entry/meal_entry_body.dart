@@ -56,6 +56,7 @@ class MealEntryBody extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: LoggingSpacing.section),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // The stagger lives inside the row — see MealEntryItemRow.
               for (final (index, item) in items.indexed)

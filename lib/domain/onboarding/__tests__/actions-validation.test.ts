@@ -22,6 +22,7 @@ vi.mock('@/lib/infra/db/client', () => ({
 }));
 
 import {
+  getOnboardingProfile,
   saveOnboardingScreen,
   saveProfileSettings,
 } from '@/lib/domain/onboarding/actions';
@@ -54,6 +55,17 @@ describe('profile write validation', () => {
     vi.clearAllMocks();
     getRequestUser.mockResolvedValue({ id: 'test-user' });
     select.mockResolvedValue([{ onboardingStep: 0 }]);
+  });
+
+  it.each([
+    [true, null, false],
+    [true, new Date(), true],
+    [false, new Date(), false],
+  ] as const)('reports sharing %s with consent time %s as %s', async (enabled, at, expected) => {
+    select.mockResolvedValue([
+      { autoShareToCircle: enabled, autoShareUpdatedAt: at },
+    ]);
+    expect((await getOnboardingProfile())?.autoShareToCircle).toBe(expected);
   });
 
   it.each([

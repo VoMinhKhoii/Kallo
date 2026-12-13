@@ -111,7 +111,13 @@ beforeEach(() => {
     meals: [],
     mealItems: [],
     mealShares: [],
-    userProfiles: [{ userId: mockUser.id, autoShareToCircle: true }],
+    userProfiles: [
+      {
+        userId: mockUser.id,
+        autoShareToCircle: true,
+        autoShareUpdatedAt: new Date(),
+      },
+    ],
   };
   mockTxSelect.mockImplementation(mockSelectRouting(stored));
   mockTxInsert.mockImplementation(mockInsertRouting());

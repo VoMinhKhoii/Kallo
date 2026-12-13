@@ -187,6 +187,8 @@ enum PreStreamRefusal {
   /// The body code is `ai_consent_required` — ask for AI-processing consent.
   consentRequired,
 
+  rateLimited,
+
   /// Anything else, a bare 403 included.
   error,
 }
@@ -198,6 +200,9 @@ enum PreStreamRefusal {
 /// status, as it always was.
 PreStreamRefusal classifyPreStreamRefusal(int? status, String code) {
   if (status == 402) return PreStreamRefusal.paymentRequired;
+  if (status == 429 && code == 'RATE_LIMITED') {
+    return PreStreamRefusal.rateLimited;
+  }
   if (code == 'ai_consent_required') return PreStreamRefusal.consentRequired;
   return PreStreamRefusal.error;
 }

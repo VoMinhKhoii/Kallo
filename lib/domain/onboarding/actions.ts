@@ -11,6 +11,7 @@ import {
   type ScreenUpdateOptions,
 } from '@/lib/domain/onboarding/screen-update';
 import { floorSubmittedTarget } from '@/lib/domain/onboarding/tdee';
+import { hasCircleOptIn } from '@/lib/domain/social/shares/auto-share';
 import { getRequestUser } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
 import { userProfiles } from '@/lib/infra/db/schema';
@@ -28,7 +29,10 @@ export async function getOnboardingProfile() {
     .from(userProfiles)
     .where(eq(userProfiles.userId, user.id))
     .limit(1);
-  return rows[0] ?? null;
+  const profile = rows[0];
+  return profile
+    ? { ...profile, autoShareToCircle: hasCircleOptIn(profile) }
+    : null;
 }
 
 export async function saveOnboardingScreen(
