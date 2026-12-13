@@ -1,12 +1,20 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
-import { type DishRowsMeal, MealDetails } from './meal-details';
+import {
+  formatCaloriesOrNA,
+  formatMacroOrNA,
+} from '@/components/logging/feed/format-inline-nutrition';
+import {
+  type DishRowsMeal,
+  MealDetails,
+  type MealFigures,
+} from './meal-details';
 
 interface PersistedMealBodyProps {
   meal: DishRowsMeal;
   isCollapsed: boolean;
-  totals: { calories: string; protein: string; carbs: string; fat: string };
+  totals: MealFigures;
 }
 
 /**
@@ -19,7 +27,10 @@ export function PersistedMealBody({
   isCollapsed,
   totals,
 }: PersistedMealBodyProps) {
-  const { calories, protein, carbs, fat } = totals;
+  const calories = formatCaloriesOrNA(totals.caloriesKcal);
+  const protein = formatMacroOrNA(totals.proteinG);
+  const carbs = formatMacroOrNA(totals.carbohydrateG);
+  const fat = formatMacroOrNA(totals.fatG);
   return (
     <>
       {/* Collapsed summary */}

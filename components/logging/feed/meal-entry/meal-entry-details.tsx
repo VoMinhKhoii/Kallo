@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { MealEntryItem } from '@/components/logging/feed/meal-entry/meal-entry-item';
 import { PortionAssumptionLine } from '@/components/logging/feed/meal-entry/portion/portion-assumption-line';
 import type { MacroBreakdown, MealItem } from '@/lib/core/types/meal';
+import { MACRO_KEYS, roundRowsToTotal } from '@/lib/domain/meals/rounded-rows';
 
 interface MealEntryDetailsProps {
   items: MealItem[];
@@ -26,13 +27,18 @@ export function MealEntryDetails({
   onOpen,
 }: MealEntryDetailsProps) {
   const t = useTranslations('logging.mealEntry');
+  const shown = roundRowsToTotal(
+    items.map((item) => item.macros),
+    totals,
+    MACRO_KEYS
+  );
   return (
     <div className="mt-5 border-kallo-border border-t pt-4">
       <div className="mb-4 space-y-1">
         {items.map((item, idx) => (
           <div key={item.id}>
             <MealEntryItem
-              item={item}
+              item={{ ...item, macros: shown[idx] }}
               index={idx}
               onOpen={onOpen && (() => onOpen(item.id))}
             />

@@ -6,6 +6,7 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../data/logging_models.dart';
 import '../../logic/logging_spacing.dart';
+import '../../logic/rounding/rounded_rows.dart';
 
 class PersistedMealExpandedDetails extends StatelessWidget {
   const PersistedMealExpandedDetails({super.key, required this.meal});
@@ -22,6 +23,9 @@ class PersistedMealExpandedDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final groups = [...meal.mealItemGroups]
       ..sort((a, b) => a.order.compareTo(b.order));
+    final shown = roundNutritionRows([
+      for (final g in groups) g.nutrition,
+    ], meal.nutrition);
     return Padding(
       padding: const EdgeInsets.only(top: LoggingSpacing.section),
       child: Column(
@@ -29,7 +33,7 @@ class PersistedMealExpandedDetails extends StatelessWidget {
         children: [
           Divider(height: 1, thickness: 1, color: KalloColors.borderFaint),
           const SizedBox(height: LoggingSpacing.section),
-          for (final group in groups)
+          for (final (index, group) in groups.indexed)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: LoggingSpacing.row),
               child: DishNutritionRow(
@@ -50,10 +54,10 @@ class PersistedMealExpandedDetails extends StatelessWidget {
                   style: dashBody(),
                 ),
                 nutrition: MacroTrio(
-                  protein: group.nutrition.proteinG,
-                  carbs: group.nutrition.carbohydrateG,
-                  fat: group.nutrition.fatG,
-                  calories: group.nutrition.caloriesKcal,
+                  protein: shown[index].proteinG,
+                  carbs: shown[index].carbohydrateG,
+                  fat: shown[index].fatG,
+                  calories: shown[index].caloriesKcal,
                 ),
               ),
             ),

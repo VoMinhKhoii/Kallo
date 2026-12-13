@@ -8,6 +8,7 @@ import '../../../../shared/widgets/nutrition/meal_block.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../../logging/logic/format.dart';
+import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 import '../../data/logging_day.dart';
 
 /// The meals area of the awaiting-day sheet: a spinner while the day loads,
@@ -82,7 +83,7 @@ class AwaitingDayTotal extends StatelessWidget {
   /// Summed over the meals that measured it; null when none did.
   static double? _sum(Iterable<double?> values) {
     final known = values.whereType<double>();
-    return known.isEmpty ? null : known.fold<double>(0, (a, b) => a + b);
+    return known.isEmpty ? null : sumRounded(known).toDouble();
   }
 
   @override
@@ -90,10 +91,7 @@ class AwaitingDayTotal extends StatelessWidget {
     if (meals.isEmpty) return const SizedBox.shrink();
     final nutrition = meals.map((m) => m.nutrition);
     final total = MealNutrition(
-      caloriesKcal: nutrition.fold<double>(
-        0,
-        (a, n) => a + (n.caloriesKcal ?? 0),
-      ),
+      caloriesKcal: sumRounded(nutrition.map((n) => n.caloriesKcal)).toDouble(),
       proteinG: _sum(nutrition.map((n) => n.proteinG)),
       carbohydrateG: _sum(nutrition.map((n) => n.carbohydrateG)),
       fatG: _sum(nutrition.map((n) => n.fatG)),

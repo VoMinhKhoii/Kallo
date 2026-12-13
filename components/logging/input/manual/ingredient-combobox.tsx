@@ -13,6 +13,7 @@ import { searchSubtitle } from '@/lib/domain/logging/manual-display';
 import {
   formatKcal,
   type IngredientSearchResult,
+  ingredientName,
 } from '@/lib/domain/logging/manual-logging';
 
 const EMPTY_RESULTS: IngredientSearchResult[] = [];
@@ -44,14 +45,11 @@ export function IngredientCombobox({
   const listboxId = useId();
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
-  const { data, isFetching, isForEarlierQuery } = useIngredientSearch(
-    query,
-    open
-  );
+  const { data, shownQuery, isFetching, isForEarlierQuery } =
+    useIngredientSearch(query, open);
   // Stable fallback identity — `data ?? []` inline would mint a new array
   // every render and re-trigger the render-adjustment below forever.
   const results = data ?? EMPTY_RESULTS;
-  const isRecents = query.trim().length === 0;
 
   // Re-anchor the highlight when a new result set lands.
   const [prevResults, setPrevResults] = useState(results);
@@ -61,6 +59,7 @@ export function IngredientCombobox({
   }
 
   const select = (result: IngredientSearchResult) => {
+    if (isForEarlierQuery) return;
     onSelect(result);
     setOpen(false);
   };
@@ -81,7 +80,6 @@ export function IngredientCombobox({
       setHighlighted((i) => Math.max(i - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (isForEarlierQuery) return;
       const result = results[highlighted];
       if (result) select(result);
     } else if (e.key === 'Escape') {
@@ -117,9 +115,9 @@ export function IngredientCombobox({
       />
       {/* The picked DB entry's name — what's saved is the raw text above; this
           shows which composition entry supplies the nutrition. */}
-      {ingredient && ingredient.namePrimary !== query.trim() && (
+      {ingredient && ingredientName(ingredient) !== query.trim() && (
         <p className="mt-1 truncate px-1 font-sans-display text-kallo-text-muted text-xs">
-          {ingredient.namePrimary}
+          {ingredientName(ingredient)}
           {ingredient.stateLabel && (
             <span className="text-kallo-text">
               {' · '}
@@ -142,9 +140,9 @@ export function IngredientCombobox({
               className="flex items-baseline justify-between gap-3 px-4 pt-2 pb-1 font-sans-display text-[14px] text-kallo-text-muted"
             >
               <span className="truncate">
-                {isRecents
-                  ? t('manualLogging.recent')
-                  : t('manualLogging.resultsFor', { query: query.trim() })}
+                {shownQuery
+                  ? t('manualLogging.resultsFor', { query: shownQuery })
+                  : t('manualLogging.recent')}
               </span>
               <span className="shrink-0">{t('manualLogging.per100g')}</span>
             </div>
@@ -155,6 +153,7 @@ export function IngredientCombobox({
               id={`${listboxId}-${rowId}-${result.id}`}
               role="option"
               aria-selected={idx === highlighted}
+              aria-disabled={isForEarlierQuery || undefined}
               // mousedown fires before the input's blur, so the click still
               // lands while the dropdown is open.
               onMouseDown={(e) => {
@@ -165,14 +164,15 @@ export function IngredientCombobox({
               className={cn(
                 'flex cursor-pointer items-center gap-5 px-4 py-2.5 font-sans-display',
                 idx > 0 && 'border-kallo-border/60 border-t',
-                idx === highlighted && 'bg-kallo-hover/40'
+                idx === highlighted && 'bg-kallo-hover/40',
+                isForEarlierQuery && 'cursor-default opacity-60'
               )}
             >
               {/* The phone sheets' G2 row: the Vietnamese name, then the state
                   (only when the food's card names one) and English name. */}
               <div className="min-w-0 flex-1">
                 <div className="line-clamp-2 text-[15px] text-kallo-text leading-[1.3]">
-                  {result.namePrimary}
+                  {ingredientName(result)}
                 </div>
                 <ManualSubtitleLine
                   subtitle={searchSubtitle(result, stateWord)}

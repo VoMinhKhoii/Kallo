@@ -12,7 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/dashboard_providers.dart';
 import '../../data/logging_day.dart';
-import '../../../../shared/logic/display_format.dart';
+import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/typography/section_header_row.dart';
 import '../../logic/dashboard_spacing.dart';
@@ -96,17 +96,7 @@ class _Dock extends StatelessWidget {
   Widget build(BuildContext context) {
     final meals = mealsNewestFirst(day.persistedMeals);
 
-    var totalCalories = 0.0;
-    var totalProtein = 0.0;
-    var totalCarbs = 0.0;
-    var totalFat = 0.0;
-    for (final m in meals) {
-      totalCalories += m.nutrition.caloriesKcal ?? 0;
-      totalProtein += m.nutrition.proteinG ?? 0;
-      totalCarbs += m.nutrition.carbohydrateG ?? 0;
-      totalFat += m.nutrition.fatG ?? 0;
-    }
-    final calories = round0(totalCalories);
+    final calories = sumRounded(meals.map((m) => m.nutrition.caloriesKcal));
 
     return FadeInDown(
       child: Column(
@@ -131,9 +121,11 @@ class _Dock extends StatelessWidget {
             calories: calories,
             targets: targets,
             current: {
-              'protein': round0(totalProtein),
-              'carbohydrate': round0(totalCarbs),
-              'fat': round0(totalFat),
+              'protein': sumRounded(meals.map((m) => m.nutrition.proteinG)),
+              'carbohydrate': sumRounded(
+                meals.map((m) => m.nutrition.carbohydrateG),
+              ),
+              'fat': sumRounded(meals.map((m) => m.nutrition.fatG)),
             },
           ),
 

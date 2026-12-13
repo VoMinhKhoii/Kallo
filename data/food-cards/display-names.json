@@ -1,0 +1,1779 @@
+{
+  "fao_vn_2007_4118_raw": {
+    "vi": "Nhút mít non"
+  },
+  "nin_web_10015": {
+    "vi": "Sữa tươi tiệt trùng có đường"
+  },
+  "nin_web_4122": {
+    "vi": "Nhút mít trộn"
+  },
+  "nin_web_6023": {
+    "vi": "Dầu thực vật",
+    "en": "Mixed vegetable oil · NIN"
+  },
+  "usda_10000_cooked": {
+    "vi": "Mỡ heo chín từ thịt tẩm nước muối",
+    "en": "Cooked fat trimmings from brined pork"
+  },
+  "usda_10002_raw": {
+    "en": "Lean pork · USDA"
+  },
+  "usda_10096_raw": {
+    "en": "Pork brain · USDA"
+  },
+  "usda_10103_raw": {
+    "en": "Pork heart · USDA"
+  },
+  "usda_10110_raw": {
+    "en": "Pork liver · USDA"
+  },
+  "usda_10119_raw": {
+    "en": "Pork stomach · USDA"
+  },
+  "usda_10121_raw": {
+    "en": "Pork tongue · USDA"
+  },
+  "usda_10174_raw": {
+    "en": "Pig tail · USDA"
+  },
+  "usda_1046_raw": {
+    "vi": "Phô mai Mỹ chế biến bổ sung vitamin D",
+    "en": "Processed American cheese with vitamin D"
+  },
+  "usda_10858_cooked": {
+    "vi": "Thăn ngoại heo áp chảo tẩm nước muối",
+    "en": "Pan-broiled lean boneless pork chop, brined"
+  },
+  "usda_10859_cooked": {
+    "vi": "Thăn ngoại heo áp chảo tẩm nước muối",
+    "en": "Pan-broiled boneless pork chop, brined"
+  },
+  "usda_1090_raw": {
+    "en": "Whole milk powder · USDA"
+  },
+  "usda_11024_raw": {
+    "en": "Bitter melon · USDA"
+  },
+  "usda_11025_cooked": {
+    "en": "Bitter melon, boiled · USDA"
+  },
+  "usda_10942_raw": {
+    "vi": "Mỡ heo sống từ thịt tẩm nước muối",
+    "en": "Fat trimmings from brined pork"
+  },
+  "usda_10943_cooked": {
+    "vi": "Thăn chuột heo nướng lò tẩm nước muối",
+    "en": "Roasted lean pork tenderloin, brined"
+  },
+  "usda_10944_raw": {
+    "vi": "Thăn chuột heo tẩm nước muối",
+    "en": "Pork tenderloin, brined, lean only"
+  },
+  "usda_10945_cooked": {
+    "vi": "Nạc dăm heo hầm tẩm nước muối",
+    "en": "Braised lean pork blade steak, brined"
+  },
+  "usda_10946_raw": {
+    "vi": "Nạc dăm heo tẩm nước muối",
+    "en": "Lean pork blade steak, brined"
+  },
+  "usda_10947_cooked": {
+    "vi": "Thăn ngoại heo nướng tẩm nước muối",
+    "en": "Broiled lean boneless pork chop, brined"
+  },
+  "usda_10948_raw": {
+    "vi": "Thăn ngoại heo tẩm nước muối",
+    "en": "Lean boneless pork chop, brined"
+  },
+  "usda_10949_raw": {
+    "vi": "Thăn ngoại heo tẩm nước muối",
+    "en": "Boneless pork chop, brined"
+  },
+  "usda_1095_raw": {
+    "en": "Sweetened condensed milk · USDA"
+  },
+  "usda_10950_cooked": {
+    "vi": "Thăn ngoại heo nướng tẩm nước muối",
+    "en": "Broiled boneless pork chop, brined"
+  },
+  "usda_10951_raw": {
+    "vi": "Thăn chuột heo tẩm nước muối",
+    "en": "Pork tenderloin, brined, lean and fat"
+  },
+  "usda_10952_cooked": {
+    "vi": "Thăn chuột heo nướng lò tẩm nước muối",
+    "en": "Roasted pork tenderloin, brined"
+  },
+  "usda_10953_raw": {
+    "vi": "Nạc dăm heo tẩm nước muối",
+    "en": "Pork shoulder blade steak, brined"
+  },
+  "usda_10954_cooked": {
+    "vi": "Nạc dăm heo hầm tẩm nước muối",
+    "en": "Braised pork shoulder blade steak, brined"
+  },
+  "usda_1096_raw": {
+    "vi": "Sữa đặc không đường bổ sung vitamin D",
+    "en": "Evaporated milk with vitamin D"
+  },
+  "usda_11109_raw": {
+    "en": "Cabbage · USDA"
+  },
+  "usda_11110_cooked": {
+    "en": "Cabbage, boiled · USDA"
+  },
+  "usda_11112_raw": {
+    "en": "Red cabbage · USDA"
+  },
+  "usda_11113_cooked": {
+    "en": "Red cabbage, boiled · USDA"
+  },
+  "usda_11116_raw": {
+    "en": "Bok choy · USDA"
+  },
+  "usda_11117_cooked": {
+    "en": "Bok choy, boiled · USDA"
+  },
+  "usda_11119_raw": {
+    "en": "Napa cabbage · USDA"
+  },
+  "usda_11120_cooked": {
+    "en": "Napa cabbage, boiled · USDA"
+  },
+  "usda_11125_cooked": {
+    "en": "Carrots, boiled · USDA"
+  },
+  "usda_11043_raw": {
+    "en": "Mung bean sprouts · USDA"
+  },
+  "usda_11044_cooked": {
+    "en": "Mung bean sprouts, boiled · USDA"
+  },
+  "usda_11053_cooked": {
+    "en": "Green beans, boiled · USDA"
+  },
+  "usda_1106_raw": {
+    "en": "Goat milk · USDA"
+  },
+  "usda_11090_raw": {
+    "en": "Broccoli · USDA"
+  },
+  "usda_11091_cooked": {
+    "en": "Broccoli, boiled · USDA"
+  },
+  "usda_11149_raw": {
+    "en": "Chayote · USDA"
+  },
+  "usda_11242_cooked": {
+    "en": "Kohlrabi, boiled · USDA"
+  },
+  "usda_11271_cooked": {
+    "en": "Mustard greens, boiled · USDA"
+  },
+  "usda_11205_raw": {
+    "en": "Cucumber · USDA"
+  },
+  "usda_11210_cooked": {
+    "en": "Eggplant, boiled · USDA"
+  },
+  "usda_11215_raw": {
+    "en": "Garlic · USDA"
+  },
+  "usda_11333_raw": {
+    "en": "Green bell pepper · USDA"
+  },
+  "usda_11422_raw": {
+    "en": "Pumpkin · USDA"
+  },
+  "usda_11427_raw": {
+    "en": "Purslane · USDA"
+  },
+  "usda_11432_raw": {
+    "en": "Dried daikon radish · USDA"
+  },
+  "usda_1145_raw": {
+    "en": "Unsalted butter · USDA"
+  },
+  "usda_11452_raw": {
+    "en": "Soybean sprouts · USDA"
+  },
+  "usda_11505_raw": {
+    "en": "Sweet potato leaves · USDA"
+  },
+  "usda_1153_raw": {
+    "vi": "Sữa đặc không đường bổ sung vitamin A",
+    "en": "Evaporated milk with vitamin A"
+  },
+  "usda_11591_raw": {
+    "en": "Watercress · USDA"
+  },
+  "usda_11821_raw": {
+    "en": "Red bell pepper · USDA"
+  },
+  "usda_11950_raw": {
+    "en": "Enoki mushrooms · USDA"
+  },
+  "usda_11951_raw": {
+    "en": "Yellow bell pepper · USDA"
+  },
+  "usda_1242_raw": {
+    "vi": "Bánh kẹp kem không thêm đường",
+    "en": "Light vanilla ice cream sandwich, no added sugar"
+  },
+  "usda_1243_raw": {
+    "vi": "Kem không béo không thêm đường",
+    "en": "Fat-free ice cream, no added sugar"
+  },
+  "usda_1252_raw": {
+    "vi": "Sản phẩm phô mai Mỹ bổ sung vitamin D",
+    "en": "American cheese product with vitamin D"
+  },
+  "usda_13055_cooked": {
+    "en": "Beef brisket flat, lean and fat, braised, Select, 1/8″ fat trim"
+  },
+  "usda_1306_raw": {
+    "vi": "Kem ốc quế ít béo không thêm đường",
+    "en": "Low-fat ice cream cone with peanuts and chocolate sauce, no added sugar"
+  },
+  "usda_13096_cooked": {
+    "en": "Rib eye steak, small end, broiled, Choice"
+  },
+  "usda_13097_raw": {
+    "en": "Lean rib eye, small end, Choice"
+  },
+  "usda_13098_cooked": {
+    "en": "Lean rib eye, small end, broiled, Choice"
+  },
+  "usda_13165_cooked": {
+    "en": "Beef brisket flat, lean and fat, braised, Choice, fully trimmed"
+  },
+  "usda_13284_raw": {
+    "en": "Lean rib eye, small end, Select"
+  },
+  "usda_13321_raw": {
+    "en": "Beef heart · USDA"
+  },
+  "usda_13323_raw": {
+    "en": "Beef kidney · USDA"
+  },
+  "usda_13386_cooked": {
+    "en": "Beef rib roast, large end, roasted, Choice, fully trimmed"
+  },
+  "usda_13387_cooked": {
+    "en": "Beef rib roast, large end, roasted, Select, fully trimmed"
+  },
+  "usda_13389_cooked": {
+    "en": "Lean beef rib roast, large end, roasted, Choice"
+  },
+  "usda_13390_cooked": {
+    "en": "Lean beef rib roast, large end, roasted, Select"
+  },
+  "usda_13391_cooked": {
+    "en": "Beef rib steak, small end, broiled, fully trimmed"
+  },
+  "usda_13392_cooked": {
+    "en": "Beef rib steak, small end, broiled, Choice, fully trimmed"
+  },
+  "usda_13393_cooked": {
+    "en": "Beef rib steak, small end, broiled, Select, fully trimmed"
+  },
+  "usda_13394_cooked": {
+    "en": "Lean beef rib, small end, broiled, fully trimmed"
+  },
+  "usda_13395_cooked": {
+    "en": "Lean beef rib, small end, broiled, Choice, fully trimmed"
+  },
+  "usda_13396_cooked": {
+    "en": "Lean beef rib, small end, broiled, Select, fully trimmed"
+  },
+  "usda_13399_cooked": {
+    "en": "Bottom round roast, roasted, fully trimmed"
+  },
+  "usda_13402_cooked": {
+    "en": "Bottom round roast, roasted, Choice, fully trimmed"
+  },
+  "usda_13405_cooked": {
+    "en": "Bottom round roast, roasted, Select, fully trimmed"
+  },
+  "usda_13407_cooked": {
+    "en": "Beef bottom round steak, lean only, braised, fully trimmed"
+  },
+  "usda_13408_cooked": {
+    "en": "Lean bottom round roast, roasted, fully trimmed"
+  },
+  "usda_13410_cooked": {
+    "en": "Choice beef bottom round steak, lean only, braised, fully trimmed"
+  },
+  "usda_13411_cooked": {
+    "en": "Lean bottom round roast, roasted, Choice, fully trimmed"
+  },
+  "usda_13413_cooked": {
+    "en": "Select beef bottom round steak, lean only, braised, fully trimmed"
+  },
+  "usda_13414_cooked": {
+    "en": "Lean bottom round roast, roasted, Select, fully trimmed"
+  },
+  "usda_13418_cooked": {
+    "en": "Beef eye of round roast, lean only, roasted, fully trimmed"
+  },
+  "usda_13419_cooked": {
+    "en": "Choice eye of round roast, lean only, roasted, fully trimmed"
+  },
+  "usda_13420_cooked": {
+    "en": "Select eye of round roast, lean only, roasted, fully trimmed"
+  },
+  "usda_13343_cooked": {
+    "en": "Lean beef brisket flat, braised (Choice), fully trimmed"
+  },
+  "usda_13367_cooked": {
+    "en": "Beef brisket, braised, fully trimmed"
+  },
+  "usda_13369_cooked": {
+    "en": "Beef brisket flat, lean and fat, braised, fully trimmed"
+  },
+  "usda_13371_cooked": {
+    "en": "Beef brisket point, braised, fully trimmed"
+  },
+  "usda_13373_cooked": {
+    "en": "Beef chuck arm pot roast, braised, fully trimmed"
+  },
+  "usda_13375_cooked": {
+    "en": "Beef chuck arm pot roast, braised (Select), fully trimmed"
+  },
+  "usda_13377_cooked": {
+    "en": "Lean beef chuck arm pot roast, braised (Choice), fully trimmed"
+  },
+  "usda_13378_cooked": {
+    "en": "Lean beef chuck arm pot roast, braised (Select), fully trimmed"
+  },
+  "usda_13379_cooked": {
+    "en": "Beef chuck blade roast, braised, fully trimmed"
+  },
+  "usda_13490_cooked": {
+    "en": "Lean rib eye, small end, broiled, Select"
+  },
+  "usda_13596_raw": {
+    "en": "Beef brisket flat, lean only, Choice"
+  },
+  "usda_13597_raw": {
+    "en": "Beef brisket flat, lean only, Select"
+  },
+  "usda_13804_cooked": {
+    "en": "Beef brisket, braised, 1/8″ fat trim"
+  },
+  "usda_13805_raw": {
+    "en": "Beef brisket flat, lean and fat, 1/8″ fat trim"
+  },
+  "usda_13806_cooked": {
+    "en": "Beef brisket flat, lean and fat, braised, 1/8″ fat trim"
+  },
+  "usda_13808_cooked": {
+    "en": "Beef brisket point, braised, 1/8″ fat trim"
+  },
+  "usda_13445_cooked": {
+    "en": "Grilled New York strip, lean and fat, fully trimmed"
+  },
+  "usda_13446_cooked": {
+    "en": "Grilled choice New York strip, lean and fat, fully trimmed"
+  },
+  "usda_13447_cooked": {
+    "en": "Grilled select New York strip, lean and fat, fully trimmed"
+  },
+  "usda_13448_cooked": {
+    "en": "Grilled New York strip, lean, fully trimmed"
+  },
+  "usda_13449_cooked": {
+    "en": "Grilled choice New York strip, lean, fully trimmed"
+  },
+  "usda_13450_cooked": {
+    "en": "Grilled select New York strip, lean, fully trimmed"
+  },
+  "usda_13453_cooked": {
+    "en": "Select beef top sirloin steak, broiled, fully trimmed"
+  },
+  "usda_13454_cooked": {
+    "en": "Lean beef top sirloin steak, broiled, fully trimmed"
+  },
+  "usda_13455_cooked": {
+    "en": "Lean choice beef top sirloin steak, broiled, fully trimmed"
+  },
+  "usda_13456_cooked": {
+    "en": "Lean select beef top sirloin steak, broiled, fully trimmed"
+  },
+  "usda_13485_cooked": {
+    "en": "Lean beef brisket flat, braised (Select), fully trimmed"
+  },
+  "usda_13935_cooked": {
+    "en": "Select beef top sirloin steak, broiled, 1/8″ fat trim"
+  },
+  "usda_13950_cooked": {
+    "en": "Beef brisket flat, lean and fat, braised, Select, fully trimmed"
+  },
+  "usda_13951_cooked": {
+    "en": "Rib eye steak, small end, broiled, Select"
+  },
+  "usda_13955_cooked": {
+    "en": "Beef tri-tip, lean and fat, roasted, Choice"
+  },
+  "usda_13956_raw": {
+    "en": "Beef tri-tip, lean and fat, Choice"
+  },
+  "usda_13957_cooked": {
+    "en": "Beef tri-tip, lean and fat, roasted, Select"
+  },
+  "usda_13958_raw": {
+    "en": "Beef tri-tip, lean and fat, Select"
+  },
+  "usda_13975_raw": {
+    "en": "Beef brisket flat, lean and fat, Choice, fully trimmed"
+  },
+  "usda_13983_raw": {
+    "en": "Beef brisket flat, lean and fat, Select, fully trimmed"
+  },
+  "usda_13810_cooked": {
+    "en": "Beef chuck arm pot roast, braised, 1/8″ fat trim"
+  },
+  "usda_13814_cooked": {
+    "en": "Beef chuck arm pot roast, braised (Select), 1/8″ fat trim"
+  },
+  "usda_13816_cooked": {
+    "en": "Beef chuck blade roast, braised, 1/8″ fat trim"
+  },
+  "usda_13827_raw": {
+    "en": "Beef rib roast, whole, Choice"
+  },
+  "usda_13828_cooked": {
+    "en": "Beef rib, whole, broiled, Choice"
+  },
+  "usda_13829_cooked": {
+    "en": "Beef rib roast, whole, roasted, Choice"
+  },
+  "usda_13830_raw": {
+    "en": "Beef rib roast, whole, Select"
+  },
+  "usda_13831_cooked": {
+    "en": "Beef rib, whole, broiled, Select"
+  },
+  "usda_13832_cooked": {
+    "en": "Beef rib roast, whole, roasted, Select"
+  },
+  "usda_13833_raw": {
+    "en": "Beef rib roast, whole, Prime"
+  },
+  "usda_13834_cooked": {
+    "en": "Beef rib, whole, broiled, Prime"
+  },
+  "usda_13835_cooked": {
+    "en": "Beef rib roast, whole, roasted, Prime"
+  },
+  "usda_13840_cooked": {
+    "en": "Beef rib roast, large end, roasted, 1/8″ fat trim"
+  },
+  "usda_13841_raw": {
+    "en": "Beef rib roast, large end, Choice"
+  },
+  "usda_13842_cooked": {
+    "en": "Beef rib steak, large end, broiled, Choice"
+  },
+  "usda_13843_cooked": {
+    "en": "Beef rib roast, large end, roasted, Choice, 1/8″ fat trim"
+  },
+  "usda_13844_raw": {
+    "en": "Beef rib roast, large end, Select"
+  },
+  "usda_13845_cooked": {
+    "en": "Beef rib steak, large end, broiled, Select"
+  },
+  "usda_13846_cooked": {
+    "en": "Beef rib roast, large end, roasted, Select, 1/8″ fat trim"
+  },
+  "usda_13847_raw": {
+    "en": "Beef rib roast, large end, Prime"
+  },
+  "usda_13848_cooked": {
+    "en": "Beef rib steak, large end, broiled, Prime"
+  },
+  "usda_13849_cooked": {
+    "en": "Beef rib roast, large end, roasted, Prime, 1/8″ fat trim"
+  },
+  "usda_13904_raw": {
+    "en": "Beef brisket flat, lean and fat, fully trimmed"
+  },
+  "usda_13851_cooked": {
+    "en": "Beef rib steak, small end, broiled, 1/8″ fat trim"
+  },
+  "usda_13853_raw": {
+    "en": "Beef rib, small end, Choice"
+  },
+  "usda_13854_cooked": {
+    "en": "Beef rib steak, small end, broiled, Choice, 1/8″ fat trim"
+  },
+  "usda_13855_cooked": {
+    "en": "Beef rib roast, small end, roasted, Choice"
+  },
+  "usda_13856_raw": {
+    "en": "Beef rib, small end, Select"
+  },
+  "usda_13857_cooked": {
+    "en": "Beef rib steak, small end, broiled, Select, 1/8″ fat trim"
+  },
+  "usda_13858_cooked": {
+    "en": "Beef rib roast, small end, roasted, Select"
+  },
+  "usda_13859_raw": {
+    "en": "Beef rib, small end, Prime"
+  },
+  "usda_13860_cooked": {
+    "en": "Beef rib steak, small end, broiled, Prime, 1/8″ fat trim"
+  },
+  "usda_13861_cooked": {
+    "en": "Beef rib roast, small end, roasted, Prime"
+  },
+  "usda_13870_cooked": {
+    "en": "Bottom round roast, roasted, 1/8″ fat trim"
+  },
+  "usda_13873_cooked": {
+    "en": "Bottom round roast, roasted, Choice, 1/8″ fat trim"
+  },
+  "usda_13876_cooked": {
+    "en": "Bottom round roast, roasted, Select, 1/8″ fat trim"
+  },
+  "usda_14079_raw": {
+    "vi": "Nước ngọt vị cam chanh có caffeine",
+    "en": "Caffeinated citrus soda"
+  },
+  "usda_14144_raw": {
+    "vi": "Nước ngọt vị chanh",
+    "en": "Lemon-lime soda"
+  },
+  "usda_14146_raw": {
+    "vi": "Cola ăn kiêng không caffeine",
+    "en": "Caffeine-free diet cola with aspartame"
+  },
+  "usda_14147_raw": {
+    "vi": "Cola không caffeine",
+    "en": "Caffeine-free cola"
+  },
+  "usda_14148_raw": {
+    "vi": "Nước ngọt cola",
+    "en": "Regular cola"
+  },
+  "usda_14149_raw": {
+    "vi": "Cola ít đường",
+    "en": "Reduced-sugar cola"
+  },
+  "usda_14150_raw": {
+    "vi": "Nước ngọt vị cam",
+    "en": "Orange soda"
+  },
+  "usda_14164_raw": {
+    "vi": "Sữa ít béo pha bột ca cao mạch nha",
+    "en": "Chocolate malt drink with 1% milk"
+  },
+  "usda_14166_raw": {
+    "vi": "Cola ăn kiêng dùng saccharin",
+    "en": "Diet cola with saccharin"
+  },
+  "usda_14530_raw": {
+    "vi": "Siro pha whiskey sour bổ sung khoáng",
+    "en": "Whiskey sour mix with potassium and sodium"
+  },
+  "usda_14400_raw": {
+    "vi": "Cola rót từ máy",
+    "en": "Fountain cola"
+  },
+  "usda_14408_raw": {
+    "vi": "Nước cam pha từ bột",
+    "en": "Orange drink from powder"
+  },
+  "usda_14416_raw": {
+    "vi": "Cola ăn kiêng dùng aspartame",
+    "en": "Diet cola with aspartame"
+  },
+  "usda_14296_raw": {
+    "vi": "Bột pha nước chanh có đường",
+    "en": "Sweetened lemonade mix"
+  },
+  "usda_15072_raw": {
+    "en": "Fish roe · USDA"
+  },
+  "usda_16117_raw": {
+    "en": "Defatted soy flour · USDA"
+  },
+  "usda_16223_raw": {
+    "en": "Fortified soy milk"
+  },
+  "usda_17007_raw": {
+    "en": "Lamb foreshank, 1/4″ fat trim"
+  },
+  "usda_17008_cooked": {
+    "en": "Lamb foreshank, braised, Choice, 1/4″ fat trim"
+  },
+  "usda_17011_raw": {
+    "en": "Whole leg of lamb, 1/4″ fat trim"
+  },
+  "usda_17012_cooked": {
+    "en": "Whole leg of lamb, roasted, 1/4″ fat trim"
+  },
+  "usda_17015_raw": {
+    "en": "Leg of lamb, shank half, 1/4″ fat trim"
+  },
+  "usda_17016_cooked": {
+    "en": "Leg of lamb, shank half, roasted, 1/4″ fat trim"
+  },
+  "usda_17019_raw": {
+    "en": "Leg of lamb, sirloin half, 1/4″ fat trim"
+  },
+  "usda_17020_cooked": {
+    "en": "Leg of lamb, sirloin half, roasted, 1/4″ fat trim"
+  },
+  "usda_17023_raw": {
+    "en": "Lamb loin, 1/4″ fat trim"
+  },
+  "usda_17024_cooked": {
+    "en": "Lamb loin, broiled, 1/4″ fat trim"
+  },
+  "usda_17025_cooked": {
+    "en": "Lamb loin, roasted, 1/4″ fat trim"
+  },
+  "usda_17029_raw": {
+    "en": "Lamb rib (rack), 1/4″ fat trim"
+  },
+  "usda_17030_cooked": {
+    "en": "Lamb rib (rack), broiled, 1/4″ fat trim"
+  },
+  "usda_17031_cooked": {
+    "en": "Lamb rib (rack), roasted, 1/4″ fat trim"
+  },
+  "usda_17035_raw": {
+    "en": "Whole lamb shoulder, 1/4″ fat trim"
+  },
+  "usda_17036_cooked": {
+    "en": "Whole lamb shoulder, braised, 1/4″ fat trim"
+  },
+  "usda_17037_cooked": {
+    "en": "Whole lamb shoulder, broiled, 1/4″ fat trim"
+  },
+  "usda_17038_cooked": {
+    "en": "Whole lamb shoulder, roasted, 1/4″ fat trim"
+  },
+  "usda_17043_raw": {
+    "en": "Lamb shoulder arm, 1/4″ fat trim"
+  },
+  "usda_17044_cooked": {
+    "en": "Lamb shoulder arm, braised, 1/4″ fat trim"
+  },
+  "usda_17045_cooked": {
+    "en": "Lamb shoulder arm, broiled, Choice, 1/4″ fat trim"
+  },
+  "usda_17046_cooked": {
+    "en": "Lamb shoulder arm, roasted, 1/4″ fat trim"
+  },
+  "usda_17051_raw": {
+    "en": "Lamb shoulder blade, 1/4″ fat trim"
+  },
+  "usda_17052_cooked": {
+    "en": "Lamb shoulder blade, braised, 1/4″ fat trim"
+  },
+  "usda_17053_cooked": {
+    "en": "Lamb shoulder blade, broiled, 1/4″ fat trim"
+  },
+  "usda_17054_cooked": {
+    "en": "Lamb shoulder blade, roasted, 1/4″ fat trim"
+  },
+  "usda_17088_raw": {
+    "en": "Veal, lean and fat · USDA"
+  },
+  "usda_17090_raw": {
+    "en": "Lean veal · USDA"
+  },
+  "usda_17170_raw": {
+    "en": "Horse meat · USDA"
+  },
+  "usda_17234_raw": {
+    "en": "Leg of lamb, sirloin half, 1/8″ fat trim"
+  },
+  "usda_17235_cooked": {
+    "en": "Leg of lamb, sirloin half, roasted, 1/8″ fat trim"
+  },
+  "usda_17236_raw": {
+    "en": "Lamb loin, 1/8″ fat trim"
+  },
+  "usda_17237_cooked": {
+    "en": "Lamb loin, broiled, 1/8″ fat trim"
+  },
+  "usda_17238_cooked": {
+    "en": "Lamb loin, roasted, 1/8″ fat trim"
+  },
+  "usda_17239_raw": {
+    "en": "Lamb rib (rack), 1/8″ fat trim"
+  },
+  "usda_17240_cooked": {
+    "en": "Lamb rib (rack), broiled, 1/8″ fat trim"
+  },
+  "usda_17241_cooked": {
+    "en": "Lamb rib (rack), roasted, 1/8″ fat trim"
+  },
+  "usda_17242_raw": {
+    "en": "Whole lamb shoulder, 1/8″ fat trim"
+  },
+  "usda_17243_cooked": {
+    "en": "Whole lamb shoulder, braised, 1/8″ fat trim"
+  },
+  "usda_17244_cooked": {
+    "en": "Whole lamb shoulder, broiled, 1/8″ fat trim"
+  },
+  "usda_17245_cooked": {
+    "en": "Whole lamb shoulder, roasted, 1/8″ fat trim"
+  },
+  "usda_17246_raw": {
+    "en": "Lamb shoulder arm, 1/8″ fat trim"
+  },
+  "usda_17247_cooked": {
+    "en": "Lamb shoulder arm, braised, 1/8″ fat trim"
+  },
+  "usda_17248_cooked": {
+    "en": "Lamb shoulder arm, broiled, 1/8″ fat trim"
+  },
+  "usda_17249_cooked": {
+    "en": "Lamb shoulder arm, roasted, 1/8″ fat trim"
+  },
+  "usda_17250_raw": {
+    "en": "Lamb shoulder blade, 1/8″ fat trim"
+  },
+  "usda_17251_cooked": {
+    "en": "Lamb shoulder blade, braised, 1/8″ fat trim"
+  },
+  "usda_17252_cooked": {
+    "en": "Lamb shoulder blade, broiled, 1/8″ fat trim"
+  },
+  "usda_17253_cooked": {
+    "en": "Lamb shoulder blade, roasted, 1/8″ fat trim"
+  },
+  "usda_17276_raw": {
+    "vi": "Bắp bê trước và sau",
+    "en": "Veal shank, fore and hind"
+  },
+  "usda_17278_raw": {
+    "vi": "Nạc bắp bê trước và sau",
+    "en": "Lean veal shank, fore and hind"
+  },
+  "usda_17228_raw": {
+    "en": "Lamb foreshank, 1/8″ fat trim"
+  },
+  "usda_17229_cooked": {
+    "en": "Lamb foreshank, braised, 1/8″ fat trim"
+  },
+  "usda_17230_raw": {
+    "en": "Whole leg of lamb, 1/8″ fat trim"
+  },
+  "usda_17231_cooked": {
+    "en": "Whole leg of lamb, roasted, 1/8″ fat trim"
+  },
+  "usda_17232_raw": {
+    "en": "Leg of lamb, shank half, 1/8″ fat trim"
+  },
+  "usda_17233_cooked": {
+    "en": "Leg of lamb, shank half, roasted, 1/8″ fat trim"
+  },
+  "usda_18166_raw": {
+    "vi": "Bánh quy sô cô la kẹp kem",
+    "en": "Chocolate sandwich cookies"
+  },
+  "usda_18168_raw": {
+    "vi": "Bánh quy sô cô la kẹp gấp đôi kem",
+    "en": "Double-cream chocolate sandwich cookies"
+  },
+  "usda_18406_raw": {
+    "vi": "Bánh bagel không chất bảo quản",
+    "en": "Plain bagel without preservatives"
+  },
+  "usda_18408_raw": {
+    "vi": "Bánh bagel không bổ sung vi chất, không chất bảo quản",
+    "en": "Unenriched bagel without preservatives"
+  },
+  "usda_19125_raw": {
+    "vi": "Bơ hạt phỉ sô cô la",
+    "en": "Chocolate hazelnut spread"
+  },
+  "usda_19260_raw": {
+    "vi": "Kem vani không thêm đường",
+    "en": "Light vanilla ice cream, no added sugar"
+  },
+  "usda_19265_raw": {
+    "vi": "Kem sô cô la không thêm đường",
+    "en": "Light chocolate ice cream, no added sugar"
+  },
+  "usda_19274_raw": {
+    "vi": "Mứt trái cây dẻo bổ sung vitamin C",
+    "en": "Fruit leather pieces with vitamin C"
+  },
+  "usda_19303_raw": {
+    "en": "Orange marmalade · USDA"
+  },
+  "usda_19804_raw": {
+    "vi": "Snack bắp vị BBQ bổ sung vi chất",
+    "en": "Barbecue chips made with enriched corn flour"
+  },
+  "usda_19880_raw": {
+    "vi": "Kem Breyers bơ hồ đào không thêm đường",
+    "en": "Breyers butter pecan ice cream, no added sugar"
+  },
+  "usda_19881_raw": {
+    "vi": "Kem Breyers vani Pháp không thêm đường",
+    "en": "Breyers French vanilla ice cream, no added sugar"
+  },
+  "usda_19882_raw": {
+    "vi": "Kem Breyers vani không thêm đường",
+    "en": "Breyers vanilla ice cream, no added sugar"
+  },
+  "usda_19883_raw": {
+    "vi": "Kem Breyers vani xoắn sốt fudge không thêm đường",
+    "en": "Breyers vanilla fudge twirl, no added sugar"
+  },
+  "usda_19884_raw": {
+    "vi": "Kem Breyers ba vị không thêm đường",
+    "en": "Breyers Neapolitan ice cream, no added sugar"
+  },
+  "usda_19895_raw": {
+    "vi": "Kem Breyers sô cô la caramel không thêm đường",
+    "en": "Breyers chocolate caramel ice cream, no added sugar"
+  },
+  "usda_2015_raw": {
+    "en": "Curry powder · USDA"
+  },
+  "usda_23148_cooked": {
+    "en": "Lean rib eye steak, grilled, Choice, 1/8″ fat trim"
+  },
+  "usda_23149_cooked": {
+    "en": "Lean rib eye steak, grilled, Select, 1/8″ fat trim"
+  },
+  "usda_23151_raw": {
+    "en": "Lean bone-in rib eye, Choice"
+  },
+  "usda_23152_raw": {
+    "en": "Lean bone-in rib eye, Select"
+  },
+  "usda_23153_raw": {
+    "en": "Lean rib eye steak, 1/8″ fat trim"
+  },
+  "usda_23154_raw": {
+    "en": "Lean rib eye steak, Choice, 1/8″ fat trim"
+  },
+  "usda_23155_raw": {
+    "en": "Lean rib eye steak, Select, 1/8″ fat trim"
+  },
+  "usda_23174_cooked": {
+    "en": "Lean rib eye steak, grilled, fully trimmed"
+  },
+  "usda_23175_raw": {
+    "en": "Lean rib eye steak, fully trimmed"
+  },
+  "usda_23176_cooked": {
+    "en": "Lean rib eye steak, grilled, Choice, fully trimmed"
+  },
+  "usda_23177_raw": {
+    "en": "Lean rib eye steak, Choice, fully trimmed"
+  },
+  "usda_23178_cooked": {
+    "en": "Lean rib eye steak, grilled, Select, fully trimmed"
+  },
+  "usda_23179_raw": {
+    "en": "Lean rib eye steak, Select, fully trimmed"
+  },
+  "usda_23182_cooked": {
+    "en": "Lean beef back ribs, braised, Choice"
+  },
+  "usda_23183_raw": {
+    "en": "Lean beef back ribs, Choice"
+  },
+  "usda_23184_cooked": {
+    "en": "Lean beef back ribs, braised, Select"
+  },
+  "usda_23185_raw": {
+    "en": "Lean beef back ribs, Select"
+  },
+  "usda_23193_raw": {
+    "en": "Bone-in rib eye steak, Choice"
+  },
+  "usda_23194_raw": {
+    "en": "Bone-in rib eye steak, Select"
+  },
+  "usda_23195_cooked": {
+    "en": "Rib eye steak, grilled, Choice, 1/8″ fat trim"
+  },
+  "usda_23196_cooked": {
+    "en": "Rib eye steak, grilled, Select, 1/8″ fat trim"
+  },
+  "usda_23197_cooked": {
+    "en": "Rib eye steak, grilled, 1/8″ fat trim"
+  },
+  "usda_23201_raw": {
+    "en": "Rib eye steak, boneless, 1/8″ fat trim"
+  },
+  "usda_23202_raw": {
+    "en": "Rib eye steak, boneless, Choice, 1/8″ fat trim"
+  },
+  "usda_23213_raw": {
+    "en": "Rib eye steak, boneless, Select, 1/8″ fat trim"
+  },
+  "usda_23229_cooked": {
+    "en": "Rib eye steak, grilled, Select, fully trimmed"
+  },
+  "usda_23232_raw": {
+    "en": "Rib eye steak, boneless, Select, fully trimmed"
+  },
+  "usda_23100_cooked": {
+    "en": "Lean rib eye steak, grilled, 1/8″ fat trim"
+  },
+  "usda_23234_cooked": {
+    "en": "Beef back ribs, braised, Choice"
+  },
+  "usda_23235_cooked": {
+    "en": "Beef back ribs, braised, Select"
+  },
+  "usda_23237_raw": {
+    "en": "Beef back ribs, Choice"
+  },
+  "usda_23238_raw": {
+    "en": "Beef back ribs, Select"
+  },
+  "usda_23264_raw": {
+    "en": "Lean ribeye petite roast, Choice"
+  },
+  "usda_23265_raw": {
+    "en": "Lean ribeye petite roast, Select"
+  },
+  "usda_23267_cooked": {
+    "en": "Ribeye cap steak, grilled, Choice"
+  },
+  "usda_23268_cooked": {
+    "en": "Ribeye cap steak, grilled, Select"
+  },
+  "usda_23270_raw": {
+    "en": "Ribeye cap steak, Choice"
+  },
+  "usda_23271_raw": {
+    "en": "Ribeye cap steak, Select"
+  },
+  "usda_23273_cooked": {
+    "en": "Ribeye filet, grilled, Choice"
+  },
+  "usda_23274_cooked": {
+    "en": "Ribeye filet, grilled, Select"
+  },
+  "usda_23276_cooked": {
+    "en": "Ribeye petite roast, roasted, Choice"
+  },
+  "usda_23277_cooked": {
+    "en": "Ribeye petite roast, roasted, Select"
+  },
+  "usda_23294_raw": {
+    "en": "Australian grass-fed beef tenderloin, lean only"
+  },
+  "usda_23295_raw": {
+    "en": "Australian Wagyu tenderloin MB4/5, lean only"
+  },
+  "usda_23302_raw": {
+    "en": "Australian grass-fed beef tenderloin, lean and fat"
+  },
+  "usda_23303_raw": {
+    "en": "Australian grass-fed striploin, lean only"
+  },
+  "usda_23304_raw": {
+    "en": "Australian Wagyu tenderloin MB4/5, lean and fat"
+  },
+  "usda_23305_raw": {
+    "en": "Australian grass-fed striploin, lean and fat"
+  },
+  "usda_23306_raw": {
+    "en": "Australian grass-fed top sirloin, lean only"
+  },
+  "usda_23307_raw": {
+    "en": "Australian grass-fed ribeye, lean only"
+  },
+  "usda_23308_raw": {
+    "en": "Australian grass-fed bottom round, lean only"
+  },
+  "usda_23309_raw": {
+    "en": "Australian grass-fed top round, lean only"
+  },
+  "usda_23310_raw": {
+    "en": "Australian Wagyu tenderloin MB9, lean only"
+  },
+  "usda_23311_raw": {
+    "en": "Australian Wagyu striploin MB4/5, lean only"
+  },
+  "usda_23312_raw": {
+    "en": "Australian Wagyu striploin MB9, lean only"
+  },
+  "usda_23393_cooked": {
+    "en": "Grilled select New York strip, lean, 1/8″ fat trim"
+  },
+  "usda_23394_cooked": {
+    "en": "Grilled New York strip, lean, 1/8″ fat trim"
+  },
+  "usda_23395_raw": {
+    "en": "Choice New York strip steak, lean and fat, 1/8″ fat trim"
+  },
+  "usda_23397_cooked": {
+    "en": "New Zealand beef bolar blade, roasted, lean only"
+  },
+  "usda_23398_raw": {
+    "en": "New Zealand beef bolar blade, lean only"
+  },
+  "usda_23399_cooked": {
+    "en": "New Zealand beef brisket navel end, braised, lean only"
+  },
+  "usda_23401_raw": {
+    "en": "New Zealand beef brisket navel end, lean only"
+  },
+  "usda_23402_cooked": {
+    "en": "New Zealand beef brisket point end, braised, lean only"
+  },
+  "usda_23403_raw": {
+    "en": "New Zealand beef brisket point end, lean only"
+  },
+  "usda_23404_raw": {
+    "en": "New Zealand beef chuck eye roll, lean only"
+  },
+  "usda_23405_cooked": {
+    "en": "New Zealand beef chuck eye roll, braised, lean only"
+  },
+  "usda_23406_cooked": {
+    "en": "New Zealand beef cube roll, roasted, lean only"
+  },
+  "usda_23407_raw": {
+    "en": "New Zealand beef cube roll, lean only"
+  },
+  "usda_23408_cooked": {
+    "en": "New Zealand beef eye round, slow-roasted, lean only"
+  },
+  "usda_23409_raw": {
+    "en": "New Zealand beef eye round, lean only"
+  },
+  "usda_23410_cooked": {
+    "en": "New Zealand beef flank, braised, lean only"
+  },
+  "usda_23411_raw": {
+    "en": "New Zealand beef flank, lean only"
+  },
+  "usda_23412_cooked": {
+    "en": "New Zealand beef outside flat, braised, lean only"
+  },
+  "usda_23413_raw": {
+    "en": "New Zealand beef outside flat, lean only"
+  },
+  "usda_23416_cooked": {
+    "en": "New Zealand beef hind shin, braised, lean only"
+  },
+  "usda_23417_raw": {
+    "en": "New Zealand beef hind shin, lean only"
+  },
+  "usda_23428_cooked": {
+    "en": "New Zealand beef oyster blade, braised, lean only"
+  },
+  "usda_23429_raw": {
+    "en": "New Zealand beef oyster blade, lean only"
+  },
+  "usda_23432_cooked": {
+    "en": "New Zealand beef rump centre, pan-fried, lean only"
+  },
+  "usda_23433_cooked": {
+    "en": "New Zealand beef striploin, pan-fried, lean only"
+  },
+  "usda_23434_raw": {
+    "en": "New Zealand beef striploin, lean only"
+  },
+  "usda_23360_raw": {
+    "en": "Beef eye of round roast, lean only, fully trimmed"
+  },
+  "usda_23361_raw": {
+    "en": "Choice eye of round roast, lean only, fully trimmed"
+  },
+  "usda_23362_raw": {
+    "en": "Select eye of round roast, lean only, fully trimmed"
+  },
+  "usda_23369_raw": {
+    "en": "New York strip steak, lean, fully trimmed"
+  },
+  "usda_23370_raw": {
+    "en": "Choice New York strip steak, lean, fully trimmed"
+  },
+  "usda_23371_raw": {
+    "en": "Select New York strip steak, lean, fully trimmed"
+  },
+  "usda_23384_raw": {
+    "en": "Select New York strip steak, lean, 1/8″ fat trim"
+  },
+  "usda_23385_raw": {
+    "en": "Choice New York strip steak, lean, 1/8″ fat trim"
+  },
+  "usda_23386_raw": {
+    "en": "New York strip steak, lean, 1/8″ fat trim"
+  },
+  "usda_23387_raw": {
+    "en": "Select New York strip steak, lean and fat, 1/8″ fat trim"
+  },
+  "usda_23388_raw": {
+    "en": "New York strip steak, lean and fat, 1/8″ fat trim"
+  },
+  "usda_23389_cooked": {
+    "en": "Grilled choice New York strip, lean and fat, 1/8″ fat trim"
+  },
+  "usda_23390_cooked": {
+    "en": "Grilled select New York strip, lean and fat, 1/8″ fat trim"
+  },
+  "usda_23391_cooked": {
+    "en": "Grilled New York strip, lean and fat, 1/8″ fat trim"
+  },
+  "usda_23392_cooked": {
+    "en": "Grilled choice New York strip, lean, 1/8″ fat trim"
+  },
+  "usda_23313_raw": {
+    "en": "Australian Wagyu ribeye MB4/5, lean only"
+  },
+  "usda_23314_raw": {
+    "en": "Australian Wagyu ribeye MB9, lean only"
+  },
+  "usda_23315_raw": {
+    "en": "Australian grass-fed top sirloin, lean and fat"
+  },
+  "usda_23316_raw": {
+    "en": "Australian grass-fed ribeye, lean and fat"
+  },
+  "usda_23317_raw": {
+    "en": "Australian grass-fed bottom round, lean and fat"
+  },
+  "usda_23318_raw": {
+    "en": "Australian grass-fed top round, lean and fat"
+  },
+  "usda_23319_raw": {
+    "en": "Australian Wagyu striploin MB4/5, lean and fat"
+  },
+  "usda_23320_raw": {
+    "en": "Australian Wagyu striploin MB9, lean and fat"
+  },
+  "usda_23321_raw": {
+    "en": "Australian Wagyu ribeye MB4/5, lean and fat"
+  },
+  "usda_23322_raw": {
+    "en": "Australian Wagyu ribeye MB9, lean and fat"
+  },
+  "usda_23323_raw": {
+    "en": "Australian Wagyu tenderloin MB9, lean and fat"
+  },
+  "usda_23339_raw": {
+    "en": "New York strip steak, lean and fat, fully trimmed"
+  },
+  "usda_23340_raw": {
+    "en": "Choice New York strip steak, lean and fat, fully trimmed"
+  },
+  "usda_23341_raw": {
+    "en": "Select New York strip steak, lean and fat, fully trimmed"
+  },
+  "usda_23439_cooked": {
+    "en": "New Zealand beef tenderloin, pan-fried, lean only"
+  },
+  "usda_23440_raw": {
+    "en": "New Zealand beef oyster blade, lean and fat"
+  },
+  "usda_23441_raw": {
+    "en": "New Zealand beef tenderloin, lean only"
+  },
+  "usda_23446_cooked": {
+    "en": "New Zealand beef bolar blade, roasted, lean and fat"
+  },
+  "usda_23447_raw": {
+    "en": "New Zealand beef bolar blade, lean and fat"
+  },
+  "usda_23448_cooked": {
+    "en": "New Zealand beef brisket navel end, braised, lean and fat"
+  },
+  "usda_23449_raw": {
+    "en": "New Zealand beef brisket navel end, lean and fat"
+  },
+  "usda_23450_cooked": {
+    "en": "New Zealand beef brisket point end, braised, lean and fat"
+  },
+  "usda_23451_raw": {
+    "en": "New Zealand beef brisket point end, lean and fat"
+  },
+  "usda_23452_cooked": {
+    "en": "New Zealand beef chuck eye roll, braised, lean and fat"
+  },
+  "usda_23453_raw": {
+    "en": "New Zealand beef chuck eye roll, lean and fat"
+  },
+  "usda_23454_cooked": {
+    "en": "New Zealand beef cube roll, roasted, lean and fat"
+  },
+  "usda_23455_raw": {
+    "en": "New Zealand beef cube roll, lean and fat"
+  },
+  "usda_23456_cooked": {
+    "en": "New Zealand beef eye round, slow-roasted, lean and fat"
+  },
+  "usda_23457_raw": {
+    "en": "New Zealand beef eye round, lean and fat"
+  },
+  "usda_23458_cooked": {
+    "en": "New Zealand beef flank, braised, lean and fat"
+  },
+  "usda_23459_raw": {
+    "en": "New Zealand beef flank, lean and fat"
+  },
+  "usda_23460_cooked": {
+    "en": "New Zealand beef outside flat, braised, lean and fat"
+  },
+  "usda_23461_raw": {
+    "en": "New Zealand beef outside flat, lean and fat"
+  },
+  "usda_23462_cooked": {
+    "en": "New Zealand beef hind shin, braised, lean and fat"
+  },
+  "usda_23463_raw": {
+    "en": "New Zealand beef hind shin, lean and fat"
+  },
+  "usda_23464_cooked": {
+    "en": "New Zealand beef oyster blade, braised, lean and fat"
+  },
+  "usda_23465_cooked": {
+    "en": "New Zealand beef rump centre, pan-fried, lean and fat"
+  },
+  "usda_23466_raw": {
+    "en": "New Zealand beef rump centre, lean only"
+  },
+  "usda_23467_raw": {
+    "en": "New Zealand beef rump centre, lean and fat"
+  },
+  "usda_23468_cooked": {
+    "en": "New Zealand beef striploin, pan-fried, lean and fat"
+  },
+  "usda_23469_raw": {
+    "en": "New Zealand beef striploin, lean and fat"
+  },
+  "usda_23470_cooked": {
+    "en": "New Zealand beef tenderloin, pan-fried, lean and fat"
+  },
+  "usda_23471_raw": {
+    "en": "New Zealand beef tenderloin, lean and fat"
+  },
+  "usda_23582_raw": {
+    "en": "Lean beef rib, small end, Select"
+  },
+  "usda_23586_cooked": {
+    "en": "Lean beef rib, small end, broiled, Select, 1/8″ fat trim"
+  },
+  "usda_23588_cooked": {
+    "en": "Lean select beef top sirloin steak, broiled, 1/8″ fat trim"
+  },
+  "usda_23590_cooked": {
+    "en": "Lean bottom round roast, roasted, Select, 1/8″ fat trim"
+  },
+  "usda_23591_cooked": {
+    "en": "Select eye of round roast, lean only, roasted, 1/8″ fat trim"
+  },
+  "usda_23593_cooked": {
+    "en": "Select beef bottom round steak, lean only, braised, 1/8″ fat trim"
+  },
+  "usda_23514_cooked": {
+    "en": "Lean beef shoulder clod roast, roasted, fully trimmed"
+  },
+  "usda_23515_cooked": {
+    "en": "Lean beef shoulder clod roast, roasted, 1/4″ fat trim"
+  },
+  "usda_23597_raw": {
+    "en": "Beef eye of round roast, lean only, 1/8″ fat trim"
+  },
+  "usda_23598_cooked": {
+    "en": "Beef eye of round roast, lean only, roasted, 1/8″ fat trim"
+  },
+  "usda_23605_cooked": {
+    "en": "Beef bottom round steak, lean only, braised, 1/8″ fat trim"
+  },
+  "usda_23610_cooked": {
+    "en": "Lean beef top sirloin steak, broiled, 1/8″ fat trim"
+  },
+  "usda_23614_cooked": {
+    "en": "Lean beef chuck arm pot roast, braised (Choice), 1/8″ fat trim"
+  },
+  "usda_23615_cooked": {
+    "en": "Lean beef brisket flat, braised (Choice), 1/8″ fat trim"
+  },
+  "usda_23616_raw": {
+    "en": "Choice eye of round roast, lean only, 1/8″ fat trim"
+  },
+  "usda_23620_cooked": {
+    "en": "Choice eye of round roast, lean only, roasted, 1/8″ fat trim"
+  },
+  "usda_23622_cooked": {
+    "en": "Choice beef bottom round steak, lean only, braised, 1/8″ fat trim"
+  },
+  "usda_23623_raw": {
+    "en": "Lean beef rib, small end, Choice"
+  },
+  "usda_23626_cooked": {
+    "en": "Lean beef rib, small end, broiled, Choice, 1/8″ fat trim"
+  },
+  "usda_23629_cooked": {
+    "en": "Lean choice beef top sirloin steak, broiled, 1/8″ fat trim"
+  },
+  "usda_23633_cooked": {
+    "en": "Lean beef chuck arm pot roast, braised (Select), 1/8″ fat trim"
+  },
+  "usda_23634_cooked": {
+    "en": "Lean beef brisket flat, braised (Select), 1/8″ fat trim"
+  },
+  "usda_23635_raw": {
+    "en": "Select eye of round roast, lean only, 1/8″ fat trim"
+  },
+  "usda_23638_cooked": {
+    "en": "Lean beef rib, small end, broiled, 1/8″ fat trim"
+  },
+  "usda_23647_cooked": {
+    "en": "Beef tri-tip, lean only, roasted, Choice"
+  },
+  "usda_23648_raw": {
+    "en": "Beef tri-tip, lean only, Choice"
+  },
+  "usda_23649_cooked": {
+    "en": "Beef tri-tip, lean only, roasted, Select"
+  },
+  "usda_23650_raw": {
+    "en": "Beef tri-tip, lean only, Select"
+  },
+  "usda_23658_raw": {
+    "en": "Beef brisket flat, lean and fat, Choice"
+  },
+  "usda_23659_raw": {
+    "en": "Beef brisket flat, lean and fat, Select"
+  },
+  "usda_23660_cooked": {
+    "en": "Beef brisket flat, lean and fat, braised, Choice, 1/8″ fat trim"
+  },
+  "usda_35017_raw": {
+    "vi": "Việt quất dại Alaska đông lạnh",
+    "en": "Frozen wild Alaska blueberries"
+  },
+  "usda_35089_raw": {
+    "en": "Whitefish, Alaska"
+  },
+  "usda_35151_raw": {
+    "en": "Sockeye salmon, Alaska"
+  },
+  "usda_35152_raw": {
+    "en": "Chum salmon, Alaska"
+  },
+  "usda_35046_raw": {
+    "en": "Lingcod, Alaska"
+  },
+  "usda_35049_raw": {
+    "en": "Moose meat, Alaska"
+  },
+  "usda_35054_raw": {
+    "en": "Octopus, Alaska"
+  },
+  "usda_35204_raw": {
+    "en": "Pitted chokecherries, Northern Plains"
+  },
+  "usda_35179_raw": {
+    "en": "Pitted chokecherries, Shoshone-Bannock"
+  },
+  "usda_35196_raw": {
+    "en": "Lambsquarters, Northern Plains"
+  },
+  "usda_4037_raw": {
+    "en": "Rice bran oil · USDA"
+  },
+  "usda_4042_raw": {
+    "en": "Peanut oil · USDA"
+  },
+  "usda_4044_raw": {
+    "en": "Soybean oil · USDA"
+  },
+  "usda_4053_raw": {
+    "en": "Olive oil · USDA"
+  },
+  "usda_4055_raw": {
+    "en": "Palm oil · USDA"
+  },
+  "usda_42074_raw": {
+    "vi": "Kem que vani phủ sô cô la không thêm đường",
+    "en": "Chocolate-coated ice cream bar, no added sugar"
+  },
+  "usda_4502_raw": {
+    "en": "Cottonseed oil · USDA"
+  },
+  "usda_5025_raw": {
+    "en": "Chicken heart · USDA"
+  },
+  "usda_5027_raw": {
+    "en": "Chicken liver · USDA"
+  },
+  "usda_5061_cooked": {
+    "vi": "Ức gà luộc có da",
+    "en": "Stewed chicken breast with skin"
+  },
+  "usda_5062_raw": {
+    "vi": "Ức gà bỏ da",
+    "en": "Skinless chicken breast"
+  },
+  "usda_5064_cooked": {
+    "vi": "Ức gà nướng lò bỏ da",
+    "en": "Roasted skinless chicken breast"
+  },
+  "usda_5065_cooked": {
+    "vi": "Ức gà luộc bỏ da",
+    "en": "Stewed skinless chicken breast"
+  },
+  "usda_5314_raw": {
+    "vi": "Ức gà bỏ da tẩm nước muối",
+    "en": "Boneless skinless chicken breast, brined"
+  },
+  "usda_5143_raw": {
+    "en": "Duck liver · USDA"
+  },
+  "usda_5678_raw": {
+    "vi": "Đùi tỏi gà bỏ da tẩm nước muối",
+    "en": "Skinless chicken drumstick, brined"
+  },
+  "usda_5679_cooked": {
+    "vi": "Đùi tỏi gà nướng bỏ da tẩm nước muối",
+    "en": "Skinless chicken drumstick, roasted, brined"
+  },
+  "usda_5680_cooked": {
+    "vi": "Đùi tỏi gà om bỏ da tẩm nước muối",
+    "en": "Skinless chicken drumstick, braised, brined"
+  },
+  "usda_5681_cooked": {
+    "vi": "Má đùi gà om bỏ da tẩm nước muối",
+    "en": "Skinless chicken thigh, braised, brined"
+  },
+  "usda_5682_raw": {
+    "vi": "Má đùi gà bỏ da tẩm nước muối",
+    "en": "Skinless chicken thigh, brined"
+  },
+  "usda_5683_cooked": {
+    "vi": "Má đùi gà quay bỏ da tẩm nước muối",
+    "en": "Roasted skinless chicken thigh, brined"
+  },
+  "usda_5684_cooked": {
+    "vi": "Da đùi gà om tẩm nước muối",
+    "en": "Braised chicken leg skin, brined"
+  },
+  "usda_5685_raw": {
+    "vi": "Da đùi gà sống tẩm nước muối",
+    "en": "Chicken leg skin, brined"
+  },
+  "usda_5686_cooked": {
+    "vi": "Da đùi gà quay tẩm nước muối",
+    "en": "Roasted chicken leg skin, brined"
+  },
+  "usda_5687_cooked": {
+    "vi": "Đùi tỏi gà om tẩm nước muối",
+    "en": "Chicken drumstick with skin, braised, brined"
+  },
+  "usda_5688_raw": {
+    "vi": "Đùi tỏi gà tẩm nước muối",
+    "en": "Chicken drumstick with skin, brined"
+  },
+  "usda_5689_cooked": {
+    "vi": "Đùi tỏi gà nướng tẩm nước muối",
+    "en": "Chicken drumstick with skin, roasted, brined"
+  },
+  "usda_5690_cooked": {
+    "vi": "Má đùi gà om tẩm nước muối",
+    "en": "Chicken thigh with skin, braised, brined"
+  },
+  "usda_5691_raw": {
+    "vi": "Má đùi gà tẩm nước muối",
+    "en": "Chicken thigh with skin, brined"
+  },
+  "usda_5692_cooked": {
+    "vi": "Má đùi gà nướng tẩm nước muối",
+    "en": "Chicken thigh with skin, roasted, brined"
+  },
+  "usda_5694_raw": {
+    "vi": "Thịt đùi gà tây tẩm nước muối",
+    "en": "Skinless turkey dark meat, brined"
+  },
+  "usda_5695_cooked": {
+    "vi": "Thịt đùi gà tây quay tẩm nước muối",
+    "en": "Roasted turkey dark meat, skinless, brined"
+  },
+  "usda_5696_raw": {
+    "vi": "Thịt ức gà tây bỏ da tẩm nước muối",
+    "en": "Turkey white meat, skinless, brined"
+  },
+  "usda_5697_cooked": {
+    "vi": "Thịt ức gà tây quay bỏ da tẩm nước muối",
+    "en": "Roasted turkey white meat, skinless, brined"
+  },
+  "usda_5698_raw": {
+    "vi": "Da gà tây tẩm nước muối",
+    "en": "Turkey skin, brined"
+  },
+  "usda_5699_cooked": {
+    "vi": "Da gà tây quay tẩm nước muối",
+    "en": "Roasted turkey skin, brined"
+  },
+  "usda_5744_raw": {
+    "vi": "Lưng gà tây tẩm nước muối",
+    "en": "Turkey back with skin, brined"
+  },
+  "usda_5745_cooked": {
+    "vi": "Lưng gà tây quay tẩm nước muối",
+    "en": "Roasted turkey back with skin, brined"
+  },
+  "usda_5746_cooked": {
+    "vi": "Ức gà hầm bỏ da",
+    "en": "Braised skinless chicken breast"
+  },
+  "usda_5747_cooked": {
+    "vi": "Ức gà nướng bỏ da",
+    "en": "Grilled skinless chicken breast"
+  },
+  "usda_5748_cooked": {
+    "vi": "Ức gà hầm bỏ da tẩm nước muối",
+    "en": "Braised skinless chicken breast, brined"
+  },
+  "usda_5749_cooked": {
+    "vi": "Ức gà nướng bỏ da tẩm nước muối",
+    "en": "Grilled skinless chicken breast, brined"
+  },
+  "usda_5700_raw": {
+    "vi": "Thịt đùi gà tây cả da tẩm nước muối",
+    "en": "Turkey dark meat with skin, brined"
+  },
+  "usda_5701_cooked": {
+    "vi": "Thịt đùi gà tây quay cả da tẩm nước muối",
+    "en": "Roasted turkey dark meat with skin, brined"
+  },
+  "usda_5702_raw": {
+    "vi": "Thịt ức gà tây cả da tẩm nước muối",
+    "en": "Turkey white meat with skin, brined"
+  },
+  "usda_5703_cooked": {
+    "vi": "Thịt ức gà tây quay cả da tẩm nước muối",
+    "en": "Roasted turkey white meat with skin, brined"
+  },
+  "usda_5704_raw": {
+    "vi": "Thịt gà tây bỏ da tẩm nước muối",
+    "en": "Skinless turkey meat, brined"
+  },
+  "usda_5706_raw": {
+    "vi": "Gà tây nguyên con tẩm nước muối",
+    "en": "Whole turkey, meat and skin, brined"
+  },
+  "usda_5708_raw": {
+    "vi": "Ức gà tây tẩm nước muối",
+    "en": "Skinless turkey breast, brined, retail cut"
+  },
+  "usda_5709_cooked": {
+    "vi": "Ức gà tây quay tẩm nước muối",
+    "en": "Roasted turkey breast, skinless, brined, retail cut"
+  },
+  "usda_5710_raw": {
+    "en": "Skinless turkey breast, retail cut"
+  },
+  "usda_5711_cooked": {
+    "en": "Roasted skinless turkey breast, retail cut"
+  },
+  "usda_5712_raw": {
+    "en": "Skinless turkey wing meat, retail cut"
+  },
+  "usda_5713_cooked": {
+    "en": "Roasted turkey wing meat, skinless, retail cut"
+  },
+  "usda_5716_raw": {
+    "en": "Skinless turkey drumstick meat, retail cut"
+  },
+  "usda_5717_raw": {
+    "en": "Skinless turkey thigh meat, retail cut"
+  },
+  "usda_5718_cooked": {
+    "vi": "Ức gà tây quay tẩm nước muối",
+    "en": "Roasted turkey breast, skinless, brined"
+  },
+  "usda_5719_raw": {
+    "vi": "Thịt lưng gà tây tẩm nước muối",
+    "en": "Skinless turkey back meat, brined"
+  },
+  "usda_5720_cooked": {
+    "vi": "Thịt lưng gà tây quay tẩm nước muối",
+    "en": "Roasted turkey back meat, skinless, brined"
+  },
+  "usda_5721_raw": {
+    "vi": "Ức gà tây tẩm nước muối",
+    "en": "Skinless turkey breast, brined"
+  },
+  "usda_5722_cooked": {
+    "en": "Roasted turkey thigh meat, skinless, retail cut"
+  },
+  "usda_5723_cooked": {
+    "en": "Roasted turkey drumstick meat, skinless, retail cut"
+  },
+  "usda_5724_raw": {
+    "vi": "Đùi tỏi gà tây bỏ da tẩm nước muối",
+    "en": "Skinless turkey drumstick meat, brined"
+  },
+  "usda_5725_cooked": {
+    "vi": "Đùi tỏi gà tây quay bỏ da tẩm nước muối",
+    "en": "Roasted turkey drumstick meat, skinless, brined"
+  },
+  "usda_5726_raw": {
+    "vi": "Má đùi gà tây bỏ da tẩm nước muối",
+    "en": "Skinless turkey thigh meat, brined"
+  },
+  "usda_5727_raw": {
+    "vi": "Ức gà tây cả da tẩm nước muối",
+    "en": "Turkey breast with skin, brined"
+  },
+  "usda_5728_cooked": {
+    "vi": "Má đùi gà tây quay bỏ da tẩm nước muối",
+    "en": "Roasted turkey thigh meat, skinless, brined"
+  },
+  "usda_5729_raw": {
+    "vi": "Thịt cánh gà tây tẩm nước muối",
+    "en": "Skinless turkey wing meat, brined"
+  },
+  "usda_5730_cooked": {
+    "vi": "Thịt cánh gà tây quay tẩm nước muối",
+    "en": "Roasted turkey wing meat, skinless, brined"
+  },
+  "usda_5732_raw": {
+    "en": "Turkey breast with skin, retail cut"
+  },
+  "usda_5734_raw": {
+    "en": "Turkey wing with skin, retail cut"
+  },
+  "usda_5735_cooked": {
+    "en": "Roasted turkey wing with skin, retail cut"
+  },
+  "usda_6127_raw": {
+    "vi": "Bột pha sốt thịt",
+    "en": "Dry gravy mix"
+  },
+  "usda_80200_raw": {
+    "en": "Frog legs · USDA"
+  },
+  "usda_9173_raw": {
+    "en": "Dried longan · USDA"
+  },
+  "nin_web_1043": {
+    "vi": "Mì ăn liền từ lúa mì"
+  },
+  "nin_web_12063": {
+    "vi": "Thạch POKE hương trái cây"
+  },
+  "nin_web_2008014": {
+    "vi": "Khoai lang nướng"
+  },
+  "nin_web_4114": {
+    "vi": "Cà pháo muối sổi"
+  },
+  "usda_11135_raw": {
+    "en": "Cauliflower · USDA"
+  },
+  "usda_11143_raw": {
+    "en": "Celery · USDA"
+  },
+  "usda_11209_raw": {
+    "en": "Eggplant · USDA"
+  },
+  "usda_11220_raw": {
+    "en": "Sponge gourd (luffa) · USDA"
+  },
+  "usda_11231_raw": {
+    "en": "Jute leaves · USDA"
+  },
+  "usda_11241_raw": {
+    "en": "Kohlrabi · USDA"
+  },
+  "usda_11268_raw": {
+    "en": "Dried shiitake mushrooms · USDA"
+  },
+  "usda_11282_raw": {
+    "en": "Onion · USDA"
+  },
+  "usda_11304_raw": {
+    "en": "Green peas · USDA"
+  },
+  "usda_11352_raw": {
+    "en": "Potato · USDA"
+  },
+  "usda_1138_raw": {
+    "en": "Duck egg, whole · USDA"
+  },
+  "usda_11503_raw": {
+    "en": "Water spinach · USDA"
+  },
+  "usda_11587_raw": {
+    "en": "Malabar spinach · USDA"
+  },
+  "usda_11603_raw": {
+    "en": "Jicama · USDA"
+  },
+  "usda_11697_raw": {
+    "en": "Arrowroot tuber · USDA"
+  },
+  "usda_11988_raw": {
+    "en": "Dried wood ear mushroom · USDA"
+  },
+  "usda_12013_raw": {
+    "en": "Dried lotus seeds · USDA"
+  },
+  "usda_12205_raw": {
+    "en": "Fresh lotus seeds · USDA"
+  },
+  "usda_13325_raw": {
+    "en": "Beef liver · USDA"
+  },
+  "usda_13339_raw": {
+    "en": "Beef tongue · USDA"
+  },
+  "usda_15261_raw": {
+    "en": "Tilapia · USDA"
+  },
+  "usda_17160_raw": {
+    "en": "Water buffalo meat · USDA"
+  },
+  "usda_19296_raw": {
+    "en": "Honey · USDA"
+  },
+  "usda_2047_raw": {
+    "en": "Table salt · USDA"
+  },
+  "usda_4025_raw": {
+    "en": "Mayonnaise · USDA"
+  },
+  "usda_4058_raw": {
+    "en": "Sesame oil · USDA"
+  },
+  "usda_4518_raw": {
+    "en": "Corn oil · USDA"
+  },
+  "usda_5023_raw": {
+    "en": "Chicken gizzard · USDA"
+  },
+  "usda_6176_raw": {
+    "en": "Oyster sauce · USDA"
+  },
+  "usda_9181_raw": {
+    "en": "Cantaloupe · USDA"
+  },
+  "usda_9295_raw": {
+    "en": "Pomelo · USDA"
+  },
+  "usda_9313_raw": {
+    "en": "Sapodilla · USDA"
+  },
+  "usda_9315_raw": {
+    "en": "Soursop · USDA"
+  },
+  "usda_9326_raw": {
+    "en": "Watermelon · USDA"
+  }
+}

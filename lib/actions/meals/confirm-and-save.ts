@@ -9,6 +9,7 @@ import {
   buildPersistedMealItemGroup,
   inferMealSlot,
   nutritionValuesToRow,
+  stagedTotalWhenSame,
   sumAlcoholG,
 } from '@/lib/actions/logging/persisted-meal';
 import { scopeMealResponseForViewer } from '@/lib/actions/meals/viewer-scope/viewer-scope';
@@ -240,7 +241,10 @@ export async function confirmAndSaveMealAction(input: {
     const mealBounded = sumBoundedNutrition(
       allIngredients.map((ingredient) => ingredient.boundedNutrition)
     );
-    const mealDisplayed = goalAdjustNutrition(mealBounded, goal, aggression);
+    const mealDisplayed = stagedTotalWhenSame(
+      goalAdjustNutrition(mealBounded, goal, aggression),
+      pipelineResult.displayedNutrition
+    );
     // Ethanol from alcoholic rows; its energy is already in the kcal above.
     const alcoholG = sumAlcoholG(allIngredients.map((ing) => ing.alcoholG));
 

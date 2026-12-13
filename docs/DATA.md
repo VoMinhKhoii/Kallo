@@ -8,6 +8,11 @@ Vietnamese names with diacritics, facets (cut, processing, cooking, fat level, b
 one-line sentence. Nutrients are never edited on a card.
 
 - Source of truth: `data/food-cards/cards.jsonl` (one JSON object per row id).
+- For a correction confined to the manual picker, use `data/food-cards/display-names.json`.
+  Each entry is keyed by composition ID and can replace the Vietnamese (`vi`) or English
+  (`en`) label independently. Keep search aliases on the original card. For example,
+  “pepsi” finds regular cola, whose nutrition is generic. The picker labels do not change
+  nutrition, ranking or embeddings and need no database migration.
 - To change cards: edit that file, run
   `bun scripts/data/food-cards/build-seed-migration.ts supabase/migrations/<new timestamp>_seed_food_cards.sql`,
   and ship the migration. The SQL upserts `food_cards` and deletes cards removed from the file.

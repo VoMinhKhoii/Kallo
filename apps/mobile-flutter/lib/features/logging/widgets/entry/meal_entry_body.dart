@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../models/logging/meal.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../logic/logging_spacing.dart';
+import '../../logic/rounding/rounded_rows.dart';
 import '../macros/macro_trio.dart';
 import 'meal_entry_header.dart';
 import 'meal_entry_item_row.dart';
@@ -44,6 +45,7 @@ class MealEntryBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shown = roundMacroRows([for (final i in items) i.macros], totals);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -59,7 +61,7 @@ class MealEntryBody extends StatelessWidget {
               for (final (index, item) in items.indexed)
                 MealEntryItemRow(
                   key: ValueKey(item.id),
-                  item: item,
+                  item: item.copyWith(macros: shown[index]),
                   index: index,
                   revealing: revealing,
                   animateIn: animateIn,

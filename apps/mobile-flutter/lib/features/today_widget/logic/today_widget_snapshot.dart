@@ -15,6 +15,7 @@ import 'package:intl/intl.dart';
 import '../../../shared/logic/display_format.dart';
 import '../../logging/data/logging_models.dart';
 import '../../logging/logic/format.dart' show fmtKcal;
+import '../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 
 const int kTodayWidgetSnapshotVersion = 1;
 
@@ -82,7 +83,7 @@ Map<String, Object?> todayWidgetSnapshot({
     },
     eaten: {
       for (final MapEntry(key: key, value: pick) in _macros.entries)
-        key: round0(saved.fold<double>(0, (sum, m) => sum + (pick(m) ?? 0))),
+        key: sumRounded(saved.map(pick)),
     },
     floors: [
       for (final MapEntry(key: key, value: pick) in _macros.entries)

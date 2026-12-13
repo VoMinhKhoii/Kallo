@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'takeout',
     breakdownLead:
       'In the takeout box, the chicken and the rice are about a third each. The brown sauce adds 112 kcal.',
+    answers: [
+      {
+        question: 'How many calories are in stir fry, with and without rice?',
+        answer:
+          'A chicken stir fry is about 260 to 430 kcal on its own, and 530 to 630 with a serving of rice, which adds about 200. The chicken thigh and bok choy one above is 257 kcal with no rice. The takeout one is 432 before the rice, and 112 of that is brown sauce. The vegetables hardly count: its broccoli and peppers come to 51 kcal.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “chicken stir fry, light on the sauce, half the rice”, and Kallo works out the rest.',
   },

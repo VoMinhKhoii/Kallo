@@ -57,14 +57,14 @@ void main() {
     tr: tr,
   );
 
-  test('totals are the saved meals, rounded once like the dials', () {
+  test('totals add the rounded figure each saved meal shows', () {
     final snapshot = build([
       _meal('a', '2026-11-04T01:12:00Z', kcal: 380.4, protein: 16.4),
       _meal('b', '2026-11-04T02:40:00Z', kcal: 89.8, protein: 0.4),
     ]);
     expect(snapshot['eaten'], {
       'kcal': 470,
-      'protein': 17,
+      'protein': 16,
       'carbs': 100,
       'fat': 20,
     });

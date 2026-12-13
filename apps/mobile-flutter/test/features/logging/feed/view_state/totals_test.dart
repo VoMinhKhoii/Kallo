@@ -69,4 +69,19 @@ void main() {
     expect(gap.incompleteTotals, contains('calories'));
     expect(gap.showPartialDayNotice, isFalse);
   });
+
+  test('the day adds the rounded figure each meal card shows', () {
+    const bowl = MealNutrition(
+      caloriesKcal: 300.4,
+      proteinG: 10.4,
+      carbohydrateG: 20.4,
+      fatG: 8.4,
+    );
+    final view = _view([_meal('a', bowl), _meal('b', bowl), _meal('c', bowl)]);
+
+    expect(view.dailyCalories, 900);
+    expect(view.dailyProtein, 30);
+    expect(view.dailyCarbs, 60);
+    expect(view.dailyFat, 24);
+  });
 }

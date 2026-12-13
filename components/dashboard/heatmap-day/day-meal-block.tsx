@@ -4,6 +4,7 @@ import { useLocale } from 'next-intl';
 import {
   compositionFromGrams,
   type MacroGramsInput,
+  roundedMacroGrams,
 } from '@/components/shared/nutrition/composition';
 import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import { MacroScale } from '@/components/shared/nutrition/macro-scale';
@@ -35,7 +36,7 @@ export function DayMealBlock({ label, calories, grams }: DayMealBlockProps) {
         <CompositionBar segments={composition.segments} variant="compact" />
       )}
       <MacroScale
-        grams={grams}
+        grams={roundedMacroGrams(grams)}
         trailing={
           <span className="font-medium font-sans-display text-[15px] text-kallo-text tabular-nums">
             {formatLocalizedNumber(calories, locale)} kcal
