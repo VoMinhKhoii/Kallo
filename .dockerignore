@@ -42,6 +42,7 @@ docs
 
 # Data files
 data
+!data/food-cards/display-names.json
 *.pdf
 
 # Scripts (not needed in container)
