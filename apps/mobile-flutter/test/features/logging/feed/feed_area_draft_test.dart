@@ -1,14 +1,24 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/logging/data/logging_models.dart';
 import 'package:kallo_mobile/features/logging/data/logging_ui_state.dart';
+import 'package:kallo_mobile/features/logging/data/stream_analysis_controller.dart';
+import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
 import 'package:kallo_mobile/features/logging/widgets/feed/feed_area.dart';
+import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
+import 'package:kallo_mobile/models/http/stream_analyze_input.dart';
+import 'package:kallo_mobile/models/logging/relog.dart';
+import 'package:kallo_mobile/models/logging/streaming.dart';
+import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
 
 /// Switching accounts with the Log screen MOUNTED must not tear a live
@@ -21,6 +31,16 @@ import '../../../l10n_test_loader.dart';
 /// non-null, LoggingScreen stays mounted) disposed it under all of them, and
 /// `MealInput.dispose()`'s `removeListener` threw on a dead controller.
 class _FakeApi extends ApiClient {
+  final sent = <StreamAnalyzeInput>[];
+  final streams = <StreamController<StreamEvent>>[];
+
+  @override
+  Stream<StreamEvent> analyzeMeal(StreamAnalyzeInput input) {
+    sent.add(input);
+    streams.add(StreamController<StreamEvent>.broadcast());
+    return streams.last.stream;
+  }
+
   @override
   Future<T> get<T>(String path) async =>
       <String, dynamic>{
@@ -41,14 +61,8 @@ const _profile = LoggingProfile(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/shared_preferences'),
-          (call) async => call.method == 'getAll' ? <String, Object>{} : null,
-        );
-    await EasyLocalization.ensureInitialized();
-  });
+  setUpL10nBinding();
+  setUpAll(loadAppFonts);
 
   /// The Log screen, on one app-lifetime container, with [body] as the route.
   Widget app(ProviderContainer container, Widget body) =>
@@ -73,23 +87,168 @@ void main() {
 
   const feed = FeedArea(profile: _profile, date: '2026-01-01');
 
-  testWidgets('an account switch under a mounted composer empties it, safely', (
-    tester,
-  ) async {
+  final owner = StateProvider<String?>((ref) => _profile.userId);
+  late ProviderContainer container;
+  late _FakeApi api;
+
+  Future<void> pumpFeed(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    final owner = StateProvider<String?>((ref) => 'user-a');
-    final container = ProviderContainer(
+    api = _FakeApi();
+    container = ProviderContainer(
       overrides: [
-        apiClientProvider.overrideWithValue(_FakeApi()),
+        apiClientProvider.overrideWithValue(api),
+        aiConsentProvider.overrideWithValue(true),
         loggingUiOwnerProvider.overrideWith((ref) => ref.watch(owner)),
+        signedInUserIdProvider.overrideWith((ref) => ref.watch(owner)),
       ],
     );
     addTearDown(container.dispose);
-
     await tester.pumpWidget(app(container, feed));
     await tester.pumpAndSettle();
+  }
+
+  Future<void> send(WidgetTester tester) async {
+    await tester.pump();
+    await tester.tap(find.byIcon(LucideIcons.arrowUp400));
+    await tester.pump();
+    expect(container.read(streamAnalysisProvider).isAnalyzing, isTrue);
+  }
+
+  testWidgets('Cancel returns the editable meal and retires its request', (
+    tester,
+  ) async {
+    await pumpFeed(tester);
+    await tester.enterText(find.byType(TextField), 'phở bò');
+    await send(tester);
+    final first = api.streams.single;
+    final staleCancel =
+        tester.widget<MealInput>(find.byType(MealInput)).onCancel!;
+    await tester.tap(find.byIcon(LucideIcons.square300));
+    expect(first.hasListener, isFalse);
+    expect(container.read(streamAnalysisProvider).status, StreamStatus.idle);
+    expect(container.read(composerDraftProvider).text, 'phở bò');
+
+    await tester.enterText(find.byType(TextField), 'bún chả');
+    await send(tester);
+    staleCancel();
+    first.add(const AnalysisCompleteEvent(analysisId: 'late'));
+    await tester.pump();
+    expect(api.sent.last.message, 'bún chả');
+    expect(api.sent.last.attemptId, isNot(api.sent.first.attemptId));
+    expect(container.read(streamAnalysisProvider).isAnalyzing, isTrue);
+    await tester.tap(find.byIcon(LucideIcons.square300));
+    await tester.pumpAndSettle();
+    expect(container.read(composerDraftProvider).text, 'bún chả');
+  });
+
+  testWidgets('Cancel restores the original picks through a retry', (
+    tester,
+  ) async {
+    await pumpFeed(tester);
+    final composer =
+        tester.widget<MealInput>(find.byType(MealInput)).textController!;
+    const pick = RelogMealRef(sourceMealId: 'meal-1');
+    composer.insertPick('/Cơm tấm', pick, 'pick-1');
+    composer.setTextAndSync('${composer.text}và trứng');
+    final text = composer.text;
+    await send(tester);
+    expect(composer.text, isEmpty);
+    expect(composer.entries, isEmpty);
+    expect(api.sent.single.message, 'và trứng');
+    expect(api.sent.single.refs, [pick]);
+    api.streams.single.add(
+      const StreamErrorEvent(code: 'timeout', message: '', retryable: true),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(LucideIcons.refreshCw300));
+    await tester.pump();
+    expect(api.sent, hasLength(2));
+    expect(api.sent.last.toJson(), api.sent.first.toJson());
+    await tester.tap(find.byIcon(LucideIcons.square300));
+    await tester.pumpAndSettle();
+    expect(composer.text, text);
+    expect(composer.entries.single.ref, pick);
+    expect(find.byIcon(LucideIcons.refreshCw300), findsNothing);
+  });
+
+  testWidgets('Cancel leaves a newer draft untouched', (tester) async {
+    await pumpFeed(tester);
+    await tester.enterText(find.byType(TextField), 'phở bò');
+    await send(tester);
+    final cancel = tester.widget<MealInput>(find.byType(MealInput)).onCancel!;
+    await tester.enterText(find.byType(TextField), 'bún chả');
+    cancel();
+    await tester.pumpAndSettle();
+    expect(container.read(composerDraftProvider).text, 'bún chả');
+    expect(api.streams.single.hasListener, isFalse);
+  });
+
+  testWidgets('Cancel on another day returns the meal only on its own day', (
+    tester,
+  ) async {
+    await pumpFeed(tester);
+    await tester.enterText(find.byType(TextField), 'phở bò');
+    await send(tester);
+    await tester.pumpWidget(
+      app(container, const FeedArea(profile: _profile, date: '2026-01-02')),
+    );
+    await tester.tap(find.byIcon(LucideIcons.square300));
+    await tester.pumpAndSettle();
+    expect(container.read(composerDraftProvider).text, isEmpty);
+    await tester.enterText(find.byType(TextField), 'bún chả');
+    await send(tester);
+    api.streams.last.add(const AnalysisCompleteEvent(analysisId: 'staged'));
+    await tester.pump();
+    await tester.pumpWidget(app(container, feed));
+    await tester.pumpAndSettle();
+    expect(container.read(composerDraftProvider).text, 'phở bò');
+  });
+
+  testWidgets(
+    'an account reset cannot act like Cancel or replay a failed meal',
+    (tester) async {
+      await pumpFeed(tester);
+      await tester.enterText(find.byType(TextField), 'phở bò');
+      await send(tester);
+      api.streams.single.add(
+        const StreamErrorEvent(code: 'timeout', message: '', retryable: true),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(LucideIcons.refreshCw300), findsOneWidget);
+      container.read(owner.notifier).state = 'user-b';
+      container.invalidate(streamAnalysisProvider);
+      await tester.pumpAndSettle();
+      expect(container.read(composerDraftProvider).text, isEmpty);
+      expect(find.byIcon(LucideIcons.refreshCw300), findsNothing);
+      expect(find.text('phở bò'), findsNothing);
+    },
+  );
+
+  testWidgets('a stream reset while sending never refills the next account', (
+    tester,
+  ) async {
+    await pumpFeed(tester);
+    await tester.enterText(find.byType(TextField), 'phở bò');
+    await send(tester);
+    final staleCancel =
+        tester.widget<MealInput>(find.byType(MealInput)).onCancel!;
+    container.read(owner.notifier).state = 'user-b';
+    container.invalidate(streamAnalysisProvider);
+    await tester.pump();
+    staleCancel();
+    final events = api.streams.single;
+    expect(events.hasListener, isFalse);
+    events.add(const AnalysisCompleteEvent(analysisId: 'late'));
+    await tester.pumpAndSettle();
+    expect(container.read(streamAnalysisProvider).status, StreamStatus.idle);
+    expect(container.read(composerDraftProvider).text, isEmpty);
+  });
+
+  testWidgets('an account switch under a mounted composer empties it, safely', (
+    tester,
+  ) async {
+    await pumpFeed(tester);
 
     await tester.enterText(find.byType(TextField), 'bún chả half eaten');
     await tester.pumpAndSettle();
@@ -122,16 +281,7 @@ void main() {
     // user would call "mine" — the half-typed meal — lives in the container as
     // plain data and seeds the next visit's controller (TestFlight regression,
     // 2026-08-31).
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    final container = ProviderContainer(
-      overrides: [apiClientProvider.overrideWithValue(_FakeApi())],
-    );
-    addTearDown(container.dispose);
-
-    await tester.pumpWidget(app(container, feed));
-    await tester.pumpAndSettle();
+    await pumpFeed(tester);
     await tester.enterText(find.byType(TextField), 'phở bò tái');
     await tester.pumpAndSettle();
 

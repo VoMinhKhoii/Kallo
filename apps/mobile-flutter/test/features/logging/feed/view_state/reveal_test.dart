@@ -156,7 +156,6 @@ void main() {
         pending: const [_staged],
         stream: const StreamAnalysisState(
           status: StreamStatus.estimating,
-          isAnalyzing: true,
           loggedDate: _date,
         ),
       );

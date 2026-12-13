@@ -54,13 +54,9 @@ void main() {
       combined.refs.single,
       const RelogDishRef(sourceMealId: 'meal-1', mealItemOrder: 0),
     );
-    // The pick's NAME travels with its ref so the card can be labelled the way
-    // the server will label it. Without this the card reads "và 2 quả trứng"
-    // and then grows the dish back once the persisted card replaces it.
-    expect(combined.pickNames, ['Phở bò']);
   });
 
-  test('pick names line up with their refs, in composer order', () {
+  test('combined refs stay in composer order', () {
     final plan =
         planComposerSubmit(
               isNormal: true,
@@ -69,11 +65,7 @@ void main() {
               freeText: 'và bánh mì',
             )
             as CombinedAnalysis;
-    expect(plan.pickNames, ['Phở bò', 'Cà phê']);
-    expect(plan.refs.map((r) => (r as RelogDishRef).mealItemOrder), [
-      0,
-      1,
-    ], reason: 'a name that drifted off its ref would mislabel the card');
+    expect(plan.refs.map((r) => (r as RelogDishRef).mealItemOrder), [0, 1]);
   });
 
   test('cheat mode sends the picks as PROSE, without the `/` marker', () {
