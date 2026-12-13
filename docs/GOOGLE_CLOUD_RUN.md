@@ -277,11 +277,10 @@ the first request at least 2, 4 and 8 s after each failure, so the smoke check's
 own polls start them) when the checked-out commit has the runtime, a build was
 pinned, and the kill switch is not set; otherwise it smokes as before.
 
-Retries still start on requests, never on a timer. Under the former
-request-based billing setting, a timer-started retry on an idle container
-timed out every read and used up all three retries within minutes (2026-11-03
-and 2026-11-05, on containers started by a crawler burst that then got no
-traffic). A failure is a log line; only running out of retries goes to Sentry,
+Requests trigger retries so idle containers that may soon scale down do
+no extra work. Under request-based billing, timer retries on idle containers
+exhausted all three attempts within minutes after crawler bursts on 2026-11-03
+and 2026-11-05. A failure is a log line; only running out of retries goes to Sentry,
 because only then does the container stay on lexical-only matching for the rest of its
 life.
 
