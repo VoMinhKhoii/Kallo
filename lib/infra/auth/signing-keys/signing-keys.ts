@@ -1,36 +1,14 @@
 import type { JWK } from '@supabase/supabase-js';
 
-/**
- * The project's public token-signing keys (JWKS), held for the life of the
- * process so checking a token never waits on the network.
- *
- * auth-js caches these keys for only ten minutes, and on a miss every request
- * fetches them for itself. At a few users a day nearly every visit arrives
- * after a quiet ten minutes, so a phone opening the app sent about seven
- * fetches at once to the Auth server on the free database box. Sentry traced
- * the fetch in 36 of 48 slow API requests, where it took 73% of the request
- * (p50 145 ms, p95 1.1 s) — the single largest cause of slow reads.
- *
- * Nothing here is ever awaited by a request. The keys load at boot (see
- * `instrumentation.ts`) and refresh in the background once they are older than
- * `REFRESH_AFTER_MS`; a request takes whatever is held right now. With nothing
- * held yet (the first moments after a start, or the Auth server down), auth-js
- * fetches the keys itself, exactly as it always did — so a signed-out visitor
- * on a public page never waits on a key load. A token signed by a key missing
- * from the held set (a rotation newer than the last refresh) is not rejected
- * either: auth-js does not find its `kid` in the keys we pass and fetches.
- */
-
 interface SigningKeys {
   keys: JWK[];
 }
 
 /** Background refresh after this long, so a rotation is picked up quickly. */
 export const REFRESH_AFTER_MS = 10 * 60 * 1000;
-/** After a failed load, wait this long before trying again. */
 export const RETRY_AFTER_FAILURE_MS = 30 * 1000;
 /** A key fetch slower than this is abandoned. */
-export const FETCH_TIMEOUT_MS = 3000;
+export const FETCH_TIMEOUT_MS = 6000;
 
 interface KeyState {
   held?: { value: SigningKeys; loadedAt: number };
@@ -52,7 +30,7 @@ function keyState(): KeyState {
   return store[STATE_KEY];
 }
 
-async function fetchKeys(): Promise<SigningKeys | undefined> {
+async function fetchKeys(): Promise<SigningKeys> {
   const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/.well-known/jwks.json`;
   const response = await fetch(url, {
     headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '' },
@@ -66,11 +44,11 @@ async function fetchKeys(): Promise<SigningKeys | undefined> {
   return { keys: body.keys };
 }
 
-/** Starts one background load, unless one is running or just failed. */
 function startLoad(now: number): Promise<void> {
   const state = keyState();
   if (state.loading) return state.loading;
   if (
+    state.held &&
     state.failedAt !== undefined &&
     now - state.failedAt < RETRY_AFTER_FAILURE_MS
   ) {
@@ -78,7 +56,7 @@ function startLoad(now: number): Promise<void> {
   }
   state.loading = fetchKeys()
     .then((value) => {
-      if (value) state.held = { value, loadedAt: now };
+      state.held = { value, loadedAt: now };
       state.failedAt = undefined;
     })
     .catch((error: unknown) => {
@@ -92,15 +70,16 @@ function startLoad(now: number): Promise<void> {
   return state.loading;
 }
 
-/**
- * The signing keys held right now, to hand `getClaims`, or undefined when none
- * are (auth-js then fetches them itself). Never waits: a missing or stale set
- * is loaded in the background for the requests after this one.
- */
 export function signingKeys(now: number = Date.now()): SigningKeys | undefined {
   const { held } = keyState();
-  if (!held || now - held.loadedAt > REFRESH_AFTER_MS) void startLoad(now);
+  if (held && now - held.loadedAt > REFRESH_AFTER_MS) void startLoad(now);
   return held?.value;
+}
+
+export async function ensureSigningKeys(): Promise<SigningKeys | undefined> {
+  const state = keyState();
+  if (!state.held) await startLoad(Date.now());
+  return state.held?.value;
 }
 
 /** Loads the keys at server boot, without holding up the start. */
