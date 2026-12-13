@@ -187,6 +187,11 @@ describe('Cloud Run prod workflow', () => {
     });
   });
 
+  it('builds the image from the stage with dependencies already installed', () => {
+    const dockerfile = readFileSync('Dockerfile', 'utf8');
+    expect(dockerfile).toMatch(/^FROM deps AS builder$/m);
+  });
+
   it('loads the card search worker inside the built image before pushing it', () => {
     const ci = readWorkflow('ci.yml');
     const build = ci.indexOf('- name: Build container image');
