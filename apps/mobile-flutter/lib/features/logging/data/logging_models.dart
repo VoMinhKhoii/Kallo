@@ -158,6 +158,9 @@ class PersistedMeal {
 
   bool get isCheat => entryMode == 'cheat';
 
+  bool get hasCheatDetails =>
+      (cheatSliders?.spec.sliders.isNotEmpty ?? false) || (alcoholG ?? 0) > 0;
+
   factory PersistedMeal.fromJson(Map<String, dynamic> json) => PersistedMeal(
     id: json['id'] as String,
     rawInput: json['rawInput'] as String? ?? '',

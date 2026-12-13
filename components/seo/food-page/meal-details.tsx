@@ -5,30 +5,21 @@ import {
   formatCaloriesOrNA,
   formatMacroOrNA,
 } from '@/components/logging/feed/format-inline-nutrition';
-import type { PersistedMealItemGroup } from '@/lib/actions/meals/types';
 import type { NutritionValues } from '@/lib/ai/types/nutrition-values';
 import {
   NUTRITION_ROW_KEYS,
   roundRowsToTotal,
 } from '@/lib/domain/meals/rounded-rows';
 
-export type MealFigures = Pick<
+type MealFigures = Pick<
   NutritionValues,
   'caloriesKcal' | 'proteinG' | 'carbohydrateG' | 'fatG'
 >;
 
-/**
- * What the dish rows read from a meal. A saved meal is one; so is a meal
- * shown outside the feed (the public food pages), which has no ids, no
- * ingredients and no micronutrients to supply.
- */
 export interface DishRowsMeal {
-  mealItemGroups: (Pick<PersistedMealItemGroup, 'name' | 'order'> & {
-    nutrition: MealFigures;
-  })[];
+  mealItemGroups: { name: string; order: number; nutrition: MealFigures }[];
 }
 
-/** Expanded details: per-dish macro rows plus the meal totals line. */
 export function MealDetails({
   meal,
   totals,
@@ -73,7 +64,6 @@ export function MealDetails({
         })}
       </div>
 
-      {/* Totals */}
       <div className="border-kallo-border/50 border-t pt-3">
         <div className="flex items-center justify-between">
           <span className="font-bold font-sans-display text-[13px] text-kallo-text">

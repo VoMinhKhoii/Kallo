@@ -10,6 +10,7 @@ import 'package:kallo_mobile/features/logging/widgets/turn/meal_time_divider.dar
 import 'package:kallo_mobile/features/logging/logic/logging_spacing.dart';
 import 'package:kallo_mobile/theme/kallo_colors.dart';
 import 'package:kallo_mobile/features/logging/widgets/turn/user_message_bubble.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
@@ -153,6 +154,31 @@ void main() {
           (call) async => call.method == 'getAll' ? <String, Object>{} : null,
         );
     await EasyLocalization.ensureInitialized();
+  });
+
+  testWidgets('regular meals drop icons before moving kcal off the macro row', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(_wrap(_meal));
+    for (final width in [260.0, 343.0, 260.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 800));
+      await tester.pumpAndSettle();
+      final kcal = tester.getCenter(find.text('480 kcal'));
+      for (final label in ['P 30g', 'C 50g', 'F 12g']) {
+        final center = tester.getCenter(find.text(label));
+        expect(center.dy, closeTo(kcal.dy, 1));
+        expect(center.dx, lessThan(kcal.dx));
+      }
+      for (final icon in [
+        LucideIcons.beef300,
+        LucideIcons.wheat300,
+        LucideIcons.droplet400,
+      ]) {
+        expect(find.byIcon(icon), width == 343 ? findsOneWidget : findsNothing);
+      }
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('an opened card stays open across a Log-screen remount', (

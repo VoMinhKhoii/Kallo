@@ -48,7 +48,7 @@ export function ActionIconButton({
             size="icon-sm"
             aria-label={label}
             className={cn(
-              'rounded-md text-kallo-text hover:bg-kallo-hover/40',
+              'size-11 rounded-full text-kallo-text-muted hover:bg-kallo-hover/40',
               danger && 'hover:bg-kallo-danger/10 hover:text-kallo-danger',
               active && 'bg-kallo-hover text-kallo-text',
               className
@@ -59,7 +59,7 @@ export function ActionIconButton({
               <Loader2 className="size-icon-small animate-spin" />
             ) : (
               <span className="relative inline-flex">
-                <IconComponent className="size-3.5" />
+                <IconComponent className="size-[21px] stroke-[1.5]" />
                 {marker}
               </span>
             )}

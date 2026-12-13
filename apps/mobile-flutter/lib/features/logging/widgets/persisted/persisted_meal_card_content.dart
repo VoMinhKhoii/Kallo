@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/logic/display_format.dart';
@@ -9,12 +10,12 @@ import '../../../../theme/kallo_theme.dart';
 import '../../data/logging_models.dart';
 import '../../logic/format.dart';
 import 'persisted_meal_chevron_toggle.dart';
-import 'persisted_meal_expanded_details.dart';
 
 class PersistedMealCardContent extends StatelessWidget {
   const PersistedMealCardContent({
     super.key,
     required this.meal,
+    required this.details,
     required this.curvedExpand,
     required this.onToggle,
     this.borderRadius = const BorderRadius.all(
@@ -23,6 +24,7 @@ class PersistedMealCardContent extends StatelessWidget {
   });
 
   final PersistedMeal meal;
+  final Widget? details;
 
   /// The disclosure's single eased progress 0→1. EVERYTHING that moves when
   /// the card opens rides this one animation — the chevron's rotation, the
@@ -44,53 +46,72 @@ class PersistedMealCardContent extends StatelessWidget {
       fat: n.fatG,
     ));
 
+    final kcal = fmtKcal(n.caloriesKcal, locale: localeOf(context));
     return Container(
       padding: LoggingSpacing.card,
       decoration: BoxDecoration(
         color: KalloColors.elev,
         borderRadius: borderRadius,
       ),
+      foregroundDecoration:
+          meal.isCheat
+              ? BoxDecoration(
+                borderRadius: borderRadius,
+                border: Border.all(
+                  color: KalloColors.accent.withValues(alpha: 0.58),
+                ),
+              )
+              : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // The SHARED meal-block anatomy (native pass): meal text 14 regular
-          // with the collapse chevron on its line, the 6px calorie-share bar,
-          // then the P/C/F legend with the kcal total at its right. The Lora
-          // quote is gone — the dashboard greeting is the app's one serif
-          // moment again — and the bar and legend stay put while the card
-          // opens: they are the card's identity, not a collapsed summary of
-          // what is inside it.
-          //
-          // The whole block is the toggle target, not just the chevron.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onToggle,
-            child: MealBlock(
-              title: meal.rawInput,
-              titleMaxLines: 4,
-              segments: composition.segments,
-              gramLabels: {
-                if (n.proteinG != null) 'protein': 'P ${fmtG(n.proteinG)}',
-                if (n.carbohydrateG != null)
-                  'carbohydrate': 'C ${fmtG(n.carbohydrateG)}',
-                if (n.fatG != null) 'fat': 'F ${fmtG(n.fatG)}',
-              },
-              kcalLabel: fmtKcal(n.caloriesKcal, locale: localeOf(context)),
-              kcalPlacement: MealBlockKcal.legendTrailing,
-              titleTrailing: PersistedMealChevronToggle(
-                expand: curvedExpand,
-                onTap: onToggle,
-              ),
-              // The breakdown opens BETWEEN the title and the bar+legend, so
-              // the bar and its total always close the card. The details grow
-              // in place and push the bar down with them — no jump-cut.
-              middle: SizeTransition(
-                sizeFactor: curvedExpand,
-                alignment: Alignment.topCenter,
-                child: FadeTransition(
-                  opacity: curvedExpand,
-                  child: PersistedMealExpandedDetails(meal: meal),
-                ),
+          Semantics(
+            button: meal.isCheat && details != null ? true : null,
+            label:
+                meal.isCheat
+                    ? [
+                      'logging.cheatMealCard.badge'.tr(),
+                      if (details != null)
+                        'logging.cheatMealCard.toggleDetails'.tr(),
+                    ].join(', ')
+                    : null,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: details != null ? onToggle : null,
+              child: MealBlock(
+                title: meal.rawInput,
+                titleMaxLines: 4,
+                segments: composition.segments,
+                gramLabels: {
+                  if (meal.isCheat || n.proteinG != null)
+                    'protein': 'P ${fmtG(n.proteinG)}',
+                  if (meal.isCheat || n.carbohydrateG != null)
+                    'carbohydrate': 'C ${fmtG(n.carbohydrateG)}',
+                  if (meal.isCheat || n.fatG != null)
+                    'fat': 'F ${fmtG(n.fatG)}',
+                },
+                kcalLabel:
+                    meal.isCheat && n.caloriesKcal != null ? '≈ $kcal' : kcal,
+                kcalPlacement: MealBlockKcal.legendTrailing,
+                compactNutrition: true,
+                titleTrailing:
+                    details == null
+                        ? null
+                        : PersistedMealChevronToggle(
+                          expand: curvedExpand,
+                          onTap: onToggle,
+                        ),
+                middle:
+                    details == null
+                        ? null
+                        : SizeTransition(
+                          sizeFactor: curvedExpand,
+                          alignment: Alignment.topCenter,
+                          child: FadeTransition(
+                            opacity: curvedExpand,
+                            child: details,
+                          ),
+                        ),
               ),
             ),
           ),
