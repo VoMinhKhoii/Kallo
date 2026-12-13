@@ -1,4 +1,4 @@
-# 0037. One Opus call reads the meal, with identity-checked three-tier pricing
+# 0040. One Opus call reads the meal, with identity-checked three-tier pricing
 
 Status: Accepted (2026-12-07), revised 2026-12-13
 Code: `lib/ai/pipeline/single-call/` (`analyzeMealSingleCall`, `SINGLE_CALL_SYSTEM_PROMPT`, `singleCallAnswerSchema`, `readTypedAmount`, `holdAnswerToText`, `chooseRow`, `assembleSingleCall`, `createSingleCallStream`), `lib/ai/pipeline/precise-analysis.ts` (`runPreciseAnalysis`), `lib/ai/pipeline/config/single-call-flag.ts` (`isSingleCallPipelineEnabled`), `lib/ai/provider/claude/routing.ts` (`claudeCalls`), `lib/ai/provider/claude/structured-output.ts` (`leastThinking`)

@@ -432,7 +432,7 @@ DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifa
 
 ## Single-call meal analysis
 
-Typed meals run one Claude Opus 5.5 call (`lib/ai/pipeline/single-call/`, ADR 0037) unless the repository variable `SINGLE_CALL_PIPELINE_ENABLED` is `false`. The deploy passes the variable to the service and mounts the Anthropic key whenever it is not `false`; a missing or unreadable key then fails the deploy before it starts.
+Typed meals run one Claude Opus 5.5 call (`lib/ai/pipeline/single-call/`, ADR 0040) unless the repository variable `SINGLE_CALL_PIPELINE_ENABLED` is `false`. The deploy passes the variable to the service and mounts the Anthropic key whenever it is not `false`; a missing or unreadable key then fails the deploy before it starts.
 
 A failed call walks this waterfall: Opus on the Claude API, Opus on Vertex AI (needs its own quota, as Haiku does below), Sonnet 5.5 on the same answer schema, then the stable Gemini model.
 
@@ -473,8 +473,8 @@ it starts.
 
 Nutrition photo scans (`lib/ai/pipeline/estimator/nutrition-photo/`) use the
 same three-step waterfall with `claude-sonnet-5-5` (Sonnet on the Claude API →
-Vertex Sonnet → `gemini-3.1-flash-lite` at `MINIMAL` thinking). The key is
-mounted only while `PIPELINE_MODEL_PROFILE=haiku`; without it, scans fall
+Vertex Sonnet → `gemini-3.1-flash-lite` at `MINIMAL` thinking). Scans use the
+same key mounted under either condition above. Without it, scans fall
 through to Gemini without failing.
 
 ## Recommended naming
