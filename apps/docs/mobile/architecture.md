@@ -114,10 +114,11 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   `components/logging/input/manual/sheet/`.
   Meal editing (`logic/meal_edit/` + `widgets/meal_edit/` + `widgets/actions/
   meal_hold_menu.dart`): press and hold any meal card — saved or staged — for the
-  context menu. Saved cheat meals use the regular card with a thin tan outline.
-  The time stands alone. The macro letters and calorie estimate stay visible
-  when there is too little room for the icons. Expanding the card shows the
-  saved slider descriptions and any alcohol grams above the macro bar.
+  context menu. Saved meals keep macros and calories on one line when possible,
+  hiding all three icons before wrapping the values. Saved cheat meals add a
+  thin tan outline and an approximate calorie total. The time stands alone.
+  Expanding a cheat meal shows the saved slider descriptions and any alcohol
+  grams above the macro bar.
   Saved cheat meals offer only Remove, with the same confirmation,
   swipe and undo as other saved meals. With a keyboard, Delete requests removal
   and Enter or Space toggles saved portions. Tapping a staged dish opens Edit

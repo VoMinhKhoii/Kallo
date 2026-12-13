@@ -7,7 +7,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('drops all three icons before wrapping an estimate and restores them on resize', () => {
+it.each([
+  { approximate: false, label: '1,400 kcal' },
+  { approximate: true, label: '≈ 1,400 kcal' },
+])('only shows icons when the row fits with $label', ({
+  approximate,
+  label,
+}) => {
   let resize: () => void;
   const disconnect = vi.fn();
   vi.stubGlobal(
@@ -22,7 +28,7 @@ it('drops all three icons before wrapping an estimate and restores them on resiz
   );
   const { container, unmount } = render(
     <MealLegend
-      approximate
+      approximate={approximate}
       nutrition={{
         caloriesKcal: 1400,
         proteinG: 81,
@@ -31,8 +37,8 @@ it('drops all three icons before wrapping an estimate and restores them on resiz
       }}
     />
   );
-  const values = ['P 81g', 'C 112g', 'F 48g', '≈ 1,400 kcal'].map((label) =>
-    screen.getByText(label)
+  const values = ['P 81g', 'C 112g', 'F 48g', label].map((text) =>
+    screen.getByText(text)
   );
   const row = values[3].parentElement!;
   let width = 256;
@@ -44,10 +50,10 @@ it('drops all three icons before wrapping an estimate and restores them on resiz
       new DOMRect(0, 0, i === 3 ? 80 : 40, 16)
     );
   }
-  for (width of [256, 311, 256]) {
+  for (width of [277, 278, 277]) {
     act(() => resize());
     expect(container.querySelectorAll('svg')).toHaveLength(
-      width === 256 ? 0 : 3
+      width === 278 ? 3 : 0
     );
     for (const value of values) expect(value).toBeVisible();
   }

@@ -12,7 +12,6 @@ import {
 } from '@/components/shared/nutrition/composition';
 import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
-import { cn } from '@/lib/core/ui/cn';
 
 interface MealLegendProps {
   nutrition: Pick<
@@ -25,7 +24,7 @@ interface MealLegendProps {
 const labels = { protein: 'P', carbohydrate: 'C', fat: 'F' };
 const iconWidth = 14;
 const iconGap = 4;
-const estimateGap = 8;
+const itemGap = 8;
 
 export function MealLegend({ nutrition, approximate }: MealLegendProps) {
   const locale = useLocale();
@@ -33,8 +32,7 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
   const [iconsFit, setIconsFit] = useState(false);
   useLayoutEffect(() => {
     const legend = row.current;
-    if (!approximate || !legend || typeof ResizeObserver === 'undefined')
-      return;
+    if (!legend || typeof ResizeObserver === 'undefined') return;
     const values = Array.from(legend.querySelectorAll('[data-legend-value]'));
     const measure = () => {
       const textWidth = values.reduce(
@@ -42,8 +40,7 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
         0
       );
       const required =
-        textWidth +
-        COMPOSITION_KEYS.length * (iconWidth + iconGap + estimateGap);
+        textWidth + COMPOSITION_KEYS.length * (iconWidth + iconGap + itemGap);
       setIconsFit(required <= legend.getBoundingClientRect().width);
     };
     const observer = new ResizeObserver(measure);
@@ -51,7 +48,7 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
     for (const value of values) observer.observe(value);
     measure();
     return () => observer.disconnect();
-  }, [approximate]);
+  }, []);
   const grams = {
     protein: nutrition.proteinG,
     carbohydrate: nutrition.carbohydrateG,
@@ -60,14 +57,14 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
   const composition = compositionFromGrams(grams);
   const kcal = nutrition.caloriesKcal;
   return (
-    <div className="@container mt-2 space-y-1.5 font-sans-display text-kallo-text tabular-nums">
+    <div className="mt-2 space-y-1.5 font-sans-display text-kallo-text tabular-nums">
       {composition.totalKcal > 0 && (
         <CompositionBar variant="compact" segments={composition.segments} />
       )}
       <div
         ref={row}
-        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5"
-        style={approximate ? { columnGap: estimateGap } : undefined}
+        className="flex flex-wrap items-center justify-between gap-y-1.5"
+        style={{ columnGap: itemGap }}
       >
         {COMPOSITION_KEYS.map((key) => {
           const Icon = COMPOSITION_ICONS[key];
@@ -77,7 +74,7 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
               className="inline-flex items-center whitespace-nowrap text-kallo-text-muted text-xs leading-tight"
               style={{ gap: iconGap }}
             >
-              {(!approximate || iconsFit) && (
+              {iconsFit && (
                 <Icon
                   aria-hidden="true"
                   size={iconWidth}
@@ -93,12 +90,7 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
         })}
         <span
           data-legend-value
-          className={cn(
-            'whitespace-nowrap text-right',
-            approximate
-              ? 'text-sm leading-[1.45]'
-              : '@max-[17.5rem]:order-first @max-[17.5rem]:w-full text-base leading-[1.45]'
-          )}
+          className="whitespace-nowrap text-right text-sm leading-[1.45]"
         >
           {approximate && kcal != null ? '≈ ' : ''}
           {formatLocalizedCaloriesOrNA(kcal, locale)}
