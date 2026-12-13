@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
@@ -133,7 +133,7 @@ describe('PersistedMealCard', () => {
       })),
     });
     await user.click(screen.getByRole('button', { name: 'toggleDetails' }));
-    expect(await screen.findByText('Soup')).toBeVisible();
+    await waitFor(() => expect(screen.getByText('Soup')).toBeVisible());
     expect(screen.getByText('Rice')).toBeVisible();
     expect(await screen.findByText('101 kcal')).toBeVisible();
     expect(screen.getByText('100 kcal')).toBeVisible();
