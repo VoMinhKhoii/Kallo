@@ -41,7 +41,7 @@ export async function logPipelineStart(
   cloudTrace.start(id, {
     rawInput: args.rawInput,
     entryMode: args.entryMode ?? 'precise',
-    pipelineVersion: process.env.PIPELINE_V2_ENABLED === 'false' ? 'v1' : 'v2',
+    pipelineVersion: 'v2',
     gitSha: process.env.GIT_COMMIT_SHA ?? null,
     profile: process.env.PIPELINE_MODEL_PROFILE ?? 'stable',
     createdAt: new Date().toISOString(),

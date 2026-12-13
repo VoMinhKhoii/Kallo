@@ -41,7 +41,6 @@ export async function runPreciseBranch({
     onPlainReadAttemptComplete: createBudgetAttemptRecorder({
       db,
       requestId,
-      workKind: 'primary',
       model: PLAIN_READ_MODEL,
       stage: 'plain_read',
     }),

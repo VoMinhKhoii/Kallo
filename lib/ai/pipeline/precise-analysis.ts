@@ -7,10 +7,9 @@
  * they publish is the number the app would show for the same meal.
  */
 import {
-  type AnalyzeMealTraceContext,
-  analyzeMeal,
-} from '@/lib/ai/pipeline/analyze-meal';
-import type { V2PipelineDiagnostics } from '@/lib/ai/pipeline/grounded/orchestrator';
+  analyzeMealV2,
+  type V2PipelineDiagnostics,
+} from '@/lib/ai/pipeline/grounded/orchestrator';
 import {
   type HoldOutcome,
   type HoldResult,
@@ -18,6 +17,7 @@ import {
   holdToPlainRead,
 } from '@/lib/ai/pipeline/plain-read/hold';
 import { startPlainRead } from '@/lib/ai/pipeline/plain-read/plain-read';
+import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import type { GeminiClient, StreamOptions } from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { PipelineResponse } from '@/lib/ai/types/result';
@@ -73,14 +73,13 @@ export async function runPreciseAnalysis(args: {
   });
   // Every exit below, early or not, ends the read.
   try {
-    const response = await analyzeMeal(
+    const response = await analyzeMealV2(
       args.rawInput,
       args.userContext,
       args.db,
       args.gemini,
       args.onEvent,
-      args.traceContext,
-      { onDiagnostics: args.onDiagnostics }
+      { traceContext: args.traceContext, onDiagnostics: args.onDiagnostics }
     );
     if (args.signal.aborted || !response.success || response.unresolved) {
       return { response, hold: null };

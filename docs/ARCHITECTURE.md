@@ -253,10 +253,10 @@ another domain module is a smell worth a second look.
 | `cache/` | every pipeline cache in one place | ok |
 | `prompts/` | `text/` (the strings) vs `build/` (the builders) | ok |
 | `portion/` | `data/` (the tables) vs the resolver logic | ok |
-| `matching/` | `match-ingredients.ts` (the entry: card matcher, else the row fallback) and `candidate.ts` (the candidate contract + nutrition attach); `cards/` (food-card retrieval, the current matcher; `cards/search-index/` is in-container vector search: it loads the deploy's search artifact, searches in a worker thread, and picks it or the database path per call), `retrieve/` (`top-k-*`: the v2 row matcher, fallback until card vectors exist; `legacy/`: the v1 pipeline's matcher), `rank/`, `alias/` | ok |
+| `matching/` | `match-ingredients.ts` returns card candidates or empty lists when matching is unavailable. `cards/` owns card retrieval and `cards/search-index/` runs vector searches in a worker. `retrieve/` supports offline measurement. `candidate.ts`, `rank/` and `alias/` hold candidate types, ranking and aliases. | ok |
 | `streaming/` | SSE event encoding and parsing, plus the browser side of the stream: `client-state.ts` (the state an analysis streams into, folded frame by frame) and `pre-stream-refusal.ts` (402 paywall / `ai_consent_required` / error, read from the body code — never a bare 403) | ok |
 | `language/` | language detect + guard | ok |
-| `pipeline/` | `contracts/ config/ grounded/ estimator/ resolve/ assemble/ stream/ telemetry/ legacy/` | ok |
+| `pipeline/` | `contracts/ config/ grounded/ estimator/ resolve/ assemble/ stream/ telemetry/` | ok |
 | `pipeline/estimator/` | provider-agnostic Call-2 seam | **reference shape** |
 | `pipeline/estimator/nutrition-photo/` | the Nutrition photo reader: one call reads a nutrition table, a menu card, or a pack with no table (estimated and marked, ADR 0037); runs `claude-sonnet-5-5` through `createPipelineLlm` with Vertex Claude → `gemini-3.1-flash-lite` (`MINIMAL`) fallback | ok |
 | `pipeline/estimator/label-ocr/` | printed nutrition-table tokens → app units, used by `nutrition-photo/` | ok |
@@ -281,7 +281,7 @@ another domain module is a smell worth a second look.
 
 | Folder | Concern | Status |
 |---|---|---|
-| `authz/` | who counts as an admin (`ADMIN_EMAILS`): the analyze-meal debug route and moderation report alerts | ok |
+| `authz/` | who counts as an admin (`ADMIN_EMAILS`): moderation report alerts | ok |
 
 The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analytics`); Kallo has no in-app admin pages.
 

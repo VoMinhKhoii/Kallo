@@ -40,7 +40,6 @@ export const APP_ROUTE_PATTERNS = [
   '/[locale]/tools/[tool]',
   '/api/[...unmatched]',
   '/api/analyze-meal',
-  '/api/analyze-meal/debug',
   '/api/auth/send-email',
   '/api/csp-report',
   '/api/healthz',

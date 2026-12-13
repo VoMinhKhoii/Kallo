@@ -53,7 +53,6 @@ export type RouteInventoryEntry =
 
 export const routeInventory = {
   'api/[...unmatched]/route.ts': ['none', false, 'none-cheap'],
-  'api/analyze-meal/debug/route.ts': ['admin', false, 'adminDebugAnalysis'],
   'api/analyze-meal/route.ts': [
     'session',
     true,

@@ -878,7 +878,11 @@ gcloud run services describe kallo-prod \
   --format='table(status.traffic.revisionName,status.traffic.percent)'
 ```
 
-List revisions for rollback selection:
+### Meal analyzer rollback
+
+The precise meal analyzer runs the grounded pipeline on every revision that includes this change. If a deployment regresses analysis, restore traffic to the last known good revision of the affected service. Verify the traffic split and a new analysis trace. The Claude → Vertex Claude → Gemini fallback remains per provider call and does not restart meal analysis. Keep the existing provider configuration when rolling back an application regression.
+
+List production revisions for rollback selection
 
 ```bash
 gcloud run revisions list \

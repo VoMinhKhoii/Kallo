@@ -12,10 +12,8 @@ import type { AppDb } from '@/lib/infra/db/client';
 
 export async function matchIngredients(
   ingredients: DecomposedIngredientV2[],
-  _dishCookingMethods: Array<string | null>,
   db: AppDb,
   gemini: GeminiClient,
-  _legacy: { k: number; concurrency: number },
   opts: { deadlineAt?: number } = {}
 ): Promise<IngredientV2MatchResult[]> {
   const cards = await matchCardCandidates(ingredients, db, gemini, opts);
