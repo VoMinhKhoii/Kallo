@@ -1,7 +1,13 @@
 # 0037. One Opus call reads the meal, with identity-checked three-tier pricing
 
-Status: Accepted (2026-12-07), revised 2026-12-09
+Status: Accepted (2026-12-07), revised 2026-12-13
 Code: `lib/ai/pipeline/single-call/` (`analyzeMealSingleCall`, `SINGLE_CALL_SYSTEM_PROMPT`, `singleCallAnswerSchema`, `readTypedAmount`, `holdAnswerToText`, `chooseRow`, `assembleSingleCall`, `createSingleCallStream`), `lib/ai/pipeline/precise-analysis.ts` (`runPreciseAnalysis`), `lib/ai/pipeline/config/single-call-flag.ts` (`isSingleCallPipelineEnabled`), `lib/ai/provider/claude/routing.ts` (`claudeCalls`), `lib/ai/provider/claude/structured-output.ts` (`leastThinking`)
+
+## Revision: identity and incomplete rows (2026-12-13)
+
+Haiku can reject every candidate. It checks the animal behind a stock and the base of a drink against the meal, even for a generically named part. In a replay of three meals it rejected fish broth for crab broth, beef stock for pork broth and milk coffee for matcha. Tier 1 links went from 43 to 42 in a separate sample of 48 tuning parts.
+
+Rows without energy cannot enter the calorie ranking. A missing protein, carbohydrate or fat value limits an accepted row to Tier 2, behind rows with complete macros. A measured zero remains eligible for Tier 1. Precise request traces identify this path with version `single` and profile `opus`.
 
 ## Revision: identity checks and three tiers (2026-12-09)
 

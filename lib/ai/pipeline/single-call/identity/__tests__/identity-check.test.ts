@@ -75,7 +75,8 @@ describe('rankedCandidates', () => {
     expect(
       rankedCandidates(
         [
-          row('zero', {}),
+          row('missing', {}),
+          row('zero', { caloriesKcal: 0 }),
           row('ten', { caloriesKcal: 10 }),
           row('eleven', { caloriesKcal: 11 }),
         ],

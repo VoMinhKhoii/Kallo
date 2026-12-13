@@ -8,7 +8,7 @@ import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/de
 import type { GeminiClient, StreamOptions } from '@/lib/ai/provider/provider';
 import { fetchWithTimeout } from '@/lib/core/async/fetch-with-timeout';
 import { safeError } from '@/lib/core/errors/safe-error';
-import { rowNumbers, withinBand } from '../rows';
+import { withinBand } from '../rows';
 import type { DishEstimate, PartEstimate } from '../shape';
 import { IDENTITY_SYSTEM_PROMPT, identityUserMessage } from './prompt';
 
@@ -28,11 +28,13 @@ export function rankedCandidates(
 ): V2MatchCandidate[] {
   return candidates
     .slice(0, 10)
-    .filter((row) =>
-      withinBand(rowNumbers(row, part.grams).kcal, part.kcal, 2, 10)
-    )
-    .map((row, index) => {
-      const kcal = rowNumbers(row, part.grams).kcal;
+    .flatMap((row) => {
+      const energy = row.nutrition?.caloriesKcal;
+      if (energy == null) return [];
+      const kcal = (energy * part.grams) / 100;
+      return withinBand(kcal, part.kcal, 2, 10) ? [{ row, kcal }] : [];
+    })
+    .map(({ row, kcal }, index) => {
       const penalty =
         Math.abs(kcal - part.kcal) <= 10 || kcal <= 0 || part.kcal <= 0
           ? 0

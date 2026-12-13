@@ -13,11 +13,19 @@ export const MACROS = [
 ] as const;
 
 export function rowNumbers(row: V2MatchCandidate, grams: number) {
+  const n = row.nutrition;
+  if (
+    n?.caloriesKcal == null ||
+    n.proteinG == null ||
+    n.carbohydrateG == null ||
+    n.fatG == null
+  )
+    return null;
   return {
-    kcal: ((row.nutrition?.caloriesKcal ?? 0) * grams) / 100,
-    p: ((row.nutrition?.proteinG ?? 0) * grams) / 100,
-    c: ((row.nutrition?.carbohydrateG ?? 0) * grams) / 100,
-    f: ((row.nutrition?.fatG ?? 0) * grams) / 100,
+    kcal: (n.caloriesKcal * grams) / 100,
+    p: (n.proteinG * grams) / 100,
+    c: (n.carbohydrateG * grams) / 100,
+    f: (n.fatG * grams) / 100,
   };
 }
 
@@ -42,6 +50,7 @@ export function chooseRow(
   const slack = part.adjusted ? 2 : 3;
   const priced = accepted.map((row) => {
     const numbers = rowNumbers(row, part.grams);
+    if (!numbers) return { row, fits: false, distance: Infinity };
     const fits = MACROS.every(([field]) =>
       withinBand(
         numbers[field],

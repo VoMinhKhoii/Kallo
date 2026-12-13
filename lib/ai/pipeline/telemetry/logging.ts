@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { isSingleCallPipelineEnabled } from '@/lib/ai/pipeline/config/single-call-flag';
 import {
   cloudTrace,
   traceResultSummary,
@@ -38,12 +39,14 @@ export async function logPipelineStart(
   args: LogPipelineStartArgs
 ): Promise<string> {
   const id = args.requestId ?? crypto.randomUUID();
+  const entryMode = args.entryMode ?? 'precise';
+  const single = entryMode === 'precise' && isSingleCallPipelineEnabled();
   cloudTrace.start(id, {
     rawInput: args.rawInput,
-    entryMode: args.entryMode ?? 'precise',
-    pipelineVersion: 'v2',
+    entryMode,
+    pipelineVersion: single ? 'single' : 'v2',
     gitSha: process.env.GIT_COMMIT_SHA ?? null,
-    profile: process.env.PIPELINE_MODEL_PROFILE ?? 'stable',
+    profile: single ? 'opus' : (process.env.PIPELINE_MODEL_PROFILE ?? 'stable'),
     createdAt: new Date().toISOString(),
   });
 

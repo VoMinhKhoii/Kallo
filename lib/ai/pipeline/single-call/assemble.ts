@@ -55,9 +55,9 @@ export function priceParts(
 ): PartNumbers[] {
   return estimate.parts.map((part, at) => {
     const chosen = rows[at];
-    return chosen?.tier === 1
-      ? { grams: part.grams, ...rowNumbers(chosen.row, part.grams) }
-      : { ...part };
+    const numbers =
+      chosen?.tier === 1 ? rowNumbers(chosen.row, part.grams) : null;
+    return numbers ? { grams: part.grams, ...numbers } : { ...part };
   });
 }
 

@@ -1,6 +1,7 @@
 import { inspect } from 'node:util';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cloudTrace } from '@/lib/ai/pipeline/telemetry/cloud-trace/cloud-trace';
 import {
   logPipelineEnd,
   logPipelineStart,
@@ -55,6 +56,31 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('logPipelineStart', () => {
+  it.each([
+    ['true', 'precise', 'single', 'opus'],
+    ['false', 'precise', 'v2', 'haiku'],
+    ['true', 'cheat', 'v2', 'haiku'],
+  ])('labels traces with single-call=%s and mode=%s', async (flag, entryMode, pipelineVersion, profile) => {
+    const start = vi.spyOn(cloudTrace, 'start').mockImplementation(() => {});
+    vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', flag);
+    vi.stubEnv('PIPELINE_MODEL_PROFILE', 'haiku');
+    try {
+      const id = await logPipelineStart({
+        db: createMockInsertDb().asAppDb,
+        userId: 'test',
+        rawInput: 'meal',
+        userContext: MOCK_USER_CONTEXT,
+        entryMode,
+      });
+      expect(start).toHaveBeenCalledWith(
+        id,
+        expect.objectContaining({ pipelineVersion, profile })
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('logs SQL and code without bound values, then rethrows the original error', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const error = new DrizzleQueryError(
