@@ -87,8 +87,6 @@ describe('prepareGrounding vessel envelopes', () => {
       streamedMatching: createStreamedMatching({} as never, {} as never),
       traceContext: undefined,
       emit: vi.fn(),
-      topK: 3,
-      matchConcurrency: 2,
       vesselEnabled: true,
     });
 
@@ -123,8 +121,6 @@ describe('prepareGrounding vessel envelopes', () => {
       streamedMatching: createStreamedMatching({} as never, {} as never),
       traceContext: undefined,
       emit: vi.fn(),
-      topK: 3,
-      matchConcurrency: 2,
       vesselEnabled: false,
     });
 
@@ -184,8 +180,6 @@ describe('prepareGrounding part-vs-dish guard', () => {
       streamedMatching: createStreamedMatching({} as never, {} as never),
       traceContext: undefined,
       emit: vi.fn(),
-      topK: 3,
-      matchConcurrency: 2,
       vesselEnabled: false,
     });
 
@@ -224,8 +218,6 @@ describe('prepareGrounding matching deadline', () => {
       streamedMatching: createStreamedMatching({} as never, {} as never),
       traceContext: undefined,
       emit: vi.fn(),
-      topK: 3,
-      matchConcurrency: 2,
       vesselEnabled: false,
     });
     const assertion = expect(pending).rejects.toMatchObject({

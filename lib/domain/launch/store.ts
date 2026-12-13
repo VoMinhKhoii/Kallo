@@ -3,7 +3,7 @@ import { type SQL, sql } from 'drizzle-orm';
 import { db } from '@/lib/infra/db/client';
 import type { LaunchMissionKind } from './mission-kind';
 
-export const MISSION_WINDOW_DAYS = 7;
+export const MISSION_WINDOW_DAYS = 14;
 export const MISSION_REWARD_DAYS = 7;
 export const REMINDER_LEAD_HOURS = 48;
 
@@ -40,19 +40,23 @@ export async function loadLaunchSettings(): Promise<LaunchSettings | null> {
 }
 
 export async function enrollNewParticipants(input: {
-  now: Date;
+  launchStartsAt: Date;
   limit: number;
   joinEndsAt: Date | null;
   waitlistBonusDays: number;
 }): Promise<Array<{ userId: string; fromWaitlist: boolean }>> {
-  const { now, limit, joinEndsAt, waitlistBonusDays } = input;
+  const { launchStartsAt, limit, joinEndsAt, waitlistBonusDays } = input;
+  const startsAt = launchStartsAt.toISOString();
+  const endsAt = new Date(
+    launchStartsAt.getTime() + MISSION_WINDOW_DAYS * 86_400_000
+  ).toISOString();
   const joinedInTime = joinEndsAt
     ? sql`AND u.email_confirmed_at < ${joinEndsAt.toISOString()}::timestamptz`
     : sql``;
   return db.transaction(async (tx) => {
     const enrolled = (await tx.execute(sql`
     WITH candidates AS (
-      SELECT u.id, lower(u.email) AS email
+      SELECT u.id, lower(u.email) AS email, u.email_confirmed_at
       FROM auth.users AS u
       WHERE u.email IS NOT NULL
         AND u.email_confirmed_at IS NOT NULL
@@ -82,10 +86,13 @@ export async function enrollNewParticipants(input: {
       INSERT INTO public.launch_missions (user_id, kind, starts_at, ends_at)
       SELECT
         e.user_id,
-        'log_meals',
-        ${now.toISOString()}::timestamptz,
-        ${now.toISOString()}::timestamptz + make_interval(days => ${MISSION_WINDOW_DAYS})
+        mission.kind,
+        ${startsAt}::timestamptz,
+        ${endsAt}::timestamptz
       FROM enrolled AS e
+      JOIN candidates AS c ON c.id = e.user_id
+      CROSS JOIN (VALUES ('log_meals'), ('invite_friends')) AS mission(kind)
+      WHERE c.email_confirmed_at < ${endsAt}::timestamptz
       ON CONFLICT (user_id, kind) DO NOTHING
     )
     SELECT user_id, from_waitlist FROM enrolled
@@ -135,8 +142,10 @@ export async function findPassedMissions(now: Date): Promise<PassedMission[]> {
           SELECT 1
           FROM public.meals AS ml
           WHERE ml.user_id = m.user_id
-            AND ml.logged_at >= date_trunc('day', m.starts_at, coalesce(tz.name, 'UTC'))
+            AND ml.logged_at >= m.starts_at
             AND ml.logged_at < m.ends_at
+            AND ml.created_at >= m.starts_at
+            AND ml.created_at < m.ends_at
           GROUP BY (ml.logged_at AT TIME ZONE coalesce(tz.name, 'UTC'))::date
           HAVING count(*) >= 3
         ) AS full_days
@@ -190,18 +199,6 @@ export async function completeMission(
         ${MISSION_REWARD_DAYS}::int
       )
     `);
-    if (mission.kind === 'log_meals') {
-      await tx.execute(sql`
-        INSERT INTO public.launch_missions (user_id, kind, starts_at, ends_at)
-        VALUES (
-          ${mission.userId}::uuid,
-          'invite_friends',
-          ${now.toISOString()}::timestamptz,
-          ${now.toISOString()}::timestamptz + make_interval(days => ${MISSION_WINDOW_DAYS})
-        )
-        ON CONFLICT (user_id, kind) DO NOTHING
-      `);
-    }
     return true;
   });
 }

@@ -63,12 +63,10 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
     onChanged: _rebuild,
   );
 
-  /// The analysis on screen: what is in flight, what failed, and what has been
-  /// revealed but not yet confirmed.
   late final FeedAnalysisRun _analysis = FeedAnalysisRun(
+    ref: ref,
+    day: () => _dayArgs,
     composer: _textController,
-    input: _inputController,
-    onChanged: _rebuild,
     onScrollToAnswer: () => _pin.pinToBottom(widget.date),
   );
 
@@ -160,13 +158,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
     if (!mounted) return;
     final meal = _handoff.take(ref);
     if (meal == null) return;
-    _analysis.startPlain(
-      context,
-      ref,
-      userId: widget.profile.userId,
-      date: widget.date,
-      text: meal,
-    );
+    _analysis.startParked(meal);
   }
 
   /// An action failed: surface it as the composer's inline error line.
@@ -179,13 +171,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
 
     _draft.followOwner(ref);
 
-    listenToAnalysisStream(
-      ref,
-      onRevealed:
-          () =>
-              _analysis.reveal(ref, userId: profile.userId, date: widget.date),
-      onFailed: (failure) => _analysis.fail(context, ref, failure),
-    );
+    _analysis.listen();
 
     _handoff.claim(
       ref,
@@ -197,6 +183,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
     final mode = ref.watch(mealLogModeProvider);
     final cheatIntensity = ref.watch(cheatIntensityProvider);
     final stream = ref.watch(streamAnalysisProvider);
+    final failedText = stream.failedTextOn(widget.date);
     final dayAsync = ref.watch(loggingDayProvider(_dayArgs));
     final confirmPending = ref.watch(confirmMealProvider(profile.userId));
 
@@ -208,7 +195,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       profile: profile,
       date: widget.date,
       pendingRemovalIds: _pendingRemovalIds,
-      hasFailedAttempt: _analysis.failedText != null,
+      hasFailedAttempt: failedText != null,
     );
 
     final confirmActions = FeedConfirmActions(
@@ -217,7 +204,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       userId: profile.userId,
       date: widget.date,
       onError: _showActionError,
-      onRevealSaved: () => _analysis.revealSaved(ref),
+      onRevealSaved: () => _analysis.clear(stream.revealed),
     );
 
     final mealActions = FeedMealActions(
@@ -238,7 +225,6 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       ref: ref,
       userId: profile.userId,
       date: widget.date,
-      run: _analysis,
       input: _inputController,
       isStaging: () => _stagingRepeat,
       onStagingChange: (staging) => _rebuild(() => _stagingRepeat = staging),
@@ -259,24 +245,18 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
     final footer = FeedFooter(
       view: view,
       stream: stream,
-      streamingRawInput: _analysis.inFlightLabel,
-      loaderIndex: _analysis.loaderIndex,
-      sentAt: _analysis.sentAt,
+      streamingRawInput: stream.inFlight?.shownLabel,
+      loaderIndex: stream.attempt?.loaderIndex ?? 0,
+      sentAt: stream.attempt?.sentAt,
       confirmPending: confirmPending,
       onConfirmReveal: confirmActions.confirmReveal,
       onConfirmCheatReveal: confirmActions.confirmCheatReveal,
-      onClarifyCheat: cheatActions.clarify,
-      revealRawInput: _analysis.revealRawInput,
-      failedText: _analysis.failedText,
-      failedRetryable: _analysis.failedRetryable,
-      onRetry:
-          () => _analysis.retry(
-            context,
-            ref,
-            userId: profile.userId,
-            date: widget.date,
-          ),
-      onDiscardFailed: _analysis.discardFailed,
+      onClarifyCheat: _analysis.restartClarify,
+      revealRawInput: stream.revealed?.shownLabel,
+      failedText: failedText,
+      failedRetryable: stream.retryable,
+      onRetry: _analysis.retry,
+      onDiscardFailed: () => _analysis.clear(stream.failed),
       onDiscardReveal: mealActions.discardStaged,
     );
 
@@ -300,7 +280,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
         onSelectRelog: _selectRelogCandidate,
         onDismissRelog: _picker.dismiss,
         onSubmit: _submitComposer,
-        onCancel: () => ref.read(streamAnalysisProvider.notifier).cancel(),
+        onCancel: () => _analysis.cancel(stream.inFlight),
         analyzing: stream.isAnalyzing,
         onModePressed: sheets.openMode,
         onBarcodePressed: sheets.openBarcodeFromComposer,

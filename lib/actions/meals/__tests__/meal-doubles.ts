@@ -162,3 +162,60 @@ export function mockInsertRouting(
     };
   };
 }
+
+export type StoredRow = Record<string, unknown>;
+export type StoredTables = Partial<Record<keyof typeof schema, StoredRow[]>>;
+
+type Condition = { column: string; op: string; value: unknown };
+
+function isStringChunk(chunk: unknown): chunk is { value: string[] } {
+  return (
+    typeof chunk === 'object' &&
+    chunk !== null &&
+    Array.isArray((chunk as { value?: unknown }).value)
+  );
+}
+
+function conditionsOf(node: unknown): Condition[] {
+  if (typeof node !== 'object' || node === null || !('queryChunks' in node)) {
+    return [];
+  }
+  const chunks = (node as { queryChunks: unknown[] }).queryChunks;
+  const [open, column, op, value] = chunks;
+  const nested = typeof column === 'object' && column !== null;
+  if (isStringChunk(open) && isStringChunk(op) && !nested) {
+    if (typeof column !== 'string') {
+      throw new Error('mockSelectRouting got a column the schema lacks');
+    }
+    return [{ column, op: op.value.join('').trim(), value }];
+  }
+  return chunks.flatMap(conditionsOf);
+}
+
+function matches(row: StoredRow, { column, op, value }: Condition): boolean {
+  const field = column.slice(column.indexOf('.') + 1);
+  if (op === '=') return row[field] === value;
+  if (op === 'in') return (value as unknown[]).includes(row[field]);
+  throw new Error(`mockSelectRouting cannot read "${column} ${op}"`);
+}
+
+function tableName(table: Record<string, string>): keyof typeof schema {
+  const [column] = Object.values(table);
+  return column.slice(0, column.indexOf('.')) as keyof typeof schema;
+}
+
+export function mockSelectRouting(stored: StoredTables) {
+  return () => ({
+    from: (table: Record<string, string>) => ({
+      where: (predicate: unknown) => {
+        const conditions = conditionsOf(predicate);
+        const rows = (stored[tableName(table)] ?? []).filter((row) =>
+          conditions.every((condition) => matches(row, condition))
+        );
+        return Object.assign(Promise.resolve(rows), {
+          for: () => Promise.resolve(rows),
+        });
+      },
+    }),
+  });
+}

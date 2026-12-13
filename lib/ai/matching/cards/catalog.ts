@@ -7,7 +7,7 @@
  *
  * `null` means "not ready": the tables are missing or empty, or a card string
  * is not embedded yet (between a migration and its backfill), so a half-built
- * index never serves. The caller then uses the legacy matcher. A not-ready
+ * index never serves. A not-ready
  * answer is re-checked after a minute, so a fresh backfill is picked up
  * without a restart.
  */
@@ -86,10 +86,7 @@ export function getCardCatalog(db: AppDb): Promise<CardCatalog | null> {
     at: Date.now(),
     ready: false,
     catalog: loadCatalog(db).catch((err) => {
-      console.error(
-        '[card-matching] catalog load failed; using legacy matcher:',
-        safeError(err)
-      );
+      console.error('[card-matching] catalog load failed:', safeError(err));
       return null;
     }),
   };
@@ -100,11 +97,6 @@ export function getCardCatalog(db: AppDb): Promise<CardCatalog | null> {
   return entry.catalog;
 }
 
-/**
- * Re-read a ready catalog in the background; the loaded one serves until the
- * read finishes. A read that finds the cards mid-backfill hands back to the
- * legacy matcher (not ready) instead of mixing two card generations.
- */
 function refresh(db: AppDb): void {
   state.refreshing = true;
   const at = Date.now();
@@ -128,11 +120,6 @@ function refresh(db: AppDb): void {
     .finally(() => {
       state.refreshing = false;
     });
-}
-
-/** True once the catalog has loaded in this process (sync, no I/O). */
-export function isCardCatalogReady(): boolean {
-  return state.cache?.ready ?? false;
 }
 
 /** Visible for testing. */

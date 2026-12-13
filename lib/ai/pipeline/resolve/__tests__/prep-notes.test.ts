@@ -18,9 +18,11 @@ describe('resolveIngredientMacros — prepNotesPresent unlocks P/C', () => {
     return {
       mealItems: [
         {
+          mealItemId: 'm1',
           mealItemName: 'đùi gà nướng',
           ingredients: [
             {
+              ingredientId: 'i1',
               ingredientName: 'đùi gà',
               proteinG: { low: p, mid: p, high: p },
               carbohydrateG: { low: c, mid: c, high: c },

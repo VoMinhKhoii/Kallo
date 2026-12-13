@@ -61,8 +61,6 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   /// rather than opening a second panel repeating them.
   int? _selectedIndex;
 
-  NutritionOverviewArg get _arg => (range: _range, scope: _dayScope);
-
   /// The page's ONE vertical step — header to card, card to header. 12 is
   /// the app-wide rhythm; the 17/600 section headers carry the boundaries
   /// that a bigger gap used to.
@@ -77,8 +75,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(currentSessionProvider);
-    final userId = session?.user.id;
+    final userId = ref.watch(signedInUserIdProvider);
 
     if (userId == null) {
       return Screen(
@@ -97,13 +94,17 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       );
     }
 
+    final provider = nutritionOverviewProvider((
+      userId: userId,
+      range: _range,
+      scope: _dayScope,
+    ));
+    Future<bool> refetch() => ref.read(provider.notifier).refetch();
+
     // A refetch that fails while we still hold a prior overview keeps the
     // content on screen (copyWithPrevious) and surfaces the failure as a top
     // toast instead of nuking what the user is reading.
-    ref.listen<AsyncValue<NutritionOverview>>(nutritionOverviewProvider(_arg), (
-      prev,
-      next,
-    ) {
+    ref.listen(provider, (prev, next) {
       if (next.hasError && next.hasValue) {
         showTopToast(
           context,
@@ -113,7 +114,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       }
     });
 
-    final async = ref.watch(nutritionOverviewProvider(_arg));
+    final async = ref.watch(provider);
     // `isFetching`: a refetch in flight while previous data is shown.
     final isFetching = async.isLoading && async.hasValue;
 
@@ -172,10 +173,9 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
         ),
         child: NutritionPanes(
           onClearSelection: _clearSelection,
-          onRefresh:
-              () =>
-                  ref.read(nutritionOverviewProvider(_arg).notifier).refetch(),
-          page: (bottom, slot) => _page(async, isFetching, bottom, slot),
+          onRefresh: refetch,
+          page:
+              (bottom, slot) => _page(async, isFetching, bottom, slot, refetch),
         ),
       ),
     );
@@ -191,6 +191,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
     bool isFetching,
     double bottomInset,
     PaneSlot slot,
+    VoidCallback onRetry,
   ) {
     final overview = async.valueOrNull;
     if (overview != null) {
@@ -220,9 +221,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
           isRetrying: isFetching,
           message: tr('nutrition.errors.overview'),
           retryLabel: tr('nutrition.errors.retry'),
-          onRetry: () {
-            ref.read(nutritionOverviewProvider(_arg).notifier).refetch();
-          },
+          onRetry: onRetry,
         ),
       ),
     ];

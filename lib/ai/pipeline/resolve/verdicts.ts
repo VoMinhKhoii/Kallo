@@ -1,26 +1,4 @@
-/**
- * V2 → V1 adapter.
- *
- * The v2 path produces (a) a slimmed decomposition, (b) top-K candidates per
- * ingredient, and (c) a grounded estimation with verdict + grams + macros.
- * The existing v1 nutrition resolution + assembly + validation infrastructure
- * is rich (server-anchored P/C, prep-notes bands, kcal-from-identity, density
- * clamp, anomaly detection, goal adjustment, multi-meal aggregation). Rather
- * than fork that infrastructure, this module synthesizes the v1-shaped
- * inputs from v2 outputs so v1 assembly runs unchanged.
- *
- * Key translation rule:
- *   - Call 2 emits grams scoped to the selected candidate's db_state. The
- *     server must scale DB per_100g × grams / 100 with NO convertCookedToRaw
- *     fudge. We achieve this by synthesizing the v1 ingredient with
- *     `weightBasis: 'raw'` whenever the selected candidate's state is 'raw'
- *     (or 'unknown'). For cooked candidates, `weightBasis` is omitted and
- *     computeDbScalingGrams's cooked-state path also returns grams unchanged.
- *     Net effect: the yield-factor table is bypassed for every v2 ingredient.
- */
-
 import type {
-  DecomposedDishV2,
   DecomposedIngredientV2,
   MealDecompositionV2,
 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
@@ -28,10 +6,7 @@ import type {
   GroundedEstimation,
   GroundedIngredientEstimate,
 } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
-import type {
-  DecomposedIngredient,
-  DecomposedMealItem,
-} from '@/lib/ai/types/decomposition';
+import type { DecomposedIngredient } from '@/lib/ai/types/decomposition';
 import type { MatchedIngredient } from '@/lib/ai/types/matching';
 import type { BoundedEstimate } from '@/lib/ai/types/nutrition-values';
 import { NUTRITION_KEYS } from '@/lib/ai/types/nutrition-values';
@@ -284,13 +259,7 @@ export function classifyVerdict(
   };
 }
 
-/**
- * Build the v1-shape `DecomposedIngredient` for a v2 ingredient. Carries
- * over `prepNotes` so the existing prep-notes-aware guard band fires; sets
- * `weightBasis: 'raw'` for raw/unknown candidates so `computeDbScalingGrams`
- * returns grams unchanged (eliminates the yield-factor fudge for v2).
- */
-export function v2IngredientToV1(
+export function buildResolvedIngredient(
   v2: DecomposedIngredientV2,
   cookingMethodForIng: string,
   grams: number,
@@ -303,18 +272,6 @@ export function v2IngredientToV1(
     cookingMethod: cookingMethodForIng,
     prepNotes: v2.prepNotes,
     ...(weightBasis ? { weightBasis } : {}),
-  };
-}
-
-export function v2DishToV1(
-  v2: DecomposedDishV2,
-  ingredients: DecomposedIngredient[]
-): DecomposedMealItem {
-  return {
-    name: v2.name,
-    cookingMethod: v2.cookingMethod,
-    cuisineNote: v2.cuisineNote,
-    ingredients,
   };
 }
 

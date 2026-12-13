@@ -368,7 +368,6 @@ describe('matchCardCandidates', () => {
     const copy = await import('../catalog');
 
     expect(await copy.getCardCatalog(db)).toBe(first);
-    expect(copy.isCardCatalogReady()).toBe(true);
     expect(db.transaction).toHaveBeenCalledTimes(1);
   });
 

@@ -34,7 +34,7 @@ describe('MealEntryDetails', () => {
       <MealEntryDetails
         items={items}
         totals={recalculateTotals(items)}
-        totalsLine={null}
+        showTotal
       />
     );
     expect(screen.getByText('122 kcal')).toBeInTheDocument();

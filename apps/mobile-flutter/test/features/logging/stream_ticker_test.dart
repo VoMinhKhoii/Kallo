@@ -16,19 +16,18 @@ StreamAnalysisState _state({
   StreamStatus status = StreamStatus.decomposing,
   List<String> items = const [],
   List<MealItem> completed = const [],
-  bool isAnalyzing = true,
 }) => StreamAnalysisState(
   status: status,
   items: items,
   completedItems: completed,
-  isAnalyzing: isAnalyzing,
 );
 
 void main() {
   group('deriveStreamTicker', () {
     test('is null when nothing is in flight', () {
       expect(deriveStreamTicker(StreamAnalysisState.initial), isNull);
-      expect(deriveStreamTicker(_state(isAnalyzing: false)), isNull);
+      expect(deriveStreamTicker(_state(status: StreamStatus.done)), isNull);
+      expect(deriveStreamTicker(_state(status: StreamStatus.error)), isNull);
     });
 
     test('falls back to the stage label before any dish is known', () {
@@ -38,10 +37,10 @@ void main() {
     });
 
     test('unmapped statuses fall back to the generic analyzing label', () {
-      for (final status in [StreamStatus.authenticating, StreamStatus.idle]) {
-        final frame = deriveStreamTicker(_state(status: status))! as PhaseFrame;
-        expect(frame.labelKey, 'logging.streaming.analyzing');
-      }
+      final frame =
+          deriveStreamTicker(_state(status: StreamStatus.authenticating))!
+              as PhaseFrame;
+      expect(frame.labelKey, 'logging.streaming.analyzing');
     });
 
     test('shows the latest detected name once one arrives', () {

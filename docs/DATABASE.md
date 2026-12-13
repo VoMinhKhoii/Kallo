@@ -231,7 +231,7 @@ The query-side embedding (for an ingredient name or manual search query) is reso
 **Input normalization**: All inputs are normalized via `normalizeIngredientKey()` (NFC + lowercase + trim) at the entry point of both `resolveQueryEmbedding()` and `cacheQueryEmbedding()`.
 
 - **L1 hit**: Returns immediately from process memory and refreshes LRU recency. Lost on server restart.
-- **L1 miss**: Calls Vertex/Gemini API (subject to consent in manual search), then stores the vector in L1. The legacy Postgres L2 table (`ingredient_query_embeddings`) and `synonym_candidates` logging were retired from the live path; `warmEmbeddingCache()` is a no-op.
+- **L1 miss**: Calls Vertex/Gemini API (subject to consent in manual search), then stores the vector in L1. The legacy Postgres L2 table (`ingredient_query_embeddings`) and `synonym_candidates` logging were retired from the live path.
 - **Provider memo (in front of live embed)**: `lib/ai/cache/provider-embedding-memo.ts` is a second in-memory map at the SDK call boundary, keyed on the **raw** text (no `normalizeIngredientKey`), catching the speculative-prewarm race and serving when `PIPELINE_EMBEDDING_CACHE_ENABLED=false`.
 
 ### Pipeline Flow (App-Level)

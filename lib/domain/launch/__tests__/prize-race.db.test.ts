@@ -39,7 +39,7 @@ async function accountWithPassedMission(): Promise<{
   `;
   const [row] = await pg()<{ id: string }[]>`
     INSERT INTO public.launch_missions (user_id, kind, starts_at, ends_at)
-    VALUES (${userId}, 'log_meals', now() - interval '2 days', now() + interval '5 days')
+    VALUES (${userId}, 'log_meals', now() - interval '2 days', now() + interval '12 days')
     RETURNING id
   `;
   if (!row) throw new Error('mission insert returned nothing');
@@ -80,21 +80,10 @@ async function waitForLockWaiters(count: number) {
   throw new Error(`fewer than ${count} launch statements waited on a lock`);
 }
 
-function expectDeferred(
-  rows: Awaited<ReturnType<typeof missionsOf>>,
-  grants: string[]
-) {
-  expect(rows.map((row) => [row.kind, row.status])).toEqual([
-    ['log_meals', 'pending'],
-  ]);
-  expect(rows[0]?.starts_at.getTime()).toBeGreaterThan(Date.now());
-  expect(grants).toEqual(['launch_prize']);
-}
-
 describe.skipIf(!databaseUrl)(
   'the launch prize against a passed mission',
   () => {
-    it('completes a passed mission, rewards it and starts Mission 2 when no prize is involved', async () => {
+    it('rewards the meal mission once without creating another mission', async () => {
       const { mission } = await accountWithPassedMission();
 
       expect(await completeMission(mission, new Date())).toBe(true);
@@ -103,27 +92,26 @@ describe.skipIf(!databaseUrl)(
       const rows = await missionsOf(mission.userId);
       expect(rows.map((row) => [row.kind, row.status])).toEqual([
         ['log_meals', 'completed'],
-        ['invite_friends', 'pending'],
       ]);
       expect(await launchGrants(mission.userId)).toEqual([
         'launch_mission_log_meals',
       ]);
     });
 
-    it('defers a mission the tick found passed when the prize lands before it completes', async () => {
+    it('preserves progress when the prize lands before the scheduler completes a mission', async () => {
       const { email, mission } = await accountWithPassedMission();
+      const before = await missionsOf(mission.userId);
 
       const [prize] = await pg()<{ result: string }[]>`
       SELECT public.grant_launch_prize(${email}, ${ADMIN}) AS result
     `;
-      const completed = await completeMission(mission, new Date());
-
       expect(prize?.result).toBe('granted');
-      expect(completed).toBe(false);
-      expectDeferred(
-        await missionsOf(mission.userId),
-        await launchGrants(mission.userId)
-      );
+      expect(await missionsOf(mission.userId)).toEqual(before);
+      expect(await completeMission(mission, new Date())).toBe(true);
+      expect(await launchGrants(mission.userId)).toEqual([
+        'launch_prize',
+        'launch_mission_log_meals',
+      ]);
     });
 
     it('never deadlocks when the prize and the completion run at the same time', async () => {
@@ -158,11 +146,11 @@ describe.skipIf(!databaseUrl)(
 
       const [prizeResult, completed] = await Promise.all([prize, completion]);
       expect(prizeResult).toBe('granted');
-      expect(completed).toBe(false);
-      expectDeferred(
-        await missionsOf(mission.userId),
-        await launchGrants(mission.userId)
-      );
+      expect(completed).toBe(true);
+      expect(await launchGrants(mission.userId)).toEqual([
+        'launch_prize',
+        'launch_mission_log_meals',
+      ]);
     });
   }
 );

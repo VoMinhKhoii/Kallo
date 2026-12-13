@@ -187,6 +187,14 @@ describe('Cloud Run prod workflow', () => {
     });
   });
 
+  it('includes only the food display overrides from data in the Docker context', () => {
+    const rules = readFileSync('.dockerignore', 'utf8').split(/\r?\n/);
+    expect(rules.filter((rule) => /^!?data(?:\/|$)/.test(rule))).toEqual([
+      'data',
+      '!data/food-cards/display-names.json',
+    ]);
+  });
+
   it('loads the card search worker inside the built image before pushing it', () => {
     const ci = readWorkflow('ci.yml');
     const build = ci.indexOf('- name: Build container image');

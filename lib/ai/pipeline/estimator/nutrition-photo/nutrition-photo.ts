@@ -74,7 +74,6 @@ export async function scanNutritionPhoto(
   const recordBudgetAttempt = createBudgetAttemptRecorder({
     db,
     requestId: null,
-    workKind: 'primary',
     model: NUTRITION_PHOTO_MODEL,
     route: LABEL_OCR_BUDGET_ROUTE,
   });

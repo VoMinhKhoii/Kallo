@@ -5,10 +5,11 @@ import {
   androidAssetLinks,
   appleAppSiteAssociation,
   INVITE_PATH_PREFIXES,
+  LOGGING_PATHS,
 } from '@/lib/app-links/associations';
 
 describe('appleAppSiteAssociation', () => {
-  it('claims invite links that carry a slug, in every locale and bare', () => {
+  it('claims only invites with slugs and the two exact logger paths', () => {
     expect(appleAppSiteAssociation.applinks.details).toEqual([
       {
         appIDs: ['ZNG57U88R5.com.khoivo.nham'],
@@ -16,6 +17,8 @@ describe('appleAppSiteAssociation', () => {
           { '/': '/en/invite/?*' },
           { '/': '/vi/invite/?*' },
           { '/': '/invite/?*' },
+          { '/': '/en/logging' },
+          { '/': '/vi/logging' },
         ],
       },
     ]);
@@ -40,10 +43,8 @@ describe('androidAssetLinks', () => {
   });
 });
 
-describe('INVITE_PATH_PREFIXES', () => {
-  it('matches the paths the Android manifest claims', () => {
-    // The manifest is the other half of the App Link; a prefix added on one
-    // side and not the other leaves those links in the browser.
+describe('Android App Links', () => {
+  it('verifies exact logging paths and keeps prefixes exclusive to invites', () => {
     const manifest = readFileSync(
       join(
         process.cwd(),
@@ -51,9 +52,15 @@ describe('INVITE_PATH_PREFIXES', () => {
       ),
       'utf8'
     );
-    const claimed = [...manifest.matchAll(/android:pathPrefix="([^"]+)"/g)].map(
-      (match) => match[1]
+    const filter = manifest.match(
+      /<intent-filter android:autoVerify="true">([\s\S]*?)<\/intent-filter>/
+    )?.[1];
+    expect(filter).toContain('android:scheme="https" android:host="kallo.fit"');
+    expect(filter?.match(/android:path\w*="[^"]+"/g)?.sort()).toEqual(
+      [
+        ...INVITE_PATH_PREFIXES.map((path) => `android:pathPrefix="${path}"`),
+        ...LOGGING_PATHS.map((path) => `android:path="${path}"`),
+      ].sort()
     );
-    expect(claimed.sort()).toEqual([...INVITE_PATH_PREFIXES].sort());
   });
 });

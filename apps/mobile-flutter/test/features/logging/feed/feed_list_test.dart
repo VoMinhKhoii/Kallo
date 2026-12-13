@@ -258,7 +258,6 @@ void main() {
     tall(tester);
     const stream = StreamAnalysisState(
       status: StreamStatus.decomposing,
-      isAnalyzing: true,
       loggedDate: _date,
     );
     final view = _view(

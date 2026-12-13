@@ -12,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/billing/entitlement_state.dart';
 import '../../../services/billing/entitlements_provider.dart';
 import '../../../services/http/api_client.dart';
-import '../../../services/http/query.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../models/nutrition/nutrition.dart';
 
@@ -23,11 +22,8 @@ int nutritionTimezoneOffset() => -DateTime.now().timeZoneOffset.inMinutes;
 /// The family argument: the requested range plus the day scope (all vs complete
 /// days) the averages/series are computed over.
 typedef NutritionOverviewArg =
-    ({NutritionRangeInput range, NutritionDayScope scope});
+    ({String userId, NutritionRangeInput range, NutritionDayScope scope});
 
-/// Family keyed by (range, scope). The query key registry tuple is
-/// `QueryKeys.nutritionOverview(range, tz, scope)`.
-///
 /// `keepPreviousData` semantics: a provider instance seeds from its own last
 /// overview when it has one, and otherwise from whatever the account last saw —
 /// so switching range or day scope keeps the page standing while the new
@@ -58,19 +54,29 @@ final Map<String, NutritionOverview> _lastOverviewByAccount = {};
 /// seeds rather than flash a stale locked (or stale unlocked) page.
 EntitlementTier? _cachedTier;
 
-String _accountKey(String? userId) =>
-    '${userId ?? 'signed-out'}:${nutritionTimezoneOffset()}';
+String _accountKey(String userId) => '$userId:${nutritionTimezoneOffset()}';
 
-String _overviewCacheKey(String? userId, NutritionOverviewArg arg) =>
-    '${_accountKey(userId)}:${arg.range.value}:${arg.scope.value}';
+String _overviewCacheKey(NutritionOverviewArg arg) =>
+    '${_accountKey(arg.userId)}:${arg.range.value}:${arg.scope.value}';
 
 class NutritionOverviewNotifier
     extends FamilyAsyncNotifier<NutritionOverview, NutritionOverviewArg> {
+  Object? _activeBuild;
+
+  bool _isCurrent(Object? requestBuild) =>
+      requestBuild != null &&
+      requestBuild == _activeBuild &&
+      ref.read(signedInUserIdProvider) == arg.userId;
+
   @override
   Future<NutritionOverview> build(NutritionOverviewArg arg) async {
     // Signed out it makes no request; a token refresh (same account) does not
     // refetch.
-    final userId = requireSignedIn(ref);
+    final userId = arg.userId;
+    requireSignedInAs(ref, userId);
+    final requestBuild = Object();
+    _activeBuild = requestBuild;
+    ref.onDispose(() => _activeBuild = null);
     // Watched, not read: a purchase (or a lapse) rebuilds this provider, which
     // refetches the overview under the new tier. Null means "not resolved yet"
     // — never a reason to throw away good data.
@@ -82,7 +88,7 @@ class NutritionOverviewNotifier
       _lastOverviewByArg.clear();
       _lastOverviewByAccount.clear();
     }
-    final cacheKey = _overviewCacheKey(userId, arg);
+    final cacheKey = _overviewCacheKey(arg);
     // This selection's own data if we have it, otherwise whatever the account
     // last saw, so the layout never blanks mid-switch.
     final previous =
@@ -92,7 +98,7 @@ class NutritionOverviewNotifier
       state = AsyncData(previous);
     }
     final overview = await _fetch(arg);
-    _remember(userId, arg, overview);
+    if (_isCurrent(requestBuild)) _remember(overview);
     return overview;
   }
 
@@ -107,13 +113,9 @@ class NutritionOverviewNotifier
     return NutritionOverview.fromJson(json);
   }
 
-  void _remember(
-    String? userId,
-    NutritionOverviewArg arg,
-    NutritionOverview overview,
-  ) {
-    _lastOverviewByArg[_overviewCacheKey(userId, arg)] = overview;
-    _lastOverviewByAccount[_accountKey(userId)] = overview;
+  void _remember(NutritionOverview overview) {
+    _lastOverviewByArg[_overviewCacheKey(arg)] = overview;
+    _lastOverviewByAccount[_accountKey(arg.userId)] = overview;
   }
 
   /// Refetch the current range — mirrors `query.refetch()`. Keeps the existing
@@ -125,6 +127,8 @@ class NutritionOverviewNotifier
   ///
   /// Returns true on success, false on failure (so the caller can toast).
   Future<bool> refetch() async {
+    final requestBuild = _activeBuild;
+    if (!_isCurrent(requestBuild)) return false;
     final previous = state;
     // Show the in-flight (isLoading) state over the current value.
     state = const AsyncValue<NutritionOverview>.loading().copyWithPrevious(
@@ -132,10 +136,12 @@ class NutritionOverviewNotifier
     );
     try {
       final overview = await _fetch(arg);
-      _remember(ref.read(currentSessionProvider)?.user.id, arg, overview);
+      if (!_isCurrent(requestBuild)) return false;
+      _remember(overview);
       state = AsyncData(overview);
       return true;
     } catch (error, stack) {
+      if (!_isCurrent(requestBuild)) return false;
       // Retain the previous data under the error.
       state = AsyncError<NutritionOverview>(
         error,
@@ -145,12 +151,3 @@ class NutritionOverviewNotifier
     }
   }
 }
-
-/// Convenience matching the RN `nutritionKeys.overview` tuple, exposed for
-/// invalidation parity (prefix matching — never exact).
-List<Object?> nutritionOverviewKey(NutritionOverviewArg arg) =>
-    QueryKeys.nutritionOverview(
-      arg.range.value,
-      nutritionTimezoneOffset(),
-      arg.scope.value,
-    );

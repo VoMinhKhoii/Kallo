@@ -8,7 +8,7 @@ double macroLegendWidth(
   required Map<String, String> gramLabels,
   required Widget? leading,
   required Widget? trailing,
-  required int childCount,
+  double spacing = KalloSpacing.sp3,
 }) {
   double textWidth(String text, TextStyle style) {
     final painter = TextPainter(
@@ -29,6 +29,10 @@ double macroLegendWidth(
       widget is Text
           ? textWidth(widget.data ?? '', widget.style ?? dashBody())
           : 0;
+  final childCount =
+      gramLabels.length +
+      (leading == null ? 0 : 1) +
+      (trailing == null ? 0 : 1);
   final totalWidth =
       gramLabels.values.fold<double>(
         0,
@@ -36,6 +40,6 @@ double macroLegendWidth(
       ) +
       extraWidth(leading) +
       extraWidth(trailing) +
-      (childCount - 1) * KalloSpacing.sp3;
+      (childCount - 1) * spacing;
   return totalWidth;
 }

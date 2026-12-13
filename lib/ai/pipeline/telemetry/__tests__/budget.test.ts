@@ -49,7 +49,6 @@ describe('createBudgetAttemptRecorder', () => {
     const record = createBudgetAttemptRecorder({
       db,
       requestId: 'synthetic',
-      workKind: 'primary',
       model: 'claude-haiku-5-5',
       stage: 'decomposition',
     });
@@ -103,7 +102,6 @@ describe('createBudgetAttemptRecorder', () => {
     const record = createBudgetAttemptRecorder({
       db,
       requestId: 'r1',
-      workKind: 'primary',
       model: 'fallback-model',
     });
     record(
@@ -134,7 +132,6 @@ describe('createBudgetAttemptRecorder', () => {
     createBudgetAttemptRecorder({
       db,
       requestId: 'r1',
-      workKind: 'primary',
       model: 'claude-haiku-5-5',
     })(
       attemptOf({
@@ -164,7 +161,6 @@ describe('createBudgetAttemptRecorder', () => {
     const record = createBudgetAttemptRecorder({
       db,
       requestId: 'r1',
-      workKind: 'primary',
       model: 'claude-haiku-5-5',
     });
     const failed = attemptOf({
@@ -209,7 +205,6 @@ describe('createBudgetAttemptRecorder', () => {
     createBudgetAttemptRecorder({
       db,
       requestId: null,
-      workKind: 'primary',
       model: 'm',
       route: CHEAT_BUDGET_ROUTE,
     })(attemptOf());
@@ -223,7 +218,6 @@ describe('createBudgetAttemptRecorder', () => {
     createBudgetAttemptRecorder({
       db,
       requestId: null,
-      workKind: 'primary',
       model: 'gemini-3.1-flash-lite',
     })(
       attemptOf({
@@ -242,7 +236,6 @@ describe('createBudgetAttemptRecorder', () => {
     createBudgetAttemptRecorder({
       db,
       requestId: null,
-      workKind: 'primary',
       model: 'm',
     })(attemptOf({ model: 'some-new-model', inputTokens: 900 }));
 
@@ -258,7 +251,6 @@ describe('createBudgetAttemptRecorder', () => {
     createBudgetAttemptRecorder({
       db,
       requestId: null,
-      workKind: 'primary',
       model: 'm',
       providerErrorState,
     })(attemptOf({ error: slip }));
@@ -281,7 +273,6 @@ describe('createBudgetAttemptRecorder', () => {
       expect.objectContaining({
         requestId: 'r2',
         route: CHEAT_BUDGET_ROUTE,
-        workKind: 'primary',
         requestCount: 1,
       })
     );

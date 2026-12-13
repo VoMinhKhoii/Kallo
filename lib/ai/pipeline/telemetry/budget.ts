@@ -5,7 +5,6 @@ import { isClaudeModel, type StreamOptions } from '@/lib/ai/provider/provider';
 import { safeError } from '@/lib/core/errors/safe-error';
 import type { AppDb } from '@/lib/infra/db/client';
 import {
-  type AnalysisModelBudgetWorkKind,
   type AnalysisModelProviderErrorCategory,
   type RecordAnalysisModelBudgetEventInput,
   recordAnalysisModelBudgetEvent,
@@ -28,13 +27,6 @@ function providerOf(model: string): string {
   return isClaudeModel(model) ? 'anthropic' : ANALYSIS_MODEL_PROVIDER;
 }
 
-/** Model-budget attribution for a pipeline run (primary vs shadow work). */
-export interface PipelineBudget {
-  workKind: AnalysisModelBudgetWorkKind;
-  requestId?: string | null;
-  providerErrorState?: { recorded: boolean };
-}
-
 export function recordAnalysisModelBudgetEventBestEffort(
   input: RecordAnalysisModelBudgetEventInput
 ): void {
@@ -52,7 +44,6 @@ export function recordAnalysisModelBudgetEventBestEffort(
 export function createBudgetAttemptRecorder(args: {
   db: AppDb;
   requestId: string | null;
-  workKind: AnalysisModelBudgetWorkKind;
   model: string;
   providerErrorState?: { recorded: boolean };
   /** Defaults to the meal-analysis route; cheat and label OCR pass their own. */
@@ -101,7 +92,7 @@ export function createBudgetAttemptRecorder(args: {
           });
 
     cloudTrace.emit(args.requestId, 'llm', {
-      stage: args.stage ?? stage ?? args.workKind,
+      stage: args.stage ?? stage ?? 'primary',
       attempt,
       provider: providerOf(ranModel),
       model: ranModel,
@@ -128,7 +119,6 @@ export function createBudgetAttemptRecorder(args: {
       db: args.db,
       requestId: args.requestId,
       route: args.route ?? ANALYSIS_MODEL_BUDGET_ROUTE,
-      workKind: args.workKind,
       provider: providerOf(ranModel),
       model: ranModel,
       requestCount: 0,
@@ -216,7 +206,6 @@ function recordAnalysisReservation(args: {
 }): void {
   recordAnalysisModelBudgetEventBestEffort({
     ...args,
-    workKind: 'primary',
     provider: providerOf(args.model),
     requestCount: 1,
   });
@@ -234,7 +223,6 @@ export function initCheatBudgetAccounting(args: {
   recordAnalysisReservation({ ...args, route: CHEAT_BUDGET_ROUTE });
   return createBudgetAttemptRecorder({
     ...args,
-    workKind: 'primary',
     route: CHEAT_BUDGET_ROUTE,
   });
 }
@@ -266,7 +254,6 @@ export function initV2BudgetAccounting(args: {
     decompositionRecorder: createBudgetAttemptRecorder({
       db: args.db,
       requestId: args.requestId,
-      workKind: 'primary',
       model: args.decompositionModel,
       providerErrorState,
       stage: 'decomposition',
@@ -274,7 +261,6 @@ export function initV2BudgetAccounting(args: {
     nutritionRecorder: createBudgetAttemptRecorder({
       db: args.db,
       requestId: args.requestId,
-      workKind: 'primary',
       model: args.nutritionModel,
       providerErrorState,
       stage: 'nutrition',
@@ -286,7 +272,6 @@ export function initV2BudgetAccounting(args: {
         db: args.db,
         requestId: args.requestId,
         route: ANALYSIS_MODEL_BUDGET_ROUTE,
-        workKind: 'primary',
         provider: providerOf(args.nutritionModel),
         model: args.nutritionModel,
         requestCount: 0,

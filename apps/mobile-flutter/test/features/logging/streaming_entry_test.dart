@@ -68,10 +68,7 @@ void main() {
   ) async {
     await _pump(
       tester,
-      const StreamAnalysisState(
-        status: StreamStatus.matching,
-        isAnalyzing: true,
-      ),
+      const StreamAnalysisState(status: StreamStatus.matching),
     );
     expect(find.text('Foraging…'), findsOneWidget);
   });
@@ -83,7 +80,6 @@ void main() {
       tester,
       StreamAnalysisState(
         status: StreamStatus.estimating,
-        isAnalyzing: true,
         items: const ['Phở bò', 'Rau thơm'],
         completedItems: [_item('a', 'Phở bò', 480)],
       ),
@@ -101,7 +97,6 @@ void main() {
       tester,
       StreamAnalysisState(
         status: StreamStatus.estimating,
-        isAnalyzing: true,
         // Casing differs between the two pipeline calls on purpose.
         items: const ['phở bò'],
         completedItems: [_item('a', 'Phở bò', 480)],
@@ -120,7 +115,6 @@ void main() {
       tester,
       StreamAnalysisState(
         status: StreamStatus.estimating,
-        isAnalyzing: true,
         completedItems: [_item('a', 'Phở bò', 480), _item('b', 'Chè', 210.4)],
       ),
     );
@@ -134,7 +128,6 @@ void main() {
       tester,
       StreamAnalysisState(
         status: StreamStatus.estimating,
-        isAnalyzing: true,
         items: const ['Rau thơm'],
         completedItems: [_item('a', 'Phở bò', 480)],
       ),
@@ -160,7 +153,6 @@ void main() {
       tester,
       StreamAnalysisState(
         status: StreamStatus.estimating,
-        isAnalyzing: true,
         completedItems: [_item('a', 'Phở bò', 480)],
       ),
     );
@@ -192,7 +184,6 @@ void main() {
         tester,
         StreamAnalysisState(
           status: StreamStatus.estimating,
-          isAnalyzing: true,
           completedItems: [_item('a', 'Phở bò', 480)],
         ),
       );

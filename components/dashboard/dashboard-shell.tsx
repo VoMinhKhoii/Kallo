@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { useAiConsent } from '@/components/privacy/ai-consent-provider';
 import { useDashboardDateRefresh } from '@/hooks/dashboard/use-dashboard-date-refresh';
 import { useDashboardMealLog } from '@/hooks/dashboard/use-dashboard-meal-log';
@@ -73,10 +74,12 @@ export function DashboardShell({ profile }: { profile: DashboardProfile }) {
   // In-place meal logging: the input streams the AI analysis into the Today
   // card and auto-saves; the other sections step back while it runs.
   const { gate: aiConsent } = useAiConsent();
+  const { openPaywall } = usePremiumGuard();
   const { submit, streaming, restoredDraft } = useDashboardMealLog({
     userId: profile.userId,
     todayDate,
     aiConsent,
+    openPaywall,
   });
   const dimClass = cn(
     'transition-[opacity,filter] duration-300',

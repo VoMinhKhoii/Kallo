@@ -4,7 +4,7 @@ import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
 import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type { GroundedEstimation } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
 import { resolveCompletenessGate } from '@/lib/ai/pipeline/resolve/completeness-gate';
-import { bridgeV2ToV1 } from '@/lib/ai/pipeline/resolve/resolve';
+import { resolveGroundedMeal } from '@/lib/ai/pipeline/resolve/resolve';
 import {
   groundedAccepted,
   matchResultWithCandidate,
@@ -110,7 +110,7 @@ describe('completeness gate — per-ingredient, not per-meal', () => {
   }
 
   it('gates when ONE item is withheld and a healthy sibling remains', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: twoItemMeal(),
       matches: [{ ingredientIndex: 0, candidates: [] }, milkMatch],
       grounded: groundedFor(false),
@@ -143,7 +143,7 @@ describe('completeness gate — per-ingredient, not per-meal', () => {
   });
 
   it('does not gate once every ingredient ships', () => {
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: twoItemMeal(),
       matches: [{ ingredientIndex: 0, candidates: [] }, milkMatch],
       grounded: groundedFor(true),
@@ -162,7 +162,7 @@ describe('completeness gate — per-ingredient, not per-meal', () => {
 
   it('does NOT gate on an explicit zero — the user meant that row to be absent', () => {
     // "0 fried chicken" is a correct description, not a coverage gap.
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: v2Decomp(),
       matches: matchResultWithCandidate(),
       grounded: groundedAccepted(),
@@ -195,7 +195,7 @@ describe('completeness gate — per-ingredient, not per-meal', () => {
     // denominator (2) and the whole 0 kcal item would persist unflagged.
     // Neither ingredient is a carb staple, so only the whole-item rule can
     // gate here.
-    const out = bridgeV2ToV1({
+    const out = resolveGroundedMeal({
       v2: {
         isFood: true,
         mealSlot: 'lunch',

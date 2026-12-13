@@ -12,6 +12,7 @@ import {
   stagedTotalWhenSame,
   sumAlcoholG,
 } from '@/lib/actions/logging/persisted-meal';
+import { loadOwnMeal } from '@/lib/actions/meals/persisted-meal-loader/persisted-meal-loader';
 import { scopeMealResponseForViewer } from '@/lib/actions/meals/viewer-scope/viewer-scope';
 import {
   goalAdjustNutrition,
@@ -104,6 +105,10 @@ export async function confirmAndSaveMealAction(input: {
       .returning();
 
     if (!pending) {
+      if (parsed.mealId) {
+        const saved = await loadOwnMeal(tx, user.id, parsed.mealId);
+        if (saved) return { mealId: saved.id, meal: saved };
+      }
       throw Errors.validationFailed(
         'Phân tích không tồn tại hoặc đã được lưu.'
       );

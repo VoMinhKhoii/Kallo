@@ -98,38 +98,26 @@ export function useFeedController(args: {
   const lastAnalysisIdRef = useRef<string | null>(null);
   const lastErrorRef = useRef<string | null>(null);
 
-  const confirmHandlers = useConfirmHandlers({
+  const analysis = {
     stream,
     selectedDate,
+    setMessages,
+    setStreamingMsgId,
+    lastAnalysisIdRef,
+    lastErrorRef,
+  };
+
+  const confirmHandlers = useConfirmHandlers({
+    ...analysis,
     confirmMeal,
     replaceOldMeal,
-    setMessages,
-    setStreamingMsgId,
-    lastAnalysisIdRef,
-    lastErrorRef,
     scrollToBottom,
-  });
-
-  const clarifyHandlers = useClarifyHandlers({
-    stream,
-    selectedDate,
-    cheatIntensity,
-    setMessages,
-    setStreamingMsgId,
-    lastAnalysisIdRef,
-    lastErrorRef,
   });
 
   const { handleSubmit } = useFeedSubmit({
-    stream,
-    selectedDate,
-    inputRef,
-    setMessages,
-    setStreamingMsgId,
+    ...analysis,
     scrollToBottom,
     guard,
-    lastAnalysisIdRef,
-    lastErrorRef,
     isCheat,
     cheatIntensity,
   });
@@ -161,6 +149,12 @@ export function useFeedController(args: {
     handleSubmit,
   });
 
+  const clarifyHandlers = useClarifyHandlers({
+    ...analysis,
+    cheatIntensity,
+    startSubmission: relog.startSubmission,
+  });
+
   const { handleAnalysisComplete, handleBarcodeSuccess } = useFeedInvalidation({
     userId: profile.userId,
     selectedDate,
@@ -168,26 +162,12 @@ export function useFeedController(args: {
     streamingMsgId,
   });
 
-  const handlePaymentRequired = useCallback(
-    (msgId: string) => {
-      const { text } = retractExchange(messages, msgId);
-      setMessages((prev) => retractExchange(prev, msgId).messages);
-      if (text) inputRef.current?.setText(text, text.length);
-      onPaymentRequired?.();
-    },
-    [messages, onPaymentRequired]
-  );
-
   useStreamingTerminalEffects({
-    stream,
+    ...analysis,
     streamingMsgId,
-    setStreamingMsgId,
-    setMessages,
     scrollToBottom,
-    lastAnalysisIdRef,
-    lastErrorRef,
     onAnalysisComplete: handleAnalysisComplete,
-    onPaymentRequired: handlePaymentRequired,
+    onPaymentRequired,
   });
 
   const { pendingMessages, displayMessages, unconfirmedMessages } =
@@ -202,13 +182,14 @@ export function useFeedController(args: {
 
   useStreamingScroll({ stream, scrollToBottom });
 
-  const handleCancel = useCallback(() => {
+  const handleCancel = () => {
     stream.cancel();
     if (streamingMsgId) {
-      setMessages((prev) => prev.filter((m) => m.id !== streamingMsgId));
+      relog.cancelSubmit();
+      setMessages((prev) => retractExchange(prev, streamingMsgId).messages);
     }
     setStreamingMsgId(null);
-  }, [stream, streamingMsgId]);
+  };
 
   const hasPendingMessages = pendingMessages.length > 0;
   const hasStreamingMessages = displayMessages.some(
@@ -255,7 +236,6 @@ export function useFeedController(args: {
     handleDiscardPending,
     handleUpdateMeal,
     handleLogAgain,
-    handleSubmit,
     handleManualSubmit,
     handleManualSheetSave,
     relog,

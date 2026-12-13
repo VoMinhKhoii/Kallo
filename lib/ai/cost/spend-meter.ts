@@ -21,8 +21,7 @@ const meters = new AsyncLocalStorage<SpendMeter>();
 /**
  * Run `work` so every model attempt it makes — however deep, and in anything
  * it starts without awaiting (dish rescue, a chunked Call 2) — is reported to
- * `meter`. A nested `runMetered` takes over for its own work, which is how a
- * shadow run started inside a meal is billed to the shadow and not the meal.
+ * `meter`. A nested `runMetered` takes over for its own work.
  */
 export function runMetered<T>(
   meter: SpendMeter,

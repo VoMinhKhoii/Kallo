@@ -1,10 +1,10 @@
 # AGENTS.md: the AI meal pipeline (`lib/ai`)
 
-Read this before changing anything under `lib/ai/`. The root `AGENTS.md` still applies. What each folder and file does is in `docs/ARCHITECTURE.md` under "`lib/ai/`". Before touching `analyzeMeal`, the matching cascade or the Gemini wrapper, also read `docs/superpowers/specs/2026-05-08-pipeline-latency-budget.md`. Reviewers: `docs/REVIEW_RULES.md` separates code bugs from food judgment.
+Read this before changing anything under `lib/ai/`. The root `AGENTS.md` still applies. What each folder and file does is in `docs/ARCHITECTURE.md` under "`lib/ai/`". Before touching `analyzeMealV2`, the matching cascade or the Gemini wrapper, also read `docs/superpowers/specs/2026-05-08-pipeline-latency-budget.md`. Reviewers: `docs/REVIEW_RULES.md` separates code bugs from food judgment.
 
 ## The run, in order
 
-1. `pipeline/analyze-meal.ts` dispatches to `pipeline/grounded/orchestrator.ts` (v2, the default) or the flagged `pipeline/legacy/` fallback.
+1. `runPreciseAnalysis` in `pipeline/precise-analysis.ts` starts the plain read and calls `analyzeMealV2` in `pipeline/grounded/orchestrator.ts` directly. Provider fallback happens within a call in `provider/claude/routing.ts`. To roll back the analyzer, restore the previous Cloud Run revision (`docs/GOOGLE_CLOUD_RUN.md`).
 2. **Call 1** decomposes the meal text into items and ingredients, with no grams. `pipeline/grounded/text-checks/` then holds its answer to the text: a weight, a calorie figure or a count stays only when the user typed it.
 3. **Matching** (`matching/`) starts per meal item while Call 1 still streams (`matching/streamed-matching.ts`). Card vector search runs in the container from the search artifact the deploy builds (`matching/cards/search-index/`), degrading to the in-memory lexical card index when unavailable.
 4. **Portions** (`portion/`) pin grams only from a weight the user typed for one food, scaled to their share when shared, or from a package size. Every other portion is Call 2's estimate.

@@ -91,6 +91,32 @@ describe('resolveReportTarget', () => {
     );
   });
 
+  it.each([
+    '🍜',
+    'o\u0300',
+  ])('omits an incomplete %s at the report excerpt limit', async (ending) => {
+    const prefix = `${'a'.repeat(278)}b`;
+    const { db } = fakeDb([{ authorId: OWNER, body: prefix + ending }]);
+
+    await expect(
+      resolveReportTarget(REPORTER, 'reply', TARGET, db)
+    ).resolves.toEqual({ ownerId: OWNER, excerpt: prefix });
+  });
+
+  it('segments only through the cutoff code point of a long meal title', async () => {
+    const prefix = 'a'.repeat(278);
+    const rawInput = `${prefix}👍🏽${'b'.repeat(4000)}`;
+    const { db } = fakeDb([{ actorId: OWNER, rawInput }]);
+    const segment = vi.spyOn(Intl.Segmenter.prototype, 'segment');
+    try {
+      const target = await resolveReportTarget(REPORTER, 'share', TARGET, db);
+      expect(target?.excerpt).toBe(prefix);
+      expect(segment.mock.lastCall?.[0]?.length).toBe(282);
+    } finally {
+      segment.mockRestore();
+    }
+  });
+
   it('chat_message: only a member of the chat may report it', async () => {
     const message = { senderId: OWNER, groupId: GROUP, body: 'x'.repeat(400) };
 
