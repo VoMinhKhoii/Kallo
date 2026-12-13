@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { type ReactNode, useState } from 'react';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import { capitalizeFirst } from '@/lib/core/text/capitalize';
+import { cn } from '@/lib/core/ui/cn';
 import { CardDisclosureButton } from '../card-disclosure-button';
 import { MealCardContextMenu } from '../meal-edit/meal-card-context-menu';
 import type { MealCardMenuItem } from '../meal-edit/meal-card-menu-button';
@@ -25,9 +26,15 @@ export function SavedMealSurface({
   children,
 }: SavedMealSurfaceProps) {
   const [expanded, setExpanded] = useState(false);
+  const isCheat = meal.entryMode === 'cheat';
   return (
     <MealCardContextMenu items={menuItems}>
-      <div className="rounded-[22px] bg-card px-4 py-3 font-sans-display text-base text-kallo-text leading-[1.45] [overflow-wrap:anywhere]">
+      <div
+        className={cn(
+          'rounded-[22px] bg-card px-4 py-3 font-sans-display text-base text-kallo-text leading-[1.45] [overflow-wrap:anywhere]',
+          isCheat && 'inset-ring inset-ring-kallo-accent/58'
+        )}
+      >
         <div className="flex items-start justify-between gap-3">
           <p className="line-clamp-4 min-w-0">
             {capitalizeFirst(meal.rawInput)}
@@ -54,10 +61,7 @@ export function SavedMealSurface({
             </motion.div>
           )}
         </AnimatePresence>
-        <MealLegend
-          nutrition={meal.nutrition}
-          approximate={meal.entryMode === 'cheat'}
-        />
+        <MealLegend nutrition={meal.nutrition} approximate={isCheat} />
         {children}
       </div>
     </MealCardContextMenu>

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/calm_tokens.dart';
+import '../../../theme/kallo_theme.dart';
 import '../../logic/macro_composition.dart';
 import '../../logic/text_fit/macro_legend_fit.dart';
 
@@ -18,6 +19,7 @@ class MacroLegend extends StatelessWidget {
     this.leading,
     this.trailing,
     this.columns = false,
+    this.compact = false,
   });
 
   /// Gram label per macro key, in [kCompositionKeys] order where present —
@@ -25,6 +27,7 @@ class MacroLegend extends StatelessWidget {
   final Map<String, String> gramLabels;
   final Widget? leading;
   final Widget? trailing;
+  final bool compact;
 
   /// Three equal columns, each figure centred in its own — the meal edit
   /// sheet's legend (the owner's ruling: the space either side of every figure
@@ -72,7 +75,26 @@ class MacroLegend extends StatelessWidget {
           leading: leading,
           trailing: trailing,
           childCount: children.length,
+          spacing: compact ? KalloSpacing.sp2 : KalloSpacing.sp3,
         );
+        if (compact) {
+          return Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: KalloSpacing.sp2,
+            runSpacing: 6,
+            children:
+                width <= bounds.maxWidth
+                    ? children
+                    : [
+                      if (leading != null) leading!,
+                      for (final key in kCompositionKeys)
+                        if (gramLabels[key] case final label?)
+                          Text(label, style: dashCaption()),
+                      if (trailing != null) trailing!,
+                    ],
+          );
+        }
         if (width > bounds.maxWidth && (leading != null || trailing != null)) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

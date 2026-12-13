@@ -9,6 +9,7 @@ double macroLegendWidth(
   required Widget? leading,
   required Widget? trailing,
   required int childCount,
+  double spacing = KalloSpacing.sp3,
 }) {
   double textWidth(String text, TextStyle style) {
     final painter = TextPainter(
@@ -36,6 +37,6 @@ double macroLegendWidth(
       ) +
       extraWidth(leading) +
       extraWidth(trailing) +
-      (childCount - 1) * KalloSpacing.sp3;
+      (childCount - 1) * spacing;
   return totalWidth;
 }

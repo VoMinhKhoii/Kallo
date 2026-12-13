@@ -147,7 +147,9 @@ describe('CheatMealCard', () => {
     render(<CheatMealCard meal={meal} />);
     expect(screen.queryByText('Hai đĩa')).toBeNull();
     expect(screen.queryByText('alcohol')).toBeNull();
-    await waitFor(() => expect(screen.getByText('badge')).toBeVisible());
+    expect(screen.getByRole('article', { name: 'badge' })).toBeInTheDocument();
+    expect(screen.queryByText('badge')).toBeNull();
+    expect(screen.getAllByText('Buffet nướng')).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: 'toggleDetails' }));
     await waitFor(() => expect(screen.getByText('Hai đĩa')).toBeVisible());
     expect(screen.getByText('≈ 1,400 kcal')).toBeVisible();

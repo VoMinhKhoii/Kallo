@@ -142,7 +142,7 @@ class _PersistedMealCardState extends ConsumerState<PersistedMealCard>
       children: [
         // Time as a centered divider on top of the card (── 1:04 AM ──) —
         // no left timeline gutter, so the card gets the full row width.
-        TurnHeader(time: time, message: meal.rawInput, isCheat: meal.isCheat),
+        TurnHeader(time: time, message: meal.rawInput),
         SwipeToRemove(
           mealId: meal.id,
           onRemove: widget.onRemove,

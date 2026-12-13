@@ -201,11 +201,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(card).height, greaterThan(closed));
     expect(find.text('Hai đĩa thịt nướng và một phần hải sản'), findsOneWidget);
-    expect(find.text('Cheat meal'), findsOneWidget);
-    expect(find.byIcon(LucideIcons.pizza300), findsOneWidget);
+    expect(find.text('Cheat meal'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('Cheat meal')), findsOneWidget);
+    expect(find.byIcon(LucideIcons.pizza300), findsNothing);
     expect(find.text('Alcohol'), findsOneWidget);
     expect(find.text('28g'), findsOneWidget);
     expect(find.textContaining('≈'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'keeps the estimate inline and restores all icons when they fit',
+    (tester) async {
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.binding.setSurfaceSize(const Size(320, 800));
+      await _pump(tester, _cheatMeal());
+      for (final width in [320.0, 375.0, 320.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        await tester.pumpAndSettle();
+        final kcal = tester.getCenter(find.textContaining('≈'));
+        for (final label in ['P 81g', 'C 112g', 'F 48g']) {
+          expect(tester.getCenter(find.text(label)).dy, closeTo(kcal.dy, 1));
+        }
+        for (final icon in [
+          LucideIcons.beef300,
+          LucideIcons.wheat300,
+          LucideIcons.droplet400,
+        ]) {
+          expect(
+            find.byIcon(icon),
+            width == 320 ? findsNothing : findsOneWidget,
+          );
+        }
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 }

@@ -54,14 +54,27 @@ class PersistedMealCardContent extends StatelessWidget {
         color: KalloColors.elev,
         borderRadius: borderRadius,
       ),
+      foregroundDecoration:
+          meal.isCheat
+              ? BoxDecoration(
+                borderRadius: borderRadius,
+                border: Border.all(
+                  color: KalloColors.accent.withValues(alpha: 0.58),
+                ),
+              )
+              : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Semantics(
             button: meal.isCheat && hasDetails ? true : null,
             label:
-                meal.isCheat && hasDetails
-                    ? 'logging.cheatMealCard.toggleDetails'.tr()
+                meal.isCheat
+                    ? [
+                      'logging.cheatMealCard.badge'.tr(),
+                      if (hasDetails)
+                        'logging.cheatMealCard.toggleDetails'.tr(),
+                    ].join(', ')
                     : null,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -81,6 +94,7 @@ class PersistedMealCardContent extends StatelessWidget {
                 kcalLabel:
                     meal.isCheat && n.caloriesKcal != null ? '≈ $kcal' : kcal,
                 kcalPlacement: MealBlockKcal.legendTrailing,
+                compactLegend: meal.isCheat,
                 titleTrailing:
                     !hasDetails
                         ? null

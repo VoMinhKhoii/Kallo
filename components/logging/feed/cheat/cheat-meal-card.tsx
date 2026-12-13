@@ -1,6 +1,6 @@
 'use client';
 
-import { Pizza, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -55,6 +55,7 @@ export function CheatMealCard({ meal, onDelete }: CheatMealCardProps) {
 
   return (
     <motion.article
+      aria-label={t('badge')}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, height: 0 }}
@@ -63,12 +64,7 @@ export function CheatMealCard({ meal, onDelete }: CheatMealCardProps) {
       <TurnHeader
         timeLabel={formatTime(meal.loggedAt, locale)}
         message={meal.rawInput}
-      >
-        <span className="inline-flex items-center gap-1">
-          <Pizza aria-hidden="true" className="size-4" strokeWidth={1.5} />
-          {t('badge')}
-        </span>
-      </TurnHeader>
+      />
       <SavedMealSurface
         meal={meal}
         menuItems={menuItems}

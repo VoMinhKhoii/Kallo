@@ -26,6 +26,7 @@ class MealBlock extends StatelessWidget {
     required this.gramLabels,
     this.kcalLabel,
     this.kcalPlacement = MealBlockKcal.titleRight,
+    this.compactLegend = false,
     this.titleMaxLines = 2,
     this.titleTrailing,
     this.middle,
@@ -50,6 +51,7 @@ class MealBlock extends StatelessWidget {
   /// "420 kcal" — omit to drop the figure entirely.
   final String? kcalLabel;
   final MealBlockKcal kcalPlacement;
+  final bool compactLegend;
 
   final int titleMaxLines;
 
@@ -67,7 +69,16 @@ class MealBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kcal = kcalLabel == null ? null : Text(kcalLabel!, style: dashBody());
+    final kcal =
+        kcalLabel == null
+            ? null
+            : Text(
+              kcalLabel!,
+              style:
+                  compactLegend
+                      ? dashMeta(color: kInk, tabular: true)
+                      : dashBody(),
+            );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -145,6 +156,7 @@ class MealBlock extends StatelessWidget {
         // differently on a Circle post and on the Log card.
         MacroLegend(
           gramLabels: gramLabels,
+          compact: compactLegend,
           leading: kcalPlacement == MealBlockKcal.legendLeading ? kcal : null,
           trailing: kcalPlacement == MealBlockKcal.legendTrailing ? kcal : null,
         ),
