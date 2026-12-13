@@ -230,6 +230,7 @@ another domain module is a smell worth a second look.
 |---|---|
 | `ai/` | everything that talks to an LLM — see its own section below |
 | `actions/` | Server Actions, grouped by the surface they serve |
+| `actions/meals/persisted-meal-loader/` | builds the saved meals for a day and recovers a caller's confirmed meal after a lost response |
 | `api/` | route-handler plumbing: auth guard, respond, query parse, client fetch |
 | `app-links/` | which kallo.fit links open the mobile apps (invite links) and which builds may claim them — read by `app/.well-known/apple-app-site-association` and `assetlinks.json` |
 | `admin/` | the admin plane's logic — see its own section below |
