@@ -89,7 +89,8 @@
   "streaming": {
     "saved": "Meal saved",
     "undo": "Undo",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "saveFailed": "Couldn't save this meal"
   },
   "sectionErrorTitle": "This didn’t load."
 }

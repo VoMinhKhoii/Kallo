@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  readStagedDraft,
+  readStagedMentions,
   writeStagedDraft,
 } from '@/lib/domain/logging/relog/draft';
 import {
@@ -34,30 +34,32 @@ export interface StagedEntriesApi {
   ) => { value: string; caret: number } | null;
   remove: (stageId: string, value: string) => string;
   sync: (value: string) => void;
-  consume: (value: string, stageIds?: readonly string[]) => string;
   restore: (value: string, entries: RelogMention[]) => void;
   isFull: boolean;
 }
 
-export function useStagedEntries(userId: string): StagedEntriesApi {
+export function useStagedEntries(
+  userId: string,
+  date?: string
+): StagedEntriesApi {
   const [entries, setEntries] = useState<RelogMention[]>(() =>
-    readStagedDraft(userId).map((entry, index) => ({ ...entry, start: index }))
+    readStagedMentions(userId, date)
   );
   const [value, setValue] = useState('');
 
   useEffect(() => {
     const timer = setTimeout(
-      () => writeStagedDraft(entries, userId),
+      () => writeStagedDraft(entries, userId, date),
       DRAFT_DEBOUNCE_MS
     );
     return () => clearTimeout(timer);
-  }, [entries, userId]);
+  }, [entries, userId, date]);
 
   useEffect(() => {
-    const flush = () => writeStagedDraft(entries, userId);
+    const flush = () => writeStagedDraft(entries, userId, date);
     window.addEventListener('beforeunload', flush);
     return () => window.removeEventListener('beforeunload', flush);
-  }, [entries, userId]);
+  }, [entries, userId, date]);
 
   const sync = useCallback((next: string) => {
     setValue(next);
@@ -104,33 +106,14 @@ export function useStagedEntries(userId: string): StagedEntriesApi {
     [entries]
   );
 
-  const consume = useCallback(
-    (current: string, stageIds?: readonly string[]) => {
-      const ids = stageIds ? new Set(stageIds) : null;
-      const consumed = ids
-        ? entries.filter((entry) => ids.has(entry.stageId))
-        : entries;
-      const kept = ids
-        ? entries.filter((entry) => !ids.has(entry.stageId))
-        : [];
-      const next = stripMentions(current, consumed);
-      const remaining = reconcileMentions(next, kept);
-      setEntries(remaining);
-      setValue(next);
-      writeStagedDraft(remaining, userId);
-      return next;
-    },
-    [entries, userId]
-  );
-
   const restore = useCallback(
     (next: string, picks: RelogMention[]) => {
       const restored = reconcileMentions(next, picks);
       setEntries(restored);
       setValue(next);
-      writeStagedDraft(restored, userId);
+      writeStagedDraft(restored, userId, date);
     },
-    [userId]
+    [userId, date]
   );
 
   const totals = useMemo(() => sumStagedMacros(entries), [entries]);
@@ -146,7 +129,6 @@ export function useStagedEntries(userId: string): StagedEntriesApi {
     add,
     remove,
     sync,
-    consume,
     restore,
     isFull: entries.length >= RELOG_MAX_STAGED,
   };
