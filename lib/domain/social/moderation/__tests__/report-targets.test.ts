@@ -91,6 +91,18 @@ describe('resolveReportTarget', () => {
     );
   });
 
+  it.each([
+    '🍜',
+    'o\u0300',
+  ])('omits an incomplete %s at the report excerpt limit', async (ending) => {
+    const prefix = `${'a'.repeat(278)}b`;
+    const { db } = fakeDb([{ authorId: OWNER, body: prefix + ending }]);
+
+    await expect(
+      resolveReportTarget(REPORTER, 'reply', TARGET, db)
+    ).resolves.toEqual({ ownerId: OWNER, excerpt: prefix });
+  });
+
   it('chat_message: only a member of the chat may report it', async () => {
     const message = { senderId: OWNER, groupId: GROUP, body: 'x'.repeat(400) };
 

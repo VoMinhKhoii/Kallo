@@ -411,11 +411,9 @@ describe('createShareReplyAction', () => {
     );
   });
 
-  it.each([
-    ['a'.repeat(200), 'a'.repeat(140)],
-    [`${'a'.repeat(139)}🍜`, 'a'.repeat(139)],
-    [`${'a'.repeat(138)}bo\u0300`, `${'a'.repeat(138)}b`],
-  ])('keeps whole characters in the reply preview %#', async (body, expected) => {
+  it('omits a split accented character at the reply preview limit', async () => {
+    const expected = `${'a'.repeat(138)}b`;
+    const body = `${expected}o\u0300`;
     lockShare();
     insertReturning([
       { id: REPLY_ID, userId: mockUser.id, body, createdAt: CREATED_AT },

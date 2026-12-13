@@ -8,6 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import { createShareReplyBodySchema } from '@/lib/api/contracts/social/share-replies';
 import { Errors } from '@/lib/core/errors/catalog';
 import { shareReplyKey } from '@/lib/domain/notifications/group-keys';
+import { notificationPreview } from '@/lib/domain/notifications/push-copy';
 import { withNotifications } from '@/lib/domain/notifications/with-notifications';
 import {
   publicProfileColumns,
@@ -15,7 +16,6 @@ import {
 } from '@/lib/domain/social/identity/public-identity';
 import { notBlockedWithSql } from '@/lib/domain/social/moderation/blocks';
 import { assertAcceptableText } from '@/lib/domain/social/moderation/text-filter';
-import { notificationPreview } from '@/lib/domain/social/notification-preview';
 import type { ShareReply } from '@/lib/domain/social/shares/replies';
 import { canViewShareOwnedBy } from '@/lib/domain/social/shares/share-visibility';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';

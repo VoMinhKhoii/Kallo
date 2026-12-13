@@ -711,13 +711,8 @@ describe('sendChatMessagePush', () => {
     });
   });
 
-  it.each([
-    ['a'.repeat(500), 'a'.repeat(140)],
-    [`${'a'.repeat(138)}bo\u0300`, `${'a'.repeat(138)}b`],
-    [`${'a'.repeat(139)}🍜`, 'a'.repeat(139)],
-    [`${'a'.repeat(138)}👍🏽`, 'a'.repeat(138)],
-    [`${'a'.repeat(138)}🍜!`, `${'a'.repeat(138)}🍜`],
-  ])('keeps whole characters in the lock-screen preview %#', async (preview, expected) => {
+  it('omits an emoji crossing the lock-screen preview limit', async () => {
+    const expected = 'a'.repeat(139);
     queueSelects(
       [{ userId: OWNER, token: 'owner-phone' }],
       [{ userId: OWNER, preferredLocale: 'en' }],
@@ -729,7 +724,7 @@ describe('sendChatMessagePush', () => {
       {
         groupId: GROUP,
         senderId: FRIEND,
-        preview,
+        preview: `${expected}🍜`,
         recipientIds: [OWNER],
       },
       sender

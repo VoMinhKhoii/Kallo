@@ -20,6 +20,7 @@
 
 import { and, eq } from 'drizzle-orm';
 import type { ReportTargetKind } from '@/lib/api/contracts/social/moderation';
+import { graphemePrefix } from '@/lib/core/text/grapheme-prefix';
 import { shareVisibleIgnoringBlocksSql } from '@/lib/domain/social/shares/share-visibility';
 import type { AppDb, AppTransaction } from '@/lib/infra/db/client';
 import {
@@ -45,7 +46,7 @@ export interface ReportTarget {
 const EXCERPT_MAX = 280;
 
 const excerptOf = (text: string | null | undefined) =>
-  text ? text.slice(0, EXCERPT_MAX) : null;
+  text ? graphemePrefix(text, EXCERPT_MAX) : null;
 
 /** Admission for a share (or a reply on one), folded into the row read's
  * WHERE — which Drizzle renders fully qualified, and both reads join, so the
