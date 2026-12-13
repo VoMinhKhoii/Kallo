@@ -101,6 +101,68 @@ describe('ipKey', () => {
   });
 });
 
+describe('fetch: scanner paths', () => {
+  it.each([
+    '/.env',
+    '/.env.local',
+    '/en/app/.env.production',
+    '/vi/%2E%65nv%2Ebak',
+    '/app%2F.env',
+    '/.git',
+    '/.git/config',
+    '/en//.SVN/entries',
+    '/%2ehg/store',
+    '/.DS_Store',
+    '/credentials.json.bak',
+    '/config/credentials',
+    '/secrets/credentials-old',
+    '/private/credentials.yml',
+    '/internal%2Fcredentials_backup',
+    '/en/bigdump.php?download=1',
+    '/vi/test%2EPHP/',
+    '/wp-admin/install',
+    '/wp-login-old',
+    '/wp-content/plugins',
+    '/en/wp-includes/js',
+    '/xmlrpc.php',
+  ])('returns 404 before any upstream work for %s', async (path) => {
+    const env = makeEnv();
+    const res = await worker.fetch(request(path), env);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe('Not Found');
+    expect(upstream).not.toHaveBeenCalled();
+    expect(env.ANON_FLOOD.limit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    '/en/docs/overview',
+    '/vi/docs/overview?next=/.env',
+    '/%65n/docs/credentials',
+    '/en/.environment',
+    '/vi/.github/actions',
+    '/en/docs/wp-admin-guide',
+    '/en/example.php.txt',
+    '/api/healthz',
+    '/api/v1/groups/invite/wp-login',
+    '/.well-known/apple-app-site-association',
+    '/.well-known/oauth-protected-resource',
+    '/%2Ewell-known/credentials.json',
+    '/robots.txt',
+    '/sitemap.xml',
+    '/llms.txt',
+    '/openapi.json',
+    '/manifest.webmanifest',
+    '/_next/static/chunks/credentials.js',
+    '/_next/image?url=%2Ftest.php',
+    '/data/credentials.csv',
+    '/vi/%ZZ',
+  ])('forwards %s unchanged', async (path) => {
+    const res = await worker.fetch(request(path), makeEnv());
+    expect(await res.text()).toBe('from origin');
+    expect(upstream.mock.calls[0]?.[0].url).toBe(`https://${ORIGIN}${path}`);
+  });
+});
+
 describe('fetch', () => {
   it('forwards to the origin with the origin-lock headers, overwriting a forged one', async () => {
     const env = makeEnv();
@@ -273,6 +335,7 @@ describe('scheduled: the meal-reminder tick', () => {
     expect(init.headers).toEqual({
       'X-Origin-Verify': 'origin-secret',
       Authorization: 'Bearer tick-secret',
+      'User-Agent': 'kallo-cron/1.0',
     });
     log.mockRestore();
   });
