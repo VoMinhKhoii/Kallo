@@ -8,7 +8,6 @@ import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { labelFor } from '@/components/groups/invite/profile-identity';
 import { PortionReadout } from '@/components/groups/meal-invites/portion-readout';
-import { SEAT_COLORS } from '@/components/groups/share-meal/portion/battery';
 import {
   InviteConfirmDialog,
   type InviteConfirmKind,
@@ -108,8 +107,7 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
           />
           <span
             aria-hidden="true"
-            className="absolute -right-0.5 -bottom-0.5 grid size-[18px] place-items-center rounded-full border-2 border-card text-white"
-            style={{ backgroundColor: SEAT_COLORS[1] }}
+            className="absolute -right-0.5 -bottom-0.5 grid size-[18px] place-items-center rounded-full border-2 border-card bg-kallo-seat-recipient text-white"
           >
             <Check className="size-2.5" strokeWidth={2.4} />
           </span>

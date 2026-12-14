@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { SEAT_COLORS } from '@/components/groups/share-meal/portion/battery';
+import { cn } from '@/lib/core/ui/cn';
 import { TOTAL_PARTS } from '@/lib/domain/social/splits/parts';
 
 const cells = Array.from({ length: TOTAL_PARTS }, (_, i) => i + 1);
@@ -22,12 +22,10 @@ export function PortionReadout({ factor }: PortionReadoutProps) {
           {cells.map((part) => (
             <span
               key={part}
-              className="flex-1 rounded-[3px] bg-kallo-track"
-              style={
-                part > otherParts
-                  ? { backgroundColor: SEAT_COLORS[1] }
-                  : undefined
-              }
+              className={cn(
+                'flex-1 rounded-[3px]',
+                part > otherParts ? 'bg-kallo-seat-recipient' : 'bg-kallo-track'
+              )}
             />
           ))}
         </div>

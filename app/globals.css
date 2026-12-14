@@ -203,6 +203,7 @@
   --color-kallo-border: var(--kallo-border);
   --color-kallo-hover: var(--kallo-hover);
   --color-kallo-track: var(--kallo-track);
+  --color-kallo-seat-recipient: var(--kallo-seat-recipient);
   --color-kallo-stone: var(--kallo-stone);
   --color-kallo-btn: var(--kallo-btn);
   --color-kallo-btn-ink: var(--kallo-btn-ink);
@@ -389,6 +390,7 @@
   --kallo-glow: none;
   /* The portion battery's own seat (components/groups/share-meal). */
   --kallo-seat-self: #141413;
+  --kallo-seat-recipient: #12b76a;
 }
 
 /* ---------- Dark themes ----------
