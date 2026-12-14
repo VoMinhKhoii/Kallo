@@ -24,14 +24,18 @@ import 'food.dart';
 Future<({ScanOutcome? outcome, String? errorKey})> logScanFood(
   WidgetRef ref, {
   required ScanPurpose purpose,
+  required Future<bool> Function() beforeSave,
   required ScanFood food,
   required double amount,
   required String userId,
   required String date,
   required String mealId,
 }) async {
-  final product = ref.read(barcodeFlowProvider).product;
-  if (food.logsByBarcode && product != null) {
+  final product =
+      food.logsByBarcode ? ref.read(barcodeFlowProvider).product : null;
+  final isPick = purpose == ScanPurpose.pick && product != null;
+  if (!isPick && !await beforeSave()) return (outcome: null, errorKey: null);
+  if (product != null) {
     final outcome = await purpose.commit(
       ref,
       product: product,

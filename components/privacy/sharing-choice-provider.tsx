@@ -113,19 +113,11 @@ export function SharingChoiceProvider({
     }
   };
 
-  const setEnabled = useCallback(
-    async (next: boolean) => {
-      setEnabledState(next);
-      try {
-        await setAutoShareToCircle(next);
-        needsChoiceRef.current = false;
-      } catch (error) {
-        setEnabledState(enabled);
-        throw error;
-      }
-    },
-    [enabled]
-  );
+  const setEnabled = useCallback(async (next: boolean) => {
+    await setAutoShareToCircle(next);
+    needsChoiceRef.current = false;
+    setEnabledState(next);
+  }, []);
 
   const gate = useMemo(() => ({ ensure }), [ensure]);
   const setting = useMemo(

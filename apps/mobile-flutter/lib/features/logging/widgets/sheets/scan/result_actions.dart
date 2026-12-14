@@ -6,7 +6,6 @@ import 'package:uuid/uuid.dart';
 import '../../../../../services/billing/entitlement_state.dart';
 import '../../../../../services/billing/feature_lock.dart';
 import '../../../../privacy/logic/auto_share_gate.dart';
-import '../../../logic/relog/scan_purpose.dart';
 import '../../../logic/scan/amount.dart';
 import '../../../logic/scan/food.dart';
 import '../../../logic/scan/log.dart';
@@ -104,15 +103,11 @@ mixin ScanResultActions on ConsumerState<ScanScreen> {
       saving = true;
       saveError = null;
     });
-    final writes = widget.purpose != ScanPurpose.pick || !food.logsByBarcode;
-    if (writes && !await ensureAutoShareChoice(context, ref)) {
-      if (mounted) setState(() => saving = false);
-      return;
-    }
-    if (!mounted) return;
     final result = await logScanFood(
       ref,
       purpose: widget.purpose,
+      beforeSave:
+          () async => await ensureAutoShareChoice(context, ref) && mounted,
       food: food,
       amount: resolved,
       userId: widget.userId,
