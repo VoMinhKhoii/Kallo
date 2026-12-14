@@ -146,8 +146,12 @@ void main() {
     expect(kotlinConst(kotlin, 'LABEL_GAP'), 2);
     expect(metrics, contains('Math.round(gaugeMetaSize(radius) * 1.3)'));
     expect(kotlin, contains('jsRound(metaSize(r) * 1.3)'));
-    expect(dial, contains('Math.max(12, Math.round(radius * 0.3))'));
-    expect(kotlin, contains('maxOf(12.0, jsRound(r * 0.3))'));
+    expect(dial, contains('size-icon-small'));
+    expect(kotlinConst(kotlin, 'GLYPH_SIZE'), 14);
+    expect(
+      read('$widgetDir/gauge/MacroDial.kt'),
+      contains('GaugeReadout.GLYPH_SIZE'),
+    );
     expect(strip, contains('MACRO_MIN_RADIUS = 26;'));
     expect(
       kotlinConst(read('$widgetDir/gauge/DialRow.kt'), 'MACRO_RADIUS'),
