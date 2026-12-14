@@ -167,7 +167,7 @@ These changes add no UI copy in either locale.
 
 ## `lib/` — domain, data, infrastructure
 
-Twelve top-level entries, grouped by what a thing *is* rather than what feature it serves.
+Top-level entries are grouped by what a thing *is*.
 Dependencies run `core` <- `infra` <- `domain` <- `actions`/`api`; a domain module importing
 another domain module is a smell worth a second look.
 
@@ -242,6 +242,15 @@ another domain module is a smell worth a second look.
 | `brand/` · `i18n/` | small single-concern modules; `brand/` holds the vector wordmark paths plus `illustrations/` — the generated Koboyo surface-state cast and its `cast.ts` picker |
 | `sidebar/` | the rail's cookie persistence, its vocabulary, and `state-machine.ts` — the pure 3-state FSM `useSidebarState` binds to |
 | `seo/` | metadata and structured data, plus `og/` (the Satori share card's palette, geometry and fonts) |
+
+### `lib/flags/`
+
+`flags.ts` resolves `meal_pipeline_v3` once per precise request, after the guards
+and before logging. The stream and trace share that decision. Each instance caches
+the database row for 30 seconds and evaluates each user separately. Disabled flags
+exclude everyone. A deny overrides an allow, then the first four bytes of
+SHA-256(`key:userId`), read unsigned big-endian modulo 100, select buckets below
+`rollout_pct`. Anonymous users qualify only at 100%.
 
 ### `lib/ai/`
 
