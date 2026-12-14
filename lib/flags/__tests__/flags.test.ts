@@ -120,17 +120,44 @@ describe('resolveMealPipelineV3', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('warns once for a missing table and other failures, and retries after recovery', async () => {
+  it('warns once, backs off for 10s on failure, and resets warning after recovery', async () => {
+    vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     findFirst
       .mockRejectedValueOnce(
         new Error('query failed', { cause: { code: '42P01' } })
       )
       .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValueOnce({ ...flag, enabled: false });
+      .mockResolvedValueOnce({ ...flag, enabled: false })
+      .mockRejectedValueOnce(new Error('later outage'));
+
     expect(await resolveMealPipelineV3(db, uuid(0), {})).toBe(true);
+    vi.advanceTimersByTime(9_999);
     expect(await resolveMealPipelineV3(db, uuid(0), {})).toBe(true);
+    expect(findFirst).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(1);
+    expect(await resolveMealPipelineV3(db, uuid(0), {})).toBe(true);
+    expect(findFirst).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(10_000);
     expect(await resolveMealPipelineV3(db, uuid(0), {})).toBe(false);
+    expect(findFirst).toHaveBeenCalledTimes(3);
+
+    vi.advanceTimersByTime(30_000);
+    expect(await resolveMealPipelineV3(db, uuid(0), {})).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it('bounds stalled DB reads with a deadline and falls back to env', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    findFirst.mockReturnValueOnce(new Promise(() => {}));
+
+    const pending = resolveMealPipelineV3(db, uuid(0), {});
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(await pending).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
