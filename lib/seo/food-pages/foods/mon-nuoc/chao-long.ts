@@ -28,14 +28,21 @@ export const food: FoodContent = {
     name: 'Cháo lòng',
     title: 'Cháo lòng bao nhiêu calo?',
     metaTitle: (span) =>
-      `Cháo lòng bao nhiêu calo? ${span} kcal, 4 bát cháo thật`,
+      `1 bát cháo lòng bao nhiêu calo? ${span} kcal tùy món ăn kèm`,
     description: (span) =>
-      `Khoảng ${span} calo. Bốn bát cháo lòng: bát đầy đủ thêm quẩy, bát cháo kèm đĩa dồi lòng, tô nhỏ chỉ huyết và gan, tô lớn kiểu Sài Gòn.`,
+      `Một bát cháo lòng đầy đủ khoảng 302 calo, ăn thêm hai cái quẩy là 653 calo. Xem cách tính cho bốn phần cháo từ ${span} calo.`,
     lead: (span) =>
-      `Từ khoảng ${span} calo. Bát cháo khá nhẹ; quẩy và đĩa lòng dồi gọi thêm mới làm con số tăng gấp ba. Dưới đây là bốn bát thường gặp, mỗi bát gõ vào Kallo đúng như người ta vẫn kể.`,
+      `Một tô nhỏ chỉ có huyết và gan khoảng 193 calo. Bát đầy đủ có thêm lòng, dồi và tim khoảng 302 calo khi chưa tính quẩy. Tính cả món gọi thêm, bốn phần cháo lòng dưới đây dao động từ ${span} calo.`,
     breakdownOf: 'day-du',
     breakdownLead:
-      'Trong bát cháo lòng đầy đủ, hai cái quẩy đã là 351 calo, nhiều hơn cả bát cháo cùng lòng, dồi, tim, gan cộng lại (302). Bỏ quẩy, một tô nhỏ chỉ huyết và gan là khoảng 200 calo.',
+      'Hai cái quẩy trong phần này nặng tổng cộng 120 g. Riêng quẩy đã nhiều calo hơn cả bát cháo. Nếu chia đôi phần quẩy với người ăn cùng, mỗi người ăn thêm khoảng 176 calo.',
+    answers: [
+      {
+        question: '1 bát cháo lòng đầy đủ bao nhiêu calo?',
+        answer:
+          'Bát cháo có lòng, dồi, tim, gan và huyết trong ví dụ đầu tiên khoảng 302 calo. Hai cái quẩy thêm 351 calo, nâng tổng cả phần lên 653 calo. Ở bữa thứ hai, riêng bát cháo là 231 calo, còn đĩa dồi và lòng luộc chấm mắm tôm gọi thêm là 391 calo.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “cháo lòng bát vừa, thêm 1 cái quẩy, không dồi”, Kallo lo phần còn lại.',
   },

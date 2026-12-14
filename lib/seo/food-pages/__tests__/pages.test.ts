@@ -79,6 +79,19 @@ describe.each(ALL_SLUGS)('food page %s', (slug) => {
   });
 });
 
+it.each([
+  ['chao-long', 'day-du', 'Cháo lòng'],
+  ['rau-muong-xao-toi', 'trung-chien', 'Rau muống xào tỏi'],
+  ['rau-muong-xao-toi', 'nhieu-dau', 'Rau muống xào tỏi'],
+  ['bun-rieu', 'day-du', 'Bún riêu cua'],
+] as const)('answers %s with the dish alone in %s', (slug, key, name) => {
+  const page = FOOD_PAGES[slug];
+  const meal = page.capture.variants.find((variant) => variant.key === key);
+  const dish = meal?.dishes.find((row) => row.name === name);
+  expect(dish).toBeDefined();
+  expect(page.answers?.[0]?.answer).toContain(`${dish?.calories} calo`);
+});
+
 /** A capture whose meals total the given kcal, one dish each. */
 const capture = (...kcals: number[]): FoodPageCapture => ({
   capturedAt: '2026-10-31T00:00:00Z',
