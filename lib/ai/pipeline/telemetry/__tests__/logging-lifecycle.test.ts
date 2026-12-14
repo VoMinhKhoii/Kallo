@@ -57,12 +57,12 @@ beforeEach(() => {
 
 describe('logPipelineStart', () => {
   it.each([
-    ['true', 'precise', 'single', 'opus'],
-    ['false', 'precise', 'v2', 'haiku'],
-    ['true', 'cheat', 'v2', 'haiku'],
-  ])('labels traces with single-call=%s and mode=%s', async (flag, entryMode, pipelineVersion, profile) => {
+    [true, 'precise', 'single', 'opus'],
+    [false, 'precise', 'v2', 'haiku'],
+    [true, 'cheat', 'v2', 'haiku'],
+  ] as const)('labels traces with single-call=%s and mode=%s', async (useSingleCall, entryMode, pipelineVersion, profile) => {
     const start = vi.spyOn(cloudTrace, 'start').mockImplementation(() => {});
-    vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', flag);
+    vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
     vi.stubEnv('PIPELINE_MODEL_PROFILE', 'haiku');
     try {
       const id = await logPipelineStart({
@@ -71,6 +71,7 @@ describe('logPipelineStart', () => {
         rawInput: 'meal',
         userContext: MOCK_USER_CONTEXT,
         entryMode,
+        useSingleCall,
       });
       expect(start).toHaveBeenCalledWith(
         id,
@@ -93,6 +94,7 @@ describe('logPipelineStart', () => {
     await expect(
       logPipelineStart({
         userId: 'test',
+        useSingleCall: false,
         rawInput: 'meal',
         userContext: MOCK_USER_CONTEXT,
         db: db.asAppDb,
@@ -108,6 +110,7 @@ describe('logPipelineStart', () => {
     const db = createMockInsertDb();
     const id = await logPipelineStart({
       userId: 'user-1',
+      useSingleCall: false,
       rawInput: 'phở bò',
       userContext: MOCK_USER_CONTEXT,
       db: db.asAppDb,
@@ -123,6 +126,7 @@ describe('logPipelineStart', () => {
     const db = createMockInsertDb();
     const id = await logPipelineStart({
       userId: 'user-1',
+      useSingleCall: false,
       rawInput: 'phở bò',
       userContext: MOCK_USER_CONTEXT,
       db: db.asAppDb,
@@ -146,6 +150,7 @@ describe('logPipelineStart', () => {
     await expect(
       logPipelineStart({
         userId: 'user-1',
+        useSingleCall: false,
         rawInput: 'phở bò',
         userContext: MOCK_USER_CONTEXT,
         db,

@@ -29,6 +29,7 @@ export interface AnalysisStreamContext {
   attemptId?: string;
   geminiConfig: GeminiProviderConfig;
   mode: 'precise' | 'cheat';
+  useSingleCall: boolean;
   cheatType?: string;
   clarifyAnswer?: string;
   cheatIntensity?: CheatIntensity;

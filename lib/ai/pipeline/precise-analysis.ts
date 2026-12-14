@@ -55,6 +55,7 @@ export function isPublishable(
 }
 
 export async function runPreciseAnalysis(args: {
+  useSingleCall?: boolean;
   rawInput: string;
   userContext: UserContext;
   db: AppDb;
@@ -66,7 +67,9 @@ export async function runPreciseAnalysis(args: {
   onPlainReadAttemptComplete?: StreamOptions['onAttemptComplete'];
   onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
 }): Promise<PreciseAnalysis> {
-  if (isSingleCallPipelineEnabled()) return runSingleCall(args);
+  if (args.useSingleCall ?? isSingleCallPipelineEnabled()) {
+    return runSingleCall(args);
+  }
   const plainRead = startPlainRead({
     gemini: args.gemini,
     mealText: args.rawInput,

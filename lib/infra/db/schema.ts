@@ -2305,6 +2305,66 @@ export const premiumSettings = pgTable(
   ]
 );
 
+export const featureFlags = pgTable(
+  'feature_flags',
+  {
+    key: text('key').primaryKey(),
+    label: text('label').notNull(),
+    description: text('description').notNull().default(''),
+    enabled: boolean('enabled').notNull().default(false),
+    rolloutPct: integer('rollout_pct').notNull().default(0),
+    allowUserIds: uuid('allow_user_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    denyUserIds: uuid('deny_user_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedByEmail: text('updated_by_email'),
+  },
+  (table) => [
+    check(
+      'feature_flags_rollout_pct_check',
+      sql`${table.rolloutPct} BETWEEN 0 AND 100`
+    ),
+  ]
+);
+
+export const featureFlagAudit = pgTable(
+  'feature_flag_audit',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    flagKey: text('flag_key')
+      .notNull()
+      .references(() => featureFlags.key, { onDelete: 'cascade' }),
+    adminUserId: uuid('admin_user_id').notNull(),
+    adminEmail: text('admin_email').notNull(),
+    action: text('action').notNull(),
+    reason: text('reason').notNull(),
+    beforeState: jsonb('before_state').notNull(),
+    afterState: jsonb('after_state').notNull(),
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+    undoneByEmail: text('undone_by_email'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check(
+      'feature_flag_audit_action_check',
+      sql`${table.action} IN ('update', 'undo')`
+    ),
+    index('feature_flag_audit_flag_key_created_at_idx').on(
+      table.flagKey,
+      table.createdAt
+    ),
+  ]
+);
+
 export const emailTemplates = pgTable(
   'email_templates',
   {

@@ -430,7 +430,9 @@ DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifa
 
 ## Single-call meal analysis
 
-Typed meals run one Claude Opus 5.5 call (`lib/ai/pipeline/single-call/`, ADR 0040) unless the repository variable `SINGLE_CALL_PIPELINE_ENABLED` is `false`. The deploy passes the variable to the service and mounts the Anthropic key whenever it is not `false`; a missing or unreadable key then fails the deploy before it starts.
+The `meal_pipeline_v3` row in `public.feature_flags` selects typed meals for the Claude Opus 5.5 pipeline (`lib/ai/pipeline/single-call/`, ADR 0040). The seed enrolls 50% of user buckets. Changes in the admin `/rollouts` page take up to 30 seconds to reach each instance. The remaining users run the grounded pipeline.
+
+`SINGLE_CALL_PIPELINE_ENABLED=false` bypasses the database and forces the grounded pipeline. If the table or row is absent or the query fails, the environment alone decides (single call by default). Offline captures also use that environment default. The deploy mounts the Anthropic key whenever the repository variable is not `false`. A missing or unreadable key then fails the deploy before it starts.
 
 A failed call walks this waterfall: Opus on the Claude API, Opus on Vertex AI (needs its own quota, as Haiku does below), Sonnet 5.5 on the same answer schema, then the stable Gemini model.
 

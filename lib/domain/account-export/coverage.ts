@@ -266,6 +266,15 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
       'The single app-wide welcome-offer setting (on/off, length, auto-off date) edited by admins. It holds no per-user data.',
   },
 
+  feature_flags: {
+    excluded:
+      'Operator rollout settings include the allow and deny lists for multiple accounts.',
+  },
+  feature_flag_audit: {
+    excluded:
+      'Internal change history contains admin identities and snapshots of multi-account rollout settings.',
+  },
+
   // --- Pipeline traces -----------------------------------------------------
   pipeline_stage_logs: { excluded: PIPELINE_TRACE },
   pipeline_llm_calls: { excluded: PIPELINE_TRACE },
