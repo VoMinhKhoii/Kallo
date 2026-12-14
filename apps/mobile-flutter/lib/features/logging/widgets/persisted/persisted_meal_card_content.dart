@@ -93,7 +93,7 @@ class PersistedMealCardContent extends StatelessWidget {
               kcalLabel:
                   meal.isCheat && n.caloriesKcal != null ? '≈ $kcal' : kcal,
               kcalPlacement: MealBlockKcal.legendTrailing,
-              compactNutrition: true,
+              savedCard: true,
               titleTrailing:
                   details == null
                       ? null

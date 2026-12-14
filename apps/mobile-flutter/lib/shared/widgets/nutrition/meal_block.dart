@@ -27,7 +27,7 @@ class MealBlock extends StatelessWidget {
     required this.gramLabels,
     this.kcalLabel,
     this.kcalPlacement = MealBlockKcal.titleRight,
-    this.compactNutrition = false,
+    this.savedCard = false,
     this.titleMaxLines = 2,
     this.titleTrailing,
     this.middle,
@@ -52,7 +52,7 @@ class MealBlock extends StatelessWidget {
   /// "420 kcal" — omit to drop the figure entirely.
   final String? kcalLabel;
   final MealBlockKcal kcalPlacement;
-  final bool compactNutrition;
+  final bool savedCard;
 
   final int titleMaxLines;
 
@@ -76,9 +76,7 @@ class MealBlock extends StatelessWidget {
             : Text(
               kcalLabel!,
               style:
-                  compactNutrition
-                      ? dashMeta(color: kInk, tabular: true)
-                      : dashBody(),
+                  savedCard ? dashMeta(color: kInk, tabular: true) : dashBody(),
             );
 
     return Column(
@@ -147,11 +145,9 @@ class MealBlock extends StatelessWidget {
             ],
           ),
         if (middle != null) middle!,
-        SizedBox(
-          height: compactNutrition ? KalloSpacing.sp3 : KalloSpacing.sp2,
-        ),
+        SizedBox(height: savedCard ? KalloSpacing.sp3 : KalloSpacing.sp2),
         CompositionBar.compact(segments: segments),
-        SizedBox(height: compactNutrition ? KalloSpacing.sp2 : 6),
+        SizedBox(height: savedCard ? KalloSpacing.sp2 : 6),
         // ONE spacing rule for every placement: the legend's entries are
         // distributed across the row, so each sits in equal space. The old
         // mix — fixed 14pt gaps clustering the macros at the left, then a
@@ -159,7 +155,7 @@ class MealBlock extends StatelessWidget {
         // differently on a Circle post and on the Log card.
         MacroLegend(
           gramLabels: gramLabels,
-          compact: compactNutrition,
+          compact: savedCard,
           leading: kcalPlacement == MealBlockKcal.legendLeading ? kcal : null,
           trailing: kcalPlacement == MealBlockKcal.legendTrailing ? kcal : null,
         ),

@@ -113,19 +113,15 @@ export function PrecisePersistedMealCard({
             : null
         }
       >
-        {/* The refine field opened from the action row — one interaction
-              from the collapsed card. */}
         {isRefineOpen && refine && (
-          <div className="relative z-20 mt-3 border-kallo-border/40 border-t pt-3">
-            <RefineField
-              meal={meal}
-              autoFocus
-              onRefine={(correction) => {
-                setIsRefineOpen(false);
-                refine(correction);
-              }}
-            />
-          </div>
+          <RefineField
+            meal={meal}
+            autoFocus
+            onRefine={(correction) => {
+              setIsRefineOpen(false);
+              refine(correction);
+            }}
+          />
         )}
       </SavedMealSurface>
 

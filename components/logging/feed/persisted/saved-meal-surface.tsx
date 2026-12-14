@@ -85,7 +85,11 @@ export function SavedMealSurface({
             )}
           </AnimatePresence>
           <MealLegend nutrition={meal.nutrition} approximate={isCheat} />
-          {children}
+          {children && (
+            <div className="relative z-20 mt-3 border-kallo-border/40 border-t pt-3">
+              {children}
+            </div>
+          )}
         </div>
       </MealCardContextMenu>
       {renderActions(menuItems)}

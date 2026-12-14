@@ -70,12 +70,14 @@ class ComposerActionButton extends StatefulWidget {
   const ComposerActionButton({
     super.key,
     required this.icon,
+    this.iconSize = KalloIcons.action,
     required this.label,
     this.onTap,
     this.enabled = true,
   });
 
   final IconData icon;
+  final double iconSize;
   final String label;
   final VoidCallback? onTap;
   final bool enabled;
@@ -123,10 +125,7 @@ class _ComposerActionButtonState extends State<ComposerActionButton> {
                 ),
                 child: Icon(
                   widget.icon,
-                  size:
-                      widget.icon == LucideIcons.square300
-                          ? KalloIcons.data
-                          : KalloIcons.action,
+                  size: widget.iconSize,
                   color: armed ? PrimaryFill.label : KalloColors.textMuted,
                 ),
               ),

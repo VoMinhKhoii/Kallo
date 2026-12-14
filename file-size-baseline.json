@@ -19,7 +19,7 @@
     "apps/mobile-flutter/lib/shared/widgets/typography/kallo_text.dart": 249,
     "apps/mobile-flutter/lib/features/onboarding/widgets/onboarding_wizard.dart": 248,
     "apps/mobile-flutter/lib/features/dashboard/widgets/weight/weight_chart_canvas.dart": 242,
-    "components/logging/feed/meal-entry/meal-entry.tsx": 241,
+    "components/logging/feed/meal-entry/meal-entry.tsx": 221,
     "apps/mobile-flutter/lib/features/logging/widgets/timeline/partial_yesterday_prompt.dart": 228,
     "components/app/navigation/user-menu.tsx": 201,
     "components/dashboard/dashboard-shell.tsx": 205,
