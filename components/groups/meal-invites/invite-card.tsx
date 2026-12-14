@@ -109,7 +109,7 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
             aria-hidden="true"
             className="absolute -right-0.5 -bottom-0.5 grid size-[18px] place-items-center rounded-full border-2 border-card bg-kallo-seat-recipient text-white"
           >
-            <Check className="size-2.5" strokeWidth={2.4} />
+            <Check className="size-2.5" />
           </span>
         </div>
         <div className="min-w-0 flex-1">
