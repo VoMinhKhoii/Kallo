@@ -35,7 +35,7 @@ export function createTraceCapture(
       process.stdout.on('error', () => {});
     return process.stdout.write(line, () => {});
   },
-  forward?: (requestId: string, line: string) => void
+  forward: (requestId: string, line: string) => boolean = () => false
 ) {
   const traces = new Map<string, TraceState>();
   const out = (state: TraceState, requestId: string, line: string) => {
@@ -45,11 +45,12 @@ export function createTraceCapture(
       } catch {
         state.stdout = 'stopped';
       }
-      if (state.stdout === 'stopped' && !forward) state.enabled = false;
     }
+    let forwarded = false;
     try {
-      forward?.(requestId, line);
+      forwarded = forward(requestId, line);
     } catch {}
+    if (state.stdout === 'stopped' && !forwarded) state.enabled = false;
   };
   function emit(
     requestId: string | null | undefined,
@@ -179,7 +180,9 @@ export function createTraceCapture(
 let sink: ReturnType<typeof ingestSinkFromEnv> | undefined;
 export const cloudTrace = createTraceCapture(undefined, (requestId, line) => {
   sink ??= ingestSinkFromEnv();
-  sink?.send(requestId, line);
+  if (!sink) return false;
+  sink.send(requestId, line);
+  return true;
 });
 
 /** Small final facts, independent of whether the analysis is saved as a meal. */

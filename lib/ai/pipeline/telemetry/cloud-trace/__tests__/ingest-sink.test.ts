@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTraceCapture } from '@/lib/ai/pipeline/telemetry/cloud-trace/cloud-trace';
+import {
+  cloudTrace,
+  createTraceCapture,
+} from '@/lib/ai/pipeline/telemetry/cloud-trace/cloud-trace';
 import {
   createIngestSink,
   ingestSinkFromEnv,
@@ -176,12 +179,31 @@ describe('ingestSinkFromEnv', () => {
 });
 
 describe('trace capture forwarding', () => {
+  it('stops serializing after stdout stalls when D1 is unconfigured', () => {
+    vi.stubEnv('TRACE_INGEST_URL', '');
+    vi.spyOn(process.stdout, 'write').mockReturnValue(false);
+    const readOutput = vi.fn(() => 'unused');
+    cloudTrace.start('no-sink', { rawInput: 'Synthetic', profile: 'stable' });
+    cloudTrace.emit('no-sink', 'llm', {
+      model: 'synthetic',
+      get output() {
+        return readOutput();
+      },
+    });
+    expect(cloudTrace.finish('no-sink', {})).toMatchObject({
+      traceLogged: false,
+      models: ['synthetic'],
+    });
+    expect(readOutput).not.toHaveBeenCalled();
+  });
+
   it('keeps the D1 trace complete when a large matching line fills stdout', () => {
     const forwarded: string[] = [];
     const write = vi.fn((line: string) => Buffer.byteLength(line) < 65_536);
-    const capture = createTraceCapture(write, (_, line) =>
-      forwarded.push(line)
-    );
+    const capture = createTraceCapture(write, (_, line) => {
+      forwarded.push(line);
+      return true;
+    });
     capture.start('r', { rawInput: 'Synthetic', profile: 'stable' });
     capture.emit('r', 'stage', { stage: 'decomposition' });
     capture.emit('r', 'stage', {
@@ -221,7 +243,10 @@ describe('trace capture forwarding', () => {
         if (JSON.parse(line).part === 2) throw new Error('closed');
         return true;
       },
-      (_, line) => forwarded.push(line)
+      (_, line) => {
+        forwarded.push(line);
+        return true;
+      }
     );
     capture.start('r', { rawInput: 'Synthetic', profile: 'stable' });
     const output = 'x'.repeat(220_000);
@@ -245,7 +270,10 @@ describe('trace capture forwarding', () => {
         written.push(line);
         return true;
       },
-      (requestId, line) => forwarded.push([requestId, line])
+      (requestId, line) => {
+        forwarded.push([requestId, line]);
+        return true;
+      }
     );
     capture.start('synthetic-request', {
       rawInput: 'Synthetic meal',
