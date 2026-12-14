@@ -125,6 +125,7 @@ class PersistedMealCardContent extends StatelessWidget {
                         child: FadeTransition(
                           opacity: curvedExpand,
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Divider(
                                 height: LoggingSpacing.section * 2 + 1,

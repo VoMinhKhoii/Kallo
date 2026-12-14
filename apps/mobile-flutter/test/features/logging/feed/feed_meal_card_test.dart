@@ -301,6 +301,22 @@ void main() {
     );
   });
 
+  testWidgets('stacked dish names align with the saved meal title', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(343, 800));
+    await tester.pumpWidget(_wrap(_grouped));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_cardRaw));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('Beef slices')).dx,
+      tester.getTopLeft(find.text(_cardRaw)).dx,
+    );
+  });
+
   testWidgets('opening the card keeps the bar + legend at the BOTTOM', (
     tester,
   ) async {

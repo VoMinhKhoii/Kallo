@@ -99,7 +99,7 @@ class ScanEditorField extends StatelessWidget {
         Padding(
           // Under the label's own text, past the macro glyph.
           padding: EdgeInsetsDirectional.only(
-            start: icon == null ? 0 : 16 + _iconGap,
+            start: icon == null ? 0 : KalloIcons.tertiary + _iconGap,
             bottom: KalloSpacing.sp3,
           ),
           child: Text(
