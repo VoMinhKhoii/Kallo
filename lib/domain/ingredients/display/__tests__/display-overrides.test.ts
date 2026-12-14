@@ -43,6 +43,9 @@ describe('display name overrides', () => {
     }
     expect(DISPLAY_NAME_OVERRIDES.usda_5746_cooked.vi).toBe('Ức gà hầm bỏ da');
     expect(DISPLAY_NAME_OVERRIDES.usda_19296_raw.en).toBe('Honey · USDA');
+    expect(DISPLAY_NAME_OVERRIDES.usda_9184_raw.en).toBe(
+      'Honeydew melon · USDA'
+    );
     expect(DISPLAY_NAME_OVERRIDES.usda_5748_cooked.vi).toContain(
       'tẩm nước muối'
     );

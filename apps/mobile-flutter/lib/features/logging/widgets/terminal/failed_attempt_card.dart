@@ -16,12 +16,14 @@ class FailedAttemptCard extends StatelessWidget {
   const FailedAttemptCard({
     super.key,
     required this.rawInput,
+    this.rateLimitMessage,
     required this.retryable,
     required this.onRetry,
     required this.onDiscard,
   });
 
   final String rawInput;
+  final String? rateLimitMessage;
 
   /// When false (a non-retryable server error), the card offers only Discard —
   /// re-running the same input would just fail again.
@@ -44,7 +46,7 @@ class FailedAttemptCard extends StatelessWidget {
           Text(rawInput, style: dashBody()),
           const SizedBox(height: KalloSpacing.sp3),
           Text(
-            'logging.failedAttempt.message'.tr(),
+            rateLimitMessage ?? 'logging.failedAttempt.message'.tr(),
             // Grey, not terracotta: the alert icon and the terracotta
             // "Try again" button carry the signal — the copy stays calm.
             style: dashMeta(),

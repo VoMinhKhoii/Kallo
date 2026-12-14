@@ -81,7 +81,9 @@ export function useFeedController(args: {
 
   const day = useFeedDay({ profile, selectedDate, isDateNavigationPending });
 
-  const confirmMeal = useConfirmMeal(profile.userId);
+  const confirmMeal = useConfirmMeal(profile.userId, (analysisId) => {
+    setMessages((prev) => prev.filter((m) => m.analysisId !== analysisId));
+  });
   const saveManualMeal = useSaveManualMeal(profile.userId);
 
   const scrollToBottom = useCallback(() => {

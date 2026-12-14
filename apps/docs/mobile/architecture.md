@@ -161,6 +161,16 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   chooses the country bowl band's low or high endpoint when a small or large size
   was typed; the client uses that supplied base unchanged.
 - **nutrition** — editorial overview, 7/30/90 toggle, macro composition, nutrient rows. Both clients send `range: 'auto'` and the SERVER picks the opening window (`lib/domain/nutrition/pattern/summary.ts`) — it is `7d` for everyone since 2026-09-10, where it used to promote heavy loggers to `30d`.
+- **privacy** — the two first-meal dialogs, both on the alert card in
+  `privacy/widgets/choice_dialog.dart`. AI consent (`logic/ai_consent_gate.dart`) asks
+  before the first AI request and records only Allow. Auto-sharing
+  (`logic/auto_share_gate.dart`) asks before the first meal is saved, when the profile
+  has `shouldAskAutoShare: true`. A profile without the field skips the dialog. Either
+  answer goes through `PUT /api/v1/profile/sharing` before that save continues. A tap
+  outside means private. If the write fails, the dialog stays open, and leaving it
+  then cancels the save. Every save path calls the gate: AI, cheat and relog
+  confirms, manual, barcode and label logs, and accepting a friend's meal.
+  Settings reads the same value (`autoShareToCircleProvider`).
 - **settings** — two-level nav. The root's "Hồ sơ dinh dưỡng" rows ARE the onboarding steps
   (body metrics, goal & pace, cooking, region & language), each with a summary subline
   (`settings/logic/profile_summaries.dart`); a row opens that step's own body, prefilled, in

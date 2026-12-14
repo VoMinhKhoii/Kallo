@@ -115,6 +115,28 @@ void main() {
     expect(container.read(streamAnalysisProvider).isAnalyzing, isTrue);
   }
 
+  testWidgets(
+    'a rate limit shows the specific reason and preserves the draft',
+    (tester) async {
+      await pumpFeed(tester);
+      await tester.enterText(find.byType(TextField), 'phở bò');
+      await send(tester);
+      const reason = 'Bữa trước vẫn đang được phân tích';
+      api.streams.single.add(
+        const StreamErrorEvent(
+          status: 429,
+          code: 'RATE_LIMITED',
+          message: reason,
+          retryable: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(reason), findsOneWidget);
+      expect(container.read(composerDraftProvider).text, 'phở bò');
+      expect(find.byIcon(LucideIcons.refreshCw300), findsOneWidget);
+    },
+  );
+
   testWidgets('Cancel returns the editable meal and retires its request', (
     tester,
   ) async {
@@ -158,9 +180,15 @@ void main() {
     expect(api.sent.single.message, 'và trứng');
     expect(api.sent.single.refs, [pick]);
     api.streams.single.add(
-      const StreamErrorEvent(code: 'timeout', message: '', retryable: true),
+      const StreamErrorEvent(
+        code: 'timeout',
+        message: 'internal timeout',
+        retryable: true,
+      ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('internal timeout'), findsNothing);
+    expect(find.textContaining("We couldn't read this one"), findsOneWidget);
     await tester.tap(find.byIcon(LucideIcons.refreshCw300));
     await tester.pump();
     expect(api.sent, hasLength(2));

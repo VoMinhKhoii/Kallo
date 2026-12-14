@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
+import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/shared/logic/display_format.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_action_button.dart';
@@ -313,6 +315,26 @@ void main() {
     expect(find.text('Cheat meal'), findsOneWidget);
     expect(find.textContaining('≈'), findsOneWidget);
     expect(find.textContaining('P '), findsOneWidget);
+  });
+
+  testWidgets('first save from a friend waits for a sharing choice', (
+    tester,
+  ) async {
+    final api = FakeApiClient((_) => <String, dynamic>{});
+    await pump(
+      tester,
+      post(entry()),
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        profileProvider.overrideWith(
+          (_) async => const ProfileRow({'shouldAskAutoShare': true}),
+        ),
+      ],
+    );
+    await tester.tap(find.text('Log this too'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keep meals private'), findsOneWidget);
+    expect(api.sentPaths, isNot(contains('/api/v1/groups/shares/log')));
   });
 
   testWidgets('a cheat post offers no copy action', (tester) async {

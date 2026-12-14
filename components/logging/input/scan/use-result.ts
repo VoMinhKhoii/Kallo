@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import { carryAmount, type ScanAmount } from '@/lib/domain/scan/amount';
 import { draftOf, type ScanDraft } from '@/lib/domain/scan/editor';
 import type { ScanFood } from '@/lib/domain/scan/food';
@@ -39,6 +40,7 @@ export function useScanResult({
   /** One id per save — this food at this amount — kept across its retries;
    *  a different food or amount is a different meal, and a new id. */
   const mealIdRef = useRef<string | null>(null);
+  const sharingChoice = useSharingChoice();
 
   const setTyping = useCallback((next: boolean) => {
     setTypingState(next);
@@ -83,6 +85,7 @@ export function useScanResult({
       setSaveError(null);
       try {
         mealIdRef.current ??= crypto.randomUUID();
+        await sharingChoice.ensure();
         const result = await saveScanFood({
           food,
           amount: resolved,
@@ -103,7 +106,7 @@ export function useScanResult({
         setSaving(false);
       }
     },
-    [clear, loggedDate, onLocked, onSaved]
+    [clear, loggedDate, onLocked, onSaved, sharingChoice]
   );
 
   return {

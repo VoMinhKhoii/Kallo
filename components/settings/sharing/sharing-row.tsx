@@ -1,17 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useAutoShareSetting } from '@/components/privacy/sharing-choice-provider';
 import { SettingsRow } from '@/components/settings/chrome/group';
 import { Switch } from '@/components/ui/switch';
 import { useOptimisticPreference } from '@/hooks/settings/use-optimistic-preference';
-import { setAutoShareToCircle } from '@/lib/actions/visibility/sharing-preferences';
 
 /** Auto-share-to-circle preference as one row of the Privacy group. */
-export function SharingRow({ initialValue }: { initialValue: boolean }) {
+export function SharingRow() {
   const t = useTranslations('settings.sharing');
+  const setting = useAutoShareSetting();
   const { enabled, isPending, onChange } = useOptimisticPreference({
-    initialValue,
-    save: setAutoShareToCircle,
+    initialValue: setting.enabled,
+    save: setting.setEnabled,
     errorMessage: t('error'),
   });
 

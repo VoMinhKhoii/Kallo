@@ -1549,13 +1549,20 @@
     "messageCopied": "Đã sao chép",
     "draftReplaced": "Đã thay bản nháp",
     "aiConsent": {
-      "title": "Dùng AI để ước tính bữa ăn?",
-      "body": "Kallo dùng Claude và Google Gemini để ước tính món ăn của bạn.",
-      "shared": "AI nhận bữa ăn, ảnh quét và từ khoá tìm kiếm của bạn, không bao giờ kèm tên hay email.",
+      "title": "Ước tính calo bằng AI?",
+      "body": "Kallo gửi mô tả món ăn, ảnh nhãn dinh dưỡng và từ khóa tìm kiếm đến Claude và Google Gemini.",
+      "shared": "Kallo không gửi kèm thông tin cá nhân như tên hay email của bạn.",
       "privacyLink": "Tìm hiểu thêm",
-      "continue": "Tiếp tục",
+      "continue": "Cho phép",
       "notNow": "Để sau",
       "error": "Không thể lưu lựa chọn"
+    },
+    "autoShare": {
+      "title": "Tự động chia sẻ bữa ăn với vòng kết nối?",
+      "body": "Bạn mới chỉ thấy những bữa ăn bạn chia sẻ sau khi hai người kết bạn.",
+      "note": "Bạn có thể tắt tự động chia sẻ trong Cài đặt.",
+      "enable": "Bật tự động chia sẻ",
+      "keepPrivate": "Giữ bữa ăn riêng tư"
     }
   },
   "groups": {
