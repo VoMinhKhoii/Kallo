@@ -952,8 +952,10 @@ concatenate, then JSON-parse. All parts share `seq` and `type`. Boundaries
 preserve Unicode surrogate pairs. Total serialized output is capped at
 2,000,000 bytes per request; `truncated=true` marks bounded traversal or a
 missing payload after that cap. Serialization and writes are synchronous and
-bounded, never awaited. Synchronous failures and stdout backpressure drop
-capture; there is no drain wait, remote retry or delivery guarantee. Downstream
+bounded, never awaited. A blocked or failed stdout write stops only the stdout
+copy for that request. The D1 sender continues receiving redacted events within
+the same byte limits. The request's `trace_logged` flag still describes stdout
+capture alone. Neither destination waits for the other or retries. Downstream
 readers (admin.kallo.fit) read Cloudflare D1 first and fall back to Cloud
 Logging for incomplete captures.
 
@@ -974,7 +976,7 @@ user ID and expire under the bucket policy, without per-entry deletion.
 
 ### Copy to Cloudflare D1
 
-Every line written to stdout is also sent to the `kallo-trace-ingest` Worker
+Each serialized trace line goes independently to the `kallo-trace-ingest` Worker
 (kallo-aws-analytics repo, `trace-ingest/`), which keeps it in the
 `kallo-traces` D1 database for admin.kallo.fit, with no scheduled deletion (owner,
 2026-11-27). The privacy policy states this retention, sections 5 and 7, so change

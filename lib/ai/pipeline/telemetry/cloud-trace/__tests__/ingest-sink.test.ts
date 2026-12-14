@@ -176,6 +176,67 @@ describe('ingestSinkFromEnv', () => {
 });
 
 describe('trace capture forwarding', () => {
+  it('keeps the D1 trace complete when a large matching line fills stdout', () => {
+    const forwarded: string[] = [];
+    const write = vi.fn((line: string) => Buffer.byteLength(line) < 65_536);
+    const capture = createTraceCapture(write, (_, line) =>
+      forwarded.push(line)
+    );
+    capture.start('r', { rawInput: 'Synthetic', profile: 'stable' });
+    capture.emit('r', 'stage', { stage: 'decomposition' });
+    capture.emit('r', 'stage', {
+      stage: 'matching',
+      output: 'x'.repeat(85_000),
+    });
+    capture.emit('r', 'llm', { model: 'synthetic', userId: 'private' });
+    capture.emit('r', 'stage', { stage: 'nutrition' });
+    capture.emit('r', 'stage', { stage: 'assembly' });
+    expect(capture.finish('r', { status: 'success' })).toMatchObject({
+      traceLogged: false,
+      models: ['synthetic'],
+    });
+    expect(write).toHaveBeenCalledTimes(3);
+    const events = forwarded.map((line) => JSON.parse(line));
+    expect(events.map((event) => event.stage ?? event.type)).toEqual([
+      'request',
+      'decomposition',
+      'matching',
+      'llm',
+      'nutrition',
+      'assembly',
+      'final',
+    ]);
+    expect(
+      events.every(
+        (event, index) => !event.truncated && event.seq === index + 1
+      )
+    ).toBe(true);
+    expect(forwarded.join('')).not.toContain('private');
+  });
+
+  it('forwards every part and the final event even if stdout throws mid-event', () => {
+    const forwarded: string[] = [];
+    const capture = createTraceCapture(
+      (line) => {
+        if (JSON.parse(line).part === 2) throw new Error('closed');
+        return true;
+      },
+      (_, line) => forwarded.push(line)
+    );
+    capture.start('r', { rawInput: 'Synthetic', profile: 'stable' });
+    const output = 'x'.repeat(220_000);
+    capture.emit('r', 'stage', { stage: 'matching', output });
+    expect(capture.finish('r', {}).traceLogged).toBe(false);
+    const events = forwarded.map((line) => JSON.parse(line));
+    const parts = events.filter((event) => event.type === 'stage');
+    expect(parts.length).toBeGreaterThan(2);
+    expect(parts.length).toBe(parts[0].parts);
+    expect(JSON.parse(parts.map((part) => part.payload).join('')).output).toBe(
+      output
+    );
+    expect(events.at(-1)).toMatchObject({ type: 'final', truncated: false });
+  });
+
   it('forwards exactly the lines written to stdout', () => {
     const written: string[] = [];
     const forwarded: [string, string][] = [];
