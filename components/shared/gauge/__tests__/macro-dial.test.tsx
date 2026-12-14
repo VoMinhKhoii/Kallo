@@ -2,20 +2,28 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { MacroDial } from '../macro-dial';
 
-function renderDial(atLeast?: boolean) {
+function renderDial(atLeast?: boolean, radius = 44) {
   return render(
     <MacroDial
       atLeast={atLeast}
       current={42.4}
       dialKey="protein"
       label="Protein"
-      radius={44}
+      radius={radius}
       target={140}
     />
   );
 }
 
 describe('MacroDial', () => {
+  it.each([32, 56])('keeps the data icon size at radius %i', (radius) => {
+    const { container } = renderDial(false, radius);
+    const icon = container.querySelector<SVGSVGElement>('svg.lucide');
+    expect(icon).toHaveClass('size-icon-small');
+    expect(icon?.style.width).toBe('');
+    expect(icon?.style.height).toBe('');
+  });
+
   it('shows the grams eaten over the target', () => {
     renderDial();
     expect(screen.getByText('42g')).toBeInTheDocument();
