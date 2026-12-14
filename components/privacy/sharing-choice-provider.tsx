@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { SharingChoiceDialog } from '@/components/privacy/sharing-choice-dialog';
 import { setAutoShareToCircle } from '@/lib/actions/visibility/sharing-preferences';
+import { getOnboardingProfile } from '@/lib/domain/onboarding/actions';
 import { SharingChoiceContext } from '@/lib/domain/social/shares/sharing-choice';
 
 interface AutoShareSetting {
@@ -44,7 +45,7 @@ export function SharingChoiceProvider({
 }: {
   userId: string;
   initialEnabled: boolean;
-  shouldAsk: boolean;
+  shouldAsk: boolean | null;
   children: React.ReactNode;
 }) {
   const [enabled, setEnabledState] = useState(initialEnabled);
@@ -68,7 +69,7 @@ export function SharingChoiceProvider({
   }, [userId, initialEnabled, shouldAsk]);
 
   const ensure = useCallback(() => {
-    if (!needsChoiceRef.current) return Promise.resolve();
+    if (needsChoiceRef.current === false) return Promise.resolve();
     if (!pendingRef.current) {
       let resolve!: () => void;
       let reject!: (error: Error) => void;
@@ -78,7 +79,30 @@ export function SharingChoiceProvider({
       });
       pendingRef.current = { promise, resolve, reject };
       setFailed(false);
-      setOpen(true);
+      if (needsChoiceRef.current === null) {
+        getOnboardingProfile().then(
+          (profile) => {
+            if (pendingRef.current?.promise !== promise) return;
+            if (needsChoiceRef.current === null) {
+              needsChoiceRef.current = profile?.shouldAskAutoShare === true;
+              setEnabledState(profile?.autoShareToCircle ?? false);
+            }
+            if (needsChoiceRef.current) {
+              setOpen(true);
+            } else {
+              pendingRef.current = null;
+              resolve();
+            }
+          },
+          (error) => {
+            if (pendingRef.current?.promise !== promise) return;
+            pendingRef.current = null;
+            reject(error);
+          }
+        );
+      } else {
+        setOpen(true);
+      }
     }
     return pendingRef.current.promise;
   }, []);

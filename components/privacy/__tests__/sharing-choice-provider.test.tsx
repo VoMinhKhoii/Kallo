@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { useContext } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { setAutoShareToCircle } = vi.hoisted(() => ({
+const { getOnboardingProfile, setAutoShareToCircle } = vi.hoisted(() => ({
+  getOnboardingProfile: vi.fn(),
   setAutoShareToCircle: vi.fn(),
 }));
+vi.mock('@/lib/domain/onboarding/actions', () => ({ getOnboardingProfile }));
 vi.mock('@/lib/actions/visibility/sharing-preferences', () => ({
   setAutoShareToCircle,
 }));
@@ -33,7 +35,7 @@ function Probe({ handles }: { handles: Handles }) {
 function renderProvider(props: {
   userId?: string;
   initialEnabled?: boolean;
-  shouldAsk: boolean;
+  shouldAsk: boolean | null;
 }) {
   const handles: Handles = { gate: null, setting: null };
   const tree = (next: typeof props) => (
@@ -68,12 +70,44 @@ function track(promise: Promise<void>) {
 }
 
 beforeEach(() => {
+  getOnboardingProfile.mockReset();
   setAutoShareToCircle.mockReset();
   setAutoShareToCircle.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
 
 describe('SharingChoiceProvider', () => {
+  it('rechecks an unknown profile once and holds both saves for the choice', async () => {
+    getOnboardingProfile.mockResolvedValueOnce({
+      shouldAskAutoShare: true,
+      autoShareToCircle: false,
+    });
+    const { gate } = renderProvider({ shouldAsk: null });
+    const saves = [gate().ensure(), gate().ensure()];
+    const held = track(Promise.all(saves).then(() => undefined));
+    await screen.findByRole('alertdialog');
+    expect(held.settled).toBe(false);
+    expect(getOnboardingProfile).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'keepPrivate' }));
+    await Promise.all(saves);
+    expect(setAutoShareToCircle).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('stops a save on a failed read and recovers an existing choice on retry', async () => {
+    getOnboardingProfile
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({
+        shouldAskAutoShare: false,
+        autoShareToCircle: true,
+      });
+    const { gate } = renderProvider({ shouldAsk: null });
+    await expect(gate().ensure()).rejects.toThrow('offline');
+    await act(() => gate().ensure());
+    expect(screen.getByText('sharing:true')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(setAutoShareToCircle).not.toHaveBeenCalled();
+  });
+
   it('lets a save straight through when the server does not ask', async () => {
     const { gate } = renderProvider({ shouldAsk: false });
 

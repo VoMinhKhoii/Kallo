@@ -67,8 +67,10 @@ async function SessionAppShell({ children }: Readonly<AppLayoutProps>) {
   const isFirstSession = Math.abs(signInMs - createdMs) < 60_000;
 
   let profile = null;
+  let shouldAsk: boolean | null = null;
   try {
     profile = await getOnboardingProfile();
+    shouldAsk = profile?.shouldAskAutoShare === true;
   } catch (error) {
     console.error('Failed to load onboarding profile:', safeError(error));
   }
@@ -134,7 +136,7 @@ async function SessionAppShell({ children }: Readonly<AppLayoutProps>) {
           <SharingChoiceProvider
             userId={user.id}
             initialEnabled={profile?.autoShareToCircle ?? false}
-            shouldAsk={profile?.shouldAskAutoShare === true}
+            shouldAsk={shouldAsk}
           >
             {children}
             {/* Settings opens over any page via `?settings=`; inside the

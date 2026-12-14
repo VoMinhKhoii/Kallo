@@ -276,6 +276,36 @@ void main() {
     expect(api.puts, isEmpty);
   });
 
+  testWidgets('a failed initial read is retried before saving', (tester) async {
+    final api = _SharingServer(_firstMealProfile())..profileOffline = true;
+    final saves = await _pumpSave(tester, api);
+    api.profileOffline = false;
+
+    await tester.tap(find.text('save meal'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AutoShareDialog), findsOneWidget);
+    expect(saves, isEmpty);
+  });
+
+  testWidgets('an unresolved read stops the save until retry', (tester) async {
+    final api = _SharingServer(_firstMealProfile())..profileOffline = true;
+    final saves = await _pumpSave(tester, api);
+
+    await tester.tap(find.text('save meal'));
+    await tester.pumpAndSettle();
+    expect(saves, [false]);
+    expect(api.puts, isEmpty);
+    expect(find.text("Couldn't update sharing"), findsOneWidget);
+
+    api.profileOffline = false;
+    await tester.tap(find.text('save meal'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AutoShareDialog), findsOneWidget);
+    await tester.tap(find.text('Keep meals private'));
+    await tester.pumpAndSettle();
+    expect(saves, [false, true]);
+  });
+
   testWidgets('a failed re-read still asks from the cached profile', (
     tester,
   ) async {
