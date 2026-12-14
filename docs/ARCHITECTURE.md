@@ -314,7 +314,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `logging/sidebar/calendar/` | the sidebar's month-picker dialog: DayPicker config (`timeline-calendar-panel.tsx`, loaded on demand), the per-day calorie ring and its day button, the legend | ok |
 | `nutrition/` | nutrition page — primitives/rows/sections/states | **reference shape** |
 | `onboarding/` | onboarding wizard and screens | split |
-| `privacy/` | `AiConsentProvider` (the app-wide AI-processing consent state, mounted in the `(app)` layout) and the consent dialog it opens once per consent text; its `gate` goes to the two transports that own the ask — `useStreamAnalysis` (every meal analysis) and `useNutritionOcr` (label scans) | ok |
+| `privacy/` | Separate consent dialogs for AI processing and Circle auto-sharing. `AiConsentProvider` gates meal analysis and label scans through `useStreamAnalysis` and `useNutritionOcr`. Sharing is a separate choice when the user first saves a meal, even with an empty circle. | ok |
 | `providers/` | root client providers: TanStack Query, the auth listener that keeps PostHog/Sentry identity in step, and `ComposerDraftSession` (purges composer storage on `SIGNED_OUT`, even without telemetry); `theme/` paints Settings → Appearance onto the app's own pages (a before-paint script plus an applier that re-reads the stored choice on every reveal, so pages kept alive by Next never disagree) and forces the marketing pages light (`LightOnly`) | split |
 | `settings/` | `dialog/` (the settings dialog: desktop rail, phone sheet, page switch) and `chrome/` (the rows every page renders into) plus one folder per panel — `account/` `appearance/` `feedback/` `identity/` `privacy/` `profile/` `reminders/` `sharing/` | ok |
 | `seo/food-page/` | public food pages and their read-only meal examples, including dish rows and rounded totals | ok |
@@ -370,7 +370,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `features/dashboard/widgets/` | `today/` `weight/` `heatmap/` `chrome/` `states/` | ok |
 | `features/nutrition/widgets/` | `summary/` `charts/` `nutrients/` `scope/` `states/` | ok |
 | `features/settings/widgets/` | `profile/` `list/` `account/` `chrome/` | ok |
-| `features/<f>/` | one product surface each — auth, circle, dashboard, feedback, logging, nutrition, onboarding, paywall, privacy (the one-time AI-processing consent sheet, its gate and record), settings, today_widget (the day the iOS home-screen widget draws, written to its App Group — the extension itself is `ios/TodayWidget/`, see `apps/docs/mobile/today-widget.md`) | split |
+| `features/<f>/` | one product surface each — auth, circle, dashboard, feedback, logging, nutrition, onboarding, paywall, privacy (the AI and sharing consent dialogs), settings, today_widget (the day the iOS home-screen widget draws, written to its App Group — the extension itself is `ios/TodayWidget/`, see `apps/docs/mobile/today-widget.md`) | split |
 
 There is no `lib/data/`. Everything that folder held was infrastructure, so it merged into
 `services/`; no genuinely static table was left to justify keeping it.

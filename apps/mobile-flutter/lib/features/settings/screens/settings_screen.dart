@@ -21,6 +21,7 @@ import '../../onboarding/providers/onboarding_providers.dart'
     show onboardingResumeProvider, profileProvider;
 import '../../onboarding/widgets/onboarding_dialog.dart';
 import '../../onboarding/widgets/onboarding_nudge.dart';
+import '../../privacy/data/auto_share_choice_providers.dart';
 import '../logic/profile_summaries.dart';
 import '../logic/settings_spacing.dart';
 import '../widgets/account/ai_consent_toggle.dart';
@@ -98,7 +99,7 @@ class _SettingsList extends ConsumerWidget {
           label: tr('settings.preferences'),
           children: [
             ProfileSwitchRow(
-              value: profile.autoShareToCircle,
+              value: ref.watch(autoShareToCircleProvider),
               icon: LucideIcons.users300,
               labelKey: 'settings.sharing.autoShareLabel',
               errorKey: 'settings.sharing.error',

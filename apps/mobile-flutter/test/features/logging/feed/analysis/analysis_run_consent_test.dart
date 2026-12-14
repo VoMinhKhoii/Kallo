@@ -4,7 +4,7 @@ import 'package:kallo_mobile/features/logging/data/stream_analysis_controller.da
 import 'package:kallo_mobile/features/logging/logic/feed/analysis/analysis_actions.dart';
 import 'package:kallo_mobile/features/logging/logic/meal_log_mode.dart';
 import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
-import 'package:kallo_mobile/features/privacy/widgets/ai_consent_sheet.dart';
+import 'package:kallo_mobile/features/privacy/widgets/ai_consent_dialog.dart';
 import 'package:kallo_mobile/models/logging/cheat.dart';
 import 'package:kallo_mobile/models/logging/streaming.dart';
 
@@ -21,7 +21,7 @@ void main() {
     final h = await pumpAnalysis(tester, consented: false);
     h.send('phở bò, half eaten');
     await tester.pumpAndSettle();
-    expect(find.byType(AiConsentSheet), findsOneWidget);
+    expect(find.byType(AiConsentDialog), findsOneWidget);
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
 
@@ -53,11 +53,11 @@ void main() {
     h.send('bánh mì');
     h.run.submit('bánh mì');
     await tester.pumpAndSettle();
-    expect(find.byType(AiConsentSheet), findsOneWidget);
-    await tester.tap(find.text('Continue'));
+    expect(find.byType(AiConsentDialog), findsOneWidget);
+    await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AiConsentSheet), findsNothing);
+    expect(find.byType(AiConsentDialog), findsNothing);
     expect(h.api.puts, hasLength(1));
     expect(h.api.sent, hasLength(1));
 
@@ -73,7 +73,7 @@ void main() {
       // card sat there.
       h.send('buffet');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Continue'));
+      await tester.tap(find.text('Allow'));
       await tester.pumpAndSettle();
       h.api.events.add(
         const CheatEstimateEvent(
@@ -90,7 +90,7 @@ void main() {
 
       h.run.restartClarify('Lẩu');
       await tester.pumpAndSettle();
-      expect(find.byType(AiConsentSheet), findsOneWidget);
+      expect(find.byType(AiConsentDialog), findsOneWidget);
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
 
@@ -150,8 +150,8 @@ void main() {
     h.ref.read(cheatIntensityProvider.notifier).state = CheatIntensity.heavy;
     h.refuse();
     await tester.pumpAndSettle();
-    expect(find.byType(AiConsentSheet), findsOneWidget);
-    await tester.tap(find.text('Continue'));
+    expect(find.byType(AiConsentDialog), findsOneWidget);
+    await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
 
     expect(h.api.sent, hasLength(2));
@@ -182,7 +182,7 @@ void main() {
     h.refuse();
     await tester.pumpAndSettle();
     expect(h.stream.refusal, PreStreamRefusal.consentRequired);
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
     expect(h.api.sent, hasLength(2));
     expect(h.api.sent.last.toJson(), h.api.sent.first.toJson());
@@ -203,7 +203,7 @@ void main() {
     h.ref.read(h.owner.notifier).state = 'u2';
     await tester.pump();
     h.composer.text = 'bún chả';
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
     expect(h.api.sent, hasLength(1));
     expect(h.composer.text, 'bún chả');

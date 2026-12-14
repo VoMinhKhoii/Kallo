@@ -58,14 +58,21 @@ describe('profile write validation', () => {
   });
 
   it.each([
-    [true, null, false],
-    [true, new Date(), true],
-    [false, new Date(), false],
-  ] as const)('reports sharing %s with consent time %s as %s', async (enabled, at, expected) => {
+    [false, null, false, false, true],
+    [true, null, false, false, true],
+    [true, null, true, false, false],
+    [false, null, true, false, false],
+    [true, new Date(), false, true, false],
+    [false, new Date(), false, false, false],
+  ] as const)('resolves sharing with enabled=%s, decision=%s, saved meals=%s', async (enabled, at, hasMeals, autoShareToCircle, shouldAskAutoShare) => {
     select.mockResolvedValue([
-      { autoShareToCircle: enabled, autoShareUpdatedAt: at },
+      { autoShareToCircle: enabled, autoShareUpdatedAt: at, hasMeals },
     ]);
-    expect((await getOnboardingProfile())?.autoShareToCircle).toBe(expected);
+    expect(await getOnboardingProfile()).toEqual({
+      autoShareToCircle,
+      autoShareUpdatedAt: at,
+      shouldAskAutoShare,
+    });
   });
 
   it.each([

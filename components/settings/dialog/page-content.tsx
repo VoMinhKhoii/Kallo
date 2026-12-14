@@ -97,7 +97,7 @@ function pageBody(
     case 'privacy':
       return (
         <SettingsGroup>
-          {profile && <SharingRow initialValue={profile.autoShareToCircle} />}
+          {profile && <SharingRow />}
           {profile && <AiConsentRow />}
           <ExportRow userId={userId} />
         </SettingsGroup>
