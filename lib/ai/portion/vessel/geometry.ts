@@ -177,16 +177,13 @@ export function isSmallBowlG(grams: number): boolean {
   return Number.isFinite(grams) && grams >= 20 && grams <= 1000;
 }
 
-/** The grams a container tier shows, for all `count` vessels: a plain-rice
- *  bowl's own size for the small bowl, else the tier's fill-and-density
- *  midpoint. */
 export function containerAnchorG(
   vessel: ContainerVessel,
   tier: VesselTier
 ): number {
   const one =
-    tier === 1 && vessel.smallBowlG !== undefined
-      ? vessel.smallBowlG
+    vessel.smallBowlG !== undefined
+      ? vessel.smallBowlG * [1, 1.5, 2.5, 3.5][tier - 1]
       : midG(vessel.family, tier, vessel.dishClass);
   return one * (vessel.count ?? 1);
 }

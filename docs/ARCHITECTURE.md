@@ -253,10 +253,11 @@ another domain module is a smell worth a second look.
 | `cache/` | every pipeline cache in one place | ok |
 | `prompts/` | `text/` (the strings) vs `build/` (the builders) | ok |
 | `portion/` | `data/` (the tables) vs the resolver logic | ok |
+| `portion/vessel/` | vessel classification and envelopes (`envelope.ts`), dish and ingredient counts (`counts.ts`), shared tier arithmetic (`geometry.ts`), piece dominance (`piece.ts`) and client vessel types (`types.ts`) | ok |
 | `matching/` | `match-ingredients.ts` returns card candidates or empty lists when matching is unavailable. `cards/` owns card retrieval and `cards/search-index/` runs vector searches in a worker. `retrieve/` supports offline measurement. `candidate.ts`, `rank/` and `alias/` hold candidate types, ranking and aliases. | ok |
 | `streaming/` | SSE event encoding and parsing, plus the browser side of the stream: `client-state.ts` (the state an analysis streams into, folded frame by frame) and `pre-stream-refusal.ts` (402 paywall / `ai_consent_required` / error, read from the body code — never a bare 403) | ok |
 | `language/` | language detect + guard | ok |
-| `pipeline/` | `contracts/ config/ grounded/ estimator/ resolve/ assemble/ stream/ telemetry/` | ok |
+| `pipeline/` | `contracts/ config/ single-call/ grounded/ estimator/ resolve/ assemble/ stream/ telemetry/` | ok |
 | `pipeline/estimator/` | provider-agnostic Call-2 seam | **reference shape** |
 | `pipeline/estimator/nutrition-photo/` | the Nutrition photo reader: one call reads a nutrition table, a menu card, or a pack with no table (estimated and marked, ADR 0037); runs `claude-sonnet-5-5` through `createPipelineLlm` with Vertex Claude → `gemini-3.1-flash-lite` (`MINIMAL`) fallback | ok |
 | `pipeline/estimator/label-ocr/` | printed nutrition-table tokens → app units, used by `nutrition-photo/` | ok |
@@ -273,7 +274,9 @@ another domain module is a smell worth a second look.
 | `pipeline/grounded/text-checks/typed-counts.ts` | whether a meal text states a count: digits, fractions, halves ("nửa", "rưỡi") and number words; guards a typed zero and logs a dish count it cannot read | ok |
 | `pipeline/grounded/text-checks/typed-facts.ts` | on the finished meal: sets a dish to the calories the user typed for it and marks the parts whose amount the user typed, so the plain-read hold leaves them | ok |
 | `pipeline/assemble/result-scale.ts` | arithmetic on a finished meal: scale a part's nutrients and carry the change into its dish and the meal totals (typed calories, the plain-read hold) | ok |
-| `pipeline/precise-analysis.ts` | a typed meal as the app shows it: the pipeline with the plain read beside it, held near the read; the precise branch and the offline captures (SEO food pages, landing) all call it | ok |
+| `pipeline/precise-analysis.ts` | a typed meal as the app shows it: the single call by default, or (switch off) the pipeline with the plain read beside it, held near the read; the precise branch and the offline captures (SEO food pages, landing) all call it | ok |
+| `pipeline/single-call/` | one Opus call reads a typed meal (ADR 0040): `run.ts` (the one entry, `analyzeMealSingleCall`), `prompt.ts` and `schema.ts` (what is asked and answered), `typed-amount.ts` (reads the typed-amount string), `shape.ts` (answer → Call 1's shape, text checks, typed-weight locks), `rows.ts` (three-tier per-part row pricing), `assemble.ts` (the `PipelineResult`), `stream.ts` (dish events and streamed matching), `run-record.ts` (the run row) | ok |
+| `pipeline/single-call/identity/` | parallel Haiku identity checks on a fixed five-verdict schema; `identity-check.ts` filters and pre-ranks up to eight card candidates, `prompt.ts` formats the measured identity prompt | ok |
 | `pipeline/stream/` | the analyze-meal SSE state machine: cheat vs precise outcome, gates, staging | ok |
 | `pipeline/telemetry/cloud-trace/` | bounded structured stdout trace capture, privacy filtering and final result summaries; request counters/model names are held for at most 1,024 concurrent traces, swept after two minutes on the next start. `ingest-sink.ts` copies each line, fire-and-forget, to the kallo-trace-ingest Worker (Cloudflare D1) | ok |
 

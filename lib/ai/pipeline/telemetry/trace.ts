@@ -124,7 +124,8 @@ export function buildLlmStageTrace(args: {
     | 'decomposition-grounded'
     | 'decomposition-grounded:global'
     | 'grounded-estimation'
-    | 'grounded-estimation:global';
+    | 'grounded-estimation:global'
+    | 'single-call';
   builder: (...a: unknown[]) => string;
   templateSample: string | (() => string);
   model: string;

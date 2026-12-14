@@ -2,6 +2,10 @@ import React from 'react';
 import '@testing-library/jest-dom/vitest';
 import { vi } from 'vitest';
 
+if (process.env.SINGLE_CALL_PIPELINE_ENABLED === undefined) {
+  process.env.SINGLE_CALL_PIPELINE_ENABLED = 'false';
+}
+
 // server-only throws on import outside RSC; stub it for tests
 vi.mock('server-only', () => ({}));
 
