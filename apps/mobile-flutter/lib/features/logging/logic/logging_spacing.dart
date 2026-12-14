@@ -156,23 +156,10 @@ abstract final class LoggingIcons {
   /// private number, and 16 read as a speck beside a 16pt row label.
   static const double size = KalloIcons.tertiary; // 18
 
-  /// The action row under a card is the ONE cluster that leaves [size] for the
-  /// app's card-action tier (native pass, 2026-08-31 — the Log artboard drew
-  /// them at 24). Those five glyphs are the card's controls rather than
-  /// furniture inside it, and at 16 they read as a row of specks under a card
-  /// that is now borderless. Everything else on this surface — steppers, the
-  /// collapse chevron, the composer's mode mark — stays at [size].
-  ///
-  /// 24 → 21 with the Threads icon tiers (2026-09-01): a control ON a card
-  /// sits one step under navigation, so the row no longer out-weighs the meal.
   static const double action = KalloIcons.action; // 21
 
   /// Square tap target around that glyph — the app-wide target, unchanged.
   static const double hit = KalloIcons.hit;
 
-  /// The visible wash behind a selected/pressed control: it hugs the glyph
-  /// instead of filling [hit], so the tap target can stay at the iOS 44 for
-  /// accessibility without the chosen state reading as a 44pt block under the
-  /// card. Sized off [action] (24 + 4 either side), the largest glyph it wraps.
   static const double wash = 32;
 }
