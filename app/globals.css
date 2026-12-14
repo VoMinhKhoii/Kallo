@@ -589,29 +589,48 @@
      component's own cursor utility still wins (utilities outrank base).
      `data-disabled` comes two ways: present-and-empty (Radix) or
      "true"/"false" (cmdk), so only those two values count as disabled. */
-  button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]),
-  [role="tab"]:not([data-disabled=""]):not([data-disabled="true"]),
-  [role="slider"]:not([aria-disabled="true"]):not([data-disabled=""]):not(
+  :is(
+      button,
+      [role="button"],
+      [role="tab"],
+      [role="slider"],
+      [data-slot="slider"],
+      summary,
+      label[for],
+      select,
+      input[type="button"],
+      input[type="submit"],
+      input[type="reset"],
+      input[type="image"],
+      input[type="checkbox"],
+      input[type="radio"],
+      input[type="range"]
+    ):not(
+      :disabled,
+      [aria-disabled="true"],
+      [data-disabled=""],
       [data-disabled="true"]
     ),
-  [data-slot="slider"]:not([data-disabled=""]):not([data-disabled="true"]),
-  summary,
-  label[for],
-  select:not(:disabled),
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled),
-  input[type="range"]:not(:disabled) {
+  input[type="file"]:enabled:not([aria-disabled="true"])::file-selector-button {
     cursor: pointer;
   }
 }
 
 /* The shadcn kit stamps `cursor-default` on menu items and list options, and
    components/ui is CLI-managed. Unlayered, so it outranks that utility. */
-[role="menuitem"]:not([data-disabled=""]):not([data-disabled="true"]),
-[role="menuitemradio"]:not([data-disabled=""]):not([data-disabled="true"]),
-[role="menuitemcheckbox"]:not([data-disabled=""]):not([data-disabled="true"]),
-[role="option"]:not([data-disabled=""]):not([data-disabled="true"]) {
+:is(
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="option"],
+    [data-slot="select-scroll-up-button"],
+    [data-slot="select-scroll-down-button"]
+  ):not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled=""],
+    [data-disabled="true"]
+  ) {
   cursor: pointer;
 }
 

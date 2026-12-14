@@ -98,6 +98,24 @@ describe('MealInvites', () => {
     invites.current = [];
   });
 
+  it('identifies the sender and shows already-scaled nutrition beside a read-only split', () => {
+    invites.current = [
+      {
+        ...inviteFixture({ caloriesKcal: 292, fatG: null }),
+        mode: 'split',
+        portionFactor: 0.35,
+      },
+    ];
+    render(<MealInvites />);
+
+    expect(screen.getByText('Mai')).toBeInTheDocument();
+    expect(screen.getByText('sharedSplit')).toBeInTheDocument();
+    expect(screen.getByText('yourShare')).toBeInTheDocument();
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    expect(screen.getByText('292 kcal')).toBeInTheDocument();
+    expect(screen.getByText('F: na')).toBeInTheDocument();
+  });
+
   it('accepts a precise invite, then shows the day it landed on', async () => {
     // The copy is stamped at the SOURCE meal's instant, so "Added to your
     // diary" alone used to point at a day the user was not on and would never
@@ -111,6 +129,8 @@ describe('MealInvites', () => {
     });
     render(<MealInvites />);
 
+    expect(screen.getByText('sharedCopy')).toBeInTheDocument();
+    expect(screen.queryByText('yourShare')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /accept/ }));
     await userEvent.click(screen.getByRole('button', { name: 'acceptAction' }));
 
@@ -133,6 +153,8 @@ describe('MealInvites', () => {
     render(<MealInvites />);
 
     expect(screen.getByTestId('premium-chip')).toBeInTheDocument();
+    expect(screen.getByText('sharedCheat')).toBeInTheDocument();
+    expect(screen.queryByText('yourShare')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'acceptCheat' }));
 
     expect(mockStageCheat).not.toHaveBeenCalled();
