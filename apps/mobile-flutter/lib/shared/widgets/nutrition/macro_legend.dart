@@ -118,8 +118,12 @@ class MacroLegend extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(kMacroIcons[key], size: 14, color: kCompositionColors[key]),
-        const SizedBox(width: 4),
+        Icon(
+          kMacroIcons[key],
+          size: KalloIcons.data,
+          color: kCompositionColors[key],
+        ),
+        const SizedBox(width: KalloSpacing.sp1),
         text,
       ],
     );

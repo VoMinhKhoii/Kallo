@@ -41,7 +41,7 @@ export function ComposerSendButton({
       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-kallo-btn text-kallo-btn-ink transition-all duration-200 hover:bg-kallo-btn-hover active:scale-95 disabled:opacity-30"
       aria-label={t('submit')}
     >
-      <ArrowUp className="size-icon-inline" />
+      <ArrowUp className="size-icon-primary" />
     </button>
   );
 }

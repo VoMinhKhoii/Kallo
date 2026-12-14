@@ -156,7 +156,7 @@ abstract final class LoggingIcons {
   /// private number, and 16 read as a speck beside a 16pt row label.
   static const double size = KalloIcons.tertiary; // 18
 
-  static const double action = KalloIcons.action; // 21
+  static const double action = KalloIcons.action;
 
   /// Square tap target around that glyph — the app-wide target, unchanged.
   static const double hit = KalloIcons.hit;

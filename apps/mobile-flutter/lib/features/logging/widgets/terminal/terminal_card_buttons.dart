@@ -67,7 +67,11 @@ class _TerminalPrimaryButtonState extends State<TerminalPrimaryButton> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(widget.icon, size: 16, color: PrimaryFill.label),
+                Icon(
+                  widget.icon,
+                  size: KalloIcons.action,
+                  color: PrimaryFill.label,
+                ),
                 const SizedBox(width: 6),
                 Text(widget.label, style: dashBody(color: PrimaryFill.label)),
               ],

@@ -137,28 +137,12 @@
   --spacing-card-lg: 2rem;
   --spacing-section: 2rem;
   --spacing-band: 6rem;
-  /* ---------- Icon sizes — the web twin of mobile's `KalloIcons` ----------
-     Every Lucide glyph takes one of these through `size-icon-*`; no raw
-     `size-4` / `h-5 w-5` on an icon. Each tier is a ROLE, not a number to
-     pick by eye:
-       touch   24  phone-width chrome (tab bar, back, add sheet) — mobile's
-                   `KalloIcons.primary`, so the phone web reads like the app
-       primary 20  the sidebar: nav, page-header and dialog-header controls,
-                   settings row icons
-       action  18  a control ON a card or row (mobile's `tertiary`); the
-                   Circle post's heart / reply / copy derive from it, set to
-                   optical sizes in `feed-entry.tsx` (mobile's `_optical`)
-       inline  16  inside a button, menu item, input or a 14–15px line
-       small   14  beside 12–13px text: macro glyphs, small chevrons
-       micro   12  inside a 10–11px chip or badge
-     Named `size-*` on purpose: shadcn's `[&_svg:not([class*='size-'])]`
-     default reads any `size-` class as an override. */
   --spacing-icon-touch: 1.5rem;
   --spacing-icon-primary: 1.25rem;
   --spacing-icon-action: 1.125rem;
-  --spacing-icon-inline: 1rem;
   --spacing-icon-small: 0.875rem;
-  --spacing-icon-micro: 0.75rem;
+  --spacing-icon-inline: var(--spacing-icon-action);
+  --spacing-icon-micro: var(--spacing-icon-small);
   /* ---------- Warm elevation — espresso-tinted, minimal ----------
      Anthropic's minimal-shadow philosophy: depth comes from surface
      color-blocking and hairline borders, shadows only confirm it. All

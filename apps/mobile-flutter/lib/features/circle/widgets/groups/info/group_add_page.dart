@@ -171,7 +171,6 @@ class GroupAddPage extends ConsumerWidget {
   }
 }
 
-/// The iOS round check: an empty ring, or an ink disc with a white tick.
 class _Check extends StatelessWidget {
   const _Check({required this.selected});
 
@@ -191,7 +190,11 @@ class _Check extends StatelessWidget {
     child:
         selected
             // The card colour, not white: on Dark the ink disc is light.
-            ? Icon(LucideIcons.check300, size: 15, color: KalloColors.elev)
+            ? Icon(
+              LucideIcons.check300,
+              size: KalloIcons.data,
+              color: KalloColors.elev,
+            )
             : null,
   );
 }

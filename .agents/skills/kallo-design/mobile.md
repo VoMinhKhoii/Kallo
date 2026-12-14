@@ -300,7 +300,7 @@ accessibility without the press affordance growing with it.
 | Token | Size | Role |
 |-------|------|------|
 | `KalloIcons.primary` | **24** | navigation + primary utility — pill-nav glyphs, settings row leading icons, header icons. The glyph that carries a row or a screen. (`KalloIcons.size` is an alias.) |
-| `KalloIcons.action` | **21** | Actions on a card, including discard and the confirm-circle check. |
+| `KalloIcons.action` | **20** | Primary actions including send, confirm and discard. |
 | `KalloIcons.tertiary` | **18** | Action rows below saved meals and Circle posts, disclosure chevrons and small inline controls. |
 
 Under saved meals, use `LoggingIcons.size` for the 18 pt glyph and
@@ -308,9 +308,7 @@ Under saved meals, use `LoggingIcons.size` for the 18 pt glyph and
 44 pt tap target. Web uses the same dimensions with `size-icon-action`,
 `size-8` and `size-11`.
 
-**Non-action DATA glyphs are outside the tiers.** The 14pt macro-legend food
-icons are content, not controls; they stay 14 (the legend text beside them sits
-on Caption 12, so 14 still reads as the larger of the pair).
+**Data glyphs use `KalloIcons.data` (14 pt).** Use this size for the macro legend, trend indicators and badges. The shared scale and web token names are in the Iconography section of `README.md`.
 
 **A tier is an optical size, not a number.** Three glyphs at the same point size
 do not necessarily read as one size: `message-circle` and `copy` are convex and

@@ -25,7 +25,7 @@ export function CardDisclosureButton({
     >
       <ChevronDown
         className={cn(
-          'm-[3px] size-[18px] stroke-[1.5] transition-transform duration-200',
+          'm-[3px] size-icon-action transition-transform duration-200',
           isExpanded && 'rotate-180'
         )}
       />

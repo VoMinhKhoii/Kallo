@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../theme/kallo_colors.dart';
+import '../../../../theme/kallo_theme.dart';
 
 /// A week chevron beside the pane's title: a 20pt glyph in a 44pt target,
 /// dimmed and inert when there is no week that way.
@@ -37,7 +38,7 @@ class LogWeekChevron extends StatelessWidget {
         height: 44,
         child: Icon(
           icon,
-          size: 20,
+          size: KalloIcons.tertiary,
           color: onTap == null ? KalloColors.stone50 : KalloColors.text,
         ),
       ),

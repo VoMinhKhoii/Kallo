@@ -52,7 +52,7 @@ abstract final class KalloIcons {
   /// leading icons, header icons. The glyph that carries a row or a screen.
   static const double primary = 24;
 
-  static const double action = 21;
+  static const double action = 20;
 
   /// 18 — tertiary inline affordances: the collapse chevron, copy/remove
   /// minis, quiet suffix actions, the Circle post's heart / comment /
@@ -60,6 +60,7 @@ abstract final class KalloIcons {
   /// tier has ONE size rather than two neighbouring ones — 16 read as a speck
   /// beside the new 17pt row label).
   static const double tertiary = 18;
+  static const double data = 14;
 
   /// Optical sizes WITHIN [tertiary] — the same tier, not a fourth one.
   ///

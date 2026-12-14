@@ -19,7 +19,7 @@ import { useScanOnPhone } from './shell';
 export const SCAN_BARE = `${dialogShell.quietAction} [&_svg]:size-icon-inline`;
 
 /** The dialogs' one filled action (Edit meal's Save), in the umber primary. */
-export const SCAN_PRIMARY = `${dialogShell.primaryAction} [&_svg]:size-icon-inline`;
+export const SCAN_PRIMARY = `${dialogShell.primaryAction} [&_svg]:size-icon-primary`;
 
 /**
  * A view's title, the muted line under it and the close — the dialog's

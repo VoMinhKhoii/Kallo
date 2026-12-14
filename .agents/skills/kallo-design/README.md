@@ -122,7 +122,17 @@ Kallo uses **lucide-react** end-to-end. There is no in-house icon set, no custom
 **Illustrations.** Surface states — empty, error, 404, offline — are the one place a picture larger than a glyph appears. They use hand-drawn Koboyo illustrations (single-pen line art, free licence) rendered in primary ink via `currentColor`, 120px tall (64px inside a card), never tinted tan, never on a disc. One animal per area of the app — capybara Circle, otter Logging, sloth Nutrition, hedgehog Dashboard, seal for system surfaces (route error, 404, offline, settings) — the pose is the state, and from 22:00 to 05:00 every surface swaps to that animal's sleeping pose. The cast is `lib/brand/illustrations/cast.ts`, drawn only by `components/shared/surface-state/`; adding a pose means editing the generator manifest in `scripts/assets/gen-illustrations.mjs`, never pasting SVG.
 
 **Usage rules:**
-- Size is a role, never a number picked by eye: every glyph takes one `size-icon-*` tier (tokens in `app/globals.css`, the web twin of mobile's `KalloIcons`) — `touch` 24 phone-width chrome · `primary` 20 sidebar, page/dialog-header controls, settings rows · `action` 18 a control on a card or row · `inline` 16 inside a button, menu item or input · `small` 14 beside 12–13px text (macro glyphs) · `micro` 12 inside a 10–11px chip. No raw `size-4` / `h-5 w-5` on an icon.
+Use three control sizes and one data size. Web values assume a 16 px root. Flutter uses logical pixels.
+
+| Role | Size | Web | Flutter | Examples |
+|---|---:|---|---|---|
+| Navigation | 24 | `size-icon-touch` | `KalloIcons.primary` | Tab bar, back, mobile header |
+| Primary action | 20 | `size-icon-primary` | `KalloIcons.action` | Send, confirm, discard |
+| Secondary action | 18 | `size-icon-action` | `KalloIcons.tertiary` | Saved meal actions, steppers, chevrons |
+| Data | 14 | `size-icon-small` | `KalloIcons.data` | Macro legend, trend indicators, badges |
+
+- Existing web `inline` and `micro` classes alias the 18 and 14 sizes. Prefer the roles above in new code.
+- Keep saved meal actions on 44 px targets. Center a 32 px circle behind the icon for selection and press feedback.
 - The Circle post's heart / reply / copy are the `action` tier optically adjusted per glyph (20 / 17 / 17, mobile's `_optical` table), with 14px counts.
 - Line weight is one drawn 1.25px line at every size (`vector-effect: non-scaling-stroke` in `globals.css`), so small glyphs never go fainter than the sidebar's. Never set it per call site.
 - Color is always inherited from `currentColor`. Inside accent-tinted contexts (e.g. the sparkle in the dark pill), set color explicitly to `var(--kallo-accent)`.

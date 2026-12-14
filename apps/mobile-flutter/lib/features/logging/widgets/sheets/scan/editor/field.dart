@@ -47,7 +47,7 @@ class ScanEditorField extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 16, color: iconColor),
+            Icon(icon, size: KalloIcons.tertiary, color: iconColor),
             const SizedBox(width: _iconGap),
           ],
           Expanded(

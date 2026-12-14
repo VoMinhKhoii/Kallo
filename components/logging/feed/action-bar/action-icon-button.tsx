@@ -69,7 +69,7 @@ export function ActionIconButton({
                 <Loader2 className="size-icon-small animate-spin" />
               ) : (
                 <span className="relative inline-flex">
-                  <IconComponent className="size-icon-action stroke-[1.5]" />
+                  <IconComponent className="size-icon-action" />
                   {marker}
                 </span>
               )}
