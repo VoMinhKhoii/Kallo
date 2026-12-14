@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/data/logging_models.dart';
 import 'package:kallo_mobile/features/logging/widgets/feed/feed_meal_card.dart';
-import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_chevron_toggle.dart';
 import 'package:kallo_mobile/features/logging/widgets/turn/meal_time_divider.dart';
 import 'package:kallo_mobile/features/logging/logic/logging_spacing.dart';
 import 'package:kallo_mobile/theme/kallo_colors.dart';
@@ -282,7 +281,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final title = tester.getRect(find.text(_longCard).last);
-    final chevron = tester.getRect(find.byType(PersistedMealChevronToggle));
+    final chevron = tester.getRect(find.byIcon(LucideIcons.chevronDown300));
 
     expect(
       title.height,

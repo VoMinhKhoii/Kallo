@@ -197,9 +197,11 @@ void main() {
     await _pump(tester, _cheatMeal());
     final card = find.byType(PersistedMealCardContent);
     final closed = tester.getSize(card).height;
-    await tester.tap(card);
+    await tester.tapAt(tester.getTopLeft(card) + const Offset(16, 8));
     await tester.pumpAndSettle();
     expect(tester.getSize(card).height, greaterThan(closed));
+    final divider = find.descendant(of: card, matching: find.byType(Divider));
+    expect(tester.getSize(divider).width, tester.getSize(card).width - 32);
     expect(find.text('Hai đĩa thịt nướng và một phần hải sản'), findsOneWidget);
     expect(find.text('Cheat meal'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('Cheat meal')), findsOneWidget);
@@ -207,6 +209,9 @@ void main() {
     expect(find.text('Alcohol'), findsOneWidget);
     expect(find.text('28g'), findsOneWidget);
     expect(find.textContaining('≈'), findsOneWidget);
+    await tester.tap(find.textContaining('≈'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(card).height, closed);
     expect(tester.takeException(), isNull);
   });
 

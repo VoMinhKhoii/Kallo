@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/calm_tokens.dart';
+import '../../../theme/kallo_theme.dart';
 import '../../logic/display_format.dart';
 import '../../logic/text_fit/meal_title_fit.dart';
 import '../../logic/macro_composition.dart';
@@ -146,9 +147,11 @@ class MealBlock extends StatelessWidget {
             ],
           ),
         if (middle != null) middle!,
-        const SizedBox(height: 8),
+        SizedBox(
+          height: compactNutrition ? KalloSpacing.sp3 : KalloSpacing.sp2,
+        ),
         CompositionBar.compact(segments: segments),
-        const SizedBox(height: 6),
+        SizedBox(height: compactNutrition ? KalloSpacing.sp2 : 6),
         // ONE spacing rule for every placement: the legend's entries are
         // distributed across the row, so each sits in equal space. The old
         // mix — fixed 14pt gaps clustering the macros at the left, then a

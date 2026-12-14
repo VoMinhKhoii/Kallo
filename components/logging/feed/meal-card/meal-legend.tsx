@@ -57,7 +57,7 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
   const composition = compositionFromGrams(grams);
   const kcal = nutrition.caloriesKcal;
   return (
-    <div className="mt-2 space-y-1.5 font-sans-display text-kallo-text tabular-nums">
+    <div className="mt-3 space-y-2 font-sans-display text-kallo-text tabular-nums">
       {composition.totalKcal > 0 && (
         <CompositionBar variant="compact" segments={composition.segments} />
       )}

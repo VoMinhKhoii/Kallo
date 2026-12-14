@@ -160,6 +160,7 @@ class _PersistedMealCardState extends ConsumerState<PersistedMealCard>
               child: PersistedMealCardContent(
                 meal: meal,
                 details: details,
+                expanded: !_collapsed,
                 curvedExpand: _curvedExpand,
                 onToggle: _toggle,
                 borderRadius: radius,
