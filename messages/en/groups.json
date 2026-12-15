@@ -131,7 +131,7 @@
     "tabAddFriend": "Add friend",
     "tabCreateGroup": "Create group",
     "shareLink": "Share link",
-    "shareError": "Couldn't share the link. You can still copy it.",
+    "shareError": "Couldn't share the link.",
     "yourLink": "Your invite link",
     "editLink": "Edit link",
     "hint": "Anyone with this link can connect with you.",

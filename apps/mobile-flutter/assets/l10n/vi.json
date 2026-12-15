@@ -1753,7 +1753,7 @@
       "appearError": "Không thể cập nhật tên của bạn",
       "appearFallback": "Đặt tên hiển thị",
       "shareLink": "Chia sẻ liên kết",
-      "shareError": "Không thể chia sẻ liên kết. Bạn vẫn có thể sao chép liên kết."
+      "shareError": "Không thể chia sẻ liên kết."
     },
     "circle": {
       "title": "Vòng kết nối ({count})",
