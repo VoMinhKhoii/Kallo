@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
   render,
@@ -7,6 +8,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import { friendsKeys } from '@/lib/domain/social/query-keys';
 import { CircleList } from '../circle-list';
 import { CreateGroupForm } from '../create-group-form';
 import { InviteLinkSection } from '../invite-link-section';
@@ -25,10 +27,10 @@ const friends = ['Mai', 'Linh', 'An'].map((name, i) => ({
     displayName: name,
   },
 }));
-vi.mock('@/hooks/social/circle/use-friends', () => ({
-  useFriends: () => ({ data: friends }),
-  useRemoveFriend: () => ({ mutate: remove }),
-  useBlockFriend: () => ({ mutate: block }),
+vi.mock('@/lib/domain/social/circle-client', () => ({
+  fetchFriends: async () => friends,
+  removeFriend: remove,
+  blockFriend: block,
 }));
 vi.mock('@/hooks/social/circle/use-chat-groups', () => ({
   useCreateChatGroup: () => ({ mutate: create }),
@@ -37,6 +39,14 @@ vi.mock('@/hooks/profile/use-profile', () => ({
   useMyProfile: () => ({ data: { handle: 'minh' } }),
   useSaveProfile: () => ({}),
 }));
+
+function renderWithFriends(ui: React.ReactElement) {
+  const client = new QueryClient();
+  client.setQueryData(friendsKeys.all, friends);
+  return render(
+    <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+  );
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -48,19 +58,30 @@ it.each([
   ['block', block],
 ] as const)('confirms %s for the intended friend', async (verb, mutate) => {
   const user = userEvent.setup();
-  render(<CircleList />);
+  renderWithFriends(<CircleList />);
+  mutate.mockRejectedValueOnce(new Error('Network unavailable'));
   const menuButton = screen.getAllByRole('button', { name: 'more' })[1];
-  for (const choice of ['cancel', verb]) {
+  const openDialog = async () => {
     await user.click(menuButton);
     await user.click(await screen.findByRole('menuitem', { name: verb }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(mutate).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: choice }));
-    if (choice === 'cancel')
-      await waitFor(() => expect(menuButton).toHaveFocus());
-  }
+    return screen.findByRole('alertdialog');
+  };
+  const first = await openDialog();
+  await user.click(within(first).getByRole('button', { name: 'cancel' }));
+  await waitFor(() => expect(menuButton).toHaveFocus());
+  expect(mutate).not.toHaveBeenCalled();
+
+  const dialog = await openDialog();
+  const button = within(dialog).getByRole('button', { name: verb });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(button).toBeDisabled();
+  await waitFor(() => expect(button).toBeEnabled());
   expect(mutate).toHaveBeenCalledTimes(1);
-  expect(mutate).toHaveBeenCalledWith('id-Linh', expect.any(Object));
+  expect(mutate).toHaveBeenCalledWith('id-Linh');
+  await user.click(button);
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(mutate).toHaveBeenCalledTimes(2);
 });
 
 it('shares the localized link and does not copy on dismissal', async () => {
@@ -80,7 +101,7 @@ it('shares the localized link and does not copy on dismissal', async () => {
 
 it('keeps only selected friends across searches and submits once', async () => {
   const user = userEvent.setup();
-  render(<CreateGroupForm onCreated={vi.fn()} />);
+  renderWithFriends(<CreateGroupForm onCreated={vi.fn()} />);
   expect(screen.queryByRole('button', { name: 'An' })).toBeNull();
   const submit = screen.getByRole('button', { name: 'submit' });
   expect(submit).toBeDisabled();

@@ -33,10 +33,12 @@ export function FriendActions({ profile }: FriendActionsProps) {
   const block = useBlockFriend();
   const remove = useRemoveFriend();
   const blocking = action === 'block';
-  const pending = block.isPending || remove.isPending;
+  const [pending, setPending] = useState(false);
   const confirm = () => {
+    setPending(true);
     const mutation = blocking ? block : remove;
     mutation.mutate(profile.userId, {
+      onSettled: () => setPending(false),
       onSuccess: () => {
         setAction(null);
         toast.success(blocking ? wall('blocked') : t('removed', { name }));
