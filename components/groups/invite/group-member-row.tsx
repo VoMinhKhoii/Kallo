@@ -5,6 +5,8 @@ import type { CircleMember } from '@/lib/actions/groups/types';
 import { cn } from '@/lib/core/ui/cn';
 import { labelFor, ProfileIdentity } from './profile-identity';
 
+export const GROUP_MEMBER_ROW_HEIGHT = 56;
+
 export function GroupMemberRow({
   member,
   isSelected,
@@ -24,8 +26,9 @@ export function GroupMemberRow({
         onClick={onToggle}
         aria-pressed={isSelected}
         aria-label={labelFor(member.profile)}
+        style={{ minHeight: GROUP_MEMBER_ROW_HEIGHT }}
         className={cn(
-          'flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-kallo-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-inset disabled:opacity-50',
+          'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-kallo-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-inset disabled:opacity-50',
           isSelected && 'bg-kallo-hover font-semibold'
         )}
       >

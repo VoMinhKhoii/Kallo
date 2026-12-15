@@ -13,7 +13,7 @@ import { useCreateChatGroup } from '@/hooks/social/circle/use-chat-groups';
 import { useFriends } from '@/hooks/social/circle/use-friends';
 import { CIRCLE_CAST } from '@/lib/brand/illustrations/casts/circle';
 import { ApiError } from '@/lib/core/errors/client';
-import { GroupMemberRow } from './group-member-row';
+import { GROUP_MEMBER_ROW_HEIGHT, GroupMemberRow } from './group-member-row';
 import { labelFor } from './profile-identity';
 
 const GROUP_NAME_MAX_LENGTH = 60;
@@ -68,6 +68,8 @@ export function CreateGroupForm({
     });
   };
 
+  const listHeight =
+    friends.length * GROUP_MEMBER_ROW_HEIGHT + (friends.length - 1) * 4;
   const canSubmit =
     name.trim().length > 0 &&
     memberUserIds.length > 0 &&
@@ -157,7 +159,7 @@ export function CreateGroupForm({
           />
         </div>
         <div
-          style={{ height: `min(32dvh, ${friends.length * 60 - 4}px)` }}
+          style={{ height: `min(32dvh, ${listHeight}px)` }}
           className="overflow-y-auto"
         >
           {filtered.length === 0 ? (

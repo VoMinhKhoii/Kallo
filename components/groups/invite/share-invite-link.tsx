@@ -16,6 +16,8 @@ export function ShareInviteLink({ handle, onEdit }: ShareInviteLinkProps) {
   const locale = useLocale();
   const [copied, setCopied] = useState(false);
 
+  const copyIcon = copied ? <Check /> : <Copy />;
+  const copyLabel = copied ? t('copied') : t('copy');
   const canShare =
     typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
@@ -70,9 +72,9 @@ export function ShareInviteLink({ handle, onEdit }: ShareInviteLinkProps) {
             size="icon"
             className="size-11 rounded-xl text-kallo-text-muted hover:bg-kallo-hover"
             onClick={copy}
-            aria-label={copied ? t('copied') : t('copy')}
+            aria-label={copyLabel}
           >
-            {copied ? <Check /> : <Copy />}
+            {copyIcon}
           </Button>
         )}
       </div>
@@ -82,22 +84,8 @@ export function ShareInviteLink({ handle, onEdit }: ShareInviteLinkProps) {
         className="mt-1.5 h-11 w-full rounded-xl bg-kallo-btn text-kallo-btn-ink hover:bg-kallo-btn/90"
         onClick={canShare ? share : copy}
       >
-        {canShare ? (
-          <>
-            <Share />
-            {t('shareLink')}
-          </>
-        ) : copied ? (
-          <>
-            <Check />
-            {t('copied')}
-          </>
-        ) : (
-          <>
-            <Copy />
-            {t('copy')}
-          </>
-        )}
+        {canShare ? <Share /> : copyIcon}
+        {canShare ? t('shareLink') : copyLabel}
       </Button>
     </div>
   );
