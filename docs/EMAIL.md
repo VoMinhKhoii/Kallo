@@ -27,6 +27,17 @@ tree and outside next-intl's request scope, so copy lives inline in the
 template file as a `Record<'en' | 'vi', …>` and colours are literal hex (email
 clients have no CSS variables — the same constraint the Satori OG route has).
 
+All built-in templates share a single adaptive card. The transparent wordmarks
+in `public/email/` sit inside the card with empty alt text to keep the inbox
+snippet clean. The support address and website sit below the card. Codes and
+draw numbers use lining figures with system fallbacks.
+
+Launch, prize and mission mail read `user_profiles.preferred_locale` and
+`public_profiles.display_name` when the scheduler claims the email. English is
+the default. The optional `{{greeting}}` variable includes punctuation. Blank
+names and email addresses produce “Hi,” or “Chào bạn,”. Waitlist emails use
+the signup language and a generic greeting. Admin alerts stay in English.
+
 ## The provider
 
 `client.ts` POSTs to
@@ -153,10 +164,10 @@ GoTrue keeps the redirect, i.e. while it is on the Redirect URLs allow-list
 Every note says the code or link expires in **10 minutes**: Supabase's
 `otp_expiry` must be 600 s (dashboard → Authentication → Providers → Email).
 
-Locale comes from the `next` parameter the app embeds in `emailRedirectTo`,
-resolved through the same `localeFromNext` / `safeNextPath` helpers the auth
-routes use. A caller that passes no locale-prefixed `next` gets English. Both
-apps pass one on every code request (`emailCodeRedirect`, web and Flutter).
+For existing accounts the signed user ID selects the saved EN or VI profile
+language. A missing preference, failed lookup or timeout after 150 ms falls
+back to the locale in the redirect’s `next` parameter and then English. Signup
+and invite skip the lookup. Auth messages never include the display name.
 
 ### Rollback
 

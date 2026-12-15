@@ -4,6 +4,7 @@ import {
   type EmailLocale,
   escapeHtml,
   fallbackLink,
+  greeting,
   muted,
   paragraph,
   renderLayout,
@@ -33,7 +34,7 @@ const EN: Record<AuthLinkKind, Copy> = {
   confirm: {
     subject: 'Confirm your Kallo account',
     heading: 'Confirm your email',
-    body: "You're one tap from tracking Vietnamese meals without the guesswork. Confirm this address to finish setting up your account.",
+    body: 'Confirm this address to finish setting up your account.',
     cta: 'Confirm my email',
     note: 'This link expires in 10 minutes and can only be used once.',
   },
@@ -64,7 +65,7 @@ const VI: Record<AuthLinkKind, Copy> = {
   confirm: {
     subject: 'Xác nhận tài khoản Kallo của bạn',
     heading: 'Xác nhận email của bạn',
-    body: 'Chỉ một bước nữa là bạn có thể theo dõi bữa ăn Việt mà không phải đoán. Xác nhận địa chỉ này để hoàn tất tài khoản.',
+    body: 'Xác nhận địa chỉ email này để hoàn tất việc tạo tài khoản Kallo.',
     cta: 'Xác nhận email',
     note: 'Liên kết hết hạn sau 10 phút và chỉ dùng được một lần.',
   },
@@ -127,6 +128,7 @@ export function authLinkEmail({
     locale,
     copy.heading,
     [
+      paragraph(greeting(locale)),
       paragraph(escapeHtml(copy.body)),
       button(copy.cta, url),
       muted(escapeHtml(copy.note)),
@@ -136,6 +138,8 @@ export function authLinkEmail({
 
   const text = renderText(locale, [
     copy.heading,
+    '',
+    greeting(locale),
     '',
     copy.body,
     '',
