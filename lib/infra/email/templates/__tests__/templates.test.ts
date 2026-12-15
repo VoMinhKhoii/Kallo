@@ -38,6 +38,7 @@ describe('auth link emails', () => {
     expectWellFormed(message);
     expect(message.html).toContain('token_hash=abc123&amp;type=email');
     expect(message.text).toContain(URL);
+    expect(message.text).toContain(locale === 'vi' ? 'Chào bạn,' : 'Hi,');
     expect(message.html).toContain(`<html lang="${locale}"`);
   });
 
@@ -76,6 +77,10 @@ describe('auth otp email', () => {
   )('renders the code for %s/%s', (locale, kind) => {
     const message = authOtpEmail(locale, '123456', kind);
     expectWellFormed(message);
+    expect(message.html).not.toContain('<h1');
+    expect(message.text.startsWith(locale === 'vi' ? 'Chào bạn,' : 'Hi,')).toBe(
+      true
+    );
     expect(message.html).toContain('123456');
     expect(message.text).toContain('123456');
     expect(message.html).toContain(`<html lang="${locale}"`);

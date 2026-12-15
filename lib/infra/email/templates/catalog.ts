@@ -29,6 +29,13 @@ const CODE: TemplateVariable = {
   description: 'The 6-digit code the person types in Kallo',
 };
 
+const GREETING: TemplateVariable = {
+  name: 'greeting',
+  required: false,
+  description:
+    'Localized greeting with punctuation. Uses the display name when available.',
+};
+
 const LINK: TemplateVariable = {
   name: 'url',
   required: true,
@@ -104,6 +111,7 @@ export const EMAIL_TEMPLATE_CATALOG: Record<
     description:
       'Welcome + lucky number. Sent by the launch engine once an account is enrolled, within 15 minutes of sign-up.',
     variables: [
+      GREETING,
       {
         name: 'lucky_number',
         required: true,
@@ -120,38 +128,51 @@ export const EMAIL_TEMPLATE_CATALOG: Record<
       launchWelcomeEmail(locale, {
         luckyNumber: value(vars, 'lucky_number'),
         missionDetails: value(vars, 'mission_details'),
+        greeting: vars.greeting,
       }),
   },
   launch_prize: {
     description:
       'Prize winner. Sent within 15 minutes after an admin grants the 30-day prize.',
-    variables: [],
-    render: (locale) => launchPrizeEmail(locale),
+    variables: [GREETING],
+    render: (locale, vars) => launchPrizeEmail(locale, vars.greeting),
   },
   mission_complete_log_meals: {
     description:
       'Mission 1 complete. Logging 3 meals on each of 2 days earns 7 days of Premium.',
-    variables: [],
-    render: (locale) => missionCompleteEmail(locale, 'log_meals'),
+    variables: [GREETING],
+    render: (locale, vars) =>
+      missionCompleteEmail(locale, 'log_meals', vars.greeting),
   },
   mission_complete_invite_friends: {
     description:
       'Mission 2 complete. Two friends accepting Circle invites earns 7 days of Premium.',
-    variables: [],
-    render: (locale) => missionCompleteEmail(locale, 'invite_friends'),
+    variables: [GREETING],
+    render: (locale, vars) =>
+      missionCompleteEmail(locale, 'invite_friends', vars.greeting),
   },
   mission_reminder_log_meals: {
     description:
       'Mission 1 reminder. Sent when 2 days or less are left and the mission is not done.',
-    variables: [DEADLINE],
+    variables: [DEADLINE, GREETING],
     render: (locale, vars) =>
-      missionReminderEmail(locale, 'log_meals', value(vars, 'deadline')),
+      missionReminderEmail(
+        locale,
+        'log_meals',
+        value(vars, 'deadline'),
+        vars.greeting
+      ),
   },
   mission_reminder_invite_friends: {
     description:
       'Mission 2 reminder. Sent when 2 days or less are left and the mission is not done.',
-    variables: [DEADLINE],
+    variables: [DEADLINE, GREETING],
     render: (locale, vars) =>
-      missionReminderEmail(locale, 'invite_friends', value(vars, 'deadline')),
+      missionReminderEmail(
+        locale,
+        'invite_friends',
+        value(vars, 'deadline'),
+        vars.greeting
+      ),
   },
 };
