@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The calorie dial: what was eaten, "Kcal eaten" on the tips, and what is
-/// left (or how far over) under the legs (`calorie-dial.tsx`, `gauge-lines.ts`).
 struct CalorieDialView: View {
   let radius: Double
   let day: TodaySnapshot
@@ -11,15 +9,15 @@ struct CalorieDialView: View {
   var signInBelow = true
 
   var body: some View {
-    let format = WidgetFormat(day.locale)
     let m = GaugeReadout.calorieLines(radius)
+    let unit = day.showRemaining ? day.copy.kcalRemaining : day.copy.kcalEaten
     let long = GaugeReadout.fitsUnit(
-      width: WidgetFont.width(day.copy.kcalEaten, regular: m[1].size), radius: radius)
+      width: WidgetFont.width(unit, regular: m[1].size), radius: radius)
     let wording =
       day.signedIn
-      ? CalorieWording(
-        eaten: day.eaten.kcal, target: day.target.kcal,
-        atLeast: day.floors.contains("kcal"), long: long, copy: day.copy, format: format)
+      ? CalorieWording(day: day, long: long) {
+        WidgetFont.width($0, regular: m[2].size) <= radius * 2
+      }
       : CalorieWording.signedOut(long: long, signInBelow: signInBelow, copy: day.copy)
     GaugeDialView(
       radius: radius,
@@ -38,9 +36,6 @@ struct CalorieDialView: View {
   }
 }
 
-/// The calorie dial's three lines, worded as the app's `CalorieDial` does for
-/// the "eaten" framing: the figure is what was eaten, and the detail under the
-/// arc says what is left — or, past target, by how much it went over.
 struct CalorieWording: Equatable {
   let figure: String
   let unit: String
@@ -72,18 +67,27 @@ struct CalorieWording: Equatable {
     self.isOver = isOver
   }
 
-  init(eaten: Int, target: Int, atLeast: Bool, long: Bool,
-       copy: TodaySnapshot.Copy, format: WidgetFormat) {
+  init(day: TodaySnapshot, long: Bool, fitsDetail: (String) -> Bool) {
+    let copy = day.copy
+    let format = WidgetFormat(day.locale)
+    let atLeast = day.floors.contains("kcal")
     // A floor on what was eaten (or over) is a ceiling on what is left.
-    let eatenText = (atLeast ? "≥" : "") + format.count(eaten)
-    let targetText = format.count(target)
-    let left = target - eaten
-    figure = eatenText
+    let eatenText = (atLeast ? "≥" : "") + format.count(day.eaten.kcal)
+    let targetText = format.count(day.target.kcal)
+    let left = day.target.kcal - day.eaten.kcal
+    let fraction = ["logged": eatenText, "target": targetText]
     isOver = left < 0
+    if day.showRemaining {
+      figure = (atLeast ? "≤" : "") + format.count(max(0, left))
+      unit = long ? copy.kcalRemaining : copy.remainingShort
+      let logged = WidgetFormat.fill(copy.loggedOfTarget, fraction)
+      detail = fitsDetail(logged) ? logged : WidgetFormat.fill(copy.fraction, fraction)
+      return
+    }
+    figure = eatenText
     guard long else {
-      // The short dial's detail is the bare fraction for every state.
       unit = copy.eatenShort
-      detail = WidgetFormat.fill(copy.fraction, ["logged": eatenText, "target": targetText])
+      detail = WidgetFormat.fill(copy.fraction, fraction)
       return
     }
     unit = copy.kcalEaten

@@ -24,6 +24,7 @@ data class TodaySnapshot(
   /** "en" or "vi": the language chosen in Kallo, not the phone's. */
   val locale: String,
   val signedIn: Boolean,
+  val showRemaining: Boolean,
   val target: Macros,
   val eaten: Macros,
   /** Totals that left out a meal's unknown value. Each reads as a floor ("≥"). */
@@ -45,6 +46,9 @@ data class TodaySnapshot(
   data class Copy(
     val kcalEaten: String,
     val eatenShort: String,
+    val kcalRemaining: String,
+    val remainingShort: String,
+    val loggedOfTarget: String,
     /** "{left}/{target} left" */
     val leftOfTarget: String,
     /** "{over} over {target}" */
@@ -76,7 +80,7 @@ data class TodaySnapshot(
      * Bumped when the shape changes; a widget reading another version shows
      * nothing rather than guessing.
      */
-    const val VERSION = 1
+    const val VERSION = 2
 
     /**
      * `yyyy-MM-dd` for [millis] in the phone's time zone, on the Gregorian
@@ -103,6 +107,7 @@ data class TodaySnapshot(
         date = o.getString("date"),
         locale = o.getString("locale"),
         signedIn = o.getBoolean("signedIn"),
+        showRemaining = o.getBoolean("showRemaining"),
         target = macros(o.getJSONObject("target")),
         eaten = macros(o.getJSONObject("eaten")),
         floors = List(floors.length()) { floors.getString(it) },
@@ -113,6 +118,9 @@ data class TodaySnapshot(
         copy = Copy(
           kcalEaten = c.getString("kcalEaten"),
           eatenShort = c.getString("eatenShort"),
+          kcalRemaining = c.getString("kcalRemaining"),
+          remainingShort = c.getString("remainingShort"),
+          loggedOfTarget = c.getString("loggedOfTarget"),
           leftOfTarget = c.getString("leftOfTarget"),
           overTargetBy = c.getString("overTargetBy"),
           fraction = c.getString("fraction"),
