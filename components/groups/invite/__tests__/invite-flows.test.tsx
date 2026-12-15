@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CircleList } from '../circle-list';
@@ -43,12 +49,15 @@ it.each([
 ] as const)('confirms %s for the intended friend', async (verb, mutate) => {
   const user = userEvent.setup();
   render(<CircleList />);
+  const menuButton = screen.getAllByRole('button', { name: 'more' })[1];
   for (const choice of ['cancel', verb]) {
-    await user.click(screen.getAllByRole('button', { name: 'more' })[1]);
+    await user.click(menuButton);
     await user.click(await screen.findByRole('menuitem', { name: verb }));
     const dialog = await screen.findByRole('alertdialog');
     expect(mutate).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: choice }));
+    if (choice === 'cancel')
+      await waitFor(() => expect(menuButton).toHaveFocus());
   }
   expect(mutate).toHaveBeenCalledTimes(1);
   expect(mutate).toHaveBeenCalledWith('id-Linh', expect.any(Object));

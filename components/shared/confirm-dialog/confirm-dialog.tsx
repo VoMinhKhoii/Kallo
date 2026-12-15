@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
-import type { MouseEvent, ReactNode } from 'react';
+import type { MouseEvent, ReactNode, RefObject } from 'react';
 import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
 import {
   AlertDialog,
@@ -18,6 +18,7 @@ import { cn } from '@/lib/core/ui/cn';
 interface ConfirmDialogProps {
   /** The control that opens it. Omit when `open` is driven by the caller. */
   trigger?: ReactNode;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   title: string;
@@ -51,6 +52,7 @@ interface ConfirmDialogProps {
  */
 export function ConfirmDialog({
   trigger,
+  returnFocusRef,
   open,
   onOpenChange,
   title,
@@ -70,6 +72,11 @@ export function ConfirmDialog({
       ) : null}
       <AlertDialogContent
         className={cn(dialogShell.card, 'gap-5 p-[22px] sm:max-w-md')}
+        onCloseAutoFocus={(event) => {
+          if (!returnFocusRef?.current) return;
+          event.preventDefault();
+          returnFocusRef.current.focus();
+        }}
         onEscapeKeyDown={(event) => {
           if (pending) event.preventDefault();
         }}

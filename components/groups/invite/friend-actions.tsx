@@ -2,7 +2,7 @@
 
 import { Ellipsis } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ export function FriendActions({ profile }: FriendActionsProps) {
   const wall = useTranslations('groups.wall');
   const common = useTranslations('common');
   const name = labelFor(profile);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const [action, setAction] = useState<'block' | 'remove' | null>(null);
   const block = useBlockFriend();
   const remove = useRemoveFriend();
@@ -49,6 +50,7 @@ export function FriendActions({ profile }: FriendActionsProps) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            ref={menuTrigger}
             type="button"
             variant="ghost"
             size="icon"
@@ -74,6 +76,7 @@ export function FriendActions({ profile }: FriendActionsProps) {
         </DropdownMenuContent>
       </DropdownMenu>
       <ConfirmDialog
+        returnFocusRef={menuTrigger}
         open={action !== null}
         onOpenChange={(open) => {
           if (!open && !pending) setAction(null);
