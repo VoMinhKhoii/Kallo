@@ -14,13 +14,13 @@ import 'group_person_row.dart';
 /// them to its shape.
 class GroupRowsCard extends StatelessWidget {
   const GroupRowsCard({
-    required this.label,
+    this.label,
     required this.rows,
     this.labelTrailing,
     super.key,
   });
 
-  final String label;
+  final String? label;
 
   /// A marker at the label's end (the Premium chip).
   final Widget? labelTrailing;
@@ -32,20 +32,21 @@ class GroupRowsCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            KalloSpacing.sp4,
-            0,
-            KalloSpacing.sp4,
-            KalloSpacing.sp1_5,
+        if (label case final heading?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              KalloSpacing.sp4,
+              0,
+              KalloSpacing.sp4,
+              KalloSpacing.sp1_5,
+            ),
+            child: Row(
+              children: [
+                Expanded(child: Text(heading, style: kGroupLabel())),
+                if (labelTrailing case final marker?) marker,
+              ],
+            ),
           ),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: kGroupLabel())),
-              if (labelTrailing case final marker?) marker,
-            ],
-          ),
-        ),
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: ShapeDecoration(

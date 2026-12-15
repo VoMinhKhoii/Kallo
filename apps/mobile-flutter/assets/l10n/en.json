@@ -1757,7 +1757,8 @@
       "appearSaved": "Display name updated",
       "appearError": "Couldn't update your name",
       "appearFallback": "Set a display name",
-      "shareLink": "Share link"
+      "shareLink": "Share link",
+      "shareError": "Couldn't share the link. You can still copy it."
     },
     "circle": {
       "title": "Your circle ({count})",

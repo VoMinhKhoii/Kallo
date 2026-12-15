@@ -1,6 +1,6 @@
 'use client';
 
-import { Search } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import { CircleError } from '@/components/groups/circle-error';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCreateChatGroup } from '@/hooks/social/circle/use-chat-groups';
 import { useFriends } from '@/hooks/social/circle/use-friends';
 import { CIRCLE_CAST } from '@/lib/brand/illustrations/casts/circle';
@@ -17,26 +18,30 @@ import { labelFor } from './profile-identity';
 
 const GROUP_NAME_MAX_LENGTH = 60;
 
-/**
- * Group-creation form: name + a multi-select of the actor's accepted
- * friends — the only member source (no invite-link path for groups yet,
- * matching createChatGroup's backend contract).
- */
+interface CreateGroupFormProps {
+  onCreated: () => void;
+  onAddFriend?: () => void;
+}
 export function CreateGroupForm({
   onCreated,
   onAddFriend,
-}: {
-  onCreated: () => void;
-  onAddFriend?: () => void;
-}) {
+}: CreateGroupFormProps) {
   const t = useTranslations('groups.createGroup');
+  const info = useTranslations('groups.info');
   const tLimit = useTranslations('groups.circleLimit');
-  const { data: members = [], isError, isFetching, refetch } = useFriends();
+  const {
+    data: members = [],
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useFriends();
   const createGroup = useCreateChatGroup();
   const [name, setName] = useState('');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
+  if (isLoading) return <Skeleton className="h-64 rounded-xl" />;
   if (isError) {
     return (
       <CircleError
@@ -48,6 +53,9 @@ export function CreateGroupForm({
   }
 
   const friends = members.filter((m) => m.status === 'accepted');
+  const memberUserIds = friends
+    .map((friend) => friend.profile.userId)
+    .filter((id) => selected.has(id));
   const filtered = friends.filter((m) =>
     labelFor(m.profile).toLowerCase().includes(query.trim().toLowerCase())
   );
@@ -55,27 +63,23 @@ export function CreateGroupForm({
   const toggle = (userId: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(userId)) {
-        next.delete(userId);
-      } else {
-        next.add(userId);
-      }
+      if (!next.delete(userId)) next.add(userId);
       return next;
     });
   };
 
   const canSubmit =
-    name.trim().length > 0 && selected.size > 0 && !createGroup.isPending;
+    name.trim().length > 0 &&
+    memberUserIds.length > 0 &&
+    !createGroup.isPending;
 
   const submit = () => {
     if (!canSubmit) return;
     createGroup.mutate(
-      { name: name.trim(), memberUserIds: [...selected] },
+      { name: name.trim(), memberUserIds },
       {
         onSuccess: () => {
           toast.success(t('created'));
-          setName('');
-          setSelected(new Set());
           onCreated();
         },
         // Backstop only — CircleAddMenu gates the entry point. A cap that
@@ -91,71 +95,82 @@ export function CreateGroupForm({
     );
   };
 
+  if (friends.length === 0) {
+    return (
+      <SurfaceState
+        action={
+          onAddFriend ? (
+            <Button type="button" onClick={onAddFriend} size="sm" variant="ink">
+              {t('addFriendCta')}
+            </Button>
+          ) : undefined
+        }
+        cast={CIRCLE_CAST}
+        compact
+        kind="empty"
+        subtitle={t('noFriends')}
+        title={t('emptyTitle')}
+      />
+    );
+  }
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <label
           htmlFor="group-name"
-          className="px-1 font-medium font-sans-display text-[10px] text-kallo-text-muted uppercase tracking-[0.08em]"
+          className="block font-medium text-kallo-text text-sm"
         >
           {t('nameLabel')}
         </label>
         <Input
           id="group-name"
           value={name}
+          disabled={createGroup.isPending}
           onChange={(event) => setName(event.target.value)}
           placeholder={t('namePlaceholder')}
           maxLength={GROUP_NAME_MAX_LENGTH}
           autoComplete="off"
-          className="border-kallo-border bg-card font-sans-display text-kallo-text"
+          className="h-11 rounded-xl border-kallo-border bg-card text-kallo-text"
         />
       </div>
-
-      {friends.length === 0 ? (
-        <SurfaceState
-          action={
-            onAddFriend ? (
-              <Button onClick={onAddFriend} size="sm" variant="ink">
-                {t('addFriendCta')}
-              </Button>
-            ) : undefined
-          }
-          cast={CIRCLE_CAST}
-          compact
-          kind="empty"
-          subtitle={t('noFriends')}
-          title={t('emptyTitle')}
-        />
-      ) : (
-        <div className="space-y-3">
-          <div className="relative">
-            <Search className="absolute top-1/2 left-3 size-icon-inline -translate-y-1/2 text-kallo-text-muted" />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('searchPlaceholder')}
-              autoComplete="off"
-              className="border-kallo-border bg-card pl-9 font-sans-display text-kallo-text"
-            />
-          </div>
-
-          <p className="flex items-center justify-between px-1 font-medium font-sans-display text-[10px] text-kallo-text-muted uppercase tracking-[0.08em]">
-            <span>{t('suggested')}</span>
-            {selected.size > 0 && (
-              <span>{t('membersCount', { count: selected.size })}</span>
-            )}
-          </p>
-
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span className="font-medium text-kallo-text">
+            {t('membersLabel')}
+          </span>
+          <span aria-live="polite" className="text-kallo-text-muted">
+            {t('membersCount', { count: memberUserIds.length })}
+          </span>
+        </div>
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="absolute top-1/2 left-3 size-icon-inline -translate-y-1/2 text-kallo-text-muted"
+          />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label={info('searchPlaceholder')}
+            placeholder={info('searchPlaceholder')}
+            autoComplete="off"
+            className="h-11 rounded-xl border-kallo-border bg-card pl-9 text-kallo-text"
+          />
+        </div>
+        <div
+          style={{ height: `min(32dvh, ${friends.length * 60 - 4}px)` }}
+          className="overflow-y-auto"
+        >
           {filtered.length === 0 ? (
-            <p className="px-1 py-2 font-sans-display text-[12px] text-kallo-text-muted">
+            <p className="py-3 text-center text-kallo-text-muted text-sm">
               {t('noMatches')}
             </p>
           ) : (
-            <ul className="max-h-[38vh] overflow-y-auto">
+            <ul className="space-y-1">
               {filtered.map((member) => (
                 <GroupMemberRow
                   key={member.friendshipId}
                   member={member}
+                  disabled={createGroup.isPending}
                   isSelected={selected.has(member.profile.userId)}
                   onToggle={() => toggle(member.profile.userId)}
                 />
@@ -163,16 +178,16 @@ export function CreateGroupForm({
             </ul>
           )}
         </div>
-      )}
-
-      <button
+      </div>
+      <Button
         type="button"
         onClick={submit}
         disabled={!canSubmit}
-        className="inline-flex w-full items-center justify-center rounded-xl bg-kallo-btn px-4 py-2.5 font-medium font-sans-display text-[13px] text-kallo-btn-ink transition-colors hover:bg-kallo-btn/90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-11 w-full rounded-xl"
       >
+        {createGroup.isPending && <Loader2 className="animate-spin" />}
         {createGroup.isPending ? t('creating') : t('submit')}
-      </button>
+      </Button>
     </div>
   );
 }

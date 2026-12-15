@@ -130,6 +130,8 @@
     "title": "Mời vào vòng kết nối",
     "tabAddFriend": "Thêm bạn",
     "tabCreateGroup": "Tạo nhóm",
+    "shareLink": "Chia sẻ liên kết",
+    "shareError": "Không thể chia sẻ liên kết. Bạn vẫn có thể sao chép liên kết.",
     "yourLink": "Liên kết mời của bạn",
     "editLink": "Sửa liên kết",
     "hint": "Bất kỳ ai có liên kết này đều có thể kết nối với bạn.",
@@ -195,6 +197,12 @@
     "collapse": "Thu gọn thông tin nhóm"
   },
   "circle": {
+    "more": "Tuỳ chọn cho {name}",
+    "blockTitle": "Chặn {name}?",
+    "blockBody": "Họ sẽ bị xoá khỏi vòng kết nối, và hai bạn sẽ không còn thấy bữa ăn, trả lời hay bài đăng trong nhóm của nhau. Họ sẽ không được thông báo.",
+    "removeTitle": "Xoá {name}?",
+    "removeBody": "Hai bạn sẽ không còn thấy bữa ăn của nhau. Liên kết của bạn sẽ không kết nối lại với họ. Để kết nối lại, hãy chấp nhận liên kết mời của họ.",
+    "removed": "Đã xoá {name} khỏi vòng kết nối",
     "title": "Vòng kết nối ({count})",
     "empty": "Chia sẻ liên kết để mời ai đó vào vòng kết nối.",
     "remove": "Xoá",

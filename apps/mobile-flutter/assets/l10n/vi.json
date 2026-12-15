@@ -1754,7 +1754,8 @@
       "appearSaved": "Đã cập nhật tên hiển thị",
       "appearError": "Không thể cập nhật tên của bạn",
       "appearFallback": "Đặt tên hiển thị",
-      "shareLink": "Chia sẻ liên kết"
+      "shareLink": "Chia sẻ liên kết",
+      "shareError": "Không thể chia sẻ liên kết. Bạn vẫn có thể sao chép liên kết."
     },
     "circle": {
       "title": "Vòng kết nối ({count})",

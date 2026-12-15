@@ -130,6 +130,8 @@
     "title": "Invite to your circle",
     "tabAddFriend": "Add friend",
     "tabCreateGroup": "Create group",
+    "shareLink": "Share link",
+    "shareError": "Couldn't share the link. You can still copy it.",
     "yourLink": "Your invite link",
     "editLink": "Edit link",
     "hint": "Anyone with this link can connect with you.",
@@ -195,6 +197,12 @@
     "collapse": "Collapse group info"
   },
   "circle": {
+    "more": "More for {name}",
+    "blockTitle": "Block {name}?",
+    "blockBody": "They'll be removed from your circle, and you'll stop seeing each other's meals, replies and group posts. They won't be told.",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "You'll stop seeing each other's meals. Your link won't reconnect them. To reconnect, accept their invite link.",
+    "removed": "Removed {name} from your circle",
     "title": "Your circle ({count})",
     "empty": "Share your link to bring someone into your circle.",
     "remove": "Remove",

@@ -12,6 +12,9 @@ import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/create_group_sheet.dart';
+import 'package:kallo_mobile/features/circle/widgets/invite/add_friend_sheet.dart';
+import 'package:kallo_mobile/features/circle/widgets/manage/more_button.dart';
+import 'package:kallo_mobile/shared/widgets/surface/kallo_button.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_add_page.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_info_sheet.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/thread_feed.dart';
@@ -21,6 +24,7 @@ import 'package:kallo_mobile/models/social/circle.dart';
 
 import 'circle_feed_test_support.dart';
 import '../../l10n_test_loader.dart';
+import '../../app_fonts.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 
 final _groupsRefreshProvider =
@@ -46,6 +50,7 @@ void main() {
           (call) async => call.method == 'getAll' ? <String, Object>{} : null,
         );
     await EasyLocalization.ensureInitialized();
+    await loadAppFonts();
   });
 
   Future<void> pump(
@@ -179,6 +184,73 @@ void main() {
     expect(container.read(circleSelectedViewProvider), 'g1');
   });
 
+  Future<void> openInvite(WidgetTester tester, FakeApiClient api) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pump(
+      tester,
+      Builder(
+        builder:
+            (context) => TextButton(
+              onPressed: () => showAddFriendSheet(context),
+              child: const Text('Open'),
+            ),
+      ),
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        myCircleProfileProvider.overrideWith(
+          (_) async => const CircleProfile(userId: 'me', handle: 'linh'),
+        ),
+        circleFriendsProvider.overrideWith((_) async => [_friend()]),
+      ],
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('invite link anchors system sharing to its button', (
+    tester,
+  ) async {
+    MethodCall? sent;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('dev.fluttercommunity.plus/share'),
+          (call) async {
+            sent = call;
+            return '';
+          },
+        );
+    await openInvite(tester, FakeApiClient(unexpectedRequest));
+    final button = find.widgetWithText(KalloButton, 'Share link');
+    final rect = tester.getRect(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(sent?.arguments, containsPair('text', endsWith('/en/invite/linh')));
+    expect(sent?.arguments, containsPair('originX', rect.left));
+    expect(sent?.arguments, containsPair('originY', rect.top));
+    expect(sent?.arguments, containsPair('originWidth', rect.width));
+    expect(sent?.arguments, containsPair('originHeight', rect.height));
+  });
+
+  testWidgets('invite removal can be cancelled and requires confirmation', (
+    tester,
+  ) async {
+    final api = FakeApiClient((_) => <String, dynamic>{});
+    await openInvite(tester, api);
+    for (final choice in ['Cancel', 'Remove']) {
+      await tapVisible(tester, find.byType(MoreButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove from circle'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove Mai?'), findsOneWidget);
+      expect(api.requests, isEmpty);
+      await tester.tap(find.text(choice));
+      await tester.pumpAndSettle();
+    }
+    expect(api.requests.single.method, 'DELETE');
+    expect(api.requests.single.body, {'targetUserId': 'u2'});
+  });
+
   testWidgets('create group gates submit and updates selected count', (
     tester,
   ) async {
@@ -189,18 +261,26 @@ void main() {
         circleFriendsProvider.overrideWith((_) async => [_friend()]),
       ],
     );
-    FilledButton submit() => tester.widget(find.byType(FilledButton));
+    KalloButton submit() => tester.widget(find.byType(KalloButton));
 
-    expect(submit().onPressed, isNull);
-    await tester.enterText(find.byType(TextField).first, 'Dinner crew');
+    expect(submit().disabled, isTrue);
+    await tester.enterText(find.byType(EditableText).first, 'Dinner crew');
     await tester.pump();
-    expect(submit().onPressed, isNull);
+    expect(submit().disabled, isTrue);
     expect(find.text('0 selected'), findsOneWidget);
     await tapVisible(tester, find.text('Mai'));
     await tester.pump();
 
     expect(find.text('1 selected'), findsOneWidget);
-    expect(submit().onPressed, isNotNull);
+    expect(submit().disabled, isFalse);
+    await tester.enterText(find.byType(EditableText).last, 'xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('No matches'), findsOneWidget);
+    expect(find.text('1 selected'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).last, '');
+    await tapVisible(tester, find.text('Mai'));
+    await tester.pumpAndSettle();
+    expect(submit().disabled, isTrue);
   });
 
   testWidgets('create group selects the returned group id', (tester) async {
@@ -223,10 +303,10 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(CreateGroupSheet)),
     );
-    await tester.enterText(find.byType(TextField).first, 'Dinner crew');
+    await tester.enterText(find.byType(EditableText).first, 'Dinner crew');
     await tapVisible(tester, find.text('Mai'));
     await tester.pump();
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'Create group'));
+    await tapVisible(tester, find.widgetWithText(KalloButton, 'Create group'));
     await tester.pumpAndSettle();
 
     expect(container.read(circleSelectedViewProvider), 'new-group');
@@ -264,10 +344,10 @@ void main() {
         circleFriendsProvider.overrideWith((_) async => [_friend()]),
       ],
     );
-    await tester.enterText(find.byType(TextField).first, 'Dinner crew');
+    await tester.enterText(find.byType(EditableText).first, 'Dinner crew');
     await tapVisible(tester, find.text('Mai'));
     await tester.pump();
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'Create group'));
+    await tapVisible(tester, find.widgetWithText(KalloButton, 'Create group'));
     await tester.pumpAndSettle();
 
     expect(find.text('PAYWALL'), findsOneWidget);
