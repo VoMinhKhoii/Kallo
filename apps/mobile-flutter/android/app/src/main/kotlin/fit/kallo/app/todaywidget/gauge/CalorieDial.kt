@@ -21,6 +21,7 @@ fun calorieDial(
   maxLineWidth: Double = Double.MAX_VALUE,
 ): GaugeDial {
   val m = GaugeReadout.calorieLines(radius)
+  val drain = day.showRemaining && day.target.kcal > 0
   val unitPaint = type.paint(type.regular, m[1].size, theme.ink)
   val unit = if (day.showRemaining) day.copy.kcalRemaining else day.copy.kcalEaten
   val long = GaugeReadout.fitsUnit(unitPaint.width(unit), radius)
@@ -34,7 +35,8 @@ fun calorieDial(
   return GaugeDial(
     radius = radius,
     progress = if (day.target.kcal > 0) day.eaten.kcal.toDouble() / day.target.kcal else 0.0,
-    fill = theme.accent, track = theme.track, overFill = theme.offTarget,
+    fill = if (drain) theme.track else theme.accent,
+    track = if (drain) theme.accent else theme.track, overFill = theme.offTarget,
     lines = listOf(
       DialLine(wording.figure, m[0], type.paint(type.medium, m[0].size, theme.ink, -0.02 * m[0].size)),
       // Ink, not muted: the word binds UP to the figure it names.

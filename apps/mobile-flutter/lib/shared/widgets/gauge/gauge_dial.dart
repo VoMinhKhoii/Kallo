@@ -41,16 +41,17 @@ class GaugeDial extends StatelessWidget {
     required this.fill,
     required this.primary,
     required this.secondary,
+    this.track,
     this.tertiary,
     this.clampReadout = false,
     this.readoutScale,
     super.key,
   });
 
-  /// Consumed ÷ target. Over 1 the arc simply reads full.
   final double progress;
   final double radius;
   final Color fill;
+  final Color? track;
 
   /// The headline figure.
   final GaugeLine primary;
@@ -143,7 +144,6 @@ class GaugeDial extends StatelessWidget {
       child: Stack(
         alignment: Alignment.topCenter,
         children: [
-          // Positioned, so it does not size the Stack — the Column below does.
           Positioned(
             top: arcTop,
             left: 0,
@@ -153,6 +153,7 @@ class GaugeDial extends StatelessWidget {
                 progress: progress,
                 outerRadius: radius,
                 fill: fill,
+                track: track,
               ),
             ),
           ),

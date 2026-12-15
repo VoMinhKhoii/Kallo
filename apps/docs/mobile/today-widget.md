@@ -31,7 +31,8 @@ signed-in user, locale ────┘   (lib/features/today_widget)       + Wid
   unconfirmed analyses are left out, as the dials leave them out.
 - **Calorie headline.** Snapshot v2 carries `showRemaining` from the app's `calorieFraming` rule.
   Cutting shows kcal left, down to zero, with intake against target underneath. Bulking,
-  maintenance and an unset goal show kcal eaten. The arc tracks intake for every goal.
+  maintenance and an unset goal show kcal eaten. The accent covers the remaining portion
+  for cutting and the eaten portion otherwise. Both keep the over-target cap.
   If a meal has unknown calories, intake is a lower bound (≥) and calories left an upper bound (≤).
 - **A new day.** The widget compares the snapshot's date with its own entry's date. A snapshot
   from an earlier day renders as an empty day with the same targets and headline choice.

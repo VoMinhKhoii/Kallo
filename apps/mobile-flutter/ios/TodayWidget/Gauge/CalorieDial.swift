@@ -10,6 +10,7 @@ struct CalorieDialView: View {
 
   var body: some View {
     let m = GaugeReadout.calorieLines(radius)
+    let drain = day.showRemaining && day.target.kcal > 0
     let unit = day.showRemaining ? day.copy.kcalRemaining : day.copy.kcalEaten
     let long = GaugeReadout.fitsUnit(
       width: WidgetFont.width(unit, regular: m[1].size), radius: radius)
@@ -22,7 +23,8 @@ struct CalorieDialView: View {
     GaugeDialView(
       radius: radius,
       progress: day.target.kcal > 0 ? Double(day.eaten.kcal) / Double(day.target.kcal) : 0,
-      fill: theme.accent, track: theme.track, overFill: theme.offTarget,
+      fill: drain ? theme.track : theme.accent,
+      track: drain ? theme.accent : theme.track, overFill: theme.offTarget,
       lines: [
         .init(text: wording.figure, metrics: m[0], font: WidgetFont.medium(m[0].size),
               color: theme.ink, tracking: -0.02 * m[0].size),
