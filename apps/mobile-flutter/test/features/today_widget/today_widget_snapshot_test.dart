@@ -49,13 +49,25 @@ void main() {
   Map<String, Object?> build(
     List<TodayWidgetMeal> meals, {
     String locale = 'en',
+    LoggingProfile profile = _profile,
   }) => todayWidgetSnapshot(
     date: '2026-11-04',
     locale: locale,
-    profile: _profile,
+    profile: profile,
     meals: meals,
     tr: tr,
   );
+
+  test('only a cutting goal puts remaining calories first', () {
+    for (final goal in ['cutting', 'bulking', 'maintaining', null]) {
+      final profile = LoggingProfile.fromProfileRow('u1', {'goal': goal});
+      final day = build([
+        _meal('a', '2026-11-04T01:12:00Z', kcal: 700),
+      ], profile: profile);
+      expect(day['showRemaining'], goal == 'cutting', reason: '$goal');
+      expect((day['eaten']! as Map)['kcal'], 700);
+    }
+  });
 
   test('totals add the rounded figure each saved meal shows', () {
     final snapshot = build([
@@ -116,6 +128,9 @@ void main() {
       expect(meal['kcal'], '1.863 kcal');
       final copy = snapshot['copy']! as Map;
       expect(copy['kcalEaten'], 'Kcal đã ghi');
+      expect(copy['kcalRemaining'], 'Kcal còn lại');
+      expect(copy['remainingShort'], 'Còn lại');
+      expect(copy['loggedOfTarget'], 'Đã ghi {logged}/{target}');
       expect(copy['leftOfTarget'], 'Còn {left}/{target}');
       expect(copy['fat'], 'Chất béo');
     },
@@ -126,6 +141,9 @@ void main() {
     expect(copy, {
       'kcalEaten': 'Kcal eaten',
       'eatenShort': 'Eaten',
+      'kcalRemaining': 'Kcal left',
+      'remainingShort': 'Left',
+      'loggedOfTarget': 'Ate {logged}/{target}',
       'leftOfTarget': '{left}/{target} left',
       'overTargetBy': '{over} over {target}',
       'fraction': '{logged}/{target}',
@@ -143,6 +161,7 @@ void main() {
       tr: tr,
     );
     expect(snapshot['signedIn'], isFalse);
+    expect(snapshot['showRemaining'], isFalse);
     expect(snapshot['meals'], isEmpty);
     expect(snapshot['eaten'], {'kcal': 0, 'protein': 0, 'carbs': 0, 'fat': 0});
     expect(snapshot['target'], {'kcal': 0, 'protein': 0, 'carbs': 0, 'fat': 0});

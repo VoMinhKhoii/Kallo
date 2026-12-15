@@ -12,17 +12,21 @@ library;
 
 import 'package:intl/intl.dart';
 
+import '../../../shared/logic/calorie_readout.dart';
 import '../../../shared/logic/display_format.dart';
 import '../../logging/data/logging_models.dart';
 import '../../logging/logic/format.dart' show fmtKcal;
 import '../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 
-const int kTodayWidgetSnapshotVersion = 1;
+const int kTodayWidgetSnapshotVersion = 2;
 
 /// The l10n keys the widget's copy is read from — the dials' own wording.
 const Map<String, String> kTodayWidgetCopyKeys = {
   'kcalEaten': 'dashboard.caloriesLogged',
   'eatenShort': 'dashboard.loggedShort',
+  'kcalRemaining': 'dashboard.kcalRemaining',
+  'remainingShort': 'dashboard.remainingShort',
+  'loggedOfTarget': 'dashboard.loggedOfTarget',
   'leftOfTarget': 'dashboard.leftOfTarget',
   'overTargetBy': 'dashboard.overTargetBy',
   'fraction': 'dashboard.loggedOverTarget',
@@ -75,6 +79,7 @@ Map<String, Object?> todayWidgetSnapshot({
     date: date,
     locale: locale,
     signedIn: true,
+    showRemaining: calorieFraming(profile.goal) == CalorieFraming.remaining,
     target: {
       'kcal': profile.calorieTarget,
       'protein': profile.proteinTargetG,
@@ -110,6 +115,7 @@ Map<String, Object?> todayWidgetSignedOut({
   date: date,
   locale: locale,
   signedIn: false,
+  showRemaining: false,
   target: _zero,
   eaten: _zero,
   floors: const [],
@@ -122,6 +128,7 @@ Map<String, Object?> _envelope({
   required String date,
   required String locale,
   required bool signedIn,
+  required bool showRemaining,
   required Map<String, int> target,
   required Map<String, int> eaten,
   required List<String> floors,
@@ -132,6 +139,7 @@ Map<String, Object?> _envelope({
   'date': date,
   'locale': locale,
   'signedIn': signedIn,
+  'showRemaining': showRemaining,
   'target': target,
   'eaten': eaten,
   'floors': floors,
