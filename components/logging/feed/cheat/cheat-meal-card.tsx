@@ -58,11 +58,14 @@ export function CheatMealCard({ meal, onDelete }: CheatMealCardProps) {
         toggleLabel={t('toggleDetails')}
         details={
           rows.length > 0 ? (
-            <dl className="mt-3">
+            <dl>
               {rows.map(({ key, label, value }) => (
-                <div key={key} className="grid grid-cols-2 gap-3 py-1">
+                <div
+                  key={key}
+                  className="grid grid-cols-2 items-baseline gap-3 py-1"
+                >
                   <dt>{label}</dt>
-                  <dd className="text-right text-kallo-text-muted text-sm leading-tight">
+                  <dd className="text-right text-kallo-text-muted text-sm">
                     {value}
                   </dd>
                 </div>

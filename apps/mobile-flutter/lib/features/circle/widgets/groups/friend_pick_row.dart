@@ -6,6 +6,7 @@ import '../../../../shared/widgets/avatar/profile_avatar.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_motion.dart';
+import '../../../../theme/kallo_theme.dart';
 import 'info/group_person_row.dart';
 
 class FriendPickRow extends StatelessWidget {
@@ -48,7 +49,11 @@ class _Check extends StatelessWidget {
     ),
     child:
         selected
-            ? Icon(LucideIcons.check300, size: 15, color: KalloColors.elev)
+            ? Icon(
+              LucideIcons.check300,
+              size: KalloIcons.data,
+              color: KalloColors.elev,
+            )
             : null,
   );
 }

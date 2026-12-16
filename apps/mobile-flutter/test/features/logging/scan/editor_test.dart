@@ -67,6 +67,10 @@ void main() {
     final fat = tester.widget<CupertinoTextField>(h.field('Fat'));
     expect(fat.controller!.text, '10');
     expect(find.text('Worked out from the other three'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Worked out from the other three')).dx,
+      tester.getTopLeft(find.text('Fat')).dx,
+    );
 
     await tester.ensureVisible(h.field('Fat'));
     await tester.tap(h.field('Fat'));

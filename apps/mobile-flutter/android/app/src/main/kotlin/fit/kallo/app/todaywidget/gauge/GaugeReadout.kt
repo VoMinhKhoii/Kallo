@@ -103,7 +103,7 @@ object GaugeReadout {
   fun labelLineHeight(r: Double) = jsRound(metaSize(r) * 1.3)
 
   /** The macro glyph beside the label (`macro-dial.tsx`). */
-  fun glyphSize(r: Double) = maxOf(12.0, jsRound(r * 0.3))
+  const val GLYPH_SIZE = 14.0
 
   /**
    * How far each side of a row drops so the arcs share one centre line. Only

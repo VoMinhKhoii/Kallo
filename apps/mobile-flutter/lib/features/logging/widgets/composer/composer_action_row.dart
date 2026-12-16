@@ -62,6 +62,7 @@ class ComposerActionRow extends StatelessWidget {
         if (!canSubmit && analyzing && onCancel != null)
           ComposerActionButton(
             icon: LucideIcons.square300, // lucide Square (filled)
+            iconSize: KalloIcons.data,
             label: 'common.cancel'.tr(),
             onTap: onCancel,
           )

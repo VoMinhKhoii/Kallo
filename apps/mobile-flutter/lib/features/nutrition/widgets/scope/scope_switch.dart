@@ -43,13 +43,21 @@ class ScopeSwitch extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (!onComplete) ...[
-                Icon(LucideIcons.arrowLeft400, size: 14, color: kInkMuted),
+                Icon(
+                  LucideIcons.arrowLeft400,
+                  size: KalloIcons.data,
+                  color: kInkMuted,
+                ),
                 const SizedBox(width: 6),
               ],
               Text(label, style: dashMeta()),
               if (onComplete) ...[
                 const SizedBox(width: 6),
-                Icon(LucideIcons.arrowRight400, size: 14, color: kInkMuted),
+                Icon(
+                  LucideIcons.arrowRight400,
+                  size: KalloIcons.data,
+                  color: kInkMuted,
+                ),
               ],
             ],
           ),

@@ -168,7 +168,11 @@ class _OpenButtonState extends State<_OpenButton> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.arrowLeft300, size: 16, color: KalloColors.text),
+              Icon(
+                LucideIcons.arrowLeft300,
+                size: KalloIcons.tertiary,
+                color: KalloColors.text,
+              ),
               const SizedBox(width: 8), // gap-2
               Text(widget.label, style: dashBody()),
             ],
@@ -213,7 +217,7 @@ class _DismissButtonState extends State<_DismissButton> {
           ),
           child: Icon(
             LucideIcons.x300,
-            size: 16,
+            size: KalloIcons.tertiary,
             color: _pressed ? KalloColors.text : KalloColors.textMuted,
           ),
         ),

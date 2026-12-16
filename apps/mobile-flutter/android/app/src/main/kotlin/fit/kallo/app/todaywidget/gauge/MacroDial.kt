@@ -24,7 +24,7 @@ class MacroDial(
   private val glyph: Drawable,
 ) {
   private val labelHeight = GaugeReadout.labelLineHeight(radius)
-  private val glyphSize = GaugeReadout.glyphSize(radius)
+  private val glyphSize = GaugeReadout.GLYPH_SIZE
   private val label: String
   private val labelPaint = type.paint(type.medium, GaugeReadout.metaSize(radius), theme.muted, 0.3)
   private val dial: GaugeDial

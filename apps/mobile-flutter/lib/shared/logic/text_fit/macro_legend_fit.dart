@@ -36,7 +36,11 @@ double macroLegendWidth(
   final totalWidth =
       gramLabels.values.fold<double>(
         0,
-        (sum, label) => sum + 18 + textWidth(label, dashCaption()),
+        (sum, label) =>
+            sum +
+            KalloIcons.data +
+            KalloSpacing.sp1 +
+            textWidth(label, dashCaption()),
       ) +
       extraWidth(leading) +
       extraWidth(trailing) +

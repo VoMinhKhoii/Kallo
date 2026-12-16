@@ -23,6 +23,7 @@ import type {
   MealItem,
   MealQuantityEdit,
 } from '@/lib/core/types/meal';
+import { cn } from '@/lib/core/ui/cn';
 import {
   draftFromStaged,
   stagedItemsFrom,
@@ -116,9 +117,20 @@ export function MealEntry({
       />
 
       <MealCardContextMenu items={menuItems}>
-        <div className="rounded-[22px] bg-card px-4 py-3 [overflow-wrap:anywhere]">
+        <div
+          className={cn(
+            'relative isolate rounded-[22px] bg-card [overflow-wrap:anywhere]',
+            confirmed ? 'p-4' : 'px-4 py-3'
+          )}
+        >
           {/* Header: quoted input + its one control */}
-          <div className="flex items-start justify-between gap-3">
+          <div
+            className={
+              confirmed
+                ? 'min-h-6 pr-9'
+                : 'flex items-start justify-between gap-3'
+            }
+          >
             {message.userInput && (
               <p className="font-sans-display text-base text-kallo-text leading-[1.45]">
                 {message.userInput}

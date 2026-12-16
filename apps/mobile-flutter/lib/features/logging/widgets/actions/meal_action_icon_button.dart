@@ -11,6 +11,7 @@ class MealActionIconButton extends StatelessWidget {
   const MealActionIconButton({
     super.key,
     required this.icon,
+    this.iconSize = LoggingIcons.size,
     required this.label,
     this.onTap,
     this.active = false,
@@ -21,6 +22,7 @@ class MealActionIconButton extends StatelessWidget {
   });
 
   final IconData icon;
+  final double iconSize;
   final String label;
   final VoidCallback? onTap;
   final bool active;
@@ -37,10 +39,6 @@ class MealActionIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Quiet by default and ink once selected (never tan): at the action row's
-    // 24pt these are the card's controls, not its content, so muted is what
-    // keeps them from out-weighing the meal above them — and the warm wash plus
-    // the step to ink is then a real change of state rather than a wash alone.
     final foreground =
         danger
             ? KalloColors.danger
@@ -100,14 +98,14 @@ class MealActionIconButton extends StatelessWidget {
                             // Sits in the glyph's own footprint, so the row
                             // doesn't jump when an action goes pending: the
                             // indicator is a square of radius * 2.
-                            radius: (LoggingIcons.action - 6) / 2,
+                            radius: 7,
                             color: foreground,
                           )
                           : PremiumDot(
                             show: locked,
                             child: Icon(
                               icon,
-                              size: LoggingIcons.action,
+                              size: iconSize,
                               color: foreground,
                             ),
                           ),

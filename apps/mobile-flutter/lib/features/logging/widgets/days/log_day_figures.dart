@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../../../shared/logic/macro_composition.dart';
 import '../../../../shared/widgets/typography/painted_text_style.dart';
 import '../../../../theme/calm_tokens.dart';
+import '../../../../theme/kallo_theme.dart';
 
 /// A day row's name, macro columns and calories, on one line where they fit
 /// and on two where they do not.
@@ -122,7 +123,11 @@ class LogDayFigures extends StatelessWidget {
   Widget _macro(String key, String label) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(kMacroIcons[key], size: 14, color: kCompositionColors[key]),
+      Icon(
+        kMacroIcons[key],
+        size: KalloIcons.data,
+        color: kCompositionColors[key],
+      ),
       const SizedBox(width: 4),
       // Caption, as the meal card's legend: three figures and a calorie
       // total share the line with the day's name.

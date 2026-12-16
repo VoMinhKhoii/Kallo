@@ -44,7 +44,6 @@ export function MacroDial({
 }: MacroDialProps) {
   const color = COMPOSITION_COLORS[dialKey];
   const Icon = COMPOSITION_ICONS[dialKey];
-  const glyph = Math.max(12, Math.round(radius * 0.3));
 
   return (
     <div className="flex flex-col items-center">
@@ -56,8 +55,8 @@ export function MacroDial({
       >
         <Icon
           aria-hidden="true"
-          className="shrink-0"
-          style={{ color, width: glyph, height: glyph }}
+          className="size-icon-small shrink-0"
+          style={{ color }}
         />
         <span
           className="whitespace-nowrap font-medium font-sans-display text-kallo-text-muted uppercase tracking-[0.3px]"

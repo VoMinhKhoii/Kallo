@@ -33,7 +33,7 @@ export function MealEntryDetails({
   );
   return (
     <div className="mt-3 border-kallo-border/50 border-t pt-3">
-      <div className="mb-3">
+      <div className={showTotal ? 'mb-3' : undefined}>
         {items.map((item, idx) => (
           <div key={item.id}>
             <MealEntryItem
