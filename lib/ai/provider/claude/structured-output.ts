@@ -9,6 +9,7 @@
  */
 import { createHash } from 'node:crypto';
 import type Anthropic from '@anthropic-ai/sdk';
+import type { CacheTtl } from '@/lib/ai/cost/pricing';
 import {
   createAttemptObserver,
   createAttemptState,
@@ -49,8 +50,6 @@ function leastThinking(
     ? { type: 'between_tools' }
     : { type: 'disabled' };
 }
-
-type CacheTtl = '5m' | '1h';
 
 /**
  * The system prompt as cache blocks. Everything before the first per-user

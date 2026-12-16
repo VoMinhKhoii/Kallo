@@ -77,6 +77,9 @@ export const MODEL_RATES: Record<string, ModelRate> = {
   [`claude-sonnet-5-5${VERTEX_RATE_SUFFIX}`]: sonnet,
 };
 
+const WRITE_RATE = { '5m': 1.25, '1h': 2 };
+export type CacheTtl = keyof typeof WRITE_RATE;
+
 /** The token counts one attempt was billed for, as the budget row stores them. */
 export interface BilledTokens {
   /** Every prompt token, cached reads and cache writes included. */
@@ -85,7 +88,7 @@ export interface BilledTokens {
   cachedTokens: number;
   /** Part of `inputTokens` written to the cache. */
   cacheWriteTokens: number;
-  cacheWriteTtl?: '5m' | '1h';
+  cacheWriteTtl?: CacheTtl;
   outputTokens: number;
   /** Billed at the output rate, on top of `outputTokens`. */
   thoughtTokens: number;
@@ -105,7 +108,7 @@ export function attemptCostUsd(
       cachedTokens * rate.cachedInputPerMTokUsd +
       cacheWriteTokens *
         rate.inputPerMTokUsd *
-        (tokens.cacheWriteTtl === '5m' ? 1.25 : 2) +
+        WRITE_RATE[tokens.cacheWriteTtl ?? '1h'] +
       (tokens.outputTokens + tokens.thoughtTokens) * rate.outputPerMTokUsd) /
     1e6
   );
