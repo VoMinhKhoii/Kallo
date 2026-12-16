@@ -194,6 +194,26 @@
     "expand": "Mở thông tin nhóm",
     "collapse": "Thu gọn thông tin nhóm"
   },
+  "moderation": {
+    "report": "Báo cáo",
+    "reportTitle": "Báo cáo {name}",
+    "reasonTitle": "Vì sao bạn báo cáo người này?",
+    "reasons": {
+      "spam": "Spam",
+      "harassment": "Quấy rối hoặc bắt nạt",
+      "hate": "Ngôn từ thù ghét",
+      "sexual": "Khoả thân hoặc nội dung tình dục",
+      "violence": "Bạo lực hoặc đe doạ",
+      "self_harm": "Tự gây hại",
+      "other": "Lý do khác"
+    },
+    "send": "Gửi báo cáo",
+    "reportSentTitle": "Cảm ơn bạn đã báo cho chúng tôi",
+    "reportSentBlockBody": "Chúng tôi xem xét mọi báo cáo trong vòng 24 giờ. Bạn cũng có thể chặn {name} để hai bạn không còn thấy nhau.",
+    "blockName": "Chặn {name}",
+    "done": "Xong",
+    "reportError": "Không gửi được báo cáo"
+  },
   "circle": {
     "more": "Tuỳ chọn cho {name}",
     "blockTitle": "Chặn {name}?",

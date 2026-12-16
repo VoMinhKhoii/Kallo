@@ -13,10 +13,11 @@ import { CircleList } from '../circle-list';
 import { CreateGroupForm } from '../create-group-form';
 import { InviteLinkSection } from '../invite-link-section';
 
-const { remove, block, create } = vi.hoisted(() => ({
+const { remove, block, create, postJson } = vi.hoisted(() => ({
   remove: vi.fn(),
   block: vi.fn(),
   create: vi.fn(),
+  postJson: vi.fn(),
 }));
 const friends = ['Mai', 'Linh', 'An'].map((name, i) => ({
   friendshipId: name,
@@ -27,7 +28,11 @@ const friends = ['Mai', 'Linh', 'An'].map((name, i) => ({
     displayName: name,
   },
 }));
-vi.mock('@/lib/domain/social/circle-client', () => ({
+vi.mock('@/lib/api/client-fetch', () => ({ postJson }));
+vi.mock('@/lib/domain/social/circle-client', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/lib/domain/social/circle-client')
+  >()),
   fetchFriends: async () => friends,
   removeFriend: remove,
   blockFriend: block,
@@ -82,6 +87,56 @@ it.each([
   await user.click(button);
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
   expect(mutate).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  'done',
+  'blockName',
+])('reports the selected profile, then offers %s', async (choice) => {
+  const user = userEvent.setup();
+  renderWithFriends(<CircleList />);
+  const button = screen.getAllByRole('button', { name: 'more' })[1];
+  const open = async () => {
+    await user.click(button);
+    await user.click(await screen.findByRole('menuitem', { name: 'report' }));
+    return within(await screen.findByRole('alertdialog'));
+  };
+  const first = await open();
+  expect(first.getAllByRole('radio')).toHaveLength(7);
+  await user.click(first.getByRole('radio', { name: 'reasons.spam' }));
+  await user.click(first.getByRole('button', { name: 'cancel' }));
+  await waitFor(() => expect(button).toHaveFocus());
+  expect(postJson).not.toHaveBeenCalled();
+
+  const dialog = await open();
+  const send = dialog.getByRole('button', { name: 'send' });
+  expect(send).toBeDisabled();
+  await user.click(dialog.getByRole('radio', { name: 'reasons.self_harm' }));
+  postJson
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValueOnce({ id: 'report-id' });
+  fireEvent.click(send);
+  fireEvent.click(send);
+  await waitFor(() => expect(send).toBeEnabled());
+  expect(postJson).toHaveBeenCalledTimes(1);
+  expect(postJson).toHaveBeenCalledWith('/api/v1/reports', {
+    targetKind: 'profile',
+    targetId: 'id-Linh',
+    reason: 'self_harm',
+  });
+  await user.click(send);
+  const next = await screen.findByRole('button', { name: choice });
+  expect(postJson).toHaveBeenCalledTimes(2);
+  expect(block).not.toHaveBeenCalled();
+  await user.click(next);
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  if (choice === 'done') {
+    expect(block).not.toHaveBeenCalled();
+    await waitFor(() => expect(button).toHaveFocus());
+  } else {
+    expect(block).toHaveBeenCalledWith('id-Linh');
+  }
+  expect(remove).not.toHaveBeenCalled();
 });
 
 it('shares the localized link and does not copy on dismissal', async () => {

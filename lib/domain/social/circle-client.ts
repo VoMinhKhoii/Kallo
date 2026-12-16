@@ -15,6 +15,7 @@ import type {
 import type { MealShareInvite } from '@/lib/actions/meal-sharing/types';
 import type { ConfirmMealResponse } from '@/lib/actions/meals/types';
 import { postJson, request } from '@/lib/api/client-fetch';
+import type { ReportReason } from '@/lib/api/contracts/social/moderation';
 import { ApiError } from '@/lib/core/errors/client';
 import type { StagedCheatAnalysis } from '@/lib/core/types/cheat';
 import type { SharedMealEntry } from '@/lib/domain/social/feed/meal-feed';
@@ -138,6 +139,17 @@ export function removeFriend(targetUserId: string) {
 export function blockFriend(targetUserId: string) {
   return postJson<{ status: 'blocked' }>('/api/v1/groups/friends/block', {
     targetUserId,
+  });
+}
+
+export function reportFriend(input: {
+  targetId: string;
+  reason: ReportReason;
+}) {
+  return postJson<{ id: string }>('/api/v1/reports', {
+    targetKind: 'profile',
+    targetId: input.targetId,
+    reason: input.reason,
   });
 }
 

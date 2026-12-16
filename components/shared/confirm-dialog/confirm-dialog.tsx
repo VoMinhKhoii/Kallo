@@ -71,7 +71,10 @@ export function ConfirmDialog({
         <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       ) : null}
       <AlertDialogContent
-        className={cn(dialogShell.card, 'gap-5 p-[22px] sm:max-w-md')}
+        className={cn(
+          dialogShell.card,
+          'wrap-anywhere max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto p-[22px] has-[>fieldset]:grid-rows-[auto_1fr_auto] sm:max-w-md'
+        )}
         onCloseAutoFocus={(event) => {
           if (!returnFocusRef?.current) return;
           event.preventDefault();
@@ -111,7 +114,7 @@ export function ConfirmDialog({
             <Button
               disabled={pending || confirmDisabled}
               className={cn(
-                'rounded-xl font-sans-display',
+                'h-auto min-h-9 shrink whitespace-normal rounded-xl py-1.5 font-sans-display',
                 tone === 'destructive' &&
                   'bg-kallo-error-fill text-white hover:bg-kallo-error-fill/90'
               )}

@@ -194,6 +194,26 @@
     "expand": "Open group info",
     "collapse": "Collapse group info"
   },
+  "moderation": {
+    "report": "Report",
+    "reportTitle": "Report {name}",
+    "reasonTitle": "Why are you reporting this person?",
+    "reasons": {
+      "spam": "Spam",
+      "harassment": "Harassment or bullying",
+      "hate": "Hate speech",
+      "sexual": "Nudity or sexual content",
+      "violence": "Violence or threats",
+      "self_harm": "Self-harm",
+      "other": "Something else"
+    },
+    "send": "Send report",
+    "reportSentTitle": "Thanks for letting us know",
+    "reportSentBlockBody": "We review every report within 24 hours. You can also block {name} so you stop seeing each other.",
+    "blockName": "Block {name}",
+    "done": "Done",
+    "reportError": "Couldn't send the report"
+  },
   "circle": {
     "more": "More for {name}",
     "blockTitle": "Block {name}?",
