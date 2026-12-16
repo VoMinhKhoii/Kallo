@@ -98,6 +98,20 @@ Supabase uses timestamp-based filenames: `YYYYMMDDHHMMSS_description.sql`
 
 The described ledger is `supabase/migrations/README.md`.
 
+### CI validation
+
+The Validate Migrations job checks the PR diff at checkout. It skips database
+setup when the change detector says the database is unaffected. The final
+`CI passed` check compares that decision with the Affected jobs result.
+Pushes to main always run the full check.
+
+After checking timestamp order against the base branch, CI starts a fresh
+local Supabase database while Bun installs dependencies and Docker prefetches
+the pooler and schema images. Supabase pulls any missing images itself. Both
+the install and database startup must succeed before CI lints the schema,
+checks the rate limiter functions and runs the database suites through the
+transaction pooler. CI replays the migrations and seed on every such run.
+
 **Migration ordering matters**: Drizzle migrations that add columns must be timestamped BEFORE manual migrations that reference those columns (e.g., `search_text` column must exist before the trgm migration creates a GIN index on it).
 
 ### Relationship helpers and caller identity

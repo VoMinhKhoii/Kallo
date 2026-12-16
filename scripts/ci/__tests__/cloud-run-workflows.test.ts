@@ -205,6 +205,11 @@ describe('Cloud Run prod workflow', () => {
     });
   });
 
+  it('builds the image from the stage with dependencies already installed', () => {
+    const dockerfile = readFileSync('Dockerfile', 'utf8');
+    expect(dockerfile).toMatch(/^FROM deps AS builder$/m);
+  });
+
   it('includes only the food display overrides from data in the Docker context', () => {
     const rules = readFileSync('.dockerignore', 'utf8').split(/\r?\n/);
     expect(rules.filter((rule) => /^!?data(?:\/|$)/.test(rule))).toEqual([

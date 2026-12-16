@@ -46,15 +46,20 @@ describe('problems', () => {
     ).toEqual([]);
   });
 
-  // Self-gated jobs (Type Check, the shards, Build) still succeed on a
-  // docs-only PR: they start, find nothing to do, and report ran=false.
   it('passes a docs-only PR whose gated jobs all skipped', () => {
     const skipped = {
-      migrations: 'skipped',
       'container-build': 'skipped',
       'container-publish': 'skipped',
     };
     expect(problems(run(NOTHING, skipped), PR)).toEqual([]);
+  });
+
+  it('requires the migrations decision even when the job succeeds', () => {
+    const needs = run(EVERYTHING, { 'container-publish': 'skipped' });
+    needs.migrations = { result: 'success', outputs: { ran: 'false' } };
+    expect(problems(needs, PR)).toEqual([
+      'migrations: ran=false, but changes said migrations=true',
+    ]);
   });
 
   it('fails a self-gated job whose decision differs from changes', () => {
@@ -64,7 +69,6 @@ describe('problems', () => {
       'build: ran=false, but changes said web=true',
     ]);
     const quiet = run(NOTHING, {
-      migrations: 'skipped',
       'container-build': 'skipped',
       'container-publish': 'skipped',
     });
@@ -122,7 +126,6 @@ describe('problems', () => {
   it('skips the PR image build only when nothing image-related changed', () => {
     const web = { web: 'true', migrations: 'false', image: 'false' };
     const skipped = {
-      migrations: 'skipped',
       'container-build': 'skipped',
       'container-publish': 'skipped',
     };
