@@ -1,8 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../models/social/circle.dart';
 import '../../../../services/billing/feature_lock.dart';
+import '../../../../shared/widgets/surface/kallo_button.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
@@ -11,9 +13,12 @@ import '../../../../theme/kallo_theme.dart';
 import '../../data/chat_group_providers.dart';
 import '../../data/circle_providers.dart';
 import '../../data/feed_providers.dart';
-import '../invite/add_friend_sheet.dart';
-import 'create_group_member_picker.dart';
 import '../../data/local_blocks.dart';
+import '../invite/add_friend_sheet.dart';
+import '../states/circle_error.dart';
+import '../states/friend_list_skeleton.dart';
+import 'create_group_empty.dart';
+import 'create_group_member_picker.dart';
 
 class CreateGroupSheet extends ConsumerStatefulWidget {
   const CreateGroupSheet({super.key});
@@ -34,8 +39,8 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_creating || _name.text.trim().isEmpty || _selected.isEmpty) return;
+  Future<void> _submit(Set<String> selected) async {
+    if (_creating || _name.text.trim().isEmpty || selected.isEmpty) return;
     setState(() => _creating = true);
     final sheetContext = context;
     final container = ProviderScope.containerOf(sheetContext, listen: false);
@@ -43,7 +48,7 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
       final id = await createChatGroup(
         container,
         name: _name.text.trim(),
-        memberUserIds: _selected.toList(),
+        memberUserIds: selected.toList(),
       );
       if (!sheetContext.mounted) return;
       container.read(circleSelectedViewProvider.notifier).state = id;
@@ -70,90 +75,117 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final canSubmit =
-        !_creating && _name.text.trim().isNotEmpty && _selected.isNotEmpty;
+    final friends = ref.watch(visibleCircleFriendsProvider);
+    final accepted =
+        friends.asData?.value.where((friend) => friend.isAccepted).toList() ??
+        const <CircleMember>[];
+    final selected = _selected.intersection({
+      for (final friend in accepted) friend.profile.userId,
+    });
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final maxHeight = (MediaQuery.sizeOf(context).height - keyboard) * .9;
+    final inline = maxHeight < 260;
+    final submit = SafeArea(
+      top: false,
+      minimum: const EdgeInsets.all(kSheetContentInset),
+      child:
+          accepted.isEmpty
+              ? const SizedBox.shrink()
+              : KalloButton(
+                title: tr('groups.createGroup.submit'),
+                loading: _creating,
+                disabled: _name.text.trim().isEmpty || selected.isEmpty,
+                onPressed: () => _submit(selected),
+              ),
+    );
     return KalloSheetSurface(
-      constraints: BoxConstraints(
-        // Off the height the keyboard LEAVES: the surface lifts itself clear
-        // of `viewInsets`, and this column does not scroll.
-        maxHeight:
-            (MediaQuery.sizeOf(context).height -
-                MediaQuery.viewInsetsOf(context).bottom) *
-            .88,
-      ),
-      child: LayoutBuilder(
-        builder: (context, bounds) {
-          final short = bounds.maxHeight < 400;
-          Widget scrolling(Widget child) =>
-              short
-                  ? SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    child: child,
-                  )
-                  : child;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              KalloSheetHeader(title: tr('groups.createGroup.title')),
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                  child: scrolling(
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextField(
-                          controller: _name,
-                          maxLength: 60,
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            labelText: tr('groups.createGroup.nameLabel'),
-                            hintText: tr('groups.createGroup.namePlaceholder'),
-                          ),
-                        ),
-                        Text(
-                          tr('groups.createGroup.membersLabel'),
-                          style: dashMeta(),
-                        ),
-                        const SizedBox(height: KalloSpacing.sp2),
-                        CreateGroupMemberPicker(
-                          inFlow: short,
-                          friends: ref.watch(visibleCircleFriendsProvider),
-                          searchController: _search,
-                          selected: _selected,
-                          onChanged: () => setState(() {}),
-                          onRetry: () => ref.invalidate(circleFriendsProvider),
-                          onAddFriend: () {
-                            Navigator.pop(context);
-                            showAddFriendSheet(context);
-                          },
-                        ),
-                        const SizedBox(height: KalloSpacing.sp3),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: canSubmit ? _submit : null,
-                            child: Text(
-                              tr(
-                                _creating
-                                    ? 'groups.createGroup.creating'
-                                    : 'groups.createGroup.submit',
-                              ),
+      color: kPage,
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KalloSheetHeader(
+            title: tr('groups.createGroup.title'),
+            closeEnabled: !_creating,
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: kSheetContentInset,
+                    ),
+                    child: IgnorePointer(
+                      ignoring: _creating,
+                      child: friends.when(
+                        loading:
+                            () => FriendListSkeleton(
+                              semanticsLabel: tr('common.loading'),
                             ),
-                          ),
-                        ),
-                      ],
+                        error:
+                            (_, __) => CircleErrorCard(
+                              compact: true,
+                              onRetry:
+                                  () => ref.invalidate(circleFriendsProvider),
+                            ),
+                        data:
+                            (_) =>
+                                accepted.isEmpty
+                                    ? CreateGroupEmpty(
+                                      onAddFriend:
+                                          () => showAddFriendSheet(context),
+                                    )
+                                    : _form(accepted, selected),
+                      ),
                     ),
                   ),
-                ),
+                  if (inline) submit,
+                ],
               ),
-            ],
-          );
-        },
+            ),
+          ),
+          if (!inline) submit,
+        ],
       ),
     );
   }
+
+  Widget _form(List<CircleMember> friends, Set<String> selected) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(tr('groups.createGroup.nameLabel'), style: kGroupLabel()),
+      const SizedBox(height: KalloSpacing.sp2),
+      CupertinoTextField(
+        controller: _name,
+        maxLength: 60,
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.next,
+        onChanged: (_) => setState(() {}),
+        placeholder: tr('groups.createGroup.namePlaceholder'),
+        style: dashBody(),
+        placeholderStyle: dashBody(color: kInkMuted),
+        cursorColor: kInk,
+        padding: const EdgeInsets.all(KalloSpacing.sp3),
+        decoration: BoxDecoration(
+          color: kCardSurface,
+          borderRadius: BorderRadius.circular(KalloRadii.containerLg),
+        ),
+      ),
+      const SizedBox(height: KalloSpacing.sp4),
+      CreateGroupMemberPicker(
+        friends: friends,
+        searchController: _search,
+        selected: selected,
+        onToggle:
+            (id) => setState(() {
+              if (!_selected.remove(id)) _selected.add(id);
+            }),
+      ),
+    ],
+  );
 }

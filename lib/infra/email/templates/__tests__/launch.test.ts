@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  KALLO_APP_STORE_URL,
   launchPrizeEmail,
   launchWelcomeEmail,
   missionCompleteEmail,
@@ -21,11 +20,16 @@ function all() {
 }
 
 describe('launch emails', () => {
-  it('render html and text with the App Store link for every locale and kind', () => {
+  it('render html and text with a localized app link for every locale and kind', () => {
     for (const email of all()) {
       expect(email.subject.length).toBeGreaterThan(0);
-      expect(email.html).toContain(KALLO_APP_STORE_URL);
-      expect(email.text).toContain(KALLO_APP_STORE_URL);
+      const locale = email.template?.locale;
+      const link = `https://kallo.fit/${locale}/logging`;
+      for (const part of [email.html, email.text]) {
+        expect(part).toContain(link);
+        expect(part).toContain(locale === 'vi' ? 'Chào bạn,' : 'Hi,');
+        expect(part).not.toContain('apps.apple.com');
+      }
       expect(email.html).not.toMatch(/[—–]/);
     }
   });
@@ -34,7 +38,7 @@ describe('launch emails', () => {
     for (const locale of LOCALES) {
       const email = launchWelcomeEmail(locale, { luckyNumber: 537 });
       expect(email.subject).toContain('537');
-      expect(email.html).toContain('>537</p>');
+      expect(email.html).toContain('>537</span>');
     }
   });
 

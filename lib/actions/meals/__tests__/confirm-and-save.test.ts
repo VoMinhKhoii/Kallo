@@ -18,6 +18,9 @@ import type { PipelineResult } from '@/lib/ai/types/result';
 const { mockTxDelete, mockTxInsert, mockTxUpdate, mockTxSelect, mockTx } =
   vi.hoisted(() => {
     const mockTxDelete = vi.fn();
+    const optedIn = [
+      { autoShareToCircle: true, autoShareUpdatedAt: new Date() },
+    ];
     const mockTxInsert = vi.fn();
     const mockTxUpdate = vi.fn();
     const mockTxSelect = vi.fn(() => ({
@@ -25,8 +28,8 @@ const { mockTxDelete, mockTxInsert, mockTxUpdate, mockTxSelect, mockTx } =
         where: vi.fn().mockReturnValue(
           // Thenable + .for('update') — the share helper locks the row. The owner
           // has opted in to auto-share (the column default is off).
-          Object.assign(Promise.resolve([{ autoShareToCircle: true }]), {
-            for: vi.fn().mockResolvedValue([{ autoShareToCircle: true }]),
+          Object.assign(Promise.resolve(optedIn), {
+            for: vi.fn().mockResolvedValue(optedIn),
           })
         ),
       }),

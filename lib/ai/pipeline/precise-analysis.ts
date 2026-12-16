@@ -6,6 +6,7 @@
  * and offline callers (the SEO page capture) call this directly, so a number
  * they publish is the number the app would show for the same meal.
  */
+import { isSingleCallPipelineEnabled } from '@/lib/ai/pipeline/config/single-call-flag';
 import {
   analyzeMealV2,
   type V2PipelineDiagnostics,
@@ -17,6 +18,7 @@ import {
   holdToPlainRead,
 } from '@/lib/ai/pipeline/plain-read/hold';
 import { startPlainRead } from '@/lib/ai/pipeline/plain-read/plain-read';
+import { analyzeMealSingleCall } from '@/lib/ai/pipeline/single-call/run';
 import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import type { GeminiClient, StreamOptions } from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
@@ -53,6 +55,7 @@ export function isPublishable(
 }
 
 export async function runPreciseAnalysis(args: {
+  useSingleCall?: boolean;
   rawInput: string;
   userContext: UserContext;
   db: AppDb;
@@ -64,6 +67,9 @@ export async function runPreciseAnalysis(args: {
   onPlainReadAttemptComplete?: StreamOptions['onAttemptComplete'];
   onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
 }): Promise<PreciseAnalysis> {
+  if (args.useSingleCall ?? isSingleCallPipelineEnabled()) {
+    return runSingleCall(args);
+  }
   const plainRead = startPlainRead({
     gemini: args.gemini,
     mealText: args.rawInput,
@@ -92,4 +98,43 @@ export async function runPreciseAnalysis(args: {
   } finally {
     plainRead.abort();
   }
+}
+
+async function runSingleCall(args: {
+  rawInput: string;
+  userContext: UserContext;
+  db: AppDb;
+  gemini: GeminiClient;
+  signal: AbortSignal;
+  onEvent?: (event: StreamEvent) => void;
+  traceContext?: AnalyzeMealTraceContext;
+  onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
+}): Promise<PreciseAnalysis> {
+  const response = await analyzeMealSingleCall(
+    args.rawInput,
+    args.userContext,
+    args.db,
+    args.gemini,
+    args.onEvent,
+    {
+      traceContext: args.traceContext,
+      signal: args.signal,
+      onDiagnostics: args.onDiagnostics,
+    }
+  );
+  if (args.signal.aborted || !response.success) {
+    return { response, hold: null };
+  }
+  const kcal = response.data.displayedNutrition.caloriesKcal;
+  return {
+    response,
+    hold: {
+      result: response.data,
+      outcome: kcal != null && kcal > 0 ? 'within_band' : 'no_calories',
+      appKcal: kcal,
+      readKcal: kcal,
+      factor: 1,
+      gramsFactor: 1,
+    },
+  };
 }

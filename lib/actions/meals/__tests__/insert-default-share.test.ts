@@ -9,7 +9,14 @@ import { insertDefaultCircleShare } from '@/lib/actions/meals/insert-default-sha
 const MEAL_ID = 'f5dd0044-e150-4dd3-b012-b00e01835f66';
 const ACTOR_ID = '9d1f2c44-7b3e-4a55-9c22-1aa2bb334455';
 
-function fakeTx(profileRows: Array<{ autoShareToCircle: boolean }>) {
+const optedIn = { autoShareToCircle: true, autoShareUpdatedAt: new Date() };
+
+function fakeTx(
+  profileRows: Array<{
+    autoShareToCircle: boolean;
+    autoShareUpdatedAt?: Date | null;
+  }>
+) {
   const lockedRead = vi.fn().mockResolvedValue(profileRows);
   const select = vi.fn(() => ({
     from: () => ({ where: () => ({ for: lockedRead }) }),
@@ -54,8 +61,22 @@ describe('insertDefaultCircleShare', () => {
     expect(lockedRead).toHaveBeenCalledWith('update');
   });
 
+  it('keeps the old default private until the user opts in', async () => {
+    const { tx, insert } = fakeTx([
+      { autoShareToCircle: true, autoShareUpdatedAt: null },
+    ]);
+    expect(
+      await insertDefaultCircleShare(tx, {
+        mealId: MEAL_ID,
+        actorId: ACTOR_ID,
+        rawInput: 'Phở bò',
+      })
+    ).toBeNull();
+    expect(insert).not.toHaveBeenCalled();
+  });
+
   it('writes a circle share only after an explicit opt-in', async () => {
-    const { tx, values } = fakeTx([{ autoShareToCircle: true }]);
+    const { tx, values } = fakeTx([optedIn]);
 
     await expect(
       insertDefaultCircleShare(tx, {
@@ -74,7 +95,7 @@ describe('insertDefaultCircleShare', () => {
   // Auto-share must never fail a log: a meal whose text the objectionable-
   // content filter refuses is saved and simply stays private.
   it('keeps a flagged meal private instead of failing the log', async () => {
-    const { tx, insert } = fakeTx([{ autoShareToCircle: true }]);
+    const { tx, insert } = fakeTx([optedIn]);
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
 
     await expect(
@@ -94,7 +115,7 @@ describe('insertDefaultCircleShare', () => {
     'Nửa quả bưởi, đu đủ',
     'hạt óc chó rang',
   ])('auto-shares Vietnamese food text %j normally', async (rawInput) => {
-    const { tx, insert } = fakeTx([{ autoShareToCircle: true }]);
+    const { tx, insert } = fakeTx([optedIn]);
 
     await expect(
       insertDefaultCircleShare(tx, {

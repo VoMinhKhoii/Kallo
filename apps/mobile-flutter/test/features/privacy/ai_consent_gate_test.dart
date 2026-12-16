@@ -8,7 +8,8 @@ import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/features/privacy/logic/ai_consent_gate.dart';
-import 'package:kallo_mobile/features/privacy/widgets/ai_consent_sheet.dart';
+import 'package:kallo_mobile/features/privacy/widgets/ai_consent_dialog.dart';
+import 'package:kallo_mobile/features/privacy/widgets/choice_dialog.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/shell/kallo_app_theme.dart';
@@ -90,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(answers, [true]);
-    expect(find.byType(AiConsentSheet), findsNothing);
+    expect(find.byType(AiConsentDialog), findsNothing);
     expect(api.puts, isEmpty);
   });
 
@@ -99,19 +100,22 @@ void main() {
 
     await tester.tap(find.text('log meal'));
     await tester.pumpAndSettle();
-    expect(find.byType(AiConsentSheet), findsOneWidget);
+    expect(find.byType(AiConsentDialog), findsOneWidget);
     expect(find.textContaining('Claude and Google Gemini'), findsOneWidget);
     // The disclosure names every kind of text that reaches the AI.
     expect(
-      find.textContaining('meals, scan photos and searches'),
+      find.textContaining('meal descriptions, label photos and food searches'),
       findsOneWidget,
     );
-    // The shared modal host owns safe-pane placement.
+    expect(find.text('Learn more'), findsOneWidget);
     expect(
-      ModalRoute.of(tester.element(find.byType(AiConsentSheet))),
-      isA<ModalBottomSheetRoute<bool>>(),
+      ModalRoute.of(tester.element(find.byType(AiConsentDialog))),
+      isA<RawDialogRoute<bool>>(),
     );
-    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    final card = tester.getRect(find.byKey(kChoiceDialogSurface));
+    expect(card.center.dx, closeTo(195, 0.5));
+    expect(card.center.dy, closeTo(422, 0.5));
 
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
@@ -131,7 +135,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(answers, [false]);
-    expect(find.byType(AiConsentSheet), findsNothing);
+    expect(find.byType(AiConsentDialog), findsNothing);
     expect(api.puts, isEmpty);
   });
 
@@ -143,12 +147,12 @@ void main() {
 
     await tester.tap(find.text('log meal'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
 
     expect(answers, [true]);
     expect(api.puts.single.$2, {'consented': true});
-    expect(find.byType(AiConsentSheet), findsNothing);
+    expect(find.byType(AiConsentDialog), findsNothing);
 
     // The second AI action goes through without the sheet.
     await tester.tap(find.text('log meal'));
@@ -170,16 +174,16 @@ void main() {
 
     await tester.tap(find.text('log meal'));
     await tester.pumpAndSettle();
-    expect(find.byType(AiConsentSheet), findsOneWidget);
+    expect(find.byType(AiConsentDialog), findsOneWidget);
     expect(answers, isEmpty);
 
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('log meal'));
     await tester.pumpAndSettle();
 
     expect(answers, [true, true]);
-    expect(find.byType(AiConsentSheet), findsNothing);
+    expect(find.byType(AiConsentDialog), findsNothing);
     expect(api.puts, hasLength(1));
   });
 
@@ -247,7 +251,7 @@ void main() {
 
       await tester.tap(find.text('log meal'));
       await tester.pump();
-      expect(find.byType(AiConsentSheet), findsNothing);
+      expect(find.byType(AiConsentDialog), findsNothing);
       expect(answers, isEmpty);
 
       fetchGate.complete({
@@ -257,7 +261,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(answers, [true]);
-      expect(find.byType(AiConsentSheet), findsNothing);
+      expect(find.byType(AiConsentDialog), findsNothing);
     },
   );
 }

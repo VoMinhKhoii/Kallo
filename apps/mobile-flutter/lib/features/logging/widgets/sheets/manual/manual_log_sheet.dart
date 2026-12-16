@@ -10,6 +10,7 @@ import '../../../../../shared/widgets/surface/kallo_button.dart';
 import '../../../../../theme/calm_tokens.dart';
 import '../../../../../theme/kallo_colors.dart';
 import '../../../../../theme/kallo_theme.dart';
+import '../../../../privacy/logic/auto_share_gate.dart';
 import '../../../data/manual_log_providers.dart';
 import '../../../logic/manual/manual_display.dart';
 import 'add/manual_add_sheet.dart';
@@ -56,6 +57,7 @@ class _ManualLogSheetState extends ConsumerState<ManualLogSheet> {
 
   Future<void> _save() async {
     setState(() => _errorText = null);
+    if (!await ensureAutoShareChoice(context, ref) || !mounted) return;
     try {
       await ref
           .read(manualLogProvider.notifier)

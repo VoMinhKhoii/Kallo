@@ -16,7 +16,7 @@ signed-in user, locale ────┘   (lib/features/today_widget)       + Wid
 ```
 
 - **What triggers a write.** `TodayWidgetSync` (mounted in `MaterialApp.builder`, `app.dart`)
-  *watches* the day's saved meals and the profile's targets, the same providers the Today and Log
+  *watches* the day's saved meals and the profile's goal and targets, the same providers the Today and Log
   screens read. Logging, editing, deleting, a refetch and a target edit all change one of them, so
   there is no list of call sites to keep. An identical snapshot is not re-sent
   (`TodayWidgetStore` remembers the last one), so rebuilds cost nothing and WidgetKit's reload
@@ -29,8 +29,13 @@ signed-in user, locale ────┘   (lib/features/today_widget)       + Wid
   oldest first (time in 24-hour `H:mm` in both languages, text capitalised as `MealBlock` does, kcal
   through `fmtKcal`), and the dial wording with its `{placeholders}` still in place. Staged,
   unconfirmed analyses are left out, as the dials leave them out.
+- **Calorie headline.** Snapshot v2 carries `showRemaining` from the app's `calorieFraming` rule.
+  Cutting shows kcal left, down to zero, with intake against target underneath. Bulking,
+  maintenance and an unset goal show kcal eaten. The accent covers the remaining portion
+  for cutting and the eaten portion otherwise. Both keep the over-target cap.
+  If a meal has unknown calories, intake is a lower bound (≥) and calories left an upper bound (≤).
 - **A new day.** The widget compares the snapshot's date with its own entry's date. A snapshot
-  from an earlier day renders as an empty day with the same targets, never yesterday's meals.
+  from an earlier day renders as an empty day with the same targets and headline choice.
   The app writes the new day the next time it is resumed.
 - **Sign-out** writes the signed-out card: no targets, no totals, no meals. The widget still
   draws its dials, empty, with "—" for every number ("—g", "/—g", "—/— left"), and "Sign in to
@@ -65,9 +70,9 @@ Two rules differ from the app's, and why:
   it sizes from the small/medium height, not its own: WidgetKit reports only the family it asks
   about, so a small or medium request remembers its height for the large one (an estimate from
   the shared width until then). Macro dials sit at the web's floor, 26.
-- **"Kcal eaten" or "Eaten".** The web keeps the long unit only if a worst-case string
-  ("kcal remaining", 6.876em) fits 90% of the tip opening. The widget asks the same question of
-  the words it will draw, so the 53pt dial keeps "Kcal eaten" and "{left}/{target} left".
+- **Unit length.** The widget measures “Kcal left” or “Kcal eaten” in the app language.
+  If it takes more than 90% of the tip opening, the dial uses “Left” or “Eaten”.
+  When counting down, the intake line keeps its verb whenever the line fits the dial width.
 
 **More meals than fit** (owner ruling, 2026-11-04): WidgetKit cannot scroll, so the large widget
 reads as if its list were scrolled to the bottom: the newest meals that fit, oldest first, newest

@@ -62,8 +62,12 @@ export function AddFriendDialog({
       title={tab === 'friend' ? t('title') : tGroup('title')}
       bodyClassName="px-4 pt-1 pb-[max(env(safe-area-inset-bottom),1rem)] md:px-[22px] md:pt-4 md:pb-[22px]"
     >
-      <Tabs value={tab} onValueChange={(value) => setTab(value as DialogTab)}>
-        <TabsList className="w-full rounded-xl bg-kallo-border/60 p-1">
+      <Tabs
+        className="gap-4 font-sans-display"
+        value={tab}
+        onValueChange={(value) => setTab(value as DialogTab)}
+      >
+        <TabsList className="w-full shrink-0 rounded-xl bg-kallo-track p-1 group-data-[orientation=horizontal]/tabs:h-11">
           <TabsTrigger
             value="friend"
             className="flex-1 rounded-lg py-1.5 font-medium font-sans-display text-[13px] text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border"
@@ -85,7 +89,11 @@ export function AddFriendDialog({
           </div>
         </TabsContent>
 
-        <TabsContent value="group">
+        <TabsContent
+          value="group"
+          forceMount
+          className="data-[state=inactive]:hidden"
+        >
           <CreateGroupForm
             onCreated={() => handleOpenChange(false)}
             onAddFriend={() => setTab('friend')}

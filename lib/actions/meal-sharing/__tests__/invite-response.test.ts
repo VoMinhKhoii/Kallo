@@ -50,13 +50,14 @@ vi.mock('@/lib/domain/notifications/notify', () => ({
 // ---------------------------------------------------------------------------
 
 const { mockTxSelect, mockTxUpdate, mockTxInsert, mockTx } = vi.hoisted(() => {
+  const optedIn = [{ autoShareToCircle: true, autoShareUpdatedAt: new Date() }];
   const mockTxSelect = vi.fn(() => ({
     from: vi.fn().mockReturnValue({
       where: vi.fn().mockReturnValue(
         // Thenable + .for('update') — the share helper locks the row. The owner
         // has opted in to auto-share (the column default is off).
-        Object.assign(Promise.resolve([{ autoShareToCircle: true }]), {
-          for: vi.fn().mockResolvedValue([{ autoShareToCircle: true }]),
+        Object.assign(Promise.resolve(optedIn), {
+          for: vi.fn().mockResolvedValue(optedIn),
         })
       ),
     }),

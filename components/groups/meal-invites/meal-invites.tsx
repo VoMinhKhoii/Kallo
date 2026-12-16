@@ -45,8 +45,8 @@ export function MealInvites() {
   }
 
   return (
-    <section className="space-y-3">
-      <h2 className="font-medium font-sans-display text-[11px] text-kallo-text-muted uppercase tracking-[0.08em]">
+    <section className="space-y-3 font-sans">
+      <h2 className="text-kallo-text-muted text-sm leading-[1.3]">
         {t('title')}
         {invites.length > 1 && (
           // The leading space is a real `{' '}`, not the newline above it —

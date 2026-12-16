@@ -428,6 +428,16 @@ DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifa
 DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifact.ts --bucket kallo-prod-card-search --force
 ```
 
+## Single-call meal analysis
+
+The `meal_pipeline_v3` row in `public.feature_flags` selects typed meals for the Claude Opus 5.5 pipeline (`lib/ai/pipeline/single-call/`, ADR 0040). The seed enrolls 50% of user buckets. Changes in the admin `/rollouts` page take up to 30 seconds to reach each instance. The remaining users run the grounded pipeline.
+
+`SINGLE_CALL_PIPELINE_ENABLED=false` bypasses the database and forces the grounded pipeline. If the table or row is absent or the query fails, the environment alone decides (single call by default). Offline captures also use that environment default. The deploy mounts the Anthropic key whenever the repository variable is not `false`. A missing or unreadable key then fails the deploy before it starts.
+
+A failed call walks this waterfall: Opus on the Claude API, Opus on Vertex AI (needs its own quota, as Haiku does below), Sonnet 5.5 on the same answer schema, then the stable Gemini model.
+
+To turn it off, `gh variable set SINGLE_CALL_PIPELINE_ENABLED --body false` and deploy. For an immediate rollback without a deploy, `gcloud run services update <service> --update-env-vars SINGLE_CALL_PIPELINE_ENABLED=false`; the next deploy keeps whatever the repository variable says. With it off, meals run the grounded pipeline, the plain read and the hold described below.
+
 ## Meal pipeline model
 
 The repository variable `PIPELINE_MODEL_PROFILE` picks the models both meal
@@ -457,13 +467,14 @@ To start the trial:
 2. `gh variable set PIPELINE_MODEL_PROFILE --body haiku`, then deploy.
 
 To stop it, `gh variable delete PIPELINE_MODEL_PROFILE` and deploy. The secret is
-mounted only while the variable is `haiku`; with `haiku` set and the secret
-missing or unreadable, the deploy fails before it starts.
+mounted while the variable is `haiku` or the single-call analysis is on (see
+above); with either and the secret missing or unreadable, the deploy fails before
+it starts.
 
 Nutrition photo scans (`lib/ai/pipeline/estimator/nutrition-photo/`) use the
 same three-step waterfall with `claude-sonnet-5-5` (Sonnet on the Claude API →
-Vertex Sonnet → `gemini-3.1-flash-lite` at `MINIMAL` thinking). The key is
-mounted only while `PIPELINE_MODEL_PROFILE=haiku`; without it, scans fall
+Vertex Sonnet → `gemini-3.1-flash-lite` at `MINIMAL` thinking). Scans use the
+same key mounted under either condition above. Without it, scans fall
 through to Gemini without failing.
 
 ## Recommended naming
@@ -941,8 +952,10 @@ concatenate, then JSON-parse. All parts share `seq` and `type`. Boundaries
 preserve Unicode surrogate pairs. Total serialized output is capped at
 2,000,000 bytes per request; `truncated=true` marks bounded traversal or a
 missing payload after that cap. Serialization and writes are synchronous and
-bounded, never awaited. Synchronous failures and stdout backpressure drop
-capture; there is no drain wait, remote retry or delivery guarantee. Downstream
+bounded, never awaited. A blocked or failed stdout write stops only the stdout
+copy for that request. The D1 sender continues receiving redacted events within
+the same byte limits. The request's `trace_logged` flag still describes stdout
+capture alone. Neither destination waits for the other or retries. Downstream
 readers (admin.kallo.fit) read Cloudflare D1 first and fall back to Cloud
 Logging for incomplete captures.
 
@@ -963,7 +976,7 @@ user ID and expire under the bucket policy, without per-entry deletion.
 
 ### Copy to Cloudflare D1
 
-Every line written to stdout is also sent to the `kallo-trace-ingest` Worker
+Each serialized trace line goes independently to the `kallo-trace-ingest` Worker
 (kallo-aws-analytics repo, `trace-ingest/`), which keeps it in the
 `kallo-traces` D1 database for admin.kallo.fit, with no scheduled deletion (owner,
 2026-11-27). The privacy policy states this retention, sections 5 and 7, so change

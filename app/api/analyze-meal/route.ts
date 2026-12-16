@@ -10,6 +10,7 @@ import type { StreamEvent } from '@/lib/ai/streaming/types';
 import { withDeadline } from '@/lib/core/async/with-deadline';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { serializeError } from '@/lib/core/errors/serialize';
+import { resolveMealPipelineV3 } from '@/lib/flags/flags';
 import { db } from '@/lib/infra/db/client';
 import { getAiConsentError } from './_lib/ai-consent-access';
 import { acquireAnalysisGuard } from './_lib/analysis-guard';
@@ -100,6 +101,9 @@ async function startAnalysis(
   const releaseGuard = createGuardRelease(guard.release);
   pending.release = releaseGuard;
 
+  const useSingleCall =
+    mode === 'precise' && (await resolveMealPipelineV3(db, userId));
+
   // Awaited so child trace inserts have a parent row to FK against
   const requestId = await logPipelineStart({
     userId,
@@ -107,6 +111,7 @@ async function startAnalysis(
     userContext,
     db,
     entryMode: mode,
+    useSingleCall,
   });
 
   // From here the stream owns the guard and releases it when it closes.
@@ -140,6 +145,7 @@ async function startAnalysis(
               attemptId,
               geminiConfig: providerConfig.config,
               mode,
+              useSingleCall,
               cheatType,
               clarifyAnswer,
               cheatIntensity,

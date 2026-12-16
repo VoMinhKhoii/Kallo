@@ -1,6 +1,7 @@
 import { inspect } from 'node:util';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cloudTrace } from '@/lib/ai/pipeline/telemetry/cloud-trace/cloud-trace';
 import {
   logPipelineEnd,
   logPipelineStart,
@@ -55,6 +56,32 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('logPipelineStart', () => {
+  it.each([
+    [true, 'precise', 'single', 'opus'],
+    [false, 'precise', 'v2', 'haiku'],
+    [true, 'cheat', 'v2', 'haiku'],
+  ] as const)('labels traces with single-call=%s and mode=%s', async (useSingleCall, entryMode, pipelineVersion, profile) => {
+    const start = vi.spyOn(cloudTrace, 'start').mockImplementation(() => {});
+    vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
+    vi.stubEnv('PIPELINE_MODEL_PROFILE', 'haiku');
+    try {
+      const id = await logPipelineStart({
+        db: createMockInsertDb().asAppDb,
+        userId: 'test',
+        rawInput: 'meal',
+        userContext: MOCK_USER_CONTEXT,
+        entryMode,
+        useSingleCall,
+      });
+      expect(start).toHaveBeenCalledWith(
+        id,
+        expect.objectContaining({ pipelineVersion, profile })
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('logs SQL and code without bound values, then rethrows the original error', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const error = new DrizzleQueryError(
@@ -67,6 +94,7 @@ describe('logPipelineStart', () => {
     await expect(
       logPipelineStart({
         userId: 'test',
+        useSingleCall: false,
         rawInput: 'meal',
         userContext: MOCK_USER_CONTEXT,
         db: db.asAppDb,
@@ -82,6 +110,7 @@ describe('logPipelineStart', () => {
     const db = createMockInsertDb();
     const id = await logPipelineStart({
       userId: 'user-1',
+      useSingleCall: false,
       rawInput: 'phở bò',
       userContext: MOCK_USER_CONTEXT,
       db: db.asAppDb,
@@ -97,6 +126,7 @@ describe('logPipelineStart', () => {
     const db = createMockInsertDb();
     const id = await logPipelineStart({
       userId: 'user-1',
+      useSingleCall: false,
       rawInput: 'phở bò',
       userContext: MOCK_USER_CONTEXT,
       db: db.asAppDb,
@@ -120,6 +150,7 @@ describe('logPipelineStart', () => {
     await expect(
       logPipelineStart({
         userId: 'user-1',
+        useSingleCall: false,
         rawInput: 'phở bò',
         userContext: MOCK_USER_CONTEXT,
         db,
