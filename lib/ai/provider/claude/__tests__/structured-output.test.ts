@@ -1,6 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { runMetered } from '@/lib/ai/cost/spend-meter';
 import type { StructuredOutputParams } from '../../types';
 import {
   createClaudeStructuredOutput,
@@ -105,6 +106,31 @@ describe('systemBlocks', () => {
 });
 
 describe('createClaudeStructuredOutput', () => {
+  it('bills five-minute Sonnet writes and discounted reads for this call only', async () => {
+    const reply = {
+      text: '{"dish":"Phở bò","grams":450}',
+      usage: { ...USAGE, cache_creation_input_tokens: 1000 },
+    };
+    const { client, stream } = fakeClaude([reply, reply]);
+    const api = createClaudeStructuredOutput(client);
+    const record = vi.fn();
+    const model = 'claude-sonnet-5-5';
+    await runMetered({ record }, async () => {
+      await api.generateStructuredOutputStream(
+        params({ model, cacheSystemPrompt: '5m' })
+      );
+      await api.generateStructuredOutput(params({ model }));
+    });
+    expect(stream.mock.calls[0][0]).toMatchObject({
+      system: systemBlocks(params().systemPrompt, '5m'),
+    });
+    expect(stream.mock.calls[1][0]).toMatchObject({
+      system: systemBlocks(params().systemPrompt),
+    });
+    expect(record.mock.calls[0][0]).toBeCloseTo(0.0034, 10);
+    expect(record.mock.calls[1][0]).toBeCloseTo(0.0049, 10);
+  });
+
   it('streams the text to onChunk and returns the parsed answer', async () => {
     const { client, stream } = fakeClaude([
       { text: '{"dish":"Phở bò","grams":450}' },

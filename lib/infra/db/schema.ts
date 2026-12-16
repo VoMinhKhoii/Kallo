@@ -2313,6 +2313,7 @@ export const featureFlags = pgTable(
     description: text('description').notNull().default(''),
     enabled: boolean('enabled').notNull().default(false),
     rolloutPct: integer('rollout_pct').notNull().default(0),
+    readerConfig: jsonb('reader_config'),
     allowUserIds: uuid('allow_user_ids')
       .array()
       .notNull()

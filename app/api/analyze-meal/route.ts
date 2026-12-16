@@ -101,8 +101,8 @@ async function startAnalysis(
   const releaseGuard = createGuardRelease(guard.release);
   pending.release = releaseGuard;
 
-  const useSingleCall =
-    mode === 'precise' && (await resolveMealPipelineV3(db, userId));
+  const reader =
+    mode === 'precise' ? await resolveMealPipelineV3(db, userId) : null;
 
   // Awaited so child trace inserts have a parent row to FK against
   const requestId = await logPipelineStart({
@@ -111,7 +111,7 @@ async function startAnalysis(
     userContext,
     db,
     entryMode: mode,
-    useSingleCall,
+    reader,
   });
 
   // From here the stream owns the guard and releases it when it closes.
@@ -145,7 +145,7 @@ async function startAnalysis(
               attemptId,
               geminiConfig: providerConfig.config,
               mode,
-              useSingleCall,
+              reader,
               cheatType,
               clarifyAnswer,
               cheatIntensity,

@@ -1,14 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type { AttemptTokens } from '@/lib/ai/provider/types';
 import { attemptCostUsd } from './pricing';
-
-/** One model attempt's token counts, as the provider layer reports them. */
-export interface AttemptSpendTokens {
-  inputTokens: number | null;
-  outputTokens: number | null;
-  cachedTokens: number | null;
-  cacheWriteTokens: number | null;
-  thoughtTokens: number | null;
-}
 
 /** Receives the cost of every model attempt made inside `runMetered`. */
 export interface SpendMeter {
@@ -36,10 +28,7 @@ export function runMetered<T>(
  * the brake does not see. Same pricing rule as the budget rows: no usage at
  * all is an unknown cost, not a free one.
  */
-export function meterAttemptSpend(
-  model: string,
-  tokens: AttemptSpendTokens
-): void {
+export function meterAttemptSpend(model: string, tokens: AttemptTokens): void {
   const meter = meters.getStore();
   if (!meter) return;
 
@@ -50,6 +39,7 @@ export function meterAttemptSpend(
           inputTokens: tokens.inputTokens ?? 0,
           cachedTokens: tokens.cachedTokens ?? 0,
           cacheWriteTokens: tokens.cacheWriteTokens ?? 0,
+          cacheWriteTtl: tokens.cacheWriteTtl,
           outputTokens: tokens.outputTokens ?? 0,
           thoughtTokens: tokens.thoughtTokens ?? 0,
         })

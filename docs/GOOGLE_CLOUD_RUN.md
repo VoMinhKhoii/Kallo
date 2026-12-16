@@ -433,11 +433,13 @@ DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifa
 
 ## Single-call meal analysis
 
-The `meal_pipeline_v3` row in `public.feature_flags` selects typed meals for the Claude Opus 5.5 pipeline (`lib/ai/pipeline/single-call/`, ADR 0040). The seed enrolls 50% of user buckets. Changes in the admin `/rollouts` page take up to 30 seconds to reach each instance. The remaining users run the grounded pipeline.
+The `meal_pipeline_v3` row in `public.feature_flags` selects typed meals for the single-call pipeline (`lib/ai/pipeline/single-call/`, ADR 0040). The seed enrolls 50% of user buckets. Changes in the admin `/rollouts` page take up to 30 seconds to reach each instance. The remaining users run the grounded pipeline.
 
-`SINGLE_CALL_PIPELINE_ENABLED=false` bypasses the database and forces the grounded pipeline. If the table or row is absent or the query fails, the environment alone decides (single call by default). Offline captures also use that environment default. The deploy mounts the Anthropic key whenever the repository variable is not `false`. A missing or unreadable key then fails the deploy before it starts.
+The same row holds `reader_config`. Founders can choose the first Claude 5.5 model (Opus, Sonnet or Haiku), effort (low or medium) and prompt caching (off, five minutes or one hour). Null or invalid settings use Opus, low effort and one hour. Each request keeps its selection through retries. Offline captures use the anonymous rollout decision, so they use v3 at 100% and v2 during a partial rollout. The full prompt, named output fields and Haiku identity checks stay fixed. Apply the additive migration before serving the new reader.
 
-A failed call walks this waterfall: Opus on the Claude API, Opus on Vertex AI (needs its own quota, as Haiku does below), Sonnet 5.5 on the same answer schema, then the stable Gemini model.
+`SINGLE_CALL_PIPELINE_ENABLED=false` bypasses the database and forces the grounded pipeline. If the table or row is absent or the query fails, the environment alone decides (single call by default). The deploy mounts the Anthropic key whenever the repository variable is not `false`. A missing or unreadable key then fails the deploy before it starts.
+
+Provider failures try the selected model on Vertex AI after the Claude API. Only Opus also falls back to Sonnet 5.5 before the stable Gemini fallback.
 
 To turn it off, `gh variable set SINGLE_CALL_PIPELINE_ENABLED --body false` and deploy. For an immediate rollback without a deploy, `gcloud run services update <service> --update-env-vars SINGLE_CALL_PIPELINE_ENABLED=false`; the next deploy keeps whatever the repository variable says. With it off, meals run the grounded pipeline, the plain read and the hold described below.
 

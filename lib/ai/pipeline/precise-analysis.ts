@@ -6,7 +6,7 @@
  * and offline callers (the SEO page capture) call this directly, so a number
  * they publish is the number the app would show for the same meal.
  */
-import { isSingleCallPipelineEnabled } from '@/lib/ai/pipeline/config/single-call-flag';
+import type { MealReader } from '@/lib/ai/pipeline/config/single-call-flag';
 import {
   analyzeMealV2,
   type V2PipelineDiagnostics,
@@ -24,6 +24,7 @@ import type { GeminiClient, StreamOptions } from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { PipelineResponse } from '@/lib/ai/types/result';
 import type { UserContext } from '@/lib/ai/types/user-context';
+import { resolveMealPipelineV3 } from '@/lib/flags/flags';
 import type { AppDb } from '@/lib/infra/db/client';
 
 export interface PreciseAnalysis {
@@ -55,7 +56,7 @@ export function isPublishable(
 }
 
 export async function runPreciseAnalysis(args: {
-  useSingleCall?: boolean;
+  reader?: MealReader | null;
   rawInput: string;
   userContext: UserContext;
   db: AppDb;
@@ -67,8 +68,12 @@ export async function runPreciseAnalysis(args: {
   onPlainReadAttemptComplete?: StreamOptions['onAttemptComplete'];
   onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
 }): Promise<PreciseAnalysis> {
-  if (args.useSingleCall ?? isSingleCallPipelineEnabled()) {
-    return runSingleCall(args);
+  const reader =
+    args.reader === undefined
+      ? await resolveMealPipelineV3(args.db)
+      : args.reader;
+  if (reader) {
+    return runSingleCall(args, reader);
   }
   const plainRead = startPlainRead({
     gemini: args.gemini,
@@ -100,16 +105,19 @@ export async function runPreciseAnalysis(args: {
   }
 }
 
-async function runSingleCall(args: {
-  rawInput: string;
-  userContext: UserContext;
-  db: AppDb;
-  gemini: GeminiClient;
-  signal: AbortSignal;
-  onEvent?: (event: StreamEvent) => void;
-  traceContext?: AnalyzeMealTraceContext;
-  onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
-}): Promise<PreciseAnalysis> {
+async function runSingleCall(
+  args: {
+    rawInput: string;
+    userContext: UserContext;
+    db: AppDb;
+    gemini: GeminiClient;
+    signal: AbortSignal;
+    onEvent?: (event: StreamEvent) => void;
+    traceContext?: AnalyzeMealTraceContext;
+    onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
+  },
+  reader: MealReader
+): Promise<PreciseAnalysis> {
   const response = await analyzeMealSingleCall(
     args.rawInput,
     args.userContext,
@@ -118,6 +126,7 @@ async function runSingleCall(args: {
     args.onEvent,
     {
       traceContext: args.traceContext,
+      reader,
       signal: args.signal,
       onDiagnostics: args.onDiagnostics,
     }

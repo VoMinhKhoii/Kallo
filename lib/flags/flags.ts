@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
-import { isSingleCallPipelineEnabled } from '@/lib/ai/pipeline/config/single-call-flag';
+import {
+  DEFAULT_READER,
+  isSingleCallPipelineEnabled,
+  type MealReader,
+  mealReaderSchema,
+} from '@/lib/ai/pipeline/config/single-call-flag';
 import { withDeadline } from '@/lib/core/async/with-deadline';
 import { safeError } from '@/lib/core/errors/safe-error';
 import type { AppDb } from '@/lib/infra/db/client';
@@ -28,7 +33,7 @@ const ERROR_TTL_MS = 10_000;
 const READ_DEADLINE_MS = 1_500;
 interface CachedRollout {
   expiresAt: number;
-  row: Promise<Rollout | undefined>;
+  row: ReturnType<typeof readRollout>;
   isErrorBackoff?: boolean;
 }
 const cache = new WeakMap<AppDb, CachedRollout>();
@@ -39,8 +44,10 @@ export function clearMealPipelineV3Cache(db: AppDb) {
   warnedDbs.delete(db);
 }
 
-async function readRollout(db: AppDb): Promise<Rollout | undefined> {
-  return withDeadline(
+async function readRollout(
+  db: AppDb
+): Promise<(Rollout & { readerConfig?: unknown }) | undefined> {
+  const find = (includeReader: boolean) =>
     db.query.featureFlags.findFirst({
       where: (flag, { eq }) => eq(flag.key, 'meal_pipeline_v3'),
       columns: {
@@ -49,7 +56,14 @@ async function readRollout(db: AppDb): Promise<Rollout | undefined> {
         rolloutPct: true,
         allowUserIds: true,
         denyUserIds: true,
+        readerConfig: includeReader,
       },
+    });
+  return withDeadline(
+    find(true).catch((error: unknown) => {
+      const pg = error as { code?: string; cause?: { code?: string } } | null;
+      if ((pg?.cause?.code ?? pg?.code) !== '42703') throw error;
+      return find(false);
     }),
     READ_DEADLINE_MS,
     () => new Error('meal_pipeline_v3 read timed out')
@@ -60,9 +74,8 @@ export async function resolveMealPipelineV3(
   db: AppDb,
   userId?: string | null,
   env: Record<string, string | undefined> = process.env
-): Promise<boolean> {
-  const fallback = isSingleCallPipelineEnabled(env);
-  if (!fallback) return false;
+): Promise<MealReader | null> {
+  if (!isSingleCallPipelineEnabled(env)) return null;
 
   let entry = cache.get(db);
   const now = Date.now();
@@ -73,7 +86,8 @@ export async function resolveMealPipelineV3(
   try {
     const row = await entry.row;
     if (!entry.isErrorBackoff) warnedDbs.delete(db);
-    return row ? evaluateFeatureFlag(row, userId) : fallback;
+    if (row && !evaluateFeatureFlag(row, userId)) return null;
+    return mealReaderSchema.safeParse(row?.readerConfig).data ?? DEFAULT_READER;
   } catch (error) {
     if (cache.get(db) === entry) {
       cache.set(db, {
@@ -89,6 +103,6 @@ export async function resolveMealPipelineV3(
         safeError(error)
       );
     }
-    return fallback;
+    return DEFAULT_READER;
   }
 }

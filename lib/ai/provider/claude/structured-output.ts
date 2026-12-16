@@ -9,6 +9,7 @@
  */
 import { createHash } from 'node:crypto';
 import type Anthropic from '@anthropic-ai/sdk';
+import type { CacheTtl } from '@/lib/ai/cost/pricing';
 import {
   createAttemptObserver,
   createAttemptState,
@@ -51,26 +52,23 @@ function leastThinking(
 }
 
 /**
- * An hour, not the default 5 minutes: nearly half of meals arrive more than
- * 5 minutes after the one before, so a shorter entry has expired by then and
- * the meal starts cold. Writes bill `CACHE_WRITE_INPUT_MULTIPLIER`.
- */
-const SHARED_PREFIX_CACHE = { type: 'ephemeral', ttl: '1h' } as const;
-
-/**
  * The system prompt as cache blocks. Everything before the first per-user
  * block (a line that opens `<language>` or `<user_context>`) is identical for
  * every request, so it gets the cache breakpoint; the per-user and per-meal
  * rest follows uncached. The text sent is byte-identical either way.
  */
-export function systemBlocks(systemPrompt: string): Anthropic.TextBlockParam[] {
+export function systemBlocks(
+  systemPrompt: string,
+  ttl: CacheTtl = '1h'
+): Anthropic.TextBlockParam[] {
+  const cache = { type: 'ephemeral', ttl } as const;
   const at = systemPrompt.search(/^<(language|user_context)>/m);
   if (at <= 0) {
     return [
       {
         type: 'text',
         text: systemPrompt,
-        cache_control: SHARED_PREFIX_CACHE,
+        cache_control: cache,
       },
     ];
   }
@@ -78,14 +76,17 @@ export function systemBlocks(systemPrompt: string): Anthropic.TextBlockParam[] {
     {
       type: 'text',
       text: systemPrompt.slice(0, at),
-      cache_control: SHARED_PREFIX_CACHE,
+      cache_control: cache,
     },
     { type: 'text', text: systemPrompt.slice(at) },
   ];
 }
 
 /** Claude usage, reported in the counters the trace and budget code read. */
-function toUsageMetadata(usage: Anthropic.Usage): StreamUsageMetadata {
+function toUsageMetadata(
+  usage: Anthropic.Usage,
+  ttl: CacheTtl
+): StreamUsageMetadata {
   const cached = usage.cache_read_input_tokens ?? 0;
   const written = usage.cache_creation_input_tokens ?? 0;
   return {
@@ -93,6 +94,7 @@ function toUsageMetadata(usage: Anthropic.Usage): StreamUsageMetadata {
     candidatesTokenCount: usage.output_tokens,
     cachedContentTokenCount: cached,
     cacheWriteTokenCount: written,
+    cacheWriteTtl: ttl,
     thoughtsTokenCount: 0,
   };
 }
@@ -170,6 +172,7 @@ export function createClaudeStructuredOutput(
     const jsonSchema = prepareRequest(params, shape);
     const schema = toClaudeSchema(jsonSchema) as Record<string, unknown>;
     const state = createAttemptState();
+    const ttl = params.cacheSystemPrompt === '5m' ? '5m' : '1h';
     const onAttempt = createAttemptObserver({
       model: `${params.model}${options.rateSuffix ?? ''}`,
       maxRetries: MAX_ATTEMPTS,
@@ -196,7 +199,7 @@ export function createClaudeStructuredOutput(
             system:
               params.cacheSystemPrompt === false
                 ? params.systemPrompt
-                : systemBlocks(params.systemPrompt),
+                : systemBlocks(params.systemPrompt, ttl),
             messages: [{ role: 'user', content: userContent(params) }],
             output_config: {
               effort: params.effort ?? 'medium',
@@ -216,7 +219,7 @@ export function createClaudeStructuredOutput(
           }
         });
         const message = await stream.finalMessage();
-        state.usage = toUsageMetadata(message.usage);
+        state.usage = toUsageMetadata(message.usage, ttl);
         if (accumulated) opts?.onChunk?.(accumulated);
         console.info(
           `[claude] ${params.model} attempt ${attempt}/${MAX_ATTEMPTS}: total=${Date.now() - t0}ms out=${message.usage.output_tokens} cached=${message.usage.cache_read_input_tokens ?? 0}`
@@ -249,7 +252,8 @@ export function createClaudeStructuredOutput(
       } catch (err) {
         // A stream that failed mid-way still billed its input; keep the counters.
         const partial = stream?.currentMessage?.usage;
-        if (!state.usage && partial) state.usage = toUsageMetadata(partial);
+        if (!state.usage && partial)
+          state.usage = toUsageMetadata(partial, ttl);
         onAttempt(attempt, t0, undefined, err);
         const slip = err instanceof Error && err.name === 'ZodError';
         if (!slip || attempt >= MAX_ATTEMPTS || params.abortSignal?.aborted)

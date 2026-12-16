@@ -57,7 +57,7 @@ beforeEach(() => {
 
 describe('logPipelineStart', () => {
   it.each([
-    [true, 'precise', 'single', 'opus'],
+    [true, 'precise', 'single', 'sonnet'],
     [false, 'precise', 'v2', 'haiku'],
     [true, 'cheat', 'v2', 'haiku'],
   ] as const)('labels traces with single-call=%s and mode=%s', async (useSingleCall, entryMode, pipelineVersion, profile) => {
@@ -71,7 +71,9 @@ describe('logPipelineStart', () => {
         rawInput: 'meal',
         userContext: MOCK_USER_CONTEXT,
         entryMode,
-        useSingleCall,
+        reader: useSingleCall
+          ? { model: 'sonnet', effort: 'low', cache: 'off' }
+          : null,
       });
       expect(start).toHaveBeenCalledWith(
         id,
@@ -94,7 +96,7 @@ describe('logPipelineStart', () => {
     await expect(
       logPipelineStart({
         userId: 'test',
-        useSingleCall: false,
+        reader: null,
         rawInput: 'meal',
         userContext: MOCK_USER_CONTEXT,
         db: db.asAppDb,
@@ -110,7 +112,7 @@ describe('logPipelineStart', () => {
     const db = createMockInsertDb();
     const id = await logPipelineStart({
       userId: 'user-1',
-      useSingleCall: false,
+      reader: null,
       rawInput: 'phở bò',
       userContext: MOCK_USER_CONTEXT,
       db: db.asAppDb,
@@ -126,7 +128,7 @@ describe('logPipelineStart', () => {
     const db = createMockInsertDb();
     const id = await logPipelineStart({
       userId: 'user-1',
-      useSingleCall: false,
+      reader: null,
       rawInput: 'phở bò',
       userContext: MOCK_USER_CONTEXT,
       db: db.asAppDb,
@@ -150,7 +152,7 @@ describe('logPipelineStart', () => {
     await expect(
       logPipelineStart({
         userId: 'user-1',
-        useSingleCall: false,
+        reader: null,
         rawInput: 'phở bò',
         userContext: MOCK_USER_CONTEXT,
         db,
