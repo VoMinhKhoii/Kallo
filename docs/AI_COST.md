@@ -14,7 +14,7 @@ to Cloudflare D1 via `kallo-trace-ingest`; the legacy `pipeline_llm_calls` and
 | `request_id` | the analysis request; `null` for Nutrition photo scans |
 | `request_count` | `1` on the one reservation row per analysis (no tokens), `0` on every attempt row |
 | `input_tokens` | prompt tokens, cached ones included |
-| `cached_tokens` | the part of `input_tokens` served from the provider cache (5% of input for direct Opus and Sonnet 5.5) |
+| `cached_tokens` | the part of `input_tokens` served from the provider cache (5% of input for Opus and Sonnet 5.5 on the Claude API and [global Vertex endpoint](https://cloud.google.com/model-garden/partner-models/pricing)) |
 | `cache_write_tokens` | the part of `input_tokens` written to Claude's cache. Five-minute writes cost 1.25× input, one-hour writes cost 2×. Use the recorded `cost_usd` since the count alone does not identify the duration. |
 | `output_tokens` | visible response tokens |
 | `thought_tokens` | thinking tokens — billed as output, **not** included in `output_tokens` |

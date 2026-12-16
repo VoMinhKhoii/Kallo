@@ -6,11 +6,7 @@
  * and offline callers (the SEO page capture) call this directly, so a number
  * they publish is the number the app would show for the same meal.
  */
-import {
-  DEFAULT_READER,
-  isSingleCallPipelineEnabled,
-  type MealReader,
-} from '@/lib/ai/pipeline/config/single-call-flag';
+import type { MealReader } from '@/lib/ai/pipeline/config/single-call-flag';
 import {
   analyzeMealV2,
   type V2PipelineDiagnostics,
@@ -28,6 +24,7 @@ import type { GeminiClient, StreamOptions } from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { PipelineResponse } from '@/lib/ai/types/result';
 import type { UserContext } from '@/lib/ai/types/user-context';
+import { resolveMealPipelineV3 } from '@/lib/flags/flags';
 import type { AppDb } from '@/lib/infra/db/client';
 
 export interface PreciseAnalysis {
@@ -73,9 +70,7 @@ export async function runPreciseAnalysis(args: {
 }): Promise<PreciseAnalysis> {
   const reader =
     args.reader === undefined
-      ? isSingleCallPipelineEnabled()
-        ? DEFAULT_READER
-        : null
+      ? await resolveMealPipelineV3(args.db)
       : args.reader;
   if (reader) {
     return runSingleCall(args, reader);

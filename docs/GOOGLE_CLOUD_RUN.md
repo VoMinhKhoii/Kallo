@@ -432,7 +432,7 @@ DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifa
 
 The `meal_pipeline_v3` row in `public.feature_flags` selects typed meals for the single-call pipeline (`lib/ai/pipeline/single-call/`, ADR 0040). The seed enrolls 50% of user buckets. Changes in the admin `/rollouts` page take up to 30 seconds to reach each instance. The remaining users run the grounded pipeline.
 
-The same row holds `reader_config`. Founders can choose the first Claude 5.5 model (Opus, Sonnet or Haiku), effort (low or medium) and prompt caching (off, five minutes or one hour). Null or invalid settings use Opus, low effort and one hour. Each request keeps its selection through retries. The full prompt, named output fields and Haiku identity checks stay fixed. Apply the additive migration before serving the new reader.
+The same row holds `reader_config`. Founders can choose the first Claude 5.5 model (Opus, Sonnet or Haiku), effort (low or medium) and prompt caching (off, five minutes or one hour). Null or invalid settings use Opus, low effort and one hour. Each request keeps its selection through retries. Offline captures use the anonymous rollout decision, so they use v3 at 100% and v2 during a partial rollout. The full prompt, named output fields and Haiku identity checks stay fixed. Apply the additive migration before serving the new reader.
 
 `SINGLE_CALL_PIPELINE_ENABLED=false` bypasses the database and forces the grounded pipeline. If the table or row is absent or the query fails, the environment alone decides (single call by default). Offline captures also use that environment default. The deploy mounts the Anthropic key whenever the repository variable is not `false`. A missing or unreadable key then fails the deploy before it starts.
 

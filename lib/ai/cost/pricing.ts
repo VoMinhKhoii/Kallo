@@ -5,9 +5,8 @@
  * input), read 2026-09-25 — Vertex bills the same list rates for these
  * models; https://platform.claude.com/docs/en/about-claude/pricing, read
  * 2026-12-17 (Claude: prompts up to 100k tokens).
- * https://cloud.google.com/model-garden/partner-models/pricing, read 2026-11-07
- * (Claude on Vertex: 10% above the Claude API; its cached rate was not listed,
- * so it follows the Claude API's 10% of input).
+ * https://cloud.google.com/model-garden/partner-models/pricing, read 2026-12-17
+ * (Claude on the global Vertex endpoint).
  * Re-check the page when a model is added or a cost number looks wrong — a
  * stale rate silently skews every cost report built on this file.
  */
@@ -21,6 +20,22 @@ export interface ModelRate {
 
 /** Added to a model's name for the calls that ran on Vertex AI's Claude. */
 export const VERTEX_RATE_SUFFIX = '@vertex';
+
+const haiku = {
+  inputPerMTokUsd: 0.1,
+  cachedInputPerMTokUsd: 0.01,
+  outputPerMTokUsd: 0.5,
+};
+const opus = {
+  inputPerMTokUsd: 4,
+  cachedInputPerMTokUsd: 0.2,
+  outputPerMTokUsd: 20,
+};
+const sonnet = {
+  inputPerMTokUsd: 2,
+  cachedInputPerMTokUsd: 0.1,
+  outputPerMTokUsd: 10,
+};
 
 export const MODEL_RATES: Record<string, ModelRate> = {
   'gemini-3.1-flash-lite': {
@@ -54,37 +69,12 @@ export const MODEL_RATES: Record<string, ModelRate> = {
     cachedInputPerMTokUsd: 0.03,
     outputPerMTokUsd: 2.5,
   },
-  'claude-haiku-5-5': {
-    inputPerMTokUsd: 0.1,
-    cachedInputPerMTokUsd: 0.01,
-    outputPerMTokUsd: 0.5,
-  },
-  [`claude-haiku-5-5${VERTEX_RATE_SUFFIX}`]: {
-    inputPerMTokUsd: 0.11,
-    cachedInputPerMTokUsd: 0.011,
-    outputPerMTokUsd: 0.55,
-  },
-  'claude-opus-5-5': {
-    inputPerMTokUsd: 4,
-    cachedInputPerMTokUsd: 0.2,
-    outputPerMTokUsd: 20,
-  },
-  [`claude-opus-5-5${VERTEX_RATE_SUFFIX}`]: {
-    inputPerMTokUsd: 4.4,
-    cachedInputPerMTokUsd: 0.22,
-    outputPerMTokUsd: 22,
-  },
-  // The plain read (lib/ai/pipeline/plain-read). Read 2026-11-10.
-  'claude-sonnet-5-5': {
-    inputPerMTokUsd: 2,
-    cachedInputPerMTokUsd: 0.1,
-    outputPerMTokUsd: 10,
-  },
-  [`claude-sonnet-5-5${VERTEX_RATE_SUFFIX}`]: {
-    inputPerMTokUsd: 2.2,
-    cachedInputPerMTokUsd: 0.22,
-    outputPerMTokUsd: 11,
-  },
+  'claude-haiku-5-5': haiku,
+  [`claude-haiku-5-5${VERTEX_RATE_SUFFIX}`]: haiku,
+  'claude-opus-5-5': opus,
+  [`claude-opus-5-5${VERTEX_RATE_SUFFIX}`]: opus,
+  'claude-sonnet-5-5': sonnet,
+  [`claude-sonnet-5-5${VERTEX_RATE_SUFFIX}`]: sonnet,
 };
 
 /** The token counts one attempt was billed for, as the budget row stores them. */
