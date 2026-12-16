@@ -31,7 +31,7 @@ export async function runPreciseBranch({
   // The pipeline with the plain read beside it, held near the read
   // (lib/ai/pipeline/precise-analysis.ts, shared with offline captures).
   const { response: result, hold } = await runPreciseAnalysis({
-    useSingleCall: ctx.useSingleCall,
+    reader: ctx.reader,
     rawInput: ctx.message,
     userContext: ctx.userContext,
     db,

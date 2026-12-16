@@ -9,6 +9,7 @@ export interface StreamUsageMetadata {
   thoughtsTokenCount?: number;
   /** Not a Gemini field: Claude's cache-write count, set by its adapter. */
   cacheWriteTokenCount?: number;
+  cacheWriteTtl?: '5m' | '1h';
 }
 
 /** Billable token counts for one attempt, null where Gemini sent none. */
@@ -20,6 +21,7 @@ export function readAttemptUsage(
     outputTokens: usage?.candidatesTokenCount ?? null,
     cachedTokens: usage?.cachedContentTokenCount ?? null,
     cacheWriteTokens: usage?.cacheWriteTokenCount ?? null,
+    cacheWriteTtl: usage?.cacheWriteTtl,
     thoughtTokens: usage?.thoughtsTokenCount ?? null,
   };
 }

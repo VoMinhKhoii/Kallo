@@ -7,6 +7,7 @@ export interface AttemptSpendTokens {
   outputTokens: number | null;
   cachedTokens: number | null;
   cacheWriteTokens: number | null;
+  cacheWriteTtl?: '5m' | '1h';
   thoughtTokens: number | null;
 }
 
@@ -50,6 +51,7 @@ export function meterAttemptSpend(
           inputTokens: tokens.inputTokens ?? 0,
           cachedTokens: tokens.cachedTokens ?? 0,
           cacheWriteTokens: tokens.cacheWriteTokens ?? 0,
+          cacheWriteTtl: tokens.cacheWriteTtl,
           outputTokens: tokens.outputTokens ?? 0,
           thoughtTokens: tokens.thoughtTokens ?? 0,
         })

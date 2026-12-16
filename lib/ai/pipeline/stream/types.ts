@@ -1,3 +1,4 @@
+import type { MealReader } from '@/lib/ai/pipeline/config/single-call-flag';
 import type {
   GeminiClient,
   GeminiProviderConfig,
@@ -29,7 +30,7 @@ export interface AnalysisStreamContext {
   attemptId?: string;
   geminiConfig: GeminiProviderConfig;
   mode: 'precise' | 'cheat';
-  useSingleCall: boolean;
+  reader: MealReader | null;
   cheatType?: string;
   clarifyAnswer?: string;
   cheatIntensity?: CheatIntensity;

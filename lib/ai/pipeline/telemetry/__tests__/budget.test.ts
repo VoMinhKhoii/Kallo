@@ -44,6 +44,20 @@ function attemptOf(
 describe('createBudgetAttemptRecorder', () => {
   beforeEach(() => mockRecord.mockClear());
 
+  it('uses the five-minute write price for the persisted budget event', () => {
+    const model = 'claude-sonnet-5-5';
+    createBudgetAttemptRecorder({ db, requestId: null, model })(
+      attemptOf({
+        model,
+        inputTokens: 1000,
+        outputTokens: 0,
+        cacheWriteTokens: 1000,
+        cacheWriteTtl: '5m',
+      })
+    );
+    expect(mockRecord.mock.calls[0][0].costUsd).toBeCloseTo(0.0025, 10);
+  });
+
   it('emits exactly one LLM event for each billed Claude/retry/Gemini fallback attempt', () => {
     const emit = vi.spyOn(cloudTrace, 'emit');
     const record = createBudgetAttemptRecorder({

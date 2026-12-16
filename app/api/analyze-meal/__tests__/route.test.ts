@@ -336,7 +336,7 @@ describe('POST /api/analyze-meal', () => {
     mockSelect.mockResolvedValue([mockProfile]);
     mockAnalyzeMeal.mockReset();
     mockAnalyzeSingle.mockReset();
-    mockResolveV3.mockReset().mockResolvedValue(false);
+    mockResolveV3.mockReset().mockResolvedValue(null);
     mockBuildUserContext.mockReset();
     mockBuildUserContext.mockImplementation((profile) => ({
       goal: 'maintaining',
@@ -398,7 +398,10 @@ describe('POST /api/analyze-meal', () => {
   ])('shares one rollout decision (%s) between trace and analyzer', async (useSingleCall) => {
     vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
     try {
-      mockResolveV3.mockResolvedValue(useSingleCall);
+      const reader = useSingleCall
+        ? { model: 'sonnet', effort: 'medium', cache: '5m' }
+        : null;
+      mockResolveV3.mockResolvedValue(reader);
       const selected = useSingleCall ? mockAnalyzeSingle : mockAnalyzeMeal;
       selected.mockResolvedValue({ success: true, data: mockPipelineData });
       const res = await POST(createRequest(mealRequestBody('phở bò')));
@@ -409,9 +412,11 @@ describe('POST /api/analyze-meal', () => {
         'user-1'
       );
       expect(mockLogPipelineStart).toHaveBeenCalledWith(
-        expect.objectContaining({ useSingleCall, userId: 'user-1' })
+        expect.objectContaining({ reader, userId: 'user-1' })
       );
       expect(selected).toHaveBeenCalledTimes(1);
+      if (reader)
+        expect(mockAnalyzeSingle.mock.calls[0][5].reader).toEqual(reader);
       expect(
         useSingleCall ? mockAnalyzeMeal : mockAnalyzeSingle
       ).not.toHaveBeenCalled();

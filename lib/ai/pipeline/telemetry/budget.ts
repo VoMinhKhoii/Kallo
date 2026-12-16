@@ -57,6 +57,7 @@ export function createBudgetAttemptRecorder(args: {
     outputTokens,
     cachedTokens,
     cacheWriteTokens,
+    cacheWriteTtl,
     thoughtTokens,
     latencyMs,
     fallbackFrom,
@@ -87,6 +88,7 @@ export function createBudgetAttemptRecorder(args: {
             inputTokens: inputTokens ?? 0,
             cachedTokens: cachedTokens ?? 0,
             cacheWriteTokens: cacheWriteTokens ?? 0,
+            cacheWriteTtl,
             outputTokens: outputTokens ?? 0,
             thoughtTokens: thoughtTokens ?? 0,
           });

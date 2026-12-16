@@ -6,7 +6,11 @@
  * and offline callers (the SEO page capture) call this directly, so a number
  * they publish is the number the app would show for the same meal.
  */
-import { isSingleCallPipelineEnabled } from '@/lib/ai/pipeline/config/single-call-flag';
+import {
+  DEFAULT_READER,
+  isSingleCallPipelineEnabled,
+  type MealReader,
+} from '@/lib/ai/pipeline/config/single-call-flag';
 import {
   analyzeMealV2,
   type V2PipelineDiagnostics,
@@ -55,7 +59,7 @@ export function isPublishable(
 }
 
 export async function runPreciseAnalysis(args: {
-  useSingleCall?: boolean;
+  reader?: MealReader | null;
   rawInput: string;
   userContext: UserContext;
   db: AppDb;
@@ -67,8 +71,14 @@ export async function runPreciseAnalysis(args: {
   onPlainReadAttemptComplete?: StreamOptions['onAttemptComplete'];
   onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
 }): Promise<PreciseAnalysis> {
-  if (args.useSingleCall ?? isSingleCallPipelineEnabled()) {
-    return runSingleCall(args);
+  const reader =
+    args.reader === undefined
+      ? isSingleCallPipelineEnabled()
+        ? DEFAULT_READER
+        : null
+      : args.reader;
+  if (reader) {
+    return runSingleCall(args, reader);
   }
   const plainRead = startPlainRead({
     gemini: args.gemini,
@@ -100,16 +110,19 @@ export async function runPreciseAnalysis(args: {
   }
 }
 
-async function runSingleCall(args: {
-  rawInput: string;
-  userContext: UserContext;
-  db: AppDb;
-  gemini: GeminiClient;
-  signal: AbortSignal;
-  onEvent?: (event: StreamEvent) => void;
-  traceContext?: AnalyzeMealTraceContext;
-  onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
-}): Promise<PreciseAnalysis> {
+async function runSingleCall(
+  args: {
+    rawInput: string;
+    userContext: UserContext;
+    db: AppDb;
+    gemini: GeminiClient;
+    signal: AbortSignal;
+    onEvent?: (event: StreamEvent) => void;
+    traceContext?: AnalyzeMealTraceContext;
+    onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
+  },
+  reader: MealReader
+): Promise<PreciseAnalysis> {
   const response = await analyzeMealSingleCall(
     args.rawInput,
     args.userContext,
@@ -118,6 +131,7 @@ async function runSingleCall(args: {
     args.onEvent,
     {
       traceContext: args.traceContext,
+      reader,
       signal: args.signal,
       onDiagnostics: args.onDiagnostics,
     }

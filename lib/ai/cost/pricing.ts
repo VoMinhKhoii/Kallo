@@ -4,8 +4,7 @@
  * Sources: https://ai.google.dev/gemini-api/docs/pricing (paid tier, text
  * input), read 2026-09-25 — Vertex bills the same list rates for these
  * models; https://platform.claude.com/docs/en/about-claude/pricing, read
- * 2026-10-10 (Claude: prompts up to 100k tokens; a 1-hour cache write bills
- * 2x input — `CACHE_WRITE_INPUT_MULTIPLIER`, not a field here).
+ * 2026-12-17 (Claude: prompts up to 100k tokens).
  * https://cloud.google.com/model-garden/partner-models/pricing, read 2026-11-07
  * (Claude on Vertex: 10% above the Claude API; its cached rate was not listed,
  * so it follows the Claude API's 10% of input).
@@ -78,7 +77,7 @@ export const MODEL_RATES: Record<string, ModelRate> = {
   // The plain read (lib/ai/pipeline/plain-read). Read 2026-11-10.
   'claude-sonnet-5-5': {
     inputPerMTokUsd: 2,
-    cachedInputPerMTokUsd: 0.2,
+    cachedInputPerMTokUsd: 0.1,
     outputPerMTokUsd: 10,
   },
   [`claude-sonnet-5-5${VERTEX_RATE_SUFFIX}`]: {
@@ -88,13 +87,6 @@ export const MODEL_RATES: Record<string, ModelRate> = {
   },
 };
 
-/**
- * Claude bills prompt tokens written to its 1-hour cache at 2x input, the
- * lifetime every call asks for (`claude/structured-output.ts`). Gemini's
- * implicit cache has no write charge, so its attempts report 0.
- */
-export const CACHE_WRITE_INPUT_MULTIPLIER = 2;
-
 /** The token counts one attempt was billed for, as the budget row stores them. */
 export interface BilledTokens {
   /** Every prompt token, cached reads and cache writes included. */
@@ -103,6 +95,7 @@ export interface BilledTokens {
   cachedTokens: number;
   /** Part of `inputTokens` written to the cache. */
   cacheWriteTokens: number;
+  cacheWriteTtl?: '5m' | '1h';
   outputTokens: number;
   /** Billed at the output rate, on top of `outputTokens`. */
   thoughtTokens: number;
@@ -120,7 +113,9 @@ export function attemptCostUsd(
   return (
     (freshInput * rate.inputPerMTokUsd +
       cachedTokens * rate.cachedInputPerMTokUsd +
-      cacheWriteTokens * rate.inputPerMTokUsd * CACHE_WRITE_INPUT_MULTIPLIER +
+      cacheWriteTokens *
+        rate.inputPerMTokUsd *
+        (tokens.cacheWriteTtl === '5m' ? 1.25 : 2) +
       (tokens.outputTokens + tokens.thoughtTokens) * rate.outputPerMTokUsd) /
     1e6
   );
