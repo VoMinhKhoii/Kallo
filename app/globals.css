@@ -137,28 +137,12 @@
   --spacing-card-lg: 2rem;
   --spacing-section: 2rem;
   --spacing-band: 6rem;
-  /* ---------- Icon sizes — the web twin of mobile's `KalloIcons` ----------
-     Every Lucide glyph takes one of these through `size-icon-*`; no raw
-     `size-4` / `h-5 w-5` on an icon. Each tier is a ROLE, not a number to
-     pick by eye:
-       touch   24  phone-width chrome (tab bar, back, add sheet) — mobile's
-                   `KalloIcons.primary`, so the phone web reads like the app
-       primary 20  the sidebar: nav, page-header and dialog-header controls,
-                   settings row icons
-       action  18  a control ON a card or row (mobile's `tertiary`); the
-                   Circle post's heart / reply / copy derive from it, set to
-                   optical sizes in `feed-entry.tsx` (mobile's `_optical`)
-       inline  16  inside a button, menu item, input or a 14–15px line
-       small   14  beside 12–13px text: macro glyphs, small chevrons
-       micro   12  inside a 10–11px chip or badge
-     Named `size-*` on purpose: shadcn's `[&_svg:not([class*='size-'])]`
-     default reads any `size-` class as an override. */
   --spacing-icon-touch: 1.5rem;
   --spacing-icon-primary: 1.25rem;
   --spacing-icon-action: 1.125rem;
-  --spacing-icon-inline: 1rem;
   --spacing-icon-small: 0.875rem;
-  --spacing-icon-micro: 0.75rem;
+  --spacing-icon-inline: var(--spacing-icon-action);
+  --spacing-icon-micro: var(--spacing-icon-small);
   /* ---------- Warm elevation — espresso-tinted, minimal ----------
      Anthropic's minimal-shadow philosophy: depth comes from surface
      color-blocking and hairline borders, shadows only confirm it. All
@@ -203,6 +187,7 @@
   --color-kallo-border: var(--kallo-border);
   --color-kallo-hover: var(--kallo-hover);
   --color-kallo-track: var(--kallo-track);
+  --color-kallo-seat-recipient: var(--kallo-seat-recipient);
   --color-kallo-stone: var(--kallo-stone);
   --color-kallo-btn: var(--kallo-btn);
   --color-kallo-btn-ink: var(--kallo-btn-ink);
@@ -389,6 +374,7 @@
   --kallo-glow: none;
   /* The portion battery's own seat (components/groups/share-meal). */
   --kallo-seat-self: #141413;
+  --kallo-seat-recipient: #12b76a;
 }
 
 /* ---------- Dark themes ----------
@@ -589,29 +575,48 @@
      component's own cursor utility still wins (utilities outrank base).
      `data-disabled` comes two ways: present-and-empty (Radix) or
      "true"/"false" (cmdk), so only those two values count as disabled. */
-  button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]),
-  [role="tab"]:not([data-disabled=""]):not([data-disabled="true"]),
-  [role="slider"]:not([aria-disabled="true"]):not([data-disabled=""]):not(
+  :is(
+      button,
+      [role="button"],
+      [role="tab"],
+      [role="slider"],
+      [data-slot="slider"],
+      summary,
+      label[for],
+      select,
+      input[type="button"],
+      input[type="submit"],
+      input[type="reset"],
+      input[type="image"],
+      input[type="checkbox"],
+      input[type="radio"],
+      input[type="range"]
+    ):not(
+      :disabled,
+      [aria-disabled="true"],
+      [data-disabled=""],
       [data-disabled="true"]
     ),
-  [data-slot="slider"]:not([data-disabled=""]):not([data-disabled="true"]),
-  summary,
-  label[for],
-  select:not(:disabled),
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled),
-  input[type="range"]:not(:disabled) {
+  input[type="file"]:enabled:not([aria-disabled="true"])::file-selector-button {
     cursor: pointer;
   }
 }
 
 /* The shadcn kit stamps `cursor-default` on menu items and list options, and
    components/ui is CLI-managed. Unlayered, so it outranks that utility. */
-[role="menuitem"]:not([data-disabled=""]):not([data-disabled="true"]),
-[role="menuitemradio"]:not([data-disabled=""]):not([data-disabled="true"]),
-[role="menuitemcheckbox"]:not([data-disabled=""]):not([data-disabled="true"]),
-[role="option"]:not([data-disabled=""]):not([data-disabled="true"]) {
+:is(
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="option"],
+    [data-slot="select-scroll-up-button"],
+    [data-slot="select-scroll-down-button"]
+  ):not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled=""],
+    [data-disabled="true"]
+  ) {
   cursor: pointer;
 }
 

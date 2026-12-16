@@ -34,14 +34,7 @@ const ings = [
   { rawName: 'Cá', canonicalName: 'Cá' },
 ] as DecomposedIngredientV2[];
 const run = (opts?: { deadlineAt?: number }) =>
-  matchIngredients(
-    ings,
-    [null, null],
-    {} as AppDb,
-    {} as GeminiClient,
-    { k: 8, concurrency: 4 },
-    opts
-  );
+  matchIngredients(ings, {} as AppDb, {} as GeminiClient, opts);
 
 beforeEach(() => vi.clearAllMocks());
 

@@ -123,7 +123,7 @@ export function ScanAmountCard({
               onClick={() => onStep(-1)}
               className={STEP}
             >
-              <Minus className="size-icon-micro" />
+              <Minus className="size-icon-action" />
             </button>
             <div className="min-w-[84px] text-center">{amount}</div>
             <button
@@ -133,7 +133,7 @@ export function ScanAmountCard({
               onClick={() => onStep(1)}
               className={STEP}
             >
-              <Plus className="size-icon-micro" />
+              <Plus className="size-icon-action" />
             </button>
           </div>
         </div>

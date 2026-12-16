@@ -14,7 +14,7 @@ import {
   absorbedOil,
   prepNotesAskForExtraFat,
 } from '@/lib/domain/nutrition/absorbed-oil';
-import type { RawNutritionAdjustment } from '../macro-resolution';
+import type { RawIngredientMacros } from '../macro-resolution';
 import { ALCOHOL_KCAL_PER_G } from './alcohol';
 import { scalePer100g } from './macro-base';
 import {
@@ -68,7 +68,7 @@ const UNMATCHED_DENSITY_CEILING = MAX_KCAL_PER_100G;
  *     triple is forced back under the physical ceiling.
  */
 export function resolveIngredientMacros(
-  rawIng: RawNutritionAdjustment['mealItems'][number]['ingredients'][number],
+  rawIng: RawIngredientMacros,
   base: MacroBase | undefined,
   grams?: number,
   prepNotesPresent: boolean = false,
@@ -156,7 +156,7 @@ export function resolveIngredientMacros(
 }
 
 function resolveFatMacro(args: {
-  rawIng: RawNutritionAdjustment['mealItems'][number]['ingredients'][number];
+  rawIng: RawIngredientMacros;
   base: MacroBase;
   grams: number | undefined;
   prepNotesPresent: boolean;

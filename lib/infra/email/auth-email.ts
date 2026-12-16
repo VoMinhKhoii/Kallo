@@ -1,6 +1,9 @@
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { localeFromNext } from '@/lib/infra/auth/redirects';
 import { safeNextPath } from '@/lib/infra/auth/safe-next';
+import { db } from '@/lib/infra/db/client';
+import { userProfiles } from '@/lib/infra/db/schema';
 import type { EmailMessage } from '@/lib/infra/email/send';
 import {
   type AuthLinkKind,
@@ -39,6 +42,7 @@ const optionalAddress = z
 
 export const authEmailPayloadSchema = z.object({
   user: z.object({
+    id: z.uuid().optional().catch(undefined),
     email: optionalAddress,
     new_email: optionalAddress,
   }),
@@ -52,6 +56,15 @@ export const authEmailPayloadSchema = z.object({
     site_url: z.string().default(''),
   }),
 });
+
+export async function profileLocale(userId: string) {
+  const [profile] = await db
+    .select({ locale: userProfiles.preferredLocale })
+    .from(userProfiles)
+    .where(eq(userProfiles.userId, userId))
+    .limit(1);
+  return profile?.locale;
+}
 
 export type AuthEmailPayload = z.infer<typeof authEmailPayloadSchema>;
 
@@ -133,11 +146,15 @@ export function verifyUrl(
  * informational and failing them would block the underlying auth operation.
  */
 export function resolveAuthEmails(
-  payload: AuthEmailPayload
+  payload: AuthEmailPayload,
+  preference?: string | null
 ): ResolvedAuthEmail[] {
   const { user, email_data: data } = payload;
   const action = data.email_action_type;
-  const locale = localeFromRedirect(data.redirect_to);
+  const locale =
+    preference === 'vi' || preference === 'en'
+      ? preference
+      : localeFromRedirect(data.redirect_to);
 
   // `email_change_current` / `email_change_new` are the per-recipient template
   // names older GoTrue builds send as the action type. Route them through the

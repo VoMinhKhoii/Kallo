@@ -8,6 +8,7 @@ import { ManualMealTotals } from '@/components/logging/input/manual/manual-meal-
 import { cn } from '@/lib/core/ui/cn';
 import {
   formatKcal,
+  ingredientName,
   isManualMealFull,
   MANUAL_MEAL_MAX_ITEMS,
   MANUAL_NAME_MAX,
@@ -113,7 +114,7 @@ export function ManualLoggingControls({
                     ingredient,
                     // Keep the user's typed text; only borrow the DB name when
                     // they picked a recent without typing anything.
-                    query: row.query.trim() || ingredient.namePrimary,
+                    query: row.query.trim() || ingredientName(ingredient),
                   })
                 }
                 inputRef={(el) => {

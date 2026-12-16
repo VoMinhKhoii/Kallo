@@ -17,7 +17,7 @@ import '../../../services/push/ask_after_save.dart';
 
 const _uuid = Uuid();
 
-typedef IngredientSearchArgs = ({String userId, String query});
+typedef IngredientSearchArgs = ({String userId, String query, String language});
 
 /// Deterministic ingredient search. An empty query returns the user's recent
 /// foods (instant suggestions before typing). Results are cached per account
@@ -46,7 +46,12 @@ final ingredientSearchProvider = FutureProvider.autoDispose.family<
   final results =
       (json['results'] as List<dynamic>? ?? const [])
           .cast<Map<String, dynamic>>()
-          .map(IngredientSearchResult.fromJson)
+          .map(
+            (row) => IngredientSearchResult.fromJson(
+              row,
+              preferEnglish: args.language == 'en',
+            ),
+          )
           .toList();
   return results;
 });
@@ -150,7 +155,12 @@ class ManualLogController extends AutoDisposeNotifier<ManualLogState> {
         if (trimmed.isNotEmpty) 'name': trimmed,
         'items': [
           for (final item in items)
-            {'foodCompositionId': item.ingredient.id, 'grams': item.grams},
+            {
+              'foodCompositionId': item.ingredient.id,
+              'grams': item.grams,
+              if (item.ingredient.displayName != item.ingredient.namePrimary)
+                'label': item.ingredient.displayName,
+            },
         ],
         'loggedDate': date,
         'timezoneOffset': timezoneOffsetMinutes(),

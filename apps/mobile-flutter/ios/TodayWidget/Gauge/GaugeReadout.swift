@@ -121,7 +121,7 @@ enum GaugeReadout {
   static func labelLineHeight(_ r: Double) -> Double { jsRound(metaSize(r) * 1.3) }
 
   /// The macro glyph beside the label (`macro-dial.tsx`).
-  static func glyphSize(_ r: Double) -> Double { max(12, jsRound(r * 0.3)) }
+  static let glyphSize: Double = 14
 
   /// How far each side of a row drops so the arcs share one centre line. Only
   /// one of the two is ever non-zero.

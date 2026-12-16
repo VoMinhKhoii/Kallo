@@ -280,18 +280,16 @@ the first request at least 2, 4 and 8 s after each failure, so the smoke check's
 own polls start them) when the checked-out commit has the runtime, a build was
 pinned, and the kill switch is not set; otherwise it smokes as before.
 
-Retries start on requests, never on a timer: a serving container has CPU only
-while a request is in flight, and a timer-started retry on an idle container
-timed out every read and used up all three retries within minutes (2026-11-03
-and 2026-11-05, on containers started by a crawler burst that then got no
-traffic). A failure is a log line; only running out of retries goes to Sentry,
+Requests trigger retries so idle containers that may soon scale down do
+no extra work. Under request-based billing, timer retries on idle containers
+exhausted all three attempts within minutes after crawler bursts on 2026-11-03
+and 2026-11-05. A failure is a log line; only running out of retries goes to Sentry,
 because only then does the container stay on lexical-only matching for the rest of its
 life.
 
-A new container loads the build **before it takes traffic**. Cloud Run gives a
-starting container full CPU (plus the startup boost) and a serving one CPU only
-while a request is in flight; measured 2026-10-15 on a throwaway service, a
-load at that throttled CPU timed out every attempt and gave up, while the same
+A new container loads the build **before it takes traffic** so early requests
+can use the index. On 2026-10-15 on a throwaway service with request-based
+billing, a load at throttled idle CPU timed out every attempt, while the same
 load at startup took ~7.5 s (inferred from the timings: a new container's first
 metadata-server token takes ~3 s; then the catalog and the vectors load one after the other).
 So the deploy sets an HTTP startup probe on
@@ -327,7 +325,7 @@ containers are unaffected, and a scale-out mostly is too: requests keep going
 to the running container (80 at a time) until the new one is ready, so only
 a container already at its limit makes them wait for the new one. Holding containers in startup a few
 seconds longer bills that startup CPU. If a deploy's candidate hits the 15 s
-hold without loading, it then loads at throttled CPU while the smoke check
+hold without loading, it continues loading with CPU allocated while the smoke check
 polls, and the smoke check can fail the deploy: that is the intended hold on a
 build that does not load, not a flake to retry around.
 
@@ -433,6 +431,16 @@ DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifa
 DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifact.ts --bucket kallo-prod-card-search --force
 ```
 
+## Single-call meal analysis
+
+The `meal_pipeline_v3` row in `public.feature_flags` selects typed meals for the Claude Opus 5.5 pipeline (`lib/ai/pipeline/single-call/`, ADR 0040). The seed enrolls 50% of user buckets. Changes in the admin `/rollouts` page take up to 30 seconds to reach each instance. The remaining users run the grounded pipeline.
+
+`SINGLE_CALL_PIPELINE_ENABLED=false` bypasses the database and forces the grounded pipeline. If the table or row is absent or the query fails, the environment alone decides (single call by default). Offline captures also use that environment default. The deploy mounts the Anthropic key whenever the repository variable is not `false`. A missing or unreadable key then fails the deploy before it starts.
+
+A failed call walks this waterfall: Opus on the Claude API, Opus on Vertex AI (needs its own quota, as Haiku does below), Sonnet 5.5 on the same answer schema, then the stable Gemini model.
+
+To turn it off, `gh variable set SINGLE_CALL_PIPELINE_ENABLED --body false` and deploy. For an immediate rollback without a deploy, `gcloud run services update <service> --update-env-vars SINGLE_CALL_PIPELINE_ENABLED=false`; the next deploy keeps whatever the repository variable says. With it off, meals run the grounded pipeline, the plain read and the hold described below.
+
 ## Meal pipeline model
 
 The repository variable `PIPELINE_MODEL_PROFILE` picks the models both meal
@@ -462,13 +470,14 @@ To start the trial:
 2. `gh variable set PIPELINE_MODEL_PROFILE --body haiku`, then deploy.
 
 To stop it, `gh variable delete PIPELINE_MODEL_PROFILE` and deploy. The secret is
-mounted only while the variable is `haiku`; with `haiku` set and the secret
-missing or unreadable, the deploy fails before it starts.
+mounted while the variable is `haiku` or the single-call analysis is on (see
+above); with either and the secret missing or unreadable, the deploy fails before
+it starts.
 
 Nutrition photo scans (`lib/ai/pipeline/estimator/nutrition-photo/`) use the
 same three-step waterfall with `claude-sonnet-5-5` (Sonnet on the Claude API →
-Vertex Sonnet → `gemini-3.1-flash-lite` at `MINIMAL` thinking). The key is
-mounted only while `PIPELINE_MODEL_PROFILE=haiku`; without it, scans fall
+Vertex Sonnet → `gemini-3.1-flash-lite` at `MINIMAL` thinking). Scans use the
+same key mounted under either condition above. Without it, scans fall
 through to Gemini without failing.
 
 ## Recommended naming
@@ -777,7 +786,7 @@ That means:
 
 ### Production service: `kallo-prod`
 
-- CPU: `1`
+- CPU: `2` (`--cpu=2`), instance-based billing (`--no-cpu-throttling`)
 - Memory: `2Gi`
 - Concurrency: `80`
 - Timeout: `60`
@@ -799,12 +808,33 @@ That means:
 - Plain runtime env includes the production billing boundary, RevenueCat app
   allowlist/project/public web key, and the explicit dark-launch controls.
 
-**Post-response work (`after()`) is best-effort here.** The service runs with
-CPU throttling (request-based billing: the workflow does not pass
-`--no-cpu-throttling`) and `--min-instances=0`. Cloud Run only guarantees CPU
-while a request is in flight, so work scheduled with Next's `after()` may run
-slowly once the response is sent, and is lost if the instance scales down
-first. Today that covers the push fan-out (`lib/domain/notifications/`
+**CPU and cost.** Concurrent image resizes on one vCPU delayed static and RSC
+requests by up to 1.38 s in December 2026. A second vCPU lets native encodes
+and index workers run alongside Node. Keep concurrency at 80 until a load test
+shows whether earlier scale-out justifies additional cold starts. Lowering
+concurrency alone would still leave GC and signing-key refreshes throttled
+between requests.
+
+[Instance-based billing](https://cloud.google.com/run/docs/configuring/billing-settings)
+keeps CPU allocated between requests. With `--min-instances=0` the service
+can still scale to zero, but [billing](https://cloud.google.com/run/pricing)
+covers both vCPUs and memory from startup to termination, with a one-minute
+minimum per instance. Idle time can last up to 15 minutes after the last
+request. Cloud Run can also shut down an idle instance sooner.
+
+Even with no user traffic, the `kallo-proxy` Worker calls
+`POST /api/v1/reminders/tick` every 15 minutes when the Worker has
+`REMINDER_TICK_SECRET` set (see [Meal reminders](#meal-reminders-optional-until-configured)).
+Those 96 scheduled requests per day can make billing nearly continuous if
+instances stay idle for the full window. Check billable time during quiet
+hours before counting on savings from scale-to-zero.
+
+After rollout compare billable instance time and spend, burst latency,
+`gc-pause` durations and signing-key timeouts against the previous revision.
+To restore request-based billing, explicitly deploy with `--cpu-throttling`.
+
+**Post-response work (`after()`) is best-effort here.** Even with CPU available,
+scale-down can interrupt work after the response. Today that covers the push fan-out (`lib/domain/notifications/`
 `with-notifications.ts` and `push.ts`), the late row write of a kept
 nutrition-label scan, and the scan's link to its meal from
 `/api/v1/nutrition-label/log` (`lib/domain/nutrition/label-images/`). All of
@@ -812,8 +842,7 @@ it is acceptable to lose: the notification row is already committed, and a
 lost label-scan write only costs eval data (a late write cut off between the
 upload and the row can leave a photo with no row, under the owner's prefix
 where account deletion still purges it). Anything that must not be lost
-belongs before the response or in an outbox, not in `after()`. This is a known
-trade-off; the deploy flags are deliberately unchanged.
+belongs before the response or in an outbox, not in `after()`.
 
 ### Vertex AI provider
 
@@ -881,7 +910,11 @@ gcloud run services describe kallo-prod \
   --format='table(status.traffic.revisionName,status.traffic.percent)'
 ```
 
-List revisions for rollback selection:
+### Meal analyzer rollback
+
+The precise meal analyzer runs the grounded pipeline on every revision that includes this change. If a deployment regresses analysis, restore traffic to the last known good revision of the affected service. Verify the traffic split and a new analysis trace. The Claude → Vertex Claude → Gemini fallback remains per provider call and does not restart meal analysis. Keep the existing provider configuration when rolling back an application regression.
+
+List production revisions for rollback selection
 
 ```bash
 gcloud run revisions list \
@@ -930,8 +963,10 @@ concatenate, then JSON-parse. All parts share `seq` and `type`. Boundaries
 preserve Unicode surrogate pairs. Total serialized output is capped at
 2,000,000 bytes per request; `truncated=true` marks bounded traversal or a
 missing payload after that cap. Serialization and writes are synchronous and
-bounded, never awaited. Synchronous failures and stdout backpressure drop
-capture; there is no drain wait, remote retry or delivery guarantee. Downstream
+bounded, never awaited. A blocked or failed stdout write stops only the stdout
+copy for that request. The D1 sender continues receiving redacted events within
+the same byte limits. The request's `trace_logged` flag still describes stdout
+capture alone. Neither destination waits for the other or retries. Downstream
 readers (admin.kallo.fit) read Cloudflare D1 first and fall back to Cloud
 Logging for incomplete captures.
 
@@ -952,7 +987,7 @@ user ID and expire under the bucket policy, without per-entry deletion.
 
 ### Copy to Cloudflare D1
 
-Every line written to stdout is also sent to the `kallo-trace-ingest` Worker
+Each serialized trace line goes independently to the `kallo-trace-ingest` Worker
 (kallo-aws-analytics repo, `trace-ingest/`), which keeps it in the
 `kallo-traces` D1 database for admin.kallo.fit, with no scheduled deletion (owner,
 2026-11-27). The privacy policy states this retention, sections 5 and 7, so change
@@ -967,9 +1002,8 @@ The sender (`lib/ai/pipeline/telemetry/cloud-trace/ingest-sink.ts`) never
 blocks or fails an analysis: it queues, keeps one POST per request in flight
 with later lines batched behind it, bounds each POST at 3 s, and on any failure
 logs `[trace-ingest] dropped trace <id>` once and drops the rest of that trace.
-No retries. In prod, CPU is throttled once a response ends, so lines still
-queued then (usually only the `final` event) can stall until the next request
-or be lost. The dashboard then falls back to the stdout copy, and the final
+No retries. Scale-down can still drop queued lines (usually only the `final`
+event). The dashboard then falls back to the stdout copy, and the final
 status lives in `pipeline_requests` anyway.
 
 Nutrition reads no longer start a full-table warm automatically. A cold

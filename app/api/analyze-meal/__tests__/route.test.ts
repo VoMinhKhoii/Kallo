@@ -15,6 +15,8 @@ vi.mock('@/lib/domain/meals/logged-at', async () => {
 const mockGetUser = vi.fn();
 const mockSelect = vi.fn();
 const mockAnalyzeMeal = vi.fn();
+const mockAnalyzeSingle = vi.fn();
+const mockResolveV3 = vi.fn();
 const mockBuildUserContext = vi.fn();
 const mockInsert = vi.fn();
 const mockCreateGeminiClient = vi.fn((..._args: unknown[]) => ({}));
@@ -140,8 +142,16 @@ vi.mock('@/lib/ai/pipeline/telemetry/logging', () => ({
   logPipelineEnd: (...args: unknown[]) => mockLogPipelineEnd(...args),
 }));
 
-vi.mock('@/lib/ai/pipeline/analyze-meal', () => ({
-  analyzeMeal: (...args: unknown[]) => mockAnalyzeMeal(...args),
+vi.mock('@/lib/ai/pipeline/grounded/orchestrator', () => ({
+  analyzeMealV2: (...args: unknown[]) => mockAnalyzeMeal(...args),
+}));
+
+vi.mock('@/lib/flags/flags', () => ({
+  resolveMealPipelineV3: mockResolveV3,
+}));
+
+vi.mock('@/lib/ai/pipeline/single-call/run', () => ({
+  analyzeMealSingleCall: mockAnalyzeSingle,
 }));
 
 vi.mock('@/lib/ai/matching/unmatched-log', () => ({
@@ -325,6 +335,8 @@ describe('POST /api/analyze-meal', () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } });
     mockSelect.mockResolvedValue([mockProfile]);
     mockAnalyzeMeal.mockReset();
+    mockAnalyzeSingle.mockReset();
+    mockResolveV3.mockReset().mockResolvedValue(false);
     mockBuildUserContext.mockReset();
     mockBuildUserContext.mockImplementation((profile) => ({
       goal: 'maintaining',
@@ -377,6 +389,34 @@ describe('POST /api/analyze-meal', () => {
       process.env.GEMINI_API_KEY = originalEnv;
     } else {
       delete process.env.GEMINI_API_KEY;
+    }
+  });
+
+  it.each([
+    true,
+    false,
+  ])('shares one rollout decision (%s) between trace and analyzer', async (useSingleCall) => {
+    vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
+    try {
+      mockResolveV3.mockResolvedValue(useSingleCall);
+      const selected = useSingleCall ? mockAnalyzeSingle : mockAnalyzeMeal;
+      selected.mockResolvedValue({ success: true, data: mockPipelineData });
+      const res = await POST(createRequest(mealRequestBody('phở bò')));
+      const events = await readSSEEvents(res);
+      expect(events.at(-1)?.type).toBe('analysis_complete');
+      expect(mockResolveV3).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        'user-1'
+      );
+      expect(mockLogPipelineStart).toHaveBeenCalledWith(
+        expect.objectContaining({ useSingleCall, userId: 'user-1' })
+      );
+      expect(selected).toHaveBeenCalledTimes(1);
+      expect(
+        useSingleCall ? mockAnalyzeMeal : mockAnalyzeSingle
+      ).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 
@@ -1269,6 +1309,7 @@ describe('POST /api/analyze-meal', () => {
     const events = await readSSEEvents(res);
 
     expect(events).toEqual([{ type: 'cheat_estimate', spec }]);
+    expect(mockResolveV3).not.toHaveBeenCalled();
     expect(mockAnalyzeMeal).not.toHaveBeenCalled();
     expect(mockDbInsert).not.toHaveBeenCalledWith(mockPendingAnalyses);
     expect(mockLogPipelineEnd).toHaveBeenCalledWith(
@@ -1532,9 +1573,11 @@ describe('POST /api/analyze-meal', () => {
         _db: unknown,
         _gemini: unknown,
         _emit: unknown,
-        trace: { promptVersionsUsed: Map<string, string> }
+        {
+          traceContext,
+        }: { traceContext: { promptVersionsUsed: Map<string, string> } }
       ) => {
-        trace.promptVersionsUsed.set('decomposition', 'v2');
+        traceContext.promptVersionsUsed.set('decomposition-grounded', 'v2');
         return { success: true, data: mockPipelineData };
       }
     );
@@ -1548,7 +1591,7 @@ describe('POST /api/analyze-meal', () => {
       expect.any(Number),
       expect.anything(),
       undefined,
-      { decomposition: 'v2' },
+      { 'decomposition-grounded': 'v2' },
       { result: mockPipelineData }
     );
   });

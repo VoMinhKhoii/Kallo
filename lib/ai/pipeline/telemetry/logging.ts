@@ -14,6 +14,7 @@ import type { AppDb } from '@/lib/infra/db/client';
 import { pipelineRequests } from '@/lib/infra/db/schema';
 
 export interface LogPipelineStartArgs {
+  useSingleCall: boolean;
   userId: string;
   rawInput: string;
   userContext: UserContext;
@@ -38,12 +39,14 @@ export async function logPipelineStart(
   args: LogPipelineStartArgs
 ): Promise<string> {
   const id = args.requestId ?? crypto.randomUUID();
+  const entryMode = args.entryMode ?? 'precise';
+  const single = entryMode === 'precise' && args.useSingleCall;
   cloudTrace.start(id, {
     rawInput: args.rawInput,
-    entryMode: args.entryMode ?? 'precise',
-    pipelineVersion: process.env.PIPELINE_V2_ENABLED === 'false' ? 'v1' : 'v2',
+    entryMode,
+    pipelineVersion: single ? 'single' : 'v2',
     gitSha: process.env.GIT_COMMIT_SHA ?? null,
-    profile: process.env.PIPELINE_MODEL_PROFILE ?? 'stable',
+    profile: single ? 'opus' : (process.env.PIPELINE_MODEL_PROFILE ?? 'stable'),
     createdAt: new Date().toISOString(),
   });
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import { saveManualMealAction } from '@/lib/actions/logging/manual-meals';
 import { itemLabel } from '@/lib/domain/logging/manual-logging';
 import {
@@ -16,6 +17,7 @@ import {
 
 export function useSaveManualMeal(userId: string) {
   const queryClient = useQueryClient();
+  const sharingChoice = useSharingChoice();
 
   return useMutation({
     mutationFn: (variables: SaveManualMealVariables) =>
@@ -31,13 +33,15 @@ export function useSaveManualMeal(userId: string) {
         loggedDate: variables.loggedDate,
         timezoneOffset: variables.timezoneOffset,
       }),
-    onMutate: (variables) =>
-      applyOptimisticMeal(
+    onMutate: async (variables) => {
+      await sharingChoice.ensure();
+      return applyOptimisticMeal(
         queryClient,
         userId,
         variables.originDate,
         buildOptimisticManualMeal(variables)
-      ),
+      );
+    },
     onSuccess: (data, variables, context) =>
       reconcileSavedMeal(
         queryClient,

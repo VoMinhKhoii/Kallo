@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../theme/kallo_colors.dart';
+import '../../../../theme/kallo_theme.dart';
 import '../../../../shared/widgets/surface/primary_fill.dart';
 
 /// Icon-only barcode trigger beside the mode control — same quiet styling,
@@ -49,7 +50,7 @@ class _ComposerBarcodeButtonState extends State<ComposerBarcodeButton> {
               duration: const Duration(milliseconds: 200),
               child: Icon(
                 LucideIcons.scanBarcode300,
-                size: 20,
+                size: KalloIcons.action,
                 color: KalloColors.textMuted,
               ),
             ),
@@ -69,12 +70,14 @@ class ComposerActionButton extends StatefulWidget {
   const ComposerActionButton({
     super.key,
     required this.icon,
+    this.iconSize = KalloIcons.action,
     required this.label,
     this.onTap,
     this.enabled = true,
   });
 
   final IconData icon;
+  final double iconSize;
   final String label;
   final VoidCallback? onTap;
   final bool enabled;
@@ -122,7 +125,7 @@ class _ComposerActionButtonState extends State<ComposerActionButton> {
                 ),
                 child: Icon(
                   widget.icon,
-                  size: 18,
+                  size: widget.iconSize,
                   color: armed ? PrimaryFill.label : KalloColors.textMuted,
                 ),
               ),

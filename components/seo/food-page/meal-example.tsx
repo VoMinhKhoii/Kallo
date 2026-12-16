@@ -3,12 +3,11 @@ import {
   formatCaloriesOrNA,
   formatMacroOrNA,
 } from '@/components/logging/feed/format-inline-nutrition';
-import type { DishRowsMeal } from '@/components/logging/feed/persisted/meal-details';
-import { PersistedMealBody } from '@/components/logging/feed/persisted/persisted-meal-body';
 import { UserMessageBubble } from '@/components/logging/feed/turn/user-message-bubble';
 import { linkWords } from '@/lib/seo/food-pages/linked-words';
 import { FOOD_PAGE_PREFIX } from '@/lib/seo/food-pages/slugs';
 import type { FoodPageMeal, FoodPageVariant } from '@/lib/seo/food-pages/types';
+import { type DishRowsMeal, MealDetails } from './meal-details';
 
 /** The meal card's dish rows, from a captured meal. */
 function dishRowsOf(variant: FoodPageVariant): DishRowsMeal {
@@ -26,14 +25,24 @@ function dishRowsOf(variant: FoodPageVariant): DishRowsMeal {
   };
 }
 
-export function totalsOf(variant: FoodPageVariant) {
+function sumsOf(variant: FoodPageVariant) {
   const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
     variant.dishes.reduce((total, dish) => total + dish[key], 0);
   return {
-    calories: formatCaloriesOrNA(sum('calories')),
-    protein: formatMacroOrNA(sum('protein')),
-    carbs: formatMacroOrNA(sum('carbs')),
-    fat: formatMacroOrNA(sum('fat')),
+    caloriesKcal: sum('calories'),
+    proteinG: sum('protein'),
+    carbohydrateG: sum('carbs'),
+    fatG: sum('fat'),
+  };
+}
+
+export function totalsOf(variant: FoodPageVariant) {
+  const sums = sumsOf(variant);
+  return {
+    calories: formatCaloriesOrNA(sums.caloriesKcal),
+    protein: formatMacroOrNA(sums.proteinG),
+    carbs: formatMacroOrNA(sums.carbohydrateG),
+    fat: formatMacroOrNA(sums.fatG),
   };
 }
 
@@ -57,7 +66,6 @@ export function MealExample({
       <div className="mb-3">
         <UserMessageBubble text={variant.text} />
       </div>
-      {/* The saved meal card's shell (precise-meal-card.tsx), as in the feed. */}
       <div className="rounded-2xl border border-kallo-border/60 bg-card p-4 shadow-sm sm:p-5">
         <p className="font-sans-display text-kallo-text text-sm leading-relaxed">
           {/* Locale-relative: DocsLink adds the locale, and a meal links
@@ -72,11 +80,9 @@ export function MealExample({
             )
           )}
         </p>
-        <PersistedMealBody
-          meal={dishRowsOf(variant)}
-          isCollapsed={false}
-          totals={totalsOf(variant)}
-        />
+        <div className="overflow-hidden">
+          <MealDetails meal={dishRowsOf(variant)} totals={sumsOf(variant)} />
+        </div>
       </div>
     </section>
   );

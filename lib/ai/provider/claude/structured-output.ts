@@ -35,12 +35,16 @@ const MAX_ATTEMPTS = 2;
 const CHUNK_INTERVAL_MS = 150;
 
 /**
- * Thinking off, per model. Sonnet 5.5 rejects `disabled` with a 400; its
- * thinking-off setting is `between_tools` (accepted at effort high or below).
+ * The least thinking each model accepts. Sonnet 5.5 rejects `disabled` with a 400;
+ * its off setting is `between_tools` (effort high or below). Opus 5.5 takes `adaptive`.
  */
-function thinkingOff(
+function leastThinking(
   model: string
-): Anthropic.ThinkingConfigDisabled | Anthropic.ThinkingConfigBetweenTools {
+):
+  | Anthropic.ThinkingConfigDisabled
+  | Anthropic.ThinkingConfigBetweenTools
+  | Anthropic.ThinkingConfigAdaptive {
+  if (model.startsWith('claude-opus-5-5')) return { type: 'adaptive' };
   return model.startsWith('claude-sonnet-5-5')
     ? { type: 'between_tools' }
     : { type: 'disabled' };
@@ -163,13 +167,12 @@ export function createClaudeStructuredOutput(
     opts: StreamOptions | undefined,
     shape: CallShape
   ): Promise<T> {
-    const { jsonSchema, promptBudget } = prepareRequest(params, shape);
+    const jsonSchema = prepareRequest(params, shape);
     const schema = toClaudeSchema(jsonSchema) as Record<string, unknown>;
     const state = createAttemptState();
     const onAttempt = createAttemptObserver({
       model: `${params.model}${options.rateSuffix ?? ''}`,
       maxRetries: MAX_ATTEMPTS,
-      promptBudget,
       state,
       trace: opts?.trace,
       onAttemptComplete: opts?.onAttemptComplete,
@@ -182,7 +185,6 @@ export function createClaudeStructuredOutput(
       const t0 = Date.now();
       opts?.onAttemptStart?.(attempt);
       state.accumulated = null;
-      state.rawResponse = undefined;
       state.usage = null;
       let stream: ReturnType<typeof anthropic.messages.stream> | undefined;
       try {
@@ -190,14 +192,14 @@ export function createClaudeStructuredOutput(
           {
             model: params.model,
             max_tokens: 16_000,
-            thinking: thinkingOff(params.model),
+            thinking: leastThinking(params.model),
             system:
               params.cacheSystemPrompt === false
                 ? params.systemPrompt
                 : systemBlocks(params.systemPrompt),
             messages: [{ role: 'user', content: userContent(params) }],
             output_config: {
-              effort: 'medium',
+              effort: params.effort ?? 'medium',
               format: { type: 'json_schema', schema },
             },
           },
@@ -242,10 +244,6 @@ export function createClaudeStructuredOutput(
           parsed = params.schema.safeParse(answer);
         }
         if (!parsed.success) throw parsed.error;
-        // Trace the answer the pipeline used, so a dry-run replay of it
-        // (which skips repair and validation) matches the live run.
-        state.rawResponse = state.accumulated ?? undefined;
-        state.accumulated = JSON.stringify(answer);
         onAttempt(attempt, t0, parsed.data, undefined);
         return parsed.data;
       } catch (err) {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../theme/kallo_colors.dart';
+import '../../theme/kallo_theme.dart';
 import '../../theme/kallo_gradients.dart';
 import '../../theme/calm_tokens.dart';
 
@@ -51,7 +52,7 @@ class PillNavAddButton extends StatelessWidget {
             ),
             child: Icon(
               LucideIcons.plus400,
-              size: 24,
+              size: KalloIcons.primary,
               color: KalloColors.onBrand,
             ),
           ),

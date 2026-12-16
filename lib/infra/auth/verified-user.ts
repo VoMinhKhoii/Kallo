@@ -4,7 +4,10 @@ import {
   isAuthSessionMissingError,
 } from '@supabase/supabase-js';
 import { sql } from 'drizzle-orm';
-import { signingKeys } from '@/lib/infra/auth/signing-keys/signing-keys';
+import {
+  ensureSigningKeys,
+  signingKeys,
+} from '@/lib/infra/auth/signing-keys/signing-keys';
 import type { createClient } from '@/lib/infra/supabase/server';
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -17,6 +20,20 @@ export interface VerifiedUser {
   userMetadata: Record<string, unknown>;
   createdAt: string;
   lastSignInAt: string | null;
+}
+
+async function verifiedClaims(supabase: ServerSupabase, accessToken?: string) {
+  const held = signingKeys();
+  if (held) return supabase.auth.getClaims(accessToken, { jwks: held });
+
+  let token = accessToken;
+  if (!token) {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) return { data: null, error };
+    token = data.session.access_token;
+  }
+  const jwks = await ensureSigningKeys();
+  return supabase.auth.getClaims(token, jwks ? { jwks } : undefined);
 }
 
 interface SessionUserRow extends Record<string, unknown> {
@@ -53,13 +70,7 @@ export async function verifyUser(
 ): Promise<VerifiedUser | null> {
   let result: Awaited<ReturnType<typeof supabase.auth.getClaims>>;
   try {
-    // The signing keys held in memory, so the check stays local (see
-    // signing-keys.ts). Never awaited; with none held auth-js fetches them.
-    const jwks = signingKeys();
-    result = await supabase.auth.getClaims(
-      accessToken,
-      jwks ? { jwks } : undefined
-    );
+    result = await verifiedClaims(supabase, accessToken);
   } catch {
     // auth-js throws a plain error (SyntaxError, TypeError) on token content it
     // cannot decode, e.g. `eA.eA.eA` or a header whose `alg` is not a string,

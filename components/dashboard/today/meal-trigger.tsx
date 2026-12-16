@@ -27,7 +27,8 @@ export function InlineMealTrigger({
 }: MealTriggerProps) {
   const tm = useTranslations('dashboard.mealTrigger');
   const tl = useTranslations('logging');
-  const [text, setText] = useState('');
+  const [edit, setEdit] = useState<string | null>(null);
+  const text = edit ?? restoredDraft?.text ?? '';
   const inputRef = useRef<HTMLInputElement>(null);
   const wasActiveRef = useRef(false);
 
@@ -37,25 +38,21 @@ export function InlineMealTrigger({
     event.preventDefault();
     const meal = text.trim();
     if (!meal || isStreaming || streaming.error) return;
-    setText('');
+    setEdit(null);
     onSubmitMeal(meal);
   };
 
-  useEffect(() => {
-    if (!restoredDraft) return;
-    setText(restoredDraft.text);
-    inputRef.current?.focus();
-  }, [restoredDraft]);
-
   // Hand focus back to the field once a run finishes cleanly (zero-click next log).
   useEffect(() => {
-    if (wasActiveRef.current && !isStreaming && !streaming.error) {
+    if (
+      (restoredDraft || wasActiveRef.current) &&
+      !isStreaming &&
+      !streaming.error
+    ) {
       inputRef.current?.focus();
     }
     wasActiveRef.current = isStreaming;
-  }, [isStreaming, streaming.error]);
-
-  const isStreamingLive = isStreaming && !streaming.error;
+  }, [isStreaming, restoredDraft, streaming.error]);
 
   return (
     <form
@@ -63,7 +60,7 @@ export function InlineMealTrigger({
       className={cn(
         'flex min-w-0 items-center gap-2 rounded-2xl px-3 transition-colors',
         'h-12',
-        isStreamingLive
+        isStreaming
           ? 'border border-transparent'
           : 'border border-kallo-border/70 bg-card shadow-none focus-within:border-kallo-accent/50 hover:border-kallo-accent/50',
         streaming.error && 'border-kallo-danger/40'
@@ -92,7 +89,7 @@ export function InlineMealTrigger({
             maxLength={300}
             className="min-w-0 flex-1 bg-transparent text-kallo-text text-sm outline-none placeholder:text-kallo-text-muted"
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => setEdit(event.target.value)}
           />
           <button
             type="submit"

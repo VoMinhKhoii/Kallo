@@ -68,21 +68,23 @@ export function withClaudeRouting(
         return viaGemini(fallback, opts);
       }
       let attempts = 0;
-      for (const step of steps) {
-        const counted = countAttempts(
-          attempts ? fallbackHooks(opts, attempts, params.model) : opts
-        );
-        try {
-          return await runStep(params, (timed) =>
-            viaClaude(step)(timed, counted.opts)
+      for (const call of claudeCalls(params)) {
+        for (const step of steps) {
+          const counted = countAttempts(
+            attempts ? fallbackHooks(opts, attempts, params.model) : opts
           );
-        } catch (err) {
-          if (params.abortSignal?.aborted) throw err;
-          attempts += counted.attempts();
-          console.warn(`[llm] ${params.model} failed (${describe(err)})`);
-          // The SDK's own errors are the provider failing, a dropped stream
-          // included; a bad answer is never one.
-          if (!(err instanceof Anthropic.AnthropicError)) break;
+          try {
+            return await runStep(call, (timed) =>
+              viaClaude(step)(timed, counted.opts)
+            );
+          } catch (err) {
+            if (params.abortSignal?.aborted) throw err;
+            attempts += counted.attempts();
+            console.warn(`[llm] ${call.model} failed (${describe(err)})`);
+            // The SDK's own errors are the provider failing, a dropped stream
+            // included; a bad answer is never one.
+            if (!(err instanceof Anthropic.AnthropicError)) break;
+          }
         }
       }
       console.warn(`[llm] re-running on ${options.fallbackModel}`);
@@ -101,6 +103,15 @@ export function withClaudeRouting(
       gemini.generateStructuredOutputStream
     ),
   };
+}
+
+function claudeCalls<T>(
+  params: StructuredOutputParams<T>
+): StructuredOutputParams<T>[] {
+  const { claudeFallbackModel, effort: _effort, ...rest } = params;
+  return claudeFallbackModel
+    ? [params, { ...rest, model: claudeFallbackModel }]
+    : [params];
 }
 
 function runStep<T>(

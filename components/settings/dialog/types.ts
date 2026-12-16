@@ -4,7 +4,6 @@ import type { ProfileInput } from '@/lib/domain/settings/profile-form';
 
 /** The profile row as the dialog reads it, or null before onboarding. */
 export type SettingsProfile = ProfileInput & {
-  autoShareToCircle: boolean;
   mealRemindersEnabled: boolean;
 };
 

@@ -38,12 +38,12 @@ export function autoResize(el: HTMLTextAreaElement) {
 
 export const hasMeaningfulText = (text: string) => text.trim().length > 0;
 
-export function readDraft(userId: string): string {
-  return readComposerDraft('text', userId) ?? '';
+export function readDraft(userId: string, date?: string): string {
+  return readComposerDraft('text', userId, date) ?? '';
 }
 
-export function writeDraft(text: string, userId: string) {
-  writeComposerDraft('text', userId, text || null);
+export function writeDraft(text: string, userId: string, date?: string) {
+  writeComposerDraft('text', userId, text || null, date);
 }
 
 function isValidManualRow(value: unknown): value is ManualMealRow {

@@ -11,8 +11,8 @@ import '../../../../theme/kallo_theme.dart';
 import '../../../../shared/logic/display_format.dart' show formatCount;
 import '../../data/logging_models.dart';
 import '../../data/logging_providers.dart';
-import '../../logic/format.dart';
 import '../../logic/meal_utils.dart' show isLikelyPartialDay;
+import '../../logic/rounding/rounded_rows.dart' show sumRounded;
 
 /// A once-daily nudge shown above today's feed when *yesterday* looks
 /// under-logged: it opens yesterday so the user can fill in missing meals.
@@ -49,9 +49,7 @@ class PartialYesterdayPrompt extends ConsumerWidget {
     final hasUnknownCalories = meals.any(
       (m) => m.nutrition.caloriesKcal == null,
     );
-    final calories = round0(
-      meals.fold<double>(0, (s, m) => s + (m.nutrition.caloriesKcal ?? 0)),
-    );
+    final calories = sumRounded(meals.map((m) => m.nutrition.caloriesKcal));
 
     if (dismissed ||
         meals.isEmpty ||
@@ -170,7 +168,11 @@ class _OpenButtonState extends State<_OpenButton> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.arrowLeft300, size: 16, color: KalloColors.text),
+              Icon(
+                LucideIcons.arrowLeft300,
+                size: KalloIcons.tertiary,
+                color: KalloColors.text,
+              ),
               const SizedBox(width: 8), // gap-2
               Text(widget.label, style: dashBody()),
             ],
@@ -215,7 +217,7 @@ class _DismissButtonState extends State<_DismissButton> {
           ),
           child: Icon(
             LucideIcons.x300,
-            size: 16,
+            size: KalloIcons.tertiary,
             color: _pressed ? KalloColors.text : KalloColors.textMuted,
           ),
         ),

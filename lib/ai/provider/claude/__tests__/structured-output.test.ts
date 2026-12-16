@@ -1,22 +1,11 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { logLlmCall } from '@/lib/ai/pipeline/telemetry/trace';
-import type { GeminiCallTrace, StructuredOutputParams } from '../../types';
+import type { StructuredOutputParams } from '../../types';
 import {
   createClaudeStructuredOutput,
   systemBlocks,
 } from '../structured-output';
-
-vi.mock('@/lib/ai/pipeline/telemetry/trace', () => ({ logLlmCall: vi.fn() }));
-
-const TRACE = {
-  db: {},
-  requestId: 'r',
-  stageLogId: 's',
-  promptVersionId: null,
-  promptRendered: '',
-} as unknown as GeminiCallTrace;
 
 interface Reply {
   text: string;
@@ -133,6 +122,22 @@ describe('createClaudeStructuredOutput', () => {
       thinking: { type: 'disabled' },
       output_config: { effort: 'medium' },
       messages: [{ role: 'user', content: 'phở bò' }],
+    });
+  });
+
+  it('sends Opus adaptive thinking and the effort the call asks for', async () => {
+    const { client, stream } = fakeClaude([
+      { text: '{"dish":"Phở bò","grams":450}' },
+    ]);
+    await createClaudeStructuredOutput(client).generateStructuredOutputStream({
+      ...params(),
+      model: 'claude-opus-5-5',
+      effort: 'low',
+    });
+    expect(stream.mock.calls[0][0]).toMatchObject({
+      model: 'claude-opus-5-5',
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'low' },
     });
   });
 
@@ -272,33 +277,6 @@ describe('createClaudeStructuredOutput', () => {
       error: dropped,
       inputTokens: 3100,
       cachedTokens: 3000,
-    });
-  });
-
-  it('traces the repaired answer, the one the pipeline used', async () => {
-    const dishes = z.object({
-      mealItems: z.array(
-        z.object({
-          mealItemName: z.string(),
-          ingredients: z.array(z.object({ refusePct: z.number().max(80) })),
-        })
-      ),
-    });
-    const { client } = fakeClaude([
-      {
-        text: '{"mealItems":[{"mealItemName":"Cá","ingredients":[{"refusePct":95}]}]}',
-      },
-    ]);
-    await createClaudeStructuredOutput(client).generateStructuredOutputStream(
-      {
-        ...params(),
-        schema: dishes,
-      } as unknown as StructuredOutputParams<z.infer<typeof dishes>>,
-      { trace: TRACE }
-    );
-    const logged = vi.mocked(logLlmCall).mock.calls[0][0];
-    expect(JSON.parse(logged.responseRaw ?? '')).toEqual({
-      mealItems: [{ mealItemName: 'Cá', ingredients: [{ refusePct: 80 }] }],
     });
   });
 

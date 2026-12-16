@@ -78,9 +78,9 @@ export function CheatSliderCard({
         className="relative"
       >
         <TurnHeader timeLabel={timeLabel} message={userInput} />
-        <div className="rounded-2xl border border-kallo-border/60 bg-card p-4 shadow-sm sm:p-5">
+        <div className="rounded-[22px] bg-card px-4 py-3 [overflow-wrap:anywhere]">
           {userInput && (
-            <p className="mb-3 font-sans-display text-kallo-text text-sm leading-relaxed">
+            <p className="mb-3 font-sans-display text-base text-kallo-text leading-[1.45]">
               {userInput}
             </p>
           )}
@@ -116,10 +116,10 @@ export function CheatSliderCard({
     >
       <TurnHeader timeLabel={timeLabel} message={userInput} />
 
-      <div className="rounded-2xl border border-kallo-border/60 bg-card p-4 shadow-sm sm:p-5">
+      <div className="rounded-[22px] bg-card px-4 py-3 [overflow-wrap:anywhere]">
         <div className="mb-3 flex items-start justify-between gap-3">
           {userInput && (
-            <p className="font-sans-display text-kallo-text text-sm leading-relaxed">
+            <p className="font-sans-display text-base text-kallo-text leading-[1.45]">
               {userInput}
             </p>
           )}
@@ -131,7 +131,7 @@ export function CheatSliderCard({
 
         {/* Live calorie + macro readout */}
         <div className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 font-sans-display">
-          <span className="font-semibold text-2xl text-kallo-text">
+          <span className="font-medium text-base text-kallo-text">
             ≈ {resolved.caloriesKcal} {t('kcal')}
           </span>
           <span className="text-kallo-text-muted text-sm">
@@ -145,7 +145,7 @@ export function CheatSliderCard({
         </div>
 
         {/* Sliders */}
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
           {spec.sliders.map((slider) => (
             <CheatSliderRow
               key={slider.key}
@@ -249,7 +249,7 @@ function CheatSliderRow({
 
   return (
     <div className="font-sans-display">
-      <div className="mb-1 flex items-center gap-1.5 [&>svg]:size-icon-inline [&>svg]:shrink-0">
+      <div className="mb-1 flex items-center gap-1.5 [&>svg]:size-icon-small [&>svg]:shrink-0">
         <Icon aria-hidden style={{ color }} />
         <span className="font-medium text-kallo-text text-sm">
           {slider.label}

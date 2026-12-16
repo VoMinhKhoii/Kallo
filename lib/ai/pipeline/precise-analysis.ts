@@ -6,11 +6,11 @@
  * and offline callers (the SEO page capture) call this directly, so a number
  * they publish is the number the app would show for the same meal.
  */
+import { isSingleCallPipelineEnabled } from '@/lib/ai/pipeline/config/single-call-flag';
 import {
-  type AnalyzeMealTraceContext,
-  analyzeMeal,
-} from '@/lib/ai/pipeline/analyze-meal';
-import type { V2PipelineDiagnostics } from '@/lib/ai/pipeline/grounded/orchestrator';
+  analyzeMealV2,
+  type V2PipelineDiagnostics,
+} from '@/lib/ai/pipeline/grounded/orchestrator';
 import {
   type HoldOutcome,
   type HoldResult,
@@ -18,6 +18,8 @@ import {
   holdToPlainRead,
 } from '@/lib/ai/pipeline/plain-read/hold';
 import { startPlainRead } from '@/lib/ai/pipeline/plain-read/plain-read';
+import { analyzeMealSingleCall } from '@/lib/ai/pipeline/single-call/run';
+import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import type { GeminiClient, StreamOptions } from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { PipelineResponse } from '@/lib/ai/types/result';
@@ -53,6 +55,7 @@ export function isPublishable(
 }
 
 export async function runPreciseAnalysis(args: {
+  useSingleCall?: boolean;
   rawInput: string;
   userContext: UserContext;
   db: AppDb;
@@ -64,6 +67,9 @@ export async function runPreciseAnalysis(args: {
   onPlainReadAttemptComplete?: StreamOptions['onAttemptComplete'];
   onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
 }): Promise<PreciseAnalysis> {
+  if (args.useSingleCall ?? isSingleCallPipelineEnabled()) {
+    return runSingleCall(args);
+  }
   const plainRead = startPlainRead({
     gemini: args.gemini,
     mealText: args.rawInput,
@@ -73,14 +79,13 @@ export async function runPreciseAnalysis(args: {
   });
   // Every exit below, early or not, ends the read.
   try {
-    const response = await analyzeMeal(
+    const response = await analyzeMealV2(
       args.rawInput,
       args.userContext,
       args.db,
       args.gemini,
       args.onEvent,
-      args.traceContext,
-      { onDiagnostics: args.onDiagnostics }
+      { traceContext: args.traceContext, onDiagnostics: args.onDiagnostics }
     );
     if (args.signal.aborted || !response.success || response.unresolved) {
       return { response, hold: null };
@@ -93,4 +98,43 @@ export async function runPreciseAnalysis(args: {
   } finally {
     plainRead.abort();
   }
+}
+
+async function runSingleCall(args: {
+  rawInput: string;
+  userContext: UserContext;
+  db: AppDb;
+  gemini: GeminiClient;
+  signal: AbortSignal;
+  onEvent?: (event: StreamEvent) => void;
+  traceContext?: AnalyzeMealTraceContext;
+  onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
+}): Promise<PreciseAnalysis> {
+  const response = await analyzeMealSingleCall(
+    args.rawInput,
+    args.userContext,
+    args.db,
+    args.gemini,
+    args.onEvent,
+    {
+      traceContext: args.traceContext,
+      signal: args.signal,
+      onDiagnostics: args.onDiagnostics,
+    }
+  );
+  if (args.signal.aborted || !response.success) {
+    return { response, hold: null };
+  }
+  const kcal = response.data.displayedNutrition.caloriesKcal;
+  return {
+    response,
+    hold: {
+      result: response.data,
+      outcome: kcal != null && kcal > 0 ? 'within_band' : 'no_calories',
+      appKcal: kcal,
+      readKcal: kcal,
+      factor: 1,
+      gramsFactor: 1,
+    },
+  };
 }

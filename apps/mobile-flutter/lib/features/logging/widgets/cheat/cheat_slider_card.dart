@@ -23,12 +23,6 @@ IconData cheatSliderIcon(CheatSliderKey key) => switch (key) {
   CheatSliderKey.drinks => LucideIcons.beer300,
 };
 
-/// The interactive cheat-meal estimate: the occasion as a Lora quote, a live
-/// `≈ kcal · P/C/F` readout, one 0–10 slider per axis with the six canonical
-/// scenario stops, and a Save CTA. When the spec carries a clarifying question
-/// (vague input), the card renders the question + option chips instead.
-///
-/// Ported from `components/logging/feed/cheat/cheat-slider-card.tsx`.
 class CheatSliderCard extends StatefulWidget {
   const CheatSliderCard({
     super.key,
@@ -202,9 +196,13 @@ class _CheatSliderRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(cheatSliderIcon(slider.key), size: 16, color: color),
+            Icon(
+              cheatSliderIcon(slider.key),
+              size: KalloIcons.data,
+              color: color,
+            ),
             const SizedBox(width: 6),
-            Text(slider.label, style: dashBody()),
+            Expanded(child: Text(slider.label, style: dashBody())),
           ],
         ),
         stopsBand(top: true),
@@ -397,7 +395,11 @@ class _SaveButtonState extends State<_SaveButton> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(LucideIcons.check400, size: 16, color: PrimaryFill.label),
+                Icon(
+                  LucideIcons.check400,
+                  size: KalloIcons.action,
+                  color: PrimaryFill.label,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'logging.cheatSliders.confirm'.tr(),

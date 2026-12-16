@@ -103,7 +103,7 @@ class ManualSearchResults extends StatelessWidget {
             );
     return ManualFoodRow(
       key: ValueKey(result.id),
-      name: result.namePrimary,
+      name: result.displayName,
       subtitle:
           inMeal == null
               ? searchSubtitle(result, manualStateWord)
@@ -112,8 +112,8 @@ class ManualSearchResults extends StatelessWidget {
       added: item != null,
       addedLabel: 'logging.manualLogging.added'.tr(),
       semanticLabel: [
-        result.namePrimary,
-        if (result.englishName != null) result.englishName!,
+        result.displayName,
+        if (result.secondaryName != null) result.secondaryName!,
         '${formatKcal(result.per100g.caloriesKcal)} kcal / 100 g',
         if (inMeal != null) inMeal,
       ].join(', '),

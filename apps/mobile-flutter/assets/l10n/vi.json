@@ -1108,12 +1108,8 @@
     },
     "cheatMealCard": {
       "badge": "Bữa xả",
-      "remove": "Xoá",
       "toggleDetails": "Bật/tắt chi tiết bữa ăn",
-      "total": "Tổng",
-      "youSet": "Bạn đã chọn",
-      "alcoholShort": "Cồn",
-      "reassurance": "Một bữa ăn chỉ là sai số nhỏ trên hành trình của bạn — kế hoạch ngày mai không đổi."
+      "alcohol": "Lượng cồn"
     },
     "barcode": {
       "title": "Quét mã vạch",
@@ -1553,13 +1549,20 @@
     "messageCopied": "Đã sao chép",
     "draftReplaced": "Đã thay bản nháp",
     "aiConsent": {
-      "title": "Dùng AI để ước tính bữa ăn?",
-      "body": "Kallo dùng Claude và Google Gemini để ước tính món ăn của bạn.",
-      "shared": "AI nhận bữa ăn, ảnh quét và từ khoá tìm kiếm của bạn, không bao giờ kèm tên hay email.",
+      "title": "Ước tính calo bằng AI?",
+      "body": "Kallo gửi mô tả món ăn, ảnh nhãn dinh dưỡng và từ khóa tìm kiếm đến Claude và Google Gemini.",
+      "shared": "Kallo không gửi kèm thông tin cá nhân như tên hay email của bạn.",
       "privacyLink": "Tìm hiểu thêm",
-      "continue": "Tiếp tục",
+      "continue": "Cho phép",
       "notNow": "Để sau",
       "error": "Không thể lưu lựa chọn"
+    },
+    "autoShare": {
+      "title": "Tự động chia sẻ bữa ăn với vòng kết nối?",
+      "body": "Bạn mới chỉ thấy những bữa ăn bạn chia sẻ sau khi hai người kết bạn.",
+      "note": "Bạn có thể tắt tự động chia sẻ trong Cài đặt.",
+      "enable": "Bật tự động chia sẻ",
+      "keepPrivate": "Giữ bữa ăn riêng tư"
     }
   },
   "groups": {
@@ -1611,13 +1614,11 @@
       "namePlaceholder": "VD: Hội leo núi cuối tuần",
       "membersLabel": "Thêm thành viên",
       "membersCount": "Đã chọn {count}",
-      "searchPlaceholder": "Tìm kiếm",
       "emptyTitle": "Chưa có bạn bè",
       "addFriendCta": "Thêm bạn",
       "noMatches": "Không tìm thấy",
       "noFriends": "Bạn chỉ có thể thêm người đã có trong vòng kết nối.",
       "submit": "Tạo nhóm",
-      "creating": "Đang tạo…",
       "created": "Đã tạo nhóm",
       "createError": "Không thể tạo nhóm"
     },
@@ -1751,7 +1752,8 @@
       "appearSaved": "Đã cập nhật tên hiển thị",
       "appearError": "Không thể cập nhật tên của bạn",
       "appearFallback": "Đặt tên hiển thị",
-      "shareLink": "Chia sẻ liên kết"
+      "shareLink": "Chia sẻ liên kết",
+      "shareError": "Không thể chia sẻ liên kết."
     },
     "circle": {
       "title": "Vòng kết nối ({count})",

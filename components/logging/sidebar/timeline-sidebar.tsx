@@ -185,9 +185,12 @@ export function TimelineSidebar({
                   {month.month}/{month.year}
                 </span>
                 {isMonthExpanded ? (
-                  <ChevronUp className="size-icon-small" aria-hidden="true" />
+                  <ChevronUp className="size-icon-action" aria-hidden="true" />
                 ) : (
-                  <ChevronDown className="size-icon-small" aria-hidden="true" />
+                  <ChevronDown
+                    className="size-icon-action"
+                    aria-hidden="true"
+                  />
                 )}
               </button>
 

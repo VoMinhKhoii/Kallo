@@ -3,7 +3,7 @@
  *
  * Two questions get asked about every ingredient on the v2 bridge path, and
  * before this module they were answered in three different shapes scattered
- * through `bridgeV2ToV1`:
+ * through `resolveGroundedMeal`:
  *   1. is there ANY real macro source, or would a row carry only zeros?
  *   2. are Call 2's absolute triples scoped to the mass we are actually
  *      shipping, or did a server portion anchor override it?
@@ -15,7 +15,7 @@
 
 import type { GroundedIngredientEstimate } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
 import type { BoundedEstimate } from '@/lib/ai/types/nutrition-values';
-import type { RawNutritionAdjustment } from '../macro-resolution';
+import type { RawIngredientMacros } from '../macro-resolution';
 import type { NoMacroReason } from '../output';
 import { ZERO_TRIPLE } from '../verdicts';
 import { scaleBounded } from './macro-guard';
@@ -67,10 +67,7 @@ export function scaleGroundedMacros(
   ground: GroundedIngredientEstimate | null,
   resolvedGrams: number,
   modelEdibleGrams?: number | null
-): Pick<
-  RawNutritionAdjustment['mealItems'][number]['ingredients'][number],
-  'proteinG' | 'carbohydrateG' | 'fatG'
-> {
+): Pick<RawIngredientMacros, 'proteinG' | 'carbohydrateG' | 'fatG'> {
   const llmGrams =
     modelEdibleGrams ??
     (ground && 'grams' in ground && typeof ground.grams === 'number'

@@ -167,6 +167,7 @@ class FeedFooter extends StatelessWidget {
         if (hasFailed)
           FailedAttemptCard(
             rawInput: failedText!,
+            rateLimitMessage: stream.rateLimitMessage,
             retryable: failedRetryable,
             onRetry: onRetry,
             onDiscard: onDiscardFailed,

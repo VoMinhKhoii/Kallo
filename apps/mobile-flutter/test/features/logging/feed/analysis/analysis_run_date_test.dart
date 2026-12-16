@@ -1,62 +1,29 @@
-import 'dart:async';
-
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:kallo_mobile/features/logging/data/stream_analysis_controller.dart';
-import 'package:kallo_mobile/features/logging/logic/feed/analysis/analysis_run.dart';
-import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
-import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
-import 'package:kallo_mobile/features/logging/widgets/relog/mention_text_controller.dart';
+import 'package:kallo_mobile/features/logging/logic/feed/analysis/analysis_actions.dart';
 import 'package:kallo_mobile/models/logging/streaming.dart';
-import 'package:kallo_mobile/services/http/api_client.dart';
-import 'package:kallo_mobile/models/http/stream_analyze_input.dart';
 
-/// An analysis that goes out and never answers on its own, so the test decides
-/// when — and on which day — the answer lands.
-class _HangingApi extends ApiClient {
-  final StreamController<StreamEvent> _events =
-      StreamController<StreamEvent>.broadcast();
+import '../../../../l10n_test_loader.dart';
+import 'analysis_host.dart';
 
-  @override
-  Stream<StreamEvent> analyzeMeal(StreamAnalyzeInput input) => _events.stream;
-}
+const _monday = '2026-08-10';
+const _tuesday = '2026-08-11';
+const _failure = StreamErrorEvent(
+  code: 'timeout',
+  message: '',
+  retryable: true,
+);
+const _answer = AnalysisCompleteEvent(analysisId: 'staged');
 
 void main() {
-  testWidgets('an answer outlives the day it was sent on', (tester) async {
-    // `FeedArea` is not keyed by date: paging to another day changes the target
-    // under a [FeedAnalysisRun] that stays. An analysis is slow enough to
-    // outlive that, and the completion used whatever day was on screen when it
-    // landed rather than the day it was sent on.
-    final container = ProviderContainer(
-      overrides: [
-        apiClientProvider.overrideWithValue(_HangingApi()),
-        // Consent on record: the run starts at once, as before the gate.
-        aiConsentProvider.overrideWithValue(true),
-      ],
-    );
-    addTearDown(container.dispose);
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpL10nBinding();
 
-    late BuildContext context;
-    late WidgetRef ref;
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: Consumer(
-          builder: (c, r, _) {
-            context = c;
-            ref = r;
-            return const SizedBox();
-          },
-        ),
-      ),
-    );
-
-    // The answer's only feedback is a haptic — it does not scroll the feed,
-    // which by then holds a turn the user is reading. The send's own ride to
-    // the top is counted separately.
+  testWidgets('only a visible answer buzzes, even after cancellation', (
+    tester,
+  ) async {
+    final h = await pumpAnalysis(tester);
+    h.date = _monday;
     var buzzed = 0;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -72,61 +39,106 @@ void main() {
       ),
     );
 
-    var pinned = 0;
-    final composer = MentionTextEditingController();
-    addTearDown(composer.dispose);
-    final run = FeedAnalysisRun(
-      composer: composer,
-      input: MealInputController(),
-      onChanged: () {},
-      onScrollToAnswer: () => pinned++,
-    );
-
-    // Sent on Monday, answered while Monday is still on screen.
-    run.startPlain(
-      context,
-      ref,
-      userId: 'u1',
-      date: '2026-08-10',
-      text: 'phở bò',
-    );
-    expect(pinned, 1, reason: 'the SEND carries its turn to the top');
-    pinned = 0;
-    buzzed = 0;
-    run.reveal(ref, userId: 'u1', date: '2026-08-10');
+    h.send('phở bò');
+    expect(h.pins, 1);
+    h.api.events.add(_answer);
     await tester.pump();
-    expect(buzzed, 1, reason: 'the answer for the day on screen belongs on it');
-    expect(
-      pinned,
-      0,
-      reason: 'and it lands in the room the send left, without scrolling',
-    );
+    expect(buzzed, 1);
+    expect(h.pins, 1);
 
-    // Sent on Monday, answered after the user paged to Tuesday. The card is
-    // pinned to `stream.loggedDate` by [FeedViewState], so Tuesday's feed has
-    // nothing new on it — buzzing for it is an answer delivered to the wrong
-    // screen.
-    run.startPlain(
-      context,
-      ref,
-      userId: 'u1',
-      date: '2026-08-10',
-      text: 'bún chả',
-    );
-    buzzed = 0;
-    run.reveal(ref, userId: 'u1', date: '2026-08-11');
+    h.send('bún chả');
+    h.date = _tuesday;
+    h.api.events.add(_answer);
     await tester.pump();
-    expect(
-      buzzed,
-      0,
-      reason: "Monday's answer must not buzz for Tuesday's feed",
-    );
+    expect(buzzed, 1);
+    expect(h.stream.revealed?.shownLabel, 'bún chả');
+    expect(h.api.days, isNotEmpty);
+    expect(h.api.days, everyElement(_monday));
 
-    // The reveal is kept, not thrown away — paging back to Monday still finds
-    // the answer waiting to be confirmed.
-    expect(run.revealRawInput, 'bún chả');
-
-    container.read(streamAnalysisProvider.notifier).cancel();
+    h.send('bánh mì');
+    h.run.cancel(h.stream.inFlight);
+    h.api.events.add(_answer);
     await tester.pump();
+    expect(buzzed, 1);
+    expect(h.stream.revealed, isNull);
+    expect(h.stream.failed, isNull);
   });
+
+  testWidgets('a failed card and its retry stay on the original day', (
+    tester,
+  ) async {
+    final h = await pumpAnalysis(tester);
+    h.date = _monday;
+    h.send('phở bò');
+    h.date = _tuesday;
+    h.api.events.add(_failure);
+    await tester.pump();
+
+    expect(h.composer.text, isEmpty);
+    expect(h.stream.failedTextOn(_monday), 'phở bò');
+    expect(h.stream.failedTextOn(_tuesday), isNull);
+    h.composer.text = 'phở bò';
+    h.run.retry();
+    expect(h.api.sent, hasLength(2));
+    expect(h.api.sent.last.toJson(), h.api.sent.first.toJson());
+    expect(h.api.sent.last.loggedDate, _monday);
+    expect(h.pins, 1);
+    expect(h.composer.text, 'phở bò');
+
+    h.run.cancel(h.stream.inFlight);
+    h.run.retry();
+    expect(h.api.sent, hasLength(2));
+    expect(h.composer.text, 'phở bò');
+    expect(h.stream.failed, isNull);
+  });
+
+  testWidgets('a fresh send on another day replaces the failed card', (
+    tester,
+  ) async {
+    final h = await pumpAnalysis(tester);
+    h.date = _monday;
+    h.send('phở bò');
+    h.api.events.add(_failure);
+    await tester.pump();
+    expect(h.stream.failedTextOn(_monday), 'phở bò');
+
+    h.date = _tuesday;
+    h.send('bún chả');
+    expect(h.api.sent.last.loggedDate, _tuesday);
+    expect(h.stream.failed, isNull);
+
+    h.api.events.add(_failure);
+    await tester.pump();
+    expect(h.stream.failedTextOn(_tuesday), 'bún chả');
+    expect(h.stream.failedTextOn(_monday), isNull);
+  });
+
+  testWidgets('a cancelled timer cannot fail the next analysis', (
+    tester,
+  ) async {
+    final h = await pumpAnalysis(tester);
+    h.send('phở bò');
+    await tester.pump(const Duration(seconds: 40));
+    h.run.cancel(h.stream.inFlight);
+    h.send('bún chả');
+    await tester.pump(const Duration(seconds: 6));
+    expect(h.stream.inFlight?.shownLabel, 'bún chả');
+    await tester.pump(const Duration(seconds: 39));
+    expect(h.stream.failedTextOn(h.date), 'bún chả');
+    expect(h.composer.text, 'bún chả');
+    expect(h.stream.retryable, isTrue);
+  });
+
+  testWidgets(
+    'a transport close returns the draft without waiting for the timeout',
+    (tester) async {
+      final h = await pumpAnalysis(tester);
+      h.send('bánh mì');
+      h.api.events.close();
+      await tester.pump();
+      expect(h.stream.failedTextOn(h.date), 'bánh mì');
+      expect(h.composer.text, 'bánh mì');
+      expect(h.stream.retryable, isTrue);
+    },
+  );
 }

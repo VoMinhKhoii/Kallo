@@ -21,10 +21,6 @@ export function clearMemoryCache() {
 const isEmbeddingCacheEnabled = () =>
   readBooleanEnv('PIPELINE_EMBEDDING_CACHE_ENABLED', true);
 
-export async function warmEmbeddingCache(
-  _db: PostgresJsDatabase<typeof schema>
-): Promise<void> {}
-
 export async function resolveQueryEmbedding(
   ingredientName: string,
   _db: PostgresJsDatabase<typeof schema>

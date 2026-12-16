@@ -18,6 +18,9 @@ import type { PipelineResult } from '@/lib/ai/types/result';
 const { mockTxDelete, mockTxInsert, mockTxUpdate, mockTxSelect, mockTx } =
   vi.hoisted(() => {
     const mockTxDelete = vi.fn();
+    const optedIn = [
+      { autoShareToCircle: true, autoShareUpdatedAt: new Date() },
+    ];
     const mockTxInsert = vi.fn();
     const mockTxUpdate = vi.fn();
     const mockTxSelect = vi.fn(() => ({
@@ -25,8 +28,8 @@ const { mockTxDelete, mockTxInsert, mockTxUpdate, mockTxSelect, mockTx } =
         where: vi.fn().mockReturnValue(
           // Thenable + .for('update') — the share helper locks the row. The owner
           // has opted in to auto-share (the column default is off).
-          Object.assign(Promise.resolve([{ autoShareToCircle: true }]), {
-            for: vi.fn().mockResolvedValue([{ autoShareToCircle: true }]),
+          Object.assign(Promise.resolve(optedIn), {
+            for: vi.fn().mockResolvedValue(optedIn),
           })
         ),
       }),
@@ -85,6 +88,12 @@ vi.mock(
 // ---------------------------------------------------------------------------
 
 import { confirmAndSaveMealAction } from '@/lib/actions/meals/confirm-and-save';
+import { toParsedMeal } from '@/lib/ai/adapters/parsed-meal';
+import {
+  goalAdjustNutrition,
+  sumBoundedNutrition,
+  sumDisplayedNutrition,
+} from '@/lib/ai/pipeline/assemble/goal-adjustment';
 import { FeatureLockedError } from '@/lib/core/errors/app-error';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
@@ -759,5 +768,110 @@ describe('confirmAndSaveMealAction', () => {
     expect(db.transaction).not.toHaveBeenCalled();
     expect(mockTxDelete).not.toHaveBeenCalled();
     expect(mockTxInsert).not.toHaveBeenCalled();
+  });
+});
+
+type Triple = { low: number; mid: number; high: number };
+
+function stagedLikeAssembly(parts: [Triple, Triple][]): PipelineResult {
+  const ingredients = parts.map(([caloriesKcal, fatG], i) => {
+    const boundedNutrition = makeBoundedNutrition({ caloriesKcal, fatG });
+    return {
+      ingredientName: `part ${i + 1}`,
+      foodCompositionId: null,
+      estimatedGrams: 100,
+      rawEquivalentGrams: 100,
+      userFacingUnit: null,
+      cookingMethod: null,
+      matchConfidence: 0.9,
+      boundedNutrition,
+      displayedNutrition: goalAdjustNutrition(boundedNutrition, 'cutting', 0.5),
+    };
+  });
+  const mealItems = ingredients.map((ing) => ({
+    name: ing.ingredientName,
+    ingredients: [ing],
+    boundedNutrition: ing.boundedNutrition,
+    displayedNutrition: ing.displayedNutrition,
+  }));
+  return {
+    mealItems,
+    mealSlot: 'lunch',
+    confidenceOverall: 'high',
+    boundedNutrition: sumBoundedNutrition(
+      ingredients.map((i) => i.boundedNutrition)
+    ),
+    displayedNutrition: sumDisplayedNutrition(
+      ingredients.map((i) => i.displayedNutrition)
+    ),
+    unmatchedIngredients: [],
+  };
+}
+
+describe('confirmAndSaveMealAction: saved total equals the staged total', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    [
+      'fat on a .5 tie',
+      [
+        [
+          { low: 123.7, mid: 135.9, high: 146.20000000000002 },
+          { low: 22.3, mid: 23.8, high: 24.2 },
+        ],
+        [
+          { low: 77.5, mid: 100.2, high: 111.60000000000001 },
+          { low: 19.4, mid: 20.9, high: 23.799999999999997 },
+        ],
+        [
+          { low: 10.2, mid: 31.5, high: 41.4 },
+          { low: 0, mid: 0.1, high: 2.2 },
+        ],
+      ],
+    ],
+    [
+      'calories on a .5 tie',
+      [
+        [
+          { low: 143.39999999999998, mid: 157.7, high: 175.39999999999998 },
+          { low: 4.1, mid: 5.6, high: 7.8999999999999995 },
+        ],
+        [
+          { low: 36.7, mid: 60.2, high: 87.7 },
+          { low: 18.9, mid: 20.4, high: 22.2 },
+        ],
+        [
+          { low: 97.5, mid: 123.4, high: 142.6 },
+          { low: 18.7, mid: 20.2, high: 20.599999999999998 },
+        ],
+      ],
+    ],
+  ] as [string, [Triple, Triple][]][])('%s', async (_case, parts) => {
+    const staged = stagedLikeAssembly(parts);
+    const draftTotal = toParsedMeal(staged).totalMacros;
+    mockTxDelete.mockReturnValue({
+      where: vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([
+          {
+            id: UUID_1,
+            userId: mockUser.id,
+            rawInput: 'made-up meal',
+            pipelineResult: structuredClone(staged),
+            loggedAt: LOGGED_AT,
+          },
+        ]),
+      }),
+    });
+    const captured: Record<string, unknown>[] = [];
+    mockTxInsert.mockImplementation(mockInsertRouting(captured));
+
+    const { meal } = await confirmAndSaveMealAction({ analysisId: UUID_1 });
+
+    expect(meal.nutrition.caloriesKcal).toBe(draftTotal.calories);
+    expect(meal.nutrition.fatG).toBe(draftTotal.fat);
+    expect(captured[0].caloriesKcal).toBe(draftTotal.calories);
+    expect(captured[0].fatG).toBe(draftTotal.fat);
   });
 });

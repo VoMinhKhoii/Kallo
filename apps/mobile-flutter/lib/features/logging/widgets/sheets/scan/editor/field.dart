@@ -47,7 +47,7 @@ class ScanEditorField extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 16, color: iconColor),
+            Icon(icon, size: KalloIcons.tertiary, color: iconColor),
             const SizedBox(width: _iconGap),
           ],
           Expanded(
@@ -99,7 +99,7 @@ class ScanEditorField extends StatelessWidget {
         Padding(
           // Under the label's own text, past the macro glyph.
           padding: EdgeInsetsDirectional.only(
-            start: icon == null ? 0 : 16 + _iconGap,
+            start: icon == null ? 0 : KalloIcons.tertiary + _iconGap,
             bottom: KalloSpacing.sp3,
           ),
           child: Text(

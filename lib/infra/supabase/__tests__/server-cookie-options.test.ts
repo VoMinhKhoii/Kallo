@@ -16,6 +16,9 @@ const { createServerClient, mockCookieStore, mockHeaders } = vi.hoisted(() => ({
 }));
 
 vi.mock('@supabase/ssr', () => ({ createServerClient }));
+vi.mock('@/lib/infra/auth/signing-keys/signing-keys', () => ({
+  signingKeys: () => ({ keys: [] }),
+}));
 vi.mock('next/headers', () => ({
   cookies: async () => mockCookieStore,
   headers: mockHeaders,

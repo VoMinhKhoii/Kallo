@@ -27,6 +27,7 @@ export function RemoveMealButton({
       trigger={
         <ActionIconButton
           icon={Trash2}
+          className="[&_svg]:size-icon-primary"
           label={label}
           danger
           disabled={disabled}

@@ -1,7 +1,5 @@
 import { createHmac, randomUUID } from 'node:crypto';
-import type { AmbiguityFlag } from '@/lib/ai/types/decomposition';
 import type { AppDb } from '@/lib/infra/db/client';
-import type { RrfAggregate } from './rrf-aggregation';
 
 // In-test default pepper so unit tests can run without mutating process.env.
 // Production supplies ANALYSIS_GUARD_HASH_SECRET via the
@@ -36,29 +34,18 @@ const FORBIDDEN_PERSONALIZATION_FIELDS = new Set([
 export interface BuildPipelineRunRowInput {
   userId: string;
   requestId: string | null;
-  pipelineVersion: 'v1' | 'v2';
+  pipelineVersion?: 'v2' | 'single';
   modelCall1: string;
   modelCall2: string;
   timings: { total: number };
   counts: { ingredient: number; matched: number; unmatched: number };
   anomalyTypes: string[];
-  ambiguityFlagCounts: Partial<Record<AmbiguityFlag, number>>;
-  rrf: RrfAggregate;
-  counters: {
-    preMatchAliasHits: number;
-    cookedToRawFactorFires: number;
-    densityEnvelopeFires: number;
-    macroInconsistentFires: number;
-    dbStateUnknownFires: number;
-    retryStep2Count: number;
-  };
+  macroInconsistentFires: number;
   escalated: boolean;
-  cacheHitL4: boolean;
   retryCount: number;
   /** Phase A.6 substage signals. */
   languageGuardMisfire?: boolean;
   languageRetryCount?: number;
-  aliasFallbackFired?: boolean;
   promptPersonalizationFields: string[];
 }
 
@@ -75,31 +62,31 @@ export function buildPipelineRunRow(input: BuildPipelineRunRowInput) {
     id: randomUUID(),
     userIdHash: hashUserId(input.userId),
     requestId: input.requestId,
-    pipelineVersion: input.pipelineVersion,
+    pipelineVersion: input.pipelineVersion ?? 'v2',
     modelCall1: input.modelCall1,
     modelCall2: input.modelCall2,
     escalated: input.escalated,
-    cacheHitL4: input.cacheHitL4,
+    cacheHitL4: false,
     retryCount: input.retryCount,
     totalMs: input.timings.total,
     ingredientCount: input.counts.ingredient,
     matchedCount: input.counts.matched,
     unmatchedCount: input.counts.unmatched,
     anomalyTypes: input.anomalyTypes,
-    ambiguityFlagCounts: input.ambiguityFlagCounts,
-    rrfSampled: input.rrf.rrfSampled,
-    rrfDisagreementCount: input.rrf.rrfDisagreementCount,
-    rrfIngredientsObserved: input.rrf.rrfIngredientsObserved,
-    rrfMeasurementLatencyMs: input.rrf.rrfMeasurementLatencyMs,
-    preMatchAliasHits: input.counters.preMatchAliasHits,
-    cookedToRawFactorFires: input.counters.cookedToRawFactorFires,
-    densityEnvelopeFires: input.counters.densityEnvelopeFires,
-    macroInconsistentFires: input.counters.macroInconsistentFires,
-    dbStateUnknownFires: input.counters.dbStateUnknownFires,
-    retryStep2Count: input.counters.retryStep2Count,
+    ambiguityFlagCounts: {},
+    rrfSampled: false,
+    rrfDisagreementCount: null,
+    rrfIngredientsObserved: null,
+    rrfMeasurementLatencyMs: null,
+    preMatchAliasHits: 0,
+    cookedToRawFactorFires: 0,
+    densityEnvelopeFires: 0,
+    macroInconsistentFires: input.macroInconsistentFires,
+    dbStateUnknownFires: 0,
+    retryStep2Count: 0,
     languageGuardMisfire: input.languageGuardMisfire ?? false,
     languageRetryCount: input.languageRetryCount ?? 0,
-    aliasFallbackFired: input.aliasFallbackFired ?? false,
+    aliasFallbackFired: false,
     promptPersonalizationFields: input.promptPersonalizationFields,
   };
 }

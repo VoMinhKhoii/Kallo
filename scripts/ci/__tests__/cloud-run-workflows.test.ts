@@ -17,6 +17,24 @@ function readWorkflow(name: string): string {
 }
 
 describe('Cloud Run prod workflow', () => {
+  it('keeps two CPUs available between requests and scales to zero', () => {
+    const flags = readWorkflow('cloud-run-prod.yml')
+      .match(/flags: >-\n((?: {12}[^\n]+\n)+)/)?.[1]
+      .split(/\s+/);
+
+    expect(flags).toEqual(
+      expect.arrayContaining([
+        '--cpu=2',
+        '--no-cpu-throttling',
+        '--memory=2Gi',
+        '--concurrency=80',
+        '--min-instances=0',
+        '--max-instances=20',
+      ])
+    );
+    expect(flags).not.toContain('--cpu-throttling');
+  });
+
   it('deploys only via manual dispatch, scoped to main', () => {
     const workflow = readWorkflow('cloud-run-prod.yml');
 
@@ -190,6 +208,14 @@ describe('Cloud Run prod workflow', () => {
   it('builds the image from the stage with dependencies already installed', () => {
     const dockerfile = readFileSync('Dockerfile', 'utf8');
     expect(dockerfile).toMatch(/^FROM deps AS builder$/m);
+  });
+
+  it('includes only the food display overrides from data in the Docker context', () => {
+    const rules = readFileSync('.dockerignore', 'utf8').split(/\r?\n/);
+    expect(rules.filter((rule) => /^!?data(?:\/|$)/.test(rule))).toEqual([
+      'data',
+      '!data/food-cards/display-names.json',
+    ]);
   });
 
   it('loads the card search worker inside the built image before pushing it', () => {

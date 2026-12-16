@@ -160,7 +160,7 @@ class _TrendBadge extends StatelessWidget {
           alignment: PlaceholderAlignment.middle,
           child: Icon(
             delta > 0 ? LucideIcons.arrowUp400 : LucideIcons.arrowDown400,
-            size: 15,
+            size: KalloIcons.data,
             color: kInkMuted,
             // An icon is silent unless it is named; the character it
             // replaces was read aloud as an arrow.

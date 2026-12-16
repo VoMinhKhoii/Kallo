@@ -13,7 +13,7 @@ struct MacroDialView: View {
     let (eaten, target, label, color) = parts
     let m = GaugeReadout.macroLines(radius)
     let labelSize = GaugeReadout.metaSize(radius)
-    let glyph = GaugeReadout.glyphSize(radius)
+    let glyph = GaugeReadout.glyphSize
     VStack(spacing: GaugeReadout.labelGap) {
       HStack(spacing: 6) {
         Image(macro.rawValue)

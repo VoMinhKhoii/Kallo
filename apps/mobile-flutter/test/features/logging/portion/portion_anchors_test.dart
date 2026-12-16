@@ -133,7 +133,7 @@ void main() {
       expect(pieceAnchors.first.label, 'small piece');
     });
 
-    test("shows a plain-rice bowl's own size for the small bowl only", () {
+    test("scales every rice tier from the country bowl size", () {
       const rice = ContainerVessel(
         family: ContainerFamily.bowl,
         tier: 1,
@@ -148,12 +148,8 @@ void main() {
       final riceAnchors = buildContainerAnchors(rice, 'en');
       final plainAnchors = buildContainerAnchors(plain, 'en');
       expect(riceAnchors.first.value, 210);
-      // Bigger bowls, and any bowl without the rice size, keep the geometry.
       expect(plainAnchors.first.value, 174);
-      expect(
-        riceAnchors.skip(1).map((a) => a.value),
-        plainAnchors.skip(1).map((a) => a.value),
-      );
+      expect(riceAnchors.map((a) => a.value), [210, 315, 525, 735]);
     });
   });
 

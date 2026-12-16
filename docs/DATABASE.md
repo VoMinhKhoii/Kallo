@@ -178,6 +178,15 @@ Once the new revision is fully promoted and no older revision can serve traffic,
 
 ## Meal Persistence Contract
 
+- Circle auto-sharing requires both `auto_share_to_circle = true` and a recorded
+  `auto_share_updated_at`. Older profiles could inherit `true` before consent
+  timestamps existed. Settings show auto-sharing as off for those profiles
+  until the owner opts in. This applies to future saves and leaves existing
+  meal visibility unchanged. The profile read sets `shouldAskAutoShare`
+  to true only when the user has no recorded choice and no saved meals
+  across all dates. The first save asks even with an empty circle.
+  Both choices set the timestamp before the meal is saved, so deleting
+  the meal or signing in elsewhere does not bring the dialog back.
 - The analysis pipeline keeps bounded nutrition in memory as
   `{ low, mid, high }` while LLM adjustment is still in play.
 - Persisted `meals` and `meal_items` rows store **flat numeric nutrient values**.
@@ -245,7 +254,7 @@ The query-side embedding (for an ingredient name or manual search query) is reso
 **Input normalization**: All inputs are normalized via `normalizeIngredientKey()` (NFC + lowercase + trim) at the entry point of both `resolveQueryEmbedding()` and `cacheQueryEmbedding()`.
 
 - **L1 hit**: Returns immediately from process memory and refreshes LRU recency. Lost on server restart.
-- **L1 miss**: Calls Vertex/Gemini API (subject to consent in manual search), then stores the vector in L1. The legacy Postgres L2 table (`ingredient_query_embeddings`) and `synonym_candidates` logging were retired from the live path; `warmEmbeddingCache()` is a no-op.
+- **L1 miss**: Calls Vertex/Gemini API (subject to consent in manual search), then stores the vector in L1. The legacy Postgres L2 table (`ingredient_query_embeddings`) and `synonym_candidates` logging were retired from the live path.
 - **Provider memo (in front of live embed)**: `lib/ai/cache/provider-embedding-memo.ts` is a second in-memory map at the SDK call boundary, keyed on the **raw** text (no `normalizeIngredientKey`), catching the speculative-prewarm race and serving when `PIPELINE_EMBEDDING_CACHE_ENABLED=false`.
 
 ### Pipeline Flow (App-Level)

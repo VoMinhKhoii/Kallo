@@ -1,6 +1,5 @@
 import type { ThinkingLevel } from '@google/genai';
 import type { ZodType } from 'zod';
-import type { AppDb } from '@/lib/infra/db/client';
 
 export interface StructuredOutputParams<T> {
   schema: ZodType<T>;
@@ -17,14 +16,13 @@ export interface StructuredOutputParams<T> {
   claudeStepTimeoutMs?: number;
   /** Fixes known value slips in a streamed answer before the schema parse. */
   repair?: (raw: unknown) => unknown;
+  effort?: 'low' | 'medium' | 'high';
+  claudeFallbackModel?: string;
 }
 
 export interface GeminiCallTrace {
-  db: AppDb;
-  requestId: string;
   stageLogId: string;
   promptVersionId: string | Promise<string | null>;
-  promptRendered: string;
 }
 
 /** Billable token counts one attempt reported; null where none were sent. */

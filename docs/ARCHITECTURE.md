@@ -144,8 +144,13 @@ in `docs/superpowers/`. Flutter uses a single-use in-memory `pendingMealProvider
 and its router does not read a `meal` query. A future web producer that needs
 auto-send must use a same-origin, single-use handoff rather than URL text alone.
 
-The three `nham:meal-input-*` drafts (text, manual rows, staged relog picks) append
-the authenticated user id to their keys. Old global keys are discarded once per
+The web composer stores text and relog picks under `nham:meal-input-*` keys
+scoped by account and selected date. The first date opened adopts the account's
+previous undated text and picks. Manual rows remain account-wide. Leaving a date
+flushes the current input and closes its picker. Cancel and payment refusal
+restore the original draft only into an empty slot on that day. A late pick-only
+response removes only the picks it actually submitted. If storage is unavailable,
+the mounted feed keeps drafts in memory. Old global keys are discarded once per
 document, never assigned to whoever signs in next. `clearComposerDrafts()` purges
 every key with that prefix on successful menu sign-out, Settings sign-out,
 account deletion, and a `SIGNED_OUT` auth event (including another tab's) in a
@@ -162,7 +167,7 @@ These changes add no UI copy in either locale.
 
 ## `lib/` — domain, data, infrastructure
 
-Twelve top-level entries, grouped by what a thing *is* rather than what feature it serves.
+Top-level entries are grouped by what a thing *is*.
 Dependencies run `core` <- `infra` <- `domain` <- `actions`/`api`; a domain module importing
 another domain module is a smell worth a second look.
 
@@ -184,7 +189,7 @@ another domain module is a smell worth a second look.
 | Folder | Concern |
 |---|---|
 | `apple-auth/` | Sign in with Apple REST: the per-call ES256 client secret, the authorization-code exchange and refresh-token revocation (`apple-auth.ts`), each returning a typed verdict instead of throwing; `null` config when the `APPLE_*` vars are unset |
-| `auth/` | session/profile guard, redirect and next-param safety, and the email-code request + its error copy (`email-code.ts`); `signing-keys/` holds the project's token-signing keys in memory so a session check never fetches them per request |
+| `auth/` | session/profile guard, redirect and next-param safety, and the email-code request + its error copy (`email-code.ts`). `signing-keys/` shares one JWKS fetch across boot and signed-in requests per process. Boot retries a timeout once in the background when the cache is empty. Only requests with a token wait for an in-flight load or initiate a new one after failure. If that fetch fails, auth-js can fetch independently. Held keys refresh in the background with a 30-second retry delay. |
 | `crypto/` | dependency-free primitives on `node:crypto`: the ES256 JWT signer Apple's APNs and Sign in with Apple both need (`es256-jwt.ts`), and `secret-box.ts` — versioned AES-256-GCM for credentials held at rest |
 | `db/` | Drizzle schema and client |
 | `email/` | transactional send through the provider registry (Cloudflare, Resend, Amazon SES), the templates, and the admin-editable overrides (`docs/EMAIL.md`) |
@@ -213,7 +218,7 @@ another domain module is a smell worth a second look.
 | `ingredients/` | `search/` — the food-composition picker: recents, lexical + semantic arms, rank fusion, then `card-enrichment.ts` attaching each row's display fields in one query; `display/` — those fields from the row's food card: clean English name, a raw/cooked label only where the card says so, brand, and the vessel family its amount ruler offers |
 | `launch/` | the marketing launch engine run by the 15-minute tick: lucky numbers, the two Premium missions, the prize, and their emails (`store.ts` reads and writes, `outbox.ts` claims and renders emails, `tick.ts` runs one pass) — `docs/LAUNCH.md` |
 | `logging/` | meal logging and relog, plus the contracts its UI and hooks share: `types.ts`, `meal-input-handle.ts`, `stream-ticker.ts`; `manual-logging.ts` / `manual-display.ts` — manual logging's rows, totals, default meal title, and what its sheets print and compute (subtitle, vessel default, gram steps); `drafts/` owns account-scoped browser persistence and the account-exit write barrier |
-| `meals/` | dish quantity edits and the macro rescaling they imply, plus `meal-edit/` (the meal edit dialog's model: servings, amount and whole-meal steps per dish, and the saved/unsaved payloads it produces; Dart twin in the Flutter `logic/meal_edit/`), `save/` (the optimistic-meal builders and the cache choreography a save runs through) and `query-keys.ts`, the cache addresses that write side shares with `hooks/meals/` |
+| `meals/` | dish quantity edits and the macro rescaling they imply, `rounded-rows.ts` (whole-number dish rows that add up to the shown total, largest remainder first, and day totals that add up the rounded meal figures; Dart twin in the Flutter `logic/rounding/`), plus `meal-edit/` (the meal edit dialog's model: servings, amount and whole-meal steps per dish, and the saved/unsaved payloads it produces; Dart twin in the Flutter `logic/meal_edit/`), `save/` (the optimistic-meal builders and the cache choreography a save runs through) and `query-keys.ts`, the cache addresses that write side shares with `hooks/meals/` |
 | `notifications/` | the activity layer's shared vocabulary: `types.ts`, `group-keys.ts` (the aggregation identities), `notify.ts` (the single write path producers call inside their tx), the isomorphic `contracts.ts`, the after-commit push fan-out (`push.ts` + its server-side `push-copy.ts` templates, `push-devices.ts`, the one owner of `push_tokens` rows: registration, iOS token reads, booking APNs results), plus `client.ts` and `query-keys.ts` |
 | `reminders/` | meal reminders, the pushes Kallo sends on its own: `schedule.ts` (the four checkpoints, each one record: line, copy, iOS category, close button), `facts.ts` (who is due on their own clock, loads bucketed per user into gate facts), `gates.ts` (pure should-it-fire), `load.ts` (every batched read + the send claim), `tick.ts` (the 15-minute orchestration), `send.ts`, `copy.ts`, the lock-screen close-day token (`action-token.ts`, `close-day.ts`) and `contracts.ts` (docs/NOTIFICATIONS.md → "Reminders") |
 | `nutrition/` | nutrition overview, catalog, pattern analysis, plus the OCR label contracts (`ocr/schema.ts`, `ocr/camera-types.ts`) its UI and hooks share, and `label-images/` — keeping each scanned label photo with its scan outcome (private `nutrition-labels` R2 bucket + `nutrition_label_images`) |
@@ -230,12 +235,22 @@ another domain module is a smell worth a second look.
 |---|---|
 | `ai/` | everything that talks to an LLM — see its own section below |
 | `actions/` | Server Actions, grouped by the surface they serve |
+| `actions/meals/persisted-meal-loader/` | builds the saved meals for a day and recovers a caller's confirmed meal after a lost response |
 | `api/` | route-handler plumbing: auth guard, respond, query parse, client fetch |
-| `app-links/` | which kallo.fit links open the mobile apps (invite links) and which builds may claim them — read by `app/.well-known/apple-app-site-association` and `assetlinks.json` |
+| `app-links/` | builds and paths claimed by the mobile apps in the Apple and Android association documents. Invites open Circle. Flutter handles the English and Vietnamese logger links in `apps/mobile-flutter/lib/features/logging/logic/links/` |
 | `admin/` | the admin plane's logic — see its own section below |
 | `brand/` · `i18n/` | small single-concern modules; `brand/` holds the vector wordmark paths plus `illustrations/` — the generated Koboyo surface-state cast and its `cast.ts` picker |
 | `sidebar/` | the rail's cookie persistence, its vocabulary, and `state-machine.ts` — the pure 3-state FSM `useSidebarState` binds to |
 | `seo/` | metadata and structured data, plus `og/` (the Satori share card's palette, geometry and fonts) |
+
+### `lib/flags/`
+
+`flags.ts` resolves `meal_pipeline_v3` once per precise request, after the guards
+and before logging. The stream and trace share that decision. Each instance caches
+the database row for 30 seconds and evaluates each user separately. Disabled flags
+exclude everyone. A deny overrides an allow, then the first four bytes of
+SHA-256(`key:userId`), read unsigned big-endian modulo 100, select buckets below
+`rollout_pct`. Anonymous users qualify only at 100%.
 
 ### `lib/ai/`
 
@@ -247,10 +262,11 @@ another domain module is a smell worth a second look.
 | `cache/` | every pipeline cache in one place | ok |
 | `prompts/` | `text/` (the strings) vs `build/` (the builders) | ok |
 | `portion/` | `data/` (the tables) vs the resolver logic | ok |
-| `matching/` | `match-ingredients.ts` (the entry: card matcher, else the row fallback) and `candidate.ts` (the candidate contract + nutrition attach); `cards/` (food-card retrieval, the current matcher; `cards/search-index/` is in-container vector search: it loads the deploy's search artifact, searches in a worker thread, and picks it or the database path per call), `retrieve/` (`top-k-*`: the v2 row matcher, fallback until card vectors exist; `legacy/`: the v1 pipeline's matcher), `rank/`, `alias/` | ok |
+| `portion/vessel/` | vessel classification and envelopes (`envelope.ts`), dish and ingredient counts (`counts.ts`), shared tier arithmetic (`geometry.ts`), piece dominance (`piece.ts`) and client vessel types (`types.ts`) | ok |
+| `matching/` | `match-ingredients.ts` returns card candidates or empty lists when matching is unavailable. `cards/` owns card retrieval and `cards/search-index/` runs vector searches in a worker. `retrieve/` supports offline measurement. `candidate.ts`, `rank/` and `alias/` hold candidate types, ranking and aliases. | ok |
 | `streaming/` | SSE event encoding and parsing, plus the browser side of the stream: `client-state.ts` (the state an analysis streams into, folded frame by frame) and `pre-stream-refusal.ts` (402 paywall / `ai_consent_required` / error, read from the body code — never a bare 403) | ok |
 | `language/` | language detect + guard | ok |
-| `pipeline/` | `contracts/ config/ grounded/ estimator/ resolve/ assemble/ stream/ telemetry/ legacy/` | ok |
+| `pipeline/` | `contracts/ config/ single-call/ grounded/ estimator/ resolve/ assemble/ stream/ telemetry/` | ok |
 | `pipeline/estimator/` | provider-agnostic Call-2 seam | **reference shape** |
 | `pipeline/estimator/nutrition-photo/` | the Nutrition photo reader: one call reads a nutrition table, a menu card, or a pack with no table (estimated and marked, ADR 0037); runs `claude-sonnet-5-5` through `createPipelineLlm` with Vertex Claude → `gemini-3.1-flash-lite` (`MINIMAL`) fallback | ok |
 | `pipeline/estimator/label-ocr/` | printed nutrition-table tokens → app units, used by `nutrition-photo/` | ok |
@@ -267,7 +283,9 @@ another domain module is a smell worth a second look.
 | `pipeline/grounded/text-checks/typed-counts.ts` | whether a meal text states a count: digits, fractions, halves ("nửa", "rưỡi") and number words; guards a typed zero and logs a dish count it cannot read | ok |
 | `pipeline/grounded/text-checks/typed-facts.ts` | on the finished meal: sets a dish to the calories the user typed for it and marks the parts whose amount the user typed, so the plain-read hold leaves them | ok |
 | `pipeline/assemble/result-scale.ts` | arithmetic on a finished meal: scale a part's nutrients and carry the change into its dish and the meal totals (typed calories, the plain-read hold) | ok |
-| `pipeline/precise-analysis.ts` | a typed meal as the app shows it: the pipeline with the plain read beside it, held near the read; the precise branch and the offline captures (SEO food pages, landing) all call it | ok |
+| `pipeline/precise-analysis.ts` | a typed meal as the app shows it: the single call by default, or (switch off) the pipeline with the plain read beside it, held near the read; the precise branch and the offline captures (SEO food pages, landing) all call it | ok |
+| `pipeline/single-call/` | one Opus call reads a typed meal (ADR 0040): `run.ts` (the one entry, `analyzeMealSingleCall`), `prompt.ts` and `schema.ts` (what is asked and answered), `typed-amount.ts` (reads the typed-amount string), `shape.ts` (answer → Call 1's shape, text checks, typed-weight locks), `rows.ts` (three-tier per-part row pricing), `assemble.ts` (the `PipelineResult`), `stream.ts` (dish events and streamed matching), `run-record.ts` (the run row) | ok |
+| `pipeline/single-call/identity/` | parallel Haiku identity checks on a fixed five-verdict schema; `identity-check.ts` filters and pre-ranks up to eight card candidates, `prompt.ts` formats the measured identity prompt | ok |
 | `pipeline/stream/` | the analyze-meal SSE state machine: cheat vs precise outcome, gates, staging | ok |
 | `pipeline/telemetry/cloud-trace/` | bounded structured stdout trace capture, privacy filtering and final result summaries; request counters/model names are held for at most 1,024 concurrent traces, swept after two minutes on the next start. `ingest-sink.ts` copies each line, fire-and-forget, to the kallo-trace-ingest Worker (Cloudflare D1) | ok |
 
@@ -275,7 +293,7 @@ another domain module is a smell worth a second look.
 
 | Folder | Concern | Status |
 |---|---|---|
-| `authz/` | who counts as an admin (`ADMIN_EMAILS`): the analyze-meal debug route and moderation report alerts | ok |
+| `authz/` | who counts as an admin (`ADMIN_EMAILS`): moderation report alerts | ok |
 
 The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analytics`); Kallo has no in-app admin pages.
 
@@ -301,14 +319,17 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `landing-page/section-text/` | the landing page's section title and card caption | |
 | `landing-page/pricing/checkout/` | /pricing as the purchase page — the signed-in checkout state, its request-time inputs (session, `?from=`) and the back link | ok |
 | `logging/` | meal logging surface | split |
+| `logging/feed/meal-card/` | dish rows and macro legends shared by the web log cards. The legend keeps macros and calories on one line when possible, hiding all three icons before wrapping the values. | ok |
+| `logging/feed/persisted/` | Tap anywhere on a saved meal card to toggle its breakdown below the title divider. Cards without details have no toggle. Cheat meals have a thin tan outline and show saved portions and alcohol grams when expanded. The approximate calorie total includes any alcohol. | ok |
 | `logging/input/` | every way to start a meal — `composer/` (the text composer, its mode switcher and send button), `manual/` (DB-backed ingredient rows on md+; `sheet/` the phone's stacked manual-log sheets — meal, search, food page with the vessel tape — mirroring the Flutter `sheets/manual/`), `scan/` (the one scan dialog for a barcode or a nutrition label: `camera/` `frame/` `panel/` `editor/` `result/`), `relog/` | ok |
-| `logging/feed/meal-edit/` | editing a logged or staged meal: the edit dialog (whole meal, then each dish's Servings / Amount / Size, whose vessel tape from `meal-entry/portion/tape/` is always open), and the card menus that open it — the ⋯ button and the right-click / press-and-hold menu, which also carry Remove or Discard | ok |
+| `logging/feed/meal-edit/` | editing a logged or staged meal: the edit dialog (whole meal, then each dish's Servings / Amount / Size, whose vessel tape from `meal-entry/portion/tape/` is always open), and the card menus that open it — the ⋯ button and the right-click / press-and-hold menu, which also carry Remove or Discard. Saved cheat meals offer only Remove in both menus, with the same confirmation and undo as other saved meals. | ok |
 | `logging/sidebar/calendar/` | the sidebar's month-picker dialog: DayPicker config (`timeline-calendar-panel.tsx`, loaded on demand), the per-day calorie ring and its day button, the legend | ok |
 | `nutrition/` | nutrition page — primitives/rows/sections/states | **reference shape** |
 | `onboarding/` | onboarding wizard and screens | split |
-| `privacy/` | `AiConsentProvider` (the app-wide AI-processing consent state, mounted in the `(app)` layout) and the consent dialog it opens once per consent text; its `gate` goes to the two transports that own the ask — `useStreamAnalysis` (every meal analysis) and `useNutritionOcr` (label scans) | ok |
+| `privacy/` | Separate consent dialogs for AI processing and Circle auto-sharing. `AiConsentProvider` gates meal analysis and label scans through `useStreamAnalysis` and `useNutritionOcr`. Sharing is a separate choice when the user first saves a meal, even with an empty circle. | ok |
 | `providers/` | root client providers: TanStack Query, the auth listener that keeps PostHog/Sentry identity in step, and `ComposerDraftSession` (purges composer storage on `SIGNED_OUT`, even without telemetry); `theme/` paints Settings → Appearance onto the app's own pages (a before-paint script plus an applier that re-reads the stored choice on every reveal, so pages kept alive by Next never disagree) and forces the marketing pages light (`LightOnly`) | split |
 | `settings/` | `dialog/` (the settings dialog: desktop rail, phone sheet, page switch) and `chrome/` (the rows every page renders into) plus one folder per panel — `account/` `appearance/` `feedback/` `identity/` `privacy/` `profile/` `reminders/` `sharing/` | ok |
+| `seo/food-page/` | public food pages and their read-only meal examples, including dish rows and rounded totals | ok |
 | `shared/` | cross-feature UI atoms | split |
 | `shared/surface-state/` | the one shape every empty, error, 404 and offline surface takes — illustration → title → subtitle → one action, plus its retry button | ok |
 | `shared/invite-confirm/` | the confirm in front of accepting or dismissing a meal-share offer — shared by the Circle deck card and the Activity row | ok |
@@ -361,7 +382,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `features/dashboard/widgets/` | `today/` `weight/` `heatmap/` `chrome/` `states/` | ok |
 | `features/nutrition/widgets/` | `summary/` `charts/` `nutrients/` `scope/` `states/` | ok |
 | `features/settings/widgets/` | `profile/` `list/` `account/` `chrome/` | ok |
-| `features/<f>/` | one product surface each — auth, circle, dashboard, feedback, logging, nutrition, onboarding, paywall, privacy (the one-time AI-processing consent sheet, its gate and record), settings, today_widget (the day the iOS home-screen widget draws, written to its App Group — the extension itself is `ios/TodayWidget/`, see `apps/docs/mobile/today-widget.md`) | split |
+| `features/<f>/` | one product surface each — auth, circle, dashboard, feedback, logging, nutrition, onboarding, paywall, privacy (the AI and sharing consent dialogs), settings, today_widget (the day the iOS home-screen widget draws, written to its App Group — the extension itself is `ios/TodayWidget/`, see `apps/docs/mobile/today-widget.md`) | split |
 
 There is no `lib/data/`. Everything that folder held was infrastructure, so it merged into
 `services/`; no genuinely static table was left to justify keeping it.

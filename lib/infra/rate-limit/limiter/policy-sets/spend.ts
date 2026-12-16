@@ -136,17 +136,6 @@ export const spendPolicies = {
   // ---------------------------------------------------------------------
 
   /**
-   * Legacy shadow candidate runs, app-wide: a sampled comparison nobody
-   * waits on. A refusal, or a limiter that cannot answer, skips the run.
-   */
-  shadowDaily: {
-    route: 'shadow:global:day',
-    limits: { perDay: 100 },
-    keyKinds: ['global'],
-    failMode: 'closed',
-  },
-
-  /**
    * The only FAIL-CLOSED policy in the table. Every OCR call spends Gemini
    * quota, so if the limiter cannot answer, admitting the request means
    * spending money with no ceiling — 503 is cheaper than an uncapped bill.

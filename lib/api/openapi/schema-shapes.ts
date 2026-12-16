@@ -116,6 +116,7 @@ const ingredientSearchResult = object(
       fatG: nullableNumber,
     }),
     displayNameEn: nullableString,
+    displayNameVi: nullableString,
     stateLabel: { type: ['string', 'null'], enum: ['raw', 'cooked', null] },
     brand: nullableString,
     vessel: {
@@ -153,6 +154,9 @@ const onboardingProfile = object(
     onboardingStep: { type: 'integer' },
     onboardingCompletedAt: { type: ['string', 'null'], format: 'date-time' },
     onboardingMinimizedAt: { type: ['string', 'null'], format: 'date-time' },
+    autoShareToCircle: { type: 'boolean' },
+    autoShareUpdatedAt: { type: ['string', 'null'], format: 'date-time' },
+    shouldAskAutoShare: { type: 'boolean' },
     aiProcessingConsentedAt: {
       type: ['string', 'null'],
       format: 'date-time',
@@ -227,10 +231,7 @@ const entitlements = object({
   features: object({
     ai_analysis: object({
       allowed: { type: 'boolean' },
-      reason: {
-        type: 'string',
-        enum: ['entitled', 'not_entitled'],
-      },
+      reason: { type: 'string', enum: ['entitled', 'not_entitled'] },
     }),
   }),
 });

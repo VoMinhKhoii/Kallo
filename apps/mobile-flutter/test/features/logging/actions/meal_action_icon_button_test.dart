@@ -39,6 +39,8 @@ void main() {
   ) async {
     await tester.pumpWidget(host(active: true));
 
+    expect(tester.widget<Icon>(find.byIcon(LucideIcons.userPlus300)).size, 18);
+    expect(LoggingIcons.wash, 32);
     final ink = tester.widget<Ink>(find.byType(Ink));
     expect(ink.width, LoggingIcons.wash);
     expect(ink.height, LoggingIcons.wash);

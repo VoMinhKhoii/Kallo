@@ -78,6 +78,8 @@ class ProfileRow {
   /// in.
   bool get autoShareToCircle => raw['autoShareToCircle'] == true;
 
+  bool get shouldAskAutoShare => raw['shouldAskAutoShare'] == true;
+
   // ── Meal reminders ─────────────────────────────────────────────────────
   /// Mirrors the server default (on): only an explicit `false` reads as off,
   /// so a server that predates the column shows the switch on, like it is.

@@ -1,28 +1,24 @@
 'use client';
 
-import { Pencil, Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { MealCardActionBar } from '@/components/logging/feed/action-bar/meal-card-action-bar';
-import { CardDisclosureButton } from '@/components/logging/feed/card-disclosure-button';
-import {
-  formatCaloriesOrNA,
-  formatMacroOrNA,
-} from '@/components/logging/feed/format-inline-nutrition';
-import { MealCardContextMenu } from '@/components/logging/feed/meal-edit/meal-card-context-menu';
-import type { MealCardMenuItem } from '@/components/logging/feed/meal-edit/meal-card-menu-button';
+import { DishNutritionRow } from '@/components/logging/feed/meal-card/dish-nutrition-row';
 import { MealEditDialog } from '@/components/logging/feed/meal-edit/meal-edit-dialog';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
-import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import { formatTime } from '@/lib/core/date/format-time';
 import {
   draftFromPersisted,
   persistedEditFrom,
 } from '@/lib/domain/meals/meal-edit/meal-edit-sources';
-import { PersistedMealBody } from './persisted-meal-body';
+import {
+  NUTRITION_ROW_KEYS,
+  roundRowsToTotal,
+} from '@/lib/domain/meals/rounded-rows';
 import type { PersistedMealCardProps } from './persisted-meal-card';
 import { RefineField } from './refine-field';
+import { SavedMealSurface } from './saved-meal-surface';
 
 export function PrecisePersistedMealCard({
   meal,
@@ -33,12 +29,8 @@ export function PrecisePersistedMealCard({
 }: PersistedMealCardProps) {
   const t = useTranslations('logging.persistedMealCard');
   const tEdit = useTranslations('logging.mealEdit');
-  const tLogging = useTranslations('logging');
-  const tCommon = useTranslations('common');
   const locale = useLocale();
-  const [isCollapsed, setIsCollapsed] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
-  const [isRemoving, setIsRemoving] = useState(false);
   // "Fix with words" from the always-visible action row — opens the refine
   // input directly.
   const [isRefineOpen, setIsRefineOpen] = useState(false);
@@ -59,37 +51,12 @@ export function PrecisePersistedMealCard({
   // split — so hide "Fix with words" on a fractional meal (the edit dialog
   // still works for tweaking the share).
   const refine = isFractional ? undefined : onRefine;
-
-  const totals = {
-    calories: formatCaloriesOrNA(meal.nutrition.caloriesKcal),
-    protein: formatMacroOrNA(meal.nutrition.proteinG),
-    carbs: formatMacroOrNA(meal.nutrition.carbohydrateG),
-    fat: formatMacroOrNA(meal.nutrition.fatG),
-  };
-
-  // Edit and Remove live in the card's menus — its ⋯ and a right-click (or a
-  // press and hold on touch) — not as icons in the row under it.
-  const menuItems: MealCardMenuItem[] = [
-    ...(canEdit
-      ? [
-          {
-            label: tLogging('edit'),
-            icon: Pencil,
-            onSelect: () => setIsEditing(true),
-          },
-        ]
-      : []),
-    ...(onDelete
-      ? [
-          {
-            label: t('remove'),
-            icon: Trash2,
-            danger: true,
-            onSelect: () => setIsRemoving(true),
-          },
-        ]
-      : []),
-  ];
+  const dishes = [...meal.mealItemGroups].sort((a, b) => a.order - b.order);
+  const shown = roundRowsToTotal(
+    dishes.map((dish) => dish.nutrition),
+    meal.nutrition,
+    NUTRITION_ROW_KEYS
+  );
 
   return (
     <motion.article
@@ -109,55 +76,54 @@ export function PrecisePersistedMealCard({
         )}
       </TurnHeader>
 
-      <MealCardContextMenu items={menuItems}>
-        <div className="rounded-2xl border border-kallo-border/60 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <p className="font-sans-display text-kallo-text text-sm leading-relaxed">
-              {meal.rawInput}
-            </p>
-            <CardDisclosureButton
-              label={t('toggleDetails')}
-              isExpanded={!isCollapsed}
-              onToggle={() => setIsCollapsed((prev) => !prev)}
+      <SavedMealSurface
+        meal={meal}
+        onEdit={canEdit ? () => setIsEditing(true) : undefined}
+        onDelete={onDelete}
+        renderActions={(menuItems) => (
+          <div className="mt-0.5">
+            <MealCardActionBar
+              mealId={meal.id}
+              mealName={meal.rawInput}
+              totalKcal={meal.nutrition.caloriesKcal ?? null}
+              share={meal.share}
+              canShare={canShare}
+              isRefineOpen={isRefineOpen}
+              onLogAgain={onLogAgain}
+              onRefineToggle={
+                refine ? () => setIsRefineOpen((prev) => !prev) : undefined
+              }
+              menuItems={menuItems}
             />
           </div>
-          <PersistedMealBody
+        )}
+        toggleLabel={t('toggleDetails')}
+        details={
+          dishes.length > 0
+            ? dishes.map(({ name, order }, index) => (
+                <DishNutritionRow
+                  key={`${order}-${name}`}
+                  name={name}
+                  protein={shown[index].proteinG}
+                  carbs={shown[index].carbohydrateG}
+                  fat={shown[index].fatG}
+                  calories={shown[index].caloriesKcal}
+                />
+              ))
+            : null
+        }
+      >
+        {isRefineOpen && refine && (
+          <RefineField
             meal={meal}
-            isCollapsed={isCollapsed}
-            totals={totals}
+            autoFocus
+            onRefine={(correction) => {
+              setIsRefineOpen(false);
+              refine(correction);
+            }}
           />
-          {/* The refine field opened from the action row — one interaction
-              from the collapsed card. */}
-          {isRefineOpen && refine && (
-            <div className="mt-3 border-kallo-border/40 border-t pt-3">
-              <RefineField
-                meal={meal}
-                autoFocus
-                onRefine={(correction) => {
-                  setIsRefineOpen(false);
-                  refine(correction);
-                }}
-              />
-            </div>
-          )}
-        </div>
-      </MealCardContextMenu>
-
-      <div className="mt-1.5 px-1">
-        <MealCardActionBar
-          mealId={meal.id}
-          mealName={meal.rawInput}
-          totalKcal={meal.nutrition.caloriesKcal ?? null}
-          share={meal.share}
-          canShare={canShare}
-          isRefineOpen={isRefineOpen}
-          onLogAgain={onLogAgain}
-          onRefineToggle={
-            refine ? () => setIsRefineOpen((prev) => !prev) : undefined
-          }
-          menuItems={menuItems}
-        />
-      </div>
+        )}
+      </SavedMealSurface>
 
       {canEdit && onUpdate && (
         <MealEditDialog
@@ -173,18 +139,6 @@ export function PrecisePersistedMealCard({
               return;
             await onUpdate(changes);
           }}
-        />
-      )}
-      {onDelete && (
-        <ConfirmDialog
-          open={isRemoving}
-          onOpenChange={setIsRemoving}
-          title={t('removeConfirmTitle')}
-          description={t('removeConfirmDescription')}
-          confirmLabel={t('remove')}
-          cancelLabel={tCommon('cancel')}
-          tone="destructive"
-          onConfirm={onDelete}
         />
       )}
     </motion.article>

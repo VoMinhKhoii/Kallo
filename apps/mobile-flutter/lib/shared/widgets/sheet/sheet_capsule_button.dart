@@ -54,7 +54,7 @@ class SheetCapsuleButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 16, color: color),
+                  Icon(icon, size: KalloIcons.tertiary, color: color),
                   const SizedBox(width: 6),
                 ],
                 Text(label, style: kButtonLabel(color: color)),

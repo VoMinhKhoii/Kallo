@@ -1108,12 +1108,8 @@
     },
     "cheatMealCard": {
       "badge": "Cheat meal",
-      "remove": "Remove",
       "toggleDetails": "Toggle meal details",
-      "total": "Total",
-      "youSet": "You set",
-      "alcoholShort": "Alc",
-      "reassurance": "One meal is a rounding error on your trend — tomorrow's plan is unchanged."
+      "alcohol": "Alcohol"
     },
     "barcode": {
       "title": "Scan barcode",
@@ -1556,13 +1552,20 @@
     "messageCopied": "Copied",
     "draftReplaced": "Draft replaced",
     "aiConsent": {
-      "title": "Use AI to estimate your meals?",
-      "body": "Kallo uses Claude and Google Gemini to work out what’s in your food.",
-      "shared": "We share your meals, scan photos and searches with them, never your name or email.",
+      "title": "Estimate calories with AI?",
+      "body": "Kallo sends your meal descriptions, label photos and food searches to Claude and Google Gemini.",
+      "shared": "Your name and email aren’t included.",
       "privacyLink": "Learn more",
-      "continue": "Continue",
+      "continue": "Allow",
       "notNow": "Not now",
       "error": "Couldn’t save your choice"
+    },
+    "autoShare": {
+      "title": "Auto-share meals with your circle?",
+      "body": "New friends only see meals you share after you connect.",
+      "note": "You can turn off auto-sharing in Settings.",
+      "enable": "Enable auto-sharing",
+      "keepPrivate": "Keep meals private"
     }
   },
   "groups": {
@@ -1614,13 +1617,11 @@
       "namePlaceholder": "e.g. Weekend hikers",
       "membersLabel": "Add members",
       "membersCount": "{count} selected",
-      "searchPlaceholder": "Search",
       "emptyTitle": "No friends yet",
       "addFriendCta": "Add a friend",
       "noMatches": "No matches",
       "noFriends": "You can only add people who are already in your circle.",
       "submit": "Create group",
-      "creating": "Creating…",
       "created": "Group created",
       "createError": "Couldn't create the group"
     },
@@ -1754,7 +1755,8 @@
       "appearSaved": "Display name updated",
       "appearError": "Couldn't update your name",
       "appearFallback": "Set a display name",
-      "shareLink": "Share link"
+      "shareLink": "Share link",
+      "shareError": "Couldn't share the link."
     },
     "circle": {
       "title": "Your circle ({count})",

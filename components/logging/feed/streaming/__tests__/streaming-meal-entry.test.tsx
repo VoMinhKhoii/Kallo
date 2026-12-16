@@ -41,7 +41,7 @@ describe('a meal mid-analysis', () => {
     // promised a result that wasn't there yet; the card is closed around these
     // rows only once the analysis completes.
     expect(container.querySelector('.bg-white')).toBeNull();
-    expect(container.querySelector('.rounded-2xl')).toBeNull();
+    expect(container.querySelector('.bg-card')).toBeNull();
   });
 
   it('carries the user words as a sent message', () => {
@@ -68,11 +68,9 @@ describe('a meal mid-analysis', () => {
   });
 
   it('insets its rows the way the card will, so the reveal does not shift them', () => {
-    const { container } = render(
-      <StreamingMealEntry message={streamingMessage()} />
-    );
-    // `MealEntry` closes a `p-4 sm:p-5` card around these rows. Without the
-    // matching inset every row slides sideways as the chrome appears.
-    expect(container.querySelector('.px-4.sm\\:px-5')).not.toBeNull();
+    render(<StreamingMealEntry message={streamingMessage()} />);
+    const inset = screen.getByText('Bún chả').closest('.px-4');
+    expect(inset).toBeInTheDocument();
+    expect(inset).not.toHaveClass('sm:px-5');
   });
 });

@@ -56,6 +56,7 @@ const mystery = food('fct-mystery', 'Lá mơ lông', {
 
 vi.mock('@/hooks/meals/queries/use-ingredient-search', () => ({
   useIngredientSearch: (query: string) => ({
+    shownQuery: query.trim(),
     data: query.trim() ? [mystery] : [yogurt, mystery],
     isFetching: false,
     isError: false,
@@ -184,6 +185,43 @@ describe('the phone manual-log sheets at their edges', () => {
     rerender(<ManualFoodPage {...props} inMeal />);
     expect(screen.getByRole('button', { name: 'update' })).toBeEnabled();
     expect(screen.queryByText('mealFull')).not.toBeInTheDocument();
+  });
+
+  it('a translated row reads by its short card name on its page and on the plate', () => {
+    const stew: IngredientSearchResult = {
+      ...food(
+        'usda_5746_cooked',
+        'Thịt gà (gà công nghiệp hoặc gà rán), phần ức, không da, không xương, chỉ lấy thịt, đã nấu chín hoặc hầm.',
+        yogurt.per100g
+      ),
+      displayNameVi: 'Ức gà hầm bỏ da',
+    };
+    const { unmount } = render(
+      <ManualFoodPage
+        food={stew}
+        grams={150}
+        inMeal={false}
+        onGrams={vi.fn()}
+        onCommit={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Ức gà hầm bỏ da')).toBeInTheDocument();
+    expect(screen.queryByText(stew.namePrimary)).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <ManualMealSheet
+        open
+        onOpenChange={vi.fn()}
+        meal={plate([{ id: 'item-1', ingredient: stew, grams: 150 }])}
+        onSave={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: 'Ức gà hầm bỏ da, 150 g' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(stew.namePrimary)).not.toBeInTheDocument();
   });
 
   it('a food with unknown calories promises no total in the strip', async () => {

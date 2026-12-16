@@ -77,12 +77,12 @@ class ManualMealItems extends StatelessWidget {
     final open = onOpen;
     return ManualFoodRow(
       key: ValueKey(item.id),
-      name: item.ingredient.namePrimary,
+      name: item.ingredient.displayName,
       nameMaxLines: 1,
       subtitle: mealSubtitle(item.ingredient, manualStateWord, grams),
       kcal: formatKcal(item.macros.caloriesKcal),
       kcalUnitMuted: false,
-      semanticLabel: '${item.ingredient.namePrimary}, $grams',
+      semanticLabel: '${item.ingredient.displayName}, $grams',
       onTap: open == null ? null : () => open(item),
     );
   }

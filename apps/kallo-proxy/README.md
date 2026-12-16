@@ -2,9 +2,9 @@
 
 The Cloudflare Worker in front of the `kallo-prod` Cloud Run service. It runs on
 `kallo.fit/*` and `*.kallo.fit/*` (`admin.kallo.fit` runs `kallo-admin`;
-`media.kallo.fit` runs no Worker), and does two things:
+`media.kallo.fit` runs no Worker).
 
-1. **Forwards every request to Cloud Run** with the origin-lock header
+1. **Forwards allowed requests to Cloud Run** with the origin-lock header
    (`X-Origin-Verify`, which `proxy.ts` requires), `X-Forwarded-Host` and
    `X-Forwarded-Proto`. A visitor's own `X-Origin-Verify` is overwritten.
 2. **Refuses per-IP floods on the anonymous surfaces** before they cost a Cloud
@@ -24,7 +24,13 @@ The Cloudflare Worker in front of the `kallo-prod` Cloud Run service. It runs on
 4. **Serves crawlers cached copies of public pages** (see "Crawler copies"
    below).
 
-Every refusal carries `Retry-After: 60` and is the exact shape the app itself
+5. **Returns 404 at the edge** for dotenv, version control, `.DS_Store`,
+   credential file, PHP and WordPress probes before rate limiting or fetching.
+   The check decodes the path once, ignores case and query strings, and skips
+   `/api/`, `/_next/`, `/data/` and `/.well-known/`. Localized probes such as
+   `/en/app/.env.local` still match.
+
+Every flood refusal carries `Retry-After: 60` and is the exact shape the app itself
 answers with, so no client knows the edge exists.
 
 **These are flood breakers, never the real limit.** Carrier NAT puts many real
@@ -103,7 +109,8 @@ curl -s -o /dev/null -D - https://kallo.fit/en/calories/pho | grep -i '^age'   #
 
 `triggers.crons` in `wrangler.jsonc` fires `scheduled()` every 15 minutes (UTC
 :00/:15/:30/:45), which POSTs `https://$ORIGIN/api/v1/reminders/tick` with
-`X-Origin-Verify` and `Authorization: Bearer $REMINDER_TICK_SECRET`. The app
+`X-Origin-Verify`, `Authorization: Bearer $REMINDER_TICK_SECRET` and
+`User-Agent: kallo-cron/1.0` so latency metrics can identify cron traffic. The app
 works out who is at a checkpoint on their own clock (`docs/NOTIFICATIONS.md` →
 "Reminders"). Cloudflare cron triggers fire on time; GitHub Actions' schedule
 is best-effort and often late, which is why the tick lives here. A failed or

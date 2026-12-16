@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/http/api_client.dart';
 import '../../onboarding/providers/onboarding_providers.dart';
+import '../../privacy/data/auto_share_choice_providers.dart';
 
 /// The on/off profile preferences Settings saves on change.
 ///
@@ -15,7 +16,10 @@ import '../../onboarding/providers/onboarding_providers.dart';
 
 /// Whether newly logged meals are shared to the user's circle.
 Future<bool> setAutoShareToCircle(BuildContext context, bool enabled) =>
-    _put(context, '/api/v1/profile/sharing', 'autoShareToCircle', enabled);
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(autoShareChoiceProvider.notifier).record(enabled);
 
 /// Meal reminders on or off (docs/NOTIFICATIONS.md → "Reminders").
 Future<bool> setMealReminders(BuildContext context, bool enabled) =>

@@ -7,9 +7,6 @@ import fit.kallo.app.todaywidget.draw.WidgetType
 import fit.kallo.app.todaywidget.draw.width
 
 /**
- * The calorie dial: what was eaten, "Kcal eaten" on the tips, and what is left
- * (or how far over) under the legs (`ios/TodayWidget/Gauge/CalorieDial.swift`).
- *
  * [signInBelow]: signed out, "Sign in to track" goes under the dial. False on
  * the large widget, which says it in its empty meal area instead.
  * [maxLineWidth]: a line wider than this is ellipsized (a card too narrow for
@@ -24,46 +21,35 @@ fun calorieDial(
   maxLineWidth: Double = Double.MAX_VALUE,
 ): GaugeDial {
   val m = GaugeReadout.calorieLines(radius)
+  val drain = day.showRemaining && day.target.kcal > 0
   val unitPaint = type.paint(type.regular, m[1].size, theme.ink)
-  val long = GaugeReadout.fitsUnit(unitPaint.width(day.copy.kcalEaten), radius)
+  val unit = if (day.showRemaining) day.copy.kcalRemaining else day.copy.kcalEaten
+  val long = GaugeReadout.fitsUnit(unitPaint.width(unit), radius)
+  val detailPaint = type.paint(type.regular, m[2].size, theme.muted)
   val wording =
     if (day.signedIn) {
-      CalorieWording.of(day, long)
+      CalorieWording.of(day, long) { detailPaint.width(it) <= radius * 2 }
     } else {
       CalorieWording.signedOut(long, signInBelow, day.copy)
     }
   return GaugeDial(
     radius = radius,
     progress = if (day.target.kcal > 0) day.eaten.kcal.toDouble() / day.target.kcal else 0.0,
-    fill = theme.accent, track = theme.track, overFill = theme.offTarget,
+    fill = if (drain) theme.track else theme.accent,
+    track = if (drain) theme.accent else theme.track, overFill = theme.offTarget,
     lines = listOf(
       DialLine(wording.figure, m[0], type.paint(type.medium, m[0].size, theme.ink, -0.02 * m[0].size)),
       // Ink, not muted: the word binds UP to the figure it names.
       DialLine(wording.unit, m[1], unitPaint),
       // Past target the detail carries the overshoot in the off-target pigment.
-      DialLine(
-        wording.detail, m[2],
-        type.paint(type.regular, m[2].size, if (wording.isOver) theme.offTarget else theme.muted),
-      ),
+      DialLine(wording.detail, m[2], detailPaint.apply { if (wording.isOver) color = theme.offTarget }),
     ),
     maxLineWidth = maxLineWidth,
   )
 }
 
-/**
- * The calorie dial's three lines, worded as the app's `CalorieDial` does for
- * the "eaten" framing: the figure is what was eaten, and the detail under the
- * arc says what is left, or, past target, by how much it went over.
- */
 data class CalorieWording(val figure: String, val unit: String, val detail: String, val isOver: Boolean) {
   companion object {
-    /**
-     * A signed-in [day]'s wording; the one place the dial and the card's
-     * TalkBack description read it from, so the two never drift apart.
-     */
-    fun of(day: TodaySnapshot, long: Boolean): CalorieWording =
-      of(day.eaten.kcal, day.target.kcal, "kcal" in day.floors, long, day.copy, day.format)
-
     /**
      * Signed out: the same dial, empty, with a dash for every number. The
      * detail is either "Sign in to track" or the usual wording, dashed.
@@ -79,20 +65,27 @@ data class CalorieWording(val figure: String, val unit: String, val detail: Stri
     }
 
     fun of(
-      eaten: Int,
-      target: Int,
-      atLeast: Boolean,
+      day: TodaySnapshot,
       long: Boolean,
-      copy: TodaySnapshot.Copy,
-      format: WidgetFormat,
+      fitsDetail: (String) -> Boolean = { true },
     ): CalorieWording {
+      val copy = day.copy
+      val format = day.format
+      val atLeast = "kcal" in day.floors
       // A floor on what was eaten (or over) is a ceiling on what is left.
-      val eatenText = (if (atLeast) "≥" else "") + format.count(eaten)
-      val targetText = format.count(target)
-      val left = target - eaten
+      val eatenText = (if (atLeast) "≥" else "") + format.count(day.eaten.kcal)
+      val targetText = format.count(day.target.kcal)
+      val left = day.target.kcal - day.eaten.kcal
+      val fraction = mapOf("logged" to eatenText, "target" to targetText)
+      if (day.showRemaining) {
+        val figure = (if (atLeast) "≤" else "") + format.count(maxOf(0, left))
+        val unit = if (long) copy.kcalRemaining else copy.remainingShort
+        val logged = WidgetFormat.fill(copy.loggedOfTarget, fraction)
+        val detail = if (fitsDetail(logged)) logged else WidgetFormat.fill(copy.fraction, fraction)
+        return CalorieWording(figure, unit, detail, left < 0)
+      }
       if (!long) {
-        // The short dial's detail is the bare fraction for every state.
-        val detail = WidgetFormat.fill(copy.fraction, mapOf("logged" to eatenText, "target" to targetText))
+        val detail = WidgetFormat.fill(copy.fraction, fraction)
         return CalorieWording(eatenText, copy.eatenShort, detail, left < 0)
       }
       val detail =

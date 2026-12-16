@@ -2,7 +2,7 @@
  * Shared v2 fixtures for the bridge tests.
  *
  * `resolve.test.ts` (the translation) and `completeness-gate.test.ts` (the
- * persist/fail decision over its carve-outs) both drive `bridgeV2ToV1` with
+ * persist/fail decision over its carve-outs) both drive `resolveGroundedMeal` with
  * the same one-ingredient grilled-chicken meal, so the fixtures live here
  * rather than being duplicated in each file.
  */
