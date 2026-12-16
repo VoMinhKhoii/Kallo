@@ -27,15 +27,21 @@ export const food: FoodContent = {
   copy: {
     name: 'Rau muống xào tỏi',
     title: 'Rau muống xào tỏi bao nhiêu calo?',
-    metaTitle: (span) =>
-      `Rau muống xào tỏi bao nhiêu calo? ${span} kcal, 4 bữa thật`,
+    metaTitle: () => '1 đĩa rau muống xào tỏi bao nhiêu calo? 91 đến 182 kcal',
     description: (span) =>
-      `Khoảng ${span} calo một bữa. Bốn bữa có rau muống thật: một dĩa nhỏ với trứng chiên, bữa cơm nhà có cá thu kho, rau muống xào bò, và một đĩa lớn xào nhiều dầu.`,
+      `Một đĩa rau muống xào tỏi khoảng 91 đến 182 calo, tùy lượng rau và dầu. Tính cả cơm và món ăn kèm, bốn bữa dưới đây có từ ${span} calo.`,
     lead: (span) =>
-      `Từ khoảng ${span} calo một bữa. Rau muống gần như không có calo; dầu xào, thịt xào cùng và chén cơm mới quyết định con số. Dưới đây là bốn bữa thường gặp, mỗi bữa gõ vào Kallo đúng như người ta vẫn kể.`,
+      `Riêng phần rau muống xào tỏi trong các ví dụ dưới đây khoảng 91 đến 182 calo một đĩa. Tính cả cơm và các món ăn kèm, mỗi bữa khoảng ${span} calo.`,
     breakdownOf: 'nhieu-dau',
     breakdownLead:
-      'Ở đĩa lớn xào nhiều dầu, 225 g rau muống chỉ 64 calo, còn 12 g dầu là 103. Ăn bao nhiêu rau cũng không đổi bao nhiêu; dầu và chén cơm (152) mới quyết định.',
+      'Trong đĩa lớn, 225 g rau muống góp 64 calo, tỏi thêm 15 calo và 12 g dầu thêm 103 calo. Riêng dầu đã chiếm hơn nửa số calo của đĩa rau.',
+    answers: [
+      {
+        question: '1 đĩa rau muống xào tỏi bao nhiêu calo?',
+        answer:
+          'Đĩa nhỏ có 160 g rau muống xào với tỏi và 5 g dầu khoảng 91 calo. Đĩa lớn có 225 g rau và 12 g dầu khoảng 182 calo, chưa tính cơm. Nếu hai người chia đều đĩa lớn thì mỗi người ăn khoảng 91 calo từ phần rau xào. Thêm một chén cơm và một quả trứng chiên như ở bữa đầu, phần ăn của bạn vào khoảng 345 calo.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “rau muống xào tỏi ít dầu, 1 chén cơm, 1 quả trứng luộc”, Kallo lo phần còn lại.',
   },
