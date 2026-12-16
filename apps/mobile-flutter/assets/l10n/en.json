@@ -1617,13 +1617,11 @@
       "namePlaceholder": "e.g. Weekend hikers",
       "membersLabel": "Add members",
       "membersCount": "{count} selected",
-      "searchPlaceholder": "Search",
       "emptyTitle": "No friends yet",
       "addFriendCta": "Add a friend",
       "noMatches": "No matches",
       "noFriends": "You can only add people who are already in your circle.",
       "submit": "Create group",
-      "creating": "Creating…",
       "created": "Group created",
       "createError": "Couldn't create the group"
     },
@@ -1757,7 +1755,8 @@
       "appearSaved": "Display name updated",
       "appearError": "Couldn't update your name",
       "appearFallback": "Set a display name",
-      "shareLink": "Share link"
+      "shareLink": "Share link",
+      "shareError": "Couldn't share the link."
     },
     "circle": {
       "title": "Your circle ({count})",

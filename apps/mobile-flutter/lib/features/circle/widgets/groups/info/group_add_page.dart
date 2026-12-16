@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../models/social/chat_group.dart';
 import '../../../../../models/social/circle.dart';
@@ -11,15 +10,12 @@ import '../../../../../shared/widgets/badges/premium_chip.dart';
 import '../../../../../shared/widgets/sheet/kallo_sheet_sub_header.dart';
 import '../../../../../shared/widgets/sheet/sheet_capsule_button.dart';
 import '../../../../../theme/calm_tokens.dart';
-import '../../../../../shared/widgets/avatar/profile_avatar.dart';
-import '../../../../../theme/kallo_colors.dart';
-import '../../../../../theme/kallo_motion.dart';
 import '../../../../../theme/kallo_theme.dart';
 import '../../../data/circle_providers.dart';
 import '../../../data/local_blocks.dart';
 import '../../states/circle_error.dart';
 import '../../states/friend_list_skeleton.dart';
-import 'group_person_row.dart';
+import '../friend_pick_row.dart';
 import 'group_rows_card.dart';
 import 'group_search_field.dart';
 
@@ -150,16 +146,9 @@ class GroupAddPage extends ConsumerWidget {
                 labelTrailing: locked ? const PremiumChip() : null,
                 rows: [
                   for (final friend in filtered)
-                    GroupPersonRow(
-                      leading: ProfileAvatarDisc(
-                        profile: friend.profile,
-                        size: GroupPersonRow.face,
-                      ),
-                      label: friend.profile.label,
+                    FriendPickRow(
+                      profile: friend.profile,
                       selected: selected.contains(friend.profile.userId),
-                      trailing: _Check(
-                        selected: selected.contains(friend.profile.userId),
-                      ),
                       onTap: () => onToggle(friend.profile.userId),
                     ),
                 ],
@@ -169,29 +158,4 @@ class GroupAddPage extends ConsumerWidget {
       },
     );
   }
-}
-
-/// The iOS round check: an empty ring, or an ink disc with a white tick.
-class _Check extends StatelessWidget {
-  const _Check({required this.selected});
-
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: KalloMotion.press,
-    width: 24,
-    height: 24,
-    decoration: BoxDecoration(
-      color: selected ? kInk : null,
-      shape: BoxShape.circle,
-      border:
-          selected ? null : Border.all(color: KalloColors.border, width: 1.5),
-    ),
-    child:
-        selected
-            // The card colour, not white: on Dark the ink disc is light.
-            ? Icon(LucideIcons.check300, size: 15, color: KalloColors.elev)
-            : null,
-  );
 }

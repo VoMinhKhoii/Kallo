@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
+import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/circle_providers.dart';
@@ -79,6 +80,24 @@ class _AddFriendSheet extends ConsumerWidget {
 class _ProfileSection extends ConsumerWidget {
   const _ProfileSection();
 
+  Future<void> _share(BuildContext button, String handle) async {
+    final box = button.findRenderObject() as RenderBox;
+    try {
+      await Share.share(
+        inviteLinkFor(button, handle),
+        sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+      );
+    } catch (_) {
+      if (button.mounted) {
+        showTopToast(
+          button,
+          tr('groups.invite.shareError'),
+          variant: TopToastVariant.error,
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(myCircleProfileProvider);
@@ -99,10 +118,12 @@ class _ProfileSection extends ConsumerWidget {
               const SizedBox(height: KalloSpacing.sp2),
               Text(tr('groups.invite.description'), style: dashMeta()),
               const SizedBox(height: KalloSpacing.sp3),
-              KalloButton(
-                title: tr('groups.invite.shareLink'),
-                onPressed:
-                    () => Share.share(inviteLinkFor(context, profile.handle)),
+              Builder(
+                builder:
+                    (button) => KalloButton(
+                      title: tr('groups.invite.shareLink'),
+                      onPressed: () => _share(button, profile.handle),
+                    ),
               ),
             ],
           ),

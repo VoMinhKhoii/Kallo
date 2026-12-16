@@ -7,6 +7,7 @@ import {
   blockFriend,
   fetchFriends,
   removeFriend,
+  reportFriend,
 } from '@/lib/domain/social/circle-client';
 import {
   chatGroupsKeys,
@@ -23,6 +24,10 @@ export function useFriends(options?: { enabled?: boolean }) {
     queryFn: fetchFriends,
     enabled: options?.enabled ?? true,
   });
+}
+
+export function useReportFriend() {
+  return useMutation({ mutationFn: reportFriend });
 }
 
 export function useRemoveFriend() {
