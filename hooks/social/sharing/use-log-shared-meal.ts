@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
 import { logSharedMeal } from '@/lib/domain/social/circle-client';
 
@@ -17,13 +18,16 @@ function localDateString(): string {
 export function useLogSharedMeal() {
   const t = useTranslations('groups.feed');
   const queryClient = useQueryClient();
+  const sharingChoice = useSharingChoice();
   return useMutation({
-    mutationFn: (input: { shareId: string; factor: 1 | 0.5 }) =>
-      logSharedMeal({
+    mutationFn: async (input: { shareId: string; factor: 1 | 0.5 }) => {
+      await sharingChoice.ensure();
+      return logSharedMeal({
         ...input,
         loggedDate: localDateString(),
         timezoneOffset: new Date().getTimezoneOffset(),
-      }),
+      });
+    },
     onSuccess: async () => {
       await Promise.all([
         queryClient.cancelQueries({ queryKey: loggingDayKeys.all }),

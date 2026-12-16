@@ -99,9 +99,8 @@ export function PrecisePersistedMealCard({
         )}
         toggleLabel={t('toggleDetails')}
         details={
-          dishes.length > 0 ? (
-            <div className="mt-3 border-kallo-border/50 border-t pt-3">
-              {dishes.map(({ name, order }, index) => (
+          dishes.length > 0
+            ? dishes.map(({ name, order }, index) => (
                 <DishNutritionRow
                   key={`${order}-${name}`}
                   name={name}
@@ -110,24 +109,19 @@ export function PrecisePersistedMealCard({
                   fat={shown[index].fatG}
                   calories={shown[index].caloriesKcal}
                 />
-              ))}
-            </div>
-          ) : null
+              ))
+            : null
         }
       >
-        {/* The refine field opened from the action row — one interaction
-              from the collapsed card. */}
         {isRefineOpen && refine && (
-          <div className="mt-3 border-kallo-border/40 border-t pt-3">
-            <RefineField
-              meal={meal}
-              autoFocus
-              onRefine={(correction) => {
-                setIsRefineOpen(false);
-                refine(correction);
-              }}
-            />
-          </div>
+          <RefineField
+            meal={meal}
+            autoFocus
+            onRefine={(correction) => {
+              setIsRefineOpen(false);
+              refine(correction);
+            }}
+          />
         )}
       </SavedMealSurface>
 

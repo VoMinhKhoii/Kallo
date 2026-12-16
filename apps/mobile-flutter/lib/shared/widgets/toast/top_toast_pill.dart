@@ -80,7 +80,7 @@ class TopToastPill extends StatelessWidget {
                   ? LucideIcons.circleAlert300
                   : LucideIcons.check300,
               // Status colour rides the icon, never the copy.
-              size: 16,
+              size: KalloIcons.tertiary,
               color:
                   variant == TopToastVariant.error ? KalloColors.danger : kInk,
             ),

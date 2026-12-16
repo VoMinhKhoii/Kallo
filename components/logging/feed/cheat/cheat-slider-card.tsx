@@ -249,7 +249,7 @@ function CheatSliderRow({
 
   return (
     <div className="font-sans-display">
-      <div className="mb-1 flex items-center gap-1.5 [&>svg]:size-icon-inline [&>svg]:shrink-0">
+      <div className="mb-1 flex items-center gap-1.5 [&>svg]:size-icon-small [&>svg]:shrink-0">
         <Icon aria-hidden style={{ color }} />
         <span className="font-medium text-kallo-text text-sm">
           {slider.label}

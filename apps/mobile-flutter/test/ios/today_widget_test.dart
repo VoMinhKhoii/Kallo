@@ -152,8 +152,12 @@ void main() {
     expect(swiftConst(swift, 'labelGap'), 2);
     expect(metrics, contains('Math.round(gaugeMetaSize(radius) * 1.3)'));
     expect(swift, contains('jsRound(metaSize(r) * 1.3)'));
-    expect(dial, contains('Math.max(12, Math.round(radius * 0.3))'));
-    expect(swift, contains('max(12, jsRound(r * 0.3))'));
+    expect(dial, contains('size-icon-small'));
+    expect(swiftConst(swift, 'glyphSize'), 14);
+    expect(
+      read('$widgetDir/Gauge/MacroDial.swift'),
+      contains('GaugeReadout.glyphSize'),
+    );
     expect(strip, contains('MACRO_MIN_RADIUS = 26;'));
     expect(
       read('$widgetDir/Gauge/DialRow.swift'),

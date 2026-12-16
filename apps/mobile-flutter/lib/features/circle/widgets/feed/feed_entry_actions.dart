@@ -11,6 +11,7 @@ import '../../../../shared/widgets/badges/premium_chip.dart';
 import '../../../../shared/widgets/icons/filled_heart.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../theme/kallo_theme.dart';
+import '../../../privacy/logic/auto_share_gate.dart';
 import '../../data/feed_mutations.dart';
 import 'feed_action_button.dart';
 
@@ -83,6 +84,7 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
     if (_logging) return;
     setState(() => _logging = true);
     try {
+      if (!await ensureAutoShareChoice(context, ref) || !mounted) return;
       await logSharedMeal(ref, widget.entry.meal.shareId);
       if (mounted) showTopToast(context, tr('groups.feed.logSuccess'));
     } catch (error) {

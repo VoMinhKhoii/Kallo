@@ -28,30 +28,28 @@ class CheatMealExpandedDetails extends StatelessWidget {
       if ((meal.alcoholG ?? 0) > 0)
         ('logging.cheatMealCard.alcohol'.tr(), fmtG(meal.alcoholG)),
     ];
-    return Padding(
-      padding: const EdgeInsets.only(top: LoggingSpacing.section),
-      child: Column(
-        children: [
-          for (final (name, value) in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: LoggingSpacing.row),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: Text(name, style: dashBody())),
-                  const SizedBox(width: LoggingSpacing.block),
-                  Expanded(
-                    child: Text(
-                      value,
-                      textAlign: TextAlign.end,
-                      style: dashMeta(),
-                    ),
+    return Column(
+      children: [
+        for (final (name, value) in rows)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: LoggingSpacing.row),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(child: Text(name, style: dashBody())),
+                const SizedBox(width: LoggingSpacing.block),
+                Expanded(
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    style: dashMeta(),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

@@ -7,6 +7,7 @@ import '../../../services/billing/feature_lock.dart';
 import '../../../shared/widgets/dialog/kallo_confirm.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../logging/logic/open_logging_day.dart';
+import '../../privacy/logic/auto_share_gate.dart';
 import '../data/invite_mutations.dart';
 
 /// What a meal-share offer does when you act on it — the side effects, out of
@@ -38,6 +39,8 @@ Future<bool> takeInviteOffer(
       goToLoggingDay(context, ref, loggedAt);
       return true;
     }
+    if (!await ensureAutoShareChoice(context, ref)) return false;
+    if (!context.mounted) return false;
     final loggedAt = await acceptMealShareInvite(ref, invite.id);
     if (!context.mounted) return true;
     showTopToast(context, tr('groups.invites.accepted'));

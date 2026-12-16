@@ -109,7 +109,7 @@ class ScanResultHeader extends StatelessWidget {
                 children: [
                   Icon(
                     kMacroIcons[key],
-                    size: 14,
+                    size: KalloIcons.data,
                     color: kCompositionColors[key],
                   ),
                   const SizedBox(width: 5),

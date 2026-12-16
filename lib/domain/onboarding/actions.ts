@@ -1,6 +1,6 @@
 'use server';
 
-import { eq } from 'drizzle-orm';
+import { eq, getTableColumns, sql } from 'drizzle-orm';
 import {
   onboardingStepSchema,
   profileSettingsSchema,
@@ -11,9 +11,10 @@ import {
   type ScreenUpdateOptions,
 } from '@/lib/domain/onboarding/screen-update';
 import { floorSubmittedTarget } from '@/lib/domain/onboarding/tdee';
+import { hasCircleOptIn } from '@/lib/domain/social/shares/auto-share';
 import { getRequestUser } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
-import { userProfiles } from '@/lib/infra/db/schema';
+import { meals, userProfiles } from '@/lib/infra/db/schema';
 
 async function getAuthUser() {
   const user = await getRequestUser();
@@ -23,12 +24,21 @@ async function getAuthUser() {
 
 export async function getOnboardingProfile() {
   const user = await getAuthUser();
-  const rows = await db
-    .select()
+  const [row] = await db
+    .select({
+      ...getTableColumns(userProfiles),
+      hasMeals: sql<boolean>`exists (select 1 from ${meals} where ${meals.userId} = ${user.id})`,
+    })
     .from(userProfiles)
     .where(eq(userProfiles.userId, user.id))
     .limit(1);
-  return rows[0] ?? null;
+  if (!row) return null;
+  const { hasMeals, ...profile } = row;
+  return {
+    ...profile,
+    autoShareToCircle: hasCircleOptIn(profile),
+    shouldAskAutoShare: profile.autoShareUpdatedAt === null && !hasMeals,
+  };
 }
 
 export async function saveOnboardingScreen(

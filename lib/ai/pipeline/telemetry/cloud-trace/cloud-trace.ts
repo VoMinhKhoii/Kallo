@@ -11,7 +11,7 @@ interface TraceState {
   seq: number;
   bytes: number;
   truncated: boolean;
-  logged: boolean;
+  stdout: 'ready' | 'written' | 'stopped';
   enabled: boolean;
   expires: number;
   preview: string;
@@ -35,18 +35,22 @@ export function createTraceCapture(
       process.stdout.on('error', () => {});
     return process.stdout.write(line, () => {});
   },
-  /** A second copy of every line written, e.g. to the D1 ingest Worker. */
-  forward?: (requestId: string, line: string) => void
+  forward: (requestId: string, line: string) => boolean = () => false
 ) {
   const traces = new Map<string, TraceState>();
-  const out = (requestId: string, line: string): boolean => {
-    const written = write(line);
-    try {
-      forward?.(requestId, line);
-    } catch {
-      // The copy is best-effort; stdout capture carries on.
+  const out = (state: TraceState, requestId: string, line: string) => {
+    if (state.stdout !== 'stopped') {
+      try {
+        state.stdout = write(line) ? 'written' : 'stopped';
+      } catch {
+        state.stdout = 'stopped';
+      }
     }
-    return written;
+    let forwarded = false;
+    try {
+      forwarded = forward(requestId, line);
+    } catch {}
+    if (state.stdout === 'stopped' && !forwarded) state.enabled = false;
   };
   function emit(
     requestId: string | null | undefined,
@@ -112,16 +116,12 @@ export function createTraceCapture(
           size = Buffer.byteLength(line) + 1;
           if (state.bytes + size > TRACE_TOTAL_BYTES) return;
           state.bytes += size;
-          out(requestId, `${line}\n`);
+          out(state, requestId, `${line}\n`);
           return;
         }
         state.bytes += size;
-        if (!out(requestId, `${line}\n`)) {
-          state.truncated = true;
-          state.enabled = false;
-          return;
-        }
-        state.logged = true;
+        out(state, requestId, `${line}\n`);
+        if (!state.enabled) return;
       }
     } catch {
       // Telemetry must never change the meal outcome.
@@ -148,7 +148,7 @@ export function createTraceCapture(
           seq: 0,
           bytes: 0,
           truncated: false,
-          logged: false,
+          stdout: 'ready',
           enabled: readBooleanEnv('TRACE_LOG_ENABLED', true),
           expires: now + 120_000,
           preview: payload.rawInput.slice(0, 160),
@@ -170,7 +170,7 @@ export function createTraceCapture(
         mealName: state?.preview ?? null,
         modelProfile: state?.profile ?? null,
         models: state ? [...state.models] : null,
-        traceLogged: state ? state.logged && !state.truncated : false,
+        traceLogged: state?.stdout === 'written' && !state.truncated,
       };
     },
   };
@@ -180,7 +180,9 @@ export function createTraceCapture(
 let sink: ReturnType<typeof ingestSinkFromEnv> | undefined;
 export const cloudTrace = createTraceCapture(undefined, (requestId, line) => {
   sink ??= ingestSinkFromEnv();
-  sink?.send(requestId, line);
+  if (!sink) return false;
+  sink.send(requestId, line);
+  return true;
 });
 
 /** Small final facts, independent of whether the analysis is saved as a meal. */

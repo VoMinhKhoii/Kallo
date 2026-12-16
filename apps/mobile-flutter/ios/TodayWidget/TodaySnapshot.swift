@@ -28,6 +28,9 @@ struct TodaySnapshot: Codable, Equatable {
   struct Copy: Codable, Equatable {
     let kcalEaten: String
     let eatenShort: String
+    let kcalRemaining: String
+    let remainingShort: String
+    let loggedOfTarget: String
     /// "{left}/{target} left"
     let leftOfTarget: String
     /// "{over} over {target}"
@@ -42,7 +45,7 @@ struct TodaySnapshot: Codable, Equatable {
 
   /// Bumped when the shape changes; a widget reading another version shows the
   /// signed-out card rather than guessing.
-  static let version = 1
+  static let version = 2
 
   let v: Int
   /// The local day the totals belong to, `yyyy-MM-dd`.
@@ -50,6 +53,7 @@ struct TodaySnapshot: Codable, Equatable {
   /// "en" or "vi" — the language chosen in Kallo, not the phone's.
   let locale: String
   let signedIn: Bool
+  let showRemaining: Bool
   let target: Macros
   let eaten: Macros
   /// Totals that left out a meal's unknown value: "kcal", "protein", "carbs",
@@ -64,7 +68,7 @@ struct TodaySnapshot: Codable, Equatable {
   func shown(on day: String) -> TodaySnapshot {
     guard day != date else { return self }
     return TodaySnapshot(
-      v: v, date: day, locale: locale, signedIn: signedIn, target: target,
+      v: v, date: day, locale: locale, signedIn: signedIn, showRemaining: showRemaining, target: target,
       eaten: .zero, floors: [], meals: [], copy: copy)
   }
 }

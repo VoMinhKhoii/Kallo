@@ -79,7 +79,7 @@ class _MacroValue extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 14, color: color),
+      Icon(icon, size: KalloIcons.data, color: color),
       const SizedBox(width: KalloSpacing.sp1_5),
       // Ink, not muted. These are the post's actual data — muted at 12 put
       // them below the timestamp in prominence, which is backwards. Size still

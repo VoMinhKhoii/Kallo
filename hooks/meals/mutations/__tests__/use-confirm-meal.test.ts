@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useConfirmMeal } from '@/hooks/meals/mutations/use-confirm-meal';
 import type { LoggingDayData, PersistedMeal } from '@/lib/actions/meals/types';
 import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import { SharingChoiceContext } from '@/lib/domain/social/shares/sharing-choice';
 import {
   DATE,
   DAY_KEY,
@@ -307,5 +309,65 @@ describe('useConfirmMeal optimistic update', () => {
         call[0]?.refetchType === 'active'
     );
     expect(dailyActiveRearm).toBeDefined();
+  });
+});
+
+describe('useConfirmMeal and the first-meal sharing choice', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('shows and saves nothing until the sharing choice is recorded', async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
+      persistedMeals: [],
+      pendingConfirmations: [],
+      markedComplete: false,
+    });
+    mockConfirm.mockResolvedValue(savedMealResult({ calories: 450 }));
+    let recordChoice: () => void = () => undefined;
+    const gate = {
+      ensure: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            recordChoice = resolve;
+          })
+      ),
+    };
+    const QueryWrapper = makeWrapper(queryClient);
+    const removeDraft = vi.fn();
+    const { result } = renderHook(() => useConfirmMeal(USER_ID, removeDraft), {
+      wrapper: ({ children }) =>
+        createElement(
+          SharingChoiceContext.Provider,
+          { value: gate },
+          createElement(QueryWrapper, null, children)
+        ),
+    });
+
+    let saved: Promise<unknown> = Promise.resolve();
+    act(() => {
+      saved = result.current.mutateAsync({
+        analysisId: 'analysis-1',
+        mealId: 'meal-1',
+        originDate: DATE,
+        parsedMeal: makeParsedMeal(),
+        rawInput: 'Phở bò',
+        loggedAt: '2026-05-29T01:00:00.000Z',
+      });
+    });
+    await waitFor(() => expect(gate.ensure).toHaveBeenCalledTimes(1));
+    expect(removeDraft).not.toHaveBeenCalled();
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(dayData(queryClient)?.persistedMeals).toEqual([]);
+
+    await act(async () => {
+      recordChoice();
+      await saved;
+    });
+
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    expect(removeDraft).toHaveBeenCalledWith('analysis-1');
+    expect(dayData(queryClient)?.persistedMeals).toHaveLength(1);
   });
 });

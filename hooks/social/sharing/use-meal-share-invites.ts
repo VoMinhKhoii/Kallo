@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import type { MealShareInvite } from '@/lib/actions/meal-sharing/types';
 import { loggingDayKeys } from '@/lib/domain/meals/query-keys';
 import {
@@ -37,13 +38,16 @@ export function useMealShareInviteCount(): number {
 
 export function useAcceptMealShareInvite() {
   const queryClient = useQueryClient();
+  const sharingChoice = useSharingChoice();
   return useMutation({
-    mutationFn: (inviteId: string) =>
-      acceptMealShareInvite({
+    mutationFn: async (inviteId: string) => {
+      await sharingChoice.ensure();
+      return acceptMealShareInvite({
         inviteId,
         loggedDate: localDateString(),
         timezoneOffset: new Date().getTimezoneOffset(),
-      }),
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: mealShareInvitesKeys.all });
       queryClient.invalidateQueries({ queryKey: loggingDayKeys.all });

@@ -164,6 +164,15 @@ Once the new revision is fully promoted and no older revision can serve traffic,
 
 ## Meal Persistence Contract
 
+- Circle auto-sharing requires both `auto_share_to_circle = true` and a recorded
+  `auto_share_updated_at`. Older profiles could inherit `true` before consent
+  timestamps existed. Settings show auto-sharing as off for those profiles
+  until the owner opts in. This applies to future saves and leaves existing
+  meal visibility unchanged. The profile read sets `shouldAskAutoShare`
+  to true only when the user has no recorded choice and no saved meals
+  across all dates. The first save asks even with an empty circle.
+  Both choices set the timestamp before the meal is saved, so deleting
+  the meal or signing in elsewhere does not bring the dialog back.
 - The analysis pipeline keeps bounded nutrition in memory as
   `{ low, mid, high }` while LLM adjustment is still in play.
 - Persisted `meals` and `meal_items` rows store **flat numeric nutrient values**.

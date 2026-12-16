@@ -10,24 +10,22 @@ describe('CardDisclosureButton', () => {
     onToggle: vi.fn(),
   };
 
-  it('meets the 40px minimum touch target', () => {
-    // The chevron is 16px. Wrapped in the old `p-1` it was a ~24px target —
-    // under the 40x40 the design system asks for, on the control people reach
-    // for most on a phone.
+  it('stretches the disclosure over the entire card', () => {
     render(<CardDisclosureButton {...baseProps} />);
 
     const button = screen.getByRole('button', { name: 'Toggle details' });
-    expect(button.className).toContain('size-10');
+    expect(button).toHaveClass('absolute', 'inset-0', 'size-full');
   });
 
-  it('does not push the header around to get that size', () => {
-    // The negative margin is what lets the hit area grow without the row
-    // growing with it — the same trick partial-yesterday-prompt uses.
-    render(<CardDisclosureButton {...baseProps} />);
-
-    expect(
-      screen.getByRole('button', { name: 'Toggle details' }).className
-    ).toContain('-m-2');
+  it('toggles once per Enter or Space press', async () => {
+    const onToggle = vi.fn();
+    const user = userEvent.setup();
+    render(<CardDisclosureButton {...baseProps} onToggle={onToggle} />);
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    await user.keyboard(' ');
+    expect(onToggle).toHaveBeenCalledTimes(2);
   });
 
   it('is reachable by keyboard with a visible focus ring', () => {

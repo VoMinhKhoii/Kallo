@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../../theme/calm_tokens.dart';
+import '../../../../../../theme/kallo_theme.dart';
 import '../../../../logic/manual/manual_display.dart';
 import '../../../../../../theme/kallo_colors.dart';
 
@@ -66,7 +67,11 @@ class ManualPeekStrip extends StatelessWidget {
               const TextSpan(text: ' '),
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
-                child: Icon(LucideIcons.arrowRight300, size: 12, color: _ink),
+                child: Icon(
+                  LucideIcons.arrowRight300,
+                  size: KalloIcons.data,
+                  color: _ink,
+                ),
               ),
               TextSpan(text: ' $after'),
             ],

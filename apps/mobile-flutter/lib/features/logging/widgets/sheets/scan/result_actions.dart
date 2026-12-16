@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../../services/billing/entitlement_state.dart';
 import '../../../../../services/billing/feature_lock.dart';
+import '../../../../privacy/logic/auto_share_gate.dart';
 import '../../../logic/scan/amount.dart';
 import '../../../logic/scan/food.dart';
 import '../../../logic/scan/log.dart';
@@ -105,6 +106,8 @@ mixin ScanResultActions on ConsumerState<ScanScreen> {
     final result = await logScanFood(
       ref,
       purpose: widget.purpose,
+      beforeSave:
+          () async => await ensureAutoShareChoice(context, ref) && mounted,
       food: food,
       amount: resolved,
       userId: widget.userId,

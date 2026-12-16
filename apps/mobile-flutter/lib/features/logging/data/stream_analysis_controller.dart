@@ -46,6 +46,9 @@ class StreamAnalysisState {
   final bool retryable;
   final PreStreamRefusal? refusal;
 
+  String? get rateLimitMessage =>
+      refusal == PreStreamRefusal.rateLimited ? error : null;
+
   bool get isAnalyzing => switch (status) {
     StreamStatus.idle || StreamStatus.done || StreamStatus.error => false,
     _ => true,

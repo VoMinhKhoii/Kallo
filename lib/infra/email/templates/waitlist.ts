@@ -5,6 +5,7 @@ import {
   type EmailLocale,
   escapeHtml,
   fallbackLink,
+  greeting,
   muted,
   paragraph,
   renderLayout,
@@ -59,14 +60,14 @@ const WELCOME: Record<EmailLocale, WelcomeCopy> = {
     heading: 'You’re on the list',
     body: 'Thanks for confirming. Kallo is a text-first macros analyst, aiming for better precision and more reliable results. We’ll email you when your spot opens.',
     cta: 'See what we’re building',
-    note: 'Want off the list? Just reply to this email and we’ll remove you.',
+    note: 'To leave the waitlist, contact our support team below.',
   },
   vi: {
     subject: 'Bạn đã có tên trong danh sách chờ Kallo',
     heading: 'Bạn đã có tên trong danh sách',
     body: 'Cảm ơn bạn đã xác nhận. Kallo là công cụ phân tích macro ưu tiên văn bản, hướng tới độ chính xác cao hơn và kết quả đáng tin cậy hơn. Chúng tôi sẽ báo khi tới lượt bạn.',
     cta: 'Xem chúng tôi đang làm gì',
-    note: 'Muốn rời danh sách? Chỉ cần trả lời email này.',
+    note: 'Nếu muốn rời danh sách chờ, bạn có thể liên hệ với đội ngũ hỗ trợ bên dưới.',
   },
 };
 
@@ -81,6 +82,7 @@ export function waitlistConfirmEmail(
     locale,
     copy.heading,
     [
+      paragraph(greeting(locale)),
       paragraph(escapeHtml(copy.body)),
       button(copy.cta, url),
       muted(escapeHtml(copy.note)),
@@ -90,6 +92,8 @@ export function waitlistConfirmEmail(
 
   const text = renderText(locale, [
     copy.heading,
+    '',
+    greeting(locale),
     '',
     copy.body,
     '',
@@ -113,6 +117,7 @@ export function waitlistWelcomeEmail(locale: EmailLocale): EmailMessage {
     locale,
     copy.heading,
     [
+      paragraph(greeting(locale)),
       paragraph(escapeHtml(copy.body)),
       button(copy.cta, url),
       muted(escapeHtml(copy.note)),
@@ -121,6 +126,8 @@ export function waitlistWelcomeEmail(locale: EmailLocale): EmailMessage {
 
   const text = renderText(locale, [
     copy.heading,
+    '',
+    greeting(locale),
     '',
     copy.body,
     '',

@@ -20,6 +20,7 @@ export const MOCK_PROFILE = {
   // Opted in, so the save paths exercise the share insert. The column
   // default is false — see insert-default-share.test.ts for that path.
   autoShareToCircle: true,
+  autoShareUpdatedAt: new Date(),
   // The premium gates key their trial window off the profile's creation date.
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
 };
@@ -70,6 +71,7 @@ export const schema = {
   userProfiles: {
     userId: 'userProfiles.userId',
     autoShareToCircle: 'userProfiles.autoShareToCircle',
+    autoShareUpdatedAt: 'userProfiles.autoShareUpdatedAt',
   },
 };
 

@@ -121,7 +121,8 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   `components/logging/input/manual/sheet/`.
   Meal editing (`logic/meal_edit/` + `widgets/meal_edit/` + `widgets/actions/
   meal_hold_menu.dart`): press and hold any meal card — saved or staged — for the
-  context menu. Saved meals keep macros and calories on one line when possible,
+  context menu. Tap anywhere on a saved meal card with details to show or hide
+  the breakdown below the title divider. Saved meals keep macros and calories on one line when possible,
   hiding all three icons before wrapping the values. Saved cheat meals add a
   thin tan outline and an approximate calorie total. The time stands alone.
   Expanding a cheat meal shows the saved slider descriptions and any alcohol
@@ -156,7 +157,21 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   fails. Validation is NOT vendored: `toParsedMeal` (`lib/ai/adapters/parsed-meal.ts`) drops any vessel
   a picker can't safely render, so both clients inherit one guarantee — the Dart parser's
   own checks are defense in depth for rows written before that guard existed.
+  For plain rice, every container anchor scales `smallBowlG` by 1 / 1.5 / 2.5 / 3.5,
+  then by the vessel count, matching the web `containerAnchorG` helper. The server
+  chooses the country bowl band's low or high endpoint when a small or large size
+  was typed; the client uses that supplied base unchanged.
 - **nutrition** — editorial overview, 7/30/90 toggle, macro composition, nutrient rows. Both clients send `range: 'auto'` and the SERVER picks the opening window (`lib/domain/nutrition/pattern/summary.ts`) — it is `7d` for everyone since 2026-09-10, where it used to promote heavy loggers to `30d`.
+- **privacy** — the two first-meal dialogs, both on the alert card in
+  `privacy/widgets/choice_dialog.dart`. AI consent (`logic/ai_consent_gate.dart`) asks
+  before the first AI request and records only Allow. Auto-sharing
+  (`logic/auto_share_gate.dart`) asks before the first meal is saved, when the profile
+  has `shouldAskAutoShare: true`. A profile without the field skips the dialog. Either
+  answer goes through `PUT /api/v1/profile/sharing` before that save continues. A tap
+  outside means private. If the write fails, the dialog stays open, and leaving it
+  then cancels the save. Every save path calls the gate: AI, cheat and relog
+  confirms, manual, barcode and label logs, and accepting a friend's meal.
+  Settings reads the same value (`autoShareToCircleProvider`).
 - **settings** — two-level nav. The root's "Hồ sơ dinh dưỡng" rows ARE the onboarding steps
   (body metrics, goal & pace, cooking, region & language), each with a summary subline
   (`settings/logic/profile_summaries.dart`); a row opens that step's own body, prefilled, in

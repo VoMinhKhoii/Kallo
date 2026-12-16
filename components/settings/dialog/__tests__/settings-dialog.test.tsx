@@ -73,7 +73,7 @@ vi.mock('@/hooks/profile/use-profile-form', () => ({
   },
 }));
 
-const PROFILE = { autoShareToCircle: false } as SettingsProfile;
+const PROFILE = { mealRemindersEnabled: false } as SettingsProfile;
 
 function setUrl(url: string) {
   act(() => window.history.replaceState(null, '', url));

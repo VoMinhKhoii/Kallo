@@ -118,6 +118,16 @@ describe('PersistedMealCard', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
+  it('suppresses the follow-up tap only when a hold opened the menu', async () => {
+    renderCard(mealWithUnknownMacros, vi.fn());
+    const toggle = screen.getByRole('button', { name: 'toggleDetails' });
+    expect(fireEvent.touchEnd(toggle)).toBe(true);
+    fireEvent.contextMenu(toggle);
+    await screen.findByRole('menuitem', { name: 'remove' });
+    expect(fireEvent.touchEnd(toggle)).toBe(false);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('rounds expanded dishes to the same calories as the saved legend', async () => {
     const user = userEvent.setup();
     const meal = mealWithUnknownMacros;

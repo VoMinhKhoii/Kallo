@@ -120,11 +120,6 @@ export function useConfirmHandlers(args: {
     edits: MealQuantityEdit[]
   ) => {
     if (!message.parsedMeal || !message.analysisId) return;
-    setMessages((prev) =>
-      prev.filter(
-        (m) => m.id !== message.id && m.analysisId !== message.analysisId
-      )
-    );
     const mealId = crypto.randomUUID();
     const replacedMealId = replacedMealByMsgIdRef.current.get(message.id);
     confirmMeal.mutate(
@@ -154,11 +149,6 @@ export function useConfirmHandlers(args: {
     levels: CheatSliderLevels
   ) => {
     if (!message.analysisId || !message.cheatSpec) return;
-    setMessages((prev) =>
-      prev.filter(
-        (m) => m.id !== message.id && m.analysisId !== message.analysisId
-      )
-    );
     const mealId = crypto.randomUUID();
     confirmMeal.mutate(
       {

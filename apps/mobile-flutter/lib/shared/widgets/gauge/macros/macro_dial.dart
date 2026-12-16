@@ -50,7 +50,11 @@ class MacroDial extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(kMacroIcons[compositionKey]!, size: 14, color: color),
+            Icon(
+              kMacroIcons[compositionKey]!,
+              size: KalloIcons.data,
+              color: color,
+            ),
             const SizedBox(width: kMacroIconGap),
             Flexible(
               child: FittedBox(

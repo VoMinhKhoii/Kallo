@@ -158,7 +158,7 @@ class _NhamButtonState extends State<KalloButton> {
             : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(widget.icon, size: 20, color: color),
+                Icon(widget.icon, size: KalloIcons.action, color: color),
                 const SizedBox(width: KalloSpacing.sp2),
                 words,
               ],

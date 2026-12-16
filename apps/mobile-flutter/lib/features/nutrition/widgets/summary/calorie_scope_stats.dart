@@ -162,7 +162,7 @@ class _CalorieDelta extends StatelessWidget {
         children: [
           Icon(
             over ? LucideIcons.arrowUp400 : LucideIcons.arrowDown400,
-            size: 15,
+            size: KalloIcons.data,
             color: kInkMuted,
           ),
           const SizedBox(width: 2),

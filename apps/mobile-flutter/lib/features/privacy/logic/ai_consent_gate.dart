@@ -11,7 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../onboarding/providers/onboarding_providers.dart';
 import '../data/ai_consent_providers.dart';
-import '../widgets/ai_consent_sheet.dart';
+import '../widgets/ai_consent_dialog.dart';
 
 /// Resolves true when consent to this text is on record — showing the sheet first
 /// when it is not. False means the user chose "Not now": send nothing.
@@ -37,7 +37,7 @@ Future<bool> ensureAiConsent(BuildContext context, WidgetRef ref) async {
   }
   if (ref.read(aiConsentProvider)) return true;
   if (!context.mounted) return false;
-  return showAiConsentSheet(context);
+  return showAiConsentDialog(context);
 }
 
 /// Run [start] — something that sends user content to the AI — only once
@@ -103,5 +103,5 @@ class AiConsentAsk {
 /// device, or a stale profile): forget what this device believed and ask.
 Future<bool> reaskAiConsent(BuildContext context, WidgetRef ref) {
   ref.read(aiConsentRecordProvider.notifier).markMissing();
-  return showAiConsentSheet(context);
+  return showAiConsentDialog(context);
 }

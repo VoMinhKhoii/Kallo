@@ -30,7 +30,15 @@ export function MealCardContextMenu({
   if (items.length === 0) return <>{children}</>;
   return (
     <ContextMenu modal={false}>
-      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuTrigger
+        asChild
+        onTouchEnd={(event) => {
+          if (event.currentTarget.dataset.state === 'open')
+            event.preventDefault();
+        }}
+      >
+        {children}
+      </ContextMenuTrigger>
       <ContextMenuContent className={MEAL_MENU_CONTENT}>
         {items.map((item) => (
           <ContextMenuItem

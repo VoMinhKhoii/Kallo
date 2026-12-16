@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/data/logging_models.dart';
 import 'package:kallo_mobile/features/logging/widgets/feed/feed_meal_card.dart';
-import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_chevron_toggle.dart';
 import 'package:kallo_mobile/features/logging/widgets/turn/meal_time_divider.dart';
 import 'package:kallo_mobile/features/logging/logic/logging_spacing.dart';
 import 'package:kallo_mobile/theme/kallo_colors.dart';
@@ -282,7 +281,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final title = tester.getRect(find.text(_longCard).last);
-    final chevron = tester.getRect(find.byType(PersistedMealChevronToggle));
+    final chevron = tester.getRect(find.byIcon(LucideIcons.chevronDown300));
 
     expect(
       title.height,
@@ -299,6 +298,22 @@ void main() {
       chevron.center.dy,
       lessThan(title.center.dy),
       reason: 'the chevron must ride the first line, not the block centre',
+    );
+  });
+
+  testWidgets('stacked dish names align with the saved meal title', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(343, 800));
+    await tester.pumpWidget(_wrap(_grouped));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_cardRaw));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('Beef slices')).dx,
+      tester.getTopLeft(find.text(_cardRaw)).dx,
     );
   });
 

@@ -53,17 +53,16 @@ export function SavedMealSurface({
       <MealCardContextMenu items={menuItems}>
         <div
           className={cn(
-            'rounded-[22px] bg-card px-4 py-3 font-sans-display text-base text-kallo-text leading-[1.45] [overflow-wrap:anywhere]',
+            'relative isolate rounded-[22px] bg-card p-4 font-sans-display text-base text-kallo-text leading-[1.45] [overflow-wrap:anywhere]',
             isCheat && 'inset-ring inset-ring-kallo-accent/58'
           )}
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className={cn(details && 'min-h-6 pr-9')}>
             <p className="line-clamp-4 min-w-0">
               {capitalizeFirst(meal.rawInput)}
             </p>
             {details && (
               <CardDisclosureButton
-                className="text-kallo-text-muted [&_svg]:size-[18px] [&_svg]:stroke-[1.5]"
                 label={toggleLabel}
                 isExpanded={expanded}
                 onToggle={() => setExpanded((open) => !open)}
@@ -79,12 +78,18 @@ export function SavedMealSurface({
                 transition={{ duration: 0.18, ease: 'easeOut' }}
                 className="overflow-hidden"
               >
-                {details}
+                <div className="mt-3 border-kallo-border/50 border-t pt-3">
+                  {details}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
           <MealLegend nutrition={meal.nutrition} approximate={isCheat} />
-          {children}
+          {children && (
+            <div className="relative z-20 mt-3 border-kallo-border/40 border-t pt-3">
+              {children}
+            </div>
+          )}
         </div>
       </MealCardContextMenu>
       {renderActions(menuItems)}
