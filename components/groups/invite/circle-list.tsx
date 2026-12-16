@@ -52,7 +52,7 @@ export function CircleList() {
       <h3 className="font-medium text-kallo-text-muted text-sm">
         {t('title', { count: circle.length })}
       </h3>
-      <ul className="divide-y divide-kallo-border">
+      <ul>
         {circle.map(({ profile, friendshipId }) => (
           <li
             key={friendshipId}

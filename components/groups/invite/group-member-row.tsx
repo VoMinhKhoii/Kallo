@@ -25,8 +25,8 @@ export function GroupMemberRow({
         aria-pressed={isSelected}
         aria-label={labelFor(member.profile)}
         className={cn(
-          'flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-kallo-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-inset disabled:opacity-50',
-          isSelected && 'bg-kallo-hover font-semibold'
+          'group flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-inset disabled:opacity-50',
+          isSelected && 'font-semibold'
         )}
       >
         <ProfileIdentity profile={member.profile} />
@@ -36,7 +36,7 @@ export function GroupMemberRow({
             'ml-auto flex size-6 shrink-0 items-center justify-center rounded-full border',
             isSelected
               ? 'border-kallo-text bg-kallo-text text-kallo-surface'
-              : 'border-kallo-border'
+              : 'border-kallo-border transition-colors group-hover:border-kallo-text-muted'
           )}
         >
           {isSelected && <Check className="size-icon-inline" />}

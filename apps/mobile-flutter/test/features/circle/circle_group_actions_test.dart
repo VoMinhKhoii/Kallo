@@ -12,6 +12,7 @@ import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/create_group_sheet.dart';
+import 'package:kallo_mobile/features/circle/widgets/groups/friend_pick_row.dart';
 import 'package:kallo_mobile/features/circle/widgets/invite/add_friend_sheet.dart';
 import 'package:kallo_mobile/features/circle/widgets/manage/more_button.dart';
 import 'package:kallo_mobile/shared/widgets/surface/kallo_button.dart';
@@ -258,7 +259,16 @@ void main() {
       tester,
       const CreateGroupSheet(),
       overrides: [
-        circleFriendsProvider.overrideWith((_) async => [_friend()]),
+        circleFriendsProvider.overrideWith(
+          (_) async => [
+            _friend(),
+            const CircleMember(
+              friendshipId: 'f2',
+              status: 'accepted',
+              profile: CircleProfile(userId: 'u3', handle: 'lan'),
+            ),
+          ],
+        ),
       ],
     );
     KalloButton submit() => tester.widget(find.byType(KalloButton));
@@ -272,6 +282,8 @@ void main() {
     await tester.pump();
 
     expect(find.text('1 selected'), findsOneWidget);
+    final rows = find.byType(FriendPickRow);
+    expect(tester.getBottomLeft(rows.first), tester.getTopLeft(rows.last));
     expect(submit().disabled, isFalse);
     await tester.enterText(find.byType(EditableText).last, 'xyz');
     await tester.pumpAndSettle();
