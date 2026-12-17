@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { switchedFoodPath } from '@/lib/seo/food-pages/slugs';
 import { linkWords } from '../linked-words';
 import { FOOD_PAGE_CHROME } from '../page-copy';
@@ -80,16 +80,25 @@ describe.each(ALL_SLUGS)('food page %s', (slug) => {
 });
 
 it.each([
-  ['chao-long', 'day-du', 'Cháo lòng'],
-  ['rau-muong-xao-toi', 'trung-chien', 'Rau muống xào tỏi'],
-  ['rau-muong-xao-toi', 'nhieu-dau', 'Rau muống xào tỏi'],
-  ['bun-rieu', 'day-du', 'Bún riêu cua'],
-] as const)('answers %s with the dish alone in %s', (slug, key, name) => {
+  ['chao-long', 'day-du', 'Cháo lòng', 1],
+  ['rau-muong-xao-toi', 'trung-chien', 'Rau muống xào tỏi', 1],
+  ['rau-muong-xao-toi', 'nhieu-dau', 'Rau muống xào tỏi', 1],
+  ['bun-rieu', 'day-du', 'Bún riêu cua', 1],
+  ['trung-chien', 'hai-qua-ran-hanh', 'Trứng rán hành', 1],
+  ['trung-chien', 'khong-dau', 'Trứng gà chiên', 1],
+  ['banh-khot', 'dia-10-cai', 'Bánh khọt', 10],
+  ['banh-khot', 'chay', 'Bánh khọt chay', 10],
+  ['suon-xao-chua-ngot', 'com-nha', 'Sườn xào chua ngọt', 5],
+  ['suon-xao-chua-ngot', 'chi-suon', 'Sườn non xào chua ngọt', 6],
+] as const)('quotes calories per portion without sides for %s in %s', (slug, key, name, count) => {
   const page = FOOD_PAGES[slug];
   const meal = page.capture.variants.find((variant) => variant.key === key);
   const dish = meal?.dishes.find((row) => row.name === name);
-  expect(dish).toBeDefined();
-  expect(page.answers?.[0]?.answer).toContain(`${dish?.calories} calo`);
+  assert.isDefined(dish);
+  const perPortion = Math.round(dish.calories / count);
+  expect(page.answers?.map(({ answer }) => answer)).toContainEqual(
+    expect.stringContaining(`${perPortion} calo`)
+  );
 });
 
 /** A capture whose meals total the given kcal, one dish each. */

@@ -36,6 +36,18 @@ export const food: FoodContent = {
     breakdownOf: 'hai-qua-ran-hanh',
     breakdownLead:
       'Ở đĩa trứng rán hành hai quả, 89 g trứng là 133 calo và một thìa canh dầu (13 g) là 117, gần bằng nhau. Hai quả trứng chiên bằng chảo chống dính không dầu chỉ 141 calo.',
+    answers: [
+      {
+        question: '2 quả trứng gà rán bao nhiêu calo?',
+        answer:
+          'Hai quả trứng gà rán hành với một thìa canh dầu ăn có khoảng 254 calo. Riêng thìa dầu đã góp 117 calo. Nếu hai người chia đều đĩa trứng này thì mỗi người ăn khoảng 127 calo.',
+      },
+      {
+        question: '2 quả trứng chiên không dầu bao nhiêu calo?',
+        answer:
+          'Hai quả trứng gà chiên trên chảo chống dính không dầu có khoảng 141 calo. Phần này gồm 97 g trứng, không thêm hành hay thịt bằm.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “2 quả trứng ốp la ít dầu, 1 ổ bánh mì”, Kallo lo phần còn lại.',
   },
