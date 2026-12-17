@@ -25,7 +25,11 @@ export function SidebarBrandHeader({
   onTogglePinned,
 }: SidebarBrandHeaderProps) {
   const t = useTranslations('app.mainSidebar');
-  const label = pinnedCollapsed ? t('expandSidebar') : t('collapseSidebar');
+  const label = collapsed
+    ? t('expandSidebar')
+    : pinnedCollapsed
+      ? t('keepSidebarOpen')
+      : t('collapseSidebar');
   const PanelIcon = pinnedCollapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
@@ -42,7 +46,6 @@ export function SidebarBrandHeader({
           onClick={onTogglePinned}
           aria-label={label}
           aria-expanded={!collapsed}
-          aria-pressed={pinnedCollapsed}
           aria-keyshortcuts="Meta+B Control+B"
           className={cn(
             styles.toggle,

@@ -44,11 +44,13 @@ describe('MainSidebar (back-compat re-export of DesktopSidebar)', () => {
     await user.tab();
     expect(toggle).toHaveFocus();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).not.toHaveAttribute('aria-pressed');
     expect(toggle.querySelector('svg[aria-label="Kallo"]')).toBeInTheDocument();
     expect(toggle.querySelector('.lucide-panel-left-open')).toBeInTheDocument();
     await user.keyboard('{Enter}');
     expect(toggle).toHaveFocus();
     expect(toggle).toHaveAccessibleName('collapseSidebar');
+    expect(toggle).not.toHaveAttribute('aria-pressed');
     expect(
       toggle.querySelector('.lucide-panel-left-close')
     ).toBeInTheDocument();
@@ -68,9 +70,16 @@ describe('MainSidebar (back-compat re-export of DesktopSidebar)', () => {
     await user.tab();
     expect(dashboard).toHaveFocus();
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(toggle).toHaveAccessibleName('expandSidebar');
+    expect(toggle).toHaveAccessibleName('keepSidebarOpen');
+    expect(toggle).not.toHaveAttribute('aria-pressed');
     expect(toggle.querySelector('.lucide-panel-left-open')).toBeInTheDocument();
     expect(document.cookie).not.toContain(SIDEBAR_STATE_COOKIE);
+    await user.tab({ shift: true });
+    expect(toggle).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(toggle).toHaveAccessibleName('collapseSidebar');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(document.cookie).toContain(`${SIDEBAR_STATE_COOKIE}=open`);
   });
 
   it('reserves the collapsed logo for the toggle even in hover mode', async () => {
