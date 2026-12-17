@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SIDEBAR_STATE_COOKIE } from '@/lib/sidebar/cookies';
 import { MainSidebar } from '../main-sidebar';
 
 const { unseenCountMock } = vi.hoisted(() => ({
@@ -30,6 +32,70 @@ vi.mock('@/hooks/notifications/use-notification-badge', () => ({
 }));
 
 describe('MainSidebar (back-compat re-export of DesktopSidebar)', () => {
+  afterEach(() => {
+    document.cookie = `${SIDEBAR_STATE_COOKIE}=; Max-Age=0; Path=/`;
+    unseenCountMock.mockReturnValue(0);
+  });
+
+  it('keeps the logo toggle focused and collapsed until activated', async () => {
+    const user = userEvent.setup();
+    render(<MainSidebar initialState="closed" />);
+    const toggle = screen.getByRole('button', { name: 'expandSidebar' });
+    await user.tab();
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle.querySelector('svg[aria-label="Kallo"]')).toBeInTheDocument();
+    expect(toggle.querySelector('.lucide-panel-left-open')).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAccessibleName('collapseSidebar');
+    expect(
+      toggle.querySelector('.lucide-panel-left-close')
+    ).toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard(' ');
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAccessibleName('expandSidebar');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('peeks when focus moves from the logo to a link without losing focus or pinning', async () => {
+    const user = userEvent.setup();
+    render(<MainSidebar initialState="closed" />);
+    const toggle = screen.getByRole('button', { name: 'expandSidebar' });
+    const dashboard = screen.getByRole('link', { name: 'dashboard' });
+    await user.tab();
+    await user.tab();
+    expect(dashboard).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAccessibleName('expandSidebar');
+    expect(toggle.querySelector('.lucide-panel-left-open')).toBeInTheDocument();
+    expect(document.cookie).not.toContain(SIDEBAR_STATE_COOKIE);
+  });
+
+  it('reserves the collapsed logo for the toggle even in hover mode', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(pointer: fine)' || query.includes('reduced-motion'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      const user = userEvent.setup();
+      render(<MainSidebar initialState="closed" initialExpandMode="hover" />);
+      const toggle = screen.getByRole('button', { name: 'expandSidebar' });
+      await user.hover(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      const dashboard = screen.getByRole('link', { name: 'dashboard' });
+      await user.hover(dashboard);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await user.unhover(dashboard);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('renders the nutrition link, not tracking', () => {
     render(
       <MainSidebar
