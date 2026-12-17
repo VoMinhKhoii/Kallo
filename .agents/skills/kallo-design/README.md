@@ -106,7 +106,7 @@ Submit buttons inside input bars are a **smaller, slightly square** rounded rect
 **Transparency & blur.** The fixed marketing header uses `bg-kallo-surface/80 backdrop-blur-xl` — the only place blur is used in the marketing surface. Inside the app, the hero demo's status bar and the floating "smart context" badge use the same trick. Modals/sheets, when needed, sit on `bg-white/95 backdrop-blur-md`. **Never use blur on full-screen overlays** — Kallo has no glassmorphism aesthetic.
 
 **Layout rules.**
-- The desktop sidebar is **fixed-width** (260px expanded / 68px collapsed) with a 220ms `ease-out` width transition. It sticks at `top: 0.75rem` and never reflows nav items during collapse.
+- The desktop sidebar is **260px expanded / 68px collapsed** at the default type size. Its 42px rows touch, and icons stay in place as the rail changes width over 200ms. Labels fade over 150ms. Reduced motion disables both transitions. The collapsed K reveals the expand icon on hover or keyboard focus. Hovering the navigation area can preview the full sidebar without pinning it.
 - The marketing header is `position: fixed`, full-bleed, with a hairline bottom border.
 - Cards never exceed 1440px content width. The hero centers at 1400px.
 - On mobile, the dashboard becomes a single column; the bottom-right corner houses a 44×44 floating meal trigger.
@@ -205,7 +205,7 @@ When in doubt, **mimic these specific files from the source repo** — they are 
 | Surface | Source file | Why it's canonical |
 |---|---|---|
 | **Landing** | `components/landing-page/header.tsx`, `components/landing-page/hero/` | The hero's Lora-italic-tan headline split, the cream-blob ambient backgrounds, the AI-badge pill pattern, the phone-in-CSS demo, the "no photography" discipline. |
-| **Sidebar** | `components/app/navigation/desktop-sidebar.tsx` | Width animates only on `width`, not children. 220ms ease-out. Hairline border + faint shadow; the active row is the `bg-kallo-hover` wash with semibold text (no fill). Section labels are 10px medium, 0.06em tracked. |
+| **Sidebar** | `components/app/navigation/desktop-sidebar.tsx` | `components/app/navigation/sidebar/sidebar.module.css` aligns the toggle, nav icons and avatar. The active row uses the `bg-kallo-hover` wash with semibold text. Section labels are 10px medium, 0.06em tracked. |
 | **Onboarding** | `components/onboarding/wizard-shell.tsx` | The `rounded-[28px]` modal on `bg-[#2C2416]/20 backdrop-blur-sm` overlay. Footer pinned with skip+next, `bg-[#2C2416]` dark CTA (NOT umber, this is the one place the espresso-as-CTA shows up). Step indicator at the top, gradient scroll fade at the bottom. |
 | **Logging feed** | `components/logging/feed/feed-area.tsx`, `components/logging/feed/persisted/persisted-meal-card.tsx`, `components/logging/input/composer/meal-input.tsx` | The 40px-deep left indent for the timeline. The `top:2 -left-[43px]` dot + `-left-10 w-px` rail. Curly-quoted meal text in Lora 17. Empty state's three-suggestion-chip pattern. The meal-input bar's focus-within tan-tinted shadow. |
 | **Adherence heatmap** | `components/dashboard/progress/adherence-heatmap.tsx` + `heatmap-colors.ts` | The 5-step diverging warm scale, the ResizeObserver-driven cell sizing, the `font-mono` "85% on track" stat, the gradient-bar legend at the bottom, the staggered fade-in (0.16s with reduced-motion fallback). |
