@@ -30,8 +30,11 @@ export function countRegressions(prs, now) {
       number: pr.number,
       regressionOf: namedRegressions(pr.body).filter((named) => {
         const brokenAt = mergedAt.get(named);
+        const fixedAt = Date.parse(pr.mergedAt);
         return (
-          brokenAt !== undefined && Date.parse(pr.mergedAt) - brokenAt <= window
+          brokenAt !== undefined &&
+          brokenAt < fixedAt &&
+          fixedAt - brokenAt <= window
         );
       }),
     }))

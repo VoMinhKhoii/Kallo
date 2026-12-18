@@ -68,6 +68,14 @@ describe('countRegressions', () => {
     expect(result).toMatchObject({ merged: 0, count: 0 });
   });
 
+  it('skips a named PR that merged after the fix', () => {
+    const result = countRegressions(
+      [pr(12, '2026-12-17T00:00:00Z'), pr(11, '2026-12-16T00:00:00Z', '#12')],
+      now
+    );
+    expect(result.count).toBe(0);
+  });
+
   it('skips a named PR that is not in the list', () => {
     const result = countRegressions(
       [pr(11, '2026-12-10T00:00:00Z', '#9')],
