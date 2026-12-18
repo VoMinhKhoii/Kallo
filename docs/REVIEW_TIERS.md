@@ -44,3 +44,6 @@ names that PR; anything else says "none". The count of PRs naming a PR merged in
 the previous 14 days is the guardrail for loosening review: if it rises, review got
 too light. Reverts cannot serve as that guardrail, because breakage here is fixed
 forward, not reverted.
+
+`node scripts/dev/regression-of/regression-of.mjs` prints that count and the fix PRs
+behind it. A field that starts with "none" counts as none, whatever PR numbers follow.
