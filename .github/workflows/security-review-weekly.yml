@@ -6,7 +6,8 @@
 # Claude Code CLI directly, against DeepSeek V4 Pro, with read-only tools.
 #
 # Scopes:
-#   recent  — the last 7 days of commits (the weekly cron)
+#   recent  — commits since the last successful scan, or the last 7 days when
+#             there is none (the weekly cron)
 #   full    — the whole repository (manual, and once automatically when this
 #             harness lands on main, which is the first-run smoke test)
 #
@@ -33,6 +34,7 @@ on:
       - scripts/ci/security-review-report.mjs
 
 permissions:
+  actions: read
   contents: read
   issues: write
 
@@ -94,14 +96,20 @@ jobs:
       - name: Collect recent changes
         id: changes
         if: steps.scope.outputs.scope == 'recent'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          since="7 days ago"
-          base=$(git rev-list -1 --before="$since" HEAD || true)
+          base=$(gh run list --workflow security-review-weekly.yml --branch main \
+            --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
+          if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
+            base=$(git rev-list -1 --before="7 days ago" HEAD || true)
+          fi
           if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
-            echo "No commits in the last 7 days; nothing to scan."
+            echo "No commits since the last scan; nothing to scan."
             exit 0
           fi
+          echo "Scanning $base..HEAD"
           git diff "$base"..HEAD -- . \
             ':(exclude)node_modules' ':(exclude).next' ':(exclude)public' \
             ':(exclude)data' ':(exclude)messages' ':(exclude)docs' \
@@ -129,7 +137,7 @@ jobs:
 
           {
             echo "has_changes=true"
-            echo "range=$(git rev-parse --short "$base")..$(git rev-parse --short HEAD) (last 7 days)${note}"
+            echo "range=$(git rev-parse --short "$base")..$(git rev-parse --short HEAD)${note}"
           } >> "$GITHUB_OUTPUT"
           wc -l recent.diff
 
