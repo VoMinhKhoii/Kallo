@@ -88,6 +88,9 @@ it.each([
   ['trung-chien', 'khong-dau', 'Trứng gà chiên', 1],
   ['banh-khot', 'dia-10-cai', 'Bánh khọt', 10],
   ['banh-khot', 'chay', 'Bánh khọt chay', 10],
+  ['banh-xeo', 'chay', 'Bánh xèo chay', 1],
+  ['com-chien', 'hai-san', 'Cơm chiên hải sản', 1],
+  ['com-chien', 'duong-chau', 'Cơm chiên Dương Châu', 1],
   ['suon-xao-chua-ngot', 'com-nha', 'Sườn xào chua ngọt', 5],
   ['suon-xao-chua-ngot', 'chi-suon', 'Sườn non xào chua ngọt', 6],
 ] as const)('quotes calories per portion without sides for %s in %s', (slug, key, name, count) => {
@@ -99,6 +102,19 @@ it.each([
   expect(page.answers?.map(({ answer }) => answer)).toContainEqual(
     expect.stringContaining(`${perPortion} calo`)
   );
+});
+
+it.each([
+  ['100g sợi hủ tiếu bao nhiêu calo?', 'xao-nha', 'Hủ tiếu khô'],
+  ['100g hủ tiếu luộc bao nhiêu calo?', 'go', 'Hủ tiếu'],
+])('uses the noodle weight from the right preparation for %s', (question, key, name) => {
+  const page = FOOD_PAGES['hu-tieu'];
+  const meal = page.capture.variants.find((variant) => variant.key === key);
+  const noodles = meal?.ingredients.find((row) => row.name === name);
+  assert.isDefined(noodles);
+  const per100g = Math.round((noodles.kcal * 100) / noodles.grams);
+  const answer = page.answers?.find((item) => item.question === question);
+  expect(answer?.answer.split('.')[0]).toContain(`${per100g} calo`);
 });
 
 /** A capture whose meals total the given kcal, one dish each. */
