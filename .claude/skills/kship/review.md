@@ -15,7 +15,8 @@ scratchpad.
 **Low tier by path** (`docs/REVIEW_TIERS.md`; a medium-by-path fix-forward PR "reviewed as low"
 keeps the table above): every local round has one reviewer, Astra, or Claude when Codex wrote the change.
 Astra does not sit out later rounds here. PR rounds are Claude + Codex. Neon never runs on this
-tier: when the round's reviewer cannot run, use the other of Astra and Claude.
+tier, and nobody stands in for a local reviewer that cannot run: say so under Evidence and let
+the PR round review the change.
 
 Any Codex run we start is `gpt-6.2-astra`, pinned in `astra-review.sh`. Never swap in Sol,
 Terra or an older Astra. `@codex review` on GitHub runs whatever model OpenAI sets, so report
