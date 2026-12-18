@@ -95,8 +95,8 @@ jobs:
 
       - name: Fail when the scan did not run
         run: |
-          if ! jq -e '(.error | not) and (.findings | type == "array")' claudecode-results.json > /dev/null 2>&1; then
-            reason=$(jq -r '.error // "the results hold no findings list"' claudecode-results.json 2> /dev/null || echo "the action wrote no results")
+          if ! jq -e '(.error | not) and (.findings | type == "array") and (.analysis_summary.review_completed != false)' claudecode-results.json > /dev/null 2>&1; then
+            reason=$(jq -r '.error // "the results hold no completed review"' claudecode-results.json 2> /dev/null || echo "the action wrote no results")
             echo "::error::The security review did not run: $(printf '%s' "$reason" | head -c 300 | tr '\n' ' ')"
             exit 1
           fi
