@@ -55,6 +55,10 @@ git worktree list && git status --short | head     # whose changes are these?
   conflicted pop (`82d805ca` L1790); a reset cleared their staging (`586b1841` L1981).
   Dirty tree that isn't yours → count it, say so, use a worktree, re-verify it is
   untouched afterwards (`92b05d3b` L222, L391 — done right).
+- Claude Code refuses both: `.claude/settings.json` denies `git add -A`, `--all` and `.`,
+  and every `git stash` form that changes the stack (`list`, `show` and `apply` still
+  run). When one is refused, stage by path or make a WIP commit. Do not try another
+  spelling of the command.
 - No broad kills on a shared machine — `pkill -f next-server` takes down every
   session's dev server (`f6072383` L466).
 

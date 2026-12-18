@@ -10,7 +10,18 @@
       "Bash(npx supabase db push:*)",
       "Bash(supabase db reset --linked:*)",
       "Bash(bunx supabase db reset --linked:*)",
-      "Bash(npx supabase db reset --linked:*)"
+      "Bash(npx supabase db reset --linked:*)",
+      "Bash(git add -A:*)",
+      "Bash(git add --all:*)",
+      "Bash(git add .:*)",
+      "Bash(git stash)",
+      "Bash(git stash -*)",
+      "Bash(git stash push:*)",
+      "Bash(git stash save:*)",
+      "Bash(git stash pop:*)",
+      "Bash(git stash drop:*)",
+      "Bash(git stash clear:*)",
+      "Bash(git stash branch:*)"
     ]
   },
   "hooks": {
