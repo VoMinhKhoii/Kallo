@@ -72,6 +72,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Scan PR diff
+        id: scan
         continue-on-error: true
         uses: anthropics/claude-code-security-review@0c6a49f1fa56a1d472575da86a94dbc1edb78eda # main
         with:
@@ -91,10 +92,23 @@ jobs:
           exclude-directories: node_modules,.next,public,data,messages,docs,.planning,.gsd,.tuturuuu,.agents
 
       - name: Fail when the scan did not run
+        env:
+          SCAN_OUTCOME: ${{ steps.scan.outcome }}
         run: |
+          found=0
           for results in "${RUNNER_WORKSPACE%/*}"/_actions/anthropics/claude-code-security-review/*/claudecode/claudecode-results.json; do
-            if [ -f "$results" ] && jq -e '.error' "$results" > /dev/null 2>&1; then
+            [ -f "$results" ] || continue
+            found=1
+            if jq -e '.error' "$results" > /dev/null 2>&1; then
               echo "::error::The security review did not run: $(jq -r '.error' "$results" | head -c 300 | tr '\n' ' ')"
               exit 1
             fi
+            if ! jq -e '.findings | type == "array"' "$results" > /dev/null 2>&1; then
+              echo "::error::The security review returned no findings list, so nothing was reviewed."
+              exit 1
+            fi
           done
+          if [ "$found" = 0 ] && [ "$SCAN_OUTCOME" = "failure" ]; then
+            echo "::error::The security review action failed before it wrote any results."
+            exit 1
+          fi

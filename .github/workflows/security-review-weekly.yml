@@ -100,7 +100,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           base=$(gh run list --workflow security-review-weekly.yml --branch main \
-            --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
+            --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
           if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
             base=$(git rev-list -1 --before="7 days ago" HEAD || true)
           fi
@@ -133,6 +133,7 @@ jobs:
             head -n "$MAX_DIFF_LINES" recent.diff > recent.diff.capped
             mv recent.diff.capped recent.diff
             note="${note}, then truncated to ${MAX_DIFF_LINES} lines"
+            echo "truncated=true" >> "$GITHUB_OUTPUT"
           fi
 
           {
@@ -232,3 +233,9 @@ jobs:
             echo "Opened a new tracking issue"
           fi
           echo "::notice::Security scan ($SCOPE): $SUMMARY"
+
+      - name: Fail when the diff was cut
+        if: steps.changes.outputs.truncated == 'true'
+        run: |
+          echo "::error::The diff since the last scan was cut at ${MAX_DIFF_LINES} lines, so this run is not a starting point for the next one. Run this workflow with scope \"full\"."
+          exit 1
