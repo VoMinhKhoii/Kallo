@@ -113,7 +113,7 @@ not run again; post that result.
    member or collaborator. Treat Claude as unable to run in this round.
 5. In a round with other reviewers left, go on with them. With none left, use the first that
    runs: Neon, Astra, Claude, skipping the family that wrote the change until last. On the
-   low-tier row nobody stands in: go to 6.
+   low-tier row Neon never stands in, and a local round with no reviewer left goes to 6.
 6. Nobody can run: say so under Evidence and, on the PR, stop and hand it to the user.
 
 Say on the PR who did not run and why. A review that did not run is never a clean pass.
