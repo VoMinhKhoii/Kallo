@@ -16,6 +16,7 @@ Read by `/kship`'s local review passes, by Claude's review in CI and by the Code
 - Text matching: every keyword test uses word boundaries (`miến` matched `miếng` and shipped null macros, #247); compare NFC/NFD-normalized strings (#424, #426); never unaccent Vietnamese (`AGENTS.md` §7).
 - Parity: a user-facing string or behavior added on web exists on Flutter and in both `messages/` locales, and the other way round (#447, #453). Layout on a device cannot be judged from source: ask for the screenshot.
 - Migrations: a new table or vector column states rows × bytes against the 500 MB plan (#431).
+- Checks that decide what passes: `main` requires the `CI passed` check, so a weakened check is how a failing change merges. When a PR edits `.github/workflows/`, `.githooks/`, `scripts/ci/`, `scripts/dev/push-gates/` or `.claude/settings.json`, report every check it loosens, skips or deletes, unless the PR description says that is its purpose.
 - Security: the classes in `docs/LESSONS.md` keep coming back: a check on one path but not its siblings, a shared budget charged before the caller's own, an undo path (remove, sign-out, delete) left open, a user-settable value trusted. Report every site of the class (#332 → #528).
 
 **AI pipeline (`lib/ai/prompts/`, `lib/ai/pipeline/`, `lib/ai/matching/`).** Two kinds of finding:
