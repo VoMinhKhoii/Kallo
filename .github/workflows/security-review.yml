@@ -57,6 +57,21 @@ jobs:
             exit 1
           fi
 
+      - name: Check that DeepSeek accepts the key
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+            "${ANTHROPIC_BASE_URL}/v1/messages" \
+            -H "x-api-key: ${ANTHROPIC_AUTH_TOKEN}" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "content-type: application/json" \
+            -d "{\"model\":\"${ANTHROPIC_MODEL}\",\"max_tokens\":1,\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}]}" || true)
+          case "$status" in
+            401|402|403)
+              echo "::error::DeepSeek answered HTTP ${status} (402 is an empty balance), so no security scan can run."
+              exit 1
+              ;;
+          esac
+
       - uses: actions/checkout@v4
 
       - name: Scan PR diff
