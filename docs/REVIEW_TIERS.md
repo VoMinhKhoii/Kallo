@@ -42,8 +42,9 @@ The short loop goes by the tier from the paths. A fix-forward PR "reviewed as lo
 ## Unattended merges
 
 One kind of PR may merge without the owner: the daily security patch PR
-(`fix/security-patches-*`). It merges only when, on its current head, CI is green,
-Claude's receipt is clean, every Neon reviewer ran and found nothing, every thread is
+(`fix/security-patches-*`). It always runs the full `/kship` loop, never the short
+one, and merges only when, on its current head, CI is green, Claude's receipt is
+clean, every Neon reviewer ran and found nothing, every thread is
 resolved, the branch is not behind `main` and nothing waits on an owner decision. A
 reviewer that was refused, crashed or timed out leaves the PR a draft. It never
 deploys.
