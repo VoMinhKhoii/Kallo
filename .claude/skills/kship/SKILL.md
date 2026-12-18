@@ -58,6 +58,8 @@ Conventional Commit, subject of at most 72 characters, a body only when the why 
 
 Docs-only and test-only PRs included; #630 skipped it and said nothing. A round that already ran on
 this exact commit with the same brief (for example in `grill-your-own-work`) counts as round 1.
+A low-tier PR (`node scripts/dev/risk-tier/risk-tier.mjs`) runs step 1 with one reviewer and
+skips steps 2 and 3 (`docs/REVIEW_TIERS.md`).
 
 1. Write the brief, then run up to three bug rounds (`review.md`). Each runs only if the one
    before found a bug we fixed.
