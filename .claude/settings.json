@@ -30,8 +30,6 @@
       "Bash(git reset --hard*)",
       "Bash(git reset * --hard*)",
       "Bash(git clean *)",
-      "Bash(bun test)",
-      "Bash(bun test *)",
       "Edit(/components/ui/**)",
       "Edit(/CHANGELOG.md)"
     ]
