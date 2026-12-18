@@ -4,7 +4,7 @@ This file holds the rules for agents working in this repo, and they take precede
 
 ## 1. Hard prohibitions
 
-- **Long-running commands**: never run `bun dev` / `bun run build` / `bun start` unless the user explicitly asks. Exception: `bun dev` while actively testing in a browser via Chrome DevTools MCP or Playwright MCP (routing in §2).
+- **Long-running commands**: never run `bun dev` / `bun run build` / `bun start` unless the user explicitly asks. Exceptions: `bun dev` while actively testing in a browser via Chrome DevTools MCP or Playwright MCP (routing in §2), and while capturing `/kship` evidence (`docs/REAL_RUN_EVIDENCE.md`).
 - **Remote DB**: prepare migrations. An agent may apply them to **dev** with `bun dbr:push` (the guard checks the checkout is linked to the dev project); production gets them only through the prod deploy. `bun dbr:reset` and a raw `supabase db push` refuse an agent.
 - **Secrets**: never commit API keys/tokens/credentials; reference env vars by name only.
 - **`package.json` dependencies**: never hand-edit; use `bun add <package>`. (Editing `scripts` is fine.)
@@ -15,7 +15,7 @@ This file holds the rules for agents working in this repo, and they take precede
 
 ## 2. Mandatory actions
 
-- **Skills**: invoke `feature-workflow` FIRST for any non-trivial fix, feature or refactor (it routes to the other discipline skills at each phase) and `kallo-design` for ANY design or UI work, however small. `delete-comment` when `bun check:comments` blocks a change; `thermo-nuclear-code-quality-review` before a PR and whenever a file or folder nears a gate limit. Validation records: `.claude/skills/_evidence/`.
+- **Skills**: invoke `feature-workflow` FIRST for any non-trivial fix, feature or refactor (it routes to the other discipline skills at each phase) and `kallo-design` for ANY design or UI work, however small. `delete-comment` when `bun check:comments` blocks a change; `thermo-nuclear-code-quality-review` whenever a file or folder nears a gate limit (before a PR, `/kship` runs its own structure review). Validation records: `.claude/skills/_evidence/`.
 - **Gates before signing off**: `bun gates` runs CI's fast gates for your diff on the committed HEAD (Biome, `tsc`, `bun check:structure`, `bun check:comments`, `bun check:conventions`, plus the migration and Flutter checks when the diff needs them); then `bun run test`. Add tests for new features and fixes (Vitest). `bunx @biomejs/biome check --write .` auto-fixes formatting. Each gate's failure message says what to do instead.
 - **Opening a PR**: follow `/kship` (`.claude/skills/kship/SKILL.md`): a local cross-model review before the first push, the pre-push gate on the pushed commit (`.githooks/pre-push`; never `--no-verify`; agents other than Claude Code push with `KALLO_AGENT=1`), then PR review rounds.
 - **Zod validation** for all external inputs (API params, form data, URL params); React Hook Form + `@hookform/resolvers` for forms.
