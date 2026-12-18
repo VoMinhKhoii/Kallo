@@ -12,8 +12,8 @@ scratchpad.
 | Neon (`agy`) | Claude + Astra | Claude | Claude + Codex + Neon | Claude |
 | Codex | Claude + Neon | Claude | Claude + Codex + Neon | Claude |
 
-**Low tier by path** (`docs/REVIEW_TIERS.md`; a fix-forward PR "reviewed as low" keeps the
-table above): every local round has one reviewer, Astra, or Claude when Codex wrote the change.
+**Low tier by path** (`docs/REVIEW_TIERS.md`; a medium-by-path fix-forward PR "reviewed as low"
+keeps the table above): every local round has one reviewer, Astra, or Claude when Codex wrote the change.
 Astra does not sit out later rounds here. PR rounds are Claude + Codex. Neon never runs on this
 tier: when the round's reviewer cannot run, use the other of Astra and Claude.
 
