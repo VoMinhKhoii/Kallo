@@ -20,21 +20,19 @@ export function namedRegressions(body) {
 }
 
 export function countRegressions(prs, now) {
-  const mergedAt = new Map(
-    prs.map((pr) => [pr.number, Date.parse(pr.mergedAt)])
-  );
   const window = WINDOW_DAYS * DAY_MS;
-  const recent = prs.filter((pr) => now - Date.parse(pr.mergedAt) <= window);
+  const merged = prs.map((pr) => ({ ...pr, at: Date.parse(pr.mergedAt) }));
+  const mergedAt = new Map(merged.map((pr) => [pr.number, pr.at]));
+  const recent = merged.filter((pr) => now - pr.at <= window);
   const fixes = recent
     .map((pr) => ({
       number: pr.number,
       regressionOf: namedRegressions(pr.body).filter((named) => {
         const brokenAt = mergedAt.get(named);
-        const fixedAt = Date.parse(pr.mergedAt);
         return (
           brokenAt !== undefined &&
-          brokenAt < fixedAt &&
-          fixedAt - brokenAt <= window
+          brokenAt < pr.at &&
+          pr.at - brokenAt <= window
         );
       }),
     }))
