@@ -6,7 +6,8 @@
 # Claude Code CLI directly, against DeepSeek V4 Pro, with read-only tools.
 #
 # Scopes:
-#   recent  — the last 7 days of commits (the weekly cron)
+#   recent  — commits since the last successful scan, or the last 7 days when
+#             there is none (the weekly cron)
 #   full    — the whole repository (manual, and once automatically when this
 #             harness lands on main, which is the first-run smoke test)
 #
@@ -33,6 +34,7 @@ on:
       - scripts/ci/security-review-report.mjs
 
 permissions:
+  actions: read
   contents: read
   issues: write
 
@@ -71,6 +73,21 @@ jobs:
             exit 1
           fi
 
+      - name: Check that DeepSeek accepts the key
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+            "${ANTHROPIC_BASE_URL}/v1/messages" \
+            -H "x-api-key: ${ANTHROPIC_AUTH_TOKEN}" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "content-type: application/json" \
+            -d "{\"model\":\"${ANTHROPIC_MODEL}\",\"max_tokens\":1,\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}]}" || true)
+          case "$status" in
+            401|402|403)
+              echo "::error::DeepSeek answered HTTP ${status} (402 is an empty balance), so no security scan can run."
+              exit 1
+              ;;
+          esac
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -94,14 +111,20 @@ jobs:
       - name: Collect recent changes
         id: changes
         if: steps.scope.outputs.scope == 'recent'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          since="7 days ago"
-          base=$(git rev-list -1 --before="$since" HEAD || true)
+          base=$(gh run list --workflow security-review-weekly.yml --branch main \
+            --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
+            base=$(git rev-list -1 --before="7 days ago" HEAD || true)
+          fi
           if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
-            echo "No commits in the last 7 days; nothing to scan."
+            echo "No commits since the last scan; nothing to scan."
             exit 0
           fi
+          echo "Scanning $base..HEAD"
           git diff "$base"..HEAD -- . \
             ':(exclude)node_modules' ':(exclude).next' ':(exclude)public' \
             ':(exclude)data' ':(exclude)messages' ':(exclude)docs' \
@@ -125,11 +148,12 @@ jobs:
             head -n "$MAX_DIFF_LINES" recent.diff > recent.diff.capped
             mv recent.diff.capped recent.diff
             note="${note}, then truncated to ${MAX_DIFF_LINES} lines"
+            echo "truncated=true" >> "$GITHUB_OUTPUT"
           fi
 
           {
             echo "has_changes=true"
-            echo "range=$(git rev-parse --short "$base")..$(git rev-parse --short HEAD) (last 7 days)${note}"
+            echo "range=$(git rev-parse --short "$base")..$(git rev-parse --short HEAD)${note}"
           } >> "$GITHUB_OUTPUT"
           wc -l recent.diff
 
@@ -224,3 +248,9 @@ jobs:
             echo "Opened a new tracking issue"
           fi
           echo "::notice::Security scan ($SCOPE): $SUMMARY"
+
+      - name: Fail when the diff was cut
+        if: steps.changes.outputs.truncated == 'true'
+        run: |
+          echo "::error::The diff since the last scan was cut at ${MAX_DIFF_LINES} lines, so this run is not a starting point for the next one. Run this workflow with scope \"full\"."
+          exit 1
