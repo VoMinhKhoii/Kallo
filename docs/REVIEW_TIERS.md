@@ -29,17 +29,19 @@ there, with a test, when a new area starts producing fixes.
 
 ## The short loop for the low tier
 
-A low-tier change cannot reach a user: nothing in it ships in the app. It still gets
-a review, with fewer reviewers, so the Neon quota goes to the PRs that can break
-something.
+The low paths hold no product code, so a PR that is low by path gets a review with
+fewer reviewers, and the Neon quota goes to the PRs that can break the app. A visible
+change, such as a public docs page, still carries its screenshots.
 
-- Local: one bug round by one reviewer (`.claude/skills/kship/review.md`), and no
+- Local: one reviewer per bug round (`.claude/skills/kship/review.md`), and no
   structure or regression pass.
-- On the PR: Claude and Codex. Neon sits out.
-- A second round runs only when the first found a bug we fixed.
+- On the PR: Claude and Codex. Neon sits out, also as a stand-in for a reviewer that
+  cannot run.
+- Rounds continue as in every tier: another one runs while the last found a bug we
+  fixed.
 
-A PR that touches anything outside the low paths is medium or high and gets the full
-loop.
+The short loop goes by the tier from the paths. A fix-forward PR "reviewed as low"
+(below) changes what the owner reads, not who reviews it.
 
 ## Unattended merges
 

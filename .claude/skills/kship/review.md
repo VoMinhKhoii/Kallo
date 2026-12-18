@@ -12,9 +12,10 @@ scratchpad.
 | Neon (`agy`) | Claude + Astra | Claude | Claude + Codex + Neon | Claude |
 | Codex | Claude + Neon | Claude | Claude + Codex + Neon | Claude |
 
-**Low tier** (`docs/REVIEW_TIERS.md`): every local round has one reviewer, Astra, or Claude
-when Codex wrote the change. PR rounds are Claude + Codex. Neon sits out, and a second round
-runs only when the first found a bug we fixed.
+**Low tier by path** (`docs/REVIEW_TIERS.md`; a fix-forward PR "reviewed as low" keeps the
+table above): every local round has one reviewer, Astra, or Claude when Codex wrote the change.
+Astra does not sit out later rounds here. PR rounds are Claude + Codex. Neon never runs on this
+tier: when the round's reviewer cannot run, use the other of Astra and Claude.
 
 Any Codex run we start is `gpt-6.2-astra`, pinned in `astra-review.sh`. Never swap in Sol,
 Terra or an older Astra. `@codex review` on GitHub runs whatever model OpenAI sets, so report
