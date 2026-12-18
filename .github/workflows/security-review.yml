@@ -56,23 +56,10 @@ jobs:
             echo "::error::DEEPSEEK_API_KEY secret is not set. Add it under Settings -> Secrets and variables -> Actions."
             exit 1
           fi
-          status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
-            "${ANTHROPIC_BASE_URL}/v1/messages" \
-            -H "x-api-key: ${ANTHROPIC_AUTH_TOKEN}" \
-            -H "anthropic-version: 2023-06-01" \
-            -H "content-type: application/json" \
-            -d "{\"model\":\"${ANTHROPIC_MODEL}\",\"max_tokens\":1,\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}]}" || true)
-          case "$status" in
-            401|402|403)
-              echo "::error::DeepSeek answered HTTP ${status} (402 is an empty balance), so no security review ran on this PR."
-              exit 1
-              ;;
-          esac
 
       - uses: actions/checkout@v4
 
       - name: Scan PR diff
-        id: scan
         continue-on-error: true
         uses: anthropics/claude-code-security-review@0c6a49f1fa56a1d472575da86a94dbc1edb78eda # main
         with:
@@ -92,23 +79,9 @@ jobs:
           exclude-directories: node_modules,.next,public,data,messages,docs,.planning,.gsd,.tuturuuu,.agents
 
       - name: Fail when the scan did not run
-        env:
-          SCAN_OUTCOME: ${{ steps.scan.outcome }}
         run: |
-          found=0
-          for results in "${RUNNER_WORKSPACE%/*}"/_actions/anthropics/claude-code-security-review/*/claudecode/claudecode-results.json; do
-            [ -f "$results" ] || continue
-            found=1
-            if jq -e '.error' "$results" > /dev/null 2>&1; then
-              echo "::error::The security review did not run: $(jq -r '.error' "$results" | head -c 300 | tr '\n' ' ')"
-              exit 1
-            fi
-            if ! jq -e '.findings | type == "array"' "$results" > /dev/null 2>&1; then
-              echo "::error::The security review returned no findings list, so nothing was reviewed."
-              exit 1
-            fi
-          done
-          if [ "$found" = 0 ] && [ "$SCAN_OUTCOME" = "failure" ]; then
-            echo "::error::The security review action failed before it wrote any results."
+          if ! jq -e '(.error | not) and (.findings | type == "array")' claudecode-results.json > /dev/null 2>&1; then
+            reason=$(jq -r '.error // "the results hold no findings list"' claudecode-results.json 2> /dev/null || echo "the action wrote no results")
+            echo "::error::The security review did not run: $(printf '%s' "$reason" | head -c 300 | tr '\n' ' ')"
             exit 1
           fi
