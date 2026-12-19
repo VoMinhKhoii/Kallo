@@ -10,6 +10,9 @@ import {
 
 /** A save's outcome: done; refused as Premium (the paywall's to answer); or
  *  the `logging` message key saying why not. */
+export const SAVE_UNCONFIRMED = 'scan.saveUnconfirmed';
+export const SAVE_NOT_SENT = 'feedArea.saveError';
+
 export type ScanSaveResult =
   | { ok: true }
   | { ok: false; locked: true }
@@ -68,5 +71,5 @@ export async function saveScanFood({
   });
   return confirmed.success
     ? { ok: true }
-    : { ok: false, errorKey: 'barcodeError.server_error' };
+    : { ok: false, errorKey: SAVE_UNCONFIRMED };
 }

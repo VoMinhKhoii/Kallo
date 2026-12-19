@@ -174,12 +174,14 @@ class FakeManualApi extends ApiClient {
     this.failSaves = 0,
     this.saveGate,
     this.searchDelay = Duration.zero,
+    this.failSearches = 0,
   });
 
   final List<Map<String, Object?>> recents;
   int failSaves;
   Completer<void>? saveGate;
   final Duration searchDelay;
+  int failSearches;
   final List<String> queries = [];
   final List<String> gets = [];
   final List<(String, Object?)> posts = [];
@@ -192,6 +194,10 @@ class FakeManualApi extends ApiClient {
       queries.add(q);
       if (searchDelay > Duration.zero) await Future.delayed(searchDelay);
       if (q.contains('boom')) throw Exception('search failed');
+      if (failSearches > 0) {
+        failSearches--;
+        throw Exception('search failed');
+      }
       final results =
           q.isEmpty
               ? recents
@@ -209,6 +215,7 @@ class FakeManualApi extends ApiClient {
       return {'results': results} as T;
     }
     if (path.startsWith('/api/v1/meals/dates')) return <dynamic>[] as T;
+    if (path.startsWith('/api/v1/meals?')) return <dynamic>[] as T;
     return <String, dynamic>{} as T;
   }
 

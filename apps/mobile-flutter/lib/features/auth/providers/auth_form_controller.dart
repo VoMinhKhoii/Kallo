@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +16,7 @@ import 'provider_sign_in_outcome.dart';
 /// Which auth action is currently in flight. Lets the UI spin only the button
 /// that was tapped while still disabling the others — replacing the old single
 /// `busy` bool that made one tap spin every control.
-enum AuthAction { email, google, apple }
+enum AuthAction { email, resend, google, apple }
 
 /// Substring that identifies the `before_user_created` hook's duplicate-email
 /// rejection. Hard contract with the SQL hook's message — see
@@ -79,6 +81,7 @@ class AuthFormState {
     this.error,
     this.notice,
     this.pendingEmail,
+    this.codeRejected = false,
   });
 
   /// The in-flight action (email or Google), or `null` when idle.
@@ -94,11 +97,15 @@ class AuthFormState {
   /// state that replaces the email form.
   final String? pendingEmail;
 
+  final bool codeRejected;
+
   /// Any request in flight — disables inputs and the tab toggle.
   bool get busy => action != null;
 
   /// Whether the email submit is the in-flight action (drives its spinner).
   bool get emailBusy => action == AuthAction.email;
+
+  bool get resendBusy => action == AuthAction.resend;
 
   /// Whether Google is the in-flight action (drives the Google button spinner).
   bool get googleBusy => action == AuthAction.google;
@@ -122,6 +129,7 @@ class AuthFormState {
       notice: clearNotice ? null : (notice ?? this.notice),
       pendingEmail:
           clearPendingEmail ? null : (pendingEmail ?? this.pendingEmail),
+      codeRejected: !clearError && error == null && codeRejected,
     );
   }
 }
@@ -132,6 +140,7 @@ class AuthFormController extends StateNotifier<AuthFormState> {
   AuthFormController(this._ref) : super(const AuthFormState());
 
   final Ref _ref;
+  String? _queuedCode;
 
   GoTrueClient get _auth => SupabaseService.client.auth;
 
@@ -211,7 +220,12 @@ class AuthFormController extends StateNotifier<AuthFormState> {
           .verifyEmailCode(email: email, code: code);
       state = state.copyWith(clearAction: true);
     } on AuthException catch (e) {
-      state = state.copyWith(clearAction: true, error: authErrorMessage(e));
+      state = AuthFormState(
+        error: authErrorMessage(e),
+        pendingEmail: state.pendingEmail,
+        codeRejected:
+            e.code == 'otp_expired' || e.code == 'invalid_credentials',
+      );
     } catch (_) {
       state = state.copyWith(
         clearAction: true,
@@ -227,12 +241,13 @@ class AuthFormController extends StateNotifier<AuthFormState> {
     String? captchaToken,
   }) async {
     final email = state.pendingEmail;
-    if (email == null) return false;
+    if (email == null || state.busy) return false;
     state = state.copyWith(
-      action: AuthAction.email,
+      action: AuthAction.resend,
       clearError: true,
       clearNotice: true,
     );
+    var sent = false;
     try {
       await _ref
           .read(authControllerProvider)
@@ -242,16 +257,31 @@ class AuthFormController extends StateNotifier<AuthFormState> {
             captchaToken: captchaToken,
           );
       state = state.copyWith(clearAction: true, notice: tr('auth.code.resent'));
-      return true;
-    } on AuthException catch (e) {
-      state = state.copyWith(clearAction: true, error: authErrorMessage(e));
-    } catch (_) {
-      state = state.copyWith(
-        clearAction: true,
-        error: tr('auth.errors.generic'),
-      );
+      sent = true;
+    } catch (e) {
+      state = state.copyWith(clearAction: true, error: _resendError(e));
     }
-    return false;
+    final queued = _queuedCode;
+    _queuedCode = null;
+    if (queued != null) unawaited(verifyCode(queued));
+    return sent;
+  }
+
+  void requestVerify(String code) {
+    if (state.resendBusy) {
+      _queuedCode = code;
+      return;
+    }
+    unawaited(verifyCode(code));
+  }
+
+  static String _resendError(Object error) {
+    final failed = tr('auth.code.resendFailed');
+    if (error is! AuthException || error is AuthRetryableFetchException) {
+      return failed;
+    }
+    final message = authErrorMessage(error);
+    return message == tr('auth.errors.generic') ? failed : message;
   }
 
   /// Native Google sign-in — the credential flow is [runGoogleSignIn].
@@ -303,6 +333,7 @@ class AuthFormController extends StateNotifier<AuthFormState> {
 
   /// Clear any surfaced error/notice (e.g. when the user edits a field).
   void clearMessages() {
+    _queuedCode = null;
     if (state.error != null || state.notice != null) {
       state = state.copyWith(clearError: true, clearNotice: true);
     }

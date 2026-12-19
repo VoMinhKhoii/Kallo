@@ -1,9 +1,9 @@
 # The home-screen "Today" widget (iOS and Android)
 
 Small, medium and large, in English and Vietnamese. Design: direction "I · Dial row", approved
-2026-11-04. The app writes the day; a WidgetKit extension (iOS) or an `AppWidgetProvider`
-(Android, [below](#android)) draws it. There is no network call, no l10n and no business rule
-on either native side.
+2026-11-04. The app writes the day. A WidgetKit extension (iOS) or an `AppWidgetProvider`
+(Android, [below](#android)) draws it without contacting the server. Each includes English
+and Vietnamese text for the first render before a usable snapshot arrives.
 
 ## Data flow
 
@@ -23,20 +23,33 @@ signed-in user, locale ────┘   (lib/features/today_widget)       + Wid
   budget is spent only on real changes.
 - **Below the localizations, on purpose.** easy_localization's `tr()` returns the bare key above
   `MaterialApp`'s Localizations. Mounted in `main.dart`, the widget would print `dashboard.protein`.
-- **The snapshot** (`logic/today_widget_snapshot.dart` ↔ `TodayWidget/TodaySnapshot.swift`): the
-  local date, the locale the user chose in Kallo, targets, totals (rounded once, as the dials
-  round), `floors` for totals that left out a meal's unknown value (drawn `≥`), today's saved meals
-  oldest first (time in 24-hour `H:mm` in both languages, text capitalised as `MealBlock` does, kcal
-  through `fmtKcal`), and the dial wording with its `{placeholders}` still in place. Staged,
-  unconfirmed analyses are left out, as the dials leave them out.
-- **Calorie headline.** Snapshot v2 carries `showRemaining` from the app's `calorieFraming` rule.
+- **Snapshot v3.** The app sends the local date, locale, goals, rounded totals, saved meals
+  oldest first and localized copy with its `{placeholders}`. Meal times use 24-hour `H:mm`.
+  Staged analyses and account identifiers stay out of the payload. A missing, unreadable or
+  older snapshot draws dashes and an Open Kallo prompt in the phone's language.
+  Both earlier v2 formats lack part of the information needed to draw the dial.
+- **Calorie headline.** The snapshot carries `showRemaining` from the app's `calorieFraming` rule.
   Cutting shows kcal left, down to zero, with intake against target underneath. Bulking,
   maintenance and an unset goal show kcal eaten. The accent covers the remaining portion
   for cutting and the eaten portion otherwise. Both keep the over-target cap.
-  If a meal has unknown calories, intake is a lower bound (≥) and calories left an upper bound (≤).
-- **A new day.** The widget compares the snapshot's date with its own entry's date. A snapshot
-  from an earlier day renders as an empty day with the same targets and headline choice.
-  The app writes the new day the next time it is resumed.
+  With partial calories, intake is a lower bound (≥) and calories left an upper bound (≤).
+  When every calorie value is missing, the cutting arc stays empty.
+- **Switching accounts.** Until the new account has a profile and day, `waiting` replaces
+  the previous account's meals, totals and goals with an anonymous prompt. The app requests
+  a redraw immediately. The operating system schedules the redraw.
+- **Reopening offline.** The app keeps one private file named day.json in the today-widget
+  subdirectory of Application Support. It holds the account ID, goal, targets, meals, sync time and
+  refresh status. The app restores it only for a matching account and clears it on sign-out
+  or account change. The native widgets have no need to read this file.
+- **Failed refresh.** Keep today's numbers. The `staleAt` field gives the local time of the last
+  successful day read. A narrow card can shorten the label to the time. Redrawing or editing
+  a meal locally does not advance the clock. A new successful day read clears the label.
+- **Missing nutrition.** For each nutrient, `unknown` means no meal reported it. Show a dash
+  and keep the goal. A partial sum belongs in `floors` and shows ≥. A measured zero stays zero.
+- **Empty days and midnight.** Only a confirmed day without saved meals sets `empty` and shows
+  “No meals logged yet.” on large widgets. At midnight the widget keeps goals, resets totals,
+  meals, nutrition flags and the timestamp, and waits for confirmation of the new day. The
+  signed-out and waiting states survive the date change.
 - **Sign-out** writes the signed-out card: no targets, no totals, no meals. The widget still
   draws its dials, empty, with "—" for every number ("—g", "/—g", "—/— left"), and "Sign in to
   track" under the calorie dial (small, medium) or in the middle of the meal area (large), in the
@@ -80,8 +93,9 @@ last, the oldest dropped, with no "+N more" and no count. A tap opens Today, whi
 day. The rule is `MealFit.firstShown` (`ios/TodayWidget/Meals/MealFit.swift`), run for real by
 `test/ios/meal_fit_test.dart`.
 
-Themes follow the hour, not the app's Appearance (owner ruling, 2026-11-04): the light card 06:00–18:00, Aurora (with the
-board's two corner lights) otherwise. The timeline schedules entries at 06:00, 18:00 and
+The light card runs from 06:00 to 18:00 local time. Aurora runs overnight with two corner lights.
+Across all three sizes its unfilled gauge arcs use Aurora text at 23% opacity over the gradient.
+The timeline schedules entries at 06:00, 18:00 and
 midnight, so the theme, the date and the empty new day all change with the app closed. On iOS 26
 the system lifts the top of a dark widget a little on its own (measured +23 on #131114). That
 lift is not ours.
@@ -143,14 +157,10 @@ What differs from iOS, and why:
 - **Sizes come from the launcher**, not from three fixed families. The renderer picks the layout
   from the size it is given: under 250dp wide is the small card (calorie dial alone), 250dp tall
   adds the meals (large), otherwise medium. The large card sizes its dial row as a 170dp-tall
-  medium would. Launchers vary far more than iPhones do (2 to 5 cells across, rows of any
-  height, landscape), so the layout is searched, not assumed: the largest calorie radius, from
-  that size down to 20, whose row fits the card across and down. When no radius fits four dials
-  (a 3-cell widget in Vietnamese, a short landscape row), the calorie dial is drawn alone. A line
-  no radius can narrow enough (a long signed-out sentence on a 2-cell card) is ellipsized and the
-  arc keeps the largest size that fits; so are the date header and the large card's "Sign in to
-  track". A card shorter than the date over a radius-20 dial (112.5dp; a 2-row widget in landscape
-  on a short screen) is laid out at that height and drawn whole at a smaller scale.
+  medium would. The renderer tries smaller calorie radii down to 30dp to leave room for the
+  unit between the tips. If four dials cannot fit, it draws the calorie dial alone. It scales
+  the whole layout down on very short cards. A narrow header drops the weekday, then tries
+  a numeric date to make room for the last update time. Long prompts can end in an ellipsis.
 - **Orientation.** Portrait (narrowest width, tallest height) and landscape (widest, shortest)
   each get a bitmap drawn at their own size, so a rotated home screen never shows a stretched
   card.

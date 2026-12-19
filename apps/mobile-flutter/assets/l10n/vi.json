@@ -509,8 +509,8 @@
     },
     "errors": {
       "overviewTitle": "Tổng quan chưa tải được.",
-      "overview": "Hãy làm mới trang hoặc thử lại sau khi ghi thêm một bữa ăn.",
-      "overviewToast": "Không tải được dinh dưỡng",
+      "overview": "Hãy thử tải lại khoảng thời gian này.",
+      "refreshError": "Chưa thể cập nhật tổng quan này.",
       "retry": "Tải lại tổng quan",
       "candidatesError": "Chưa tải được gợi ý món ăn ngay lúc này."
     },
@@ -610,6 +610,14 @@
   "onboarding": {
     "stepOf": "Bước {current} / {total}",
     "saveError": "Không thể lưu bước này",
+    "loadError": {
+      "title": "Chưa thể tải phần thiết lập của bạn.",
+      "body": "Hãy thử lại để tiếp tục từ chỗ bạn đã dừng."
+    },
+    "setupSaveError": {
+      "title": "Chưa lưu được.",
+      "body": "Câu trả lời của bạn vẫn còn trên thiết bị này."
+    },
     "setup": {
       "title": "Đang thiết lập tài khoản của bạn",
       "subtitle": "Đang cá nhân hoá mục tiêu của bạn — chỉ mất một chút thôi.",
@@ -793,6 +801,7 @@
       "resend": "Gửi mã mới",
       "resendIn": "Gửi mã mới sau {seconds}s",
       "resent": "Đã gửi mã mới",
+      "resendFailed": "Chưa thể gửi mã mới.",
       "back": "Dùng email khác"
     },
     "welcome": {
@@ -806,8 +815,8 @@
       "accountExists": "Email này dùng cách đăng nhập khác",
       "generic": "Đã có lỗi xảy ra",
       "captcha": "Chưa xác nhận được bạn là người thật",
-      "tooSoon": "Đợi một phút rồi hãy yêu cầu mã mới nhé.",
-      "invalidCode": "Mã không đúng hoặc đã hết hạn — kiểm tra email mới nhất, hoặc gửi mã mới nhé."
+      "tooSoon": "Chờ một phút để nhận mã mới.",
+      "invalidCode": "Mã sai hoặc đã hết hạn."
     }
   },
   "landing": {
@@ -975,6 +984,7 @@
     "weekOf": "Tuần",
     "save": "Lưu",
     "saving": "Đang lưu…",
+    "refreshError": "Chưa thể cập nhật dữ liệu hôm nay.",
     "retry": "Thử lại",
     "todayLoading": "Đang tải bữa ăn hôm nay…",
     "todayLoadError": "Bữa ăn hôm nay chưa tải được, vui lòng thử lại.",
@@ -1066,7 +1076,14 @@
     "overTargetBy": "Vượt {over}/{target}",
     "remainingShort": "Còn lại",
     "loggedShort": "Đã ghi",
-    "loggedOverTarget": "{logged}/{target}"
+    "loggedOverTarget": "{logged}/{target}",
+    "widget": {
+      "open": "Mở Kallo",
+      "refresh": "Mở Kallo để cập nhật hôm nay.",
+      "lastUpdated": "Cập nhật lúc {time}",
+      "empty": "Chưa ghi bữa ăn nào.",
+      "goal": "Mục tiêu {target}"
+    }
   },
   "logging": {
     "title": "Bạn đã ăn gì?",
@@ -1170,6 +1187,7 @@
     "removeConfirmTitle": "Xoá bữa ăn này?",
     "removeConfirmDescription": "Bữa ăn sẽ biến mất khỏi nhật ký của bạn và bảng tin của vòng kết nối.",
     "mealRemoved": "Đã xoá bữa ăn",
+    "removeError": "Chưa thể xóa bữa ăn.",
     "undo": "Hoàn tác",
     "edit": "Sửa",
     "nutritionSummary": "Tóm tắt dinh dưỡng",
@@ -1266,8 +1284,16 @@
       }
     },
     "failedAttempt": {
-      "message": "Chưa đọc được món này. Ghi chú của bạn vẫn còn — thử lại nhé.",
-      "tryAgain": "Thử lại"
+      "message": "Chưa thể phân tích bữa ăn này.",
+      "cannotRetry": "Hãy mô tả lại bữa ăn.",
+      "tryAgain": "Thử lại",
+      "dailyLimit": {
+        "title": "Đã hết lượt AI hôm nay",
+        "body": "Ngày mai bạn có thể dùng AI tiếp. Ghi chú của bạn vẫn được giữ ở đây.",
+        "enterManually": "Nhập thủ công",
+        "keepNote": "Giữ ghi chú",
+        "card": "Đã hết lượt AI hôm nay. Ngày mai bạn có thể dùng AI tiếp."
+      }
     },
     "mealEntry": {
       "decreaseQuantity": "Giảm khối lượng {name}",
@@ -1285,11 +1311,12 @@
       "total": "Tổng",
       "shareWithFriends": "Gửi cho bạn bè",
       "logAgain": "Ghi lại",
-      "logAgainError": "Không ghi lại được",
-      "mealUpdated": "Đã cập nhật bữa ăn",
-      "updateError": "Không cập nhật được bữa ăn"
+      "logAgainError": "Chưa thể ghi lại bữa ăn này.",
+      "logAgainUnconfirmed": "Chưa thể xác nhận đã lưu.",
+      "mealUpdated": "Đã cập nhật bữa ăn"
     },
     "mealEdit": {
+      "saveUnconfirmed": "Chưa thể xác nhận đã lưu. Thay đổi của bạn vẫn còn đây.",
       "title": "Sửa bữa ăn",
       "save": "Lưu",
       "done": "Xong",
@@ -1348,6 +1375,8 @@
       },
       "addIngredient": "Thêm nguyên liệu",
       "save": "Lưu",
+      "saveUnconfirmed": "Chưa thể xác nhận đã lưu. Bữa ăn vẫn còn ở đây.",
+      "saveUnconfirmedToast": "Chưa thể xác nhận đã lưu.",
       "sheetTitle": "Thêm nguyên liệu",
       "searchPlaceholder": "Tìm món, vd. ức gà",
       "recent": "Gần đây",
@@ -1356,6 +1385,8 @@
       "noResults": "Không tìm thấy món nào",
       "searching": "Đang tìm...",
       "recentsHint": "Tìm món để thêm",
+      "searchError": "Chưa thể tìm món ăn.",
+      "recentsError": "Chưa thể tải các món gần đây.",
       "clearSearch": "Xoá tìm kiếm",
       "stateRaw": "Sống",
       "stateCooked": "Chín",
@@ -1384,7 +1415,7 @@
       "searching": "Đang tìm...",
       "noResults": "Không tìm thấy món nào",
       "noHistory": "Chưa có món nào trong lịch sử",
-      "searchFailed": "Không tải được danh sách món",
+      "searchFailed": "Không tải được các bữa ăn trước.",
       "closePicker": "Đóng",
       "stagedFull": "Tối đa {max} món mỗi lần"
     },
@@ -1417,6 +1448,7 @@
       "lookingUp": "Đang tra cứu",
       "lookUp": "Tra cứu",
       "lookupFailedTitle": "Không tra cứu được",
+      "lookupFailedTyped": "Chưa thể tra cứu mã vạch này.",
       "macronutrients": "Dinh dưỡng đa lượng",
       "missingValues": "Hãy nhập tên, calo, đạm, carb và béo trước.",
       "modeBarcode": "Mã vạch",
@@ -1433,6 +1465,7 @@
       },
       "requiredToSave": "Bắt buộc để lưu",
       "save": "Lưu",
+      "saveUnconfirmed": "Chưa thể xác nhận đã lưu. Lượt quét vẫn còn ở đây.",
       "servingWord": {
         "one": "khẩu phần",
         "other": "khẩu phần"
@@ -1443,6 +1476,8 @@
       "portionPack": "Cả gói",
       "portionServing": "Khẩu phần",
       "reading": "Đang đọc ảnh",
+      "readFailedBody": "Thử lại với chính ảnh này.",
+      "readFailedTitle": "Chưa thể đọc ảnh",
       "retake": "Chụp lại",
       "scanAgain": "Quét lại",
       "scanBarcode": "Quét mã vạch",
@@ -1535,6 +1570,7 @@
         "serverError": "Không thể quét bảng dinh dưỡng. Vui lòng thử lại sau.",
         "featureLocked": "Quét bảng dinh dưỡng là tính năng Premium. Nâng cấp Premium để dùng.",
         "permissionDenied": "Chưa cấp quyền camera và ảnh. Hãy bật cho Kallo trong phần cài đặt của điện thoại, hoặc nhập số bằng tay.",
+        "cameraUnavailable": "Chưa thể mở camera.\nHãy chọn ảnh từ thư viện.",
         "imageTooLarge": "Ảnh này quá lớn để gửi. Hãy chụp lại, ảnh mới sẽ được tự động thu nhỏ.",
         "aiConsentRequired": "Kallo dùng Claude hoặc Google Gemini để đọc ảnh bạn quét. Hãy cho phép phân tích bằng AI để quét."
       }
@@ -1555,7 +1591,12 @@
       "privacyLink": "Tìm hiểu thêm",
       "continue": "Cho phép",
       "notNow": "Để sau",
-      "error": "Không thể lưu lựa chọn"
+      "error": "Không thể lưu lựa chọn.",
+      "updated": "Thông báo này đã được cập nhật để bổ sung Claude.",
+      "noteKept": "Chưa thể xác nhận quyền dùng AI. Ghi chú của bạn vẫn ở đây.",
+      "accessUnconfirmed": "Chưa thể xác nhận quyền dùng AI",
+      "photoKept": "Ảnh của bạn vẫn ở đây.",
+      "review": "Xem lại quyền dùng AI"
     },
     "autoShare": {
       "title": "Tự động chia sẻ bữa ăn với vòng kết nối?",
@@ -1572,12 +1613,20 @@
       "createGroup": "Tạo nhóm",
       "friendsEmptyTitle": "Chưa có bữa ăn được chia sẻ",
       "friendsNoMealToday": "Chưa có người bạn nào chia sẻ bữa ăn.",
-      "groupNoActivity": "Chưa có gì được chia sẻ trong {name}."
+      "groupNoActivity": "Chưa có gì được chia sẻ trong {name}.",
+      "groupNoActivityUnnamed": "Chưa có gì được chia sẻ trong nhóm này.",
+      "groupGone": "Nhóm này không còn nữa.",
+      "backToCircle": "Về Vòng kết nối"
     },
     "friendsLoadError": "Không tải được danh sách bạn bè.",
+    "circleLimit": {
+      "memberNamed": "{name} đã đạt giới hạn nhóm. Bỏ chọn người này để tiếp tục.",
+      "memberGeneric": "Một người bạn chọn đã đạt giới hạn nhóm. Hãy đổi lựa chọn để tiếp tục."
+    },
     "switcher": {
       "all": "Tất cả",
       "label": "Chế độ xem vòng kết nối",
+      "loadError": "Không tải được nhóm.",
       "retry": "Thử lại",
       "viewGroup": "Xem nhóm",
       "openGroupHint": "Chạm lần nữa để xem nhóm",
@@ -1591,6 +1640,8 @@
       "replyPlaceholder": "Trả lời…",
       "replyTo": "Trả lời {name}…",
       "replyError": "Không thể gửi trả lời",
+      "replyUnconfirmed": "Chưa xác nhận được câu trả lời. Hãy gửi lại.",
+      "replyCount": "{count} trên {max} ký tự",
       "openThread": "Mở chủ đề",
       "threadTitle": "Trả lời",
       "chooseThread": "Chọn một bài để xem các phản hồi.",
@@ -1601,6 +1652,7 @@
       "portion": "{portion} phần",
       "logCopy": "Ăn theo",
       "logSuccess": "Đã thêm vào nhật ký hôm nay",
+      "logSuccessOn": "Đã thêm vào ngày {date}",
       "logError": "Không thể thêm bữa ăn này",
       "leave": "Rời nhóm",
       "leaveTitle": "Rời nhóm này?",
@@ -1649,6 +1701,7 @@
     "wall": {
       "loading": "Đang tải vòng kết nối của bạn",
       "loadingMore": "Đang tải các ngày trước…",
+      "loadMoreError": "Chưa thể tải các bữa ăn trước đó.",
       "todayLabel": "Hôm nay",
       "yesterdayLabel": "Hôm qua",
       "na": "Không có",
@@ -1689,14 +1742,12 @@
       "emptyBody": "Thêm một người bạn để có thể chia sẻ bữa ăn với họ.",
       "addFriends": "Thêm bạn bè",
       "loadingFriends": "Đang tải danh sách bạn bè…",
-      "copySuccess": {
-        "one": "Đã gửi cho {count} người bạn",
-        "other": "Đã gửi cho {count} người bạn"
+      "sharing": {
+        "one": "Đang chia sẻ với {count} bạn…",
+        "other": "Đang chia sẻ với {count} bạn…"
       },
-      "splitSuccess": {
-        "one": "Đã chia phần với {count} bạn",
-        "other": "Đã chia phần với {count} bạn"
-      },
+      "rosterError": "Không kiểm tra được danh sách bạn bè.",
+      "noLongerFriend": "{name} không còn trong vòng kết nối của bạn. Hãy bỏ họ ra để chia sẻ.",
       "error": "Không thể chia sẻ bữa ăn",
       "cheatWholeOnly": "Bữa xả được gửi nguyên phần — người nhận sẽ tự chọn mức."
     },
@@ -1710,7 +1761,10 @@
       "dismiss": "Bỏ qua",
       "accepted": "Đã thêm vào nhật ký",
       "error": "Chưa thực hiện được",
-      "loadError": "Không tải được lời mời. Chạm để thử lại.",
+      "loadError": "Không tải được lời mời bữa ăn.",
+      "gone": "Lời mời này không còn nữa.",
+      "requestedGone": "Lời mời bạn vừa mở không còn nữa.",
+      "others": "Lời mời bữa ăn khác",
       "acceptShort": "Nhận",
       "yourShare": "Bạn {percent}%",
       "restShare": "Đã chia {percent}%",
@@ -1737,12 +1791,13 @@
       "hint": "Bất kỳ ai có liên kết này đều có thể kết nối với bạn.",
       "copy": "Sao chép",
       "linkCopied": "Đã sao chép liên kết",
+      "copyFailed": "Không sao chép được. Hãy chạm và giữ liên kết để chọn.",
       "editTitle": "Chỉnh sửa liên kết",
       "editHint": "3–20 ký tự: chữ thường, số, gạch dưới.",
       "save": "Lưu",
       "cancel": "Huỷ",
       "endSaved": "Đã cập nhật liên kết",
-      "endTaken": "Liên kết này đã được dùng",
+      "endTaken": "Liên kết này đã được dùng. Hãy thử một liên kết khác.",
       "endInvalid": "Liên kết không hợp lệ",
       "endError": "Không thể cập nhật liên kết",
       "appearTitle": "Bạn hiện ra thế nào",
@@ -1753,7 +1808,8 @@
       "appearError": "Không thể cập nhật tên của bạn",
       "appearFallback": "Đặt tên hiển thị",
       "shareLink": "Chia sẻ liên kết",
-      "shareError": "Không thể chia sẻ liên kết."
+      "shareError": "Không thể chia sẻ liên kết.",
+      "loadError": "Không tải được liên kết mời."
     },
     "circle": {
       "title": "Vòng kết nối ({count})",
@@ -1855,7 +1911,7 @@
       "disconnectConfirmTitle": "Huỷ liên kết phương thức đăng nhập này?",
       "linkError": "Không thể liên kết tài khoản",
       "unlinkError": "Không thể huỷ liên kết tài khoản",
-      "loadError": "Không tải được cách đăng nhập",
+      "loadError": "Không tải được cách đăng nhập.",
       "signOut": "Đăng xuất",
       "signOutConfirmTitle": "Đăng xuất khỏi Kallo?",
       "delete": "Xoá tài khoản",
@@ -1868,7 +1924,9 @@
       "deleteConfirmLabel": "Nhập {word} để xác nhận",
       "deleteConfirmWord": "XOA",
       "deleteConfirmAction": "Xoá tài khoản của tôi",
-      "deleteError": "Không thể xoá tài khoản"
+      "deleteError": "Không thể xoá tài khoản",
+      "deleteUnconfirmed": "Chưa thể xác nhận việc xoá tài khoản. Hãy kiểm tra tài khoản trước khi thử lại.",
+      "deleteUnverified": "Chưa kiểm tra được tài khoản nên chưa xoá gì. Hãy thử lại."
     },
     "profile": "Hồ sơ",
     "preferences": "Tùy chỉnh",
@@ -1881,7 +1939,13 @@
     "languageHint": "Thay đổi ngôn ngữ ứng dụng",
     "sharing": {
       "autoShareLabel": "Tự động chia sẻ với vòng kết nối",
-      "error": "Không thể cập nhật chia sẻ"
+      "error": "Không thể cập nhật chia sẻ",
+      "turningOff": "Đang tắt…",
+      "turningOn": "Đang bật…",
+      "stillOn": "Chưa thể tắt. Bữa ăn mới vẫn được chia sẻ.",
+      "stillOff": "Chưa thể bật. Bữa ăn mới vẫn ở chế độ riêng tư.",
+      "unknown": "Chưa kiểm tra được cài đặt này.\nBữa ăn mới có thể được chia sẻ.",
+      "checkAgain": "Kiểm tra lại"
     },
     "sidebar": {
       "title": "Cài đặt",
@@ -1921,14 +1985,18 @@
       },
       "addScreenshot": "Thêm ảnh chụp màn hình",
       "removeScreenshot": "Bỏ ảnh chụp màn hình",
-      "screenshotTooLarge": "Ảnh vượt quá 5 MB. Vui lòng chọn ảnh nhỏ hơn.",
+      "screenshotTooLarge": "Chưa đính kèm ảnh. Chọn ảnh tối đa 5 MB.",
+      "uploadError": "Không tải ảnh lên được. Hãy thử lại hoặc bỏ ảnh.",
       "photoPermission": "Hãy bật quyền ảnh trong Cài đặt",
       "submit": "Gửi góp ý",
+      "submitWithoutScreenshot": "Gửi không kèm ảnh",
       "successTitle": "Cảm ơn — chúng tôi đã nhận được",
       "successBody": "Góp ý của bạn đã đến đội ngũ. Chúng tôi đọc từng góp ý một.",
       "done": "Xong",
       "sendAnother": "Gửi thêm góp ý",
-      "error": "Không thể gửi góp ý. Vui lòng thử lại."
+      "error": "Không thể gửi góp ý. Vui lòng thử lại.",
+      "unconfirmedError": "Chưa xác nhận được góp ý đã gửi. Bản nháp vẫn ở đây.",
+      "rateLimitError": "Bạn đã đạt giới hạn góp ý trong một giờ. Hãy thử lại sau."
     },
     "about": {
       "title": "Giới thiệu",
@@ -1953,7 +2021,9 @@
       "nameError": "Không thể cập nhật tên",
       "nameRequired": "Hãy nhập tên",
       "linkWarning": "Đổi tên sẽ đổi liên kết mời — liên kết cũ sẽ không dùng được nữa.",
-      "avatarEdit": "Sửa ảnh"
+      "avatarEdit": "Sửa ảnh",
+      "loadError": "Chưa thể tải hồ sơ.",
+      "nameSaveFailed": "Chưa thể lưu tên. Hãy thử lại."
     },
     "subscription": {
       "groupLabel": "Gói đăng ký",
@@ -1964,7 +2034,9 @@
       "statusPremiumCancelled": "Premium · kết thúc {date}",
       "statusLifetime": "Premium · trọn đời",
       "manage": "Quản lý gói đăng ký",
-      "restore": "Khôi phục giao dịch"
+      "restore": "Khôi phục giao dịch",
+      "loadError": "Chưa tải được gói. Chạm để thử lại.",
+      "checking": "Đang kiểm tra gói đăng ký…"
     },
     "groups": {
       "nutritionProfile": "Hồ sơ dinh dưỡng"
@@ -1972,7 +2044,10 @@
     "aiConsent": {
       "label": "Phân tích bữa ăn bằng AI",
       "subline": "Dùng Claude và Google Gemini",
-      "error": "Không thể cập nhật tùy chọn AI"
+      "turningOff": "Đang tắt…",
+      "stillOn": "Chưa thể tắt. Phân tích bằng AI vẫn đang bật.",
+      "unknown": "Chưa kiểm tra được cài đặt này.\nPhân tích bằng AI đang tạm dừng.",
+      "checkAgain": "Kiểm tra lại"
     },
     "me": {
       "friends": {
@@ -2019,6 +2094,24 @@
     }
   },
   "paywall": {
+    "checkingPlan": "Đang kiểm tra gói của bạn…",
+    "pricesFailed": "Chưa thể tải giá gói.",
+    "status": {
+      "checkPlan": "Kiểm tra gói",
+      "checkAgain": "Kiểm tra lại",
+      "unconfirmed": {
+        "title": "Chưa thể xác nhận giao dịch",
+        "body": "Kết nối bị gián đoạn. Hãy kiểm tra gói trước khi thử mua lại."
+      },
+      "paymentPending": {
+        "title": "Đang chờ thanh toán",
+        "body": "Cửa hàng chưa xác nhận thanh toán. Bạn có thể đóng màn hình này và kiểm tra sau."
+      },
+      "activating": {
+        "title": "Đang kích hoạt Premium",
+        "body": "Cửa hàng đã xác nhận giao dịch. Kallo vẫn đang cập nhật quyền truy cập Premium."
+      }
+    },
     "upsellEyebrow": "Kallo Premium",
     "upsellTitle": "Mô tả bữa ăn, biết ngay dinh dưỡng",
     "upsellBody": "Phân tích bữa ăn bằng AI đọc ra món ăn, khẩu phần, calo và macro từ chính lời bạn mô tả, bằng tiếng Việt hay tiếng Anh.",
@@ -2039,7 +2132,6 @@
     "restoreAccountConflict": "Giao dịch thuộc tài khoản khác",
     "restoreError": "Không khôi phục được giao dịch",
     "restoreNothing": "Không có giao dịch để khôi phục",
-    "verifying": "Đang xác nhận giao dịch…",
     "verifyPending": "Đã thanh toán, đang mở Premium",
     "bestValue": "Đáng giá nhất",
     "perMonth": "/tháng",

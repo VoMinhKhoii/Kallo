@@ -26,8 +26,10 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../models/http/api_error.dart';
 import '../../../models/social/circle.dart';
 import '../logic/find_share_entry.dart';
+import 'feed_access/readable_feed.dart';
 import 'feed_providers.dart';
 import 'local_blocks.dart';
 import 'share_entry_provider.dart';
@@ -95,7 +97,9 @@ class ThreadMissing extends ThreadNotReady {
 
 /// The feed failed and has no cached value to fall back on.
 class ThreadFailed extends ThreadNotReady {
-  const ThreadFailed();
+  const ThreadFailed({this.signedOut = false});
+
+  final bool signedOut;
 }
 
 /// One post for the thread page, out of the two sources this library's doc
@@ -109,51 +113,39 @@ final threadEntryProvider = Provider.autoDispose.family<ThreadView, ThreadRef>((
   ref,
   key,
 ) {
-  final view = _threadView(ref, key);
-  if (view is ThreadReady) {
-    final blocks = ref.watch(localBlocksProvider);
-    if (blocks.hides(view.entry.friend.userId, view.entry)) {
-      return const ThreadMissing();
-    }
-  }
-  return view;
-});
-
-ThreadView _threadView(Ref ref, ThreadRef key) {
+  final blocks = ref.watch(localBlocksProvider);
   final fromFeed = ref.watch(
-    sharedMealFeedProvider(key.scope).select((feed) {
-      final entry = findShareEntry(feed.valueOrNull?.entries, key.shareId);
-      // The entry FIRST, then the async flags. A pull-to-refresh puts the feed
-      // into AsyncLoading while it keeps its previous value, and a failed
-      // refresh keeps that value beside an error — in both the post is still
-      // on screen and has to stay there. Reporting `missing` during a refresh
-      // window would flash the gone state at someone mid-read.
-      if (entry != null) return ThreadReady(entry);
-      if (feed.isLoading) return const ThreadLoading();
-      if (feed.hasError) return const ThreadFailed();
-      return const ThreadMissing();
-    }),
+    readableFeedProvider(key.scope).select(
+      (feed) => _threadFrom(
+        feed,
+        findShareEntry(feed.valueOrNull?.entries, key.shareId),
+        blocks,
+      ),
+    ),
   );
-  // Missing is the ONLY state that earns a fetch: the feed has settled, with a
-  // value, and this share is not in it. Loading and failed are the feed's own
-  // answers about itself and belong to the feed — a fetch fired underneath a
-  // still-loading feed would race it for a post it is about to deliver.
-  if (fromFeed is! ThreadMissing) return fromFeed;
+  if (fromFeed != null) return fromFeed;
 
   final fetched = ref.watch(sharedMealEntryProvider(key.shareId));
-  // The value FIRST here too, for the same reason as above: a successful reply
-  // invalidates this provider to pick up the server's `repliesTotal`, and
-  // AsyncLoading keeps the entry it had. Reading the flag first would drop the
-  // page back to the skeleton for a frame — taking the composer, and any draft
-  // in it, with it.
-  if (fetched.hasValue) {
-    final entry = fetched.valueOrNull;
-    // Null is the server's 404: deleted, or not this viewer's to see. Both are
-    // the gone state — the endpoint keeps them indistinguishable on purpose,
-    // so it cannot be used to ask whether a share exists.
-    return entry == null ? const ThreadMissing() : ThreadReady(entry);
+  return _threadFrom(fetched, fetched.valueOrNull, blocks) ??
+      const ThreadMissing();
+});
+
+ThreadView? _threadFrom(
+  AsyncValue<Object?> source,
+  CircleFeedEntry? entry,
+  LocalBlocks blocks,
+) {
+  if (entry != null && blocks.hides(entry.friend.userId, entry)) {
+    return const ThreadMissing();
   }
-  return fetched.isLoading ? const ThreadLoading() : const ThreadFailed();
+  final error = source.error;
+  if (source.hasError && error is ApiError) {
+    if (error.status == 401) return const ThreadFailed(signedOut: true);
+    if (error.status == 403 || error.status == 404) return null;
+  }
+  if (source.isLoading) return const ThreadLoading();
+  if (source.hasError) return const ThreadFailed();
+  return entry == null ? null : ThreadReady(entry);
 }
 
 /// Refetch the post, from whichever of this library's two sources the page is
@@ -171,16 +163,6 @@ ThreadView _threadView(Ref ref, ThreadRef key) {
 /// is an exact test for "this page is reading the fallback", and the two arms
 /// below are the two sources rather than an optimisation.
 ///
-/// Refreshing the feed as WELL would be actively wrong for a fallback post.
-/// The feed does not carry it, so `findShareEntry` returns null and
-/// [threadEntryProvider] answers `ThreadLoading` from the feed's own flag —
-/// before it ever reaches the fallback still holding the post. The page drops
-/// to the skeleton, which unmounts `ThreadComposer` and disposes the controller
-/// with the user's draft in it. That is the same loss the `hasValue`-first
-/// check above is written to prevent, arriving by the one door it does not
-/// cover, and a pull-to-refresh on a notification-opened post is how you meet
-/// it (found in review, 2026-09-22; pinned by the fallback test).
-///
 /// The feed keeps its own pull-to-refresh on the Circle tab, which is where
 /// refreshing the feed belongs.
 ///
@@ -191,9 +173,6 @@ ThreadView _threadView(Ref ref, ThreadRef key) {
 /// longer a draft-loss bug: `circle_thread_screen.dart` holds the post it has
 /// already shown across a transient `ThreadLoading`, so the refetch happens
 /// underneath a page that never goes blank.
-///
-/// `invalidate` keeps the provider's previous value under the new
-/// `AsyncLoading`, so the post stays on screen and the composer stays mounted.
 Future<void> refreshThread(WidgetRef ref, ThreadRef key) async {
   final byId = sharedMealEntryProvider(key.shareId);
   final feed = sharedMealFeedProvider(key.scope);

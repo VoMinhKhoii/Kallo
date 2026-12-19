@@ -117,5 +117,14 @@ void main() {
     );
     // The source line still holds the bottom edge of the page.
     expect(source.bottom, moreOrLessEquals(viewport.height, epsilon: 1));
+
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.padding = const FakeViewPadding(top: 20, bottom: 96);
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloButton).hitTestable(), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.byType(SourceAttribution)).dy,
+      lessThanOrEqualTo(568 - 96),
+    );
   });
 }

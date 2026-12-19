@@ -10,6 +10,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../models/http/access_loss.dart';
 import '../../data/dashboard_providers.dart';
 import '../../data/logging_day.dart';
 import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
@@ -58,10 +59,11 @@ class TodaySection extends ConsumerWidget {
     // of the dashboard); any other day fetches its own slice so browsing never
     // refetches the 90d heatmap + profile + weight bundle.
     final provider =
-        isToday ? loggingDayProvider(args) : dashboardDayProvider(args);
+        isToday ? shownDayProvider(args) : dashboardDayProvider(args);
     final async = ref.watch(provider);
     return async.when(
-      // A weigh-in invalidates the bundle, so loggingDayProvider goes
+      skipError: !isAccessLoss(async.error),
+      // A weigh-in invalidates the bundle, so shownDayProvider goes
       // isReloading and .when would flash the whole Today card back to its
       // skeleton — skipLoadingOnReload only defaults true on refresh.
       skipLoadingOnReload: true,
@@ -74,7 +76,10 @@ class TodaySection extends ConsumerWidget {
           (_, __) => SectionState(
             message: tr('dashboard.todayLoadError'),
             actionLabel: tr('dashboard.retry'),
-            onAction: () => ref.invalidate(provider),
+            onAction:
+                () => ref.invalidate(
+                  isToday ? dashboardBundleProvider(args) : provider,
+                ),
           ),
       data: (day) => _Dock(day: day, targets: targets, dateLabel: dateLabel),
     );

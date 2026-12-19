@@ -42,6 +42,7 @@ final _session = Session(
     userMetadata: {},
     aud: 'authenticated',
     createdAt: '2026-07-28T00:00:00.000Z',
+    lastSignInAt: '2026-08-28T00:00:00.000Z',
   ),
 );
 

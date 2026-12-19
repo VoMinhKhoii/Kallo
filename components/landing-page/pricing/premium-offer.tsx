@@ -8,6 +8,7 @@ import { usePricingCheckout } from './checkout/checkout-context';
 import { useLivePrices } from './checkout/use-live-prices';
 import { PremiumCta } from './premium-cta';
 import { PremiumPrice } from './premium-price';
+import { PremiumPriceMissing } from './premium-price-missing';
 
 /**
  * Premium's price row and button row — two subgrid children, so it returns a
@@ -43,29 +44,38 @@ export function PremiumOffer({
   });
 
   const state = checkout.premiumCta(period);
+  const retrying = checkout.lookup?.retrying ?? false;
+  const failed = state === 'failed' || (retrying && state === 'loading');
+  const missing = failed || state === 'loading';
   const label =
     state === 'current'
       ? t('currentPlan')
-      : display.intro
+      : display.intro && !missing
         ? t(`${base}.cta`, { intro: display.intro.price })
         : t(`${base}.ctaNoIntro`);
 
   const note =
-    state === 'closed'
-      ? tBilling('premium.purchasesUnavailable')
-      : state === 'failed'
-        ? tBilling('paywall.unavailable')
-        : null;
+    state === 'closed' ? tBilling('premium.purchasesUnavailable') : null;
 
   return (
     <>
-      <PremiumPrice period={period} display={display} />
-      <div className="mt-8">
+      {missing ? (
+        <PremiumPriceMissing
+          failed={failed}
+          retrying={retrying}
+          onRetry={() => checkout.lookup?.retry()}
+        />
+      ) : (
+        <PremiumPrice period={period} display={display} />
+      )}
+      <div>
         <PremiumCta
           label={label}
-          savePercent={state === 'current' ? null : display.savePercent}
+          savePercent={
+            state === 'current' || missing ? null : display.savePercent
+          }
           disabled={state === 'sign-up' ? !AUTH_CTAS_LIVE : state !== 'buy'}
-          busy={state === 'loading' || (state === 'buy' && checkout.purchasing)}
+          busy={state === 'buy' && checkout.purchasing}
           onClick={() => {
             if (state === 'sign-up') onSignUp();
             else if (state === 'buy') checkout.buy(period);

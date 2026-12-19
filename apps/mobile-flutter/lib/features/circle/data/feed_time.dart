@@ -108,3 +108,20 @@ List<({DateTime date, List<CircleFeedEntry> entries})> groupEntriesByDay(
   }
   return days;
 }
+
+String? loggedDayLabel(
+  String? loggedAt, {
+  DateTime? now,
+  required String locale,
+}) {
+  final value = loggedAt == null ? null : DateTime.tryParse(loggedAt);
+  if (value == null) return null;
+  final local = value.toLocal();
+  final current = (now ?? DateTime.now()).toLocal();
+  if (threadDayKey(local) == threadDayKey(current)) return null;
+  final formatter =
+      local.year == current.year
+          ? DateFormat.MMMd(locale)
+          : DateFormat.yMMMd(locale);
+  return formatter.format(local);
+}

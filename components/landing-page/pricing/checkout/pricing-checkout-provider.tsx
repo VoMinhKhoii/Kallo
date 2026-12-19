@@ -2,11 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PaywallStatusKind } from '@/components/billing/activation/paywall-status';
 import { useEntitlements } from '@/hooks/billing/use-entitlements';
 import { usePaywallOfferings } from '@/hooks/billing/use-paywall-offerings';
 import { usePaywallPurchase } from '@/hooks/billing/use-paywall-purchase';
 import { useResetOnReveal } from '@/hooks/ui/use-reset-on-reveal';
+import type { CheckoutOutcome } from '@/lib/domain/billing/activation/activation-pending';
 import { hasPaidPremium } from '@/lib/domain/billing/entitlements-client';
 import {
   freeCtaState,
@@ -51,7 +53,9 @@ export function PricingCheckoutProvider({
 
   const entitlements = useEntitlements(userId);
   const data = entitlements.data;
-  const purchase = usePaywallPurchase(userId ?? '');
+  const purchase = usePaywallPurchase(userId ?? '', {
+    paid: hasPaidPremium(data),
+  });
   // The page stays alive under <Activity>: a finished checkout's receipt is
   // cleared when the page is shown again, while unresolved state (payment
   // pending) survives. Account changes are handled inside the hook, which
@@ -98,17 +102,34 @@ export function PricingCheckoutProvider({
     [userId, data, entitlements.isError, offerings, packages]
   );
 
+  const [retrying, setRetrying] = useState(false);
+  const retryingNow = useRef(false);
+  const entitlementsFailed = entitlements.isError;
+  const { refetch: refetchEntitlements } = entitlements;
+  const { refetch: refetchOfferings } = offerings;
+  const retryLookup = useCallback(() => {
+    if (retryingNow.current) return;
+    retryingNow.current = true;
+    setRetrying(true);
+    const read = entitlementsFailed
+      ? refetchEntitlements({ cancelRefetch: false })
+      : refetchOfferings({ cancelRefetch: false });
+    void read.finally(() => {
+      retryingNow.current = false;
+      setRetrying(false);
+    });
+  }, [entitlementsFailed, refetchEntitlements, refetchOfferings]);
+
   const from = visitor?.from ?? null;
-  const { activationPending, checkingActivation, confirmActivation } = purchase;
+  const { checking, check } = purchase;
+  const statusKind = checkoutStatusKind(purchase.succeeded, purchase.outcome);
   const onStatusAction = useCallback(() => {
-    if (activationPending) {
-      void confirmActivation();
+    if (statusKind === 'active') {
+      router.push(from ?? `/${locale}/dashboard`);
       return;
     }
-    router.push(from ?? `/${locale}/dashboard`);
-  }, [activationPending, confirmActivation, router, from, locale]);
-
-  const showStatus = purchase.succeeded || activationPending;
+    void check();
+  }, [statusKind, check, router, from, locale]);
   const resolved = visitor !== null;
   const live = useMemo<LivePrices>(() => {
     if (!resolved) return { source: 'none' };
@@ -121,10 +142,11 @@ export function PricingCheckoutProvider({
       premiumCta,
       purchasing: purchase.purchasing,
       buy,
-      status: showStatus
-        ? { activationPending, checkingActivation, onAction: onStatusAction }
+      status: statusKind
+        ? { kind: statusKind, checking, onAction: onStatusAction }
         : null,
       live,
+      lookup: userId === null ? null : { retry: retryLookup, retrying },
     }),
     [
       userId,
@@ -132,11 +154,12 @@ export function PricingCheckoutProvider({
       premiumCta,
       purchase.purchasing,
       buy,
-      showStatus,
-      activationPending,
-      checkingActivation,
+      statusKind,
+      checking,
       onStatusAction,
       live,
+      retryLookup,
+      retrying,
     ]
   );
 
@@ -150,4 +173,13 @@ export function PricingCheckoutProvider({
       <PricingCheckoutContext value={value}>{children}</PricingCheckoutContext>
     </PricingRequestContext>
   );
+}
+
+function checkoutStatusKind(
+  succeeded: boolean,
+  outcome: CheckoutOutcome | null
+): PaywallStatusKind | null {
+  if (succeeded) return 'active';
+  if (outcome === 'confirmed') return 'activating';
+  return outcome;
 }

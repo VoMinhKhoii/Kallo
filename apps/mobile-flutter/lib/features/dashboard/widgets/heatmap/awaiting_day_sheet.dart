@@ -108,9 +108,11 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
     final cell = widget.cell;
     final calories = formatCount((cell.calories ?? 0).round(), locale);
     final isToday = cell.date == widget.args.date;
-    final day = ref.watch(
-      dashboardDayProvider((userId: widget.args.userId, date: cell.date)),
-    );
+    final dayQuery = dashboardDayProvider((
+      userId: widget.args.userId,
+      date: cell.date,
+    ));
+    final day = ref.watch(dayQuery);
     final title = DateFormat.MMMMEEEEd(
       locale,
     ).format(DateTime.parse(cell.date));
@@ -150,7 +152,10 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
                         ),
                     style: dashMeta(color: kInkMuted),
                   ),
-                  AwaitingDayMealsBody(day: day),
+                  AwaitingDayMealsBody(
+                    day: day,
+                    onRetry: () => ref.invalidate(dayQuery),
+                  ),
                 ],
               ),
             ),

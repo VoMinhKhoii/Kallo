@@ -59,5 +59,6 @@ export function usePaywallOfferings({
     packages,
     isPending: offeringsQuery.isPending,
     isError: offeringsQuery.isError,
+    refetch: offeringsQuery.refetch,
   };
 }

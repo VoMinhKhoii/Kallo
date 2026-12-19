@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../services/billing/entitlements_provider.dart';
 import '../../../shared/widgets/chrome/page_header.dart';
+import '../../../shared/widgets/feedback/adjacent_retry.dart';
 import '../../../shared/widgets/list/grouped_list_card.dart';
 import '../../../shared/widgets/list/list_row.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
@@ -15,6 +16,7 @@ import '../../../shared/widgets/icons/lucide_bell.dart';
 import '../../../shell/window/window_layout.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_theme.dart';
+import '../../circle/data/circle_providers.dart';
 import '../../circle/screens/circle_manage_screen.dart';
 import '../../onboarding/data/profile_row.dart';
 import '../../onboarding/providers/onboarding_providers.dart'
@@ -22,9 +24,11 @@ import '../../onboarding/providers/onboarding_providers.dart'
 import '../../onboarding/widgets/onboarding_dialog.dart';
 import '../../onboarding/widgets/onboarding_nudge.dart';
 import '../../privacy/data/auto_share_choice_providers.dart';
+import '../data/linked_identities.dart';
 import '../logic/profile_summaries.dart';
 import '../logic/settings_spacing.dart';
 import '../widgets/account/ai_consent_toggle.dart';
+import '../widgets/account/auto_share_row.dart';
 import '../data/profile_preferences.dart';
 import '../widgets/account/profile_switch_row.dart';
 import '../widgets/account/sign_out_row.dart';
@@ -65,13 +69,68 @@ class SettingsScreen extends StatelessWidget {
 ///
 /// The whole list is one uniform 12pt stack (label, card, label, card…) —
 /// the CARD is the grouping device, so no section needs a wider gap.
-class _SettingsList extends ConsumerWidget {
+class _SettingsList extends ConsumerStatefulWidget {
   const _SettingsList();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(profileProvider).valueOrNull;
+  ConsumerState<_SettingsList> createState() => _SettingsListState();
+}
+
+bool _failed(AsyncValue<Object?> read) =>
+    read.hasError && read.valueOrNull == null;
+
+class _SettingsListState extends ConsumerState<_SettingsList> {
+  bool _retrying = false;
+  bool _retryingAll = false;
+
+  Future<void> _retry({required bool all}) async {
+    if (_retrying) return;
+    setState(() {
+      _retrying = true;
+      _retryingAll = all;
+    });
+    final userId = ref.read(entitlementsUserIdProvider);
+    final reads = <Future<Object?>>[
+      if (_failed(ref.read(profileProvider)))
+        ref.refresh(profileProvider.future),
+      if (_failed(ref.read(myCircleProfileProvider)))
+        ref.refresh(myCircleProfileProvider.future),
+      if (_failed(ref.read(circleFriendsProvider)))
+        ref.refresh(circleFriendsProvider.future),
+      if (all) ref.refresh(linkedIdentitiesProvider.future),
+      if (all && _failed(ref.read(entitlementsProvider(userId))))
+        ref.read(entitlementsProvider(userId).notifier).refresh(),
+    ];
+    await Future.wait([
+      for (final read in reads) read.then((_) {}, onError: (_) {}),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _retrying = false;
+      _retryingAll = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profileState = ref.watch(profileProvider);
+    final profile = profileState.valueOrNull;
     final showSubscription = ref.watch(subscriptionSectionVisibleProvider);
+    final identityState = ref.watch(myCircleProfileProvider);
+    final linkedIdentities = ref.watch(linkedIdentitiesProvider);
+    final profileFailed = _failed(profileState);
+    final identityFailed = _failed(identityState);
+    final allFailed =
+        _retryingAll ||
+        (profileFailed &&
+            identityFailed &&
+            _failed(linkedIdentities) &&
+            (!showSubscription ||
+                _failed(
+                  ref.watch(
+                    entitlementsProvider(ref.watch(entitlementsUserIdProvider)),
+                  ),
+                )));
 
     final items = <Widget>[
       // Resume-onboarding nudge — the dashboard avatar's pulse-dot points at
@@ -89,7 +148,21 @@ class _SettingsList extends ConsumerWidget {
             ),
       ),
 
-      _NutritionProfileGroup(profile: profile),
+      if (_retrying || profileFailed || identityFailed)
+        AdjacentRetry(
+          message: tr('settings.identity.loadError'),
+          busy: _retrying,
+          onRetry: () => _retry(all: allFailed),
+        ),
+
+      _NutritionProfileGroup(
+        profile: profile,
+        known:
+            profile != null ||
+            (profileState.hasValue &&
+                !profileState.isLoading &&
+                !profileState.hasError),
+      ),
 
       // ── Preferences ─────────────────────────────────────────────────────
       // The switches wait for the profile (web parity) — an enabled switch
@@ -98,12 +171,10 @@ class _SettingsList extends ConsumerWidget {
         SettingsGroup(
           label: tr('settings.preferences'),
           children: [
-            ProfileSwitchRow(
-              value: ref.watch(autoShareToCircleProvider),
-              icon: LucideIcons.users300,
-              labelKey: 'settings.sharing.autoShareLabel',
-              errorKey: 'settings.sharing.error',
-              save: setAutoShareToCircle,
+            AutoShareRow(
+              value:
+                  ref.watch(autoShareChoiceProvider) ??
+                  (profileState.hasError ? null : profile.autoShareToCircle),
             ),
             ProfileSwitchRow(
               value: profile.mealRemindersEnabled,
@@ -117,9 +188,9 @@ class _SettingsList extends ConsumerWidget {
           ],
         ),
 
-      if (showSubscription) const SubscriptionSection(),
+      if (showSubscription) SubscriptionSection(errorCovered: allFailed),
 
-      const AccountSection(),
+      AccountSection(errorCovered: allFailed),
 
       // ── About — legal and the feedback row ─────────────────────────────
       // It sits between the delete-account row and sign out, which is what
@@ -179,9 +250,10 @@ class _SettingsList extends ConsumerWidget {
 /// "Mục tiêu & tốc độ", and nothing on the root said so — the most-edited
 /// fields in the profile were the hardest to find.
 class _NutritionProfileGroup extends StatelessWidget {
-  const _NutritionProfileGroup({required this.profile});
+  const _NutritionProfileGroup({required this.profile, required this.known});
 
   final ProfileRow? profile;
+  final bool known;
 
   @override
   Widget build(BuildContext context) {
@@ -193,7 +265,7 @@ class _NutritionProfileGroup extends StatelessWidget {
           icon: LucideIcons.user300,
           selected: SettingsNavigator.selectedOf(context) == AboutYouPage,
           label: tr('settings.rows.aboutYou'),
-          subline: ProfileSummaries.aboutYou(profile, locale),
+          subline: known ? ProfileSummaries.aboutYou(profile, locale) : null,
           showChevron: true,
           onTap: () => pushSettingsPage(context, const AboutYouPage()),
         ),
@@ -201,7 +273,7 @@ class _NutritionProfileGroup extends StatelessWidget {
           icon: LucideIcons.target300,
           selected: SettingsNavigator.selectedOf(context) == GoalPacePage,
           label: tr('settings.rows.goalPace'),
-          subline: ProfileSummaries.goal(profile, locale),
+          subline: known ? ProfileSummaries.goal(profile, locale) : null,
           showChevron: true,
           onTap: () => pushSettingsPage(context, const GoalPacePage()),
         ),
@@ -209,7 +281,7 @@ class _NutritionProfileGroup extends StatelessWidget {
           icon: LucideIcons.utensilsCrossed300,
           selected: SettingsNavigator.selectedOf(context) == CookingPage,
           label: tr('settings.rows.cooking'),
-          subline: ProfileSummaries.cooking(profile),
+          subline: known ? ProfileSummaries.cooking(profile) : null,
           showChevron: true,
           onTap: () => pushSettingsPage(context, const CookingPage()),
         ),

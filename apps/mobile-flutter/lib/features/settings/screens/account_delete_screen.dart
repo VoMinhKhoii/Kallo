@@ -10,7 +10,6 @@ import '../../../services/auth/session_provider.dart';
 import '../../../shared/widgets/form/kallo_text_field.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
-import '../../../shared/widgets/toast/top_toast.dart';
 import '../../paywall/logic/store_subscriptions.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
@@ -35,6 +34,8 @@ class AccountDeleteScreen extends ConsumerStatefulWidget {
 class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
   final _controller = TextEditingController();
   bool _deleting = false;
+  String? _failedFor;
+  String? _noticeKey;
 
   @override
   void initState() {
@@ -52,26 +53,48 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
       _controller.text.trim() == tr('settings.account.deleteConfirmWord') &&
       !_deleting;
 
+  Future<bool> _sameAccountStillExists(String? owner) async {
+    if (owner == null || owner != _failedFor) return false;
+    try {
+      final id = await ref.read(authControllerProvider).fetchAccountId();
+      return mounted &&
+          id == owner &&
+          ref.read(signedInUserIdProvider) == owner;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _delete() async {
     if (!_canDelete) return;
+    final owner = ref.read(signedInUserIdProvider);
+    final auth = ref.read(authControllerProvider);
+    final api = ref.read(apiClientProvider);
     setState(() => _deleting = true);
+    if (_failedFor != null && !await _sameAccountStillExists(owner)) {
+      if (!mounted) return;
+      setState(() {
+        _deleting = false;
+        _noticeKey = 'settings.account.deleteUnverified';
+      });
+      return;
+    }
     try {
-      await ref.read(apiClientProvider).deleteAccount();
+      await api.deleteAccount();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _deleting = false);
-      showTopToast(
-        context,
-        tr('settings.account.deleteError'),
-        variant: TopToastVariant.error,
-      );
+      setState(() {
+        _deleting = false;
+        _failedFor = owner;
+        _noticeKey = 'settings.account.deleteUnconfirmed';
+      });
       return;
     }
 
     // The account is gone server-side. A local sign-out failure should not make
     // the destructive action look like it failed.
     try {
-      await ref.read(authControllerProvider).signOut();
+      await auth.signOut();
     } catch (_) {
       // Ignore: routing to sign-in clears the user's path out of the deleted
       // account state, and Supabase will refresh/reject the stale session.
@@ -80,8 +103,19 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
     context.go('/sign-in');
   }
 
+  void _forgetAttempt() {
+    _controller.clear();
+    setState(() {
+      _failedFor = null;
+      _noticeKey = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(signedInUserIdProvider, (previous, next) {
+      if (previous != next && !_deleting) _forgetAttempt();
+    });
     final userId = ref.watch(entitlementsUserIdProvider);
     final entitlement = ref.watch(entitlementsProvider(userId)).valueOrNull;
 
@@ -152,6 +186,17 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
               const SizedBox(height: KalloSpacing.sp2),
               Text(tr('settings.account.deleteConsequence'), style: dashMeta()),
               const SizedBox(height: KalloSpacing.sp6),
+              if (_noticeKey != null) ...[
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    tr(_noticeKey!),
+                    textAlign: TextAlign.center,
+                    style: dashBody(color: KalloColors.danger),
+                  ),
+                ),
+                const SizedBox(height: KalloSpacing.sp3),
+              ],
               _DeleteButton(
                 enabled: _canDelete,
                 deleting: _deleting,

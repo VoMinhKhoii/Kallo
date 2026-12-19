@@ -17,82 +17,10 @@ import '../../../services/billing/entitlement_state.dart';
 import '../../../services/billing/entitlements_provider.dart';
 import '../../../services/billing/purchases_service.dart';
 import '../../../services/auth/session_provider.dart';
+import '../logic/plan_pricing.dart';
+import 'paywall_state.dart';
 
-/// Phase of the paywall interaction, used to drive button loading / overlays.
-enum PaywallPhase {
-  /// Fetching offerings.
-  loading,
-
-  /// Offerings ready — packages shown.
-  ready,
-
-  /// Offerings failed to load.
-  loadError,
-
-  /// Purchases are not available (no RC key configured) — graceful state.
-  unavailable,
-
-  /// A purchase is in flight (store sheet or verification).
-  purchasing,
-
-  /// Purchase/restore succeeded; polling the server for the entitlement flip.
-  verifying,
-
-  /// Store accepted/pending the payment but server access is not confirmed.
-  activationPending,
-}
-
-/// Immutable paywall state.
-class PaywallState {
-  const PaywallState({
-    this.phase = PaywallPhase.loading,
-    this.packages = const [],
-    this.trialEligibleProductIds = const {},
-  });
-
-  final PaywallPhase phase;
-  final List<Package> packages;
-
-  /// The product ids the STORE says this customer can still start a trial on —
-  /// what the sheet's trial copy is allowed to promise. Empty until the
-  /// offerings load, and empty wherever eligibility is unknown (Android).
-  final Set<String> trialEligibleProductIds;
-
-  PaywallState copyWith({
-    PaywallPhase? phase,
-    List<Package>? packages,
-    Set<String>? trialEligibleProductIds,
-  }) => PaywallState(
-    phase: phase ?? this.phase,
-    packages: packages ?? this.packages,
-    trialEligibleProductIds:
-        trialEligibleProductIds ?? this.trialEligibleProductIds,
-  );
-}
-
-/// Result surfaced to the screen after a purchase/restore, so it can toast.
-enum PaywallActionResult {
-  /// Premium confirmed by the server — dismiss the paywall.
-  unlocked,
-
-  /// Store purchase/restore succeeded but the server hasn't flipped yet.
-  pending,
-
-  /// Store explicitly reports that payment has not completed yet.
-  paymentPending,
-
-  /// User cancelled the store sheet — silent, no UI.
-  cancelled,
-
-  /// Nothing to restore.
-  nothingToRestore,
-
-  /// The store receipt is attached to a different Kallo account.
-  accountConflict,
-
-  /// A real error occurred.
-  error,
-}
+export 'paywall_state.dart';
 
 @visibleForTesting
 PaywallActionResult? immediateResultForRestore(RestoreOutcome outcome) {
@@ -119,6 +47,7 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
   int _operationGeneration = 0;
   int? _activeOperation;
   DateTime? _lastPreStoreReconciledAt;
+  bool _entitlementReadFailed = false;
 
   @override
   PaywallState build() {
@@ -126,6 +55,7 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
     _operationGeneration += 1;
     _activeOperation = null;
     _lastPreStoreReconciledAt = null;
+    _entitlementReadFailed = false;
     // A Supabase token refresh replaces the Session object even though the
     // authenticated user is unchanged. Watch only the selected user id so a
     // refresh cannot reset a ready paywall in the middle of a purchase.
@@ -165,26 +95,72 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
       return;
     }
     _set(state.copyWith(phase: PaywallPhase.loading));
+    await _load(userId, () => ref.read(entitlementsProvider(userId).future));
+  }
+
+  Future<void> retryLoad() async {
+    final userId = _userId;
+    if (userId == null || state.phase != PaywallPhase.loadError) return;
+    final operation = _beginOperation(PaywallAction.reload);
+    if (operation == null) return;
     try {
-      final entitlement = await ref.read(entitlementsProvider(userId).future);
-      if (!_isCurrentUser(userId)) return;
-      if (!entitlement.purchasesEnabled && !entitlement.hasPaidPremium) {
-        _set(state.copyWith(phase: PaywallPhase.unavailable));
-        return;
-      }
-      // Complimentary Premium still loads offerings: the user has not paid.
-      if (entitlement.hasPaidPremium) {
+      final entitlements = entitlementsProvider(userId);
+      await _load(
+        userId,
+        _entitlementReadFailed
+            ? () => ref.read(entitlements.notifier).refreshSnapshot()
+            : () => ref.read(entitlements.future),
+      );
+    } finally {
+      _endOperation(operation);
+    }
+  }
+
+  Future<void> _load(
+    String userId,
+    Future<EntitlementState?> Function() readEntitlement,
+  ) async {
+    final EntitlementState? entitlement;
+    try {
+      entitlement = await readEntitlement();
+    } catch (_) {
+      if (!_loadSuperseded(userId)) _failLoad(entitlementRead: true);
+      return;
+    }
+    if (_loadSuperseded(userId)) return;
+    if (entitlement == null) return _failLoad(entitlementRead: true);
+    _entitlementReadFailed = false;
+    final pendingStore = ref.read(activationPendingStoreProvider);
+    // Complimentary Premium still loads offerings: the user has not paid.
+    if (entitlement.hasPaidPremium) {
+      await pendingStore.clear(userId);
+      if (!_loadSuperseded(userId)) {
         _set(state.copyWith(phase: PaywallPhase.ready, packages: const []));
-        return;
       }
+      return;
+    }
+    final outcome = await pendingStore.outcome(userId);
+    if (_loadSuperseded(userId)) return;
+    if (outcome != null) {
+      _set(state.withStatus(paywallStatusFor(outcome)));
+      return;
+    }
+    if (!entitlement.purchasesEnabled) {
+      _set(state.copyWith(phase: PaywallPhase.unavailable));
+      return;
+    }
+    try {
       final packages = await _purchases.getPackages(userId);
-      if (!_isCurrentUser(userId)) return;
+      if (_loadSuperseded(userId)) return;
+      if (splitPlans(packages) case (annual: null, monthly: null)) {
+        return _failLoad(entitlementRead: false);
+      }
       // Asked once, with the offerings: the answer is a property of the store
       // account, so it cannot change while this sheet is open.
       final eligible = await _purchases.trialEligibleProductIds([
         for (final package in packages) package.storeProduct.identifier,
       ]);
-      if (!_isCurrentUser(userId)) return;
+      if (_loadSuperseded(userId)) return;
       _set(
         state.copyWith(
           phase: PaywallPhase.ready,
@@ -193,17 +169,23 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
         ),
       );
     } catch (_) {
-      if (_isCurrentUser(userId)) {
-        _set(state.copyWith(phase: PaywallPhase.loadError));
-      }
+      if (!_loadSuperseded(userId)) _failLoad(entitlementRead: false);
     }
+  }
+
+  bool _loadSuperseded(String userId) =>
+      !_isCurrentUser(userId) || state.phase == PaywallPhase.status;
+
+  void _failLoad({required bool entitlementRead}) {
+    _entitlementReadFailed = entitlementRead;
+    _set(state.copyWith(phase: PaywallPhase.loadError, packages: const []));
   }
 
   /// Purchase a package, then poll the server for the entitlement flip.
   Future<PaywallActionResult> purchase(Package package) async {
     final userId = _userId;
     if (userId == null) return PaywallActionResult.error;
-    final operation = _beginOperation();
+    final operation = _beginOperation(PaywallAction.purchase);
     if (operation == null) return PaywallActionResult.error;
     try {
       // Reconcile at the final pre-store boundary to recover a missed webhook.
@@ -253,8 +235,10 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
           return PaywallActionResult.accountConflict;
         }
         if (result.outcome == PurchaseOutcome.paymentPending) {
-          _set(state.copyWith(phase: PaywallPhase.activationPending));
-          return PaywallActionResult.paymentPending;
+          return await _holdStatus(userId, ActivationOutcome.paymentPending);
+        }
+        if (result.outcome == PurchaseOutcome.unconfirmed) {
+          return await _holdStatus(userId, ActivationOutcome.unconfirmed);
         }
         _set(state.copyWith(phase: PaywallPhase.ready));
         return PaywallActionResult.error;
@@ -269,17 +253,13 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
   Future<PaywallActionResult> restore() async {
     final userId = _userId;
     if (userId == null) return PaywallActionResult.error;
-    final operation = _beginOperation();
+    final operation = _beginOperation(PaywallAction.restore);
     if (operation == null) return PaywallActionResult.error;
     try {
-      _set(state.copyWith(phase: PaywallPhase.purchasing));
       final restoreAttempt = await _purchases.restorePurchases(userId);
       if (!_isCurrentUser(userId)) return PaywallActionResult.error;
       final immediateResult = immediateResultForRestore(restoreAttempt.outcome);
-      if (immediateResult != null) {
-        _set(state.copyWith(phase: PaywallPhase.ready));
-        return immediateResult;
-      }
+      if (immediateResult != null) return immediateResult;
       return await _pollAfterStoreSuccess(userId: userId);
     } finally {
       _endOperation(operation);
@@ -291,14 +271,46 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
   /// permanent spinner or an unbounded background poll.
   Future<PaywallActionResult> retryActivation() async {
     final userId = _userId;
+    final status = state.status;
     if (userId == null) return PaywallActionResult.error;
-    final operation = _beginOperation();
+    final operation = _beginOperation(PaywallAction.check);
     if (operation == null) return PaywallActionResult.error;
     try {
-      return await _pollAfterStoreSuccess(userId: userId);
+      final entitlement =
+          await ref.read(entitlementsProvider(userId).notifier).reconcile();
+      if (!_isCurrentUser(userId)) return PaywallActionResult.error;
+      if (entitlement == null) return PaywallActionResult.checkFailed;
+      final pendingStore = ref.read(activationPendingStoreProvider);
+      if (entitlement.hasPaidPremium) {
+        await pendingStore.clear(userId);
+        _set(state.copyWith(phase: PaywallPhase.ready, packages: const []));
+        return PaywallActionResult.unlocked;
+      }
+      if (status != PaywallStatus.unconfirmed) {
+        return PaywallActionResult.pending;
+      }
+      await pendingStore.clear(userId);
+      if (!_isCurrentUser(userId)) return PaywallActionResult.error;
+      _set(state.copyWith(phase: PaywallPhase.loading));
+      await _load(userId, () => ref.read(entitlementsProvider(userId).future));
+      return PaywallActionResult.notPurchased;
     } finally {
       _endOperation(operation);
     }
+  }
+
+  Future<PaywallActionResult> _holdStatus(
+    String userId,
+    ActivationOutcome outcome,
+  ) async {
+    await ref
+        .read(activationPendingStoreProvider)
+        .recordOutcome(userId, outcome);
+    if (!_isCurrentUser(userId)) return PaywallActionResult.error;
+    _set(state.withStatus(paywallStatusFor(outcome)));
+    return outcome == ActivationOutcome.unconfirmed
+        ? PaywallActionResult.unconfirmed
+        : PaywallActionResult.paymentPending;
   }
 
   Future<EntitlementState?> _preStoreEntitlement(String userId) async {
@@ -317,42 +329,35 @@ class PaywallController extends AutoDisposeNotifier<PaywallState> {
     return entitlement;
   }
 
-  int? _beginOperation() {
+  int? _beginOperation(PaywallAction action) {
     if (_activeOperation != null) return null;
     final operation = _operationGeneration;
     _activeOperation = operation;
+    _set(state.withPendingAction(action));
     return operation;
   }
 
   void _endOperation(int operation) {
     if (_activeOperation == operation) {
       _activeOperation = null;
+      _set(state.withPendingAction(null));
     }
   }
 
-  /// Shared tail for a successful store call: flip to `verifying`, then poll the
-  /// server until premium or timeout.
   Future<PaywallActionResult> _pollAfterStoreSuccess({
     required String userId,
   }) async {
-    _set(state.copyWith(phase: PaywallPhase.verifying));
-    // `purchase` already marked the attempt before the store call; `restore`
-    // and `retryActivation` arrive here without one, and both can equally
-    // surface a transaction the server has not projected yet.
     final pendingStore = ref.read(activationPendingStoreProvider);
-    await pendingStore.mark(userId);
+    await pendingStore.recordOutcome(userId, ActivationOutcome.confirmed);
+    if (!_isCurrentUser(userId)) return PaywallActionResult.error;
+    _set(state.withStatus(PaywallStatus.activating));
     final premium =
         await ref
             .read(entitlementsProvider(userId).notifier)
             .pollUntilPremium();
     if (premium) await pendingStore.clear(userId);
     if (!_isCurrentUser(userId)) return PaywallActionResult.error;
-    // Leave the state on `verifying`→`ready` so the screen can dismiss / toast.
-    _set(
-      state.copyWith(
-        phase: premium ? PaywallPhase.ready : PaywallPhase.activationPending,
-      ),
-    );
+    if (premium) _set(state.copyWith(phase: PaywallPhase.ready));
     // A confirmed store transaction can precede its webhook. Keep this pending
     // instead of misreporting a valid restore as "nothing to restore".
     return resultAfterEntitlementPoll(premium);

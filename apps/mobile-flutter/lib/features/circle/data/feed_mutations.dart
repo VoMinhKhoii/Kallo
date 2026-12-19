@@ -12,6 +12,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../services/auth/session_provider.dart';
 import '../../../services/http/api_client.dart';
 import '../../../models/social/circle.dart';
 import '../../dashboard/data/dashboard_cache.dart';
@@ -126,18 +127,20 @@ Future<void> createShareReply(
   WidgetRef ref, {
   required String shareId,
   required String body,
+  String? replyId,
   String? scope,
 }) async {
   final scopes = _aliveFeedScopes(ref, from: scope);
-  final replyId = const Uuid().v4();
+  final userId = ref.read(signedInUserIdProvider);
   final json = await ref
       .read(apiClientProvider)
       .post<Map<String, dynamic>>('/api/v1/groups/shares/reply', {
         'shareId': shareId,
-        'replyId': replyId,
+        'replyId': replyId ?? const Uuid().v4(),
         'body': body,
       })
       .timeout(_mutationTimeout);
+  if (ref.read(signedInUserIdProvider) != userId) return;
   final reply = ShareReply.fromJson(json);
   for (final scope in scopes) {
     if (!ref.exists(sharedMealFeedProvider(scope))) continue;
@@ -149,8 +152,8 @@ Future<void> createShareReply(
   ref.invalidate(sharedMealEntryProvider(shareId));
 }
 
-Future<void> logSharedMeal(WidgetRef ref, String shareId) async {
-  await ref
+Future<String?> logSharedMeal(WidgetRef ref, String shareId) async {
+  final json = await ref
       .read(apiClientProvider)
       .post<Map<String, dynamic>>('/api/v1/groups/shares/log', {
         'shareId': shareId,
@@ -175,4 +178,6 @@ Future<void> logSharedMeal(WidgetRef ref, String shareId) async {
   DashboardCache.forgetAll();
   ref.invalidate(dashboardBundleProvider);
   ref.invalidate(dashboardDayProvider);
+  final meal = json['meal'];
+  return meal is Map ? meal['loggedAt'] as String? : null;
 }

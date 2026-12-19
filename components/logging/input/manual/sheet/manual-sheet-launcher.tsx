@@ -43,7 +43,13 @@ export function ManualSheetLauncher({
         open={open}
         onOpenChange={onOpenChange}
         meal={meal}
-        onSave={(name) => onSave(meal.items, name)}
+        onSave={(name) =>
+          onSave(
+            meal.items,
+            name,
+            meal.items.map((item) => item.id)
+          )
+        }
       />
     </>
   );

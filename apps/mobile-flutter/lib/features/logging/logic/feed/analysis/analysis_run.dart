@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,12 +7,16 @@ import 'package:go_router/go_router.dart';
 import '../../../../../models/http/stream_analyze_input.dart';
 import '../../../../../models/logging/relog.dart';
 import '../../../../../models/logging/streaming.dart';
-import '../../../../privacy/data/ai_consent_providers.dart';
 import '../../../../privacy/logic/ai_consent_gate.dart';
+import '../../../../privacy/widgets/ai_consent_dialog.dart';
+import '../../../../../shared/widgets/dialog/kallo_confirm.dart';
+import '../../../../../shared/widgets/toast/top_toast.dart';
 import '../../../data/logging_providers.dart';
 import '../../../data/logging_ui_state.dart';
 import '../../../data/stream_analysis_controller.dart';
 import '../../../widgets/relog/mention_text_controller.dart';
+import '../../../widgets/sheets/manual/manual_log_sheet.dart';
+import '../../../widgets/terminal/failed_attempt_card.dart';
 import '../../relog/mentions.dart';
 import 'analysis_actions.dart';
 import 'analysis_attempt.dart';
@@ -31,6 +36,7 @@ class FeedAnalysisRun {
 
   AiConsentAsk _consent = AiConsentAsk();
   final _deferredDrafts = <String, MentionSnapshot>{};
+  final _failedCards = <String, AnalysisAttempt>{};
 
   StreamAnalysisState get _stream => ref.read(streamAnalysisProvider);
   bool get _ownsFeed => ref.read(loggingUiOwnerProvider) == day().userId;
@@ -39,6 +45,7 @@ class FeedAnalysisRun {
     ref.listen(loggingUiOwnerProvider, (_, _) {
       _consent = AiConsentAsk();
       _deferredDrafts.clear();
+      _failedCards.clear();
     });
     ref.listen(streamAnalysisProvider, (previous, next) {
       final attempt = next.attempt;
@@ -66,6 +73,21 @@ class FeedAnalysisRun {
         }
         _deferredDrafts.remove(date);
         if (composer.text.isEmpty) composer.restore(pending);
+      });
+    }
+    final card = _failedCards[date];
+    if (card != null && _stream.failed != card) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!ref.context.mounted ||
+            !_ownsFeed ||
+            day().date != date ||
+            _failedCards[date] != card ||
+            _stream.failed == card) {
+          return;
+        }
+        _failedCards.remove(date);
+        final draft = card.draft;
+        if (draft != null && composer.text.isEmpty) composer.restore(draft);
       });
     }
   }
@@ -132,10 +154,14 @@ class FeedAnalysisRun {
     consent.run(
       ref.context,
       ref,
-      () {
+      (asked) {
         if (!current()) return;
-        final attempt = AnalysisAttempt(request, draft);
+        final attempt = AnalysisAttempt(request, draft, consentAsked: asked);
         _deferredDrafts.remove(request.loggedDate);
+        _failedCards.remove(request.loggedDate);
+        if (_consentNote?.request.loggedDate == request.loggedDate) {
+          _consentNote = null;
+        }
         refreshStagedAnalysisDay(ref, day().userId);
         if (request.loggedDate == day().date) {
           if (request.clarifyAnswer == null &&
@@ -152,8 +178,21 @@ class FeedAnalysisRun {
     );
   }
 
+  AnalysisAttempt? get _consentNote => ref.read(consentKeptNoteProvider);
+  set _consentNote(AnalysisAttempt? attempt) =>
+      ref.read(consentKeptNoteProvider.notifier).state = attempt;
+
+  Future<void> reviewConsent() async {
+    final kept = _consentNote;
+    final context = ref.context;
+    if (kept == null || !await showAiConsentDialog(context)) return;
+    if (context.mounted && _consentNote == kept) _consentNote = null;
+  }
+
   void clear(AnalysisAttempt? attempt) {
     if (attempt != null && _stream.attempt == attempt) {
+      final date = attempt.request.loggedDate;
+      if (_failedCards[date] == attempt) _failedCards.remove(date);
       ref.read(streamAnalysisProvider.notifier).reset();
     }
   }
@@ -175,12 +214,65 @@ class FeedAnalysisRun {
   }
 
   void _fail(StreamAnalysisState stream, AnalysisAttempt attempt) {
-    _restore(attempt);
+    final refusal = stream.refusal;
+    if (stream.retryable &&
+        (refusal == null ||
+            refusal == PreStreamRefusal.error ||
+            refusal == PreStreamRefusal.rateLimited)) {
+      _failedCards[attempt.request.loggedDate] = attempt;
+    } else {
+      _restore(attempt);
+    }
     if (stream.refusal == PreStreamRefusal.consentRequired) {
-      ref.read(aiConsentRecordProvider.notifier).markMissing();
-      _gated(attempt.request, attempt.draft, onDeclined: () => clear(attempt));
+      if (aiConsentRefusalMayAsk(ref, asked: attempt.consentAsked)) {
+        _gated(
+          attempt.request,
+          attempt.draft,
+          onDeclined: () => clear(attempt),
+        );
+      } else {
+        clear(attempt);
+        if (attempt.draft != null) _consentNote = attempt;
+      }
     } else if (stream.refusal == PreStreamRefusal.paymentRequired) {
       ref.context.push('/paywall');
+    } else if (stream.refusal == PreStreamRefusal.dailyLimit) {
+      _dailyLimit(attempt);
+    } else {
+      showTopToast(
+        ref.context,
+        failedAttemptExplanation(
+          retryable: stream.retryable,
+          rateLimitMessage: stream.rateLimitMessage,
+        ),
+        variant: TopToastVariant.error,
+      );
     }
+  }
+
+  bool _keptNote(AnalysisAttempt attempt) {
+    final draft = attempt.draft;
+    if (draft == null) return false;
+    final date = attempt.request.loggedDate;
+    if (date != day().date) return _deferredDrafts[date] == draft;
+    return attempt.owns(composer.snapshot());
+  }
+
+  Future<void> _dailyLimit(AnalysisAttempt attempt) async {
+    if (_keptNote(attempt)) clear(attempt);
+    final context = ref.context;
+    final manual = await showKalloConfirm(
+      context,
+      title: 'logging.failedAttempt.dailyLimit.title'.tr(),
+      description: 'logging.failedAttempt.dailyLimit.body'.tr(),
+      confirmLabel: 'logging.failedAttempt.dailyLimit.enterManually'.tr(),
+      cancelLabel: 'logging.failedAttempt.dailyLimit.keepNote'.tr(),
+    );
+    if (!manual || !context.mounted || !_ownsFeed) return;
+    await showManualLogSheet(
+      context,
+      userId: day().userId,
+      date: attempt.request.loggedDate,
+    );
   }
 }

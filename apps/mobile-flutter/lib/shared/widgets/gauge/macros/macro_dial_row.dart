@@ -100,8 +100,8 @@ class MacroDialRow extends StatelessWidget {
   /// that sets the three under the calorie dial passes a smaller [maxRadius],
   /// so they read as its parts.
   const MacroDialRow.compact({
-    required this.current,
-    required this.target,
+    required Map<String, int> this.current,
+    required Map<String, int> this.target,
     this.atLeast = const {},
     this.leading,
     this.leadingWidth = 0,
@@ -111,10 +111,10 @@ class MacroDialRow extends StatelessWidget {
   }) : _isCompact = true;
 
   /// Grams eaten so far, keyed by [kCompositionKeys].
-  final Map<String, int> current;
+  final Map<String, int>? current;
 
   /// Grams the day is aiming at, keyed by [kCompositionKeys].
-  final Map<String, int> target;
+  final Map<String, int>? target;
 
   /// Keys whose [current] is a floor — a meal's unknown value was left out.
   final Set<String> atLeast;
@@ -132,6 +132,9 @@ class MacroDialRow extends StatelessWidget {
 
   final double maxRadius;
   final bool _isCompact;
+
+  static int? _read(Map<String, int>? grams, String key) =>
+      grams == null ? null : grams[key] ?? 0;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -154,8 +157,8 @@ class MacroDialRow extends StatelessWidget {
               ? macroReadoutFit(
                 context,
                 radius: radius,
-                current: current,
-                target: target,
+                current: current!,
+                target: target!,
                 atLeast: atLeast,
               )
               : 1.0;
@@ -174,8 +177,8 @@ class MacroDialRow extends StatelessWidget {
             Expanded(
               child: MacroDial(
                 compositionKey: kCompositionKeys[i],
-                current: current[kCompositionKeys[i]] ?? 0,
-                target: target[kCompositionKeys[i]] ?? 0,
+                current: _read(current, kCompositionKeys[i]),
+                target: _read(target, kCompositionKeys[i]),
                 atLeast: atLeast.contains(kCompositionKeys[i]),
                 radius: radius,
                 isCompact: _isCompact,

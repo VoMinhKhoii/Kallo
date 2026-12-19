@@ -36,7 +36,7 @@ struct WidgetTheme {
     card: rgb(0x131114),  // surface
     ink: rgb(0xF4F0EC),  // text
     muted: rgb(0x9C959C),  // textMuted
-    track: rgb(0x2C282D),  // track
+    track: rgb(0xF4F0EC).opacity(0.23),
     accent: rgb(0xC9A87C),  // accent
     offTarget: rgb(0xE08878),  // offTarget
     protein: rgb(0xE07C96),  // macroProtein

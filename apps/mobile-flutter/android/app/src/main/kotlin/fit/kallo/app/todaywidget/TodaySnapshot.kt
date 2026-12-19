@@ -1,6 +1,7 @@
 package fit.kallo.app.todaywidget
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.util.Calendar
@@ -25,10 +26,14 @@ data class TodaySnapshot(
   val locale: String,
   val signedIn: Boolean,
   val showRemaining: Boolean,
+  val waiting: Boolean,
+  val empty: Boolean,
   val target: Macros,
   val eaten: Macros,
   /** Totals that left out a meal's unknown value. Each reads as a floor ("≥"). */
   val floors: List<String>,
+  val unknown: List<String>,
+  val staleAt: String,
   /** Today's meals, oldest first. */
   val meals: List<Meal>,
   val copy: Copy,
@@ -59,7 +64,32 @@ data class TodaySnapshot(
     val carbs: String,
     val fat: String,
     val signedOut: String,
-  )
+    val open: String,
+    val refresh: String,
+    val lastUpdated: String,
+    val empty: String,
+    val goal: String,
+  ) {
+    companion object {
+      val english = Copy(
+        kcalEaten = "Kcal eaten", eatenShort = "Eaten", kcalRemaining = "Kcal left",
+        remainingShort = "Left", loggedOfTarget = "Ate {logged}/{target}", leftOfTarget = "{left}/{target} left",
+        overTargetBy = "{over} over {target}", fraction = "{logged}/{target}", protein = "Protein",
+        carbs = "Carbs", fat = "Fat", signedOut = "Sign in to track", open = "Open Kallo",
+        refresh = "Open Kallo to refresh your day.", lastUpdated = "Last updated {time}",
+        empty = "No meals logged yet.", goal = "Goal {target}",
+      )
+
+      val vietnamese = Copy(
+        kcalEaten = "Kcal đã ghi", eatenShort = "Đã ghi", kcalRemaining = "Kcal còn lại",
+        remainingShort = "Còn lại", loggedOfTarget = "Đã ghi {logged}/{target}", leftOfTarget = "Còn {left}/{target}",
+        overTargetBy = "Vượt {over}/{target}", fraction = "{logged}/{target}", protein = "Đạm",
+        carbs = "Carb", fat = "Chất béo", signedOut = "Đăng nhập để theo dõi", open = "Mở Kallo",
+        refresh = "Mở Kallo để cập nhật hôm nay.", lastUpdated = "Cập nhật lúc {time}",
+        empty = "Chưa ghi bữa ăn nào.", goal = "Mục tiêu {target}",
+      )
+    }
+  }
 
   /**
    * The day as it should be SHOWN on [day]: a snapshot written on an earlier
@@ -67,7 +97,10 @@ data class TodaySnapshot(
    */
   fun shownOn(day: String): TodaySnapshot =
     if (day == date) this
-    else copy(date = day, eaten = Macros.zero, floors = emptyList(), meals = emptyList())
+    else copy(
+      date = day, empty = false, eaten = Macros.zero, floors = emptyList(), unknown = emptyList(),
+      staleAt = "", meals = emptyList(),
+    )
 
   /** [shownOn] the local day [millis] falls on. */
   fun shownAt(millis: Long): TodaySnapshot = shownOn(dayKey(millis))
@@ -75,12 +108,36 @@ data class TodaySnapshot(
   /** Number and date formatting in the language chosen in Kallo. */
   val format: WidgetFormat get() = WidgetFormat(locale)
 
+  val hasTotals: Boolean get() = signedIn && !waiting
+
+  val countsDown: Boolean
+    get() = showRemaining && hasTotals && target.kcal > 0 && "kcal" !in unknown
+
+  val dialPrompt: String get() = if (waiting) copy.open else copy.signedOut
+
+  val mealAreaMessage: String?
+    get() = when {
+      waiting -> copy.refresh
+      !signedIn -> copy.signedOut
+      empty -> copy.empty
+      else -> null
+    }
+
+  val lastUpdated: String?
+    get() = if (staleAt.isEmpty()) null else WidgetFormat.fill(copy.lastUpdated, mapOf("time" to staleAt))
+
   companion object {
-    /**
-     * Bumped when the shape changes; a widget reading another version shows
-     * nothing rather than guessing.
-     */
-    const val VERSION = 2
+    const val VERSION = 3
+
+    fun unavailable(language: String = Locale.getDefault().language): TodaySnapshot {
+      val vietnamese = language.startsWith("vi", ignoreCase = true)
+      return TodaySnapshot(
+        v = VERSION, date = "", locale = if (vietnamese) "vi" else "en", signedIn = false,
+        showRemaining = false, waiting = true, empty = false, target = Macros.zero, eaten = Macros.zero,
+        floors = emptyList(), unknown = emptyList(), staleAt = "", meals = emptyList(),
+        copy = if (vietnamese) Copy.vietnamese else Copy.english,
+      )
+    }
 
     /**
      * `yyyy-MM-dd` for [millis] in the phone's time zone, on the Gregorian
@@ -99,8 +156,8 @@ data class TodaySnapshot(
       val o = JSONObject(json)
       fun macros(m: JSONObject) =
         Macros(m.getInt("kcal"), m.getInt("protein"), m.getInt("carbs"), m.getInt("fat"))
+      fun strings(a: JSONArray) = List(a.length()) { a.getString(it) }
       val c = o.getJSONObject("copy")
-      val floors = o.getJSONArray("floors")
       val meals = o.getJSONArray("meals")
       return TodaySnapshot(
         v = o.getInt("v"),
@@ -108,9 +165,13 @@ data class TodaySnapshot(
         locale = o.getString("locale"),
         signedIn = o.getBoolean("signedIn"),
         showRemaining = o.getBoolean("showRemaining"),
+        waiting = o.getBoolean("waiting"),
+        empty = o.getBoolean("empty"),
         target = macros(o.getJSONObject("target")),
         eaten = macros(o.getJSONObject("eaten")),
-        floors = List(floors.length()) { floors.getString(it) },
+        floors = strings(o.getJSONArray("floors")),
+        unknown = strings(o.getJSONArray("unknown")),
+        staleAt = o.getString("staleAt"),
         meals = List(meals.length()) {
           val m = meals.getJSONObject(it)
           Meal(m.getString("time"), m.getString("text"), m.getString("kcal"))
@@ -128,6 +189,11 @@ data class TodaySnapshot(
           carbs = c.getString("carbs"),
           fat = c.getString("fat"),
           signedOut = c.getString("signedOut"),
+          open = c.getString("open"),
+          refresh = c.getString("refresh"),
+          lastUpdated = c.getString("lastUpdated"),
+          empty = c.getString("empty"),
+          goal = c.getString("goal"),
         ),
       )
     }

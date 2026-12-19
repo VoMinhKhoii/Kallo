@@ -76,7 +76,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
       )
       val now = System.currentTimeMillis()
       // The day as it reads now: an earlier day's snapshot is an empty new day.
-      val day = TodaySnapshotStore.read(context)?.shownAt(now)
+      val day = TodaySnapshotStore.read(context)?.shownAt(now) ?: TodaySnapshot.unavailable()
       val renderer = TodayWidgetRenderer(context)
       val theme = theme(context, now)
       val description = describe(day)
@@ -153,11 +153,10 @@ class TodayWidgetProvider : AppWidgetProvider() {
     }
 
     /** What TalkBack reads for the card: the calorie dial's own words. */
-    private fun describe(day: TodaySnapshot?): String? {
-      day ?: return null
-      if (!day.signedIn) return day.copy.signedOut
+    private fun describe(day: TodaySnapshot): String {
       val wording = CalorieWording.of(day, long = true)
-      return "${wording.figure} ${wording.unit}, ${wording.detail}"
+      val totals = if (day.hasTotals) "${wording.figure} ${wording.unit}, ${wording.detail}" else null
+      return listOfNotNull(totals, day.lastUpdated, day.mealAreaMessage).joinToString(". ")
     }
 
     private fun openToday(context: Context): PendingIntent {

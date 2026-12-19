@@ -29,9 +29,11 @@ import '../../circle/data/circle_providers.dart'
     show refreshInvitesAfterRelease;
 import '../../nutrition/providers/nutrition_overview_provider.dart';
 import '../../../services/http/query.dart';
+import '../../../models/http/access_loss.dart';
 import '../../../models/profile/dashboard.dart';
 import '../../../models/profile/weight.dart';
 import 'dashboard_cache.dart';
+import 'dashboard_load.dart';
 import 'logging_day.dart';
 import '../../../models/http/api_error.dart';
 
@@ -44,6 +46,8 @@ class DashboardBundle {
     required this.day,
     required this.weightSummary,
     required this.heatmap,
+    this.saved = false,
+    this.timezoneOffset,
   });
 
   /// Nullable: a user who never finished onboarding has no profile row.
@@ -51,21 +55,28 @@ class DashboardBundle {
   final LoggingDayData day;
   final WeightSummaryData weightSummary;
   final HeatmapData heatmap;
+  final bool saved;
+  final int? timezoneOffset;
 
-  factory DashboardBundle.fromJson(Map<String, dynamic> json) =>
-      DashboardBundle(
-        profile:
-            json['profile'] == null
-                ? null
-                : DashboardProfile.fromJson(
-                  json['profile'] as Map<String, dynamic>,
-                ),
-        day: LoggingDayData.fromJson(json['day'] as Map<String, dynamic>),
-        weightSummary: WeightSummaryData.fromJson(
-          json['weightSummary'] as Map<String, dynamic>,
-        ),
-        heatmap: HeatmapData.fromJson(json['heatmap'] as Map<String, dynamic>),
-      );
+  factory DashboardBundle.fromJson(
+    Map<String, dynamic> json, {
+    bool saved = false,
+    int? timezoneOffset,
+  }) => DashboardBundle(
+    saved: saved,
+    timezoneOffset: timezoneOffset,
+    profile:
+        json['profile'] == null
+            ? null
+            : DashboardProfile.fromJson(
+              json['profile'] as Map<String, dynamic>,
+            ),
+    day: LoggingDayData.fromJson(json['day'] as Map<String, dynamic>),
+    weightSummary: WeightSummaryData.fromJson(
+      json['weightSummary'] as Map<String, dynamic>,
+    ),
+    heatmap: HeatmapData.fromJson(json['heatmap'] as Map<String, dynamic>),
+  );
 }
 
 /// Arguments for the bundle family — `(userId, date)`. The timezone offset is
@@ -77,6 +88,24 @@ typedef DashboardArgs = ({String userId, String date});
 /// (positive WEST of UTC). Dart's `timeZoneOffset` is positive EAST, so negate.
 int localTimezoneOffsetMinutes() => -DateTime.now().timeZoneOffset.inMinutes;
 
+final timezoneOffsetReaderProvider = Provider<int Function()>(
+  (ref) => localTimezoneOffsetMinutes,
+);
+
+Future<DashboardBundle?> _savedBundle(
+  DashboardCache cache,
+  DashboardArgs args,
+  int tz,
+) async {
+  final json = await cache.takeOnce(args.userId, args.date, tz);
+  if (json == null) return null;
+  try {
+    return DashboardBundle.fromJson(json, saved: true, timezoneOffset: tz);
+  } catch (_) {
+    return null;
+  }
+}
+
 /// `useDashboard` → one aggregate fetch for the whole screen.
 ///
 /// A WRITE that invalidates this provider must also call
@@ -85,49 +114,91 @@ int localTimezoneOffsetMinutes() => -DateTime.now().timeZoneOffset.inMinutes;
 /// write would otherwise get the copy saved for a fast launch.
 final dashboardBundleProvider =
     FutureProvider.family<DashboardBundle, DashboardArgs>((ref, args) async {
+      final refused = ref.watch(_refusedDashboardsProvider);
+      if (ref.watch(signedInUserIdProvider) != args.userId) refused.add(args);
       // Not autoDispose, so an error outlives the session that caused it —
       // see [signedInUserIdProvider].
       requireSignedInAs(ref, args.userId);
       final api = ref.watch(apiClientProvider);
       final cache = ref.watch(dashboardCacheProvider);
-      final tz = localTimezoneOffsetMinutes();
-      // Set when this build is superseded (another account signed in, the
-      // entry was invalidated, the app left it). Riverpod drops a superseded
-      // build's result but keeps running its body, which would otherwise
-      // save whatever the request returned (fetched with the NEXT account's
-      // token) under this account's id.
-      var superseded = false;
-      ref.onDispose(() => superseded = true);
+      final tz = ref.watch(timezoneOffsetReaderProvider)();
+      final load = DashboardLoad(ref);
 
-      // First build this session: show the last saved answer for today at
-      // once, and rebuild straight away to fetch the real one. The screen
-      // keeps the saved data on screen during that refresh.
-      final saved = await cache.takeOnce(args.userId, args.date, tz);
-      if (saved != null) {
-        try {
-          final bundle = DashboardBundle.fromJson(saved);
-          Future.microtask(() {
-            if (!superseded) ref.invalidateSelf();
-          });
-          return bundle;
-        } catch (_) {
-          // Saved by a build with another shape: fetch as usual.
-        }
-      }
-
-      final date = Uri.encodeComponent(args.date);
-      return runWithRetry(() async {
+      Future<DashboardBundle> fetch() async {
+        load.requireCurrent();
+        final date = Uri.encodeComponent(args.date);
         final json = await api.get<Map<String, dynamic>>(
           '/api/v1/dashboard?date=$date&tz=$tz',
         );
-        final bundle = DashboardBundle.fromJson(json);
-        refreshInvitesAfterRelease(ref, released: bundle.day.releasedInvites);
-        if (!superseded) {
+        final bundle = DashboardBundle.fromJson(json, timezoneOffset: tz);
+        if (load.isCurrent) {
+          refreshInvitesAfterRelease(ref, released: bundle.day.releasedInvites);
           unawaited(cache.save(args.userId, args.date, tz, json));
         }
         return bundle;
-      });
+      }
+
+      try {
+        final bundle = await load.run(
+          () async =>
+              await _savedBundle(cache, args, tz) ?? await runWithRetry(fetch),
+        );
+        if (load.isCurrent) refused.remove(args);
+        // First build this session: show the last saved answer for today at
+        // once, and rebuild straight away to fetch the real one. The screen
+        // keeps the saved data on screen during that refresh.
+        if (bundle.saved) {
+          Future.microtask(() {
+            if (load.isCurrent) ref.invalidateSelf();
+          });
+        }
+        return bundle;
+      } catch (error) {
+        if (load.isCurrent && isAccessLoss(error)) {
+          refused.add(args);
+          unawaited(cache.clear(args.userId));
+        }
+        rethrow;
+      }
     });
+
+final _refusedDashboardsProvider = Provider<Set<DashboardArgs>>((ref) => {});
+
+typedef DashboardView = ({DashboardBundle? bundle, Object? error, bool busy});
+
+final dashboardViewProvider = Provider.family<DashboardView, DashboardArgs>((
+  ref,
+  args,
+) {
+  final load = ref.watch(dashboardBundleProvider(args));
+  final bundle = load.valueOrNull;
+  final tz = bundle?.timezoneOffset;
+  final hidden =
+      isAccessLoss(load.error) ||
+      ref.watch(_refusedDashboardsProvider).contains(args) ||
+      (tz != null && tz != ref.watch(timezoneOffsetReaderProvider)());
+  return (
+    bundle: hidden ? null : bundle,
+    error: load.error,
+    busy: load.isLoading,
+  );
+});
+
+FutureOr<T> _shown<T>(
+  Ref<Object?> ref,
+  DashboardArgs args,
+  T Function(DashboardBundle bundle) slice,
+) {
+  final bundle = ref.watch(
+    dashboardViewProvider(args).select((view) => view.bundle),
+  );
+  if (bundle != null) return slice(bundle);
+  return ref.watch(dashboardBundleProvider(args).future).then(slice);
+}
+
+final shownDayProvider = FutureProvider.family<LoggingDayData, DashboardArgs>(
+  (ref, args) => _shown(ref, args, (bundle) => bundle.day),
+);
 
 /// `useLoggingDay` → today's persisted meals. Reads the slice the bundle
 /// already fetched (cache-seed parity). Keyed by `(userId, date)`.
@@ -172,10 +243,9 @@ final dashboardDayProvider =
 /// chart is fixed at 30d (the section header shows the passive "30 days"
 /// label), so this reads `bundle.weightSummary` directly.
 final weightSummaryProvider =
-    FutureProvider.family<WeightSummaryData, DashboardArgs>((ref, args) async {
-      final bundle = await ref.watch(dashboardBundleProvider(args).future);
-      return bundle.weightSummary;
-    });
+    FutureProvider.family<WeightSummaryData, DashboardArgs>(
+      (ref, args) => _shown(ref, args, (bundle) => bundle.weightSummary),
+    );
 
 /// The range the heatmap card resolved to for the width it was given.
 ///
@@ -196,20 +266,19 @@ final heatmapRangeProvider = StateProvider<HeatmapRange>(
 final heatmapProvider = FutureProvider.family<HeatmapData, DashboardArgs>((
   ref,
   args,
-) async {
+) {
   requireSignedInAs(ref, args.userId);
   final range = ref.watch(heatmapRangeProvider);
   if (range == HeatmapRange.d90) {
-    final bundle = await ref.watch(dashboardBundleProvider(args).future);
-    return bundle.heatmap;
+    return _shown(ref, args, (bundle) => bundle.heatmap);
   }
   final tz = localTimezoneOffsetMinutes();
-  final json = await ref
+  return ref
       .watch(apiClientProvider)
       .get<Map<String, dynamic>>(
         '/api/v1/dashboard/heatmap?range=${range.value}&tz=$tz',
-      );
-  return HeatmapData.fromJson(json);
+      )
+      .then(HeatmapData.fromJson);
 });
 
 /// `useLogWeight()` → logs (upserts) a day's weight via `POST /api/v1/weight`,

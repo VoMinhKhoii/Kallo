@@ -46,7 +46,7 @@ export function SurfaceState({
     <section
       className={cn(
         'flex flex-col items-center justify-center gap-0 text-center',
-        compact ? 'px-4 py-6' : 'px-6 py-12',
+        compact ? 'px-4 py-6' : 'px-6 py-12 [@media(max-height:680px)]:py-4',
         className
       )}
       role={kind === 'error' ? 'alert' : undefined}

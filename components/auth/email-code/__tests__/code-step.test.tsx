@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TurnstileState } from '@/hooks/auth/use-turnstile';
 import { CodeStep } from '../code-step';
 
+const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 const verifyOtp = vi.fn();
 const signInWithOtp = vi.fn();
 const closeDialog = vi.fn();
@@ -17,6 +18,8 @@ const push = vi.fn();
 const reset = vi.fn();
 let next: string | null;
 let turnstile: TurnstileState;
+
+vi.mock('sonner', () => ({ toast: { error: toastError } }));
 
 vi.mock('@/components/auth/auth-provider', () => ({
   useAuthDialog: () => ({
@@ -130,7 +133,84 @@ describe('CodeStep', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('errors.invalidCode')
     );
+    expect(codeField()).toHaveAttribute('aria-invalid', 'true');
+    expect(codeField()).toHaveAccessibleDescription('errors.invalidCode');
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveClass('text-left', 'text-kallo-error');
+    expect(
+      codeField().compareDocumentPosition(alert) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      alert.compareDocumentPosition(
+        screen.getByRole('button', { name: 'verify' })
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(toastError).toHaveBeenCalledTimes(1);
+    expect(toastError).toHaveBeenCalledWith('errors.invalidCode');
     expect(closeDialog).not.toHaveBeenCalled();
+  });
+
+  it('keeps the code when a resend cannot reach the server, without calling the digits wrong', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    signInWithOtp.mockResolvedValue({
+      data: {},
+      error: {
+        name: 'AuthRetryableFetchError',
+        message: 'Failed to fetch',
+        status: 0,
+      },
+    });
+    render(<CodeStep />);
+    fireEvent.change(codeField(), { target: { value: '30580' } });
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'resend' }).click();
+    });
+
+    expect(codeField()).toHaveValue('30580');
+    expect(screen.getByRole('alert')).toHaveTextContent('errors.resendFailed');
+    expect(codeField()).not.toHaveAttribute('aria-invalid');
+    expect(toastError).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'resend' })).toBeEnabled();
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it('holds a code that arrives during a resend until the resend settles', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let finish: (value: { data: object; error: null }) => void = () => {};
+    signInWithOtp.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    render(<CodeStep />);
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    const resend = screen.getByRole('button', { name: 'resend' });
+    await act(async () => {
+      resend.click();
+    });
+
+    expect(resend).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'verify' })).toBeDisabled();
+    fireEvent.change(codeField(), { target: { value: '305805' } });
+    fireEvent.submit(codeField().closest('form') as HTMLFormElement);
+    expect(verifyOtp).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finish({ data: {}, error: null });
+    });
+
+    await waitFor(() => expect(verifyOtp).toHaveBeenCalledTimes(1));
+    expect(verifyOtp).toHaveBeenCalledWith(
+      expect.objectContaining({ token: '305805' })
+    );
+    expect(codeField()).toHaveValue('305805');
   });
 
   it('returns to an invite link with a hard navigation', async () => {

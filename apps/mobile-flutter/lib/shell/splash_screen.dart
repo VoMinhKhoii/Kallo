@@ -7,9 +7,7 @@ import '../theme/kallo_colors.dart';
 /// [KalloWordmark] breathing gently, instead of a generic Material spinner.
 ///
 /// At a cold start the launch curtain (`shell/launch/`) covers this route and
-/// does not lift until the router has moved on, so it is never seen then. It
-/// is what shows when the redirect holds here mid-session — a brand-new
-/// account waiting on its profile right after sign-up.
+/// does not lift until the router has moved on, so it is never seen then.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 

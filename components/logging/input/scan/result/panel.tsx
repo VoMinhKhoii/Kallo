@@ -2,6 +2,7 @@
 
 import { Loader2, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/core/ui/cn';
 import type { LabelOrigin } from '@/lib/domain/nutrition/ocr/schema';
 import {
   initialScanAmount,
@@ -11,11 +12,14 @@ import {
 import type { ScanFood } from '@/lib/domain/scan/food';
 import {
   SCAN_BARE,
+  SCAN_OUTLINE,
   SCAN_PRIMARY,
   ScanBody,
   ScanFooter,
   ScanHeader,
 } from '../frame/chrome';
+import { useScanOnPhone } from '../frame/shell';
+import { ScanNoticeLine } from '../panel/notice';
 import { ScanResultBody } from './body';
 
 const LABEL_SUBTITLE: Record<LabelOrigin, string> = {
@@ -55,6 +59,7 @@ export function ScanResultPanel({
   onAdd: (amount: number) => void;
 }) {
   const t = useTranslations('logging');
+  const phone = useScanOnPhone();
   const amount = chosen ?? initialScanAmount(food);
   const resolved = resolveScanAmount(amount, food);
   const subtitle =
@@ -78,12 +83,14 @@ export function ScanResultPanel({
           disabled={saving}
           onAmount={onAmount}
         />
-        {errorKey && (
-          <p role="alert" className="mt-3 text-[13px] text-kallo-danger">
-            {t(errorKey)}
-          </p>
-        )}
       </ScanBody>
+      {errorKey && (
+        <ScanNoticeLine
+          text={t(errorKey)}
+          tone="error"
+          className={cn('shrink-0 pt-3', phone ? 'px-4' : 'px-[22px]')}
+        />
+      )}
       <ScanFooter>
         <button
           type="button"
@@ -98,7 +105,7 @@ export function ScanResultPanel({
           type="button"
           disabled={saving}
           onClick={onEdit}
-          className={`${SCAN_BARE} ml-auto`}
+          className={`${SCAN_OUTLINE} ml-auto`}
         >
           {t('scan.edit')}
         </button>

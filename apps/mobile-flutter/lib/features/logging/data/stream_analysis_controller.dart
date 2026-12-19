@@ -199,11 +199,12 @@ class StreamAnalysisController extends Notifier<StreamAnalysisState> {
           analysisId: analysisId,
         );
       case StreamErrorEvent(:final message, :final retryable):
+        final refusal = event.refusal;
         state = state.copyWith(
           status: StreamStatus.error,
           error: message,
-          retryable: retryable,
-          refusal: event.refusal,
+          retryable: retryable && refusal != PreStreamRefusal.dailyLimit,
+          refusal: refusal,
         );
     }
   }

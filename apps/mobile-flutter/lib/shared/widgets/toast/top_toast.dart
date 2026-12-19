@@ -5,6 +5,9 @@ import '../../../shell/window/window_layout.dart';
 import '../../../shell/window/window_regions.dart';
 
 import '../../../theme/kallo_motion.dart';
+import 'action_toast_slot.dart';
+import 'passive_toast_slot.dart';
+import 'passive_toasts.dart';
 import 'toast_dismiss_gestures.dart';
 import 'top_toast_pill.dart';
 
@@ -31,6 +34,9 @@ Future<void> showTopToast(
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return Future<void>.value();
+  final key = actionLabel == null ? '${variant.name}:$message' : null;
+  final showing = key == null ? null : passiveToastShowing(key);
+  if (showing != null) return showing;
   final completer = Completer<void>();
   late final OverlayEntry entry;
   entry = OverlayEntry(
@@ -47,6 +53,7 @@ Future<void> showTopToast(
           },
         ),
   );
+  if (key != null) holdPassiveToast(key, entry, completer.future);
   overlay.insert(entry);
   return completer.future;
 }
@@ -98,8 +105,6 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
 
   Timer? _hold;
 
-  /// Fingers currently on the pill. A second finger lifting must not restart
-  /// the countdown while the first is still down.
   @override
   void initState() {
     super.initState();
@@ -186,9 +191,9 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
                   onHold: _holdFor,
                   onRelease: _resume,
                   onFlickAway: _dismiss,
-                  child: content,
+                  child: ActionToastSlot(child: content),
                 )
-                : IgnorePointer(child: content),
+                : PassiveToastSlot(child: content),
       ),
     );
   }

@@ -183,7 +183,11 @@ settled in one call when the stream closes or the client aborts.
 - Every refusal is the **429 `RATE_LIMITED`** + `Retry-After` the apps already
   parse, worded for what refused (`errors.analysisDailyLimit`,
   `errors.analysisInFlight`, `errors.aiPaused`, else `errors.rateLimited`).
-  The reason travels on `RateLimitedError.reason`, never on the wire.
+  Only an exhausted personal meal allowance adds `error.reason` set to
+  `daily_limit` to the response. Logging uses this field to offer manual
+  entry or keep the note. Clarification limits, concurrent requests and
+  the service spending cap omit it, so clients never need to match translated
+  messages to decide whether to open the dialog.
 
 ## Wired surfaces (PR 2)
 

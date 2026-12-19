@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/auth/session_provider.dart';
+import '../../../shared/logic/keyed_action_lock.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../theme/calm_tokens.dart';
 import '../data/constants.dart';
@@ -22,6 +23,7 @@ import '../screens/step_goal.dart';
 import '../screens/step_language.dart';
 import '../screens/step_origin.dart';
 import '../screens/step_target.dart';
+import 'onboarding_load_error.dart';
 import 'onboarding_step_scaffold.dart';
 
 /// The six-screen onboarding wizard — presentation-agnostic; the caller wraps
@@ -37,6 +39,8 @@ import 'onboarding_step_scaffold.dart';
 /// (step 2, twice, so a user who leaves after the goal still has a target), and
 /// 5 (step 3). Screens 1 and 3 collect half a step each and only move the
 /// draft's progress marker. See `logic/resume_screen.dart` for the way back.
+enum _WizardAction { proceed, skip }
+
 class OnboardingWizard extends ConsumerStatefulWidget {
   const OnboardingWizard({
     super.key,
@@ -61,8 +65,11 @@ class _OnboardingWizardState extends ConsumerState<OnboardingWizard> {
 
   OnboardingAnswers? _answers;
   OnboardingDeviceHints? _device;
-  bool _busy = false;
-  bool _reportedSeedError = false;
+  late final _actions = KeyedActionLock<_WizardAction>(
+    onChange: () {
+      if (mounted) setState(() {});
+    },
+  );
 
   /// Resolved ONCE, the first time every source has settled: a save
   /// invalidates `profileProvider`, so a re-read would overwrite answers.
@@ -97,14 +104,17 @@ class _OnboardingWizardState extends ConsumerState<OnboardingWizard> {
     }
   }
 
-  Future<void> _leave(int screen, {required bool skip}) async {
+  Future<void> _leave(int screen, {required bool skip}) => _actions.run(
+    skip ? _WizardAction.skip : _WizardAction.proceed,
+    () => _record(screen, skip: skip),
+  );
+
+  Future<void> _record(int screen, {required bool skip}) async {
     final sink = ref.read(onboardingSinkProvider);
-    setState(() => _busy = true);
     try {
       await sink.record(screen: screen, payload: _payload(screen, skip: skip));
     } catch (_) {
       if (!mounted) return;
-      setState(() => _busy = false);
       showTopToast(
         context,
         tr('onboarding.saveError'),
@@ -113,14 +123,11 @@ class _OnboardingWizardState extends ConsumerState<OnboardingWizard> {
       return;
     }
     if (!mounted) return;
+    if (screen >= kOnboardingScreenCount) return widget.onComplete();
     setState(() {
-      _busy = false;
-      if (screen < kOnboardingScreenCount) {
-        _direction = 1;
-        _screen = screen + 1;
-      }
+      _direction = 1;
+      _screen = screen + 1;
     });
-    if (screen >= kOnboardingScreenCount) widget.onComplete();
   }
 
   void _back(int screen) {
@@ -155,26 +162,6 @@ class _OnboardingWizardState extends ConsumerState<OnboardingWizard> {
     return !signedIn || (profile.hasValue && !profile.hasError);
   }
 
-  /// A profile that will not load is a dead end for the seed, so say so once
-  /// and offer the only move that helps: ask for it again.
-  void _reportSeedError() {
-    if (_reportedSeedError) return;
-    _reportedSeedError = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      showTopToast(
-        context,
-        tr('onboarding.saveError'),
-        variant: TopToastVariant.error,
-        actionLabel: tr('common.retry'),
-        onAction: () {
-          _reportedSeedError = false;
-          ref.invalidate(profileProvider);
-        },
-      );
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
@@ -189,7 +176,13 @@ class _OnboardingWizardState extends ConsumerState<OnboardingWizard> {
         profile: profile,
         draft: draft,
       )) {
-        if (signedIn && profile.hasError) _reportSeedError();
+        if (signedIn && profile.hasError) {
+          return OnboardingLoadError(
+            retrying: profile.isLoading,
+            onRetry: () => ref.invalidate(profileProvider),
+            onClose: widget.onClose,
+          );
+        }
         return ColoredBox(color: kPage);
       }
       _resolveStart(profile.valueOrNull, draft.valueOrNull);
@@ -199,19 +192,20 @@ class _OnboardingWizardState extends ConsumerState<OnboardingWizard> {
     final spec = _spec(screen);
     // Screen 1's pick may still be on its way to the account.
     final saving = screen == 1 && ref.watch(languageSavesProvider) > 0;
-    final blocked = _busy || saving || !spec.ctaEnabled;
+    final locked = _actions.locked;
+    final blocked = locked || saving || !spec.ctaEnabled;
 
     return OnboardingStepScaffold(
       screen: screen,
       spec: spec,
       direction: _direction,
-      busy: _busy || saving,
+      busy: _actions.isPending(_WizardAction.proceed),
       onContinue: blocked ? null : () => _leave(screen, skip: false),
       onBack:
-          screen == 1 && widget.onClose == null
-              ? null
-              : (_busy ? null : () => _back(screen)),
-      onSkip: screen == 1 || _busy ? null : () => _leave(screen, skip: true),
+          screen == 1 && widget.onClose == null ? null : () => _back(screen),
+      onSkip: screen == 1 ? null : () => _leave(screen, skip: true),
+      locked: locked,
+      skipBusy: _actions.isPending(_WizardAction.skip),
     );
   }
 

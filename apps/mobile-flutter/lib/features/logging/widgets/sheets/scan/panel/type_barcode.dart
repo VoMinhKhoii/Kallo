@@ -50,12 +50,14 @@ class TypeBarcodePanel extends StatefulWidget {
     required this.onBack,
     required this.onLookUp,
     required this.searching,
+    this.onEdited,
     this.errorText,
   });
 
   final VoidCallback onBack;
   final ValueChanged<String> onLookUp;
   final bool searching;
+  final VoidCallback? onEdited;
   final String? errorText;
 
   @override
@@ -84,13 +86,33 @@ class _TypeBarcodePanelState extends State<TypeBarcodePanel> {
     widget.onLookUp(_digits);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final digitStyle = kPageTitle().copyWith(
+  static const _placeholder = '0000 0000 0000 00';
+  static const _cursorWidth = 2.0;
+
+  TextStyle _digitStyle(BuildContext context, double maxWidth) {
+    final full = kPageTitle().copyWith(
       fontSize: 32,
       letterSpacing: 0.5,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    final painter = TextPainter(
+      text: TextSpan(text: _placeholder, style: full),
+      textDirection: Directionality.of(context),
+      textScaler: TextScaler.noScaling,
+      maxLines: 1,
+    )..layout();
+    final needed = painter.width + _cursorWidth * 2;
+    painter.dispose();
+    if (needed <= maxWidth) return full;
+    final fit = maxWidth / needed;
+    return full.copyWith(
+      fontSize: (full.fontSize! * fit * 10).floorToDouble() / 10,
+      letterSpacing: full.letterSpacing! * fit,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return ScanPanel(
       height: ScanPanelHeight.fit,
       onDismiss: widget.onBack,
@@ -103,26 +125,38 @@ class _TypeBarcodePanelState extends State<TypeBarcodePanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CupertinoTextField(
-              controller: _controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              inputFormatters: const [BarcodeDigitsFormatter()],
-              textAlign: TextAlign.center,
-              decoration: null,
-              padding: EdgeInsets.zero,
-              style: digitStyle,
-              cursorColor: kInk,
-              placeholder: '0000 0000 0000 00',
-              placeholderStyle: digitStyle.copyWith(color: KalloColors.border),
-              onSubmitted: (_) => _submit(),
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final digitStyle = _digitStyle(context, bounds.maxWidth);
+                return CupertinoTextField(
+                  controller: _controller,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const [BarcodeDigitsFormatter()],
+                  textAlign: TextAlign.center,
+                  decoration: null,
+                  padding: EdgeInsets.zero,
+                  style: digitStyle,
+                  cursorColor: kInk,
+                  cursorWidth: _cursorWidth,
+                  placeholder: _placeholder,
+                  placeholderStyle: digitStyle.copyWith(
+                    color: KalloColors.border,
+                  ),
+                  onChanged: (_) => widget.onEdited?.call(),
+                  onSubmitted: (_) => _submit(),
+                );
+              },
             ),
             if (widget.errorText != null) ...[
               const SizedBox(height: KalloSpacing.sp3),
-              Text(
-                widget.errorText!,
-                textAlign: TextAlign.center,
-                style: dashMeta(color: KalloColors.danger),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  widget.errorText!,
+                  textAlign: TextAlign.center,
+                  style: dashMeta(color: KalloColors.danger),
+                ),
               ),
             ],
             const SizedBox(height: KalloSpacing.sp5),

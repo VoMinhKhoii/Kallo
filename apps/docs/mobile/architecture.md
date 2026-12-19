@@ -75,8 +75,21 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   signs up, no passwords), Apple + Google buttons, Supabase auth. The code request carries a
   Cloudflare Turnstile token from `TurnstileView`, a web view on `<API_BASE_URL>/auth/turnstile`
   (Turnstile does not run natively); our auth proxy checks it (`docs/AUTH_SECURITY.md`).
+  Verification and resend run one at a time. A complete code pasted during a
+  resend waits for that request to finish. A failed resend leaves the digits
+  in place. Only an invalid or expired code marks the field as invalid.
 - **onboarding** — 3-step profile (origin, body metrics, cooking) + TDEE calc.
+  If loading the saved profile fails, the retry stays on screen. The resume
+  dialog can also close. Required setup keeps the retry available in place.
+  If saving local answers fails on `/welcome`, the setup animation gives way
+  to a single retry. The answers stay on the device until all steps save.
 - **dashboard** — calorie-remaining ring, macro bars, adherence heatmap, weight chart, recent meals.
+  The initial Dashboard read has a 15-second deadline. With no usable data
+  the page keeps its header and navigation and offers one retry. On launch,
+  a saved Dashboard can supply all sections for the same account, local date
+  and time zone offset. If the refresh fails temporarily, a retry under the
+  header reloads the whole Dashboard. A 401 or 403 discards the saved data.
+  A late response from a superseded load cannot replace a newer result.
 - **logging** — date timeline, calorie ring, streaming meal analysis (SSE), meal input/cards.
   Composer modes: normal (AI), cheat meal (AI slider estimate — intensity strip, clarify
   fallback, and a "log it again" list via `/api/v1/meals/cheat-*` on the `/` picker's
@@ -101,6 +114,38 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   day during that Log visit. A submit only replaces a draft for its own day.
   A clarification keeps the original meal. A newer edit takes precedence. Changing accounts
   drops the stream and any deferred draft without restoring either.
+
+  Meal analysis, nutrition label scanning and Settings use the same AI consent notice.
+  A send or scan can ask once. If the service still requires consent, keep the note
+  or photo and wait for the user. Review AI consent changes permission only.
+  In Settings, Continue turns analysis on. Turning it off pauses AI requests while
+  the app saves the choice and verifies any uncertain result.
+
+  Dashboard and Logging keep the last successful gauges and meals for the
+  same account and day when a refresh fails. Pull down to try again. Neither
+  surface adds a warning, retry row or toast. Without a saved day, preserve
+  local cards and live work without inventing totals. With nothing to show,
+  the illustrated retry scrolls clear of the keyboard and composer. The
+  manual food picker retries recents or the current search without rebuilding
+  the plate.
+
+  A retryable failure keeps the note on its card and leaves the composer
+  free. Retry uses the original date, mode and picks. If a submission on
+  another day replaces the card, returning to the original day during the
+  same visit restores the note only if the composer is empty. Discard and
+  an account change clear the corresponding recovery state.
+
+  Only a personal daily meal limit opens the dialog offering
+  manual entry or Keep note. An empty composer gets the submitted note
+  back. If the user has already started another note, the original stays
+  on its card. Neither choice sends another request to analyze the meal.
+
+  Each submitted manual plate keeps its meal ID while the same draft, account,
+  date and amounts are retried. If the save response is lost, the client checks
+  the submitted day's saved meals for that ID. A match completes the save.
+  Otherwise the sheet keeps the draft and lets the user retry. Closing the
+  sheet ends that draft's lifetime.
+
   Any sent message can be **held for Copy / Edit** (`widgets/turn/user_message_bubble.dart`,
   an iOS `CupertinoContextMenu`). Edit is the path back to your own words: it parks the
   message in `composerRefillProvider` and the dock refills the field from there
@@ -162,9 +207,12 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   chooses the country bowl band's low or high endpoint when a small or large size
   was typed; the client uses that supplied base unchanged.
 - **nutrition** — editorial overview, 7/30/90 toggle, macro composition, nutrient rows. Both clients send `range: 'auto'` and the SERVER picks the opening window (`lib/domain/nutrition/pattern/summary.ts`) — it is `7d` for everyone since 2026-09-10, where it used to promote heavy loggers to `30d`.
+  A failed refresh keeps the matching overview and shows one short toast.
+  With no usable overview, the illustrated retry sits directly on the page.
 - **privacy** — the two first-meal dialogs, both on the alert card in
   `privacy/widgets/choice_dialog.dart`. AI consent (`logic/ai_consent_gate.dart`) asks
-  before the first AI request and records only Allow. Auto-sharing
+  before the first AI request and records only Allow. Review AI consent reopens
+  the dialog without submitting a draft. Auto-sharing
   (`logic/auto_share_gate.dart`) asks before the first meal is saved, when the profile
   has `shouldAskAutoShare: true`. A profile without the field skips the dialog. Either
   answer goes through `PUT /api/v1/profile/sharing` before that save continues. A tap
@@ -178,8 +226,30 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   `SettingsStepPage` and saves through the per-step `POST /api/v1/onboarding/screen`
   (`settings/data/step_save.dart`), which accepts a partial profile. Profile, delete account and
   feedback are the other sub-pages; every one wears `InlineNavBar`.
+  The Premium row keeps its crown when the plan lookup fails. Tapping the
+  row retries the lookup. Restore purchases remains a separate action.
+- **feedback** — The full-width Send button names the option to send without
+  a screenshot when the selected file is too large. During a send, the form
+  locks the topic, message and attachment. If delivery is uncertain, the draft
+  stays open. A manual retry of the same report reuses its ID and uploaded
+  screenshot so the server can acknowledge a report it already received.
 
 ## Cross-cutting design
+
+- **Inline retries** use `AdjacentRetry` in compact rows. The underlined action
+  follows the message and wraps as a unit. The whole message is one accessible
+  button. A settings row can place it under the title using `ListRow.status`.
+  `InlineRetry` keeps the stacked treatment in larger spaces.
+- **Toasts** appear at the top inside the safe area on phones and tablets.
+  Identical passive notifications share the same visible pill. Action toasts
+  keep independent callbacks so each Undo applies to the correct operation.
+  Every Undo uses the five-second `KalloMotion.undoWindow`. Sharing, removing a
+  meal and discarding an analysis wait for dismissal before committing.
+
+- **Pending actions** use `KeyedActionLock` for related buttons in onboarding,
+  meal invites and profile editing. Each group owns its lock. Disable the
+  group while locked and show progress only for the pending key. The paywall
+  tracks its action alongside its existing purchase and verification phases.
 
 - **State:** Riverpod providers per feature (`*_providers.dart`); the Supabase session drives
   auth-gated routing. Riverpod controllers wrap streaming (`stream_analysis_controller.dart`).
@@ -191,7 +261,9 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   the fresh head/cursor so older pages can reconcile backdated additions, deleted
   posts and privacy changes (`features/circle/data/feed_refresh/`). Pull-to-refresh
   refreshes posts in place while the request is pending.
-  Temporary feed-refresh failures keep posts; terminal access errors clear them.
+  Temporary feed-refresh failures keep posts. If loading an older page fails,
+  scrolling stops requesting pages until the viewer retries at the bottom of
+  the list or refreshes the feed successfully. Access errors clear the posts.
   Membership/moderation invalidation and account changes still rebuild the affected
   providers, and signed-out cached providers make no request. Failed initial loads
   are not retained. Server `readThroughAt` receipts clear only an older group-list
@@ -207,6 +279,20 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   composer owns its bottom edge; swipe-back returns to the previous tab), like
   `/settings`, which now pushes from the dashboard avatar. Beside a control column
   the shell's capsule stays visible on Log (see "Window layout").
+- **First sign-in.** Saved setup answers still take priority and open `/welcome`.
+  Otherwise a new account can use Dashboard navigation while the profile loads.
+  The first-session rule compares sign-in and creation times, so it can still
+  apply on later launches of the same session. Dismissing setup applies only
+  to that account and resets on sign-out.
+  `ProfilePendingHome` shows dashes for unknown readings and goals. A failed read
+  or a 15-second wait adds an inline Try again below the header. It reloads only
+  the profile. While the app is visible, `ProfileRecovery` retries slow or
+  temporarily failed reads. The delay starts at 15 seconds and doubles up to
+  two minutes. A 401 or 403 stops the retry timer.
+  Returning to the app also gives a stalled read another chance. A completed
+  profile fills in the Dashboard. If the profile confirms setup is incomplete,
+  the router opens onboarding on Home and leaves an active task in another
+  screen alone until the user comes back.
 - **The back gesture:** every pushed route can be dragged back from ANYWHERE on the
   page, not from iOS's 20pt edge strip (`shell/nav/swipe_back/`, 2026-09-10). It is
   a vendored Cupertino gesture installed once as `KalloTheme.build`'s
@@ -220,10 +306,14 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   right-swipe one level further in (`OnboardingStepSwipe`).
 - **The pre-auth stack:** `/start → /onboarding → /save-plan` and
   `/start → /sign-in` are **pushes**, so back works by gesture and by chevron; the
-  exits that enter the app (`/welcome`, `/dashboard`) stay `go`. A notification tap
-  seeds `/circle` and pushes the thread over it (`nav_actions.openPushDestination`)
-  so a cold tap still has something underneath; a meal-reminder tap pushes
-  `/logging` on the reminder's day over the current tab (Dashboard on a cold tap).
+  exits that enter the app (`/welcome`, `/dashboard`) stay `go`.
+- **Notification destinations.** `routePushTap` opens a post over Circle and
+  a meal reminder over the current tab (Dashboard on a cold tap). Group taps
+  recheck membership and the feed. A confirmed 403 or 404 offers Back to Circle.
+  An invite tap requests that invite by ID and refreshes the inbox even when
+  Circle is already open. The requested meal comes first. Only a successful
+  read can establish that the offer is gone. Changing accounts or leaving
+  Circle clears the request.
 - **Window layout (iPhone Duo):** every layout decision reads the window, through
   `WindowLayout` (`shell/window/window_layout.dart`): its size and its safe-area insets.
   Nothing reads the device, its idiom or its orientation, because on iPhone Duo the same

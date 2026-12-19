@@ -1,9 +1,10 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, type RefObject, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
+import type { InputMode } from '@/lib/domain/logging/types';
 import { MealInput } from '../meal-input';
 
 const STORAGE_KEY = 'nham:meal-input-draft:test-user';
@@ -26,8 +27,18 @@ vi.mock('@/hooks/meals/queries/use-ingredient-search', () => ({
   useIngredientSearch: () => searchHookResult,
 }));
 
-const mobile = vi.hoisted(() => ({ isMobile: vi.fn(() => false) }));
-vi.mock('@/hooks/ui/use-mobile', () => ({ useIsMobile: mobile.isMobile }));
+vi.mock('@/components/billing/premium-guard-provider', () => ({
+  usePremiumGuard: () => ({
+    locked: () => false,
+    requirePremium: () => true,
+    openPaywall: vi.fn(),
+  }),
+}));
+
+const touch = vi.hoisted(() => ({ sheet: vi.fn(() => false) }));
+vi.mock('@/components/logging/input/composer/use-touch-sheet', () => ({
+  useTouchSheet: touch.sheet,
+}));
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,6 +48,45 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  touch.sheet.mockReturnValue(false);
+});
+
+function ModeSwitchingInput({
+  inputRef,
+}: {
+  inputRef: RefObject<MealInputHandle | null>;
+}) {
+  const [mode, setMode] = useState<InputMode>('normal');
+  return (
+    <MealInput
+      userId="test-user"
+      ref={inputRef}
+      onSubmit={() => {}}
+      mode={mode}
+      onModeChange={setMode}
+      onManualSave={async () => {}}
+    />
+  );
+}
+
+it('shows the consent action only for the refused draft and keeps the field focused on edits', async () => {
+  const user = userEvent.setup();
+  const onReview = vi.fn();
+  render(
+    <MealInput
+      userId="test-user"
+      onSubmit={vi.fn()}
+      consentNotice={{ draft: 'Pho', onReview }}
+    />
+  );
+  const input = screen.getByRole('textbox');
+  await user.type(input, 'Pho');
+  expect(screen.getByRole('alert')).toBeVisible();
+  await user.type(input, ' and tea');
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue('Pho and tea');
+  expect(onReview).not.toHaveBeenCalled();
 });
 
 describe('MealInput localStorage persistence', () => {
@@ -262,8 +312,8 @@ describe('MealInput localStorage persistence', () => {
     expect(ref.current?.getManualName()).toBe('');
   });
 
-  it('on a phone, manual mode is one tap into the stacked sheets', () => {
-    mobile.isMobile.mockReturnValue(true);
+  it('on a phone or tablet, manual mode is one tap into the stacked sheets', () => {
+    touch.sheet.mockReturnValue(true);
     render(
       <MealInput
         userId="test-user"
@@ -280,6 +330,53 @@ describe('MealInput localStorage persistence', () => {
     expect(
       screen.getByRole('button', { name: 'sheetTitle' })
     ).toBeInTheDocument();
-    mobile.isMobile.mockReturnValue(false);
+    touch.sheet.mockReturnValue(false);
+  });
+
+  describe('selectMode from outside the picker', () => {
+    it('opens the manual sheet in one call on a phone or tablet', () => {
+      touch.sheet.mockReturnValue(true);
+      const ref = createRef<MealInputHandle>();
+      render(<ModeSwitchingInput inputRef={ref} />);
+
+      act(() => ref.current?.selectMode('manual'));
+
+      expect(
+        screen.getByRole('dialog', { name: 'title', hidden: true })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText('manualLogging.searchPlaceholder')
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows the inline manual rows on desktop without a sheet', () => {
+      const ref = createRef<MealInputHandle>();
+      render(<ModeSwitchingInput inputRef={ref} />);
+
+      act(() => ref.current?.selectMode('manual'));
+
+      expect(
+        screen.getByPlaceholderText('manualLogging.searchPlaceholder')
+      ).toBeVisible();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('keeps the placed note and newer typing when returning to Instant', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const ref = createRef<MealInputHandle>();
+      render(<ModeSwitchingInput inputRef={ref} />);
+
+      act(() => ref.current?.setText('chicken and rice'));
+      await user.type(screen.getByRole('textbox'), ', 1 egg');
+      act(() => ref.current?.selectMode('manual'));
+      expect(screen.queryByRole('textbox', { name: 'placeholder' })).toBeNull();
+
+      act(() => ref.current?.selectMode('normal'));
+
+      expect(screen.getByRole('textbox')).toHaveValue(
+        'chicken and rice, 1 egg'
+      );
+      expect(ref.current?.getText()).toBe('chicken and rice, 1 egg');
+    });
   });
 });

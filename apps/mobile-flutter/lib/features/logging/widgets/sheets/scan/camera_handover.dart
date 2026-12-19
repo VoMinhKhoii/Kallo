@@ -21,13 +21,16 @@ mixin ScanCameraHandover on ConsumerState<ScanScreen> {
   ScanType mode = ScanType.barcode;
   bool torch = false;
   final barcodeCamera = BarcodeCameraSession();
-  late final labelCamera = LabelCameraSession(
+  late final LabelCameraSession labelCamera = LabelCameraSession(
     onFailure: (failure) {
       // Only over the camera itself: a failure must not clear a photo that
       // is being read or reviewed (a resume after the photo picker reopens
       // the camera behind it).
       if (mode == ScanType.label && _labelShowsCamera) {
-        labelNotifier.reportCaptureFailure(failure);
+        labelNotifier.reportCaptureFailure(
+          failure,
+          cameraDown: labelCamera.openFailed.value,
+        );
       }
     },
     onRecovered: () {
@@ -35,9 +38,16 @@ mixin ScanCameraHandover on ConsumerState<ScanScreen> {
         labelNotifier.retake();
       }
     },
-  );
+  )..openFailed.addListener(_labelCameraChanged);
+
+  void _labelCameraChanged() {
+    if (mounted) setState(() {});
+  }
 
   LabelScanController get labelNotifier => ref.read(labelScanProvider.notifier);
+
+  bool get labelCameraDown =>
+      mode == ScanType.label && labelCamera.openFailed.value;
 
   /// The label screen shows its camera, not a photo held, read or reviewed.
   bool get _labelShowsCamera {

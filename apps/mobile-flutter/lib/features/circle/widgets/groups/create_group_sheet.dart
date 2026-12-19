@@ -14,11 +14,14 @@ import '../../data/chat_group_providers.dart';
 import '../../data/circle_providers.dart';
 import '../../data/feed_providers.dart';
 import '../../data/local_blocks.dart';
+import '../../logic/groups/group_pick_draft.dart';
+import '../../logic/groups/group_picks.dart';
 import '../invite/add_friend_sheet.dart';
-import '../states/circle_error.dart';
-import '../states/friend_list_skeleton.dart';
 import 'create_group_empty.dart';
 import 'create_group_member_picker.dart';
+import 'group_name_field.dart';
+import 'group_pick_error.dart';
+import 'roster_status.dart';
 
 class CreateGroupSheet extends ConsumerStatefulWidget {
   const CreateGroupSheet({super.key});
@@ -29,26 +32,28 @@ class CreateGroupSheet extends ConsumerStatefulWidget {
 
 class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
   final _name = TextEditingController();
-  final _search = TextEditingController();
-  final _selected = <String>{};
+  final _draft = GroupPickDraft();
   bool _creating = false;
   @override
   void dispose() {
     _name.dispose();
-    _search.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
-  Future<void> _submit(Set<String> selected) async {
-    if (_creating || _name.text.trim().isEmpty || selected.isEmpty) return;
-    setState(() => _creating = true);
+  Future<void> _submit(List<String> picks) async {
+    if (_creating || _name.text.trim().isEmpty || picks.isEmpty) return;
+    setState(() {
+      _creating = true;
+      _draft.rejection = null;
+    });
     final sheetContext = context;
     final container = ProviderScope.containerOf(sheetContext, listen: false);
     try {
       final id = await createChatGroup(
         container,
         name: _name.text.trim(),
-        memberUserIds: selected.toList(),
+        memberUserIds: picks,
       );
       if (!sheetContext.mounted) return;
       container.read(circleSelectedViewProvider.notifier).state = id;
@@ -62,11 +67,8 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
       // typed. Never a "try again" for something that cannot succeed.
       if (handledFeatureLock(sheetContext, error)) return;
       if (sheetContext.mounted) {
-        showTopToast(
-          sheetContext,
-          tr('groups.createGroup.createError'),
-          variant: TopToastVariant.error,
-        );
+        setState(() => _draft.rejection = rejectionFor(error, picks));
+        _draft.revealActions();
       }
     } finally {
       if (sheetContext.mounted) setState(() => _creating = false);
@@ -77,11 +79,10 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
   Widget build(BuildContext context) {
     final friends = ref.watch(visibleCircleFriendsProvider);
     final accepted =
-        friends.asData?.value.where((friend) => friend.isAccepted).toList() ??
-        const <CircleMember>[];
-    final selected = _selected.intersection({
-      for (final friend in accepted) friend.profile.userId,
-    });
+        friends.valueOrNull?.where((friend) => friend.isAccepted).toList();
+    final empty = accepted != null && accepted.isEmpty;
+    final picks = eligiblePicks(_draft.selected, accepted ?? const []);
+    final rejection = activeRejection(_draft.rejection, picks);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final maxHeight = (MediaQuery.sizeOf(context).height - keyboard) * .9;
     final inline = maxHeight < 260;
@@ -89,13 +90,32 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
       top: false,
       minimum: const EdgeInsets.all(kSheetContentInset),
       child:
-          accepted.isEmpty
+          empty
               ? const SizedBox.shrink()
-              : KalloButton(
-                title: tr('groups.createGroup.submit'),
-                loading: _creating,
-                disabled: _name.text.trim().isEmpty || selected.isEmpty,
-                onPressed: () => _submit(selected),
+              : Column(
+                key: _draft.actionsKey,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (rejection != null) ...[
+                    GroupPickError(
+                      rejection: rejection,
+                      members: accepted ?? const [],
+                      failedKey: 'groups.createGroup.createError',
+                    ),
+                    const SizedBox(height: KalloSpacing.sp2),
+                  ],
+                  KalloButton(
+                    title: tr('groups.createGroup.submit'),
+                    loading: _creating,
+                    disabled:
+                        _name.text.trim().isEmpty ||
+                        picks.isEmpty ||
+                        friends is! AsyncData ||
+                        (rejection?.blocks ?? false),
+                    onPressed: () => _submit(picks),
+                  ),
+                ],
               ),
     );
     return KalloSheetSurface(
@@ -122,26 +142,12 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
                     ),
                     child: IgnorePointer(
                       ignoring: _creating,
-                      child: friends.when(
-                        loading:
-                            () => FriendListSkeleton(
-                              semanticsLabel: tr('common.loading'),
-                            ),
-                        error:
-                            (_, __) => CircleErrorCard(
-                              compact: true,
-                              onRetry:
-                                  () => ref.invalidate(circleFriendsProvider),
-                            ),
-                        data:
-                            (_) =>
-                                accepted.isEmpty
-                                    ? CreateGroupEmpty(
-                                      onAddFriend:
-                                          () => showAddFriendSheet(context),
-                                    )
-                                    : _form(accepted, selected),
-                      ),
+                      child:
+                          empty
+                              ? CreateGroupEmpty(
+                                onAddFriend: () => showAddFriendSheet(context),
+                              )
+                              : _form(friends, accepted, picks),
                     ),
                   ),
                   if (inline) submit,
@@ -155,37 +161,27 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
     );
   }
 
-  Widget _form(List<CircleMember> friends, Set<String> selected) => Column(
+  Widget _form(
+    AsyncValue<List<CircleMember>> friends,
+    List<CircleMember>? accepted,
+    List<String> picks,
+  ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(tr('groups.createGroup.nameLabel'), style: kGroupLabel()),
-      const SizedBox(height: KalloSpacing.sp2),
-      CupertinoTextField(
-        controller: _name,
-        maxLength: 60,
-        textCapitalization: TextCapitalization.sentences,
-        textInputAction: TextInputAction.next,
-        onChanged: (_) => setState(() {}),
-        placeholder: tr('groups.createGroup.namePlaceholder'),
-        style: dashBody(),
-        placeholderStyle: dashBody(color: kInkMuted),
-        cursorColor: kInk,
-        padding: const EdgeInsets.all(KalloSpacing.sp3),
-        decoration: BoxDecoration(
-          color: kCardSurface,
-          borderRadius: BorderRadius.circular(KalloRadii.containerLg),
-        ),
-      ),
+      GroupNameField(controller: _name, onChanged: () => setState(() {})),
       const SizedBox(height: KalloSpacing.sp4),
-      CreateGroupMemberPicker(
-        friends: friends,
-        searchController: _search,
-        selected: selected,
-        onToggle:
-            (id) => setState(() {
-              if (!_selected.remove(id)) _selected.add(id);
-            }),
-      ),
+      if (accepted == null)
+        RosterStatus(
+          friends: friends,
+          onRetry: () => ref.invalidate(circleFriendsProvider),
+        )
+      else
+        CreateGroupMemberPicker(
+          friends: accepted,
+          searchController: _draft.search,
+          selected: picks.toSet(),
+          onToggle: (id) => setState(() => _draft.toggle(id)),
+        ),
     ],
   );
 }

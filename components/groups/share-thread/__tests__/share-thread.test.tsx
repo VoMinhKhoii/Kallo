@@ -65,6 +65,27 @@ describe('ShareThread', () => {
     expect(screen.queryByText('gone')).not.toBeInTheDocument();
   });
 
+  it('keeps the same composer mounted when refreshing a readable post fails', () => {
+    const data = { entry: sharedMealEntryFixture() };
+    state({ data });
+    const { rerender } = render(<ShareThread shareId={SHARE_ID} />);
+    const composer = screen.getByTestId('reply-composer');
+    state({ data, isError: true, error: new Error('offline') });
+    rerender(<ShareThread shareId={SHARE_ID} />);
+    expect(screen.getByTestId('reply-composer')).toBe(composer);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByTestId('feed-entry')).toBeInTheDocument();
+    rerender(<ShareThread shareId="a-different-thread" />);
+    expect(screen.getByTestId('reply-composer')).not.toBe(composer);
+  });
+
+  it('keeps the retry visible while a first read retries', () => {
+    state({ isPending: true, isFetching: true, errorUpdateCount: 1 });
+    render(<ShareThread shareId={SHARE_ID} />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button')).toBeDisabled();
+  });
+
   it('renders the post and its thread, addressed to the author', () => {
     state({
       data: {

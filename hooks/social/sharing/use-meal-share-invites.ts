@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import type { MealShareInvite } from '@/lib/actions/meal-sharing/types';
 import { loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import { trackInviteOutcome } from '@/lib/domain/notifications/invite-outcomes/invite-outcomes';
 import {
   acceptMealShareInvite,
   dismissMealShareInvite,
@@ -48,6 +49,7 @@ export function useAcceptMealShareInvite() {
         timezoneOffset: new Date().getTimezoneOffset(),
       });
     },
+    ...trackInviteOutcome(queryClient, 'accepted'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: mealShareInvitesKeys.all });
       queryClient.invalidateQueries({ queryKey: loggingDayKeys.all });
@@ -61,6 +63,7 @@ export function useStageCheatMealShareInvite() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (inviteId: string) => stageCheatMealShareInvite(inviteId),
+    ...trackInviteOutcome(queryClient, 'accepted'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: mealShareInvitesKeys.all });
       queryClient.invalidateQueries({ queryKey: loggingDayKeys.all });
@@ -73,8 +76,20 @@ export function useDismissMealShareInvite() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (inviteId: string) => dismissMealShareInvite(inviteId),
+    ...trackInviteOutcome(queryClient, 'dismissed'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: mealShareInvitesKeys.all });
     },
   });
+}
+
+export function useRetireMealShareInvite() {
+  const queryClient = useQueryClient();
+  return (inviteId: string) => {
+    queryClient.setQueryData<MealShareInvite[]>(
+      mealShareInvitesKeys.all,
+      (current) => current?.filter((invite) => invite.id !== inviteId)
+    );
+    queryClient.invalidateQueries({ queryKey: mealShareInvitesKeys.all });
+  };
 }

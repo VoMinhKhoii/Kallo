@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../services/billing/feature_lock.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
+import '../../../../theme/kallo_motion.dart';
 import '../../../logging/data/logging_models.dart';
 import '../../data/circle_providers.dart';
 import '../invite/add_friend_sheet.dart';
@@ -76,12 +77,13 @@ Future<void> showShareMealSheet(
   var undone = false;
   await showTopToast(
     context,
-    (request.isSplit
-            ? 'groups.shareMeal.splitSuccess'
-            : 'groups.shareMeal.copySuccess')
-        .plural(request.count, namedArgs: {'count': '${request.count}'}),
+    'groups.shareMeal.sharing'.plural(
+      request.count,
+      namedArgs: {'count': '${request.count}'},
+    ),
+    variant: TopToastVariant.pending,
     actionLabel: tr('groups.shareMeal.undo'),
-    duration: const Duration(seconds: 5),
+    duration: KalloMotion.undoWindow,
     onAction: () => undone = true,
   );
   if (undone) return;

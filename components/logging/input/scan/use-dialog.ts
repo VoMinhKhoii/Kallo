@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { useAiConsent } from '@/components/privacy/ai-consent-provider';
@@ -11,7 +11,8 @@ import { blankScanFood, type ScanFood } from '@/lib/domain/scan/food';
 import { useScanLabel } from './use-label';
 import { useScanLookup } from './use-lookup';
 import { useScanResult } from './use-result';
-import { type ScanMode, scanViewFor } from './view';
+import { useUnconfirmedSaveToast } from './use-save-toast';
+import { type ScanCameraProblem, type ScanMode, scanViewFor } from './view';
 
 export interface ScanDialogProps {
   isOpen: boolean;
@@ -37,7 +38,12 @@ export function useScanDialog({
   const { locked, openPaywall } = usePremiumGuard();
   const { gate: aiConsent } = useAiConsent();
   const [mode, setMode] = useState<ScanMode>('barcode');
-  const { lookup, search, reset: resetLookup } = useScanLookup();
+  const {
+    lookup,
+    search,
+    retry: retryLookup,
+    reset: resetLookup,
+  } = useScanLookup();
   const label = useScanLabel(aiConsent);
   const { reset: resetLabel } = label;
 
@@ -80,24 +86,46 @@ export function useScanDialog({
     editedFood: result.editedFood,
     fallbackName: t('scan.scannedFood'),
   });
-  // Typing a code keeps the camera reading: a code it catches wins.
-  const live = isOpen && (view.kind === 'camera' || view.kind === 'typing');
+  const watching = isOpen && view.kind === 'camera';
 
   // Stable, or the camera hook would restart the camera on every render
   // (the callback is one of its effect's dependencies).
-  const { setTyping } = result;
+  const { isTyping } = result;
   const onDecode = useCallback(
     (code: string, frame: string | null) => {
-      setTyping(false);
-      search(code, frame);
+      if (!isTyping()) search(code, 'camera', frame);
     },
-    [search, setTyping]
+    [isTyping, search]
   );
   const barcodeCamera = useBarcodeCameraScanner({
-    isActive: live && mode === 'barcode',
+    isActive: watching && mode === 'barcode',
     onDecode,
   });
-  const labelCamera = useOcrCamera(live && mode === 'label' && !label.photo);
+  const labelCamera = useOcrCamera(
+    watching && mode === 'label' && !label.photo
+  );
+
+  const live = view.kind === 'camera' || view.kind === 'typing';
+  const cameraProblem: ScanCameraProblem | null = !live
+    ? null
+    : mode === 'barcode'
+      ? barcodeCamera.cameraStatus === 'permission-denied'
+        ? 'denied'
+        : barcodeCamera.cameraStatus === 'error'
+          ? 'error'
+          : null
+      : labelCamera.cameraError === 'permission_denied'
+        ? 'denied'
+        : labelCamera.cameraError
+          ? 'error'
+          : null;
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useUnconfirmedSaveToast(
+    dialogRef,
+    result.unconfirmedCount,
+    t('scan.saveUnconfirmedToast')
+  );
 
   // A server that says "Premium" to a scan the UI thought was open (a plan
   // that lapsed mid-session) sends the user where the gate would have.
@@ -136,13 +164,23 @@ export function useScanDialog({
     result,
     barcodeCamera,
     labelCamera,
+    cameraProblem,
+    dialogRef,
     close: tryClose,
     resume,
+    retryLookup,
     switchMode: (next: ScanMode) =>
       next === 'label' ? gated(() => switchMode(next))() : switchMode(next),
     searchTyped: (digits: string) => {
+      if (lookup.phase !== 'searching') search(digits, 'typed');
+    },
+    typeCode: (value: string) => {
+      result.setTypedCode(value);
+      if (lookup.phase === 'miss') resetLookup();
+    },
+    cancelTyping: () => {
+      resetLookup();
       result.setTyping(false);
-      search(digits);
     },
     // A shot still being taken when the user closed, retook or switched
     // mode belongs to a session they left: it is never read.

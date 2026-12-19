@@ -1,18 +1,3 @@
-/// Keeps the home-screen widget's day in step with the app, for the whole
-/// session. (A tap on the widget is [TodayWidgetLink]'s, mounted from here.)
-///
-/// It WATCHES what the Today and Log screens already read — the day's saved
-/// meals (both screens' copies, see [_TodayWidgetSyncState._newestDay]) and
-/// the profile's targets ([profileProvider], dropped by every target edit) —
-/// so there is no list of call sites to remember: any change rewrites the
-/// snapshot. Signed out, it writes the
-/// signed-out card, which carries no day at all.
-///
-/// Mounted once, in `MaterialApp.builder` (`app.dart`) — BELOW the
-/// localizations, because easy_localization's `tr()` returns the bare key
-/// anywhere above them, and the widget would print `dashboard.protein`.
-library;
-
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -26,14 +11,22 @@ import '../../logging/data/logging_keys.dart';
 import '../../logging/data/logging_models.dart';
 import '../../logging/data/logging_providers.dart';
 import '../../onboarding/providers/onboarding_providers.dart';
+import '../data/today_widget_day.dart';
+import '../data/today_widget_record_store.dart';
 import '../data/today_widget_store.dart';
+import 'today_widget_copy.dart';
 import 'today_widget_link.dart';
 import 'today_widget_snapshot.dart';
 
 class TodayWidgetSync extends ConsumerStatefulWidget {
-  const TodayWidgetSync({required this.child, super.key});
+  const TodayWidgetSync({
+    required this.child,
+    this.now = DateTime.now,
+    super.key,
+  });
 
   final Widget child;
+  final DateTime Function() now;
 
   @override
   ConsumerState<TodayWidgetSync> createState() => _TodayWidgetSyncState();
@@ -41,9 +34,15 @@ class TodayWidgetSync extends ConsumerStatefulWidget {
 
 class _TodayWidgetSyncState extends ConsumerState<TodayWidgetSync>
     with WidgetsBindingObserver {
-  /// The day the snapshot is for. Re-read on resume, so an app left open
-  /// overnight writes the new day once it is back in front.
-  String _today = todayDateString();
+  late String _today = todayDateString(widget.now());
+  bool _accountKnown = false;
+  bool _restoring = false;
+  bool _refreshFailed = false;
+  String? _userId;
+  LoggingProfile? _profile;
+  TodayWidgetDay? _day;
+  var _todayCopy = _newTodayCopy();
+  var _logCopy = _newLogCopy();
 
   @override
   void initState() {
@@ -60,116 +59,160 @@ class _TodayWidgetSyncState extends ConsumerState<TodayWidgetSync>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    final today = todayDateString();
-    if (today != _today) setState(() => _today = today);
+    final today = todayDateString(widget.now());
+    setState(() {
+      if (today != _today) _startCopies();
+      _today = today;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final snapshot = _snapshot(context.locale.toString());
     if (snapshot != null) {
-      // After the frame: a write is a side effect, and the store drops a
-      // snapshot identical to the last one, so rebuilds cost nothing.
       Future.microtask(() => ref.read(todayWidgetStoreProvider).save(snapshot));
     }
-    // The same child instance every build, so a rebuild here never rebuilds
-    // the routed app under it.
     return TodayWidgetLink(child: widget.child);
   }
 
-  /// Today as the app last heard it, from whichever of its two copies changed
-  /// last.
-  ///
-  /// The Log screen's day ([loggingDayProvider]) moves first on a log, edit or
-  /// delete (optimistically); Today's own copy — the dashboard bundle's slice,
-  /// [dash.loggingDayProvider] — is the one a pull-to-refresh renews after a
-  /// meal logged on the web. Every meal write invalidates both, but only the
-  /// newer answer is the day the user is looking at.
-  List<TodayWidgetMeal>? _newestDay(String userId) {
-    final key = '$userId|$_today';
-    if (key != _dayKey) {
-      _dayKey = key;
-      _seenLog = _seenToday = _newest = null;
-    }
-    final today =
-        ref
-            .watch(dash.loggingDayProvider((userId: userId, date: _today)))
-            .valueOrNull;
-    final log =
-        ref
-            .watch(loggingDayProvider(LoggingDayArgs(userId, _today)))
-            .valueOrNull;
-    // A new instance is a new answer (a refetch builds one even when nothing
-    // changed). Checked log last, so it wins when both land in one frame.
-    if (today != null && !identical(today, _seenToday)) {
-      _newest = [
-        for (final m in today.persistedMeals)
-          (
-            loggedAt: m.loggedAt,
-            rawInput: m.rawInput,
-            kcal: m.nutrition.caloriesKcal,
-            protein: m.nutrition.proteinG,
-            carbs: m.nutrition.carbohydrateG,
-            fat: m.nutrition.fatG,
-          ),
-      ];
-    }
-    if (log != null && !identical(log, _seenLog)) {
-      _newest = [
-        for (final m in log.persistedMeals)
-          (
-            loggedAt: m.loggedAt,
-            rawInput: m.rawInput,
-            kcal: m.nutrition.caloriesKcal,
-            protein: m.nutrition.proteinG,
-            carbs: m.nutrition.carbohydrateG,
-            fat: m.nutrition.fatG,
-          ),
-      ];
-    }
-    _seenToday = today;
-    _seenLog = log;
-    return _newest;
-  }
-
-  String? _dayKey;
-  String? _profileUserId;
-  LoggingDayData? _seenLog;
-  dash_day.LoggingDayData? _seenToday;
-  List<TodayWidgetMeal>? _newest;
-
-  /// The day to write, or null while there is nothing settled to say.
   Map<String, Object?>? _snapshot(String locale) {
-    final session = ref.watch(sessionProvider);
-    if (session.isLoading) return null;
+    if (ref.watch(sessionProvider).isLoading) return null;
     final userId = ref.watch(signedInUserIdProvider);
+    if (!_accountKnown || userId != _userId) _switchTo(userId);
     if (userId == null) {
-      _profileUserId = null;
-      // Not watching the day or the profile from here on, so neither keeps
-      // the account that left alive.
       return todayWidgetSignedOut(date: _today, locale: locale, tr: tr);
     }
-    final meals = _newestDay(userId);
-    final profile = ref.watch(profileProvider);
-    if (!profile.isLoading && !profile.hasError && profile.hasValue) {
-      _profileUserId = userId;
+    _follow(userId);
+    final profile = _profile;
+    final day = _day;
+    if (profile == null || day == null) {
+      if (_restoring) return null;
+      return todayWidgetWaiting(date: _today, locale: locale, tr: tr);
     }
-    // A failed, first, or account-switching load keeps whatever the widget last
-    // showed. A failed refresh still writes new meals with the last good
-    // targets ONLY when that cached profile belonged to this same [userId]
-    // (read via `valueOrNull`, since `.value` throws on `AsyncError`).
-    if (meals == null ||
-        !profile.hasValue ||
-        profile.isReloading ||
-        (profile.hasError && _profileUserId != userId)) {
-      return null;
-    }
+    final stale = _refreshFailed && day.date == _today;
+    unawaited(
+      ref
+          .read(todayWidgetRecordStoreProvider)
+          .save(TodayWidgetRecord(profile: profile, day: day, stale: stale)),
+    );
     return todayWidgetSnapshot(
-      date: _today,
+      date: day.date,
       locale: locale,
-      profile: LoggingProfile.fromProfileRow(userId, profile.valueOrNull?.raw),
-      meals: meals,
+      profile: profile,
+      meals: day.meals,
+      staleSince: stale ? day.syncedAt : null,
       tr: tr,
     );
   }
+
+  void _switchTo(String? userId) {
+    final coldStart = !_accountKnown;
+    _accountKnown = true;
+    _userId = userId;
+    _profile = null;
+    _day = null;
+    _startCopies();
+    _restoring = coldStart && userId != null;
+    final records = ref.read(todayWidgetRecordStoreProvider);
+    unawaited(_restoring ? records.load().then(_restore) : records.clear());
+  }
+
+  void _restore(TodayWidgetRecord? saved) {
+    if (!mounted || !_restoring) return;
+    setState(() {
+      _restoring = false;
+      if (saved == null || saved.profile.userId != _userId) return;
+      _profile ??= saved.profile;
+      if (_day != null) return;
+      _day = saved.day;
+      if (saved.stale && saved.day.date == _today) _refreshFailed = true;
+    });
+  }
+
+  void _follow(String userId) {
+    final args = (userId: userId, date: _today);
+    final today = _watchCopy(dash.loggingDayProvider(args), _todayCopy);
+    final log = _watchCopy(
+      loggingDayProvider(LoggingDayArgs(userId, _today)),
+      _logCopy,
+    );
+    final profile = ref.watch(profileProvider);
+    if (!profile.isLoading && !profile.hasError && profile.hasValue) {
+      _profile = LoggingProfile.fromProfileRow(
+        userId,
+        profile.valueOrNull?.raw,
+      );
+    }
+
+    final todayFailed = _todayCopy.takeFailure(today);
+    final logFailed = _logCopy.takeFailure(log);
+    if (todayFailed || logFailed) _refreshFailed = true;
+
+    final now = widget.now();
+    final todayReading = _todayCopy.take(today, now);
+    final logReading = _logCopy.take(log, now);
+    final newest = _newest(todayReading, logReading);
+    if (newest == null) return;
+    if (newest.fetched) _refreshFailed = false;
+    _day = TodayWidgetDay(
+      date: _today,
+      meals: newest.meals,
+      syncedAt: newest.syncedAt,
+    );
+  }
+
+  AsyncValue<T> _watchCopy<T extends Object>(
+    ProviderListenable<AsyncValue<T>> provider,
+    TodayWidgetCopy<T> copy,
+  ) {
+    ref.listen(provider, (_, next) => copy.land(next, widget.now()));
+    return ref.watch(provider);
+  }
+
+  void _startCopies() {
+    _refreshFailed = false;
+    _todayCopy = _newTodayCopy();
+    _logCopy = _newLogCopy();
+  }
 }
+
+TodayWidgetReading? _newest(
+  TodayWidgetReading? today,
+  TodayWidgetReading? log,
+) {
+  if (today == null || log == null) return log ?? today;
+  return log.landedAt.isBefore(today.landedAt) ? today : log;
+}
+
+TodayWidgetCopy<dash_day.LoggingDayData> _newTodayCopy() => TodayWidgetCopy(
+  mealsOf:
+      (day) => [
+        for (final m in day.persistedMeals)
+          (
+            loggedAt: m.loggedAt,
+            rawInput: m.rawInput,
+            kcal: m.nutrition.caloriesKcal,
+            protein: m.nutrition.proteinG,
+            carbs: m.nutrition.carbohydrateG,
+            fat: m.nutrition.fatG,
+          ),
+      ],
+);
+
+TodayWidgetCopy<LoggingDayData> _newLogCopy() => TodayWidgetCopy(
+  isLocalEdit:
+      (before, after) =>
+          identical(before.pendingConfirmations, after.pendingConfirmations),
+  mealsOf:
+      (day) => [
+        for (final m in day.persistedMeals)
+          (
+            loggedAt: m.loggedAt,
+            rawInput: m.rawInput,
+            kcal: m.nutrition.caloriesKcal,
+            protein: m.nutrition.proteinG,
+            carbs: m.nutrition.carbohydrateG,
+            fat: m.nutrition.fatG,
+          ),
+      ],
+);

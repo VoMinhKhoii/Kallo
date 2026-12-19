@@ -1,8 +1,9 @@
 'use client';
 
-import { AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import type { MealDateIndex } from '@/lib/domain/logging/meal-date-index';
 import { TimelineCalendar } from './calendar/timeline-calendar';
 import { TimelineDayRow } from './timeline-day-row';
@@ -32,6 +33,7 @@ interface TimelineSidebarProps {
   selectedDate: string;
   isPending: boolean;
   isError: boolean;
+  isRetrying: boolean;
   onRetry: () => void;
   onSelectDate: (date: string) => void;
 }
@@ -43,6 +45,7 @@ export function TimelineSidebar({
   selectedDate,
   isPending,
   isError,
+  isRetrying,
   onRetry,
   onSelectDate,
 }: TimelineSidebarProps) {
@@ -143,25 +146,17 @@ export function TimelineSidebar({
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden overscroll-contain">
         {/* Error state */}
         {isError && (
-          <div className="ml-3 flex flex-col gap-2 rounded-lg border border-kallo-danger/30 bg-kallo-danger/10 p-3">
-            <div className="flex items-center gap-2 text-kallo-danger text-sm">
-              <AlertCircle className="size-icon-inline" aria-hidden="true" />
-              <span className="flex-1 font-medium">
-                {t('failedToLoadDates')}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onRetry}
-              className="rounded-lg bg-kallo-danger/15 px-3 py-2 font-medium text-kallo-danger text-sm transition-[background-color,color] hover:bg-kallo-danger/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-danger focus-visible:ring-offset-2"
-            >
-              {t('retryDates')}
-            </button>
-          </div>
+          <InlineRetry
+            layout="adjacent"
+            className="ml-3"
+            message={t('failedToLoadDates')}
+            onRetry={onRetry}
+            isRetrying={isRetrying}
+          />
         )}
 
         {/* Empty state */}
-        {!hasSavedMeals && (
+        {!isError && !hasSavedMeals && (
           <div className="ml-3 rounded-lg border border-kallo-border/40 bg-kallo-hover/30 p-3 text-center text-kallo-text-muted text-sm">
             {t('noPreviousMeals')}
           </div>

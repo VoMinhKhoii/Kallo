@@ -15,6 +15,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../models/http/access_loss.dart';
 import '../../../../models/profile/dashboard.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../theme/kallo_colors.dart';
@@ -73,9 +74,9 @@ class AdherenceHeatmap extends ConsumerWidget {
     );
 
     return async.when(
-      // A weigh-in invalidates the bundle, so heatmapProvider goes isReloading
-      // and .when would drop the drawn grid back to its loading body —
-      // skipLoadingOnReload only defaults true on refresh.
+      skipError: !isAccessLoss(async.error),
+      // A weigh-in reloads heatmapProvider; .when would drop the drawn grid to
+      // its loading body, as skipLoadingOnReload only defaults true on refresh.
       skipLoadingOnReload: true,
       loading: () => body(null),
       // Empty/loaded both render the grid; the server always returns a full

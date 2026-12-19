@@ -43,6 +43,8 @@ export function FriendActions({ profile }: FriendActionsProps) {
   const block = useBlockFriend();
   const remove = useRemoveFriend();
   const [pending, setPending] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const gone = block.isSuccess || remove.isSuccess;
   const reporting = action === 'report';
   const reported = action === 'reported';
   const blocking = action === 'block' || reported;
@@ -94,15 +96,18 @@ export function FriendActions({ profile }: FriendActionsProps) {
   };
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu
+        open={menuOpen && !gone}
+        onOpenChange={(open) => setMenuOpen(open && !gone)}
+      >
         <DropdownMenuTrigger asChild>
           <Button
             ref={menuTrigger}
             type="button"
             variant="ghost"
             size="icon"
-            className="size-11 rounded-full text-kallo-text-muted hover:bg-kallo-hover"
-            disabled={block.isSuccess || remove.isSuccess}
+            className="size-11 rounded-full text-kallo-text-muted hover:bg-kallo-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
+            aria-disabled={gone}
             aria-label={t('more', { name })}
           >
             <Ellipsis className="size-icon-action" />

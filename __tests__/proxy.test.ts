@@ -119,6 +119,29 @@ describe('origin lock', () => {
   });
 });
 
+describe('offline fallback files', () => {
+  const files = ['/sw.js', '/offline.html'];
+
+  it('serves them at the root instead of redirecting to a locale', async () => {
+    intl.respond = () =>
+      NextResponse.redirect('https://kallo.fit/en/redirected', 307);
+
+    for (const file of files) {
+      const res = await proxy(request(file));
+      expect(res.status, file).toBe(200);
+      expect(res.headers.get('location'), file).toBeNull();
+    }
+  });
+
+  it('keeps them behind the origin lock', async () => {
+    vi.stubEnv('ORIGIN_SHARED_SECRET', 'topsecret');
+
+    for (const file of files) {
+      expect((await proxy(request(file))).status, file).toBe(403);
+    }
+  });
+});
+
 // The CSP is enforced statically from next.config.ts `headers()` (see
 // __tests__/next-config.test.ts), not here: prerendered shells cannot carry a
 // per-request nonce, so the proxy no longer mints one or sets any CSP.

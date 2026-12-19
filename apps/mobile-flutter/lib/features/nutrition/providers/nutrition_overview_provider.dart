@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../models/http/api_error.dart';
 import '../../../services/billing/entitlement_state.dart';
 import '../../../services/billing/entitlements_provider.dart';
 import '../../../services/http/api_client.dart';
@@ -58,6 +59,21 @@ String _accountKey(String userId) => '$userId:${nutritionTimezoneOffset()}';
 
 String _overviewCacheKey(NutritionOverviewArg arg) =>
     '${_accountKey(arg.userId)}:${arg.range.value}:${arg.scope.value}';
+
+NutritionOverview? usableOverview(
+  NutritionOverviewArg arg,
+  AsyncValue<NutritionOverview> async,
+) {
+  final value = async.valueOrNull;
+  if (!async.hasError || value == null) return value;
+  final error = async.error;
+  if (error is ApiError && (error.status == 401 || error.status == 403)) {
+    return null;
+  }
+  return identical(value, _lastOverviewByArg[_overviewCacheKey(arg)])
+      ? value
+      : null;
+}
 
 class NutritionOverviewNotifier
     extends FamilyAsyncNotifier<NutritionOverview, NutritionOverviewArg> {

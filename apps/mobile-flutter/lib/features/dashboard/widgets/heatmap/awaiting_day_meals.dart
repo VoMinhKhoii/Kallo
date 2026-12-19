@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/logic/display_format.dart';
 import '../../../../shared/logic/macro_composition.dart';
+import '../../../../shared/widgets/feedback/adjacent_retry.dart';
 import '../../../../shared/widgets/nutrition/meal_block.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
@@ -12,10 +13,15 @@ import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 import '../../data/logging_day.dart';
 
 /// The meals area of the awaiting-day sheet: a spinner while the day loads,
-/// a quiet line if it fails, then [AwaitingDayMeals].
+/// a retry if it fails, then [AwaitingDayMeals].
 class AwaitingDayMealsBody extends StatelessWidget {
-  const AwaitingDayMealsBody({super.key, required this.day});
+  const AwaitingDayMealsBody({
+    super.key,
+    required this.day,
+    required this.onRetry,
+  });
   final AsyncValue<LoggingDayData> day;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -28,10 +34,14 @@ class AwaitingDayMealsBody extends StatelessWidget {
           ),
       error:
           (_, __) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp4),
-            child: Text(
-              tr('dashboard.adherenceHeatmap.dayDialog.loadError'),
-              style: dashMeta(color: kInkMuted),
+            padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp1_5),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AdjacentRetry(
+                message: tr('dashboard.adherenceHeatmap.dayDialog.loadError'),
+                busy: day.isLoading,
+                onRetry: onRetry,
+              ),
             ),
           ),
       data: (d) => AwaitingDayMeals(meals: d.persistedMeals),

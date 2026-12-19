@@ -20,8 +20,14 @@ class WidgetFormat(identifier: String) {
     NumberFormat.getIntegerInstance(locale).apply { isGroupingUsed = true }.format(n.toLong())
 
   /** The app's day header pattern, `DateFormat('EEE, MMM d', locale)`: "Wed, Nov 4". */
-  fun dateHeader(millis: Long): String =
-    SimpleDateFormat("EEE, MMM d", locale)
+  fun dateHeader(millis: Long): String = formatted(millis, "EEE, MMM d")
+
+  fun shortDateHeader(millis: Long): String = formatted(millis, if (locale.language == "vi") "d MMM" else "MMM d")
+
+  fun numericDateHeader(millis: Long): String = formatted(millis, if (locale.language == "vi") "d/M" else "M/d")
+
+  private fun formatted(millis: Long, pattern: String): String =
+    SimpleDateFormat(pattern, locale)
       .apply { calendar = GregorianCalendar(locale) }
       .format(Date(millis))
 

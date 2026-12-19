@@ -37,11 +37,16 @@ export function PageContent(props: PageContentProps) {
   const t = useTranslations('settings.pages');
   const locale = useLocale();
 
-  return (
+  const content = (
     <>
       <SectionHeader title={t(`${props.page}.title`)} />
       {pageBody(props, locale)}
     </>
+  );
+  return props.page === 'profile' ? (
+    <div className="flex min-h-full flex-col">{content}</div>
+  ) : (
+    content
   );
 }
 
@@ -61,8 +66,8 @@ function pageBody(
     case 'profile':
       return (
         <>
-          <SettingsGroup>
-            <IdentityRows />
+          <SettingsGroup className="flex flex-1 flex-col">
+            <IdentityRows key={userId} userId={userId} />
           </SettingsGroup>
           {!profile && <SetupPrompt />}
         </>
@@ -97,7 +102,7 @@ function pageBody(
     case 'privacy':
       return (
         <SettingsGroup>
-          {profile && <SharingRow />}
+          {profile && <SharingRow key={userId} />}
           {profile && <AiConsentRow />}
           <ExportRow userId={userId} />
         </SettingsGroup>

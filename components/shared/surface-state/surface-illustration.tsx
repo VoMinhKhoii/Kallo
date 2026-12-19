@@ -30,7 +30,10 @@ export function SurfaceIllustration({
   return (
     <svg
       aria-hidden="true"
-      className={cn('w-auto text-kallo-text', compact ? 'h-16' : 'h-[120px]')}
+      className={cn(
+        'w-auto text-kallo-text',
+        compact ? 'h-16' : 'h-[120px] [@media(max-height:680px)]:h-16'
+      )}
       data-illustration={art.slug}
       fill="currentColor"
       focusable="false"

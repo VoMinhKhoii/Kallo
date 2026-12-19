@@ -16,6 +16,7 @@ it('keeps edits to a restored draft when the dashboard is shown again', () => {
           ticker: null,
           loaderIndex: 0,
           error: null,
+          consentNotice: null,
           onRetry: vi.fn(),
           onDismiss: vi.fn(),
         }}

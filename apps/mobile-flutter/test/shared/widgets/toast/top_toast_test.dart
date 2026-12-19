@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/shared/widgets/toast/top_toast.dart';
 import 'package:kallo_mobile/shared/widgets/toast/top_toast_pill.dart';
+import 'package:kallo_mobile/theme/kallo_colors.dart';
 
 /// The toast is inserted into the ROOT overlay, above every Material in the
 /// app. Text with no Material ancestor inherits Flutter's fallback style, which
@@ -278,6 +279,171 @@ void main() {
     await tester.tapAt(tester.getCenter(find.text('Saved')));
     await tester.pump();
     expect(taps, 1, reason: 'the tap must pass through the passive toast');
+
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('an error toast paints its message in the danger red', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        (c) => showTopToast(c, 'Not saved', variant: TopToastVariant.error),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+
+    expect(_resolvedStyle(tester, 'Not saved').color, KalloColors.danger);
+    final icon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byType(TopToastPill),
+        matching: find.byType(Icon),
+      ),
+    );
+    expect(icon.color, KalloColors.danger);
+
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('the same passive toast never stacks while one is showing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        (c) => showTopToast(c, 'Not saved', variant: TopToastVariant.error),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TopToastPill), findsOneWidget);
+
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    expect(find.byType(TopToastPill), findsNothing);
+
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TopToastPill), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  group('an error while Undo is up', () {
+    Widget host({VoidCallback? onUndo, VoidCallback? onGone}) => MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: Builder(
+            builder:
+                (context) => Row(
+                  children: [
+                    TextButton(
+                      onPressed:
+                          () => showTopToast(
+                            context,
+                            'Removed',
+                            actionLabel: 'Undo',
+                            onAction: onUndo ?? () {},
+                            duration: const Duration(seconds: 5),
+                          ).then((_) => onGone?.call()),
+                      child: const Text('remove'),
+                    ),
+                    TextButton(
+                      onPressed:
+                          () => showTopToast(
+                            context,
+                            'Not loaded',
+                            variant: TopToastVariant.error,
+                          ),
+                      child: const Text('fail'),
+                    ),
+                  ],
+                ),
+          ),
+        ),
+      ),
+    );
+    Rect pill(WidgetTester tester, String text) => tester.getRect(
+      find.ancestor(of: find.text(text), matching: find.byType(TopToastPill)),
+    );
+    Future<void> enter(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('the error sits under the pill and Undo still works', (
+      tester,
+    ) async {
+      var undone = 0;
+      await tester.pumpWidget(host(onUndo: () => undone++));
+      await tester.tap(find.text('remove'));
+      await enter(tester);
+      await tester.tap(find.text('fail'));
+      await enter(tester);
+
+      expect(
+        pill(tester, 'Not loaded').top,
+        greaterThanOrEqualTo(pill(tester, 'Removed').bottom),
+      );
+      await tester.pump(const Duration(seconds: 4));
+      await tester.tap(find.text('Undo'));
+      expect(undone, 1);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('an error already showing moves down for a new Undo', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host());
+      await tester.tap(find.text('fail'));
+      await enter(tester);
+      final alone = pill(tester, 'Not loaded').top;
+      await tester.tap(find.text('remove'));
+      await enter(tester);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(pill(tester, 'Removed').top, alone);
+      expect(
+        pill(tester, 'Not loaded').top,
+        greaterThanOrEqualTo(pill(tester, 'Removed').bottom),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 6));
+    });
+
+    testWidgets('it neither holds the pill longer nor keeps its place', (
+      tester,
+    ) async {
+      var gone = 0;
+      await tester.pumpWidget(host(onGone: () => gone++));
+      await tester.tap(find.text('remove'));
+      await enter(tester);
+      await tester.tap(find.text('fail'));
+      await enter(tester);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(gone, 1);
+
+      await tester.tap(find.text('fail'));
+      await enter(tester);
+      expect(pill(tester, 'Not loaded').top, lessThan(40));
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+  });
+
+  testWidgets('each action toast still gets its own pill', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        (c) => showTopToast(c, 'Deleted', actionLabel: 'Undo', onAction: () {}),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('go'), warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(TopToastPill), findsNWidgets(2));
 
     await tester.pumpAndSettle(const Duration(seconds: 3));
   });

@@ -1,6 +1,6 @@
 # 0018. Removing a meal or discarding a staged card waits out a 5-second undo, and "Log again" copies the meal
 
-Status: Accepted (2026-12-02)
+Status: Accepted (2026-12-02). [0041](0041-saved-meal-recovery.md) supersedes the saved-meal cache and retry behavior. The five-second Undo window and staged discard still apply.
 Code: `hooks/meals/feed/use-meal-card-actions.ts` (`handleDeleteMeal`, `handleLogAgain`), `hooks/meals/mutations/use-discard-pending.ts` (`useDiscardPending`), `hooks/meals/mutations/use-duplicate-meal.ts` (`useDuplicateMeal`)
 
 ## Context

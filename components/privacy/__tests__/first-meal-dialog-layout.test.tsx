@@ -31,8 +31,7 @@ describe.each([
     'AI consent',
     () => (
       <AiConsentDialog
-        open
-        isSaving={false}
+        notice={{ open: true, saving: false, failed: false, updated: true }}
         onContinue={vi.fn()}
         onNotNow={vi.fn()}
       />

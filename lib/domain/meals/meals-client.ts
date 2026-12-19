@@ -16,11 +16,15 @@ import { request } from '@/lib/api/client-fetch';
 import type { RelogCandidatesResponse } from '@/lib/domain/logging/relog/relog';
 import type { MealDateSummary } from '@/lib/domain/logging/types';
 
-export function fetchMealsByDate(input: {
-  date: string;
-  timezoneOffset: number;
-}): Promise<PersistedMeal[]> {
-  return request(`/api/v1/meals?date=${input.date}&tz=${input.timezoneOffset}`);
+export function fetchMealsByDate(
+  input: {
+    date: string;
+    timezoneOffset: number;
+  },
+  init?: RequestInit
+): Promise<PersistedMeal[]> {
+  const url = `/api/v1/meals?date=${input.date}&tz=${input.timezoneOffset}`;
+  return init ? request(url, init) : request(url);
 }
 
 export function fetchLoggingDay(input: {

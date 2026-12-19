@@ -3,6 +3,7 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { LoggingDayData, PersistedMeal } from '@/lib/actions/meals/types';
+import { isAccessLoss } from '@/lib/core/errors/kept-query-data';
 import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
 import { invalidateFeedQueries } from '@/lib/domain/social/feed/feed-cache';
 import { mergeConfirmedMealIntoDay, upsertMealIntoList } from './day-cache';
@@ -47,6 +48,25 @@ export async function applyOptimisticMeal(
     mergeConfirmedMealIntoDay(old, optimisticMeal, analysisId)
   );
   return { snapshots, dayFetchCancelled };
+}
+
+export function rollbackMealCopy(
+  queryClient: QueryClient,
+  mealId: string,
+  context: Awaited<ReturnType<typeof applyOptimisticMeal>> | undefined
+) {
+  for (const [key, snapshot] of context?.snapshots ?? []) {
+    const previous = snapshot?.persistedMeals.find((m) => m.id === mealId);
+    const day = queryClient.getQueryData<LoggingDayData>(key);
+    if (!day || isAccessLoss(queryClient.getQueryState(key)?.error)) continue;
+    if (!day.persistedMeals.some((m) => m.id === mealId)) continue;
+    queryClient.setQueryData<LoggingDayData>(key, {
+      ...day,
+      persistedMeals: previous
+        ? day.persistedMeals.map((m) => (m.id === mealId ? previous : m))
+        : day.persistedMeals.filter((m) => m.id !== mealId),
+    });
+  }
 }
 
 /**
@@ -167,12 +187,19 @@ export function rollbackOptimisticMeal(
   error: unknown,
   context: { snapshots?: ReturnType<QueryClient['getQueriesData']> } | undefined
 ) {
+  restoreMealSnapshots(queryClient, context);
+  toast.error(error instanceof Error ? error.message : 'Không thể lưu bữa ăn.');
+}
+
+export function restoreMealSnapshots(
+  queryClient: QueryClient,
+  context: { snapshots?: ReturnType<QueryClient['getQueriesData']> } | undefined
+) {
   if (context?.snapshots) {
     for (const [key, data] of context.snapshots) {
       queryClient.setQueryData(key, data);
     }
   }
-  toast.error(error instanceof Error ? error.message : 'Không thể lưu bữa ăn.');
 }
 
 /**

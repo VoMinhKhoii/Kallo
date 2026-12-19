@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import '../../../../shared/data/surface_cast.dart';
 import '../../../../shared/widgets/feedback/kallo_surface_state.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
+import '../../../../theme/calm_tokens.dart';
+import '../../../../theme/kallo_colors.dart';
+import '../../../../theme/kallo_theme.dart';
 
 /// The share sheet's async surfaces.
 ///
@@ -55,6 +58,32 @@ class ShareMealEmptyState extends StatelessWidget {
         variant: KalloButtonVariant.cta,
         title: tr('groups.shareMeal.addFriends'),
         onPressed: onAddFriends,
+      ),
+    );
+  }
+}
+
+class ShareMealMissingNotice extends StatelessWidget {
+  const ShareMealMissingNotice({super.key, required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        KalloSpacing.sp4,
+        KalloSpacing.sp2,
+        KalloSpacing.sp4,
+        KalloSpacing.sp3,
+      ),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          tr('groups.shareMeal.noLongerFriend', namedArgs: {'name': name}),
+          textAlign: TextAlign.center,
+          style: dashMeta(color: KalloColors.danger),
+        ),
       ),
     );
   }

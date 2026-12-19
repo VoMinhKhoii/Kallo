@@ -8,20 +8,29 @@ import type {
   ParsedBarcodeProduct,
 } from '@/lib/domain/barcode/types';
 
-/** A lookup: the code (digits only) and the camera frame it was read in —
- *  held under the result — once there is one. */
+export type ScanLookupSource = 'camera' | 'typed';
+
+/** A lookup: the code (digits only), camera or typed, and the camera frame it
+ *  was read in — held under the result — once there is one. */
 export type ScanLookup =
   | { phase: 'idle'; frame: null }
-  | { phase: 'searching'; code: string; frame: string | null }
+  | {
+      phase: 'searching';
+      code: string;
+      source: ScanLookupSource;
+      frame: string | null;
+    }
   | {
       phase: 'found';
       code: string;
+      source: ScanLookupSource;
       product: ParsedBarcodeProduct;
       frame: string | null;
     }
   | {
       phase: 'miss';
       code: string;
+      source: ScanLookupSource;
       error: BarcodeErrorCode;
       frame: string | null;
     };
@@ -38,18 +47,22 @@ export function useScanLookup() {
   const generationRef = useRef(0);
 
   const search = useCallback(
-    async (raw: string, frame: string | null = null) => {
+    async (
+      raw: string,
+      source: ScanLookupSource,
+      frame: string | null = null
+    ) => {
       const generation = ++generationRef.current;
       const code = tryDecodeFontEncodedBarcode(raw);
-      setLookup({ phase: 'searching', code, frame });
+      setLookup({ phase: 'searching', code, source, frame });
       let next: ScanLookup;
       try {
         const res = await searchBarcodeAction({ barcode: code });
         next = res.success
-          ? { phase: 'found', code, product: res.data, frame }
-          : { phase: 'miss', code, error: res.code, frame };
+          ? { phase: 'found', code, source, product: res.data, frame }
+          : { phase: 'miss', code, source, error: res.code, frame };
       } catch {
-        next = { phase: 'miss', code, error: 'server_error', frame };
+        next = { phase: 'miss', code, source, error: 'server_error', frame };
       }
       if (generation === generationRef.current) setLookup(next);
     },
@@ -61,5 +74,10 @@ export function useScanLookup() {
     setLookup(IDLE);
   }, []);
 
-  return { lookup, search, reset };
+  const retry = () => {
+    if (lookup.phase === 'miss')
+      search(lookup.code, lookup.source, lookup.frame);
+  };
+
+  return { lookup, search, retry, reset };
 }

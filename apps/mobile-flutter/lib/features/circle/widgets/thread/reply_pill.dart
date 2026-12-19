@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../theme/calm_tokens.dart';
@@ -49,57 +51,63 @@ class ReplyPill extends StatelessWidget {
   /// thing — a field whose action key says "send" has to send.
   final VoidCallback onSubmit;
 
+  static TextStyle fieldStyle({Color? color}) => dashBody(
+    color: color,
+  ).copyWith(leadingDistribution: TextLeadingDistribution.even);
+
+  static double lineHeight(BuildContext context) {
+    final style = fieldStyle();
+    final painter = TextPainter(
+      text: TextSpan(text: ' ', style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+    )..layout();
+    final height = painter.preferredLineHeight;
+    painter.dispose();
+    return height;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final line = lineHeight(context);
+    final verticalInset = math.max(0.0, (kReplyAvatar - line) / 2);
+    final opticalOffset = math.min(1.0, verticalInset);
     final row = Row(
-      // The disc pins to the field's LAST line, so it stays on the first line of
-      // a one-line draft and travels down with a grown one rather than floating
-      // in the middle of four lines.
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const ThreadComposerAvatar(),
+        Padding(
+          padding: EdgeInsets.only(top: math.max(0, (line - kReplyAvatar) / 2)),
+          child: const ThreadComposerAvatar(),
+        ),
         const SizedBox(width: kReplyDockGap),
         Expanded(
-          // One line of the field is a couple of points SHORTER than the disc,
-          // so clamping the single-line case up to it is what makes the disc
-          // set the resting height and keeps its four gaps equal. Padding
-          // the field to match instead means hard-coding the rendered line box
-          // (16 at leading 1.3 does not measure 20.8 once the strut and the
-          // decorator have had their say — that arithmetic was 2.2 out, and it
-          // would go out again the day the type scale moves). More than one
-          // line grows past the clamp as usual.
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: kReplyAvatar),
-            child: TextField(
-              key: const Key('reply-composer'),
-              controller: controller,
-              focusNode: focusNode,
-              // `readOnly`, not `enabled: false`: disabling the field drops its
-              // focus, which collapses the keyboard on every send and makes a
-              // second reply a two-tap affair.
-              readOnly: submitting,
-              style: dashBody(),
-              minLines: 1,
-              maxLines: 4,
-              // Explicit, not inherited: [InputDecorator]'s default alignment
-              // depends on whether the decoration carries a label, and this one
-              // does not — so a future label would silently move the text to
-              // the top of the clamped box.
-              textAlignVertical: TextAlignVertical.center,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => onSubmit(),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: hintText,
-                hintStyle: dashBody(color: kInkMuted),
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                // Zero: the pill's own padding owns every inset, which is the
-                // point of [kReplyDockGap]. Anything here doubles one side.
-                contentPadding: EdgeInsets.zero,
+          child: TextField(
+            key: const Key('reply-composer'),
+            controller: controller,
+            focusNode: focusNode,
+            // `readOnly`, not `enabled: false`: disabling the field drops its
+            // focus, which collapses the keyboard on every send and makes a
+            // second reply a two-tap affair.
+            readOnly: submitting,
+            style: fieldStyle(),
+            minLines: 1,
+            maxLines: 4,
+            textAlignVertical: TextAlignVertical.top,
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => onSubmit(),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: hintText,
+              hintStyle: fieldStyle(color: kInkMuted),
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              contentPadding: EdgeInsets.only(
+                top: verticalInset - opticalOffset,
+                bottom: verticalInset + opticalOffset,
               ),
             ),
           ),

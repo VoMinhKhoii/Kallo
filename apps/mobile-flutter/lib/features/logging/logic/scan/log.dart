@@ -62,3 +62,9 @@ Future<({ScanOutcome? outcome, String? errorKey})> logScanFood(
     errorKey: errorKey,
   );
 }
+
+String? scanSaveErrorKey(String? key) => switch (key) {
+  'logging.barcode.error.serverError' ||
+  'logging.labelScan.error.serverError' => 'logging.scan.saveUnconfirmed',
+  _ => key,
+};

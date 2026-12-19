@@ -19,17 +19,20 @@ import '../../../models/profile/dashboard.dart';
 import '../../../shared/widgets/feedback/skeleton.dart';
 import '../../../shared/widgets/surface/kallo_screen.dart';
 import '../widgets/states/card_skeletons.dart';
-import '../widgets/states/section_state.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../theme/kallo_theme.dart';
 import '../data/dashboard_providers.dart';
 import '../../../shared/logic/display_format.dart';
 import '../../../theme/calm_tokens.dart';
+import '../../onboarding/providers/first_session_profile.dart';
+import '../../onboarding/providers/profile_recovery.dart';
 import '../widgets/today/dock_targets.dart';
 import 'dashboard_content.dart';
 import '../widgets/chrome/dashboard_frame.dart';
 import '../widgets/chrome/dashboard_header.dart';
 import '../widgets/states/dashboard_failure.dart';
+import '../widgets/states/dashboard_refresh_notice.dart';
+import '../widgets/states/profile_pending_home.dart';
 
 // EN copy (messages/en.json `dashboard.*`), matching the RN inlined COPY.
 
@@ -63,49 +66,59 @@ class DashboardScreen extends ConsumerWidget {
       );
     }
 
+    if (ref.watch(firstSessionProfilePendingProvider)) {
+      final recovery = ref.watch(profileRecoveryProvider);
+      return ProfilePendingHome(
+        showError: recovery.showError,
+        busy: recovery.busy,
+        onRetry: ref.read(profileRecoveryProvider.notifier).retry,
+      );
+    }
+
     final todayDate = todayDateString();
     final args = (userId: userId, date: todayDate);
-    final bundle = ref.watch(dashboardBundleProvider(args));
+    final view = ref.watch(dashboardViewProvider(args));
     // Awaiting the refetch is what makes the spinner honest: it lives exactly
     // as long as the load it stands for. The skeleton pulls the same one — a
     // first load that hangs is where a pull is most wanted.
-    Future<void> refresh() => ref.refresh(dashboardBundleProvider(args).future);
+    Future<void> refresh() => ref
+        .refresh(dashboardBundleProvider(args).future)
+        .then<void>((_) {}, onError: (Object _) {});
+    void retry() {
+      if (ref.read(dashboardBundleProvider(args)).isLoading) return;
+      ref.invalidate(dashboardBundleProvider(args));
+      final heatmap = heatmapProvider(args);
+      if (ref.exists(heatmap) && ref.read(heatmap).hasError) {
+        ref.invalidate(heatmap);
+      }
+    }
 
     return Screen(
       glow: true,
       bottom: false,
       bounded: true,
       child: DashboardFrame(
-        header: const DashboardHeader(),
-        child: bundle.when(
-          // Skeleton of the real layout, not a spinner, so the load previews
-          // its own shape; one outer pulse keeps nested pulses in phase.
-          loading:
-              () => SkeletonPulse(child: DashboardSkeleton(onRefresh: refresh)),
-          error:
-              (_, __) => DashboardFailure(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(KalloSpacing.sp6),
-                    child: SectionState(
-                      compact: false,
-                      message: tr('dashboard.todayLoadError'),
-                      actionLabel: tr('dashboard.retry'),
-                      onAction:
-                          () => ref.invalidate(dashboardBundleProvider(args)),
-                    ),
-                  ),
-                ),
-              ),
-          data:
-              (data) => DashboardContent(
-                args: args,
-                todayDate: todayDate,
-                targets: _targetsFor(data),
-                isFirstRun: _isFirstRun(data),
-                onRefresh: refresh,
-              ),
+        header: Column(
+          children: [
+            const DashboardHeader(),
+            if (view.error != null && (view.bundle?.saved ?? false))
+              DashboardRefreshNotice(busy: view.busy, onRetry: retry),
+          ],
         ),
+        child: switch (view.bundle) {
+          final data? => DashboardContent(
+            args: args,
+            todayDate: todayDate,
+            targets: _targetsFor(data),
+            isFirstRun: _isFirstRun(data),
+            onRefresh: refresh,
+          ),
+          null when view.error != null => DashboardFailure(
+            busy: view.busy,
+            onRetry: retry,
+          ),
+          null => SkeletonPulse(child: DashboardSkeleton(onRefresh: refresh)),
+        },
       ),
     );
   }

@@ -90,10 +90,13 @@ class ScanResultPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (errorText != null) ...[
-              Text(
-                errorText!,
-                textAlign: TextAlign.center,
-                style: dashMeta(color: KalloColors.danger),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  errorText!,
+                  textAlign: TextAlign.center,
+                  style: dashMeta(color: KalloColors.danger),
+                ),
               ),
               const SizedBox(height: 8),
             ],

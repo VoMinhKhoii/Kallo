@@ -30,6 +30,7 @@ class ShareMealBody extends StatelessWidget {
     required this.onRemoveSeat,
     required this.onSplitEvenly,
     required this.onAdd,
+    this.laneStatus,
   });
 
   final String mode;
@@ -47,6 +48,7 @@ class ShareMealBody extends StatelessWidget {
   final ValueChanged<int> onRemoveSeat;
   final VoidCallback onSplitEvenly;
   final ValueChanged<CircleProfile> onAdd;
+  final Widget? laneStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +117,11 @@ class ShareMealBody extends StatelessWidget {
         SizedBox(
           height: laneHeight,
           child:
-              unseated.isEmpty
+              laneStatus != null
+                  ? Center(child: laneStatus)
+                  : friends.isEmpty
+                  ? const SizedBox.shrink()
+                  : unseated.isEmpty
                   ? Align(
                     alignment: Alignment.topLeft,
                     child: Padding(
