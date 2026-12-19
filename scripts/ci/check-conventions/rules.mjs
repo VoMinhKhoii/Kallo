@@ -157,6 +157,7 @@ export const RULES = [
     files: [
       'AGENTS.md',
       'README.md',
+      'REVIEW.md',
       'apps/mobile-flutter/AGENTS.md',
       'lib/ai/AGENTS.md',
       'supabase/migrations/README.md',
