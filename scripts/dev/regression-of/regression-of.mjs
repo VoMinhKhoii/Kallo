@@ -3,7 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 export const WINDOW_DAYS = 14;
+export const BASELINE = { count: 7, merged: 67 };
 const DAY_MS = 86_400_000;
+
+export function limitFor(merged) {
+  const rate = BASELINE.count / BASELINE.merged;
+  const chanceSwing = Math.sqrt(merged * rate * (1 - rate));
+  return Math.floor(merged * rate + 2 * chanceSwing);
+}
 
 export function namedRegressions(body) {
   const lines = (body ?? '').replace(/<!--[\s\S]*?-->/g, '').split('\n');
@@ -37,10 +44,13 @@ export function countRegressions(prs, now) {
       }),
     }))
     .filter((fix) => fix.regressionOf.length > 0);
+  const limit = limitFor(recent.length);
   return {
     windowDays: WINDOW_DAYS,
     merged: recent.length,
     count: fixes.length,
+    limit,
+    overLimit: fixes.length > limit,
     fixes,
   };
 }
@@ -71,7 +81,12 @@ function mergedPullRequests(now) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const now = Date.now();
-  console.log(
-    JSON.stringify(countRegressions(mergedPullRequests(now), now), null, 2)
-  );
+  const result = countRegressions(mergedPullRequests(now), now);
+  console.log(JSON.stringify(result, null, 2));
+  if (result.overLimit) {
+    console.error(
+      `${result.count} fix PRs repaired a PR merged in the ${WINDOW_DAYS} days before them; the limit for ${result.merged} merged PRs is ${result.limit}. See "Regression of #" in docs/REVIEW_TIERS.md.`
+    );
+    process.exitCode = 1;
+  }
 }

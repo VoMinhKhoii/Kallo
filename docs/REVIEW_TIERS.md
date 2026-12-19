@@ -72,3 +72,16 @@ forward, not reverted.
 
 `node scripts/dev/regression-of/regression-of.mjs` prints that count and the fix PRs
 behind it. A field that starts with "none" counts as none, whatever PR numbers follow.
+
+`.github/workflows/review-guardrail.yml` runs the script every Monday at 08:00 Vietnam
+time, and the run fails when the count is over a limit. The limit comes from the count
+taken on 2026-12-19, just before the low tier got its short loop: 7 fix PRs among 67
+merged (`BASELINE` in the script). The script scales that rate to the number of PRs
+merged in the window and adds two standard deviations, about as far as chance moves the
+count from one window to the next. With 73 PRs merged the limit is 12, so the 13th fix
+PR fails the run. GitHub notifies whoever created the workflow or last changed its
+schedule.
+
+On a red run, read the fix PRs it lists. Paths that keep showing up move to a higher
+tier in `scripts/dev/risk-tier/risk-tier.mjs`; a bug class that keeps showing up gets a
+line in `docs/REVIEW_RULES.md`.
