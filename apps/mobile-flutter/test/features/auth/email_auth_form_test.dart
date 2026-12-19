@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:kallo_mobile/features/auth/providers/auth_form_controller.dart';
 import 'package:kallo_mobile/features/auth/providers/turnstile_controller.dart';
+import 'package:kallo_mobile/features/auth/widgets/auth_submit_button.dart';
+import 'package:kallo_mobile/features/auth/widgets/auth_text_field.dart';
 import 'package:kallo_mobile/features/auth/widgets/email_auth_form.dart';
 import 'package:kallo_mobile/features/auth/widgets/email_code_view.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
@@ -32,6 +36,7 @@ class _FakeAuthController extends AuthController {
   final passwordSignIns = <String>[];
   AuthException? sendError;
   AuthException? verifyError;
+  Completer<void>? sendGate;
 
   @override
   Future<void> sendEmailCode({
@@ -44,6 +49,7 @@ class _FakeAuthController extends AuthController {
       'redirect': emailRedirectTo,
       'captcha': captchaToken,
     });
+    await sendGate?.future;
     if (sendError != null) throw sendError!;
   }
 
@@ -102,6 +108,12 @@ Widget _app(_FakeAuthController auth) => ProviderScope(
     ),
   ),
 );
+
+AuthTextField _field(WidgetTester tester) =>
+    tester.widget<AuthTextField>(find.byType(AuthTextField));
+
+AuthSubmitButton _button(WidgetTester tester, String label) => tester
+    .widget<AuthSubmitButton>(find.widgetWithText(AuthSubmitButton, label));
 
 Future<void> _sendCode(WidgetTester tester, String email) async {
   await tester.enterText(find.byType(TextField), email);
@@ -220,10 +232,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.verifies, ['khoi@example.com:305805']);
-    expect(
-      find.textContaining('That code is wrong or has expired'),
-      findsOneWidget,
-    );
+    expect(find.text('Incorrect or expired code.'), findsOneWidget);
+    expect(_field(tester).errorMarksField, isTrue);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -280,6 +290,59 @@ void main() {
 
     expect(auth.sends, hasLength(2));
     expect(find.text('Send a new code in 60s'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a resend spins only its own button, and a code that arrives '
+      'meanwhile verifies once the resend settles', (tester) async {
+    final auth = _FakeAuthController();
+    await tester.pumpWidget(_app(auth));
+    await tester.pumpAndSettle();
+    await _sendCode(tester, 'khoi@example.com');
+    await tester.pump(const Duration(seconds: 60));
+
+    final gate = Completer<void>();
+    auth.sendGate = gate;
+    await tester.tap(find.text('Send a new code'));
+    await tester.pump();
+
+    expect(_button(tester, 'Send a new code').loading, isTrue);
+    expect(_button(tester, 'Continue').loading, isFalse);
+    expect(_button(tester, 'Continue').busy, isTrue);
+
+    await tester.enterText(find.byType(TextField), '305805');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(auth.verifies, isEmpty);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(auth.sends, hasLength(2));
+    expect(auth.verifies, ['khoi@example.com:305805']);
+    expect(find.text('305805'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a resend that cannot reach the server keeps the code, says so '
+      'below it, and never calls the digits wrong', (tester) async {
+    final auth = _FakeAuthController();
+    await tester.pumpWidget(_app(auth));
+    await tester.pumpAndSettle();
+    await _sendCode(tester, 'khoi@example.com');
+    await tester.pump(const Duration(seconds: 60));
+    await tester.enterText(find.byType(TextField), '30580');
+    await tester.pump();
+
+    auth.sendError = AuthRetryableFetchException();
+    await tester.tap(find.text('Send a new code'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('30580'), findsOneWidget);
+    expect(find.text('Couldn’t send a new code.'), findsOneWidget);
+    expect(_field(tester).errorMarksField, isFalse);
+    expect(find.text('Send a new code'), findsOneWidget);
+    expect(auth.verifies, isEmpty);
     await tester.pumpWidget(const SizedBox());
   });
 

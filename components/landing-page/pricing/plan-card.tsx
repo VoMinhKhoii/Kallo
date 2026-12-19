@@ -38,6 +38,7 @@ export function PlanCard({
 }) {
   const t = useTranslations('landing.pricing');
   const featured = plan === 'premium';
+  const { purchasing } = usePricingCheckout();
   // Premium's only state, and it lives here rather than in the section: no
   // other card has a period, so lifting it would put a Premium concern in a
   // component that renders all of them.
@@ -55,12 +56,16 @@ export function PlanCard({
       {/* The switch shares a row with the NAME only, and the tagline sits
           below at full card width, so it never wraps early for the toggle. */}
       <div>
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <h3 className="font-semibold font-serif text-3xl text-kallo-text">
             {t(`plans.${plan}.name`)}
           </h3>
           {featured && (
-            <BillingToggle period={period} onPeriodChange={setPeriod} />
+            <BillingToggle
+              period={period}
+              disabled={purchasing}
+              onPeriodChange={setPeriod}
+            />
           )}
         </div>
         <p className="mt-1 font-sans-display text-kallo-text-soft">
@@ -114,7 +119,7 @@ function FlatOffer({ plan, onSignUp }: { plan: PlanId; onSignUp: () => void }) {
 
   return (
     <>
-      <div className="mt-8">
+      <div className="mt-8 pb-8">
         <p className="font-bold font-sans-display text-4xl text-kallo-text tabular-nums">
           {t(`plans.${plan}.price`)}
         </p>
@@ -123,7 +128,7 @@ function FlatOffer({ plan, onSignUp }: { plan: PlanId; onSignUp: () => void }) {
         </p>
       </div>
 
-      <div className="mt-8">
+      <div>
         <Button
           variant="landing-ink"
           className="h-12 w-full rounded-full font-sans-display"
@@ -131,7 +136,11 @@ function FlatOffer({ plan, onSignUp }: { plan: PlanId; onSignUp: () => void }) {
           disabled={state === 'sign-up' ? !AUTH_CTAS_LIVE : true}
           onClick={onSignUp}
         >
-          {state === 'current' ? t('currentPlan') : t(`plans.${plan}.cta`)}
+          {state === 'current'
+            ? t('currentPlan')
+            : state === 'checking'
+              ? t(`plans.${plan}.name`)
+              : t(`plans.${plan}.cta`)}
         </Button>
       </div>
     </>

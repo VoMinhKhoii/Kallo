@@ -9,6 +9,7 @@
 // contract is pinned here instead, against the sources the Kotlin ports (the
 // same sources `test/ios/today_widget_test.dart` holds the Swift to).
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -60,18 +61,35 @@ double kotlinConst(String kotlin, String name) {
   return double.parse(expr);
 }
 
+Map<String, Object?> appCopy(String locale) {
+  final strings = jsonDecode(read('assets/l10n/$locale.json')) as Map;
+  return {
+    for (final MapEntry(key: field, value: path)
+        in kTodayWidgetCopyKeys.entries)
+      field: path
+          .split('.')
+          .fold<Object?>(strings, (node, part) => (node! as Map)[part]),
+  };
+}
+
 void main() {
   test('the widget draws the app palette, value for value', () {
     final kotlin = read('$widgetDir/WidgetTheme.kt');
     final dart = read('lib/theme/palette/kallo_palette_values.dart');
-    for (final palette in ['light', 'aurora']) {
+    for (final (palette, opaqueColors) in [('light', 9), ('aurora', 8)]) {
       final ours = kotlinPalette(kotlin, palette);
       final theirs = dartPalette(dart, palette);
-      expect(ours.keys, hasLength(9), reason: palette);
+      expect(ours.keys, hasLength(opaqueColors), reason: palette);
       for (final MapEntry(key: field, value: hex) in ours.entries) {
         expect(hex, theirs[field], reason: '$palette.$field');
       }
     }
+    final auroraInk = dartPalette(dart, 'aurora')['text'];
+    expect(auroraInk, 'F4F0EC');
+    expect(
+      kotlin.split('val aurora = WidgetTheme(')[1],
+      contains('track = alpha(rgb(0x$auroraInk), 0.23),'),
+    );
     final colors = read('lib/theme/kallo_colors.dart');
     expect(colors, contains('brandApricot = Color(0xFFFFD2B0)'));
     expect(colors, contains('brandLilac = Color(0xFFDCC4FF)'));
@@ -169,6 +187,8 @@ void main() {
       ('DATE_GAP', 'dateGap'),
       ('MEALS_GAP', 'mealsGap'),
       ('CALORIE_RADIUS_CAP', 'calorieRadiusCap'),
+      ('STAMP_SIZE', 'stampSize'),
+      ('STAMP_GAP', 'stampGap'),
     ]) {
       final swiftValue = double.parse(
         RegExp(
@@ -185,6 +205,20 @@ void main() {
     expect(kotlinConst(meals, 'SIZE'), 14);
     expect(kotlinConst(meals, 'LINE_BOX'), 18);
     expect(kotlinConst(meals, 'ROW_GAP'), 8);
+  });
+
+  test('a narrow header reserves room for the last successful update', () {
+    final renderer = read('$widgetDir/TodayWidgetRenderer.kt');
+    expect(renderer, contains('inner - stampPaint.width(stamp) - STAMP_GAP'));
+    expect(renderer, contains('datePaint.width(short) <= room'));
+    expect(renderer, contains('day.format.numericDateHeader(now)'));
+    expect(renderer, contains('ellipsized(numeric, room)'));
+  });
+
+  test('the smallest calorie arc leaves room for the short unit', () {
+    final gauge = read('$widgetDir/gauge/GaugeReadout.kt');
+    final radius = kotlinConst(gauge, 'MIN_CALORIE_RADIUS');
+    expect(0.9 * 1.482 * radius, greaterThanOrEqualTo(36));
   });
 
   test('the JSON the app writes is the JSON the widget parses', () {
@@ -207,10 +241,12 @@ void main() {
       meals: const [],
       tr: (key) => key,
     );
-    expect(keys, containsAll(snapshot.keys));
-    expect(keys, containsAll(kTodayWidgetCopyKeys.keys));
-    expect(keys, containsAll((snapshot['target']! as Map).keys));
-    expect(keys, containsAll(['time', 'text', 'kcal']));
+    expect(keys, {
+      ...snapshot.keys,
+      ...kTodayWidgetCopyKeys.keys,
+      ...(snapshot['target']! as Map).keys,
+      ...['time', 'text', 'kcal'],
+    });
     expect(
       todayWidgetSignedOut(date: 'd', locale: 'en', tr: (k) => k).keys.toSet(),
       snapshot.keys.toSet(),
@@ -224,6 +260,81 @@ void main() {
     for (final name in ['left', 'over', 'logged', 'target']) {
       expect(dial, contains('"$name" to'));
     }
+    expect(kotlin, contains('"time" to'));
+  });
+
+  test('the card shown without a stored day speaks the app copy', () {
+    final kotlin = read('$widgetDir/TodaySnapshot.kt');
+    for (final (name, locale) in [('english', 'en'), ('vietnamese', 'vi')]) {
+      final block =
+          kotlin.split('val $name = Copy(')[1].split('\n      )\n')[0];
+      final ours = {
+        for (final m in RegExp(r'(\w+) = "([^"]*)"').allMatches(block))
+          m.group(1)!: m.group(2)!,
+      };
+      expect(ours, appCopy(locale), reason: locale);
+    }
+    expect(
+      read('$widgetDir/TodayWidgetProvider.kt'),
+      contains('?: TodaySnapshot.unavailable()'),
+    );
+  });
+
+  test('a new day forgets everything that described the old one', () {
+    final kotlin = read('$widgetDir/TodaySnapshot.kt');
+    final newDay = kotlin.split('fun shownOn(')[1].split('\n    )\n')[0];
+    for (final reset in [
+      'empty = false',
+      'eaten = Macros.zero',
+      'floors = emptyList()',
+      'unknown = emptyList()',
+      'staleAt = ""',
+      'meals = emptyList()',
+    ]) {
+      expect(newDay, contains(reset));
+    }
+    for (final kept in [
+      'signedIn =',
+      'showRemaining =',
+      'waiting =',
+      'target =',
+    ]) {
+      expect(newDay, isNot(contains(kept)));
+    }
+  });
+
+  test('only a known cutting day drains the arc, as on iOS', () {
+    expect(
+      read('$widgetDir/TodaySnapshot.kt'),
+      contains(
+        'showRemaining && hasTotals && target.kcal > 0 && "kcal" !in unknown',
+      ),
+    );
+    expect(
+      read('ios/TodayWidget/TodaySnapshot.swift'),
+      contains(
+        'showRemaining && hasTotals && target.kcal > 0 && '
+        '!unknown.contains("kcal")',
+      ),
+    );
+    final dial = read('$widgetDir/gauge/CalorieDial.kt');
+    final swiftDial = read('ios/TodayWidget/Gauge/CalorieDial.swift');
+    expect(
+      dial,
+      contains('fill = if (day.countsDown) theme.track else theme.accent'),
+    );
+    expect(
+      dial,
+      contains('track = if (day.countsDown) theme.accent else theme.track'),
+    );
+    expect(
+      swiftDial,
+      contains('fill: day.countsDown ? theme.track : theme.accent'),
+    );
+    expect(
+      swiftDial,
+      contains('track: day.countsDown ? theme.accent : theme.track'),
+    );
   });
 
   test('one prefs file, one key, one provider, one tap link', () {

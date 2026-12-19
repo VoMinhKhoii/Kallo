@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { useQueryRetry } from '@/hooks/recovery/use-query-retry';
 import { useDebouncedValue } from '@/hooks/ui/use-debounced-value';
 import {
   RELOG_SEARCH_LIMIT,
@@ -19,15 +20,19 @@ export interface RelogCandidateList extends RelogCandidatesResponse {
   options: RelogCandidate[];
   isLoading: boolean;
   isFetching: boolean;
+  failed: boolean;
+  retrying: boolean;
+  retry: () => void;
 }
 
 export function useRelogCandidates(
   query: string,
   enabled: boolean
 ): RelogCandidateList {
-  const debounced = useDebouncedValue(query.trim(), DEBOUNCE_MS);
+  const typed = query.trim();
+  const debounced = useDebouncedValue(typed, DEBOUNCE_MS);
 
-  const { data, isLoading, isFetching } = useQuery<RelogCandidatesResponse>({
+  const lookup = useQuery<RelogCandidatesResponse>({
     queryKey: relogCandidatesKeys.byQuery(debounced),
     queryFn: () =>
       fetchRelogCandidates({
@@ -39,7 +44,10 @@ export function useRelogCandidates(
     placeholderData: keepPreviousData,
   });
 
-  const resolved = data ?? EMPTY;
+  const { failed, retrying, retry } = useQueryRetry(lookup);
+  const waiting = typed !== debounced;
+  const unanswered = failed && lookup.isPlaceholderData;
+  const resolved = (unanswered ? undefined : lookup.data) ?? EMPTY;
   const options = useMemo<RelogCandidate[]>(
     () => [...resolved.dishes, ...resolved.meals],
     [resolved.dishes, resolved.meals]
@@ -49,7 +57,10 @@ export function useRelogCandidates(
     dishes: resolved.dishes,
     meals: resolved.meals,
     options,
-    isLoading,
-    isFetching,
+    isLoading: lookup.isLoading,
+    isFetching: lookup.isFetching || waiting,
+    failed: failed && !waiting && options.length === 0,
+    retrying,
+    retry,
   };
 }

@@ -33,6 +33,7 @@ enum PurchaseOutcome {
   accountConflict,
   userCancelled,
   paymentPending,
+  unconfirmed,
   error,
 }
 
@@ -84,9 +85,29 @@ PurchaseAttempt purchaseAttemptFromPlatformException(PlatformException error) {
     PurchasesErrorCode.receiptAlreadyInUseError ||
     PurchasesErrorCode.receiptInUseByOtherSubscriberError =>
       const PurchaseAttempt(PurchaseOutcome.accountConflict),
+    _ when _unconfirmedPurchaseCodes.contains(code) => PurchaseAttempt(
+      PurchaseOutcome.unconfirmed,
+      message: error.message,
+    ),
     _ => PurchaseAttempt(PurchaseOutcome.error, message: error.message),
   };
 }
+
+const _unconfirmedPurchaseCodes = {
+  PurchasesErrorCode.networkError,
+  PurchasesErrorCode.offlineConnectionError,
+  PurchasesErrorCode.unknownBackendError,
+  PurchasesErrorCode.unexpectedBackendResponseError,
+  PurchasesErrorCode.apiEndpointBlocked,
+  PurchasesErrorCode.storeProblemError,
+  PurchasesErrorCode.unknownError,
+  PurchasesErrorCode.unknownNonNativeError,
+  PurchasesErrorCode.operationAlreadyInProgressError,
+  PurchasesErrorCode.invalidReceiptError,
+  PurchasesErrorCode.missingReceiptFileError,
+  PurchasesErrorCode.signatureVerificationFailed,
+  PurchasesErrorCode.customerInfoError,
+};
 
 @visibleForTesting
 Future<PurchaseAttempt> runPurchaseAttempt(
@@ -99,7 +120,7 @@ Future<PurchaseAttempt> runPurchaseAttempt(
     return purchaseAttemptFromPlatformException(error);
   } catch (error) {
     if (kDebugMode) debugPrint('[purchases:purchase] $error');
-    return PurchaseAttempt(PurchaseOutcome.error, message: '$error');
+    return PurchaseAttempt(PurchaseOutcome.unconfirmed, message: '$error');
   }
 }
 

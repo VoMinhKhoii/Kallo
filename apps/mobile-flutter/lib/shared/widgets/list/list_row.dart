@@ -4,6 +4,7 @@ import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_theme.dart';
 import 'grouped_list_card.dart';
+import 'list_row_text.dart';
 import 'list_row_wash.dart';
 import 'list_row_trailing.dart';
 
@@ -22,8 +23,10 @@ class ListRow extends StatefulWidget {
     super.key,
     this.icon,
     this.leading,
-    required this.label,
+    this.label,
     this.subline,
+    this.sublineColor,
+    this.status,
     this.value,
     this.onTap,
     this.danger = false,
@@ -32,7 +35,7 @@ class ListRow extends StatefulWidget {
     this.showChevron = false,
     this.trailing,
     this.selected = false,
-  });
+  }) : assert(label != null || status != null);
 
   /// Lucide glyph for the leading 24pt slot — ink (red on a [danger] row).
   final IconData? icon;
@@ -40,10 +43,18 @@ class ListRow extends StatefulWidget {
   /// Custom leading widget (an avatar, a brand mark) instead of [icon].
   final Widget? leading;
 
-  final String label;
+  final String? label;
 
   /// Current-value subline under the label; makes the row 64pt.
   final String? subline;
+  final Color? sublineColor;
+
+  final Widget? status;
+
+  static const EdgeInsets statusPadding = EdgeInsets.only(
+    top: KalloSpacing.sp1,
+    bottom: KalloSpacing.sp2,
+  );
 
   /// Quiet right-aligned value ("125 / 138 g avg", the app version).
   final String? value;
@@ -86,7 +97,11 @@ class _ListRowState extends State<ListRow> {
         ListRowWash(color: fill, pressed: _pressed),
         Container(
           constraints: BoxConstraints(
-            minHeight: widget.subline != null ? 64 : 52,
+            minHeight:
+                widget.label != null &&
+                        (widget.subline != null || widget.status != null)
+                    ? 64
+                    : 52,
           ),
           child: Row(
             children: [
@@ -106,41 +121,13 @@ class _ListRowState extends State<ListRow> {
                 const SizedBox(width: KalloSpacing.sp3),
               ],
               Expanded(
-                // Only bites when the subline wraps: a two-line block keeps
-                // the same 12pt from the row's edges the one-line rows get
-                // from the minimum height.
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: KalloSpacing.sp2,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.label,
-                        style: dashBody(color: inkColor).copyWith(
-                          fontWeight:
-                              widget.selected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                        ),
-                      ),
-                      if (widget.subline != null) ...[
-                        // One step more air than the 2pt it had: two stacked lines
-                        // read as one block at 2, as a label and its value at 4.
-                        const SizedBox(height: KalloSpacing.sp1),
-                        Text(
-                          widget.subline!,
-                          // A summary may take two lines ("Dầu vừa · Cơm vừa · …");
-                          // a one-line ellipsis cut exactly the part that differed.
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: dashMeta(),
-                        ),
-                      ],
-                    ],
-                  ),
+                child: ListRowText(
+                  label: widget.label,
+                  subline: widget.subline,
+                  sublineColor: widget.sublineColor,
+                  status: widget.status,
+                  ink: inkColor,
+                  selected: widget.selected,
                 ),
               ),
               ListRowTrailing(

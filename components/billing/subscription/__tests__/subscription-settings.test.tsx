@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntitlementsResponse } from '@/lib/domain/billing/entitlements-client';
 
@@ -168,6 +168,84 @@ describe('SubscriptionSettings', () => {
     expect(
       screen.getByRole('link', { name: 'upgradeCta' })
     ).toBeInTheDocument();
+  });
+
+  it('offers a retry, not Free or Upgrade, when the plan cannot be read', () => {
+    const refetch = vi.fn();
+    mocks.useEntitlements.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      isFetching: false,
+      refetch,
+    });
+    render(<SubscriptionSettings userId="user-1" locale="en" />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('loadError');
+    expect(screen.queryByText('loading')).toBeNull();
+    expect(screen.queryByText('freePlan')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'retry' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalledWith({ cancelRefetch: false });
+    expect(mocks.useEntitlements).toHaveBeenLastCalledWith('user-1');
+  });
+
+  it('holds the retry busy while the plan is re-read', () => {
+    const refetch = vi.fn();
+    mocks.useEntitlements.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      isFetching: true,
+      refetch,
+    });
+    render(<SubscriptionSettings userId="user-1" locale="en" />);
+
+    const retry = screen.getByRole('button', { name: 'retry' });
+    expect(retry).toBeDisabled();
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    fireEvent.click(retry);
+    expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it('shows the plan once a retry lands', () => {
+    mocks.useEntitlements.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
+    const { rerender } = render(
+      <SubscriptionSettings userId="user-1" locale="en" />
+    );
+    mocks.useEntitlements.mockReturnValue({
+      data: entitlements({ tier: 'premium', willRenew: true }),
+      isPending: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
+    rerender(<SubscriptionSettings userId="user-1" locale="en" />);
+
+    expect(screen.getByText('premiumPlan')).toBeInTheDocument();
+    expect(screen.queryByText('loadError')).toBeNull();
+  });
+
+  it('keeps a known plan on screen when a later re-read fails', () => {
+    mocks.useEntitlements.mockReturnValue({
+      data: entitlements({ tier: 'premium', willRenew: true }),
+      isPending: false,
+      isError: true,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
+    render(<SubscriptionSettings userId="user-1" locale="en" />);
+
+    expect(screen.getByText('premiumPlan')).toBeInTheDocument();
+    expect(screen.queryByText('loadError')).toBeNull();
   });
 
   it('offers no Upgrade beside paid Premium', () => {

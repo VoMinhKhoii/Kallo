@@ -20,6 +20,7 @@ class ManualSearchPage extends StatelessWidget {
     required this.resultsAsync,
     required this.itemFor,
     required this.onPick,
+    required this.onRetry,
     required this.showDone,
   });
 
@@ -29,6 +30,7 @@ class ManualSearchPage extends StatelessWidget {
   final AsyncValue<List<IngredientSearchResult>> resultsAsync;
   final ManualLogItem? Function(String ingredientId) itemFor;
   final ValueChanged<IngredientSearchResult> onPick;
+  final VoidCallback onRetry;
   final bool showDone;
 
   @override
@@ -57,6 +59,7 @@ class ManualSearchPage extends StatelessWidget {
                 resultsAsync: resultsAsync,
                 itemFor: itemFor,
                 onPick: onPick,
+                onRetry: onRetry,
                 inFlow: true,
               )
             else
@@ -66,6 +69,7 @@ class ManualSearchPage extends StatelessWidget {
                   resultsAsync: resultsAsync,
                   itemFor: itemFor,
                   onPick: onPick,
+                  onRetry: onRetry,
                 ),
               ),
           ],

@@ -12,6 +12,7 @@ import 'package:kallo_mobile/features/circle/data/feed_time.dart';
 import 'circle_feed_test_support.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
+import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 
 void main() {
@@ -183,6 +184,51 @@ void main() {
   );
 
   group('feed mutations', () {
+    for (final failed in [false, true]) {
+      test(
+        'late reaction on another account is ignored (failure $failed)',
+        () async {
+          final user = StateProvider((_) => 'original');
+          final response = Completer<Object?>();
+          var reads = 0;
+          final api = FakeApiClient((request) {
+            if (request.path == '/api/v1/groups/friends/feed') {
+              return pageJson([entryJson('same-post', count: ++reads)], null);
+            }
+            if (request.path.startsWith('/api/v1/chat-groups?')) {
+              return {'groups': <dynamic>[]};
+            }
+            if (request.path.endsWith('/reaction')) return response.future;
+            return unexpectedRequest(request);
+          });
+          final container = ProviderContainer(
+            overrides: [
+              apiClientProvider.overrideWithValue(api),
+              signedInUserIdProvider.overrideWith((ref) => ref.watch(user)),
+            ],
+          );
+          addTearDown(container.dispose);
+          await mountFeed(container, null);
+          final mutation = toggleShareReaction(container, 'same-post');
+          container.read(user.notifier).state = 'second';
+          final current = await container.read(
+            sharedMealFeedProvider(null).future,
+          );
+          expect(current.entries.single.reactions.count, 2);
+          if (failed) {
+            response.completeError(TimeoutException('lost'));
+          } else {
+            response.complete({'reacted': true, 'count': 8});
+          }
+          await mutation;
+          final after =
+              container.read(sharedMealFeedProvider(null)).requireValue;
+          final reactions = after.entries.single.reactions;
+          expect((reactions.mine, reactions.count), (false, 2));
+        },
+      );
+    }
+
     test('group mutation invalidates after its caller scope is gone', () async {
       final create = Completer<Object?>();
       var groupListCalls = 0;
@@ -231,10 +277,7 @@ void main() {
         final container = makeContainer(api);
         await mountFeed(container, null);
 
-        final mutation = toggleShareReaction(
-          ContainerWidgetRef(container),
-          'share-1',
-        );
+        final mutation = toggleShareReaction(container, 'share-1');
         var entry =
             container.read(sharedMealFeedProvider(null)).value!.entries.single;
         expect((entry.reactions.mine, entry.reactions.count), (true, 3));
@@ -264,10 +307,7 @@ void main() {
       final container = makeContainer(api);
       await mountFeed(container, null);
 
-      final mutation = toggleShareReaction(
-        ContainerWidgetRef(container),
-        'share-1',
-      );
+      final mutation = toggleShareReaction(container, 'share-1');
       final pending =
           container.read(sharedMealFeedProvider(null)).value!.entries.single;
       expect((pending.reactions.mine, pending.reactions.count), (false, 4));
@@ -295,10 +335,7 @@ void main() {
       final container = makeContainer(api);
       await mountFeed(container, null);
 
-      final mutation = toggleShareReaction(
-        ContainerWidgetRef(container),
-        'share-1',
-      );
+      final mutation = toggleShareReaction(container, 'share-1');
       container.read(circleSelectedViewProvider.notifier).state = 'group-1';
       await mountFeed(container, 'group-1');
       reaction.complete({'reacted': true, 'count': 9});
@@ -340,10 +377,9 @@ void main() {
         });
         final container = makeContainer(api);
         await mountFeed(container, null);
-        final ref = ContainerWidgetRef(container);
 
         final mutation = createShareReply(
-          ref,
+          container,
           shareId: 'share-1',
           body: 'Ngon quá!',
         );
@@ -370,7 +406,7 @@ void main() {
                     : request.path.startsWith('/api/v1/chat-groups?')
                     ? {'groups': <dynamic>[]}
                     : unexpectedRequest(request);
-        await createShareReply(ref, shareId: 'share-1', body: 'Lần nữa');
+        await createShareReply(container, shareId: 'share-1', body: 'Lần nữa');
         entry =
             container.read(sharedMealFeedProvider(null)).value!.entries.single;
         expect((entry.replies.length, entry.repliesTotal), (12, 21));

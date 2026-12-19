@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/logic/display_format.dart';
+import '../../../../shared/widgets/feedback/error_note.dart';
 import '../../../../shared/widgets/list/grouped_list_card.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
@@ -16,9 +17,6 @@ import 'meal_edit_dish_section.dart';
 import 'meal_edit_stepper_row.dart';
 import 'meal_edit_summary.dart';
 
-/// Opens the edit sheet on [draft]. [onCommit] runs on Save (Done for an
-/// unsaved meal); the sheet closes when it resolves and stays open, ready to
-/// retry, when it throws — the caller raises the error toast.
 Future<void> showMealEditSheet(
   BuildContext context, {
   required MealEditDraft draft,
@@ -58,9 +56,12 @@ class MealEditSheet extends StatefulWidget {
   State<MealEditSheet> createState() => _MealEditSheetState();
 }
 
+enum _SaveState { idle, saving, unconfirmed }
+
 class _MealEditSheetState extends State<MealEditSheet> {
   late MealEditDraft _draft = widget.draft;
-  bool _saving = false;
+  _SaveState _state = _SaveState.idle;
+  bool get _saving => _state == _SaveState.saving;
 
   /// The dish the sheet was opened onto. It may sit below the first
   /// screenful, so the sheet scrolls it into view once laid out — otherwise
@@ -84,16 +85,21 @@ class _MealEditSheetState extends State<MealEditSheet> {
   }
 
   Future<void> _commit() async {
-    setState(() => _saving = true);
+    if (_saving) return;
+    setState(() => _state = _SaveState.saving);
     try {
       await widget.onCommit(_draft);
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
-      if (mounted) setState(() => _saving = false);
+      if (!mounted) return;
+      setState(() => _state = _SaveState.unconfirmed);
     }
   }
 
-  void _set(MealEditDraft next) => setState(() => _draft = next);
+  void _set(MealEditDraft next) => setState(() {
+    _draft = next;
+    _state = _SaveState.idle;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -121,9 +127,18 @@ class _MealEditSheetState extends State<MealEditSheet> {
               closeEnabled: !_saving,
               trailing: SheetCapsuleButton(
                 label: widget.commitLabel,
-                onTap: _saving ? null : _commit,
+                busy: _saving,
+                onTap: _commit,
               ),
             ),
+            if (_state == _SaveState.unconfirmed)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                child: ErrorNote(
+                  'logging.mealEdit.saveUnconfirmed'.tr(),
+                  textAlign: TextAlign.center,
+                ),
+              ),
             Flexible(
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(

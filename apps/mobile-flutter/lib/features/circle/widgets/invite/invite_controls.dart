@@ -2,9 +2,12 @@
 /// row and the glyph action that sits at its right edge.
 library;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' show SelectableText;
 import 'package:flutter/services.dart';
 
+import '../../../../shared/widgets/surface/kallo_button.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
@@ -22,6 +25,7 @@ class InviteValueRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.muted = false,
+    this.selectable = false,
     this.actions = const [],
   });
 
@@ -30,6 +34,8 @@ class InviteValueRow extends StatelessWidget {
 
   /// A placeholder value ("Set a display name") reads muted, not ink.
   final bool muted;
+
+  final bool selectable;
 
   final List<Widget> actions;
 
@@ -46,12 +52,15 @@ class InviteValueRow extends StatelessWidget {
               children: [
                 Text(label, style: dashMeta()),
                 const SizedBox(height: 1),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: dashBody(color: muted ? kInkMuted : kInk),
-                ),
+                if (selectable)
+                  SelectableText(value, style: dashBody(color: kInk))
+                else
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: dashBody(color: muted ? kInkMuted : kInk),
+                  ),
               ],
             ),
           ),
@@ -136,4 +145,42 @@ class InviteEditorLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(label, style: dashMeta());
+}
+
+class InviteEditorActions extends StatelessWidget {
+  const InviteEditorActions({
+    super.key,
+    required this.onSave,
+    required this.onCancel,
+    this.canSave = true,
+    this.saving = false,
+  });
+
+  final VoidCallback onSave;
+  final VoidCallback onCancel;
+  final bool canSave;
+  final bool saving;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        KalloButton(
+          title: tr('groups.invite.save'),
+          loading: saving,
+          disabled: !canSave,
+          onPressed: onSave,
+        ),
+        const SizedBox(height: KalloSpacing.sp2),
+        KalloButton(
+          variant: KalloButtonVariant.ghost,
+          title: tr('groups.invite.cancel'),
+          disabled: saving,
+          onPressed: onCancel,
+        ),
+      ],
+    );
+  }
 }

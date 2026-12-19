@@ -6,13 +6,15 @@
     "friendsEmptyTitle": "No shared meals yet",
     "friendsNoMealToday": "None of your friends have shared a meal yet.",
     "groupNoMealToday": "No one in {name} has shared a meal today.",
-    "groupNoActivity": "Nothing has been shared in {name} yet."
+    "groupNoActivity": "Nothing has been shared in {name} yet.",
+    "groupNoActivityUnnamed": "Nothing has been shared in this group yet.",
+    "groupGone": "This group is no longer available."
   },
   "switcher": {
     "all": "All",
     "new": "+ New",
     "label": "Circle views",
-    "retry": "Retry"
+    "loadError": "Couldn’t load groups."
   },
   "empty": {
     "title": "Your circle is quiet",
@@ -22,6 +24,7 @@
   "wall": {
     "loading": "Loading your circle",
     "loadingMore": "Loading earlier days…",
+    "loadMoreError": "Couldn’t load older meals.",
     "todayLabel": "Today",
     "yesterdayLabel": "Yesterday",
     "na": "N/A",
@@ -44,12 +47,16 @@
     "replyPlaceholder": "Reply…",
     "replyError": "Couldn't post your reply",
     "replyTo": "Reply to {name}…",
+    "replyUnconfirmed": "Couldn’t confirm your reply. Send again to retry.",
+    "replyCount": "{count} / {max}",
+    "replyCountLabel": "{count} of {max} characters",
     "noReplies": "No replies yet",
     "noRepliesBody": "Be the first to say something.",
     "portion": "{portion} portion",
     "logCopy": "Log this too",
     "logHalf": "Split half",
     "logSuccess": "Added to today's diary",
+    "logSuccessOn": "Added to {date}",
     "logError": "Couldn't add this meal",
     "composerLabel": "Message",
     "composerPlaceholder": "Message {name}…",
@@ -93,8 +100,9 @@
     "emptyBody": "Add a friend and you can share meals with them.",
     "errorTitle": "Couldn't load your circle",
     "errorBody": "Check your connection and try again.",
-    "copySuccess": "Sent to {count, plural, one {# friend} other {# friends}}",
-    "splitSuccess": "Split with {count, plural, one {# friend} other {# friends}}",
+    "friendsCheckError": "Couldn’t check your friends.",
+    "missingFriend": "{name} is no longer in your circle. Remove them to share.",
+    "sharing": "Sharing with {count, plural, one {# friend} other {# friends}}…",
     "error": "Couldn't share the meal",
     "cheatWholeOnly": "A cheat meal is sent as a full portion — your friend sets their own amounts."
   },
@@ -109,7 +117,8 @@
     "dismiss": "Dismiss",
     "accepted": "Added to your diary",
     "error": "That didn't work",
-    "loadError": "Couldn't load your invites. Tap to retry.",
+    "gone": "This invite is no longer available.",
+    "loadError": "Couldn’t load meal invites.",
     "sharedCheat": "Shared their cheat meal with you",
     "acceptCheat": "Set my amounts",
     "waiting": "· {count} waiting",
@@ -139,12 +148,16 @@
     "copied": "Copied",
     "linkCopied": "Link copied",
     "linkCopyError": "Couldn't copy the link",
+    "copySelectedMac": "Link selected. Press ⌘C to copy.",
+    "copySelectedCtrl": "Link selected. Press Ctrl+C to copy.",
+    "copySelectedTouch": "Link selected. Press and hold it, then tap Copy.",
+    "loadError": "Couldn’t load your invite link.",
     "editTitle": "Edit your link",
     "editHint": "3–20 characters: lowercase letters, numbers, underscore.",
     "save": "Save",
     "cancel": "Cancel",
     "endSaved": "Link updated",
-    "endTaken": "That link is taken",
+    "endTaken": "That link is taken. Try a different one.",
     "endInvalid": "That link isn't valid",
     "endReserved": "That link is reserved",
     "endError": "Couldn't update the link",
@@ -227,8 +240,10 @@
     "removeError": "Couldn't remove them",
     "emptyTitle": "Just you so far"
   },
+  "friendsLoadError": "Couldn’t load friends.",
   "circleLimit": {
-    "memberAtLimit": "Someone hit the free plan's limit"
+    "memberNamed": "{name} has reached the group limit. Deselect them to continue.",
+    "memberGeneric": "Someone you picked has reached their group limit. Change your selection to continue."
   },
   "error": {
     "title": "Couldn't load your circle",

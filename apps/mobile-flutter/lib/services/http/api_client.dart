@@ -44,6 +44,16 @@ double? _parseRetryAfter(String? header) {
   return deltaSeconds.isFinite && deltaSeconds > 0 ? deltaSeconds : null;
 }
 
+String? _errorReason(String body) {
+  try {
+    final err = (jsonDecode(body) as Map<String, dynamic>)['error'];
+    final reason = err is Map<String, dynamic> ? err['reason'] : null;
+    return reason is String ? reason : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 ApiError _toApiError(http.Response res) {
   final retryAfterSeconds = _parseRetryAfter(res.headers['retry-after']);
   try {
@@ -57,6 +67,7 @@ ApiError _toApiError(http.Response res) {
           ? err!['message'] as String
           : 'HTTP ${res.statusCode}',
       retryAfterSeconds,
+      err?['memberId'] is String ? err!['memberId'] as String : null,
     );
   } catch (_) {
     return ApiError(
@@ -181,6 +192,7 @@ class ApiClient {
   /// [screenshotPath] comes from [uploadFeedbackScreenshot] when the user
   /// attached an image.
   Future<String> submitFeedback({
+    required String reportId,
     required String type,
     required String message,
     String? screenshotPath,
@@ -190,6 +202,7 @@ class ApiClient {
     String? route,
   }) async {
     final res = await post<Map<String, dynamic>>('/api/v1/feedback', {
+      'reportId': reportId,
       'type': type,
       'message': message,
       if (screenshotPath != null) 'screenshotPath': screenshotPath,
@@ -253,6 +266,7 @@ class ApiClient {
         message: apiErr.message,
         retryable: apiErr.retryable,
         status: res.statusCode,
+        reason: _errorReason(res.body),
       );
       return;
     }

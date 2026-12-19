@@ -9,12 +9,14 @@ import '../../../../theme/kallo_theme.dart';
 class AddFriendProfileSkeleton extends StatelessWidget {
   const AddFriendProfileSkeleton({super.key});
 
+  static const double extent = 84;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       label: tr('common.loading'),
       child: const SizedBox(
-        height: 84,
+        height: extent,
         child: SkeletonPulse(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,

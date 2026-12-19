@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 
 import '../../../shared/widgets/dialog/kallo_alert_surface.dart';
 import '../../../shared/widgets/dialog/kallo_confirm_actions.dart';
+import '../../../shared/widgets/feedback/error_note.dart';
 import '../../../shell/window/window_layout.dart';
 import '../../../shell/window/window_regions.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_theme.dart';
+import 'choice_link.dart';
 
 const Key kChoiceDialogSurface = Key('choice-dialog-surface');
 
@@ -32,11 +34,12 @@ class ChoiceDialog extends StatelessWidget {
     required this.note,
     required this.acceptLabel,
     required this.declineLabel,
-    required this.busy,
+    required this.saving,
     required this.onAccept,
     required this.onDecline,
     this.linkLabel,
     this.onLink,
+    this.error,
   });
 
   final String title;
@@ -44,11 +47,12 @@ class ChoiceDialog extends StatelessWidget {
   final String note;
   final String acceptLabel;
   final String declineLabel;
-  final bool busy;
+  final KalloConfirmAnswer? saving;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
   final String? linkLabel;
   final VoidCallback? onLink;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +60,7 @@ class ChoiceDialog extends StatelessWidget {
       WindowLayout.of(context),
     ).dialogFrame(kKalloAlertMaxWidth);
     final link = linkLabel;
+    final error = this.error;
     return Padding(
       padding: frame.padding,
       child: LayoutBuilder(
@@ -105,14 +110,24 @@ class ChoiceDialog extends StatelessWidget {
                                       style: dashBody(color: kInkMuted),
                                     ),
                                     if (link != null)
-                                      _ChoiceLink(
+                                      ChoiceLink(
                                         label: link,
-                                        onTap: busy ? null : onLink,
+                                        onTap: saving == null ? onLink : null,
                                       ),
                                   ],
                                 ),
                               ),
                             ),
+                            if (error != null)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  kKalloAlertTextInset,
+                                  0,
+                                  kKalloAlertTextInset,
+                                  KalloSpacing.sp4,
+                                ),
+                                child: ErrorNote(error),
+                              ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(
                                 kKalloAlertActionInset,
@@ -120,19 +135,13 @@ class ChoiceDialog extends StatelessWidget {
                                 kKalloAlertActionInset,
                                 kKalloAlertActionInset,
                               ),
-                              child: IgnorePointer(
-                                ignoring: busy,
-                                child: AnimatedOpacity(
-                                  opacity: busy ? 0.5 : 1,
-                                  duration: const Duration(milliseconds: 150),
-                                  child: KalloConfirmActions(
-                                    confirmLabel: acceptLabel,
-                                    cancelLabel: declineLabel,
-                                    destructive: false,
-                                    onConfirm: onAccept,
-                                    onCancel: onDecline,
-                                  ),
-                                ),
+                              child: KalloConfirmActions(
+                                confirmLabel: acceptLabel,
+                                cancelLabel: declineLabel,
+                                destructive: false,
+                                saving: saving,
+                                onConfirm: onAccept,
+                                onCancel: onDecline,
                               ),
                             ),
                           ],
@@ -146,38 +155,4 @@ class ChoiceDialog extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ChoiceLink extends StatelessWidget {
-  const _ChoiceLink({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    link: true,
-    label: label,
-    enabled: onTap != null,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: KalloIcons.hit),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          widthFactor: 1,
-          child: ExcludeSemantics(
-            child: Text(
-              label,
-              style: dashMeta(color: kInk).copyWith(
-                decoration: TextDecoration.underline,
-                decorationColor: kInkMuted,
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }

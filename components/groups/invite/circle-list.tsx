@@ -1,10 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CircleError } from '@/components/groups/circle-error';
+import { RosterStatus } from '@/components/groups/member-picker/roster-status';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useFriends } from '@/hooks/social/circle/use-friends';
+import { useFriendRoster } from '@/hooks/social/circle/use-friend-roster';
 import { CIRCLE_CAST } from '@/lib/brand/illustrations/casts/circle';
 import { FriendActions } from './friend-actions';
 import { ProfileIdentity } from './profile-identity';
@@ -14,26 +13,19 @@ import { ProfileIdentity } from './profile-identity';
  * section is one combined thread instead of a per-friend row list. */
 export function CircleList() {
   const t = useTranslations('groups.circle');
-  const {
-    data: members = [],
-    isLoading,
-    isError,
-    isFetching,
-    refetch,
-  } = useFriends();
+  const roster = useFriendRoster();
 
-  if (isLoading) return <Skeleton className="h-40 rounded-xl" />;
-  if (isError) {
+  if (!roster.data) {
     return (
-      <CircleError
-        compact
-        isRetrying={isFetching}
-        onRetry={() => void refetch()}
+      <RosterStatus
+        failed={roster.failed}
+        retrying={roster.retrying}
+        onRetry={roster.retry}
       />
     );
   }
 
-  const circle = members.filter((m) => m.status === 'accepted');
+  const circle = roster.data.filter((m) => m.status === 'accepted');
 
   if (circle.length === 0) {
     return (

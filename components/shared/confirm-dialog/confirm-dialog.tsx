@@ -42,6 +42,7 @@ interface ConfirmDialogProps {
    * settles.
    */
   onConfirm: (event: MouseEvent<HTMLButtonElement>) => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /**
@@ -63,6 +64,7 @@ export function ConfirmDialog({
   pending = false,
   confirmDisabled = false,
   onConfirm,
+  onCloseAutoFocus,
   children,
 }: ConfirmDialogProps) {
   return (
@@ -75,13 +77,14 @@ export function ConfirmDialog({
           dialogShell.card,
           'wrap-anywhere max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto p-[22px] has-[>fieldset]:grid-rows-[auto_1fr_auto] sm:max-w-md'
         )}
-        onCloseAutoFocus={(event) => {
-          if (!returnFocusRef?.current) return;
-          event.preventDefault();
-          returnFocusRef.current.focus();
-        }}
         onEscapeKeyDown={(event) => {
           if (pending) event.preventDefault();
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (event.defaultPrevented || !returnFocusRef?.current) return;
+          event.preventDefault();
+          returnFocusRef.current.focus();
         }}
       >
         <AlertDialogHeader>

@@ -4,15 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../shared/logic/display_format.dart';
-import '../../../shared/widgets/surface/kallo_primitives.dart';
-import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../shell/nav/nav_actions.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
-import '../../../theme/kallo_theme.dart';
 import '../../../theme/kallo_typography.dart';
 import '../providers/first_run_finish.dart';
 import '../widgets/narrative/above_fold.dart';
+import '../widgets/states/setup_save_error.dart';
 
 /// The celebratory finish shown after the wizard completes, before the paywall
 /// and the logging feed.
@@ -34,6 +32,8 @@ class WelcomeSetupScreen extends ConsumerStatefulWidget {
   ConsumerState<WelcomeSetupScreen> createState() => _WelcomeSetupScreenState();
 }
 
+enum _Phase { settingUp, saveFailed, retryingSave }
+
 class _WelcomeSetupScreenState extends ConsumerState<WelcomeSetupScreen>
     with SingleTickerProviderStateMixin {
   /// The shortest the interstitial may be on screen, so it never flashes.
@@ -45,9 +45,7 @@ class _WelcomeSetupScreenState extends ConsumerState<WelcomeSetupScreen>
 
   int? _target;
 
-  /// The draft is still on disk because a post failed — the screen holds on a
-  /// retry instead of continuing into an app that has none of the answers.
-  bool _flushFailed = false;
+  _Phase _phase = _Phase.settingUp;
 
   @override
   void initState() {
@@ -56,7 +54,7 @@ class _WelcomeSetupScreenState extends ConsumerState<WelcomeSetupScreen>
       vsync: this,
       duration: const Duration(milliseconds: 1100),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _setUp());
   }
 
   @override
@@ -65,25 +63,35 @@ class _WelcomeSetupScreenState extends ConsumerState<WelcomeSetupScreen>
     super.dispose();
   }
 
-  Future<void> _run() async {
-    if (_flushFailed) setState(() => _flushFailed = false);
+  Future<void> _setUp() async {
     // Started BEFORE the work so the window and the work overlap — it is a
     // floor on the finish, not a delay added to it.
     final window = Future<void>.delayed(minimumWindow);
+    if (await _saveAnswers()) await _finish(window);
+  }
 
-    final ({int? target, String next}) finished;
-    try {
-      finished = await ref.read(firstRunFinishProvider).finish();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _flushFailed = true);
-      showTopToast(
-        context,
-        tr('onboarding.saveError'),
-        variant: TopToastVariant.error,
-      );
-      return;
+  Future<void> _retry() async {
+    if (_phase != _Phase.saveFailed) return;
+    setState(() => _phase = _Phase.retryingSave);
+    if (await _saveAnswers()) {
+      await _finish(Future<void>.delayed(minimumWindow));
     }
+  }
+
+  Future<bool> _saveAnswers() async {
+    try {
+      await ref.read(firstRunFinishProvider).saveAnswers();
+    } catch (_) {
+      if (mounted) setState(() => _phase = _Phase.saveFailed);
+      return false;
+    }
+    if (!mounted) return false;
+    setState(() => _phase = _Phase.settingUp);
+    return true;
+  }
+
+  Future<void> _finish(Future<void> window) async {
+    final finished = await ref.read(firstRunFinishProvider).finish();
     if (!mounted) return;
 
     final target = finished.target;
@@ -114,72 +122,75 @@ class _WelcomeSetupScreenState extends ConsumerState<WelcomeSetupScreen>
 
   @override
   Widget build(BuildContext context) {
+    final settingUp = _phase == _Phase.settingUp;
     return Scaffold(
-      backgroundColor: KalloColors.cream,
+      backgroundColor: settingUp ? KalloColors.cream : kPage,
       body: AboveFold(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_target != null) ...[
-                Text(
-                  tr('onboarding.setup.targetReadyLabel').toUpperCase(),
-                  textAlign: TextAlign.center,
-                  style: dashEyebrow(),
+        child:
+            settingUp
+                ? _progress(context)
+                : SetupSaveError(
+                  retrying: _phase == _Phase.retryingSave,
+                  onRetry: _retry,
                 ),
-                const SizedBox(height: 10),
-                // The target counts up in Lora 40.
-                AnimatedBuilder(
-                  animation: _count,
-                  builder: (context, _) {
-                    final shown = (_target! * _count.value).round();
-                    return Text.rich(
+      ),
+    );
+  }
+
+  Widget _progress(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 40),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_target != null) ...[
+            Text(
+              tr('onboarding.setup.targetReadyLabel').toUpperCase(),
+              textAlign: TextAlign.center,
+              style: dashEyebrow(),
+            ),
+            const SizedBox(height: 10),
+            // The target counts up in Lora 40.
+            AnimatedBuilder(
+              animation: _count,
+              builder: (context, _) {
+                final shown = (_target! * _count.value).round();
+                return Text.rich(
+                  TextSpan(
+                    children: [
+                      // Locale-aware grouping (en "2,000" / vi "2.000").
                       TextSpan(
-                        children: [
-                          // Locale-aware grouping (en "2,000" / vi "2.000").
-                          TextSpan(
-                            text: formatCount(shown, context.locale.toString()),
-                          ),
-                          TextSpan(
-                            text: ' ${tr('onboarding.setup.perDay')}',
-                            style: dashMeta(),
-                          ),
-                        ],
+                        text: formatCount(shown, context.locale.toString()),
                       ),
-                      textAlign: TextAlign.center,
-                      style: KalloTextStyles.serifRegular(
-                        fontSize: KalloFontSize.h1,
-                      ).copyWith(color: KalloColors.text),
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
-              ],
-              Text(
-                tr('onboarding.setup.title'),
-                textAlign: TextAlign.center,
-                style: KalloTextStyles.serifRegular(
-                  fontSize: KalloFontSize.h3,
-                ).copyWith(color: KalloColors.text),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                tr('onboarding.setup.subtitle'),
-                textAlign: TextAlign.center,
-                style: dashBody(color: kInkMuted),
-              ),
-              if (_flushFailed) ...[
-                const SizedBox(height: KalloSpacing.sp6),
-                KalloButton(
-                  title: tr('common.retry'),
-                  variant: KalloButtonVariant.cta,
-                  onPressed: _run,
-                ),
-              ],
-            ],
+                      TextSpan(
+                        text: ' ${tr('onboarding.setup.perDay')}',
+                        style: dashMeta(),
+                      ),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
+                  style: KalloTextStyles.serifRegular(
+                    fontSize: KalloFontSize.h1,
+                  ).copyWith(color: KalloColors.text),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+          ],
+          Text(
+            tr('onboarding.setup.title'),
+            textAlign: TextAlign.center,
+            style: KalloTextStyles.serifRegular(
+              fontSize: KalloFontSize.h3,
+            ).copyWith(color: KalloColors.text),
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(
+            tr('onboarding.setup.subtitle'),
+            textAlign: TextAlign.center,
+            style: dashBody(color: kInkMuted),
+          ),
+        ],
       ),
     );
   }

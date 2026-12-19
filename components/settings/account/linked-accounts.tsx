@@ -1,16 +1,17 @@
 'use client';
 
-import type { UserIdentity } from '@supabase/supabase-js';
 import { useQuery } from '@tanstack/react-query';
+import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { toast } from 'sonner';
 import {
   GHOST_BUTTON,
   SECONDARY_BUTTON,
 } from '@/components/settings/chrome/controls';
 import { SettingsRow } from '@/components/settings/chrome/group';
 import { AppleLogo, GoogleLogo } from '@/components/shared/brand-logos';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
+import { useQueryRetry } from '@/hooks/recovery/use-query-retry';
+import { useAsyncAction } from '@/hooks/ui/use-async-action';
 import { createClient } from '@/lib/infra/supabase/client';
 
 /**
@@ -31,12 +32,7 @@ type OAuthProviderKey = (typeof OAUTH_PROVIDERS)[number]['key'];
 export function LinkedAccounts() {
   const t = useTranslations('settings.account');
   const locale = useLocale();
-  const {
-    data: identities,
-    isPending: identitiesLoading,
-    isError,
-    refetch,
-  } = useQuery({
+  const identitiesQuery = useQuery({
     queryKey: ['user-identities'],
     queryFn: async () => {
       const supabase = createClient();
@@ -45,44 +41,45 @@ export function LinkedAccounts() {
       return data?.identities ?? [];
     },
   });
-  const [pending, setPending] = useState<string | null>(null);
-
-  const handleConnect = async (provider: OAuthProviderKey) => {
-    if (pending !== null) return;
-    setPending(provider);
-    const supabase = createClient();
-    const next = `/${locale}/settings`;
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
-    const { error } = await supabase.auth.linkIdentity({
-      provider,
-      options: { redirectTo },
-    });
-    // Success redirects the browser to the provider; only surface failures.
-    if (error) {
-      console.error('[linked-accounts] linkIdentity failed', error);
-      setPending(null);
-      toast.error(t('linkedConnectError'));
-    }
-  };
-
-  const handleDisconnect = async (identity: UserIdentity) => {
-    if (pending !== null || (identities?.length ?? 0) <= 1) return;
-    setPending(identity.provider);
-    const supabase = createClient();
-    const { error } = await supabase.auth.unlinkIdentity(identity);
-    if (error) {
-      console.error('[linked-accounts] unlinkIdentity failed', error);
-      setPending(null);
-      toast.error(t('linkedDisconnectError'));
-      return;
-    }
-    await refetch();
-    setPending(null);
+  const { data: identities, isPending, refetch } = identitiesQuery;
+  const { failed, retrying, retry } = useQueryRetry(identitiesQuery);
+  const { pending, pendingKey, run } = useAsyncAction<OAuthProviderKey>();
+  const update = (provider: OAuthProviderKey) => {
+    const identity = identities?.find((i) => i.provider === provider);
+    if (!identities || (identity && identities.length <= 1)) return;
+    return run(
+      async () => {
+        const { auth } = createClient();
+        if (identity) {
+          const { error } = await auth.unlinkIdentity(identity);
+          if (error) throw error;
+          await refetch();
+          return;
+        }
+        const next = `/${locale}/settings`;
+        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+        const { error } = await auth.linkIdentity({
+          provider,
+          options: { redirectTo },
+        });
+        if (error) throw error;
+      },
+      {
+        key: provider,
+        keepPendingOnSuccess: !identity,
+        logLabel: identity
+          ? '[linked-accounts] unlinkIdentity failed'
+          : '[linked-accounts] linkIdentity failed',
+        errorMessage: identity
+          ? t('linkedDisconnectError')
+          : t('linkedConnectError'),
+      }
+    );
   };
 
   const total = identities?.length ?? 0;
 
-  if (identitiesLoading) {
+  if (isPending && !failed) {
     // Until identities resolve we don't know what's linked — show a
     // placeholder rather than rendering every provider as "Connect".
     return (
@@ -92,22 +89,15 @@ export function LinkedAccounts() {
     );
   }
 
-  if (isError) {
-    // Fetch failed — don't render the providers as silently "unlinked"
-    // (misleads the user into reconnecting). Offer an explicit retry.
+  if (failed) {
     return (
-      <div className="flex min-h-[52px] items-center justify-between gap-4 py-2.5">
-        <p className="text-[13px] text-kallo-text-muted">
-          {t('linkedLoadError')}
-        </p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className={SECONDARY_BUTTON}
-        >
-          {t('linkedRetry')}
-        </button>
-      </div>
+      <InlineRetry
+        layout="adjacent"
+        className="py-4"
+        message={t('linkedLoadError')}
+        onRetry={retry}
+        isRetrying={retrying}
+      />
     );
   }
 
@@ -119,7 +109,8 @@ export function LinkedAccounts() {
       {OAUTH_PROVIDERS.map(({ key, label, Logo }) => {
         const identity = identities?.find((i) => i.provider === key) ?? null;
         const linked = Boolean(identity);
-        const busy = pending === key;
+        const busy = pendingKey === key;
+        const action = linked ? t('linkedDisconnect') : t('linkedConnect');
         const isLast = total <= 1;
 
         return (
@@ -132,29 +123,17 @@ export function LinkedAccounts() {
               </span>
             }
           >
-            {linked ? (
-              <button
-                type="button"
-                onClick={() => identity && handleDisconnect(identity)}
-                disabled={busy || isLast}
-                aria-busy={busy}
-                aria-label={`${t('linkedDisconnect')} ${label}`}
-                className={GHOST_BUTTON}
-              >
-                {t('linkedDisconnect')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => handleConnect(key)}
-                disabled={busy || identitiesLoading}
-                aria-busy={busy}
-                aria-label={`${t('linkedConnect')} ${label}`}
-                className={SECONDARY_BUTTON}
-              >
-                {t('linkedConnect')}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => update(key)}
+              disabled={pending || (linked && isLast)}
+              aria-busy={busy}
+              aria-label={`${action} ${label}`}
+              className={linked ? GHOST_BUTTON : SECONDARY_BUTTON}
+            >
+              {busy && <Loader2 aria-hidden className="size-4 animate-spin" />}
+              {action}
+            </button>
           </SettingsRow>
         );
       })}

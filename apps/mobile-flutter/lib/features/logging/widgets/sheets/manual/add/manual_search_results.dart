@@ -5,9 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../../models/nutrition/ingredient.dart';
 import '../../../../../../shared/widgets/list/grouped_list_card.dart';
 import '../../../../../../theme/calm_tokens.dart';
-import '../../../../../../theme/kallo_colors.dart';
 import '../../../../../../theme/kallo_theme.dart';
 import '../../../../logic/manual/manual_display.dart';
+import '../../../../../../shared/widgets/feedback/inline_retry.dart';
 import '../manual_food_row.dart';
 import '../manual_subtitle.dart';
 
@@ -25,6 +25,7 @@ class ManualSearchResults extends StatelessWidget {
     required this.resultsAsync,
     required this.itemFor,
     required this.onPick,
+    required this.onRetry,
   });
 
   final String query;
@@ -33,6 +34,7 @@ class ManualSearchResults extends StatelessWidget {
   /// The meal's item for a food id, when that food is already in it.
   final ManualLogItem? Function(String ingredientId) itemFor;
   final ValueChanged<IngredientSearchResult> onPick;
+  final VoidCallback onRetry;
   final bool inFlow;
 
   @override
@@ -62,24 +64,37 @@ class ManualSearchResults extends StatelessWidget {
           ],
         ),
       ),
-      resultsAsync.when(
-        loading: () => _message('logging.manualLogging.searching'.tr()),
-        error: (_, __) => _message('errors.internal'.tr(), error: true),
-        data: (results) {
-          if (results.isEmpty) {
-            return _message(
-              (recents
-                      ? 'logging.manualLogging.recentsHint'
-                      : 'logging.manualLogging.noResults')
-                  .tr(),
-            );
-          }
-          return GroupedListCard(
-            separatorInset: 0,
-            children: [for (final result in results) _row(result)],
-          );
-        },
-      ),
+      if (resultsAsync.hasError) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp4),
+          child: InlineRetry(
+            message:
+                (recents
+                        ? 'logging.manualLogging.recentsError'
+                        : 'logging.manualLogging.searchError')
+                    .tr(),
+            busy: resultsAsync.isLoading,
+            onRetry: onRetry,
+          ),
+        ),
+        if (resultsAsync.valueOrNull case final rows? when rows.isNotEmpty)
+          _list(rows),
+      ] else
+        resultsAsync.when(
+          loading: () => _message('logging.manualLogging.searching'.tr()),
+          error: (_, _) => const SizedBox.shrink(),
+          data: (results) {
+            if (results.isEmpty) {
+              return _message(
+                (recents
+                        ? 'logging.manualLogging.recentsHint'
+                        : 'logging.manualLogging.noResults')
+                    .tr(),
+              );
+            }
+            return _list(results);
+          },
+        ),
     ];
     final padding = EdgeInsets.only(
       bottom: MediaQuery.viewPaddingOf(context).bottom + KalloSpacing.sp4,
@@ -92,6 +107,11 @@ class ManualSearchResults extends StatelessWidget {
           children: children,
         );
   }
+
+  Widget _list(List<IngredientSearchResult> results) => GroupedListCard(
+    separatorInset: 0,
+    children: [for (final result in results) _row(result)],
+  );
 
   Widget _row(IngredientSearchResult result) {
     final item = itemFor(result.id);
@@ -121,12 +141,8 @@ class ManualSearchResults extends StatelessWidget {
     );
   }
 
-  Widget _message(String text, {bool error = false}) => Padding(
+  Widget _message(String text) => Padding(
     padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp6),
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: dashMeta(color: error ? KalloColors.danger : kInkMuted),
-    ),
+    child: Text(text, textAlign: TextAlign.center, style: dashMeta()),
   );
 }

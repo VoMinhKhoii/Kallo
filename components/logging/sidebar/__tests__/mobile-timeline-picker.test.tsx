@@ -16,6 +16,7 @@ describe('MobileTimelinePicker', () => {
     selectedDate: '2026-05-06',
     isPending: false,
     isError: false,
+    isRetrying: false,
     onRetry: vi.fn(),
     onSelectDate: vi.fn(),
   };
@@ -280,12 +281,10 @@ describe('MobileTimelinePicker', () => {
     render(<MobileTimelinePicker {...defaultProps} isError={true} />);
 
     expect(screen.getByLabelText('selectDate')).toBeInTheDocument();
-    expect(screen.getByTestId('mobile-picker-error')).toHaveAttribute(
-      'role',
-      'alert'
+    expect(screen.getByText('failedToLoadDates')).toHaveClass(
+      'text-kallo-error'
     );
-    expect(screen.getByText('failedToLoadDates')).toBeInTheDocument();
-    expect(screen.getByLabelText('retryDates')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'retry' })).toBeInTheDocument();
   });
 
   it('allows opening the week slider in error state', async () => {
@@ -309,7 +308,7 @@ describe('MobileTimelinePicker', () => {
       />
     );
 
-    await user.click(screen.getByLabelText('retryDates'));
+    await user.click(screen.getByRole('button', { name: 'retry' }));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -323,8 +322,8 @@ describe('MobileTimelinePicker', () => {
       />
     );
 
-    expect(screen.getByLabelText('retryDates')).toBeDisabled();
-    expect(screen.getByLabelText('retryDates')).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'retry' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'retry' })).toHaveAttribute(
       'aria-busy',
       'true'
     );

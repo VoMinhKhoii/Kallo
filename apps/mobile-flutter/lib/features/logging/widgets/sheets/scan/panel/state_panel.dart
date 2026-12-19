@@ -40,6 +40,7 @@ class ScanStatePanel extends StatelessWidget {
     required this.actions,
     required this.onClose,
     required this.onEnterManually,
+    this.enterManuallyLocked = false,
   });
 
   /// `empty` for a miss (the otter peeking from its box), `error` for a photo
@@ -55,6 +56,8 @@ class ScanStatePanel extends StatelessWidget {
   /// Gated like the editor.
   final VoidCallback onEnterManually;
 
+  final bool enterManuallyLocked;
+
   @override
   Widget build(BuildContext context) {
     return ScanPanel(
@@ -64,7 +67,10 @@ class ScanStatePanel extends StatelessWidget {
         onClose: onClose,
         trailing: SheetCapsuleButton(
           label: 'logging.scan.enterManually'.tr(),
-          icon: LucideIcons.pencilLine300,
+          icon:
+              enterManuallyLocked
+                  ? LucideIcons.lock300
+                  : LucideIcons.pencilLine300,
           onTap: onEnterManually,
         ),
       ),

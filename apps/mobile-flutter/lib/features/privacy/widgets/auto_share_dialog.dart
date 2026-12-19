@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../shared/widgets/toast/top_toast.dart';
+import '../../../shared/widgets/dialog/kallo_confirm_actions.dart';
 import '../data/auto_share_choice_providers.dart';
 import 'choice_dialog.dart';
 
@@ -17,33 +17,29 @@ class AutoShareDialog extends ConsumerStatefulWidget {
 }
 
 class _AutoShareDialogState extends ConsumerState<AutoShareDialog> {
-  bool _saving = false;
+  KalloConfirmAnswer? _saving;
   bool _failed = false;
 
   Future<void> _choose(bool enabled) async {
-    if (_saving) return;
-    setState(() => _saving = true);
-    try {
-      final stored = await ref
-          .read(autoShareChoiceProvider.notifier)
-          .record(enabled);
-      if (mounted) Navigator.of(context).pop(stored);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _failed = true;
-      });
-      showTopToast(
-        context,
-        tr('settings.sharing.error'),
-        variant: TopToastVariant.error,
-      );
-    }
+    if (_saving != null) return;
+    setState(() {
+      _saving =
+          enabled ? KalloConfirmAnswer.confirm : KalloConfirmAnswer.cancel;
+      _failed = false;
+    });
+    final stored = await ref
+        .read(autoShareChoiceProvider.notifier)
+        .choose(enabled);
+    if (!mounted) return;
+    if (stored != null) return Navigator.of(context).pop(stored);
+    setState(() {
+      _saving = null;
+      _failed = true;
+    });
   }
 
   void _dismiss() {
-    if (_saving) return;
+    if (_saving != null) return;
     if (_failed) {
       Navigator.of(context).pop();
       return;
@@ -63,7 +59,8 @@ class _AutoShareDialogState extends ConsumerState<AutoShareDialog> {
       note: tr('logging.autoShare.note'),
       acceptLabel: tr('logging.autoShare.enable'),
       declineLabel: tr('logging.autoShare.keepPrivate'),
-      busy: _saving,
+      saving: _saving,
+      error: _failed ? tr('settings.sharing.error') : null,
       onAccept: () => _choose(true),
       onDecline: () => _choose(false),
     ),

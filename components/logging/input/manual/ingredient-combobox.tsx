@@ -1,17 +1,12 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
-import {
-  ManualSubtitleLine,
-  useStateWord,
-} from '@/components/logging/input/manual/manual-food-row';
+import { useId, useRef, useState } from 'react';
+import { IngredientSearchPanel } from '@/components/logging/input/manual/ingredient-search-panel';
+import { useStateWord } from '@/components/logging/input/manual/manual-food-row';
 import { useIngredientSearch } from '@/hooks/meals/queries/use-ingredient-search';
-import { cn } from '@/lib/core/ui/cn';
 import { isComposingKey } from '@/lib/core/ui/input-composition';
-import { searchSubtitle } from '@/lib/domain/logging/manual-display';
 import {
-  formatKcal,
   type IngredientSearchResult,
   ingredientName,
 } from '@/lib/domain/logging/manual-logging';
@@ -45,8 +40,9 @@ export function IngredientCombobox({
   const listboxId = useId();
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
-  const { data, shownQuery, isFetching, isForEarlierQuery } =
-    useIngredientSearch(query, open);
+  const inputEl = useRef<HTMLInputElement | null>(null);
+  const search = useIngredientSearch(query, open);
+  const { data, isForEarlierQuery } = search;
   // Stable fallback identity — `data ?? []` inline would mint a new array
   // every render and re-trigger the render-adjustment below forever.
   const results = data ?? EMPTY_RESULTS;
@@ -88,9 +84,17 @@ export function IngredientCombobox({
   };
 
   return (
-    <div className="relative min-w-0 flex-1">
+    <div
+      className="relative min-w-0 flex-1"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <input
-        ref={inputRef}
+        ref={(el) => {
+          inputEl.current = el;
+          inputRef?.(el);
+        }}
         type="text"
         role="combobox"
         // biome-ignore lint/a11y/noAutofocus: opening manual mode should raise the mobile keyboard
@@ -107,7 +111,6 @@ export function IngredientCombobox({
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
         onKeyDown={handleKeyDown}
         placeholder={t('manualLogging.searchPlaceholder')}
         disabled={disabled}
@@ -127,71 +130,23 @@ export function IngredientCombobox({
         </p>
       )}
       {open && (
-        <div
-          id={listboxId}
-          role="listbox"
-          aria-label={t('manualLogging.searchPlaceholder')}
-          // Opens UPWARD — the manual input sits at the bottom of the feed.
-          className="absolute right-0 bottom-full left-0 z-20 mb-1 max-h-96 overflow-y-auto rounded-2xl border border-kallo-border/50 bg-card py-1 shadow-[0_8px_30px_color-mix(in_srgb,var(--color-kallo-accent)_12%,transparent)]"
-        >
-          {results.length > 0 && (
-            <div
-              aria-hidden
-              className="flex items-baseline justify-between gap-3 px-4 pt-2 pb-1 font-sans-display text-[14px] text-kallo-text-muted"
-            >
-              <span className="truncate">
-                {shownQuery
-                  ? t('manualLogging.resultsFor', { query: shownQuery })
-                  : t('manualLogging.recent')}
-              </span>
-              <span className="shrink-0">{t('manualLogging.per100g')}</span>
-            </div>
-          )}
-          {results.map((result, idx) => (
-            <div
-              key={result.id}
-              id={`${listboxId}-${rowId}-${result.id}`}
-              role="option"
-              aria-selected={idx === highlighted}
-              aria-disabled={isForEarlierQuery || undefined}
-              // mousedown fires before the input's blur, so the click still
-              // lands while the dropdown is open.
-              onMouseDown={(e) => {
-                e.preventDefault();
-                select(result);
-              }}
-              onMouseEnter={() => setHighlighted(idx)}
-              className={cn(
-                'flex cursor-pointer items-center gap-5 px-4 py-2.5 font-sans-display',
-                idx > 0 && 'border-kallo-border/60 border-t',
-                idx === highlighted && 'bg-kallo-hover/40',
-                isForEarlierQuery && 'cursor-default opacity-60'
-              )}
-            >
-              {/* The phone sheets' G2 row: the Vietnamese name, then the state
-                  (only when the food's card names one) and English name. */}
-              <div className="min-w-0 flex-1">
-                <div className="line-clamp-2 text-[15px] text-kallo-text leading-[1.3]">
-                  {ingredientName(result)}
-                </div>
-                <ManualSubtitleLine
-                  subtitle={searchSubtitle(result, stateWord)}
-                />
-              </div>
-              <span className="shrink-0 whitespace-nowrap text-[15px] text-kallo-text tabular-nums">
-                {formatKcal(result.per100g.caloriesKcal)}{' '}
-                <span className="text-[13px] text-kallo-text-muted">kcal</span>
-              </span>
-            </div>
-          ))}
-          {results.length === 0 && (
-            <div className="px-3 py-2 font-sans-display text-kallo-text-muted/70 text-sm">
-              {isFetching
-                ? t('manualLogging.searching')
-                : t('manualLogging.noResults')}
-            </div>
-          )}
-        </div>
+        <IngredientSearchPanel
+          listboxId={listboxId}
+          rowId={rowId}
+          search={search}
+          results={results}
+          highlighted={highlighted}
+          onHighlight={setHighlighted}
+          onPick={select}
+          onRetry={() => {
+            search.retry();
+            inputEl.current?.focus();
+          }}
+          onEscape={() => {
+            inputEl.current?.focus();
+            setOpen(false);
+          }}
+        />
       )}
     </div>
   );

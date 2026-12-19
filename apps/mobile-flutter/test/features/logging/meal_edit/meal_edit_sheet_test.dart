@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -45,10 +46,14 @@ const _bowl = ContainerVessel(
   dishClass: DishClass.soup,
 );
 
-List<MealItem> _staged(ClientVessel vessel, double grams) => [
+List<MealItem> _staged(
+  ClientVessel vessel,
+  double grams, {
+  String name = 'Cá kho',
+}) => [
   MealItem(
     id: 'a',
-    name: 'Cá kho',
+    name: name,
     quantity: grams,
     unit: 'g',
     macros: const MacroBreakdown(calories: 300, protein: 30, carbs: 4, fat: 6),
@@ -266,6 +271,23 @@ void main() {
     expect(commits, isEmpty);
   });
 
+  for (final pair in [
+    ('chicken burrito bowl', 'Chicken burrito bowl'),
+    ('đậu hũ', 'Đậu hũ'),
+    ('iPro shake', 'iPro shake'),
+  ]) {
+    testWidgets('displays ${pair.$2} without renaming the dish', (
+      tester,
+    ) async {
+      final items = _staged(_fish, 150, name: pair.$1);
+      final commits = await _open(tester, draftFromStaged(items, items));
+      expect(find.text(pair.$2), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(commits.single.dishes.single.name, pair.$1);
+    });
+  }
+
   testWidgets('a save in flight cannot be dismissed', (tester) async {
     final items = _staged(_fish, 150);
     final pending = Completer<void>();
@@ -274,13 +296,16 @@ void main() {
       draftFromStaged(items, items),
       onCommit: (_) => pending.future,
     );
+    final center = tester.getCenter(find.text('Done'));
     await tester.tap(find.text('Done'));
     await tester.pump();
+    expect(tester.getCenter(find.byType(CupertinoActivityIndicator)), center);
     await tester.tapAt(const Offset(20, 20)); // the barrier
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Edit meal'), findsOneWidget);
     pending.completeError(Exception('offline'));
     await tester.pumpAndSettle();
+    expect(find.byType(CupertinoActivityIndicator), findsNothing);
     expect(find.text('Edit meal'), findsOneWidget, reason: 'kept to retry');
   });
 
@@ -320,13 +345,32 @@ void main() {
       draftFromStaged(items, items),
       onCommit: (_) async {
         calls++;
-        throw Exception('offline');
+        if (calls <= 2) throw Exception('offline');
       },
     );
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(calls, 1);
     expect(find.text('Edit meal'), findsOneWidget);
+    final error = find.text(
+      'Couldn’t confirm the changes. Your edits are still here.',
+    );
+    expect(error, findsOneWidget);
+    expect(
+      tester.getTopLeft(error).dy,
+      greaterThan(tester.getBottomLeft(find.text('Edit meal')).dy),
+    );
+    await tester.tap(find.bySemanticsLabel('More of the whole meal'));
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(error, findsOneWidget);
+    expect(find.text('1.5×'), findsWidgets);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(calls, 3);
+    expect(find.text('Edit meal'), findsNothing);
   });
 
   testWidgets('on a saved meal, minus at a quarter serving offers to remove', (

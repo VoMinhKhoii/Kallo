@@ -1,10 +1,12 @@
 import type { ManualSave } from '@/hooks/meals/entry/use-manual-submit';
+import type { ConsentRefusalNotice } from '@/hooks/privacy/use-consent-refusal';
 import type { CheatIntensity } from '@/lib/core/types/cheat';
 import type { MentionSegment } from '@/lib/domain/logging/relog/mentions';
 import type { InputMode } from '@/lib/domain/logging/types';
 
 /** The composer's props — the feed drives everything it shows. */
 export interface MealInputProps {
+  consentNotice?: ConsentRefusalNotice | null;
   userId: string;
   onSubmit: () => void;
   /** When provided and the condition (analysis in flight) is active, the

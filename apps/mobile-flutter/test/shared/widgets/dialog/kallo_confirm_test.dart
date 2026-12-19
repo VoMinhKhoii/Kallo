@@ -219,7 +219,13 @@ void main() {
     for (final verb in ['Xoá', 'Giữ lại']) {
       expect(
         tester.getSemantics(find.bySemanticsLabel(verb)),
-        matchesSemantics(label: verb, isButton: true, hasTapAction: true),
+        matchesSemantics(
+          label: verb,
+          isButton: true,
+          hasTapAction: true,
+          hasEnabledState: true,
+          isEnabled: true,
+        ),
       );
     }
     semantics.dispose();

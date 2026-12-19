@@ -41,11 +41,14 @@ struct TodaySnapshot: Codable, Equatable {
     let carbs: String
     let fat: String
     let signedOut: String
+    let open: String
+    let refresh: String
+    let lastUpdated: String
+    let empty: String
+    let goal: String
   }
 
-  /// Bumped when the shape changes; a widget reading another version shows the
-  /// signed-out card rather than guessing.
-  static let version = 2
+  static let version = 3
 
   let v: Int
   /// The local day the totals belong to, `yyyy-MM-dd`.
@@ -54,11 +57,15 @@ struct TodaySnapshot: Codable, Equatable {
   let locale: String
   let signedIn: Bool
   let showRemaining: Bool
+  let waiting: Bool
+  let empty: Bool
   let target: Macros
   let eaten: Macros
   /// Totals that left out a meal's unknown value: "kcal", "protein", "carbs",
   /// "fat". Each reads as a floor ("≥").
   let floors: [String]
+  let unknown: [String]
+  let staleAt: String
   /// Today's meals, oldest first.
   let meals: [Meal]
   let copy: Copy
@@ -68,9 +75,55 @@ struct TodaySnapshot: Codable, Equatable {
   func shown(on day: String) -> TodaySnapshot {
     guard day != date else { return self }
     return TodaySnapshot(
-      v: v, date: day, locale: locale, signedIn: signedIn, showRemaining: showRemaining, target: target,
-      eaten: .zero, floors: [], meals: [], copy: copy)
+      v: v, date: day, locale: locale, signedIn: signedIn, showRemaining: showRemaining,
+      waiting: waiting, empty: false, target: target, eaten: .zero, floors: [], unknown: [],
+      staleAt: "", meals: [], copy: copy)
   }
+
+  var hasTotals: Bool { signedIn && !waiting }
+
+  var countsDown: Bool {
+    showRemaining && hasTotals && target.kcal > 0 && !unknown.contains("kcal")
+  }
+
+  var dialPrompt: String { waiting ? copy.open : copy.signedOut }
+
+  var mealAreaMessage: String? {
+    if waiting { return copy.refresh }
+    if !signedIn { return copy.signedOut }
+    return empty ? copy.empty : nil
+  }
+
+  var lastUpdated: String? {
+    staleAt.isEmpty ? nil : WidgetFormat.fill(copy.lastUpdated, ["time": staleAt])
+  }
+
+  static func unavailable(language: String) -> TodaySnapshot {
+    let vietnamese = language.lowercased().hasPrefix("vi")
+    return TodaySnapshot(
+      v: version, date: "", locale: vietnamese ? "vi" : "en", signedIn: false,
+      showRemaining: false, waiting: true, empty: false, target: .zero, eaten: .zero, floors: [],
+      unknown: [], staleAt: "", meals: [],
+      copy: vietnamese ? .vietnamese : .english)
+  }
+}
+
+extension TodaySnapshot.Copy {
+  static let english = TodaySnapshot.Copy(
+    kcalEaten: "Kcal eaten", eatenShort: "Eaten", kcalRemaining: "Kcal left",
+    remainingShort: "Left", loggedOfTarget: "Ate {logged}/{target}",
+    leftOfTarget: "{left}/{target} left", overTargetBy: "{over} over {target}", fraction: "{logged}/{target}", protein: "Protein",
+    carbs: "Carbs", fat: "Fat", signedOut: "Sign in to track", open: "Open Kallo",
+    refresh: "Open Kallo to refresh your day.", lastUpdated: "Last updated {time}",
+    empty: "No meals logged yet.", goal: "Goal {target}")
+
+  static let vietnamese = TodaySnapshot.Copy(
+    kcalEaten: "Kcal đã ghi", eatenShort: "Đã ghi", kcalRemaining: "Kcal còn lại",
+    remainingShort: "Còn lại", loggedOfTarget: "Đã ghi {logged}/{target}",
+    leftOfTarget: "Còn {left}/{target}", overTargetBy: "Vượt {over}/{target}", fraction: "{logged}/{target}", protein: "Đạm",
+    carbs: "Carb", fat: "Chất béo", signedOut: "Đăng nhập để theo dõi", open: "Mở Kallo",
+    refresh: "Mở Kallo để cập nhật hôm nay.", lastUpdated: "Cập nhật lúc {time}",
+    empty: "Chưa ghi bữa ăn nào.", goal: "Mục tiêu {target}")
 }
 
 enum TodaySnapshotStore {
@@ -83,8 +136,11 @@ enum TodaySnapshotStore {
   static func read(_ defaults: UserDefaults? = UserDefaults(suiteName: appGroup))
     -> TodaySnapshot?
   {
-    guard let json = defaults?.string(forKey: key), let data = json.data(using: .utf8),
-      let snapshot = try? JSONDecoder().decode(TodaySnapshot.self, from: data),
+    defaults?.string(forKey: key).flatMap(decode)
+  }
+
+  static func decode(_ json: String) -> TodaySnapshot? {
+    guard let snapshot = try? JSONDecoder().decode(TodaySnapshot.self, from: Data(json.utf8)),
       snapshot.v == TodaySnapshot.version
     else { return nil }
     return snapshot

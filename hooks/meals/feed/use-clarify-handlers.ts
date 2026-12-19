@@ -55,7 +55,7 @@ export function useClarifyHandlers(args: {
       attemptId: message.attemptId,
     });
     finish(outcome);
-    if (outcome === 'consentDeclined') {
+    if (outcome === 'consentDeclined' || outcome === 'consentRefused') {
       setMessages((prev) =>
         prev.map((m) => (m.id === message.id ? message : m))
       );

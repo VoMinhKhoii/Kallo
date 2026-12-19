@@ -5,11 +5,12 @@ import '../../../shell/window/window_layout.dart';
 import '../../../shell/window/window_regions.dart';
 
 import '../../../theme/kallo_motion.dart';
+import 'action_toast_slot.dart';
+import 'passive_toast_slot.dart';
+import 'passive_toasts.dart';
 import 'toast_dismiss_gestures.dart';
 import 'top_toast_pill.dart';
 
-// The tone enum lives with the pill that renders it; re-exported so callers
-// keep importing one file for `showTopToast` + `TopToastVariant`.
 export 'top_toast_pill.dart' show TopToastVariant;
 
 /// Show a brief toast pinned to the TOP of the screen (matches the web's
@@ -31,6 +32,9 @@ Future<void> showTopToast(
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return Future<void>.value();
+  final key = actionLabel == null ? '${variant.name}:$message' : null;
+  final showing = key == null ? null : passiveToastShowing(key);
+  if (showing != null) return showing;
   final completer = Completer<void>();
   late final OverlayEntry entry;
   entry = OverlayEntry(
@@ -47,6 +51,7 @@ Future<void> showTopToast(
           },
         ),
   );
+  if (key != null) holdPassiveToast(key, entry, completer.future);
   overlay.insert(entry);
   return completer.future;
 }
@@ -97,9 +102,9 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
   );
 
   Timer? _hold;
+  bool _leaving = false;
+  bool _acted = false;
 
-  /// Fingers currently on the pill. A second finger lifting must not restart
-  /// the countdown while the first is still down.
   @override
   void initState() {
     super.initState();
@@ -107,16 +112,17 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
     _hold = Timer(widget.duration, _dismiss);
   }
 
-  Future<void> _dismiss() async {
+  Future<void> _dismiss({bool act = false}) async {
     if (!mounted) return;
+    if (act && !_acted) {
+      _acted = true;
+      widget.onAction?.call();
+    }
+    if (_leaving) return;
+    _leaving = true;
     _hold?.cancel();
     await _c.reverse();
     widget.onDone();
-  }
-
-  void _onAction() {
-    widget.onAction?.call();
-    _dismiss();
   }
 
   /// Stop the dwell while a finger is on the pill, so a toast cannot expire
@@ -135,7 +141,7 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
   /// visible, and of `pumpAndSettle` never settling while it runs. A re-arm
   /// costs nothing and is wrong only for someone who keeps brushing the pill.
   void _resume() {
-    if (mounted) _hold = Timer(widget.duration, _dismiss);
+    if (mounted && !_leaving) _hold = Timer(widget.duration, _dismiss);
   }
 
   @override
@@ -159,13 +165,12 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
             message: widget.message,
             variant: widget.variant,
             actionLabel: widget.actionLabel,
-            onAction: _onAction,
+            onAction: () => _dismiss(act: true),
           ),
         ),
       ),
     );
 
-    // PaneScope will supply the raising pane once the screens split.
     final frame = WindowRegions(WindowLayout.of(context)).near;
     return Positioned(
       top: 12,
@@ -186,9 +191,9 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
                   onHold: _holdFor,
                   onRelease: _resume,
                   onFlickAway: _dismiss,
-                  child: content,
+                  child: ActionToastSlot(child: content),
                 )
-                : IgnorePointer(child: content),
+                : PassiveToastSlot(child: content),
       ),
     );
   }

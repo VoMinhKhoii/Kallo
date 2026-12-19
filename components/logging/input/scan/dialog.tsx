@@ -6,6 +6,7 @@ import { ScanMorph } from './frame/morph';
 import { ScanShell } from './frame/shell';
 import { ScanViewColumn } from './panels';
 import { type ScanDialogProps, useScanDialog } from './use-dialog';
+import { cameraProblemKey } from './view';
 
 /**
  * Scan a packaged food — its barcode, or the nutrition table printed on it —
@@ -26,23 +27,17 @@ export function ScanDialog(props: ScanDialogProps) {
     held !== null &&
     (view.kind === 'result' || (view.kind === 'editor' && !view.isNew));
 
-  const live = view.kind === 'camera' || view.kind === 'typing';
-  const cameraProblem = !live
-    ? null
-    : mode === 'barcode'
-      ? barcodeCamera.cameraStatus === 'permission-denied'
-        ? t('scan.cameraDenied')
-        : barcodeCamera.cameraStatus === 'error'
-          ? t('scan.cameraError')
-          : null
-      : labelCamera.cameraError === 'permission_denied'
-        ? t('scan.cameraDenied')
-        : labelCamera.cameraError
-          ? t('scan.cameraError')
-          : null;
+  const { cameraProblem } = s;
+  const problem = cameraProblem && t(cameraProblemKey(mode, cameraProblem));
+  const showLight =
+    mode === 'label' &&
+    view.kind === 'camera' &&
+    !cameraProblem &&
+    labelCamera.torchSupported;
 
   return (
     <ScanShell
+      contentRef={s.dialogRef}
       open={props.isOpen}
       title={t('scan.dialogTitle')}
       // A save in flight must not be dismissable: it would still complete
@@ -50,9 +45,7 @@ export function ScanDialog(props: ScanDialogProps) {
       dismissible={!s.result.saving}
       onDismiss={s.close}
       // Escape in the typed-code field leaves the field, not the dialog.
-      onEscape={
-        view.kind === 'typing' ? () => s.result.setTyping(false) : undefined
-      }
+      onEscape={view.kind === 'typing' ? s.cancelTyping : undefined}
     >
       <ScanMorph
         wide={wide}
@@ -62,7 +55,7 @@ export function ScanDialog(props: ScanDialogProps) {
             held={held}
             barcodeRef={barcodeCamera.regionRef}
             labelVideoRef={labelCamera.videoRef}
-            problem={cameraProblem}
+            problem={problem}
             busy={
               view.kind === 'busy'
                 ? view.text === 'lookingUp'
@@ -71,7 +64,7 @@ export function ScanDialog(props: ScanDialogProps) {
                 : null
             }
             light={
-              mode === 'label' && live && labelCamera.torchSupported
+              showLight
                 ? {
                     label: t('scan.light'),
                     on: labelCamera.torchEnabled,

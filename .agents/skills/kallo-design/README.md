@@ -68,7 +68,7 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 - **Be Vietnam Pro** (sans-serif) — every button, every label, every paragraph below 18px, every uppercase eyebrow, every tabular macro number. Weights used: 400 / 500 / 600 / 700. (It replaced DM Sans as the primary UI sans web-wide — near-identical geometry with full Vietnamese diacritic coverage; DM Sans survives only as a legacy fallback in old mocks.)
 - Numbers are always **tabular** (`font-variant-numeric: tabular-nums`) so totals don't jitter.
 
-**Color.** A warm cream canvas carrying **neutral ink**. Text in the app is a two-step neutral pair: primary ink `#141413` (`--kallo-text` — names, values, titles, active labels) and muted ink `#6E6D66` (`--kallo-text-muted` — metadata, timestamps, idle labels, placeholders). Muted never gets lighter — fog-class values like `#B0AEA5` are retired for contrast. Hairlines, dividers, and letter-discs are `#E8E6DC` (`--kallo-border`). The umber CTA `--kallo-btn` is **punctuation, not paint**: exactly one primary action per surface, never two in the same viewport; every secondary action is border-only or plain text. Tan `#c9a87c` survives in the Lora-italic accent clause and focus rings only — unread dots and ambient indicators are neutral `#141413`. (Espresso `#2c2416` / taupe `#8b7355` linger in legacy marketing surfaces; new work uses the neutral pair.) Macros are *not* a separate palette — protein = tan, carbs = taupe, fat = a cool stone gray. Status colors are deliberately warm: success is a leafy sage (`#7ca368`), danger is terracotta (`#d37b69`) — and danger ink appears only inside confirmation dialogs, never on the triggering row. **No pure red, no pure green, no electric blue, no purple gradients** — with one owner-approved exception (2026-10-14): the filled delete action in a confirm dialog is conventional error red `--kallo-error` (`#dc2626`), rendered only by `components/shared/confirm-dialog`.
+**Color.** A warm cream canvas carrying **neutral ink**. Text in the app is a two-step neutral pair: primary ink `#141413` (`--kallo-text` — names, values, titles, active labels) and muted ink `#6E6D66` (`--kallo-text-muted` — metadata, timestamps, idle labels, placeholders). Muted never gets lighter — fog-class values like `#B0AEA5` are retired for contrast. Hairlines, dividers, and letter-discs are `#E8E6DC` (`--kallo-border`). The umber CTA `--kallo-btn` is **punctuation, not paint**: exactly one primary action per surface, never two in the same viewport; every secondary action is border-only or plain text. Tan `#c9a87c` survives in the Lora-italic accent clause and focus rings only — unread dots and ambient indicators are neutral `#141413`. (Espresso `#2c2416` / taupe `#8b7355` linger in legacy marketing surfaces; new work uses the neutral pair.) Macros are *not* a separate palette — protein = tan, carbs = taupe, fat = a cool stone gray. Status colors are deliberately warm: success is a leafy sage (`#7ca368`), danger is terracotta (`#d37b69`) — and danger ink appears only inside confirmation dialogs, never on the triggering row. **No pure red, no pure green, no electric blue, no purple gradients** — with one owner-approved exception (2026-10-14): the filled delete action in a confirm dialog is conventional error red `--kallo-error` (`#dc2626`), rendered only by `components/shared/confirm-dialog`. A web dialog's send or save failure is a second exception: one line in `--kallo-error` from `dialogShell.error` (`components/shared/dialog-shell`), on the content's left edge, under what failed and above the action row, announced with `role="alert"`. Field errors stay under their own input.
 
 **Spacing.** A 4-px base scale (0.25rem multiples). Density skews **generous** — cards have 16–20px of internal padding, sections have 24–32px gaps. The dashboard breathes.
 
@@ -215,6 +215,19 @@ When in doubt, **mimic these specific files from the source repo** — they are 
 | **Side panes** | `components/groups/info/*` | Reuses the left sidebar's card chrome (`rounded-xl border-kallo-border/60 bg-white`, 12px shell gutter) and its collapse-to-strip behavior. Messenger-style sections: 13px semibold headings with flipping chevrons; destructive rows styled as plain nav rows — danger ink only inside the confirm dialog. |
 
 ---
+
+### Inline recovery and feedback
+
+When the rest of a page still works, keep a failed read in its own row.
+`InlineRetry` in `components/shared/inline-retry/inline-retry.tsx` supports
+`layout="adjacent"` for compact rows. The underlined action follows the error
+by 8px on the same baseline and wraps as a unit. Only the action shows progress.
+Use “Check again” for a read that verifies a setting after a failed write.
+Keep the stacked layout for a dedicated retry area.
+
+In Settings, Send feedback uses the standard action on desktop and fills the
+form width on phones. The label can wrap. Keep the chosen topic, text and image
+visible while Send is busy.
 
 ## Drift watchlist — what you'll see in the codebase but should NOT copy
 

@@ -5,8 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../models/logging/relog.dart';
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
+import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
-import '../../../../shared/widgets/form/quiet_action_button.dart';
+import '../../../../shared/widgets/feedback/adjacent_retry.dart';
 import '../picker/picker_band.dart';
 import '../picker/picker_styles.dart';
 import 'relog_picker_group.dart';
@@ -26,7 +27,7 @@ class RelogPickerPopup extends ConsumerWidget {
     required this.onDismiss,
     this.hasError = false,
     this.onRetry,
-  });
+  }) : assert(!hasError || onRetry != null);
 
   final RelogCandidatesResponse candidates;
   final bool isLoading;
@@ -54,12 +55,10 @@ class RelogPickerPopup extends ConsumerWidget {
     final isEmpty = candidates.isEmpty;
     // Three different nothings, not interchangeable: the search failed, nothing
     // matched what you typed, or you have no history. Only the middle retypes.
-    final showError = hasError && isEmpty && !isLoading;
+    final showError = hasError && isEmpty;
     final emptyMessage =
         isLoading
             ? 'logging.relog.searching'.tr()
-            : showError
-            ? 'logging.relog.searchFailed'.tr()
             : query.isNotEmpty
             ? 'logging.relog.noResults'.tr()
             : 'logging.relog.noHistory'.tr();
@@ -68,14 +67,19 @@ class RelogPickerPopup extends ConsumerWidget {
       return Padding(
         // The close row above already pays the top inset.
         padding: const EdgeInsets.all(KalloSpacing.sp3).copyWith(top: 0),
-        child: Row(
-          children: [
-            Expanded(child: Text(emptyMessage, style: PickerStyles.meta)),
-            // Nothing to retry on a genuinely empty history.
-            if (showError && onRetry != null)
-              QuietActionButton(label: 'common.retry'.tr(), onTap: onRetry!),
-          ],
-        ),
+        child:
+            showError
+                ? Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  heightFactor: 1,
+                  child: AdjacentRetry(
+                    message: 'logging.relog.searchFailed'.tr(),
+                    foreground: KalloColors.bandForeground,
+                    busy: isLoading,
+                    onRetry: onRetry!,
+                  ),
+                )
+                : Text(emptyMessage, style: PickerStyles.meta),
       );
     }
     return ListView(

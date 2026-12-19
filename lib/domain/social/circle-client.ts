@@ -17,6 +17,7 @@ import type { ConfirmMealResponse } from '@/lib/actions/meals/types';
 import { postJson, request } from '@/lib/api/client-fetch';
 import type { ReportReason } from '@/lib/api/contracts/social/moderation';
 import { ApiError } from '@/lib/core/errors/client';
+import { isAccessLoss } from '@/lib/core/errors/kept-query-data';
 import type { StagedCheatAnalysis } from '@/lib/core/types/cheat';
 import type { SharedMealEntry } from '@/lib/domain/social/feed/meal-feed';
 import type { ShareReply } from '@/lib/domain/social/shares/replies';
@@ -43,9 +44,6 @@ export function fetchFriendsThreadFeed(
   );
 }
 
-/** One share as its own page. A share that is gone — deleted, or never the
- * viewer's to see — is a legitimate answer, not a failure, so the 404 becomes
- * `null` here instead of an error state on the thread page. */
 export async function fetchShareThread(
   shareId: string
 ): Promise<{ entry: SharedMealEntry } | null> {
@@ -54,7 +52,11 @@ export async function fetchShareThread(
       `/api/v1/groups/shares/${encodeURIComponent(shareId)}`
     );
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
+    if (
+      isAccessLoss(error) ||
+      (error instanceof ApiError && error.status === 404)
+    )
+      return null;
     throw error;
   }
 }

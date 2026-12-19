@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/shared/widgets/dialog/kallo_alert_surface.dart';
+import 'package:kallo_mobile/shared/widgets/feedback/adjacent_retry.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
@@ -82,16 +85,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('retry pill refetches chat groups after an error', (
+  testWidgets('a failed groups load keeps All and retries once', (
     tester,
   ) async {
     var calls = 0;
-    final api = FakeApiClient((request) {
+    final gate = Completer<void>();
+    final api = FakeApiClient((request) async {
       if (request.path.startsWith('/api/v1/chat-groups?')) {
         calls++;
         if (calls == 1) {
           throw ApiError('NOPE', 400, false, 'failed');
         }
+        await gate.future;
         return {
           'groups': [_groupJson()],
         };
@@ -110,45 +115,59 @@ void main() {
       ],
     );
 
-    expect(find.text('Retry'), findsOneWidget);
-    await tester.tap(find.text('Retry'));
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.textContaining('Couldn’t load groups.'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+    await tester.tap(find.byType(AdjacentRetry));
+    await tester.pump();
+    expect(calls, 2);
+
+    gate.complete();
     await tester.pumpAndSettle();
 
     expect(calls, 2);
+    expect(find.byType(AdjacentRetry), findsNothing);
     expect(find.text('Weekend hikers'), findsOneWidget);
   });
 
-  testWidgets('missing selected group resets only after a data refresh', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      const ViewSwitcher(),
-      overrides: [
-        circleSelectedViewProvider.overrideWith((_) => 'g1'),
-        chatGroupsProvider.overrideWith((ref) {
-          final groups = ref.watch(_groupsRefreshProvider);
-          return groups.when(
-            data: (value) => value,
-            error: Error.throwWithStackTrace,
-            loading: () => const <ChatGroupIdentity>[],
-          );
-        }),
-        circleFeedProvider.overrideWith((_) => Stream.value(const [])),
-        friendsReadMarkerProvider.overrideWith(
-          (_) async => FriendsReadMarker(DateTime.utc(2026)),
-        ),
-      ],
-    );
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(ViewSwitcher)),
-    );
+  testWidgets(
+    'a group missing from the list stays selected for its feed to judge',
+    (tester) async {
+      await pump(
+        tester,
+        const ViewSwitcher(),
+        overrides: [
+          circleSelectedViewProvider.overrideWith((_) => 'g1'),
+          chatGroupsProvider.overrideWith((ref) {
+            final groups = ref.watch(_groupsRefreshProvider);
+            return groups.when(
+              data: (value) => value,
+              error: Error.throwWithStackTrace,
+              loading: () => const <ChatGroupIdentity>[],
+            );
+          }),
+          circleFeedProvider.overrideWith((_) => Stream.value(const [])),
+          friendsReadMarkerProvider.overrideWith(
+            (_) async => FriendsReadMarker(DateTime.utc(2026)),
+          ),
+        ],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ViewSwitcher)),
+      );
 
-    container.read(_groupsRefreshProvider.notifier).state = const AsyncData([]);
-    await tester.pumpAndSettle();
+      container.read(_groupsRefreshProvider.notifier).state = const AsyncData(
+        [],
+      );
+      await tester.pumpAndSettle();
 
-    expect(container.read(circleSelectedViewProvider), isNull);
-  });
+      expect(container.read(circleSelectedViewProvider), 'g1');
+    },
+  );
 
   testWidgets('group refresh error preserves the selected group', (
     tester,
@@ -771,7 +790,7 @@ void main() {
         onRetry: () {},
         onAddFriend: () {},
         emptyTitleKey: 'groups.page.groupNoActivity',
-        emptyDescriptionKey: 'groups.page.groupNoActivity',
+        emptyDescriptionKey: null,
         emptyNamedArgs: const {'name': 'Weekend hikers'},
         showAddFriend: false,
       ),
@@ -779,7 +798,7 @@ void main() {
     );
     expect(
       find.text('Nothing has been shared in Weekend hikers yet.'),
-      findsNWidgets(2),
+      findsOneWidget,
     );
   });
 }

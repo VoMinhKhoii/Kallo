@@ -3,6 +3,7 @@ import 'package:kallo_mobile/features/auth/providers/turnstile_controller.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/dashboard/data/dashboard_cache.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
+import 'package:kallo_mobile/features/settings/data/linked_identities.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -54,6 +55,7 @@ List<Override> poseOverrides({
 }) => [
   turnstileEnabledProvider.overrideWithValue(false),
   apiClientProvider.overrideWithValue(api),
+  linkedIdentitiesProvider.overrideWith((_) => const []),
   dashboardCacheProvider.overrideWithValue(_MemoryDashboardCache()),
   // The ambient badge stream polls forever; retain the real paged feed,
   // but supply a finite badge snapshot so disposal cannot await a tick.

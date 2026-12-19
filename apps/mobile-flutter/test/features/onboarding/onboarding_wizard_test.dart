@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -145,6 +146,29 @@ bool _selected(WidgetTester tester, String label) =>
 bool _ctaDisabled(WidgetTester tester) =>
     tester.widget<KalloButton>(find.byType(KalloButton)).disabled;
 
+bool _ctaLoading(WidgetTester tester) =>
+    tester.widget<KalloButton>(find.byType(KalloButton)).loading;
+
+OnboardingStepHeader _header(WidgetTester tester) =>
+    tester.widget<OnboardingStepHeader>(find.byType(OnboardingStepHeader));
+
+class _HeldSink extends FakeOnboardingSink {
+  final _gate = Completer<void>();
+  int calls = 0;
+
+  void release() => _gate.complete();
+
+  @override
+  Future<void> record({
+    required int screen,
+    OnboardingStepPayload? payload,
+  }) async {
+    calls++;
+    await _gate.future;
+    return super.record(screen: screen, payload: payload);
+  }
+}
+
 /// A back flick on the sliding content region — the same move as the chevron.
 Future<void> _swipeBack(WidgetTester tester) async {
   await tester.timedDragFrom(
@@ -266,9 +290,87 @@ void main() {
     final sink = FakeOnboardingSink();
     await _boot(tester, _app(sink, profile: _profile, languageSaves: 1));
 
-    // The button shows it is working instead of offering Continue.
     expect(find.text('Choose your language'), findsOneWidget);
-    expect(find.text('Continue'), findsNothing);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(_ctaDisabled(tester), isTrue);
+    expect(_ctaLoading(tester), isFalse);
+  });
+
+  testWidgets('a skip spins Skip alone and holds Back, Skip and Continue', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final sink = _HeldSink();
+    await _boot(tester, _app(sink, resumeScreen: 3, profile: _profile));
+
+    await _tap(tester, 'Skip');
+
+    expect(find.text('About you'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Skip')),
+      isSemantics(
+        label: 'Skip',
+        value: 'Loading…',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+      ),
+    );
+    expect(_ctaLoading(tester), isFalse);
+    expect(_ctaDisabled(tester), isTrue);
+    expect(_header(tester).locked, isTrue);
+    expect(_header(tester).onBack, isNotNull);
+
+    await tester.tap(find.text('Skip'), warnIfMissed: false);
+    await _frames(tester);
+    expect(sink.calls, 1);
+
+    sink.release();
+    await _frames(tester);
+
+    expect(find.text('Your goal'), findsOneWidget);
+    expect(find.byType(CupertinoActivityIndicator), findsNothing);
+    expect(_header(tester).locked, isFalse);
+    expect(_ctaDisabled(tester), isFalse);
+    semantics.dispose();
+  });
+
+  testWidgets('Continue spins alone, keeps Skip in place, and frees all three '
+      'after a failed save', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final sink = _HeldSink()..fail = true;
+    await _boot(tester, _app(sink, resumeScreen: 2, profile: _profile));
+
+    await _tap(tester, 'Continue');
+
+    expect(_ctaLoading(tester), isTrue);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Continue')),
+      isSemantics(
+        label: 'Continue',
+        value: 'Loading…',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+      ),
+    );
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+    expect(_header(tester).locked, isTrue);
+    expect(_header(tester).skipBusy, isFalse);
+
+    sink.release();
+    await _frames(tester);
+
+    expect(find.text('Where do you cook?'), findsOneWidget);
+    expect(find.text("Couldn't save this step"), findsOneWidget);
+    expect(_ctaLoading(tester), isFalse);
+    expect(_ctaDisabled(tester), isFalse);
+    expect(_header(tester).locked, isFalse);
+    expect(sink.calls, 1);
+    semantics.dispose();
   });
 
   testWidgets('Skip on the countries keeps the language picked before them', (
@@ -421,15 +523,15 @@ void main() {
     // Still nothing — and the wizard says so, with the one move that helps.
     expect(find.text('Choose your language'), findsNothing);
     expect(find.text('About you'), findsNothing);
-    expect(find.text("Couldn't save this step"), findsOneWidget);
+    expect(find.text('Couldn’t load your setup.'), findsOneWidget);
+    expect(find.text("Couldn't save this step"), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Couldn’t load your setup.'), findsOneWidget);
     await _tap(tester, 'Try again');
 
     // Server step 1 answered ⇒ the first screen of step 2.
     expect(find.text('About you'), findsOneWidget);
-
-    // Let the toast finish leaving — it is pinned over the header chevron.
-    await tester.pump(const Duration(seconds: 3));
-    await _frames(tester);
+    expect(find.text('Couldn’t load your setup.'), findsNothing);
 
     await tester.tap(find.byIcon(LucideIcons.chevronLeft300));
     await _frames(tester);
@@ -452,6 +554,33 @@ void main() {
       'countryOfResidence': 'Japan',
       'preferredLocale': 'vi',
     });
+  });
+
+  testWidgets('a profile that will not load keeps Close beside Try again', (
+    tester,
+  ) async {
+    final sessions = StreamController<Session?>();
+    addTearDown(sessions.close);
+    var closed = 0;
+    await _boot(
+      tester,
+      _app(
+        FakeOnboardingSink(),
+        profile: _profile,
+        sessions: sessions.stream,
+        profileFailures: 2,
+        onClose: () => closed++,
+      ),
+    );
+    sessions.add(testSession());
+    await _frames(tester);
+
+    expect(find.text('Couldn’t load your setup.'), findsOneWidget);
+    await _tap(tester, 'Try again');
+    expect(find.text('Couldn’t load your setup.'), findsOneWidget);
+
+    await _tap(tester, 'Close');
+    expect(closed, 1);
   });
 
   testWidgets('walking back through the screens keeps every answer', (

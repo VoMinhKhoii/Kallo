@@ -1,14 +1,12 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../theme/kallo_theme.dart';
 import '../logic/email_code_rules.dart';
 import '../providers/auth_form_controller.dart';
+import '../providers/resend_cooldown.dart';
 import '../providers/turnstile_controller.dart';
 import 'auth_controls.dart';
 import 'auth_submit_button.dart';
@@ -52,28 +50,11 @@ class _EmailCodeViewState extends ConsumerState<EmailCodeView> {
   late final _turnstile = TurnstileController(
     enabled: ref.read(turnstileEnabledProvider),
   );
-  int _remaining = kResendCooldownSeconds;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _startCooldown();
-  }
-
-  void _startCooldown() {
-    _timer?.cancel();
-    _remaining = kResendCooldownSeconds;
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      if (_remaining <= 1) t.cancel();
-      setState(() => _remaining = _remaining <= 1 ? 0 : _remaining - 1);
-    });
-  }
+  final _cooldown = ResendCooldown();
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _cooldown.dispose();
     _code.dispose();
     _turnstile.dispose();
     super.dispose();
@@ -87,27 +68,30 @@ class _EmailCodeViewState extends ConsumerState<EmailCodeView> {
     final arrivedWhole = value.length - _previousLength > 1;
     _previousLength = value.length;
     if (arrivedWhole && value.length >= kEmailCodeMinLength) {
-      _controller.verifyCode(value);
+      _controller.requestVerify(value);
     }
   }
 
   void _submit() {
     if (_code.text.length >= kEmailCodeMinLength) {
-      _controller.verifyCode(_code.text);
+      _controller.requestVerify(_code.text);
     }
   }
 
   Future<void> _resend() async {
     final token = _turnstile.token;
+    final typed = _code.text;
     _turnstile.reset();
     final sent = await _controller.resendCode(
       locale: context.locale.languageCode,
       captchaToken: token,
     );
     if (!mounted || !sent) return;
-    _code.clear();
-    _previousLength = 0;
-    setState(_startCooldown);
+    if (_code.text == typed) {
+      _code.clear();
+      _previousLength = 0;
+    }
+    _cooldown.start();
     final notice = ref.read(widget.provider).notice;
     if (notice != null) widget.onNotice(notice);
   }
@@ -129,8 +113,9 @@ class _EmailCodeViewState extends ConsumerState<EmailCodeView> {
         LengthLimitingTextInputFormatter(kEmailCodeMaxLength),
       ],
       autofocus: true,
-      enabled: !busy,
+      enabled: !state.emailBusy,
       errorText: state.error,
+      errorMarksField: state.codeRejected,
       onChanged: _onChanged,
       onSubmitted: (_) => _submit(),
     );
@@ -148,19 +133,21 @@ class _EmailCodeViewState extends ConsumerState<EmailCodeView> {
       ),
       const SizedBox(height: KalloSpacing.sp3),
       ListenableBuilder(
-        listenable: _turnstile,
+        listenable: Listenable.merge([_turnstile, _cooldown]),
         builder: (context, _) {
-          final canResend = _remaining == 0 && !busy && _turnstile.ready;
-          return KalloButton(
-            title:
-                _remaining > 0
+          final remaining = _cooldown.value;
+          final canResend = remaining == 0 && !busy && _turnstile.ready;
+          return AuthSubmitButton(
+            label:
+                remaining > 0
                     ? tr(
                       'auth.code.resendIn',
-                      namedArgs: {'seconds': '$_remaining'},
+                      namedArgs: {'seconds': '$remaining'},
                     )
                     : tr('auth.code.resend'),
-            variant: KalloButtonVariant.secondary,
-            disabled: !canResend,
+            outlined: true,
+            busy: !canResend,
+            loading: state.resendBusy,
             onPressed: _resend,
           );
         },

@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/widgets/panes/narrative_panes.dart';
@@ -15,7 +14,7 @@ import '../widgets/paywall_top_inset.dart';
 import '../widgets/paywall_gutter.dart';
 import 'paywall_purchase_face.dart';
 import '../widgets/states/paywall_premium_body.dart';
-import '../widgets/states/paywall_status.dart';
+import '../widgets/states/paywall_status_face.dart';
 
 /// Kallo Premium. Free and lapsed users get the plan decision — the bun's line,
 /// the monthly/yearly toggle, the Free ↔ Pro table and the pinned buy band —
@@ -58,29 +57,8 @@ class PaywallScreen extends ConsumerWidget {
                       value.hasPaidPremium
                           ? _premium(context, value)
                           : _purchase(context, value, state),
-              loading:
-                  () => _note(
-                    context,
-                    PaywallNote(
-                      title: tr('paywall.verifying'),
-                      body: tr('paywall.verifyPending'),
-                      leading: const PaywallSpinner(),
-                    ),
-                    stayFree: true,
-                  ),
-              // The entitlement never arrived, so we cannot know this user
-              // is premium — and an unreadable entitlement is not something
-              // they can retry their way out of. Show the ordinary paywall
-              // against the conservative free snapshot with the buy button
-              // dead, rather than replacing the page with an error the user
-              // did not cause.
-              error:
-                  (_, _) => _purchase(
-                    context,
-                    EntitlementState.free,
-                    state,
-                    storeUnavailable: true,
-                  ),
+              loading: () => _purchase(context, EntitlementState.free, state),
+              error: (_, _) => _purchase(context, EntitlementState.free, state),
             ),
           ],
         ),
@@ -88,16 +66,11 @@ class PaywallScreen extends ConsumerWidget {
     );
   }
 
-  /// The plan decision — unless money is already in flight, which is the one
-  /// thing that replaces it. A store that never opened does NOT: that face
-  /// keeps the table and kills only the button (see
-  /// [PaywallPurchaseFace.storeUnavailable]).
   Widget _purchase(
     BuildContext context,
     EntitlementState entitlement,
-    PaywallState state, {
-    bool storeUnavailable = false,
-  }) {
+    PaywallState state,
+  ) {
     final mid = _midPurchase(context, state);
     if (mid != null) return mid;
     return PaywallPurchaseFace(
@@ -106,50 +79,16 @@ class PaywallScreen extends ConsumerWidget {
       header: _header(context, stayFree: false),
       entitlement: entitlement,
       state: state,
-      storeUnavailable: storeUnavailable,
       onboarding: onboarding,
       onStayFree: () => _dismiss(context),
     );
   }
 
-  /// The two phases where a payment is genuinely in flight and the user is
-  /// owed a word about it. Null on every other phase.
-  Widget? _midPurchase(BuildContext context, PaywallState state) =>
-      switch (state.phase) {
-        PaywallPhase.loading => _note(
-          context,
-          const PaywallCenteredNote(child: PaywallSpinner()),
-          stayFree: true,
-        ),
-        PaywallPhase.verifying => _note(
-          context,
-          PaywallNote(
-            title: tr('paywall.verifying'),
-            body: tr('paywall.verifyPending'),
-            leading: const PaywallSpinner(),
-          ),
-          stayFree: true,
-        ),
-        PaywallPhase.activationPending => _note(
-          context,
-          Consumer(
-            builder:
-                (context, ref, _) => PaywallRetryNote(
-                  message: tr('paywall.verifyPending'),
-                  onRetry:
-                      () =>
-                          ref
-                              .read(paywallControllerProvider.notifier)
-                              .retryActivation(),
-                ),
-          ),
-          stayFree: true,
-        ),
-        PaywallPhase.unavailable ||
-        PaywallPhase.loadError ||
-        PaywallPhase.ready ||
-        PaywallPhase.purchasing => null,
-      };
+  Widget? _midPurchase(BuildContext context, PaywallState state) {
+    final status = state.status;
+    if (state.phase != PaywallPhase.status || status == null) return null;
+    return _note(context, PaywallStatusFace(status: status), centered: true);
+  }
 
   Widget _premium(BuildContext context, EntitlementState entitlement) =>
       _note(context, PaywallPremiumBody(entitlement: entitlement));
@@ -161,47 +100,50 @@ class PaywallScreen extends ConsumerWidget {
   ///
   /// The purchase face places its own top inset: beside the fold its far
   /// pane is the start preview, which stands outside it.
-  Widget _note(BuildContext context, Widget child, {bool stayFree = false}) =>
-      PaywallTopInset(
-        child: NarrativePanes(
-          far: Align(
-            alignment: Alignment.topCenter,
-            child: _header(context, stayFree: stayFree),
-          ),
-          // The pane has taken its side insets; the home indicator's is
-          // still the page's.
-          near: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(gutter).add(
-                EdgeInsets.only(
-                  bottom: MediaQuery.viewPaddingOf(context).bottom,
-                ),
-              ),
-              child: Align(child: child),
+  Widget _note(
+    BuildContext context,
+    Widget child, {
+    bool stayFree = false,
+    bool centered = false,
+  }) {
+    final scroll = SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        gutter,
+        KalloSpacing.sp4,
+        gutter,
+        KalloSpacing.sp8,
+      ).add(MediaQuery.viewPaddingOf(context).copyWith(top: 0)),
+      child: child,
+    );
+    return PaywallTopInset(
+      child: NarrativePanes(
+        far: Align(
+          alignment: Alignment.topCenter,
+          child: _header(context, stayFree: stayFree),
+        ),
+        // The pane has taken its side insets; the home indicator's is
+        // still the page's.
+        near: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(gutter).add(
+              EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
             ),
-          ),
-          single: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _header(context, stayFree: stayFree),
-              // The page's side and bottom insets are taken here, as the
-              // header and the purchase face take theirs: the top inset
-              // above leaves them alone.
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    gutter,
-                    KalloSpacing.sp4,
-                    gutter,
-                    KalloSpacing.sp8,
-                  ).add(MediaQuery.viewPaddingOf(context).copyWith(top: 0)),
-                  child: child,
-                ),
-              ),
-            ],
+            child: Align(child: child),
           ),
         ),
-      );
+        single: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _header(context, stayFree: stayFree),
+            // The page's side and bottom insets are taken here, as the
+            // header and the purchase face take theirs: the top inset
+            // above leaves them alone.
+            Expanded(child: centered ? Center(child: scroll) : scroll),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _header(BuildContext context, {required bool stayFree}) => Builder(
     builder:

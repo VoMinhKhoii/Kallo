@@ -4,6 +4,7 @@ import { ArrowUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { MealTriggerNotice } from '@/components/dashboard/today/meal-trigger-notice';
+import { AiConsentRefusedNote } from '@/components/privacy/ai-consent-refused-note';
 import { StreamTicker } from '@/components/shared/stream-ticker/stream-ticker';
 import type { DashboardMealStream } from '@/hooks/dashboard/use-dashboard-meal-log';
 import { cn } from '@/lib/core/ui/cn';
@@ -55,52 +56,57 @@ export function InlineMealTrigger({
   }, [isStreaming, restoredDraft, streaming.error]);
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className={cn(
-        'flex min-w-0 items-center gap-2 rounded-2xl px-3 transition-colors',
-        'h-12',
-        isStreaming
-          ? 'border border-transparent'
-          : 'border border-kallo-border/70 bg-card shadow-none focus-within:border-kallo-accent/50 hover:border-kallo-accent/50',
-        streaming.error && 'border-kallo-danger/40'
+    <>
+      {streaming.consentNotice?.draft === text && !isStreaming && (
+        <AiConsentRefusedNote onReview={streaming.consentNotice.onReview} />
       )}
-    >
-      {streaming.error ? (
-        <MealTriggerNotice streaming={streaming} />
-      ) : isStreaming ? (
-        /* The bar becomes the stream: a loader + a line flipping through the
+      <form
+        onSubmit={handleSubmit}
+        className={cn(
+          'flex min-w-0 items-center gap-2 rounded-2xl px-3 transition-colors',
+          'h-12',
+          isStreaming
+            ? 'border border-transparent'
+            : 'border border-kallo-border/70 bg-card shadow-none focus-within:border-kallo-accent/50 hover:border-kallo-accent/50',
+          streaming.error && 'border-kallo-danger/40'
+        )}
+      >
+        {streaming.error ? (
+          <MealTriggerNotice streaming={streaming} />
+        ) : isStreaming ? (
+          /* The bar becomes the stream: a loader + a line flipping through the
            stage's action verbs, then through dishes as they resolve. */
-        <StreamTicker
-          frame={streaming.ticker}
-          loaderIndex={streaming.loaderIndex}
-          className="flex-1"
-        />
-      ) : (
-        <>
-          <label htmlFor={INPUT_ID} className="sr-only">
-            {tl('placeholder')}
-          </label>
-          <input
-            id={INPUT_ID}
-            ref={inputRef}
-            type="text"
-            placeholder={tl('placeholder')}
-            maxLength={300}
-            className="min-w-0 flex-1 bg-transparent text-kallo-text text-sm outline-none placeholder:text-kallo-text-muted"
-            value={text}
-            onChange={(event) => setEdit(event.target.value)}
+          <StreamTicker
+            frame={streaming.ticker}
+            loaderIndex={streaming.loaderIndex}
+            className="flex-1"
           />
-          <button
-            type="submit"
-            aria-label={tm('send')}
-            disabled={text.trim().length === 0}
-            className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-kallo-btn text-kallo-btn-ink transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:bg-kallo-btn-hover disabled:bg-kallo-track disabled:text-kallo-text-muted"
-          >
-            <ArrowUp className="size-icon-inline" />
-          </button>
-        </>
-      )}
-    </form>
+        ) : (
+          <>
+            <label htmlFor={INPUT_ID} className="sr-only">
+              {tl('placeholder')}
+            </label>
+            <input
+              id={INPUT_ID}
+              ref={inputRef}
+              type="text"
+              placeholder={tl('placeholder')}
+              maxLength={300}
+              className="min-w-0 flex-1 bg-transparent text-kallo-text text-sm outline-none placeholder:text-kallo-text-muted"
+              value={text}
+              onChange={(event) => setEdit(event.target.value)}
+            />
+            <button
+              type="submit"
+              aria-label={tm('send')}
+              disabled={text.trim().length === 0}
+              className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-kallo-btn text-kallo-btn-ink transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:bg-kallo-btn-hover disabled:bg-kallo-track disabled:text-kallo-text-muted"
+            >
+              <ArrowUp className="size-icon-inline" />
+            </button>
+          </>
+        )}
+      </form>
+    </>
   );
 }

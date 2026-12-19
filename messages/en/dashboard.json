@@ -74,7 +74,7 @@
       "addMissed": "Add a missed meal",
       "total": "Total",
       "todayNote": "You can confirm today once it's over.",
-      "loadError": "Couldn't load this day's meals."
+      "loadError": "Couldn’t load this day’s meals."
     }
   },
   "caloriesLogged": "Kcal eaten",
@@ -92,5 +92,7 @@
     "dismiss": "Dismiss",
     "saveFailed": "Couldn't save this meal"
   },
+  "pageErrorTitle": "Your dashboard didn’t load.",
+  "pageErrorBody": "Check your connection and try again.",
   "sectionErrorTitle": "This didn’t load."
 }

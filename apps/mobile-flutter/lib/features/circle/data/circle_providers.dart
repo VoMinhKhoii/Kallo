@@ -9,7 +9,6 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/auth/session_provider.dart';
@@ -27,6 +26,7 @@ import '../../logging/data/logging_providers.dart' show loggingDayProvider;
 import '../../../models/http/api_error.dart';
 import 'feed_providers.dart'
     show friendsReadMarkerProvider, sharedMealFeedProvider;
+import 'foreground_poll/foreground_poll.dart';
 import 'local_blocks.dart';
 
 /// How often the ambient wall re-polls for new shared meals (web parity).
@@ -40,22 +40,25 @@ final pendingInviteSlugProvider = StateProvider<String?>((ref) => null);
 
 /// Stamped with when it was asked for (`local_blocks.dart`), so the unread
 /// dot skips a just-blocked person's post in a stale frame.
-Future<List<CircleFeedEntry>> _fetchFeed(ApiClient api, int since) =>
-    runWithRetry(() async {
-      final tz = localTimezoneOffsetMinutes();
-      // Timeout so a hung request can't block the initial load or wedge a
-      // poll tick forever; TimeoutException is retryable per shouldRetryQuery.
-      final json = await api
-          .get<Map<String, dynamic>>('/api/v1/groups/feed?timezoneOffset=$tz')
-          .timeout(const Duration(seconds: 15));
-      final list = (json['feed'] as List<dynamic>?) ?? const [];
-      final entries = [
-        for (final e in list)
-          CircleFeedEntry.fromJson(e as Map<String, dynamic>),
-      ];
-      stampEntries(entries, since);
-      return entries;
-    });
+Future<List<CircleFeedEntry>> _fetchFeed(
+  ApiClient api,
+  int since,
+  bool Function() isAbandoned,
+) => runWithRetry(() async {
+  if (isAbandoned()) return const [];
+  final tz = localTimezoneOffsetMinutes();
+  // Timeout so a hung request can't block the initial load or wedge a
+  // poll tick forever; TimeoutException is retryable per shouldRetryQuery.
+  final json = await api
+      .get<Map<String, dynamic>>('/api/v1/groups/feed?timezoneOffset=$tz')
+      .timeout(const Duration(seconds: 15));
+  final list = (json['feed'] as List<dynamic>?) ?? const [];
+  final entries = [
+    for (final e in list) CircleFeedEntry.fromJson(e as Map<String, dynamic>),
+  ];
+  stampEntries(entries, since);
+  return entries;
+});
 
 /// The ambient circle wall — one most-recent shared meal per friend, today.
 ///
@@ -65,34 +68,15 @@ Future<List<CircleFeedEntry>> _fetchFeed(ApiClient api, int since) =>
 /// the last good frame stays until the next successful poll.
 final circleFeedProvider = StreamProvider.autoDispose<List<CircleFeedEntry>>((
   ref,
-) async* {
+) {
+  requireSignedIn(ref);
   final api = ref.watch(apiClientProvider);
-
   final blocks = ref.read(localBlocksProvider.notifier);
-  Future<List<CircleFeedEntry>> fetch() => _fetchFeed(api, blocks.generation);
-
-  // First load: let errors propagate to the UI.
-  yield await fetch();
-
-  await for (final _ in Stream<void>.periodic(kCirclePollInterval)) {
-    // Don't burn network/battery while the app is backgrounded — web parity:
-    // TanStack pauses `refetchInterval` when the tab is hidden. The next tick
-    // after resume picks the feed back up.
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
-      continue;
-    }
-    try {
-      yield await fetch();
-    } on ApiError catch (error) {
-      // A terminal error (401 expired session, 400, 404) must not hide behind
-      // a stale wall forever — surface it so the UI shows retry. Retryable
-      // server blips (5xx/429) keep the last good frame until the next tick.
-      if (!error.retryable) rethrow;
-    } catch (_) {
-      // Network/transport blip — keep the last good frame.
-    }
-  }
+  return foregroundPoll(
+    ref,
+    interval: kCirclePollInterval,
+    read: (isAbandoned) => _fetchFeed(api, blocks.generation, isAbandoned),
+  );
 });
 
 /// The viewer's connections (accepted + pending), excluding blocked edges.
@@ -303,11 +287,11 @@ final mealShareInvitesProvider =
         final json = await api.get<Map<String, dynamic>>(
           '/api/v1/groups/invites',
         );
-        final list = (json['invites'] as List<dynamic>?) ?? const [];
+        final list = json['invites'] as List<dynamic>;
         return list
             .map((e) => MealShareInvite.fromJson(e as Map<String, dynamic>))
             .toList(growable: false);
-      });
+      }).timeout(const Duration(seconds: 15));
       stampFetched(invites, since);
       return invites;
     });

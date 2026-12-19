@@ -6,13 +6,15 @@
     "friendsEmptyTitle": "Chưa có bữa ăn được chia sẻ",
     "friendsNoMealToday": "Chưa có người bạn nào chia sẻ bữa ăn.",
     "groupNoMealToday": "Chưa ai trong {name} chia sẻ bữa ăn nào hôm nay.",
-    "groupNoActivity": "Chưa có gì được chia sẻ trong {name}."
+    "groupNoActivity": "Chưa có gì được chia sẻ trong {name}.",
+    "groupNoActivityUnnamed": "Chưa có gì được chia sẻ trong nhóm này.",
+    "groupGone": "Nhóm này không còn nữa."
   },
   "switcher": {
     "all": "Tất cả",
     "new": "+ Nhóm mới",
     "label": "Chế độ xem vòng kết nối",
-    "retry": "Thử lại"
+    "loadError": "Không tải được các nhóm."
   },
   "empty": {
     "title": "Vòng kết nối đang yên ắng",
@@ -22,6 +24,7 @@
   "wall": {
     "loading": "Đang tải vòng kết nối của bạn",
     "loadingMore": "Đang tải các ngày trước…",
+    "loadMoreError": "Chưa thể tải các bữa ăn trước đó.",
     "todayLabel": "Hôm nay",
     "yesterdayLabel": "Hôm qua",
     "na": "Không có",
@@ -44,12 +47,16 @@
     "replyPlaceholder": "Trả lời…",
     "replyError": "Không thể gửi trả lời",
     "replyTo": "Trả lời {name}…",
+    "replyUnconfirmed": "Chưa xác nhận được câu trả lời. Hãy gửi lại.",
+    "replyCount": "{count} / {max}",
+    "replyCountLabel": "{count} trên {max} ký tự",
     "noReplies": "Chưa có trả lời nào",
     "noRepliesBody": "Hãy là người đầu tiên lên tiếng.",
     "portion": "{portion} phần",
     "logCopy": "Ăn theo",
     "logHalf": "Chia đôi",
     "logSuccess": "Đã thêm vào nhật ký hôm nay",
+    "logSuccessOn": "Đã thêm vào ngày {date}",
     "logError": "Không thể thêm bữa ăn này",
     "composerLabel": "Tin nhắn",
     "composerPlaceholder": "Nhắn {name}…",
@@ -93,8 +100,9 @@
     "emptyBody": "Thêm một người bạn để có thể chia sẻ bữa ăn với họ.",
     "errorTitle": "Không tải được danh sách",
     "errorBody": "Kiểm tra kết nối rồi thử lại nhé.",
-    "copySuccess": "Đã gửi cho {count} người bạn",
-    "splitSuccess": "Đã chia phần với {count} người bạn",
+    "friendsCheckError": "Không kiểm tra được danh sách bạn bè.",
+    "missingFriend": "{name} không còn trong vòng kết nối của bạn. Hãy bỏ họ ra để chia sẻ.",
+    "sharing": "Đang chia sẻ với {count} bạn…",
     "error": "Không thể chia sẻ bữa ăn",
     "cheatWholeOnly": "Bữa xả được gửi nguyên phần — người nhận sẽ tự chọn mức."
   },
@@ -109,7 +117,8 @@
     "dismiss": "Bỏ qua",
     "accepted": "Đã thêm vào nhật ký",
     "error": "Chưa thực hiện được",
-    "loadError": "Không tải được lời mời. Chạm để thử lại.",
+    "gone": "Lời mời này không còn nữa.",
+    "loadError": "Không tải được lời mời bữa ăn.",
     "sharedCheat": "Đã chia sẻ bữa xả với bạn",
     "acceptCheat": "Tự chọn mức",
     "waiting": "· {count} đang chờ",
@@ -139,12 +148,16 @@
     "copied": "Đã sao chép",
     "linkCopied": "Đã sao chép liên kết",
     "linkCopyError": "Không thể sao chép liên kết",
+    "copySelectedMac": "Đã chọn liên kết. Nhấn ⌘C để sao chép.",
+    "copySelectedCtrl": "Đã chọn liên kết. Nhấn Ctrl+C để sao chép.",
+    "copySelectedTouch": "Đã chọn liên kết. Nhấn giữ liên kết rồi chọn Sao chép.",
+    "loadError": "Chưa thể tải liên kết mời của bạn.",
     "editTitle": "Chỉnh sửa liên kết",
     "editHint": "3–20 ký tự: chữ thường, số, gạch dưới.",
     "save": "Lưu",
     "cancel": "Huỷ",
     "endSaved": "Đã cập nhật liên kết",
-    "endTaken": "Liên kết này đã được dùng",
+    "endTaken": "Liên kết này đã được dùng. Hãy thử liên kết khác.",
     "endInvalid": "Liên kết không hợp lệ",
     "endReserved": "Liên kết này đã được giữ chỗ",
     "endError": "Không thể cập nhật liên kết",
@@ -227,8 +240,10 @@
     "removeError": "Không thể xoá",
     "emptyTitle": "Hiện chỉ có bạn"
   },
+  "friendsLoadError": "Không tải được danh sách bạn bè.",
   "circleLimit": {
-    "memberAtLimit": "Một người đã hết lượt gói miễn phí"
+    "memberNamed": "{name} đã đạt giới hạn nhóm. Bỏ chọn người này để tiếp tục.",
+    "memberGeneric": "Một người bạn chọn đã đạt giới hạn nhóm. Hãy đổi lựa chọn để tiếp tục."
   },
   "error": {
     "title": "Không thể tải vòng kết nối",

@@ -45,5 +45,5 @@ export function useResendCode(input: {
     !resending &&
     (!turnstile.required || !!turnstile.token || turnstile.failed);
 
-  return { cooldown, ready, resend };
+  return { cooldown, ready, resending, resend };
 }

@@ -32,7 +32,9 @@ void trackPurchaseResult(
       );
     case PurchaseOutcome.error || PurchaseOutcome.accountConflict:
       analytics.capture(AnalyticsEvents.purchaseFailed, properties: props);
-    case PurchaseOutcome.userCancelled || PurchaseOutcome.alreadyOwned:
+    case PurchaseOutcome.userCancelled ||
+        PurchaseOutcome.alreadyOwned ||
+        PurchaseOutcome.unconfirmed:
       break;
   }
 }

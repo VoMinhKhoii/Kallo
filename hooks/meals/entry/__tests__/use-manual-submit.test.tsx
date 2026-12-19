@@ -57,7 +57,8 @@ describe('useManualSubmit — the md+ composer rows', () => {
     result.current();
     expect(save).toHaveBeenCalledWith(
       [{ ingredient: rice, grams: 150, label: 'cơm nhà' }],
-      'Trưa'
+      'Trưa',
+      ['r1']
     );
     await waitFor(() => expect(inputRef.current.clear).toHaveBeenCalled());
   });
@@ -154,8 +155,8 @@ describe('useManualSave', () => {
 
   it('sends a trimmed name, or none when blank, and says it saved once', async () => {
     const { save, saveManualMeal, scrollToBottom } = setup(async () => ({}));
-    await save(items, '  Cơm trưa ');
-    await save(items, '   ');
+    await save(items, '  Cơm trưa ', ['a']);
+    await save(items, '   ', ['a']);
     const [named, blank] = saveManualMeal.mutateAsync.mock.calls.map(
       (call) => (call as unknown[])[0] as { name?: string; loggedDate: string }
     );
@@ -167,11 +168,11 @@ describe('useManualSave', () => {
     expect(track).toHaveBeenCalledWith('meal_logged', { method: 'manual' });
   });
 
-  it('rejects a failed save without a second toast — the rollback says why', async () => {
+  it('rejects a failed save without a toast of its own', async () => {
     const { save } = setup(async () => {
       throw new Error('offline');
     });
-    await expect(save(items, '')).rejects.toThrow('offline');
+    await expect(save(items, '', ['a'])).rejects.toThrow('offline');
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
     expect(track).not.toHaveBeenCalled();

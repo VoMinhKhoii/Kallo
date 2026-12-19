@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { discardPendingAnalysisAction } from '@/lib/actions/meals/mutate-meal';
 import type { LoggingDayData } from '@/lib/actions/meals/types';
 import type { ChatMessage } from '@/lib/core/types/meal';
+import { deferredUndo } from '@/lib/core/ui/undo-toast';
 import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
 import { mealShareInvitesKeys } from '@/lib/domain/social/query-keys';
 
@@ -42,7 +43,6 @@ export function useDiscardPending(args: {
       if (!analysisId) return;
       setHidden(analysisId, true);
 
-      let undone = false;
       const dropEverywhere = async () => {
         await queryClient.cancelQueries({
           queryKey: loggingDayKeys.byUserDate(userId, selectedDate),
@@ -63,8 +63,6 @@ export function useDiscardPending(args: {
         setHidden(analysisId, false);
       };
       const commit = async () => {
-        if (undone) return;
-        undone = true;
         let result: Awaited<ReturnType<typeof discardPendingAnalysisAction>>;
         try {
           result = await discardPendingAnalysisAction({ analysisId });
@@ -88,18 +86,10 @@ export function useDiscardPending(args: {
         queryClient.invalidateQueries({ queryKey: mealShareInvitesKeys.all });
       };
 
-      toast(t('pendingDiscarded'), {
-        duration: 5000,
-        action: {
-          label: t('undo'),
-          onClick: () => {
-            undone = true;
-            setHidden(analysisId, false);
-          },
-        },
-        onAutoClose: commit,
-        onDismiss: commit,
-      });
+      toast(
+        t('pendingDiscarded'),
+        deferredUndo(t('undo'), commit, () => setHidden(analysisId, false))
+      );
     },
     [userId, selectedDate, queryClient, setMessages, setHidden, t]
   );

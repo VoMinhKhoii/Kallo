@@ -74,9 +74,10 @@ class ProfileRow {
   String? get brothConsumption => _string('brothConsumption');
 
   // ── Sharing ────────────────────────────────────────────────────────────
-  /// Mirrors the server default (off): a missing field never reads as opted
-  /// in.
-  bool get autoShareToCircle => raw['autoShareToCircle'] == true;
+  bool? get autoShareToCircle => switch (raw['autoShareToCircle']) {
+    final bool enabled => enabled,
+    _ => null,
+  };
 
   bool get shouldAskAutoShare => raw['shouldAskAutoShare'] == true;
 

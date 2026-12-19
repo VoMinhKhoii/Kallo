@@ -21,6 +21,7 @@ import '../widgets/paywall_top_inset.dart';
 import '../widgets/pitch/paywall_guide.dart';
 import '../widgets/pitch/paywall_pitch.dart';
 import '../widgets/plans/paywall_buy_band.dart';
+import '../widgets/plans/plan_price_notice.dart';
 import '../widgets/plans/plan_toggle.dart';
 
 /// The face a free or lapsed user sees: the bun's one line, the title, the
@@ -43,7 +44,6 @@ class PaywallPurchaseFace extends ConsumerStatefulWidget {
     required this.state,
     required this.header,
     required this.onStayFree,
-    this.storeUnavailable = false,
     this.onboarding = false,
     super.key,
   });
@@ -55,10 +55,6 @@ class PaywallPurchaseFace extends ConsumerStatefulWidget {
   /// The close glyph and the wordmark: pinned over the pitch where the
   /// window has the height, scrolled with it where it does not.
   final Widget header;
-
-  /// The screen could not even read the entitlement, so nothing here can be
-  /// bought. Same face, dead button — see [_storeClosed].
-  final bool storeUnavailable;
 
   /// The last step of onboarding. With complimentary Premium already running,
   /// the band leads with starting it rather than buying (see [PaywallWelcome]).
@@ -85,40 +81,51 @@ class _PaywallPurchaseFaceState extends ConsumerState<PaywallPurchaseFace> {
   /// off packages that may not have arrived yet.
   bool? _yearly;
 
-  /// Purchases switched off, offerings never loaded, or the entitlement
-  /// unreadable. None of it is the user's to fix and none of it makes the
-  /// table untrue, so the screen keeps its shape and the buy button alone
-  /// goes dead — no error copy, no retry, no empty state.
   bool get _storeClosed =>
-      widget.storeUnavailable ||
       widget.state.phase == PaywallPhase.unavailable ||
       widget.state.phase == PaywallPhase.loadError;
 
   @override
   Widget build(BuildContext context) {
+    final checking = widget.state.phase == PaywallPhase.loading;
+    final failed = widget.state.phase == PaywallPhase.loadError;
     final offer = paywallOffer(
       packages: widget.state.packages,
       yearlyPicked: _yearly,
       trialEligibleProductIds: widget.state.trialEligibleProductIds,
       locale: context.locale.toString(),
       now: ref.read(paywallClockProvider)(),
+      pricesPending: checking || failed,
     );
-    final purchasing = widget.state.phase == PaywallPhase.purchasing;
+    final pending = widget.state.pendingAction;
+    final busy = pending != null;
     final plan = offer.plan;
     final layout = WindowLayout.of(context);
     final split = PaywallSplit.fits(layout);
-    final toggle = offer.showPeriodToggle ? _toggle(offer, purchasing) : null;
+    final toggle =
+        offer.showPeriodToggle
+            ? _toggle(
+              offer,
+              widget.state.acting || (plan == null && !checking && !failed),
+            )
+            : null;
     final band = PaywallBuyBand(
       opaque: !split && !layout.twoPane,
       offer: offer,
-      loading: purchasing,
+      loading: pending == PaywallAction.purchase,
       onBuy:
-          purchasing || _storeClosed || plan == null
-              ? null
-              : () => _purchase(plan),
+          busy || _storeClosed || plan == null ? null : () => _purchase(plan),
       onStayFree: widget.onStayFree,
       welcome: _welcome(context),
       head: split ? _decisionHead(toggle) : null,
+      notice: switch ((checking, failed)) {
+        (true, _) => const PlanPriceNotice.checking(),
+        (_, true) => PlanPriceNotice.failed(
+          retrying: widget.state.reloading,
+          onRetry: ref.read(paywallControllerProvider.notifier).retryLoad,
+        ),
+        _ => null,
+      },
     );
     final pitch = PaywallPitch(
       key: _pitchKey,
@@ -185,14 +192,11 @@ class _PaywallPurchaseFaceState extends ConsumerState<PaywallPurchaseFace> {
     ],
   );
 
-  Widget _toggle(PaywallOffer offer, bool purchasing) => PlanToggle(
+  Widget _toggle(PaywallOffer offer, bool inert) => PlanToggle(
     monthlyLabel: tr('paywall.toggleMonthly'),
     yearlyLabel: tr('paywall.toggleYearly'),
     yearly: offer.yearly,
-    onChanged:
-        purchasing || offer.plan == null
-            ? null
-            : (value) => setState(() => _yearly = value),
+    onChanged: inert ? null : (value) => setState(() => _yearly = value),
   );
 
   Future<void> _purchase(Package plan) =>

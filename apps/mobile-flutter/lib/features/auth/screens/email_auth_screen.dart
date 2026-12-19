@@ -73,6 +73,12 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(_provider);
     final showCode = state.pendingEmail != null;
+    ref.listen<AuthFormState>(_provider, (prev, next) {
+      final error = next.error;
+      if (next.pendingEmail != null && error != null && error != prev?.error) {
+        _toast(error);
+      }
+    });
     final layout = WindowLayout.of(context);
     final topMin = MediaQuery.viewPaddingOf(context).top == 0 ? 12.0 : 0.0;
     // Held tall, the fold's distance from the top of the form: the window's
@@ -105,7 +111,12 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                 showCode
                     ? EmailCodeView(
                       provider: _provider,
-                      onNotice: _toast,
+                      onNotice:
+                          (message) => showTopToast(
+                            context,
+                            message,
+                            variant: TopToastVariant.success,
+                          ),
                       arrange:
                           foldTop == null
                               ? null

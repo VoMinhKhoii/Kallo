@@ -8,7 +8,12 @@ import { toast } from 'sonner';
 import { useStreamAnalysis } from '@/hooks/meals/analysis/use-stream-analysis';
 import { useConfirmMeal } from '@/hooks/meals/mutations/use-confirm-meal';
 import { useDeleteMeal } from '@/hooks/meals/mutations/use-delete-meal';
+import {
+  type ConsentRefusalNotice,
+  useConsentRefusal,
+} from '@/hooks/privacy/use-consent-refusal';
 import { pickLoaderIndex } from '@/lib/core/ui/loaders/registry';
+import { UNDO_WINDOW_MS } from '@/lib/core/ui/undo-toast';
 import {
   createQuickLog,
   type QuickLogEvent,
@@ -24,6 +29,7 @@ export interface DashboardMealStream {
   ticker: StreamTickerFrame | null;
   loaderIndex: number;
   error: string | null;
+  consentNotice: ConsentRefusalNotice | null;
   onRetry: () => void;
   onDismiss: () => void;
 }
@@ -72,6 +78,9 @@ export function useDashboardMealLog({
   const [{ advance, getSnapshot, subscribe }] = useState(createQuickLog);
   const log = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const [loaderIndex, setLoaderIndex] = useState(0);
+  const [startedAttempt, setStartedAttempt] = useState<string | null>(null);
+  const refusal = useConsentRefusal(aiConsent, `${userId}:${todayDate}`);
+  const { onStart: clearRefusal, onRefused } = refusal;
 
   const run = useCallback(
     (event: QuickLogEvent) => {
@@ -79,17 +88,25 @@ export function useDashboardMealLog({
       if (!next) return;
       if (next.phase === 'analyzing') {
         setLoaderIndex(pickLoaderIndex());
-        void analyze({
-          message: next.draft.text,
-          attemptId: next.draft.attemptId,
-          loggedDate: next.originDate,
-          timezoneOffset: next.sentAt.getTimezoneOffset(),
-          mode: 'precise',
-        }).then((outcome) => {
+        setStartedAttempt(null);
+        void analyze(
+          {
+            message: next.draft.text,
+            attemptId: next.draft.attemptId,
+            loggedDate: next.originDate,
+            timezoneOffset: next.sentAt.getTimezoneOffset(),
+            mode: 'precise',
+          },
+          () => {
+            clearRefusal();
+            setStartedAttempt(next.draft.attemptId);
+          }
+        ).then((outcome) => {
           if (outcome === 'staged' || outcome === 'notStaged') return;
           if (!advance(next, { type: 'interrupted' })) return;
           reset();
           if (outcome === 'paymentRequired') openPaywall();
+          if (outcome === 'consentRefused') onRefused(next.draft.text);
         });
         return;
       }
@@ -102,6 +119,7 @@ export function useDashboardMealLog({
           if (!advance(next, { type: 'saved' })) return;
           toast.success(t('streaming.saved'), {
             id: input.mealId,
+            duration: UNDO_WINDOW_MS,
             action: (
               <QueryClientProvider client={client}>
                 <Undo
@@ -118,7 +136,19 @@ export function useDashboardMealLog({
           advance(next, { type: 'failed', message: t('streaming.saveFailed') })
       );
     },
-    [advance, analyze, client, confirm, log, openPaywall, reset, t, userId]
+    [
+      advance,
+      analyze,
+      clearRefusal,
+      client,
+      confirm,
+      log,
+      onRefused,
+      openPaywall,
+      reset,
+      t,
+      userId,
+    ]
   );
 
   useEffect(() => {
@@ -136,7 +166,9 @@ export function useDashboardMealLog({
     }
   }, [analysisId, error, log, loggedAt, result, run, status]);
 
-  const isActive = log.phase === 'analyzing' || log.phase === 'saving';
+  const isActive =
+    log.phase === 'saving' ||
+    (log.phase === 'analyzing' && startedAttempt === log.draft.attemptId);
   useEffect(() => {
     if (!isActive) return;
     document.body.setAttribute('data-meal-streaming', '');
@@ -151,6 +183,7 @@ export function useDashboardMealLog({
         : deriveStreamTicker(stream),
     loaderIndex,
     error: log.phase === 'failed' ? log.message : null,
+    consentNotice: refusal.notice,
     onRetry: () => run({ type: 'retried' }),
     onDismiss: () => run({ type: 'dismissed' }),
   };
@@ -163,6 +196,10 @@ export function useDashboardMealLog({
       sentAt: new Date(),
     });
   const restoredDraft =
-    log.phase === 'idle' ? (log.restored?.draft ?? null) : null;
+    log.phase === 'idle'
+      ? (log.restored?.draft ?? null)
+      : log.phase === 'analyzing' && !isActive
+        ? log.draft
+        : null;
   return { submit, streaming, restoredDraft };
 }

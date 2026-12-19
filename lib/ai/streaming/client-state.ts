@@ -18,6 +18,9 @@ export interface StreamAnalysisState {
   /** The staged meal's server stamp, from `analysis_complete`. */
   loggedAt: string | null;
   error: string | null;
+  retryable: boolean;
+  reason: string | null;
+  dailyLimit: boolean;
   isAnalyzing: boolean;
 }
 
@@ -31,6 +34,7 @@ export interface StreamAnalysisState {
 export type AnalyzeOutcome =
   | 'staged'
   | 'consentDeclined'
+  | 'consentRefused'
   | 'paymentRequired'
   | 'aborted'
   | 'notStaged';
@@ -44,6 +48,9 @@ export const INITIAL_STREAM_STATE: StreamAnalysisState = {
   analysisId: null,
   loggedAt: null,
   error: null,
+  retryable: false,
+  reason: null,
+  dailyLimit: false,
   isAnalyzing: false,
 };
 
@@ -115,6 +122,9 @@ export function applyStreamEvent(
         ...prev,
         status: 'error',
         error: event.message,
+        retryable: event.retryable,
+        reason: null,
+        dailyLimit: false,
         isAnalyzing: false,
       };
 

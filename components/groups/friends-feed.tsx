@@ -6,6 +6,7 @@ import { AddFriendDialog } from '@/components/groups/add-friend-dialog';
 import { FeedEntry } from '@/components/groups/feed/feed-entry';
 import { ThreadFeed } from '@/components/groups/thread-feed';
 import { Button } from '@/components/ui/button';
+import { useOlderPages } from '@/hooks/pagination/use-older-pages';
 import { useFriendsThreadFeed } from '@/hooks/social/circle/use-friend-thread-feed';
 
 /** Right-pane detail for the combined Friends feed: every accepted friend's
@@ -14,16 +15,9 @@ import { useFriendsThreadFeed } from '@/hooks/social/circle/use-friend-thread-fe
  * per-friend 1:1 thread pages. */
 export function FriendsFeed() {
   const t = useTranslations('groups.page');
-  const {
-    data,
-    isPending,
-    isError,
-    isFetching,
-    refetch,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-  } = useFriendsThreadFeed();
+  const feed = useFriendsThreadFeed();
+  const { data, isPending, isFetching, refetch } = feed;
+  const older = useOlderPages(feed, 'friends');
 
   // Pages arrive newest-page-first, each page newest-entry-first — flattening
   // in that order already yields one continuous newest→oldest sequence, which
@@ -51,12 +45,9 @@ export function FriendsFeed() {
         />
       }
       isPending={isPending}
-      isError={isError}
       isFetching={isFetching}
-      refetch={() => void refetch()}
-      hasNextPage={hasNextPage}
-      isFetchingNextPage={isFetchingNextPage}
-      fetchNextPage={() => void fetchNextPage()}
+      refetch={() => refetch({ cancelRefetch: false })}
+      older={older}
     />
   );
 }

@@ -42,6 +42,7 @@ class MacroSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (view.totalsUnavailable) return const SizedBox.shrink();
     return FadeInUp(
       child: Container(
         // Clear in Aurora, so the page's glow runs on behind the dials

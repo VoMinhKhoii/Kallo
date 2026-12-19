@@ -37,6 +37,8 @@ class OnboardingStepScaffold extends StatefulWidget {
     this.onContinue,
     this.onBack,
     this.onSkip,
+    this.locked = false,
+    this.skipBusy = false,
   });
 
   /// 1-based wizard screen, out of [kOnboardingScreenCount]. It keys the
@@ -58,6 +60,8 @@ class OnboardingStepScaffold extends StatefulWidget {
 
   /// Absent on screen 1 — a language has to be chosen.
   final VoidCallback? onSkip;
+  final bool locked;
+  final bool skipBusy;
 
   @override
   State<OnboardingStepScaffold> createState() => _OnboardingStepScaffoldState();
@@ -132,7 +136,10 @@ class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
           ),
           onBack: onBack,
           onSkip: onSkip,
+          locked: widget.locked,
           skipLabel: onSkip == null ? null : tr('common.skip'),
+          skipBusy: widget.skipBusy,
+          busyLabel: tr('common.loading'),
         ),
         const SizedBox(height: KalloSpacing.sp3),
         Expanded(
@@ -188,6 +195,6 @@ class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
         direction: direction,
         busy: busy,
         onContinue: onContinue,
-        onBack: onBack,
+        onBack: widget.locked ? null : onBack,
       );
 }

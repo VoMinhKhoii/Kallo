@@ -41,7 +41,9 @@ export function useMarkNotificationRead() {
     },
     onError: (_error, _ids, context) => {
       if (context?.previous !== undefined) {
-        queryClient.setQueryData(notificationKeys.feed, context.previous);
+        queryClient.setQueryData<FeedCache>(notificationKeys.feed, (cache) =>
+          cache ? context.previous : cache
+        );
       }
     },
     onSuccess: () => {

@@ -5,7 +5,7 @@ import type { CircleFeedEntry } from '@/lib/actions/groups/types';
 vi.mock('@/components/shared/profile-avatar', () => ({
   ProfileAvatar: () => null,
 }));
-vi.mock('@/hooks/social/sharing/use-toggle-reaction', () => ({
+vi.mock('@/hooks/social/responses/use-toggle-reaction', () => ({
   useToggleReaction: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 vi.mock('@/hooks/social/sharing/use-log-shared-meal', () => ({

@@ -8,6 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../models/social/circle.dart';
+import '../../../services/auth/session_provider.dart';
+import '../../../shared/logic/keyed_action_lock.dart';
+import '../../../shared/widgets/feedback/error_note.dart';
 import '../../../shared/widgets/form/kallo_text_field.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/avatar/profile_avatar.dart';
@@ -18,6 +21,7 @@ import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_theme.dart';
 import '../../circle/data/circle_providers.dart';
 import '../logic/settings_spacing.dart';
+import '../widgets/profile/identity_load_error.dart';
 import '../widgets/profile/photo_action_sheet.dart';
 import '../../../shared/widgets/form/save_dock.dart';
 import '../../../shared/widgets/chrome/sub_page_header.dart';
@@ -27,6 +31,8 @@ import '../../../models/http/api_error.dart';
 const int _maxAvatarBytes = 5 * 1024 * 1024;
 const int _displayNameMax = 50;
 
+enum IdentityOperation { photo, name }
+
 /// Identity editor — avatar photo + "what should we call you". Pushed from
 /// the settings list. Renaming re-derives the invite handle server-side, so
 /// the screen warns that old invite links stop working. Mirrors the web
@@ -35,14 +41,23 @@ const int _displayNameMax = 50;
 class IdentityScreen extends ConsumerStatefulWidget {
   const IdentityScreen({super.key});
 
+  static const photoProgressKey = ValueKey('identity-photo-progress');
+
   @override
   ConsumerState<IdentityScreen> createState() => _IdentityScreenState();
 }
 
 class _IdentityScreenState extends ConsumerState<IdentityScreen> {
   final _name = TextEditingController();
-  bool _seeded = false;
-  bool _busy = false;
+  String? _seededFor;
+  String? _rejectedName;
+  late final _action = KeyedActionLock<IdentityOperation>(
+    onChange: () {
+      if (mounted) setState(() {});
+    },
+  );
+
+  bool get _busy => _action.locked;
 
   @override
   void dispose() {
@@ -68,26 +83,27 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
         imageQuality: 85,
       );
       if (picked == null || !mounted) return;
-      // Check the on-disk size before reading the whole file into memory — a
-      // large PNG/HEIC that bypassed picker compression shouldn't be buffered
-      // just to reject it.
-      final file = File(picked.path);
-      if (await file.length() > _maxAvatarBytes) {
+      await _action.run(IdentityOperation.photo, () async {
+        // Check the on-disk size before reading the whole file into memory — a
+        // large PNG/HEIC that bypassed picker compression shouldn't be buffered
+        // just to reject it.
+        final file = File(picked.path);
+        if (await file.length() > _maxAvatarBytes) {
+          if (!mounted) return;
+          showTopToast(context, tr('settings.identity.avatarTooLarge'));
+          return;
+        }
+        final bytes = await file.readAsBytes();
         if (!mounted) return;
-        showTopToast(context, tr('settings.identity.avatarTooLarge'));
-        return;
-      }
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      setState(() => _busy = true);
-      await uploadCircleAvatar(
-        ref,
-        bytes: bytes,
-        filename: picked.name,
-        contentType: _contentTypeFor(picked),
-      );
-      if (!mounted) return;
-      showTopToast(context, tr('settings.identity.avatarSaved'));
+        await uploadCircleAvatar(
+          ref,
+          bytes: bytes,
+          filename: picked.name,
+          contentType: _contentTypeFor(picked),
+        );
+        if (!mounted) return;
+        showTopToast(context, tr('settings.identity.avatarSaved'));
+      });
     } on PlatformException {
       if (mounted) {
         showTopToast(context, tr('settings.feedback.photoPermission'));
@@ -96,23 +112,19 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
       if (mounted) showTopToast(context, tr('settings.identity.avatarError'));
     } catch (_) {
       // Cancellation / unknown — leave the screen as-is.
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _removeAvatar() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await removeCircleAvatar(ref);
-      if (!mounted) return;
-      showTopToast(context, tr('settings.identity.avatarRemoved'));
-    } on ApiError {
-      if (mounted) showTopToast(context, tr('settings.identity.avatarError'));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await _action.run(IdentityOperation.photo, () async {
+      try {
+        await removeCircleAvatar(ref);
+        if (!mounted) return;
+        showTopToast(context, tr('settings.identity.avatarRemoved'));
+      } on ApiError {
+        if (mounted) showTopToast(context, tr('settings.identity.avatarError'));
+      }
+    });
   }
 
   Future<void> _saveName(CircleProfile profile) async {
@@ -124,26 +136,55 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
       showTopToast(context, tr('settings.identity.nameRequired'));
       return;
     }
-    setState(() => _busy = true);
-    try {
-      await renameCircleProfile(ref, next);
-      if (!mounted) return;
-      showTopToast(context, tr('settings.identity.nameSaved'));
-    } on ApiError {
-      if (mounted) showTopToast(context, tr('settings.identity.nameError'));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final owner = _seededFor;
+    setState(() => _rejectedName = null);
+    await _action.run(IdentityOperation.name, () async {
+      try {
+        await renameCircleProfile(ref, next);
+        if (!mounted) return;
+        showTopToast(context, tr('settings.identity.nameSaved'));
+      } catch (_) {
+        if (mounted && _seededFor == owner) {
+          setState(() => _rejectedName = next);
+        }
+      }
+    });
   }
+
+  CircleProfile? _visibleProfile(
+    AsyncValue<CircleProfile> profileAsync,
+    String? userId,
+  ) {
+    final profile = profileAsync.valueOrNull;
+    if (profile == null || userId == null || profile.userId != userId) {
+      return null;
+    }
+    final error = profileAsync.error;
+    if (error is ApiError && (error.status == 401 || error.status == 403)) {
+      return null;
+    }
+    return profile;
+  }
+
+  void _retryProfile() {
+    if (ref.read(myCircleProfileProvider).isLoading) return;
+    ref.invalidate(myCircleProfileProvider);
+  }
+
+  bool get _nameRejected =>
+      _rejectedName != null && _rejectedName == _name.text.trim();
 
   @override
   Widget build(BuildContext context) {
+    final userId = ref.watch(signedInUserIdProvider);
     final profileAsync = ref.watch(myCircleProfileProvider);
+    final profile = _visibleProfile(profileAsync, userId);
     // Seed the field BEFORE anything reads it: the dock's "changed?" compares
     // this text with the saved name, and an unseeded field reads as an edit.
-    if (!_seeded && profileAsync.hasValue) {
-      _seeded = true;
-      _name.text = profileAsync.value!.displayName?.trim() ?? '';
+    if (profile != null && _seededFor != profile.userId) {
+      _seededFor = profile.userId;
+      _rejectedName = null;
+      _name.text = profile.displayName?.trim() ?? '';
     }
 
     return Screen(
@@ -154,14 +195,16 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
           title: tr('settings.identity.title'),
           parentTitle: tr('settings.title'),
         ),
-        overlay: profileAsync.hasValue ? _dock(profileAsync.value!) : null,
-        child: profileAsync.when(
-          loading: () => const _IdentitySkeleton(),
-          error:
-              (_, __) =>
-                  Center(child: Text(tr('common.error'), style: dashBody())),
-          data: _body,
-        ),
+        overlay: profile != null ? _dock(profile) : null,
+        child:
+            profile != null
+                ? _body(profile)
+                : profileAsync.hasError
+                ? IdentityLoadError(
+                  busy: profileAsync.isLoading,
+                  onRetry: _retryProfile,
+                )
+                : const _IdentitySkeleton(),
       ),
     );
   }
@@ -172,7 +215,8 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
 
   Widget _dock(CircleProfile profile) => SaveDock(
     visible: _nameChanged(profile),
-    loading: _busy,
+    loading: _action.isPending(IdentityOperation.name),
+    enabled: !_busy,
     label: tr('settings.identity.nameSave'),
     onPressed: () => unawaited(_saveName(profile)),
   );
@@ -205,7 +249,7 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
             minimumSize: const Size.square(KalloIcons.hit),
             padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp3),
             onPressed: _busy ? null : () => unawaited(_editPhoto(profile)),
-            child: Text(tr('settings.identity.avatarEdit'), style: dashBody()),
+            child: _photoLabel(),
           ),
         ),
         const SizedBox(height: KalloSpacing.sp3),
@@ -218,11 +262,30 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
           maxLength: _displayNameMax,
           hintText: tr('settings.identity.namePlaceholder'),
           textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => setState(() => _rejectedName = null),
           onSubmitted: (_) => _saveName(profile),
         ),
         const SizedBox(height: KalloSpacing.sp2),
+        if (_nameRejected) ...[
+          ErrorNote(tr('settings.identity.nameSaveFailed')),
+          const SizedBox(height: KalloSpacing.sp2),
+        ],
         Text(tr('settings.identity.linkWarning'), style: dashMeta()),
+      ],
+    );
+  }
+
+  Widget _photoLabel() {
+    final label = Text(tr('settings.identity.avatarEdit'), style: dashBody());
+    if (!_action.isPending(IdentityOperation.photo)) return label;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Opacity(opacity: 0, alwaysIncludeSemantics: true, child: label),
+        const CupertinoActivityIndicator(
+          key: IdentityScreen.photoProgressKey,
+          radius: 9,
+        ),
       ],
     );
   }

@@ -40,7 +40,7 @@ interface CheatSliderCardProps {
   spec: CheatSliderSpec;
   userInput?: string;
   timestamp: Date;
-  isConfirming?: boolean;
+  confirmation: 'idle' | 'saving' | 'locked';
   /** Confirm with the chosen slider levels. */
   onConfirm?: (levels: CheatSliderLevels) => void;
   /** Answer a clarifying question (rare vague-input fallback). */
@@ -51,7 +51,7 @@ export function CheatSliderCard({
   spec,
   userInput,
   timestamp,
-  isConfirming,
+  confirmation,
   onConfirm,
   onClarify,
 }: CheatSliderCardProps) {
@@ -93,8 +93,7 @@ export function CheatSliderCard({
                 <button
                   key={option}
                   type="button"
-                  disabled={isConfirming}
-                  aria-busy={isConfirming}
+                  disabled={confirmation !== 'idle'}
                   onClick={() => onClarify?.(option)}
                   className="rounded-full border border-kallo-border/60 px-3 py-1.5 font-sans-display text-kallo-text text-sm transition-colors hover:border-kallo-accent/60 hover:bg-kallo-hover/40 disabled:opacity-50"
                 >
@@ -163,8 +162,8 @@ export function CheatSliderCard({
           meal rather than inside the card. */}
       <button
         type="button"
-        disabled={isConfirming}
-        aria-busy={isConfirming}
+        disabled={confirmation !== 'idle'}
+        aria-busy={confirmation === 'saving'}
         onClick={() => onConfirm?.(levels)}
         className="mt-2 w-full rounded-xl bg-kallo-btn py-2.5 font-medium font-sans-display text-kallo-btn-ink text-sm transition-colors hover:bg-kallo-btn-hover disabled:opacity-50"
       >

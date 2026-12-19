@@ -32,6 +32,7 @@ describe('TimelineSidebar', () => {
     selectedDate: '2026-05-02',
     isPending: false,
     isError: false,
+    isRetrying: false,
     onRetry: vi.fn(),
     onSelectDate: vi.fn(),
   };
@@ -98,7 +99,7 @@ describe('TimelineSidebar', () => {
 
     // Retry button should be present
     const retryButton = screen.getByRole('button', {
-      name: /retryDates/i,
+      name: 'retry',
     });
     expect(retryButton).toBeInTheDocument();
 
@@ -278,5 +279,23 @@ describe('TimelineSidebar', () => {
     expect(week1Button).not.toBe(week2Button);
     expect(week2Button).not.toBe(week3Button);
     expect(week3Button).not.toBe(week4Button);
+  });
+
+  it('shows one load error instead of claiming there is no history', () => {
+    render(
+      <TimelineSidebar
+        {...baseProps}
+        mealDates={buildMealDateIndex([])}
+        isError
+        isRetrying
+      />
+    );
+
+    expect(screen.getByText('failedToLoadDates')).toBeInTheDocument();
+    expect(screen.queryByText('noPreviousMeals')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'retry' })).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
   });
 });

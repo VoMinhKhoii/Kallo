@@ -6,10 +6,11 @@ import '../../relog/mentions.dart';
 
 @immutable
 class AnalysisAttempt {
-  AnalysisAttempt(this.request, this.draft);
+  AnalysisAttempt(this.request, this.draft, {this.consentAsked = false});
 
   final StreamAnalyzeInput request;
   final MentionSnapshot? draft;
+  final bool consentAsked;
   final DateTime sentAt = DateTime.now();
   final int loaderIndex = pickLoaderIndex();
 

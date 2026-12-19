@@ -21,6 +21,8 @@ typedef OnboardingStepPayload = ({int step, Map<String, dynamic> data});
 
 /// The draft as it currently sits on disk (`null` when there is none).
 class OnboardingDraftNotifier extends AsyncNotifier<OnboardingDraft?> {
+  int _latestFlush = 0;
+
   @override
   Future<OnboardingDraft?> build() {
     return ref.read(onboardingDraftStoreProvider).read();
@@ -58,22 +60,33 @@ class OnboardingDraftNotifier extends AsyncNotifier<OnboardingDraft?> {
   ///
   /// Cleared ONLY once every post succeeded, so a partial flush retries on the
   /// next launch rather than stranding answers that exist nowhere; a replayed
-  /// step is idempotent server-side. Read straight off the store rather than
-  /// off `state`, since `/welcome` may be the first thing to ask for the draft.
+  /// step is idempotent server-side. Read off the store before `state`, since
+  /// `/welcome` may be the first thing to ask for the draft.
   Future<void> flush() async {
-    final draft = await _store.read();
+    final flush = ++_latestFlush;
+    final draft = await _store.read() ?? state.valueOrNull;
     if (draft == null || draft.isEmpty) return;
 
+    final userId = ref.read(signedInUserIdProvider);
     final controller = ref.read(saveScreenControllerProvider);
     for (var step = 1; step <= 3; step++) {
       final data = draft.stepPayload(step);
       if (data == null) continue;
+      _requireCurrent(flush, userId);
       await controller.save(step: step, data: data);
     }
+    _requireCurrent(flush, userId);
 
     await _store.clear();
     state = const AsyncValue<OnboardingDraft?>.data(null);
     ref.invalidate(profileProvider);
+  }
+
+  void _requireCurrent(int flush, String? userId) {
+    if (flush == _latestFlush && ref.read(signedInUserIdProvider) == userId) {
+      return;
+    }
+    throw StateError('onboarding draft flush superseded');
   }
 }
 

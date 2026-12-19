@@ -18,6 +18,7 @@ class LabelCameraLayer extends StatelessWidget {
     required this.controller,
     required this.photoPath,
     this.problem,
+    this.cameraDown = false,
   });
 
   final ValueListenable<CameraController?> controller;
@@ -28,6 +29,8 @@ class LabelCameraLayer extends StatelessWidget {
   /// Why there is no picture to read: a camera that would not open, or a
   /// library photo that could not be used.
   final String? problem;
+
+  final bool cameraDown;
 
   /// The plugin paints at the sensor's aspect; give it that box and let
   /// FittedBox cover the screen, clipping the overflow.
@@ -72,7 +75,7 @@ class LabelCameraLayer extends StatelessWidget {
               ),
             if (photoPath == null && problem != null)
               ScanCameraProblem(text: problem!),
-            if (photoPath == null)
+            if (photoPath == null && !cameraDown)
               IgnorePointer(
                 child: CustomPaint(painter: ScanOutlinePainter(window: window)),
               ),

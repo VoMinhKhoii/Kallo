@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { RetryAction } from '@/components/shared/surface-state/retry-action';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import { LOGGING_CAST } from '@/lib/brand/illustrations/casts/logging';
@@ -167,5 +168,23 @@ export function LoggingDayErrorState({
       subtitle={t('loadErrorDescription')}
       title={t('loadErrorTitle')}
     />
+  );
+}
+
+export function LoggingDayRetryRow({
+  onRetry,
+  isRetrying,
+}: LoggingDayErrorStateProps) {
+  const t = useTranslations('dashboard.adherenceHeatmap.dayDialog');
+
+  return (
+    <div className="mx-auto w-full max-w-3xl shrink-0">
+      <InlineRetry
+        layout="adjacent"
+        message={t('loadError')}
+        isRetrying={isRetrying}
+        onRetry={onRetry}
+      />
+    </div>
   );
 }

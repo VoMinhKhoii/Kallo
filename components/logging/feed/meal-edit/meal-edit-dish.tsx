@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
+import { capitalizeFirst } from '@/lib/core/text/capitalize';
 import { formatLocalizedNumber } from '@/lib/core/text/format-number';
 import {
   amountMinusDisabled,
@@ -58,7 +59,7 @@ export function MealEditDish({
     <section ref={sectionRef} className="scroll-mt-4 font-sans-display">
       <div className="mx-0.5 mt-4 mb-1.5 flex items-baseline gap-3 text-sm">
         <h3 className="min-w-0 flex-1 truncate font-medium text-kallo-text">
-          {dish.name}
+          {capitalizeFirst(dish.name)}
         </h3>
         <span className="text-kallo-text-muted tabular-nums">
           {kcal == null ? '—' : `${formatLocalizedNumber(kcal, locale)} kcal`}

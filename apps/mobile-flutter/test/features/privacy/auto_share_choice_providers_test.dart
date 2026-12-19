@@ -121,6 +121,16 @@ void main() {
       expect(container.read(autoShareToCircleProvider), isFalse);
     });
 
+    test('a checked value counts as a choice only once one was made', () async {
+      final choice = container.read(autoShareChoiceProvider.notifier);
+      choice.adopt(false, chosen: false);
+      expect(container.read(autoShareChoiceProvider), isNull);
+      choice.adopt(true, chosen: true);
+      expect(container.read(autoShareChoiceProvider), isTrue);
+      choice.adopt(false, chosen: false);
+      expect(container.read(autoShareChoiceProvider), isFalse);
+    });
+
     test('another account starts without this account\'s choice', () async {
       await container.read(autoShareChoiceProvider.notifier).record(true);
       expect(container.read(autoShareChoiceProvider), isTrue);

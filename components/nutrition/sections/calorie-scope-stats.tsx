@@ -1,12 +1,13 @@
 'use client';
 
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatLocalizedNumber } from '@/lib/core/text/format-number';
 import type {
   CalorieAverages,
   NutritionDayScope,
 } from '@/lib/domain/nutrition/types';
+import { DayScopeSwitch } from './day-scope-switch';
 
 interface CalorieScopeStatsProps {
   averages: CalorieAverages;
@@ -53,7 +54,6 @@ export function CalorieScopeStats({
   const t = useTranslations('nutrition');
   const locale = useLocale();
 
-  const onComplete = scope === 'complete';
   const isColumn = selectedValue !== undefined;
   const value = isColumn
     ? selectedValue
@@ -96,21 +96,7 @@ export function CalorieScopeStats({
         </span>
 
         {!(isColumn || isEmpty) && (
-          <button
-            type="button"
-            onClick={() => onScopeChange(onComplete ? 'all' : 'complete')}
-            className="-mt-1 inline-flex shrink-0 items-center gap-1.5 font-medium text-[12px] text-kallo-text-muted underline-offset-4 transition-colors hover:text-kallo-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
-          >
-            {/* The arrow points the way the card moves: complete days sit to
-                the left of all days, so each label leads with its direction. */}
-            {onComplete ? null : (
-              <ArrowLeft className="size-icon-small" aria-hidden="true" />
-            )}
-            {t(onComplete ? 'rhythm.loggedDays' : 'rhythm.completeDays')}
-            {onComplete ? (
-              <ArrowRight className="size-icon-small" aria-hidden="true" />
-            ) : null}
-          </button>
+          <DayScopeSwitch scope={scope} onScopeChange={onScopeChange} />
         )}
       </div>
 

@@ -69,4 +69,28 @@ describe('page read fetchers', () => {
     await call();
     expect(request).toHaveBeenCalledWith(url);
   });
+
+  it('forwards the manual save no-store fetch options intact', async () => {
+    const controller = new AbortController();
+    const init: RequestInit = {
+      cache: 'no-store',
+      signal: controller.signal,
+    };
+
+    await client.fetchMealsByDate(
+      { date: '2026-10-27', timezoneOffset: -420 },
+      init
+    );
+
+    expect(request).toHaveBeenCalledWith(
+      '/api/v1/meals?date=2026-10-27&tz=-420',
+      init
+    );
+    const [, forwarded] = request.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(forwarded.cache).toBe('no-store');
+    expect(forwarded.signal).toBe(controller.signal);
+  });
 });

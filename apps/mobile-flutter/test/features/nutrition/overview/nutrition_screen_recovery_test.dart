@@ -1,0 +1,210 @@
+import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:kallo_mobile/features/nutrition/providers/nutrition_overview_provider.dart';
+import 'package:kallo_mobile/features/nutrition/screens/nutrition_screen.dart';
+import 'package:kallo_mobile/features/nutrition/widgets/states/inline_error.dart';
+import 'package:kallo_mobile/features/nutrition/widgets/summary/day_summary.dart';
+import 'package:kallo_mobile/models/nutrition/nutrition_enums.dart';
+import 'package:kallo_mobile/services/auth/session_provider.dart';
+import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:kallo_mobile/features/nutrition/widgets/states/nutrition_skeleton.dart';
+import 'package:kallo_mobile/shared/widgets/surface/kallo_button.dart';
+import 'package:kallo_mobile/shared/widgets/toast/top_toast_pill.dart';
+import 'package:kallo_mobile/theme/calm_tokens.dart';
+
+import '../../../l10n_test_loader.dart';
+
+class _Api extends ApiClient {
+  Future<Map<String, dynamic>> Function() overview =
+      () async => throw StateError('unset');
+  var overviewCalls = 0;
+
+  @override
+  Future<T> get<T>(String path) async {
+    if (!path.startsWith('/api/v1/nutrition/overview')) {
+      throw StateError('not under test');
+    }
+    overviewCalls += 1;
+    return await overview() as T;
+  }
+}
+
+Map<String, dynamic> _overview(int loggedDays) => {
+  'requestedRange': '7d',
+  'resolvedRange': '7d',
+  'bucketTimezone': 'UTC',
+  'loggedDays': loggedDays,
+  'completeDays': loggedDays,
+  'partialDays': 0,
+  'loggedDaysLast30': loggedDays,
+  'trendStatus': 'ok',
+  'period': {'startDate': '2026-08-01', 'endDate': '2026-08-07'},
+  'summary': {
+    'mostConsistent': [],
+    'needsAttention': [],
+    'limitedDataCount': 0,
+    'macroConsistency': {'averageConsistencyPct': 0, 'weakestMacro': null},
+  },
+  'calorieAverages': {
+    'all': {'days': loggedDays},
+    'complete': {'days': loggedDays},
+  },
+  'macros': [],
+  'micronutrients': [],
+  'spotlight': [],
+  'steady': [],
+  'moreNutrients': [],
+  'educationCards': [],
+  'daySeries': {'unit': 'day', 'series': []},
+};
+
+Future<ProviderContainer> _pump(
+  WidgetTester tester,
+  _Api api,
+  String userId,
+) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(390, 844);
+  addTearDown(tester.view.reset);
+  final container = ProviderContainer(
+    overrides: [
+      apiClientProvider.overrideWithValue(api),
+      currentSessionProvider.overrideWithValue(
+        Session(
+          accessToken: 'token',
+          tokenType: 'bearer',
+          user: User(
+            id: userId,
+            appMetadata: const {},
+            userMetadata: const {},
+            aud: 'authenticated',
+            createdAt: '2026-07-28T00:00:00.000Z',
+          ),
+        ),
+      ),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    EasyLocalization(
+      supportedLocales: const [Locale('en')],
+      path: 'assets/l10n',
+      fallbackLocale: const Locale('en'),
+      assetLoader: const FsL10nLoader(),
+      child: Builder(
+        builder:
+            (context) => UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp(
+                localizationsDelegates: context.localizationDelegates,
+                supportedLocales: context.supportedLocales,
+                locale: context.locale,
+                home: const NutritionScreen(),
+              ),
+            ),
+      ),
+    ),
+  );
+  await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  });
+  await tester.pumpAndSettle();
+  return container;
+}
+
+NutritionOverviewArg _arg(String userId) => (
+  userId: userId,
+  range: NutritionRangeInput.auto,
+  scope: NutritionDayScope.complete,
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpL10nBinding();
+
+  testWidgets('a failed refresh keeps the overview and shows one toast, '
+      'with no inline warning', (tester) async {
+    final api = _Api()..overview = () async => _overview(1);
+    final container = await _pump(tester, api, 'screen-cached');
+    expect(find.byType(DaySummary), findsOneWidget);
+
+    api.overview = () async => throw StateError('offline');
+    final notifier = container.read(
+      nutritionOverviewProvider(_arg('screen-cached')).notifier,
+    );
+    await notifier.refetch();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(DaySummary), findsOneWidget);
+    expect(find.byType(TopToastPill), findsOneWidget);
+    expect(find.text('Couldn’t update this overview.'), findsOneWidget);
+    expect(find.byType(InlineError), findsNothing);
+    expect(find.text('Try again'), findsNothing);
+    expect(find.textContaining('nutrition.errors'), findsNothing);
+
+    await notifier.refetch();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(TopToastPill), findsOneWidget);
+
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    expect(find.byType(TopToastPill), findsNothing);
+    expect(find.byType(DaySummary), findsOneWidget);
+
+    api.overview = () async => _overview(2);
+    await notifier.refetch();
+    await tester.pumpAndSettle();
+    expect(find.byType(DaySummary), findsOneWidget);
+    expect(find.byType(TopToastPill), findsNothing);
+  });
+
+  testWidgets('a hard failure keeps the sloth on the canvas, with no summary '
+      'or toast, and retries in place', (tester) async {
+    final api = _Api()..overview = () async => throw StateError('offline');
+    await _pump(tester, api, 'screen-hard');
+
+    expect(find.byType(InlineError), findsOneWidget);
+    expect(find.text('Try loading this date range again.'), findsOneWidget);
+    expect(find.byType(DaySummary), findsNothing);
+    expect(find.byType(TopToastPill), findsNothing);
+    expect(find.textContaining('nutrition.errors'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(InlineError),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.decoration is BoxDecoration &&
+              (w.decoration! as BoxDecoration).color == kCardSurface,
+        ),
+      ),
+      findsNothing,
+    );
+
+    final held = Completer<Map<String, dynamic>>();
+    api.overview = () => held.future;
+    final calls = api.overviewCalls;
+    await tester.tap(find.text('Retry overview'));
+    await tester.pump();
+    expect(api.overviewCalls, calls + 1);
+    expect(find.byType(InlineError), findsOneWidget);
+    expect(find.byType(NutritionSkeleton), findsNothing);
+    expect(
+      tester.widget<KalloButton>(find.byType(KalloButton)).loading,
+      isTrue,
+    );
+
+    held.complete(_overview(2));
+    await tester.pumpAndSettle();
+    expect(find.byType(InlineError), findsNothing);
+    expect(find.byType(DaySummary), findsOneWidget);
+    expect(find.byType(TopToastPill), findsNothing);
+  });
+}

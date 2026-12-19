@@ -229,7 +229,7 @@ void main() {
       c.read(uidState.notifier).state = 'u1';
       await tester.pump();
       expect(c.read(profileProvider).isReloading, isTrue);
-      expect(store.saved, isEmpty);
+      expect(store.saved, isNotEmpty);
 
       fetchGate.completeError(ApiError('OFFLINE', 503, false, 'offline'));
       await tester.pumpAndSettle();
@@ -237,11 +237,11 @@ void main() {
       final errored = c.read(profileProvider);
       expect(errored.hasError, isTrue);
       expect(errored.hasValue, isTrue);
-      expect(
-        store.saved,
-        isEmpty,
-        reason: 'a failed reload must not write default targets to the widget',
-      );
+      for (final saved in store.saved) {
+        expect(saved['waiting'], isTrue);
+        expect((saved['target']! as Map).values, everyElement(0));
+        expect(saved['meals'], isEmpty);
+      }
     },
   );
 
@@ -355,11 +355,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(c.read(profileProvider).hasError, isTrue);
-      expect(
-        store.saved,
-        isEmpty,
-        reason: 'must not write user 1 targets under user 2',
-      );
+      expect(store.saved, isNotEmpty);
+      for (final saved in store.saved) {
+        expect(saved['waiting'], isTrue);
+        expect((saved['target']! as Map).values, everyElement(0));
+        expect(saved['meals'], isEmpty);
+      }
     },
   );
 

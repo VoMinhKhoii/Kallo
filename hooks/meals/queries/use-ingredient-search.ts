@@ -28,8 +28,8 @@ export function useIngredientSearch(query: string, enabled: boolean) {
   const locale = useLocale();
   const q = useDebouncedValue(typed, DEBOUNCE_MS);
 
-  const { data, isFetching, isError } = useQuery({
-    queryKey: ['ingredient-search', q],
+  const { data, isFetching, isError, isSuccess, refetch } = useQuery({
+    queryKey: ['ingredient-search', locale, q],
     queryFn: async () => ({ query: q, results: await fetchIngredients(q) }),
     enabled,
     staleTime: 5 * 60_000,
@@ -52,6 +52,11 @@ export function useIngredientSearch(query: string, enabled: boolean) {
     shownQuery: typed,
     isFetching: isFetching || waiting,
     isError: !waiting && isError,
+    isAnswered: !waiting && isSuccess,
     isForEarlierQuery,
+    retry: () => {
+      if (waiting) return;
+      void refetch({ cancelRefetch: false });
+    },
   };
 }
