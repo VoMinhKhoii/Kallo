@@ -207,6 +207,10 @@ final _firstSessionDropsProvider = Provider.family<void, DashboardArgs>((
   ref,
   args,
 ) {
+  final lifetime = DashboardLoad(ref);
+  bool active() =>
+      lifetime.isCurrent && ref.read(signedInUserIdProvider) == args.userId;
+
   void drop() {
     ref.read(_refusedDashboardsProvider).add(args);
     ref.invalidate(dashboardBundleProvider(args));
@@ -215,15 +219,21 @@ final _firstSessionDropsProvider = Provider.family<void, DashboardArgs>((
 
   ref.listen(profileProvider, (_, profile) {
     if (profile.isLoading || !isAccessLoss(profile.error)) return;
-    if (!ref.read(firstSessionProfilePendingProvider)) return;
-    unawaited(ref.read(dashboardCacheProvider).clear(args.userId));
-    drop();
+    Future.microtask(() async {
+      if (!active() || !ref.read(firstSessionProfilePendingProvider)) return;
+      final cache = ref.read(dashboardCacheProvider);
+      drop();
+      await cache.clear(args.userId);
+    });
   });
   ref.listen(firstSessionProfilePendingProvider, (_, pending) {
     if (pending) return;
-    final view = ref.read(dashboardViewProvider(args));
-    if (view.bundle?.hasOwnGoals ?? view.busy) return;
-    drop();
+    scheduleMicrotask(() {
+      if (!active() || ref.read(firstSessionProfilePendingProvider)) return;
+      final view = ref.read(dashboardViewProvider(args));
+      if (view.bundle?.hasOwnGoals ?? view.busy) return;
+      drop();
+    });
   });
 });
 
