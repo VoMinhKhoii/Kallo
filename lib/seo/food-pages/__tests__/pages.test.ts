@@ -117,6 +117,35 @@ it.each([
   expect(answer?.answer.split('.')[0]).toContain(`${per100g} calo`);
 });
 
+it('compares the macros of the meal prep and halal cart orders', () => {
+  const page = FOOD_PAGES['chicken-and-rice'];
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('chicken and rice macros')
+  )?.answer;
+  for (const key of ['meal-prep', 'halal-cart']) {
+    const meal = page.capture.variants.find((variant) => variant.key === key);
+    assert.isDefined(meal);
+    const { protein, carbs, fat } = meal.dishes[0];
+    expect(answer).toContain(
+      `${protein} g of protein, ${carbs} g of carbs and ${fat} g of fat`
+    );
+  }
+});
+
+it('keeps the same restaurant curry when comparing tikka masala sides', () => {
+  const page = FOOD_PAGES['chicken-tikka-masala'];
+  const meal = page.capture.variants.find(({ key }) => key === 'restaurant');
+  assert.isDefined(meal);
+  const [curry, rice, naan] = meal.dishes.map((dish) => dish.calories);
+  const takeaway = page.answers?.find(({ question }) =>
+    question.includes('takeaway')
+  )?.answer;
+  expect(takeaway).toContain(`${curry + rice} kcal with rice`);
+  expect(takeaway).toContain(`${curry + naan} kcal with garlic naan`);
+  expect(takeaway).toContain(`${mealKcal(meal)} kcal`);
+  expect(takeaway).toContain(`${Math.round(curry + rice + naan / 2)} kcal`);
+});
+
 /** A capture whose meals total the given kcal, one dish each. */
 const capture = (...kcals: number[]): FoodPageCapture => ({
   capturedAt: '2026-10-31T00:00:00Z',
