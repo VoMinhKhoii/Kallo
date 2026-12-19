@@ -80,6 +80,36 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 
+  testWidgets('the first tap on a fading Undo still cancels the removal', (
+    tester,
+  ) async {
+    var taps = 0;
+    var committed = false;
+    await tester.pumpWidget(
+      _host((c) async {
+        await showTopToast(
+          c,
+          'Meal removed',
+          duration: const Duration(seconds: 5),
+          actionLabel: 'Undo',
+          onAction: () => taps++,
+        );
+        committed = taps == 0;
+      }),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.text('Undo'));
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsNothing);
+    expect(taps, 1);
+    expect(committed, isFalse);
+  });
+
   testWidgets('retry can only run once while its toast is leaving', (
     tester,
   ) async {

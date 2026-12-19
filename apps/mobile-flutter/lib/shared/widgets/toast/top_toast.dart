@@ -11,8 +11,6 @@ import 'passive_toasts.dart';
 import 'toast_dismiss_gestures.dart';
 import 'top_toast_pill.dart';
 
-// The tone enum lives with the pill that renders it; re-exported so callers
-// keep importing one file for `showTopToast` + `TopToastVariant`.
 export 'top_toast_pill.dart' show TopToastVariant;
 
 /// Show a brief toast pinned to the TOP of the screen (matches the web's
@@ -105,6 +103,7 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
 
   Timer? _hold;
   bool _leaving = false;
+  bool _acted = false;
 
   @override
   void initState() {
@@ -114,10 +113,14 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
   }
 
   Future<void> _dismiss({bool act = false}) async {
-    if (!mounted || _leaving) return;
+    if (!mounted) return;
+    if (act && !_acted) {
+      _acted = true;
+      widget.onAction?.call();
+    }
+    if (_leaving) return;
     _leaving = true;
     _hold?.cancel();
-    if (act) widget.onAction?.call();
     await _c.reverse();
     widget.onDone();
   }
@@ -168,7 +171,6 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
       ),
     );
 
-    // PaneScope will supply the raising pane once the screens split.
     final frame = WindowRegions(WindowLayout.of(context)).near;
     return Positioned(
       top: 12,
