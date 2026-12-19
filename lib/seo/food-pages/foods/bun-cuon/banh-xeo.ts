@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'mot-cai',
     breakdownLead:
       'Trong một cái bánh xèo tôm thịt cỡ lớn, bột gạo là 216 calo, nước cốt dừa 98 và dầu đổ bánh 90. Nước mắm chua ngọt thêm khoảng 50, phần lớn từ đường; rau sống cuốn kèm gần như không đáng kể.',
+    answers: [
+      {
+        question: 'Bánh xèo chay bao nhiêu calo?',
+        answer:
+          'Một cái bánh xèo chay nhân nấm, đậu hũ và giá trong ví dụ trên có khoảng 351 calo. Cuốn thêm rau sống (10 calo) và chấm nước tương (5 calo) thì cả phần khoảng 366 calo. Nếu chia đôi bánh, mỗi người ăn khoảng 176 calo trước khi tính rau và nước chấm.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “2 cái bánh xèo nhỏ, ít dầu, cuốn nhiều rau”, Kallo lo phần còn lại.',
   },
