@@ -237,12 +237,7 @@
     "title": "Your circle ({count})",
     "empty": "Share your link to bring someone into your circle.",
     "remove": "Remove",
-    "more": "More for {name}",
     "removeError": "Couldn't remove them",
-    "blockTitle": "Block {name}?",
-    "blockBody": "They'll be removed from your circle, and you'll stop seeing each other's meals, replies and group posts. They won't be told.",
-    "removeTitle": "Remove {name}?",
-    "removeBody": "You'll stop seeing each other's meals. Your link won't reconnect them. To reconnect, accept their invite link.",
     "emptyTitle": "Just you so far"
   },
   "friendsLoadError": "Couldn’t load friends.",

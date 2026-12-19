@@ -237,12 +237,7 @@
     "title": "Vòng kết nối ({count})",
     "empty": "Chia sẻ liên kết để mời ai đó vào vòng kết nối.",
     "remove": "Xoá",
-    "more": "Tuỳ chọn cho {name}",
     "removeError": "Không thể xoá",
-    "blockTitle": "Chặn {name}?",
-    "blockBody": "Họ sẽ bị xoá khỏi vòng kết nối, và hai bạn sẽ không còn thấy bữa ăn, trả lời hay bài đăng trong nhóm của nhau. Họ sẽ không được thông báo.",
-    "removeTitle": "Xoá {name}?",
-    "removeBody": "Hai bạn sẽ không còn thấy bữa ăn của nhau. Liên kết của bạn sẽ không kết nối lại với họ. Để kết nối lại, hãy chấp nhận liên kết mời của họ.",
     "emptyTitle": "Hiện chỉ có bạn"
   },
   "friendsLoadError": "Không tải được danh sách bạn bè.",
