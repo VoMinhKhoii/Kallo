@@ -1,9 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../shared/widgets/feedback/error_note.dart';
 import '../../../../shared/widgets/typography/meta_action.dart';
 import '../../../../theme/calm_tokens.dart';
-import '../../../../theme/kallo_colors.dart';
 import '../../logic/feed/analysis/analysis_attempt.dart';
 import '../../logic/logging_spacing.dart';
 import '../relog/mention_text_controller.dart';
@@ -30,13 +30,9 @@ class ConsentKeptNote extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                'logging.aiConsent.noteKept'.tr(),
-                textAlign: TextAlign.center,
-                style: dashMeta(color: KalloColors.danger),
-              ),
+            ErrorNote(
+              'logging.aiConsent.noteKept'.tr(),
+              textAlign: TextAlign.center,
             ),
             MetaAction(
               label: 'logging.aiConsent.review'.tr(),

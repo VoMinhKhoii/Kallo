@@ -27,6 +27,8 @@ class ApiError implements Exception {
     this.memberId,
   ]);
 
+  bool get writeOutcomeUnknown => status == 408 || status >= 500;
+
   @override
   String toString() =>
       'ApiError($code, $status, retryable=$retryable): $message';

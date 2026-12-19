@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../shared/widgets/feedback/error_note.dart';
 import '../../../shared/widgets/form/segmented/segmented_strip.dart';
 import '../../../shared/widgets/surface/kallo_button.dart';
 import '../../../theme/calm_tokens.dart';
@@ -113,14 +114,7 @@ class FeedbackForm extends StatelessWidget {
 
         if (shown != null) ...[
           const SizedBox(height: KalloSpacing.sp3),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              tr(shown.messageKey),
-              textAlign: TextAlign.center,
-              style: dashMeta(color: KalloColors.danger),
-            ),
-          ),
+          ErrorNote(tr(shown.messageKey), textAlign: TextAlign.center),
         ],
 
         const SizedBox(height: KalloSpacing.sp5),

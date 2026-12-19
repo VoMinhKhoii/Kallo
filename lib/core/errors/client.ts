@@ -5,6 +5,10 @@
 // hierarchy: this is the only errors module a client component may import.
 // ---------------------------------------------------------------------------
 
+export function writeOutcomeUnknown(status: number): boolean {
+  return status === 408 || status >= 500;
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly code: string,

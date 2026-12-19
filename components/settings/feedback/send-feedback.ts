@@ -1,4 +1,5 @@
 import type { SubmitFeedbackInput } from '@/lib/api/contracts/feedback';
+import { writeOutcomeUnknown } from '@/lib/core/errors/client';
 
 type SendProblem =
   | 'uploadError'
@@ -42,7 +43,7 @@ export async function submitReport(
       body: JSON.stringify(report),
     });
     if (res.ok) return null;
-    if (res.status === 408 || res.status >= 500) return 'unconfirmedError';
+    if (writeOutcomeUnknown(res.status)) return 'unconfirmedError';
     return (await errorCode(res)) === 'RATE_LIMITED'
       ? 'rateLimitError'
       : 'error';

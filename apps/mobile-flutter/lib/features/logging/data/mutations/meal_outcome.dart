@@ -4,10 +4,7 @@ import '../logging_keys.dart';
 import '../logging_models.dart';
 
 bool mealOutcomeUnknown(Object error) =>
-    error is! ApiError ||
-    error.status == 408 ||
-    error.status == 409 ||
-    error.status >= 500;
+    error is! ApiError || error.status == 409 || error.writeOutcomeUnknown;
 
 Future<bool> dayHoldsMeal(
   ApiClient api, {

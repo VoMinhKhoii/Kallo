@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../models/social/circle.dart';
-import '../../../../theme/kallo_colors.dart';
-import '../../../../theme/calm_tokens.dart';
+import '../../../../shared/widgets/feedback/error_note.dart';
 import '../../logic/groups/group_picks.dart';
 
 class GroupPickError extends StatelessWidget {
@@ -18,11 +17,6 @@ class GroupPickError extends StatelessWidget {
   final String failedKey;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Text(
-      pickRejectionMessage(rejection, members, failedKey: failedKey),
-      style: dashMeta(color: KalloColors.danger),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      ErrorNote(pickRejectionMessage(rejection, members, failedKey: failedKey));
 }

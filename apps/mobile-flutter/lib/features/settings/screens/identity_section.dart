@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../models/social/circle.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../shared/logic/keyed_action_lock.dart';
+import '../../../shared/widgets/feedback/error_note.dart';
 import '../../../shared/widgets/form/kallo_text_field.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/avatar/profile_avatar.dart';
@@ -17,7 +18,6 @@ import '../../../shared/widgets/surface/scroll_separator.dart';
 import '../../../shared/widgets/feedback/skeleton.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../theme/calm_tokens.dart';
-import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_theme.dart';
 import '../../circle/data/circle_providers.dart';
 import '../logic/settings_spacing.dart';
@@ -267,13 +267,7 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
         ),
         const SizedBox(height: KalloSpacing.sp2),
         if (_nameRejected) ...[
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              tr('settings.identity.nameSaveFailed'),
-              style: dashMeta(color: KalloColors.danger),
-            ),
-          ),
+          ErrorNote(tr('settings.identity.nameSaveFailed')),
           const SizedBox(height: KalloSpacing.sp2),
         ],
         Text(tr('settings.identity.linkWarning'), style: dashMeta()),

@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/core/errors/client';
+import { ApiError, writeOutcomeUnknown } from '@/lib/core/errors/client';
 
 export const REPLY_MAX_LENGTH = 500;
 export const REPLY_COUNTER_FROM = 450;
@@ -13,7 +13,5 @@ export function replyFits(body: string): boolean {
 }
 
 export function isUnconfirmedReplyFailure(error: unknown): boolean {
-  return (
-    !(error instanceof ApiError) || error.status === 408 || error.status >= 500
-  );
+  return !(error instanceof ApiError) || writeOutcomeUnknown(error.status);
 }

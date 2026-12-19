@@ -27,9 +27,7 @@ Future<bool> setMealReminders(BuildContext context, bool enabled) =>
 
 Future<bool> readAutoShareToCircle(BuildContext context) async {
   final scope = ProviderScope.containerOf(context, listen: false);
-  final json = await scope
-      .read(apiClientProvider)
-      .get<Map<String, dynamic>?>('/api/v1/onboarding/profile');
+  final json = await readStoredProfile(scope.read(apiClientProvider));
   final stored = json?['autoShareToCircle'];
   if (stored is! bool) throw StateError('autoShareToCircle unreadable');
   return stored;

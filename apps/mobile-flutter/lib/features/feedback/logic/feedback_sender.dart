@@ -63,9 +63,7 @@ class FeedbackSender {
     try {
       await _submit(api, attempt);
     } on ApiError catch (e) {
-      if (e.status == 408 || e.status >= 500) {
-        return FeedbackProblem.unconfirmed;
-      }
+      if (e.writeOutcomeUnknown) return FeedbackProblem.unconfirmed;
       return e.code == 'RATE_LIMITED'
           ? FeedbackProblem.hourlyLimit
           : FeedbackProblem.refused;

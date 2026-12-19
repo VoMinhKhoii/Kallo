@@ -98,9 +98,7 @@ class AiConsentRecord extends Notifier<bool?> {
 
   Future<ProfileRow?> _readProfile() async {
     try {
-      final json = await ref
-          .read(apiClientProvider)
-          .get<Map<String, dynamic>?>('/api/v1/onboarding/profile');
+      final json = await readStoredProfile(ref.read(apiClientProvider));
       return json == null ? null : _parseChoice(json);
     } catch (_) {
       return null;

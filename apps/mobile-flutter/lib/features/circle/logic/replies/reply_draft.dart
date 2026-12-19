@@ -13,7 +13,7 @@ bool replyTooLong(String draft) => replyLength(draft) > kReplyMaxLength;
 bool replyCountShown(String draft) => replyLength(draft) >= kReplyCountFrom;
 
 bool replyOutcomeUnknown(Object error) =>
-    error is! ApiError || error.status == 408 || error.status >= 500;
+    error is! ApiError || error.writeOutcomeUnknown;
 
 ReplyAttempt replyAttemptFor(
   String text,

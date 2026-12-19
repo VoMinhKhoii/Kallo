@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../logic/logging_spacing.dart';
+import '../../../../shared/widgets/feedback/error_note.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
@@ -52,15 +53,11 @@ class FailedAttemptCard extends StatelessWidget {
         children: [
           Text(rawInput, style: dashBody()),
           const SizedBox(height: KalloSpacing.sp2),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              failedAttemptExplanation(
-                retryable: retryable,
-                dailyLimit: dailyLimit,
-                rateLimitMessage: rateLimitMessage,
-              ),
-              style: dashMeta(color: KalloColors.danger),
+          ErrorNote(
+            failedAttemptExplanation(
+              retryable: retryable,
+              dailyLimit: dailyLimit,
+              rateLimitMessage: rateLimitMessage,
             ),
           ),
           const SizedBox(height: KalloSpacing.sp2),

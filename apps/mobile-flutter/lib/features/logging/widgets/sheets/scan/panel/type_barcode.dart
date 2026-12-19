@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../../../shared/widgets/feedback/error_note.dart';
 import '../../../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../../../shared/widgets/surface/kallo_button.dart';
 import '../../../../../../theme/calm_tokens.dart';
@@ -150,14 +151,7 @@ class _TypeBarcodePanelState extends State<TypeBarcodePanel> {
             ),
             if (widget.errorText != null) ...[
               const SizedBox(height: KalloSpacing.sp3),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  widget.errorText!,
-                  textAlign: TextAlign.center,
-                  style: dashMeta(color: KalloColors.danger),
-                ),
-              ),
+              ErrorNote(widget.errorText!, textAlign: TextAlign.center),
             ],
             const SizedBox(height: KalloSpacing.sp5),
             KalloButton(

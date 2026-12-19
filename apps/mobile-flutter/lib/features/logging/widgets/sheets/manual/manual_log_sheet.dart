@@ -4,12 +4,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../shared/widgets/feedback/error_note.dart';
 import '../../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../../shared/widgets/surface/kallo_button.dart';
 import '../../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../../theme/calm_tokens.dart';
-import '../../../../../theme/kallo_colors.dart';
 import '../../../../../theme/kallo_theme.dart';
 import '../../../../privacy/logic/auto_share_gate.dart';
 import '../../../data/manual_log_providers.dart';
@@ -142,13 +142,9 @@ class _ManualLogSheetState extends ConsumerState<ManualLogSheet> {
             ),
             const SizedBox(height: KalloSpacing.sp2),
             if (_unconfirmed) ...[
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  'logging.manualLogging.saveUnconfirmed'.tr(),
-                  textAlign: TextAlign.center,
-                  style: dashMeta(color: KalloColors.danger),
-                ),
+              ErrorNote(
+                'logging.manualLogging.saveUnconfirmed'.tr(),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: KalloSpacing.sp2),
             ],

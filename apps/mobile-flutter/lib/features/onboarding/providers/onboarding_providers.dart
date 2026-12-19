@@ -27,6 +27,9 @@ abstract final class OnboardingKeys {
   static const List<Object?> profile = ['onboarding', 'profile'];
 }
 
+Future<Map<String, dynamic>?> readStoredProfile(ApiClient api) =>
+    api.get<Map<String, dynamic>?>('/api/v1/onboarding/profile');
+
 /// Loads the user's profile row (or `null` if onboarding never ran). Shares the
 /// `['onboarding','profile']` cache concept with the dashboard/logging screens.
 ///
@@ -46,9 +49,7 @@ final profileProvider = FutureProvider<ProfileRow?>((ref) {
 
   final api = ref.read(apiClientProvider);
   return runWithRetry(() async {
-    final json = await api.get<Map<String, dynamic>?>(
-      '/api/v1/onboarding/profile',
-    );
+    final json = await readStoredProfile(api);
     return json == null ? null : ProfileRow.fromJson(json);
   });
 });

@@ -2,11 +2,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../../models/nutrition_label.dart';
+import '../../../../../../shared/widgets/feedback/error_note.dart';
 import '../../../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../../../shared/widgets/sheet/sheet_capsule_button.dart';
 import '../../../../../../shared/widgets/surface/kallo_button.dart';
-import '../../../../../../theme/calm_tokens.dart';
-import '../../../../../../theme/kallo_colors.dart';
 import '../../../../logic/scan/amount.dart';
 import '../../../../logic/scan/captions.dart';
 import '../../../../logic/scan/food.dart';
@@ -90,14 +89,7 @@ class ScanResultPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (errorText != null) ...[
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  errorText!,
-                  textAlign: TextAlign.center,
-                  style: dashMeta(color: KalloColors.danger),
-                ),
-              ),
+              ErrorNote(errorText!, textAlign: TextAlign.center),
               const SizedBox(height: 8),
             ],
             KalloButton(

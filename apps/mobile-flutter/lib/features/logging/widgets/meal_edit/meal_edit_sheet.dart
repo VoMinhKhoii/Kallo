@@ -2,12 +2,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/logic/display_format.dart';
+import '../../../../shared/widgets/feedback/error_note.dart';
 import '../../../../shared/widgets/list/grouped_list_card.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../shared/widgets/sheet/sheet_capsule_button.dart';
 import '../../../../theme/calm_tokens.dart';
-import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_motion.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/meal_edit/meal_edit_draft.dart';
@@ -134,13 +134,9 @@ class _MealEditSheetState extends State<MealEditSheet> {
             if (_state == _SaveState.unconfirmed)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    'logging.mealEdit.saveUnconfirmed'.tr(),
-                    textAlign: TextAlign.center,
-                    style: dashMeta(color: KalloColors.danger),
-                  ),
+                child: ErrorNote(
+                  'logging.mealEdit.saveUnconfirmed'.tr(),
+                  textAlign: TextAlign.center,
                 ),
               ),
             Flexible(

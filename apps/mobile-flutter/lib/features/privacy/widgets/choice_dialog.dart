@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../../../shared/widgets/dialog/kallo_alert_surface.dart';
 import '../../../shared/widgets/dialog/kallo_confirm_actions.dart';
+import '../../../shared/widgets/feedback/error_note.dart';
 import '../../../shell/window/window_layout.dart';
 import '../../../shell/window/window_regions.dart';
 import '../../../theme/calm_tokens.dart';
-import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_theme.dart';
 import 'choice_link.dart';
 
@@ -126,13 +126,7 @@ class ChoiceDialog extends StatelessWidget {
                                   kKalloAlertTextInset,
                                   KalloSpacing.sp4,
                                 ),
-                                child: Semantics(
-                                  liveRegion: true,
-                                  child: Text(
-                                    error,
-                                    style: dashMeta(color: KalloColors.danger),
-                                  ),
-                                ),
+                                child: ErrorNote(error),
                               ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(
