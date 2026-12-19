@@ -30,8 +30,7 @@ jobs:
   security-review:
     name: Security Review (DeepSeek V4 Pro)
     runs-on: ubuntu-latest
-    # Never turn the check red: a finding is a comment, not a merge block.
-    continue-on-error: true
+    # A finding is a comment, never a red check. Red means the scan could not run.
     timeout-minutes: 30
     # Fork PRs cannot read secrets. Release PRs mirror .coderabbit.yaml's
     # ignore_title_keywords.
@@ -58,9 +57,25 @@ jobs:
             exit 1
           fi
 
+      - name: Check that DeepSeek accepts the key
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+            "${ANTHROPIC_BASE_URL}/v1/messages" \
+            -H "x-api-key: ${ANTHROPIC_AUTH_TOKEN}" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "content-type: application/json" \
+            -d "{\"model\":\"${ANTHROPIC_MODEL}\",\"max_tokens\":1,\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}]}" || true)
+          case "$status" in
+            401|402|403)
+              echo "::error::DeepSeek answered HTTP ${status} (402 is an empty balance), so no security scan can run."
+              exit 1
+              ;;
+          esac
+
       - uses: actions/checkout@v4
 
       - name: Scan PR diff
+        continue-on-error: true
         uses: anthropics/claude-code-security-review@0c6a49f1fa56a1d472575da86a94dbc1edb78eda # main
         with:
           # The action forwards this to ANTHROPIC_API_KEY (x-api-key); combined
@@ -77,3 +92,11 @@ jobs:
           # Build output, vendored data and prose only. supabase/migrations is
           # deliberately in scope — RLS policies are the point.
           exclude-directories: node_modules,.next,public,data,messages,docs,.planning,.gsd,.tuturuuu,.agents
+
+      - name: Fail when the scan did not run
+        run: |
+          if ! jq -e '(.error | not) and (.findings | type == "array") and (.analysis_summary.review_completed != false)' claudecode-results.json > /dev/null 2>&1; then
+            reason=$(jq -r '.error // "the results hold no completed review"' claudecode-results.json 2> /dev/null || echo "the action wrote no results")
+            echo "::error::The security review did not run: $(printf '%s' "$reason" | head -c 300 | tr '\n' ' ')"
+            exit 1
+          fi
