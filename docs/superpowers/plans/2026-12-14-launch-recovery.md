@@ -9,7 +9,7 @@ Review one user journey at a time across web, iOS and Android. Start with loggin
 | First request still running | The surface frame and its loading state | Wait for a result before offering an empty prompt. |
 | Confirmed empty result | The relevant date, search or filter | Offer the first useful action for that context. |
 | No usable data after failure | The surrounding navigation and any draft. Use the area's illustrated error for a whole missing surface. | Offer one retry for that read. Inside a sheet use a short line and a button close to the failure. |
-| A refresh fails with usable content | Keep matching rows, edits and scroll position. Dashboard and Logging keep the last successful gauges silently. Nutrition shows a brief toast. | Pull down on touch screens or reload on desktop. Avoid drawing conclusions from incomplete data. |
+| A refresh fails with usable content | Keep matching rows, edits and scroll position. Dashboard and Logging keep the last successful gauges. Nutrition shows a brief toast. | Pull down on touch screens or reload on desktop. If mobile Home has only a saved copy from an earlier session, show one inline retry. |
 | A later page fails | Keep the list and put the message where more rows would appear. | Pause automatic loading. Resume from that cursor when asked. |
 | A write may have landed | Keep the submitted values. Say that confirmation is missing. | Check the original operation against authoritative data. Reuse its identity for an unchanged retry. |
 | The same input cannot succeed | Keep the person's words or choices available. | Explain what can change. Hide actions that would repeat the failure. |

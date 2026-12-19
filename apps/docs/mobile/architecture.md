@@ -122,8 +122,10 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   the app saves the choice and verifies any uncertain result.
 
   Dashboard and Logging keep the last successful gauges and meals for the
-  same account and day when a refresh fails. Pull down to try again. Neither
-  surface adds a warning, retry row or toast. Without a saved day, preserve
+  same account and day when a refresh fails. Pull down to try again. Data
+  fetched in this session stays visible without a warning or toast. If Home
+  opened a saved copy and has yet to fetch today, a failed refresh adds one
+  inline retry above that copy. Without a saved day, preserve
   local cards and live work without inventing totals. With nothing to show,
   the illustrated retry scrolls clear of the keyboard and composer. The
   manual food picker retries recents or the current search without rebuilding
