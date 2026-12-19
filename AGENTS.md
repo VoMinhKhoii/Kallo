@@ -4,7 +4,7 @@ This file holds the rules for agents working in this repo, and they take precede
 
 ## 1. Hard prohibitions
 
-- **Long-running commands**: never run `bun dev` / `bun run build` / `bun start` unless the user explicitly asks. Exception: `bun dev` while actively testing in a browser via Chrome DevTools MCP or Playwright MCP (routing in §2).
+- **Long-running commands**: never run `bun dev` / `bun run build` / `bun start` unless the user explicitly asks. Exceptions: `bun dev` while actively testing in a browser via Chrome DevTools MCP or Playwright MCP (routing in §2), and while capturing `/kship` evidence (`docs/REAL_RUN_EVIDENCE.md`).
 - **Remote DB**: prepare migrations. An agent may apply them to **dev** with `bun dbr:push` (the guard checks the checkout is linked to the dev project); production gets them only through the prod deploy. `bun dbr:reset` and a raw `supabase db push` refuse an agent.
 - **Secrets**: never commit API keys/tokens/credentials; reference env vars by name only.
 - **`package.json` dependencies**: never hand-edit; use `bun add <package>`. (Editing `scripts` is fine.)
