@@ -16,6 +16,7 @@ import { AppToaster } from '../app-toaster';
 function lastProps() {
   return mocks.toaster.mock.lastCall?.[0] as {
     position: string;
+    expand?: boolean;
     offset: Record<string, string>;
     mobileOffset: Record<string, string>;
   };
@@ -75,6 +76,20 @@ describe('AppToaster', () => {
 
     expect(lastProps().position).toBe('bottom-right');
     expect(lastProps().offset.bottom).toBe('var(--kallo-toast-bottom, 24px)');
+  });
+
+  it.each([
+    { width: 320, touchLayout: true, position: 'top-center' },
+    { width: 1280, touchLayout: false, position: 'bottom-right' },
+  ])('keeps stacked toasts expanded so every action stays reachable at $width px', ({
+    touchLayout,
+    position,
+  }) => {
+    matches = touchLayout;
+    render(<AppToaster />);
+
+    expect(lastProps().position).toBe(position);
+    expect(lastProps().expand).toBe(true);
   });
 
   it('moves with the viewport', () => {

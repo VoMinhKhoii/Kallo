@@ -104,6 +104,7 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
   );
 
   Timer? _hold;
+  bool _leaving = false;
 
   @override
   void initState() {
@@ -112,16 +113,13 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
     _hold = Timer(widget.duration, _dismiss);
   }
 
-  Future<void> _dismiss() async {
-    if (!mounted) return;
+  Future<void> _dismiss({bool act = false}) async {
+    if (!mounted || _leaving) return;
+    _leaving = true;
     _hold?.cancel();
+    if (act) widget.onAction?.call();
     await _c.reverse();
     widget.onDone();
-  }
-
-  void _onAction() {
-    widget.onAction?.call();
-    _dismiss();
   }
 
   /// Stop the dwell while a finger is on the pill, so a toast cannot expire
@@ -140,7 +138,7 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
   /// visible, and of `pumpAndSettle` never settling while it runs. A re-arm
   /// costs nothing and is wrong only for someone who keeps brushing the pill.
   void _resume() {
-    if (mounted) _hold = Timer(widget.duration, _dismiss);
+    if (mounted && !_leaving) _hold = Timer(widget.duration, _dismiss);
   }
 
   @override
@@ -164,7 +162,7 @@ class _TopToastState extends State<_TopToast> with TickerProviderStateMixin {
             message: widget.message,
             variant: widget.variant,
             actionLabel: widget.actionLabel,
-            onAction: _onAction,
+            onAction: () => _dismiss(act: true),
           ),
         ),
       ),

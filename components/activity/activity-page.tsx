@@ -98,12 +98,15 @@ export function ActivityPage() {
 
       {!(feed.isPending || older.isFeedError) &&
         (items.length === 0 ? (
-          <SurfaceState
-            cast={CIRCLE_CAST}
-            kind="emptyAlt"
-            subtitle={t('empty.description')}
-            title={t('empty.title')}
-          />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <SurfaceState
+              cast={CIRCLE_CAST}
+              className="min-h-full"
+              kind="emptyAlt"
+              subtitle={t('empty.description')}
+              title={t('empty.title')}
+            />
+          </div>
         ) : (
           <ActivitySections items={items} older={older} />
         ))}

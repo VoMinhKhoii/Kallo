@@ -126,7 +126,7 @@
     "deleting": "Đang xóa tài khoản…",
     "deleteCancel": "Giữ tài khoản",
     "deleteError": "Chưa thể xác nhận việc xóa tài khoản. Hãy kiểm tra tài khoản trước khi thử lại.",
-    "deleteCheckFailed": "Chưa kiểm tra được tài khoản nên chưa xóa gì. Hãy thử lại.",
+    "deleteCheckFailed": "Chưa kiểm tra được tài khoản. Hãy thử lại.",
     "deleteAccountChanged": "Tài khoản đăng nhập đã thay đổi. Hãy tải lại trang rồi thử lại.",
     "deleteSubscriptionReminder": "Nếu đang đăng ký gói trả phí, bạn cần hủy riêng để tránh bị tính phí."
   },

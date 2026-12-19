@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../../../services/http/api_client.dart';
 import '../../../services/billing/entitlements_provider.dart';
@@ -20,6 +21,8 @@ import '../widgets/list/settings_group.dart';
 import '../../../shared/widgets/list/list_row.dart';
 import '../../../shared/widgets/chrome/sub_page_header.dart';
 import '../../../shared/widgets/typography/section_header_row.dart';
+
+enum _AccountCheck { same, gone, unverified }
 
 /// Pushed delete-account screen: plain-language consequences and a type-to-
 /// confirm gate before the irreversible deletion.
@@ -53,42 +56,60 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
       _controller.text.trim() == tr('settings.account.deleteConfirmWord') &&
       !_deleting;
 
-  Future<bool> _sameAccountStillExists(String? owner) async {
-    if (owner == null || owner != _failedFor) return false;
+  Future<_AccountCheck> _checkAccount(
+    AuthController auth,
+    String? owner,
+  ) async {
+    if (owner == null || owner != _failedFor) return _AccountCheck.unverified;
     try {
-      final id = await ref.read(authControllerProvider).fetchAccountId();
-      return mounted &&
-          id == owner &&
-          ref.read(signedInUserIdProvider) == owner;
+      final id = await auth.fetchAccountId();
+      return id == owner ? _AccountCheck.same : _AccountCheck.unverified;
+    } on AuthException catch (error) {
+      return error.code == 'user_not_found'
+          ? _AccountCheck.gone
+          : _AccountCheck.unverified;
     } catch (_) {
-      return false;
+      return _AccountCheck.unverified;
     }
   }
 
   Future<void> _delete() async {
     if (!_canDelete) return;
-    final owner = ref.read(signedInUserIdProvider);
+    final session = ref.read(currentSessionReaderProvider);
+    final owner = session()?.user.id;
     final auth = ref.read(authControllerProvider);
     final api = ref.read(apiClientProvider);
     setState(() => _deleting = true);
-    if (_failedFor != null && !await _sameAccountStillExists(owner)) {
+    var account = _AccountCheck.same;
+    if (_failedFor != null) {
+      account = await _checkAccount(auth, owner);
       if (!mounted) return;
-      setState(() {
-        _deleting = false;
-        _noticeKey = 'settings.account.deleteUnverified';
-      });
-      return;
+      if (session()?.user.id != owner) return _abandonAttempt();
+      if (account == _AccountCheck.unverified) {
+        setState(() {
+          _deleting = false;
+          _noticeKey = 'settings.account.deleteUnverified';
+        });
+        return;
+      }
     }
-    try {
-      await api.deleteAccount();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _deleting = false;
-        _failedFor = owner;
-        _noticeKey = 'settings.account.deleteUnconfirmed';
-      });
-      return;
+    if (account == _AccountCheck.same) {
+      try {
+        await api.deleteAccount();
+      } catch (_) {
+        if (!mounted) return;
+        if (session()?.user.id != owner) return _abandonAttempt();
+        setState(() {
+          _deleting = false;
+          _failedFor = owner;
+          _noticeKey = 'settings.account.deleteUnconfirmed';
+        });
+        return;
+      }
+      if (session()?.user.id != owner) {
+        if (mounted) _abandonAttempt();
+        return;
+      }
     }
 
     // The account is gone server-side. A local sign-out failure should not make
@@ -101,6 +122,11 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
     }
     if (!mounted) return;
     context.go('/sign-in');
+  }
+
+  void _abandonAttempt() {
+    _deleting = false;
+    _forgetAttempt();
   }
 
   void _forgetAttempt() {

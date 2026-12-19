@@ -14,6 +14,10 @@ vi.mock('@/components/billing/premium-guard-provider', () => ({
 }));
 vi.mock('@/lib/domain/meals/meals-client', () => ({
   fetchMealDateSummaries: mocks.read,
+  fetchLoggingDay: async () => ({
+    persistedMeals: [],
+    pendingConfirmations: [],
+  }),
 }));
 vi.mock('@/hooks/meals/queries/use-prefetch-dates', () => ({
   usePrefetchDates: vi.fn(),

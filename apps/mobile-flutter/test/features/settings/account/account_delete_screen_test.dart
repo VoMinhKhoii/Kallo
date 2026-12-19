@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show GoTrueClient;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:kallo_mobile/features/settings/logic/delete_subscription_warning.dart';
 import 'package:kallo_mobile/features/settings/screens/account_delete_screen.dart';
@@ -40,11 +40,13 @@ class _Auth extends AuthController {
   var checks = 0;
   var signOuts = 0;
   Object? accountId = testUserId;
+  Completer<void>? gate;
   bool signOutFails = false;
 
   @override
   Future<String?> fetchAccountId() async {
     checks += 1;
+    await gate?.future;
     final id = accountId;
     if (id is Exception) throw id;
     return id as String?;
@@ -57,16 +59,53 @@ class _Auth extends AuthController {
   }
 }
 
+class _Sessions {
+  final _events = StreamController<AuthState>.broadcast();
+  Session? current = testSession();
+
+  void switchTo(String? userId) {
+    current =
+        userId == null
+            ? null
+            : Session(
+              accessToken: 'token-$userId',
+              tokenType: 'bearer',
+              user: User(
+                id: userId,
+                appMetadata: const {},
+                userMetadata: const {},
+                aud: 'authenticated',
+                createdAt: '2026-07-28T00:00:00.000Z',
+              ),
+            );
+    _events.add(
+      AuthState(
+        userId == null ? AuthChangeEvent.signedOut : AuthChangeEvent.signedIn,
+        current,
+      ),
+    );
+  }
+}
+
+const _gone = AuthException(
+  'User from sub claim in JWT does not exist',
+  statusCode: '403',
+  code: 'user_not_found',
+);
+
 Future<void> _pump(
   WidgetTester tester,
   _DeleteApi api,
   _Auth auth, {
+  _Sessions? sessions,
   Size size = const Size(390, 844),
   Locale locale = const Locale('en'),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
+  final live = sessions ?? _Sessions();
+  addTearDown(live._events.close);
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, __) => const AccountDeleteScreen()),
@@ -81,7 +120,8 @@ Future<void> _pump(
       overrides: [
         apiClientProvider.overrideWithValue(api),
         authControllerProvider.overrideWithValue(auth),
-        currentSessionProvider.overrideWithValue(testSession()),
+        authEventsProvider.overrideWithValue(live._events.stream),
+        currentSessionReaderProvider.overrideWithValue(() => live.current),
         entitlementsUserIdProvider.overrideWithValue(null),
       ],
       child: EasyLocalization(
@@ -192,9 +232,38 @@ void main() {
     expect(find.text('signed-out'), findsOneWidget);
   });
 
-  for (final (name, answer) in [
-    ('an unreadable account', Exception('offline') as Object?),
-    ('another account', 'someone-else' as Object?),
+  for (final signOutFails in [false, true]) {
+    testWidgets('a repeat leaves without a second request once the account is '
+        'gone (sign-out fails: $signOutFails)', (tester) async {
+      final api = _DeleteApi();
+      final auth = _Auth()..signOutFails = signOutFails;
+      await _pump(tester, api, auth);
+      await _typeWord(tester);
+      await _attempt(tester);
+
+      auth.accountId = _gone;
+      await _attempt(tester);
+      expect(auth.checks, 1);
+      expect(api.deletes, 1);
+      expect(auth.signOuts, 1);
+      expect(find.text('signed-out'), findsOneWidget);
+    });
+  }
+
+  for (final (name, answer) in <(String, Object?)>[
+    ('an unreadable account', Exception('offline')),
+    ('an untyped error naming the code', Exception('user_not_found')),
+    ('an auth error without a code', const AuthException('user_not_found')),
+    (
+      'another auth code',
+      const AuthException('gone', statusCode: '403', code: 'session_not_found'),
+    ),
+    ('a missing session', AuthSessionMissingException()),
+    (
+      'an unreachable auth server',
+      AuthRetryableFetchException(message: 'user_not_found'),
+    ),
+    ('another account', 'someone-else'),
     ('no account', null),
   ]) {
     testWidgets('a repeat is blocked when the check finds $name', (
@@ -211,11 +280,112 @@ void main() {
       await _attempt(tester);
       expect(auth.checks, 1);
       expect(api.deletes, 1);
+      expect(auth.signOuts, 0);
       expect(
-        find.text(tr('settings.account.deleteUnverified')),
+        find.text('Couldn’t check your account. Try again.'),
         findsOneWidget,
       );
       expect(find.text('signed-out'), findsNothing);
+    });
+  }
+
+  for (final (name, answer) in <(String, Object?)>[
+    ('gone', _gone),
+    ('still there', testUserId),
+    ('unreadable', Exception('offline')),
+  ]) {
+    for (final next in ['someone-else', null]) {
+      testWidgets('a check that finds the account $name is dropped once '
+          '${next ?? 'nobody'} is signed in', (tester) async {
+        final api = _DeleteApi();
+        final auth = _Auth();
+        final sessions = _Sessions();
+        await _pump(tester, api, auth, sessions: sessions);
+        await _typeWord(tester);
+        await _attempt(tester);
+
+        auth
+          ..accountId = answer
+          ..gate = Completer<void>();
+        await tester.tap(_action);
+        await tester.pump();
+        expect(auth.checks, 1);
+        sessions.switchTo(next);
+        auth.gate!.complete();
+        await tester.pumpAndSettle();
+
+        expect(api.deletes, 1);
+        expect(auth.signOuts, 0);
+        expect(find.text('signed-out'), findsNothing);
+        expect(
+          find.text(tr('settings.account.deleteUnverified')),
+          findsNothing,
+        );
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          isEmpty,
+        );
+      });
+    }
+  }
+
+  testWidgets('a check that answers after the screen closed does nothing', (
+    tester,
+  ) async {
+    final api = _DeleteApi();
+    final auth = _Auth();
+    await _pump(tester, api, auth);
+    await _typeWord(tester);
+    await _attempt(tester);
+
+    auth
+      ..accountId = _gone
+      ..gate = Completer<void>();
+    await tester.tap(_action);
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+    auth.gate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(api.deletes, 1);
+    expect(auth.signOuts, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final fails in [false, true]) {
+    testWidgets('a deletion that outlives its session leaves the next account '
+        'alone (fails: $fails)', (tester) async {
+      final api =
+          _DeleteApi()
+            ..fails = fails
+            ..gate = Completer<void>();
+      final auth = _Auth();
+      final sessions = _Sessions();
+      await _pump(tester, api, auth, sessions: sessions);
+      await _typeWord(tester);
+      await tester.ensureVisible(_action);
+      await tester.tap(_action);
+      await tester.pump();
+      sessions.switchTo('someone-else');
+      api.gate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(api.deletes, 1);
+      expect(auth.signOuts, 0);
+      expect(find.text('signed-out'), findsNothing);
+      expect(find.text(tr('settings.account.deleteUnconfirmed')), findsNothing);
+
+      api
+        ..fails = false
+        ..gate = null;
+      await _typeWord(tester);
+      await _attempt(tester);
+      expect(auth.checks, 0);
+      expect(api.deletes, 2);
+      expect(auth.signOuts, 1);
     });
   }
 
@@ -238,10 +408,11 @@ void main() {
     tester,
   ) async {
     final api = _DeleteApi();
+    final auth = _Auth();
     await _pump(
       tester,
       api,
-      _Auth(),
+      auth,
       size: const Size(320, 568),
       locale: const Locale('vi'),
     );
@@ -259,5 +430,13 @@ void main() {
     expect(notice, findsOneWidget);
     expect(tester.getBottomLeft(_action).dy, lessThanOrEqualTo(568));
     expect(tester.getTopLeft(notice).dy, greaterThanOrEqualTo(0));
+
+    auth.accountId = Exception('offline');
+    await _attempt(tester);
+    expect(api.deletes, 1);
+    expect(
+      find.text('Chưa kiểm tra được tài khoản. Hãy thử lại.'),
+      findsOneWidget,
+    );
   });
 }

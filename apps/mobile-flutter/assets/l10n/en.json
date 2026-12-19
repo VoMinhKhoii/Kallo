@@ -1929,7 +1929,7 @@
       "deleteConfirmAction": "Delete my account",
       "deleteError": "Could not delete your account",
       "deleteUnconfirmed": "Couldn’t confirm deletion. Check your account before trying again.",
-      "deleteUnverified": "Couldn’t check your account, so nothing was deleted. Try again."
+      "deleteUnverified": "Couldn’t check your account. Try again."
     },
     "profile": "Profile",
     "preferences": "Preferences",

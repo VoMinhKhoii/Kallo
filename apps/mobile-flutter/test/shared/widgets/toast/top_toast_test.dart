@@ -80,6 +80,30 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 
+  testWidgets('retry can only run once while its toast is leaving', (
+    tester,
+  ) async {
+    var sends = 0;
+    await tester.pumpWidget(
+      _host(
+        (c) => showTopToast(
+          c,
+          'Couldn’t share',
+          actionLabel: 'Retry',
+          onAction: () => sends++,
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Retry'));
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(sends, 1);
+    expect(find.text('Retry'), findsNothing);
+  });
+
   testWidgets('an action toast leaves on an upward flick', (tester) async {
     await tester.pumpWidget(
       _host(
@@ -430,6 +454,100 @@ void main() {
       expect(pill(tester, 'Not loaded').top, lessThan(40));
       await tester.pumpAndSettle(const Duration(seconds: 3));
     });
+  });
+
+  testWidgets('two live Undos each keep their own place, target and window', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.reset);
+    const wrapping = 'Removed a bowl of rice with grilled pork and egg';
+    final undone = <String>[];
+    final gone = <String>[];
+    var pageTaps = 0;
+    late BuildContext page;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => pageTaps++,
+            child: Builder(
+              builder: (context) {
+                page = context;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 14; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    Future<void> act(String message) {
+      showTopToast(
+        page,
+        message,
+        actionLabel: 'Undo',
+        onAction: () => undone.add(message),
+        duration: const Duration(seconds: 5),
+      ).then((_) => gone.add(message));
+      return settle();
+    }
+
+    Finder inPill(String message, Type type) => find.descendant(
+      of: find.widgetWithText(TopToastPill, message),
+      matching: find.byType(type),
+    );
+    Rect pill(String message) =>
+        tester.getRect(inPill(message, DecoratedBox).first);
+    Finder undo(String message) => find.descendant(
+      of: find.widgetWithText(TopToastPill, message),
+      matching: find.text('Undo'),
+    );
+
+    await act(wrapping);
+    final first = pill(wrapping);
+    await act('Shared');
+    showTopToast(page, 'Not loaded', variant: TopToastVariant.error);
+    await settle();
+
+    expect(pill(wrapping), first);
+    expect(first.height, greaterThan(pill('Shared').height));
+    expect(pill('Shared').top, greaterThan(first.bottom));
+    expect(pill('Not loaded').top, greaterThan(pill('Shared').bottom));
+
+    await tester.tapAt(Offset(160, (first.bottom + pill('Shared').top) / 2));
+    await tester.tap(inPill('Not loaded', Text), warnIfMissed: false);
+    expect(pageTaps, 2);
+
+    await tester.tap(undo(wrapping));
+    await settle();
+    expect(undone, [wrapping]);
+    expect(gone, [wrapping]);
+    expect(pill('Shared').top, first.top);
+    expect(pill('Not loaded').top, greaterThan(pill('Shared').bottom));
+
+    await act('Cleared');
+    expect(pill('Shared').top, first.top);
+    expect(pill('Cleared').top, greaterThan(pill('Shared').bottom));
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(gone, [wrapping]);
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle();
+    expect(gone, [wrapping, 'Shared']);
+    expect(pill('Cleared').top, first.top);
+    await tester.tap(undo('Cleared'));
+    await settle();
+    expect(undone, [wrapping, 'Cleared']);
+    expect(gone, [wrapping, 'Shared', 'Cleared']);
+    expect(find.byType(TopToastPill), findsNothing);
   });
 
   testWidgets('each action toast still gets its own pill', (tester) async {

@@ -29,6 +29,7 @@ export function AppToaster() {
 
   return (
     <Toaster
+      expand
       position={touchLayout ? 'top-center' : 'bottom-right'}
       offset={
         touchLayout

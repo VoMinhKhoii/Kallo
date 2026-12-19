@@ -126,7 +126,7 @@
     "deleting": "Deleting your account…",
     "deleteCancel": "Keep my account",
     "deleteError": "Couldn’t confirm deletion. Check your account before trying again.",
-    "deleteCheckFailed": "Couldn’t check your account, so nothing was deleted. Try again.",
+    "deleteCheckFailed": "Couldn’t check your account. Try again.",
     "deleteAccountChanged": "Your signed-in account changed. Refresh the page and try again.",
     "deleteSubscriptionReminder": "If you have a subscription, cancel it separately to stop future charges."
   },

@@ -284,11 +284,16 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   The first-session rule compares sign-in and creation times, so it can still
   apply on later launches of the same session. Dismissing setup applies only
   to that account and resets on sign-out.
+  While the profile loads or fails, Home shows today's Dashboard if the fetched
+  or saved day carries a finished setup and all four goals. A failed refresh of a
+  saved day keeps its own Try again, the only one on screen. Without such a day,
   `ProfilePendingHome` shows dashes for unknown readings and goals. A failed read
   or a 15-second wait adds an inline Try again below the header. It reloads only
-  the profile. While the app is visible, `ProfileRecovery` retries slow or
-  temporarily failed reads. The delay starts at 15 seconds and doubles up to
-  two minutes. A 401 or 403 stops the retry timer.
+  the profile. A 401 or 403 from either read hides the day, and so does a profile
+  that confirms setup is incomplete. A day that arrived without goals is read again
+  once the profile is complete or setup is dismissed. While the app is visible,
+  `ProfileRecovery` retries slow or temporarily failed reads. The delay starts at
+  15 seconds and doubles up to two minutes. A 401 or 403 stops the retry timer.
   Returning to the app also gives a stalled read another chance. A completed
   profile fills in the Dashboard. If the profile confirms setup is incomplete,
   the router opens onboarding on Home and leaves an active task in another

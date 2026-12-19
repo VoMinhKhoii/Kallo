@@ -1926,7 +1926,7 @@
       "deleteConfirmAction": "Xoá tài khoản của tôi",
       "deleteError": "Không thể xoá tài khoản",
       "deleteUnconfirmed": "Chưa thể xác nhận việc xoá tài khoản. Hãy kiểm tra tài khoản trước khi thử lại.",
-      "deleteUnverified": "Chưa kiểm tra được tài khoản nên chưa xoá gì. Hãy thử lại."
+      "deleteUnverified": "Chưa kiểm tra được tài khoản. Hãy thử lại."
     },
     "profile": "Hồ sơ",
     "preferences": "Tùy chỉnh",

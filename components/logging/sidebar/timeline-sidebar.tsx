@@ -34,7 +34,7 @@ interface TimelineSidebarProps {
   isPending: boolean;
   isError: boolean;
   isRetrying: boolean;
-  onRetry: () => void;
+  onRetry?: () => void;
   onSelectDate: (date: string) => void;
 }
 
@@ -145,7 +145,7 @@ export function TimelineSidebar({
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden overscroll-contain">
         {/* Error state */}
-        {isError && (
+        {isError && onRetry && (
           <InlineRetry
             layout="adjacent"
             className="ml-3"

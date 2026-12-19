@@ -47,7 +47,6 @@ export function CreateGroupForm({
     roster.settled &&
     !picker.blocked &&
     !createGroup.isPending;
-  !createGroup.isPending;
 
   const submit = () => {
     if (!canSubmit) return;

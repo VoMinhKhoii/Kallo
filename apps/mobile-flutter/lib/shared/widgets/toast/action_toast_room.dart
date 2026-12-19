@@ -1,11 +1,13 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 class ActionToastRoom extends ChangeNotifier {
   final Map<Object, double> _heights = {};
 
-  double get height => _heights.values.fold(0, math.max);
+  double get height => heightAbove(null);
+
+  double heightAbove(Object? toast) => _heights.keys
+      .takeWhile((held) => held != toast)
+      .fold(0, (sum, held) => sum + _heights[held]!);
 
   void claim(Object toast, double height) {
     if (_heights[toast] == height) return;

@@ -66,17 +66,20 @@ class DashboardScreen extends ConsumerWidget {
       );
     }
 
-    if (ref.watch(firstSessionProfilePendingProvider)) {
-      final recovery = ref.watch(profileRecoveryProvider);
-      return ProfilePendingHome(
-        showError: recovery.showError,
-        busy: recovery.busy,
-        onRetry: ref.read(profileRecoveryProvider.notifier).retry,
-      );
-    }
-
     final todayDate = todayDateString();
     final args = (userId: userId, date: todayDate);
+
+    if (ref.watch(firstSessionProfilePendingProvider)) {
+      final recovery = ref.watch(profileRecoveryProvider);
+      if (ref.watch(firstSessionHomeBlankProvider(args))) {
+        return ProfilePendingHome(
+          showError: recovery.showError,
+          busy: recovery.busy,
+          onRetry: ref.read(profileRecoveryProvider.notifier).retry,
+        );
+      }
+    }
+
     final view = ref.watch(dashboardViewProvider(args));
     // Awaiting the refetch is what makes the spinner honest: it lives exactly
     // as long as the load it stands for. The skeleton pulls the same one — a

@@ -27,6 +27,7 @@ interface FeedAreaProps {
   isDateNavigationPending?: boolean;
   onInitialMealApplied?: () => void;
   onSelectDate: (date: string) => void;
+  onRetryDates?: () => void;
   onPaymentRequired?: () => void;
   /** The server's answer for this day, when it had one. See `useFeedController`. */
   initiallyHasEntries?: boolean;
@@ -49,6 +50,7 @@ export function FeedArea({
   isDateNavigationPending = false,
   onInitialMealApplied,
   onSelectDate,
+  onRetryDates,
   onPaymentRequired,
   initiallyHasEntries,
 }: FeedAreaProps) {
@@ -126,6 +128,7 @@ export function FeedArea({
               isRetrying={day.isDayRetrying}
               onRetry={() => {
                 void day.retryLoggingDay();
+                onRetryDates?.();
               }}
             />
           )}

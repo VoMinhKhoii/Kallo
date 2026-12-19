@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../theme/kallo_motion.dart';
 import '../surface/measured_height.dart';
 import 'action_toast_room.dart';
 
@@ -20,8 +21,18 @@ class _ActionToastSlotState extends State<ActionToastSlot> {
   }
 
   @override
-  Widget build(BuildContext context) => MeasuredHeight(
-    onChanged: (height) => actionToastRoom.claim(this, height),
-    child: widget.child,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: actionToastRoom,
+    builder:
+        (_, child) => AnimatedPadding(
+          duration: KalloMotion.banner,
+          curve: KalloEase.enter,
+          padding: EdgeInsets.only(top: actionToastRoom.heightAbove(this)),
+          child: child,
+        ),
+    child: MeasuredHeight(
+      onChanged: (height) => actionToastRoom.claim(this, height),
+      child: widget.child,
+    ),
   );
 }

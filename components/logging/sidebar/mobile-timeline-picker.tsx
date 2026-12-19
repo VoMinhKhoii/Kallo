@@ -38,7 +38,7 @@ export interface MobileTimelinePickerProps {
   isPending: boolean;
   isError: boolean;
   isRetrying: boolean;
-  onRetry: () => void;
+  onRetry?: () => void;
   onSelectDate: (date: string) => void;
 }
 
@@ -376,7 +376,7 @@ export function MobileTimelinePicker({
         </div>
       )}
 
-      {isError && (
+      {isError && onRetry && (
         <div className="px-3 lg:hidden">
           <InlineRetry
             layout="adjacent"

@@ -28,6 +28,10 @@ import '../../../services/http/api_client.dart';
 import '../../circle/data/circle_providers.dart'
     show refreshInvitesAfterRelease;
 import '../../nutrition/providers/nutrition_overview_provider.dart';
+import '../../onboarding/data/profile_row.dart';
+import '../../onboarding/logic/progress.dart';
+import '../../onboarding/providers/first_session_profile.dart';
+import '../../onboarding/providers/onboarding_providers.dart';
 import '../../../services/http/query.dart';
 import '../../../models/http/access_loss.dart';
 import '../../../models/profile/dashboard.dart';
@@ -47,6 +51,7 @@ class DashboardBundle {
     required this.weightSummary,
     required this.heatmap,
     this.saved = false,
+    this.hasOwnGoals = false,
     this.timezoneOffset,
   });
 
@@ -56,6 +61,7 @@ class DashboardBundle {
   final WeightSummaryData weightSummary;
   final HeatmapData heatmap;
   final bool saved;
+  final bool hasOwnGoals;
   final int? timezoneOffset;
 
   factory DashboardBundle.fromJson(
@@ -64,6 +70,7 @@ class DashboardBundle {
     int? timezoneOffset,
   }) => DashboardBundle(
     saved: saved,
+    hasOwnGoals: _hasOwnGoals(json['profile'] as Map<String, dynamic>?),
     timezoneOffset: timezoneOffset,
     profile:
         json['profile'] == null
@@ -77,6 +84,18 @@ class DashboardBundle {
     ),
     heatmap: HeatmapData.fromJson(json['heatmap'] as Map<String, dynamic>),
   );
+}
+
+bool _hasOwnGoals(Map<String, dynamic>? profile) {
+  if (profile == null) return false;
+  final row = ProfileRow.fromJson(profile);
+  return !shouldShowOnboardingResume(row, row.onboardingStep) &&
+      const [
+        'calorieTarget',
+        'proteinTargetG',
+        'carbsTargetG',
+        'fatTargetG',
+      ].every((target) => row.field(target) is num);
 }
 
 /// Arguments for the bundle family — `(userId, date)`. The timezone offset is
@@ -182,6 +201,47 @@ final dashboardViewProvider = Provider.family<DashboardView, DashboardArgs>((
     error: load.error,
     busy: load.isLoading,
   );
+});
+
+final _firstSessionDropsProvider = Provider.family<void, DashboardArgs>((
+  ref,
+  args,
+) {
+  void drop() {
+    ref.read(_refusedDashboardsProvider).add(args);
+    ref.invalidate(dashboardBundleProvider(args));
+    ref.invalidate(dashboardViewProvider(args));
+  }
+
+  ref.listen(profileProvider, (_, profile) {
+    if (profile.isLoading || !isAccessLoss(profile.error)) return;
+    if (!ref.read(firstSessionProfilePendingProvider)) return;
+    unawaited(ref.read(dashboardCacheProvider).clear(args.userId));
+    drop();
+  });
+  ref.listen(firstSessionProfilePendingProvider, (_, pending) {
+    if (pending) return;
+    final view = ref.read(dashboardViewProvider(args));
+    if (view.bundle?.hasOwnGoals ?? view.busy) return;
+    drop();
+  });
+});
+
+final firstSessionHomeBlankProvider = Provider.family<bool, DashboardArgs>((
+  ref,
+  args,
+) {
+  if (!ref.watch(firstSessionProfilePendingProvider)) return false;
+  ref.watch(_firstSessionDropsProvider(args));
+  final profile = ref.watch(profileProvider);
+  final confirmedIncomplete =
+      profile.valueOrNull != null || (profile.hasValue && !profile.hasError);
+  if (!profile.isReloading &&
+      (confirmedIncomplete || isAccessLoss(profile.error))) {
+    return true;
+  }
+  final bundle = ref.watch(dashboardViewProvider(args)).bundle;
+  return bundle == null || !bundle.hasOwnGoals;
 });
 
 FutureOr<T> _shown<T>(

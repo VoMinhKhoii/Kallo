@@ -10,6 +10,18 @@ import { displayedDayTotals } from '@/lib/domain/meals/rounded-rows';
 
 const NO_HIDDEN_MEALS: ReadonlySet<string> = new Set();
 
+export function useSelectedDay(userId: string, selectedDate: string) {
+  const dayQuery = useLoggingDay(userId, selectedDate);
+  const kept = keptQueryData(dayQuery);
+  const isDayPaused = kept.data === undefined && dayQuery.isPaused;
+  return {
+    dayQuery,
+    kept,
+    isDayPaused,
+    isDayError: kept.failed || isDayPaused,
+  };
+}
+
 export function useFeedDay(args: {
   profile: LoggingProfile;
   selectedDate: string;
@@ -23,11 +35,11 @@ export function useFeedDay(args: {
     hiddenMealIds = NO_HIDDEN_MEALS,
   } = args;
 
-  const dayQuery = useLoggingDay(profile.userId, selectedDate);
-  const kept = keptQueryData(dayQuery);
+  const { dayQuery, kept, isDayPaused, isDayError } = useSelectedDay(
+    profile.userId,
+    selectedDate
+  );
   const loggingDay = kept.data;
-  const isDayPaused = loggingDay === undefined && dayQuery.isPaused;
-  const isDayError = kept.failed || isDayPaused;
   const isDayLoading =
     (loggingDay === undefined && !isDayError) || isDateNavigationPending;
   const [retryingDate, setRetryingDate] = useState<string | null>(null);

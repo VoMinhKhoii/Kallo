@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -19,9 +19,9 @@ import {
 import { TimelineSidebar } from '@/components/logging/sidebar/timeline-sidebar';
 import { todayDateString } from '@/components/logging/sidebar/timeline-utils';
 import { useDashboardDateRefresh } from '@/hooks/dashboard/use-dashboard-date-refresh';
-import { mealDatesQueryOptions } from '@/hooks/meals/queries/meal-dates-query';
+import { useSelectedDay } from '@/hooks/meals/feed/use-feed-day';
+import { useMealDates } from '@/hooks/meals/queries/meal-dates-query';
 import { usePrefetchDates } from '@/hooks/meals/queries/use-prefetch-dates';
-import { useQueryRetry } from '@/hooks/recovery/use-query-retry';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { buildMealDateIndex } from '@/lib/domain/logging/meal-date-index';
 import type { LoggingProfile } from '@/lib/domain/logging/types';
@@ -63,11 +63,12 @@ export function LoggingShell({
 
   const timezoneOffset = useMemo(() => new Date().getTimezoneOffset(), []);
 
-  const datesQuery = useQuery(
-    mealDatesQueryOptions(profile.userId, timezoneOffset)
+  const { isDayError } = useSelectedDay(profile.userId, selectedDate);
+  const { summaries, retryWithDay, ...datesStatus } = useMealDates(
+    profile.userId,
+    timezoneOffset,
+    isDayError
   );
-  const { data: summaries = [] } = datesQuery;
-  const datesRetry = useQueryRetry(datesQuery);
 
   // One index, built once, for both surfaces. This used to be two derivations
   // over the same rows — a `dates` array for the mobile strip and a
@@ -142,10 +143,7 @@ export function LoggingShell({
     dates: mealDates.dates,
     today,
     selectedDate,
-    isPending: datesQuery.isPending && !datesRetry.failed,
-    isError: datesRetry.failed,
-    isRetrying: datesRetry.retrying,
-    onRetry: datesRetry.retry,
+    ...datesStatus,
     onSelectDate: handleSelectDate,
   };
 
@@ -180,6 +178,7 @@ export function LoggingShell({
             initialMeal ? handleInitialMealApplied : undefined
           }
           onSelectDate={handleSelectDate}
+          onRetryDates={retryWithDay}
           onPaymentRequired={openPaywall}
           initiallyHasEntries={
             selectedDate === openingDate ? initiallyHasEntries : undefined

@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/app.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/dashboard/data/dashboard_cache.dart';
+import 'package:kallo_mobile/features/dashboard/data/dashboard_providers.dart';
 import 'package:kallo_mobile/features/dashboard/screens/dashboard_content.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/states/dashboard_refresh_notice.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/states/profile_pending_home.dart';
 import 'package:kallo_mobile/features/onboarding/data/onboarding_draft.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_draft_providers.dart';
@@ -20,11 +22,14 @@ import 'package:kallo_mobile/router.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/auth/supabase_service.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:kallo_mobile/shared/logic/display_format.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/adjacent_retry.dart';
 import 'package:kallo_mobile/shell/launch/route_settled.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_fonts.dart';
+import 'features/dashboard/dashboard_load_test_support.dart'
+    show MemoryCache, bundleJson, otherId, ownerId;
 import 'features/onboarding/onboarding_test_support.dart' show testSession;
 import 'l10n_test_loader.dart';
 
@@ -61,9 +66,24 @@ const _dashboard = <String, dynamic>{
   'heatmap': {'cells': <dynamic>[], 'monthHeaders': <dynamic>[]},
 };
 
+final _withGoals = <String, dynamic>{
+  ..._complete,
+  'calorieTarget': 2137,
+  'proteinTargetG': 161,
+  'carbsTargetG': 213,
+  'fatTargetG': 71,
+};
+
+Map<String, dynamic> _day(String meal, {Map<String, dynamic>? profile}) => {
+  ...bundleJson(meal),
+  'profile': profile,
+};
+
 class _Api extends ApiClient {
   final profileReads = <Completer<Map<String, dynamic>?>>[];
   int writes = 0;
+  int dashboardReads = 0;
+  Future<Object?> Function() dashboard = () async => _dashboard;
 
   @override
   Future<void> warmup() async {}
@@ -75,7 +95,10 @@ class _Api extends ApiClient {
       profileReads.add(read);
       return await read.future as T;
     }
-    if (path.startsWith('/api/v1/dashboard')) return _dashboard as T;
+    if (path.startsWith('/api/v1/dashboard?')) {
+      dashboardReads++;
+      return await dashboard() as T;
+    }
     throw _unavailable();
   }
 
@@ -86,25 +109,11 @@ class _Api extends ApiClient {
   }
 }
 
-class _NoCache extends DashboardCache {
-  @override
-  Future<Map<String, dynamic>?> takeOnce(String u, String d, int tz) async =>
-      null;
-
-  @override
-  Future<void> save(
-    String u,
-    String d,
-    int tz,
-    Map<String, dynamic> bundle,
-  ) async {}
-}
-
 Session _otherSession() => Session(
   accessToken: 'other',
   tokenType: 'bearer',
   user: const User(
-    id: '22222222-2222-2222-2222-222222222222',
+    id: otherId,
     appMetadata: {},
     userMetadata: {},
     aud: 'authenticated',
@@ -118,6 +127,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late _Api api;
+  late MemoryCache cache;
   late Session? session;
   late StreamController<AuthState> events;
   late ProviderContainer container;
@@ -151,11 +161,24 @@ void main() {
     WidgetTester tester, {
     Session? Function() signedIn = testSession,
     String? invite,
+    Future<Object?> Function()? dashboard,
+    Map<String, dynamic>? saved,
+    String? savedDate,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     api = _Api();
+    if (dashboard != null) api.dashboard = dashboard;
+    cache = MemoryCache();
+    if (saved != null) {
+      cache.saved = (
+        userId: ownerId,
+        date: savedDate ?? todayDateString(),
+        tz: localTimezoneOffsetMinutes(),
+        json: saved,
+      );
+    }
     session = signedIn();
     events = StreamController<AuthState>.broadcast();
     addTearDown(events.close);
@@ -172,7 +195,7 @@ void main() {
             authEventsProvider.overrideWithValue(events.stream),
             currentSessionReaderProvider.overrideWithValue(() => session),
             apiClientProvider.overrideWithValue(api),
-            dashboardCacheProvider.overrideWithValue(_NoCache()),
+            dashboardCacheProvider.overrideWithValue(cache),
             circleFeedProvider.overrideWith(
               (_) => Stream.value(const <CircleFeedEntry>[]),
             ),
@@ -206,6 +229,31 @@ void main() {
 
   ProfilePendingHome home(WidgetTester tester) =>
       tester.widget(find.byType(ProfilePendingHome, skipOffstage: false));
+
+  Future<void> signInAsOther(WidgetTester tester) async {
+    session = null;
+    events.add(const AuthState(AuthChangeEvent.signedOut, null));
+    await settle(tester);
+    session = _otherSession();
+    events.add(AuthState(AuthChangeEvent.signedIn, session));
+    await settle(tester);
+  }
+
+  void expectDay(WidgetTester tester, String meal) {
+    expect(at(), '/dashboard');
+    expect(find.byType(ProfilePendingHome), findsNothing);
+    expect(find.text(meal), findsOneWidget);
+    final targets =
+        tester.widget<DashboardContent>(find.byType(DashboardContent)).targets;
+    expect(targets.calorieTarget, 2137);
+    expect(targets.proteinTargetG, 161);
+  }
+
+  void expectBlank() {
+    expect(at(), '/dashboard');
+    expect(find.byType(ProfilePendingHome), findsOneWidget);
+    expect(find.byType(DashboardContent), findsNothing);
+  }
 
   Future<void> background(WidgetTester tester, Duration away) async {
     for (final state in const [
@@ -471,6 +519,296 @@ void main() {
     await settle(tester);
     expect(find.byType(ProfilePendingHome), findsOneWidget);
     expect(find.byType(DashboardContent), findsNothing);
+
+    api.profileReads.last.complete(null);
+    await settle(tester);
+    expect(at(), '/onboarding');
+  });
+
+  testWidgets('a fetched day shows while the profile is slow or failing', (
+    tester,
+  ) async {
+    await boot(
+      tester,
+      dashboard: () async => _day('Phở bò', profile: _withGoals),
+    );
+    expectDay(tester, 'Phở bò');
+
+    await tester.pump(const Duration(seconds: 15));
+    expectDay(tester, 'Phở bò');
+    expect(find.byType(AdjacentRetry), findsNothing);
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    expect(api.profileReads, hasLength(2));
+
+    api.profileReads.last.completeError(_unavailable());
+    await settle(tester);
+    expectDay(tester, 'Phở bò');
+    expect(find.byType(AdjacentRetry), findsNothing);
+    await tester.pump(const Duration(seconds: 30));
+    await settle(tester);
+    expect(api.profileReads, hasLength(3));
+
+    api.profileReads.last.complete(_complete);
+    await settle(tester);
+    expectDay(tester, 'Phở bò');
+    expect(api.dashboardReads, 1);
+  });
+
+  testWidgets('a saved day shows with its own retry while both reads fail', (
+    tester,
+  ) async {
+    await boot(
+      tester,
+      dashboard: () async => throw _unavailable(),
+      saved: _day('Bánh mì', profile: _withGoals),
+    );
+    api.profileReads.single.completeError(_unavailable());
+    await settle(tester);
+    expectDay(tester, 'Bánh mì');
+    expect(find.byType(DashboardRefreshNotice), findsOneWidget);
+    expect(find.byType(AdjacentRetry), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.tap(find.byType(AdjacentRetry));
+    await settle(tester);
+    expectDay(tester, 'Bánh mì');
+    expect(api.dashboardReads, 2);
+    expect(api.profileReads, hasLength(1));
+
+    await tester.pump(const Duration(seconds: 15));
+    await settle(tester);
+    expect(api.profileReads, hasLength(2));
+    api.profileReads.last.complete(_complete);
+    await settle(tester);
+    expectDay(tester, 'Bánh mì');
+    expect(find.byType(AdjacentRetry), findsOneWidget);
+    expect(api.dashboardReads, 2);
+
+    api.dashboard = () async => _day('Phở bò', profile: _withGoals);
+    await tester.tap(find.byType(AdjacentRetry));
+    await settle(tester);
+    expectDay(tester, 'Phở bò');
+    expect(find.byType(AdjacentRetry), findsNothing);
+    expect(api.dashboardReads, 3);
+  });
+
+  testWidgets('a day saved yesterday never stands in for today', (
+    tester,
+  ) async {
+    await boot(
+      tester,
+      dashboard: () async => throw _unavailable(),
+      saved: _day('Bánh mì', profile: _withGoals),
+      savedDate: '2026-01-01',
+    );
+    api.profileReads.single.completeError(_unavailable());
+    await settle(tester);
+    expectBlank();
+    expect(home(tester).showError, isTrue);
+  });
+
+  for (final (name, profile) in [
+    ('no profile', null),
+    ('setup unfinished', {..._withGoals, 'onboardingStep': 1}),
+    ('no saved answers', const {'onboardingStep': 6}),
+    ('a goal missing', {..._withGoals, 'fatTargetG': null}),
+  ]) {
+    testWidgets('Home stays blank for a day with $name', (tester) async {
+      await boot(
+        tester,
+        dashboard: () async => _day('Phở bò', profile: profile),
+        saved: _day('Bánh mì', profile: profile),
+      );
+      expectBlank();
+      expect(find.byType(DashboardRefreshNotice), findsNothing);
+      api.profileReads.single.completeError(_unavailable());
+      await settle(tester);
+      expectBlank();
+      expect(find.byType(AdjacentRetry), findsOneWidget);
+      expect(home(tester).showError, isTrue);
+    });
+  }
+
+  for (final (name, profile) in [
+    ('missing', null),
+    ('unfinished', {..._withGoals, 'onboardingStep': 1}),
+  ]) {
+    testWidgets('a profile confirmed $name outranks the day on screen', (
+      tester,
+    ) async {
+      await boot(
+        tester,
+        dashboard: () async => _day('Phở bò', profile: _withGoals),
+      );
+      expectDay(tester, 'Phở bò');
+      api.profileReads.single.complete(profile);
+      await settle(tester);
+      expect(at(), '/onboarding');
+      expect(find.byType(DashboardContent), findsNothing);
+      expect(api.dashboardReads, 1);
+      expect(api.writes, 0);
+    });
+  }
+
+  for (final (name, before) in [
+    ('with no profile', null),
+    ('halfway through', {..._withGoals, 'onboardingStep': 1}),
+  ]) {
+    testWidgets('setup replaces a day read $name before it', (tester) async {
+      await boot(
+        tester,
+        dashboard: () async => _day('Phở bò', profile: before),
+      );
+      api.profileReads.single.complete(null);
+      await settle(tester);
+      expect(at(), '/onboarding');
+      expect(api.dashboardReads, 1);
+
+      final reply = Completer<Object?>();
+      api.dashboard = () => reply.future;
+      container.read(onboardingForceDismissedProvider.notifier).state = true;
+      container.read(routerProvider).go('/dashboard');
+      await settle(tester);
+      expect(at(), '/dashboard');
+      expect(find.byType(DashboardContent), findsNothing);
+
+      reply.complete(_day('Phở bò', profile: _withGoals));
+      await settle(tester);
+      expectDay(tester, 'Phở bò');
+    });
+  }
+
+  testWidgets('a day read without goals is reloaded, not shown with defaults', (
+    tester,
+  ) async {
+    await boot(tester, dashboard: () async => _day('Phở bò'));
+    expectBlank();
+
+    final reply = Completer<Object?>();
+    api.dashboard = () => reply.future;
+    api.profileReads.single.complete(_complete);
+    await settle(tester);
+    expect(find.byType(DashboardContent), findsNothing);
+
+    reply.complete(_day('Phở bò', profile: _withGoals));
+    await settle(tester);
+    expectDay(tester, 'Phở bò');
+    expect(api.dashboardReads, 2);
+  });
+
+  for (final status in [401, 403]) {
+    final refused = ApiError('REFUSED', status, false, 'no');
+
+    testWidgets('a profile $status drops the saved day for good', (
+      tester,
+    ) async {
+      await boot(
+        tester,
+        dashboard: () async => throw _unavailable(),
+        saved: _day('Bánh mì', profile: _withGoals),
+      );
+      expectDay(tester, 'Bánh mì');
+      api.profileReads.single.completeError(refused);
+      await settle(tester);
+      expectBlank();
+      expect(cache.saved, isNull);
+
+      home(tester).onRetry();
+      await settle(tester);
+      expectBlank();
+      api.profileReads.last.completeError(_unavailable());
+      await settle(tester);
+      expectBlank();
+      expect(find.byType(AdjacentRetry), findsOneWidget);
+
+      api.dashboard = () async => _day('Phở bò', profile: _withGoals);
+      home(tester).onRetry();
+      await settle(tester);
+      api.profileReads.last.complete(_complete);
+      await settle(tester);
+      expectDay(tester, 'Phở bò');
+    });
+
+    testWidgets('a profile $status mid-refresh drops the saved day too', (
+      tester,
+    ) async {
+      await boot(
+        tester,
+        dashboard: () => Completer<Object?>().future,
+        saved: _day('Bánh mì', profile: _withGoals),
+      );
+      expectDay(tester, 'Bánh mì');
+      api.profileReads.single.completeError(refused);
+      await settle(tester);
+      expectBlank();
+
+      home(tester).onRetry();
+      await settle(tester);
+      api.profileReads.last.completeError(_unavailable());
+      await settle(tester);
+      expectBlank();
+      await tester.pump(const Duration(seconds: 15));
+    });
+
+    testWidgets('a dashboard $status hides the saved day while waiting', (
+      tester,
+    ) async {
+      await boot(
+        tester,
+        dashboard: () async => throw refused,
+        saved: _day('Bánh mì', profile: _withGoals),
+      );
+      api.profileReads.single.completeError(_unavailable());
+      await settle(tester);
+      expectBlank();
+      expect(cache.saved, isNull);
+      expect(find.byType(AdjacentRetry), findsOneWidget);
+    });
+  }
+
+  testWidgets('a saved day without goals never shows defaults mid-refresh', (
+    tester,
+  ) async {
+    final reply = Completer<Object?>();
+    await boot(tester, dashboard: () => reply.future, saved: _day('Bánh mì'));
+    expectBlank();
+    api.profileReads.single.complete(_complete);
+    await settle(tester);
+    expect(find.byType(DashboardContent), findsNothing);
+
+    reply.complete(_day('Phở bò', profile: _withGoals));
+    await settle(tester);
+    expectDay(tester, 'Phở bò');
+  });
+
+  testWidgets('a day that failed to load is read again with the profile', (
+    tester,
+  ) async {
+    await boot(tester, dashboard: () async => throw _unavailable());
+    expectBlank();
+    api.dashboard = () async => _day('Phở bò', profile: _withGoals);
+    api.profileReads.single.complete(_complete);
+    await settle(tester);
+    expectDay(tester, 'Phở bò');
+    expect(api.dashboardReads, 2);
+  });
+
+  testWidgets('another account never sees the first one’s day', (tester) async {
+    await boot(
+      tester,
+      dashboard: () async => throw _unavailable(),
+      saved: _day('Bánh mì', profile: _withGoals),
+    );
+    expectDay(tester, 'Bánh mì');
+
+    await signInAsOther(tester);
+    expectBlank();
+    expect(find.text('Bánh mì'), findsNothing);
+
+    api.profileReads.first.complete(_complete);
+    await settle(tester);
+    expectBlank();
 
     api.profileReads.last.complete(null);
     await settle(tester);
