@@ -23,6 +23,7 @@ class LoggingDayErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final keyboardOpen = tight && MediaQuery.viewInsetsOf(context).bottom > 0;
     return Center(
       child: Padding(
         padding: EdgeInsets.all(tight ? 0 : KalloSpacing.sp6),
@@ -31,6 +32,8 @@ class LoggingDayErrorState extends StatelessWidget {
           child: KalloSurfaceState(
             area: SurfaceArea.logging,
             kind: SurfaceKind.error,
+            illustrationHeight: keyboardOpen ? 64 : null,
+            minHeight: keyboardOpen ? 0 : null,
             title: tr('logging.feedArea.loadErrorTitle'),
             subtitle: tr('logging.feedArea.loadErrorDescription'),
             action: KalloButton(

@@ -85,7 +85,10 @@ Widget _host(
                     data: MediaQuery.of(
                       context,
                     ).copyWith(disableAnimations: true, viewInsets: viewInsets),
-                    child: Scaffold(body: child),
+                    child: Scaffold(
+                      resizeToAvoidBottomInset: false,
+                      body: child,
+                    ),
                   ),
             ),
           ),
@@ -316,6 +319,34 @@ void main() {
     );
     await tester.tap(find.text('Tải lại ngày'));
     expect(retries, 1);
+  });
+
+  testWidgets('the keyboard leaves Retry day clear of the composer fade', (
+    tester,
+  ) async {
+    const screen = Size(402, 874);
+    const keyboard = 334.0;
+    const dock = 133.0;
+    size(tester, screen);
+    await tester.pumpWidget(
+      _host(
+        Column(
+          children: [
+            const SizedBox(height: 116),
+            Expanded(child: _feed(_view(error: true), dockHeight: dock)),
+          ],
+        ),
+        viewInsets: const EdgeInsets.only(bottom: keyboard),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final button = find.byType(KalloButton);
+    expect(button.hitTestable(), findsOneWidget);
+    expect(
+      tester.getBottomLeft(button).dy,
+      lessThanOrEqualTo(screen.height - dock - keyboard),
+    );
   });
 
   testWidgets('the illustrated error scrolls to its retry over a keyboard', (
