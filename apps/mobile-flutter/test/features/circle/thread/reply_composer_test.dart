@@ -3,7 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_thread_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/thread/reply_pill.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
@@ -199,6 +201,45 @@ void main() {
 
       await type(tester, 'Hello!');
       expect(unconfirmed, findsNothing);
+    });
+
+    testWidgets('closing a sending thread still updates the open feed', (
+      tester,
+    ) async {
+      final showThread = ValueNotifier(true);
+      addTearDown(showThread.dispose);
+      final held = Completer<Object?>();
+      answer = (_) => held.future;
+      await pumpCircleScreen(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: showThread,
+          builder:
+              (_, open, _) =>
+                  open
+                      ? const CircleThreadScreen(shareId: 's1')
+                      : const SizedBox(),
+        ),
+        api: api(),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(field),
+        listen: false,
+      );
+      final feed = sharedMealFeedProvider(null);
+      holdProvider(container, feed);
+      await type(tester, 'Hello');
+      await tester.tap(send);
+      await tester.pump();
+      showThread.value = false;
+      await tester.pumpAndSettle();
+      expect(field, findsNothing);
+      held.complete(replyJson(replies.single['replyId'] as String));
+      await tester.pumpAndSettle();
+      final post = container.read(feed).requireValue.entries.single;
+      expect(post.repliesTotal, 1);
+      expect(post.replies.single.id, replies.single['replyId']);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('fast double taps send one request', (tester) async {

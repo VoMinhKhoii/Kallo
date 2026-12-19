@@ -226,6 +226,7 @@ void main() {
     testWidgets('only "$chosen" spins while it saves, and it saves once', (
       tester,
     ) async {
+      final semantics = tester.ensureSemantics();
       final api = _SharingServer(_firstMealProfile())..gate = Completer<void>();
       final saves = await _pumpSave(tester, api);
 
@@ -236,6 +237,20 @@ void main() {
 
       expect(_spinnerIn(chosen), findsOneWidget);
       expect(_spinnerIn(other), findsNothing);
+      for (final label in [chosen, other]) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          isSemantics(
+            label: label,
+            value: label == chosen ? 'Loading…' : '',
+            isLiveRegion: label == chosen,
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: false,
+          ),
+        );
+      }
+      semantics.dispose();
 
       await tester.tap(find.text(chosen), warnIfMissed: false);
       await tester.tap(find.text(other), warnIfMissed: false);

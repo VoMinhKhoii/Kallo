@@ -47,7 +47,7 @@ class _ReactionSnapshot {
 /// heart from the thread page of a group post, with the tab still on the
 /// friends feed (a cold deep link, any entry point that is not the tab), would
 /// splice into no feed at all and the reply the user just wrote would vanish.
-List<String?> _aliveFeedScopes(WidgetRef ref, {required String? from}) {
+List<String?> _aliveFeedScopes(ProviderContainer ref, {required String? from}) {
   final selected = ref.read(circleSelectedViewProvider);
   final groupIds =
       ref.read(chatGroupsProvider).valueOrNull?.map((group) => group.id) ??
@@ -58,15 +58,19 @@ List<String?> _aliveFeedScopes(WidgetRef ref, {required String? from}) {
       .toList(growable: false);
 }
 
-Set<String?> _scopeUnion(WidgetRef ref, Iterable<String?> originalScopes) => {
-  ...originalScopes,
-  ..._aliveFeedScopes(ref, from: null),
-};
+Set<String?> _scopeUnion(
+  ProviderContainer ref,
+  Iterable<String?> originalScopes,
+) => {...originalScopes, ..._aliveFeedScopes(ref, from: null)};
 
-SharedMealFeedNotifier _notifier(WidgetRef ref, String? scope) =>
+SharedMealFeedNotifier _notifier(ProviderContainer ref, String? scope) =>
     ref.read(sharedMealFeedProvider(scope).notifier);
 
-_ReactionSnapshot? _reactionSnapshot(WidgetRef ref, String? scope, String id) {
+_ReactionSnapshot? _reactionSnapshot(
+  ProviderContainer ref,
+  String? scope,
+  String id,
+) {
   final entries = ref.read(sharedMealFeedProvider(scope)).valueOrNull?.entries;
   final entry = findShareEntry(entries, id);
   if (entry == null) return null;
@@ -77,10 +81,11 @@ _ReactionSnapshot? _reactionSnapshot(WidgetRef ref, String? scope, String id) {
 }
 
 Future<void> toggleShareReaction(
-  WidgetRef ref,
+  ProviderContainer ref,
   String shareId, {
   String? scope,
 }) async {
+  final userId = ref.read(signedInUserIdProvider);
   final scopes = _aliveFeedScopes(ref, from: scope);
   final snapshots = <String?, _ReactionSnapshot?>{
     for (final scope in scopes) scope: _reactionSnapshot(ref, scope, shareId),
@@ -96,6 +101,7 @@ Future<void> toggleShareReaction(
           'shareId': shareId,
         })
         .timeout(_mutationTimeout);
+    if (ref.read(signedInUserIdProvider) != userId) return;
     final mine = json['reacted'] as bool;
     final count = (json['count'] as num).toInt();
     for (final scope in _scopeUnion(ref, scopes)) {
@@ -110,6 +116,7 @@ Future<void> toggleShareReaction(
     // state the page is already showing.
     ref.invalidate(sharedMealEntryProvider(shareId));
   } catch (_) {
+    if (ref.read(signedInUserIdProvider) != userId) return;
     for (final scope in _scopeUnion(ref, scopes)) {
       if (!ref.exists(sharedMealFeedProvider(scope))) continue;
       final snapshot = snapshots[scope];
@@ -124,7 +131,7 @@ Future<void> toggleShareReaction(
 }
 
 Future<void> createShareReply(
-  WidgetRef ref, {
+  ProviderContainer ref, {
   required String shareId,
   required String body,
   String? replyId,
@@ -152,7 +159,7 @@ Future<void> createShareReply(
   ref.invalidate(sharedMealEntryProvider(shareId));
 }
 
-Future<String?> logSharedMeal(WidgetRef ref, String shareId) async {
+Future<String?> logSharedMeal(ProviderContainer ref, String shareId) async {
   final json = await ref
       .read(apiClientProvider)
       .post<Map<String, dynamic>>('/api/v1/groups/shares/log', {

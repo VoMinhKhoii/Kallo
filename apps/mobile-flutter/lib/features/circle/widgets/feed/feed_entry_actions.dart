@@ -47,24 +47,18 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
   /// for a rebuild to change; two `setState`s per tap rebuilt the whole action
   /// row for no visual difference.
   bool _toggling = false;
-
-  /// Read in `build` — "Log this too" DOES go disabled while it runs, so this
-  /// one owes its rebuilds. The asymmetry with [_toggling] is the point.
   bool _logging = false;
 
-  /// Hearts the post. The heart is never DISABLED while this runs (see the
-  /// button below): this guard is the whole debounce, so a second tap
-  /// mid-request is dropped here rather than by dimming the control.
+  ProviderContainer get _container =>
+      ProviderScope.containerOf(context, listen: false);
+
   Future<void> _toggle() async {
     if (_toggling) return;
-    // After the guard, not before: a tap that is being swallowed should not
-    // buzz as though it landed. The tick is the only instant confirmation the
-    // heart's own state change does not already give.
     HapticFeedback.lightImpact();
     _toggling = true;
     try {
       await toggleShareReaction(
-        ref,
+        _container,
         widget.entry.meal.shareId,
         scope: widget.scope,
       );
@@ -86,7 +80,10 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
     setState(() => _logging = true);
     try {
       if (!await ensureAutoShareChoice(context, ref) || !mounted) return;
-      final loggedAt = await logSharedMeal(ref, widget.entry.meal.shareId);
+      final loggedAt = await logSharedMeal(
+        _container,
+        widget.entry.meal.shareId,
+      );
       if (!mounted) return;
       final day = loggedDayLabel(loggedAt, locale: context.locale.languageCode);
       final message =

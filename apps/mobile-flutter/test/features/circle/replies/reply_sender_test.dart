@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/circle/logic/replies/reply_draft.dart';
 import 'package:kallo_mobile/features/circle/logic/replies/reply_sender.dart';
@@ -54,7 +55,7 @@ void main() {
     late FakeApiClient api;
     late TextEditingController draft;
     late ReplySender sender;
-    late ContainerWidgetRef ref;
+    late ProviderContainer ref;
     var ids = 0;
 
     setUp(() {
@@ -71,7 +72,7 @@ void main() {
         }
         return unexpectedRequest(request);
       });
-      ref = ContainerWidgetRef(makeContainer(api));
+      ref = makeContainer(api);
       draft = TextEditingController();
       sender = ReplySender(draft, newId: () => 'id-${++ids}');
     });

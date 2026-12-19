@@ -53,6 +53,21 @@ void main() {
     );
   });
 
+  test('an omitted choice cannot confirm a withdrawal', () async {
+    final api = FakeApiClient();
+    api.reply = (_) => <String, dynamic>{};
+    api.getReply = (_) => <String, dynamic>{};
+    final c = _container(api);
+    await c.read(profileProvider.future);
+    final notifier = c.read(aiConsentWithdrawalProvider.notifier);
+
+    expect(await notifier.withdraw(), AiConsentWithdrawalResult.unknown);
+    expect(c.read(aiConsentProvider), isFalse);
+    api.getReply = (_) => {'aiProcessingConsentedAt': null};
+    expect(await notifier.verify(), AiConsentWithdrawalResult.off);
+    expect(api.puts, hasLength(1));
+  });
+
   test('a saved withdrawal turns AI off without a read', () async {
     final api =
         FakeApiClient()..reply = (_) => {'aiProcessingConsentedAt': null};

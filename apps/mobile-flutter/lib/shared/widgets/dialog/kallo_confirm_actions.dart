@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart' show tr;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 
@@ -10,12 +11,6 @@ import 'kallo_alert_surface.dart';
 enum KalloConfirmAnswer { confirm, cancel }
 
 /// The confirm dialog's actions: the iOS 26 alert's pills.
-///
-/// **2026-10-28 (user decision): the iOS 26 in-app alert, minus Liquid
-/// Glass**, measured off a real `UIAlertController` on the iOS 26.3 simulator.
-/// It replaces the pre-26 anatomy (hairline-divided text rows) this dialog
-/// took from Instagram's alert on 2026-09-03. What the system does, and so
-/// what this does:
 ///
 /// - A non-destructive answer is a FILLED blue pill with a white label — the
 ///   one filled shape in the alert, so the answer is never in doubt.
@@ -154,6 +149,8 @@ class KalloAlertAction extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: label,
+      value: busy ? tr('common.loading') : null,
+      liveRegion: busy,
       excludeSemantics: !enabled,
       child: AnimatedOpacity(
         opacity: enabled || busy ? 1 : 0.5,

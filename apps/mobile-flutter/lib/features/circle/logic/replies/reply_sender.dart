@@ -33,7 +33,7 @@ class ReplySender extends ChangeNotifier {
   }
 
   Future<ReplyOutcome?> send(
-    WidgetRef ref, {
+    ProviderContainer ref, {
     required String shareId,
     String? scope,
   }) async {

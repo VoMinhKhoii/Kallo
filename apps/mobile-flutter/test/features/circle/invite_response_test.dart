@@ -185,6 +185,22 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a missing invite list is not an empty inbox', (tester) async {
+    final response = <String, dynamic>{};
+    await pumpCircleScreen(
+      tester,
+      const Scaffold(body: MealInvitesSection()),
+      api: FakeApiClient((_) => response),
+    );
+    expect(find.byType(AdjacentRetry), findsOneWidget);
+    expect(find.text(_gone), findsNothing);
+    response['invites'] = [];
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdjacentRetry), findsNothing);
+    expect(find.byType(InviteCard), findsNothing);
+  });
+
   testWidgets('a failed inbox load centres one retry that fetches once', (
     tester,
   ) async {

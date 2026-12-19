@@ -27,7 +27,7 @@ import 'thread_send_button.dart';
 /// grows to four lines with the draft, and a constant would leave the last
 /// reply stuck behind it (same contract as
 /// `features/logging/widgets/composer/composer_dock.dart`).
-class ThreadComposer extends ConsumerStatefulWidget {
+class ThreadComposer extends StatefulWidget {
   const ThreadComposer({
     required this.shareId,
     required this.authorName,
@@ -67,10 +67,10 @@ class ThreadComposer extends ConsumerStatefulWidget {
   final VoidCallback? onPosted;
 
   @override
-  ConsumerState<ThreadComposer> createState() => _ThreadComposerState();
+  State<ThreadComposer> createState() => _ThreadComposerState();
 }
 
-class _ThreadComposerState extends ConsumerState<ThreadComposer> {
+class _ThreadComposerState extends State<ThreadComposer> {
   final _controller = TextEditingController();
   late final _sender = ReplySender(_controller)..addListener(_rebuild);
 
@@ -95,7 +95,7 @@ class _ThreadComposerState extends ConsumerState<ThreadComposer> {
 
   Future<void> _submit() async {
     final outcome = await _sender.send(
-      ref,
+      ProviderScope.containerOf(context, listen: false),
       shareId: widget.shareId,
       scope: widget.scope,
     );
