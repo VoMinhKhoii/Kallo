@@ -49,18 +49,18 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
     <header
       // Drops in with CSS (`animate-header-drop`, globals.css), so it is in
       // the server's HTML rather than waiting for JS to fade it in.
-      // No fill, so the page runs up behind it; the blur keeps the nav
-      // readable over scrolled content. The fill comes back only over the
-      // footer, which in Light is the same ink as the header's type. From
-      // `md` the bar below carries its own blur and fill once scrolled, and
-      // this box stays clear and lets clicks through around it.
+      // No fill at rest, so the hero runs up behind it. Once scrolled it takes
+      // the desktop bar's surface, since blur alone lost the nav over bright
+      // paintings, and the Light footer is the same ink as the header's type.
+      // From `md` the bar below carries its own blur and fill once scrolled,
+      // and this box stays clear and lets clicks through around it.
       ref={headerRef}
       className={cn(
         'fixed top-0 right-0 left-0 z-50 animate-header-drop transition-colors md:pointer-events-none',
         scrolled
           ? 'backdrop-blur-xl md:backdrop-blur-none'
           : standalone && 'backdrop-blur-xl',
-        overFooter && 'bg-kallo-surface/80 md:bg-transparent'
+        (scrolled || overFooter) && 'bg-kallo-surface/80 md:bg-transparent'
       )}
     >
       {/* At rest it matches the section measure below it. On desktop it

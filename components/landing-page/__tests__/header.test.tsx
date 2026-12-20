@@ -33,6 +33,7 @@ function onPricing(userId: string | null) {
 afterEach(() => {
   openDialog.mockReset();
   track.mockReset();
+  window.scrollY = 0;
 });
 
 describe('Header', () => {
@@ -63,6 +64,17 @@ describe('Header', () => {
     expect(screen.queryByRole('button', { name: 'signIn' })).toBeNull();
     await userEvent.setup().click(start);
     expect(openDialog).toHaveBeenCalledWith('sign-in');
+  });
+
+  it('stays clear at rest and takes the surface once scrolled', () => {
+    const { container, unmount } = render(<Header />);
+    expect(container.querySelector('header')).not.toHaveClass(
+      'bg-kallo-surface/80'
+    );
+    unmount();
+    window.scrollY = 200;
+    const scrolled = render(<Header />).container.querySelector('header');
+    expect(scrolled).toHaveClass('bg-kallo-surface/80', 'md:bg-transparent');
   });
 
   it('offers sign in and sign up to a signed-out visitor on /pricing', () => {
