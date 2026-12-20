@@ -89,6 +89,10 @@ it.each([
   ['banh-khot', 'dia-10-cai', 'Bánh khọt', 10],
   ['banh-khot', 'chay', 'Bánh khọt chay', 10],
   ['banh-xeo', 'chay', 'Bánh xèo chay', 1],
+  ['com-tam-suon', 'chi-suon', 'Cơm tấm sườn nướng', 1],
+  ['com-tam-suon', 'nua-com', 'Cơm tấm sườn', 1],
+  ['ca-phe-sua-da', 'quan-coc', 'Cà phê sữa đá', 1],
+  ['ca-phe-sua-da', 'nha-pha', 'Cà phê sữa đá', 1],
   ['com-chien', 'hai-san', 'Cơm chiên hải sản', 1],
   ['com-chien', 'duong-chau', 'Cơm chiên Dương Châu', 1],
   ['suon-xao-chua-ngot', 'com-nha', 'Sườn xào chua ngọt', 5],
@@ -115,6 +119,22 @@ it.each([
   const per100g = Math.round((noodles.kcal * 100) / noodles.grams);
   const answer = page.answers?.find((item) => item.question === question);
   expect(answer?.answer.split('.')[0]).toContain(`${per100g} calo`);
+});
+
+it('scales the frozen lasagna tray to 100 g and half a tray', () => {
+  const page = FOOD_PAGES.lasagna;
+  const tray = page.capture.variants.find(({ key }) => key === 'frozen');
+  assert.isDefined(tray);
+  const grams = tray.ingredients.reduce((sum, part) => sum + part.grams, 0);
+  const kcal = mealKcal(tray);
+  const answer = page.answers?.find(({ question }) =>
+    question.includes(`${grams} g`)
+  )?.answer;
+  expect(answer).toContain(`${kcal} kcal`);
+  expect(answer).toContain(
+    `${Math.round((kcal * 100) / grams)} kcal per 100 g`
+  );
+  expect(answer).toContain(`${Math.round(kcal / 2)} kcal`);
 });
 
 it('compares the macros of the meal prep and halal cart orders', () => {
