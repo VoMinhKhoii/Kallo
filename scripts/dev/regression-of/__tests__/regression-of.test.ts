@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { countRegressions, namedRegressions } from '../regression-of.mjs';
+import {
+  BASELINE,
+  countRegressions,
+  limitFor,
+  namedRegressions,
+} from '../regression-of.mjs';
 
 const body = (section: string) =>
   `## Summary\n\nFixes the thing from #900.\n\n## Regression of\n\n<!-- The PR whose defect this fixes (#123), or "none". -->\n\n${section}\n\n## How to revert\n\nRevert #901.\n`;
@@ -48,6 +53,8 @@ describe('countRegressions', () => {
       windowDays: 14,
       merged: 1,
       count: 1,
+      limit: 0,
+      overLimit: true,
       fixes: [{ number: 11, regressionOf: [10] }],
     });
   });
@@ -82,5 +89,45 @@ describe('countRegressions', () => {
       now
     );
     expect(result.count).toBe(0);
+  });
+
+  const windowWith = (merged: number, fixes: number) => [
+    pr(1, '2026-12-01T00:00:00Z'),
+    ...Array.from({ length: merged }, (_, index) =>
+      pr(100 + index, '2026-12-10T00:00:00Z', index < fixes ? '#1' : 'none')
+    ),
+  ];
+
+  it('stays within the limit at the rate measured when review was loosened', () => {
+    const result = countRegressions(
+      windowWith(BASELINE.merged, BASELINE.count),
+      now
+    );
+    expect(result).toMatchObject({ merged: 67, count: 7, overLimit: false });
+  });
+
+  it('stays within the limit on the last fix chance alone explains', () => {
+    const result = countRegressions(windowWith(73, 12), now);
+    expect(result).toMatchObject({ limit: 12, overLimit: false });
+  });
+
+  it('goes over the limit on the next fix after that', () => {
+    const result = countRegressions(windowWith(73, 13), now);
+    expect(result).toMatchObject({ limit: 12, overLimit: true });
+  });
+
+  it('is not over the limit when nothing merged', () => {
+    expect(countRegressions([], now)).toMatchObject({
+      merged: 0,
+      limit: 0,
+      overLimit: false,
+    });
+  });
+});
+
+describe('limitFor', () => {
+  it('leaves less room in a quiet window', () => {
+    expect(limitFor(20)).toBe(4);
+    expect(limitFor(150)).toBe(23);
   });
 });
