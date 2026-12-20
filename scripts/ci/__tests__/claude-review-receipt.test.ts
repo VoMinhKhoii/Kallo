@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -34,29 +34,33 @@ function postReceipt({
     }
     ${receiptStep}
   `;
-  const run = spawnSync('bash', ['-eo', 'pipefail', '-c', script], {
-    cwd: dir,
-    env: {
-      ...process.env,
-      REPO: 'kallo/kallo',
-      PR: '7',
-      SHA: 'a'.repeat(40),
-      STARTED: '2026-12-21T00:00:00Z',
-      RUN_URL: 'https://example.test/run',
-      OUTCOME: outcome,
-      RESULT: result,
-      INLINE_TAGS: inlineTags,
-    },
-  });
-  expect(run.status, run.stderr.toString()).toBe(0);
-  const read = (name: string) => {
-    try {
-      return readFileSync(join(dir, name), 'utf8');
-    } catch {
-      return '';
-    }
-  };
-  return { receipt: read('posted'), calls: read('calls') };
+  try {
+    const run = spawnSync('bash', ['-eo', 'pipefail', '-c', script], {
+      cwd: dir,
+      env: {
+        ...process.env,
+        REPO: 'kallo/kallo',
+        PR: '7',
+        SHA: 'a'.repeat(40),
+        STARTED: '2026-12-21T00:00:00Z',
+        RUN_URL: 'https://example.test/run',
+        OUTCOME: outcome,
+        RESULT: result,
+        INLINE_TAGS: inlineTags,
+      },
+    });
+    expect(run.status, run.stderr.toString()).toBe(0);
+    const read = (name: string) => {
+      try {
+        return readFileSync(join(dir, name), 'utf8');
+      } catch {
+        return '';
+      }
+    };
+    return { receipt: read('posted'), calls: read('calls') };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 describe('Claude review receipt', () => {
