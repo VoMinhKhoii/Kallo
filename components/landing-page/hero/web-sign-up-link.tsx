@@ -4,9 +4,10 @@ import { ArrowRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuthDialog } from '@/components/auth/auth-provider';
 import { isPlainClick } from '@/lib/core/ui/plain-click';
+import { TEXT_ACTION } from './store-actions';
 
 /**
- * The way in today, under the waitlist: plain text, so the pill stays the
+ * The web app, under the store button: plain text, so the store stays the
  * one button.
  *
  * A real link, so a tap before the page's scripts have arrived still lands on
@@ -25,7 +26,7 @@ export function WebSignUpLink() {
         event.preventDefault();
         openDialog('sign-up');
       }}
-      className="group inline-flex h-14 items-center gap-1.5 whitespace-nowrap rounded-md px-3 font-medium font-sans-display text-base text-kallo-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-text/40"
+      className={TEXT_ACTION}
     >
       <span className="underline-offset-4 group-hover:underline">
         {t('useWeb')}

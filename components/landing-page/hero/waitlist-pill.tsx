@@ -22,7 +22,13 @@ import { cn } from '@/lib/core/ui/cn';
  * `source` says which of the page's two pills it is (hero or the closing
  * section), and keeps their field ids apart.
  */
-export function WaitlistPill({ source }: { source: WaitlistSource }) {
+export function WaitlistPill({
+  source,
+  autoFocus = false,
+}: {
+  source: WaitlistSource;
+  autoFocus?: boolean;
+}) {
   const t = useTranslations('landing.hero.waitlist');
   const locale = useLocale();
   const signup = useWaitlistSignup();
@@ -94,6 +100,8 @@ export function WaitlistPill({ source }: { source: WaitlistSource }) {
           id={fieldId}
           type="email"
           autoComplete="email"
+          // biome-ignore lint/a11y/noAutofocus: the hero mounts this pill only when the visitor asks for the Android waitlist.
+          autoFocus={autoFocus}
           placeholder={t('placeholder')}
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? errorId : undefined}

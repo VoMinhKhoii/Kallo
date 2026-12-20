@@ -14,13 +14,17 @@ import {
 } from './layout';
 import { type TemplateRef, withTemplate } from './ref';
 
-const appLink = (locale: EmailLocale) => `${SITE_URL}/${locale}/logging`;
+type AppRoute = 'logging' | 'circle' | 'dashboard';
+
+const appLink = (locale: EmailLocale, route: AppRoute) =>
+  `${SITE_URL}/${locale}/${route}`;
 
 interface Block {
   heading: string;
   subject: string;
   lines: string[];
   cta: string;
+  route: AppRoute;
   intro?: string;
   note?: string;
   closing?: string;
@@ -29,6 +33,16 @@ interface Block {
 const OPEN_APP: Record<EmailLocale, string> = {
   en: 'Open Kallo',
   vi: 'Mở Kallo',
+};
+
+const OPEN_CIRCLE: Record<EmailLocale, string> = {
+  en: 'Open your Circle',
+  vi: 'Mở Vòng kết nối',
+};
+
+const LOG_MEAL_NOW: Record<EmailLocale, string> = {
+  en: 'Log a meal now',
+  vi: 'Ghi bữa ăn ngay',
 };
 
 const FALLBACK: Record<EmailLocale, string> = {
@@ -42,7 +56,7 @@ function render(
   salutation: string
 ): EmailMessage {
   const { locale } = ref;
-  const url = appLink(locale);
+  const url = appLink(locale, block.route);
   const number = ref.vars.lucky_number;
   const note = block.note;
   const html = renderLayout(
@@ -117,6 +131,7 @@ export function launchWelcomeEmail(
         ...(details ? [details] : []),
       ],
       cta: 'Log your first meal',
+      route: 'logging',
       note: 'Each account has one lucky number. Save this email for future draws.',
     },
     vi: {
@@ -131,6 +146,7 @@ export function launchWelcomeEmail(
         ...(details ? [details] : []),
       ],
       cta: 'Ghi lại bữa ăn đầu tiên',
+      route: 'logging',
       note: 'Mỗi tài khoản chỉ có một số may mắn. Hãy lưu email này để tra cứu khi cần.',
     },
   };
@@ -157,6 +173,7 @@ export function launchPrizeEmail(
         'Your lucky number came up and we checked your comment. We’ve added 30 days of Premium to your account, after any Premium you already have.',
       ],
       cta: OPEN_APP.en,
+      route: 'dashboard',
     },
     vi: {
       subject: 'Bạn đã trúng 30 ngày Kallo Premium',
@@ -165,6 +182,7 @@ export function launchPrizeEmail(
         'Con số may mắn của bạn đã trúng và chúng tôi đã xác nhận bình luận của bạn. Tài khoản của bạn được cộng 30 ngày Premium, tính sau thời gian Premium bạn đang có.',
       ],
       cta: OPEN_APP.vi,
+      route: 'dashboard',
     },
   };
   return render(
@@ -187,7 +205,8 @@ export function missionCompleteEmail(
         lines: [
           'You logged at least 3 meals on each of 2 different days. We’ve added 7 days of Premium to your account.',
         ],
-        cta: OPEN_APP.en,
+        cta: OPEN_CIRCLE.en,
+        route: 'circle',
       },
       vi: {
         subject: 'Hoàn thành nhiệm vụ: thêm 7 ngày Premium',
@@ -195,7 +214,8 @@ export function missionCompleteEmail(
         lines: [
           'Bạn đã ghi ít nhất 3 bữa mỗi ngày trong 2 ngày khác nhau. Chúng tôi đã cộng 7 ngày Premium vào tài khoản của bạn.',
         ],
-        cta: OPEN_APP.vi,
+        cta: OPEN_CIRCLE.vi,
+        route: 'circle',
       },
     },
     invite_friends: {
@@ -205,7 +225,8 @@ export function missionCompleteEmail(
         lines: [
           'Two friends accepted your Circle invites. We’ve added 7 days of Premium to your account. Thanks for bringing friends along.',
         ],
-        cta: OPEN_APP.en,
+        cta: OPEN_CIRCLE.en,
+        route: 'circle',
       },
       vi: {
         subject: 'Bạn nhận được 7 ngày Premium nhờ mời bạn bè',
@@ -213,7 +234,8 @@ export function missionCompleteEmail(
         lines: [
           'Hai người bạn đã chấp nhận lời mời vào Vòng kết nối của bạn. Chúng tôi đã cộng 7 ngày Premium vào tài khoản của bạn. Cảm ơn bạn đã rủ bạn bè cùng dùng Kallo.',
         ],
-        cta: OPEN_APP.vi,
+        cta: OPEN_CIRCLE.vi,
+        route: 'circle',
       },
     },
   };
@@ -222,6 +244,15 @@ export function missionCompleteEmail(
     block[kind][locale],
     salutation
   );
+}
+
+function reminderAction(
+  kind: LaunchMissionKind,
+  locale: EmailLocale
+): Pick<Block, 'cta' | 'route'> {
+  return kind === 'log_meals'
+    ? { cta: LOG_MEAL_NOW[locale], route: 'logging' }
+    : { cta: OPEN_CIRCLE[locale], route: 'circle' };
 }
 
 export function missionReminderEmail(
@@ -248,7 +279,7 @@ export function missionReminderEmail(
           : 'Your Circle invite mission ends soon',
       heading: 'Your mission ends soon',
       lines: [goal[kind].en, `Finish before ${deadline}.`],
-      cta: OPEN_APP.en,
+      ...reminderAction(kind, 'en'),
     },
     vi: {
       subject:
@@ -257,7 +288,7 @@ export function missionReminderEmail(
           : 'Nhiệm vụ mời bạn bè sắp kết thúc',
       heading: 'Nhiệm vụ sắp kết thúc',
       lines: [goal[kind].vi, `Hoàn thành trước ${deadline}.`],
-      cta: OPEN_APP.vi,
+      ...reminderAction(kind, 'vi'),
     },
   };
   return render(

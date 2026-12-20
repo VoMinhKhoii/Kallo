@@ -62,15 +62,23 @@
     "waitlist": {
       "label": "Địa chỉ email",
       "placeholder": "ban@email.com",
-      "submit": "Thông báo khi có bản iOS",
+      "submit": "Báo tôi khi có bản Android",
       "submitting": "Đang gửi…",
       "success": "Kiểm tra hộp thư",
       "successBody": "Chúng tôi vừa gửi bạn một liên kết. Nhấn vào đó để xác nhận — chỉ còn bước đó thôi.",
       "invalidEmail": "Nhập địa chỉ email hợp lệ.",
       "error": "Đã có lỗi xảy ra. Vui lòng thử lại.",
       "rateLimited": "Bạn thử hơi nhiều lần. Vui lòng đợi một lát rồi thử lại.",
-      "privacy": "Một email để xác nhận, một email khi ứng dụng di động ra mắt. Không gì khác."
+      "privacy": "Một email để xác nhận, một email khi ứng dụng Android ra mắt. Không gì khác."
     }
+  },
+  "download": {
+    "appStore": "Tải trên App Store",
+    "androidToggle": "Dùng Android? Vào danh sách chờ",
+    "androidPrimary": "Vào danh sách chờ bản Android",
+    "iphoneLink": "Dùng iPhone? Tải trên App Store",
+    "androidTitle": "Kallo cho Android sắp ra mắt.",
+    "androidBody": "Để lại email, chúng tôi sẽ báo một lần khi ứng dụng Android sẵn sàng. Trong lúc chờ, bạn có thể dùng Kallo ngay trên trình duyệt."
   },
   "understanding": {
     "videoLabel": "Hai lần ghi cùng một bữa sáng đặt cạnh nhau, lần ghi chi tiết có nhiều calo hơn",
@@ -215,8 +223,8 @@
     "linkedin": "LinkedIn"
   },
   "waitlistStatus": {
-    "confirmed": "Bạn đã có tên trong danh sách",
-    "already": "Bạn đã có trong danh sách rồi",
+    "confirmed": "Bạn đã có tên trong danh sách chờ Android",
+    "already": "Bạn đã có tên trong danh sách chờ Android rồi",
     "expired": "Liên kết đã hết hạn",
     "invalid": "Liên kết không hợp lệ"
   },

@@ -6,9 +6,8 @@ import { useScrollSettle } from '@/hooks/landing/use-scroll-settle';
 import { heroStill, landingClip } from '../media/media';
 import { ProductVideo } from '../media/product-video';
 import { HeroHeadline } from './headline';
+import { HeroActions } from './hero-actions';
 import { HeroStill } from './hero-still';
-import { WaitlistPill } from './waitlist-pill';
-import { WebSignUpLink } from './web-sign-up-link';
 
 const rise = (step: number) => ({ '--rise-step': step }) as CSSProperties;
 
@@ -35,12 +34,8 @@ export function PaintedHero() {
         >
           {t('subtitle')}
         </p>
-        <div
-          style={rise(2)}
-          className="mt-8 flex w-full animate-rise flex-col items-center gap-2"
-        >
-          <WaitlistPill source="hero" />
-          <WebSignUpLink />
+        <div style={rise(2)} className="mt-8 w-full animate-rise">
+          <HeroActions />
         </div>
         {/* No `animate-rise` here: the film's opening frame is the page's
             largest paint, and a fade would hold it back a second after the
