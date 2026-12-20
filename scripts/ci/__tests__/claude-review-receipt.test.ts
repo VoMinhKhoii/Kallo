@@ -94,6 +94,16 @@ describe('Claude review receipt', () => {
     expect(calls).toBe('event=REQUEST_CHANGES\n');
   });
 
+  it('says how many problems it left out of a long list', () => {
+    const problems = Array.from({ length: 12 }, (_, i) => `problem ${i + 1}`);
+    const { receipt } = postReceipt({
+      result: JSON.stringify({ posted: 0, problems }),
+    });
+
+    expect(receipt).toContain('- problem 10\n- and 2 more\n');
+    expect(receipt).not.toContain('problem 11');
+  });
+
   it('reports a run that returned no result as failed', () => {
     const { receipt, calls } = postReceipt({ outcome: 'failure', result: '' });
 

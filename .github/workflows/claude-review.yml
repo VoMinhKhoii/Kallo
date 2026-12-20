@@ -189,7 +189,7 @@ jobs:
           blockers=$(printf '%s' "$tags" | grep -c -E '^\[P[01]\]' || true)
           # Claude's own count, from the structured output that --json-schema enforces.
           claimed=$(printf '%s' "$RESULT" | jq -r '.posted // empty' 2>/dev/null || true)
-          problems=$(printf '%s' "$RESULT" | jq -r '(.problems // [])[:10][] | "- " + (gsub("\\s+"; " ") | .[0:300])' 2>/dev/null || true)
+          problems=$(printf '%s' "$RESULT" | jq -r '(.problems // []) as $p | ($p[:10][] | "- " + (gsub("\\s+"; " ") | .[0:300])), ($p[10:] | select(length > 0) | "- and \(length) more")' 2>/dev/null || true)
 
           state=failed
           if [ "$OUTCOME" != "success" ]; then

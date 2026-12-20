@@ -113,8 +113,7 @@ not run again; post that result.
 4. `@claude review` failed, or no receipt after 50 minutes: look at
    `gh run list --workflow claude-review.yml --limit 1`. The comment only counts from an owner,
    member or collaborator. Treat Claude as unable to run in this round. The same goes for an
-   `incomplete` receipt, unless a narrower range in the request would get past what it lists:
-   then ask once more with that range.
+   `incomplete` receipt.
 5. In a round with other reviewers left, go on with them. With none left, use the first that
    runs: Neon, Astra, Claude, skipping the family that wrote the change until last. On the
    low-tier row Neon never stands in, and a local round with no reviewer left goes to 6.
