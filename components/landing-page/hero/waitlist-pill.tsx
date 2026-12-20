@@ -22,13 +22,7 @@ import { cn } from '@/lib/core/ui/cn';
  * `source` says which of the page's two pills it is (hero or the closing
  * section), and keeps their field ids apart.
  */
-export function WaitlistPill({
-  source,
-  autoFocus = false,
-}: {
-  source: WaitlistSource;
-  autoFocus?: boolean;
-}) {
+export function WaitlistPill({ source }: { source: WaitlistSource }) {
   const t = useTranslations('landing.hero.waitlist');
   const locale = useLocale();
   const signup = useWaitlistSignup();
@@ -100,8 +94,6 @@ export function WaitlistPill({
           id={fieldId}
           type="email"
           autoComplete="email"
-          // biome-ignore lint/a11y/noAutofocus: the hero mounts this pill only when the visitor asks for the Android waitlist.
-          autoFocus={autoFocus}
           placeholder={t('placeholder')}
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? errorId : undefined}
@@ -122,25 +114,19 @@ export function WaitlistPill({
         </button>
       </div>
 
-      {errors.email && (
-        <p
-          id={errorId}
-          className="mt-2 font-sans-display text-kallo-danger text-xs"
-        >
-          {errors.email.message}
-        </p>
-      )}
-      {signup.isError && (
-        <p
-          aria-live="polite"
-          className="mt-2 font-sans-display text-kallo-danger text-xs"
-        >
-          {failureMessage}
-        </p>
-      )}
-      <p className="mt-3 font-sans-display text-kallo-text text-xs">
-        {t('privacy')}
-      </p>
+      <div className="mx-auto mt-3 w-fit rounded-xl bg-kallo-surface/85 px-3 py-1.5 font-sans-display text-kallo-text text-xs">
+        {errors.email && (
+          <p id={errorId} className="font-medium text-kallo-danger">
+            {errors.email.message}
+          </p>
+        )}
+        {signup.isError && (
+          <p aria-live="polite" className="font-medium text-kallo-danger">
+            {failureMessage}
+          </p>
+        )}
+        <p>{t('privacy')}</p>
+      </div>
     </form>
   );
 }

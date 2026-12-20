@@ -62,21 +62,18 @@
     "waitlist": {
       "label": "Email address",
       "placeholder": "you@email.com",
-      "submit": "Notify me on Android",
+      "submit": "Join the Android waitlist",
       "submitting": "Sending…",
       "success": "Check your inbox",
       "successBody": "We sent you a link. Tap it to confirm — that's the only thing left to do.",
       "invalidEmail": "Enter a valid email address.",
       "error": "Something went wrong. Please try again.",
       "rateLimited": "Too many tries. Please wait a moment and try again.",
-      "privacy": "One email to confirm, one when the Android app is out. Nothing else."
+      "privacy": "Confirm your email to hear when Kallo launches on Android."
     }
   },
   "download": {
     "appStore": "Download on the App Store",
-    "androidToggle": "On Android? Join the waitlist",
-    "androidPrimary": "Join the Android waitlist",
-    "iphoneLink": "On iPhone? Get it on the App Store",
     "androidTitle": "Kallo for Android is on the way.",
     "androidBody": "Leave your email and we'll write once, when the Android app is ready. Until then, Kallo works in your browser."
   },

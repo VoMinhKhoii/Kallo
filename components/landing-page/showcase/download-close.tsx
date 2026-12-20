@@ -1,9 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AppStoreButton } from '../hero/app-store-button';
+import { DownloadActions } from '../hero/download-actions';
 import { WaitlistPill } from '../hero/waitlist-pill';
-import { WebSignUpLink } from '../hero/web-sign-up-link';
 import { SectionTitle } from '../section-text/section-title';
 
 export function DownloadClose() {
@@ -16,9 +15,8 @@ export function DownloadClose() {
       className="px-6 py-24 text-center sm:px-12 md:py-44 lg:px-20"
     >
       <SectionTitle id="landing-close" lead={t('line')} rest={t('sub')} />
-      <div className="mt-10 flex flex-col items-center gap-3">
-        <AppStoreButton placement="close" />
-        <WebSignUpLink />
+      <div className="mt-10">
+        <DownloadActions placement="close" />
       </div>
       <div
         id="android-waitlist"

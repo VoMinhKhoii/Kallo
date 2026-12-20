@@ -4,12 +4,8 @@ import { ArrowRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuthDialog } from '@/components/auth/auth-provider';
 import { isPlainClick } from '@/lib/core/ui/plain-click';
-import { TEXT_ACTION } from './store-actions';
 
 /**
- * The web app, under the store button: plain text, so the store stays the
- * one button.
- *
  * A real link, so a tap before the page's scripts have arrived still lands on
  * sign-up (`?auth=sign-up` opens the dialog). Once hydrated it opens in place.
  */
@@ -26,11 +22,9 @@ export function WebSignUpLink() {
         event.preventDefault();
         openDialog('sign-up');
       }}
-      className={TEXT_ACTION}
+      className="group inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-kallo-text/20 bg-card px-3 font-medium font-sans-display text-kallo-text text-sm shadow-sm transition-colors hover:bg-kallo-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-text focus-visible:ring-offset-2 sm:h-13 sm:px-5 sm:text-base"
     >
-      <span className="underline-offset-4 group-hover:underline">
-        {t('useWeb')}
-      </span>
+      {t('useWeb')}
       <ArrowRight
         aria-hidden="true"
         className="size-4 transition-transform group-hover:translate-x-1"
