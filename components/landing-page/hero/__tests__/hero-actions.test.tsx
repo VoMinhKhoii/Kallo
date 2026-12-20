@@ -66,6 +66,12 @@ describe.each([
     );
   });
 
+  it('keeps web signup a text link, not a second button', () => {
+    renderActions(placement);
+    const web = screen.getByRole('link', { name: /useWeb/ });
+    expect(web.className).not.toMatch(/(^|\s)(border|bg-|shadow)/);
+  });
+
   it('opens web signup without leaving the landing page', async () => {
     renderActions(placement);
     await userEvent.setup().click(screen.getByRole('link', { name: /useWeb/ }));
