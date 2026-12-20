@@ -96,7 +96,9 @@ export function WaitlistPill({ source }: { source: WaitlistSource }) {
           autoComplete="email"
           placeholder={t('placeholder')}
           aria-invalid={errors.email ? true : undefined}
-          aria-describedby={errors.email ? errorId : undefined}
+          aria-describedby={
+            errors.email || signup.isError ? errorId : undefined
+          }
           disabled={signup.isPending}
           className="min-w-0 flex-1 bg-transparent px-2 py-2 text-base text-kallo-text outline-none placeholder:text-kallo-text-muted disabled:cursor-default sm:px-0 sm:py-0 sm:text-lg"
           {...register('email')}
@@ -114,19 +116,15 @@ export function WaitlistPill({ source }: { source: WaitlistSource }) {
         </button>
       </div>
 
-      <div className="mx-auto mt-3 w-fit rounded-xl bg-kallo-surface/85 px-3 py-1.5 font-sans-display text-kallo-text text-xs">
-        {errors.email && (
-          <p id={errorId} className="font-medium text-kallo-danger">
-            {errors.email.message}
-          </p>
-        )}
-        {signup.isError && (
-          <p aria-live="polite" className="font-medium text-kallo-danger">
-            {failureMessage}
-          </p>
-        )}
-        <p>{t('privacy')}</p>
-      </div>
+      {(errors.email || signup.isError) && (
+        <p
+          id={errorId}
+          aria-live="polite"
+          className="mx-auto mt-3 w-fit rounded-xl bg-kallo-surface/85 px-3 py-1.5 font-medium font-sans-display text-kallo-danger text-xs"
+        >
+          {errors.email?.message ?? failureMessage}
+        </p>
+      )}
     </form>
   );
 }

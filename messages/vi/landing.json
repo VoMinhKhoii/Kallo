@@ -57,7 +57,7 @@
         }
       }
     },
-    "useWeb": "Dùng thử trên web",
+    "useWeb": "Ghi bữa ăn trên web",
     "videoLabel": "Một bữa sáng được gõ vào Kallo bằng lời thường rồi tách thành từng món kèm calo",
     "waitlist": {
       "label": "Địa chỉ email",
@@ -68,14 +68,11 @@
       "successBody": "Chúng tôi vừa gửi bạn một liên kết. Nhấn vào đó để xác nhận — chỉ còn bước đó thôi.",
       "invalidEmail": "Nhập địa chỉ email hợp lệ.",
       "error": "Đã có lỗi xảy ra. Vui lòng thử lại.",
-      "rateLimited": "Bạn thử hơi nhiều lần. Vui lòng đợi một lát rồi thử lại.",
-      "privacy": "Xác nhận email để nhận tin khi Kallo ra mắt trên Android."
+      "rateLimited": "Bạn thử hơi nhiều lần. Vui lòng đợi một lát rồi thử lại."
     }
   },
   "download": {
-    "appStore": "Tải trên App Store",
-    "androidTitle": "Kallo cho Android sắp ra mắt.",
-    "androidBody": "Để lại email, chúng tôi sẽ báo một lần khi ứng dụng Android sẵn sàng. Trong lúc chờ, bạn có thể dùng Kallo ngay trên trình duyệt."
+    "appStore": "Tải trên App Store"
   },
   "understanding": {
     "videoLabel": "Hai lần ghi cùng một bữa sáng đặt cạnh nhau, lần ghi chi tiết có nhiều calo hơn",

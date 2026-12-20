@@ -5,8 +5,8 @@ import { type CSSProperties, useRef } from 'react';
 import { useScrollSettle } from '@/hooks/landing/use-scroll-settle';
 import { heroStill, landingClip } from '../media/media';
 import { ProductVideo } from '../media/product-video';
+import { DownloadActions } from './download-actions';
 import { HeroHeadline } from './headline';
-import { HeroActions } from './hero-actions';
 import { HeroStill } from './hero-still';
 
 const rise = (step: number) => ({ '--rise-step': step }) as CSSProperties;
@@ -35,7 +35,7 @@ export function PaintedHero() {
           {t('subtitle')}
         </p>
         <div style={rise(2)} className="mt-8 w-full animate-rise">
-          <HeroActions />
+          <DownloadActions placement="hero" />
         </div>
         {/* No `animate-rise` here: the film's opening frame is the page's
             largest paint, and a fade would hold it back a second after the

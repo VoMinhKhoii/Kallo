@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DownloadClose } from '@/components/landing-page/showcase/download-close';
-import { HeroActions } from '../hero-actions';
+import { DownloadActions } from '../download-actions';
 
 const track = vi.fn();
 const openDialog = vi.fn();
@@ -21,9 +21,16 @@ function renderActions(placement: 'hero' | 'close') {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return render(placement === 'hero' ? <HeroActions /> : <DownloadClose />, {
-    wrapper,
-  });
+  return render(
+    placement === 'hero' ? (
+      <DownloadActions placement="hero" />
+    ) : (
+      <DownloadClose />
+    ),
+    {
+      wrapper,
+    }
+  );
 }
 
 afterEach(() => {
@@ -44,6 +51,13 @@ describe.each([
     const field = screen.getByRole('textbox');
     expect(field).toBeVisible();
     expect(field).not.toHaveFocus();
+    expect(field).toHaveAttribute(
+      'id',
+      placement === 'hero' ? 'hero-waitlist-email' : 'cta-waitlist-email'
+    );
+    expect(screen.queryByText('privacy')).not.toBeInTheDocument();
+    expect(screen.queryByText('androidTitle')).not.toBeInTheDocument();
+    expect(screen.queryByText('androidBody')).not.toBeInTheDocument();
     expect(field).toHaveAttribute('type', 'email');
     expect(screen.getByRole('button', { name: /submit/ })).toBeVisible();
     expect(screen.getByRole('link', { name: /useWeb/ })).toHaveAttribute(

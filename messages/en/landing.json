@@ -57,7 +57,7 @@
         }
       }
     },
-    "useWeb": "Try it on the web",
+    "useWeb": "Log meals on the web",
     "videoLabel": "A breakfast typed into Kallo in plain words and split into foods with their calories",
     "waitlist": {
       "label": "Email address",
@@ -68,14 +68,11 @@
       "successBody": "We sent you a link. Tap it to confirm — that's the only thing left to do.",
       "invalidEmail": "Enter a valid email address.",
       "error": "Something went wrong. Please try again.",
-      "rateLimited": "Too many tries. Please wait a moment and try again.",
-      "privacy": "Confirm your email to hear when Kallo launches on Android."
+      "rateLimited": "Too many tries. Please wait a moment and try again."
     }
   },
   "download": {
-    "appStore": "Download on the App Store",
-    "androidTitle": "Kallo for Android is on the way.",
-    "androidBody": "Leave your email and we'll write once, when the Android app is ready. Until then, Kallo works in your browser."
+    "appStore": "Download on the App Store"
   },
   "understanding": {
     "videoLabel": "Two logs of the same breakfast side by side, the detailed one with more calories",
