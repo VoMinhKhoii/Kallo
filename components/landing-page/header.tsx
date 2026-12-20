@@ -10,6 +10,7 @@ import { useHeaderScrolled } from '@/hooks/landing/use-header-scrolled';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/core/ui/cn';
 import { AUTH_CTAS_LIVE } from './cta-hold';
+import { AppStoreBadge } from './hero/app-store-badge';
 import { LocaleSwitcher } from './locale-switcher';
 import { useSignedInVisitor } from './pricing/checkout/request-context';
 import { scrollToAnchorId } from './scroll-to-anchor';
@@ -36,6 +37,7 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
   const overFooter = useHeaderOverFooter(headerRef);
   const scrolled = useHeaderScrolled();
   const signedIn = useSignedInVisitor();
+  const appFirst = !standalone && !signedIn;
 
   const scrollToAnchor =
     (id: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -66,6 +68,7 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
       <div
         className={cn(
           'mx-auto flex max-w-[86rem] items-center justify-between px-6 py-5 motion-reduce:transition-none sm:px-12 md:pointer-events-auto md:border md:border-transparent md:transition-[max-width,margin,padding,border-radius,border-color,background-color,box-shadow] md:duration-300 md:ease-out',
+          appFirst && 'max-sm:flex-wrap max-sm:gap-y-3 max-sm:py-3',
           scrolled
             ? 'md:mt-3 md:max-w-[min(60rem,calc(100%-2rem))] md:rounded-2xl md:border-kallo-text/10 md:bg-kallo-surface/80 md:px-5 md:py-2 md:shadow-lg md:backdrop-blur-xl'
             : 'lg:px-20'
@@ -107,12 +110,17 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
         </nav>
 
         {/* CTA Buttons */}
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div
+          className={cn(
+            'flex items-center gap-2 sm:gap-4',
+            appFirst && 'max-sm:contents'
+          )}
+        >
           <div className="flex items-center gap-1">
             <ThemeSwitcher />
             <LocaleSwitcher />
           </div>
-          {!signedIn && (
+          {!signedIn && standalone && (
             <>
               <Button
                 variant="landing-ghost"
@@ -143,6 +151,19 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
                 </span>
               </Button>
             </>
+          )}
+          {appFirst && (
+            <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end sm:gap-4">
+              <Button
+                variant="landing-ghost"
+                className="whitespace-nowrap font-sans-display"
+                disabled={!AUTH_CTAS_LIVE}
+                onClick={() => openDialog('sign-in')}
+              >
+                {t('startHere')}
+              </Button>
+              <AppStoreBadge placement="header" className="h-10" />
+            </div>
           )}
         </div>
       </div>

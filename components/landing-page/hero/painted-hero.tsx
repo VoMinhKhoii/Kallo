@@ -24,7 +24,7 @@ export function PaintedHero() {
 
   return (
     <section aria-labelledby="landing-headline" className="relative">
-      <div className="mx-auto flex max-w-[86rem] flex-col items-center px-6 pt-32 text-center sm:px-12 sm:pt-36 lg:px-20">
+      <div className="mx-auto flex max-w-[86rem] flex-col items-center px-6 pt-36 text-center sm:px-12 lg:px-20">
         <div className="animate-rise" style={rise(0)}>
           <HeroHeadline ink="text-kallo-text" />
         </div>

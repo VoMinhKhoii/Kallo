@@ -1,10 +1,16 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../header';
 import { PricingRequestContext } from '../pricing/checkout/request-context';
 
+const openDialog = vi.fn();
+const track = vi.fn();
 vi.mock('@/components/auth/auth-provider', () => ({
-  useAuthDialog: () => ({ openDialog: vi.fn() }),
+  useAuthDialog: () => ({ openDialog }),
+}));
+vi.mock('@/lib/infra/telemetry/analytics/track', () => ({
+  track: (...args: unknown[]) => track(...args),
 }));
 vi.mock('../locale-switcher', () => ({ LocaleSwitcher: () => null }));
 vi.mock('../theme-switcher', () => ({ ThemeSwitcher: () => null }));
@@ -24,16 +30,46 @@ function onPricing(userId: string | null) {
   );
 }
 
+afterEach(() => {
+  openDialog.mockReset();
+  track.mockReset();
+});
+
 describe('Header', () => {
-  it('offers sign in and sign up on the landing page', () => {
+  it('leads with the App Store badge on the landing page', async () => {
     render(<Header />);
-    expect(screen.getByRole('button', { name: 'signIn' })).toBeInTheDocument();
-    expect(screen.getByText('getStarted')).toBeInTheDocument();
+    const store = screen.getByRole('link', { name: 'appStore' });
+    expect(store).toHaveAttribute(
+      'href',
+      'https://apps.apple.com/app/id6775761392'
+    );
+    expect(screen.getByRole('img', { name: 'appStore' })).toHaveAttribute(
+      'src',
+      '/landing/app-store-en.svg'
+    );
+    expect(screen.queryByText('getStarted')).toBeNull();
+    expect(screen.queryByText('getStartedShort')).toBeNull();
+    store.addEventListener('click', (event) => event.preventDefault());
+    await userEvent.setup().click(store);
+    expect(track).toHaveBeenCalledWith('app_store_clicked', {
+      placement: 'header',
+    });
+  });
+
+  it('keeps sign in on every width behind the start here label', async () => {
+    render(<Header />);
+    const start = screen.getByRole('button', { name: 'startHere' });
+    expect(start.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(screen.queryByRole('button', { name: 'signIn' })).toBeNull();
+    await userEvent.setup().click(start);
+    expect(openDialog).toHaveBeenCalledWith('sign-in');
   });
 
   it('offers sign in and sign up to a signed-out visitor on /pricing', () => {
     onPricing(null);
     expect(screen.getByRole('button', { name: 'signIn' })).toBeInTheDocument();
+    expect(screen.getByText('getStarted')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'appStore' })).toBeNull();
   });
 
   it('drops the sign in and sign up prompts for a signed-in visitor on /pricing', () => {
@@ -41,6 +77,7 @@ describe('Header', () => {
     expect(screen.queryByRole('button', { name: 'signIn' })).toBeNull();
     expect(screen.queryByText('getStarted')).toBeNull();
     expect(screen.queryByText('getStartedShort')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'appStore' })).toBeNull();
     expect(screen.getByText('pricing')).toBeInTheDocument();
   });
 });
