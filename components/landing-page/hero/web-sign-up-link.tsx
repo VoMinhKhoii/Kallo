@@ -22,7 +22,7 @@ export function WebSignUpLink() {
         event.preventDefault();
         openDialog('sign-up');
       }}
-      className="group inline-flex min-h-11 items-center justify-center gap-1.5 rounded-sm font-sans-display font-semibold text-kallo-text text-sm underline decoration-1 underline-offset-4 [text-shadow:0_0_5px_var(--kallo-surface)] hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-text sm:min-h-13 sm:text-base"
+      className="group inline-flex h-11 items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border-[1.5px] border-kallo-text px-3 font-sans-display font-semibold text-kallo-text text-sm [text-shadow:0_0_5px_var(--kallo-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-text focus-visible:ring-offset-2 sm:h-13 sm:gap-1.5 sm:px-5 sm:text-base"
     >
       {t('useWeb')}
       <ArrowRight

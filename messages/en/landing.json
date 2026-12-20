@@ -57,7 +57,7 @@
         }
       }
     },
-    "useWeb": "Log meals on the web",
+    "useWeb": "Start on the web",
     "videoLabel": "A breakfast typed into Kallo in plain words and split into foods with their calories",
     "waitlist": {
       "label": "Email address",
