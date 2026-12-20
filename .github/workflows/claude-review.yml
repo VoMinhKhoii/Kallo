@@ -189,25 +189,25 @@ jobs:
           n=$(printf '%s' "$tags" | grep -c . || true)
           blockers=$(printf '%s' "$tags" | grep -c -E '^\[P[01]\]' || true)
           # Claude's own count, from the structured output that --json-schema enforces.
-          claimed=$(printf '%s' "$RESULT" | jq -r '.posted // empty' 2>/dev/null || true)
-          problems=$(printf '%s' "$RESULT" | jq -r '(.problems // []) as $p | ($p[:10][] | "- " + (gsub("\\s+"; " ") | .[0:300])), ($p[10:] | select(length > 0) | "- and \(length) more")' 2>/dev/null || true)
+          claimed=$(printf '%s' "$RESULT" | jq -r 'select((.problems | type) == "array" and all(.problems[]; type == "string")) | .posted // empty' 2>/dev/null || true)
+          problems=$(printf '%s' "$RESULT" | jq -r '.problems as $p | ($p[:10][] | "- " + (gsub("\\s+"; " ") | .[0:300])), ($p[10:] | select(length > 0) | "- and \(length) more")' 2>/dev/null || true)
 
-          state=failed
+          state=failed detail=
           if [ "$OUTCOME" != "success" ]; then
             verdict="Claude Review: failed ($OUTCOME). No review on this commit. [Run log]($RUN_URL)"
           elif [ -z "$claimed" ]; then
-            verdict="Claude Review: failed (no count returned). No review on this commit. [Run log]($RUN_URL)"
+            verdict="Claude Review: failed (no result returned). No review on this commit. [Run log]($RUN_URL)"
           elif [ "$claimed" != "$n" ]; then
             verdict="Claude Review: failed (Claude reported $claimed findings, $n inline comments were posted). [Run log]($RUN_URL)"
           elif [ -n "$problems" ]; then
             verdict="Claude Review: incomplete, $n findings (inline)"; state=incomplete
+            detail=$'\nClaude could not read the whole change:\n'"$problems"$'\n'
           elif [ "$n" = "0" ]; then
             verdict="Claude Review: No major issues found"; state=clean
           else
             verdict="Claude Review: $n findings (inline)"; state=findings
           fi
-          printf '<!-- claude-review-receipt:v1 -->\n**Reviewed commit:** %s\n\n%s\n' "$SHA" "$verdict" > receipt.md
-          [ "$state" = incomplete ] && printf '\nClaude could not read the whole change:\n%s\n' "$problems" >> receipt.md
+          printf '<!-- claude-review-receipt:v1 -->\n**Reviewed commit:** %s\n\n%s\n%s' "$SHA" "$verdict" "$detail" > receipt.md
           gh pr comment "$PR" --repo "$REPO" --body-file receipt.md
 
           # Show the verdict in the PR's Reviewers box, pinned to the reviewed commit.

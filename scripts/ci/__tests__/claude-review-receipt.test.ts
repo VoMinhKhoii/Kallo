@@ -25,6 +25,7 @@ function postReceipt({
   const script = `
     gh() {
       case "$*" in
+        "pr comment"*) cp "\${@: -1}" posted ;;
         *"/comments --paginate"*) printf '%s' "$INLINE_TAGS" ;;
         *"/reviews --paginate"*) echo 41 ;;
         *"/dismissals"*) echo dismissed >> calls ;;
@@ -55,7 +56,7 @@ function postReceipt({
       return '';
     }
   };
-  return { receipt: read('receipt.md'), calls: read('calls') };
+  return { receipt: read('posted'), calls: read('calls') };
 }
 
 describe('Claude review receipt', () => {
@@ -108,6 +109,13 @@ describe('Claude review receipt', () => {
     const { receipt, calls } = postReceipt({ outcome: 'failure', result: '' });
 
     expect(receipt).toContain('Claude Review: failed (failure)');
+    expect(calls).toBe('');
+  });
+
+  it('reports a result without a list of problems as failed', () => {
+    const { receipt, calls } = postReceipt({ result: '{"posted":0}' });
+
+    expect(receipt).toContain('Claude Review: failed (no result returned)');
     expect(calls).toBe('');
   });
 
