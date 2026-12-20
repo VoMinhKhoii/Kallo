@@ -9,7 +9,9 @@
 # (haiku file scan, sonnet summary, 4 parallel reviewers, a validation agent per
 # finding). Changes from the plugin: no "should we stop" step (drafts, small PRs and
 # repeat rounds are reviewed, since a person asked), AGENTS.md is read along with
-# CLAUDE.md, findings are tagged [P0]..[P3], and the workflow posts the summary.
+# CLAUDE.md, findings are tagged [P0]..[P3], the workflow posts the summary, the
+# agents run in the foreground (the run ends at the structured output, so a background
+# agent's report is lost), and Claude lists what it could not read.
 #
 # Usage comes from a Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, made with
 # `claude setup-token`), not API credits. The main session runs Opus 5.5 at high
