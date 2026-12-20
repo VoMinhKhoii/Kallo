@@ -27,6 +27,9 @@ abstract final class OnboardingKeys {
   static const List<Object?> profile = ['onboarding', 'profile'];
 }
 
+Future<Map<String, dynamic>?> readStoredProfile(ApiClient api) =>
+    api.get<Map<String, dynamic>?>('/api/v1/onboarding/profile');
+
 /// Loads the user's profile row (or `null` if onboarding never ran). Shares the
 /// `['onboarding','profile']` cache concept with the dashboard/logging screens.
 ///
@@ -46,9 +49,7 @@ final profileProvider = FutureProvider<ProfileRow?>((ref) {
 
   final api = ref.read(apiClientProvider);
   return runWithRetry(() async {
-    final json = await api.get<Map<String, dynamic>?>(
-      '/api/v1/onboarding/profile',
-    );
+    final json = await readStoredProfile(api);
     return json == null ? null : ProfileRow.fromJson(json);
   });
 });
@@ -77,7 +78,10 @@ final onboardingResumeProvider = Provider<bool>((ref) {
 /// onboarding. The router ANDs `!dismissed` into its force predicate so it
 /// doesn't immediately re-route them back (the sidebar dialog still resumes).
 /// Resets on app restart — a first-session user gets one nudge per cold start.
-final onboardingForceDismissedProvider = StateProvider<bool>((_) => false);
+final onboardingForceDismissedProvider = StateProvider<bool>((ref) {
+  ref.watch(signedInUserIdProvider);
+  return false;
+});
 
 /// The 1-based step the wizard should open on (`getOnboardingResumeStep`).
 final onboardingResumeStepProvider = Provider<int>((ref) {

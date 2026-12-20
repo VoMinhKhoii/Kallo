@@ -25,20 +25,16 @@ class FirstRunFinishController {
 
   final Ref _ref;
 
-  /// Flush, warm, decide.
-  ///
-  /// Returns the freshly-computed daily calorie target for the count-up (`null`
-  /// when there is none to show) and the route the first run ends on.
-  ///
-  /// THROWS only when the flush failed — the draft is then still on disk (see
+  /// THROWS when the flush failed — the draft is then still on disk (see
   /// [OnboardingDraftNotifier.flush]) and the caller must stop and offer a
   /// retry, because walking on would drop the user into an app that has none of
-  /// their answers. Everything after the flush is best-effort.
-  Future<({int? target, String next})> finish() async {
-    // The signed-out wizard posted nothing — this is where the answers reach
-    // the server. A signed-in run has no draft and this returns immediately.
-    await _ref.read(onboardingDraftProvider.notifier).flush();
+  /// their answers.
+  Future<void> saveAnswers() =>
+      _ref.read(onboardingDraftProvider.notifier).flush();
 
+  /// Returns the freshly-computed daily calorie target for the count-up (`null`
+  /// when there is none to show) and the route the first run ends on.
+  Future<({int? target, String next})> finish() async {
     // Drop any stale instances so the dashboard/logging targets refetch fresh
     // (the per-screen saves only refreshed the profile).
     refreshProfileReaders(_ref);

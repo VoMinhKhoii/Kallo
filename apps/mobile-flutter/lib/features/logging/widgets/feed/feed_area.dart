@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/widgets/toast/top_toast.dart';
+import '../../../../models/http/access_loss.dart';
 import '../../../../models/logging/relog.dart';
 import '../../data/logging_models.dart';
 import '../../data/logging_providers.dart';
@@ -10,6 +11,7 @@ import '../../data/logging_ui_state.dart';
 import '../../data/stream_analysis_controller.dart';
 import '../../logic/composer/feed_sheets.dart';
 import '../../logic/feed/analysis/analysis_actions.dart';
+import '../../logic/feed/analysis/analysis_attempt.dart';
 import '../../logic/feed/analysis/analysis_run.dart';
 import '../../logic/feed/cheat_actions.dart';
 import '../../logic/feed/confirm_actions.dart';
@@ -19,6 +21,7 @@ import '../../logic/feed/view_state.dart';
 import '../../logic/meal_log_mode.dart';
 import '../../logic/relog/composer_submit.dart';
 import '../../logic/relog/relog_picker_controller.dart';
+import '../composer/consent_kept_note.dart';
 import '../composer/feed_composer.dart';
 import '../composer/meal_input.dart';
 import '../relog/mention_text_controller.dart';
@@ -165,6 +168,15 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
   void _showActionError() =>
       _rebuild(() => _errorText = 'errors.internal'.tr());
 
+  Widget? _consentNote(AnalysisAttempt? kept) =>
+      kept == null || kept.request.loggedDate != widget.date
+          ? null
+          : ConsentKeptNote(
+            attempt: kept,
+            composer: _textController,
+            onReview: _analysis.reviewConsent,
+          );
+
   @override
   Widget build(BuildContext context) {
     final profile = widget.profile;
@@ -191,6 +203,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       day: dayAsync.valueOrNull,
       dayIsLoading: dayAsync.isLoading,
       dayHasError: dayAsync.hasError,
+      dayAccessLost: dayAsync.hasError && isAccessLoss(dayAsync.error),
       stream: stream,
       profile: profile,
       date: widget.date,
@@ -214,10 +227,6 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       date: widget.date,
       onHoldRemoval: (id) => _rebuild(() => _pendingRemovalIds.add(id)),
       onReleaseRemoval: (id) => _rebuild(() => _pendingRemovalIds.remove(id)),
-      onRemovalFailed: (id) {
-        _pendingRemovalIds.remove(id);
-        _showActionError();
-      },
     );
 
     final cheatActions = FeedCheatActions(
@@ -268,6 +277,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
         view: view,
         calorieTarget: profile.calorieTarget,
         errorText: _errorText,
+        consentNote: _consentNote(ref.watch(consentKeptNoteProvider)),
         mode: mode,
         cheatIntensity: cheatIntensity,
         userId: profile.userId,

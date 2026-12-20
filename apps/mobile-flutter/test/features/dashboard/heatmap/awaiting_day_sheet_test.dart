@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ import 'package:kallo_mobile/features/dashboard/widgets/heatmap/heatmap_grid_pai
 import 'package:kallo_mobile/features/logging/data/handoff_slots.dart';
 import 'package:kallo_mobile/models/profile/heatmap.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:kallo_mobile/shared/widgets/feedback/adjacent_retry.dart';
 
 import '../../../l10n_test_loader.dart';
 
@@ -81,6 +83,7 @@ Widget _app({
   ApiClient? api,
   void Function()? onHeatmapBuild,
   List<PersistedMeal>? meals,
+  Future<void> Function()? beforeDay,
   bool withRouter = false,
 }) => ProviderScope(
   overrides: [
@@ -99,8 +102,9 @@ Widget _app({
       (ref, args) => Future.error(StateError('no bundle in this test')),
     ),
     // The server answers newest first.
-    dashboardDayProvider.overrideWith(
-      (ref, args) async => LoggingDayData(
+    dashboardDayProvider.overrideWith((ref, args) async {
+      await beforeDay?.call();
+      return LoggingDayData(
         persistedMeals:
             meals ??
             [
@@ -121,8 +125,8 @@ Widget _app({
                 fat: 4.4,
               ),
             ],
-      ),
-    ),
+      );
+    }),
   ],
   child: EasyLocalization(
     supportedLocales: const [Locale('en')],
@@ -287,6 +291,50 @@ void main() {
       tester.getTopLeft(find.text('Meal 0')).dy,
       greaterThan(tester.getTopLeft(find.text('Total')).dy),
     );
+  });
+
+  testWidgets('a failed day retries only its meals, keeping the sheet', (
+    tester,
+  ) async {
+    var dayReads = 0;
+    var heatmapBuilds = 0;
+    Completer<void>? gate;
+    await tester.pumpWidget(
+      _app(
+        onHeatmapBuild: () => heatmapBuilds++,
+        beforeDay: () async {
+          dayReads++;
+          await gate?.future;
+          if (dayReads == 1) throw StateError('offline');
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tapCell(tester, 1, 1);
+
+    final error = find.textContaining('Couldn’t load this day’s meals.');
+    expect(error, findsOneWidget);
+    expect(find.text("That's everything I ate"), findsOneWidget);
+    final reads = heatmapBuilds;
+
+    gate = Completer<void>();
+    await tester.ensureVisible(find.text('Try again'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    expect(error, findsOneWidget);
+    expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+    expect(find.text('Add a missed meal'), findsOneWidget);
+    await tester.tap(find.byType(AdjacentRetry));
+    await tester.pump();
+    expect(dayReads, 2);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+    expect(find.text('Phở bò'), findsOneWidget);
+    expect(find.text('Tuesday, October 20'), findsOneWidget);
+    expect(heatmapBuilds, reads);
   });
 
   testWidgets('cancelling the ask marks nothing', (tester) async {

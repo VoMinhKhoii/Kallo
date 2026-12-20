@@ -116,7 +116,7 @@ void main() {
   }
 
   testWidgets(
-    'a rate limit shows the specific reason and preserves the draft',
+    'a rate limit shows the specific reason and keeps the note on its card',
     (tester) async {
       await pumpFeed(tester);
       await tester.enterText(find.byType(TextField), 'phở bò');
@@ -131,9 +131,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(reason), findsOneWidget);
+      expect(find.text(reason), findsWidgets);
+      expect(find.text('phở bò'), findsOneWidget);
+      expect(container.read(composerDraftProvider).text, isEmpty);
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      expect(api.sent, hasLength(2));
+      expect(api.sent.last.toJson(), api.sent.first.toJson());
+      await tester.tap(find.byIcon(LucideIcons.square300));
+      await tester.pumpAndSettle();
       expect(container.read(composerDraftProvider).text, 'phở bò');
-      expect(find.byIcon(LucideIcons.refreshCw300), findsOneWidget);
     },
   );
 
@@ -188,8 +195,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('internal timeout'), findsNothing);
-    expect(find.textContaining("We couldn't read this one"), findsOneWidget);
-    await tester.tap(find.byIcon(LucideIcons.refreshCw300));
+    expect(find.text('Couldn’t analyze this meal.'), findsWidgets);
+    await tester.tap(find.text('Try again'));
     await tester.pump();
     expect(api.sent, hasLength(2));
     expect(api.sent.last.toJson(), api.sent.first.toJson());
@@ -197,7 +204,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(composer.text, text);
     expect(composer.entries.single.ref, pick);
-    expect(find.byIcon(LucideIcons.refreshCw300), findsNothing);
+    expect(find.text('Try again'), findsNothing);
   });
 
   testWidgets('Cancel leaves a newer draft untouched', (tester) async {
@@ -243,12 +250,12 @@ void main() {
         const StreamErrorEvent(code: 'timeout', message: '', retryable: true),
       );
       await tester.pumpAndSettle();
-      expect(find.byIcon(LucideIcons.refreshCw300), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       container.read(owner.notifier).state = 'user-b';
       container.invalidate(streamAnalysisProvider);
       await tester.pumpAndSettle();
       expect(container.read(composerDraftProvider).text, isEmpty);
-      expect(find.byIcon(LucideIcons.refreshCw300), findsNothing);
+      expect(find.text('Try again'), findsNothing);
       expect(find.text('phở bò'), findsNothing);
     },
   );

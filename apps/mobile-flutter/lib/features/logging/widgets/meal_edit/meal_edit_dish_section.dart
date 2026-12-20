@@ -47,7 +47,7 @@ class MealEditDishSection extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  dish.name,
+                  capitalizeFirst(dish.name),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: kSectionHeader(),

@@ -477,7 +477,11 @@ describe('POST /api/analyze-meal', () => {
   describe('limits', () => {
     // Every refusal must keep the exact envelope a pending iOS build parses:
     // a JSON (never SSE) 429 RATE_LIMITED with Retry-After, before any spend.
-    async function expectRefusal(retryAfter: string, message: string) {
+    async function expectRefusal(
+      retryAfter: string,
+      message: string,
+      extra: Record<string, unknown> = {}
+    ) {
       const res = await POST(createRequest(mealRequestBody('Phở bò tái')));
 
       expect(res.status).toBe(429);
@@ -494,6 +498,7 @@ describe('POST /api/analyze-meal', () => {
           // The global next-intl mock echoes the key it was asked for.
           message,
           resolution: expect.any(String),
+          ...extra,
         },
       });
       expect(mockCreateGeminiClient).not.toHaveBeenCalled();
@@ -520,12 +525,14 @@ describe('POST /api/analyze-meal', () => {
       expect(mockConsumeRateLimit).not.toHaveBeenCalled();
     });
 
-    it('answers the 30-a-day cap with its own message', async () => {
+    it('answers the 30-a-day cap with its own message and reason', async () => {
       const { Errors } = await import('@/lib/core/errors/catalog');
       mockAcquireSpendLease.mockRejectedValue(
         Errors.rateLimited(undefined, 45, 'daily_limit')
       );
-      await expectRefusal('45', 'analysisDailyLimit');
+      await expectRefusal('45', 'analysisDailyLimit', {
+        reason: 'daily_limit',
+      });
     });
 
     it('answers a held slot with the still-analyzing message', async () => {
@@ -611,7 +618,9 @@ describe('POST /api/analyze-meal', () => {
 
       expect(res.status).toBe(429);
       expect(res.headers.get('Retry-After')).toBe('900');
-      expect((await res.json()).error.message).toBe('analysisDailyLimit');
+      const { error } = await res.json();
+      expect(error.message).toBe('analysisDailyLimit');
+      expect(error.reason).toBeUndefined();
       expect(mockAcquireSpendLease).not.toHaveBeenCalled();
     });
 

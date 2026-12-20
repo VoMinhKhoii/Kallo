@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useProtectedRead } from '@/hooks/pagination/use-protected-read';
 import type { FriendsThreadFeedPage } from '@/lib/actions/groups/types';
 import {
   fetchFriendsFeedReadMarker,
@@ -17,11 +18,12 @@ import {
 
 export function useFriendsThreadFeed() {
   const queryClient = useQueryClient();
+  const { read, retry } = useProtectedRead(friendsThreadFeedKeys.all);
   return useInfiniteQuery<FriendsThreadFeedPage>({
     queryKey: friendsThreadFeedKeys.all,
     queryFn: async ({ pageParam }) => {
-      const page = await fetchFriendsThreadFeed(
-        pageParam as string | undefined
+      const page = await read(() =>
+        fetchFriendsThreadFeed(pageParam as string | undefined)
       );
       if (pageParam === undefined) {
         queryClient.invalidateQueries({
@@ -30,6 +32,7 @@ export function useFriendsThreadFeed() {
       }
       return page;
     },
+    retry,
     initialPageParam: undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 5 * 60_000,

@@ -10,25 +10,47 @@ import {
   useState,
 } from 'react';
 import { SharingChoiceDialog } from '@/components/privacy/sharing-choice-dialog';
+import type { StoredSharingAnswer } from '@/hooks/settings/use-auto-share-setting';
 import { setAutoShareToCircle } from '@/lib/actions/visibility/sharing-preferences';
 import { getOnboardingProfile } from '@/lib/domain/onboarding/actions';
 import { SharingChoiceContext } from '@/lib/domain/social/shares/sharing-choice';
 
-interface AutoShareSetting {
+interface StoredSharing {
+  userId: string;
   enabled: boolean;
-  setEnabled: (enabled: boolean) => Promise<void>;
+  adopt: (stored: StoredSharingAnswer) => void;
 }
 
-const AutoShareSettingContext = createContext<AutoShareSetting | null>(null);
+const StoredSharingContext = createContext<StoredSharing | null>(null);
 
-export function useAutoShareSetting() {
-  const ctx = useContext(AutoShareSettingContext);
+export function useStoredSharing() {
+  const ctx = useContext(StoredSharingContext);
   if (!ctx) {
     throw new Error(
-      'useAutoShareSetting must be used within SharingChoiceProvider'
+      'useStoredSharing must be used within SharingChoiceProvider'
     );
   }
   return ctx;
+}
+
+async function choiceLanded(userId: string, next: boolean): Promise<boolean> {
+  try {
+    await setAutoShareToCircle(next, userId);
+    return true;
+  } catch (error) {
+    console.error('Failed to save the sharing choice:', error);
+  }
+  try {
+    const profile = await getOnboardingProfile();
+    return (
+      profile?.userId === userId &&
+      !profile.shouldAskAutoShare &&
+      profile.autoShareToCircle === next
+    );
+  } catch (error) {
+    console.error('Failed to read the sharing choice:', error);
+    return false;
+  }
 }
 
 interface PendingChoice {
@@ -120,38 +142,36 @@ export function SharingChoiceProvider({
     const chooser = userRef.current;
     setSaving(next);
     setFailed(false);
-    try {
-      await setAutoShareToCircle(next);
-      if (userRef.current !== chooser) return;
-      needsChoiceRef.current = false;
-      setEnabledState(next);
-      setOpen(false);
-      pendingRef.current?.resolve();
-      pendingRef.current = null;
-    } catch (error) {
-      console.error('Failed to save the sharing choice:', error);
+    const landed = await choiceLanded(chooser, next);
+    writingRef.current = false;
+    setSaving(null);
+    if (userRef.current !== chooser) return;
+    if (!landed) {
       setFailed(true);
-    } finally {
-      writingRef.current = false;
-      setSaving(null);
+      return;
     }
-  };
-
-  const setEnabled = useCallback(async (next: boolean) => {
-    await setAutoShareToCircle(next);
     needsChoiceRef.current = false;
     setEnabledState(next);
+    setOpen(false);
+    pendingRef.current?.resolve();
+    pendingRef.current = null;
+  };
+
+  const adopt = useCallback((stored: StoredSharingAnswer) => {
+    if (stored.userId !== userRef.current) return;
+    if (stored.chosen) needsChoiceRef.current = false;
+    setEnabledState(stored.enabled);
   }, []);
 
   const gate = useMemo(() => ({ ensure }), [ensure]);
-  const setting = useMemo(
-    () => ({ enabled, setEnabled }),
-    [enabled, setEnabled]
+  const stored = useMemo(
+    () => ({ userId, enabled, adopt }),
+    [userId, enabled, adopt]
   );
 
   return (
     <SharingChoiceContext.Provider value={gate}>
-      <AutoShareSettingContext.Provider value={setting}>
+      <StoredSharingContext.Provider value={stored}>
         {children}
         <SharingChoiceDialog
           open={open}
@@ -160,7 +180,7 @@ export function SharingChoiceProvider({
           onChoose={choose}
           onCancel={cancel}
         />
-      </AutoShareSettingContext.Provider>
+      </StoredSharingContext.Provider>
     </SharingChoiceContext.Provider>
   );
 }

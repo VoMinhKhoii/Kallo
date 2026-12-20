@@ -1,10 +1,12 @@
 'use client';
 import { Check, Copy, Pencil, Share } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/core/ui/cn';
+import { type CopyHint, copyHintFor } from './copy-hint';
 
 interface ShareInviteLinkProps {
   handle: string;
@@ -14,7 +16,10 @@ interface ShareInviteLinkProps {
 export function ShareInviteLink({ handle, onEdit }: ShareInviteLinkProps) {
   const t = useTranslations('groups.invite');
   const locale = useLocale();
+  const hintId = useId();
+  const linkRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
+  const [copyHint, setCopyHint] = useState<CopyHint | null>(null);
 
   const copyIcon = copied ? <Check /> : <Copy />;
   const copyLabel = copied ? t('copied') : t('copy');
@@ -27,10 +32,15 @@ export function ShareInviteLink({ handle, onEdit }: ShareInviteLinkProps) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(inviteLink);
+      setCopyHint(null);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error(t('linkCopyError'));
+      setCopied(false);
+      setCopyHint(copyHintFor(window));
+      const field = linkRef.current;
+      field?.focus();
+      field?.setSelectionRange(0, field.value.length);
     }
   };
 
@@ -48,10 +58,12 @@ export function ShareInviteLink({ handle, onEdit }: ShareInviteLinkProps) {
       <p className="font-medium text-kallo-text text-sm">{t('yourLink')}</p>
       <div className="flex items-stretch gap-1.5">
         <Input
+          ref={linkRef}
           readOnly
           value={inviteLink}
           onFocus={(event) => event.currentTarget.select()}
           aria-label={t('yourLink')}
+          aria-describedby={hintId}
           className="h-11 min-w-0 flex-1 truncate rounded-xl border-kallo-border bg-card font-sans-display text-kallo-text text-sm"
         />
 
@@ -78,7 +90,16 @@ export function ShareInviteLink({ handle, onEdit }: ShareInviteLinkProps) {
           </Button>
         )}
       </div>
-      <p className="text-kallo-text-muted text-xs">{t('hint')}</p>
+      <p
+        id={hintId}
+        aria-live="polite"
+        className={cn(
+          'text-xs',
+          copyHint ? 'text-kallo-text' : 'text-kallo-text-muted'
+        )}
+      >
+        {copyHint ? t(copyHint) : t('hint')}
+      </p>
       <Button
         type="button"
         className="mt-1.5 h-11 w-full rounded-xl bg-kallo-btn text-kallo-btn-ink hover:bg-kallo-btn/90"

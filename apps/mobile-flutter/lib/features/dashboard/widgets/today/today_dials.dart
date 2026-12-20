@@ -14,20 +14,26 @@ import '../../../../shared/widgets/gauge/macros/macro_dial_row.dart';
 import '../../logic/dashboard_spacing.dart';
 import '../../logic/today_dial_layout.dart';
 import 'dock_targets.dart';
+import 'unavailable_calorie_dial.dart';
 
 class TodayDials extends StatefulWidget {
   const TodayDials({
     super.key,
-    required this.calories,
-    required this.targets,
-    required this.current,
+    required int this.calories,
+    required DockTargets this.targets,
+    required Map<String, int> this.current,
   });
 
-  final int calories;
-  final DockTargets targets;
+  const TodayDials.unavailable({super.key})
+    : calories = null,
+      targets = null,
+      current = null;
+
+  final int? calories;
+  final DockTargets? targets;
 
   /// Grams eaten, keyed like [MacroDialRow.current].
-  final Map<String, int> current;
+  final Map<String, int>? current;
 
   @override
   State<TodayDials> createState() => _TodayDialsState();
@@ -41,12 +47,15 @@ class _TodayDialsState extends State<TodayDials> {
   @override
   Widget build(BuildContext context) {
     final targets = widget.targets;
-    final calorie = CalorieDial(
-      key: _calorieKey,
-      logged: widget.calories.toDouble(),
-      target: targets.calorieTarget,
-      goal: targets.goal,
-    );
+    final calorie =
+        targets == null
+            ? UnavailableCalorieDial(key: _calorieKey)
+            : CalorieDial(
+              key: _calorieKey,
+              logged: widget.calories!.toDouble(),
+              target: targets.calorieTarget,
+              goal: targets.goal,
+            );
     return LayoutBuilder(
       builder: (context, constraints) {
         final row = todayDialsInOneRow(context, constraints.maxWidth);
@@ -58,11 +67,14 @@ class _TodayDialsState extends State<TodayDials> {
           crossAxisAlignment:
               row ? CrossAxisAlignment.center : CrossAxisAlignment.start,
           current: widget.current,
-          target: {
-            'protein': targets.proteinTargetG.round(),
-            'carbohydrate': targets.carbsTargetG.round(),
-            'fat': targets.fatTargetG.round(),
-          },
+          target:
+              targets == null
+                  ? null
+                  : {
+                    'protein': targets.proteinTargetG.round(),
+                    'carbohydrate': targets.carbsTargetG.round(),
+                    'fat': targets.fatTargetG.round(),
+                  },
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

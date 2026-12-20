@@ -1,6 +1,11 @@
 'use client';
 
-import { createContext, type ReactNode, useContext } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+} from 'react';
 import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
 import { ResponsiveSheet } from '@/components/shared/responsive-sheet';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -20,6 +25,7 @@ export function useScanOnPhone() {
  * has a result to stand beside.
  */
 export function ScanShell({
+  contentRef,
   open,
   title,
   dismissible,
@@ -27,6 +33,7 @@ export function ScanShell({
   onEscape,
   children,
 }: {
+  contentRef?: RefObject<HTMLDivElement | null>;
   open: boolean;
   /** The accessible name of the phone sheet; the dialog's is its header. */
   title: string;
@@ -59,6 +66,8 @@ export function ScanShell({
       }}
     >
       <DialogContent
+        ref={contentRef}
+        data-scan-dialog=""
         aria-describedby={undefined}
         showCloseButton={false}
         // Radix hears Escape on the document before the focused field does,

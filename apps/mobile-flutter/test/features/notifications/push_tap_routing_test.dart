@@ -109,7 +109,7 @@ void main() {
           'objectType': 'invite',
           'objectId': 'inv-1',
         }),
-        const PushDestination(path: '/circle'),
+        const PushDestination(path: '/circle', inviteId: 'inv-1'),
       );
     });
 

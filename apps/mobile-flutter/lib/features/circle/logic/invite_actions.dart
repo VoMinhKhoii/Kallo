@@ -2,19 +2,26 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../models/http/api_error.dart';
 import '../../../models/social/circle.dart';
 import '../../../services/billing/feature_lock.dart';
 import '../../../shared/widgets/dialog/kallo_confirm.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../logging/logic/open_logging_day.dart';
 import '../../privacy/logic/auto_share_gate.dart';
+import '../data/circle_providers.dart' show mealShareInvitesProvider;
 import '../data/invite_mutations.dart';
+import '../data/requested_invite/requested_invite.dart';
+
+enum InviteResponse { accept, dismiss }
+
+enum InviteOutcome { resolved, gone, failed }
 
 /// What a meal-share offer does when you act on it — the side effects, out of
 /// the card that draws it.
 ///
-/// Both return TRUE when the offer is resolved and the card is on its way out,
-/// FALSE when it failed and the card should re-enable itself. Errors are
+/// Both answer resolved or gone when the card is on its way out, and failed
+/// when the card should re-enable itself. Errors are
 /// reported here rather than rethrown, because every caller reports them the
 /// same way and the difference that matters (a 402 goes to the paywall) is a
 /// detail of this layer, not of the widget.
@@ -25,54 +32,83 @@ import '../data/invite_mutations.dart';
 /// Either way this ends on the logging feed at the day the meal belongs to.
 /// The copy carries the SOURCE meal's instant, so that is usually not today,
 /// and a toast alone would point at a day the user is not looking at.
-Future<bool> takeInviteOffer(
+Future<InviteOutcome> takeInviteOffer(
   BuildContext context,
   WidgetRef ref,
   MealShareInvite invite,
 ) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final request = container.read(requestedInviteProvider);
   try {
     if (invite.isCheat) {
       // Nobody can say what I ate from where THEY put the sliders, so this
       // stages their spec for me to adjust — it logs nothing yet.
-      final loggedAt = await stageCheatMealShareInvite(ref, invite.id);
-      if (!context.mounted) return true;
+      final loggedAt = await stageCheatMealShareInvite(container, invite.id);
+      container.read(requestedInviteProvider.notifier).finish(request);
+      if (!context.mounted) return InviteOutcome.resolved;
       goToLoggingDay(context, ref, loggedAt);
-      return true;
+      return InviteOutcome.resolved;
     }
-    if (!await ensureAutoShareChoice(context, ref)) return false;
-    if (!context.mounted) return false;
-    final loggedAt = await acceptMealShareInvite(ref, invite.id);
-    if (!context.mounted) return true;
+    if (!await ensureAutoShareChoice(context, ref)) {
+      return InviteOutcome.failed;
+    }
+    if (!context.mounted) return InviteOutcome.failed;
+    final loggedAt = await acceptMealShareInvite(container, invite.id);
+    container.read(requestedInviteProvider.notifier).finish(request);
+    if (!context.mounted) return InviteOutcome.resolved;
     showTopToast(context, tr('groups.invites.accepted'));
     goToLoggingDay(context, ref, loggedAt);
-    return true;
+    return InviteOutcome.resolved;
   } catch (error) {
-    if (!context.mounted) return false;
+    if (_isGone(error)) {
+      container.invalidate(mealShareInvitesProvider);
+      container.read(requestedInviteProvider.notifier).finish(request);
+      if (context.mounted) _reportGone(context);
+      return InviteOutcome.gone;
+    }
+    if (!context.mounted) return InviteOutcome.failed;
     // Taking a cheat offer is gated (confirming a cheat meal always was), so
     // a 402 belongs at the paywall rather than in a "try again" toast for
     // something that can never succeed.
     if (!handledFeatureLock(context, error)) {
       _reportFailure(context);
     }
-    return false;
+    return InviteOutcome.failed;
   }
 }
 
 /// Decline the offer. Deliberately silent on success — a dismiss says nothing
 /// to the sender and needs to say nothing to the reader either.
-Future<bool> dismissInviteOffer(
+Future<InviteOutcome> dismissInviteOffer(
   BuildContext context,
-  WidgetRef ref,
   String inviteId,
 ) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final request = container.read(requestedInviteProvider);
   try {
-    await dismissMealShareInvite(ref, inviteId);
-    return true;
-  } catch (_) {
+    await dismissMealShareInvite(container, inviteId);
+    container.read(requestedInviteProvider.notifier).finish(request);
+    return InviteOutcome.resolved;
+  } catch (error) {
+    if (_isGone(error)) {
+      container.invalidate(mealShareInvitesProvider);
+      container.read(requestedInviteProvider.notifier).finish(request);
+      if (context.mounted) _reportGone(context);
+      return InviteOutcome.gone;
+    }
     if (context.mounted) _reportFailure(context);
-    return false;
+    return InviteOutcome.failed;
   }
 }
+
+bool _isGone(Object error) =>
+    error is ApiError && error.code == 'NOT_FOUND' && error.status == 404;
+
+void _reportGone(BuildContext context) => showTopToast(
+  context,
+  tr('groups.invites.gone'),
+  variant: TopToastVariant.info,
+);
 
 /// Ask before acting on an offer. Both answers are hard to take back from the
 /// reader's side: accepting writes a meal into their diary (on the day it was

@@ -50,7 +50,6 @@ class SettingsProfileHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(myCircleProfileProvider).valueOrNull;
     final email = ref.watch(currentSessionProvider)?.user.email;
-    final name = profile?.label ?? tr('settings.rows.notSet');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,21 +64,22 @@ class SettingsProfileHeader extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: kSectionHeader(),
-                    ),
-                    if (email != null) ...[
-                      const SizedBox(height: 2),
+                    if (profile != null) ...[
+                      Text(
+                        profile.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: kSectionHeader(),
+                      ),
+                      if (email != null) const SizedBox(height: 2),
+                    ],
+                    if (email != null)
                       Text(
                         email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: dashMeta(),
                       ),
-                    ],
                   ],
                 ),
               ),

@@ -9,11 +9,9 @@ import {
   InviteConfirmDialog,
   type InviteConfirmKind,
 } from '@/components/shared/invite-confirm/invite-confirm-dialog';
+import { useInviteOutcome } from '@/hooks/notifications/use-invite-outcome';
 import { useMarkNotificationRead } from '@/hooks/notifications/use-notification-state';
-import {
-  useAcceptMealShareInvite,
-  useDismissMealShareInvite,
-} from '@/hooks/social/sharing/use-meal-share-invites';
+import { useInviteResponse } from '@/hooks/social/sharing/use-invite-response';
 import { formatElapsed } from '@/lib/core/date/format-elapsed';
 import { cn } from '@/lib/core/ui/cn';
 import type { NotificationItem } from '@/lib/domain/notifications/contracts';
@@ -53,13 +51,15 @@ export function ShareInviteRow({
   const t = useTranslations('activity');
   const locale = useLocale();
   const queryClient = useQueryClient();
-  const accept = useAcceptMealShareInvite();
-  const dismiss = useDismissMealShareInvite();
+  const invites = useTranslations('groups.invites');
   const markRead = useMarkNotificationRead();
 
   const inviteId = item.objectId;
-  const pending = item.invite?.status === 'pending' && inviteId !== null;
-  const busy = accept.isPending || dismiss.isPending;
+  const outcome = useInviteOutcome(inviteId, item.createdAt);
+  const liveStatus = item.invite?.status;
+  const status =
+    liveStatus === 'pending' ? (outcome ?? liveStatus) : liveStatus;
+  const pending = status === 'pending' && inviteId !== null;
   const mode = inviteMode(item);
   const percent = invitePortionPercent(item);
   const [confirming, setConfirming] = useState<InviteConfirmKind | null>(null);
@@ -84,17 +84,16 @@ export function ShareInviteRow({
     });
   };
 
-  // The buttons only ASK — the shared confirm dialog is what acts, the same
-  // one the Circle deck card opens. Busy is guarded by `disabled` on the
-  // buttons and re-checked in `confirm`.
-  const confirm = (kind: InviteConfirmKind) => {
-    if (busy || !inviteId) return;
-    const mutation = kind === 'dismiss' ? dismiss : accept;
-    mutation.mutate(inviteId, {
-      onSuccess: settleActivity,
-      onError: () => toast.error(t('invite.error')),
-    });
-  };
+  const { pending: action, confirm } = useInviteResponse(inviteId, {
+    onAccepted: settleActivity,
+    onDismissed: settleActivity,
+    onGone: () => {
+      toast(invites('gone'));
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    },
+    onError: () => toast.error(t('invite.error')),
+  });
+  const busy = action !== null;
 
   return (
     <div
@@ -131,10 +130,10 @@ export function ShareInviteRow({
               type="button"
               onClick={() => setConfirming('accept')}
               disabled={busy}
-              aria-busy={accept.isPending}
+              aria-busy={action === 'accept'}
               className="inline-flex items-center gap-1.5 rounded-full bg-kallo-text px-4 py-1.5 font-sans-display text-[12px] text-kallo-surface transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
             >
-              {accept.isPending && (
+              {action === 'accept' && (
                 <Loader2 className="size-icon-small animate-spin" />
               )}
               {t('invite.accept')}
@@ -143,14 +142,18 @@ export function ShareInviteRow({
               type="button"
               onClick={() => setConfirming('dismiss')}
               disabled={busy}
-              className="px-2 py-1.5 font-sans-display text-[12px] text-kallo-text-muted transition-colors hover:text-kallo-text disabled:cursor-not-allowed disabled:opacity-55"
+              aria-busy={action === 'dismiss'}
+              className="inline-flex items-center gap-1.5 px-2 py-1.5 font-sans-display text-[12px] text-kallo-text-muted transition-colors hover:text-kallo-text disabled:cursor-not-allowed disabled:opacity-55"
             >
+              {action === 'dismiss' && (
+                <Loader2 className="size-icon-small animate-spin" />
+              )}
               {t('invite.dismiss')}
             </button>
           </div>
         ) : (
           <span className="mt-2 inline-flex rounded-full bg-kallo-hover px-2.5 py-0.5 font-medium font-sans-display text-[11px] text-kallo-text-muted">
-            {t(statusKey(item.invite?.status))}
+            {t(statusKey(status))}
           </span>
         )}
       </div>

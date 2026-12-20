@@ -1,8 +1,20 @@
+import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:kallo_mobile/features/paywall/screens/paywall_screen.dart';
+import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/billing/activation_pending.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/services/billing/purchases_service.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../l10n_test_loader.dart';
 
 class PaywallEntitlementsApi extends ApiClient {
   PaywallEntitlementsApi({
@@ -259,16 +271,176 @@ const lifetimePackage = Package(
 /// a widget test's fake-async zone — a purchase would hang forever on `mark`.
 class FakeActivationPendingStore implements ActivationPendingStore {
   final marked = <String>{};
+  final outcomes = <String, ActivationOutcome>{};
 
   @override
-  Future<void> mark(String userId) async => marked.add(userId);
+  Future<void> mark(String userId) async {
+    marked.add(userId);
+    outcomes.remove(userId);
+  }
 
   @override
-  Future<void> clear(String userId) async => marked.remove(userId);
+  Future<void> clear(String userId) async {
+    marked.remove(userId);
+    outcomes.remove(userId);
+  }
+
+  @override
+  Future<void> recordOutcome(String userId, ActivationOutcome outcome) async {
+    marked.add(userId);
+    outcomes[userId] = outcome;
+  }
+
+  @override
+  Future<ActivationOutcome?> outcome(String userId) async => outcomes[userId];
 
   @override
   Future<bool> isPending(String userId) async => marked.contains(userId);
 
   @override
   Future<void> recordRecoveryAttempt(String userId) async {}
+}
+
+class ScriptedEntitlementsApi extends ApiClient {
+  ScriptedEntitlementsApi({List<Object>? gets, List<Object>? posts})
+    : gets = gets ?? [],
+      posts = posts ?? [];
+
+  final List<Object> gets;
+  final List<Object> posts;
+  Completer<void>? getGate;
+  Completer<void>? postGate;
+  int getCalls = 0;
+  int postCalls = 0;
+
+  @override
+  Future<T> get<T>(String path) async {
+    getCalls += 1;
+    final gate = getGate;
+    if (gate != null) await gate.future;
+    return _answer<T>(gets);
+  }
+
+  @override
+  Future<T> post<T>(String path, [Object? body]) async {
+    postCalls += 1;
+    final gate = postGate;
+    if (gate != null) await gate.future;
+    return _answer<T>(posts);
+  }
+
+  T _answer<T>(List<Object> script) {
+    final next = script.isEmpty ? freeEntitlement() : script.removeAt(0);
+    if (next is Exception) throw next;
+    return next as T;
+  }
+}
+
+ApiError entitlementOutage() =>
+    ApiError('UPSTREAM_UNAVAILABLE', 503, true, 'No entitlement.');
+
+class ScriptedPurchasesService extends PaywallPurchasesService {
+  ScriptedPurchasesService({super.outcomes, List<Object>? offerings})
+    : offerings = offerings ?? [],
+      super(packages: const [annualPackage, monthlyPackage]);
+
+  final List<Object> offerings;
+  Completer<void>? offeringsGate;
+  int offeringsCalls = 0;
+  RestoreOutcome restoreOutcome = RestoreOutcome.nothingToRestore;
+
+  @override
+  Future<RestoreAttempt> restorePurchases(String userId) async {
+    restoreCalls += 1;
+    return RestoreAttempt(restoreOutcome);
+  }
+
+  @override
+  Future<List<Package>> getPackages(String userId) async {
+    offeringsCalls += 1;
+    final gate = offeringsGate;
+    if (gate != null) await gate.future;
+    final next = offerings.isEmpty ? packages : offerings.removeAt(0);
+    if (next is Exception) throw next;
+    return next as List<Package>;
+  }
+}
+
+const paywallUserId = '11111111-1111-1111-1111-111111111111';
+
+Session paywallSession({String userId = paywallUserId}) => Session(
+  accessToken: 'token',
+  tokenType: 'bearer',
+  user: User(
+    id: userId,
+    appMetadata: const {},
+    userMetadata: const {},
+    aud: 'authenticated',
+    createdAt: '2026-07-28T00:00:00.000Z',
+  ),
+);
+
+Future<void> paywallFrames(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 120));
+  }
+}
+
+Future<void> pumpPaywallScreen(
+  WidgetTester tester, {
+  required ApiClient api,
+  required PurchasesService purchases,
+  required ActivationPendingStore store,
+  String userId = paywallUserId,
+  Locale locale = const Locale('en'),
+  Size size = const Size(390, 844),
+}) async {
+  final router = GoRouter(
+    initialLocation: '/paywall',
+    routes: [
+      GoRoute(path: '/paywall', builder: (_, _) => const PaywallScreen()),
+      GoRoute(path: '/dashboard', builder: (_, _) => const SizedBox.shrink()),
+      GoRoute(path: '/logging', builder: (_, _) => const SizedBox.shrink()),
+    ],
+  );
+  tester.view.physicalSize = size * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: [
+        currentSessionProvider.overrideWith(
+          (ref) => paywallSession(userId: userId),
+        ),
+        apiClientProvider.overrideWithValue(api),
+        purchasesServiceProvider.overrideWithValue(purchases),
+        activationPendingStoreProvider.overrideWithValue(store),
+      ],
+      child: EasyLocalization(
+        supportedLocales: const [Locale('en'), Locale('vi')],
+        startLocale: locale,
+        path: 'assets/l10n',
+        fallbackLocale: const Locale('en'),
+        assetLoader: const FsL10nLoader(),
+        child: Builder(
+          builder:
+              (context) => MaterialApp.router(
+                localizationsDelegates: context.localizationDelegates,
+                supportedLocales: context.supportedLocales,
+                locale: context.locale,
+                routerConfig: router,
+                builder:
+                    (context, child) => MediaQuery(
+                      data: MediaQuery.of(
+                        context,
+                      ).copyWith(disableAnimations: true),
+                      child: child!,
+                    ),
+              ),
+        ),
+      ),
+    ),
+  );
+  await paywallFrames(tester);
 }

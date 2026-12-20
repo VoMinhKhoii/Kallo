@@ -65,6 +65,26 @@ describe('parseApiError', () => {
     expect(err.message).toBe('Mai đã đạt giới hạn 2 nhóm.');
   });
 
+  it('carries memberId from a CIRCLE_LIMIT_REACHED envelope', () => {
+    const err = parseApiError({
+      error: {
+        code: 'CIRCLE_LIMIT_REACHED',
+        status: 409,
+        retryable: false,
+        message: 'Mai đã đạt giới hạn 2 nhóm.',
+        memberId: 'b1ffcd00-ad1c-4ff9-8c7e-7ccace491b22',
+      },
+    });
+    expect(err.memberId).toBe('b1ffcd00-ad1c-4ff9-8c7e-7ccace491b22');
+  });
+
+  it('ignores a memberId that is not a string', () => {
+    const err = parseApiError({
+      error: { code: 'CIRCLE_LIMIT_REACHED', status: 409, memberId: 42 },
+    });
+    expect(err.memberId).toBeUndefined();
+  });
+
   it('carries feature + reason from a feature_locked envelope', () => {
     const err = parseApiError({
       error: {
@@ -88,6 +108,7 @@ describe('parseApiError', () => {
     expect(err.serverMessage).toBeUndefined();
     expect(err.feature).toBeUndefined();
     expect(err.reason).toBeUndefined();
+    expect(err.memberId).toBeUndefined();
     // Error.message falls back to the code, as before the widening.
     expect(err.message).toBe('CONFLICT');
   });

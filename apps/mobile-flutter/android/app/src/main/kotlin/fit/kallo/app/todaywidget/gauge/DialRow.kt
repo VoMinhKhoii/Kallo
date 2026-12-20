@@ -18,9 +18,9 @@ class DialRow(
   theme: WidgetTheme,
   type: WidgetType,
   glyphs: (Macro) -> Drawable,
-  signInBelow: Boolean = true,
+  promptBelow: Boolean = true,
 ) {
-  private val calorie = calorieDial(calorieRadius, day, theme, type, signInBelow)
+  private val calorie = calorieDial(calorieRadius, day, theme, type, promptBelow)
   private val macros = Macro.entries.map { MacroDial(it, MACRO_RADIUS, day, theme, type, glyphs(it)) }
   private val shift = GaugeReadout.alignCentres(calorieRadius, MACRO_RADIUS)
 

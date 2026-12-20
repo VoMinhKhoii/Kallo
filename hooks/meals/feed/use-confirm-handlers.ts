@@ -99,7 +99,7 @@ export function useConfirmHandlers(args: {
         attemptId,
         inheritLoggedAt: meal.loggedAt,
       });
-      if (outcome === 'consentDeclined') {
+      if (outcome === 'consentDeclined' || outcome === 'consentRefused') {
         replacedMealByMsgIdRef.current.delete(assistantMsgId);
         setMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
       }

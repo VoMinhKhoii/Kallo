@@ -3,6 +3,7 @@ import {
   formatLocalizedCaloriesOrNA,
   formatMacroOrNA,
 } from '@/components/logging/feed/format-inline-nutrition';
+import { capitalizeFirst } from '@/lib/core/text/capitalize';
 
 interface DishNutritionRowProps {
   name: string;
@@ -23,7 +24,9 @@ export function DishNutritionRow({
   return (
     <span className="@container block w-full font-sans-display text-base text-kallo-text leading-[1.45]">
       <span className="flex @[334px]:flex-row flex-col items-start justify-between @[334px]:gap-3 gap-1.5 py-1">
-        <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {capitalizeFirst(name)}
+        </span>
         <span className="flex max-w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-1 tabular-nums">
           <span className="grid grid-cols-3 gap-2 text-kallo-text-muted text-xs">
             <span className="min-w-[47px]">P:{formatMacroOrNA(protein)}</span>

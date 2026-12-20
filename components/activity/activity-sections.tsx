@@ -1,7 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { OlderPagesFooter } from '@/components/shared/older-pages/older-pages-footer';
+import type { OlderPages } from '@/hooks/pagination/use-older-pages';
 import type { NotificationItem } from '@/lib/domain/notifications/contracts';
 import { NotificationRow } from './notification-row';
 import { ShareInviteRow } from './share-invite-row';
@@ -72,7 +74,7 @@ function ActivityRow({
   isNew: boolean;
 }) {
   if (item.type === 'share.invite') {
-    return <ShareInviteRow item={item} isNew={isNew} />;
+    return <ShareInviteRow key={item.objectId} item={item} isNew={isNew} />;
   }
   return <NotificationRow item={item} isNew={isNew} />;
 }
@@ -85,41 +87,15 @@ function ActivityRow({
  */
 export function ActivitySections({
   items,
-  hasNextPage,
-  isFetchingNextPage,
-  fetchNextPage,
+  older,
 }: {
   items: NotificationItem[];
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  fetchNextPage: () => void;
+  older: OlderPages;
 }) {
   const t = useTranslations('activity');
   const containerRef = useRef<HTMLDivElement>(null);
-  const sentinelRef = useRef<HTMLDivElement>(null);
   const newIds = useNewIdSnapshot(items);
   const buckets = bucketNotifications(items, newIds);
-
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    const container = containerRef.current;
-    if (!sentinel || !container) return;
-
-    const observer = new IntersectionObserver(
-      ([sentinelEntry]) => {
-        if (
-          sentinelEntry?.isIntersecting &&
-          hasNextPage &&
-          !isFetchingNextPage
-        ) {
-          fetchNextPage();
-        }
-      },
-      { root: container, rootMargin: '0px 0px 200px 0px' }
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const sections: { key: string; label: string; rows: NotificationItem[] }[] = [
     { key: 'new', label: t('sections.new'), rows: buckets.fresh },
@@ -146,12 +122,12 @@ export function ActivitySections({
           </section>
         ) : null
       )}
-      {isFetchingNextPage && (
-        <p className="py-2 text-center font-sans-display text-[11px] text-kallo-text-muted">
-          {t('loadingMore')}
-        </p>
-      )}
-      <div ref={sentinelRef} />
+      <OlderPagesFooter
+        older={older}
+        rootRef={containerRef}
+        loadingLabel={t('loadingMore')}
+        errorLabel={t('loadMoreError')}
+      />
     </div>
   );
 }

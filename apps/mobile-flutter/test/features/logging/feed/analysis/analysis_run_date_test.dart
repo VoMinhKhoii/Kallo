@@ -125,19 +125,19 @@ void main() {
     expect(h.stream.inFlight?.shownLabel, 'bún chả');
     await tester.pump(const Duration(seconds: 39));
     expect(h.stream.failedTextOn(h.date), 'bún chả');
-    expect(h.composer.text, 'bún chả');
+    expect(h.composer.text, isEmpty);
     expect(h.stream.retryable, isTrue);
   });
 
   testWidgets(
-    'a transport close returns the draft without waiting for the timeout',
+    'a transport close fails the card without waiting for the timeout',
     (tester) async {
       final h = await pumpAnalysis(tester);
       h.send('bánh mì');
       h.api.events.close();
       await tester.pump();
       expect(h.stream.failedTextOn(h.date), 'bánh mì');
-      expect(h.composer.text, 'bánh mì');
+      expect(h.composer.text, isEmpty);
       expect(h.stream.retryable, isTrue);
     },
   );

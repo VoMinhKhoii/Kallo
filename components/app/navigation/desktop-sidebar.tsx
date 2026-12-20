@@ -9,6 +9,7 @@ import { usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/core/ui/cn';
 import { isActiveRoute, NAV_ITEMS } from './nav-items';
 import { OnboardingNudge } from './onboarding-nudge';
+import styles from './sidebar/sidebar.module.css';
 import { SidebarNavLink } from './sidebar/sidebar-nav-link';
 import { SidebarBrandHeader } from './sidebar-brand-header';
 import { UserMenu, type UserMenuUser } from './user-menu';
@@ -25,52 +26,6 @@ export interface DesktopSidebarProps {
   initialExpandMode?: 'click' | 'hover';
 }
 
-const EXPANDED_WIDTH = 'w-[260px]';
-const COLLAPSED_WIDTH = 'w-[68px]';
-
-function SectionHeader({
-  label,
-  collapsed,
-}: {
-  label: string;
-  collapsed: boolean;
-}) {
-  return (
-    <div className="relative flex h-5 items-center px-3">
-      <span
-        className={cn(
-          'overflow-hidden whitespace-nowrap font-medium font-sans-display text-[10px] text-kallo-text-muted uppercase tracking-[0.06em] transition-all duration-300',
-          collapsed ? 'max-w-0 opacity-0' : 'max-w-32 opacity-100'
-        )}
-      >
-        {label}
-      </span>
-      <div
-        aria-hidden="true"
-        className={cn(
-          'absolute inset-x-1 top-1/2 h-px bg-gradient-to-r from-transparent via-kallo-border/60 to-transparent transition-opacity duration-300',
-          collapsed ? 'opacity-100' : 'opacity-0'
-        )}
-      />
-    </div>
-  );
-}
-
-/**
- * Desktop sidebar — production-ready replacement for `MainSidebar`.
- *
- * Design notes:
- * - Width animation is an intentional documented exception to the project's
- *   "don't animate layout properties" rule. A single isolated element resizes,
- *   no children re-layout heavily, and the pattern is industry-standard
- *   (Linear, Notion, Vercel, Raycast). 220ms ease-out.
- * - Width is fixed (`w-[260px]` / `w-[68px]`) so labels can't reflow the rail.
- * - Sticky positioning + inner scroll keeps the rail anchored while the
- *   middle nav scrolls when content exceeds the viewport.
- * - Hover-peek and ⌘B come from `useSidebarState`. Pinned-collapsed persists.
- * - Native browser `title` tooltips are gone — replaced by the brand-styled
- *   `SidebarTooltip` (shadcn) in collapsed-only mode.
- */
 export function DesktopSidebar({
   user,
   onboardingIncomplete = false,
@@ -98,14 +53,8 @@ export function DesktopSidebar({
   } = useSidebarState({ initialState, initialExpandMode });
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  // Click on the rail's blank space (anything that isn't an interactive
-  // descendant) expands when collapsed in click mode. In hover mode, the
-  // hover-in gesture already handles expansion, so whitespace click is a
-  // no-op there — otherwise it would pin the rail open and create the
-  // hybrid "open-in-hover" state where hover-out can no longer collapse it.
   const handleAsideClick = (event: React.MouseEvent<HTMLElement>) => {
-    if (expandMode !== 'click') return;
-    if (!pinnedCollapsed) return;
+    if (expandMode !== 'click' || !pinnedCollapsed) return;
     const target = event.target as HTMLElement | null;
     if (!target) return;
     if (
@@ -155,9 +104,7 @@ export function DesktopSidebar({
       id: item.id,
       label: t(item.labelKey),
       href: item.href,
-      icon: <Icon className="size-icon-primary" />,
-      // Resolved here, where `item.id` is still the nav-id union: a
-      // SidebarNavItem widens it to string.
+      icon: <Icon className="size-full" />,
       showBadge: (badgeCounts[item.id] ?? 0) > 0,
     };
   });
@@ -167,14 +114,12 @@ export function DesktopSidebar({
       aria-label={t('navigationLabel')}
       data-app-sidebar=""
       data-collapsed={collapsed ? 'true' : 'false'}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={handlePointerLeave}
-      onFocusCapture={handleFocusEnter}
+      onPointerLeave={collapsed ? undefined : handlePointerLeave}
       onBlurCapture={handleFocusLeave}
       onClick={handleAsideClick}
       className={cn(
-        'sticky top-3 flex h-full shrink-0 flex-col rounded-xl border border-kallo-border/60 in-[.aurora]:border-sidebar-border bg-sidebar shadow-kallo-text/[0.03] shadow-sm in-[.aurora]:backdrop-blur-xl transition-[width,opacity,filter] duration-[220ms] ease-out',
-        collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH,
+        styles.rail,
+        'sticky top-3 flex h-full shrink-0 flex-col rounded-xl border border-kallo-border/60 in-[.aurora]:border-sidebar-border bg-sidebar shadow-kallo-text/[0.03] shadow-sm in-[.aurora]:backdrop-blur-xl',
         pinnedCollapsed && collapsed && 'cursor-pointer'
       )}
     >
@@ -184,11 +129,31 @@ export function DesktopSidebar({
         onTogglePinned={togglePinned}
       />
 
-      {/* Scroll region: nav */}
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-3">
-        <nav className="flex flex-col gap-3">
-          <SectionHeader label={t('sectionLabel')} collapsed={collapsed} />
-          <ul className="flex flex-col gap-1.5">
+      <div
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={collapsed ? handlePointerLeave : undefined}
+        onFocusCapture={handleFocusEnter}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <nav className="min-h-0 flex-1 overflow-y-auto overflow-x-clip overscroll-contain px-(--sb-pad) pb-(--sb-pad)">
+          <div className="relative flex h-(--sb-icon) items-center overflow-hidden px-(--sb-inset)">
+            <span
+              className={cn(
+                styles.label,
+                'font-medium font-sans-display text-[10px] text-kallo-text-muted uppercase tracking-[0.06em]'
+              )}
+            >
+              {t('sectionLabel')}
+            </span>
+            <span
+              aria-hidden="true"
+              className={cn(
+                'absolute inset-x-1 h-px bg-kallo-border/60 transition-opacity duration-150',
+                !collapsed && 'opacity-0'
+              )}
+            />
+          </div>
+          <ul>
             {navItems.map((item) => (
               <li key={item.id}>
                 <SidebarNavLink
@@ -201,32 +166,28 @@ export function DesktopSidebar({
             ))}
           </ul>
         </nav>
-      </div>
-
-      {/* Footer — onboarding nudge + user menu, pinned to bottom.
-          Onboarding lives here (not in the scroll region) so toggling
-          collapse/expand never reflows nav items. */}
-      <div className="shrink-0 border-kallo-border/40 border-t bg-card/40 p-2.5">
-        {onboardingIncomplete && onResumeOnboarding && !collapsed && (
-          <div className="mb-2.5">
-            <OnboardingNudge
-              step={onboardingStep}
-              onResume={onResumeOnboarding}
-              isMinimized={isOnboardingMinimized}
-              onMinimize={onMinimizeOnboarding ?? (() => {})}
-              onRestore={onRestoreOnboarding ?? (() => {})}
-            />
-          </div>
-        )}
-        <UserMenu
-          user={user}
-          collapsed={collapsed}
-          showOnboardingDot={collapsed && onboardingIncomplete}
-          open={userMenuOpen}
-          onOpenChange={setUserMenuOpen}
-          expandMode={expandMode}
-          onExpandModeChange={setExpandMode}
-        />
+        <div className="shrink-0 border-kallo-border/40 border-t bg-card/40 p-(--sb-pad)">
+          {onboardingIncomplete && onResumeOnboarding && !collapsed && (
+            <div className="mb-2.5">
+              <OnboardingNudge
+                step={onboardingStep}
+                onResume={onResumeOnboarding}
+                isMinimized={isOnboardingMinimized}
+                onMinimize={onMinimizeOnboarding ?? (() => {})}
+                onRestore={onRestoreOnboarding ?? (() => {})}
+              />
+            </div>
+          )}
+          <UserMenu
+            user={user}
+            collapsed={collapsed}
+            showOnboardingDot={collapsed && onboardingIncomplete}
+            open={userMenuOpen}
+            onOpenChange={setUserMenuOpen}
+            expandMode={expandMode}
+            onExpandModeChange={setExpandMode}
+          />
+        </div>
       </div>
     </aside>
   );

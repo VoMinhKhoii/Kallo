@@ -92,6 +92,13 @@ class ScanApi extends ApiClient {
     final answer = handler('POST', path, body);
     return (answer is Future ? await answer : answer) as T;
   }
+
+  @override
+  Future<T> put<T>(String path, [Object? body]) async {
+    requests.add(('PUT', path, body));
+    final answer = handler('PUT', path, body);
+    return (answer is Future ? await answer : answer) as T;
+  }
 }
 
 /// A 1x1 PNG on disk — what the library picker hands back.
@@ -203,7 +210,9 @@ class ScanHarness {
           premiumLockProvider(
             PremiumFeature.labelScan,
           ).overrideWithValue(locked),
-          aiConsentProvider.overrideWithValue(consented),
+          aiConsentProvider.overrideWith(
+            (ref) => ref.watch(aiConsentRecordProvider) ?? consented,
+          ),
           labelImageCaptureProvider.overrideWithValue((_) => picker()),
         ],
         child: EasyLocalization(

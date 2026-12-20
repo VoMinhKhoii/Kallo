@@ -1,28 +1,43 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/core/errors/client';
 import type { NotificationItem } from '@/lib/domain/notifications/contracts';
 import { notificationKeys } from '@/lib/domain/notifications/query-keys';
 import { ShareInviteRow } from '../share-invite-row';
 
-const { acceptMock, dismissMock, markReadMock } = vi.hoisted(() => ({
-  acceptMock: vi.fn(),
-  dismissMock: vi.fn(),
-  markReadMock: vi.fn(),
-}));
+const { acceptMock, dismissMock, markReadMock, retire, state } = vi.hoisted(
+  () => ({
+    acceptMock: vi.fn(),
+    dismissMock: vi.fn(),
+    markReadMock: vi.fn(),
+    retire: vi.fn(),
+    state: { pending: '' },
+  })
+);
 
 vi.mock('@/hooks/social/sharing/use-meal-share-invites', () => ({
-  useAcceptMealShareInvite: () => ({ mutate: acceptMock, isPending: false }),
-  useDismissMealShareInvite: () => ({ mutate: dismissMock, isPending: false }),
+  useAcceptMealShareInvite: () => ({
+    mutate: acceptMock,
+    isPending: state.pending === 'accept',
+  }),
+  useDismissMealShareInvite: () => ({
+    mutate: dismissMock,
+    isPending: state.pending === 'dismiss',
+  }),
+  useRetireMealShareInvite: () => retire,
+  useStageCheatMealShareInvite: () => ({ isPending: false }),
 }));
 
 vi.mock('@/hooks/notifications/use-notification-state', () => ({
   useMarkNotificationRead: () => ({ mutate: markReadMock }),
 }));
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
+vi.mock('sonner', () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+}));
 
 function item(overrides: Partial<NotificationItem> = {}): NotificationItem {
   return {
@@ -87,6 +102,38 @@ describe('ShareInviteRow', () => {
     acceptMock.mockReset();
     dismissMock.mockReset();
     markReadMock.mockReset();
+    retire.mockReset();
+    state.pending = '';
+  });
+
+  it.each([
+    'accept',
+    'dismiss',
+  ])('only %s indicates progress while both lock', (action) => {
+    state.pending = action;
+    renderRow(item());
+    for (const name of ['accept', 'dismiss']) {
+      const button = screen.getByRole('button', { name: `invite.${name}` });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('aria-busy', String(name === action));
+      expect(Boolean(button.querySelector('.animate-spin'))).toBe(
+        name === action
+      );
+    }
+  });
+
+  it('retires only the unavailable invite without marking the row read', async () => {
+    const { client } = renderRow(item());
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    await respond(userEvent.setup(), 'invite.dismiss');
+    act(() =>
+      dismissMock.mock.calls[0][1].onError(
+        new ApiError('NOT_FOUND', 404, false)
+      )
+    );
+    expect(retire).toHaveBeenCalledWith('invite-1');
+    expect(markReadMock).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: notificationKeys.all });
   });
 
   it('offers accept and dismiss while the live invite is pending', () => {

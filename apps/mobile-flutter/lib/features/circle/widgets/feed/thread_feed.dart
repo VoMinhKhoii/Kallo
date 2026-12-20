@@ -8,14 +8,15 @@ import '../../../../shared/widgets/feedback/kallo_surface_state.dart';
 import '../../../../shared/widgets/feedback/sliver_centered_state.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/panes/pane_insets.dart';
-import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/feed_providers.dart';
 import '../../data/feed_time.dart';
 import '../../data/local_blocks.dart';
 import '../states/circle_error.dart';
 import '../states/circle_skeleton.dart';
+import '../states/group_gone.dart';
 import 'feed_day_group.dart';
+import 'older_meals_footer.dart';
 
 class ThreadFeed extends ConsumerWidget {
   const ThreadFeed({
@@ -25,6 +26,8 @@ class ThreadFeed extends ConsumerWidget {
     required this.onRetry,
     required this.onAddFriend,
     this.scope,
+    this.onLeaveGone,
+    this.isRetrying = false,
     this.emptyTitleKey = 'groups.page.friendsEmptyTitle',
     this.emptyDescriptionKey = 'groups.page.friendsNoMealToday',
     this.emptyNamedArgs = const {},
@@ -44,10 +47,12 @@ class ThreadFeed extends ConsumerWidget {
   /// iOS control is a sliver, not a wrapper.
   final Future<void> Function() onRefresh;
   final VoidCallback onRetry;
+  final bool isRetrying;
   final VoidCallback onAddFriend;
   final String? scope;
+  final VoidCallback? onLeaveGone;
   final String emptyTitleKey;
-  final String emptyDescriptionKey;
+  final String? emptyDescriptionKey;
   final Map<String, String> emptyNamedArgs;
 
   /// Which capybara stands on the empty wall: the friends scope gets the
@@ -58,6 +63,9 @@ class ThreadFeed extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (onLeaveGone case final onBack?) {
+      return _stateScroll(context, GroupGone(onBack: onBack));
+    }
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.metrics.axis == Axis.vertical &&
@@ -68,9 +76,6 @@ class ThreadFeed extends ConsumerWidget {
         return false;
       },
       child: feed.when(
-        // The skeleton is top-anchored on purpose: it previews where the
-        // first post's card lands, so it sits exactly where that card will —
-        // which is why it goes down the CONTENT path and not the state one.
         loading:
             () => _contentScroll(context, [
               const SizedBox(height: KalloSpacing.sp3),
@@ -79,7 +84,11 @@ class ThreadFeed extends ConsumerWidget {
         error:
             (_, __) => _stateScroll(
               context,
-              CircleErrorCard(onRetry: onRetry, isRetrying: feed.isLoading),
+              CircleErrorCard(
+                fitPage: true,
+                onRetry: onRetry,
+                isRetrying: isRetrying || feed.isLoading,
+              ),
             ),
         data:
             (state) =>
@@ -165,29 +174,19 @@ class ThreadFeed extends ConsumerWidget {
         FeedDayGroup(date: day.date, entries: day.entries, scope: scope),
       );
     }
-    if (state.isLoadingMore) {
+    if (state.isLoadingMore || state.loadMoreFailed) {
       children.add(
-        Padding(
-          padding: const EdgeInsets.all(KalloSpacing.sp2),
-          child: Text(
-            tr('groups.wall.loadingMore'),
-            textAlign: TextAlign.center,
-            style: dashMeta(),
-          ),
-        ),
+        OlderMealsFooter(scope: scope, loading: state.isLoadingMore),
       );
     }
     return _contentScroll(context, children);
   }
 
-  /// Nothing on the wall yet. "Add a friend" wears the black `cta` — the tier
-  /// every surface state gives its one action, the one sanctioned use of it
-  /// outside auth and the paywall.
   Widget _empty() => KalloSurfaceState(
     area: SurfaceArea.circle,
     kind: emptyPose,
     title: tr(emptyTitleKey, namedArgs: emptyNamedArgs),
-    subtitle: tr(emptyDescriptionKey, namedArgs: emptyNamedArgs),
+    subtitle: emptyDescriptionKey?.tr(namedArgs: emptyNamedArgs),
     action:
         showAddFriend
             ? KalloButton(

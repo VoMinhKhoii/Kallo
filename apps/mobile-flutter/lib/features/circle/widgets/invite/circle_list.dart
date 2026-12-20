@@ -21,6 +21,8 @@ class CircleListSection extends ConsumerWidget {
       error:
           (_, __) => CircleErrorCard(
             compact: true,
+            title: tr('groups.friendsLoadError'),
+            isRetrying: friendsAsync.isLoading,
             onRetry: () => ref.invalidate(circleFriendsProvider),
           ),
       data: (members) {

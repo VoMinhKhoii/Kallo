@@ -23,6 +23,7 @@ import {
   writeManualRowsDraft,
 } from '@/lib/domain/logging/meal-input-draft';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
+import type { InputMode } from '@/lib/domain/logging/types';
 
 interface UseMealInputStateOptions {
   userId: string;
@@ -33,6 +34,7 @@ interface UseMealInputStateOptions {
   disabled?: boolean;
   hasExternalContent?: boolean;
   onSubmit: () => void;
+  selectMode: (mode: InputMode) => void;
   onTextareaSync?: () => void;
   onTextareaKeyDown?: (
     event: React.KeyboardEvent<HTMLTextAreaElement>
@@ -48,11 +50,13 @@ export function useMealInputState(
     disabled,
     hasExternalContent,
     onSubmit,
+    selectMode,
     onTextareaSync,
     onTextareaKeyDown,
   }: UseMealInputStateOptions
 ) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const manualSearchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
   const [text, setText] = useState(() => readDraft(userId, selectedDate));
   const [manualRows, setManualRows] = useState<ManualMealRow[]>(() =>
@@ -65,6 +69,8 @@ export function useMealInputState(
   const [manualName, setManualName] = useState('');
   const manualNameRef = useRef(manualName);
   manualNameRef.current = manualName;
+  const selectModeRef = useRef(selectMode);
+  selectModeRef.current = selectMode;
 
   const updateText = useCallback(
     (text: string, caret?: number) => {
@@ -97,9 +103,10 @@ export function useMealInputState(
           updateText('');
         }
       },
-      focus: () => textareaRef.current?.focus(),
+      focus: () => (textareaRef.current ?? manualSearchRef.current)?.focus(),
       setText: updateText,
       getTextarea: () => textareaRef.current,
+      selectMode: (mode) => selectModeRef.current(mode),
     }),
     [isManual, text, updateText, userId]
   );
@@ -208,6 +215,7 @@ export function useMealInputState(
   return {
     text,
     textareaRef,
+    manualSearchRef,
     manualRows,
     manualName,
     setManualName,

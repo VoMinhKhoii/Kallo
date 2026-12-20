@@ -8,7 +8,8 @@ import '../../../../shared/widgets/panes/detail_pane.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
-import '../../data/feed_mutations.dart';
+import '../../logic/replies/reply_sender.dart';
+import 'reply_notes.dart';
 import 'reply_pill.dart';
 import 'thread_dock_insets.dart';
 import 'thread_send_button.dart';
@@ -26,7 +27,7 @@ import 'thread_send_button.dart';
 /// grows to four lines with the draft, and a constant would leave the last
 /// reply stuck behind it (same contract as
 /// `features/logging/widgets/composer/composer_dock.dart`).
-class ThreadComposer extends ConsumerStatefulWidget {
+class ThreadComposer extends StatefulWidget {
   const ThreadComposer({
     required this.shareId,
     required this.authorName,
@@ -66,12 +67,12 @@ class ThreadComposer extends ConsumerStatefulWidget {
   final VoidCallback? onPosted;
 
   @override
-  ConsumerState<ThreadComposer> createState() => _ThreadComposerState();
+  State<ThreadComposer> createState() => _ThreadComposerState();
 }
 
-class _ThreadComposerState extends ConsumerState<ThreadComposer> {
+class _ThreadComposerState extends State<ThreadComposer> {
   final _controller = TextEditingController();
-  bool _submitting = false;
+  late final _sender = ReplySender(_controller)..addListener(_rebuild);
 
   @override
   void initState() {
@@ -85,35 +86,26 @@ class _ThreadComposerState extends ConsumerState<ThreadComposer> {
 
   @override
   void dispose() {
+    _sender.dispose();
     _controller.dispose();
     super.dispose();
   }
 
+  void _rebuild() => setState(() {});
+
   Future<void> _submit() async {
-    final body = _controller.text.trim();
-    if (body.isEmpty || _submitting) return;
-    setState(() => _submitting = true);
-    try {
-      await createShareReply(
-        ref,
-        shareId: widget.shareId,
-        body: body,
-        scope: widget.scope,
-      );
-      if (!mounted) return;
-      _controller.clear();
-      widget.onPosted?.call();
-    } catch (_) {
-      if (mounted) {
-        showTopToast(
-          context,
-          tr('groups.feed.replyError'),
-          variant: TopToastVariant.error,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
+    final outcome = await _sender.send(
+      ProviderScope.containerOf(context, listen: false),
+      shareId: widget.shareId,
+      scope: widget.scope,
+    );
+    if (!mounted || outcome == null) return;
+    if (outcome == ReplyOutcome.posted) return widget.onPosted?.call();
+    showTopToast(
+      context,
+      tr('groups.feed.replyError'),
+      variant: TopToastVariant.error,
+    );
   }
 
   @override
@@ -162,28 +154,33 @@ class _ThreadComposerState extends ConsumerState<ThreadComposer> {
             // named in `logic/circle_spacing.dart`), and the Row re-lays-out on
             // those same frames, so the pill's right end travels left under one
             // motion with nothing on the pill animating at all.
-            //
-            // `end`, so a draft grown to four lines keeps the disc and the
-            // button on its last line rather than centring them beside it.
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: ReplyPill(
-                    controller: _controller,
-                    focusNode: widget.focusNode,
-                    hintText: hint,
-                    submitting: _submitting,
-                    onSubmit: _submit,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: ReplyPill(
+                        controller: _controller,
+                        focusNode: widget.focusNode,
+                        hintText: hint,
+                        submitting: _sender.submitting,
+                        onSubmit: _submit,
+                      ),
+                    ),
+                    ThreadSendButton(
+                      controller: _controller,
+                      submitting: _sender.submitting,
+                      onSubmit: _submit,
+                    ),
+                  ],
                 ),
-                // Only the send affordance listens to the draft: a controller
-                // listener up here would rebuild the field, its decoration and
-                // the dock's fill on every keystroke.
-                ThreadSendButton(
+                ReplyNotes(
                   controller: _controller,
-                  submitting: _submitting,
-                  onSubmit: _submit,
+                  unconfirmed: _sender.unconfirmed,
                 ),
               ],
             ),

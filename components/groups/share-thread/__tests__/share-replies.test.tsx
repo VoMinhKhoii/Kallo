@@ -9,6 +9,15 @@ vi.mock('@/components/shared/profile-avatar', () => ({
 import { ShareReplies } from '@/components/groups/share-thread/share-replies';
 
 describe('ShareReplies', () => {
+  it('insets the smaller avatar and preserves deliberate line breaks', () => {
+    const body = 'First line\nSecond line';
+    render(<ShareReplies replies={[shareReplyFixture({ body })]} />);
+    expect(screen.getByRole('list')).toHaveClass('pl-2');
+    const text = screen.getByText('First line Second line');
+    expect(text).toHaveClass('whitespace-pre-wrap', 'break-words');
+    expect(text.textContent).toBe(body);
+  });
+
   it('says the thread is empty rather than rendering nothing', () => {
     render(<ShareReplies replies={[]} />);
 

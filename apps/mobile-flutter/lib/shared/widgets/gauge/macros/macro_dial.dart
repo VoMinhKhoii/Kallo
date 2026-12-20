@@ -32,8 +32,8 @@ class MacroDial extends StatelessWidget {
   });
 
   final String compositionKey;
-  final int current;
-  final int target;
+  final int? current;
+  final int? target;
   final bool atLeast;
   final double radius;
   final bool isCompact;
@@ -42,6 +42,8 @@ class MacroDial extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = kCompositionColors[compositionKey]!;
+    final current = this.current;
+    final target = this.target;
 
     return Column(
       children: [
@@ -75,7 +77,10 @@ class MacroDial extends StatelessWidget {
         SizedBox(height: isCompact ? KalloSpacing.sp0_5 : KalloSpacing.sp1_5),
         GaugeDial(
           readoutScale: readoutScale,
-          progress: target > 0 ? current / target : 0,
+          progress:
+              current != null && target != null && target > 0
+                  ? current / target
+                  : 0,
           radius: radius,
           fill: color,
           // Bare figures must stay inside the ring: on device (2026-09-01)
@@ -87,10 +92,13 @@ class MacroDial extends StatelessWidget {
           // arbitrary weight — and it is the relationship the reference
           // screenshot measures (14 over 12 compact, 17 over 12 full).
           primary: GaugeLine(
-            '${atLeast ? '≥' : ''}${current}g',
+            current == null ? '—' : '${atLeast ? '≥' : ''}${current}g',
             isCompact ? gaugeCompactFigure() : gaugeFigure(),
           ),
-          secondary: GaugeLine('/${target}g', gaugeDenominator()),
+          secondary: GaugeLine(
+            target == null ? '/—' : '/${target}g',
+            gaugeDenominator(),
+          ),
         ),
       ],
     );

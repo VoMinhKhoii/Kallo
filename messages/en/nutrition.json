@@ -355,8 +355,8 @@
     "vitaminH": "Biotin"
   },
   "errors": {
-    "overview": "Refresh the page or try again after logging another meal.",
-    "overviewToast": "Could not load nutrition overview.",
+    "overview": "Try loading this date range again.",
+    "refreshError": "Couldn’t update this overview.",
     "retry": "Retry overview",
     "candidatesError": "Couldn't load food ideas right now.",
     "overviewTitle": "Your overview didn’t load."

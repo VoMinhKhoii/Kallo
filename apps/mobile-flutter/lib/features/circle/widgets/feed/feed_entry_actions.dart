@@ -13,6 +13,7 @@ import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../../privacy/logic/auto_share_gate.dart';
 import '../../data/feed_mutations.dart';
+import '../../data/feed_time.dart';
 import 'feed_action_button.dart';
 
 class FeedEntryActions extends ConsumerStatefulWidget {
@@ -46,24 +47,18 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
   /// for a rebuild to change; two `setState`s per tap rebuilt the whole action
   /// row for no visual difference.
   bool _toggling = false;
-
-  /// Read in `build` — "Log this too" DOES go disabled while it runs, so this
-  /// one owes its rebuilds. The asymmetry with [_toggling] is the point.
   bool _logging = false;
 
-  /// Hearts the post. The heart is never DISABLED while this runs (see the
-  /// button below): this guard is the whole debounce, so a second tap
-  /// mid-request is dropped here rather than by dimming the control.
+  ProviderContainer get _container =>
+      ProviderScope.containerOf(context, listen: false);
+
   Future<void> _toggle() async {
     if (_toggling) return;
-    // After the guard, not before: a tap that is being swallowed should not
-    // buzz as though it landed. The tick is the only instant confirmation the
-    // heart's own state change does not already give.
     HapticFeedback.lightImpact();
     _toggling = true;
     try {
       await toggleShareReaction(
-        ref,
+        _container,
         widget.entry.meal.shareId,
         scope: widget.scope,
       );
@@ -85,8 +80,17 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
     setState(() => _logging = true);
     try {
       if (!await ensureAutoShareChoice(context, ref) || !mounted) return;
-      await logSharedMeal(ref, widget.entry.meal.shareId);
-      if (mounted) showTopToast(context, tr('groups.feed.logSuccess'));
+      final loggedAt = await logSharedMeal(
+        _container,
+        widget.entry.meal.shareId,
+      );
+      if (!mounted) return;
+      final day = loggedDayLabel(loggedAt, locale: context.locale.languageCode);
+      final message =
+          day == null
+              ? tr('groups.feed.logSuccess')
+              : tr('groups.feed.logSuccessOn', namedArgs: {'date': day});
+      showTopToast(context, message);
     } catch (error) {
       // Pulling a copy off a friend's meal is the initiator side of copy/split
       // and is gated: send a 402 to the paywall rather than reporting it as a
@@ -146,8 +150,6 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
           // swipe-to-delete red so a hearted post looks hearted from across
           // the row. Same 20 as the outline, or the post would twitch a size
           // as it is hearted.
-          // The SAME optical size the outline resolves to, read from the same
-          // table, or the post twitches a size as it is hearted.
           activeGlyph:
               reactions.mine
                   ? FilledHeart(size: KalloIcons.optical(LucideIcons.heart300))

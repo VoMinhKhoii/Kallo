@@ -31,6 +31,7 @@ class FeedComposer extends ConsumerWidget {
     required this.view,
     required this.calorieTarget,
     required this.errorText,
+    this.consentNote,
     required this.mode,
     required this.cheatIntensity,
     required this.userId,
@@ -58,6 +59,7 @@ class FeedComposer extends ConsumerWidget {
   /// Inline error for a failed confirm (saving a meal) — not analysis errors,
   /// which surface as the failed-attempt card.
   final String? errorText;
+  final Widget? consentNote;
   final MealLogMode mode;
 
   /// Read-only here: the mode sheet owns the writing. It rides the mode pill so
@@ -188,6 +190,7 @@ class FeedComposer extends ConsumerWidget {
               style: dashMeta(),
             ),
           ),
+        if (consentNote != null) consentNote!,
         // The flexible half of the dock — inside it the `/` picker is in
         // turn the half that yields, so the field never shrinks.
         Flexible(child: input),

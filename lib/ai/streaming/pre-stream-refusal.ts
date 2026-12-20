@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { RateLimitedReason } from '@/lib/core/errors/app-error';
 import type { ErrorCode } from '@/lib/core/errors/codes';
 
 /**
@@ -16,9 +17,15 @@ import type { ErrorCode } from '@/lib/core/errors/codes';
  * treating those as "ask for consent" opens the dialog on a refusal that
  * consent cannot fix — and re-opens it on every retry.
  */
-export type PreStreamRefusal = 'paymentRequired' | 'consentRequired' | 'error';
+export type PreStreamRefusal =
+  | 'paymentRequired'
+  | 'consentRequired'
+  | 'dailyLimit'
+  | 'error';
 
 const CONSENT_CODE: ErrorCode = 'ai_consent_required';
+const RATE_LIMITED_CODE: ErrorCode = 'RATE_LIMITED';
+const DAILY_LIMIT_REASON: RateLimitedReason = 'daily_limit';
 
 // The structured envelope `{ error: { code, message } }` or the legacy
 // `{ error: "message" }`. Anything else (an HTML page from a proxy, no body at
@@ -26,7 +33,12 @@ const CONSENT_CODE: ErrorCode = 'ai_consent_required';
 const refusalBodySchema = z.object({
   error: z.union([
     z.string(),
-    z.object({ code: z.string().optional(), message: z.string().optional() }),
+    z.object({
+      code: z.string().optional(),
+      message: z.string().optional(),
+      retryable: z.boolean().optional(),
+      reason: z.string().optional(),
+    }),
   ]),
 });
 
@@ -46,6 +58,14 @@ export function classifyPreStreamRefusal(
   if (typeof error === 'object' && error?.code === CONSENT_CODE) {
     return 'consentRequired';
   }
+  if (
+    status === 429 &&
+    typeof error === 'object' &&
+    error?.code === RATE_LIMITED_CODE &&
+    error.reason === DAILY_LIMIT_REASON
+  ) {
+    return 'dailyLimit';
+  }
   return 'error';
 }
 
@@ -54,4 +74,25 @@ export function preStreamErrorMessage(status: number, body: unknown): string {
   const error = parseBody(body);
   if (typeof error === 'string') return error;
   return error?.message ?? `Request failed (${status})`;
+}
+
+const USER_FACING_CODES: readonly string[] = [
+  'RATE_LIMITED',
+] satisfies ErrorCode[];
+
+export function preStreamFailure(
+  status: number,
+  body: unknown
+): { retryable: boolean; reason: string | null } {
+  const error = parseBody(body);
+  const structured = typeof error === 'object' ? error : null;
+  const retryable =
+    classifyPreStreamRefusal(status, body) !== 'dailyLimit' &&
+    (structured?.retryable ??
+      (status >= 500 || status === 408 || status === 429));
+  const reason =
+    structured?.code && USER_FACING_CODES.includes(structured.code)
+      ? (structured.message ?? null)
+      : null;
+  return { retryable, reason };
 }

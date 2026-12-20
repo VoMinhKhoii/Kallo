@@ -21,7 +21,9 @@ import '../../../../shared/widgets/list/list_row.dart';
 /// as a 48px void, which is the bug that moved the predicate out. Keep the rule
 /// in exactly one place.
 class SubscriptionSection extends ConsumerStatefulWidget {
-  const SubscriptionSection({super.key});
+  const SubscriptionSection({super.key, this.errorCovered = false});
+
+  final bool errorCovered;
 
   @override
   ConsumerState<SubscriptionSection> createState() =>
@@ -37,15 +39,30 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
     final entitlementAsync = ref.watch(entitlementsProvider(userId));
     final entitlement = entitlementAsync.valueOrNull;
     final isPremium = entitlement?.isPremium ?? false;
+    final checking = entitlementAsync.isLoading || !entitlementAsync.hasError;
 
     final rows = <Widget>[
-      ListRow(
-        icon: LucideIcons.sparkles300,
-        label: tr('settings.subscription.row'),
-        subline: _statusSubline(context, entitlementAsync),
-        showChevron: true,
-        onTap: () => context.push('/paywall'),
-      ),
+      if (entitlement == null) ...[
+        if (!widget.errorCovered)
+          ListRow(
+            icon: LucideIcons.crown300,
+            label: tr('settings.subscription.row'),
+            subline: tr(
+              checking
+                  ? 'settings.subscription.checking'
+                  : 'settings.subscription.loadError',
+            ),
+            busy: checking,
+            onTap: () => _retryLookup(userId, entitlementAsync),
+          ),
+      ] else
+        ListRow(
+          icon: LucideIcons.crown300,
+          label: tr('settings.subscription.row'),
+          subline: _statusSubline(context, entitlement),
+          showChevron: true,
+          onTap: () => context.push('/paywall'),
+        ),
     ];
 
     if (isPremium &&
@@ -77,9 +94,7 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
     );
   }
 
-  String _statusSubline(BuildContext context, AsyncValue<EntitlementState> e) {
-    final value = e.valueOrNull;
-    if (value == null) return tr('common.loading');
+  String _statusSubline(BuildContext context, EntitlementState value) {
     if (value.isLifetime) return tr('settings.subscription.statusLifetime');
     if (value.isPremium) {
       final date = value.expiresAt;
@@ -100,6 +115,11 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
       );
     }
     return tr('settings.subscription.statusFree');
+  }
+
+  void _retryLookup(String? userId, AsyncValue<EntitlementState> current) {
+    if (current.isLoading) return;
+    ref.read(entitlementsProvider(userId).notifier).refresh();
   }
 
   Future<void> _restore() async {

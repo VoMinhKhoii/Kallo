@@ -6,10 +6,12 @@ import { ScanModeSwitch } from './camera/mode-switch';
 import { ScanFoodEditor } from './editor/editor';
 import { ScanHeader } from './frame/chrome';
 import { ScanCameraSlot } from './frame/morph';
-import { ScanMissFooter, type ScanStateAction } from './panel/state-panel';
+import { ScanNoticeLine } from './panel/notice';
+import { ScanMissFooter } from './panel/state-panel';
 import { TypeBarcodeFooter } from './panel/type-barcode';
 import { ScanResultPanel } from './result/panel';
 import type { ScanDialogState } from './use-dialog';
+import { scanNoticeFor } from './view';
 
 /**
  * The column for the dialog's current view. Scanning (live, typing a code,
@@ -19,6 +21,16 @@ import type { ScanDialogState } from './use-dialog';
  */
 export function ScanViewColumn({ s }: { s: ScanDialogState }) {
   const { t, view, result, mode } = s;
+  const notice = scanNoticeFor(view);
+  const noticeText = notice && t(notice.key, notice.values);
+  const underCamera = view.kind === 'typing' ? null : notice;
+  const enterManually = { onClick: s.enterManually, locked: s.labelLocked };
+  const scanAgain = { label: t('scan.scanAgain'), onClick: s.resume };
+  const scanLabel = {
+    label: t('scan.scanLabelShort'),
+    onClick: s.scanLabelInstead,
+    locked: s.labelLocked,
+  };
   const scanning = (footer: ReactNode, busy = false) => (
     <>
       <ScanHeader
@@ -34,28 +46,22 @@ export function ScanViewColumn({ s }: { s: ScanDialogState }) {
           onChange={s.switchMode}
         />
         <ScanCameraSlot />
+        {underCamera && noticeText && (
+          <ScanNoticeLine
+            text={noticeText}
+            tone={underCamera.tone}
+            className="-mt-1"
+          />
+        )}
       </div>
       {footer}
-    </>
-  );
-  const miss = (title: string, message: string, actions: ScanStateAction[]) => (
-    <>
-      <ScanHeader
-        title={title}
-        subtitle={message}
-        closeLabel={t('scan.close')}
-        onClose={s.close}
-      />
-      <div className="flex min-h-0 flex-col px-4 pt-3.5 md:px-[22px]">
-        <ScanCameraSlot />
-      </div>
-      <ScanMissFooter actions={actions} onEnterManually={s.enterManually} />
     </>
   );
   const cameraFooter = (disabled: boolean) => (
     <ScanCameraFooter
       mode={mode}
       disabled={disabled}
+      unavailable={s.cameraProblem !== null}
       cameras={
         mode === 'barcode' ? s.barcodeCamera.cameras : s.labelCamera.cameras
       }
@@ -85,8 +91,10 @@ export function ScanViewColumn({ s }: { s: ScanDialogState }) {
       return scanning(
         <TypeBarcodeFooter
           value={result.typedCode}
-          onValue={result.setTypedCode}
-          onCancel={() => result.setTyping(false)}
+          pending={view.pending}
+          error={noticeText}
+          onValue={s.typeCode}
+          onCancel={s.cancelTyping}
           onLookUp={s.searchTyped}
         />
       );
@@ -119,38 +127,49 @@ export function ScanViewColumn({ s }: { s: ScanDialogState }) {
         />
       );
     case 'notFound':
-      return miss(
-        t('scan.notFoundTitle'),
-        t('scan.notFoundBody', { code: view.code }),
-        [
-          { label: t('scan.scanLabel'), onClick: s.scanLabelInstead },
-          { label: t('scan.scanAgain'), onClick: s.resume },
-        ]
+      return scanning(
+        s.labelLocked ? (
+          <ScanMissFooter
+            primary={scanAgain}
+            secondary={scanLabel}
+            enterManually={enterManually}
+          />
+        ) : (
+          <ScanMissFooter
+            primary={scanLabel}
+            secondary={scanAgain}
+            enterManually={enterManually}
+          />
+        )
       );
     case 'lookupFailed':
-      return miss(
-        t('scan.lookupFailedTitle'),
-        t(`barcodeError.${view.error}`),
-        [{ label: t('scan.scanAgain'), onClick: s.resume }]
+      return scanning(
+        view.retryable ? (
+          <ScanMissFooter
+            primary={{ label: t('scan.tryAgain'), onClick: s.retryLookup }}
+            secondary={scanAgain}
+          />
+        ) : (
+          <ScanMissFooter primary={scanAgain} enterManually={enterManually} />
+        )
       );
     case 'labelFailed':
-      return miss(
-        t('scan.labelFailedTitle'),
-        view.error === 'no_label_detected'
-          ? t('scan.labelFailedBody')
-          : t(`ocrError.${view.error}`),
-        view.temporary
-          ? [
-              { label: t('scan.tryAgain'), onClick: s.label.retry },
-              { label: t('scan.retake'), onClick: s.resume },
-            ]
-          : [
-              { label: t('scan.retake'), onClick: s.resume },
-              {
-                label: t('scan.scanBarcode'),
-                onClick: () => s.switchMode('barcode'),
-              },
-            ]
+      return scanning(
+        view.temporary ? (
+          <ScanMissFooter
+            primary={{ label: t('scan.tryAgain'), onClick: s.label.retry }}
+            secondary={{ label: t('scan.retake'), onClick: s.resume }}
+          />
+        ) : (
+          <ScanMissFooter
+            primary={{ label: t('scan.retake'), onClick: s.resume }}
+            secondary={{
+              label: t('scan.scanBarcode'),
+              onClick: () => s.switchMode('barcode'),
+            }}
+            enterManually={enterManually}
+          />
+        )
       );
   }
 }

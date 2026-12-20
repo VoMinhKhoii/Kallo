@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'tom-muc',
     breakdownLead:
       'Trong phần 8 cái bánh khọt tôm mực, 73 g bột gạo là 216 calo và 15 g dầu là 108; nước cốt dừa thêm 73. Tôm, mực và tôm khô cộng lại chỉ 55 calo.',
+    answers: [
+      {
+        question: '1 cái bánh khọt bao nhiêu calo?',
+        answer:
+          'Một cái bánh khọt nhân tôm khoảng 59 calo, chưa tính rau sống và nước chấm. Cả 10 cái có 592 calo, nên nếu chia đôi đĩa thì mỗi người ăn khoảng 296 calo từ bánh. Với đĩa 10 cái bánh khọt chay nhân đậu xanh và nấm, mỗi cái khoảng 44 calo, chưa tính rau và nước tương.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “1 đĩa bánh khọt 6 cái, ít dầu, nhiều rau sống”, Kallo lo phần còn lại.',
   },

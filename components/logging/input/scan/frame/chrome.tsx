@@ -21,6 +21,11 @@ export const SCAN_BARE = `${dialogShell.quietAction} [&_svg]:size-icon-inline`;
 /** The dialogs' one filled action (Edit meal's Save), in the umber primary. */
 export const SCAN_PRIMARY = `${dialogShell.primaryAction} [&_svg]:size-icon-primary`;
 
+export const SCAN_OUTLINE = cn(
+  SCAN_BARE,
+  'border border-kallo-border bg-card py-[7px] text-kallo-text'
+);
+
 /**
  * A view's title, the muted line under it and the close — the dialog's
  * editorial header (Lora title, × in the corner) on a computer; the sheet
@@ -101,7 +106,13 @@ export function ScanBody({
 }
 
 /** The row of actions under a view, 16px clear of what is above it. */
-export function ScanFooter({ children }: { children: ReactNode }) {
+export function ScanFooter({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   const phone = useScanOnPhone();
   return (
     <div
@@ -109,7 +120,8 @@ export function ScanFooter({ children }: { children: ReactNode }) {
         'flex shrink-0 items-center gap-1 pt-4',
         phone
           ? 'px-4 pb-[max(env(safe-area-inset-bottom),1rem)]'
-          : 'px-[22px] pb-[18px]'
+          : 'px-[22px] pb-[18px]',
+        className
       )}
     >
       {children}

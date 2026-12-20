@@ -15,6 +15,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MealInput } from '@/components/logging/input/composer/meal-input';
@@ -663,5 +664,65 @@ describe('relog `/` flow', () => {
     await screen.findAllByRole('option');
     expect(textarea).toHaveAttribute('role', 'combobox');
     expect(textarea).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  describe('when past meals fail to load', () => {
+    const FAILED = 'Không tải được các bữa trước đây.';
+
+    it('says so instead of claiming nothing matched, and retries that search', async () => {
+      const user = userEvent.setup();
+      const { textarea } = renderHarness();
+      type(textarea, '/');
+      await screen.findAllByRole('option');
+      loadCandidates.mockRejectedValueOnce(new Error('offline'));
+      type(textarea, '/pho');
+
+      expect(await screen.findByText(FAILED)).toBeVisible();
+      expect(screen.queryByText('Không tìm thấy món nào')).toBeNull();
+      expect(screen.queryAllByRole('option')).toHaveLength(0);
+
+      textarea.focus();
+      const answer = Promise.withResolvers<RelogCandidatesResponse>();
+      loadCandidates.mockReturnValueOnce(answer.promise);
+      const calls = loadCandidates.mock.calls.length;
+      await user.click(screen.getByRole('button', { name: 'common.retry' }));
+
+      expect(textarea).toHaveFocus();
+
+      const busy = screen.getByRole('button', { name: 'common.retry' });
+      await waitFor(() => expect(busy).toHaveAttribute('aria-busy', 'true'));
+      expect(screen.queryAllByRole('option')).toHaveLength(0);
+      await user.click(busy);
+      expect(loadCandidates).toHaveBeenCalledTimes(calls + 1);
+      expect(loadCandidates.mock.lastCall?.[0]).toMatchObject({ q: 'pho' });
+      expect(textarea).toHaveValue('/pho');
+
+      await act(async () => answer.resolve(RESULTS));
+      expect(await screen.findAllByRole('option')).toHaveLength(3);
+      expect(screen.queryByText(FAILED)).toBeNull();
+    });
+
+    it('drops the failure as soon as the search changes', async () => {
+      const { textarea } = renderHarness();
+      type(textarea, '/');
+      await screen.findAllByRole('option');
+      loadCandidates.mockRejectedValueOnce(new Error('offline'));
+      type(textarea, '/pho');
+      await screen.findByText(FAILED);
+
+      type(textarea, '/pho bo');
+      expect(screen.queryByText(FAILED)).toBeNull();
+      expect(await screen.findAllByRole('option')).toHaveLength(3);
+    });
+
+    it('still reports an empty answer as no results', async () => {
+      loadCandidates.mockResolvedValue({ dishes: [], meals: [] });
+      const { textarea } = renderHarness();
+      type(textarea, '/pho');
+      expect(
+        (await screen.findAllByText('Không tìm thấy món nào')).length
+      ).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: 'common.retry' })).toBeNull();
+    });
   });
 });

@@ -2,17 +2,21 @@
 
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useMemo, useState } from 'react';
+import { labelFor } from '@/components/groups/invite/profile-identity';
 import { ShareMealAddLane } from '@/components/groups/share-meal/add-lane';
 import { ShareMealDialogFooter } from '@/components/groups/share-meal/footer';
 import { ShareMealMeter } from '@/components/groups/share-meal/meter';
 import { ShareMealDialogStates } from '@/components/groups/share-meal/states';
 import { ShareMealTabs } from '@/components/groups/share-meal/tabs';
+import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { useMyProfile } from '@/hooks/profile/use-profile';
-import { useFriends } from '@/hooks/social/circle/use-friends';
 import { useShareDraft } from '@/hooks/social/sharing/use-share-draft';
 import { useShareMealWithFriends } from '@/hooks/social/sharing/use-share-meal-with-friends';
+import { useShareRoster } from '@/hooks/social/sharing/use-share-roster';
 import { useShareSubmit } from '@/hooks/social/sharing/use-share-submit';
+import { cn } from '@/lib/core/ui/cn';
 import { keptKcal } from '@/lib/domain/social/splits/kept-kcal';
 
 type Mode = 'whole' | 'split';
@@ -58,18 +62,13 @@ export function ShareMealDialog({
     label: t('you'),
   });
   const { seated, seats } = draft;
-  // Deferred until the dialog opens: the circle has no other consumer here.
-  const {
-    data: circle = [],
-    isPending,
-    isError,
-    refetch,
-  } = useFriends({
-    enabled: open,
-  });
+  const roster = useShareRoster(open, seated);
+  if (roster.accessLost && seated.length > 0) draft.reset();
+  const { friends } = roster;
   const share = useShareMealWithFriends();
   const handleShare = useShareSubmit({
     draft,
+    canShare: roster.canShare,
     mealId,
     mode,
     share,
@@ -77,10 +76,6 @@ export function ShareMealDialog({
     onDone: () => handleOpenChange(false),
   });
 
-  const friends = useMemo(
-    () => circle.filter((m) => m.status === 'accepted'),
-    [circle]
-  );
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
     if (!next) {
@@ -119,19 +114,22 @@ export function ShareMealDialog({
           wholeOnlyLabel={t('cheatWholeOnly')}
         />
 
-        <ShareMealDialogStates
-          errorBody={t('errorBody')}
-          errorTitle={t('errorTitle')}
-          emptyBody={t('emptyBody')}
-          emptyTitle={t('emptyTitle')}
-          hasFriends={friends.length > 0}
-          isError={isError}
-          isPending={isPending}
-          onRetry={refetch}
-          retryLabel={t('retry')}
-        />
+        {!roster.keepsDraft && (
+          <ShareMealDialogStates
+            errorBody={t('errorBody')}
+            errorTitle={t('errorTitle')}
+            emptyBody={t('emptyBody')}
+            emptyTitle={t('emptyTitle')}
+            hasFriends={friends.length > 0}
+            isError={roster.isError}
+            isPending={roster.isPending}
+            onRetry={roster.retry}
+            retryLabel={t('retry')}
+          />
+        )}
 
-        {!(isPending || isError) && friends.length > 0 && (
+        {(roster.keepsDraft ||
+          !(roster.isPending || roster.isError || friends.length === 0)) && (
           <>
             <ShareMealMeter
               evenlyLabel={t('splitEvenly')}
@@ -144,22 +142,44 @@ export function ShareMealDialog({
               totalKcal={totalKcal}
             />
 
-            <p className="mt-4 font-sans-display text-[12px] text-kallo-text-muted">
-              {t(seated.length === 0 ? 'pickSomeone' : 'addSectionTitle')}
-            </p>
-            <ShareMealAddLane
-              atCapacity={draft.atCapacity}
-              emptyLabel={t('allAdded')}
-              onAdd={draft.add}
-              unseated={unseated}
-            />
+            {(roster.refreshFailed || friends.length > 0) && (
+              <p className="mt-4 font-sans-display text-[12px] text-kallo-text-muted">
+                {t(seated.length === 0 ? 'pickSomeone' : 'addSectionTitle')}
+              </p>
+            )}
+            {roster.refreshFailed ? (
+              <InlineRetry
+                className="py-4"
+                isRetrying={roster.retrying}
+                message={t('friendsCheckError')}
+                onRetry={roster.retry}
+              />
+            ) : (
+              friends.length > 0 && (
+                <ShareMealAddLane
+                  atCapacity={draft.atCapacity}
+                  emptyLabel={t('allAdded')}
+                  onAdd={draft.add}
+                  unseated={unseated}
+                />
+              )
+            )}
           </>
         )}
       </div>
 
+      {roster.missing[0] && (
+        <p
+          className={cn(dialogShell.error, 'mt-3 shrink-0 px-[22px]')}
+          role="alert"
+        >
+          {t('missingFriend', { name: labelFor(roster.missing[0].profile) })}
+        </p>
+      )}
+
       <ShareMealDialogFooter
         cancelLabel={t('cancel')}
-        disabled={seated.length === 0}
+        disabled={!roster.canShare}
         label={
           seated.length === 0
             ? t('submitEmpty')

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/logic/relog/scan_purpose.dart';
 import 'package:kallo_mobile/features/logging/widgets/sheets/scan/result/amount/cup_ruler.dart';
 import 'package:kallo_mobile/models/logging/scan_outcome.dart';
+import 'package:kallo_mobile/shared/widgets/toast/top_toast_pill.dart';
 
 import 'harness.dart';
 
@@ -307,9 +308,10 @@ void main() {
 
       expect(h.closed, isFalse);
       expect(
-        find.text('Something went wrong. Please try again.'),
+        find.text('Couldn’t confirm the save. Your scan is still here.'),
         findsOneWidget,
       );
+      expect(find.byType(TopToastPill), findsNothing);
       expect(find.text('2 servings'), findsOneWidget);
 
       h.api.handler = (_, _, _) => <String, dynamic>{};

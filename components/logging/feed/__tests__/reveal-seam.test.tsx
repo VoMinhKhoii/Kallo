@@ -81,6 +81,12 @@ function cards(messages: ChatMessage[]) {
       onConfirmCheatMeal={() => {}}
       onDiscardPending={() => {}}
       onCheatClarify={() => {}}
+      failedAttempt={{
+        canRetry: () => false,
+        isBusy: false,
+        onRetry: () => {},
+        onDiscard: () => {},
+      }}
     />
   );
 }

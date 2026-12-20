@@ -9,6 +9,7 @@ import { ExpiryReminderBanner } from './expiry-reminder-banner';
 import { PlanFeatures } from './plan-features';
 import { PlanSummary } from './plan-summary';
 import { PremiumState } from './premium-state';
+import { SubscriptionLookupFailed } from './subscription-lookup-failed';
 import { UpgradeLink } from './upgrade-link';
 
 function daysUntil(iso: string | null): number {
@@ -36,7 +37,7 @@ export function SubscriptionSettings({
   const t = useTranslations('billing.settings');
   const tPremium = useTranslations('billing.premium');
   const tLanding = useTranslations('landing.pricing');
-  const { data, isPending, isError } = useEntitlements(userId);
+  const { data, isPending, isFetching, refetch } = useEntitlements(userId);
   // The full, locale-prefixed path with its query, so /pricing links back
   // here: the open settings page lives in `?settings=`.
   const pathname = usePathname();
@@ -52,9 +53,15 @@ export function SubscriptionSettings({
     );
   }
 
-  if (isError || !data) {
+  if (!data) {
     return (
-      <p className="text-[14px] text-kallo-text-muted">{t('loadError')}</p>
+      <SubscriptionLookupFailed
+        message={t('loadError')}
+        isRetrying={isFetching}
+        onRetry={() => {
+          void refetch({ cancelRefetch: false });
+        }}
+      />
     );
   }
 

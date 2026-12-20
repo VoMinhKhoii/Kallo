@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../models/http/access_loss.dart';
 import '../../../../models/profile/weight.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../theme/kallo_theme.dart';
@@ -34,6 +35,7 @@ class WeightChart extends ConsumerWidget {
     return KalloCard(
       padding: DashboardSpacing.card,
       child: async.when(
+        skipError: !isAccessLoss(async.error),
         // A weigh-in invalidates the bundle, so weightSummaryProvider goes
         // isReloading and .when would flash the skeleton back over a card that
         // already has data — skipLoadingOnReload only defaults true on refresh.

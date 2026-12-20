@@ -350,7 +350,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text("Couldn't load your dishes"), findsOneWidget);
+    expect(find.textContaining('Couldn’t load past meals.'), findsOneWidget);
     expect(find.text('No dishes found'), findsNothing);
     expect(find.text('Nothing logged yet'), findsNothing);
     expect(find.text('Try again'), findsOneWidget);

@@ -1,0 +1,22 @@
+name: Review guardrail
+
+on:
+  schedule:
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  regression-of:
+    name: Fix-forward PRs against the limit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Count fix PRs that repaired a PR merged in the 14 days before them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/dev/regression-of/regression-of.mjs

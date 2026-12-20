@@ -44,6 +44,8 @@ mixin ScanResultActions on ConsumerState<ScanScreen> {
   VoidCallback gated(VoidCallback action) =>
       premiumGate(ref, PremiumFeature.labelScan).tap(context, action)!;
 
+  bool get premiumLocked => premiumGate(ref, PremiumFeature.labelScan).locked;
+
   /// Forget the result — back to scanning, or into the other mode. Call it
   /// inside the caller's `setState`.
   void clearResult() {
@@ -121,7 +123,7 @@ mixin ScanResultActions on ConsumerState<ScanScreen> {
     } else {
       setState(() {
         saving = false;
-        saveError = result.errorKey?.tr();
+        saveError = scanSaveErrorKey(result.errorKey)?.tr();
       });
     }
   }

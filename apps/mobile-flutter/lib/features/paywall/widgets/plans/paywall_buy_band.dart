@@ -36,6 +36,7 @@ class PaywallBuyBand extends StatelessWidget {
     this.loading = false,
     this.welcome,
     this.head,
+    this.notice,
     this.opaque = true,
     super.key,
   });
@@ -57,6 +58,7 @@ class PaywallBuyBand extends StatelessWidget {
   /// Beside the table, what stands over the button: the title and the period
   /// toggle, which a single column keeps above the table instead.
   final Widget? head;
+  final Widget? notice;
   final bool opaque;
 
   /// Above the button: the chip hangs [GoldPlanSurface.chipOverlap] over its
@@ -119,6 +121,7 @@ class PaywallBuyBand extends StatelessWidget {
                   const SizedBox(height: KalloSpacing.sp2),
                   // Buying is still on offer; the price rides on its own button
                   // so the band keeps today's height.
+                  if (notice != null) notice!,
                   KalloButton(
                     title: _subscribeLabel(),
                     variant: KalloButtonVariant.secondary,
@@ -128,6 +131,7 @@ class PaywallBuyBand extends StatelessWidget {
                   const SizedBox(height: KalloSpacing.sp2),
                   const PaywallConsent(),
                 ] else ...[
+                  if (notice != null) notice!,
                   PlanCta(
                     label: offer.ctaLabel,
                     chipLabel: offer.chipLabel,

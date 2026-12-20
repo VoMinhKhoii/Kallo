@@ -128,8 +128,12 @@ async function compressNutritionLabelImage(file: File): Promise<{
 }
 
 export function useNutritionOcr(aiConsent: AiConsentGate) {
-  const mutation = useMutation<ParsedNutritionLabel | null, Error, File>({
-    mutationFn: async (file: File) => {
+  const mutation = useMutation<
+    ParsedNutritionLabel | null,
+    Error,
+    { file: File; askedNow: boolean }
+  >({
+    mutationFn: async ({ file, askedNow }) => {
       let compressed: Awaited<ReturnType<typeof compressNutritionLabelImage>>;
       try {
         compressed = await compressNutritionLabelImage(file);
@@ -154,8 +158,15 @@ export function useNutritionOcr(aiConsent: AiConsentGate) {
 
       let result = await send();
       if (!result.success && result.code === 'ai_consent_required') {
+        if (askedNow) {
+          aiConsent.onRefused();
+          throw new OcrScanError('ai_consent_required');
+        }
         if (!(await aiConsent.onRequired())) return null;
         result = await send();
+        if (!result.success && result.code === 'ai_consent_required') {
+          aiConsent.onRefused();
+        }
       }
 
       if (!result.success) {
@@ -166,8 +177,12 @@ export function useNutritionOcr(aiConsent: AiConsentGate) {
     },
   });
 
-  const scanLabel = async (file: File) =>
-    (await aiConsent.ensure()) ? mutation.mutateAsync(file) : null;
+  const scanLabel = async (file: File, onStart?: () => void) => {
+    const askedNow = !aiConsent.consented;
+    if (!(await aiConsent.ensure())) return null;
+    onStart?.();
+    return mutation.mutateAsync({ file, askedNow });
+  };
 
   return { scanLabel };
 }

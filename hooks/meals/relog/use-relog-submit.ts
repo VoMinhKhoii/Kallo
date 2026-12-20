@@ -110,6 +110,21 @@ export function useRelogSubmit(args: {
     pending.current = null;
   };
 
+  const placeNote = (note: string) => {
+    cancelSubmit();
+    let placed = false;
+    updateDraft((current) => {
+      if (current.text === note) {
+        placed = true;
+        return undefined;
+      }
+      if (current.text || (enabled && current.picks.length)) return undefined;
+      placed = true;
+      return { text: note, picks: current.picks };
+    });
+    return placed;
+  };
+
   const startSubmission = (text: string, picks?: RelogMention[]) => {
     const restore = () =>
       updateDraft((current) =>
@@ -129,6 +144,7 @@ export function useRelogSubmit(args: {
         outcome === 'paymentRequired' ||
         (picks &&
           (outcome === 'consentDeclined' ||
+            outcome === 'consentRefused' ||
             (picks.length && outcome !== 'staged')))
       )
         restore();
@@ -204,5 +220,5 @@ export function useRelogSubmit(args: {
     }
   };
 
-  return { handleNormalSubmit, cancelSubmit, startSubmission };
+  return { handleNormalSubmit, cancelSubmit, startSubmission, placeNote };
 }

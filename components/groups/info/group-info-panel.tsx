@@ -17,14 +17,17 @@ function Section({
   title,
   children,
   defaultOpen = true,
+  grow = false,
 }: {
   title: string;
   children: ReactNode;
   defaultOpen?: boolean;
+  grow?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const growing = grow && open;
   return (
-    <div>
+    <div className={cn(growing && 'flex flex-1 flex-col')}>
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -41,7 +44,11 @@ function Section({
           )}
         />
       </button>
-      {open && <div className="pt-1 pb-2">{children}</div>}
+      {open && (
+        <div className={cn('pt-1 pb-2', growing && 'flex flex-1 flex-col')}>
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -123,8 +130,8 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
         <GroupMembersList group={group} />
       </Section>
 
-      <Section title={t('addPeople')} defaultOpen={false}>
-        <GroupAddPeople group={group} />
+      <Section title={t('addPeople')} defaultOpen={false} grow>
+        <GroupAddPeople key={group.id} group={group} />
       </Section>
 
       <div className="mt-auto shrink-0 border-kallo-border border-t pt-2">

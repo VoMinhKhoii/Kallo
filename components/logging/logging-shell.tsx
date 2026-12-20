@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -19,7 +19,8 @@ import {
 import { TimelineSidebar } from '@/components/logging/sidebar/timeline-sidebar';
 import { todayDateString } from '@/components/logging/sidebar/timeline-utils';
 import { useDashboardDateRefresh } from '@/hooks/dashboard/use-dashboard-date-refresh';
-import { mealDatesQueryOptions } from '@/hooks/meals/queries/meal-dates-query';
+import { useSelectedDay } from '@/hooks/meals/feed/use-feed-day';
+import { useMealDates } from '@/hooks/meals/queries/meal-dates-query';
 import { usePrefetchDates } from '@/hooks/meals/queries/use-prefetch-dates';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { buildMealDateIndex } from '@/lib/domain/logging/meal-date-index';
@@ -62,13 +63,12 @@ export function LoggingShell({
 
   const timezoneOffset = useMemo(() => new Date().getTimezoneOffset(), []);
 
-  const {
-    data: summaries = [],
-    isPending,
-    isError,
-    isFetching,
-    refetch,
-  } = useQuery(mealDatesQueryOptions(profile.userId, timezoneOffset));
+  const { isDayError } = useSelectedDay(profile.userId, selectedDate);
+  const { summaries, retryWithDay, ...datesStatus } = useMealDates(
+    profile.userId,
+    timezoneOffset,
+    isDayError
+  );
 
   // One index, built once, for both surfaces. This used to be two derivations
   // over the same rows — a `dates` array for the mobile strip and a
@@ -143,11 +143,7 @@ export function LoggingShell({
     dates: mealDates.dates,
     today,
     selectedDate,
-    isPending,
-    isError,
-    onRetry: () => {
-      void refetch();
-    },
+    ...datesStatus,
     onSelectDate: handleSelectDate,
   };
 
@@ -158,17 +154,15 @@ export function LoggingShell({
   // the same navigation in one row and the feed gets the width back.
   return (
     <div className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col gap-0 overflow-hidden lg:h-full lg:flex-row lg:gap-3">
-      <MobileTimelinePicker
-        {...timelineState}
-        isRetrying={isFetching && !isPending}
-      />
+      <MobileTimelinePicker {...timelineState} />
       <TimelineSidebar
         mealDates={mealDates}
         calorieTarget={profile.calorieTarget}
         today={today}
         selectedDate={selectedDate}
-        isPending={isPending}
-        isError={isError}
+        isPending={timelineState.isPending}
+        isError={timelineState.isError}
+        isRetrying={timelineState.isRetrying}
         onRetry={timelineState.onRetry}
         onSelectDate={handleSelectDate}
       />
@@ -184,6 +178,7 @@ export function LoggingShell({
             initialMeal ? handleInitialMealApplied : undefined
           }
           onSelectDate={handleSelectDate}
+          onRetryDates={retryWithDay}
           onPaymentRequired={openPaywall}
           initiallyHasEntries={
             selectedDate === openingDate ? initiallyHasEntries : undefined

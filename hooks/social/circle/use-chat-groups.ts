@@ -6,6 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useProtectedRead } from '@/hooks/pagination/use-protected-read';
 import type {
   ChatGroupDetail,
   ChatGroupIdentity,
@@ -43,9 +44,14 @@ export function useCreateChatGroup() {
 }
 
 export function useChatGroup(groupId: string) {
+  const { read, retry } = useProtectedRead(
+    chatGroupsKeys.detail(groupId),
+    chatGroupsKeys.feed(groupId)
+  );
   return useQuery<ChatGroupDetail>({
     queryKey: chatGroupsKeys.detail(groupId),
-    queryFn: () => fetchChatGroup(groupId),
+    queryFn: () => read(() => fetchChatGroup(groupId)),
+    retry,
   });
 }
 
@@ -104,18 +110,22 @@ export function useRenameGroup(groupId: string) {
 
 export function useGroupMealFeed(groupId: string) {
   const queryClient = useQueryClient();
+  const { read, retry } = useProtectedRead(
+    chatGroupsKeys.feed(groupId),
+    chatGroupsKeys.detail(groupId)
+  );
   return useInfiniteQuery<GroupMealFeedPage>({
     queryKey: chatGroupsKeys.feed(groupId),
     queryFn: async ({ pageParam }) => {
-      const page = await fetchGroupMealFeed(
-        groupId,
-        pageParam as string | undefined
+      const page = await read(() =>
+        fetchGroupMealFeed(groupId, pageParam as string | undefined)
       );
       if (pageParam === undefined) {
         queryClient.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
       }
       return page;
     },
+    retry,
     initialPageParam: undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 5 * 60_000,

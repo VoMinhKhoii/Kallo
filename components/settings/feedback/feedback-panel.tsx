@@ -64,8 +64,7 @@ export function FeedbackPanel() {
             message={form.message}
             setMessage={form.setMessage}
             file={form.file}
-            fileError={form.fileError}
-            submitError={form.submitError}
+            problem={form.problem}
             pending={form.pending}
             fileInput={form.fileInput}
             canSubmit={form.canSubmit}
