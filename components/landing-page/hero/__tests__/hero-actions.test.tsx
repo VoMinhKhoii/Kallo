@@ -72,6 +72,24 @@ describe.each([
     expect(web.className).not.toMatch(/(^|\s)(border|bg-|shadow)/);
   });
 
+  it('sets the web link at 16px from the smallest phones up', () => {
+    renderActions(placement);
+    const web = screen.getByRole('link', { name: /useWeb/ });
+    expect(web).toHaveClass('text-base', 'font-semibold', 'text-kallo-text');
+    expect(web.className).not.toMatch(/(^|\s)text-sm(\s|$)/);
+  });
+
+  it('lightens the painting behind the link only in the light hero', () => {
+    renderActions(placement);
+    const web = screen.getByRole('link', { name: /useWeb/ });
+    if (placement === 'hero') {
+      expect(web.className).toMatch(/before:bg-\[radial-gradient/);
+      expect(web).toHaveClass('dark:before:hidden');
+    } else {
+      expect(web.className).not.toMatch(/before:/);
+    }
+  });
+
   it('opens web signup without leaving the landing page', async () => {
     renderActions(placement);
     await userEvent.setup().click(screen.getByRole('link', { name: /useWeb/ }));
