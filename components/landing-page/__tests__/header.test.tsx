@@ -6,6 +6,12 @@ import { PricingRequestContext } from '../pricing/checkout/request-context';
 
 const openDialog = vi.fn();
 const track = vi.fn();
+const flushSync = vi.hoisted(() => vi.fn());
+vi.mock('react-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-dom')>();
+  flushSync.mockImplementation(actual.flushSync);
+  return { ...actual, flushSync };
+});
 vi.mock('@/components/auth/auth-provider', () => ({
   useAuthDialog: () => ({ openDialog }),
 }));
@@ -154,14 +160,35 @@ describe('Header', () => {
     restore();
   });
 
-  it('slides the badge in but takes it away at once', async () => {
+  it('only flushes a render when a scroll changes whether the badge shows', () => {
+    const rows: Row[] = [rowEndingAt(300)];
+    const restore = stubLayout({ rows, room: 400 });
+    render(<Header />);
+    flushSync.mockClear();
+    fireEvent.scroll(window);
+    fireEvent.scroll(window);
+    expect(flushSync).not.toHaveBeenCalled();
+    rows[0] = WELL_ABOVE;
+    fireEvent.scroll(window);
+    fireEvent.scroll(window);
+    expect(flushSync).toHaveBeenCalledTimes(1);
+    restore();
+  });
+
+  it('fades the badge in at its full width but takes it away at once', async () => {
     const restore = stubLayout({ rows: [WELL_ABOVE], room: 400 });
     const { unmount } = render(<Header />);
     const shown = screen
       .getByRole('link', { name: 'appStore' })
       .closest('[data-shown]');
     await waitFor(() => expect(shown).toHaveAttribute('data-shown', 'true'));
-    expect(shown).toHaveClass('duration-300');
+    expect(shown).toHaveClass(
+      'grid-cols-[1fr]',
+      'transition-opacity',
+      'duration-300'
+    );
+    expect(shown?.className).not.toMatch(/grid-template-columns/);
+    expect(shown?.firstElementChild).not.toHaveClass('overflow-hidden');
     unmount();
     restore();
     render(<Header />);

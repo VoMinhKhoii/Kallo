@@ -168,7 +168,7 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
                 className={cn(
                   'grid',
                   badgeShown
-                    ? 'grid-cols-[1fr] opacity-100 transition-[grid-template-columns,opacity] duration-300 ease-out motion-reduce:transition-none'
+                    ? 'grid-cols-[1fr] opacity-100 transition-opacity duration-300 ease-out motion-reduce:transition-none'
                     : 'grid-cols-[0fr] opacity-0 transition-none'
                 )}
               >

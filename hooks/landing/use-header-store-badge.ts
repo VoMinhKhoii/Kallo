@@ -18,8 +18,14 @@ export function useHeaderStoreBadge(
       const slot = slotRef.current;
       return !!row && !!slot && pastStoreActions() && roomFor(row, slot);
     };
-    const sync = () => flushSync(() => setShown(measure()));
-    setShown(measure());
+    let current = measure();
+    const sync = () => {
+      const next = measure();
+      if (next === current) return;
+      current = next;
+      flushSync(() => setShown(next));
+    };
+    setShown(current);
     window.addEventListener('scroll', sync, { passive: true });
     window.addEventListener('resize', sync);
     return () => {
