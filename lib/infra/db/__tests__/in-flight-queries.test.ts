@@ -32,7 +32,7 @@ function fakeClient() {
   const client = {
     unsafe: (text: string) => new FakeQuery([text], root),
     tagged: (...strings: string[]) => new FakeQuery(strings, root),
-    inTransaction: (text: string) => new FakeQuery([text], transaction),
+    onConnection: (text: string) => new FakeQuery([text], transaction),
   };
   trackInFlightQueries(client);
   return client;
@@ -58,7 +58,7 @@ describe('trackInFlightQueries', () => {
         sentToConnection: false,
         activeOnConnection: false,
         connectionPid: null,
-        inTransaction: false,
+        throughPool: true,
         sql: 'select ? from meals where user_id = $1',
       }),
     ]);
@@ -90,19 +90,19 @@ describe('trackInFlightQueries', () => {
     expect(failed.outcome).toBe('rejected');
   });
 
-  it('tells transaction statements from pool queries by their handler', () => {
+  it('tells pool queries from statements tied to one connection', () => {
     const client = fakeClient();
     run(client.unsafe('begin'));
-    run(client.inTransaction('commit'));
+    run(client.onConnection('commit'));
 
     expect(
-      stalledQueries(0).stalled.map(({ sql, inTransaction }) => ({
+      stalledQueries(0).stalled.map(({ sql, throughPool }) => ({
         sql,
-        inTransaction,
+        throughPool,
       }))
     ).toEqual([
-      { sql: 'begin', inTransaction: false },
-      { sql: 'commit', inTransaction: true },
+      { sql: 'begin', throughPool: true },
+      { sql: 'commit', throughPool: false },
     ]);
   });
 

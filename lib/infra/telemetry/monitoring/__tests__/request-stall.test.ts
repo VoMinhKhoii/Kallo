@@ -10,7 +10,7 @@ const report = (): InFlightReport => ({
   stalled: [
     {
       ageMs: 9800,
-      inTransaction: true,
+      throughPool: false,
       sentToConnection: false,
       activeOnConnection: false,
       connectionPid: null,

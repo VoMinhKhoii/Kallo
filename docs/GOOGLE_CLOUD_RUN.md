@@ -49,9 +49,11 @@ This repo deploys a single production service via `cloud-run-prod.yml`:
      It names the loaders still waiting and every database query in flight for
      5 s or more, `BEGIN`, `COMMIT` and `ROLLBACK` included (the client patches
      postgres.js's query `handle` once, in `lib/infra/db/in-flight-queries.ts`).
-     For each query it says whether postgres.js put it on a connection, whether
-     it is first in line there, and that connection's pid (behind the
-     Supavisor pooler, the pooler connection's, not a Postgres backend's). Two app dashboard calls hung for the full 60 s in December
+     For each query it says whether it came through the pool's queue or is
+     tied to one connection (a transaction, or a new connection's setup),
+     whether postgres.js put it on a connection, whether it is first in line
+     there, and that connection's pid (behind the Supavisor pooler, the pooler
+     connection's, not a Postgres backend's). Two app dashboard calls hung for the full 60 s in December
      2026 without ever reaching Postgres as a slow query; this line tells a
      query that was never sent from one the pooler never answered.
 

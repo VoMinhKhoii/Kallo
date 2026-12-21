@@ -15,7 +15,7 @@ interface QuerySource {
 
 export interface StalledQuery {
   ageMs: number;
-  inTransaction: boolean;
+  throughPool: boolean;
   sentToConnection: boolean;
   activeOnConnection: boolean;
   connectionPid: number | null;
@@ -91,7 +91,7 @@ export function stalledQueries(
     .sort((a, b) => a[1] - b[1])
     .map(([query, startedAt]) => ({
       ageMs: now - startedAt,
-      inTransaction: query.handler !== rootHandler,
+      throughPool: query.handler === rootHandler,
       sentToConnection: query.state !== null,
       activeOnConnection: query.active,
       connectionPid: query.state?.pid ?? null,
