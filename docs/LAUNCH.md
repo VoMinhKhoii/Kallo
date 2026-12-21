@@ -55,7 +55,7 @@ Each email is claimed by setting its `*_sent_at` column before it is sent, so tw
 | Welcome + lucky number | after enrollment | `launch_participants.welcome_email_sent_at` |
 | Mission reminder | 48 hours or less left on an unfinished mission | `launch_missions.reminder_email_sent_at` |
 
-Emails go out in that order of priority, in the user's `preferred_locale`. The welcome email includes mission details only while a mission is still open. Reminders show the shared deadline in the user's time zone. Review any admin-edited launch emails for old weekly rules. The welcome template supports `{{mission_details}}` and both reminders require `{{deadline}}` (docs/EMAIL.md, "Editable templates").
+Emails go out in that order of priority, in the user's `preferred_locale`. The welcome email mentions the welcome trial, with its real length, only while the account's `welcome:<user id>` grant is active, and includes mission details only while a mission is still open. The prize email shows the winner's lucky number. The meal mission email mentions the Circle mission only while that mission is still open. Reminders show the time left and the shared deadline in the user's time zone. Review any admin-edited launch emails for old weekly rules. The welcome template supports `{{welcome_offer}}` and `{{mission_details}}`, the prize `{{lucky_number}}`, the meal mission email `{{circle_mission}}`, and both reminders require `{{deadline}}` and support `{{time_left}}` (docs/EMAIL.md, "Editable templates").
 
 The waitlist launch announcement is not part of the engine: it is a campaign in the admin console's Email tab, sent to the confirmed waitlist in batches the founder chooses.
 

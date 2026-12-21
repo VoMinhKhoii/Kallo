@@ -5,10 +5,9 @@ import { type CSSProperties, useRef } from 'react';
 import { useScrollSettle } from '@/hooks/landing/use-scroll-settle';
 import { heroStill, landingClip } from '../media/media';
 import { ProductVideo } from '../media/product-video';
+import { DownloadActions } from './download-actions';
 import { HeroHeadline } from './headline';
 import { HeroStill } from './hero-still';
-import { WaitlistPill } from './waitlist-pill';
-import { WebSignUpLink } from './web-sign-up-link';
 
 const rise = (step: number) => ({ '--rise-step': step }) as CSSProperties;
 
@@ -24,8 +23,11 @@ export function PaintedHero() {
   useScrollSettle(filmRef, FILM_STARTS_AT);
 
   return (
-    <section aria-labelledby="landing-headline" className="relative">
-      <div className="mx-auto flex max-w-[86rem] flex-col items-center px-6 pt-32 text-center sm:px-12 sm:pt-36 lg:px-20">
+    <section
+      aria-labelledby="landing-headline"
+      className="relative overflow-x-clip"
+    >
+      <div className="mx-auto flex max-w-[86rem] flex-col items-center px-6 pt-36 text-center sm:px-12 lg:px-20">
         <div className="animate-rise" style={rise(0)}>
           <HeroHeadline ink="text-kallo-text" />
         </div>
@@ -35,12 +37,8 @@ export function PaintedHero() {
         >
           {t('subtitle')}
         </p>
-        <div
-          style={rise(2)}
-          className="mt-8 flex w-full animate-rise flex-col items-center gap-2"
-        >
-          <WaitlistPill source="hero" />
-          <WebSignUpLink />
+        <div style={rise(2)} className="mt-8 w-full animate-rise">
+          <DownloadActions placement="hero" />
         </div>
         {/* No `animate-rise` here: the film's opening frame is the page's
             largest paint, and a fade would hold it back a second after the

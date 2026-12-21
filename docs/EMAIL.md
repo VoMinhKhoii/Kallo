@@ -30,7 +30,10 @@ clients have no CSS variables — the same constraint the Satori OG route has).
 All built-in templates share a single adaptive card. The transparent wordmarks
 in `public/email/` sit inside the card with empty alt text to keep the inbox
 snippet clean. The support address and website sit below the card. Codes and
-draw numbers use lining figures with system fallbacks.
+draw numbers use lining figures with system fallbacks. The button is black
+with white text and a 12px radius, and cream in dark mode. Launch emails
+(`templates/letter.ts`) end with “Warmly, The Kallo team” or “Thân mến, Đội
+ngũ Kallo”, then the button's fallback link.
 
 Launch, prize and mission mail read `user_profiles.preferred_locale` and
 `public_profiles.display_name` when the scheduler claims the email. English is
@@ -178,7 +181,9 @@ falls back to Supabase's own sender; no deploy is involved. The commented-out
 
 ## Waitlist email
 
-The landing-page waitlist is double opt-in: the signup POST stores an
+The landing-page waitlist is for Android, which is not on Google Play yet;
+iPhone visitors get the App Store button (`lib/app-links/app-store.ts`).
+It is double opt-in: the signup POST stores an
 unconfirmed row and sends a confirm link; following that link is what sets
 `confirmed_at` and triggers the welcome email. See `lib/domain/waitlist/`.
 Signup waits to a fixed 4.5-second minimum whether it sends or skips a
@@ -189,6 +194,8 @@ cooldown across Gmail aliases, while delivery keeps the submitted address
 (normalised for storage). See `docs/RATE_LIMITING.md`.
 
 ## Launch emails
+
+Each launch email's button opens one localized app page: the welcome and the meal reminder `/logging`, the Circle reminder and both mission completions `/circle`, the prize `/dashboard` (`lib/infra/email/templates/launch.ts`). An installed app opens `/logging` itself (`lib/app-links/associations.ts`). Every other page, and every page without the app, opens the web app, which signs a signed-out reader in and returns them to it.
 
 The launch engine sends the welcome + lucky number email, the prize email and the mission emails from the 15-minute scheduler, at most 60 per run, and stops for the run when every provider is over quota so sign-in codes keep what is left. The waitlist launch announcement is an admin campaign, not one of these. See `docs/LAUNCH.md`.
 

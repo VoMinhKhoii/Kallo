@@ -21,6 +21,7 @@ export interface AnalyticsEvents {
   };
   /** Checkout threw (not a user cancel). */
   purchase_failed: { package_id: string };
+  app_store_clicked: { placement: 'header' | 'hero' | 'close' };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
