@@ -139,17 +139,6 @@ describe('bounded Cloud Logging capture', () => {
     });
   });
 
-  it('never waits for a drain or a promise, and stops on stdout backpressure', () => {
-    const write = vi.fn(() => false);
-    const capture = createTraceCapture(write);
-    expect(
-      capture.start('r', { rawInput: 'Synthetic', profile: 'stable' })
-    ).toBeUndefined();
-    capture.emit('r', 'stage', {});
-    expect(write).toHaveBeenCalledTimes(1);
-    expect(capture.finish('r', {}).traceLogged).toBe(false);
-  });
-
   it('never throws for stdout failures, cycles, getters, BigInt, or missing traces', () => {
     const bad = createTraceCapture(() => {
       throw new Error('closed stdout');

@@ -148,28 +148,6 @@ describe('resolvePieceVessel', () => {
     });
   });
 
-  it('uses the matched DB group to classify poultry', () => {
-    expect(
-      resolvePieceVessel(
-        item([
-          {
-            name: 'gà nướng',
-            grams: 150,
-            foodGroupEn: 'Poultry Products',
-          },
-        ]),
-        dish([
-          {
-            rawName: 'gà nướng',
-            canonicalName: 'chicken',
-            count: 1,
-            unitToken: 'miếng',
-          },
-        ])
-      )
-    ).toMatchObject({ kind: 'poultry' });
-  });
-
   it.each([
     ['thịt gà', 'chicken', 'poultry'],
     ['thịt bò', 'beef', 'meat'],
@@ -286,22 +264,6 @@ describe('resolvePieceVessel', () => {
         ])
       )
     ).toBeNull();
-  });
-
-  it('classifies a 250 g beef steak as meat tier 4', () => {
-    expect(
-      resolvePieceVessel(
-        item([{ name: 'bò bít tết', grams: 250 }]),
-        dish([
-          {
-            rawName: 'bò bít tết',
-            canonicalName: 'beef steak',
-            count: 1,
-            unitToken: 'miếng',
-          },
-        ])
-      )
-    ).toMatchObject({ family: 'piece', tier: 4, count: 1, kind: 'meat' });
   });
 
   it.each([

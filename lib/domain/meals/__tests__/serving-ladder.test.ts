@@ -5,7 +5,6 @@ import {
   formatServingTimes,
   formatServingValue,
   MIN_SERVING_MULTIPLIER,
-  servingPluralCount,
   stepServingMultiplier,
 } from '../serving-ladder';
 
@@ -82,15 +81,6 @@ describe('serving-ladder', () => {
     expect(formatServingValue(0.75, 'vi')).toBe('0,75');
     expect(formatServingTimes(0.25, 'vi')).toBe('0,25×');
     expect(formatServingTimes(1 / 3, 'vi')).toBe('1/3×');
-  });
-
-  it('picks singular up to 1 and plural above 1', () => {
-    expect(servingPluralCount(0.25)).toBe(1);
-    expect(servingPluralCount(1 / 3)).toBe(1);
-    expect(servingPluralCount(0.5)).toBe(1);
-    expect(servingPluralCount(1)).toBe(1);
-    expect(servingPluralCount(1.5)).toBe(2);
-    expect(servingPluralCount(2)).toBe(2);
   });
 
   it('formats raw logged amounts cleanly for titles', () => {

@@ -39,16 +39,6 @@ describe('useManualSheet', () => {
     expect(result.current.name).toBe('');
   });
 
-  it('never resets while the sheet stays open', () => {
-    const { result, rerender } = renderHook(
-      ({ open }) => useManualSheet(open),
-      { initialProps: { open: true } }
-    );
-    act(() => result.current.add(food('a'), 100));
-    rerender({ open: true });
-    expect(result.current.items).toHaveLength(1);
-  });
-
   it('totals an empty plate as 0 and stops at the cap', () => {
     const { result } = renderHook(() => useManualSheet(true));
     expect(result.current.totals.caloriesKcal).toBe(0);

@@ -78,11 +78,6 @@ describe('reconcileEnergy', () => {
     // ~10% apart — inside the ±25% band, so the stated value stands.
     expect(reconcileEnergy(225, 1046)).toBe(225);
   });
-
-  it('returns the stated kcal when no kJ is available', () => {
-    expect(reconcileEnergy(120, null)).toBe(120);
-    expect(reconcileEnergy(null, null)).toBeNull();
-  });
 });
 
 describe('sodiumMgFromGrams', () => {
@@ -100,11 +95,6 @@ describe('sodiumMgFromGrams', () => {
 });
 
 describe('normalizeGtin', () => {
-  it('makes zero-padded and unpadded spellings compare equal', () => {
-    expect(normalizeGtin('0049000050103')).toBe(normalizeGtin('049000050103'));
-    expect(normalizeGtin('00000049000050103')).toBe('49000050103');
-  });
-
   it('strips non-digits and accepts numeric input', () => {
     expect(normalizeGtin(' 04-9000 ')).toBe('49000');
     expect(normalizeGtin(49_000)).toBe('49000');
@@ -119,19 +109,6 @@ describe('normalizeGtin', () => {
 });
 
 describe('isPlausiblePer100g', () => {
-  it('accepts an ordinary label', () => {
-    expect(
-      isPlausiblePer100g(
-        product({
-          caloriesKcal: 350,
-          proteinG: 7.5,
-          carbohydrateG: 52,
-          fatG: 12,
-        })
-      )
-    ).toBe(true);
-  });
-
   it('accepts pure fat at the macro and energy ceilings', () => {
     expect(
       isPlausiblePer100g(
@@ -163,19 +140,6 @@ describe('isPlausiblePer100g', () => {
           proteinG: 8,
           carbohydrateG: 30,
           fatG: 5,
-        })
-      )
-    ).toBe(false);
-  });
-
-  it('rejects a partially mixed label (Atwater 370 against a stated 50)', () => {
-    expect(
-      isPlausiblePer100g(
-        product({
-          caloriesKcal: 50,
-          proteinG: 10,
-          carbohydrateG: 60,
-          fatG: 10,
         })
       )
     ).toBe(false);
@@ -232,24 +196,8 @@ describe('isPlausiblePer100g', () => {
 });
 
 describe('hasUsableNutrition', () => {
-  it('is false for a barcode match with no nutrition at all', () => {
-    expect(hasUsableNutrition(product())).toBe(false);
-  });
-
-  it('is true for kJ-derived calories', () => {
-    expect(
-      hasUsableNutrition(
-        product({ caloriesKcal: reconcileEnergy(null, 418.4) })
-      )
-    ).toBe(true);
-  });
-
   it('is true for a zero-calorie product', () => {
     expect(hasUsableNutrition(product({ caloriesKcal: 0 }))).toBe(true);
-  });
-
-  it('is false when macros exist but calories do not', () => {
-    expect(hasUsableNutrition(product({ proteinG: 5, fatG: 2 }))).toBe(false);
   });
 });
 

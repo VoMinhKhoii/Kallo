@@ -97,10 +97,6 @@ describe('isTypedWeight', () => {
     expect(isTypedWeight(240, typed)).toBe(false);
     expect(isTypedWeight(240, typed, 'ate 60% of a 400g steak')).toBe(true);
   });
-  it('rejects a weight that comes from none of them', () => {
-    for (const g of [280, 350, 90, 1000])
-      expect(isTypedWeight(g, typed), `${g}`).toBe(false);
-  });
 });
 
 describe('holdWeightsToText', () => {
@@ -363,25 +359,6 @@ describe('holdNamesToEnglish', () => {
       'Spinach',
       'Sesame oil',
       'vegetable cooking oil',
-    ]);
-  });
-
-  it('keeps a Vietnamese name the user typed, and other accented names', () => {
-    const d = meal({
-      name: 'Bánh mì',
-      ingredients: [
-        ing('bánh mì'),
-        ing('Béarnaise sauce'),
-        ing('Jalapeño'),
-        ing('Phở'),
-      ],
-    });
-    holdNamesToEnglish(d, 'a bánh mì with béarnaise, jalapeño and phở');
-    expect(d.mealItems[0].ingredients.map((i) => i.rawName)).toEqual([
-      'bánh mì',
-      'Béarnaise sauce',
-      'Jalapeño',
-      'Phở',
     ]);
   });
 

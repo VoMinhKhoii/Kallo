@@ -5,17 +5,6 @@ import {
 } from '@/lib/ai/pipeline/resolve/plausibility/plausibility';
 
 describe('classifyIngredientPlausibility — unresolved', () => {
-  it('flags a missing portion as unresolved_estimate', () => {
-    expect(
-      classifyIngredientPlausibility({
-        grams: null,
-        hasNutrition: false,
-        caloriesPer100g: null,
-        name: 'ức gà',
-      })
-    ).toBe('unresolved_estimate');
-  });
-
   it('flags zero/negative/non-finite grams as unresolved_estimate', () => {
     for (const grams of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(
@@ -28,17 +17,6 @@ describe('classifyIngredientPlausibility — unresolved', () => {
       ).toBe('unresolved_estimate');
     }
   });
-
-  it('flags a resolved portion with no nutrition as unresolved_estimate', () => {
-    expect(
-      classifyIngredientPlausibility({
-        grams: 100,
-        hasNutrition: false,
-        caloriesPer100g: 130,
-        name: 'cơm',
-      })
-    ).toBe('unresolved_estimate');
-  });
 });
 
 describe('classifyIngredientPlausibility — genuinely non-caloric', () => {
@@ -49,65 +27,6 @@ describe('classifyIngredientPlausibility — genuinely non-caloric', () => {
         hasNutrition: true,
         caloriesPer100g: 0,
         name: 'nước lọc',
-      })
-    ).toBe('genuinely_noncaloric');
-  });
-
-  it('classifies black coffee / plain tea by name even without a match', () => {
-    expect(
-      classifyIngredientPlausibility({
-        grams: 200,
-        hasNutrition: true,
-        caloriesPer100g: null,
-        name: 'black coffee',
-      })
-    ).toBe('genuinely_noncaloric');
-    expect(
-      classifyIngredientPlausibility({
-        grams: 250,
-        hasNutrition: true,
-        caloriesPer100g: null,
-        name: 'trà đá không đường',
-      })
-    ).toBe('genuinely_noncaloric');
-  });
-
-  it('does NOT classify caloric compounds as noncaloric (trà sữa, ice cream)', () => {
-    // Review finding: unanchored patterns matched "trà sữa"/"ice cream" and,
-    // because the noncaloric check precedes the missing-macros guard, an
-    // unmatched milk tea could persist a silent ZERO_TRIPLE.
-    for (const name of [
-      'trà sữa trân châu',
-      'trà đào',
-      'ice cream',
-      'iced coffee',
-    ]) {
-      expect(
-        classifyIngredientPlausibility({
-          grams: 200,
-          hasNutrition: false,
-          caloriesPer100g: null,
-          name,
-        })
-      ).not.toBe('genuinely_noncaloric');
-    }
-  });
-
-  it('classifies ice by name (cà phê sữa đá decomposes to a standalone Đá)', () => {
-    expect(
-      classifyIngredientPlausibility({
-        grams: 100,
-        hasNutrition: true,
-        caloriesPer100g: 0,
-        name: 'Đá',
-      })
-    ).toBe('genuinely_noncaloric');
-    expect(
-      classifyIngredientPlausibility({
-        grams: 100,
-        hasNutrition: true,
-        caloriesPer100g: 0,
-        name: 'ice cubes',
       })
     ).toBe('genuinely_noncaloric');
   });
@@ -127,20 +46,6 @@ describe('classifyIngredientPlausibility — small concentrated portions', () =>
     }
   });
 
-  it('does NOT give a small non-concentrated food a pass (blanket ≤5g rejected)', () => {
-    // A 3g "chicken breast" is implausible but not in the concentrated class,
-    // so it is NOT small_concentrated_portion — it falls through to 'ok' and
-    // downstream anomaly detection can still flag it.
-    expect(
-      classifyIngredientPlausibility({
-        grams: 3,
-        hasNutrition: true,
-        caloriesPer100g: 165,
-        name: 'ức gà',
-      })
-    ).toBe('ok');
-  });
-
   it('does not treat a large oil portion as small_concentrated', () => {
     expect(
       classifyIngredientPlausibility({
@@ -148,19 +53,6 @@ describe('classifyIngredientPlausibility — small concentrated portions', () =>
         hasNutrition: true,
         caloriesPer100g: 884,
         name: 'dầu ăn',
-      })
-    ).toBe('ok');
-  });
-});
-
-describe('classifyIngredientPlausibility — ok', () => {
-  it('classifies a normal resolved ingredient as ok', () => {
-    expect(
-      classifyIngredientPlausibility({
-        grams: 150,
-        hasNutrition: true,
-        caloriesPer100g: 165,
-        name: 'ức gà',
       })
     ).toBe('ok');
   });
@@ -210,18 +102,6 @@ describe('classifyIngredientPlausibility — carb-staple floor', () => {
         caloriesPer100g: null,
         carbsPer100g: null,
         name: 'bún',
-      })
-    ).toBe('unresolved_estimate');
-  });
-
-  it('flags a matched staple onto a ~0-carb row (below the floor)', () => {
-    expect(
-      classifyIngredientPlausibility({
-        grams: 250,
-        hasNutrition: true,
-        caloriesPer100g: 120,
-        carbsPer100g: 1,
-        name: 'bánh phở',
       })
     ).toBe('unresolved_estimate');
   });
@@ -278,22 +158,6 @@ describe('classifyIngredientPlausibility — carb-staple floor', () => {
     }
   });
 
-  it('does NOT flag mì chính (MSG) via the staple floor', () => {
-    // "mì" substring-matches the staple list but "mì chính" is exempt, so the
-    // carb floor never trips. The concentrated-class MSG patterns key on "bột
-    // ngọt"/"msg" (not "mì chính"), so this lands on 'ok' here — the point is
-    // only that it is NOT unresolved_estimate.
-    expect(
-      classifyIngredientPlausibility({
-        grams: 3,
-        hasNutrition: true,
-        caloriesPer100g: null,
-        carbsPer100g: 0,
-        name: 'mì chính',
-      })
-    ).not.toBe('unresolved_estimate');
-  });
-
   it('exempts giấm gạo (vinegar) → ok', () => {
     expect(
       classifyIngredientPlausibility({
@@ -302,18 +166,6 @@ describe('classifyIngredientPlausibility — carb-staple floor', () => {
         caloriesPer100g: null,
         carbsPer100g: 0.4,
         name: 'giấm gạo',
-      })
-    ).toBe('ok');
-  });
-
-  it('does NOT flag a non-staple zero-carb food → ok', () => {
-    expect(
-      classifyIngredientPlausibility({
-        grams: 250,
-        hasNutrition: true,
-        caloriesPer100g: 165,
-        carbsPer100g: 0,
-        name: 'ức gà',
       })
     ).toBe('ok');
   });

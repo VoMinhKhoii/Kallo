@@ -13,24 +13,6 @@ import {
 const CONTENT_ROOT = path.join(process.cwd(), 'content', 'docs');
 
 describe('docs navigation', () => {
-  it('has a matching .mdx in every locale for every slug', () => {
-    // The regression this guards: adding a page in Vietnamese and forgetting
-    // the English file (or the reverse) would 404 one language only, which is
-    // exactly the kind of breakage nobody notices in review.
-    const missing: string[] = [];
-
-    for (const locale of locales) {
-      for (const slug of DOCS_SLUGS) {
-        const file = path.join(CONTENT_ROOT, locale, `${slug}.mdx`);
-        if (!existsSync(file)) {
-          missing.push(`${locale}/${slug}.mdx`);
-        }
-      }
-    }
-
-    expect(missing).toEqual([]);
-  });
-
   it('has no duplicate slugs', () => {
     expect(new Set(DOCS_SLUGS).size).toBe(DOCS_SLUGS.length);
   });

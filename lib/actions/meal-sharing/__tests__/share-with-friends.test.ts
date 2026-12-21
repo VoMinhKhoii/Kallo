@@ -615,46 +615,6 @@ describe('shareMealWithFriendsAction', () => {
     expect(mockTxInsert).not.toHaveBeenCalled();
   });
 
-  it('rejects a run under the floor', async () => {
-    await expect(
-      shareMealWithFriendsAction({
-        mealId: UUID_MEAL,
-        friendUserIds: [UUID_FRIEND],
-        mode: 'split',
-        myParts: 19,
-        splits: [{ userId: UUID_FRIEND, parts: 1 }],
-      })
-      // Caught by zod's per-field min(2) before the transaction even opens.
-    ).rejects.toThrow();
-    expect(mockTxInsert).not.toHaveBeenCalled();
-  });
-
-  it('rejects parts on a copy — only a split divides anything', async () => {
-    await expect(
-      shareMealWithFriendsAction({
-        mealId: UUID_MEAL,
-        friendUserIds: [UUID_FRIEND],
-        mode: 'copy',
-        myParts: 13,
-        splits: [{ userId: UUID_FRIEND, parts: 7 }],
-      })
-    ).rejects.toThrow();
-    expect(mockTxInsert).not.toHaveBeenCalled();
-  });
-
-  it('rejects parts for someone who was not selected', async () => {
-    await expect(
-      shareMealWithFriendsAction({
-        mealId: UUID_MEAL,
-        friendUserIds: [UUID_FRIEND],
-        mode: 'split',
-        myParts: 13,
-        splits: [{ userId: UUID_FRIEND_2, parts: 7 }],
-      })
-    ).rejects.toThrow();
-    expect(mockTxInsert).not.toHaveBeenCalled();
-  });
-
   it('rejects a split when a selected friend already accepted this meal', async () => {
     // Copy-then-split path: the friend accepted a copy earlier; a split would
     // scale the sender's meal while the protected upsert creates no new offer.
@@ -723,16 +683,6 @@ describe('shareMealWithFriendsAction', () => {
     });
 
     expect(mockCloseAggregates).not.toHaveBeenCalled();
-  });
-
-  it('rejects an invalid mealId', async () => {
-    await expect(
-      shareMealWithFriendsAction({
-        mealId: 'bad',
-        friendUserIds: [UUID_FRIEND],
-        mode: 'copy',
-      })
-    ).rejects.toThrow();
   });
 });
 

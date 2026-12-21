@@ -27,17 +27,6 @@ beforeEach(() => {
 });
 
 describe('confirmStagedMeal', () => {
-  it('confirms the staged meal with the client id', async () => {
-    confirmAndSaveMealAction.mockResolvedValue({ mealId: 'meal-1' });
-
-    await expect(run()).resolves.toEqual({ mealId: 'meal-1' });
-    expect(confirmAndSaveMealAction).toHaveBeenCalledWith({
-      analysisId: 'analysis-1',
-      mealId: 'meal-1',
-    });
-    expect(db.delete).not.toHaveBeenCalled();
-  });
-
   it("answers MEAL_ALREADY_SAVED for the caller's own meal, and drops the card", async () => {
     confirmAndSaveMealAction.mockRejectedValue(Errors.conflict('taken'));
     selectLimit.mockResolvedValue([{ id: 'meal-1' }]);

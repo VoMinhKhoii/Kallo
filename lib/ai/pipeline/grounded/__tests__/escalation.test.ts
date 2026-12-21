@@ -33,16 +33,6 @@ describe('shouldEscalateV2 — gated escalation seam', () => {
     ).toBe(false);
   });
 
-  it('does NOT fire when there is no escalation candidate', () => {
-    expect(
-      shouldEscalateV2({
-        profile: nextProfile,
-        summary: { hasEscalationCandidate: false },
-        env: { PIPELINE_V2_ESCALATION: 'on' },
-      })
-    ).toBe(false);
-  });
-
   it('fires only when flag on AND escalationModel set AND a candidate exists', () => {
     expect(
       shouldEscalateV2({

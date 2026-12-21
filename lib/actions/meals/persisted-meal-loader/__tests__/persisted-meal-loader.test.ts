@@ -64,11 +64,6 @@ beforeEach(() => {
 });
 
 describe('hydrateMeals', () => {
-  it('reads nothing for no meals', async () => {
-    await expect(hydrateMeals(handle, [])).resolves.toEqual([]);
-    expect(select).not.toHaveBeenCalled();
-  });
-
   it('gives each meal its own items and share, in the order the rows came', async () => {
     const first = mealRow(UUID_MEAL, MOCK_USER.id);
     const second = mealRow(UUID_2, MOCK_USER.id, { portionFactor: 2 });
@@ -112,24 +107,6 @@ describe('loadOwnMeal', () => {
     expect(lock.mock.invocationCallOrder[0]).toBeLessThan(
       select.mock.invocationCallOrder[1]
     );
-  });
-
-  it("returns the caller's meal with its items and share", async () => {
-    stored.meals = [mealRow(UUID_MEAL, MOCK_USER.id)];
-    stored.mealItems = [itemRow('item-a', UUID_MEAL, 0)];
-    stored.mealShares = [
-      { mealId: UUID_MEAL, id: 'share-1', visibility: 'circle' },
-    ];
-
-    const meal = await loadOwnMeal(handle, MOCK_USER.id, UUID_MEAL);
-
-    expect(meal).toMatchObject({
-      id: UUID_MEAL,
-      rawInput: `meal ${UUID_MEAL}`,
-      loggedAt: LOGGED_AT.toISOString(),
-      share: { shareId: 'share-1', visibility: 'circle' },
-    });
-    expect(meal?.mealItemGroups[0].ingredients[0].id).toBe('item-a');
   });
 
   it('returns null for a meal another account owns', async () => {

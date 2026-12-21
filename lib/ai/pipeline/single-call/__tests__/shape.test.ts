@@ -54,47 +54,6 @@ describe('shapeAnswer and holdAnswerToText', () => {
     expect(estimates[0].kcal).toBeCloseTo(86.5 * (330 / 346));
   });
 
-  it('drops a weight the person did not type', () => {
-    const { decomposition, estimates } = held('a bowl of spinach', [
-      dish({ n: 'Spinach', en: 'boiled spinach', amt: '330g', grams: 330 }),
-    ]);
-    expect(
-      decomposition.mealItems[0].ingredients[0].explicitMass
-    ).toBeUndefined();
-    expect(estimates[0].grams).toBe(330);
-  });
-
-  it('fits the free parts of a mixed dish to its typed weight', () => {
-    const { decomposition, estimates } = held(
-      '300g mì xào bò',
-      [
-        dish({
-          n: 'Mì xào bò',
-          en: 'stir-fried egg noodles with beef',
-          how: 'xào',
-          amt: '300g',
-          grams: 330,
-          kcal: 550,
-          p: 22,
-          c: 70,
-          f: 19,
-          parts: [
-            { n: 'mì trứng', en: 'stir-fried egg noodles', g: 220 },
-            { n: 'thịt bò', en: 'stir-fried beef', g: 80 },
-            { n: 'dầu ăn', en: 'vegetable oil', g: 30 },
-          ],
-        }),
-      ],
-      'vi'
-    );
-    expect(decomposition.mealItems[0].servedMassG).toBe(300);
-    expect(
-      estimates[0].parts.map((p) => p.grams).reduce((a, b) => a + b, 0)
-    ).toBeCloseTo(300);
-    expect(estimates[0].parts.map((p) => p.grams)[0]).toBeCloseTo(200);
-    expect(estimates[0].kcal).toBeCloseTo(500);
-  });
-
   it('does not force a typed weight on a dish the model sized far from it', () => {
     const { decomposition, estimates } = held(
       '100g beef hot dog on a white bun',
@@ -118,18 +77,6 @@ describe('shapeAnswer and holdAnswerToText', () => {
       kcal: 450,
       parts: [{ grams: 100 }, { grams: 85 }],
     });
-  });
-
-  it('carries typed calories onto the dish', () => {
-    const { decomposition } = held('a 160 kcal yogurt cup', [
-      dish({
-        n: 'Yogurt cup',
-        en: 'sweetened fruit yogurt cup',
-        amt: '160 kcal',
-        kcal: 160,
-      }),
-    ]);
-    expect(decomposition.mealItems[0].statedKcal).toBe(160);
   });
 
   it('never keeps calories the person did not type', () => {

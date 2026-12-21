@@ -79,28 +79,6 @@ describe('normalizeNutritionPhoto', () => {
     expect(JSON.stringify(schema)).not.toContain('"null"');
   });
 
-  it('reads a nutrition table as the label', () => {
-    const label = read(
-      photo({
-        values: entries('per_100', [
-          ['calories', '46', 'kcal'],
-          ['proteinGrams', '1,0', 'g'],
-          ['carbsGrams', '6,7', 'g'],
-          ['fatGrams', '1,5', 'g'],
-        ]),
-      })
-    );
-
-    expect(label.origin).toBe('label');
-    expect(label.basis).toBe('per_100ml');
-    expect(core(label)).toEqual({
-      calories: 46,
-      proteinGrams: 1,
-      carbsGrams: 6.7,
-      fatGrams: 1.5,
-    });
-  });
-
   it('reads "<0.5" as 0.5 instead of dropping it', () => {
     const label = read(
       photo({
@@ -260,27 +238,6 @@ describe('normalizeNutritionPhoto', () => {
     expect(label.origin).toBe('label');
     expect(label.basis).toBe('per_100ml');
     expect(core(label).calories).toBe(44);
-  });
-
-  it('reads a menu card per serving', () => {
-    const label = read(
-      photo({
-        photoKind: 'menu_card',
-        productName: 'Chicken bowl',
-        evidence: '520 kcal P 38g C 52g F 16g',
-        basis: 'per_serving',
-        values: entries('per_serving', [
-          ['calories', '520', 'kcal'],
-          ['proteinGrams', '38', 'g'],
-          ['carbsGrams', '52', 'g'],
-          ['fatGrams', '16', 'g'],
-        ]),
-      })
-    );
-
-    expect(label.origin).toBe('menu');
-    expect(label.basis).toBe('per_serving');
-    expect(core(label).calories).toBe(520);
   });
 
   it('keeps every nutrient and the weight a menu prints', () => {

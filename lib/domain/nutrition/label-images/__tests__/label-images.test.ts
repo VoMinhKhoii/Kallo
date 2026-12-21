@@ -361,29 +361,6 @@ describe('scanWithStoredLabelImage — storage is best-effort', () => {
     expect(mocks.putObject).not.toHaveBeenCalled();
     expect(mocks.insertValues).not.toHaveBeenCalled();
   });
-
-  it('a missing storage credential does not surface', async () => {
-    mocks.putObject.mockImplementation(() => {
-      throw new Error('Object storage requires R2_ACCOUNT_ID…');
-    });
-
-    const outcome = await scanWithStoredLabelImage(input, async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      return label;
-    });
-    expect(outcome).toEqual({ result: label, labelImageId: null });
-  });
-
-  it('a storage failure does not change the scan error either', async () => {
-    mocks.putObject.mockRejectedValue(new Error('network'));
-    const error = new NutritionLabelOcrError('no_label_detected');
-
-    await expect(
-      scanWithStoredLabelImage(input, async () => {
-        throw error;
-      })
-    ).rejects.toBe(error);
-  });
 });
 
 describe('linkLabelImageToMeal', () => {

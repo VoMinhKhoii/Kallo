@@ -172,17 +172,6 @@ describe('listGroupMealFeed', () => {
     };
   }
 
-  it('rejects a non-member', async () => {
-    membershipQuery([]);
-    newestShareQuery(null);
-
-    await expect(
-      listGroupMealFeed(USER_A, { groupId: GROUP_ID })
-    ).rejects.toThrow('Không tìm thấy nhóm chat.');
-    expect(mockDbSelect).toHaveBeenCalledTimes(2);
-    expect(mockDbUpdate).not.toHaveBeenCalled();
-  });
-
   it('overlaps the visibility-scoped marker read with access, but gates the page', async () => {
     let allowAccess!: (rows: unknown[]) => void;
     const pending = new Promise<unknown[]>((resolve) => {

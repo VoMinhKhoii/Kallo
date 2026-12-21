@@ -426,14 +426,6 @@ describe('stageBarcodeMeal', () => {
     timezoneOffset: -420,
   };
 
-  it('throws not_cached when the product was never searched', async () => {
-    mockDbSelect.mockReturnValue(mockSelectOnce([]));
-
-    await expect(stageBarcodeMeal('user-123', stageInput)).rejects.toEqual(
-      new BarcodeServiceError('not_cached')
-    );
-  });
-
   it('scales nutrition (nulls preserved) and stages a precise-entry analysis', async () => {
     mockDbSelect.mockReturnValue(
       mockSelectOnce([

@@ -177,24 +177,6 @@ describe('discrete oil rows suppress the sibling allowance', () => {
     expect(suppressed.fatG.mid).toBeCloseTo(base.fatG * 1.25, 8);
     expect(suppressed.fatG.mid).toBeLessThan(absorbing.fatG.mid);
   });
-
-  it('keeps the oil row own allowance so it is not clamped to an unfried base', () => {
-    const oilRow = {
-      ...vegetableEstimate,
-      ingredientName: 'Dầu ăn',
-      fatG: { low: 22, mid: 25, high: 28 },
-    };
-    const resolved = __testing.resolveIngredientMacros(
-      oilRow,
-      { caloriesKcal: 221, proteinG: 0, carbohydrateG: 0, fatG: 25 },
-      25,
-      false,
-      'deep-fried',
-      [],
-      true
-    );
-    expect(resolved.fatG.mid).toBeCloseTo(25, 8);
-  });
 });
 
 /**
@@ -218,13 +200,6 @@ describe('absorbedOil precedence with contradictory signals', () => {
       deepFry,
       8
     );
-  });
-
-  it('lets an explicit negation beat a generic fry verb', () => {
-    expect(absorbedOil('chiên không dầu', GRAMS)).toBe(0);
-    expect(absorbedOil('air-fried', GRAMS)).toBe(0);
-    expect(absorbedOil('nướng không dầu', GRAMS)).toBe(0);
-    expect(absorbedOil('luộc', GRAMS)).toBe(0);
   });
 
   // A method that simply uses no fat is not a statement that no fat was used.

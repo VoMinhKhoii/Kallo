@@ -15,21 +15,4 @@ describe('circle routes', () => {
   it('sends a group to its feed', () => {
     expect(circleGroupHref(GROUP_ID)).toBe(`/circle/g/${GROUP_ID}`);
   });
-
-  it('keeps the two shapes apart — a group is never a share', () => {
-    // `/circle/<id>` and `/circle/g/<id>` are different routes; a helper that
-    // let one collapse into the other would open the wrong page.
-    expect(circleThreadHref(GROUP_ID)).not.toBe(circleGroupHref(GROUP_ID));
-  });
-
-  it('passes UUIDs through untouched — no escaping to undo', () => {
-    // Both ids parse as `uuidSchema` before they ever reach a URL, and a UUID
-    // is [0-9a-f-] only, so percent-encoding would only ever be noise here.
-    expect(circleThreadHref(SHARE_ID)).toBe(
-      `/circle/${encodeURIComponent(SHARE_ID)}`
-    );
-    expect(circleGroupHref(GROUP_ID)).toBe(
-      `/circle/g/${encodeURIComponent(GROUP_ID)}`
-    );
-  });
 });

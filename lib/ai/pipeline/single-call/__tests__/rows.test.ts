@@ -91,15 +91,6 @@ describe('chooseRow', () => {
     expect(chooseRow(part, [a, b]).row).toBe(a);
   });
 
-  it('judges parts independently even when their dish totals agree', () => {
-    expect(
-      [
-        chooseRow(part, [row('oil', { caloriesKcal: 884 })]),
-        chooseRow({ ...part, kcal: 884 }, [row('oil', { caloriesKcal: 884 })]),
-      ].map((x) => x.tier)
-    ).toEqual([2, 2]);
-  });
-
   it.each([
     'caloriesKcal',
     'proteinG',

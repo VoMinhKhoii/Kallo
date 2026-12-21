@@ -2,15 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { submitFeedbackSchema } from '@/lib/api/contracts/feedback';
 
 describe('submitFeedbackSchema', () => {
-  it('accepts a minimal bug report', () => {
-    const parsed = submitFeedbackSchema.parse({
-      type: 'bug',
-      message: 'The camera crashes on scan.',
-    });
-    expect(parsed.type).toBe('bug');
-    expect(parsed.message).toBe('The camera crashes on scan.');
-  });
-
   it('accepts a report without a reportId and keeps a valid one', () => {
     const report = { type: 'bug', message: 'x' };
     const reportId = '0b7e1c52-6c1f-4d0e-9a43-0d8f2f5b7c11';

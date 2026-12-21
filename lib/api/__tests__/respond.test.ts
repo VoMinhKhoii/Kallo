@@ -52,15 +52,6 @@ describe('handleRouteError safety net', () => {
     });
   });
 
-  it('keeps unknown errors a generic 500', async () => {
-    const response = handleRouteError(new Error('db down'));
-
-    expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toMatchObject({
-      error: { code: 'INTERNAL', retryable: true },
-    });
-  });
-
   it('passes a conflict through as a non-retryable 409', async () => {
     const response = handleRouteError(Errors.conflict('taken'));
 

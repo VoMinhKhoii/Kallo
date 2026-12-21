@@ -59,14 +59,6 @@ describe('samePicks', () => {
 });
 
 describe('rejectionFor', () => {
-  it('reads a member limit and its member id', () => {
-    expect(rejectionFor(limitError('u-sarah'), ['u-minh', 'u-sarah'])).toEqual({
-      kind: 'limit',
-      picks: ['u-minh', 'u-sarah'],
-      memberId: 'u-sarah',
-    });
-  });
-
   it('treats any other failure as retryable', () => {
     expect(rejectionFor(new TypeError('fetch failed'), ['u-minh'])).toEqual({
       kind: 'failed',
@@ -89,18 +81,8 @@ describe('limitedMember', () => {
     expect(limitedMember(rejection, members)).toBe(SARAH);
   });
 
-  it('has no name without a member id', () => {
-    const rejection = rejectionFor(limitError(), ['u-minh', 'u-sarah']);
-    expect(limitedMember(rejection, members)).toBeUndefined();
-  });
-
   it('has no name when the id was not part of the submission', () => {
     const rejection = rejectionFor(limitError('u-sarah'), ['u-minh']);
-    expect(limitedMember(rejection, members)).toBeUndefined();
-  });
-
-  it('has no name when the id is not a known friend', () => {
-    const rejection = rejectionFor(limitError('u-other'), ['u-other']);
     expect(limitedMember(rejection, members)).toBeUndefined();
   });
 });

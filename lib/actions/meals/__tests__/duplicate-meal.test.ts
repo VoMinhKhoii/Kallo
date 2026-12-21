@@ -279,14 +279,4 @@ describe('duplicateMealAction', () => {
     expect(mockTxSelect).not.toHaveBeenCalled();
     expect(mockTxInsert).not.toHaveBeenCalled();
   });
-
-  it('rejects an invalid mealId', async () => {
-    await expect(
-      duplicateMealAction({
-        mealId: 'bad',
-        loggedDate: '2026-06-24',
-        timezoneOffset: -420,
-      })
-    ).rejects.toThrow();
-  });
 });

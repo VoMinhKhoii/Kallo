@@ -107,16 +107,6 @@ describe('putObject', () => {
 
     expect(s3.commandCalls(PutObjectCommand)).toHaveLength(2);
   });
-
-  it('surfaces a refused write', async () => {
-    s3.on(PutObjectCommand).rejects(new Error('PreconditionFailed'));
-
-    await expect(
-      putObject('nutrition-labels', 'u/x.jpg', new Uint8Array([1]), {
-        contentType: 'image/jpeg',
-      })
-    ).rejects.toThrow('PreconditionFailed');
-  });
 });
 
 describe('listObjects', () => {

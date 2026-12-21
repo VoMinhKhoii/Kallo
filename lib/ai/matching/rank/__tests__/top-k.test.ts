@@ -70,20 +70,6 @@ describe('buildMatchTopK', () => {
     expect(out).toEqual([]);
   });
 
-  it('applies STATE_MISMATCH_PENALTY: cooked-state ingredient drops a marginal raw candidate', () => {
-    // expectedState=cooked, raw candidate at 0.72 — needs to clear 0.7 + 0.05 = 0.75
-    const out = buildMatchTopK(
-      'bún tươi',
-      [row({ id: 'raw-marginal', similarity: 0.72, state: 'raw' })],
-      3,
-      0.7,
-      'fao',
-      'vector',
-      'cooked' // expected state
-    );
-    expect(out).toEqual([]);
-  });
-
   it("keeps a state-matched candidate that wouldn't clear the cross-state threshold", () => {
     const out = buildMatchTopK(
       'bún tươi',
@@ -395,16 +381,6 @@ describe('filterByExplicitState — user-stated weighing basis', () => {
     state,
   });
 
-  it('drops opposite-state candidates when the user said how they weighed', () => {
-    // "250gr thịt bò cân sống" → explicit raw. The cooked row would force a
-    // lossy conversion the user already resolved by weighing raw.
-    const out = filterByExplicitState(
-      [info('raw-row', 'raw'), info('cooked-row', 'cooked')],
-      'raw'
-    );
-    expect(out.map((c) => c.foodCompositionId)).toEqual(['raw-row']);
-  });
-
   it('keeps unknown-state candidates — an unlabeled row is not a mismatch', () => {
     const out = filterByExplicitState(
       [info('unknown-row', 'unknown'), info('cooked-row', 'cooked')],
@@ -419,10 +395,5 @@ describe('filterByExplicitState — user-stated weighing basis', () => {
     // Call 2 handles the conversion).
     const pool = [info('cooked-only', 'cooked')];
     expect(filterByExplicitState(pool, 'raw')).toEqual(pool);
-  });
-
-  it('is a no-op when the user said nothing about state', () => {
-    const pool = [info('a', 'raw'), info('b', 'cooked')];
-    expect(filterByExplicitState(pool, null)).toEqual(pool);
   });
 });

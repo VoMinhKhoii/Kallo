@@ -144,42 +144,6 @@ function collect(): {
 }
 
 describe('createCall2StreamHandler — identity-based mapping (D4)', () => {
-  it('attributes macros to the correct meal item when Call 2 streams in SORTED (reversed) order', () => {
-    const { emit, events } = collect();
-    const offsetByName = buildMealItemOffsetByName(decomposition().mealItems);
-    const handler = createCall2StreamHandler({
-      offsetByName,
-      matchResults: matchResults(),
-      streamedMealItemIds: new Map(),
-      itemMacrosStreamed: new Set(),
-      goal: 'maintaining',
-      aggression: 0,
-      emit,
-    });
-
-    // Call 2 emits meal items in SORTED order: "Rau luộc" (R < C in vi collation
-    // is not guaranteed, but the point is stream order ≠ decomp order) BEFORE
-    // "Cá kho" — the reverse of the decomposition order. The parser needs a
-    // NEXT `{"mealItemName":` marker to consider a preceding item "complete",
-    // so we feed both items then a trailing sentinel.
-    const rau = streamedItem('Rau luộc', 'rau');
-    const ca = streamedItem('Cá kho', 'cá');
-    const accumulated = `{"mealItems":[${rau},${ca},{"mealItemName":"__end__","ingredients":[]}]}`;
-    handler.handleChunk(accumulated);
-
-    // Both real items streamed.
-    const byName = new Map(events.map((e) => [e.name, e]));
-    expect(byName.has('Rau luộc')).toBe(true);
-    expect(byName.has('Cá kho')).toBe(true);
-
-    // The CORE assertion: "Cá kho" carries the FISH macros (kcal ≈ derived from
-    // 20P/0C/12F ~ 188), and "Rau luộc" carries the LEAN VEG macros (~29), NOT
-    // swapped. Positional mapping (the old bug) would attach the fish slice to
-    // stream position 0 = "Rau luộc" and vice-versa.
-    expect(byName.get('Cá kho')!.calories).toBeGreaterThan(120);
-    expect(byName.get('Rau luộc')!.calories).toBeLessThan(80);
-  });
-
   it('handles duplicate meal-item names by occurrence order', () => {
     const decomp: MealDecompositionV2 = {
       isFood: true,

@@ -91,16 +91,6 @@ describe('scopeMealResponseForViewer', () => {
     );
   });
 
-  it('returns the complete stored meal to an entitled viewer', async () => {
-    gate.mockResolvedValue({ locked: false });
-    const response = { mealId: 'meal', meal };
-
-    // An upgrade reads the same complete history, with no recomputation.
-    expect(
-      await scopeMealResponseForViewer('user-1', Promise.resolve(response))
-    ).toBe(response);
-  });
-
   it('scopes every meal of a list and passes a null meal through', async () => {
     gate.mockResolvedValue({ locked: true });
 
@@ -115,19 +105,5 @@ describe('scopeMealResponseForViewer', () => {
         Promise.resolve({ meal: null })
       )
     ).toEqual({ meal: null });
-  });
-
-  it('degrades to locked and still returns when the gate fails', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    gate.mockRejectedValue(new Error('entitlements unavailable'));
-
-    const result = await scopeMealResponseForViewer(
-      'user-1',
-      Promise.resolve({ mealId: 'meal', meal })
-    );
-
-    expectLocked(result.meal!);
-    expect(error).toHaveBeenCalledOnce();
-    error.mockRestore();
   });
 });

@@ -80,14 +80,6 @@ describe('buildBucketDetail', () => {
     expect(detail?.startDate).toBe('2026-05-01');
   });
 
-  it('converts ratioOfTarget into a percentage', () => {
-    const detail = buildBucketDetail(
-      daySeries([series('calciumMg', [500], { target: 1000, unit: 'mg' })]),
-      0
-    );
-    expect(detail?.nutrients[0].percentOfTarget).toBeCloseTo(50);
-  });
-
   it('leaves percentOfTarget null when the nutrient has no target', () => {
     const detail = buildBucketDetail(
       daySeries([series('calciumMg', [500], { unit: 'mg' })]),

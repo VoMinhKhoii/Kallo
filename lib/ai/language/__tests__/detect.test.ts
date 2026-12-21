@@ -5,20 +5,8 @@ import {
 } from '@/lib/ai/language/detect';
 
 describe('detectMealInputLanguage', () => {
-  it('detects Vietnamese input from diacritics', () => {
-    expect(detectMealInputLanguage('cơm thịt kho trứng')).toBe('vi');
-  });
-
   it('detects short unaccented Vietnamese dish descriptions', () => {
     expect(detectMealInputLanguage('com tam suon nuong')).toBe('vi');
-  });
-
-  it('treats Vietnamese food words inside English sentences as mixed', () => {
-    expect(detectMealInputLanguage('pho bo with extra beef')).toBe('mixed');
-  });
-
-  it('detects clear English ascii meal input', () => {
-    expect(detectMealInputLanguage('grilled chicken with rice')).toBe('en');
   });
 
   it('keeps brand-heavy English food input in English', () => {

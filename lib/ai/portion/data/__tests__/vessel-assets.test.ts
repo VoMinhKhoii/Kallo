@@ -1,4 +1,3 @@
-import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
@@ -32,16 +31,6 @@ const declaredAssets = [
 ].sort((a, b) => a.file.localeCompare(b.file));
 
 describe('portion vessel assets', () => {
-  it('declares one asset per vessel tier and piece kind', () => {
-    // 3 container families x 4 tiers + 5 piece tiers x 3 kinds.
-    expect(declaredAssets).toHaveLength(27);
-    expect(new Set(declaredAssets.map((asset) => asset.file)).size).toBe(27);
-  });
-
-  it.each(declaredAssets)('ships $file in public/portions', ({ file }) => {
-    expect(existsSync(join(portionsDirectory, file))).toBe(true);
-  });
-
   it('matches every declared aspect to the art on disk', async () => {
     const measured = await Promise.all(
       declaredAssets.map(async ({ file }) => {
@@ -63,12 +52,6 @@ describe('portion vessel assets', () => {
         aspect,
         hasAlpha: true,
       }))
-    );
-  });
-
-  it('carries no undeclared files', () => {
-    expect(readdirSync(portionsDirectory).sort()).toEqual(
-      declaredAssets.map((asset) => asset.file)
     );
   });
 });

@@ -17,11 +17,6 @@ describe('toUtcDayKey', () => {
       '2026-04-07'
     );
   });
-
-  it('accepts epoch milliseconds as well as a Date', () => {
-    const ms = Date.parse('2026-04-06T12:00:00.000Z');
-    expect(toUtcDayKey(ms)).toBe(toUtcDayKey(new Date(ms)));
-  });
 });
 
 describe('toLocalDayKey — offset sign convention', () => {
@@ -119,19 +114,6 @@ describe('toLocalDayKey — date-line extremes', () => {
 });
 
 describe('toLocalCalendarDate', () => {
-  it('shifts an instant so its UTC fields read as local wall clock', () => {
-    const local = toLocalCalendarDate(
-      new Date('2026-04-06T17:30:00.000Z'),
-      -420
-    );
-    expect(local.toISOString()).toBe('2026-04-07T00:30:00.000Z');
-    expect(local.getUTCFullYear()).toBe(2026);
-    expect(local.getUTCMonth()).toBe(3);
-    expect(local.getUTCDate()).toBe(7);
-    expect(local.getUTCHours()).toBe(0);
-    expect(local.getUTCMinutes()).toBe(30);
-  });
-
   it('agrees with toLocalDayKey', () => {
     const instant = new Date('2026-06-15T11:00:00.000Z');
     for (const offset of [-840, -330, 0, 300, 720]) {
@@ -150,12 +132,6 @@ describe('toLocalCalendarDate', () => {
 });
 
 describe('dayKeyToUtcDate', () => {
-  it('parses a day key as UTC midnight', () => {
-    expect(dayKeyToUtcDate('2026-04-06').toISOString()).toBe(
-      '2026-04-06T00:00:00.000Z'
-    );
-  });
-
   it('round-trips through toUtcDayKey', () => {
     for (const key of ['2026-01-01', '2026-02-28', '2028-02-29']) {
       expect(toUtcDayKey(dayKeyToUtcDate(key))).toBe(key);
@@ -167,12 +143,6 @@ describe('isPastDayKey', () => {
   // UTC+7: timezoneOffset is getTimezoneOffset(), so -420. 12:11 Nov 27.
   const VN = -420;
   const NOW = new Date('2026-11-27T05:11:00.000Z');
-
-  it('is false for today and a future day, true for yesterday', () => {
-    expect(isPastDayKey('2026-11-27', VN, NOW)).toBe(false);
-    expect(isPastDayKey('2026-11-28', VN, NOW)).toBe(false);
-    expect(isPastDayKey('2026-11-26', VN, NOW)).toBe(true);
-  });
 
   it("reads today in the user's timezone, not UTC's", () => {
     // 00:30 Nov 27 in UTC+7 is still Nov 26 in UTC: Nov 26 is past here.

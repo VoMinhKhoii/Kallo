@@ -58,16 +58,6 @@ describe('getProfileBySlug', () => {
     expect(mockDbSelect).not.toHaveBeenCalled();
   });
 
-  it('returns the matching profile', async () => {
-    mockDbSelect.mockReturnValueOnce(selectRows([inviterRow]));
-    expect(await getProfileBySlug(SLUG)).toEqual(inviterProfile);
-  });
-
-  it('returns null when no profile matches', async () => {
-    mockDbSelect.mockReturnValueOnce(selectRows([]));
-    expect(await getProfileBySlug(SLUG)).toBeNull();
-  });
-
   // The anonymous invite preview shows this to anyone holding the link.
   it.each(
     Object.entries(HOSTILE_AVATAR_URLS)

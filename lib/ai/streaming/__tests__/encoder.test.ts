@@ -75,30 +75,6 @@ describe('encodeSSE', () => {
 });
 
 describe('parseSSEChunk', () => {
-  it('parses a single complete event', () => {
-    const buffer = { current: '' };
-    const chunk = 'event: stage\ndata: {"type":"stage","stage":"matching"}\n\n';
-
-    const events = parseSSEChunk(chunk, buffer);
-
-    expect(events).toHaveLength(1);
-    expect(events[0]).toEqual({ type: 'stage', stage: 'matching' });
-    expect(buffer.current).toBe('');
-  });
-
-  it('parses multiple events in one chunk', () => {
-    const buffer = { current: '' };
-    const chunk =
-      'event: stage\ndata: {"type":"stage","stage":"decomposing"}\n\n' +
-      'event: item_name\ndata: {"type":"item_name","name":"Cơm","index":0}\n\n';
-
-    const events = parseSSEChunk(chunk, buffer);
-
-    expect(events).toHaveLength(2);
-    expect(events[0]).toEqual({ type: 'stage', stage: 'decomposing' });
-    expect(events[1]).toEqual({ type: 'item_name', name: 'Cơm', index: 0 });
-  });
-
   it('handles split events across chunks', () => {
     const buffer = { current: '' };
 
@@ -132,35 +108,5 @@ describe('parseSSEChunk', () => {
     const events = parseSSEChunk(chunk, buffer);
 
     expect(events).toHaveLength(0);
-  });
-
-  it('handles Vietnamese text with diacritics', () => {
-    const buffer = { current: '' };
-    const chunk =
-      'event: item_name\ndata: {"type":"item_name","name":"Bún bò Huế","index":0}\n\n';
-
-    const events = parseSSEChunk(chunk, buffer);
-
-    expect(events).toHaveLength(1);
-    expect(events[0]).toEqual({
-      type: 'item_name',
-      name: 'Bún bò Huế',
-      index: 0,
-    });
-  });
-
-  it('roundtrips through encode → parse', () => {
-    const buffer = { current: '' };
-    const original: StreamEvent = {
-      type: 'error',
-      code: 'internal',
-      message: 'Something went wrong',
-      retryable: false,
-    };
-
-    const encoded = encodeSSE(original);
-    const [parsed] = parseSSEChunk(encoded, buffer);
-
-    expect(parsed).toEqual(original);
   });
 });

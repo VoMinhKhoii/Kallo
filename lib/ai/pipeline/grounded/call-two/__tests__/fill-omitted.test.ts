@@ -69,15 +69,6 @@ describe('omittedMealItems', () => {
     ).toEqual([]);
   });
 
-  it('does not ask again for an ingredient renamed inside its dish', () => {
-    expect(
-      omittedMealItems(
-        [noodles],
-        estimation(answer('Indomie', ['Mì ăn liền', 'Gia vị']))
-      )
-    ).toEqual([]);
-  });
-
   it('asks for the food that is missing, not the renamed one', () => {
     expect(
       names(

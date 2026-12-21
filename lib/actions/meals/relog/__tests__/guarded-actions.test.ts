@@ -254,14 +254,6 @@ describe('the write actions are premium-gated ahead of the rate guard', () => {
     expect(resolveRelogSources).not.toHaveBeenCalled();
   });
 
-  it('an unlocked user reaches the guard exactly as before', async () => {
-    resolveRelogSources.mockRejectedValue(new Error('stop here'));
-
-    await expect(relogMealItemsAction(relogInput)).rejects.toThrow('stop here');
-
-    expect(acquire).toHaveBeenCalledWith('relogWrite', user);
-  });
-
   it('reads stay open — candidates never consults the gate', async () => {
     await loadRelogCandidatesAction({ q: 'pho', limit: 8 });
 

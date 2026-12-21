@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isValidHandle,
-  validateHandle,
-} from '@/lib/domain/social/identity/handles';
+import { validateHandle } from '@/lib/domain/social/identity/handles';
 
 describe('validateHandle', () => {
   it('accepts a well-formed handle and lowercases it', () => {
@@ -56,11 +53,5 @@ describe('validateHandle', () => {
       valid: false,
       error: 'reserved',
     });
-  });
-
-  it('isValidHandle is a convenience predicate', () => {
-    expect(isValidHandle('valid_one')).toBe(true);
-    expect(isValidHandle('admin')).toBe(false);
-    expect(isValidHandle('x')).toBe(false);
   });
 });

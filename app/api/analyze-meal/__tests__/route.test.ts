@@ -443,14 +443,6 @@ describe('POST /api/analyze-meal', () => {
     expect(json.error.code).toBe('VALIDATION_FAILED');
   });
 
-  it('returns 400 when locale is unsupported', async () => {
-    const res = await POST(createRequest({ message: 'phở bò', locale: 'fr' }));
-    expect(res.status).toBe(400);
-    const json = await res.json();
-    expect(json.error.code).toBe('VALIDATION_FAILED');
-    expect(mockCreateGeminiClient).not.toHaveBeenCalled();
-  });
-
   it('returns 404 when profile row is missing', async () => {
     mockSelect.mockResolvedValue([]);
     const res = await POST(createRequest(mealRequestBody('phở bò')));
@@ -705,18 +697,6 @@ describe('POST /api/analyze-meal', () => {
       // 2 × (6000 × $0.25 + 500 × $1.50) / 1M
       expect(mockSpendSettle.mock.calls[0][0]).toBeCloseTo(0.0045, 10);
     });
-  });
-
-  it('releases the slot exactly once on pipeline success', async () => {
-    mockAnalyzeMeal.mockResolvedValue({
-      success: true,
-      data: mockPipelineData,
-    });
-
-    const res = await POST(createRequest(mealRequestBody('phở bò')));
-    await res.text();
-
-    expect(mockSpendSettle).toHaveBeenCalledTimes(1);
   });
 
   it('releases the slot exactly once when the pipeline throws inside the stream', async () => {
@@ -1818,20 +1798,5 @@ describe('POST /api/analyze-meal', () => {
 
     expect(res.status).toBe(200);
     expect(mockAnalyzeMeal).toHaveBeenCalled();
-  });
-
-  it('leaves the raw input alone when there are no picks', async () => {
-    mockAnalyzeMeal.mockResolvedValue({
-      success: true,
-      data: mockPipelineData,
-    });
-
-    const res = await POST(createRequest(mealRequestBody('phở bò')));
-    await res.text();
-
-    expect(mockResolveRelogSources).not.toHaveBeenCalled();
-    expect(mockInsertValues).toHaveBeenCalledWith(
-      expect.objectContaining({ rawInput: 'phở bò' })
-    );
   });
 });

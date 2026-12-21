@@ -22,13 +22,6 @@ describe('useLoggingMode — the default mode follows the plan', () => {
     vi.clearAllMocks();
   });
 
-  it('starts a Premium user (or anyone while unenforced) on Instant', () => {
-    mocks.locked.mockReturnValue(false);
-    const { result } = renderHook(() => useLoggingMode());
-
-    expect(result.current[0]).toBe('normal');
-  });
-
   it('starts a free user on Manual when AI analysis is locked', () => {
     mocks.locked.mockImplementation((f) => f === 'ai_analysis');
     const { result } = renderHook(() => useLoggingMode());

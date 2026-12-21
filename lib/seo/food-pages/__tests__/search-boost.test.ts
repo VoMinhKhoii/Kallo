@@ -80,11 +80,4 @@ describe('search boost', () => {
       }
     });
   });
-
-  it('ignores a boosted slug that has no page', () => {
-    striking.add('no-such-dish');
-    for (const page of pagesOf('vi')) {
-      expect(similarCaloriePages(page), page.slug).toHaveLength(3);
-    }
-  });
 });

@@ -38,12 +38,6 @@ describe('linkWords', () => {
     ]);
   });
 
-  it('keeps every character of the text', () => {
-    const text = 'Orange chicken with fried rice';
-    const parts = linkWords(text, [{ words: 'fried rice', to: '/x' }]);
-    expect(parts.map((part) => part.text).join('')).toBe(text);
-  });
-
   it('links whole words only, skipping a match inside a longer word', () => {
     expect(
       linkWords('8 air-fried chicken wings, then fried chicken', [

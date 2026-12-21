@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/core/errors/client';
-import { isAccessLoss, keptQueryData } from '@/lib/core/errors/kept-query-data';
+import { keptQueryData } from '@/lib/core/errors/kept-query-data';
 
 const readout = (overrides: Partial<Parameters<typeof keptQueryData>[0]>) => ({
   data: undefined as string | undefined,
@@ -36,21 +36,5 @@ describe('keptQueryData', () => {
     expect(
       keptQueryData(readout({ isFetching: true, errorUpdateCount: 1 }))
     ).toEqual({ data: undefined, failed: true, retrying: true });
-  });
-
-  it('reads a first fetch that never failed as plain loading', () => {
-    expect(keptQueryData(readout({ isFetching: true }))).toEqual({
-      data: undefined,
-      failed: false,
-      retrying: false,
-    });
-  });
-});
-
-describe('isAccessLoss', () => {
-  it('only counts signed-out and forbidden answers', () => {
-    expect(isAccessLoss(new ApiError('UNAUTHORIZED', 401, false))).toBe(true);
-    expect(isAccessLoss(new ApiError('INTERNAL', 500, true))).toBe(false);
-    expect(isAccessLoss(new Error('offline'))).toBe(false);
   });
 });

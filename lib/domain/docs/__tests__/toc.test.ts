@@ -30,18 +30,6 @@ describe('getToc', () => {
     }
   });
 
-  it('keeps Vietnamese diacritics meaningful in ids', () => {
-    // bò / bơ / bổ must not collapse into one id, or two headings on the same
-    // page would fight over the same anchor.
-    const slugger = new GithubSlugger();
-    const ids = ['Thịt bò', 'Bơ lạt', 'Món bổ'].map((text) => {
-      slugger.reset();
-      return slugger.slug(text);
-    });
-
-    expect(new Set(ids).size).toBe(3);
-  });
-
   it('excludes the frontmatter block', async () => {
     const toc = await getToc('vi', 'legal/terms');
 

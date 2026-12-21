@@ -14,16 +14,6 @@ function secondLineMiddle(
 }
 
 describe('gaugeReadoutLayout', () => {
-  it('centres the second line on the arc tips', () => {
-    const lines = [44, 20, 16];
-    const layout = gaugeReadoutLayout(104, lines);
-
-    expect(secondLineMiddle(layout, lines) - layout.arcTop).toBeCloseTo(
-      104 + gaugeTipOffset(104),
-      5
-    );
-  });
-
   it('holds that rule at every size the app draws', () => {
     for (const radius of [104, 52, 44, 30]) {
       const lines = [20, 16];

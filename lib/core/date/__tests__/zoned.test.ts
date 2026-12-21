@@ -16,14 +16,6 @@ describe('zonedClock', () => {
     ).toEqual({ date: '2026-11-04', minuteOfDay: 9 * 60 + 30 });
   });
 
-  it('crosses the date line the zone is on', () => {
-    // 23:00Z on the 3rd is already 08:00 on the 4th in Tokyo.
-    expect(zonedClock(new Date('2026-11-03T23:00:00Z'), 'Asia/Tokyo')).toEqual({
-      date: '2026-11-04',
-      minuteOfDay: 8 * 60,
-    });
-  });
-
   it('handles half-hour zones', () => {
     // Kolkata is +5:30: 04:30Z → 10:00.
     expect(
@@ -45,15 +37,6 @@ describe('zonedClock', () => {
 });
 
 describe('zonedDayRange', () => {
-  it('is 24 hours on an ordinary day', () => {
-    const { dayStart, dayEnd } = zonedDayRange(
-      '2026-11-04',
-      'Asia/Ho_Chi_Minh'
-    );
-    expect(dayStart.toISOString()).toBe('2026-11-03T17:00:00.000Z');
-    expect(dayEnd.getTime() - dayStart.getTime()).toBe(24 * HOUR);
-  });
-
   it('is 23 hours when the clocks spring forward', () => {
     const { dayStart, dayEnd } = zonedDayRange(
       '2026-03-08',

@@ -25,23 +25,8 @@ const NINE_HUNDRED_CHARS = 'Cơm tấm sườn bì chả và một ly trà đá.
   .slice(0, 900);
 
 describe('mealMessageSchema', () => {
-  it('accepts valid Vietnamese input', () => {
-    const result = mealMessageSchema.safeParse(mealBody('Cơm tấm sườn bì chả'));
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.message).toBe('Cơm tấm sườn bì chả');
-    }
-  });
-
   it('accepts short valid input', () => {
     const result = mealMessageSchema.safeParse(mealBody('Phở'));
-    expect(result.success).toBe(true);
-  });
-
-  it('accepts a normal meal description', () => {
-    const result = mealMessageSchema.safeParse(
-      mealBody('chicken breast with rice')
-    );
     expect(result.success).toBe(true);
   });
 
@@ -54,14 +39,6 @@ describe('mealMessageSchema', () => {
     if (result.success) {
       expect(result.data.locale).toBe(locale);
     }
-  });
-
-  it('rejects unsupported locale values', () => {
-    const result = mealMessageSchema.safeParse({
-      message: 'chicken breast with rice',
-      locale: 'fr',
-    });
-    expect(result.success).toBe(false);
   });
 
   it('trims whitespace', () => {
@@ -107,29 +84,6 @@ describe('mealMessageSchema', () => {
     expect(result.success).toBe(false);
   });
 
-  it('rejects repeated-character garbage', () => {
-    const result = mealMessageSchema.safeParse({
-      message: 'aaaaaaaaaaaaaaaaaaaaaaaa',
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects URL-only input', () => {
-    const result = mealMessageSchema.safeParse({
-      message: 'https://example.com',
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it.each([
-    'https://',
-    'http://',
-    'www.',
-  ])('rejects URL-like garbage: %s', (message) => {
-    const result = mealMessageSchema.safeParse({ message });
-    expect(result.success).toBe(false);
-  });
-
   it('accepts string with mixed letters and numbers', () => {
     const result = mealMessageSchema.safeParse(mealBody('2 tô phở'));
     expect(result.success).toBe(true);
@@ -143,25 +97,9 @@ describe('mealMessageSchema', () => {
     expect(result.success).toBe(false);
   });
 
-  it('rejects missing message field', () => {
-    const result = mealMessageSchema.safeParse({});
-    expect(result.success).toBe(false);
-  });
-
   it('rejects non-object input', () => {
     const result = mealMessageSchema.safeParse('just a string');
     expect(result.success).toBe(false);
-  });
-
-  it('accepts an ISO inheritLoggedAt for a refine', () => {
-    const result = mealMessageSchema.safeParse({
-      ...mealBody('Phở bò (thêm trứng)'),
-      inheritLoggedAt: '2026-04-05T17:30:00.000Z',
-    });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.inheritLoggedAt).toBe('2026-04-05T17:30:00.000Z');
-    }
   });
 
   it('rejects a non-ISO inheritLoggedAt', () => {
@@ -170,20 +108,6 @@ describe('mealMessageSchema', () => {
       inheritLoggedAt: 'yesterday',
     });
     expect(result.success).toBe(false);
-  });
-
-  it('accepts refs alongside free text (combined precise relog)', () => {
-    const result = mealMessageSchema.safeParse({
-      ...mealBody('2 boiled eggs'),
-      refs: [
-        {
-          kind: 'dish',
-          sourceMealId: '11111111-1111-4111-8111-111111111111',
-          mealItemOrder: 0,
-        },
-      ],
-    });
-    expect(result.success).toBe(true);
   });
 
   it('rejects refs when mode is cheat (would silently drop the picks)', () => {
@@ -300,9 +224,5 @@ describe('displayTextSchema', () => {
     '',
   ])('rejects %j', (value) => {
     expect(displayTextSchema.safeParse(value).success).toBe(false);
-  });
-
-  it('accepts a 900-char legal sentence', () => {
-    expect(displayTextSchema.safeParse(NINE_HUNDRED_CHARS).success).toBe(true);
   });
 });

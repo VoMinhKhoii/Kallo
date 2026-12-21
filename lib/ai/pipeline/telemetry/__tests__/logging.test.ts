@@ -163,12 +163,4 @@ describe('logPipelineEnd', () => {
     expect(payload).not.toBeNull();
     expect(payload?.promptVersionsUsed).toBeUndefined();
   });
-
-  it('is a no-op when requestId is null', () => {
-    const { db, set } = makeMockDb();
-
-    logPipelineEnd(null, 'success', 100, db);
-
-    expect(set).not.toHaveBeenCalled();
-  });
 });

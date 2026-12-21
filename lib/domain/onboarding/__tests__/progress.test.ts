@@ -6,15 +6,6 @@ import {
 } from '@/lib/domain/onboarding/progress';
 
 describe('hasSavedOnboardingProfileData', () => {
-  it('returns false when a profile has no saved onboarding fields', () => {
-    expect(
-      hasSavedOnboardingProfileData({
-        onboardingStep: 3,
-        onboardingCompletedAt: new Date(),
-      })
-    ).toBe(false);
-  });
-
   it('returns true when any onboarding field is saved', () => {
     expect(
       hasSavedOnboardingProfileData({

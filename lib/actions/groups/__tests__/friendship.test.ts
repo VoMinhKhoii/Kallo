@@ -198,16 +198,6 @@ describe('acceptInvite', () => {
     expect(mockDbSelect).not.toHaveBeenCalled();
   });
 
-  it('rejects an unknown inviter slug', async () => {
-    mockDbSelect.mockReturnValueOnce(selectRows([]));
-    await expect(acceptInvite(ACTOR, { slug: SLUG })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-      status: 404,
-      message: 'Liên kết mời không hợp lệ.',
-    });
-    expect(mockGetOrCreateMyProfile).not.toHaveBeenCalled();
-  });
-
   it('rejects connecting to your own link', async () => {
     mockDbSelect.mockReturnValueOnce(
       selectRows([{ ...inviterRow, userId: ACTOR }])

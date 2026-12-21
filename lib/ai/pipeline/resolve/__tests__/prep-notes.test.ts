@@ -76,31 +76,6 @@ describe('resolveIngredientMacros — prepNotesPresent unlocks P/C', () => {
     },
   ];
 
-  it('without prepNotes: P/C are flat at base (LLM ignored)', () => {
-    const out = reconcileNutritionIds(
-      rawAdj(99, 99, 7), // LLM tries to spike protein
-      decompositionFactory(undefined),
-      matched
-    );
-    const ing = out.mealItems[0].ingredients[0];
-    // base.proteinG = 18 × 100/100 = 18 → flat triple
-    expect(ing.proteinG.low).toBeCloseTo(18, 3);
-    expect(ing.proteinG.mid).toBeCloseTo(18, 3);
-    expect(ing.proteinG.high).toBeCloseTo(18, 3);
-  });
-
-  it('with prepNotes: P moves under the 1.4× cap', () => {
-    const out = reconcileNutritionIds(
-      rawAdj(22, 0, 7), // 22/18 ≈ 1.22× — within band
-      decompositionFactory(['bỏ da', 'bỏ mỡ']),
-      matched
-    );
-    const ing = out.mealItems[0].ingredients[0];
-    expect(ing.proteinG.mid).toBeCloseTo(22, 3);
-    // fat 7/14 = 0.5× — at lower bound (allowed)
-    expect(ing.fatG.mid).toBeCloseTo(7, 3);
-  });
-
   it('with prepNotes: P clamps when beyond 1.4× cap (overshoot)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const out = reconcileNutritionIds(

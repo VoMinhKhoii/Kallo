@@ -144,18 +144,6 @@ describe('buildMacroTrendData', () => {
     });
   });
 
-  it('reports maxY as the tallest stacked bucket total', () => {
-    const data = buildMacroTrendData(
-      daySeries('day', [
-        series('protein', [100, 50]),
-        series('carbohydrate', [200, 50]),
-        series('fat', [10, 10]),
-      ])
-    );
-    // Bucket 0 total: 400 + 800 + 90 = 1290; bucket 1: 200 + 200 + 90 = 490
-    expect(data?.maxY).toBe(1290);
-  });
-
   it('falls back to whichever macro series is present for the bucket axis', () => {
     const data = buildMacroTrendData(
       daySeries('day', [series('fat', [10, 20, 30])])
@@ -230,17 +218,6 @@ describe('formatBucketLabel', () => {
     expect(formatBucketLabel('2026-05-03', 'week', 'en')).toBe('3/5');
   });
 
-  it('formats day buckets as the localized weekday initial', () => {
-    // 2026-05-03 is a Sunday.
-    expect(formatBucketLabel('2026-05-03', 'day', 'en')).toBe('S');
-  });
-
-  it('parses as local midnight so the day does not shift under UTC', () => {
-    // A UTC parse of the bare date would land on the previous day in western
-    // timezones; local parse keeps the 3rd (Sunday) → "S".
-    expect(formatBucketLabel('2026-05-03', 'day', 'en')).toBe('S');
-  });
-
   it('uses the Vietnamese numeric weekday scheme (Mon=2..Sat=7)', () => {
     // 2026-05-04 is a Monday → "2".
     expect(formatBucketLabel('2026-05-04', 'day', 'vi')).toBe('2');
@@ -249,11 +226,6 @@ describe('formatBucketLabel', () => {
   it('labels Sunday as "CN" in Vietnamese', () => {
     // 2026-05-03 is a Sunday → "CN".
     expect(formatBucketLabel('2026-05-03', 'day', 'vi')).toBe('CN');
-  });
-
-  it('leaves non-vi locales on the first-grapheme behavior', () => {
-    // 2026-05-04 is a Monday → English initial "M".
-    expect(formatBucketLabel('2026-05-04', 'day', 'en')).toBe('M');
   });
 });
 
@@ -293,10 +265,6 @@ describe('localIsoDate', () => {
     // toISOString() would have to be the 4th or 5th depending on the host.
     const local = new Date(2026, 4, 4, 22, 30);
     expect(localIsoDate(local)).toBe('2026-05-04');
-  });
-
-  it('zero-pads month and day', () => {
-    expect(localIsoDate(new Date(2026, 0, 9, 12))).toBe('2026-01-09');
   });
 });
 

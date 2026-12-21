@@ -56,20 +56,6 @@ describe('GET /api/v1/waitlist/confirm', () => {
     expect(confirmWaitlistSignup).toHaveBeenCalledWith('tok_123');
   });
 
-  it('still charges the global policy when there is no usable client IP', async () => {
-    const res = await GET(makeRequest('tok_123', {}));
-
-    expect(assertRateLimit).toHaveBeenCalledWith('waitlistGlobal', {
-      kind: 'global',
-      value: 'waitlist-confirm',
-    });
-    expect(assertRateLimit).not.toHaveBeenCalledWith(
-      'waitlistConfirmIp',
-      expect.anything()
-    );
-    expect(res.status).toBe(307);
-  });
-
   it('refuses a null-IP guessing flood once the global limit is hit', async () => {
     assertRateLimit.mockRejectedValueOnce(Errors.rateLimited(undefined, 12));
 

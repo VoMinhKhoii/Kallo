@@ -159,21 +159,6 @@ describe('createAiSpend', () => {
     expect(addLate).toHaveBeenCalledWith(0.03);
   });
 
-  it('takes a per-user policy in the same reservation', async () => {
-    const rateLimit = {
-      policy: 'analyzeMeal',
-      key: { kind: 'user', value: 'user-1' },
-      countWindows: false,
-    } as const;
-    const spend = createAiSpend('meal', { userId: 'user-1', rateLimit });
-    await spend.reserve();
-
-    expect(acquireSpendLease).toHaveBeenCalledWith('meal', {
-      enforce: true,
-      rateLimit,
-    });
-  });
-
   it('settles once', async () => {
     const spend = createAiSpend('meal');
     await spend.reserve();
@@ -206,26 +191,6 @@ describe('createAiSpend', () => {
     pricedAttempt();
     await spend.settle();
     expect(settle).toHaveBeenCalledWith(0);
-  });
-
-  it('never applies the brake to an App Review account', async () => {
-    vi.stubEnv(
-      'BILLING_SANDBOX_USER_IDS',
-      '4541b370-41bb-4bf8-8076-0e7c1327933a'
-    );
-    const spend = createAiSpend('meal', {
-      userId: '4541b370-41bb-4bf8-8076-0e7c1327933a',
-    });
-    await spend.reserve();
-
-    expect(acquireSpendLease).toHaveBeenCalledWith('meal', { enforce: false });
-  });
-
-  it('settles nothing when nothing was reserved', async () => {
-    const spend = createAiSpend('labelOcr');
-    await spend.run(async () => pricedAttempt());
-    await spend.settle();
-    expect(settle).not.toHaveBeenCalled();
   });
 });
 

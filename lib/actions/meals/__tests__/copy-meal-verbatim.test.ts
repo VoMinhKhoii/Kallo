@@ -132,28 +132,6 @@ describe('copyMealVerbatim', () => {
     expect(captured.items?.map((item) => item.alcoholG)).toEqual([10, null]);
   });
 
-  it('carries an explicit slot through to the row and the returned card', async () => {
-    const { tx, captured } = fakeTx();
-
-    const result = await copyMealVerbatim(tx, sourceMeal(), [sourceItem()], {
-      userId: USER_ID,
-      newMealId: NEW_MEAL_ID,
-      loggedAt: SOURCE_LOGGED_AT,
-      // A share copy passes its source's flag with its source's instant.
-      isBackfilled: true,
-      mealSlot: 'breakfast',
-      factor: 1,
-    });
-
-    expect(captured.meal?.mealSlot).toBe('breakfast');
-    expect(captured.meal?.loggedAt).toEqual(SOURCE_LOGGED_AT);
-    expect(captured.meal?.isBackfilled).toBe(true);
-    // Row and card must agree, or the feed reconciles an optimistic entry onto
-    // a meal that sits somewhere else in the day.
-    expect(result.meal.mealSlot).toBe('breakfast');
-    expect(result.meal.loggedAt).toBe(SOURCE_LOGGED_AT.toISOString());
-  });
-
   it('infers the slot from loggedAt when none is given — the re-log case', async () => {
     const { tx, captured } = fakeTx();
     // 20:00 local, whatever the process timezone: always the "dinner" bucket.

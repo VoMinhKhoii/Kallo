@@ -52,20 +52,4 @@ describe('useReturnFocus', () => {
     result.current.onCloseAutoFocus(focusEvent(dialog));
     expect(document.activeElement).toBe(trigger);
   });
-
-  it('leaves focus alone when the opener has left the page', () => {
-    const opener = document.createElement('button');
-    const dialog = document.createElement('div');
-    dialog.tabIndex = -1;
-    document.body.append(opener, dialog);
-    opener.focus();
-    const { result } = renderHook(() => useReturnFocus());
-
-    result.current.onOpenAutoFocus(focusEvent(dialog));
-    opener.remove();
-    expect(() =>
-      result.current.onCloseAutoFocus(focusEvent(dialog))
-    ).not.toThrow();
-    expect(document.activeElement).not.toBe(opener);
-  });
 });

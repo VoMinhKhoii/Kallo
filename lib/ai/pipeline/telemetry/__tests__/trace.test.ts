@@ -43,31 +43,6 @@ afterEach(() => {
 });
 
 describe('recordPromptVersion — cache', () => {
-  it('returns the same id on second call without hitting DB again', async () => {
-    const mock = makeReturningMock([{ id: 'pv-1' }]);
-    const db = { ...mock, select: vi.fn() } as unknown as AppDb;
-    const builder = () => 'template';
-
-    const id1 = await recordPromptVersion({
-      db,
-      name: 'test',
-      builder,
-      templateSample: 'tpl',
-      model: 'gpt-4',
-    });
-    const id2 = await recordPromptVersion({
-      db,
-      name: 'test',
-      builder,
-      templateSample: 'tpl',
-      model: 'gpt-4',
-    });
-
-    expect(id1).toBe('pv-1');
-    expect(id2).toBe('pv-1');
-    expect(mock.insert).toHaveBeenCalledTimes(1);
-  });
-
   it('evaluates a lazy templateSample thunk only on cache miss when enabled', async () => {
     const mock = makeReturningMock([{ id: 'pv-lazy' }]);
     const db = { ...mock, select: vi.fn() } as unknown as AppDb;

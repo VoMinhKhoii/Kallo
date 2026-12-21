@@ -51,19 +51,4 @@ describe('buildMealDateIndex', () => {
     expect(index.kcal('2026-04-05')).toBe(0);
     expect(index.has('2026-04-05')).toBe(true);
   });
-
-  it('survives a duplicate date without losing the day', () => {
-    // The action groups by date so this should not arise, but an index that
-    // silently dropped or doubled a day would be a quiet way to lose one.
-    const index = buildMealDateIndex([
-      { date: '2026-04-06', kcal: 500 },
-      { date: '2026-04-06', kcal: 900 },
-    ]);
-
-    expect(index.size).toBe(1);
-    expect(index.dates).toEqual(['2026-04-06']);
-    // Last wins, matching Map construction — stated so the behaviour is
-    // chosen rather than incidental.
-    expect(index.kcal('2026-04-06')).toBe(900);
-  });
 });

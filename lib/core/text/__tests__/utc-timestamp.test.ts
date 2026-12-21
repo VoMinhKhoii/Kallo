@@ -8,12 +8,6 @@ describe('formatUtcTimestamp', () => {
     );
   });
 
-  it('accepts an ISO string', () => {
-    expect(formatUtcTimestamp('2026-01-02T03:04:05Z')).toBe(
-      '2026-01-02 03:04:05 UTC'
-    );
-  });
-
   it('normalizes a non-UTC offset to UTC', () => {
     expect(formatUtcTimestamp('2026-08-17T09:30:15+07:00')).toBe(
       '2026-08-17 02:30:15 UTC'

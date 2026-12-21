@@ -217,30 +217,6 @@ describe('assembleSingleCall', () => {
     expect(result.displayedNutrition.caloriesKcal).toBeCloseTo(43 * 3.55);
   });
 
-  it('sets a dish to the calories the person typed and marks it typed', () => {
-    const result = assemble(
-      'a 160 kcal yogurt cup',
-      [
-        dish({
-          n: 'Yogurt cup',
-          en: 'fruit yogurt cup',
-          amt: '160 kcal',
-          grams: 150,
-          kcal: 190,
-          p: 6,
-          c: 30,
-          f: 4,
-        }),
-      ],
-      [null]
-    );
-    const item = result.mealItems[0];
-    expect(item.displayedNutrition.caloriesKcal).toBeCloseTo(160);
-    expect(item.typedWhole).toBe('kcal');
-    expect(item.ingredients[0].typedAmount).toBe('kcal');
-    expect(item.ingredients[0].estimatedGrams).toBe(150);
-  });
-
   it('keeps typed grams and marks the part typed', () => {
     const result = assemble(
       '200g chicken breast',

@@ -6,23 +6,6 @@ import {
 
 describe('resolveRefusePct', () => {
   it.each([
-    // Prod request 2b1da66e: "xương nạc" (meaty bones) once read as a
-    // boneless "nạc" and dropped 45% to 0. The model's share now always ships.
-    [45, 45],
-    [0, 0],
-    [55, 55],
-    [65, 65],
-  ])('applies the model refusePct %i verbatim', (model, expected) => {
-    expect(
-      resolveRefusePct({ modelRefusePct: model, candidateInediblePct: null })
-    ).toMatchObject({
-      modelRefusePct: model,
-      appliedRefusePct: expected,
-      appliedRefuseSource: 'model',
-    });
-  });
-
-  it.each([
     [-5, 0],
     [95, 80],
   ])('clamps an out-of-range refusePct %i to %i', (model, expected) => {

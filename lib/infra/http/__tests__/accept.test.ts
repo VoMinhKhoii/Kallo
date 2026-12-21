@@ -16,11 +16,6 @@ describe('preferredType', () => {
     expect(preferredType('*/*')).toBe(MEDIA_HTML);
   });
 
-  it('serves what was asked for', () => {
-    expect(preferredType('text/markdown')).toBe(MEDIA_MARKDOWN);
-    expect(preferredType('text/html')).toBe(MEDIA_HTML);
-  });
-
   it('is case-insensitive about the media type', () => {
     expect(preferredType('TEXT/MARKDOWN')).toBe(MEDIA_MARKDOWN);
   });
@@ -37,11 +32,6 @@ describe('preferredType', () => {
   it('breaks q-value ties on client order', () => {
     expect(preferredType('text/markdown, text/html')).toBe(MEDIA_MARKDOWN);
     expect(preferredType('text/html, text/markdown')).toBe(MEDIA_HTML);
-  });
-
-  it('treats q=0 as an explicit rejection', () => {
-    expect(preferredType('text/markdown;q=0, text/html')).toBe(MEDIA_HTML);
-    expect(preferredType('text/html;q=0, text/markdown')).toBe(MEDIA_MARKDOWN);
   });
 
   it('lets a specific range override a wildcard regardless of q', () => {

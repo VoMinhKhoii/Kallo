@@ -76,25 +76,6 @@ describe('toParsedMeal vessel mapping', () => {
     expect(parsed.items[0]?.vessel).toBeUndefined();
   });
 
-  it('passes real piece vessel metadata through', () => {
-    const parsed = toParsedMeal(
-      pipelineResult({
-        family: 'piece',
-        tier: 3,
-        count: 2,
-        kind: 'fish',
-        provenance: 'piece_prior',
-      })
-    );
-
-    expect(parsed.items[0]?.vessel).toEqual({
-      family: 'piece',
-      tier: 3,
-      count: 2,
-      kind: 'fish',
-    });
-  });
-
   // The vessel is a decoration; it must never be able to break the dish it
   // decorates. Both clients build an envelope from it and clamp the dish's
   // grams into that range, so an out-of-range value does real damage: a

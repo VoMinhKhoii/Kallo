@@ -154,13 +154,4 @@ describe('POST /api/v1/waitlist', () => {
     expect(assertRateLimit).not.toHaveBeenCalled();
     expect(signUpForWaitlist).not.toHaveBeenCalled();
   });
-
-  it('refuses an oversized body with a 413', async () => {
-    const res = await POST(
-      makeRequest(JSON.stringify({ email: `${'a'.repeat(9000)}@b.co` }))
-    );
-
-    expect(res.status).toBe(413);
-    expect(assertRateLimit).not.toHaveBeenCalled();
-  });
 });

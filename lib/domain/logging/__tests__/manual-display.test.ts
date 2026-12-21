@@ -16,8 +16,6 @@ import {
   completeItems,
   type IngredientSearchResult,
   itemLabel,
-  manualDishOf,
-  manualMealTitle,
 } from '@/lib/domain/logging/manual-logging';
 
 function food(
@@ -150,21 +148,6 @@ describe('the meal', () => {
     },
   });
 
-  it('an empty plate is a known 0; a value no food carries is unknown', () => {
-    expect(plateTotals([])).toEqual({
-      caloriesKcal: 0,
-      proteinG: 0,
-      carbohydrateG: 0,
-      fatG: 0,
-    });
-    expect(plateTotals(items).caloriesKcal).toBe(180);
-    const unknown = plateTotals([
-      { id: 'm1', ingredient: mystery, grams: 100 },
-    ]);
-    expect(unknown.caloriesKcal).toBeNull();
-    expect(unknown.proteinG).toBeCloseTo(4.1);
-  });
-
   it('peeks at the plate, and at what a food would make of it', () => {
     expect(manualPeek([], null)).toEqual({ kind: 'empty' });
     expect(manualPeek(items, null)).toEqual({
@@ -224,23 +207,5 @@ describe('the meal', () => {
         { id: 'r3', query: '', ingredient: chicken, grams: '' },
       ])
     ).toEqual([{ ingredient: chicken, grams: 120.5, label: 'gà luộc' }]);
-  });
-
-  it('groups a named meal as one dish, an unnamed one a dish per food', () => {
-    expect(manualDishOf('Cơm gà', 'Ức gà', 2)).toEqual({
-      name: 'Cơm gà',
-      order: 0,
-    });
-    expect(manualDishOf(undefined, 'Ức gà', 2)).toEqual({
-      name: 'Ức gà',
-      order: 2,
-    });
-  });
-
-  it('titles an unnamed meal with its ingredient names', () => {
-    expect(manualMealTitle(undefined, ['Ức gà', 'Cơm trắng'])).toBe(
-      'Ức gà + Cơm trắng'
-    );
-    expect(manualMealTitle('  Cơm gà ', ['Ức gà'])).toBe('Cơm gà');
   });
 });

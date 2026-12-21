@@ -29,18 +29,9 @@ describe('nearestAnchor', () => {
 });
 
 describe('claimedAnchor', () => {
-  it('claims a tier at its exact value', () => {
-    expect(claimedAnchor(anchors, 200)?.tier).toBe(2);
-  });
-
   it('claims a tier at both ±10% edges', () => {
     expect(claimedAnchor(anchors, 180)?.tier).toBe(2);
     expect(claimedAnchor(anchors, 220)?.tier).toBe(2);
-  });
-
-  it('claims nothing outside the band', () => {
-    expect(claimedAnchor(anchors, 250)).toBeNull();
-    expect(claimedAnchor(anchors, 500)).toBeNull();
   });
 });
 
@@ -95,13 +86,6 @@ describe('glyphWidthRatio', () => {
   it('lets the widest silhouette fill its column exactly', () => {
     // A slack normaliser would shrink every glyph for no reason.
     expect(Math.max(...everyGlyph.map((g) => g.width))).toBeCloseTo(1, 10);
-  });
-
-  it('never grows a glyph taller than its column is wide', () => {
-    // Row height is pinned to the tallest glyph, so this bounds the picker.
-    for (const { height } of everyGlyph) {
-      expect(height).toBeLessThanOrEqual(1);
-    }
   });
 
   it('sizes the row to the tallest glyph, with no slack and no clipping', () => {

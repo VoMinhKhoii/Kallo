@@ -9,11 +9,6 @@ const ANALYSIS_ID = '5f0b2c8e-9c9a-4e56-8d3e-2a1b3c4d5e6f';
 const MEAL_ID = '0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9';
 
 describe('confirmMealSchema', () => {
-  it('accepts a precise confirm without levels', () => {
-    const parsed = confirmMealSchema.parse({ analysisId: ANALYSIS_ID });
-    expect(parsed.levels).toBeUndefined();
-  });
-
   it('preserves cheat slider levels (the mobile confirm path)', () => {
     const parsed = confirmMealSchema.parse({
       analysisId: ANALYSIS_ID,

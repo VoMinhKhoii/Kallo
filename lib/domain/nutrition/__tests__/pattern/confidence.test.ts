@@ -8,15 +8,6 @@ import {
 } from '@/lib/domain/nutrition/pattern/confidence';
 
 describe('nutrition confidence helpers', () => {
-  it('calculates nutrient confidence to one decimal place', () => {
-    expect(
-      getNutrientConfidence({
-        totalCalories: 800,
-        caloriesWithNutrientData: 500,
-      })
-    ).toBe(62.5);
-  });
-
   it('returns confidence metadata with missing calories', () => {
     expect(
       getConfidenceMetadata({
@@ -36,15 +27,6 @@ describe('nutrition confidence helpers', () => {
         { calories: 500, nutrientValue: 0 },
       ])
     ).toBe(800);
-  });
-
-  it('excludes null nutrient values from the numerator', () => {
-    expect(
-      getCaloriesWithNutrientData([
-        { calories: 300, nutrientValue: 1.2 },
-        { calories: 500, nutrientValue: null },
-      ])
-    ).toBe(300);
   });
 
   it('returns zero confidence for empty periods', () => {

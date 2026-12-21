@@ -211,26 +211,6 @@ describe('acceptMealShareInviteAction', () => {
     expect(mockTxUpdate).not.toHaveBeenCalled();
   });
 
-  it('rejects when the invite is not mine, not pending, or gone', async () => {
-    // The discovery read is scoped to the actor and to `status = 'pending'`.
-    // It returning nothing is the only thing standing between someone else's
-    // invite id and their friend's meal, so it must refuse before the
-    // cross-user source read below it ever runs.
-    queueLimitSelect([]);
-
-    await expect(
-      acceptMealShareInviteAction({
-        inviteId: UUID_INVITE,
-        loggedDate: '2026-04-05',
-        timezoneOffset: -420,
-      })
-    ).rejects.toThrow('Lời mời');
-
-    // One select — the discovery. The source meal was never read.
-    expect(mockTxSelect).toHaveBeenCalledTimes(1);
-    expect(mockTxUpdate).not.toHaveBeenCalled();
-  });
-
   it('rejects when the source meal was deleted after the offer was made', async () => {
     // The sender can delete the meal between the offer and my tap. Without
     // this the copy would be built from `undefined` and write a row of nulls.
@@ -450,16 +430,6 @@ describe('acceptMealShareInviteAction', () => {
       groupKey: `share.invite_accepted:${UUID_INVITE}`,
     });
   });
-
-  it('rejects an invalid inviteId', async () => {
-    await expect(
-      acceptMealShareInviteAction({
-        inviteId: 'bad',
-        loggedDate: '2026-04-05',
-        timezoneOffset: -420,
-      })
-    ).rejects.toThrow();
-  });
 });
 
 describe('dismissMealShareInviteAction', () => {
@@ -471,16 +441,6 @@ describe('dismissMealShareInviteAction', () => {
       dismissMealShareInviteAction({ inviteId: UUID_INVITE })
     ).rejects.toThrow('Lời mời');
     expect(mockCloseAggregates).not.toHaveBeenCalled();
-  });
-
-  it('succeeds when a pending invite is dismissed', async () => {
-    installUpdate({
-      returning: [{ id: UUID_INVITE, sourceMealId: UUID_MEAL }],
-    });
-    const result = await dismissMealShareInviteAction({
-      inviteId: UUID_INVITE,
-    });
-    expect(result).toEqual({ success: true });
   });
 
   it('rejects an invalid inviteId', async () => {

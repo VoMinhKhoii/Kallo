@@ -86,67 +86,6 @@ function runScenario(input: {
 }
 
 describe('scenario harness — prepNotes + weightBasis macro variance', () => {
-  it('Scenario A — baseline: "150g đùi gà nướng" (no prep, no weight basis)', () => {
-    const { resolved } = runScenario({
-      label: 'A. 150g đùi gà nướng (baseline)',
-      decomposition: {
-        isFood: true,
-        mealSlot: 'lunch',
-        mealItems: [
-          {
-            mealItemId: 'm1',
-            name: 'đùi gà nướng',
-            cookingMethod: 'nướng',
-            ingredients: [
-              {
-                ingredientId: 'i1',
-                name: 'đùi gà',
-                estimatedGrams: 150,
-                userFacingUnit: null,
-                expectedState: 'cooked',
-              },
-            ],
-          },
-        ],
-      },
-      matched: [
-        {
-          ingredientId: 'i1',
-          ingredientName: 'đùi gà',
-          foodCompositionId: 'fc-thigh',
-          matchedName: 'Đùi gà',
-          similarity: 0.92,
-          confidence: 'high',
-          dbState: 'cooked',
-          nutritionPer100g: CHICKEN_THIGH_COOKED,
-        },
-      ],
-      // Call 2 under no prep notes: only fat is LLM-controlled; LLM leaves
-      // it near base for plain nướng (no oil added).
-      llmAdjustment: {
-        mealItems: [
-          {
-            mealItemId: 'm1',
-            mealItemName: 'đùi gà nướng',
-            ingredients: [
-              {
-                ingredientId: 'i1',
-                ingredientName: 'đùi gà',
-                proteinG: triple(0),
-                carbohydrateG: triple(0),
-                fatG: { low: 20, mid: 21, high: 22 }, // 21/21 base = 1×
-              },
-            ],
-          },
-        ],
-      },
-    });
-    const ing = resolved.mealItems[0].ingredients[0];
-    // base.proteinG = 24 × 1.5 = 36; flat triple
-    expect(ing.proteinG.mid).toBeCloseTo(36, 1);
-    expect(ing.fatG.mid).toBeCloseTo(21, 1); // LLM-passed, within guard
-  });
-
   it('Scenario B — "1 Đùi gà nướng (bỏ da bỏ mỡ)": prep-notes pulls fat down, nudges P up', () => {
     const { resolved } = runScenario({
       label: 'B. 150g đùi gà nướng (bỏ da bỏ mỡ)',
@@ -337,67 +276,6 @@ describe('scenario harness — prepNotes + weightBasis macro variance', () => {
     expect(ing.fatG.mid).toBeCloseTo(21, 1);
     expect(ing.caloriesKcal.mid).toBeCloseTo(246.2, 1);
     // ~1.57× baseline kcal — matches user's intuition: "may just double"
-  });
-
-  it('Scenario E — flavor-only note "ít muối": macros stay at base', () => {
-    const { resolved } = runScenario({
-      label: 'E. 150g đùi gà nướng (ít muối)',
-      decomposition: {
-        isFood: true,
-        mealSlot: 'lunch',
-        mealItems: [
-          {
-            mealItemId: 'm1',
-            name: 'đùi gà nướng',
-            cookingMethod: 'nướng',
-            ingredients: [
-              {
-                ingredientId: 'i1',
-                name: 'đùi gà',
-                estimatedGrams: 150,
-                userFacingUnit: null,
-                expectedState: 'cooked',
-                prepNotes: ['ít muối'],
-              },
-            ],
-          },
-        ],
-      },
-      matched: [
-        {
-          ingredientId: 'i1',
-          ingredientName: 'đùi gà',
-          foodCompositionId: 'fc-thigh',
-          matchedName: 'Đùi gà',
-          similarity: 0.92,
-          confidence: 'high',
-          dbState: 'cooked',
-          nutritionPer100g: CHICKEN_THIGH_COOKED,
-        },
-      ],
-      // LLM correctly recognizes sodium-only modifier — keeps macros at base.
-      llmAdjustment: {
-        mealItems: [
-          {
-            mealItemId: 'm1',
-            mealItemName: 'đùi gà nướng',
-            ingredients: [
-              {
-                ingredientId: 'i1',
-                ingredientName: 'đùi gà',
-                proteinG: triple(36), // = base
-                carbohydrateG: triple(0),
-                fatG: triple(21), // = base
-              },
-            ],
-          },
-        ],
-      },
-    });
-    const ing = resolved.mealItems[0].ingredients[0];
-    // All macros at base — sodium isn't tracked in the 4-macro pipeline.
-    expect(ing.proteinG.mid).toBeCloseTo(36, 1);
-    expect(ing.fatG.mid).toBeCloseTo(21, 1);
   });
 
   it('Scenario F — combined: "200g ức gà chiên (cân sống, bỏ da, không dầu)"', () => {

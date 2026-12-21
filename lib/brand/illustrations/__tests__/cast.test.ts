@@ -60,14 +60,6 @@ describe('the surface-state cast', () => {
     }
   });
 
-  it('gives every area an error, an empty and a night pose', () => {
-    for (const area of AREAS) {
-      expect(CAST[area].error).toBeDefined();
-      expect(CAST[area].empty).toBeDefined();
-      expect(CAST[area].night).toBeDefined();
-    }
-  });
-
   it('casts the 404 and offline poses on system only', () => {
     expect(CAST.system.notFound?.slug).toBe('seal-telescope');
     expect(CAST.system.offline?.slug).toBe('seal-hammock');

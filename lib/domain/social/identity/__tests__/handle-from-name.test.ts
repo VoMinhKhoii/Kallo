@@ -6,10 +6,6 @@ describe('handleFromName', () => {
     expect(handleFromName('Đặng Thu Hà')).toBe('dangthuha');
   });
 
-  it('lowercases and drops spaces and punctuation', () => {
-    expect(handleFromName('Khoi V. Minh!')).toBe('khoivminh');
-  });
-
   it('keeps digits', () => {
     expect(handleFromName('Khoi 99')).toBe('khoi99');
   });

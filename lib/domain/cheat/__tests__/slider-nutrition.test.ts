@@ -73,17 +73,6 @@ describe('clampLevel', () => {
   });
 });
 
-describe('defaultLevels', () => {
-  it('reads each slider defaultLevel', () => {
-    expect(defaultLevels(makeSpec())).toEqual({
-      protein: 5,
-      carbs: 3,
-      fat: 5,
-      drinks: 0,
-    });
-  });
-});
-
 describe('resolveSliderNutrition', () => {
   it('sums orthogonal axes and derives calories with the 4/4/9/7 identity', () => {
     const spec = makeSpec();

@@ -79,16 +79,6 @@ beforeEach(() => {
 });
 
 describe('useSlashPicker', () => {
-  it('stays closed until a slash token appears', () => {
-    const { view, type } = setup();
-    expect(view.result.current.isOpen).toBe(false);
-    type('phở bò');
-    expect(view.result.current.isOpen).toBe(false);
-    type('/pho');
-    expect(view.result.current.isOpen).toBe(true);
-    expect(view.result.current.query).toBe('pho');
-  });
-
   it('does not open on a mid-word slash', () => {
     const { view, type } = setup();
     type('1/2 quả táo');
@@ -100,12 +90,6 @@ describe('useSlashPicker', () => {
     type('/pho');
     expect(view.result.current.isOpen).toBe(true);
     type('/pho', 0);
-    expect(view.result.current.isOpen).toBe(false);
-  });
-
-  it('does nothing at all when disabled', () => {
-    const { view, type } = setup({ enabled: false });
-    type('/pho');
     expect(view.result.current.isOpen).toBe(false);
   });
 

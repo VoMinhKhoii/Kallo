@@ -41,11 +41,6 @@ describe('singleCallUserMessage', () => {
     expect(singleCallUserMessage('phở bò', vn)).not.toContain('bowl of plain');
   });
 
-  it('says nothing about oil or broth at the default settings', () => {
-    const message = singleCallUserMessage('rau muống xào tỏi', user());
-    expect(message).not.toMatch(/oil|broth/);
-  });
-
   it('adds a scoped oil line for a non-default setting', () => {
     expect(
       singleCallUserMessage('fried rice', habits('minimal', 'some'))

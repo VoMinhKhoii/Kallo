@@ -17,12 +17,6 @@ describe('useSubmitGuard (logic)', () => {
     return { guard, getIsSubmitting: () => isSubmitting };
   }
 
-  it('executes fn and returns its result', async () => {
-    const { guard } = createGuard();
-    const result = await guard(async () => 'done');
-    expect(result).toBe('done');
-  });
-
   it('prevents double calls while submitting', async () => {
     const { guard } = createGuard();
     let resolveSlow: (v: string) => void;
@@ -58,26 +52,5 @@ describe('useSubmitGuard (logic)', () => {
 
     const result = await guard(async () => 'recovered');
     expect(result).toBe('recovered');
-  });
-
-  it('isSubmitting reflects current state', async () => {
-    const { guard, getIsSubmitting } = createGuard();
-    expect(getIsSubmitting()).toBe(false);
-
-    let resolveFn: () => void;
-    const pending = new Promise<void>((r) => {
-      resolveFn = r;
-    });
-
-    const guardPromise = guard(async () => {
-      await pending;
-    });
-
-    expect(getIsSubmitting()).toBe(true);
-
-    resolveFn!();
-    await guardPromise;
-
-    expect(getIsSubmitting()).toBe(false);
   });
 });

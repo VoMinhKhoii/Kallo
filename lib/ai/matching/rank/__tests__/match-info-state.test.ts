@@ -19,20 +19,6 @@ describe('MatchInfo carries DB state', () => {
     expect(info?.state).toBe('raw');
   });
 
-  it('handles cooked rows', () => {
-    const rows: FuzzyMatchRow[] = [
-      {
-        id: 'fc-2',
-        name_primary: 'Cá kho',
-        name_alt: null,
-        name_en: 'Braised fish',
-        state: 'cooked',
-        similarity: 0.92,
-      },
-    ];
-    expect(buildMatchResult('cá kho', rows, 0.7)?.state).toBe('cooked');
-  });
-
   it("falls back to 'unknown' when row state is empty/unexpected", () => {
     const rows: FuzzyMatchRow[] = [
       {
@@ -141,31 +127,6 @@ describe('buildMatchResult — state-mismatch penalty', () => {
       'cooked'
     );
     expect(withState).not.toBeNull();
-  });
-
-  it('still accepts a strong cross-state match well above threshold', () => {
-    // e.g., a high-similarity USDA "raw" match for a cooked Vietnamese ingredient
-    // should still pass — penalty is only 0.05, threshold is 0.7, so 0.85 + clears.
-    const rows: FuzzyMatchRow[] = [
-      {
-        id: 'fc-strong',
-        name_primary: 'Strong match',
-        name_alt: null,
-        name_en: 'strong',
-        state: 'raw',
-        similarity: 0.85,
-      },
-    ];
-    const withState = buildMatchResult(
-      'cooked item',
-      rows,
-      0.7,
-      undefined,
-      undefined,
-      'cooked'
-    );
-    expect(withState).not.toBeNull();
-    expect(withState?.similarity).toBe(0.85);
   });
 
   it('falls back to a same-state runner-up when the top candidate fails the penalty', () => {

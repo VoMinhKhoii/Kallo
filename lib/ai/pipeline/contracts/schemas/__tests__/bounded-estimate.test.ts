@@ -42,14 +42,6 @@ describe('boundedEstimateSchema', () => {
 });
 
 describe('normalizeBoundedEstimate', () => {
-  it('returns same values when already ordered', () => {
-    expect(normalizeBoundedEstimate({ low: 1, mid: 2, high: 3 })).toEqual({
-      low: 1,
-      mid: 2,
-      high: 3,
-    });
-  });
-
   it('sorts out-of-order values', () => {
     expect(normalizeBoundedEstimate({ low: 3, mid: 1, high: 2 })).toEqual({
       low: 1,

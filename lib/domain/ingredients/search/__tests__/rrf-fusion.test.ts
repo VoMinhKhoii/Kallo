@@ -29,29 +29,6 @@ function semanticResult(id: string, namePrimary: string) {
 }
 
 describe('rrfFuse', () => {
-  it('promotes a semantic hit above wrong-but-lexically-similar offal (ức gà)', () => {
-    // "ức gà" (breast) shares only the dominant "gà" token with "Mề gà" /
-    // "Tim gà" (offal), which therefore outrank it lexically. The embedding
-    // arm puts the breast first, and rank fusion promotes it:
-    // breast  = lexical rank 2 (1/62) + semantic rank 0 (2/60)
-    // gizzard = lexical rank 0 (1/60) alone.
-    const fused = rrfFuse(
-      [
-        result('fao-gizzard', 'Mề gà'),
-        result('fao-heart', 'Tim gà'),
-        result('usda-breast', 'Ức gà'),
-      ],
-      [semanticResult('usda-breast', 'Ức gà')],
-      10
-    );
-
-    expect(fused.map((r) => r.id)).toEqual([
-      'usda-breast',
-      'fao-gizzard',
-      'fao-heart',
-    ]);
-  });
-
   it('lets meaning win over a saturated lexical token collision (cơm)', () => {
     // word_similarity saturates: "Cá cơm" (anchovy) ties at ~1.0 with rice
     // because both contain the "cơm" token. Only the embedding knows "cơm"

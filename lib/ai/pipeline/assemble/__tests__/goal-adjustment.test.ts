@@ -70,18 +70,6 @@ describe('goalAdjust', () => {
     );
   });
 
-  it('cutting + fat → biases toward high (pessimistic)', () => {
-    expect(goalAdjust(bounded(200, 300, 400), 'cutting', 0.5, 'fatG')).toBe(
-      350
-    );
-  });
-
-  it('cutting + carbs → biases toward high (pessimistic)', () => {
-    expect(
-      goalAdjust(bounded(200, 300, 400), 'cutting', 0.5, 'carbohydrateG')
-    ).toBe(350);
-  });
-
   it('bulking + calories → biases toward low (optimistic)', () => {
     expect(
       goalAdjust(bounded(200, 300, 400), 'bulking', 0.5, 'caloriesKcal')

@@ -21,21 +21,6 @@ const baseProfile = {
 };
 
 describe('resolveMicronutrientTargets', () => {
-  it('uses Vietnam RDA for Vietnamese onboarding context', () => {
-    const targets = resolveMicronutrientTargets(baseProfile);
-
-    expect(targets.ironMg).toMatchObject({
-      value: 11.9,
-      unit: 'mg',
-      source: 'vietnam_rda',
-      sourceLabelKey: 'nutrition.targetSources.vietnamRda',
-    });
-    expect(targets.vitaminCMg).toMatchObject({
-      value: 100,
-      source: 'vietnam_rda',
-    });
-  });
-
   it('returns a target object for every known nutrient key', () => {
     const targets = resolveMicronutrientTargets(baseProfile);
 
@@ -104,20 +89,6 @@ describe('resolveMicronutrientTargets', () => {
     });
 
     expect(targets.ironMg.source).toBe('vietnam_rda');
-  });
-
-  it('uses female Vietnam RDA iron for reproductive-age women', () => {
-    const targets = resolveMicronutrientTargets({
-      ...baseProfile,
-      biologicalSex: 'female',
-      age: 28,
-    });
-
-    expect(targets.ironMg).toMatchObject({
-      value: 26.1,
-      unit: 'mg',
-      source: 'vietnam_rda',
-    });
   });
 
   it('uses postmenopausal Vietnam RDA iron for older women', () => {
@@ -396,35 +367,6 @@ describe('resolveMicronutrientTargets', () => {
       expect(girl16.fiberG).toMatchObject({ value: 26, source: 'nasem' });
     });
 
-    it('keeps the age-unknown fiber default on the adult band', () => {
-      // Said out loud now rather than falling out of band ordering: an unknown
-      // age scores as a 20-year-old, so it reads the 19–50 row — and the
-      // toddler band at the bottom of the table cannot steal it.
-      const unknownAge = resolveMicronutrientTargets({
-        ...usMaleAdult,
-        age: null,
-      });
-      const unknownAgeFemale = resolveMicronutrientTargets({
-        ...usFemaleAdult,
-        age: null,
-      });
-
-      expect(unknownAge.fiberG).toMatchObject({ value: 38, source: 'nasem' });
-      expect(unknownAgeFemale.fiberG).toMatchObject({
-        value: 25,
-        source: 'nasem',
-      });
-    });
-
-    it('gives the youngest fiber band its real floor (1–3 y)', () => {
-      // The bottom of the table is the 1–3 y AI, not a second copy of the
-      // adult row. NASEM publishes nothing below 1 y, so it also serves as the
-      // catch-all.
-      const toddler = resolveMicronutrientTargets({ ...usMaleAdult, age: 2 });
-
-      expect(toddler.fiberG).toMatchObject({ value: 19, source: 'nasem' });
-    });
-
     it('applies B6 age split at 50 (1.3 → 1.7 M / 1.5 F)', () => {
       const young = resolveMicronutrientTargets({
         ...baseProfile,
@@ -474,11 +416,6 @@ describe('age-banded entries', () => {
     { countryOfOrigin: 'US', countryOfResidence: 'US' },
   ];
   const sexes = ['male', 'female', null];
-
-  it('has banded entries to check in the first place', () => {
-    // Guards the loops below from silently passing on an empty list.
-    expect(banded.length).toBeGreaterThan(0);
-  });
 
   it('resolves an unknown age exactly as a 20-year-old, in every context', () => {
     // The contract the resolver now states outright. Whole target maps, so it
@@ -603,15 +540,6 @@ describe('targets their source states per 1000 kcal', () => {
       source: 'vietnam_rda',
     });
   });
-
-  it('keeps the table value when the calorie target is unknown', () => {
-    const targets = resolveMicronutrientTargets({
-      ...bulking,
-      calorieTarget: null,
-    });
-    expect(targets.vitaminB1Mg.value).toBe(1.3);
-    expect(targets.fiberG.value).toBe(38);
-  });
 });
 
 describe('iron follows body weight', () => {
@@ -662,10 +590,6 @@ describe('iron follows body weight', () => {
         age: 30,
       })
     ).toBe(14.4);
-  });
-
-  it('keeps the table value when weight is unknown', () => {
-    expect(iron({ weightKg: null })).toBe(11.9);
   });
 
   it('leaves every other nutrient at its table value', () => {

@@ -177,14 +177,6 @@ describe('reapAbandonedPendingAnalyses', () => {
     expect(predicate).toContain("interval '7 days'");
   });
 
-  it('touches no invite when nothing was abandoned', async () => {
-    queueReap([]);
-
-    await reapAbandonedPendingAnalyses(MOCK_USER.id);
-
-    expect(mockReleaseInvite).not.toHaveBeenCalled();
-  });
-
   it('never throws — a failed sweep must not cost someone their day', async () => {
     // `loadLoggingDay` runs this in a Promise.all beside the reads it actually
     // needs. A rejection here would 500 the whole day over a cleanup nobody

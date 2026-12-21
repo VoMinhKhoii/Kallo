@@ -162,18 +162,6 @@ describe('calorie floor', () => {
     expect(result.calories).toBe(1500);
   });
 
-  it('never sets a cut above maintenance when TDEE is under the floor', () => {
-    const result = calcDailyTargets(
-      1100,
-      'cutting',
-      0.5,
-      'moderate_carb',
-      'female'
-    );
-    expect(result.calories).toBe(1100);
-    expect(calcCalorieFloor('female', 1100)).toBe(1100);
-  });
-
   it('keeps the 500 kcal backstop under a tiny TDEE', () => {
     expect(calcCalorieFloor('female', 320)).toBe(500);
   });

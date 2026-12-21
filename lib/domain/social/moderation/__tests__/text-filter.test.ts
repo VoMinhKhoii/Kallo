@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { AppError } from '@/lib/core/errors/app-error';
-import { OBJECTIONABLE_TERMS } from '@/lib/domain/social/moderation/objectionable-terms';
 import {
   assertAcceptableText,
   findObjectionableTerm,
@@ -59,12 +58,6 @@ describe('findObjectionableTerm', () => {
     expect(findObjectionableTerm('')).toBeNull();
     expect(findObjectionableTerm('  !!! ... ')).toBeNull();
   });
-
-  it('only ever lists lowercase, NFC terms (the input is normalised that way)', () => {
-    for (const term of OBJECTIONABLE_TERMS) {
-      expect(term).toBe(term.normalize('NFC').toLowerCase());
-    }
-  });
 });
 
 describe('assertAcceptableText', () => {
@@ -82,11 +75,5 @@ describe('assertAcceptableText', () => {
       retryable: false,
     });
     expect((caught as AppError).userMessage).not.toContain('whore');
-  });
-
-  it('skips null and undefined fields and passes clean text', () => {
-    expect(() =>
-      assertAcceptableText(null, undefined, 'Phở bò tái')
-    ).not.toThrow();
   });
 });

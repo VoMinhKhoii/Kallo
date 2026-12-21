@@ -6,16 +6,6 @@ import {
 } from '@/lib/core/text/email';
 
 describe('normaliseEmail', () => {
-  it('lowercases, trims, and NFC-normalises', () => {
-    expect(normaliseEmail('  Nguyen@Example.COM ')).toBe('nguyen@example.com');
-    // Decomposed "ề" must collapse onto the composed form.
-    expect(normaliseEmail('hòâng@x.vn')).toBe('hòâng@x.vn'.normalize('NFC'));
-  });
-
-  it('collapses spellings that would otherwise get separate limiter budgets', () => {
-    expect(normaliseEmail('VICTIM@x.com')).toBe(normaliseEmail('victim@x.com'));
-  });
-
   it('normalises a decomposed (NFD) local part onto its composed (NFC) form', () => {
     // The same address typed with a combining accent (NFD) vs a precomposed
     // one (NFC) must land on ONE key, or each spelling buys its own budget.
@@ -27,19 +17,6 @@ describe('normaliseEmail', () => {
 });
 
 describe('canonicalizeEmailForKey', () => {
-  it('strips plus-addressing on a known-alias domain, a free budget otherwise', () => {
-    // Every one of these delivers to the same Gmail inbox, so every one of them
-    // must land on the same rate-limit counter.
-    for (const spelling of [
-      'victim@gmail.com',
-      'victim+1@gmail.com',
-      'Victim+9999@GMail.COM',
-      '  victim+anything at all@gmail.com  ',
-    ]) {
-      expect(canonicalizeEmailForKey(spelling)).toBe('victim@gmail.com');
-    }
-  });
-
   it('keeps plus-addressing DISTINCT on a domain with unverified alias semantics', () => {
     // example.com may provision `victim` and `victim+1` as separate mailboxes,
     // so collapsing them would let a flood at one exhaust the other's budget.

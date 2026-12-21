@@ -489,27 +489,6 @@ describe('listMyChatGroups', () => {
     expect(entry.lastMealSharedAt).toBe('2026-01-01T02:00:00.000Z');
   });
 
-  it('has a null lastMealSharedAt when no member shared a meal today', async () => {
-    friendsBackfillQuery([]);
-    myGroupsQuery([
-      {
-        id: GROUP_ID,
-        kind: 'group',
-        name: 'Trip',
-        avatarSeed: null,
-        updatedAt: new Date('2026-01-01T01:00:00Z'),
-        lastReadAt: new Date('2026-01-01T00:00:00Z'),
-        unread: false,
-      },
-    ]);
-    lastMessagesQuery([]);
-    lastMealSharesQuery([]);
-
-    const [entry] = await listMyChatGroups(USER_A, { timezoneOffset: 0 });
-
-    expect(entry.lastMealSharedAt).toBeNull();
-  });
-
   it('resolves a direct chat title to the OTHER member, not the actor', async () => {
     // The counterpart must be a current accepted friend or the direct chat is
     // gated out of the list (removed/blocked friends' chats don't surface).

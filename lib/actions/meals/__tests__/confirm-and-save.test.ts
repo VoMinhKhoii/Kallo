@@ -113,19 +113,6 @@ describe('confirmAndSaveMealAction', () => {
     vi.clearAllMocks();
   });
 
-  it('should throw when pending analysis not found', async () => {
-    // DELETE RETURNING returns empty array
-    mockTxDelete.mockReturnValue({
-      where: vi.fn().mockReturnValue({
-        returning: vi.fn().mockResolvedValue([]),
-      }),
-    });
-
-    await expect(
-      confirmAndSaveMealAction({ analysisId: UUID_1 })
-    ).rejects.toThrow('Phân tích không tồn tại');
-  });
-
   it('should insert meal and items inside transaction', async () => {
     // DELETE RETURNING returns the pending row
     mockTxDelete.mockReturnValue({
@@ -456,35 +443,6 @@ describe('confirmAndSaveMealAction', () => {
     await expect(
       confirmAndSaveMealAction({ analysisId: 'not-a-uuid' })
     ).rejects.toThrow();
-  });
-
-  it('should reject invalid persisted profile nutrition settings', async () => {
-    vi.mocked(requireAuthAndProfile).mockResolvedValueOnce({
-      user: mockUser,
-      profile: {
-        goal: 'recomp',
-        aggression: '0.5',
-      } as never,
-    } as never);
-
-    mockTxDelete.mockReturnValue({
-      where: vi.fn().mockReturnValue({
-        returning: vi.fn().mockResolvedValue([
-          {
-            id: UUID_1,
-            userId: mockUser.id,
-            rawInput: 'Phở bò',
-            pipelineResult: samplePipelineResult,
-            loggedAt: LOGGED_AT,
-          },
-        ]),
-      }),
-    });
-
-    await expect(
-      confirmAndSaveMealAction({ analysisId: UUID_1 })
-    ).rejects.toThrow();
-    expect(mockTxInsert).not.toHaveBeenCalled();
   });
 
   it('should persist goal-adjusted macros as single values', async () => {

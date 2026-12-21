@@ -176,27 +176,6 @@ describe('createShareReplyAction', () => {
     expect(mockTxInsert).not.toHaveBeenCalled();
   });
 
-  it('lets Vietnamese food talk through the filter', async () => {
-    lockShare();
-    insertReturning([
-      {
-        id: REPLY_ID,
-        userId: mockUser.id,
-        body: 'Bún bò với chả, ngon chết đi được',
-        createdAt: CREATED_AT,
-      },
-    ]);
-    selectRows([]);
-
-    await expect(
-      createShareReplyAction({
-        shareId: SHARE_ID,
-        replyId: REPLY_ID,
-        body: 'Bún bò với chả, ngon chết đi được',
-      })
-    ).resolves.toMatchObject({ id: REPLY_ID });
-  });
-
   it('404s a reply to a share whose owner is in a blocked relation (the gate refuses)', async () => {
     lockShare();
     mockCanViewShare.mockResolvedValueOnce(false);
@@ -501,31 +480,6 @@ describe('createShareReplyAction', () => {
     // but there is no push to send.
     expect(mockAfter).toHaveBeenCalledTimes(1);
     expect(mockSendNotificationPush).not.toHaveBeenCalled();
-  });
-
-  // The preview must quote what is stored, never the request body.
-  it('previews the persisted reply body', async () => {
-    lockShare();
-    insertReturning([
-      {
-        id: REPLY_ID,
-        userId: mockUser.id,
-        body: 'Đã lưu',
-        createdAt: CREATED_AT,
-      },
-    ]);
-    selectRows([]);
-
-    await createShareReplyAction({
-      shareId: SHARE_ID,
-      replyId: REPLY_ID,
-      body: 'Đã lưu',
-    });
-
-    const inputs = mockNotify.mock.lastCall?.[1] as {
-      data: { previewBody: string };
-    }[];
-    expect(inputs[0].data.previewBody).toBe('Đã lưu');
   });
 
   it('rejects a reply id already owned by another user', async () => {

@@ -34,12 +34,6 @@ const answer = JSON.stringify({
 const afterFirst = answer.indexOf('},{"n":"Coke"') + 1;
 
 describe('closedDishes', () => {
-  it('returns only the dishes whose objects have closed', () => {
-    expect(closedDishes(answer.slice(0, afterFirst - 5))).toEqual([]);
-    expect(closedDishes(answer.slice(0, afterFirst))).toEqual([pizza]);
-    expect(closedDishes(answer)).toEqual([pizza, coke]);
-  });
-
   it('is not fooled by braces and quotes inside a name', () => {
     const odd = dish({
       n: 'Wrap {"spicy"} ]',

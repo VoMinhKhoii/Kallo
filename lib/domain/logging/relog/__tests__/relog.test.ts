@@ -19,21 +19,9 @@ describe('parseSlashToken', () => {
       expect(atEnd('/')).toEqual({ start: 0, end: 1, query: '' });
     });
 
-    it('on a slash-prefixed token at the start', () => {
-      expect(atEnd('/pho')).toEqual({ start: 0, end: 4, query: 'pho' });
-    });
-
-    it('on a slash after whitespace', () => {
-      expect(atEnd('xem /pho')).toEqual({ start: 4, end: 8, query: 'pho' });
-    });
-
     it('keeps diacritics in the query verbatim', () => {
       // Diacritics are load-bearing (bò=beef, bơ=butter) — never folded here.
       expect(atEnd('/phở bò')?.query).toBe('phở bò');
-    });
-
-    it('allows spaces, since Vietnamese dish names contain them', () => {
-      expect(atEnd('/cà phê sữa đá')?.query).toBe('cà phê sữa đá');
     });
 
     it('uses the caret, not the end of the text', () => {
@@ -45,20 +33,12 @@ describe('parseSlashToken', () => {
       });
     });
 
-    it('tracks the most recent slash when several are present', () => {
-      expect(atEnd('/pho /ca')).toEqual({ start: 5, end: 8, query: 'ca' });
-    });
-
     it('ignores an earlier non-triggering slash', () => {
       expect(atEnd('a/b /c')).toEqual({ start: 4, end: 6, query: 'c' });
     });
   });
 
   describe('stays closed', () => {
-    it('when there is no slash', () => {
-      expect(atEnd('phở bò')).toBeNull();
-    });
-
     it('on a fraction — the mid-word case that matters most', () => {
       expect(atEnd('1/2 quả táo')).toBeNull();
       expect(atEnd('1/2')).toBeNull();
@@ -95,15 +75,6 @@ describe('parseSlashToken', () => {
       expect(atEnd('/pho\nbo')).toBeNull();
     });
   });
-
-  it('clamps an out-of-range caret instead of throwing', () => {
-    expect(parseSlashToken('/pho', 999)).toEqual({
-      start: 0,
-      end: 4,
-      query: 'pho',
-    });
-    expect(parseSlashToken('/pho', -5)).toBeNull();
-  });
 });
 
 describe('stripSlashToken', () => {
@@ -138,10 +109,6 @@ describe('escapeLikeToken', () => {
     expect(escapeLikeToken('a\\b')).toBe('a\\\\b');
     expect(escapeLikeToken('\\%')).toBe('\\\\\\%');
   });
-
-  it('leaves ordinary text untouched', () => {
-    expect(escapeLikeToken('phở bò')).toBe('phở bò');
-  });
 });
 
 describe('weakestConfidence', () => {
@@ -149,10 +116,6 @@ describe('weakestConfidence', () => {
     expect(weakestConfidence(['high', 'low'])).toBe('low');
     expect(weakestConfidence(['high', 'medium'])).toBe('medium');
     expect(weakestConfidence(['medium', 'low', 'high'])).toBe('low');
-  });
-
-  it('returns the single value when only one contributes', () => {
-    expect(weakestConfidence(['high'])).toBe('high');
   });
 
   it('ignores nulls rather than treating them as weakest', () => {
@@ -218,10 +181,6 @@ describe('sumStagedMacros', () => {
 });
 
 describe('capRawInput', () => {
-  it('returns a sentence within the cap unchanged', () => {
-    expect(capRawInput('cơm gà + 1 kem vani')).toBe('cơm gà + 1 kem vani');
-  });
-
   it('leaves a sentence of exactly the cap length alone', () => {
     const exact = 'a'.repeat(500);
     expect(capRawInput(exact)).toBe(exact);

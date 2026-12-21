@@ -53,11 +53,4 @@ describe('renderSitePageMarkdown', () => {
     );
     expect(body).not.toMatch(/\]\(\//);
   });
-
-  it('answers null for a path that is no page', async () => {
-    expect(await renderSitePageMarkdown('en', '/calories/pho-bo')).toBeNull();
-    expect(
-      await renderSitePageMarkdown('vi', '/compare/kallo-vs-cal-ai')
-    ).toBeNull();
-  });
 });

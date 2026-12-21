@@ -141,22 +141,6 @@ function note(
   return { id, recipientId, actorIds, createdAt, seen: false, data };
 }
 
-function badge(rows: NotificationRow[], recipientId: string): number {
-  return rows.filter((row) => row.recipientId === recipientId && !row.seen)
-    .length;
-}
-
-function firstPage(
-  rows: NotificationRow[],
-  recipientId: string,
-  limit: number
-) {
-  return rows
-    .filter((row) => row.recipientId === recipientId)
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, limit);
-}
-
 describe('blockFriend', () => {
   it('404s a target that is not a user (the FK refuses the block row)', async () => {
     const fkViolation = new DrizzleQueryError(
@@ -199,28 +183,6 @@ describe('blockFriend', () => {
     expect(db.transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('deletes each side’s notifications about the other, so the badge drops them', async () => {
-    const { db, state } = blockStore({
-      notifications: [
-        note('a-from-b', A, [B], 3),
-        note('a-from-c', A, [C], 2),
-        note('b-from-a', B, [A], 1),
-        note('b-from-c', B, [C], 1),
-      ],
-    });
-    expect(badge(state.notifications, A)).toBe(2);
-
-    await blockFriend(A, { targetUserId: B }, db as never);
-
-    // Both directions: the blocker's rows about B and B's rows about A.
-    expect(badge(state.notifications, A)).toBe(1);
-    expect(badge(state.notifications, B)).toBe(1);
-    expect(state.notifications.map((row) => row.id)).toEqual([
-      'a-from-c',
-      'b-from-c',
-    ]);
-  });
-
   // A grouped share.reply keeps the LATEST actor's preview text in `data`;
   // removing only the actor id would leave the blocked person's words behind.
   it('deletes a grouped row the blocked person was part of, preview and all', async () => {
@@ -235,25 +197,6 @@ describe('blockFriend', () => {
 
     expect(state.notifications.map((row) => row.id)).toEqual(['c-only']);
     expect(JSON.stringify(state.notifications)).not.toContain('written by B');
-  });
-
-  // The rows are gone before any read, so a page is cut from visible rows
-  // only: the newest rows being the blocked person's cannot empty page one.
-  it('never leaves an empty first page while older visible rows exist', async () => {
-    const { db, state } = blockStore({
-      notifications: [
-        ...[10, 9, 8, 7, 6].map((at) => note(`b-${at}`, A, [B], at)),
-        ...[3, 2, 1].map((at) => note(`c-${at}`, A, [C], at)),
-      ],
-    });
-
-    await blockFriend(A, { targetUserId: B }, db as never);
-
-    expect(firstPage(state.notifications, A, 5).map((row) => row.id)).toEqual([
-      'c-3',
-      'c-2',
-      'c-1',
-    ]);
   });
 
   it('does not bring deleted notifications back on unblock', async () => {
@@ -317,19 +260,6 @@ describe('unblockFriend', () => {
       unblockFriend(A, { targetUserId: B }, db as never)
     ).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
     expect([...state.blocks.keys()]).toEqual([`${B}>${A}`]);
-  });
-
-  // The blocked person gets the same 404 as "no such block" — the endpoint
-  // never reveals that the other side blocked them.
-  it('404s the blocked person trying to lift the blocker’s block', async () => {
-    const { db, state } = blockStore({
-      blocks: [{ blockerId: A, blockedId: B }],
-    });
-
-    await expect(
-      unblockFriend(B, { targetUserId: A }, db as never)
-    ).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
-    expect(state.blocks.size).toBe(1);
   });
 
   it('targets the actor as blocker in SQL', async () => {

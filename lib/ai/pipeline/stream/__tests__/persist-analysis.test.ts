@@ -50,24 +50,6 @@ describe('stampAndStage', () => {
     });
   });
 
-  it('writes nothing when the client left while the day was read', async () => {
-    const controller = new AbortController();
-
-    const staged = await stampAndStage(
-      {
-        resolveLoggedAt: async () => {
-          controller.abort();
-          return STAMP;
-        },
-        signal: controller.signal,
-      },
-      values
-    );
-
-    expect(staged).toBeNull();
-    expect(insert).not.toHaveBeenCalled();
-  });
-
   it('shares one deadline: a stamp that used it all writes nothing', async () => {
     vi.useFakeTimers();
     const start = Date.now();

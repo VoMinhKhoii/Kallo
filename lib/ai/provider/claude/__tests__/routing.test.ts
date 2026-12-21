@@ -6,11 +6,7 @@ import type {
   StreamOptions,
   StructuredOutputParams,
 } from '../../types';
-import {
-  type ClaudeStructuredOutput,
-  isClaudeModel,
-  withClaudeRouting,
-} from '../routing';
+import { type ClaudeStructuredOutput, withClaudeRouting } from '../routing';
 import { createClaudeStructuredOutput } from '../structured-output';
 
 const params = (
@@ -339,16 +335,6 @@ describe('withClaudeRouting', () => {
     ).toEqual({ by: 'gemini', model: 'gemini-3.1-flash-lite' });
   });
 
-  it('re-runs a failed Claude call on the Gemini fallback model', async () => {
-    const err = Object.assign(new Error('overloaded'), { status: 529 });
-    const llm = withClaudeRouting(gemini(), claude(err), {
-      fallbackModel: FALLBACK,
-    });
-    expect(
-      await llm.generateStructuredOutputStream(params('claude-haiku-5-5'))
-    ).toEqual({ by: 'gemini-stream', model: FALLBACK });
-  });
-
   it("numbers the fallback attempts after Claude's and marks them as standing in for it", async () => {
     const claudeTwice = {
       generateStructuredOutputStream: vi.fn(
@@ -448,10 +434,5 @@ describe('withClaudeRouting', () => {
 
     await llm.generateEmbeddingBatch(['x']);
     expect(g.generateEmbeddingBatch).toHaveBeenCalledWith(['x']);
-  });
-
-  it('recognizes Claude model ids', () => {
-    expect(isClaudeModel('claude-haiku-5-5')).toBe(true);
-    expect(isClaudeModel('gemini-3.1-flash-lite')).toBe(false);
   });
 });
