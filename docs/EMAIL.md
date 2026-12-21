@@ -30,7 +30,10 @@ clients have no CSS variables — the same constraint the Satori OG route has).
 All built-in templates share a single adaptive card. The transparent wordmarks
 in `public/email/` sit inside the card with empty alt text to keep the inbox
 snippet clean. The support address and website sit below the card. Codes and
-draw numbers use lining figures with system fallbacks.
+draw numbers use lining figures with system fallbacks. The button is black
+with white text and a 12px radius, and cream in dark mode. Launch emails
+(`templates/letter.ts`) end with “Warmly, The Kallo team” or “Thân mến, Đội
+ngũ Kallo”, then the button's fallback link.
 
 Launch, prize and mission mail read `user_profiles.preferred_locale` and
 `public_profiles.display_name` when the scheduler claims the email. English is
