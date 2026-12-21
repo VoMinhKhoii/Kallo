@@ -108,7 +108,7 @@ async function pressWithBothDown() {
   reads.day.mockRejectedValueOnce(offline());
   reads.dates.mockRejectedValueOnce(offline());
   renderShell();
-  await settle(() => undefined);
+  await screen.findByRole('button', { name: 'retryDay' });
   expectOneRecovery();
   expect(reads.day).toHaveBeenCalledTimes(1);
   expect(reads.dates).toHaveBeenCalledTimes(1);
