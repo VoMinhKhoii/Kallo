@@ -8,8 +8,14 @@ interface PostgresQuery {
   reject: (error: unknown) => unknown;
 }
 
+interface TrackableSql {
+  unsafe: (...args: unknown[]) => unknown;
+  begin: (...args: unknown[]) => Promise<unknown>;
+}
+
 interface PendingQuery {
-  query: PostgresQuery;
+  query: PostgresQuery | null;
+  sql: string;
   startedAt: number;
   inTransaction: boolean;
 }
@@ -17,14 +23,14 @@ interface PendingQuery {
 export interface StalledQuery {
   ageMs: number;
   inTransaction: boolean;
-  sentToConnection: boolean;
-  awaitingReply: boolean;
-  backendPid: number | null;
+  sentToConnection: boolean | null;
+  activeOnConnection: boolean | null;
+  connectionPid: number | null;
   sql: string;
 }
 
-const MAX_REPORTED = 10;
 const MAX_SQL_CHARS = 160;
+const TRANSACTION_END = 'COMMIT or ROLLBACK';
 const PENDING_KEY = Symbol.for('kallo.db.pendingQueries');
 
 function pendingQueries(): Set<PendingQuery> {
@@ -44,17 +50,35 @@ function isQuery(value: unknown): value is PostgresQuery {
   );
 }
 
-function remember(query: PostgresQuery, inTransaction: boolean) {
-  const entry: PendingQuery = { query, startedAt: Date.now(), inTransaction };
-  const pending = pendingQueries();
-  pending.add(entry);
+function redactedSql(strings: readonly string[]): string {
+  return strings
+    .join('?')
+    .replace(/'(?:[^']|'')*'/g, '?')
+    .replace(/(?<!\$)\b\d+(?:\.\d+)?\b/g, '?')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_SQL_CHARS);
+}
+
+function remember(entry: PendingQuery): PendingQuery {
+  pendingQueries().add(entry);
+  return entry;
+}
+
+function rememberQuery(query: PostgresQuery, inTransaction: boolean) {
+  const entry = remember({
+    query,
+    sql: redactedSql(query.strings),
+    startedAt: Date.now(),
+    inTransaction,
+  });
   const { resolve, reject } = query;
   query.resolve = (value) => {
-    pending.delete(entry);
+    pendingQueries().delete(entry);
     return resolve(value);
   };
   query.reject = (error) => {
-    pending.delete(entry);
+    pendingQueries().delete(entry);
     return reject(error);
   };
 }
@@ -63,44 +87,44 @@ function watchQuery<T>(query: T, inTransaction: boolean): T {
   if (!isQuery(query)) return query;
   const handle = query.handle;
   query.handle = function (this: PostgresQuery, ...args: unknown[]) {
-    if (!this.executed) remember(this, inTransaction);
+    if (!this.executed) rememberQuery(this, inTransaction);
     return handle.apply(this, args);
   };
   return query;
 }
 
-export function trackInFlightQueries<T extends object>(
-  sql: T,
-  inTransaction = false
-): T {
-  return new Proxy(sql, {
-    apply(target, thisArg, args) {
-      return watchQuery(
-        Reflect.apply(target as (...a: unknown[]) => unknown, thisArg, args),
-        inTransaction
-      );
-    },
-    get(target, prop) {
-      const value = Reflect.get(target, prop);
-      if (typeof value !== 'function') return value;
-      if (prop === 'unsafe') {
-        return (...args: unknown[]) =>
-          watchQuery(Reflect.apply(value, target, args), inTransaction);
+function trackUnsafe(sql: TrackableSql, inTransaction: boolean) {
+  const unsafe = sql.unsafe;
+  sql.unsafe = (...args) => watchQuery(unsafe(...args), inTransaction);
+}
+
+export function trackInFlightQueries<T extends object>(client: T): T {
+  const sql = client as unknown as TrackableSql;
+  trackUnsafe(sql, false);
+  const begin = sql.begin;
+  sql.begin = (...args) => {
+    const callback = args.at(-1);
+    if (typeof callback !== 'function') return begin(...args);
+    let ending: PendingQuery | null = null;
+    const run = begin(...args.slice(0, -1), async (tx: TrackableSql) => {
+      trackUnsafe(tx, true);
+      try {
+        const result = callback(tx);
+        return await (Array.isArray(result) ? Promise.all(result) : result);
+      } finally {
+        ending = remember({
+          query: null,
+          sql: TRANSACTION_END,
+          startedAt: Date.now(),
+          inTransaction: true,
+        });
       }
-      if (prop === 'begin') {
-        return (...args: unknown[]) => {
-          const callback = args.at(-1);
-          if (typeof callback !== 'function') {
-            return Reflect.apply(value, target, args);
-          }
-          const tracked = (tx: object) =>
-            callback(trackInFlightQueries(tx, true));
-          return Reflect.apply(value, target, [...args.slice(0, -1), tracked]);
-        };
-      }
-      return value;
-    },
-  });
+    });
+    return run.finally(() => {
+      if (ending) pendingQueries().delete(ending);
+    });
+  };
+  return client;
 }
 
 export function stalledQueries(
@@ -111,18 +135,13 @@ export function stalledQueries(
   const stalled = pending
     .filter((entry) => now - entry.startedAt >= minAgeMs)
     .sort((a, b) => a.startedAt - b.startedAt)
-    .slice(0, MAX_REPORTED)
-    .map(({ query, startedAt, inTransaction }) => ({
+    .map(({ query, sql, startedAt, inTransaction }) => ({
       ageMs: now - startedAt,
       inTransaction,
-      sentToConnection: query.state !== null,
-      awaitingReply: query.active,
-      backendPid: query.state?.pid ?? null,
-      sql: query.strings
-        .join('?')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, MAX_SQL_CHARS),
+      sentToConnection: query ? query.state !== null : null,
+      activeOnConnection: query ? query.active : null,
+      connectionPid: query?.state?.pid ?? null,
+      sql,
     }));
   return { inFlight: pending.length, stalled };
 }

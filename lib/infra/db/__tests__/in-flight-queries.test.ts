@@ -21,21 +21,40 @@ class FakeQuery {
   };
 }
 
-function fakeSql() {
-  const sql = (strings: TemplateStringsArray) => new FakeQuery([...strings]);
-  return Object.assign(sql, {
-    unsafe: (text: string) => new FakeQuery([text]),
-    begin: (callback: (tx: unknown) => unknown) => callback(fakeSql()),
-    identifier: (name: string) => ({ name }),
-    options: { max: 8 },
-  });
+const open: FakeQuery[] = [];
+function run(query: unknown) {
+  const sent = query as FakeQuery;
+  sent.handle();
+  open.push(sent);
+  return sent;
 }
 
-const open: FakeQuery[] = [];
-function run(query: FakeQuery) {
-  query.handle();
-  open.push(query);
-  return query;
+interface FakeSql {
+  unsafe: (text: string) => unknown;
+  begin: (callback: (tx: FakeSql) => unknown) => Promise<unknown>;
+}
+
+function fakeSql(beginGate?: Promise<void>, commitGate?: Promise<void>) {
+  const sql: FakeSql = {
+    unsafe: (text: string) => new FakeQuery([text]),
+    begin: async (callback) => {
+      const begin = run(sql.unsafe('begin'));
+      await beginGate;
+      begin.resolve([]);
+      const result = await callback(fakeSql());
+      await commitGate;
+      return result;
+    },
+  };
+  return sql;
+}
+
+function gate() {
+  let open = () => {};
+  const promise = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { promise, open };
 }
 
 afterEach(() => {
@@ -47,19 +66,18 @@ describe('trackInFlightQueries', () => {
     const sql = trackInFlightQueries(fakeSql());
     run(sql.unsafe('select 1 from meals where user_id = $1'));
 
-    const { stalled } = stalledQueries(0, Date.now() + 6000);
-    expect(stalled).toEqual([
+    expect(stalledQueries(0).stalled).toEqual([
       expect.objectContaining({
         sentToConnection: false,
-        awaitingReply: false,
-        backendPid: null,
+        activeOnConnection: false,
+        connectionPid: null,
         inTransaction: false,
-        sql: 'select 1 from meals where user_id = $1',
+        sql: 'select ? from meals where user_id = $1',
       }),
     ]);
   });
 
-  it('reports the backend a sent query is waiting on', () => {
+  it('reports the connection a sent query is waiting on', () => {
     const sql = trackInFlightQueries(fakeSql());
     const query = run(sql.unsafe('select 2'));
     query.state = { pid: 4242 };
@@ -67,15 +85,15 @@ describe('trackInFlightQueries', () => {
 
     expect(stalledQueries(0).stalled[0]).toMatchObject({
       sentToConnection: true,
-      awaitingReply: true,
-      backendPid: 4242,
+      activeOnConnection: true,
+      connectionPid: 4242,
     });
   });
 
   it('forgets a query once it answers or fails, and still settles it', () => {
     const sql = trackInFlightQueries(fakeSql());
     const answered = run(sql.unsafe('select 3'));
-    const failed = run(sql`select 4`);
+    const failed = run(sql.unsafe('select 4'));
 
     answered.resolve([]);
     failed.reject(new Error('gone'));
@@ -85,13 +103,44 @@ describe('trackInFlightQueries', () => {
     expect(failed.outcome).toBe('rejected');
   });
 
-  it('marks queries run inside a transaction', () => {
-    const sql = trackInFlightQueries(fakeSql());
-    sql.begin((tx) => {
-      run((tx as ReturnType<typeof fakeSql>).unsafe('select 5'));
-    });
+  it('reports the BEGIN that postgres.js sends itself', async () => {
+    const beginGate = gate();
+    const sql = trackInFlightQueries(fakeSql(beginGate.promise));
+    const transaction = sql.begin(async () => 'done');
 
-    expect(stalledQueries(0).stalled[0]?.inTransaction).toBe(true);
+    expect(stalledQueries(0).stalled).toEqual([
+      expect.objectContaining({ sql: 'begin', sentToConnection: false }),
+    ]);
+    beginGate.open();
+    await transaction;
+    expect(stalledQueries(0).inFlight).toBe(0);
+  });
+
+  it('marks queries inside a transaction and reports its end until it settles', async () => {
+    const commitGate = gate();
+    const sql = trackInFlightQueries(fakeSql(undefined, commitGate.promise));
+    let inside: ReturnType<typeof stalledQueries> | null = null;
+    const transaction = sql.begin(async (tx) => {
+      const query = run(tx.unsafe('select 5'));
+      inside = stalledQueries(0);
+      query.resolve([]);
+      return 'done';
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(inside).toMatchObject({
+      stalled: [{ sql: 'select ?', inTransaction: true }],
+    });
+    expect(stalledQueries(0).stalled).toEqual([
+      expect.objectContaining({
+        sql: 'COMMIT or ROLLBACK',
+        inTransaction: true,
+        sentToConnection: null,
+      }),
+    ]);
+    commitGate.open();
+    await expect(transaction).resolves.toBe('done');
+    expect(stalledQueries(0).inFlight).toBe(0);
   });
 
   it('leaves out queries younger than the threshold', () => {
@@ -109,11 +158,16 @@ describe('trackInFlightQueries', () => {
     expect(stalledQueries(0).inFlight).toBe(1);
   });
 
-  it('passes helpers and options through untouched', () => {
+  it('keeps request values out of the logged SQL', () => {
     const sql = trackInFlightQueries(fakeSql());
+    run(
+      sql.unsafe(
+        "select DATE(logged_at + (420::integer * INTERVAL '1 minute')) from meals where user_id = $1 and x = 2.5"
+      )
+    );
 
-    expect(sql.identifier('meals')).toEqual({ name: 'meals' });
-    expect(sql.options).toEqual({ max: 8 });
-    expect(stalledQueries(0).inFlight).toBe(0);
+    expect(stalledQueries(0).stalled[0]?.sql).toBe(
+      'select DATE(logged_at + (?::integer * INTERVAL ?)) from meals where user_id = $1 and x = ?'
+    );
   });
 });
