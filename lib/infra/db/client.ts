@@ -2,6 +2,7 @@ import { instrumentPostgresJsSql } from '@sentry/core';
 import type { ExtractTablesWithRelations } from 'drizzle-orm';
 import { drizzle, type PostgresJsTransaction } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
+import { trackInFlightQueries } from './in-flight-queries';
 import * as schema from './schema';
 
 /**
@@ -79,6 +80,7 @@ function getClient() {
         prepare: false,
       })
     );
+    trackInFlightQueries(state.client);
   }
   return state.client;
 }
