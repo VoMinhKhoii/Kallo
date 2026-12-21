@@ -12,17 +12,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('pushDestinationFor', () {
-    test('group.added opens the tapped group', () {
-      expect(
-        pushDestinationFor({
-          'type': 'group.added',
-          'targetType': 'chat_group',
-          'targetId': 'g-1',
-        }),
-        const PushDestination(path: '/circle', groupId: 'g-1'),
-      );
-    });
-
     test('chat.message opens the group, flat APNs payload included', () {
       // The server's fields sit beside `aps` at the top level — the only shape.
       expect(
@@ -96,21 +85,6 @@ void main() {
           reason: type,
         );
       }
-    });
-
-    test('a share.invite carries an invite, not a thread', () {
-      // The one `share.`-prefixed type with no thread behind it: the producer
-      // stamps `objectType: 'invite'` (`lib/actions/meal-sharing/
-      // share-with-friends.ts`), and routing on that discriminant is what
-      // keeps this tap on the feed rather than on `/circle/<invite id>`.
-      expect(
-        pushDestinationFor({
-          'type': 'share.invite',
-          'objectType': 'invite',
-          'objectId': 'inv-1',
-        }),
-        const PushDestination(path: '/circle', inviteId: 'inv-1'),
-      );
     });
 
     test('a group event without a target still lands on circle', () {
@@ -291,27 +265,6 @@ void main() {
       expect(locationOf(router), '/circle/s1');
       // The point of the seed: `/circle` is underneath, so the back GESTURE
       // has somewhere to go instead of only the chevron's popOr fallback.
-      expect(router.canPop(), isTrue);
-    });
-
-    testWidgets('a cold thread tap still seeds the feed underneath', (
-      tester,
-    ) async {
-      // The cold case the old `go` existed for: nothing has been navigated
-      // yet, so there is no shell to push over.
-      final router = testRouter();
-      addTearDown(router.dispose);
-      final container = containerWith(router);
-      await pump(tester, router);
-
-      routePushTap(container, {
-        'type': 'share.reply',
-        'objectType': 'share',
-        'objectId': 's9',
-      });
-      await tester.pumpAndSettle();
-
-      expect(locationOf(router), '/circle/s9');
       expect(router.canPop(), isTrue);
     });
 

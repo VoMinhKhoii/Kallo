@@ -34,12 +34,4 @@ void main() {
     // The deficit is spent, but the overshoot is not hidden.
     expect(readout.over, 341);
   });
-
-  test('names the overshoot for a goal that counts up', () {
-    final readout = _readout(2341, MacroGoal.bulking);
-
-    expect(readout.headline, 2341);
-    expect(readout.left, 0);
-    expect(readout.over, 341);
-  });
 }

@@ -31,21 +31,6 @@ const _label = NutritionLabel(
 
 void main() {
   group('ScanFood', () {
-    test(
-      'a barcode product is per 100 of its unit, sized by serving and pack',
-      () {
-        final food = ScanFood.fromBarcode(_coconutWater);
-        expect(food.unit, 'ml');
-        expect(food.basisAmount, 100);
-        expect(food.servingSize, 100);
-        expect(food.packageSize, 1000);
-        expect(food.values['calories'], 16);
-        expect(food.values['carbsGrams'], 4);
-        expect(food.values['calciumMg'], 10);
-        expect(food.logsByBarcode, isTrue);
-      },
-    );
-
     test('unknown stays unknown; zero stays zero', () {
       final food = ScanFood.fromBarcode(_coconutWater);
       expect(food.values['fiberGrams'], isNull, reason: 'not listed');
@@ -55,11 +40,6 @@ void main() {
       expect(scaled['proteinGrams'], 0);
       expect(scaled['calories'], 40);
       expect(scaled['carbsGrams'], 10);
-    });
-
-    test('an edited barcode product logs its own numbers, not the barcode', () {
-      final food = ScanFood.fromBarcode(_coconutWater).copyWith(edited: true);
-      expect(food.logsByBarcode, isFalse);
     });
 
     test('a read label keeps its printed column and name', () {

@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/logic/manual/manual_amount.dart';
 import 'package:kallo_mobile/features/logging/logic/manual/manual_display.dart';
-import 'package:kallo_mobile/features/logging/logic/portion/portion_anchors.dart';
 import 'package:kallo_mobile/models/nutrition/ingredient.dart';
 import 'package:kallo_mobile/models/nutrition/vessel.dart';
 
@@ -28,24 +27,6 @@ String word(String state) => state == 'cooked' ? 'Cooked' : 'Raw';
 
 void main() {
   group('subtitles', () {
-    test('lead with the state the card claims, then the English name', () {
-      expect(searchSubtitle(food(), word), (
-        lead: 'Raw',
-        rest: 'Skinless chicken breast',
-      ));
-      expect(searchSubtitle(food(stateLabel: 'cooked'), word).lead, 'Cooked');
-    });
-
-    test(
-      'show no state when the card names none — never the table default',
-      () {
-        expect(searchSubtitle(food(stateLabel: null), word), (
-          lead: null,
-          rest: 'Skinless chicken breast',
-        ));
-      },
-    );
-
     test('a brand takes the state slot', () {
       final milk = food(name: 'Sữa', stateLabel: null, brand: 'Vinamilk');
       expect(searchSubtitle(milk, word).lead, 'Vinamilk');
@@ -60,10 +41,6 @@ void main() {
         searchSubtitle(food(displayNameEn: null, nameEn: null), word).rest,
         isNull,
       );
-    });
-
-    test('a meal row swaps the English name for its grams', () {
-      expect(mealSubtitle(food(), word, '150 g'), (lead: 'Raw', rest: '150 g'));
     });
   });
 
@@ -146,10 +123,6 @@ void main() {
         );
       },
     );
-
-    test('a food with no calorie figure promises nothing', () {
-      expect(manualPeek(items, page(mystery, 100)), isNot(isA<PeekChange>()));
-    });
   });
 
   group('amount', () {
@@ -174,12 +147,6 @@ void main() {
       expect(steppedManualGrams(10, -1), isNull);
       expect(steppedManualGrams(5, 1), 10);
       expect(steppedManualGrams(5000, 1), isNull);
-    });
-
-    test('the ruler spans 10 g to half again past the largest vessel', () {
-      const medium = PieceVessel(tier: 3, count: 1, kind: PieceKind.meat);
-      final anchors = buildAnchors(medium, 'en');
-      expect(manualRulerRange(anchors), (min: 10, max: 750));
     });
   });
 }

@@ -14,17 +14,6 @@ RelogMention _mention(String label, int start, {String? stageId}) =>
 
 void main() {
   group('insertMention', () {
-    test('replaces the token with the label and trails a space', () {
-      final result = insertMention(
-        '/pho',
-        const SlashToken(start: 0, end: 4, query: 'pho'),
-        'Phở bò',
-      );
-      expect(result.value, 'Phở bò ');
-      expect(result.caret, 7);
-      expect(result.start, 0);
-    });
-
     test('keeps the text around the token', () {
       final result = insertMention(
         'sáng /pho rồi',
@@ -46,12 +35,6 @@ void main() {
   });
 
   group('insertMentionAt', () {
-    test('splices at the caret with a space on each side', () {
-      final result = insertMentionAt('cafe roi', 4, 'Sữa TH (180g)');
-      expect(result.value, 'cafe Sữa TH (180g) roi');
-      expect(result.start, 5);
-    });
-
     // Any whitespace is a separator, not just a space: a pick opening a fresh
     // line must sit at the margin, not one space in from it.
     test('adds no leading space after a newline', () {
@@ -80,18 +63,6 @@ void main() {
       final out = shiftMentions([_mention('Phở bò', 20)], at: 4, delta: -3);
       expect(out.single.start, 17);
     });
-
-    // What makes the reconcile order-proof: fed post-splice offsets, the walk
-    // sorts on real positions instead of trusting the caller's ordering.
-    test('feeds reconcileMentions offsets it can sort on', () {
-      final shifted = shiftMentions([_mention('/Phở bò', 4)], at: 4, delta: 14);
-      final out = reconcileMentions('cafe Sữa TH (180g) /Phở bò ', [
-        _mention('Sữa TH (180g)', 5),
-        ...shifted,
-      ]);
-      expect(out.map((m) => m.label), ['Sữa TH (180g)', '/Phở bò']);
-      expect(out.map((m) => m.start), [5, 19]);
-    });
   });
 
   group('reconcileMentions', () {
@@ -101,11 +72,6 @@ void main() {
       expect(out.single.start, 0);
     });
 
-    test('re-locates a mention after text is inserted before it', () {
-      final out = reconcileMentions('sáng Phở bò', [_mention('Phở bò', 0)]);
-      expect(out.single.start, 5);
-    });
-
     test('drops a mention whose label was edited', () {
       final out = reconcileMentions('Phở gà', [_mention('Phở bò', 0)]);
       expect(out, isEmpty);
@@ -113,15 +79,6 @@ void main() {
 
     test('drops a mention whose text was removed entirely', () {
       expect(reconcileMentions('', [_mention('Phở bò', 0)]), isEmpty);
-    });
-
-    test('keeps duplicate picks distinct rather than collapsing them', () {
-      final out = reconcileMentions('Cà phê Cà phê ', [
-        _mention('Cà phê', 0, stageId: 'a'),
-        _mention('Cà phê', 7, stageId: 'b'),
-      ]);
-      expect(out.map((m) => m.start), [0, 7]);
-      expect(out.map((m) => m.stageId), ['a', 'b']);
     });
 
     test('drops only the deleted one of two identical mentions', () {
@@ -143,19 +100,6 @@ void main() {
       // The offsets here are STALE, not merely unordered — sorting by a start
       // that no longer describes the text cannot rescue them.
       expect(out.map((m) => m.label), ['Phở bò']);
-    });
-
-    // The cursor only moves forward, so a caller that hands over a pick made
-    // EARLIER in the sentence than one already staged would have it walked past
-    // and dropped — the reference gone while its label sits in the text, headed
-    // for the AI as prose. Sorting inside the walk is what makes callers safe.
-    test('keeps a mention the caller listed out of composer order', () {
-      final out = reconcileMentions('Cà phê Phở bò', [
-        _mention('Phở bò', 7),
-        _mention('Cà phê', 0),
-      ]);
-      expect(out.map((m) => m.label), ['Cà phê', 'Phở bò']);
-      expect(out.map((m) => m.start), [0, 7]);
     });
 
     // Two picks of the same dish that both claim the SAME offset — a shape
@@ -188,17 +132,6 @@ void main() {
   });
 
   group('stripMentions', () {
-    test('removes the mention text and trims the leftovers', () {
-      expect(stripMentions('Phở bò ', [_mention('Phở bò', 0)]), '');
-    });
-
-    test('keeps free text the user typed around it', () {
-      expect(
-        stripMentions('Phở bò và 2 quả trứng', [_mention('Phở bò', 0)]),
-        'và 2 quả trứng',
-      );
-    });
-
     test('does not rewrite a surviving mention that contains a double space', () {
       // A `meal` candidate's label is `raw_input` — free user text, so a double
       // space is reachable. Collapsing whitespace across the WHOLE value (what

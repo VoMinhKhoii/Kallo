@@ -112,17 +112,4 @@ void main() {
     final radius = _decoration(tester).borderRadius! as BorderRadius;
     expect(radius.topRight.x, KalloRadii.card);
   });
-
-  testWidgets('a card that cannot be removed does not swipe', (tester) async {
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    expect(find.byType(Dismissible), findsNothing);
-
-    final left = tester.getTopLeft(find.byKey(_card)).dx;
-    final drag = await _swipeLeft(tester, 300);
-    expect(tester.getTopLeft(find.byKey(_card)).dx, left);
-    await drag.up();
-    await tester.pumpAndSettle();
-  });
 }

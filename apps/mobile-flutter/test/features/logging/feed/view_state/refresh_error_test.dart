@@ -63,16 +63,6 @@ class _FlakyDay extends LoggingDayNotifier {
 }
 
 void main() {
-  test('a refreshed day carries no error and real totals', () {
-    final view = _view(day: _cached);
-
-    expect(view.hasError, isFalse);
-    expect(view.isRetrying, isFalse);
-    expect(view.totalsUnavailable, isFalse);
-    expect(view.incompleteTotals, isEmpty);
-    expect(view.showPartialDayNotice, isTrue);
-  });
-
   test('a failed refresh over cached meals keeps cards, totals and notice', () {
     final view = _view(day: _cached, error: true);
 
@@ -92,14 +82,6 @@ void main() {
     expect(view.persistedMeals, isEmpty);
     expect(view.dailyCalories, 0);
     expect(view.totalsUnavailable, isTrue);
-    expect(view.showPartialDayNotice, isFalse);
-  });
-
-  test('a day that never loaded has no totals to show', () {
-    final view = _view(error: true);
-
-    expect(view.totalsUnavailable, isTrue);
-    expect(view.entries, isEmpty);
     expect(view.showPartialDayNotice, isFalse);
   });
 

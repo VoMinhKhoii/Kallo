@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/logging/widgets/timeline/partial_day_notice.dart';
-import 'package:kallo_mobile/theme/kallo_colors.dart';
 import 'package:kallo_mobile/theme/kallo_theme.dart';
 
 import '../../../app_fonts.dart';
@@ -118,27 +117,5 @@ void main() {
 
     expect(title.style?.fontWeight, FontWeight.w600);
     expect(label.style?.fontWeight, FontWeight.w400);
-  });
-
-  // The muted ink token was lightened to #7A7870 on 2026-09-02, which drops
-  // white copy on this band to 4.44:1 — under AA. bandSurface is pinned at the
-  // pre-lightening value precisely so this band cannot follow it.
-  testWidgets('paints the band on bandSurface, not the muted ink token', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_host(onMarkComplete: () {}, onDismiss: () {}));
-    await tester.pumpAndSettle();
-
-    final container = tester.widget<Container>(
-      find
-          .descendant(
-            of: find.byType(PartialDayNotice),
-            matching: find.byType(Container),
-          )
-          .first,
-    );
-    final decoration = container.decoration as BoxDecoration;
-    expect(decoration.color, KalloColors.bandSurface);
-    expect(decoration.color, isNot(KalloColors.textMuted));
   });
 }

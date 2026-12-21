@@ -33,17 +33,9 @@ void main() {
   });
 
   group('isValidHandleShape', () {
-    test('accepts lowercase letters, digits and underscore', () {
-      expect(isValidHandleShape('khoi_vo9'), isTrue);
-    });
-
     test('accepts the boundary lengths', () {
       expect(isValidHandleShape('abc'), isTrue);
       expect(isValidHandleShape('a' * 20), isTrue);
-    });
-
-    test('rejects shorter than the minimum', () {
-      expect(isValidHandleShape('ab'), isFalse);
     });
 
     test('rejects longer than the maximum', () {

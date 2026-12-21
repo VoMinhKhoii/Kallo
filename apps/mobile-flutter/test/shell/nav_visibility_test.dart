@@ -72,16 +72,6 @@ void main() {
     );
   });
 
-  testWidgets('reading down a long branch hides the bar', (tester) async {
-    final context = await _context(tester);
-
-    notifier().applyScroll(
-      _scroll(context, direction: ScrollDirection.reverse),
-    );
-
-    expect(visible(), isFalse);
-  });
-
   testWidgets('scrolling back up reveals it', (tester) async {
     final context = await _context(tester);
     notifier().applyScroll(

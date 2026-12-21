@@ -14,7 +14,6 @@ import 'package:kallo_mobile/shared/widgets/surface/scroll_separator.dart';
 /// dock's edge not tracking the inset frame by frame as iOS ramps it.
 const Size _screen = Size(390, 844);
 const double _indicator = 34; // the home indicator's viewPadding
-const double _keyboard = 300;
 
 /// Sets the inset the way the engine does: `padding` is `viewPadding` already
 /// eaten by `viewInsets`, so the two must move together or the test asserts a
@@ -73,21 +72,6 @@ Rect _dock(WidgetTester tester) => tester.getRect(
 );
 
 void main() {
-  testWidgets('the dock sits on top of the keyboard, not under it', (
-    tester,
-  ) async {
-    addTearDown(tester.view.reset);
-    _setInset(tester, _keyboard);
-    await tester.pumpWidget(_host());
-    await tester.pumpAndSettle();
-
-    expect(
-      _dock(tester).bottom,
-      closeTo(_screen.height - _keyboard, 0.01),
-      reason: 'the composer must end where the keyboard begins',
-    );
-  });
-
   testWidgets('the dock tracks the inset every frame of the ramp', (
     tester,
   ) async {

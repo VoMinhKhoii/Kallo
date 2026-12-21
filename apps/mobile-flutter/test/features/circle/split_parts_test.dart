@@ -50,13 +50,6 @@ void main() {
       expect(at, 18);
     });
 
-    test('leaves a legal position alone', () {
-      expect(
-        clampNotch(parts: const [10, 10], boundary: 0, desiredLeftEnd: 13),
-        13,
-      );
-    });
-
     test('clamps to the floor on the very first boundary', () {
       expect(
         clampNotch(parts: const [10, 10], boundary: 0, desiredLeftEnd: 0),

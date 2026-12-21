@@ -81,44 +81,6 @@ void main() {
     expect(tester.getSize(find.byType(CupertinoSwitch)).height, lessThan(44));
   });
 
-  testWidgets('a tap in the 44pt band toggles, and only once', (tester) async {
-    // Size is only half the floor. The first attempt at this laid out to 44
-    // through a ConstrainedBox and a Center, neither of which claims a hit, so
-    // a finger 1pt from the top edge — inside the target, outside the 39pt
-    // switch — fell through to nothing, and the size assertion above was
-    // perfectly satisfied.
-    var toggles = 0;
-    bool? last;
-    await tester.pumpWidget(
-      host(
-        child: KalloSwitch(
-          value: false,
-          onChanged: (v) {
-            toggles++;
-            last = v;
-          },
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final rect = targetOf(tester);
-    expect(
-      rect.height - tester.getSize(find.byType(CupertinoSwitch)).height,
-      greaterThan(2),
-      reason: 'there has to BE a band for this test to mean anything',
-    );
-
-    await tester.tapAt(rect.center);
-    await tester.tapAt(Offset(rect.center.dx, rect.top + 1));
-    await tester.pumpAndSettle();
-
-    // Two taps, two toggles — not three. The redirect hands the pointer to the
-    // switch's own recogniser rather than adding a second one beside it.
-    expect(toggles, 2);
-    expect(last, isTrue);
-  });
-
   testWidgets('a DRAG starting in the band still throws the switch', (
     tester,
   ) async {

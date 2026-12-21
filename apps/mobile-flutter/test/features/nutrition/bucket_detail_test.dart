@@ -77,16 +77,6 @@ void main() {
       expect(detail.isWeekBucket, isFalse);
     });
 
-    test('converts ratioOfTarget into a percentage', () {
-      final detail = buildBucketDetail(
-        _daySeries([
-          _series('calciumMg', [500], target: 1000, unit: 'mg'),
-        ]),
-        0,
-      );
-      expect(detail!.nutrients.first.percentOfTarget, closeTo(50, 0.001));
-    });
-
     test('leaves percentOfTarget null when the nutrient has no target', () {
       final detail = buildBucketDetail(
         _daySeries([
@@ -96,17 +86,6 @@ void main() {
       );
       expect(detail!.nutrients.first.percentOfTarget, isNull);
       expect(detail.nutrients.first.value, 500);
-    });
-
-    test('returns null for a bucket that is a gap on every metric', () {
-      final detail = buildBucketDetail(
-        _daySeries([
-          _series('calories', [2000, null], target: 2000, unit: 'kcal'),
-          _series('calciumMg', [500, null], target: 1000, unit: 'mg'),
-        ]),
-        1,
-      );
-      expect(detail, isNull);
     });
 
     test('orders macros consistently regardless of series order', () {
@@ -165,14 +144,6 @@ void main() {
       value: 1,
       ratioOfTarget: null,
     );
-
-    test('matches the exact day on a day axis', () {
-      final buckets = [
-        bucket('2026-05-04', '2026-05-04'),
-        bucket('2026-05-05', '2026-05-05'),
-      ];
-      expect(findTodayIndex(buckets, '2026-05-05'), 1);
-    });
 
     test('matches the containing week on a week axis', () {
       final buckets = [

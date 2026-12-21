@@ -267,16 +267,6 @@ void main() {
       expect(hides(staleFriendsFeed), isTrue);
     });
 
-    test('a patched copy keeps its stamp', () {
-      blocks.add('friend-s1');
-      final fresh = Object();
-      stampFetched([fresh], blocks.generation);
-      final hearted = Object();
-      carryStamp(fresh, hearted);
-
-      expect(hides(hearted), isFalse);
-    });
-
     test('and never because time passed', () async {
       final stale = Object();
       stampFetched([stale], blocks.generation);

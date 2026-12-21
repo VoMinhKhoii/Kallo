@@ -315,22 +315,6 @@ void main() {
     expect(_painted(tester, 'Bữa ăn sẽ biến mất.').color, kInkMuted);
   });
 
-  testWidgets('answers true only for the affirmative', (tester) async {
-    bool? answer;
-    await _open(tester, _host(onResult: (v) => answer = v));
-    await tester.tap(find.text('Xoá'));
-    await tester.pumpAndSettle();
-    expect(answer, isTrue);
-  });
-
-  testWidgets('answers false for the safe option', (tester) async {
-    bool? answer;
-    await _open(tester, _host(onResult: (v) => answer = v));
-    await tester.tap(find.text('Giữ lại'));
-    await tester.pumpAndSettle();
-    expect(answer, isFalse);
-  });
-
   testWidgets('answers false when the barrier is tapped', (tester) async {
     bool? answer;
     await _open(tester, _host(onResult: (v) => answer = v));

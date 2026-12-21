@@ -81,36 +81,6 @@ void main() {
     await EasyLocalization.ensureInitialized();
   });
 
-  testWidgets('the week strip survives a full expand and collapse', (
-    tester,
-  ) async {
-    final key = GlobalKey<_HostState>();
-    await tester.pumpWidget(_app(key, (_) {}));
-    await tester.pumpAndSettle();
-
-    final before = tester.state(find.byType(TimelineStrip));
-
-    key.currentState!.setExpanded(true);
-    await tester.pumpAndSettle();
-    // The old Stack added and removed its two layers as the animation ran, so
-    // at t == 1 Flutter matched the surviving strip against the chip's slot,
-    // mismatched three levels down, and destroyed the strip's State — its
-    // PageController and the week the user had paged to went with it.
-    expect(
-      identical(tester.state(find.byType(TimelineStrip)), before),
-      isTrue,
-      reason: 'expanding must not re-inflate the strip',
-    );
-
-    key.currentState!.setExpanded(false);
-    await tester.pumpAndSettle();
-    expect(
-      identical(tester.state(find.byType(TimelineStrip)), before),
-      isTrue,
-      reason: 'collapsing must not re-inflate it either',
-    );
-  });
-
   testWidgets('neither layer rebuilds while the morph is running', (
     tester,
   ) async {

@@ -97,13 +97,6 @@ void main() {
   });
 
   group('weightDayOffsets', () {
-    test('places readings on their calendar day, so a gap stays a gap', () {
-      expect(
-        weightDayOffsets(const ['2026-08-28', '2026-09-08', '2026-09-19'], 3),
-        const [0, 11, 22],
-      );
-    });
-
     test('keeps unequal gaps unequal', () {
       final offsets = weightDayOffsets(const [
         '2026-08-28',

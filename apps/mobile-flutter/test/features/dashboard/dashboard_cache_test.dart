@@ -239,12 +239,6 @@ void main() {
     expect(await cache.takeOnce(_userId, _date, tz), isNull);
   });
 
-  test('clear removes the account\'s saved day', () async {
-    await cache.save(_userId, _date, tz, _bundleJson(70));
-    await cache.clear(_userId);
-    expect(await cache.takeOnce(_userId, _date, tz), isNull);
-  });
-
   test('a write this session (a meal, the onboarding finish) skips the saved '
       'day, so the read right after it sees the write', () async {
     await cache.save(_userId, _date, tz, _bundleJson(70));

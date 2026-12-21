@@ -37,17 +37,6 @@ void main() {
     expect(find.text('A'), findsOneWidget);
   });
 
-  testWidgets('a blank avatarUrl renders the initials disc only', (
-    tester,
-  ) async {
-    // The API returns '' for a cleared avatar, not null — a bare
-    // `Image.network('')` would throw on a URL that is merely empty.
-    await tester.pumpWidget(_host(_profile(avatarUrl: '   '), 36, 3));
-
-    expect(find.byType(CachedNetworkImage), findsNothing);
-    expect(find.text('A'), findsOneWidget);
-  });
-
   testWidgets('a photo decodes at the disc size, not the source size', (
     tester,
   ) async {

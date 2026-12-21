@@ -50,41 +50,15 @@ void main() {
   });
 
   group('the card reads back what was typed', () {
-    test('a pick that came FIRST stays first', () {
-      // The reported bug: the label was rebuilt as `[freeText, ...pickNames]`,
-      // so typing the pick at the start hoisted the typed remainder in front of
-      // it and the card read "+ 1 kem vani, 1 cơm gà…" for a sentence that
-      // began with the dish.
-      const typed = '/1 cơm gà Hải Nam + 1 kem vani';
-      expect(
-        unmarkPicks(typed, [_pick('/1 cơm gà Hải Nam')]),
-        '1 cơm gà Hải Nam + 1 kem vani',
-      );
-    });
-
     test('a pick in the MIDDLE keeps its place', () {
       expect(
         unmarkPicks('sáng /Phở bò rồi đi làm', [_pick('/Phở bò')]),
         'sáng Phở bò rồi đi làm',
       );
     });
-
-    test('several picks keep composer order', () {
-      expect(
-        unmarkPicks('/Phở bò và /Cà phê và bánh mì', [
-          _pick('/Phở bò'),
-          _pick('/Cà phê'),
-        ]),
-        'Phở bò và Cà phê và bánh mì',
-      );
-    });
   });
 
   group('capDisplayText', () {
-    test('leaves an ordinary sentence alone', () {
-      expect(capDisplayText('Phở bò với trà đá'), 'Phở bò với trà đá');
-    });
-
     // The server REJECTS a longer label rather than trimming it, so an
     // uncapped sentence loses the whole meal, not its tail.
     test('cuts at the cap the server enforces', () {

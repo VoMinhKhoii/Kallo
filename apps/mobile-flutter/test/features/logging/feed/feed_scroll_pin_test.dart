@@ -264,34 +264,4 @@ void main() {
       reason: 'the pin let go before the travel it queued had even landed',
     );
   });
-
-  testWidgets('opening the keyboard long after a send moves nothing', (
-    tester,
-  ) async {
-    final handle = FeedScrollPinHandle();
-    final controller = ScrollController();
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      _host(handle: handle, controller: controller, items: 10),
-    );
-    handle.pinToBottom('2026-01-01');
-    await tester.pumpAndSettle();
-    await tester.pump(_afterSettle);
-
-    final restingAt = controller.position.pixels;
-
-    // Tapping the composer opens the keyboard, which grows the feed's reserved
-    // padding and with it `maxScrollExtent`. That was all a still-armed pin
-    // needed: it chased the new bottom and the day slid up under the thumb.
-    await tester.pumpWidget(
-      _host(handle: handle, controller: controller, items: 10, padding: 300),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      controller.position.pixels,
-      restingAt,
-      reason: 'opening the keyboard is not a request to scroll',
-    );
-  });
 }

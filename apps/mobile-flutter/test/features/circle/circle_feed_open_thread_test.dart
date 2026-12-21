@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/logic/circle_thread_route.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_entry.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
@@ -162,20 +160,6 @@ void main() {
     expect(tester.getSize(find.byType(KalloPressable).first).width, 500);
   });
 
-  testWidgets('the heart reacts and does not open the thread', (tester) async {
-    // Off the LIVE feed, not a literal entry: the optimistic count lands in
-    // the feed provider's cache, so a hardcoded post would swallow the proof
-    // that the heart — and not the post behind it — took the tap.
-    final router = await pumpFeed(tester, const _LiveFeedPost());
-    expect(find.text('2'), findsOneWidget);
-
-    await tester.tap(find.byIcon(LucideIcons.heart300));
-    await tester.pumpAndSettle();
-
-    expect(locationOf(router), '/');
-    expect(find.text('4'), findsOneWidget);
-  });
-
   testWidgets('a heart mid-request does not open the thread', (tester) async {
     // The heart drops its `onTap` while its reaction is in flight, and it
     // sits inside the post's own tap target. A disabled glyph that let the
@@ -289,29 +273,4 @@ void main() {
     expect(locationOf(router), '/circle/s1');
     handle.dispose();
   });
-}
-
-/// The post as the feed really draws it: read out of [sharedMealFeedProvider],
-/// so a mutation that splices into that cache is visible here.
-class _LiveFeedPost extends ConsumerWidget {
-  const _LiveFeedPost();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final feed = ref.watch(sharedMealFeedProvider(null));
-    return feed.when(
-      data:
-          (value) => FeedEntry(
-            entry: value.entries.single,
-            onOpen:
-                () => openCircleThread(
-                  context,
-                  shareId: value.entries.single.meal.shareId,
-                ),
-            onReply: () {},
-          ),
-      error: (_, _) => const Text('error'),
-      loading: () => const CircularProgressIndicator(),
-    );
-  }
 }

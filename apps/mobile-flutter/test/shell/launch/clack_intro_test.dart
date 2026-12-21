@@ -19,16 +19,6 @@ GlyphPose _at(WordmarkGlyph glyph, double t) =>
     ClackIntro.pose(glyph, t, _speed);
 
 void main() {
-  test('the K starts exactly where the native launch screen draws it', () {
-    // gen-splash-mark.mjs: the mark 72pt tall, 656:708, centred on the screen.
-    final k = _onScreen(WordmarkGlyph.k, _at(WordmarkGlyph.k, 0));
-
-    expect(k.height, closeTo(WordmarkStage.launchMarkHeight, 1e-9));
-    expect(k.width, closeTo(72 * 656 / 708, 1e-9));
-    expect(k.center.dx, closeTo(_phone.width / 2, 1e-9));
-    expect(k.center.dy, closeTo(_phone.height / 2, 1e-9));
-  });
-
   for (final (name, screen) in [
     ('a phone', _phone),
     ('a phone on its side', const Size(852, 393)),

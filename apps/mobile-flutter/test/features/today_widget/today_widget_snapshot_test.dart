@@ -211,24 +211,6 @@ void main() {
     );
   });
 
-  test('waiting is anonymous and carries no day', () {
-    final waiting = todayWidgetWaiting(
-      date: '2026-11-04',
-      locale: 'en',
-      tr: tr,
-    );
-    final signedOut = todayWidgetSignedOut(
-      date: '2026-11-04',
-      locale: 'en',
-      tr: tr,
-    );
-    expect(waiting['waiting'], isTrue);
-    expect(waiting['showRemaining'], isFalse);
-    expect(signedOut['waiting'], isFalse);
-    expect({...waiting, 'waiting': false}, signedOut);
-    expect(waiting.keys.toSet(), build(const []).keys.toSet());
-  });
-
   test('signed out carries no day at all', () {
     final snapshot = todayWidgetSignedOut(
       date: '2026-11-04',

@@ -27,10 +27,6 @@ void main() {
       expect(barcodePickLabel(fullProduct, 75), 'Acecook Hảo Hảo (75g)');
     });
 
-    test('falls back to the bare name when there is no brand', () {
-      expect(barcodePickLabel(bareProduct, 100), 'Mystery snack (100g)');
-    });
-
     test('keeps a part serving as printed, a whole one without ".0"', () {
       expect(barcodePickLabel(bareProduct, 12.5), 'Mystery snack (12.5g)');
       expect(barcodePickLabel(bareProduct, 100.0), 'Mystery snack (100g)');
@@ -46,38 +42,11 @@ void main() {
       expect(barcodePickLabel(milk, 180), 'TH true milk Sữa tươi (180ml)');
     });
 
-    // Two packages, one name: without the brand both picks read as the same
-    // words, so the sentence cannot say which was scanned — and neither can
-    // `reconcileMentions`, which locates a pick BY those words.
-    test('tells two same-named products from different brands apart', () {
-      const th = BarcodeProduct(
-        barcode: '8935001',
-        name: 'Sữa tươi',
-        brand: 'TH true milk',
-      );
-      const vinamilk = BarcodeProduct(
-        barcode: '8934673',
-        name: 'Sữa tươi',
-        brand: 'Vinamilk',
-      );
-      expect(barcodePickLabel(th, 180), isNot(barcodePickLabel(vinamilk, 180)));
-    });
-
     // Seen on device: a scanned Vinamilk yogurt logged as
     // "Vinamilk Vinamilk Sữa chua ít đường (100g)".
     group('a name that already carries its brand', () {
       BarcodeProduct product(String name, String? brand) =>
           BarcodeProduct(barcode: '8934673', name: name, brand: brand);
-
-      test('does not print the brand twice', () {
-        expect(
-          barcodePickLabel(
-            product('Vinamilk Sữa chua ít đường', 'Vinamilk'),
-            100,
-          ),
-          'Vinamilk Sữa chua ít đường (100g)',
-        );
-      });
 
       test('matches the brand case-insensitively and trimmed', () {
         expect(

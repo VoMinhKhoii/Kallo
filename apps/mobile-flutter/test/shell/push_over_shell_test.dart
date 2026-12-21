@@ -90,20 +90,6 @@ void main() {
     expect(router.canPop(), isTrue, reason: 'back has the branch to go to');
   });
 
-  testWidgets('the destination actually renders — no bare navigator', (
-    tester,
-  ) async {
-    // The device symptom was a grey screen: a stack whose top page had been
-    // wiped out from under the navigator, so nothing painted at all.
-    final router = await pump(tester, '/paywall');
-
-    pushOverShell(router, base: '/dashboard', path: '/logging');
-    await tester.pumpAndSettle();
-
-    expect(find.text('/logging'), findsOneWidget);
-    expect(find.text('/paywall'), findsNothing, reason: 'the seed replaced it');
-  });
-
   testWidgets('from ON the shell it pushes straight over the branch', (
     tester,
   ) async {

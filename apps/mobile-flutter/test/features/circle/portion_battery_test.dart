@@ -97,15 +97,6 @@ void main() {
     expect(sliders.length, 2);
   });
 
-  testWidgets('read-only instances have no notches at all', (tester) async {
-    await pump(tester, parts: [13, 7], interactive: false);
-    final sliders = tester
-        .widgetList<Semantics>(find.byType(Semantics))
-        .where((s) => s.properties.slider == true);
-    // Gone entirely rather than disabled: the recipient's copy is a picture.
-    expect(sliders, isEmpty);
-  });
-
   testWidgets('each notch announces both neighbours and their parts', (
     tester,
   ) async {

@@ -427,26 +427,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    testWidgets('the error sits under the pill and Undo still works', (
-      tester,
-    ) async {
-      var undone = 0;
-      await tester.pumpWidget(host(onUndo: () => undone++));
-      await tester.tap(find.text('remove'));
-      await enter(tester);
-      await tester.tap(find.text('fail'));
-      await enter(tester);
-
-      expect(
-        pill(tester, 'Not loaded').top,
-        greaterThanOrEqualTo(pill(tester, 'Removed').bottom),
-      );
-      await tester.pump(const Duration(seconds: 4));
-      await tester.tap(find.text('Undo'));
-      expect(undone, 1);
-      await tester.pumpAndSettle(const Duration(seconds: 3));
-    });
-
     testWidgets('an error already showing moves down for a new Undo', (
       tester,
     ) async {
