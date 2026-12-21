@@ -7,6 +7,7 @@ import { KalloWordmark } from '@/components/brand/kallo-wordmark';
 import { Button } from '@/components/ui/button';
 import { useHeaderOverFooter } from '@/hooks/landing/use-header-over-footer';
 import { useHeaderScrolled } from '@/hooks/landing/use-header-scrolled';
+import { useHeaderStoreBadge } from '@/hooks/landing/use-header-store-badge';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/core/ui/cn';
 import { AUTH_CTAS_LIVE } from './cta-hold';
@@ -34,10 +35,13 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
   const t = useTranslations('landing.header');
   const { openDialog } = useAuthDialog();
   const headerRef = useRef<HTMLElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const badgeSlotRef = useRef<HTMLDivElement>(null);
   const overFooter = useHeaderOverFooter(headerRef);
   const scrolled = useHeaderScrolled();
   const signedIn = useSignedInVisitor();
   const appFirst = !standalone && !signedIn;
+  const badgeShown = useHeaderStoreBadge(headerRef, rowRef, badgeSlotRef);
 
   const scrollToAnchor =
     (id: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -66,9 +70,9 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
       {/* At rest it matches the section measure below it. On desktop it
           lifts off into a floating bar as soon as the page moves. */}
       <div
+        ref={rowRef}
         className={cn(
           'mx-auto flex max-w-[86rem] items-center justify-between px-6 py-5 motion-reduce:transition-none sm:px-12 md:pointer-events-auto md:border md:border-transparent md:transition-[max-width,margin,padding,border-radius,border-color,background-color,box-shadow] md:duration-300 md:ease-out',
-          appFirst && 'max-sm:flex-wrap max-sm:gap-y-3 max-sm:py-3',
           scrolled
             ? 'md:mt-3 md:max-w-[min(60rem,calc(100%-2rem))] md:rounded-2xl md:border-kallo-text/10 md:bg-kallo-surface/80 md:px-5 md:py-2 md:shadow-lg md:backdrop-blur-xl'
             : 'lg:px-20'
@@ -110,12 +114,7 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
         </nav>
 
         {/* CTA Buttons */}
-        <div
-          className={cn(
-            'flex items-center gap-2 sm:gap-4',
-            appFirst && 'max-sm:contents'
-          )}
-        >
+        <div className="flex items-center gap-2 sm:gap-4">
           <div className="flex items-center gap-1">
             <ThemeSwitcher />
             <LocaleSwitcher />
@@ -153,16 +152,37 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
             </>
           )}
           {appFirst && (
-            <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end sm:gap-4">
+            <div className="flex items-center">
               <Button
                 variant="landing-ghost"
-                className="whitespace-nowrap font-sans-display"
+                className="min-h-10 whitespace-nowrap px-1.5 font-sans-display"
                 disabled={!AUTH_CTAS_LIVE}
                 onClick={() => openDialog('sign-in')}
               >
-                {t('startHere')}
+                {t('signIn')}
               </Button>
-              <AppStoreBadge placement="header" className="h-10" />
+              <div
+                ref={badgeSlotRef}
+                inert={!badgeShown}
+                data-shown={badgeShown}
+                className={cn(
+                  'grid transition-[grid-template-columns,opacity] duration-300 ease-out motion-reduce:transition-none',
+                  badgeShown
+                    ? 'grid-cols-[1fr] opacity-100'
+                    : 'grid-cols-[0fr] opacity-0'
+                )}
+              >
+                <div
+                  className={cn('min-w-0', !badgeShown && 'overflow-hidden')}
+                >
+                  <div className="flex pl-3 sm:pl-4">
+                    <AppStoreBadge
+                      placement="header"
+                      className="h-10 max-w-none"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>

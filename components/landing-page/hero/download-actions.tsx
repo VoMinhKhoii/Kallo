@@ -11,7 +11,10 @@ export function DownloadActions({
 }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-x-6">
+      <div
+        data-store-actions
+        className="flex flex-wrap items-center justify-center gap-3 sm:gap-x-6"
+      >
         <AppStoreBadge placement={placement} className="h-11 sm:h-13" />
         <WebSignUpLink />
       </div>

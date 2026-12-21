@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../header';
@@ -30,6 +30,49 @@ function onPricing(userId: string | null) {
   );
 }
 
+function stubLayout({
+  actionsBottom,
+  room,
+  hidden = false,
+}: {
+  actionsBottom: number;
+  room: number;
+  hidden?: boolean;
+}) {
+  const actions = document.createElement('div');
+  actions.dataset.storeActions = '';
+  document.body.append(actions);
+  const rect = (top: number, bottom: number) =>
+    ({
+      top,
+      bottom,
+      left: 0,
+      right: 0,
+      width: 0,
+      height: bottom - top,
+    }) as DOMRect;
+  const spies = [
+    vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this === actions)
+          return hidden ? rect(0, 0) : rect(actionsBottom - 52, actionsBottom);
+        if (this.tagName === 'HEADER') return rect(0, 80);
+        return rect(0, 0);
+      }),
+    vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.parentElement?.tagName === 'HEADER' ? room : 0;
+      }),
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(120),
+  ];
+  return () => {
+    for (const spy of spies) spy.mockRestore();
+    actions.remove();
+  };
+}
+
 afterEach(() => {
   openDialog.mockReset();
   track.mockReset();
@@ -37,9 +80,19 @@ afterEach(() => {
 });
 
 describe('Header', () => {
-  it('leads with the App Store badge on the landing page', async () => {
+  it('keeps the App Store badge out of the header at rest', () => {
     render(<Header />);
     const store = screen.getByRole('link', { name: 'appStore' });
+    expect(store.closest('[inert]')).not.toBeNull();
+    expect(screen.queryByText('getStarted')).toBeNull();
+    expect(screen.queryByText('getStartedShort')).toBeNull();
+  });
+
+  it('shows the badge once the page actions are behind the header', async () => {
+    const restore = stubLayout({ actionsBottom: -40, room: 400 });
+    render(<Header />);
+    const store = screen.getByRole('link', { name: 'appStore' });
+    await waitFor(() => expect(store.closest('[inert]')).toBeNull());
     expect(store).toHaveAttribute(
       'href',
       'https://apps.apple.com/app/id6775761392'
@@ -48,21 +101,35 @@ describe('Header', () => {
       'src',
       '/landing/app-store-en.svg'
     );
-    expect(screen.queryByText('getStarted')).toBeNull();
-    expect(screen.queryByText('getStartedShort')).toBeNull();
     store.addEventListener('click', (event) => event.preventDefault());
     await userEvent.setup().click(store);
     expect(track).toHaveBeenCalledWith('app_store_clicked', {
       placement: 'header',
     });
+    restore();
   });
 
-  it('keeps sign in on every width behind the start here label', async () => {
+  it.each([
+    ['the page actions are still in view', { actionsBottom: 300, room: 400 }],
+    ['the row has no room for it', { actionsBottom: -40, room: 100 }],
+    [
+      'the only page actions have no layout box',
+      { actionsBottom: 0, room: 400, hidden: true },
+    ],
+  ])('keeps the badge out of the header while %s', (_, layout) => {
+    const restore = stubLayout(layout);
     render(<Header />);
-    const start = screen.getByRole('button', { name: 'startHere' });
-    expect(start.className).not.toMatch(/(^|\s)hidden(\s|$)/);
-    expect(screen.queryByRole('button', { name: 'signIn' })).toBeNull();
-    await userEvent.setup().click(start);
+    const store = screen.getByRole('link', { name: 'appStore' });
+    expect(store.closest('[inert]')).not.toBeNull();
+    restore();
+  });
+
+  it('keeps sign in on one row with the switchers at every width', async () => {
+    const { container } = render(<Header />);
+    const signIn = screen.getByRole('button', { name: 'signIn' });
+    expect(signIn.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(container.innerHTML).not.toMatch(/flex-wrap|contents/);
+    await userEvent.setup().click(signIn);
     expect(openDialog).toHaveBeenCalledWith('sign-in');
   });
 

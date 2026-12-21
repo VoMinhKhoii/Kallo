@@ -8,8 +8,7 @@
     "signIn": "Sign in",
     "features": "Features",
     "getStarted": "Start tracking smarter",
-    "getStartedShort": "Start tracking",
-    "startHere": "Start here"
+    "getStartedShort": "Start tracking"
   },
   "hero": {
     "headline": {
@@ -58,7 +57,7 @@
         }
       }
     },
-    "useWeb": "Start on the web",
+    "useWeb": "Start here on web",
     "videoLabel": "A breakfast typed into Kallo in plain words and split into foods with their calories",
     "waitlist": {
       "label": "Email address",
