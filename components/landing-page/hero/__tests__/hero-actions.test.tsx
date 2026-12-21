@@ -85,6 +85,8 @@ describe.each([
     if (placement === 'hero') {
       expect(web.className).toMatch(/before:bg-\[radial-gradient/);
       expect(web).toHaveClass('dark:before:hidden');
+      expect(web).not.toHaveClass('isolate');
+      expect(web.parentElement).toHaveClass('isolate');
     } else {
       expect(web.className).not.toMatch(/before:/);
     }
