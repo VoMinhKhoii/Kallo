@@ -109,6 +109,7 @@ async function renderBothDown() {
   reads.dates.mockRejectedValueOnce(offline());
   renderShell();
   await screen.findByRole('button', { name: 'retryDay' });
+  await settle(() => undefined);
   expectOneRecovery();
 }
 
@@ -233,6 +234,7 @@ it('offers one recovery when both first reads are paused offline', async () => {
   reads.dates.mockResolvedValue(DATES);
   renderShell();
   await screen.findByRole('button', { name: 'retryDay' });
+  await settle(() => undefined);
   expectOneRecovery();
   expect(
     screen.queryByTestId('mobile-picker-skeleton')
