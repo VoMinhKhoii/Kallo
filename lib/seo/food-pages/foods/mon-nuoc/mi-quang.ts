@@ -40,7 +40,7 @@ export const food: FoodContent = {
       {
         question: '1 tô mì Quảng gà bao nhiêu calo?',
         answer:
-          'Một tô mì Quảng gà ta khoảng 600 calo, chưa kể bánh tráng và trứng cút. Sợi mì là 340 calo, thịt gà 166, nước dùng 66. Bẻ thêm một cái bánh tráng mè (174 calo) thì lên khoảng 780; muốn nhẹ hơn, xin ít mì hoặc để bánh tráng lại.',
+          'Tô mì Quảng gà ta trong ví dụ này khoảng 605 calo, trong đó sợi mì chiếm 340 calo và thịt gà 166 calo. Ăn kèm nửa cái bánh tráng mè thì tổng cộng khoảng 692 calo, ăn cả cái thì khoảng 779 calo. Kallo tính theo cái bánh tráng nặng 40 g. Cả ba mức đều chưa tính trứng cút.',
       },
     ],
     tryLine:
