@@ -10,6 +10,7 @@ import {
 import { parseTzParam } from '@/lib/api/query';
 import { handleRouteError } from '@/lib/api/respond';
 import { getOnboardingProfile } from '@/lib/domain/onboarding/actions';
+import { watchStall } from '@/lib/infra/telemetry/monitoring/request-stall';
 
 /**
  * Aggregate dashboard endpoint. Collapses the mobile dashboard's four-way
@@ -30,15 +31,25 @@ export async function GET(req: NextRequest) {
       parseTzParam(searchParams.get('tz'))
     );
 
-    const [profile, day, weightSummary, heatmap] = await Promise.all([
-      getOnboardingProfile(),
-      loadLoggingDay({ date, timezoneOffset }),
-      loadWeightSummaryAction({ range: '30d', timezoneOffset }),
-      loadCalorieAdherenceHeatmap({ range: '90d', timezoneOffset }),
-    ]);
-
-    const bundle: DashboardBundle = { profile, day, weightSummary, heatmap };
-    return Response.json(bundle);
+    const steps = {
+      profile: getOnboardingProfile(),
+      day: loadLoggingDay({ date, timezoneOffset }),
+      weightSummary: loadWeightSummaryAction({ range: '30d', timezoneOffset }),
+      heatmap: loadCalorieAdherenceHeatmap({ range: '90d', timezoneOffset }),
+    };
+    const stopWatch = watchStall('GET /api/v1/dashboard', steps);
+    try {
+      const [profile, day, weightSummary, heatmap] = await Promise.all([
+        steps.profile,
+        steps.day,
+        steps.weightSummary,
+        steps.heatmap,
+      ]);
+      const bundle: DashboardBundle = { profile, day, weightSummary, heatmap };
+      return Response.json(bundle);
+    } finally {
+      stopWatch();
+    }
   } catch (error) {
     return handleRouteError(error);
   }

@@ -44,6 +44,13 @@ This repo deploys a single production service via `cloud-run-prod.yml`:
      server logs any pause of 50 ms or more as `gc-pause`
      (`lib/infra/telemetry/monitoring/gc-pauses.ts`); the workflow comment has
      the measurements.
+   - A `/api/v1/dashboard` request still running after 10 s logs one
+     `request-stalled` line (`lib/infra/telemetry/monitoring/request-stall.ts`).
+     It names the loaders still waiting and every database query in flight for
+     5 s or more, with whether postgres.js put the query on a connection and
+     which backend it waits on. Two app dashboard calls hung for the full 60 s
+     in December 2026 without ever reaching Postgres as a slow query; this line
+     tells a query that was never sent from one the pooler never answered.
 
 ### SEO crawl check
 
