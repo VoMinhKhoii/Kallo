@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { describe, expect, it } from 'vitest';
 import {
   launchPrizeEmail,
@@ -59,27 +61,19 @@ function all() {
   ]);
 }
 
-function decode(html: string) {
-  return html
-    .replace(/<br>\s*/g, '\n')
-    .replace(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g, '$2 ($1)')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&');
-}
-
 function cardParagraphs(html: string) {
-  const card = html.split('<td class="copy"')[1].split('<td class="note"')[0];
-  return [...card.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)]
-    .map((match) => decode(match[1]).trim())
-    .filter(
-      (line) =>
-        !line.includes('Button not working') &&
-        !line.includes('Nút không hoạt động')
-    );
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const paragraphs = [...doc.querySelectorAll('.copy p')].filter(
+    (p) => !p.querySelector('a.fallback')
+  );
+  expect(paragraphs.length).toBeGreaterThan(0);
+  return paragraphs.map((p) => {
+    for (const br of p.querySelectorAll('br')) br.replaceWith('\n');
+    for (const link of p.querySelectorAll('a')) {
+      link.replaceWith(`${link.textContent} (${link.href})`);
+    }
+    return p.textContent.trim().replace(/\n\s+/g, '\n');
+  });
 }
 
 describe('launch emails', () => {

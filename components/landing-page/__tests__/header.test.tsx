@@ -38,7 +38,8 @@ function onPricing(userId: string | null) {
 
 type Row = { top: number; bottom: number } | 'no-box';
 
-function stubLayout({ rows, room }: { rows: Row[]; room: number }) {
+function stubLayout(layout: { rows: Row[]; room: number }) {
+  const { rows } = layout;
   const elements = rows.map(() => {
     const element = document.createElement('div');
     element.dataset.storeActions = '';
@@ -67,7 +68,7 @@ function stubLayout({ rows, room }: { rows: Row[]; room: number }) {
     vi
       .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
       .mockImplementation(function (this: HTMLElement) {
-        return this.parentElement?.tagName === 'HEADER' ? room : 0;
+        return this.parentElement?.tagName === 'HEADER' ? layout.room : 0;
       }),
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(120),
   ];
@@ -172,6 +173,50 @@ describe('Header', () => {
     fireEvent.scroll(window);
     fireEvent.scroll(window);
     expect(flushSync).toHaveBeenCalledTimes(1);
+    restore();
+  });
+
+  it('reads the row width on entering the badge region and on resize, not on every scroll', () => {
+    const layout = { rows: [rowEndingAt(300)] as Row[], room: 400 };
+    const restore = stubLayout(layout);
+    const getStyle = vi.spyOn(window, 'getComputedStyle');
+    const { container } = render(<Header />);
+    const row = container.querySelector('header > div');
+    const widthReads = () =>
+      getStyle.mock.calls.filter(([element]) => element === row).length;
+    const slot = screen
+      .getByRole('link', { name: 'appStore' })
+      .closest('[data-shown]');
+    getStyle.mockClear();
+    fireEvent.scroll(window);
+    expect(widthReads()).toBe(0);
+
+    layout.rows[0] = WELL_ABOVE;
+    fireEvent.scroll(window);
+    fireEvent.scroll(window);
+    fireEvent.scroll(window);
+    expect(slot).toHaveAttribute('data-shown', 'true');
+    expect(widthReads()).toBe(1);
+
+    layout.room = 100;
+    fireEvent(window, new Event('resize'));
+    expect(slot).toHaveAttribute('data-shown', 'false');
+    fireEvent.scroll(window);
+    expect(widthReads()).toBe(2);
+
+    layout.room = 400;
+    fireEvent(window, new Event('resize'));
+    expect(slot).toHaveAttribute('data-shown', 'true');
+    expect(widthReads()).toBe(3);
+
+    layout.rows[0] = rowEndingAt(300);
+    fireEvent.scroll(window);
+    expect(slot).toHaveAttribute('data-shown', 'false');
+    layout.rows[0] = WELL_ABOVE;
+    fireEvent.scroll(window);
+    expect(slot).toHaveAttribute('data-shown', 'true');
+    expect(widthReads()).toBe(4);
+    getStyle.mockRestore();
     restore();
   });
 

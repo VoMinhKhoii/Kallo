@@ -13,10 +13,19 @@ export function useHeaderStoreBadge(
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
+    let fit: { row: HTMLElement; slot: HTMLElement; room: boolean } | null =
+      null;
     const measure = () => {
       const row = rowRef.current;
       const slot = slotRef.current;
-      return !!row && !!slot && pastStoreActions() && roomFor(row, slot);
+      if (!row || !slot || !pastStoreActions()) {
+        fit = null;
+        return false;
+      }
+      if (fit?.row !== row || fit.slot !== slot) {
+        fit = { row, slot, room: roomFor(row, slot) };
+      }
+      return fit.room;
     };
     let current = measure();
     const sync = () => {
@@ -25,12 +34,16 @@ export function useHeaderStoreBadge(
       current = next;
       flushSync(() => setShown(next));
     };
+    const resize = () => {
+      fit = null;
+      sync();
+    };
     setShown(current);
     window.addEventListener('scroll', sync, { passive: true });
-    window.addEventListener('resize', sync);
+    window.addEventListener('resize', resize);
     return () => {
       window.removeEventListener('scroll', sync);
-      window.removeEventListener('resize', sync);
+      window.removeEventListener('resize', resize);
     };
   }, [rowRef, slotRef]);
 
