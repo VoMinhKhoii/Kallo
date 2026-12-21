@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../header';
@@ -30,18 +30,15 @@ function onPricing(userId: string | null) {
   );
 }
 
-function stubLayout({
-  actionsBottom,
-  room,
-  hidden = false,
-}: {
-  actionsBottom: number;
-  room: number;
-  hidden?: boolean;
-}) {
-  const actions = document.createElement('div');
-  actions.dataset.storeActions = '';
-  document.body.append(actions);
+type Row = { top: number; bottom: number } | 'no-box';
+
+function stubLayout({ rows, room }: { rows: Row[]; room: number }) {
+  const elements = rows.map(() => {
+    const element = document.createElement('div');
+    element.dataset.storeActions = '';
+    document.body.append(element);
+    return element;
+  });
   const rect = (top: number, bottom: number) =>
     ({
       top,
@@ -55,9 +52,10 @@ function stubLayout({
     vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
       .mockImplementation(function (this: HTMLElement) {
-        if (this === actions)
-          return hidden ? rect(0, 0) : rect(actionsBottom - 52, actionsBottom);
-        if (this.tagName === 'HEADER') return rect(0, 80);
+        const row = rows[elements.indexOf(this as HTMLDivElement)];
+        if (row === 'no-box') return rect(0, 0);
+        if (row) return rect(row.top, row.bottom);
+        if (this.tagName === 'HEADER') return rect(0, 70);
         return rect(0, 0);
       }),
     vi
@@ -69,9 +67,14 @@ function stubLayout({
   ];
   return () => {
     for (const spy of spies) spy.mockRestore();
-    actions.remove();
+    for (const element of elements) element.remove();
   };
 }
+
+const ROW_HEIGHT = 52;
+const rowEndingAt = (bottom: number) => ({ top: bottom - ROW_HEIGHT, bottom });
+const rowStartingAt = (top: number) => ({ top, bottom: top + ROW_HEIGHT });
+const WELL_ABOVE = rowEndingAt(-400);
 
 afterEach(() => {
   openDialog.mockReset();
@@ -88,8 +91,8 @@ describe('Header', () => {
     expect(screen.queryByText('getStartedShort')).toBeNull();
   });
 
-  it('shows the badge once the page actions are behind the header', async () => {
-    const restore = stubLayout({ actionsBottom: -40, room: 400 });
+  it('shows the badge once the hero actions are well above the viewport', async () => {
+    const restore = stubLayout({ rows: [WELL_ABOVE], room: 400 });
     render(<Header />);
     const store = screen.getByRole('link', { name: 'appStore' });
     await waitFor(() => expect(store.closest('[inert]')).toBeNull());
@@ -109,19 +112,65 @@ describe('Header', () => {
     restore();
   });
 
-  it.each([
-    ['the page actions are still in view', { actionsBottom: 300, room: 400 }],
-    ['the row has no room for it', { actionsBottom: -40, room: 100 }],
+  it.each<[string, Row[], number]>([
+    ['the hero actions are still in view', [rowEndingAt(300)], 400],
+    ['the hero actions sit in the gap above the bar', [rowEndingAt(10)], 400],
+    ['the hero actions have only just left the top', [rowEndingAt(-40)], 400],
     [
-      'the only page actions have no layout box',
-      { actionsBottom: 0, room: 400, hidden: true },
+      'the closing actions are just below the fold',
+      [WELL_ABOVE, rowStartingAt(window.innerHeight + 40)],
+      400,
     ],
-  ])('keeps the badge out of the header while %s', (_, layout) => {
-    const restore = stubLayout(layout);
+    [
+      'the closing actions are on screen',
+      [WELL_ABOVE, rowStartingAt(window.innerHeight - 200)],
+      400,
+    ],
+    ['the row has no room for it', [WELL_ABOVE], 100],
+    ['the only page actions have no layout box', ['no-box'], 400],
+  ])('keeps the badge out of the header while %s', (_, rows, room) => {
+    const restore = stubLayout({ rows, room });
     render(<Header />);
     const store = screen.getByRole('link', { name: 'appStore' });
     expect(store.closest('[inert]')).not.toBeNull();
     restore();
+  });
+
+  it('settles the badge within the scroll event that moves the rows', () => {
+    const rows: Row[] = [rowEndingAt(300)];
+    const restore = stubLayout({ rows, room: 400 });
+    render(<Header />);
+    const slot = screen
+      .getByRole('link', { name: 'appStore' })
+      .closest('[data-shown]');
+    expect(slot).toHaveAttribute('data-shown', 'false');
+    rows[0] = WELL_ABOVE;
+    fireEvent.scroll(window);
+    expect(slot).toHaveAttribute('data-shown', 'true');
+    rows[0] = rowEndingAt(-40);
+    fireEvent.scroll(window);
+    expect(slot).toHaveAttribute('data-shown', 'false');
+    expect(slot).toHaveAttribute('inert');
+    restore();
+  });
+
+  it('slides the badge in but takes it away at once', async () => {
+    const restore = stubLayout({ rows: [WELL_ABOVE], room: 400 });
+    const { unmount } = render(<Header />);
+    const shown = screen
+      .getByRole('link', { name: 'appStore' })
+      .closest('[data-shown]');
+    await waitFor(() => expect(shown).toHaveAttribute('data-shown', 'true'));
+    expect(shown).toHaveClass('duration-300');
+    unmount();
+    restore();
+    render(<Header />);
+    const hidden = screen
+      .getByRole('link', { name: 'appStore' })
+      .closest('[data-shown]');
+    expect(hidden).toHaveAttribute('data-shown', 'false');
+    expect(hidden).toHaveClass('transition-none');
+    expect(hidden).not.toHaveClass('duration-300');
   });
 
   it('keeps sign in on one row with the switchers at every width', async () => {

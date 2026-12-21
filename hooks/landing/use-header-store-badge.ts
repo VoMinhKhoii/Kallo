@@ -1,38 +1,45 @@
 'use client';
 
-import { type RefObject, useState } from 'react';
-import { useScrollFrame } from './use-scroll-frame';
+import { type RefObject, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 const BREATHING_ROOM = 16;
+const LEAD = 160;
 
 export function useHeaderStoreBadge(
-  headerRef: RefObject<HTMLElement | null>,
   rowRef: RefObject<HTMLElement | null>,
   slotRef: RefObject<HTMLElement | null>
 ): boolean {
   const [shown, setShown] = useState(false);
 
-  useScrollFrame(() => {
-    const header = headerRef.current;
-    const row = rowRef.current;
-    const slot = slotRef.current;
-    if (!header || !row || !slot) return;
-    setShown(pastStoreActions(header) && roomFor(row, slot));
-  });
+  useEffect(() => {
+    const measure = () => {
+      const row = rowRef.current;
+      const slot = slotRef.current;
+      return !!row && !!slot && pastStoreActions() && roomFor(row, slot);
+    };
+    const sync = () => flushSync(() => setShown(measure()));
+    setShown(measure());
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    return () => {
+      window.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+    };
+  }, [rowRef, slotRef]);
 
   return shown;
 }
 
-function pastStoreActions(header: HTMLElement): boolean {
-  const headerBottom = header.getBoundingClientRect().bottom;
+function pastStoreActions(): boolean {
   const actions = Array.from(
     document.querySelectorAll('[data-store-actions]'),
     (element) => element.getBoundingClientRect()
   ).filter((rect) => rect.height > 0);
   const inView = actions.some(
-    (rect) => rect.bottom > headerBottom && rect.top < window.innerHeight
+    (rect) => rect.bottom > -LEAD && rect.top < window.innerHeight + LEAD
   );
-  return !inView && actions.some((rect) => rect.bottom <= headerBottom);
+  return !inView && actions.some((rect) => rect.bottom <= -LEAD);
 }
 
 function roomFor(row: HTMLElement, slot: HTMLElement): boolean {

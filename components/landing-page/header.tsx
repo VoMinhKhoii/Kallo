@@ -41,7 +41,7 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
   const scrolled = useHeaderScrolled();
   const signedIn = useSignedInVisitor();
   const appFirst = !standalone && !signedIn;
-  const badgeShown = useHeaderStoreBadge(headerRef, rowRef, badgeSlotRef);
+  const badgeShown = useHeaderStoreBadge(rowRef, badgeSlotRef);
 
   const scrollToAnchor =
     (id: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -166,10 +166,10 @@ export function Header({ standalone = false }: { standalone?: boolean } = {}) {
                 inert={!badgeShown}
                 data-shown={badgeShown}
                 className={cn(
-                  'grid transition-[grid-template-columns,opacity] duration-300 ease-out motion-reduce:transition-none',
+                  'grid',
                   badgeShown
-                    ? 'grid-cols-[1fr] opacity-100'
-                    : 'grid-cols-[0fr] opacity-0'
+                    ? 'grid-cols-[1fr] opacity-100 transition-[grid-template-columns,opacity] duration-300 ease-out motion-reduce:transition-none'
+                    : 'grid-cols-[0fr] opacity-0 transition-none'
                 )}
               >
                 <div
