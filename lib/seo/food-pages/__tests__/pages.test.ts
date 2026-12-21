@@ -121,6 +121,19 @@ it.each([
   expect(answer?.answer.split('.')[0]).toContain(`${per100g} calo`);
 });
 
+it('compares the same mì Quảng gà bowl with half or all of the cracker', () => {
+  const page = FOOD_PAGES['mi-quang'];
+  const meal = page.capture.variants.find(({ key }) => key === 'ga-ta');
+  assert.isDefined(meal);
+  const [bowl, cracker] = meal.dishes.map((dish) => dish.calories);
+  const answer = page.answers?.find(
+    ({ question }) => question === '1 tô mì Quảng gà bao nhiêu calo?'
+  )?.answer;
+  expect(answer).toContain(`${bowl} calo`);
+  expect(answer).toContain(`${bowl + cracker / 2} calo`);
+  expect(answer).toContain(`${bowl + cracker} calo`);
+});
+
 it('scales the frozen lasagna tray to 100 g and half a tray', () => {
   const page = FOOD_PAGES.lasagna;
   const tray = page.capture.variants.find(({ key }) => key === 'frozen');
