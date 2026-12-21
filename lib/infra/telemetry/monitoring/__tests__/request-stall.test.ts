@@ -1,24 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { InFlightReport } from '@/lib/infra/db/in-flight-queries';
 import {
+  awaitWatched,
   STALL_REPORT_MS,
-  watchStall,
 } from '@/lib/infra/telemetry/monitoring/request-stall';
 
-vi.mock('@/lib/infra/db/in-flight-queries', () => ({
-  stalledQueries: () => ({
-    inFlight: 9,
-    stalled: [
-      {
-        ageMs: 9800,
-        inTransaction: true,
-        sentToConnection: false,
-        activeOnConnection: false,
-        connectionPid: null,
-        sql: 'select ? from meals',
-      },
-    ],
-  }),
-}));
+const report = (): InFlightReport => ({
+  inFlight: 9,
+  stalled: [
+    {
+      ageMs: 9800,
+      inTransaction: true,
+      sentToConnection: false,
+      activeOnConnection: false,
+      connectionPid: null,
+      sql: 'select ? from meals',
+    },
+  ],
+});
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -28,17 +27,42 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('watchStall', () => {
+describe('awaitWatched', () => {
+  it('returns each step under its own name', async () => {
+    const log = vi.fn();
+    await expect(
+      awaitWatched(
+        'GET /api/v1/dashboard',
+        { profile: Promise.resolve('p'), day: Promise.resolve(2) },
+        log,
+        report
+      )
+    ).resolves.toEqual({ profile: 'p', day: 2 });
+    await vi.advanceTimersByTimeAsync(STALL_REPORT_MS);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('rejects as Promise.all would', async () => {
+    const result = awaitWatched(
+      'GET /api/v1/dashboard',
+      { day: Promise.reject(new Error('failed')) },
+      vi.fn(),
+      report
+    );
+    await expect(result).rejects.toThrow('failed');
+  });
+
   it('names the steps still waiting and the queries behind them', async () => {
     const log = vi.fn();
-    watchStall(
+    void awaitWatched(
       'GET /api/v1/dashboard',
       {
         profile: Promise.resolve('done'),
         day: new Promise(() => {}),
-        heatmap: Promise.reject(new Error('failed')),
+        heatmap: new Promise(() => {}),
       },
-      log
+      log,
+      report
     );
     await vi.advanceTimersByTimeAsync(STALL_REPORT_MS);
 
@@ -48,32 +72,9 @@ describe('watchStall', () => {
       message: 'request-stalled',
       route: 'GET /api/v1/dashboard',
       waitedMs: STALL_REPORT_MS,
-      pending: ['day'],
+      pending: ['day', 'heatmap'],
       inFlightQueries: 9,
-      stalledQueries: [
-        {
-          ageMs: 9800,
-          inTransaction: true,
-          sentToConnection: false,
-          activeOnConnection: false,
-          connectionPid: null,
-          sql: 'select ? from meals',
-        },
-      ],
+      stalledQueries: report().stalled,
     });
-  });
-
-  it('stays quiet when the request finishes in time', async () => {
-    const log = vi.fn();
-    const stop = watchStall(
-      'GET /api/v1/dashboard',
-      { day: new Promise(() => {}) },
-      log
-    );
-    await vi.advanceTimersByTimeAsync(STALL_REPORT_MS - 1);
-    stop();
-    await vi.advanceTimersByTimeAsync(STALL_REPORT_MS);
-
-    expect(log).not.toHaveBeenCalled();
   });
 });

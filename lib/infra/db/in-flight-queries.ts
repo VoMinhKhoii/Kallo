@@ -1,53 +1,74 @@
 interface PostgresQuery {
   strings: readonly string[];
+  handler: unknown;
   executed: boolean;
   active: boolean;
   state: { pid: number | null } | null;
-  handle: (...args: unknown[]) => unknown;
-  resolve: (value: unknown) => unknown;
-  reject: (error: unknown) => unknown;
+  handle(...args: unknown[]): unknown;
+  resolve(value: unknown): unknown;
+  reject(error: unknown): unknown;
 }
 
-interface TrackableSql {
-  unsafe: (...args: unknown[]) => unknown;
-  begin: (...args: unknown[]) => Promise<unknown>;
-}
-
-interface PendingQuery {
-  query: PostgresQuery | null;
-  sql: string;
-  startedAt: number;
-  inTransaction: boolean;
+interface QuerySource {
+  unsafe(query: string): unknown;
 }
 
 export interface StalledQuery {
   ageMs: number;
   inTransaction: boolean;
-  sentToConnection: boolean | null;
-  activeOnConnection: boolean | null;
+  sentToConnection: boolean;
+  activeOnConnection: boolean;
   connectionPid: number | null;
   sql: string;
 }
 
-const MAX_SQL_CHARS = 160;
-const TRANSACTION_END = 'COMMIT or ROLLBACK';
-const PENDING_KEY = Symbol.for('kallo.db.pendingQueries');
-
-function pendingQueries(): Set<PendingQuery> {
-  const store = globalThis as typeof globalThis & {
-    [PENDING_KEY]?: Set<PendingQuery>;
-  };
-  store[PENDING_KEY] ??= new Set();
-  return store[PENDING_KEY];
+export interface InFlightReport {
+  inFlight: number;
+  stalled: StalledQuery[];
 }
 
-function isQuery(value: unknown): value is PostgresQuery {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as PostgresQuery).handle === 'function' &&
-    Array.isArray((value as PostgresQuery).strings)
-  );
+interface Tracker {
+  pending: Map<PostgresQuery, number>;
+  rootHandler: unknown;
+}
+
+const MAX_SQL_CHARS = 160;
+const TRACKER_KEY = Symbol.for('kallo.db.inFlightQueries');
+const PATCHED_KEY = Symbol.for('kallo.db.inFlightQueries.patched');
+
+function tracker(): Tracker {
+  const store = globalThis as typeof globalThis & { [TRACKER_KEY]?: Tracker };
+  store[TRACKER_KEY] ??= { pending: new Map(), rootHandler: null };
+  return store[TRACKER_KEY];
+}
+
+function remember(query: PostgresQuery) {
+  const { pending } = tracker();
+  pending.set(query, Date.now());
+  const { resolve, reject } = query;
+  query.resolve = (value) => {
+    pending.delete(query);
+    return resolve(value);
+  };
+  query.reject = (error) => {
+    pending.delete(query);
+    return reject(error);
+  };
+}
+
+export function trackInFlightQueries(sql: QuerySource): void {
+  const probe = sql.unsafe('') as PostgresQuery;
+  tracker().rootHandler = probe.handler;
+  const prototype = Object.getPrototypeOf(probe) as PostgresQuery & {
+    [PATCHED_KEY]?: true;
+  };
+  if (prototype[PATCHED_KEY]) return;
+  prototype[PATCHED_KEY] = true;
+  const handle = prototype.handle;
+  prototype.handle = function (this: PostgresQuery, ...args: unknown[]) {
+    if (!this.executed) remember(this);
+    return handle.apply(this, args);
+  };
 }
 
 function redactedSql(strings: readonly string[]): string {
@@ -60,88 +81,21 @@ function redactedSql(strings: readonly string[]): string {
     .slice(0, MAX_SQL_CHARS);
 }
 
-function remember(entry: PendingQuery): PendingQuery {
-  pendingQueries().add(entry);
-  return entry;
-}
-
-function rememberQuery(query: PostgresQuery, inTransaction: boolean) {
-  const entry = remember({
-    query,
-    sql: redactedSql(query.strings),
-    startedAt: Date.now(),
-    inTransaction,
-  });
-  const { resolve, reject } = query;
-  query.resolve = (value) => {
-    pendingQueries().delete(entry);
-    return resolve(value);
-  };
-  query.reject = (error) => {
-    pendingQueries().delete(entry);
-    return reject(error);
-  };
-}
-
-function watchQuery<T>(query: T, inTransaction: boolean): T {
-  if (!isQuery(query)) return query;
-  const handle = query.handle;
-  query.handle = function (this: PostgresQuery, ...args: unknown[]) {
-    if (!this.executed) rememberQuery(this, inTransaction);
-    return handle.apply(this, args);
-  };
-  return query;
-}
-
-function trackUnsafe(sql: TrackableSql, inTransaction: boolean) {
-  const unsafe = sql.unsafe;
-  sql.unsafe = (...args) => watchQuery(unsafe(...args), inTransaction);
-}
-
-export function trackInFlightQueries<T extends object>(client: T): T {
-  const sql = client as unknown as TrackableSql;
-  trackUnsafe(sql, false);
-  const begin = sql.begin;
-  sql.begin = (...args) => {
-    const callback = args.at(-1);
-    if (typeof callback !== 'function') return begin(...args);
-    let ending: PendingQuery | null = null;
-    const run = begin(...args.slice(0, -1), async (tx: TrackableSql) => {
-      trackUnsafe(tx, true);
-      try {
-        const result = callback(tx);
-        return await (Array.isArray(result) ? Promise.all(result) : result);
-      } finally {
-        ending = remember({
-          query: null,
-          sql: TRANSACTION_END,
-          startedAt: Date.now(),
-          inTransaction: true,
-        });
-      }
-    });
-    return run.finally(() => {
-      if (ending) pendingQueries().delete(ending);
-    });
-  };
-  return client;
-}
-
 export function stalledQueries(
   minAgeMs: number,
   now: number = Date.now()
-): { inFlight: number; stalled: StalledQuery[] } {
-  const pending = [...pendingQueries()];
-  const stalled = pending
-    .filter((entry) => now - entry.startedAt >= minAgeMs)
-    .sort((a, b) => a.startedAt - b.startedAt)
-    .map(({ query, sql, startedAt, inTransaction }) => ({
+): InFlightReport {
+  const { pending, rootHandler } = tracker();
+  const stalled = [...pending]
+    .filter(([, startedAt]) => now - startedAt >= minAgeMs)
+    .sort((a, b) => a[1] - b[1])
+    .map(([query, startedAt]) => ({
       ageMs: now - startedAt,
-      inTransaction,
-      sentToConnection: query ? query.state !== null : null,
-      activeOnConnection: query ? query.active : null,
-      connectionPid: query?.state?.pid ?? null,
-      sql,
+      inTransaction: query.handler !== rootHandler,
+      sentToConnection: query.state !== null,
+      activeOnConnection: query.active,
+      connectionPid: query.state?.pid ?? null,
+      sql: redactedSql(query.strings),
     }));
-  return { inFlight: pending.length, stalled };
+  return { inFlight: pending.size, stalled };
 }

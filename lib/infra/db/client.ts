@@ -63,25 +63,24 @@ function getClient() {
     // traces even with `postgres` external), so slow API requests showed one
     // opaque span and DB wait could not be told apart from CPU.
     state.client = instrumentPostgresJsSql(
-      trackInFlightQueries(
-        postgres(encodeDbUrl(url), {
-          // Small by default: on Supabase's session-mode pooler (5432) every pool
-          // connection pins one of the database's few real ones. Prod connects
-          // through transaction mode (6543), where connections are shared, and
-          // raises it with DB_POOL_MAX (cloud-run-prod.yml). A too-small pool lets
-          // one request's concurrent writes starve its own critical-path insert
-          // (see the analyze-meal SSE hang).
-          max: poolSize(),
-          // Bound establishing a *new* connection so a dead pooler fails fast
-          // instead of hanging the acquiring query indefinitely.
-          connect_timeout:
-            Number(process.env.DB_CONNECT_TIMEOUT_S) ||
-            DB_CONNECT_TIMEOUT_DEFAULT_S,
-          // Prepared statements are unsupported in PgBouncer transaction mode.
-          prepare: false,
-        })
-      )
+      postgres(encodeDbUrl(url), {
+        // Small by default: on Supabase's session-mode pooler (5432) every pool
+        // connection pins one of the database's few real ones. Prod connects
+        // through transaction mode (6543), where connections are shared, and
+        // raises it with DB_POOL_MAX (cloud-run-prod.yml). A too-small pool lets
+        // one request's concurrent writes starve its own critical-path insert
+        // (see the analyze-meal SSE hang).
+        max: poolSize(),
+        // Bound establishing a *new* connection so a dead pooler fails fast
+        // instead of hanging the acquiring query indefinitely.
+        connect_timeout:
+          Number(process.env.DB_CONNECT_TIMEOUT_S) ||
+          DB_CONNECT_TIMEOUT_DEFAULT_S,
+        // Prepared statements are unsupported in PgBouncer transaction mode.
+        prepare: false,
+      })
     );
+    trackInFlightQueries(state.client);
   }
   return state.client;
 }
