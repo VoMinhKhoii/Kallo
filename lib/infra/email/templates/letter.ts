@@ -25,7 +25,6 @@ export interface Block {
   lines: string[];
   note?: string;
   cta: string;
-  route: AppRoute;
   closing: string;
 }
 
@@ -58,10 +57,11 @@ function richText(line: string): string {
 export function renderLetter(
   ref: TemplateRef,
   block: Block,
-  salutation: string
+  salutation: string,
+  route: AppRoute
 ): EmailMessage {
   const { locale } = ref;
-  const url = appLink(locale, block.route);
+  const url = appLink(locale, route);
   const lead = block.lead ?? [];
   const { number } = block;
   const signature = SIGNATURE[locale];

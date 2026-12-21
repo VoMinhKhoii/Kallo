@@ -66,7 +66,6 @@ export function launchWelcomeEmail(
         'We hope you have fun exploring Kallo!',
       ],
       cta: 'Log your first meal',
-      route: 'logging',
       closing:
         'Thanks again for being here from the very beginning. We hope Kallo helps you reach your goals. Let’s do this together! 💪',
     },
@@ -89,7 +88,6 @@ export function launchWelcomeEmail(
         'Mong bạn sẽ có những trải nghiệm thật vui và trọn vẹn cùng Kallo nhé!',
       ],
       cta: 'Ghi lại bữa ăn đầu tiên',
-      route: 'logging',
       closing:
         'Một lần nữa cảm ơn bạn vì đã ở đây cùng Kallo ngay từ những bước đầu tiên. Hy vọng Kallo sẽ là người bạn đồng hành giúp bạn đạt được mục tiêu của mình. Cùng cố lên nhé! 💪',
     },
@@ -105,7 +103,8 @@ export function launchWelcomeEmail(
       },
     },
     block[locale],
-    input.greeting ?? greeting(locale)
+    input.greeting ?? greeting(locale),
+    'logging'
   );
 }
 
@@ -123,7 +122,6 @@ export function launchPrizeEmail(
       ],
       note: 'This prize is for your account only and can’t be transferred or exchanged for cash. Each account can win the draw only once.',
       cta: OPEN_APP.en,
-      route: 'dashboard',
       closing:
         'Wishing you a relaxing month full of good food, good health and happy moments with Kallo!',
     },
@@ -135,7 +133,6 @@ export function launchPrizeEmail(
       ],
       note: 'Giải thưởng áp dụng riêng cho tài khoản này, không chuyển nhượng hay quy đổi thành tiền mặt. Mỗi tài khoản chỉ nhận giải quay số một lần.',
       cta: OPEN_APP.vi,
-      route: 'dashboard',
       closing:
         'Chúc bạn có một tháng thật nhẹ nhàng, vui khỏe và nhiều bữa ăn ngon cùng Kallo!',
     },
@@ -143,7 +140,8 @@ export function launchPrizeEmail(
   return renderLetter(
     { key: 'launch_prize', locale, vars: { lucky_number: n } },
     block[locale],
-    input.greeting ?? greeting(locale)
+    input.greeting ?? greeting(locale),
+    'dashboard'
   );
 }
 
@@ -175,7 +173,6 @@ export function missionCompleteEmail(
           'Your meal log stays private. Your friends can only see the meals you choose to share.',
         ],
         cta: OPEN_CIRCLE.en,
-        route: 'circle',
         closing: 'Thanks for spending these first few days with Kallo!',
       },
       vi: {
@@ -187,7 +184,6 @@ export function missionCompleteEmail(
           'Nhật ký bữa ăn của bạn vẫn hoàn toàn riêng tư, bạn bè chỉ thấy những bữa bạn chủ động chọn chia sẻ thôi nhé.',
         ],
         cta: OPEN_CIRCLE.vi,
-        route: 'circle',
         closing: 'Cảm ơn bạn đã đồng hành cùng Kallo mấy ngày qua!',
       },
     },
@@ -201,7 +197,6 @@ export function missionCompleteEmail(
           'Next time you eat out together or cook something delicious, you can share the meal or split portions right in Circle. That way, nobody has to type it all in again. We’re rooting for you and your friends to reach your goals soon!',
         ],
         cta: OPEN_CIRCLE.en,
-        route: 'circle',
         closing: `How have your first two weeks with Kallo been? We’d love to hear from you on [Threads](${THREADS_URL})!`,
       },
       vi: {
@@ -213,7 +208,6 @@ export function missionCompleteEmail(
           'Từ giờ, mỗi khi đi ăn chung hay nấu món gì ngon, bạn có thể chia sẻ bữa ăn hoặc chia phần trực tiếp trong “Vòng kết nối” để đỡ phải gõ lại từ đầu. Chúc bạn và những người bạn đồng hành luôn sớm đạt được mục tiêu nhé.',
         ],
         cta: OPEN_CIRCLE.vi,
-        route: 'circle',
         closing: `Hai tuần đầu cùng Kallo của bạn thế nào? Tụi mình rất mong nhận được chia sẻ của bạn qua [Threads](${THREADS_URL})!`,
       },
     },
@@ -225,26 +219,9 @@ export function missionCompleteEmail(
       vars: kind === 'log_meals' ? { circle_mission: circle } : {},
     },
     block[kind][locale],
-    input.greeting ?? greeting(locale)
+    input.greeting ?? greeting(locale),
+    'circle'
   );
-}
-
-export function timeLeft(
-  locale: EmailLocale,
-  endsAt: Date | string,
-  now: Date
-): string {
-  const hours = (new Date(endsAt).getTime() - now.getTime()) / 3_600_000;
-  if (hours >= 24) {
-    const days = Math.round(hours / 24);
-    return locale === 'vi'
-      ? `${days} ngày`
-      : `${days} day${days > 1 ? 's' : ''}`;
-  }
-  const whole = Math.max(1, Math.floor(hours));
-  return locale === 'vi'
-    ? `${whole} giờ`
-    : `${whole} hour${whole > 1 ? 's' : ''}`;
 }
 
 export function missionReminderEmail(
@@ -262,7 +239,6 @@ export function missionReminderEmail(
           'After your next meal, type a few words like “bánh mì ốp la” or “cà phê sữa đá” and adjust the suggested portion to match what you had. It takes about 10 seconds.',
         ],
         cta: 'Log a meal now',
-        route: 'logging',
         closing: 'Remember the goal we set together? You’ve got this! 💪',
       },
       vi: {
@@ -272,7 +248,6 @@ export function missionReminderEmail(
           'Sau bữa ăn tiếp theo, bạn chỉ cần gõ vài từ như “bánh mì ốp la” hay “cà phê sữa đá”, rồi chỉnh lại khẩu phần cho đúng với lượng mình đã ăn. Chỉ mất khoảng 10 giây thôi!',
         ],
         cta: 'Ghi bữa ăn ngay',
-        route: 'logging',
         closing:
           'Bạn còn nhớ mục tiêu tụi mình đã cùng đặt ra với nhau hông nè? Cố lên nhé! 💪',
       },
@@ -286,7 +261,6 @@ export function missionReminderEmail(
           'Your meal log stays private unless you choose to share it.',
         ],
         cta: 'Send invites now',
-        route: 'circle',
         closing: 'Thanks for being here with Kallo from the start!',
       },
       vi: {
@@ -297,7 +271,6 @@ export function missionReminderEmail(
           'Nhật ký bữa ăn của bạn vẫn luôn riêng tư trừ khi bạn tự chọn chia sẻ.',
         ],
         cta: 'Gửi lời mời ngay',
-        route: 'circle',
         closing:
           'Cảm ơn bạn đã đồng hành cùng Kallo trong những ngày đầu tiên này nhé!',
       },
@@ -310,6 +283,7 @@ export function missionReminderEmail(
       vars: { deadline, time_left: left },
     },
     block[kind][locale],
-    input.greeting ?? greeting(locale)
+    input.greeting ?? greeting(locale),
+    kind === 'log_meals' ? 'logging' : 'circle'
   );
 }

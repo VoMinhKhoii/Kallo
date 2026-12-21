@@ -8,7 +8,6 @@ import {
   launchWelcomeEmail,
   missionCompleteEmail,
   missionReminderEmail,
-  timeLeft,
 } from '@/lib/infra/email/templates/launch';
 import { type EmailLocale, greeting } from '@/lib/infra/email/templates/layout';
 import type { LaunchMissionKind } from './mission-kind';
@@ -40,6 +39,21 @@ function formatDeadline(
     timeStyle: 'long',
     timeZone: zone && isValidTimeZone(zone) ? zone : 'UTC',
   }).format(new Date(date));
+}
+
+export function timeLeft(
+  locale: EmailLocale,
+  endsAt: Date | string,
+  now: Date
+): string {
+  const hours = (new Date(endsAt).getTime() - now.getTime()) / 3_600_000;
+  const [count, vi, en] =
+    hours >= 24
+      ? [Math.round(hours / 24), 'ngày', 'day']
+      : [Math.max(1, Math.floor(hours)), 'giờ', 'hour'];
+  return locale === 'vi'
+    ? `${count} ${vi}`
+    : `${count} ${en}${count > 1 ? 's' : ''}`;
 }
 
 function salutation(row: {

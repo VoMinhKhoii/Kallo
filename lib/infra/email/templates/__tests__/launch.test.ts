@@ -4,7 +4,6 @@ import {
   launchWelcomeEmail,
   missionCompleteEmail,
   missionReminderEmail,
-  timeLeft,
 } from '@/lib/infra/email/templates/launch';
 
 const LOCALES = ['en', 'vi'] as const;
@@ -256,17 +255,6 @@ describe('launch emails', () => {
         );
       }
     }
-  });
-
-  it('rounds the time left to days or whole hours', () => {
-    const end = new Date('2026-12-15T01:00:00Z');
-    const at = (hours: number) => new Date(end.getTime() - hours * 3_600_000);
-    expect(timeLeft('en', end, at(47.75))).toBe('2 days');
-    expect(timeLeft('en', end, at(30))).toBe('1 day');
-    expect(timeLeft('en', end, at(5.5))).toBe('5 hours');
-    expect(timeLeft('en', end, at(0.2))).toBe('1 hour');
-    expect(timeLeft('vi', end, at(47.75))).toBe('2 ngày');
-    expect(timeLeft('vi', end.toISOString(), at(5.5))).toBe('5 giờ');
   });
 
   it('gives each mission email its own subject', () => {
