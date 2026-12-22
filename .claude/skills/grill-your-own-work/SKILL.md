@@ -29,8 +29,8 @@ by the paths you changed, uncommitted ones included: `node scripts/dev/risk-tier
 sees commits only.
 
 ## 1. Gates first — before re-reading the diff
-Run the verify-before-done §1 gate list now, `bun gates` included, unless it already passed
-on this commit. Add any cheap invariant you can script on the spot (locale-key parity,
+Run the verify-before-done §1 gate list now, `bun gates` included, unless an earlier
+pass still stands by that section's rule. Add any cheap invariant you can script on the spot (locale-key parity,
 `schema_migrations` vs `supabase/migrations/` files).
 
 ## 2. Mandate vs reality
@@ -67,7 +67,7 @@ and blurred what it had and hadn't reviewed (`5182cdc4` L5770).
 
 ## 7. Self-verify the headline before reporting it
 Reproduce your worst finding yourself. Re-verify reviewer and fix-agent claims — grep
-for what they say they removed, run what they say passes unless you have read that output for this commit; prove a regression test by
+for what they say they removed, run what they say passes unless you have read output that still stands (verify-before-done §1); prove a regression test by
 reintroducing the bug (`56cfd62e` L2322). Reject findings that don't hold
 (`f6072383` L545).
 

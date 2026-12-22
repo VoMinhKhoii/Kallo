@@ -39,7 +39,7 @@ re-reported, the dispatch demands reproduction evidence before any fix — "two 
 ## 3. Never relay a claim you have not seen evidence for
 
 "All tests pass", "removed all occurrences", "already correct" are CLAIMS. Before
-repeating one to the user, committing or pushing: re-run the gate it rests on unless you have read its output for this exact commit, grep for
+repeating one to the user, committing or pushing: re-run the gate it rests on unless you have read output that still stands (verify-before-done §1), grep for
 what was supposedly removed, look at what was supposedly fixed. "report-only claims are
 not facts" (`21d1773a` L890) found three real mechanisms; the one lapse in that session
 was a relayed "already correct" — "my earlier relay… was wrong" (L2560). **Verified
