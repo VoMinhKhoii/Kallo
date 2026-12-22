@@ -64,6 +64,11 @@ Install the configured app from the Play internal testing track for the device
 check. With camera permission granted, open **Scan product → Barcode** and
 scan a retail barcode. The product lookup should start.
 
+CI makes the same APK and runs `barcode_release.sh` in
+`.github/workflows/android-release-build-check.yml`. It runs when the Android project, the pub
+dependencies or that script change, and by hand from the Actions tab. It has no secrets, so the
+APK is signed with the debug key and nothing is uploaded.
+
 ## Play Console
 
 1. Create the app with package `fit.kallo.app` and turn on Play App Signing (the default).
@@ -81,3 +86,23 @@ client for `fit.kallo.app` in Google Cloud with **two** SHA-1 fingerprints: the
 upload key's (`keytool -list -v -keystore …`) and the **app signing key's** from
 Play Console → Test and release → App integrity. Installs from Play are signed with
 the second one, so leaving it out breaks sign-in only for Play installs.
+
+## Launcher icon
+
+Android 8 and later draw `mipmap-anydpi-v26/ic_launcher.xml`: the K in
+`drawable/ic_launcher_foreground.xml` on espresso `#2C2416`. The K is half as tall as the visible
+part of the icon, the same as in `docs/brand/kallo/assets/app-icon.svg`. Android 13 and later use
+the K alone for themed icons. The `ic_launcher.png` files are for Android 7.
+
+## Backups
+
+Kallo keeps nothing in Google backup and copies nothing to a new phone. Meals and the profile live
+on the server, and the sign-in session should not leave the device. It takes two settings in
+`AndroidManifest.xml`:
+
+- `allowBackup="false"` stops cloud backup on every version, and phone-to-phone transfer up to
+  Android 11.
+- Android 12 and later ignore that setting for phone-to-phone transfer, so
+  `res/xml/data_extraction_rules.xml` excludes every storage area from it.
+
+`test/android/icon_backup_wiring_test.dart` checks the icon and both settings.
