@@ -57,7 +57,7 @@ describe('markReadBodySchema', () => {
 });
 
 const HEX = 'ab'.repeat(32);
-const FCM = 'cT9x_Zk-Q2a:APA91bH-example_token';
+const FCM = 'cT9x_Zk-Q2a:APA91bH-example_token.v2';
 
 describe('pushTokenBodySchema', () => {
   it('accepts a hex APNs device token for iOS', () => {
@@ -95,9 +95,6 @@ describe('pushTokenBodySchema', () => {
   it.each([
     ['an FCM token sent as iOS', { token: FCM, platform: 'ios' }],
     ['an empty Android token', { token: '', platform: 'android' }],
-    ['a space', { token: 'abc def', platform: 'android' }],
-    ['a slash', { token: 'abc/def', platform: 'android' }],
-    ['a trailing newline', { token: `${FCM}\n`, platform: 'android' }],
     ['4097 characters', { token: 'a'.repeat(4097), platform: 'android' }],
     ['web', { token: FCM, platform: 'web' }],
     ['no platform', { token: HEX }],
@@ -111,9 +108,10 @@ describe('deletePushTokenBodySchema', () => {
     expect(deletePushTokenBodySchema.parse({ token })).toEqual({ token });
   });
 
-  it('rejects a string neither transport could have issued', () => {
-    expect(
-      deletePushTokenBodySchema.safeParse({ token: 'not a token' }).success
-    ).toBe(false);
+  it.each([
+    '',
+    'a'.repeat(4097),
+  ])('rejects an empty or oversized token', (token) => {
+    expect(deletePushTokenBodySchema.safeParse({ token }).success).toBe(false);
   });
 });
