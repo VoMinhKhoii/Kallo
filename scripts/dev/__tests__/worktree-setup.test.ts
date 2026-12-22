@@ -55,6 +55,11 @@ describe.each([
     expect(existsSync(join(worktree, '.env.local'))).toBe(false);
   });
 
+  it('stays quiet when the main checkout is gone, so bun dev still starts', () => {
+    rmSync(main, { recursive: true });
+    expect(run(worktree)).toBe('');
+  });
+
   it('does nothing outside the root of a worktree', () => {
     const folder = join(main, 'apps');
     mkdirSync(folder);

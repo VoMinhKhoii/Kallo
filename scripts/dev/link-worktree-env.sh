@@ -5,7 +5,7 @@
 set -e
 
 [ -f .git ] || exit 0
-common=$(git rev-parse --path-format=absolute --git-common-dir)
+common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
 src="$(dirname "$common")/.env.local"
 dst="$(pwd)/.env.local"
 

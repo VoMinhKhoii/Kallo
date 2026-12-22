@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   constants,
   copyFileSync,
@@ -15,12 +15,16 @@ if (!statSync('.git', { throwIfNoEntry: false })?.isFile()) {
   process.exit(0);
 }
 
-const commonDir = execFileSync(
+const git = spawnSync(
   'git',
   ['rev-parse', '--path-format=absolute', '--git-common-dir'],
   { encoding: 'utf8' }
-).trim();
-const src = path.join(path.dirname(commonDir), '.env.local');
+);
+if (git.status !== 0) {
+  process.exit(0);
+}
+
+const src = path.join(path.dirname(git.stdout.trim()), '.env.local');
 const dst = path.join(cwd, '.env.local');
 
 if (existsSync(dst)) {
