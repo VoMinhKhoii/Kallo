@@ -3,5 +3,5 @@
     <!-- The app canvas (KalloColors.surface) behind the centred ink K, so the
          first Flutter frame of the launch intro lands on the same colour. -->
     <color name="launch_background">#F8F7F4</color>
-    <color name="launcher_background">#2C2416</color>
+    <color name="ic_launcher_background">#2C2416</color>
 </resources>

@@ -93,6 +93,7 @@ Android 8 and later draw `mipmap-anydpi-v26/ic_launcher.xml`: the K in
 `drawable/ic_launcher_foreground.xml` on espresso `#2C2416`. The K is half as tall as the visible
 part of the icon, the same as in `docs/brand/kallo/assets/app-icon.svg`. Android 13 and later use
 the K alone for themed icons. The `ic_launcher.png` files are for Android 7.
+`test/android/launcher_icon_test.dart` checks all of it.
 
 ## Backups
 
@@ -105,4 +106,4 @@ on the server, and the sign-in session should not leave the device. It takes two
 - Android 12 and later ignore that setting for phone-to-phone transfer, so
   `res/xml/data_extraction_rules.xml` excludes every storage area from it.
 
-`test/android/icon_backup_wiring_test.dart` checks the icon and both settings.
+`test/android/backup_test.dart` checks both settings.

@@ -13,12 +13,11 @@ double number(String source, String attribute) =>
 
 const androidMain = 'android/app/src/main';
 const res = '$androidMain/res';
-const brand = '../../docs/brand/kallo/assets';
 
 void main() {
   final manifest = read('$androidMain/AndroidManifest.xml');
   final foreground = read('$res/drawable/ic_launcher_foreground.xml');
-  final appIcon = read('$brand/app-icon.svg');
+  final appIcon = read('../../docs/brand/kallo/assets/app-icon.svg');
 
   test(
     'the launcher icon has all three layers, and PNGs for older Androids',
@@ -26,7 +25,7 @@ void main() {
       expect(manifest, contains('android:icon="@mipmap/ic_launcher"'));
       final icon = read('$res/mipmap-anydpi-v26/ic_launcher.xml');
       for (final (layer, drawable) in [
-        ('background', '@color/launcher_background'),
+        ('background', '@color/ic_launcher_background'),
         ('foreground', '@drawable/ic_launcher_foreground'),
         ('monochrome', '@drawable/ic_launcher_foreground'),
       ]) {
@@ -43,19 +42,18 @@ void main() {
   );
 
   test('the layers are the brand K in the app icon colours', () {
-    final mark = read('$brand/android-adaptive-foreground.svg');
     expect(
       find(foreground, r'android:pathData="([^"]+)"'),
-      find(mark, r' d="([^"]+?)\s*"'),
+      find(appIcon, r' d="([^"]+?)\s*"'),
     );
     expect(
       find(foreground, r'android:fillColor="([^"]+)"'),
-      find(mark, r'fill="([^"]+)"'),
+      find(appIcon, r'<path[^>]+fill="([^"]+)"'),
     );
     expect(
       find(
         read('$res/values/colors.xml'),
-        r'name="launcher_background">([^<]+)<',
+        r'name="ic_launcher_background">([^<]+)<',
       ),
       find(appIcon, r'<rect[^>]+fill="([^"]+)"'),
     );
@@ -84,33 +82,5 @@ void main() {
       closeTo((canvas - height) / 2, .01),
     );
     expect(sqrt(width * width + height * height) / 2, lessThan(safeRadius));
-  });
-
-  test('no app data goes to a Google backup or to a new device', () {
-    expect(manifest, contains('android:allowBackup="false"'));
-    expect(
-      manifest,
-      contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
-    );
-    final rules = read('$res/xml/data_extraction_rules.xml');
-    expect(rules, isNot(contains('<include')));
-    final transfer = find(
-      rules,
-      r'<device-transfer>([\s\S]+)</device-transfer>',
-    );
-    expect(
-      {
-        for (final match in RegExp(
-          r'<exclude domain="(\w+)" path="\."/>',
-        ).allMatches(transfer))
-          match.group(1),
-      },
-      {
-        for (final storage in ['', 'device_'])
-          for (final domain in ['root', 'file', 'database', 'sharedpref'])
-            '$storage$domain',
-        'external',
-      },
-    );
   });
 }
