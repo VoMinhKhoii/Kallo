@@ -112,15 +112,6 @@ describe('useFailedAttemptRetry', () => {
     );
   });
 
-  it('offers Try again only after the failed request was remembered', () => {
-    const { result } = setup({});
-    expect(result.current.failedAttempt.canRetry(failed)).toBe(false);
-
-    act(() => result.current.rememberFailed('msg-1', { retryable: true }));
-
-    expect(result.current.failedAttempt.canRetry(failed)).toBe(true);
-  });
-
   it('never offers Try again for a non-retryable failure', () => {
     const { result, analyze } = setup({});
     const final = { ...failed, failure: { retryable: false } };

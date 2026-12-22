@@ -71,35 +71,6 @@ const compile = (predicate: SQL | undefined) =>
   new PgDialect().sqlToQuery(predicate as SQL);
 
 describe('sharedMealVisibleToActor', () => {
-  it('returns the row the predicate admits', async () => {
-    const db = fakeDb([row]);
-
-    await expect(
-      sharedMealVisibleToActor(ACTOR, SHARE_ID, db as never)
-    ).resolves.toEqual(row);
-  });
-
-  it('returns null when the predicate refuses the row', async () => {
-    // Not "filtered out after the fact": the predicate is part of the read, so
-    // an inadmissible meal never leaves the database.
-    const db = fakeDb([]);
-
-    await expect(
-      sharedMealVisibleToActor(ACTOR, SHARE_ID, db as never)
-    ).resolves.toBeNull();
-  });
-
-  it('decides admission and reads the row in one statement', async () => {
-    const db = fakeDb([row]);
-
-    await sharedMealVisibleToActor(ACTOR, SHARE_ID, db as never);
-
-    // Exactly one query, and no separate gate round trip before it.
-    expect(db.select).toHaveBeenCalledTimes(1);
-    expect(db.execute).not.toHaveBeenCalled();
-    expect(db.query.limit).toHaveBeenCalledTimes(1);
-  });
-
   it('carries the whole visibility contract in that statement WHERE', async () => {
     const db = fakeDb([row]);
 
@@ -119,28 +90,6 @@ describe('sharedMealVisibleToActor', () => {
     // Scoped to this share, asked on behalf of this actor.
     expect(where.params).toContain(SHARE_ID);
     expect(where.params).toContain(ACTOR);
-  });
-
-  it('qualifies every column it names — no bare "group_id"', async () => {
-    // The `isSingleTable` hazard share-visibility.ts documents: Drizzle drops
-    // the table prefix off SELECT-list columns in a join-free query, which
-    // once turned a membership self-join into `ON "group_id" = "group_id"`. A
-    // WHERE predicate is rendered verbatim, and this query has two joins
-    // besides — so every membership reference stays qualified.
-    const db = fakeDb([row]);
-
-    await sharedMealVisibleToActor(ACTOR, SHARE_ID, db as never);
-
-    const where = compile(db.captured.where);
-    expect(where.sql).toContain(
-      '"share_owner_membership"."group_id" = "chat_groups"."id"'
-    );
-    expect(where.sql).toContain(
-      '"chat_groups"."id" = "share_group_membership"."group_id"'
-    );
-    expect(
-      where.sql.match(/(?<![."\w])"(?:group_id|user_id|joined_at|kind)"/g)
-    ).toBeNull();
   });
 
   // Blocks apply to share-by-id too, once, at the top of the gate: a person

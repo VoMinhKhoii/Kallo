@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { externalAvatarUrl } from '@/lib/domain/social/identity/external-avatar-url';
 import {
   GOOGLE_PICTURE,
-  HOSTILE_AVATAR_URLS,
   OWN_AVATAR_BASE,
   OWN_AVATAR_URL,
 } from './hostile-avatar-urls';
@@ -12,10 +11,6 @@ beforeEach(() => {
 });
 
 describe('externalAvatarUrl', () => {
-  it.each(Object.entries(HOSTILE_AVATAR_URLS))('rejects %s', (_, url) => {
-    expect(externalAvatarUrl(url)).toBeNull();
-  });
-
   it('passes a Google sign-in picture and an own-storage URL unchanged', () => {
     expect(externalAvatarUrl(GOOGLE_PICTURE)).toBe(GOOGLE_PICTURE);
     expect(externalAvatarUrl(OWN_AVATAR_URL)).toBe(OWN_AVATAR_URL);

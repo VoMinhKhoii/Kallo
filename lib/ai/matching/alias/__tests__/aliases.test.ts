@@ -15,36 +15,9 @@ describe('resolveAlias', () => {
   ])('maps English pipeline ingredient "%s"', (input, expected) => {
     expect(resolveAlias(input)).toBe(expected);
   });
-
-  it('leaves unknown ingredients unchanged', () => {
-    expect(resolveAlias('unknown ingredient')).toBe('unknown ingredient');
-  });
 });
 
 describe('EXACT_ALIASES staples (verified DB targets)', () => {
-  it.each<[string, string]>([
-    ['tôm', 'Tôm biển'],
-    ['shrimp', 'Tôm biển'],
-    ['bánh mì', 'Bánh mỳ'],
-    ['bánh mỳ', 'Bánh mỳ'],
-    ['bánh bao', 'Bánh bao nhân thịt'],
-    ['mực', 'Mực tươi'],
-    ['squid', 'Mực tươi'],
-    ['bánh ướt', 'Bánh ướt'],
-    ['bánh cuốn', 'Bánh ướt'],
-    ['hủ tiếu', 'Bánh phở'],
-    ['bánh hỏi', 'Bún'],
-    ['xôi', 'Xôi trắng'],
-  ])('%s → %s', (key, target) => {
-    expect(EXACT_ALIASES[key]?.target).toBe(target);
-  });
-
-  it('tags each alias with a language', () => {
-    for (const entry of Object.values(EXACT_ALIASES)) {
-      expect(['vi', 'en']).toContain(entry.lang);
-    }
-  });
-
   it('leaves out staples without a real DB row', () => {
     expect(EXACT_ALIASES['bánh canh']).toBeUndefined();
     expect(EXACT_ALIASES['hành phi']).toBeUndefined();

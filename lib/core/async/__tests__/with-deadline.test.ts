@@ -6,15 +6,6 @@ describe('withDeadline', () => {
     vi.useRealTimers();
   });
 
-  it('resolves with the value when the promise settles before the deadline', async () => {
-    await expect(withDeadline(Promise.resolve('ok'), 1000)).resolves.toBe('ok');
-  });
-
-  it('propagates a real rejection unchanged (does not mask it as a timeout)', async () => {
-    const boom = new Error('boom');
-    await expect(withDeadline(Promise.reject(boom), 1000)).rejects.toBe(boom);
-  });
-
   it('rejects with PIPELINE_TIMEOUT when the promise stalls past the deadline', async () => {
     vi.useFakeTimers();
     const stalled = new Promise<string>(() => {

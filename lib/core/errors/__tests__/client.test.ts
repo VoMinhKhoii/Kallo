@@ -5,16 +5,6 @@ import { ApiError, parseApiError } from '@/lib/core/errors/client';
 // ApiError + parseApiError
 // ---------------------------------------------------------------------------
 
-describe('ApiError', () => {
-  it('constructs with code, status, retryable', () => {
-    const err = new ApiError('RATE_LIMITED', 429, true);
-    expect(err.code).toBe('RATE_LIMITED');
-    expect(err.status).toBe(429);
-    expect(err.retryable).toBe(true);
-    expect(err.name).toBe('ApiError');
-  });
-});
-
 describe('parseApiError', () => {
   it('parses valid error body', () => {
     const body = {

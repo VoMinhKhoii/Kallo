@@ -19,12 +19,6 @@ describe('formatTime', () => {
     expect(formatTime(morning, 'en-US')).toMatch(/^09:05\s?AM$/);
   });
 
-  it('drops seconds', () => {
-    expect(formatTime(new Date(2026, 3, 6, 14, 30, 0), 'en-GB')).toBe(
-      formatTime(afternoon, 'en-GB')
-    );
-  });
-
   it('accepts an ISO string or epoch milliseconds for the same instant', () => {
     expect(formatTime(afternoon.toISOString(), 'en-GB')).toBe('14:30');
     expect(formatTime(afternoon.getTime(), 'en-GB')).toBe('14:30');

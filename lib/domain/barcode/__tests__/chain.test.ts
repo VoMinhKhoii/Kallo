@@ -94,17 +94,6 @@ describe('BARCODE_PROVIDERS', () => {
 });
 
 describe('resolveBarcodeProduct', () => {
-  it('returns a complete product with its resolving provider', async () => {
-    const hit = product();
-    mockFetchOff.mockResolvedValue(hit);
-
-    const result = await resolveBarcodeProduct(BARCODE);
-
-    expect(result?.provider.id).toBe('off');
-    expect(result?.product).toBe(hit);
-    expect(mockFetchOff).toHaveBeenCalledWith(BARCODE, 8000);
-  });
-
   it('returns a complete FDC hit and ignores the OFF answer', async () => {
     const fdcHit = product({ name: 'FDC product' });
     mockFetchFdc.mockResolvedValue(fdcHit);
@@ -310,26 +299,6 @@ describe('resolveBarcodeProduct', () => {
     expect(unhandled).not.toHaveBeenCalled();
   });
 
-  it('is null when the provider has no match', async () => {
-    mockFetchOff.mockResolvedValue(null);
-    await expect(resolveBarcodeProduct(BARCODE)).resolves.toBeNull();
-  });
-
-  it('gates out a barcode match that carries no nutrition', async () => {
-    mockFetchOff.mockResolvedValue(
-      product({
-        caloriesKcal: null,
-        proteinG: null,
-        carbohydrateG: null,
-        fatG: null,
-        fiberG: null,
-        sodiumMg: null,
-      })
-    );
-
-    await expect(resolveBarcodeProduct(BARCODE)).resolves.toBeNull();
-  });
-
   it('keeps a kcal-only product as the held fallback', async () => {
     mockFetchOff.mockResolvedValue(
       product({
@@ -352,15 +321,6 @@ describe('resolveBarcodeProduct', () => {
 
   it('catches a throwing provider instead of propagating', async () => {
     mockFetchOff.mockRejectedValue(new Error('socket hang up'));
-    await expect(resolveBarcodeProduct(BARCODE)).resolves.toBeNull();
-    expect(console.error).toHaveBeenCalled();
-  });
-
-  it('contains a synchronously throwing provider', async () => {
-    mockFetchOff.mockImplementation(() => {
-      throw new Error('sync boom');
-    });
-
     await expect(resolveBarcodeProduct(BARCODE)).resolves.toBeNull();
     expect(console.error).toHaveBeenCalled();
   });

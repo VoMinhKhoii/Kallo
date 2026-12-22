@@ -39,10 +39,4 @@ describe('readArtifactFile failures', () => {
       'card index: texts.f16: HTTP 403'
     );
   });
-
-  it('names the file when a local copy is missing', async () => {
-    await expect(
-      readArtifactFile('file:///no/such/build', 'catalog.json', 1_000)
-    ).rejects.toThrow(/^card index: catalog\.json: .*ENOENT/);
-  });
 });

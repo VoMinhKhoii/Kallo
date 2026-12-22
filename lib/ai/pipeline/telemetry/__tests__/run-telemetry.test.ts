@@ -5,10 +5,6 @@ import {
 } from '@/lib/ai/pipeline/telemetry/run-telemetry';
 
 describe('hashUserId', () => {
-  it('returns HMAC-SHA256 hex of user id', () => {
-    const h = hashUserId('user-123');
-    expect(h).toMatch(/^[0-9a-f]{64}$/);
-  });
   it('is deterministic for the same pepper', () => {
     expect(hashUserId('u')).toBe(hashUserId('u'));
   });

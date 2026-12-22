@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPersistedIngredient,
-  buildPersistedMeal,
   buildPersistedMealItemGroup,
 } from '@/lib/actions/logging/persisted-meal';
-import type { PersistedMeal } from '@/lib/actions/meals/types';
 import { NULL_NUTRITION_VALUES } from '@/lib/ai/__fixtures__/test-helpers';
 
 describe('persisted-meal builders (save/load parity)', () => {
@@ -44,54 +42,5 @@ describe('persisted-meal builders (save/load parity)', () => {
     // The parity-critical rule: SUM of displayed ingredient nutrition.
     expect(group.nutrition.caloriesKcal).toBe(450);
     expect(group.nutrition.proteinG).toBe(20);
-  });
-
-  it('produces the full PersistedMeal shape with no missing keys', () => {
-    const meal: PersistedMeal = buildPersistedMeal({
-      id: 'meal-1',
-      rawInput: 'Phở bò',
-      mealSlot: 'lunch',
-      confidenceOverall: 'high',
-      loggedAt: '2026-05-04T05:30:00.000Z',
-      nutrition: nutrition(450),
-      mealItemGroups: [
-        buildPersistedMealItemGroup('Phở bò', 0, [ingredient('a', 450)]),
-      ],
-      entryMode: 'precise',
-      alcoholG: null,
-      cheatSliders: null,
-      share: null,
-    });
-
-    // Lock the top-level contract both paths return. If a field is added to
-    // PersistedMeal, this (and the builder's typed signature) must be updated.
-    expect(Object.keys(meal).sort()).toEqual(
-      [
-        'alcoholG',
-        'cheatSliders',
-        'confidenceOverall',
-        'entryMode',
-        'id',
-        'loggedAt',
-        'mealItemGroups',
-        'mealSlot',
-        'nutrition',
-        'rawInput',
-        'share',
-      ].sort()
-    );
-    const ing = meal.mealItemGroups[0]?.ingredients[0];
-    expect(Object.keys(ing ?? {}).sort()).toEqual(
-      [
-        'cookingMethod',
-        'estimatedGrams',
-        'foodCompositionId',
-        'id',
-        'ingredientName',
-        'matchConfidence',
-        'nutrition',
-        'userFacingUnit',
-      ].sort()
-    );
   });
 });

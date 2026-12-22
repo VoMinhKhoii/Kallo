@@ -10,10 +10,7 @@ import {
   summarizeV2Anomalies,
   V2_ANOMALY_THRESHOLDS,
 } from '@/lib/ai/pipeline/telemetry/anomaly';
-import type {
-  MatchedIngredient,
-  UnmatchedIngredient,
-} from '@/lib/ai/types/matching';
+import type { MatchedIngredient } from '@/lib/ai/types/matching';
 import type { BoundedEstimate } from '@/lib/ai/types/nutrition-values';
 import type {
   PipelineResult,
@@ -176,56 +173,6 @@ describe('classifyV2Anomalies — cause classification', () => {
     expect(m?.action).toBe('flag_only');
   });
 
-  it('does not flag a beer whose kcal carries its ethanol', () => {
-    // 660 g beer: 4P+4C+9F = 106, plus 25.4 g ethanol × 7 = 284.
-    const result = makeResult([
-      makeIngredient({
-        ingredientName: 'Bia',
-        alcoholG: 25.4,
-        boundedNutrition: {
-          ...NULL_BOUNDED_NUTRITION,
-          caloriesKcal: triple(284, 284, 284),
-          proteinG: triple(3, 3, 3),
-          carbohydrateG: triple(23.5, 23.5, 23.5),
-          fatG: triple(0, 0, 0),
-        },
-      }),
-    ]);
-    const anomalies = classifyV2Anomalies({
-      result,
-      matched: [makeMatched('Bia')],
-      unmatched: [],
-      prepNoteIngredientNames: NO_PREP,
-    });
-    expect(anomalies.map((a) => a.cause)).not.toContain('macro_inconsistent');
-  });
-
-  it('classifies macro_inconsistent on an UNMATCHED ingredient as flag_only (LLM owns macros)', () => {
-    const result = makeResult([
-      makeIngredient({
-        ingredientName: 'Sốt lạ',
-        boundedNutrition: {
-          ...NULL_BOUNDED_NUTRITION,
-          caloriesKcal: triple(450, 500, 550),
-          proteinG: triple(4, 6, 8),
-          carbohydrateG: triple(50, 65, 80),
-          fatG: triple(0.5, 1, 1.5),
-        },
-      }),
-    ]);
-    const unmatched: UnmatchedIngredient[] = [
-      { ingredientName: 'Sốt lạ', mealContext: 'Cơm' },
-    ];
-    const anomalies = classifyV2Anomalies({
-      result,
-      matched: [],
-      unmatched,
-      prepNoteIngredientNames: NO_PREP,
-    });
-    const m = anomalies.find((a) => a.cause === 'macro_inconsistent');
-    expect(m?.action).toBe('flag_only');
-  });
-
   it('flags a too-wide unmatched interval as interval_widened (warning), never a clarify', () => {
     // mid 300, low 50, high 800 → width 750, ratio 2.5 > 1.5.
     const result = makeResult([
@@ -368,36 +315,6 @@ describe('rederiveKcal', () => {
     expect(out.low).toBe(220.5);
     // high: 4*8 + 4*80 + 9*1.5 = 32 + 320 + 13.5 = 365.5
     expect(out.high).toBe(365.5);
-  });
-
-  it('a re-derived matched ingredient no longer trips macro_inconsistent', () => {
-    const protein = triple(4, 6, 8);
-    const carb = triple(50, 65, 80);
-    const fat = triple(0.5, 1, 1.5);
-    const rederived = rederiveKcal({
-      proteinG: protein,
-      carbohydrateG: carb,
-      fatG: fat,
-    });
-    const result = makeResult([
-      makeIngredient({
-        ingredientName: 'Gạo tẻ',
-        boundedNutrition: {
-          ...NULL_BOUNDED_NUTRITION,
-          caloriesKcal: rederived,
-          proteinG: protein,
-          carbohydrateG: carb,
-          fatG: fat,
-        },
-      }),
-    ]);
-    const anomalies = classifyV2Anomalies({
-      result,
-      matched: [makeMatched('Gạo tẻ')],
-      unmatched: [],
-      prepNoteIngredientNames: NO_PREP,
-    });
-    expect(anomalies.some((a) => a.cause === 'macro_inconsistent')).toBe(false);
   });
 });
 

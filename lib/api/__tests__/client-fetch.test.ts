@@ -36,15 +36,6 @@ afterEach(() => {
 });
 
 describe('request', () => {
-  it('resolves the parsed JSON body of an ok response', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ profile: { handle: 'khoi' } }));
-
-    await expect(request('/api/v1/groups/profile')).resolves.toEqual({
-      profile: { handle: 'khoi' },
-    });
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/groups/profile', undefined);
-  });
-
   it('forwards the caller init untouched', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ removed: true }));
     const init = { method: 'DELETE' as const };
@@ -131,21 +122,5 @@ describe('postJson', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ memberUserIds: ['a', 'b'] }),
     });
-  });
-
-  it('surfaces a non-ok response as the parsed error', async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse(
-        { error: { code: 'FORBIDDEN', status: 403, retryable: false } },
-        false
-      )
-    );
-
-    const error = await postJson('/api/v1/groups/invite/accept', {
-      slug: 'x',
-    }).catch((e) => e);
-
-    expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
 });

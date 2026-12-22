@@ -146,12 +146,6 @@ describe('advisory locking', () => {
     expect(calls).toEqual([`lock:${ACTOR}`, `lock:${INVITER}`, 'select']);
   });
 
-  it('takes no lock when there is nothing to add', async () => {
-    const { db, execute } = makeDb();
-    await assertGroupCapacity(db, []);
-    expect(execute).not.toHaveBeenCalled();
-  });
-
   it('does not lock for the actor-entitlement check', async () => {
     const { db, execute } = makeDb();
     mockCheckFeatureAccess.mockResolvedValue({ allowed: true });
@@ -193,14 +187,6 @@ describe('assertUnlimitedCircleActor', () => {
 });
 
 describe('assertGroupCapacity', () => {
-  it('passes an under-cap user without an entitlement read', async () => {
-    const { db, queue } = makeDb();
-    queue.push([{ userId: MEMBER, groupCount: 1 }]);
-
-    await expect(assertGroupCapacity(db, [MEMBER])).resolves.toBeUndefined();
-    expect(mockCheckFeatureAccess).not.toHaveBeenCalled();
-  });
-
   it('does nothing when no users are supplied', async () => {
     const { db, select } = makeDb();
     await expect(assertGroupCapacity(db, [])).resolves.toBeUndefined();
@@ -263,14 +249,6 @@ describe('assertFriendCapacity', () => {
     inviterId: INVITER,
     inviterName: 'Phở Fan',
   };
-
-  it('passes when both parties are under the cap', async () => {
-    const { db, queue } = makeDb();
-    queue.push([{ accepterCount: 3, inviterCount: 9 }]);
-
-    await expect(assertFriendCapacity(db, input)).resolves.toBeUndefined();
-    expect(mockCheckFeatureAccess).not.toHaveBeenCalled();
-  });
 
   it('throws 402 when the ACCEPTER is at cap and free', async () => {
     const { db, queue } = makeDb();

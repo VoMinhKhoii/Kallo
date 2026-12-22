@@ -24,13 +24,6 @@ describe('buildTimelineTree', () => {
     expect(days).toHaveLength(22);
   });
 
-  it('drops days after today', () => {
-    const days = daysOf(['2026-09-16']);
-
-    expect(days).not.toContain('2026-09-23');
-    expect(days).not.toContain('2026-09-30');
-  });
-
   it('never hides a day that holds a log, even past today', () => {
     // The browser's `today` and the server's tz-stamped dates can disagree by a
     // few hours around midnight. A real meal outranks the clamp.

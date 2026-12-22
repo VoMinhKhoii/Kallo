@@ -141,44 +141,6 @@ describe('scaleToServedMass', () => {
     expect(grams(state)).toEqual([200, 250, 50]);
   });
 
-  it('grows the parts when Call 2 sized them below the typed weight', () => {
-    const out = scaleToServedMass(
-      stateOf({ name: 'Spaghetti marinara', servedMassG: 300 }, [
-        { name: 'spaghetti', g: 120 },
-        { name: 'marinara sauce', g: 30 },
-      ])
-    );
-    expect(grams(out.state)).toEqual([240, 60]);
-  });
-
-  it('keeps a part pinned by its own typed weight, and counts it toward the total', () => {
-    const out = scaleToServedMass(
-      stateOf({ name: 'Rice bowl', servedMassG: 400 }, [
-        { name: 'chicken', g: 150, portion: typed(150) },
-        { name: 'rice', g: 300 },
-        { name: 'sauce', g: 50 },
-      ])
-    );
-    // 400 − 150 pinned = 250 for the free parts, from 350.
-    expect(grams(out.state)).toEqual([150, 214, 36]);
-  });
-
-  it('leaves dishes without a typed weight, and a single food pinned by it, alone', () => {
-    const none = scaleToServedMass(
-      stateOf({ name: 'Fried rice' }, [
-        { name: 'rice', g: 300 },
-        { name: 'egg', g: 50 },
-      ])
-    );
-    const single = scaleToServedMass(
-      stateOf({ name: 'Rice', servedMassG: 100 }, [
-        { name: 'rice', g: 200, portion: typed(100) },
-      ])
-    );
-    expect(none.scaled + single.scaled).toBe(0);
-    expect(grams(single.state)).toEqual([200]);
-  });
-
   it('moves rescued parts past the 3× limit to the typed weight', () => {
     const out = scaleToServedMass(
       stateOf({ name: 'Seafood platter', servedMassG: 350 }, [

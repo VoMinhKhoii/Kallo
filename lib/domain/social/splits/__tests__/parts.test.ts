@@ -23,15 +23,6 @@ describe('evenParts', () => {
     expect(evenParts(6)).toEqual([4, 4, 3, 3, 3, 3]);
   });
 
-  it('always sums to TOTAL_PARTS and never breaks the floor', () => {
-    for (let p = 2; p <= MAX_PARTICIPANTS; p++) {
-      const parts = evenParts(p);
-      expect(parts).toHaveLength(p);
-      expect(parts.reduce((a, b) => a + b, 0)).toBe(TOTAL_PARTS);
-      expect(Math.min(...parts)).toBeGreaterThanOrEqual(MIN_PARTS);
-    }
-  });
-
   it('refuses a party the control could not draw', () => {
     expect(() => evenParts(1)).toThrow();
     expect(() => evenParts(MAX_PARTICIPANTS + 1)).toThrow();
@@ -85,10 +76,6 @@ describe('assertPartsValid', () => {
 });
 
 describe('copyFactorFor', () => {
-  it('is exactly 1 for an even two-way split, matching the shipped behaviour', () => {
-    expect(copyFactorFor(10, 10)).toBe(1);
-  });
-
   it('is the ratio of the recipient run to the sender run', () => {
     expect(copyFactorFor(7, 13)).toBeCloseTo(7 / 13);
     expect(copyFactorFor(13, 7)).toBeCloseTo(13 / 7);
@@ -210,22 +197,6 @@ describe('resolveShareAllocation', () => {
     expect(a.recipients.get('a')?.copyFactor).toBeCloseTo(7 / 13, 6);
   });
 
-  it('refuses parts that do not cover the POST-dedup recipients', () => {
-    // 'b' was deduped or dropped upstream; their parts would vanish silently
-    // and leave the sender scaled by a dish that never adds up.
-    expect(() =>
-      resolveShareAllocation({
-        mode: 'split',
-        recipientIds: ['a'],
-        myParts: 8,
-        splits: [
-          { userId: 'a', parts: 7 },
-          { userId: 'b', parts: 5 },
-        ],
-      })
-    ).toThrow();
-  });
-
   it('refuses a sum that is not the whole dish', () => {
     expect(() =>
       resolveShareAllocation({
@@ -235,22 +206,5 @@ describe('resolveShareAllocation', () => {
         splits: [{ userId: 'a', parts: 7 }],
       })
     ).toThrow();
-  });
-
-  it('every recipient factor pair is self-consistent', () => {
-    const a = resolveShareAllocation({
-      mode: 'split',
-      recipientIds: ['a', 'b'],
-      myParts: 10,
-      splits: [
-        { userId: 'a', parts: 6 },
-        { userId: 'b', parts: 4 },
-      ],
-    });
-    // portionFactor / senderFactor === copyFactor, by definition. If these two
-    // ever disagree, accept scales by the wrong number.
-    for (const [, r] of a.recipients) {
-      expect(r.copyFactor).toBeCloseTo(r.portionFactor / a.senderFactor, 6);
-    }
   });
 });

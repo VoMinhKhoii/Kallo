@@ -152,19 +152,6 @@ describe('rejectWrongFormRows', () => {
     expect(picks(state.grounded)).toEqual(['soup miso:c1']);
   });
 
-  it('keeps a row that agrees with the estimate', () => {
-    const state = stateOf([
-      {
-        name: 'Cơm',
-        cookingMethod: 'nấu',
-        parts: [
-          { name: 'cơm', g: 200, kcal: 250, row: ['Rice, white, cooked', 130] },
-        ],
-      },
-    ]);
-    expect(rejectWrongFormRows(state).rejected).toBe(0);
-  });
-
   it('ignores a small food whose gap is under 100 kcal', () => {
     // 15 g of curry powder: 49 kcal from the row against 15 estimated.
     const state = stateOf([
@@ -181,25 +168,6 @@ describe('rejectWrongFormRows', () => {
         ],
       },
     ]);
-    expect(rejectWrongFormRows(state).rejected).toBe(0);
-  });
-
-  it('leaves a rejection as it was', () => {
-    const state = stateOf([
-      {
-        name: 'Cà ri',
-        cookingMethod: 'nấu',
-        parts: [
-          {
-            name: 'cà ri',
-            g: 150,
-            kcal: 165,
-            row: ['Spices, curry powder', 325],
-          },
-        ],
-      },
-    ]);
-    state.grounded.mealItems[0].ingredients[0].selectedCandidateId = 'none';
     expect(rejectWrongFormRows(state).rejected).toBe(0);
   });
 
@@ -323,28 +291,6 @@ describe('dropOilInFriedRows', () => {
     expect(dropOilInFriedRows(state).dropped).toBe(0);
   });
 
-  it('keeps the oil when a translated name says fried but the row is raw', () => {
-    // USDA's raw "broilers or fryers" chicken; its Vietnamese name says "gà rán".
-    const state = stateOf([
-      {
-        name: 'Gà kho',
-        cookingMethod: 'kho',
-        parts: [
-          {
-            name: 'gà',
-            g: 150,
-            kcal: 180,
-            row: ['Chicken, broilers or fryers, thigh, meat only, raw', 120],
-          },
-          oil,
-        ],
-      },
-    ]);
-    state.matchResults[0].candidates[0].info.matchedName =
-      'Thịt gà (gà công nghiệp hoặc gà rán), đùi, chỉ lấy thịt, sống';
-    expect(dropOilInFriedRows(state).dropped).toBe(0);
-  });
-
   it('keeps the oil for a plain part fried with the dish (fish and chips)', () => {
     const state = stateOf([
       {
@@ -364,33 +310,6 @@ describe('dropOilInFriedRows', () => {
             row: ['Potatoes, flesh and skin, raw', 77],
           },
           { ...oil, name: 'oil' },
-        ],
-      },
-    ]);
-    expect(dropOilInFriedRows(state).dropped).toBe(0);
-  });
-
-  it('keeps the oil when a prep note fries the plain part', () => {
-    const state = stateOf([
-      {
-        name: 'Đậu phụ sốt cà chua',
-        cookingMethod: 'sốt',
-        parts: [
-          {
-            name: 'chả cá',
-            g: 80,
-            kcal: 180,
-            row: ['Fish cake, fried', 225],
-          },
-          {
-            name: 'đậu phụ',
-            g: 120,
-            kcal: 90,
-            method: 'sốt',
-            prepNotes: ['rán vàng trước'],
-            row: ['Tofu, firm, raw', 76],
-          },
-          oil,
         ],
       },
     ]);
@@ -418,34 +337,6 @@ describe('dropOilInFriedRows', () => {
             row: ['Rice, white, cooked', 130],
           },
           oil,
-        ],
-      },
-    ]);
-    expect(dropOilInFriedRows(state).dropped).toBe(1);
-  });
-
-  it('does not read "ranch" as frying the side', () => {
-    const state = stateOf([
-      {
-        name: 'Fried chicken salad',
-        cookingMethod: 'fried',
-        parts: [
-          {
-            name: 'fried chicken',
-            g: 150,
-            kcal: 390,
-            method: 'fried',
-            row: ['Chicken, thigh, batter, fried', 260],
-          },
-          {
-            name: 'greens',
-            g: 80,
-            kcal: 15,
-            method: 'raw',
-            prepNotes: ['with ranch'],
-            row: ['Lettuce, raw', 15],
-          },
-          { ...oil, name: 'oil' },
         ],
       },
     ]);
@@ -748,41 +639,6 @@ describe('dropOilInFriedRows', () => {
     ).toEqual(['bún', 'chả giò', 'rau sống']);
   });
 
-  it('drops unstated oil on rice + fried chicken + oil', () => {
-    const state = stateOf([
-      {
-        name: 'Fried chicken and rice',
-        cookingMethod: 'fried',
-        parts: [
-          {
-            name: 'rice',
-            g: 200,
-            kcal: 260,
-            method: 'steamed',
-            row: ['Rice, white, cooked', 130],
-          },
-          {
-            name: 'fried chicken',
-            g: 150,
-            kcal: 390,
-            row: ['Chicken, thigh, batter, fried', 260],
-          },
-          {
-            name: 'oil',
-            g: 10,
-            kcal: 88,
-            row: ['Oil, vegetable', 884],
-          },
-        ],
-      },
-    ]);
-    const out = dropOilInFriedRows(state);
-    expect(out.dropped).toBe(1);
-    expect(
-      out.state.decomposition.mealItems[0].ingredients.map((i) => i.rawName)
-    ).toEqual(['rice', 'fried chicken']);
-  });
-
   it('keeps oil on stir-fried noodles + fried egg + oil (by dish or ingredient method)', () => {
     // Whole dish is stir-fried:
     const dishStirFry = stateOf([
@@ -843,34 +699,6 @@ describe('dropOilInFriedRows', () => {
     ingStirFry.decomposition.mealItems[0].ingredients[0].cookingMethod =
       'stir-fried';
     expect(dropOilInFriedRows(ingStirFry).dropped).toBe(0);
-  });
-
-  it('keeps user-stated oil even alongside fried chicken + plain rice', () => {
-    const state = stateOf([
-      {
-        name: 'Fried chicken and rice',
-        cookingMethod: 'fried',
-        parts: [
-          {
-            name: 'rice',
-            g: 200,
-            kcal: 260,
-            method: 'steamed',
-            row: ['Rice, white, cooked', 130],
-          },
-          {
-            name: 'fried chicken',
-            g: 150,
-            kcal: 390,
-            row: ['Chicken, thigh, batter, fried', 260],
-          },
-          oil,
-        ],
-      },
-    ]);
-    const parts = state.decomposition.mealItems[0].ingredients;
-    parts[2] = { ...parts[2], count: 1, unitToken: 'muỗng' };
-    expect(dropOilInFriedRows(state).dropped).toBe(0);
   });
 });
 

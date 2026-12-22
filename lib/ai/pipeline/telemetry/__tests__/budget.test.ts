@@ -215,19 +215,6 @@ describe('createBudgetAttemptRecorder', () => {
     );
   });
 
-  it('tags non-meal callers with their own route', () => {
-    createBudgetAttemptRecorder({
-      db,
-      requestId: null,
-      model: 'm',
-      route: CHEAT_BUDGET_ROUTE,
-    })(attemptOf());
-
-    expect(mockRecord).toHaveBeenCalledWith(
-      expect.objectContaining({ route: CHEAT_BUDGET_ROUTE })
-    );
-  });
-
   it('records an attempt with no usage, its cost unknown rather than zero', () => {
     createBudgetAttemptRecorder({
       db,

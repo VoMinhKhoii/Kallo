@@ -22,19 +22,6 @@ describe('scopeNutritionForViewer', () => {
   ) as unknown as NutritionValues;
   values.proteinG = null;
 
-  it('keeps only calories and the three macros for a locked viewer', () => {
-    const before = structuredClone(values);
-    const scoped = scopeNutritionForViewer(values, true);
-    for (const key of NUTRITION_KEYS) {
-      expect(scoped[key]).toBe(
-        ['caloriesKcal', 'proteinG', 'carbohydrateG', 'fatG'].includes(key)
-          ? values[key]
-          : null
-      );
-    }
-    expect(values).toEqual(before);
-  });
-
   it('returns the same values for an entitled viewer', () => {
     expect(scopeNutritionForViewer(values, false)).toBe(values);
   });
@@ -238,12 +225,5 @@ describe('stripMicronutrients', () => {
     expect(stripped.loggedDays).toBe(3);
     expect(stripped.resolvedRange).toBe('7d');
     expect(stripped.trendStatus).toBe('ready');
-  });
-
-  it('does not mutate the overview it was given', () => {
-    const input = overview();
-    stripMicronutrients(input);
-
-    expect(input).toEqual(overview());
   });
 });

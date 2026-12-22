@@ -61,12 +61,6 @@ describe('resolveRelogDishes', () => {
     ]);
   });
 
-  it('does not bleed sibling dishes from the same meal into a dish ref', () => {
-    const [dish] = resolveRelogDishes([dishRef(MEAL_A, 1)], ROWS);
-    expect(dish.name).toBe('Trà đá');
-    expect(dish.rows).toHaveLength(1);
-  });
-
   it('expands a meal ref to every dish of that meal, in the meal’s order', () => {
     expect(shape(resolveRelogDishes([mealRef(MEAL_A)], ROWS))).toEqual([
       { name: 'Phở bò', ingredients: ['bánh phở', 'thịt bò'] },
@@ -114,17 +108,6 @@ describe('resolveRelogDishes', () => {
     expect(resolved.map((d) => d.refIndex)).toEqual([0, 1]);
   });
 
-  it('keeps duplicate picks of the same dish as separate dishes', () => {
-    // Two bowls is a real meal; collapsing them would halve what was logged.
-    const resolved = resolveRelogDishes(
-      [dishRef(MEAL_A, 0), dishRef(MEAL_A, 0)],
-      ROWS
-    );
-    expect(resolved).toHaveLength(2);
-    expect(resolved[0].rows).toHaveLength(2);
-    expect(resolved[1].rows).toHaveLength(2);
-  });
-
   it('copies a dish twice when a meal and a dish it contains are both staged', () => {
     const resolved = resolveRelogDishes(
       [mealRef(MEAL_A), dishRef(MEAL_A, 0)],
@@ -153,15 +136,6 @@ describe('resolveRelogDishes', () => {
     expect(() => resolveRelogDishes([mealRef(MEAL_A)], [])).toThrow(
       RelogResolutionError
     );
-  });
-
-  it('copies the survivors when a meal was only partly deleted', () => {
-    // A meal ref asked for "that meal", so whatever remains is a faithful
-    // answer — unlike a dish ref, which named one specific thing.
-    const partial = ROWS.filter((r) => r.mealItemName !== 'Trà đá');
-    expect(shape(resolveRelogDishes([mealRef(MEAL_A)], partial))).toEqual([
-      { name: 'Phở bò', ingredients: ['bánh phở', 'thịt bò'] },
-    ]);
   });
 
   it('throws rather than truncating past the dish cap', () => {

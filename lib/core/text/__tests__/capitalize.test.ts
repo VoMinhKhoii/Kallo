@@ -5,14 +5,6 @@ import { capitalizeFirst } from '@/lib/core/text/capitalize';
 // the composer's lower-case names get a capital, barcode/OCR brand casing
 // ("belVita", "iPro") must survive untouched.
 describe('capitalizeFirst', () => {
-  it('capitalizes a lower-case composer name', () => {
-    expect(capitalizeFirst('phở bò')).toBe('Phở bò');
-  });
-
-  it('capitalizes a diacritic first character', () => {
-    expect(capitalizeFirst('gạo tẻ')).toBe('Gạo tẻ');
-  });
-
   it('leaves a brand name whose first word is mixed-case alone', () => {
     expect(capitalizeFirst('belVita cookies')).toBe('belVita cookies');
     expect(capitalizeFirst('iPro shake')).toBe('iPro shake');

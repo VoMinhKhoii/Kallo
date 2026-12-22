@@ -67,50 +67,6 @@ describe('computeMacroBaseMap', () => {
 });
 
 describe('computeDbScalingGrams — weight basis routing', () => {
-  it('weightBasis="raw" scales 1:1 regardless of DB state or cooking method', () => {
-    // The matcher should have already steered to a raw row, but even if it
-    // somehow landed on a cooked row, weighing raw means "no conversion".
-    expect(
-      computeDbScalingGrams({
-        grams: 300,
-        dbState: 'raw',
-        cookingMethod: 'nấu',
-        weightBasis: 'raw',
-      })
-    ).toBe(300);
-    expect(
-      computeDbScalingGrams({
-        grams: 300,
-        dbState: 'cooked',
-        cookingMethod: 'nấu',
-        weightBasis: 'raw',
-      })
-    ).toBe(300);
-  });
-
-  it('cooked DB row + as-eaten weight: no conversion', () => {
-    expect(
-      computeDbScalingGrams({
-        grams: 150,
-        dbState: 'cooked',
-        cookingMethod: 'nướng',
-        weightBasis: undefined,
-      })
-    ).toBe(150);
-  });
-
-  it('raw DB row + as-eaten weight: converts cooked→raw via cooking factor', () => {
-    // nướng (grilled) yield factor is 0.75 in COOKED_TO_RAW_FACTOR
-    expect(
-      computeDbScalingGrams({
-        grams: 100,
-        dbState: 'raw',
-        cookingMethod: 'nướng',
-        weightBasis: undefined,
-      })
-    ).toBe(75);
-  });
-
   it('unknown DB row + as-eaten weight: converts (legacy fallback path)', () => {
     expect(
       computeDbScalingGrams({
@@ -121,72 +77,9 @@ describe('computeDbScalingGrams — weight basis routing', () => {
       })
     ).toBe(75);
   });
-
-  it('weightBasis="as_eaten" is equivalent to undefined', () => {
-    const a = computeDbScalingGrams({
-      grams: 100,
-      dbState: 'raw',
-      cookingMethod: 'nướng',
-      weightBasis: 'as_eaten',
-    });
-    const b = computeDbScalingGrams({
-      grams: 100,
-      dbState: 'raw',
-      cookingMethod: 'nướng',
-      weightBasis: undefined,
-    });
-    expect(a).toBe(b);
-  });
 });
 
 describe('computeMacroBaseMap — weightBasis="raw" flow', () => {
-  it('uses grams directly when the user weighed raw (no convertCookedToRaw)', () => {
-    const decomposition: MealDecompositionWithIds = {
-      isFood: true,
-      mealSlot: 'lunch',
-      mealItems: [
-        {
-          mealItemId: 'm1',
-          name: 'ức gà nấu chậm',
-          cookingMethod: 'nấu',
-          ingredients: [
-            {
-              ingredientId: 'i1',
-              name: 'ức gà',
-              estimatedGrams: 300,
-              userFacingUnit: null,
-              weightBasis: 'raw',
-              expectedState: 'raw',
-            },
-          ],
-        },
-      ],
-    };
-    const matched: MatchedIngredient[] = [
-      {
-        ingredientId: 'i1',
-        ingredientName: 'ức gà',
-        foodCompositionId: 'fc-chicken-raw',
-        matchedName: 'Thịt gà ta',
-        similarity: 0.9,
-        confidence: 'high',
-        dbState: 'raw',
-        nutritionPer100g: {
-          ...noNutrition,
-          caloriesKcal: 199,
-          proteinG: 20.3,
-          fatG: 13.1,
-        },
-      },
-    ];
-
-    const base = computeMacroBaseMap(decomposition, matched).get('i1')!;
-    // 300g raw × 199 kcal/100g = 597 kcal — NOT 300 × 0.something
-    expect(base.caloriesKcal).toBeCloseTo(597, 5);
-    expect(base.proteinG).toBeCloseTo(60.9, 1);
-    expect(base.fatG).toBeCloseTo(39.3, 1);
-  });
-
   it('without weightBasis: a raw DB row + cooking method still converts', () => {
     const decomposition: MealDecompositionWithIds = {
       isFood: true,

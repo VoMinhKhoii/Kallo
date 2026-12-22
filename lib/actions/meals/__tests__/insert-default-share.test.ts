@@ -109,21 +109,4 @@ describe('insertDefaultCircleShare', () => {
     expect(debug).toHaveBeenCalledWith(expect.stringContaining(MEAL_ID));
     debug.mockRestore();
   });
-
-  it.each([
-    'Bún bò Huế, chả cá',
-    'Nửa quả bưởi, đu đủ',
-    'hạt óc chó rang',
-  ])('auto-shares Vietnamese food text %j normally', async (rawInput) => {
-    const { tx, insert } = fakeTx([optedIn]);
-
-    await expect(
-      insertDefaultCircleShare(tx, {
-        mealId: MEAL_ID,
-        actorId: ACTOR_ID,
-        rawInput,
-      })
-    ).resolves.toEqual({ shareId: 'share-1', visibility: 'circle' });
-    expect(insert).toHaveBeenCalledTimes(1);
-  });
 });

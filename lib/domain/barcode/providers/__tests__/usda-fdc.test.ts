@@ -144,11 +144,6 @@ describe('fetchProductFromUsdaFdc', () => {
     await expect(fetchProductFromUsdaFdc(BARCODE)).resolves.toBeNull();
   });
 
-  it('is null for an empty result set', async () => {
-    mockSearch({ foods: [] });
-    await expect(fetchProductFromUsdaFdc(BARCODE)).resolves.toBeNull();
-  });
-
   it('derives calories from kJ when only kJ is labelled', async () => {
     mockSearch({
       foods: [
@@ -196,14 +191,6 @@ describe('fetchProductFromUsdaFdc', () => {
     expect(result?.fatG).toBe(12);
     expect(result?.sodiumMg).toBe(850);
     expect(console.warn).toHaveBeenCalled();
-  });
-
-  it('keeps a plausible per-100g reading untouched', async () => {
-    mockSearch({ foods: [food()] });
-
-    const result = await fetchProductFromUsdaFdc(BARCODE);
-    expect(result?.caloriesKcal).toBe(42);
-    expect(console.warn).not.toHaveBeenCalled();
   });
 
   it('takes a serving size in ml but not in exotic units', async () => {

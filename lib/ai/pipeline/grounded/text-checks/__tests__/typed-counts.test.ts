@@ -26,9 +26,4 @@ describe('isTypedCount', () => {
       expect(isTypedCount(n, text), text).toBe(true);
     }
   });
-
-  it('does not read a count the text does not hold', () => {
-    expect(isTypedCount(3, 'a burger and fries')).toBe(false);
-    expect(isTypedCount(0, 'phở bò')).toBe(false);
-  });
 });

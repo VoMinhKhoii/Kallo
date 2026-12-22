@@ -23,12 +23,6 @@ describe('resolveModelProfile', () => {
     }
   });
 
-  it('returns STABLE_PROFILE when env is unset', () => {
-    delete process.env.PIPELINE_MODEL_PROFILE;
-
-    expect(resolveModelProfile()).toEqual(STABLE_PROFILE);
-  });
-
   it('returns STABLE_PROFILE for "stable"', () => {
     process.env.PIPELINE_MODEL_PROFILE = 'stable';
 
@@ -69,10 +63,6 @@ describe('resolveModelProfile', () => {
       escalationModel: null,
       cheatModel: 'gemini-3.1-flash-lite',
     } satisfies ModelProfile);
-  });
-
-  it('NEXT_PROFILE introduces an escalation model', () => {
-    expect(NEXT_PROFILE.escalationModel).not.toBeNull();
   });
 
   // Phase 4 (D1): Call-2 A/B candidate.

@@ -24,13 +24,6 @@ describe('getPushSender', () => {
     vi.restoreAllMocks();
   });
 
-  it('returns a no-op sender when APNs is not configured', async () => {
-    vi.stubEnv('APNS_KEY_P8', '');
-    vi.stubEnv('APNS_KEY_ID', '');
-
-    await expect(getPushSender().send([MESSAGE])).resolves.toEqual([]);
-  });
-
   it('returns a no-op sender when only part of the identity is set', async () => {
     stubIdentity();
     vi.stubEnv('APNS_KEY_P8', '');

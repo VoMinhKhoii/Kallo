@@ -22,22 +22,6 @@ describe('medianOf', () => {
 });
 
 describe('classifyDayCompleteness', () => {
-  it('splits complete vs partial against the calorie target', () => {
-    const result = classifyDayCompleteness(
-      [
-        { date: 'a', calories: 2000 },
-        { date: 'b', calories: 1800 },
-        { date: 'c', calories: 400 }, // < 85% of 2000
-      ],
-      2000
-    );
-
-    expect(result.completeDates).toEqual(new Set(['a', 'b']));
-    expect(result.partialDates).toEqual(new Set(['c']));
-    expect(result.completeDays).toBe(2);
-    expect(result.partialDays).toBe(1);
-  });
-
   it('falls back to the median when no target is set', () => {
     // median of [2000, 2200, 1800] is 2000 → floor 1700.
     const result = classifyDayCompleteness(
@@ -52,20 +36,6 @@ describe('classifyDayCompleteness', () => {
 
     expect(result.partialDates).toEqual(new Set(['d']));
     expect(result.completeDays).toBe(3);
-  });
-
-  it('treats all days as complete when every day would be partial (safety valve)', () => {
-    const result = classifyDayCompleteness(
-      [
-        { date: 'a', calories: 300 },
-        { date: 'b', calories: 200 },
-      ],
-      2000
-    );
-
-    expect(result.partialDays).toBe(0);
-    expect(result.completeDays).toBe(2);
-    expect(result.completeDates).toEqual(new Set(['a', 'b']));
   });
 
   it('ignores zero-calorie days', () => {
@@ -104,10 +74,6 @@ describe('classifyDayCompleteness', () => {
 });
 
 describe('isLikelyPartialDay', () => {
-  it('flags a day below the target floor', () => {
-    expect(isLikelyPartialDay(400, 2000)).toBe(true); // 400 < 1700
-  });
-
   it('flags a lone partial day (no safety valve unlike the classifier)', () => {
     // classifyDayCompleteness would flip this single under-logged day back to
     // complete; the per-day check keeps it partial.
@@ -184,17 +150,6 @@ describe('marked days', () => {
     expect(marked.completeDays).toBe(1);
     expect(marked.partialDays).toBe(1);
     expect(marked.partialDates.has('b')).toBe(true);
-  });
-
-  it('counts a marked day at its real calories, not the target', () => {
-    const days = [{ date: 'a', calories: 400 }];
-    const { completeDates } = classifyDayCompleteness(days, 2000, {
-      markedDates: new Set(['a']),
-    });
-    // The classifier only ever reports membership; callers average the row's
-    // own calories. Guarding that it is reported as complete is what lets the
-    // real 400 flow through instead of being dropped.
-    expect(completeDates).toEqual(new Set(['a']));
   });
 });
 

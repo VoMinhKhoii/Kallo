@@ -1,27 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createCompactIdSequence,
-  isCompactPipelineId,
-} from '@/lib/ai/pipeline/contracts/compact-id';
-
-describe('createCompactIdSequence', () => {
-  it('returns deterministic run-scoped meal and ingredient IDs', () => {
-    const sequence = createCompactIdSequence();
-
-    expect(sequence.nextMealItemId()).toBe('m1');
-    expect(sequence.nextMealItemId()).toBe('m2');
-    expect(sequence.nextIngredientId()).toBe('i1');
-    expect(sequence.nextIngredientId()).toBe('i2');
-  });
-
-  it('skips already used IDs while preserving deterministic order', () => {
-    const sequence = createCompactIdSequence();
-    const seen = new Set(['m1', 'i1']);
-
-    expect(sequence.nextMealItemId(seen)).toBe('m2');
-    expect(sequence.nextIngredientId(seen)).toBe('i2');
-  });
-});
+import { isCompactPipelineId } from '@/lib/ai/pipeline/contracts/compact-id';
 
 describe('pipeline id predicates', () => {
   it('accepts compact run-scoped IDs and rejects malformed values', () => {

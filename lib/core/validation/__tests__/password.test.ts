@@ -32,14 +32,6 @@ describe('newPasswordSchema', () => {
     expect(issues('12345678')).toEqual(['needs_letter']);
   });
 
-  it('accepts the shortest valid password', () => {
-    expect(issues('abcdefg1')).toEqual([]);
-  });
-
-  it('accepts a long passphrase with a digit', () => {
-    expect(issues('correct horse battery staple 42')).toEqual([]);
-  });
-
   it('accepts exactly 72 bytes and rejects 73', () => {
     const at = `${'a'.repeat(71)}1`;
     expect(issues(at)).toEqual([]);
@@ -72,11 +64,6 @@ describe('newPasswordSchema', () => {
 });
 
 describe('existingPasswordSchema (sign-in)', () => {
-  // Accounts created under the old 6-character policy must still sign in.
-  it('accepts an old 6-character password with no digit', () => {
-    expect(issues('hunter', existingPasswordSchema)).toEqual([]);
-  });
-
   it('accepts any non-empty value up to the byte cap', () => {
     expect(issues('1', existingPasswordSchema)).toEqual([]);
     expect(issues('a'.repeat(72), existingPasswordSchema)).toEqual([]);

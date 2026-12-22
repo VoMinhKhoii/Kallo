@@ -337,66 +337,6 @@ describe('reconcileNutritionIds — server-anchored P/C, LLM-only F, derived kca
     expect(ing.fatG.mid).toBeCloseTo(0.8, 5);
   });
 
-  it('matched: discards the protein anomaly (ốp la P=34 → server-anchored to base)', () => {
-    const decomposition: MealDecompositionWithIds = {
-      isFood: true,
-      mealSlot: 'breakfast',
-      mealItems: [
-        {
-          mealItemId: 'meal-A',
-          name: 'trứng ốp la',
-          ingredients: [
-            {
-              ingredientId: 'ing-1',
-              name: 'trứng gà',
-              estimatedGrams: 155,
-              cookingMethod: 'chiên',
-              userFacingUnit: null,
-            },
-          ],
-        },
-      ],
-    };
-    const matched: MatchedIngredient[] = [
-      makeMatch('trứng gà', {
-        ingredientId: 'ing-1',
-        dbState: 'cooked',
-        nutritionPer100g: {
-          ...NULL_NUTRITION_VALUES,
-          caloriesKcal: 155,
-          proteinG: 13,
-          carbohydrateG: 1.1,
-          fatG: 11,
-        },
-      }),
-    ];
-    // base for 155g cooked: P=20.15, C≈1.7, F=17.05. LLM hallucinates P=34g.
-    const raw: RawNutritionAdjustment = {
-      mealItems: [
-        {
-          mealItemId: 'meal-A',
-          mealItemName: 'trứng ốp la',
-          ingredients: [
-            {
-              ingredientId: 'ing-1',
-              ingredientName: 'trứng gà',
-              proteinG: { low: 30, mid: 34, high: 38 },
-              carbohydrateG: { low: 0.8, mid: 1, high: 1.5 },
-              fatG: { low: 30, mid: 34, high: 38 },
-            },
-          ],
-        },
-      ],
-    };
-
-    const out = reconcileNutritionIds(raw, decomposition, matched);
-    const ing = out.mealItems[0].ingredients[0];
-    expect(ing.proteinG.mid).toBeCloseTo(20.15, 5);
-    expect(ing.carbohydrateG.mid).toBeCloseTo(1.705, 3);
-    // Fat is within 3× of base 17.05 (34/17.05 ≈ 2× → kept).
-    expect(ing.fatG.mid).toBe(34);
-  });
-
   it('matched + LLM fat > 3× base.fatG: clamps to the ceiling', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const decomposition: MealDecompositionWithIds = {

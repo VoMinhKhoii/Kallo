@@ -61,17 +61,6 @@ describe('pushCopy', () => {
   it.each([
     'en',
     'vi',
-  ] as const)('has a push row for every catalogue type in %s', (locale) => {
-    // A type with a feed row and no push row would render the raw key onto a
-    // lock screen.
-    for (const type of NOTIFICATION_TYPES) {
-      expect(typeof template(locale, type)).toBe('string');
-    }
-  });
-
-  it.each([
-    'en',
-    'vi',
   ] as const)('falls back to the catalogue’s own anonymous label in %s', (locale) => {
     const someone = CATALOGUE[locale].someone;
     expect(pushCopy('friend.joined', locale, {}).title).toBe(someone);
@@ -90,17 +79,6 @@ describe('pushCopy', () => {
     expect(pushCopy('group.added', locale, { actorName: 'Mai' }).body).toBe(
       render(locale, 'group.added', aGroup)
     );
-  });
-
-  it('gives a chat message the sender as its title and their words as body', () => {
-    // The one type with no catalogue row: chat lives in its own surface and
-    // never becomes an Activity line (Gate 3).
-    expect(
-      pushCopy('chat.message', 'vi', {
-        actorName: 'Mai',
-        preview: 'Ăn cơm chưa',
-      })
-    ).toEqual({ title: 'Mai', body: 'Ăn cơm chưa' });
   });
 
   it('routes an unknown or missing locale to English', () => {

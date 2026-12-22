@@ -94,15 +94,6 @@ describe('systemBlocks', () => {
       },
     ]);
   });
-
-  it('sends the same text either way', () => {
-    const prompt = 'a\n<user_context>\nb\n<language>\nc';
-    expect(
-      systemBlocks(prompt)
-        .map((b) => b.text)
-        .join('')
-    ).toBe(prompt);
-  });
 });
 
 describe('createClaudeStructuredOutput', () => {

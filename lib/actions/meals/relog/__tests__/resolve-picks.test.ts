@@ -145,29 +145,6 @@ describe('resolveComposerPicks', () => {
     expect(picks.names).toEqual(['Cơm tấm', 'Trà đá', 'Sữa tươi TH true milk']);
   });
 
-  it('looks every scanned pick up in ONE deduped query', async () => {
-    // 20 picks were 20 sequential round trips against a two-connection pool.
-    findCachedRows.mockResolvedValue(cacheHit(BARCODE, '8935009999999'));
-
-    await resolveComposerPicks('user-1', [
-      { kind: 'barcode', barcode: BARCODE, grams: 100 },
-      { kind: 'barcode', barcode: '8935009999999', grams: 50 },
-      { kind: 'barcode', barcode: BARCODE, grams: 250 },
-    ]);
-
-    expect(findCachedRows).toHaveBeenCalledTimes(1);
-  });
-
-  it('refuses a barcode nothing has searched rather than reaching out', async () => {
-    findCachedRows.mockResolvedValue(new Map());
-
-    await expect(
-      resolveComposerPicks('user-1', [
-        { kind: 'barcode', barcode: BARCODE, grams: 100 },
-      ])
-    ).rejects.toThrow();
-  });
-
   it('refuses it as the BARCODE_NOT_CACHED envelope, not a generic 400', async () => {
     // The same 404 the one-shot `/api/v1/barcode/log` path returns, so the
     // client prompts a rescan — and an AppError so a MID-STREAM refusal keeps

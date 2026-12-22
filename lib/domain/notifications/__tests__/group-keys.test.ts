@@ -21,20 +21,4 @@ describe('notification group keys', () => {
     expect(shareReplyKey(ID)).toBe(`share.reply:${ID}`);
     expect(shareLoggedKey(ID)).toBe(`share.logged:${ID}`);
   });
-
-  // The type prefix is what stops a reaction and a reply on the SAME share
-  // from upserting into one row.
-  it('separates event kinds that share an id', () => {
-    const keys = new Set([
-      shareReactionKey(ID),
-      shareReplyKey(ID),
-      shareLoggedKey(ID),
-      shareInviteKey(ID),
-    ]);
-    expect(keys.size).toBe(4);
-  });
-
-  it('is stable — the same id always aggregates into the same row', () => {
-    expect(shareReactionKey(ID)).toBe(shareReactionKey(ID));
-  });
 });

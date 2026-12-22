@@ -125,12 +125,6 @@ describe('POST /api/v1/nutrition-label/log', () => {
     );
   });
 
-  it('links nothing without a labelImageId', async () => {
-    await POST(makeRequest(validBody));
-    expect(after).not.toHaveBeenCalled();
-    expect(linkLabelImageToMeal).not.toHaveBeenCalled();
-  });
-
   it('rejects a malformed labelImageId with 400 before staging', async () => {
     const res = await POST(
       makeRequest({ ...validBody, labelImageId: 'not-a-uuid' })

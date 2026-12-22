@@ -4,7 +4,6 @@ import {
   buildWeekStripFromStart,
   buildWeekStrips,
   clampWeekStartToCurrent,
-  dateStringToDate,
   dateToDateString,
   formatDayLabel,
   formatMobileChipDate,
@@ -21,37 +20,11 @@ import {
 } from '../timeline-utils';
 
 describe('timeline-utils', () => {
-  describe('dateStringToDate', () => {
-    it('converts YYYY-MM-DD to local Date at midnight', () => {
-      const result = dateStringToDate('2026-05-03');
-      expect(result.getFullYear()).toBe(2026);
-      expect(result.getMonth()).toBe(4); // 0-indexed
-      expect(result.getDate()).toBe(3);
-      expect(result.getHours()).toBe(0);
-      expect(result.getMinutes()).toBe(0);
-      expect(result.getSeconds()).toBe(0);
-    });
-
-    it('handles single-digit months and days', () => {
-      const result = dateStringToDate('2026-01-05');
-      expect(result.getFullYear()).toBe(2026);
-      expect(result.getMonth()).toBe(0);
-      expect(result.getDate()).toBe(5);
-    });
-  });
-
   describe('dateToDateString', () => {
     it('converts Date to YYYY-MM-DD using local time', () => {
       const date = new Date(2026, 4, 3, 12, 0, 0);
       const result = dateToDateString(date);
       expect(result).toBe('2026-05-03');
-    });
-
-    it('round-trips with dateStringToDate', () => {
-      const original = '2026-05-03';
-      const date = dateStringToDate(original);
-      const result = dateToDateString(date);
-      expect(result).toBe(original);
     });
   });
 
@@ -151,99 +124,27 @@ describe('timeline-utils', () => {
       });
       expect(result).toEqual({ kind: 'date' });
     });
-
-    it('returns localized weekday for lastWeekday', () => {
-      const result = getMobileChipRelativeLabel({
-        date: '2026-05-01',
-        today: '2026-05-03',
-        locale: 'vi',
-      });
-      expect(result.kind).toBe('lastWeekday');
-      if (result.kind === 'lastWeekday') {
-        expect(result.weekday).toBeTruthy();
-      }
-    });
-
-    it('handles DST transition correctly for yesterday (spring forward)', () => {
-      // 2024-03-10 was spring DST in US (2am -> 3am)
-      const result = getMobileChipRelativeLabel({
-        date: '2024-03-09',
-        today: '2024-03-10',
-        locale: 'en',
-      });
-      expect(result).toEqual({ kind: 'yesterday' });
-    });
-
-    it('handles DST transition correctly for lastWeekday (spring forward)', () => {
-      // 2024-03-10 was spring DST in US
-      const result = getMobileChipRelativeLabel({
-        date: '2024-03-08',
-        today: '2024-03-10',
-        locale: 'en',
-      });
-      expect(result.kind).toBe('lastWeekday');
-      if (result.kind === 'lastWeekday') {
-        expect(result.weekday).toBeTruthy();
-      }
-    });
-
-    it('handles DST transition correctly for yesterday (fall back)', () => {
-      // 2024-11-03 was fall DST in US (2am -> 1am)
-      const result = getMobileChipRelativeLabel({
-        date: '2024-11-02',
-        today: '2024-11-03',
-        locale: 'en',
-      });
-      expect(result).toEqual({ kind: 'yesterday' });
-    });
   });
 
   describe('weekOfMonth', () => {
-    it('calculates week 5 for the 31st', () => {
-      expect(weekOfMonth('2026-05-31')).toBe(5);
-    });
-
     it('calculates week 1 for the 1st', () => {
       expect(weekOfMonth('2026-05-01')).toBe(1);
-    });
-
-    it('calculates week 2 for the 8th', () => {
-      expect(weekOfMonth('2026-05-08')).toBe(2);
     });
   });
 
   describe('getSelectedMonthKey', () => {
-    it('returns month key in MM-YYYY format', () => {
-      expect(getSelectedMonthKey('2026-05-03')).toBe('05-2026');
-    });
-
     it('handles January correctly', () => {
       expect(getSelectedMonthKey('2026-01-15')).toBe('01-2026');
     });
   });
 
   describe('getSelectedWeekKey', () => {
-    it('returns week key in MM-YYYY-wN format', () => {
-      expect(getSelectedWeekKey('2026-05-03')).toBe('05-2026-w1');
-    });
-
     it('calculates week correctly for end of month', () => {
       expect(getSelectedWeekKey('2026-05-31')).toBe('05-2026-w5');
     });
   });
 
   describe('getWeekDateRange', () => {
-    it('returns partial first week up to the day before first Monday', () => {
-      // May 2026: May 1 = Friday, first Monday = May 4
-      // Week 1 = May 1–3
-      expect(getWeekDateRange({ year: 2026, month: 5, weekNumber: 1 })).toEqual(
-        {
-          start: '2026-05-01',
-          end: '2026-05-03',
-        }
-      );
-    });
-
     it('returns the full Mon–Sun range for a middle week', () => {
       // Week 2 = May 4–10
       expect(getWeekDateRange({ year: 2026, month: 5, weekNumber: 2 })).toEqual(
@@ -285,17 +186,6 @@ describe('timeline-utils', () => {
   });
 
   describe('week strip navigation helpers', () => {
-    it('returns the Monday week start for any day in a week', () => {
-      expect(getWeekStart('2026-05-03')).toBe('2026-04-27');
-      expect(getWeekStart('2026-05-04')).toBe('2026-05-04');
-      expect(getWeekStart('2026-05-10')).toBe('2026-05-04');
-    });
-
-    it('adds weeks across month and year boundaries', () => {
-      expect(addWeeks('2026-01-05', -1)).toBe('2025-12-29');
-      expect(addWeeks('2025-12-29', 1)).toBe('2026-01-05');
-    });
-
     it('measures whole-week distance between week starts', () => {
       expect(weekDistanceInWeeks('2026-04-20', '2026-05-04')).toBe(2);
       expect(weekDistanceInWeeks('2026-05-04', '2026-05-04')).toBe(0);

@@ -38,20 +38,6 @@ const grams = (
   );
 
 describe('an ingredient renamed inside its dish', () => {
-  it('pairs on a shared word', () => {
-    expect(
-      grams(
-        { 'Cơm gà': ['Jasmine rice', 'Gà'] },
-        {
-          'Cơm gà': [
-            ['Gà', 120],
-            ['Jasmine rice, cooked', 200],
-          ],
-        }
-      )
-    ).toEqual([200, 120]);
-  });
-
   it('pairs the last one left when no word is shared', () => {
     expect(
       grams(

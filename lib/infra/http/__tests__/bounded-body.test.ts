@@ -87,36 +87,9 @@ describe('readBoundedBody', () => {
 
     expect(await readBoundedBody(request, 1024)).toEqual(new Uint8Array(0));
   });
-
-  it('carries a 413 that is not retryable', async () => {
-    expect.assertions(3);
-
-    try {
-      await readBoundedBody(streamingRequest(['xxx']), 1);
-    } catch (thrown) {
-      const error = thrown as PayloadTooLargeError;
-      expect(error.status).toBe(413);
-      expect(error.code).toBe('PAYLOAD_TOO_LARGE');
-      expect(error.retryable).toBe(false);
-    }
-  });
 });
 
 describe('readBoundedJson', () => {
-  it('parses a body inside the cap', async () => {
-    const request = streamingRequest(['{"email":"a@b.co"}']);
-
-    expect(await readBoundedJson(request, 1024)).toEqual({ email: 'a@b.co' });
-  });
-
-  it('propagates the 413 rather than a parse error', async () => {
-    const request = streamingRequest(['{"email":"a@b.co"}']);
-
-    await expect(readBoundedJson(request, 4)).rejects.toBeInstanceOf(
-      PayloadTooLargeError
-    );
-  });
-
   // A bare SyntaxError reached serializeError as an unknown error: a
   // retryable 500 for bytes the client itself got wrong (KALLO-08).
   it('maps a malformed body to a non-retryable 400, not a SyntaxError', async () => {

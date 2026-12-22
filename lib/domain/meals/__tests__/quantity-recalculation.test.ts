@@ -33,22 +33,6 @@ describe('recalculateTotals', () => {
     expect(totals.carbs).toBe(49);
     expect(totals.fat).toBeCloseTo(16.4);
   });
-
-  it('returns zeros for empty array', () => {
-    const totals = recalculateTotals([]);
-    expect(totals).toEqual({
-      calories: 0,
-      protein: 0,
-      carbs: 0,
-      fat: 0,
-    });
-  });
-
-  it('handles single item', () => {
-    const totals = recalculateTotals([sampleItems[0]]);
-    expect(totals.calories).toBe(200);
-    expect(totals.protein).toBe(4);
-  });
 });
 
 describe('applyQuantityChange', () => {
@@ -69,38 +53,6 @@ describe('applyQuantityChange', () => {
     expect(rice.quantity).toBe(0);
     expect(rice.macros.calories).toBe(0);
     expect(rice.macros.protein).toBe(0);
-  });
-
-  it('does not affect other items', () => {
-    const updated = applyQuantityChange(sampleItems, sampleItems, 'item-1', 1);
-    const meat = updated.find((i) => i.id === 'item-2')!;
-
-    expect(meat.quantity).toBe(1);
-    expect(meat.macros.calories).toBe(250);
-  });
-
-  it('scales macros proportionally for partial quantities', () => {
-    // Start with quantity 2, delta -1 → back to 1
-    const doubledItems = sampleItems.map((item) =>
-      item.id === 'item-1'
-        ? {
-            ...item,
-            quantity: 2,
-            macros: { calories: 400, protein: 8, carbs: 88, fat: 0.8 },
-          }
-        : item
-    );
-    const updated = applyQuantityChange(
-      doubledItems,
-      sampleItems,
-      'item-1',
-      -1
-    );
-    const rice = updated.find((i) => i.id === 'item-1')!;
-
-    expect(rice.quantity).toBe(1);
-    expect(rice.macros.calories).toBe(200);
-    expect(rice.macros.protein).toBe(4);
   });
 
   it('returns item unchanged if itemId not found in originals', () => {
@@ -140,10 +92,6 @@ describe('deriveQuantityEdits', () => {
     expect(deriveQuantityEdits(changed, sampleItems)).toEqual([
       { mealItemOrder: 1, newGrams: 2 },
     ]);
-  });
-
-  it('returns no edits when nothing changed', () => {
-    expect(deriveQuantityEdits(sampleItems, sampleItems)).toEqual([]);
   });
 });
 

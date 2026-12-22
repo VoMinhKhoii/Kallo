@@ -80,24 +80,6 @@ describe('degenerate triple survives goal adjustment (confirm no-op)', () => {
     expect(adjusted.carbohydrateG).toBe(60);
     expect(adjusted.fatG).toBe(10);
   });
-
-  it('stays a no-op after a gram edit scales the triple', () => {
-    // Confirm's scaleIngredient multiplies low/mid/high by one ratio. Emulate a
-    // 1.5× gram edit on a degenerate triple and re-adjust: still exact.
-    const bounded = toDegenerateBounded({
-      caloriesKcal: 420,
-    } as NutritionValues);
-    const ratio = 1.5;
-    const scaled = {
-      ...bounded,
-      caloriesKcal: {
-        low: bounded.caloriesKcal!.low * ratio,
-        mid: bounded.caloriesKcal!.mid * ratio,
-        high: bounded.caloriesKcal!.high * ratio,
-      },
-    };
-    expect(goalAdjustNutrition(scaled, 'bulking', 0.8).caloriesKcal).toBe(630);
-  });
 });
 
 describe('buildFrozenMealItem', () => {

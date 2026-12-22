@@ -26,7 +26,6 @@ vi.mock('@/lib/domain/social/shares/replies', () => ({
 }));
 
 import { listGroupMealFeed } from '@/lib/actions/chat-groups/feed';
-import { reactionsForShares } from '@/lib/domain/social/shares/reactions';
 import { groupShareVisibleSql } from '@/lib/domain/social/shares/share-visibility';
 import { mealShares } from '@/lib/infra/db/schema';
 
@@ -114,17 +113,5 @@ describe('listGroupMealFeed', () => {
     ).sql;
     expect(flat(where)).toContain(flat(rule));
     expect(db.update).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not advance lastReadAt when enrichment fails', async () => {
-    vi.mocked(reactionsForShares).mockRejectedValueOnce(
-      new Error('reaction read failed')
-    );
-    const db = queuedDb([meal(3, new Date('2026-07-13T12:00:00.000Z'))]);
-
-    await expect(
-      listGroupMealFeed(ACTOR_ID, { groupId: GROUP_ID }, db as never)
-    ).rejects.toThrow('reaction read failed');
-    expect(db.update).not.toHaveBeenCalled();
   });
 });

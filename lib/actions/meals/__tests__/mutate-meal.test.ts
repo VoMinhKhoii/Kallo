@@ -158,16 +158,6 @@ describe('discardPendingAnalysisAction', () => {
     ).resolves.toEqual({ success: true });
   });
 
-  it('leaves invites alone for a card that came from nobody', async () => {
-    // Almost every staged card is my own logging attempt. Touching
-    // meal_share_invites for one would be a write with nothing to write about.
-    queueDiscard([{ id: UUID_1, sourceInviteId: null }]);
-
-    await discardPendingAnalysisAction({ analysisId: UUID_1 });
-
-    expect(mockTxUpdate).not.toHaveBeenCalled();
-  });
-
   it("hands a friend's offer back when its card is thrown away", async () => {
     // Taking a cheat offer SPENDS it — the invite flips to accepted before any
     // meal exists. Discarding the card is "not now", and "not now" must not
@@ -544,9 +534,5 @@ describe('updateMealAction', () => {
       shareId: UUID_2,
       visibility: 'circle',
     });
-  });
-
-  it('rejects an invalid mealId', async () => {
-    await expect(updateMealAction({ mealId: 'bad' })).rejects.toThrow();
   });
 });

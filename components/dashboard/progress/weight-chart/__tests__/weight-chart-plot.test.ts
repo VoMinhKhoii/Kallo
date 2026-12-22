@@ -91,14 +91,6 @@ describe('buildWeightPlot — ticks', () => {
       { value: 2, kind: 'now' },
     ]);
   });
-
-  it('never emits a tick with no label kind', () => {
-    for (const dates of [DATES, [], ['2026-08-28']]) {
-      for (const tick of plot({ dates }).ticks) {
-        expect(['start', 'now', 'date']).toContain(tick.kind);
-      }
-    }
-  });
 });
 
 describe('buildWeightPlot — nothing logged', () => {

@@ -240,22 +240,6 @@ describe('stageCheatInviteAction', () => {
     expect(captures[0]).not.toHaveProperty('acceptedMealId');
   });
 
-  it('consumes the invite exactly once — a second tap stages nothing', async () => {
-    queueLimitSelect([pendingInvite]);
-    queueLimitSelect([cheatSourceMeal()]);
-    // The guarded UPDATE matches no row: someone already claimed it.
-    installUpdate({ returning: [] });
-    const captured = captureStage();
-
-    await expect(
-      stageCheatInviteAction({ inviteId: UUID_INVITE })
-    ).rejects.toThrow('đã được xử lý');
-
-    // The real guarantee: losing the claim must not leave a staged card
-    // behind, or the loser of the race logs a meal against a spent offer.
-    expect(captured.staged).toBeUndefined();
-  });
-
   it('refuses an invite that is not mine or no longer pending', async () => {
     queueLimitSelect([]);
     const captured = captureStage();

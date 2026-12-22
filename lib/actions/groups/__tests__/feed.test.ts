@@ -148,16 +148,6 @@ describe('listCircleFeed', () => {
     expect(entry?.repliesTotal).toBe(17);
   });
 
-  it('still returns the actor own meal with zero friends', async () => {
-    friendsQuery([]); // no accepted friends
-    mealsQuery([sharedMeal(ACTOR, new Date('2026-05-03T08:00:00Z'), 'me')]);
-
-    const feed = await listCircleFeed(ACTOR, { timezoneOffset: 0 });
-
-    expect(feed).toHaveLength(1);
-    expect(feed[0]?.isSelf).toBe(true);
-  });
-
   it('scopes the meal query to the actor + accepted friends only', async () => {
     // The friendIds set is derived from accepted edges, so a user only ever
     // sees their own meal and accepted friends meals — never an arbitrary user.

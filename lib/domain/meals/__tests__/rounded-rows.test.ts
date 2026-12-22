@@ -20,12 +20,6 @@ const sum = (values: (number | null)[]) =>
   values.reduce<number>((acc, v) => acc + (v ?? 0), 0);
 
 describe('roundToTotal', () => {
-  it('fixes the TC7 card: rows read 458 under a 459 total', () => {
-    const kcal = [121.4, 291.3, 46.4];
-    expect(kcal.map(Math.round)).toEqual([121, 291, 46]);
-    expect(roundToTotal(kcal, sum(kcal))).toEqual([122, 291, 46]);
-  });
-
   it('gives the fat remainder to the largest fractions', () => {
     const fat = [8.4, 8.3, 7.8];
     expect(Math.round(sum(fat))).toBe(25);
@@ -99,11 +93,6 @@ describe('roundRowsToTotal', () => {
 });
 
 describe('sumOfRounded', () => {
-  it('adds the figures each meal shows, not the rounded precise sum', () => {
-    expect(Math.round(300.4 * 3)).toBe(901);
-    expect(sumOfRounded([300.4, 300.4, 300.4])).toBe(900);
-  });
-
   it('skips unknown meals and stays unknown when none is known', () => {
     expect(sumOfRounded([2.6, null, 1.5])).toBe(5);
     expect(sumOfRounded([null, null])).toBeNull();

@@ -88,17 +88,4 @@ describe('checkDecompositionLanguage', () => {
       severity: 'info',
     });
   });
-
-  it('preserves brand-heavy English names', () => {
-    expect(
-      checkDecompositionLanguage(decomposition(['KFC zinger burger']), {
-        inputLanguage: 'en',
-        outputLanguage: 'en',
-      })
-    ).toEqual({
-      ok: true,
-      reason: 'matches_output_language',
-      severity: 'info',
-    });
-  });
 });

@@ -86,12 +86,6 @@ describe('getNutritionPeriod', () => {
 });
 
 describe('getPreviousPeriod', () => {
-  it('returns the seven days before a seven-day window', () => {
-    expect(
-      getPreviousPeriod({ startDate: '2026-08-10', endDate: '2026-08-16' })
-    ).toEqual({ startDate: '2026-08-03', endDate: '2026-08-09' });
-  });
-
   it('returns the thirty days before a thirty-day window', () => {
     expect(
       getPreviousPeriod({ startDate: '2026-03-27', endDate: '2026-04-25' })

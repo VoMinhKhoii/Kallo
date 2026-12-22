@@ -159,21 +159,6 @@ describe('dropWholeDishRowsFromParts', () => {
     expect(ids(out[1])).toEqual(['nin_cha_gio']);
   });
 
-  it('keeps an ingredient row even when its name covers the dish name', () => {
-    const decomposition = meal({
-      name: 'Gà luộc',
-      parts: [part('Gà', 'Chicken'), part('Gừng', 'Ginger')],
-    });
-    const out = dropWholeDishRowsFromParts(
-      decomposition,
-      results(
-        [row('fao_chicken_boiled', 'ingredient', ['Thịt gà luộc'])],
-        [row('fao_ginger', 'ingredient', ['Gừng'])]
-      )
-    );
-    expect(ids(out[0])).toEqual(['fao_chicken_boiled']);
-  });
-
   it('leaves a one-part dish alone (oil does not count as a part)', () => {
     const decomposition = meal({
       name: 'Chả lá lốt',

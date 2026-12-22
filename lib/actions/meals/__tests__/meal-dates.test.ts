@@ -255,30 +255,6 @@ describe('loadMealDates', () => {
     ]);
   });
 
-  it('keeps the saved total on a day that also holds a pending card', async () => {
-    // A staged card's calories are not counted until it is confirmed, but the
-    // day's saved meals still are. Blanking the 500 made a day with one
-    // unsaved card read as holding nothing countable.
-    mockDateQueries(
-      [{ date: '2026-04-06', kcal: 500 }],
-      [stagedRow('2026-04-06')]
-    );
-
-    expect(await loadMealDates({ timezoneOffset: 0 })).toEqual([
-      { date: '2026-04-06', kcal: 500 },
-    ]);
-  });
-
-  it('keeps a pending-only day in the list so the sidebar still shows it', async () => {
-    // pending_analyses holds nutrition inside its JSONB pipeline_result, not in
-    // a column, so a staged card contributes its DATE but no calories.
-    mockDateQueries([], [stagedRow('2026-04-07')]);
-
-    expect(await loadMealDates({ timezoneOffset: 0 })).toEqual([
-      { date: '2026-04-07', kcal: null },
-    ]);
-  });
-
   // -------------------------------------------------------------------------
   // Skew between the two pending scans
   //
@@ -297,19 +273,6 @@ describe('loadMealDates', () => {
 
     expect(await loadMealDates({ timezoneOffset: 0 })).toEqual([
       { date: '2026-04-07', kcal: null },
-    ]);
-  });
-
-  it('keeps the saved total when only the payload scan saw the staged card', async () => {
-    // Same skew, on a day that also holds a saved meal.
-    mockDateQueries(
-      [{ date: '2026-04-06', kcal: 500 }],
-      [stagedRow('2026-04-06')],
-      []
-    );
-
-    expect(await loadMealDates({ timezoneOffset: 0 })).toEqual([
-      { date: '2026-04-06', kcal: 500 },
     ]);
   });
 

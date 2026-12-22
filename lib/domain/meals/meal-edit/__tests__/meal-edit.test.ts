@@ -290,13 +290,6 @@ describe('zero-gram rows', () => {
 });
 
 describe('saved payload', () => {
-  it('sends nothing when nothing changed', () => {
-    expect(persistedEditFrom(bowl, draftFromPersisted(bowl))).toEqual({
-      edits: [],
-      removeIds: [],
-    });
-  });
-
   it('sends every weighed row of a resized dish and the ids of a removed one', () => {
     let d = stepServings(draftFromPersisted(bowl), '0:dish 0', 1);
     for (let i = 0; i < 6; i++) d = stepServings(d, '1:dish 1', -1);

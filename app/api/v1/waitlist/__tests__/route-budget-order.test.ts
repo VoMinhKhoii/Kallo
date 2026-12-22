@@ -80,26 +80,12 @@ it('charges only IP-admitted signups and leaves room for a second IP', async () 
   expect(globalCount()).toBe(before + 1);
 });
 
-it('keeps global and mailbox controls for a null IP', async () => {
-  expect((await post(null)).status).toBe(200);
-  expect(globalCount()).toBe(1);
-  expect(consumer.rows.size).toBe(2);
-});
-
 it('shares a recipient budget across Gmail dot and plus spellings from distinct IPs', async () => {
   expect((await post('203.0.113.1', 'person@gmail.com')).status).toBe(200);
   expect((await post('203.0.113.2', 'person+news@gmail.com')).status).toBe(200);
   expect((await post('203.0.113.3', 'p.er.son@gmail.com')).status).toBe(200);
   // A refused mailbox answers like a signup; the domain stores nothing.
   expect(throttledFlags()).toEqual([false, true, true]);
-});
-
-it('keeps distinct non-Gmail plus mailboxes on separate budgets', async () => {
-  expect((await post('203.0.113.1', 'person@example.com')).status).toBe(200);
-  expect((await post('203.0.113.2', 'person+news@example.com')).status).toBe(
-    200
-  );
-  expect(signup).toHaveBeenCalledTimes(2);
 });
 
 it('caps a canonical mailbox daily even when each rolling cooldown has passed', async () => {

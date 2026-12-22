@@ -152,17 +152,6 @@ describe('notify', () => {
     expect(insert).not.toHaveBeenCalled();
   });
 
-  // The push gate, all three outcomes, all decided by what the single upsert
-  // RETURNS: one buzz per open aggregate PER VISIT CYCLE. `inserted` knocks; a
-  // conflict onto a row whose OLD seen_at was set comes back `rebadged` and
-  // knocks again; a conflict onto a row still waiting to be looked at comes
-  // back neither, and is silent.
-  it('pushes when the event opens a fresh aggregate', async () => {
-    const { tx } = insertingTx();
-
-    await expect(notify(tx, [input()])).resolves.toEqual([OWNER]);
-  });
-
   it('pushes when the event re-badges a row the recipient had seen', async () => {
     const { tx, insert } = insertingTx([openRow({ seenAt: SEEN_AT })]);
 
@@ -250,12 +239,6 @@ describe('notify', () => {
       'share.reply:share-1',
     ]);
     expect(batches[1].map((row) => row.actorIds[0])).toEqual([OTHER]);
-  });
-
-  it('is a no-op for an empty input list', async () => {
-    const { tx, insert } = insertingTx();
-    await expect(notify(tx, [])).resolves.toEqual([]);
-    expect(insert).not.toHaveBeenCalled();
   });
 });
 

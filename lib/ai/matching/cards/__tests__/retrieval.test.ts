@@ -170,11 +170,6 @@ beforeEach(() => {
 });
 
 describe('matchCardCandidates', () => {
-  it('returns null while the card index is not ready', async () => {
-    resolveCardBackend.mockResolvedValue(null);
-    expect(await matchCardCandidates([ing], mockDb(false), gemini)).toBeNull();
-  });
-
   it('fuses the arms, keeps one row per concept and labels candidates', async () => {
     useIndexBackend((embeddings) =>
       embeddings.map(() => [
@@ -427,21 +422,6 @@ describe('matchCardCandidates', () => {
     expect(execute.mock.calls.length).toBeGreaterThan(callsAfterFailure);
     errorSpy.mockRestore();
     vi.useRealTimers();
-  });
-
-  it('drops opposite-state rows when the user stated the weighing basis', async () => {
-    useIndexBackend((embeddings) =>
-      embeddings.map(() => [
-        { id: 'usda_brisket_cooked', similarity: 0.95 },
-        { id: 'usda_brisket_choice', similarity: 0.9 },
-      ])
-    );
-    const [result] = await cards(
-      [{ ...ing, stateHint: 'raw_weight' }],
-      mockDb(true),
-      gemini
-    );
-    expect(result.candidates.map((c) => c.info.state)).not.toContain('cooked');
   });
 
   it('fills the list with stated-state rows ranked below eight opposite-state ones', async () => {

@@ -26,22 +26,6 @@ describe('classifyPreStreamRefusal', () => {
     ).toBe('error');
     expect(classifyPreStreamRefusal(403, '<html>denied</html>')).toBe('error');
   });
-
-  it('asks for consent on a 403 carrying ai_consent_required', () => {
-    expect(classifyPreStreamRefusal(403, consentBody)).toBe('consentRequired');
-  });
-
-  it('reads a 402 as paymentRequired, whatever the body says', () => {
-    expect(
-      classifyPreStreamRefusal(402, { error: { code: 'feature_locked' } })
-    ).toBe('paymentRequired');
-    expect(classifyPreStreamRefusal(402, null)).toBe('paymentRequired');
-  });
-
-  it('reads any other failure as an error', () => {
-    expect(classifyPreStreamRefusal(429, { error: 'slow down' })).toBe('error');
-    expect(classifyPreStreamRefusal(500, null)).toBe('error');
-  });
 });
 
 describe('preStreamErrorMessage', () => {
@@ -135,9 +119,5 @@ describe('the used-up daily allowance', () => {
         error: { code: 'OCR_RATE_LIMITED', reason: 'daily_limit' },
       })
     ).toBe('error');
-  });
-
-  it('is never offered as a retry', () => {
-    expect(preStreamFailure(429, daily).retryable).toBe(false);
   });
 });

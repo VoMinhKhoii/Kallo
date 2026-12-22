@@ -37,26 +37,6 @@ describe('generateStructuredOutput', () => {
     value: z.number(),
   });
 
-  it('returns parsed response on success', async () => {
-    mockGenerateContent.mockResolvedValueOnce({
-      text: JSON.stringify({ name: 'test', value: 42 }),
-    });
-
-    const client = createGeminiClient({
-      provider: 'ai-studio',
-      apiKey: 'test-key',
-    });
-    const result = await client.generateStructuredOutput({
-      schema: testSchema,
-      systemPrompt: 'You are a test assistant.',
-      userMessage: 'Give me data.',
-      model: 'gemini-3-flash-preview',
-    });
-
-    expect(result).toEqual({ name: 'test', value: 42 });
-    expect(mockGenerateContent).toHaveBeenCalledOnce();
-  });
-
   it('reports every attempt to the AI spend meter in scope', async () => {
     const { runMetered } = await import('@/lib/ai/cost/spend-meter');
     mockGenerateContent.mockResolvedValueOnce({

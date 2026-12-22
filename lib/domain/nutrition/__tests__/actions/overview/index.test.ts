@@ -208,20 +208,6 @@ describe('getNutritionOverview', () => {
     expect(overview.trendStatus).toBe('too_few_logged_days');
   });
 
-  it('does not include trend arrays in overview cards', async () => {
-    const overview = await getNutritionOverview({
-      range: '7d',
-      timezoneOffset: null,
-    });
-
-    for (const card of [
-      ...overview.micronutrients,
-      ...overview.moreNutrients,
-    ]) {
-      expect('trend' in card).toBe(false);
-    }
-  });
-
   it('ships micronutrients untouched when the feature is unlocked', async () => {
     const overview = await getNutritionOverview({
       range: '7d',

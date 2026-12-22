@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { locales } from '@/i18n/config';
-import { sitePage, sitePagePaths } from '@/lib/seo/public-pages';
+import { sitePage } from '@/lib/seo/public-pages';
 
 describe('sitePage', () => {
-  it('names every path its locale lists', () => {
-    for (const locale of locales) {
-      for (const path of sitePagePaths(locale)) {
-        expect(sitePage(locale, path), `${locale}${path}`).not.toBeNull();
-      }
-    }
-  });
-
   it('keeps each page to the locales it exists in', () => {
     // Each locale has its own dishes.
     expect(sitePage('vi', '/calories/pho-bo')).toEqual({

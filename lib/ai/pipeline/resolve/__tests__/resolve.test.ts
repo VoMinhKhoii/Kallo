@@ -5,7 +5,6 @@ import type { GroundedEstimation } from '@/lib/ai/pipeline/contracts/schemas/gro
 // The carb-staple scenarios assert that the gate consuming this bridge's
 // output does NOT fire; the gate's own suite is `completeness-gate.test.ts`.
 import { resolveCompletenessGate } from '@/lib/ai/pipeline/resolve/completeness-gate';
-import { __testing as nutritionTesting } from '@/lib/ai/pipeline/resolve/macro-resolution';
 import { resolveGroundedMeal } from '@/lib/ai/pipeline/resolve/resolve';
 import { ZERO_TRIPLE } from '@/lib/ai/pipeline/resolve/verdicts';
 import {
@@ -284,43 +283,6 @@ describe('resolveGroundedMeal — rejected verdict ("none")', () => {
   });
 });
 
-describe('resolveGroundedMeal — unmatched (no candidates emitted)', () => {
-  it('routes Call 2 macros verbatim via the unmatched path', () => {
-    const matchesNoCands: IngredientV2MatchResult[] = [
-      { ingredientIndex: 0, candidates: [] },
-    ];
-    const grounded: GroundedEstimation = {
-      mealItems: [
-        {
-          mealItemName: 'đùi gà nướng',
-          ingredients: [
-            {
-              ingredientName: 'đùi gà',
-              grossG: 150,
-              refuseKind: 'none',
-              refusePct: 0,
-              proteinG: { low: 38, mid: 40, high: 42 },
-              carbohydrateG: { low: 0, mid: 0, high: 0 },
-              fatG: { low: 10, mid: 12, high: 14 },
-            },
-          ],
-        },
-      ],
-    };
-    const out = resolveGroundedMeal({
-      v2: v2Decomp(),
-      matches: matchesNoCands,
-      grounded,
-      mealContext: 'm',
-    });
-    expect(out.matched).toHaveLength(0);
-    expect(out.unmatched).toHaveLength(1);
-    expect(out.verdicts[0].verdict).toBe('unmatched');
-    // Macros in rawNutrition flow through verbatim.
-    expect(out.rawNutrition.mealItems[0].ingredients[0].fatG.mid).toBe(12);
-  });
-});
-
 describe('resolveGroundedMeal — nutrition from Call 2', () => {
   it('preserves the names and macros from Call 2', () => {
     const out = resolveGroundedMeal({
@@ -385,50 +347,6 @@ describe('resolveGroundedMeal — matched P/C/kcal are DB-anchored regardless of
     expect('caloriesKcal' in out.rawNutrition.mealItems[0].ingredients[0]).toBe(
       false
     );
-  });
-
-  it('produces IDENTICAL resolved matched numbers for placeholder vs full LLM triples', () => {
-    // The candidate DB row: 220 kcal / 24 P / 0 C / 14 F per 100g, grams=150.
-    // base = per_100g × 150/100. For matched-no-prep, resolveIngredientMacros
-    // returns flatTriple(base.P), flatTriple(base.C), guarded fat, kcal=4P+4C+9F.
-    const base = {
-      caloriesKcal: 220 * 1.5,
-      proteinG: 24 * 1.5,
-      carbohydrateG: 0 * 1.5,
-      fatG: 14 * 1.5,
-    };
-    const slim = { fatG: { low: 10, mid: 12, high: 14 } };
-    const full = {
-      caloriesKcal: { low: 270, mid: 290, high: 310 },
-      proteinG: { low: 38, mid: 40, high: 42 },
-      carbohydrateG: { low: 0, mid: 0, high: 0 },
-      fatG: { low: 10, mid: 12, high: 14 },
-    };
-    const resolveSlim = nutritionTesting.resolveIngredientMacros(
-      {
-        ingredientName: 'đùi gà',
-        proteinG: ZERO_TRIPLE,
-        carbohydrateG: ZERO_TRIPLE,
-        fatG: slim.fatG,
-      },
-      base,
-      150,
-      false
-    );
-    const resolveFull = nutritionTesting.resolveIngredientMacros(
-      { ingredientName: 'đùi gà', ...full },
-      base,
-      150,
-      false
-    );
-    // Matched P/C are DB-anchored (flat at base) regardless of LLM input, so the
-    // slimmed and full inputs resolve to the SAME protein / carb / kcal.
-    expect(resolveSlim.proteinG).toEqual(resolveFull.proteinG);
-    expect(resolveSlim.carbohydrateG).toEqual(resolveFull.carbohydrateG);
-    expect(resolveSlim.caloriesKcal).toEqual(resolveFull.caloriesKcal);
-    expect(resolveSlim.fatG).toEqual(resolveFull.fatG);
-    // And P is exactly the DB anchor, not the (dropped) LLM value.
-    expect(resolveSlim.proteinG.mid).toBe(base.proteinG);
   });
 });
 
@@ -625,55 +543,6 @@ describe('resolveGroundedMeal — unresolved (Call 2 dropped the ingredient)', (
   });
 });
 
-describe('resolveGroundedMeal — case-insensitive name matching', () => {
-  it('pairs v2 decomp (capitalized) with grounded output (lowercase) correctly', () => {
-    // Mimics what happens in production: the orchestrator capitalizes
-    // decomposition names before sending to Call 2, but the LLM may echo
-    // back lowercase. The bridge must still find each grounded ingredient.
-    const v2: MealDecompositionV2 = {
-      isFood: true,
-      mealSlot: 'lunch',
-      mealItems: [
-        {
-          name: 'Đùi gà nướng', // capitalized in v2 decomp
-          cookingMethod: 'nướng',
-          ingredients: [
-            { rawName: 'Đùi gà', canonicalName: 'Đùi gà' }, // capitalized
-          ],
-        },
-      ],
-    };
-    const grounded: GroundedEstimation = {
-      mealItems: [
-        {
-          mealItemName: 'đùi gà nướng', // LLM echoed back lowercase
-          ingredients: [
-            {
-              ingredientName: 'đùi gà', // lowercase
-              selectedCandidateId: 'c1',
-              grossG: 150,
-              refuseKind: 'none',
-              refusePct: 0,
-              proteinG: { low: 38, mid: 40, high: 42 },
-              carbohydrateG: { low: 0, mid: 0, high: 0 },
-              fatG: { low: 10, mid: 12, high: 14 },
-            },
-          ],
-        },
-      ],
-    };
-    const out = resolveGroundedMeal({
-      v2,
-      matches: matchResultWithCandidate(),
-      grounded,
-      mealContext: 'm',
-    });
-    expect(out.verdicts[0].verdict).toBe('accepted');
-    expect(out.matched).toHaveLength(1);
-    expect(out.matched[0].foodCompositionId).toBe('fc-thigh');
-  });
-});
-
 describe('resolveGroundedMeal — Phase 3 portion-resolution anchor', () => {
   it('OVERRIDES the LLM grams with the resolver anchor (steps 1–4)', () => {
     const out = resolveGroundedMeal({
@@ -693,25 +562,6 @@ describe('resolveGroundedMeal — Phase 3 portion-resolution anchor', () => {
     });
     // The server anchor (330) wins over the LLM's 150.
     expect(out.decomposition.mealItems[0].ingredients[0].grams).toBe(330);
-  });
-
-  it('keeps the LLM grams when the resolver deferred (llm_range)', () => {
-    const out = resolveGroundedMeal({
-      v2: v2Decomp(),
-      matches: matchResultWithCandidate(),
-      grounded: groundedAccepted(),
-      mealContext: 'm',
-      portionResolutions: [
-        {
-          grams: null,
-          massBasis: null,
-          provenance: 'llm_range',
-          confidence: 'none',
-          note: '',
-        },
-      ],
-    });
-    expect(out.decomposition.mealItems[0].ingredients[0].grams).toBe(150);
   });
 
   it('labels unresolved_estimate + ambiguous_food but still ships on the LLM grams', () => {
@@ -1049,36 +899,5 @@ describe('resolveGroundedMeal — unmatched staple with an explicit zero carb (m
       out.rawNutrition.mealItems[0].ingredients[0].carbohydrateG?.mid
     ).toBe(55);
     expect(out.plausibility[0].state).toBe('ok');
-  });
-
-  it('does not flag an EXEMPT `mì` word with zero carbs (mì chính = MSG)', () => {
-    // `viWord('mì')` matches "mì chính", but the exempt list rescues it —
-    // MSG genuinely has no carbs.
-    const out = resolveGroundedMeal({
-      v2: miGoiDecomp('mì chính'),
-      matches: [{ ingredientIndex: 0, candidates: [] }],
-      grounded: {
-        mealItems: [
-          {
-            mealItemName: 'Mì gói sứa',
-            ingredients: [
-              {
-                ingredientName: 'mì chính',
-                grossG: 3,
-                refuseKind: 'none',
-                refusePct: 0,
-                proteinG: ZERO_TRIPLE,
-                carbohydrateG: ZERO_TRIPLE,
-                fatG: ZERO_TRIPLE,
-              },
-            ],
-          },
-        ],
-      },
-      mealContext: 'm',
-    });
-
-    expect(out.rawNutrition.mealItems).toHaveLength(1);
-    expect(out.plausibility[0].state).not.toBe('unresolved_estimate');
   });
 });

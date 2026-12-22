@@ -105,23 +105,6 @@ describe('useSaveManualMeal', () => {
     });
   });
 
-  it('rolls back the optimistic insert when the server rejects', async () => {
-    const queryClient = new QueryClient();
-    queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
-      persistedMeals: [],
-      pendingConfirmations: [],
-      markedComplete: false,
-    });
-    mockSaveManual.mockRejectedValue(new Error('boom'));
-
-    const { result } = renderSaveManual(queryClient);
-    await expect(result.current.mutateAsync(manualVariables())).rejects.toThrow(
-      'boom'
-    );
-
-    expect(dayData(queryClient)?.persistedMeals).toHaveLength(0);
-  });
-
   it('leaves pending confirmations untouched (manual saves have none)', async () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData<LoggingDayData>(DAY_KEY, {

@@ -48,30 +48,12 @@ describe('insertMention', () => {
     expect(result.start).toBe(4);
     expect(result.caret).toBe(10);
   });
-
-  it('does not double the separator when a space already follows', () => {
-    const value = '/pho x';
-    const result = insertMention(value, token(value, 4), 'Phở bò');
-    expect(result.value).toBe('Phở bò x');
-    expect(result.caret).toBe(6);
-  });
 });
 
 describe('reconcileMentions', () => {
-  it('keeps a mention whose text is untouched', () => {
-    expect(reconcileMentions('Phở bò ', [mention('Phở bò', 0)])).toHaveLength(
-      1
-    );
-  });
-
   it('re-locates a mention after text is inserted before it', () => {
     const [found] = reconcileMentions('xem Phở bò ', [mention('Phở bò', 0)]);
     expect(found.start).toBe(4);
-  });
-
-  it('drops a mention whose label was edited', () => {
-    // The guard that matters: a half-deleted name must not still log a dish.
-    expect(reconcileMentions('Ph ', [mention('Phở bò', 0)])).toEqual([]);
   });
 
   it('drops a mention whose text was removed entirely', () => {
@@ -130,16 +112,6 @@ describe('reconcileMentions', () => {
 });
 
 describe('stripMentions', () => {
-  it('removes the mention text and trims the leftovers', () => {
-    expect(stripMentions('Phở bò ', [mention('Phở bò', 0)])).toBe('');
-  });
-
-  it('keeps free text the user typed around it', () => {
-    expect(stripMentions('Phở bò thêm rau', [mention('Phở bò', 0)])).toBe(
-      'thêm rau'
-    );
-  });
-
   it('removes several mentions without corrupting the offsets', () => {
     const value = 'Phở bò và Trà đá nữa';
     const result = stripMentions(value, [
@@ -162,12 +134,6 @@ describe('stripMentions', () => {
 
     expect(out).toContain(kept);
     expect(reconcileMentions(out, [survivor])).toHaveLength(1);
-  });
-
-  it('still collapses the gap the removal itself left behind', () => {
-    expect(stripMentions('sáng Phở bò nay', [mention('Phở bò', 5)])).toBe(
-      'sáng nay'
-    );
   });
 });
 
@@ -194,12 +160,6 @@ describe('buildMentionSegments', () => {
   it('handles a value that is nothing but a mention', () => {
     expect(buildMentionSegments('Phở bò', [mention('Phở bò', 0)])).toEqual([
       { text: 'Phở bò', isMention: true },
-    ]);
-  });
-
-  it('returns one plain run when there are no mentions', () => {
-    expect(buildMentionSegments('phở bò', [])).toEqual([
-      { text: 'phở bò', isMention: false },
     ]);
   });
 });

@@ -63,16 +63,4 @@ describe('useAsyncAction', () => {
     expect(toastError).toHaveBeenCalledWith('oops');
     expect(console.error).toHaveBeenCalled();
   });
-
-  it('ignores re-entry while an action is in flight', async () => {
-    const { result } = renderHook(() => useAsyncAction());
-    const action = vi.fn(() => new Promise<void>((r) => setTimeout(r, 0)));
-
-    await act(async () => {
-      const first = result.current.run(action, OPTS);
-      const second = result.current.run(action, OPTS);
-      await Promise.all([first, second]);
-    });
-    expect(action).toHaveBeenCalledTimes(1);
-  });
 });

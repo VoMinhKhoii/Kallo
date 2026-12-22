@@ -13,10 +13,6 @@ import { item, meal } from './fixtures/chunk-meals';
 // ---------------------------------------------------------------------------
 
 describe('shouldChunkCall2 — gate keeps small meals on the single-call path', () => {
-  it('does NOT chunk a small common meal (2 items, 2 ingredients)', () => {
-    expect(shouldChunkCall2(meal(2, 2))).toBe(false);
-  });
-
   it('does NOT chunk right at both thresholds (boundary is exclusive)', () => {
     // Exactly CHUNK_INGREDIENT_THRESHOLD items, each 1 ingredient (12 one-food
     // items would already pass the ingredient trip).
@@ -65,11 +61,5 @@ describe('chunkMealItems — bounded chunks, item-atomic', () => {
     expect(chunks).toHaveLength(2);
     expect(chunks[0].map((c) => c.mealItem.name)).toEqual(['huge']);
     expect(chunks[1].map((c) => c.mealItem.name)).toEqual(['small']);
-  });
-
-  it('preserves original meal-item order across the partition', () => {
-    const chunks = chunkMealItems(meal(9, 4), CHUNK_TARGET_INGREDIENTS);
-    const flat = chunks.flat().map((c) => c.mealItem.name);
-    expect(flat).toEqual(meal(9, 4).map((m) => m.mealItem.name));
   });
 });

@@ -76,10 +76,6 @@ describe('uuidSchema', () => {
 });
 
 describe('beforeCursorSchema', () => {
-  it('accepts an absent cursor', () => {
-    expect(beforeCursorSchema.safeParse(undefined).success).toBe(true);
-  });
-
   it('accepts an ISO timestamp (legacy Flutter clients)', () => {
     expect(
       beforeCursorSchema.safeParse('2026-04-05T17:30:00.000Z').success

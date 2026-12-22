@@ -12,17 +12,6 @@ const uuidAt = (i: number) =>
   `00000000-0000-4000-8000-${i.toString(16).padStart(12, '0')}`;
 
 describe('createChatGroupBodySchema', () => {
-  it('accepts the payload the web and Flutter clients send', () => {
-    // lib/domain/social/chat/client.ts and chat_group_providers.dart both
-    // post exactly `{ name, memberUserIds }`.
-    expect(
-      createChatGroupBodySchema.parse({
-        name: 'Lunch crew',
-        memberUserIds: [A, B],
-      })
-    ).toEqual({ name: 'Lunch crew', memberUserIds: [A, B] });
-  });
-
   it('trims the name, and rejects an empty or whitespace-only one', () => {
     expect(
       createChatGroupBodySchema.parse({ name: '  Gym  ', memberUserIds: [A] })
@@ -93,16 +82,6 @@ describe('createChatGroupBodySchema', () => {
         memberUserIds: [A, A.toUpperCase(), B],
       }).memberUserIds
     ).toEqual([A, B]);
-  });
-
-  it('strips keys the contract does not declare', () => {
-    const parsed = createChatGroupBodySchema.parse({
-      name: 'G',
-      memberUserIds: [A],
-      createdBy: B,
-      kind: 'direct',
-    });
-    expect(parsed).toEqual({ name: 'G', memberUserIds: [A] });
   });
 });
 

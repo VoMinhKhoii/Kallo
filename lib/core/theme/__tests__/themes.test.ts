@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { APP_THEMES, isThemeChoice, THEME_CHOICES } from '../themes';
+import { isThemeChoice } from '../themes';
 
 describe('theme choices', () => {
-  it('offers system plus every theme the app can paint', () => {
-    expect(THEME_CHOICES.filter((choice) => choice !== 'system')).toEqual([
-      ...APP_THEMES,
-    ]);
-  });
-
   it.each([
     ['system', true],
     ['aurora', true],

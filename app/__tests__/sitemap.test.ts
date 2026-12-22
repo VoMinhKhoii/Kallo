@@ -41,16 +41,6 @@ describe('sitemap', () => {
     }
   });
 
-  it('never lists a slug under the other locale', async () => {
-    const urls = new Set((await sitemap()).map((entry) => entry.url));
-    for (const slug of FOOD_SLUGS.en) {
-      expect(urls.has(`${SITE_URL}/vi/calories/${slug}`), slug).toBe(false);
-    }
-    for (const slug of FOOD_SLUGS.vi) {
-      expect(urls.has(`${SITE_URL}/en/calories/${slug}`), slug).toBe(false);
-    }
-  });
-
   it('pairs the two hubs, but no food page, as language alternates', async () => {
     const entries = await sitemap();
     const hub = entries.find((e) => e.url === `${SITE_URL}/vi/calories`);

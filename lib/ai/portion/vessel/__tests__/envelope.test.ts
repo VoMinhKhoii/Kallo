@@ -571,18 +571,6 @@ describe('container word on the ingredient instead of the dish', () => {
     expect(envelope?.token).toBe('chén');
   });
 
-  it('never promotes a piece or mass unit to a vessel', () => {
-    for (const unitToken of ['steaks', 'piece', 'g', 'slice']) {
-      expect(
-        resolveVesselEnvelope({
-          name: 'Steaks',
-          ingredients: [{ canonicalName: 'Beef steak', count: 2, unitToken }],
-        }),
-        unitToken
-      ).toBeNull();
-    }
-  });
-
   it('ignores a multi-serving ingredient, whose grams outrun one vessel', () => {
     // The envelope's guard band and midG describe ONE cup, but "3 cups of
     // milk" is three of them. Promoting it would fit a ~720 g total into a

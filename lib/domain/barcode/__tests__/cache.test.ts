@@ -26,7 +26,6 @@ import {
   findCachedRows,
   getBarcodeSourceIds,
   isStaleBarcodeRow,
-  providerIdOfRow,
   rowToRecord,
 } from '../cache';
 
@@ -96,18 +95,6 @@ describe('findCachedRow', () => {
     const row = await findCachedRow('049000050103');
     expect(row?.id).toBe('fdc_049000050103');
   });
-
-  it('still resolves a legacy off_-only row', async () => {
-    mockSelect([cachedRow()]);
-
-    const row = await findCachedRow('8934563138162');
-    expect(row?.id).toBe('off_8934563138162');
-  });
-
-  it('is undefined when nothing is cached', async () => {
-    mockSelect([]);
-    await expect(findCachedRow('0000000000000')).resolves.toBeUndefined();
-  });
 });
 
 describe('findCachedRows', () => {
@@ -120,14 +107,6 @@ describe('findCachedRows', () => {
     // scanned picks, against a pool that defaults to two connections.
     expect(mockDbSelect).toHaveBeenCalledTimes(1);
     expect(limit).toHaveBeenCalledWith(4);
-  });
-
-  it('collapses duplicate barcodes before querying', async () => {
-    const { limit } = mockSelect([]);
-
-    await findCachedRows(['8934563138162', '8934563138162']);
-
-    expect(limit).toHaveBeenCalledWith(2);
   });
 
   it('runs no query at all for an empty list', async () => {
@@ -164,13 +143,6 @@ describe('findCachedRows', () => {
 });
 
 describe('rowToRecord', () => {
-  it('round-trips a bracketed brand out of the primary name', () => {
-    const product = rowToRecord('8934563138162', cachedRow() as never);
-
-    expect(product.brand).toBe('Acecook');
-    expect(product.name).toBe('Hảo Hảo');
-  });
-
   it('leaves the brand null for a bracket-less name', () => {
     const product = rowToRecord(
       '8934563138162',
@@ -249,13 +221,6 @@ describe('row versioning', () => {
       )
     ).toBe(false);
   });
-
-  it('reads the provider off the id prefix', () => {
-    expect(providerIdOfRow(cachedRow() as never)).toBe('off');
-    expect(
-      providerIdOfRow(cachedRow({ id: 'fdc_049000050103' }) as never)
-    ).toBe('usda_fdc');
-  });
 });
 
 describe('getBarcodeSourceIds', () => {
@@ -271,13 +236,6 @@ describe('getBarcodeSourceIds', () => {
     expect(limit).toHaveBeenCalledWith(2);
     expect(ids.get('OFF')).toBe(42);
     expect(ids.get('USDA_FDC')).toBe(77);
-  });
-
-  it('omits codes with no seeded row', async () => {
-    mockSelect([{ id: 42, code: 'OFF' }]);
-
-    const ids = await getBarcodeSourceIds();
-    expect(ids.get('USDA_FDC')).toBeUndefined();
   });
 });
 

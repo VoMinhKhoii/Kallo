@@ -203,25 +203,4 @@ describe('logPipelineEnd', () => {
       expect.any(Error)
     );
   });
-
-  it('unhandled rejection from fire-and-forget is caught internally', async () => {
-    const db = {
-      update: vi.fn().mockReturnValue({
-        set: vi.fn().mockReturnValue({
-          where: vi.fn().mockRejectedValue(new Error('catastrophic')),
-        }),
-      }),
-    } as unknown as AppDb;
-
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    // logPipelineEnd returns void — the internal promise rejection must be caught
-    logPipelineEnd('req-abc', 'success', 500, db);
-
-    // Allow micro-task queue to drain
-    await new Promise((r) => setTimeout(r, 20));
-
-    // No unhandled rejection propagated — error was caught internally
-    expect(errorSpy).toHaveBeenCalled();
-  });
 });

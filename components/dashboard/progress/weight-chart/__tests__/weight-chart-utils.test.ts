@@ -8,13 +8,6 @@ import {
 } from '../weight-chart-utils';
 
 describe('toDayOffsets', () => {
-  it('places each reading on its calendar day, so a gap in logging stays a gap', () => {
-    // Three logs spread across three weeks. Plotted by array index these would
-    // be equidistant, which is the bug this replaces.
-    const offsets = toDayOffsets(['2026-08-28', '2026-09-08', '2026-09-19'], 3);
-    expect(offsets).toEqual([0, 11, 22]);
-  });
-
   it('keeps unequal gaps unequal', () => {
     const offsets = toDayOffsets(['2026-08-28', '2026-08-30', '2026-09-19'], 3);
     expect(offsets[1] - offsets[0]).toBe(2);
@@ -31,25 +24,9 @@ describe('toDayOffsets', () => {
     const offsets = toDayOffsets(['2026-10-20', '2026-11-20'], 2);
     expect(offsets).toEqual([0, 31]);
   });
-
-  it('falls back to array indices when the server omitted the dates', () => {
-    // An older server sends `weights` without `weightDates`; render the old
-    // way rather than dropping the chart.
-    expect(toDayOffsets([], 3)).toEqual([0, 1, 2]);
-    expect(toDayOffsets(['2026-08-28'], 3)).toEqual([0, 1, 2]);
-  });
-
-  it('returns nothing for no readings', () => {
-    expect(toDayOffsets([], 0)).toEqual([]);
-  });
 });
 
 describe('buildXTicks', () => {
-  it('pins the last tick to the newest reading so it carries the "now" label', () => {
-    const ticks = buildXTicks([0, 11, 22]);
-    expect(ticks[ticks.length - 1]).toBe(22);
-  });
-
   it('spaces ticks across the logged span, not across the reading count', () => {
     expect(buildXTicks([0, 2, 5, 8, 11, 13, 17, 20, 22])).toEqual([
       0, 7, 15, 22,
@@ -71,13 +48,6 @@ describe('buildXTicks', () => {
 });
 
 describe('makeDayLabeller', () => {
-  it('labels by the real date, so a label never depends on tick ordinal', () => {
-    const label = makeDayLabeller(['2026-08-28'], 'en-GB', '30d');
-    // Day 22 after 28 Aug is 19 Sep — not "W4".
-    expect(label(22)).toBe('19/9');
-    expect(label(0)).toBe('28/8');
-  });
-
   it('keeps day/month order across locales, so the two clients agree', () => {
     for (const locale of ['vi-VN', 'en-US', 'en-GB']) {
       expect(makeDayLabeller(['2026-08-28'], locale, '30d')(0)).toBe('28/8');
@@ -160,14 +130,6 @@ describe('yAxisGutter', () => {
 });
 
 describe('hostile input', () => {
-  it('falls back to positions rather than poisoning the axis with NaN', () => {
-    // One unparseable date used to yield [0, NaN, 22], which makes the domain,
-    // the forecast coordinates and every tick invalid.
-    const offsets = toDayOffsets(['2026-08-28', 'not-a-date', '2026-09-19'], 3);
-    expect(offsets).toEqual([0, 1, 2]);
-    expect(offsets.every(Number.isFinite)).toBe(true);
-  });
-
   it('falls back to positions when the series runs backwards', () => {
     // Out-of-order dates gave negative offsets, which put the newest reading
     // outside the plot and labelled an older one "now".

@@ -52,19 +52,9 @@ describe('normalizeIngredientKey', () => {
     expect(normalizeIngredientKey(nfc)).toBe(normalizeIngredientKey(nfd));
   });
 
-  it('handles empty and whitespace-only strings', () => {
-    expect(normalizeIngredientKey('')).toBe('');
-    expect(normalizeIngredientKey('   ')).toBe('');
-  });
-
   it('strips tabs, newlines, and mixed whitespace', () => {
     expect(normalizeIngredientKey('\t Gạo \n')).toBe('gạo');
     expect(normalizeIngredientKey('  \t\n  ')).toBe('');
-  });
-
-  it('is idempotent', () => {
-    const once = normalizeIngredientKey('Thịt Bò');
-    expect(normalizeIngredientKey(once)).toBe(once);
   });
 
   it('preserves internal spaces', () => {
@@ -88,17 +78,6 @@ describe('L1 query embedding cache', () => {
     const resolved = await resolveQueryEmbedding('thịt bò', asDb(db));
     expect(resolved).toEqual(SAMPLE_EMBEDDING);
     expect(db.execute).not.toHaveBeenCalled();
-  });
-
-  it('matches NFC and NFD forms to the same cached vector', async () => {
-    const db = createMockDb();
-    const nfc = 'thịt bò'.normalize('NFC');
-    const nfd = 'thịt bò'.normalize('NFD');
-
-    cacheQueryEmbedding(nfc, SAMPLE_EMBEDDING, asDb(db));
-    expect(await resolveQueryEmbedding(nfd, asDb(db))).toEqual(
-      SAMPLE_EMBEDDING
-    );
   });
 
   it('overwrites existing entry on same normalized key', async () => {

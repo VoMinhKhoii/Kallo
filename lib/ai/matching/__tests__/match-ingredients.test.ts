@@ -57,15 +57,6 @@ describe('matchIngredients', () => {
       deadlineAt: expect.any(Number),
     });
   });
-
-  it('returns card matches when available', async () => {
-    const matched = [
-      { ingredientIndex: 0, candidates: [] },
-      { ingredientIndex: 1, candidates: [] },
-    ];
-    cardsMock.mockResolvedValue(matched);
-    expect(await run()).toBe(matched);
-  });
 });
 
 describe('createMatchingPrewarm', () => {

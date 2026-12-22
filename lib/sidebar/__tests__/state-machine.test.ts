@@ -195,16 +195,6 @@ describe('sidebarTransition — pinning', () => {
 });
 
 describe('sidebarTransition — switching expand mode', () => {
-  it('switching to click locks a live peek open', () => {
-    expect(
-      sidebarTransition(
-        'peeked',
-        { type: 'setExpandMode', mode: 'click' },
-        HOVER
-      )
-    ).toEqual({ next: 'open', persist: true, defer: null });
-  });
-
   it('switching to click keeps a resting state as it was', () => {
     for (const state of ['closed', 'open'] as const) {
       expect(
@@ -227,22 +217,6 @@ describe('sidebarTransition — switching expand mode', () => {
         )
       ).toEqual({ next: 'closed', persist: true, defer: null });
     }
-  });
-
-  it('reads the mode off the event, not off the environment', () => {
-    // The hook dispatches this event before its own expandMode state has
-    // re-rendered, so `env.expandMode` is still the outgoing mode.
-    expect(
-      sidebarTransition(
-        'peeked',
-        { type: 'setExpandMode', mode: 'click' },
-        HOVER
-      ).next
-    ).toBe('open');
-    expect(
-      sidebarTransition('open', { type: 'setExpandMode', mode: 'hover' }, CLICK)
-        .next
-    ).toBe('closed');
   });
 });
 

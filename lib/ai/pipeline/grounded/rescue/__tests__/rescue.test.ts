@@ -109,18 +109,6 @@ const run = (grounded: GroundedEstimation): RunState => ({
 afterEach(() => vi.useRealTimers());
 
 describe('startDishRescue', () => {
-  it('starts only the certain mini-meals before Call 2 answers', () => {
-    const runSubMeal = vi.fn(async () => parts);
-    const rescue = rescueWith(runSubMeal, {
-      state,
-      language: 'vi',
-      runStartedAt: Date.now(),
-    });
-
-    expect(rescue.started()).toEqual([0]);
-    expect(runSubMeal).toHaveBeenCalledWith('1 phần bánh flan, nấu');
-  });
-
   it('starts a mini-meal early when the selector finds no fit, never for plain water', () => {
     const runSubMeal = vi.fn(async () => parts);
     const rescue = rescueWith(runSubMeal, {

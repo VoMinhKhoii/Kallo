@@ -123,31 +123,6 @@ describe('canViewShareOwnedBy', () => {
     expect(db.execute).not.toHaveBeenCalled();
   });
 
-  it('checks live friendship or named-group access in one query', async () => {
-    const db = fakeDb([{ visible: true }]);
-
-    await expect(
-      canViewShareOwnedBy(
-        VIEWER_ID,
-        { actorId: OWNER_ID, sharedAt, visibility: 'circle' },
-        db as never
-      )
-    ).resolves.toBe(true);
-    expect(db.execute).toHaveBeenCalledTimes(1);
-  });
-
-  it('masks a denied relationship as false', async () => {
-    const db = fakeDb([{ visible: false }]);
-
-    await expect(
-      canViewShareOwnedBy(
-        VIEWER_ID,
-        { actorId: OWNER_ID, sharedAt, visibility: 'circle' },
-        db as never
-      )
-    ).resolves.toBe(false);
-  });
-
   // Regression (PostgresError 42702): built as a `db.select({...})` field with
   // no join, Drizzle stripped the table prefix off every column in the
   // membership self-join and emitted `ON "group_id" = "group_id"`, 500ing

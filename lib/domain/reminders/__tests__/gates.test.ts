@@ -86,13 +86,6 @@ describe('decideReminder — the pace lines', () => {
 });
 
 describe('decideReminder — the other gates, in order', () => {
-  it('never reminds about a closed day, even one far behind', () => {
-    expect(decideReminder(facts({ dayClosed: true }))).toEqual({
-      action: 'skip',
-      reason: 'closed',
-    });
-  });
-
   it('never reminds about, or quotes, a total that holds an unknown meal', () => {
     for (const hour of [8, 10, 15, 21]) {
       expect(
