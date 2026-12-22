@@ -75,7 +75,7 @@ export const userProfiles = pgTable(
       withTimezone: true,
     }),
     // Meal reminders (docs/NOTIFICATIONS.md → "Reminders"): on by default, one
-    // switch in Settings. `time_zone` is the IANA zone the iOS app reports with
+    // switch in Settings. `time_zone` is the IANA zone the mobile app reports with
     // its push registration — the reminder tick reads the user's local clock
     // from it, DST included. NULL until a device reports one, and a user with
     // no zone gets no reminders.
@@ -2606,17 +2606,17 @@ export const notifications = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Push tokens — device registrations for native (APNs) delivery
+// Push tokens — device registrations for native (APNs, FCM) delivery
 // ---------------------------------------------------------------------------
-// One row per device, keyed by the APNs device token. The token — not
+// One row per device, keyed by the APNs or FCM device token. The token — not
 // (user, device) — is unique because a token is reassigned by the OS
 // when a different account signs in on the same handset: the POST upsert moves
 // it to the new owner rather than fanning one device's push to two people.
 //
 // last_seen_at is refreshed on every registration ping; the retention cron
 // reaps rows idle past 270 days so an uninstalled app stops costing sends.
-// Dead tokens are also pruned inline whenever APNs answers 410 Unregistered.
-// The platform CHECK stays wider than the API contract (iOS-only) on purpose:
+// Dead tokens are also pruned inline whenever APNs or FCM calls them unregistered.
+// The platform CHECK stays wider than the API contract (no `web`) on purpose:
 // narrowing an accepted value is an edge concern, not a migration.
 
 export const pushTokens = pgTable(
@@ -2634,7 +2634,7 @@ export const pushTokens = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // When APNs last accepted a push for this device. The reminder tick holds a
+    // When APNs or FCM last accepted a push for this device. The reminder tick holds a
     // reminder back while another push landed in the last 30 minutes.
     lastPushedAt: timestamp('last_pushed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })

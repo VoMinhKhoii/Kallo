@@ -16,7 +16,7 @@ const load = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/domain/reminders/load', () => load);
 const devices = vi.hoisted(() => ({
-  loadIosTokens: vi.fn(),
+  loadPushDevices: vi.fn(),
   recordPushResults: vi.fn(),
 }));
 vi.mock('@/lib/domain/notifications/push-devices', () => devices);
@@ -25,7 +25,7 @@ import { verifyCloseDayToken } from '@/lib/domain/reminders/action-token';
 import { reminderCopy } from '@/lib/domain/reminders/copy';
 import { CHECKPOINTS } from '@/lib/domain/reminders/schedule';
 import { runReminderTick } from '@/lib/domain/reminders/tick';
-import type { PushMessage, PushSender } from '@/lib/infra/push/types';
+import type { PushMessage, RoutedPushSender } from '@/lib/infra/push/types';
 
 const SECRET = 'action-secret';
 const HANOI = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
@@ -49,7 +49,8 @@ function candidate(userId: string, timeZone: string, extra = {}) {
 
 function sender(failOnToken?: string) {
   const sent: PushMessage[] = [];
-  const push: PushSender = {
+  const push: RoutedPushSender = {
+    platforms: ['ios', 'android'],
     send: vi.fn(async (messages: PushMessage[]) => {
       sent.push(...messages);
       if (messages.some((m) => m.token === failOnToken)) {
@@ -71,7 +72,9 @@ describe('runReminderTick', () => {
     load.loadDecided.mockResolvedValue([]);
     load.loadRecentMeals.mockResolvedValue([]);
     load.loadDayMarks.mockResolvedValue([]);
-    devices.loadIosTokens.mockResolvedValue([{ userId: HANOI, token: 'aa' }]);
+    devices.loadPushDevices.mockResolvedValue([
+      { userId: HANOI, token: 'aa', platform: 'ios' },
+    ]);
     load.claimReminders.mockImplementation(
       async (rows: { userId: string; outcome: string }[]) =>
         new Set(rows.filter((r) => r.outcome === 'sent').map((r) => r.userId))
@@ -200,8 +203,9 @@ describe('runReminderTick', () => {
     const tokens = Array.from({ length: 201 }, (_, i) => ({
       userId: HANOI,
       token: String(i),
+      platform: 'ios',
     }));
-    devices.loadIosTokens.mockResolvedValue(tokens);
+    devices.loadPushDevices.mockResolvedValue(tokens);
     const { push, sent } = sender(failure === 'send' ? '100' : undefined);
     if (failure === 'record') {
       devices.recordPushResults
@@ -222,6 +226,32 @@ describe('runReminderTick', () => {
       [{ token: '200', ok: true, shouldPrune: false }],
       NOW
     );
+  });
+
+  it('reminds an Android-only user, on a sender that reaches Android', async () => {
+    load.loadCandidates.mockResolvedValue([
+      candidate(HANOI, 'Asia/Ho_Chi_Minh'),
+    ]);
+    devices.loadPushDevices.mockResolvedValue([
+      { userId: HANOI, token: 'pixel:APA91b', platform: 'android' },
+    ]);
+    const { push, sent } = sender();
+
+    const summary = await runReminderTick({
+      sender: push,
+      actionSecret: SECRET,
+      now: NOW,
+    });
+
+    expect(load.loadCandidates).toHaveBeenCalledWith(['ios', 'android']);
+    expect(summary).toMatchObject({ sent: 1, delivered: 1 });
+    expect(sent).toMatchObject([
+      {
+        token: 'pixel:APA91b',
+        platform: 'android',
+        category: 'REMINDER_EVENING',
+      },
+    ]);
   });
 
   it('never decides a checkpoint twice', async () => {
