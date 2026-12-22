@@ -101,10 +101,7 @@ function parseFailure(raw: string): { errorCode: string; status: string } {
 }
 
 function isDeadRegistration(httpStatus: number, errorCode: string): boolean {
-  return (
-    (httpStatus === 404 && errorCode === 'UNREGISTERED') ||
-    (httpStatus === 403 && errorCode === 'SENDER_ID_MISMATCH')
-  );
+  return httpStatus === 404 && errorCode === 'UNREGISTERED';
 }
 
 const undelivered = (message: PushMessage): PushSendResult => ({

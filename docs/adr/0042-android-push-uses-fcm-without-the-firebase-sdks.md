@@ -18,14 +18,14 @@ Google offers a server SDK (`firebase-admin`) and a Flutter plugin (`firebase_me
 - The server calls the API with `fetch` and the Cloud Run service account's metadata-server token. There is no key file and no `firebase-admin`.
 - The app uses no `firebase_*` Flutter plugin.
 - Each transport is on only when its own settings are. `getPushSender` lists the platforms it can reach and the reminder tick only picks people with a device on one of them, so nobody's reminder is marked sent when their platform is switched off.
-- A registration is deleted only on 404 `UNREGISTERED` and 403 `SENDER_ID_MISMATCH`.
+- A registration is deleted only on 404 `UNREGISTERED`.
 
 ## Consequences
 
 - Adding a `notification` block would make Android draw background notices itself, without avatars or reminder buttons.
 - If the app fails to draw a message, the person sees nothing. The server cannot tell, because FCM has already accepted it.
 - `ttl: 0s` means a phone that is offline when the push is sent never gets it. iOS behaves the same way, and the Activity feed still has the social events.
-- A wrong `FCM_PROJECT_ID` answers `SENDER_ID_MISMATCH` and deletes registrations until it is fixed. Each phone registers again when the app is next opened. This differs from APNs, where the error a wrong setting causes (`BadDeviceToken`) deletes nothing.
+- A wrong `FCM_PROJECT_ID` answers `SENDER_ID_MISMATCH` for every phone. Deleting on it would wipe every live Android registration, so the server only logs it, as it does for `BadDeviceToken` from APNs.
 - A phone without Google Play services gets no push.
 - A laptop has no metadata server, so local runs cannot send to Android without a scratch script.
 

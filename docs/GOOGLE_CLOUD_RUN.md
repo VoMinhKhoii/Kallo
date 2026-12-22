@@ -144,8 +144,7 @@ gh variable set FCM_PROJECT_ID --body cal-487315
 ```
 
 Use the project the Android app is registered in. With any other project FCM
-answers `SENDER_ID_MISMATCH`, and the server deletes each registration it tried;
-a phone registers again the next time it opens the app. `FCM send failed (403)
+answers `SENDER_ID_MISMATCH` and nothing is delivered; registrations are kept. `FCM send failed (403)
 PERMISSION_DENIED` in the logs means the role is missing, and deletes nothing.
 
 To turn Android push off, `gh variable delete FCM_PROJECT_ID` and deploy.

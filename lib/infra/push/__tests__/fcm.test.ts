@@ -237,7 +237,7 @@ describe('createFcmSender', () => {
 
   it.each([
     [404, 'UNREGISTERED', true],
-    [403, 'SENDER_ID_MISMATCH', true],
+    [403, 'SENDER_ID_MISMATCH', false],
     [404, undefined, false],
     [400, 'UNREGISTERED', false],
     [400, 'INVALID_ARGUMENT', false],
