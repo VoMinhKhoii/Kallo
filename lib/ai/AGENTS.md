@@ -4,7 +4,7 @@ Read this before changing anything under `lib/ai/`. The root `AGENTS.md` still a
 
 ## The run, in order
 
-The route resolves `meal_pipeline_v3` once through `lib/flags/flags.ts`. Enrolled users get the single call (`pipeline/single-call/`): one Opus call reads the whole meal, then Haiku checks which food rows really match. [ADR 0040](../../docs/adr/0040-one-opus-call-reads-the-meal.md) holds the pricing tiers and the measurements. Everyone else gets the grounded pipeline, steps 1 to 7:
+The route resolves `meal_pipeline_v3` once through `lib/flags/flags.ts`. Enrolled users get the single call (`pipeline/single-call/`): one call to the configured reader (Opus by default) reads the whole meal, then Haiku checks which food rows really match. [ADR 0040](../../docs/adr/0040-one-opus-call-reads-the-meal.md) holds the pricing tiers and the measurements. Everyone else gets the grounded pipeline, steps 1 to 7:
 
 1. `runPreciseAnalysis` in `pipeline/precise-analysis.ts` starts the plain read and calls `analyzeMealV2` in `pipeline/grounded/orchestrator.ts` directly. Provider fallback happens within a call in `provider/claude/routing.ts`. To roll back the analyzer, restore the previous Cloud Run revision (`docs/GOOGLE_CLOUD_RUN.md`).
 2. **Call 1** decomposes the meal text into items and ingredients, with no grams. `pipeline/grounded/text-checks/` then holds its answer to the text: a weight, a calorie figure or a count stays only when the user typed it.

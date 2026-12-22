@@ -13,7 +13,7 @@ In `apps/docs/mobile/`: `development.md` before you run the app, `releasing.md` 
 
 ## 3. Conventions
 
-- **Cupertino wins by default.** A hand-rolled widget needs an ADR that names a measured defect in the Cupertino one. Routes are the exception: use `MaterialPage`, because a `CupertinoPage` loses the theme's full-width back drag.
+- **Cupertino wins by default.** Where Cupertino ships a widget for the job, a hand-rolled one needs the ADR that `mobile.md` describes. Routes are the exception: use `MaterialPage`, because a `CupertinoPage` loses the theme's full-width back drag.
 - **Feature first:** code lives in `lib/features/<feature>/` and moves to `lib/shared/` or `lib/services/` when a second feature needs it. One feature does not import another's files.
 - **Layout reads the window, never the device.** Use `WindowLayout` (`lib/shell/window/`), with no `Platform`, device-name or orientation checks. A screen keeps one `State` whether it shows one column or two, and each pane's scroll view sits under a `GlobalKey`, because a second scroll view on the same controller crashes.
 - **Parity:** match the web source 1:1, transitions and exact spacing included. The canvas, buttons, inputs, hit targets and the shell follow `mobile.md` instead.
