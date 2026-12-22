@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import {
   constants,
   copyFileSync,
@@ -10,20 +11,20 @@ import {
 import path from 'node:path';
 
 const cwd = process.cwd();
-const normalizedCwd = cwd.replace(/\\/g, '/');
-
-if (!normalizedCwd.includes('/.claude/worktrees/')) {
+if (!statSync('.git', { throwIfNoEntry: false })?.isFile()) {
   process.exit(0);
 }
 
-const worktreeMarker = '/.claude/worktrees/';
-const worktreeIndex = normalizedCwd.lastIndexOf(worktreeMarker);
-if (worktreeIndex === -1) {
+const git = spawnSync(
+  'git',
+  ['rev-parse', '--path-format=absolute', '--git-common-dir'],
+  { encoding: 'utf8' }
+);
+if (git.status !== 0) {
   process.exit(0);
 }
 
-const repoRoot = cwd.substring(0, worktreeIndex);
-const src = path.join(repoRoot, '.env.local');
+const src = path.join(path.dirname(git.stdout.trim()), '.env.local');
 const dst = path.join(cwd, '.env.local');
 
 if (existsSync(dst)) {

@@ -1,7 +1,7 @@
 // Opens routes in a real browser against a running dev server, at phone and
 // desktop width, signed in as the dev evidence account unless --signed-out.
 // Saves a screenshot per route and width, and fails when a page errors, loses
-// the session, scrolls sideways or shows a broken image.
+// the session, scrolls sideways, jumps as it loads or shows a broken image.
 //
 //   node --env-file=.env.local scripts/dev/evidence/capture-web.mjs \
 //     [--base-url http://localhost:3000] [--out <dir>] [--width phone|desktop]
@@ -21,6 +21,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { judge, reportMarkdown } from './findings.mjs';
+import { recordLayoutShifts } from './layout-shift.mjs';
 import { signInPath } from './sign-in.mjs';
 
 const VIEWPORTS = {
@@ -84,6 +85,14 @@ try {
       ...VIEWPORTS[width],
       storageState,
     });
+    await context.addCookies([
+      {
+        name: 'kallo_tzo',
+        value: String(new Date().getTimezoneOffset()),
+        url: base,
+      },
+    ]);
+    await context.addInitScript(recordLayoutShifts);
     if (values.theme) {
       // The same key Settings → Appearance writes (lib/core/theme/themes.ts).
       await context.addInitScript((theme) => {
@@ -144,6 +153,7 @@ async function observe(context, route, width) {
     failedRequests: [],
     overflowPx: 0,
     brokenImages: [],
+    layoutShifts: [],
     screenshot: '—',
     captureError: null,
   };
@@ -185,6 +195,7 @@ async function observe(context, route, width) {
             (img) => img.complete && img.naturalWidth === 0 && img.currentSrc
           )
           .map((img) => img.currentSrc),
+        layoutShifts: window.__layoutShifts,
       }))
     );
     // Next's dev badge would sit over every screenshot.
