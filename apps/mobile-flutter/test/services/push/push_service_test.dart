@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
@@ -87,10 +88,12 @@ void main() {
   });
 
   tearDown(() {
+    debugDefaultTargetPlatformOverride = null;
     messenger.setMockMethodCallHandler(kPushMethodChannel, null);
   });
 
   test('registers with iOS and posts the token iOS hands back', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final api = FakeApiClient();
     final service = PushService(api);
 
@@ -113,6 +116,23 @@ void main() {
     expect(service.token, 'deadbeef');
   });
 
+  test('an Android device registers its token as android', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    timeZone = 'Asia/Ho_Chi_Minh';
+    final api = FakeApiClient();
+    final service = PushService(api);
+
+    await service.registerForPush();
+    await fromNative('onToken', 'fcm:APA91b_token-1');
+    await pumpEventQueue();
+
+    expect(api.requests.single.body, {
+      'token': 'fcm:APA91b_token-1',
+      'platform': 'android',
+      'timeZone': 'Asia/Ho_Chi_Minh',
+    });
+  });
+
   test('re-posts whenever iOS rotates the token', () async {
     final api = FakeApiClient();
     final service = PushService(api);
@@ -129,6 +149,7 @@ void main() {
   });
 
   test('a second sign-in re-posts the cached token immediately', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final api = FakeApiClient();
     final service = PushService(api);
     await service.registerForPush();
@@ -185,6 +206,7 @@ void main() {
   test(
     'sign-out waits for EVERY queued registration, not just the last',
     () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       final api = FakeApiClient();
       final service = PushService(api);
       await service.registerForPush();
@@ -281,6 +303,7 @@ void main() {
         ]);
         expect(api.requests.last.body, {'token': 'feed', 'platform': 'ios'});
       },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
   }
 
@@ -386,6 +409,7 @@ void main() {
   test(
     'every registration carries the device time zone when iOS reports one',
     () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       timeZone = 'Asia/Ho_Chi_Minh';
       final api = FakeApiClient();
       final service = PushService(api);
@@ -403,6 +427,7 @@ void main() {
   );
 
   test('a foreground check-in re-posts, spaced five minutes apart', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final api = FakeApiClient();
     final service = PushService(api);
     await service.registerForPush();
