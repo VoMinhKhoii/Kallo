@@ -38,6 +38,11 @@ export const food: FoodContent = {
       'Trong tô đặc biệt, đậu phụ rán (204 calo) và bắp bò (187 calo) cộng lại còn nhiều hơn cả bún và riêu cua (280 calo). Một thìa mỡ nước thêm 121 calo.',
     answers: [
       {
+        question: '1 bát bún riêu bò bao nhiêu calo?',
+        answer:
+          'Bát bún riêu có ốc, đậu phụ rán và 40 g bắp bò trong ví dụ này khoảng 609 calo. Tô đặc biệt cũng có 200 g bún nhưng có tới 102 g bắp bò, thêm chả lụa và một thìa mỡ nước, tổng cộng khoảng 948 calo. Riêng phần bắp bò trong hai tô chênh nhau 111 calo.',
+      },
+      {
         question: '1 tô bún riêu bao nhiêu calo?',
         answer:
           'Tô nhỏ có 120 g bún, riêu cua và cà chua khoảng 223 calo nếu bạn húp nửa phần nước dùng. Tô đầy đủ có 200 g bún, thêm ốc, đậu phụ rán và bắp bò khoảng 609 calo. Lượng riêu trong hai tô gần bằng nhau, nhưng riêng 60 g đậu phụ rán ở tô đầy đủ đã thêm 175 calo.',
