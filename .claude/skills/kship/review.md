@@ -91,6 +91,7 @@ Then poll in the background:
 ```
 Claude's job can take 50 minutes; Codex usually takes 2-10. `clean` / `No major issues found`
 and `<n> findings` are verdicts. An approval of an older commit, a 👍 or silence is not.
+`incomplete, <n> findings` ends the wait too; item 4 below says what to do with it.
 
 **Post local results on the PR.** In 6c, a review that ran on your machine becomes a PR
 comment: `**Gemini 4 Neon review** of <full sha>: <n> findings` (or `**Codex review (local,
@@ -111,6 +112,8 @@ not run again; post that result.
 4. `@claude review` failed, or no receipt after 50 minutes: look at
    `gh run list --workflow claude-review.yml --limit 1`. The comment only counts from an owner,
    member or collaborator. Treat Claude as unable to run in this round.
+   An `incomplete, <n> findings` receipt lists what Claude could not read. Judge the findings
+   it posted, and treat Claude as unable to run in this round.
 5. In a round with other reviewers left, go on with them. With none left, use the first that
    runs: Neon, Astra, Claude, skipping the family that wrote the change until last. On the
    low-tier row Neon never stands in, and a local round with no reviewer left goes to 6.
