@@ -6,7 +6,7 @@ import {
   type PushDevice,
   recordPushResults,
 } from '@/lib/domain/notifications/push-devices';
-import type { PushMessage, PushSender } from '@/lib/infra/push/types';
+import type { PushMessage, RoutedPushSender } from '@/lib/infra/push/types';
 import { signCloseDayToken } from './action-token';
 import { reminderCopy } from './copy';
 import type { DueReminder } from './facts';
@@ -16,7 +16,7 @@ export interface OutgoingReminder {
   due: DueReminder;
 }
 
-/** HTTP/2 streams per batch — well under APNs' concurrent-stream ceiling. */
+/** Parallel requests per batch — well under APNs' concurrent-stream ceiling. */
 const SEND_CHUNK = 100;
 
 function messagesFor(
@@ -67,14 +67,15 @@ function messagesFor(
  */
 export async function sendReminders(
   reminders: OutgoingReminder[],
-  sender: PushSender,
+  sender: RoutedPushSender,
   actionSecret: string,
   now: Date
 ): Promise<number> {
   if (reminders.length === 0) return 0;
   try {
     const devices = await loadPushDevices(
-      reminders.map((r) => r.due.candidate.userId)
+      reminders.map((r) => r.due.candidate.userId),
+      sender.platforms
     );
     const byUser = new Map<string, PushDevice[]>();
     for (const device of devices) {

@@ -12,7 +12,8 @@
 // thing", "the app icon should read N", "this came from a person — show them"),
 // and the sender decides how to express them.
 
-export type PushPlatform = 'ios' | 'android';
+export const PUSH_PLATFORMS = ['ios', 'android'] as const;
+export type PushPlatform = (typeof PUSH_PLATFORMS)[number];
 
 /** The person a push is from. On iOS it becomes a communication
  *  notification: their avatar in place of the app icon, the app's own icon

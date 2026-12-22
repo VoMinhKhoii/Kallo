@@ -23,8 +23,9 @@ import { publicProfiles, userProfiles } from '@/lib/infra/db/schema';
 import { getPushSender } from '@/lib/infra/push/sender';
 import type {
   PushMessage,
-  PushSender,
+  PushPlatform,
   PushSenderIdentity,
+  RoutedPushSender,
 } from '@/lib/infra/push/types';
 import {
   assertRateLimit,
@@ -124,9 +125,10 @@ function conversationIdFor(payload: NotificationPushPayload): string {
 /** One message per registered device, localized per OWNER of that device. */
 async function buildMessages(
   recipientIds: string[],
-  payload: NotificationPushPayload
+  payload: NotificationPushPayload,
+  platforms: readonly PushPlatform[]
 ): Promise<PushMessage[]> {
-  const devices = await loadPushDevices(recipientIds);
+  const devices = await loadPushDevices(recipientIds, platforms);
   if (devices.length === 0) return [];
 
   const profiles = await db
@@ -223,13 +225,18 @@ async function pushBudgetExhausted(
 export async function sendNotificationPush(
   recipientIds: string[],
   payload: NotificationPushPayload,
-  sender?: PushSender
+  sender?: RoutedPushSender
 ): Promise<void> {
   try {
     const unique = [...new Set(recipientIds)];
     if (unique.length === 0) return;
-    const messages = await buildMessages(unique, payload);
-    // Most events notify nobody with a registered device. Returning here BEFORE
+    // Resolved INSIDE the try, never as a default argument: default arguments
+    // evaluate before the function body, so a malformed
+    // APNS_KEY_P8 would throw past this boundary and reject the
+    // after() task on an already-successful request.
+    const resolved = sender ?? getPushSender();
+    const messages = await buildMessages(unique, payload, resolved.platforms);
+    // Most events notify nobody with a reachable device. Returning here BEFORE
     // charging the budget is the point: the counter is a push fan-out budget,
     // and every recipient-with-no-token used to spend one unit of it, so the
     // hourly ceiling was reached by traffic that never sent a push. On a block
@@ -249,11 +256,6 @@ export async function sendNotificationPush(
       })
     )
       return;
-    // Resolved INSIDE the try, never as a default argument: default arguments
-    // evaluate before the function body, so a malformed
-    // APNS_KEY_P8 would throw past this boundary and reject the
-    // after() task on an already-successful request.
-    const resolved = sender ?? getPushSender();
     await recordPushResults(await resolved.send(messages));
   } catch (error) {
     // Push is advisory. The notification row (or, for chat, the message) is
@@ -282,7 +284,7 @@ export async function sendChatMessagePush(
      *  preview of a message sent before they were in the room. */
     recipientIds: string[];
   },
-  sender?: PushSender
+  sender?: RoutedPushSender
 ): Promise<void> {
   // No try/catch of its own: `sendNotificationPush` already swallows every
   // failure below it, and nothing here can throw on the way in.

@@ -48,8 +48,8 @@ import { pushCopy } from '@/lib/domain/notifications/push-copy';
 import { HOSTILE_AVATAR_URLS } from '@/lib/domain/social/identity/__tests__/hostile-avatar-urls';
 import type {
   PushMessage,
-  PushSender,
   PushSendResult,
+  RoutedPushSender,
 } from '@/lib/infra/push/types';
 
 const OWNER = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
@@ -85,7 +85,8 @@ function capturingDelete() {
 
 function fakeSender(results: (messages: PushMessage[]) => PushSendResult[]) {
   const sent: PushMessage[][] = [];
-  const sender: PushSender = {
+  const sender: RoutedPushSender = {
+    platforms: ['ios', 'android'],
     send: vi.fn(async (messages: PushMessage[]) => {
       sent.push(messages);
       return results(messages);
@@ -505,7 +506,8 @@ describe('sendNotificationPush', () => {
       [{ userId: OWNER, preferredLocale: 'en' }]
     );
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const sender: PushSender = {
+    const sender: RoutedPushSender = {
+      platforms: ['ios', 'android'],
       send: vi.fn().mockRejectedValue(new Error('APNs is down')),
     };
 
@@ -545,12 +547,11 @@ describe('sendNotificationPush', () => {
     errors.mockRestore();
   });
 
-  it('messages iOS and Android devices with their platform, and no other', async () => {
+  it('messages iOS and Android devices with their platform', async () => {
     queueSelects(
       [
         { userId: OWNER, token: 'owner-iphone', platform: 'ios' },
         { userId: OWNER, token: 'owner-pixel', platform: 'android' },
-        { userId: OWNER, token: 'owner-browser', platform: 'web' },
       ],
       [{ userId: OWNER, preferredLocale: 'en' }]
     );

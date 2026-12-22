@@ -94,24 +94,26 @@ export interface PushDevice {
 }
 
 /**
- * Every iOS and Android device of these users. The column CHECK also admits
- * `web`, which no transport can reach.
+ * Every device of these users on the `platforms` push can reach right now.
  */
 export async function loadPushDevices(
-  userIds: string[]
+  userIds: string[],
+  platforms: readonly PushPlatform[]
 ): Promise<PushDevice[]> {
   if (userIds.length === 0) return [];
-  const rows = await db
+  return db
     .select({
       userId: pushTokens.userId,
       token: pushTokens.token,
-      platform: pushTokens.platform,
+      platform: sql<PushPlatform>`${pushTokens.platform}`,
     })
     .from(pushTokens)
-    .where(inArray(pushTokens.userId, userIds));
-  return rows.flatMap(({ platform, ...row }) =>
-    platform === 'ios' || platform === 'android' ? [{ ...row, platform }] : []
-  );
+    .where(
+      and(
+        inArray(pushTokens.userId, userIds),
+        inArray(pushTokens.platform, [...platforms])
+      )
+    );
 }
 
 /**

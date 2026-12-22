@@ -31,21 +31,21 @@ describe('getPushSender', () => {
     vi.restoreAllMocks();
   });
 
-  it('returns a no-op sender when APNs is not configured', async () => {
+  it('drops iOS messages when APNs is not configured', async () => {
     vi.stubEnv('APNS_KEY_P8', '');
     vi.stubEnv('APNS_KEY_ID', '');
 
     await expect(getPushSender().send([MESSAGE])).resolves.toEqual([]);
   });
 
-  it('returns a no-op sender when only part of the identity is set', async () => {
+  it('drops iOS messages when only part of the identity is set', async () => {
     stubIdentity();
     vi.stubEnv('APNS_KEY_P8', '');
 
     await expect(getPushSender().send([MESSAGE])).resolves.toEqual([]);
   });
 
-  it('degrades to the no-op sender instead of throwing on a malformed .p8', async () => {
+  it('turns iOS off instead of throwing on a malformed .p8', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     stubIdentity();
     vi.stubEnv('APNS_KEY_P8', '-----BEGIN PRIVATE KEY-----\nnot-a-key\n');
@@ -61,7 +61,7 @@ describe('getPushSender', () => {
     ['RSA', () => generateKeyPairSync('rsa', { modulusLength: 2048 })],
     ['Ed25519', () => generateKeyPairSync('ed25519')],
     ['EC P-384', () => generateKeyPairSync('ec', { namedCurve: 'P-384' })],
-  ])('degrades to the no-op for a valid PKCS#8 key APNs cannot use (%s)', async (_, make) => {
+  ])('turns iOS off for a valid PKCS#8 key APNs cannot use (%s)', async (_, make) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     stubIdentity();
     vi.stubEnv(

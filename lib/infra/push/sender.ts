@@ -15,7 +15,12 @@ import 'server-only';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { createApnsSender } from './apns';
 import { createFcmSender } from './fcm';
-import type { PushPlatform, PushSender, RoutedPushSender } from './types';
+import {
+  PUSH_PLATFORMS,
+  type PushPlatform,
+  type PushSender,
+  type RoutedPushSender,
+} from './types';
 
 type Transports = Partial<Record<PushPlatform, PushSender>>;
 
@@ -58,7 +63,7 @@ function fcmTransport(): PushSender | undefined {
 }
 
 function routeByPlatform(transports: Transports): RoutedPushSender {
-  const routes = (['ios', 'android'] as const).flatMap((platform) => {
+  const routes = PUSH_PLATFORMS.flatMap((platform) => {
     const transport = transports[platform];
     return transport ? [{ platform, transport }] : [];
   });

@@ -44,11 +44,11 @@ const apnsTokenSchema = z
   .max(4096)
   .regex(/^(?:[0-9a-f]{2})+$/i, 'expected an APNs device token in hex');
 
-const fcmTokenSchema = z
+const deviceTokenSchema = z
   .string()
   .min(1)
   .max(4096)
-  .regex(/^[A-Za-z0-9_:-]+$/, 'expected an FCM registration token');
+  .regex(/^[A-Za-z0-9_:-]+$/, 'expected a device token');
 
 /** The device's IANA time zone (`Asia/Ho_Chi_Minh`), which the reminder tick
  *  reads the user's clock in. Optional so older builds still register; a zone
@@ -72,7 +72,7 @@ export const pushTokenBodySchema = z.discriminatedUnion('platform', [
     timeZone: deviceTimeZoneSchema,
   }),
   z.object({
-    token: fcmTokenSchema,
+    token: deviceTokenSchema,
     platform: z.literal('android'),
     timeZone: deviceTimeZoneSchema,
   }),
@@ -80,7 +80,7 @@ export const pushTokenBodySchema = z.discriminatedUnion('platform', [
 
 /** DELETE only needs the token — the owner comes from the session. */
 export const deletePushTokenBodySchema = z.object({
-  token: z.union([apnsTokenSchema, fcmTokenSchema]),
+  token: deviceTokenSchema,
 });
 
 export type NotificationsListQuery = z.infer<
