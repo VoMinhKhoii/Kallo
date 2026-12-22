@@ -225,7 +225,7 @@ gets pushes. A force-stopped one gets none until it is opened again, so don't te
 with `am force-stop`.
 
 The code is in `android/app/src/main/kotlin/fit/kallo/app/push/`, and
-`test/android/push_wiring_test.dart` holds it to the Dart and iOS sides. Five things there look
+`test/android/push_wiring_test.dart` holds it to the Dart and iOS sides. Six things there look
 removable and are not:
 
 - **The app draws every notice.** Messages carry only `data`, so `PushMessagingService` runs
@@ -242,6 +242,10 @@ removable and are not:
   published, the shortcut would list that person in the launcher's long-press menu.
 - **Every notice sets a group.** Android bundles four or more ungrouped notices, and a tap on
   that bundle opens Today and clears them all, whichever line was tapped.
+- **"That was everything" is left off on Android 7 to 9.** The button calls `kallo.fit` from native
+  code, `kallo.fit` accepts only TLS 1.3, and Android's own HTTP client has that from Android 10
+  on. The app itself is fine there, because Dart brings its own TLS. Seen on an Android 8.1
+  emulator: the request ended in `TLSV1_ALERT_PROTOCOL_VERSION`.
 
 ## Gotchas
 

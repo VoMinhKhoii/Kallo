@@ -115,6 +115,11 @@ void main() {
       contains(r'"$base/api/v1/reminders/close-day"'),
     );
     expect(swift, contains('base + "/api/v1/reminders/close-day"'));
+    expect(
+      kotlin['ReminderActions.kt'],
+      contains('Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q'),
+      reason: 'kallo.fit needs TLS 1.3, which Android has from 10 on',
+    );
   });
 
   test('the initials disc wears the in-app tints', () {

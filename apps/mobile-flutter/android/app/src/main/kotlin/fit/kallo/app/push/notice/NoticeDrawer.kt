@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Notification
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -51,10 +52,11 @@ internal class NoticeDrawer(private val context: Context) {
   private fun fromPerson(notice: PushNotice): Notification? {
     val sender = notice.sender ?: return null
     val side = context.resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width)
+    val avatar = SenderAvatar.load(sender, side)
     val person = Person.Builder()
       .setKey(sender.id)
       .setName(sender.name)
-      .setIcon(IconCompat.createWithBitmap(SenderAvatar.load(sender, side)))
+      .setIcon(IconCompat.createWithBitmap(avatar))
       .build()
     val reader = Person.Builder().setName(context.getString(R.string.push_reader)).build()
     val style = NotificationCompat.MessagingStyle(reader)
@@ -64,6 +66,7 @@ internal class NoticeDrawer(private val context: Context) {
       .setCategory(NotificationCompat.CATEGORY_MESSAGE)
       .setShortcutId(sender.conversationId)
       .setStyle(style)
+      .apply { if (!messagesShowTheirSender) setLargeIcon(avatar) }
       .build()
   }
 
@@ -82,6 +85,7 @@ internal class NoticeDrawer(private val context: Context) {
     ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(sender.conversationId))
 
   private companion object {
+    val messagesShowTheirSender = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
     const val BRAND_BROWN = 0xFF2C2416.toInt()
   }
 }
