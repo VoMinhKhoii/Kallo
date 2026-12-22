@@ -30,7 +30,8 @@ lib/
     billing/             RevenueCat purchases + entitlement state
     analytics/           PostHog wrapper (no-op until keys set)
     monitoring/          Sentry
-    push/                push notifications
+    push/                push notifications: one method channel to native code, which
+                         registers and draws them (APNs on iOS, FCM on Android)
     env/                 compile-time config (String.fromEnvironment / --dart-define)
   models/              DTOs grouped by domain: http/ nutrition/ logging/ social/ profile/
   features/            one folder per surface (see below)

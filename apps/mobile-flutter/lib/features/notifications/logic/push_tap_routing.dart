@@ -30,7 +30,7 @@ const Set<String> kPushNotificationTypes = {
 /// Meal reminders (docs/NOTIFICATIONS.md → "Reminders"): a tap, "Log a meal",
 /// "Log more" and "Add to yesterday" all open the logging feed on the day the
 /// reminder is about (`date`). The "close the day" buttons never reach Dart —
-/// iOS answers them in the background (`AppDelegate.swift`).
+/// native code answers them in the background, on iOS and Android.
 const Set<String> kReminderTypes = {
   'reminder.checkpoint',
   'reminder.yesterday',

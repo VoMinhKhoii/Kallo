@@ -42,22 +42,27 @@ Without this file a release build is signed with the debug key, which Play rejec
 
 ```bash
 cd apps/mobile-flutter
-BUILD_NUMBER=6 KALLO_REVENUECAT_GOOGLE_API_KEY=goog_… ./tool/build_android_release.sh
+BUILD_NUMBER=6 KALLO_REVENUECAT_GOOGLE_API_KEY=goog_… KALLO_FIREBASE_ANDROID_API_KEY=… \
+  ./tool/build_android_release.sh
 ```
 
 The script points the build at the prod backend, using the same client-public values
 as `ios/fastlane/Fastfile`. `BUILD_NUMBER` is Play's `versionCode` and must be higher
-than the last upload. `KALLO_POSTHOG_KEY` and `KALLO_SENTRY_DSN` are optional.
+than the last upload. `KALLO_FIREBASE_ANDROID_API_KEY` turns push notifications on: it is the
+Android app's API key in the Firebase console (project `cal-487315` → Project settings). The
+script warns when it is missing. `KALLO_POSTHOG_KEY` and `KALLO_SENTRY_DSN` are optional.
 The output is `build/app/outputs/bundle/release/app-release.aab`.
 
-To check barcode startup before a Play upload, build a release APK from the
-same checkout and test that ML Kit can still find its component constructors
-in the packaged DEX. Run these commands from the Flutter app directory with
+To check barcode startup and push before a Play upload, build a release APK from
+the same checkout and test that ML Kit and Firebase can still find their
+component constructors in the packaged DEX, and that the push service and the
+Firebase resources are still there. Run these commands from the Flutter app directory with
 `ANDROID_HOME` pointing to the Android SDK:
 
 ```bash
-flutter build apk --release
+KALLO_FIREBASE_ANDROID_API_KEY=… flutter build apk --release
 bash test/android/barcode_release.sh build/app/outputs/flutter-apk/app-release.apk
+bash test/android/push_release.sh build/app/outputs/flutter-apk/app-release.apk
 ```
 
 Install the configured app from the Play internal testing track for the device
@@ -76,7 +81,9 @@ APK is signed with the debug key and nothing is uploaded.
 3. A personal developer account created after Nov 2023 must run a **closed test with
    at least 12 testers for 14 days in a row** before it can apply for production.
 4. Fill in Data safety (crash data and product interaction, linked to the user, not
-   used for tracking; see `docs/MONITORING.md`), the content rating, the target
+   used for tracking; see `docs/MONITORING.md`; and, once a build has the Firebase key,
+   **Device or other IDs**: the push token, collected for app functionality, linked to the
+   user, not used for tracking), the content rating, the target
    audience and the privacy policy URL (`https://kallo.fit/privacy`).
 
 ## Google sign-in
