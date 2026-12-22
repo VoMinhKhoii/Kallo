@@ -39,17 +39,15 @@ To do this, follow these steps precisely:
    Agent 4: Opus bug agent (parallel subagent with agent 3)
    Look for problems that exist in the introduced code. This could be security issues, incorrect logic, etc. Only look for issues that fall within the changed code.
 
-   **CRITICAL: We only want HIGH SIGNAL issues.** Flag issues where:
+   Report every issue you can trace, with its severity and how sure you are. Step 4 does the filtering. Flag issues where:
    - The code will fail to compile or parse (syntax errors, type errors, missing imports, unresolved references)
-   - The code will definitely produce wrong results regardless of inputs (clear logic errors)
-   - Clear, unambiguous CLAUDE.md or AGENTS.md violations where you can quote the exact rule being broken
+   - The code gives a wrong result for an input or state that something in the codebase reaches today. Name that input or state
+   - A CLAUDE.md or AGENTS.md rule is broken and you can quote it
 
    Do NOT flag:
    - Code style or quality concerns
-   - Potential issues that depend on specific inputs or state
+   - Inputs or states that nothing in the codebase can produce
    - Subjective suggestions or improvements
-
-   If you are not certain an issue is real, do not flag it. False positives erode trust and waste reviewer time.
 
    In addition to the above, each subagent should be told the author's brief below. This will help provide context regarding the author's intent.
 

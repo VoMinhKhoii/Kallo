@@ -66,7 +66,7 @@ A finding counts only when its `F<n>.verdict.md` starts with `VALID`.
 
 **Claude, locally** (where `claude-pass.sh` is present):
 ```bash
-"$K"/claude-pass.sh claude-opus-5-5 "$CK" <sha> $SCR/claude-<name>.md "$K"/claude/review.md $SCR/review-brief.md [$SCR/pass-<name>.md]
+"$K"/claude-pass.sh claude-opus-5-6 "$CK" <sha> $SCR/claude-<name>.md "$K"/claude/review.md $SCR/review-brief.md [$SCR/pass-<name>.md]
 ```
 
 **Claude and Codex, on the PR**: one comment each. The first line is exactly `@claude review`

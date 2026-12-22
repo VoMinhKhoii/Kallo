@@ -64,11 +64,14 @@ Never run the full suite while a worker is running it, or alongside a simulator 
 (`21d1773a` L1632). Wait for the task notification — do not poll a task's output file in
 a foreground `until` loop (8 such loops hit the 600s timeout, `f3074584` L6035).
 
-## 6. Delegate to buy wall-clock; size to the budget
+## 6. Delegate only what repays the overhead
 
-Launch background research FIRST, then do foreground work while it runs. Before a large
-fan-out: agents × tokens vs remaining budget; prefer pipelined batches; make partial
-results harvestable. If a fleet dies on a rate limit, **re-dispatch it or disclose the
+A subagent rebuilds the context, reports back, and you then read the report. Hand off large
+pieces that are independent of each other, such as a search across many files. Do the work
+yourself when it is a handful of tool calls, and check your own work in the main loop; the
+review passes in `/kship` are where a fresh reader comes in. One agent beats two when one can
+finish the task. Before a large fan-out: agents × tokens vs remaining budget; prefer pipelined
+batches; make partial results harvestable. If a fleet dies on a rate limit, **re-dispatch it or disclose the
 gap** — four auditors failed seconds after launch and the task was closed on a solo
 audit (`21d1773a` L219–225, L580). A dead agent → adapt immediately, don't block.
 
@@ -76,7 +79,7 @@ audit (`21d1773a` L219–225, L580). A dead agent → adapt immediately, don't b
 
 **Status:** rule 3 WEAKLY VALIDATED 2-0 (blind A/B, 2026-07-05, under the 0.1.0 wording;
 rule 1 was untestable — arms cannot spawn subagents; `_evidence/validation/results-batch2.md`).
-Condensed 2026-09-20; rules 4–5 and the additions to 2, 3, 6 are round-2,
-transcript-derived, NOT blind-validated.
+Condensed 2026-09-20; rules 4–5 and the additions to 2 and 3 are round-2,
+transcript-derived, and rule 6 was rewritten 2026-12-22; none are blind-validated.
 Evidence: `_evidence/findings.md` §F7/§D2/§D7, `_evidence/findings-r2.md` §3/§4.
 Drift re-check: `ls .claude/skills/kship/review.md`

@@ -13,7 +13,7 @@ Builds run from a `/tmp` mirror (iCloud file-provider breaks codesigning) and sh
 
 ## 2. Gates
 
-- `flutter analyze` and `flutter test` — after each coherent chunk, and always before signing off.
+- After each coherent chunk: `flutter analyze`, and `flutter test` on the test folders you touched. Before signing off: the full `flutter test`, once.
 - From the repo root: `bun check:structure` (400 lines per `.dart` file, 200 per widget file; folder layout in `lib/` and `test/`; no barrels), `bun check:comments` (no code comments, `///` included; a decision goes in an ADR in `docs/adr/`) and `bun check:conventions` (no re-export of another folder's file). Each failure message says what to do instead.
 - Design/UI work requires the `kallo-design` skill (mobile platform: `mobile.md` — Be Vietnam Pro, calm Threads-tuned type scale), same as the root rule.
 - **Cupertino wins by default.** Where Flutter ships a Cupertino widget for what you are building, use it. A hand-rolled widget is only allowed where an ADR in `docs/adr/` that names it cites a specific defect in the Cupertino equivalent — a measured number, a reproduced bug, or a system rule the platform breaks — plus the trigger that retires the exception. "We already have one" is not a defect. Full rule and conversion table: `.agents/skills/kallo-design/mobile.md`, *Platform — Cupertino wherever it exists*. The one exception running the other way is routes: `MaterialPage`/`MaterialPageRoute` is correct app-wide, because a `CupertinoPage` opts the route out of the theme's full-width back drag.

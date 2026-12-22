@@ -30,6 +30,8 @@ bun run test > "$OUT" 2>&1      # FULL suite (`bun test` is Bun's runner and fai
 ```
 - Send suite output to a file once and grep the file — it was re-run 4× just to read
   failure names that had gone to `tail` (`f6072383` L2233–2254).
+- Once per commit: a gate or suite that passed on this `HEAD` with a clean tree is not run
+  again until the code changes.
 - One heavy toolchain job at a time: a suite run alongside a Flutter agent took 11,040s
   and reported 66 bogus errors (`f6072383` L991–1003).
 - Do not push before the result returns. Name only gates whose output you can point to —

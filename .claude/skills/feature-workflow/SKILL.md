@@ -16,12 +16,9 @@ metadata:
 
 # Feature Workflow
 
-The pieces work — every discipline skill that fired on record changed behavior. The
-failures come from the ones that never fired: in 14 recorded sessions this router,
-`decision-gate`, `probe-state-before-acting` and `verify-before-done` were invoked zero
-times, and the two costliest failure classes (done-claims nobody observed; actions on a
-shared or stale checkout) map exactly onto them. This page is the order. Load each skill
-with the Skill tool — do not `cat` it.
+This page is the order. Load a skill with the Skill tool when its phase starts, and skip the
+ones this task never reaches. The two costliest failures on record are done-claims nobody
+observed and actions on a shared or stale checkout.
 
 | Phase | Do | Load |
 |---|---|---|
@@ -32,7 +29,7 @@ with the Skill tool — do not `cat` it.
 | ↳ dispatching any subagent | brief file, REPORT-ONLY reviewers, no relayed claims | **delegate-and-verify** |
 | ↳ restart / compaction / resume | re-probe cwd + branch before reading a file as evidence | **probe-state-before-acting** |
 | **3. Close** — before "done" | CI-equivalent gates, behavior observed, diff composition, evidence-audited report | **verify-before-done** |
-| ↳ diff spans 2+ files or platforms | adversarial pass on the design and the diff — before the user has to ask for one | **grill-your-own-work** |
+| ↳ high-risk diff (`node scripts/dev/risk-tier/risk-tier.mjs`), or one that spans web and Flutter | adversarial pass on the design and the diff, before the user has to ask for one | **grill-your-own-work** |
 | **4. Ship** | only when the user asks; `<type>/<slug>` branch, conventional commits | `/kship` |
 
 ## Session-long invariants
@@ -43,7 +40,7 @@ with the Skill tool — do not `cat` it.
 - Context pressure → verify FIRST, then summarize; externalize state to a plan file or
   memory rather than holding it in context.
 - Environment quirks and image hygiene: AGENTS.md §8.
-- End of session → AGENTS.md retrospective + memory write for durable lessons.
+- End of session → a memory write for a durable lesson, if there is one (AGENTS.md §2, session retrospective).
 
 ---
 
