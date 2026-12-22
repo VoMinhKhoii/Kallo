@@ -55,7 +55,7 @@ subsets. The composer and its mention overlay use the same Be Vietnam Pro
 sans token to keep their text aligned. Code and numeric monospace use the
 device's built-in monospace stack, with no additional font download.
 
-Next.js 16.4 with **Cache Components** and **Partial Prefetching** on (`next.config.ts`), which
+Next.js 16.5 with **Cache Components** and **Partial Prefetching** on (`next.config.ts`), which
 together give Instant Navigations. The rules the build enforces, and the choices made here:
 
 - **First paint on a slow connection.** No `next/font` face is preloaded (`app/[locale]/layout.tsx`),
