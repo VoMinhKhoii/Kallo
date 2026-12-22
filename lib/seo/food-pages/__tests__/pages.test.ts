@@ -121,6 +121,47 @@ it.each([
   expect(answer?.answer.split('.')[0]).toContain(`${per100g} calo`);
 });
 
+it('splits the restaurant mac and cheese evenly between two people', () => {
+  const page = FOOD_PAGES['mac-and-cheese'];
+  const bowl = page.capture.variants.find(({ key }) => key === 'restaurant');
+  assert.isDefined(bowl);
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('serving of mac and cheese')
+  )?.answer;
+  expect(answer).toContain(`${Math.round(mealKcal(bowl) / 2)} kcal`);
+  expect(answer).toContain(`${bowl.dishes[0].protein / 2} g of protein`);
+});
+
+it('compares just the beef in the two bún riêu bò bowls', () => {
+  const page = FOOD_PAGES['bun-rieu'];
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('bún riêu bò')
+  )?.answer;
+  const [regular, special] = ['day-du', 'dac-biet'].map((key) => {
+    const bowl = page.capture.variants.find((meal) => meal.key === key);
+    assert.isDefined(bowl);
+    const beef = bowl.ingredients.find(({ name }) => name === 'Bắp bò');
+    assert.isDefined(beef);
+    expect(answer).toContain(`${beef.grams} g bắp bò`);
+    expect(answer).toContain(`${mealKcal(bowl)} calo`);
+    return beef.kcal;
+  });
+  expect(answer).toContain(`${special - regular} calo`);
+});
+
+it('subtracts only half the bread from the egg and pate bánh mì chảo', () => {
+  const page = FOOD_PAGES['banh-mi-chao'];
+  const pan = page.capture.variants.find(({ key }) => key === 'trung-pate');
+  assert.isDefined(pan);
+  const bread = pan.ingredients.find(({ name }) => name === 'Bánh mì');
+  assert.isDefined(bread);
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('1 suất bánh mì chảo')
+  )?.answer;
+  expect(answer).toContain(`${mealKcal(pan)} calo`);
+  expect(answer).toContain(`${mealKcal(pan) - bread.kcal / 2} calo`);
+});
+
 it('compares the same mì Quảng gà bowl with half or all of the cracker', () => {
   const page = FOOD_PAGES['mi-quang'];
   const meal = page.capture.variants.find(({ key }) => key === 'ga-ta');
