@@ -115,6 +115,41 @@ an independently configured sandbox key and `APNS_PRODUCTION=false`; do not use
 the production-only key for local sandbox delivery. Apple capability and signing
 profile requirements are in [mobile releasing](../apps/docs/mobile/releasing.md#push-notifications-apns--what-ci-cannot-do-for-you).
 
+## Android push notifications (optional until configured)
+
+Android pushes go through Firebase Cloud Messaging (`lib/infra/push/fcm.ts`,
+[ADR 0042](adr/0042-android-push-uses-fcm-without-the-firebase-sdks.md)). There
+is no key to store: the app sends with the runtime service account's own token.
+The deploy passes the GitHub repository variable `FCM_PROJECT_ID` through; while
+it is unset, Android push is off and iOS is unaffected.
+
+Two owner steps turn it on. First, let the runtime service account send. The
+narrowest predefined role with the permission,
+`roles/firebasecloudmessaging.admin`, also manages topic subscriptions, so
+create a role with that one permission:
+
+```bash
+gcloud iam roles create kalloPushSender --project=cal-487315 \
+  --title="Kallo push sender" --stage=GA \
+  --permissions=cloudmessaging.messages.create
+gcloud projects add-iam-policy-binding cal-487315 \
+  --member="serviceAccount:$GCP_RUNTIME_SERVICE_ACCOUNT" \
+  --role="projects/cal-487315/roles/kalloPushSender" --condition=None
+```
+
+Then set the variable and deploy:
+
+```bash
+gh variable set FCM_PROJECT_ID --body cal-487315
+```
+
+Use the project the Android app is registered in. With any other project FCM
+answers `SENDER_ID_MISMATCH`, and the server deletes each registration it tried;
+a phone registers again the next time it opens the app. `FCM send failed (403)
+PERMISSION_DENIED` in the logs means the role is missing, and deletes nothing.
+
+To turn Android push off, `gh variable delete FCM_PROJECT_ID` and deploy.
+
 ## Meal reminders (optional until configured)
 
 The reminder scheduler (`docs/NOTIFICATIONS.md` → "Reminders") needs two
