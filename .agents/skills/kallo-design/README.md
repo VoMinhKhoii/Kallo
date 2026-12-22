@@ -13,7 +13,7 @@ The product is built as a single Next.js app with two surfaces:
    - **Dashboard** — today's calorie ring, weight trend, weekly adherence heatmap.
    - **Nutrition** — long-term macro + micronutrient patterns with confidence labels.
 
-The visual direction is **Apple Notes on near-white paper**: a near-neutral canvas (`--kallo-surface`), white cards, neutral ink, warm beige only on hover and selected states. Restrained, more typography than chrome. Less is more; the user's own words are the loudest thing on the screen.
+The visual direction is **Apple Notes on near-white paper**: a near-neutral canvas (`--kallo-surface`), white cards, neutral ink, warm beige only on hover and selected states and on tracks. Restrained, more typography than chrome. Less is more; the user's own words are the loudest thing on the screen.
 
 ---
 

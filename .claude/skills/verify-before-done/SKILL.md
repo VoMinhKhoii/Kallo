@@ -32,7 +32,8 @@ bun run test > "$OUT" 2>&1      # FULL suite (`bun test` is Bun's runner and fai
   failure names that had gone to `tail` (`f6072383` L2233–2254).
 - Once per commit: a gate or suite that passed on this `HEAD` with a clean tree is not run
   again until the code changes. A push through the active
-  pre-push gate is the `bun gates` run; if session start said the gate is off, run it yourself.
+  pre-push gate (`git config core.hooksPath` names `.githooks`) is the `bun gates` run; without
+  that gate, run it yourself.
 - One heavy toolchain job at a time: a suite run alongside a Flutter agent took 11,040s
   and reported 66 bogus errors (`f6072383` L991–1003).
 - Do not push before the result returns. Name only gates whose output you can point to —

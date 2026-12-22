@@ -6,7 +6,7 @@ user-invocable: true
 
 # Kallo Design Skill
 
-Kallo is an AI-powered Vietnamese meal tracker. Users describe meals in natural language — `2 mực kho mặn + 50gr nạc dăm luộc + 1 chén cơm + canh chua` — and the app decomposes them into Vietnamese ingredients, looks up real food-composition data, and returns a bounded calorie/macro estimate. Visual direction is **Apple Notes on near-white paper**: a near-neutral canvas (`--kallo-surface`), white cards, neutral ink, warm beige only on hover and selected states. Restrained, more typography than chrome. Less is more.
+Kallo is an AI-powered Vietnamese meal tracker. Users describe meals in natural language — `2 mực kho mặn + 50gr nạc dăm luộc + 1 chén cơm + canh chua` — and the app decomposes them into Vietnamese ingredients, looks up real food-composition data, and returns a bounded calorie/macro estimate. Visual direction is **Apple Notes on near-white paper**: a near-neutral canvas (`--kallo-surface`), white cards, neutral ink, warm beige only on hover and selected states and on tracks. Restrained, more typography than chrome. Less is more.
 
 ## Platforms — pick your surface first
 

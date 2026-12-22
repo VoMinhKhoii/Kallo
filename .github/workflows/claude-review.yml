@@ -107,12 +107,12 @@ jobs:
 
                All four agents report every issue they can trace, with its severity and how sure they are. Step 4 does the filtering. Flag issues where:
                - The code will fail to compile or parse (syntax errors, type errors, missing imports, unresolved references)
-               - The code gives a wrong result for a user input, caller or stored state that can occur today. Name it
+               - The code gives a wrong result for a user input, caller, stored state or production condition that can occur today. Name it
                - A CLAUDE.md or AGENTS.md rule is broken and you can quote it
 
                Do NOT flag:
                - Code style or quality concerns
-               - Inputs or states that cannot occur today
+               - Inputs, states or conditions that cannot occur today
                - Subjective suggestions or improvements
 
                In addition to the above, each subagent should be told the PR title and description, and the request at the end of this prompt. This will help provide context regarding the author's intent.

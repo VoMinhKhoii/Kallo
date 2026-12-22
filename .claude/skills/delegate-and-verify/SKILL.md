@@ -39,7 +39,7 @@ re-reported, the dispatch demands reproduction evidence before any fix — "two 
 ## 3. Never relay a claim you have not seen evidence for
 
 "All tests pass", "removed all occurrences", "already correct" are CLAIMS. Before
-repeating one to the user, committing or pushing: re-run the gate it rests on, grep for
+repeating one to the user, committing or pushing: re-run the gate it rests on unless you have read its output for this exact commit, grep for
 what was supposedly removed, look at what was supposedly fixed. "report-only claims are
 not facts" (`21d1773a` L890) found three real mechanisms; the one lapse in that session
 was a relayed "already correct" — "my earlier relay… was wrong" (L2560). **Verified
@@ -69,7 +69,7 @@ a foreground `until` loop (8 such loops hit the 600s timeout, `f3074584` L6035).
 A subagent rebuilds the context, reports back, and you then read the report. Hand off large
 pieces that are independent of each other, such as a search across many files. Do the work
 yourself when it is a handful of tool calls, and check your own work in the main loop; the
-review passes in `/kship`, and a grill on a high-risk path, are where a fresh reader comes in. One agent beats two when one can
+review passes in `/kship` and the reviewers of a grill are where a fresh reader comes in. One agent beats two when one can
 finish the task. Before a large fan-out: agents × tokens vs remaining budget; prefer pipelined
 batches; make partial results harvestable. If a fleet dies on a rate limit, **re-dispatch it or disclose the
 gap** — four auditors failed seconds after launch and the task was closed on a solo
