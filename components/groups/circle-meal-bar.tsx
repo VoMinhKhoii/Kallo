@@ -17,7 +17,7 @@ import { useMyProfile } from '@/hooks/profile/use-profile';
 export function CircleMealBar() {
   const queryClient = useQueryClient();
   const todayDate = useDashboardDateRefresh(queryClient);
-  const { data: profile } = useMyProfile();
+  const { data: profile, isPending } = useMyProfile();
   const { gate: aiConsent } = useAiConsent();
   const { openPaywall } = usePremiumGuard();
   const { submit, streaming, restoredDraft } = useDashboardMealLog({
@@ -29,7 +29,14 @@ export function CircleMealBar() {
 
   // Hold the bar until we have the real userId so a submit can never target an
   // empty user; all hooks above still run unconditionally.
-  if (!profile) return null;
+  if (!profile) {
+    return isPending ? (
+      <div
+        aria-hidden
+        className="mb-3 h-12 shrink-0 rounded-2xl border border-kallo-border/70 bg-card"
+      />
+    ) : null;
+  }
 
   return (
     <div className="mb-3 shrink-0">
