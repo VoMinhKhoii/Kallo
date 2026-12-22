@@ -29,7 +29,7 @@ observed and actions on a shared or stale checkout.
 | ↳ dispatching any subagent | brief file, REPORT-ONLY reviewers, no relayed claims | **delegate-and-verify** |
 | ↳ restart / compaction / resume | re-probe cwd + branch before reading a file as evidence | **probe-state-before-acting** |
 | **3. Close** — before "done" | CI-equivalent gates, behavior observed, diff composition, evidence-audited report | **verify-before-done** |
-| ↳ high-risk diff (`node scripts/dev/risk-tier/risk-tier.mjs`), or one that spans web and Flutter | adversarial pass on the design and the diff, before the user has to ask for one | **grill-your-own-work** |
+| ↳ diff on a high-risk path (`docs/REVIEW_TIERS.md`), or one that spans web and Flutter | adversarial pass on the design and the diff, before the user has to ask for one | **grill-your-own-work** |
 | **4. Ship** | only when the user asks; `<type>/<slug>` branch, conventional commits | `/kship` |
 
 ## Session-long invariants

@@ -35,7 +35,7 @@ and layout**. Read only the doc for the surface you're building — not both.
 
 ## When the user asks you to build something
 
-If they want a **visual artifact** (slide, mock, throwaway prototype, marketing surface): copy the assets you need out of this skill folder into the working project, link `colors_and_type.css`, follow the type and color rules from README.md, and produce a single self-contained HTML file the user can view. Prefer Lora for any text above 18px; prefer Be Vietnam Pro for everything else.
+If they want a **visual artifact** (slide, mock, throwaway prototype, marketing surface): copy the assets you need out of this skill folder into the working project, copy the `--kallo-*` color values from `app/globals.css` (not the older ones in `colors_and_type.css`), follow the type and color rules from README.md, and produce a single self-contained HTML file the user can view. Prefer Lora for any text above 18px; prefer Be Vietnam Pro for everything else.
 
 If they're working on **production Next.js code** for the Kallo app: read the real components in this repo; this skill is a reference, not a replacement. `app/globals.css` defines the `--kallo-*` tokens, the named type ramp (`text-display`, `text-h1`–`text-h4`, `text-caption`, `text-2xs`, `text-eyebrow`), the semantic spacing (`p-card`, `gap-section`, `py-band`) and the warm shadow scale, and re-points the shadcn tokens (`primary`, `destructive`, `ring`, `border`) at the palette. `components/ui/button.tsx` holds the `buttonVariants` table. The live specimen page is `/design-system` in the running app (unlisted, noindexed).
 

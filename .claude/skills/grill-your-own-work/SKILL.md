@@ -2,8 +2,8 @@
 name: grill-your-own-work
 description: |
   Adversarial closer — invoke AFTER work is "complete and verified" and BEFORE saying
-  done, /kship, or opening a PR, on a high-risk diff (`scripts/dev/risk-tier/risk-tier.mjs`)
-  or one that spans web and Flutter; also when asked to "grill", "audit", "self grill" or
+  done, /kship, or opening a PR, on a diff that touches a high-risk path
+  (`docs/REVIEW_TIERS.md`) or spans web and Flutter; also when asked to "grill", "audit", "self grill" or
   "adversarially review" anyone's work.
   Fresh gates, mandate-vs-reality, the design as well as the diff, suspicion-driven
   probes, REPORT-ONLY reviewers, a graded verdict.
@@ -24,8 +24,9 @@ Run it on your own finished work exactly as you would on someone else's. On reco
 found nine migrations that existed in no repo (`5182cdc4` L5953), a "decorative" DB gate
 that silently skipped and a P1 letting one account burn the global OCR budget
 (`4b54de9b` L616, L1527). Where it was skipped, "Done" was followed by a P0, a P1 and a
-browser infinite loop found by others (`82d805ca` L1117→L1291→L1456). Judge the tier by
-`node scripts/dev/risk-tier/risk-tier.mjs`, never by your edit count.
+browser infinite loop found by others (`82d805ca` L1117→L1291→L1456). Judge the risk
+by the paths you changed, uncommitted ones included (`risk-tier.mjs` reads commits only), never
+by your edit count.
 
 ## 1. Fresh gates first — before re-reading the diff
 Run the verify-before-done §1 gate list from the right root, unless it already passed on

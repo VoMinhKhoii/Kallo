@@ -37,7 +37,7 @@ To do this, follow these steps precisely:
    Scan for obvious bugs. Focus only on the diff itself without reading extra context. Flag only significant bugs; ignore nitpicks and likely false positives. Do not flag issues that you cannot validate without looking at context outside of the git diff.
 
    Agent 4: Opus bug agent (parallel subagent with agent 3)
-   Look for problems that exist in the introduced code. This could be security issues, incorrect logic, etc. Only look for issues that fall within the changed code.
+   Look for problems the change introduces, in the changed code and in unchanged code that calls it or reads what it changed. This could be security issues, incorrect logic, etc. Trace each one back to a changed line.
 
    Report every issue you can trace, with its severity and how sure you are. Step 4 does the filtering. Flag issues where:
    - The code will fail to compile or parse (syntax errors, type errors, missing imports, unresolved references)
