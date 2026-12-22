@@ -40,7 +40,6 @@ observed and actions on a shared or stale checkout.
 - Context pressure → verify FIRST, then summarize; externalize state to a plan file or
   memory rather than holding it in context.
 - Environment quirks and image hygiene: AGENTS.md §8.
-- End of session → a memory write for a durable lesson, if there is one (AGENTS.md §2, session retrospective).
 
 ---
 

@@ -69,7 +69,7 @@ a foreground `until` loop (8 such loops hit the 600s timeout, `f3074584` L6035).
 A subagent rebuilds the context, reports back, and you then read the report. Hand off large
 pieces that are independent of each other, such as a search across many files. Do the work
 yourself when it is a handful of tool calls, and check your own work in the main loop; the
-review passes in `/kship` are where a fresh reader comes in. One agent beats two when one can
+review passes in `/kship`, and a grill on a high-risk path, are where a fresh reader comes in. One agent beats two when one can
 finish the task. Before a large fan-out: agents × tokens vs remaining budget; prefer pipelined
 batches; make partial results harvestable. If a fleet dies on a rate limit, **re-dispatch it or disclose the
 gap** — four auditors failed seconds after launch and the task was closed on a solo

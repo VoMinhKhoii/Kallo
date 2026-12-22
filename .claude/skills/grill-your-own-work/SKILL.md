@@ -5,7 +5,7 @@ description: |
   done, /kship, or opening a PR, on a diff that touches a high-risk path
   (`docs/REVIEW_TIERS.md`) or spans web and Flutter; also when asked to "grill", "audit", "self grill" or
   "adversarially review" anyone's work.
-  Fresh gates, mandate-vs-reality, the design as well as the diff, suspicion-driven
+  Gates, mandate-vs-reality, the design as well as the diff, suspicion-driven
   probes, REPORT-ONLY reviewers, a graded verdict.
 allowed-tools:
   - Bash
@@ -25,12 +25,11 @@ found nine migrations that existed in no repo (`5182cdc4` L5953), a "decorative"
 that silently skipped and a P1 letting one account burn the global OCR budget
 (`4b54de9b` L616, L1527). Where it was skipped, "Done" was followed by a P0, a P1 and a
 browser infinite loop found by others (`82d805ca` L1117→L1291→L1456). Judge the risk
-by the paths you changed, uncommitted ones included (`risk-tier.mjs` reads commits only), never
-by your edit count.
+by the paths you changed; once they are committed, `node scripts/dev/risk-tier/risk-tier.mjs`
+prints the tier.
 
-## 1. Fresh gates first — before re-reading the diff
-Run the verify-before-done §1 gate list from the right root, unless it already passed on
-this exact `HEAD` with a clean tree. Add any cheap invariant you can script on the spot (locale-key parity,
+## 1. Gates first — before re-reading the diff
+Run the verify-before-done §1 gate list, with its once-per-commit rule. Add any cheap invariant you can script on the spot (locale-key parity,
 `schema_migrations` vs `supabase/migrations/` files).
 
 ## 2. Mandate vs reality
@@ -80,6 +79,6 @@ designs prescribed for the tricky ones, then re-run §1.
 
 **Status:** §1, 2, 4–8 VALIDATED 2-0 (blind A/B, 2026-07-05, under the 0.1.0 wording —
 `_evidence/validation/results.md`). Condensed 2026-09-20; §3 is round-2,
-transcript-derived, and the risk trigger dates from 2026-12-22; neither is blind-validated.
+transcript-derived, and the risk trigger and §1's reuse of a pass date from 2026-12-22; none is blind-validated.
 Evidence: `_evidence/findings.md` §D2, `_evidence/findings-r2.md` §4.
 Drift re-check: `grep -c 'REPORT ONLY' .claude/skills/grill-your-own-work/SKILL.md`
