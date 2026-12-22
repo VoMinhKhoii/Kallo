@@ -50,11 +50,17 @@ describe.each([
     expect(run(worktree)).toBe('');
   });
 
-  it('does nothing in the main checkout or without an env to link', () => {
-    run(main);
+  it('does nothing without an env to link', () => {
     run(worktree);
-    expect(existsSync(join(main, '.env.local'))).toBe(false);
     expect(existsSync(join(worktree, '.env.local'))).toBe(false);
+  });
+
+  it('does nothing outside the root of a worktree', () => {
+    const folder = join(main, 'apps');
+    mkdirSync(folder);
+    writeFileSync(join(main, '.env.local'), 'A=1');
+    run(folder);
+    expect(existsSync(join(folder, '.env.local'))).toBe(false);
   });
 });
 
@@ -68,7 +74,11 @@ describe('.claude/hooks/install-deps.sh', () => {
       mode: 0o755,
     });
     execFileSync(resolve('.claude/hooks/install-deps.sh'), {
-      env: { PATH: `${bin}:/usr/bin:/bin`, CLAUDE_PROJECT_DIR: cwd },
+      env: {
+        ...process.env,
+        PATH: `${bin}:/usr/bin:/bin`,
+        CLAUDE_PROJECT_DIR: cwd,
+      },
       stdio: 'ignore',
     });
     return existsSync(called);

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # When running inside a git worktree, symlink `.env.local` from the main
 # checkout so worktrees inherit secrets without manual copying. No-op when run
-# from the main checkout or when `.env.local` already exists.
+# from the main checkout (.git is a folder) or when `.env.local` already exists.
 set -e
 
-common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
+[ -f .git ] || exit 0
+common=$(git rev-parse --path-format=absolute --git-common-dir)
 src="$(dirname "$common")/.env.local"
 dst="$(pwd)/.env.local"
 

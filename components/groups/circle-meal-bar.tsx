@@ -27,19 +27,12 @@ export function CircleMealBar() {
     openPaywall,
   });
 
-  // Hold the bar until we have the real userId so a submit can never target an
-  // empty user; all hooks above still run unconditionally.
-  if (!profile) {
-    return isPending ? (
-      <div
-        aria-hidden
-        className="mb-3 h-12 shrink-0 rounded-2xl border border-kallo-border/70 bg-card"
-      />
-    ) : null;
-  }
+  // Inert until we have the real userId so a submit can never target an empty
+  // user; all hooks above still run unconditionally.
+  if (!profile && !isPending) return null;
 
   return (
-    <div className="mb-3 shrink-0">
+    <div className="mb-3 shrink-0" inert={!profile}>
       <InlineMealTrigger
         onSubmitMeal={submit}
         streaming={streaming}
