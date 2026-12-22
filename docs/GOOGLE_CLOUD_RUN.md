@@ -143,9 +143,14 @@ Then set the variable and deploy:
 gh variable set FCM_PROJECT_ID --body cal-487315
 ```
 
+Do this before an Android build with the Firebase key reaches people: phones
+register as soon as they have such a build, and until the variable is set their
+pushes are dropped.
+
 Use the project the Android app is registered in. With any other project FCM
-answers `SENDER_ID_MISMATCH` and nothing is delivered; registrations are kept. `FCM send failed (403)
-PERMISSION_DENIED` in the logs means the role is missing, and deletes nothing.
+answers `SENDER_ID_MISMATCH` and nothing is delivered. `FCM send failed (403)
+PERMISSION_DENIED` in the logs means the role is missing. Neither deletes a
+registration.
 
 To turn Android push off, `gh variable delete FCM_PROJECT_ID` and deploy.
 
