@@ -2,7 +2,8 @@ import 'server-only';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { toPushLocale } from '@/lib/domain/notifications/push-copy';
 import {
-  loadIosTokens,
+  loadPushDevices,
+  type PushDevice,
   recordPushResults,
 } from '@/lib/domain/notifications/push-devices';
 import type { PushMessage, PushSender } from '@/lib/infra/push/types';
@@ -20,7 +21,7 @@ const SEND_CHUNK = 100;
 
 function messagesFor(
   { due }: OutgoingReminder,
-  tokens: string[],
+  devices: PushDevice[],
   actionSecret: string,
   now: Date
 ): PushMessage[] {
@@ -46,8 +47,9 @@ function messagesFor(
       now,
     });
   }
-  return tokens.map((token) => ({
+  return devices.map(({ token, platform }) => ({
     token,
+    platform,
     title: '',
     body,
     data,
@@ -71,12 +73,12 @@ export async function sendReminders(
 ): Promise<number> {
   if (reminders.length === 0) return 0;
   try {
-    const tokens = await loadIosTokens(
+    const devices = await loadPushDevices(
       reminders.map((r) => r.due.candidate.userId)
     );
-    const byUser = new Map<string, string[]>();
-    for (const row of tokens) {
-      byUser.set(row.userId, [...(byUser.get(row.userId) ?? []), row.token]);
+    const byUser = new Map<string, PushDevice[]>();
+    for (const device of devices) {
+      byUser.set(device.userId, [...(byUser.get(device.userId) ?? []), device]);
     }
     const messages = reminders.flatMap((reminder) =>
       messagesFor(

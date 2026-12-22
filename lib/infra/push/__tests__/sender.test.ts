@@ -1,7 +1,7 @@
 // Sender resolution is the last thing that runs before a push leaves the
 // process, and it runs inside an `after()` callback on a request that already
 // succeeded. So it may not throw — not for missing APNs credentials, and not
-// for a malformed signing key. Both degrade to the no-op sender.
+// for a malformed signing key. Both leave iOS without a transport.
 
 import { generateKeyPairSync } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,8 +9,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import { getPushSender } from '@/lib/infra/push/sender';
+import type { PushMessage } from '@/lib/infra/push/types';
 
-const MESSAGE = { token: 't', title: 'Kallo', body: 'hi', data: {} };
+const MESSAGE: PushMessage = {
+  token: 't',
+  platform: 'ios',
+  title: 'Kallo',
+  body: 'hi',
+  data: {},
+};
 
 function stubIdentity() {
   vi.stubEnv('APNS_KEY_ID', 'ABC123DEFG');
@@ -56,10 +63,6 @@ describe('getPushSender', () => {
     ['EC P-384', () => generateKeyPairSync('ec', { namedCurve: 'P-384' })],
   ])('degrades to the no-op for a valid PKCS#8 key APNs cannot use (%s)', async (_, make) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    // The unconfigured resolver hands back the shared no-op; a key of the
-    // wrong algorithm must land on that very same object, never a real sender.
-    vi.stubEnv('APNS_KEY_P8', '');
-    const noop = getPushSender();
     stubIdentity();
     vi.stubEnv(
       'APNS_KEY_P8',
@@ -68,13 +71,11 @@ describe('getPushSender', () => {
 
     const sender = getPushSender();
 
-    expect(sender.send).toBe(noop.send);
+    expect(sender.platforms).toEqual([]);
     await expect(sender.send([MESSAGE])).resolves.toEqual([]);
   });
 
   it('builds the real sender when the identity and a valid key are set', () => {
-    vi.stubEnv('APNS_KEY_P8', '');
-    const noop = getPushSender();
     stubIdentity();
     const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
     vi.stubEnv(
@@ -85,7 +86,7 @@ describe('getPushSender', () => {
     const sender = getPushSender();
 
     // Delivery mechanics are covered in apns.test.ts; here it is enough that
-    // a valid configuration does not fall through to the shared no-op.
-    expect(sender.send).not.toBe(noop.send);
+    // a valid configuration gives iOS a transport.
+    expect(sender.platforms).toEqual(['ios']);
   });
 });

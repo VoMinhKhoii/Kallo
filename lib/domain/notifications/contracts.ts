@@ -36,39 +36,51 @@ export const markReadBodySchema = z.object({
   ids: z.array(uuidSchema).min(1).max(50),
 });
 
+/** An APNs device token, addressed by its hex bytes in the request path: a
+ *  string that is not whole hex byte pairs could never be delivered to. */
+const apnsTokenSchema = z
+  .string()
+  .min(1)
+  .max(4096)
+  .regex(/^(?:[0-9a-f]{2})+$/i, 'expected an APNs device token in hex');
+
+const fcmTokenSchema = z
+  .string()
+  .min(1)
+  .max(4096)
+  .regex(/^[A-Za-z0-9_:-]+$/, 'expected an FCM registration token');
+
+/** The device's IANA time zone (`Asia/Ho_Chi_Minh`), which the reminder tick
+ *  reads the user's clock in. Optional so older builds still register; a zone
+ *  this server cannot resolve is dropped rather than failing the registration
+ *  — losing a reminder beats losing the device. */
+const deviceTimeZoneSchema = z
+  .string()
+  .max(64)
+  .refine(isValidTimeZone)
+  .optional()
+  .catch(undefined);
+
 /** POST/DELETE /api/v1/notifications/push-tokens — device registration.
- *  The token is the identity: iOS hands the same string to whoever is signed
+ *  The token is the identity: the OS hands the same string to whoever is signed
  *  in on that handset, so POST reassigns it and DELETE is scoped to the caller
  *  so one account can never unregister another's device. */
-export const pushTokenBodySchema = z.object({
-  /** APNs device token (hex). Long and opaque; 4096 is well past today's 64
-   *  chars and keeps a malformed body from reaching the database. */
-  // APNs addresses the device by the token's hex bytes in the request path,
-  // so anything that is not whole hex byte pairs could never be delivered to.
-  token: z
-    .string()
-    .min(1)
-    .max(4096)
-    .regex(/^(?:[0-9a-f]{2})+$/i, 'expected an APNs device token in hex'),
-  /** iOS only — APNs is the sole transport we ship, so accepting an Android or
-   *  web registration would store a token we could never deliver to. The DB
-   *  CHECK stays wider on purpose; narrowing happens at the edge. */
-  platform: z.literal('ios'),
-  /** The device's IANA time zone (`Asia/Ho_Chi_Minh`), which the reminder
-   *  tick reads the user's clock in. Optional so older builds still register;
-   *  a zone this server cannot resolve is dropped rather than failing the
-   *  registration — losing a reminder beats losing the device. */
-  timeZone: z
-    .string()
-    .max(64)
-    .refine(isValidTimeZone)
-    .optional()
-    .catch(undefined),
-});
+export const pushTokenBodySchema = z.discriminatedUnion('platform', [
+  z.object({
+    token: apnsTokenSchema,
+    platform: z.literal('ios'),
+    timeZone: deviceTimeZoneSchema,
+  }),
+  z.object({
+    token: fcmTokenSchema,
+    platform: z.literal('android'),
+    timeZone: deviceTimeZoneSchema,
+  }),
+]);
 
 /** DELETE only needs the token — the owner comes from the session. */
-export const deletePushTokenBodySchema = pushTokenBodySchema.pick({
-  token: true,
+export const deletePushTokenBodySchema = z.object({
+  token: z.union([apnsTokenSchema, fcmTokenSchema]),
 });
 
 export type NotificationsListQuery = z.infer<

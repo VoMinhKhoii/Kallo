@@ -4,7 +4,7 @@
 // Producers schedule this with next/server's `after()` once their transaction
 // has committed, handing over the recipient ids `notify()` returned. That
 // ordering is the whole design: the in-app row is the durable record, push is
-// a best-effort nudge on top of it. Nothing here may throw — an APNs outage
+// a best-effort nudge on top of it. Nothing here may throw — a push outage
 // must never turn a successful meal share into a 500 — so every path
 // is wrapped and reported to the log instead.
 //
@@ -37,7 +37,7 @@ import {
   pushCopy,
   toPushLocale,
 } from './push-copy';
-import { loadIosTokens, recordPushResults } from './push-devices';
+import { loadPushDevices, recordPushResults } from './push-devices';
 
 export interface NotificationPushPayload {
   type: PushCopyType;
@@ -126,8 +126,8 @@ async function buildMessages(
   recipientIds: string[],
   payload: NotificationPushPayload
 ): Promise<PushMessage[]> {
-  const tokens = await loadIosTokens(recipientIds);
-  if (tokens.length === 0) return [];
+  const devices = await loadPushDevices(recipientIds);
+  if (devices.length === 0) return [];
 
   const profiles = await db
     .select({
@@ -144,10 +144,10 @@ async function buildMessages(
   const actor = await resolveActor(payload.actor);
   const actorName = actor.name;
   const conversationId = conversationIdFor(payload);
-  return tokens.map((row) => {
+  return devices.map((device) => {
     const { title, body } = pushCopy(
       payload.type,
-      localeByUser.get(row.userId) ?? 'en',
+      localeByUser.get(device.userId) ?? 'en',
       {
         actorName,
         groupName: payload.data?.groupName,
@@ -163,7 +163,8 @@ async function buildMessages(
       ...(actor.tintKey ? { tintKey: actor.tintKey } : {}),
     };
     return {
-      token: row.token,
+      token: device.token,
+      platform: device.platform,
       title,
       body,
       data,
@@ -179,7 +180,7 @@ async function buildMessages(
 let lastPushBudgetLogAt = 0;
 
 /**
- * The actor's share and app-wide APNs fan-out budget. Charged once per
+ * The actor's share and app-wide push fan-out budget. Charged once per
  * fan-out, immediately before `send` and only when there are messages to send,
  * INSIDE the send path: a block means skip sending and return, never
  * throw. The producer's message/notification row is already committed, so a
@@ -217,7 +218,7 @@ async function pushBudgetExhausted(
 /**
  * Deliver one notification to every device of every recipient. Safe to call
  * with an empty recipient list (the common case — most events notify nobody
- * with a phone), and safe to call with no APNs configured (the no-op sender).
+ * with a phone), and safe to call with no transport configured (nothing is sent).
  */
 export async function sendNotificationPush(
   recipientIds: string[],
@@ -229,7 +230,7 @@ export async function sendNotificationPush(
     if (unique.length === 0) return;
     const messages = await buildMessages(unique, payload);
     // Most events notify nobody with a registered device. Returning here BEFORE
-    // charging the budget is the point: the counter is an APNs fan-out budget,
+    // charging the budget is the point: the counter is a push fan-out budget,
     // and every recipient-with-no-token used to spend one unit of it, so the
     // hourly ceiling was reached by traffic that never sent a push. On a block
     // the send is skipped — the row/message is already committed.

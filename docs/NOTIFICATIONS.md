@@ -6,14 +6,14 @@ Status: v1 design, implemented on `claude/notification-system-design-ga76n4`.
 
 Kallo's social layer (Circle: friends, group chats, shared meals, copy/split invites) is almost entirely **silent**: the inviter never learns someone joined via their link, group adds give no notice, reactions/replies/meal-copies produce zero signal, and meal-share invite accepts never reach the sender. The only unread machinery is two timestamp read-markers rendered as boolean dots. There is no notifications table, no push, no activity page.
 
-Goal: a **Threads/Instagram-style Activity page** (web, mobile-responsive) backed by a properly designed notification system — informed by how Slack/Instagram design theirs — plus a server-side push pipeline so the Flutter iOS app gets native notifications.
+Goal: a **Threads/Instagram-style Activity page** (web, mobile-responsive) backed by a properly designed notification system — informed by how Slack/Instagram design theirs — plus a server-side push pipeline so the Flutter app gets native notifications on iOS and Android.
 
 ## Decisions (user-confirmed + research-resolved)
 
 1. **Group adds** stay instant; the added member gets a `group.added` notification deep-linking to the group (leave stays in group info). Locket model: notify, don't gate.
 2. **Friend connect** stays instant-on-link; NEW `friend.joined` notification to the inviter. Research (Locket/Instagram/BeReal/Snapchat/Discord/LinkedIn/Venmo) showed: a personally shared private link counts as consent; request/approve exists to guard *discovery* surfaces (search/contact sync), which Kallo doesn't have. The schema's unused `friend_request` slot stays reserved for a future discovery path. Link expiry/revocation = separate follow-up.
 3. **Entry points**: desktop sidebar "Activity" item + heart button with unread badge in the mobile header (both → `/activity`). The mobile web drawer was retired for the bottom tab bar, which does not carry Activity; the heart is the mobile entry point.
-4. **Channels v1**: web = in-app only via TanStack polling (Supabase Realtime is deliberately deferred repo-wide; data plane locked by `20260825120000_lock_postgrest_data_plane.sql`). Flutter iOS = native push straight to **APNs** (no Firebase anywhere) — this repo ships the token API + send pipeline; Flutter client work is contract-only here (separate branch later).
+4. **Channels v1**: web = in-app only via TanStack polling (Supabase Realtime is deliberately deferred repo-wide; data plane locked by `20260825120000_lock_postgrest_data_plane.sql`). Flutter = native push, iOS straight to **APNs** and Android through **Firebase Cloud Messaging** without its SDKs ([ADR 0042](adr/0042-android-push-uses-fcm-without-the-firebase-sdks.md)) — this repo ships the token API + send pipeline; Flutter client work is contract-only here (separate branch later).
 
 ## Design principles (from big-tech research)
 
@@ -69,7 +69,7 @@ flowchart LR
         B["Badge poll 30s<br/>count(seenAt IS NULL)<br/>+ max(updatedAt) watermark<br/>(watermark moves → refetch feed)<br/>desktop sidebar · mobile heart"]
         F["/activity page<br/>New / Last 30 days / Older<br/>open → bulk markSeen<br/>tap row → markRead + deep link"]
         AC["Actionable invite card<br/>LIVE status join → Accept/Dismiss<br/>or 'Added' / neutral 'No longer<br/>available' chip<br/>(reuses existing invite mutations)"]
-        PUSH["GATE 5, after the tx COMMITS:<br/>after() → APNs HTTP/2<br/>iOS native push (Flutter)<br/>apns-collapse-id per groupKey/group<br/>prune 410 / wrong-topic tokens"]
+        PUSH["GATE 5, after the tx COMMITS:<br/>after() → APNs (iOS) or FCM (Android)<br/>native push (Flutter)<br/>one collapse key per groupKey/group<br/>prune tokens the transport calls dead"]
     end
 
     A1 & A2 & A3 & A4 & A6 & A7 & A8 --> G1
@@ -298,7 +298,7 @@ Tests: `lib/domain/notifications/__tests__/` (input shaping, conflict-key spread
 
 ## Phase 2 — API + hooks
 
-- **Contracts**: `lib/domain/notifications/contracts.ts` (isomorphic Zod — placed here, NOT `lib/api/contracts/`, which already has 10 direct files and would trip the ≤10-files structure rule): list query `{before?, limit≤50}`, markSeen `{before: datetime}`, markRead `{ids: uuid[]≤50}`, pushToken `{token, platform: 'ios'}` (iOS-only — APNs is the sole transport). Response item: id, type, actors (hydrated `PublicIdentity[]`), actorCount, object/target refs, data, timestamps, and for `share.invite` a live-joined `invite: {status}`.
+- **Contracts**: `lib/domain/notifications/contracts.ts` (isomorphic Zod — placed here, NOT `lib/api/contracts/`, which already has 10 direct files and would trip the ≤10-files structure rule): list query `{before?, limit≤50}`, markSeen `{before: datetime}`, markRead `{ids: uuid[]≤50}`, pushToken `{token, platform, timeZone?}` (`ios` takes an APNs token in hex, `android` an FCM registration token). Response item: id, type, actors (hydrated `PublicIdentity[]`), actorCount, object/target refs, data, timestamps, and for `share.invite` a live-joined `invite: {status}`.
 - **Actions**: `lib/actions/notifications/list.ts` (recipient-scoped, tuple cursor reusing `lib/domain/social/feed/cursor.ts` helpers, actor hydration via `lib/domain/social/identity/public-identity.ts`, left-join `meal_share_invites` for invite rows); `state.ts` (`readBadgeState` — one aggregate query returning `{unseen, latestActivityAt}`, bulk `markSeen(userId, before)`, `markRead(userId, ids)` — every query carries `recipientId`: the Drizzle handle **bypasses RLS**).
 - **Routes** (v1 REST so Flutter shares them, `requireUserId` + `handleRouteError` pattern): `GET /api/v1/notifications` (returns `{items, nextCursor, unseenCount}`), `GET /api/v1/notifications/badge` (returns `{unseen, latestActivityAt}`), `POST .../seen`, `POST .../read`.
 - **Client**: `lib/domain/notifications/client.ts` (via `lib/api/client-fetch.ts`); `lib/domain/notifications/query-keys.ts` (`notificationKeys.feed/badge`).
@@ -330,27 +330,31 @@ Status: implemented.
 
 **Delivery decision**: fire-and-forget via Next 16 `after()` scheduled **after tx commit**, for the recipient ids returned by `notify()` — freshly INSERTED aggregates plus seen→unseen re-badges, so an aggregate absorbing another actor while the recipient still has not looked at it updates the feed without re-buzzing the device — behind a mockable `lib/infra/push` boundary. No queue table — in-app row is the durable record; lost push on process death is acceptable at this scale. Works self-hosted (repo ships a Dockerfile).
 
-- `lib/infra/push/types.ts` — `PushMessage {token, title, body, data, collapseKey?, badge?, sender?, conversationId?}`, `PushSenderIdentity {id, name, avatarUrl?, tintKey?}`, `PushSendResult {token, ok, shouldPrune}`, `PushSender`.
+- `lib/infra/push/types.ts` — `PushMessage {token, platform, title, body, data, collapseKey?, badge?, sender?, conversationId?}`, `PushSenderIdentity {id, name, avatarUrl?, tintKey?}`, `PushSendResult {token, ok, shouldPrune}`, `PushSender`, and `RoutedPushSender` (a `PushSender` that also lists the `platforms` it can reach).
 - `lib/infra/push/apns.ts` — APNs **without new deps and without Firebase**: a provider JWT (`{alg:'ES256',kid}` / `{iss:teamId,iat}`) signed with the `.p8` via `node:crypto`, and one module-level `node:http2` session reused across sends.
   - **`dsaEncoding: 'ieee-p1363'` is mandatory** on `crypto.sign` — Node's default DER encoding produces a signature APNs rejects with no useful diagnostic. The key is loaded with `createPrivateKey(keyP8.replace(/\\n/g,'\n'))` so a single-line env var works.
   - The token is cached for **40 minutes**: Apple rejects refreshes more often than every 20 minutes and tokens older than 60.
   - The session is `unref()`d (an idle push connection must never hold the process open) and dropped from the cache on `close`/`error`/`goaway`, so the next send reconnects; each stream carries a 10s timeout so one hung request cannot stall the batch.
   - **Prune classification — deliberate**: only HTTP **410 `Unregistered`** and **400 `DeviceTokenNotForTopic`** delete the row. **`BadDeviceToken` never prunes**: Apple returns it just as readily for a valid token sent to the wrong host (sandbox vs production) as for a garbage one, so pruning on it would wipe every live registration the first time `APNS_PRODUCTION` disagreed with the build. It logs a `console.error` naming that mismatch instead. 403/429/5xx/network keep the row too.
   - Every message is sent through one `Promise.allSettled`, and the sender always returns **exactly one `PushSendResult` per input message** — a rejected settle becomes `{ok:false, shouldPrune:false}`.
-- `lib/infra/push/sender.ts` — `getPushSender()`: the APNs sender when `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID` and `APNS_BUNDLE_ID` are all set (`production` from `APNS_PRODUCTION === 'true'`), otherwise a no-op sender, so dev/CI/tests never need Apple credentials. (No separate `noop.ts`; the no-op is three lines beside the resolver.) **It never throws**: a malformed `.p8` is caught, logged once per process, and degrades to the same no-op as an unset one — misconfiguration must not turn into an unhandled rejection on a request that already succeeded.
+- `lib/infra/push/fcm.ts` — FCM HTTP v1 for Android, one `POST https://fcm.googleapis.com/v1/projects/<id>/messages:send` per message, sent as data only (see *Android message* below).
+  - It authorizes with the Cloud Run service account's token from the metadata server. The token is cached until a minute before it expires, concurrent sends share one request for it, and a 401 drops it. Every request has a 10s timeout.
+  - Only HTTP **404 `UNREGISTERED`** and **403 `SENDER_ID_MISMATCH`** delete the row. 400, 401, any other 403, 429, 5xx and network errors keep it. Because `SENDER_ID_MISMATCH` also means "this token belongs to another Firebase project", a wrong `FCM_PROJECT_ID` deletes Android registrations as it sends; each comes back the next time that phone opens the app.
+  - It returns one result per message, and logs the status and error code but never a device token or message text.
+- `lib/infra/push/sender.ts` — `getPushSender()`: one sender that hands each message to its platform's transport. iOS has one when `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID` and `APNS_BUNDLE_ID` are all set (`production` from `APNS_PRODUCTION === 'true'`), Android when `FCM_PROJECT_ID` is. Messages for a platform without a transport are dropped, so dev/CI/tests never need Apple or Google credentials, and if one transport fails the other's results still come back. **It never throws**: a malformed `.p8` is caught, logged once per process, and leaves iOS without a transport, as an unset one does — misconfiguration must not turn into an unhandled rejection on a request that already succeeded.
 - `lib/domain/notifications/push-copy.ts` — server-side push copy (`pushCopy(type, locale, values)`), rendered from the SAME `messages/{en,vi}/activity.json` file the in-app feed uses. The device has no next-intl bundle, hence server-side. **`title` is always the actor** (the sender for `chat.message`, whoever acted for activity) — on iOS the notification service extension puts their avatar beside it (see *Sender avatar* below). The body is therefore the `push.<type>` row, which is the feed's `row.<type>.one` verb with the subject lifted into the title ("Mai" / "Reacted to your meal"), so the name is never said twice. It is always singular — the aggregate count lives on the in-app row. `chat.message` alone has no catalogue row: its body is the message preview.
 - `lib/domain/notifications/push.ts` — `sendNotificationPush(recipientIds, payload, sender?)`: load tokens (one `IN` query), load `user_profiles.preferredLocale` per recipient, resolve the actor from `public_profiles` (display name when the producer did not already hold it; always the avatar — uploaded photo over OAuth picture, the latter only from an allowed image host (`externalAvatarUrl`, see `docs/STORAGE.md`), https only — and the seed/handle that tints their initials disc), build one message per device carrying that `sender` and a `conversationId` (`chat:<groupId>` for chat, `person:<actorId>` for activity), send, delete every token whose result says `shouldPrune`. **Never throws** — every path is caught and `console.error`'d, because it runs in `after()` on a request that already succeeded. The `sender` parameter is therefore *optional*, not a defaulted one, and is resolved (`sender ?? getPushSender()`) **inside** the `try`: a default argument evaluates before the function body, which would put a malformed-config `JSON.parse` outside the very boundary this promises. `sendChatMessagePush({groupId, senderId, senderName?, preview, recipientIds})` pushes to the audience the producer captured at write time (sender already excluded — see the event catalog note), with collapse key `chat:<groupId>` and a ≤140-char preview.
-- `push_tokens` table (Drizzle `20260829080004_add_push_tokens`, + `..._rls_push_tokens.sql` enabling RLS with no policies): userId, token (unique — POST reassigns the owner, since the OS hands one token to whoever signs in next), platform CHECK, lastSeenAt, createdAt, index on userId. The DB CHECK still permits `android`/`web`; the **API contract is narrowed to `ios`** (`pushTokenBodySchema`) so we never store a token we cannot deliver to — narrowing at the edge needs no migration. Idle reap lives in its own append-only migration `..._push_tokens_retention.sql` (`reap_stale_push_tokens()`, >270 days, same guarded pg_cron `DO` block) — the Phase 1 retention migration is not edited.
+- `push_tokens` table (Drizzle `20260829080004_add_push_tokens`, + `..._rls_push_tokens.sql` enabling RLS with no policies): userId, token (unique — POST reassigns the owner, since the OS hands one token to whoever signs in next), platform CHECK, lastSeenAt, createdAt, index on userId. The DB CHECK also permits `web`; the **API contract takes `ios` and `android`** (`pushTokenBodySchema`), so we never store a token we cannot deliver to. Idle reap lives in its own append-only migration `..._push_tokens_retention.sql` (`reap_stale_push_tokens()`, >270 days, same guarded pg_cron `DO` block) — the Phase 1 retention migration is not edited.
 - `app/api/v1/notifications/push-tokens/route.ts` — POST upsert (`onConflictDoUpdate` on the token, reassigning userId/platform and refreshing lastSeenAt) / DELETE (scoped `userId AND token`). Both documented in `lib/api/openapi/paths/notifications.ts`. POST keeps the ten most recently registered/refreshed devices, pruning older rows in the same transaction under a per-user advisory lock.
 - The post-commit `after(() => sendNotificationPush(...))` lives once inside `withNotifications`, which all 8 row-writing producers run their transaction through; `lib/actions/chat-groups/messages.ts` keeps its own `after(() => sendChatMessagePush(...))` (no notification row, so no wrapper). Every producer is reached from a route handler, so plain `after()` is always in request scope.
 
-Tests: `lib/infra/push/__tests__/apns.test.ts` (a real P-256 keypair is generated per run so the JWT signature is **verified** with `dsaEncoding:'ieee-p1363'` — the test that catches a DER regression; plus header/claim contents, token cache reuse and refresh, `:path` and every header incl. collapse-id truncation, aps body with and without badge, the full prune taxonomy incl. BadDeviceToken-does-not-prune, and a partial-batch failure still returning a result per token), `lib/infra/push/__tests__/sender.test.ts` (unset and malformed config both degrade to the no-op sender without throwing), `lib/domain/notifications/__tests__/push.test.ts` (token load, per-recipient locale, data payload, prune, never-throws, chat fan-out over the passed audience and truncation, the actor budget charged before the shared one), `app/api/v1/notifications/push-tokens/__tests__/route.test.ts` (upsert reassignment, delete scoping, 400/401), the opt-in `route.db.test.ts` beside it (ten-token retention, concurrent registrations, a token reassigned mid-prune; runs only when `KALLO_PUSH_TEST_DB_URL` points at a local Postgres), and a scheduled-push assertion added to each producer suite.
+Tests: `lib/infra/push/__tests__/apns.test.ts` (a real P-256 keypair is generated per run so the JWT signature is **verified** with `dsaEncoding:'ieee-p1363'` — the test that catches a DER regression; plus header/claim contents, token cache reuse and refresh, `:path` and every header incl. collapse-id truncation, aps body with and without badge, the full prune taxonomy incl. BadDeviceToken-does-not-prune, and a partial-batch failure still returning a result per token), `lib/infra/push/__tests__/sender.test.ts` (unset and malformed config both leave iOS without a transport, without throwing), `sender-routing.test.ts` (mixed platforms, one transport configured, one transport failing), `fcm.test.ts` (the exact request body and headers, token reuse, refresh and 401, the prune table, nothing private in the logs), `lib/domain/notifications/__tests__/push.test.ts` (token load, per-recipient locale, data payload, prune, never-throws, chat fan-out over the passed audience and truncation, the actor budget charged before the shared one), `app/api/v1/notifications/push-tokens/__tests__/route.test.ts` (upsert reassignment, delete scoping, 400/401), the opt-in `route.db.test.ts` beside it (ten-token retention, concurrent registrations, a token reassigned mid-prune; runs only when `KALLO_PUSH_TEST_DB_URL` points at a local Postgres), and a scheduled-push assertion added to each producer suite.
 
 ## Phase 5 — Flutter (contract only; separate branch)
 
-**No Firebase.** The app registers with APNs directly (`UNUserNotificationCenter` + `registerForRemoteNotifications`) and posts the **raw APNs device token as lowercase hex** — the 32 bytes of `didRegisterForRemoteNotificationsWithDeviceToken`, not a Firebase registration id.
+**No Firebase on iOS.** The app registers with APNs directly (`UNUserNotificationCenter` + `registerForRemoteNotifications`) and posts the **raw APNs device token as lowercase hex** — the 32 bytes of `didRegisterForRemoteNotificationsWithDeviceToken`, not a Firebase registration id. Android posts its FCM registration token with `platform: 'android'`.
 
-**Token lifecycle**: `POST /api/v1/notifications/push-tokens` with `{token, platform: 'ios', timeZone}` on login, on every token re-issue and on every return to the foreground (at most once per 5 minutes, `PushService.checkIn`) — idempotent, reassigns the token to the caller, and the refresh is the meal reminders' "opened Kallo" signal; `timeZone` is `TimeZone.current.identifier` (IANA), the clock reminders run on. `DELETE` the same path with `{token}` on logout. Bearer auth, same as every other `/api/v1/*` route. `platform` is a one-value contract — anything but `'ios'` is a 400.
+**Token lifecycle**: `POST /api/v1/notifications/push-tokens` with `{token, platform, timeZone}` on login, on every token re-issue and on every return to the foreground (at most once per 5 minutes, `PushService.checkIn`) — idempotent, reassigns the token to the caller, and the refresh is the meal reminders' "opened Kallo" signal; `timeZone` is `TimeZone.current.identifier` (IANA), the clock reminders run on. `DELETE` the same path with `{token}` on logout. Bearer auth, same as every other `/api/v1/*` route. `platform` is `'ios'` or `'android'`, and the token must have that platform's shape; anything else is a 400.
 
 **Permission**: sign-in and app start never show the iOS prompt — `registerIfAuthorized` registers silently only when notifications are already allowed (so existing installs keep their tokens). The prompt (`registerForPush`) is asked for after the first meal is SAVED (confirm, manual, barcode, label scan, "log again" — `askForNotificationsAfterSave`), once per process; iOS itself shows it once per install.
 
@@ -360,7 +364,7 @@ Tests: `lib/infra/push/__tests__/apns.test.ts` (a real P-256 keypair is generate
 
 **Sandbox vs production**: the token a build receives is only valid on the matching host. Development-signed Xcode builds (Debug/Profile) mint **sandbox** tokens (server needs `APNS_PRODUCTION=false`); Ad Hoc, TestFlight and App Store builds use distribution signing and mint **production** tokens (`APNS_PRODUCTION=true`). A mismatch answers `400 BadDeviceToken` on every send — which the server deliberately does **not** treat as a dead token, so a misconfigured environment loses pushes but never deletes registrations.
 
-**Payload contract** — this is the native APNs body. Title and body arrive **pre-localized** in the recipient's `preferred_locale`; our data keys sit at the top level alongside `aps`, flat strings only:
+**Payload contract (iOS)** — this is the native APNs body. Title and body arrive **pre-localized** in the recipient's `preferred_locale`; our data keys sit at the top level alongside `aps`, flat strings only:
 
 ```jsonc
 {
@@ -388,6 +392,31 @@ Tests: `lib/infra/push/__tests__/apns.test.ts` (a real P-256 keypair is generate
 ```
 
 Request headers, for reference: `:method POST`, `:path /3/device/<hex token>`, `authorization: bearer <provider JWT>`, `apns-topic: com.khoivo.nham`, `apns-push-type: alert`, `apns-priority: 10`, `apns-expiration: 0`, and `apns-collapse-id` when the event has a group key.
+
+**Android message** — FCM gets data only, no `notification` block, so the app always draws the notice itself. Every value is a string:
+
+```jsonc
+{
+  "message": {
+    "token": "<FCM registration token>",
+    "android": { "priority": "HIGH", "ttl": "0s" },  // 0s: deliver now or drop, like apns-expiration: 0
+    "data": {
+      "type": "group.added",            // the same flat keys as iOS: type, objectId, targetId, date, actionToken…
+      "n_title": "Mai",                 // absent on reminders, which have no title line
+      "n_body": "Added you to Trip",    // always present
+      "n_tag": "group.added:<uuid>",    // the collapse key
+      "n_category": "REMINDER_LOG",     // reminders only
+      "n_conversation_id": "person:<uuid>",
+      "n_sender_id": "<uuid>",          // the four sender keys: absent on reminders
+      "n_sender_name": "Mai",
+      "n_sender_avatar_url": "https://…", // absent when they have no photo
+      "n_sender_tint_key": "mai"
+    }
+  }
+}
+```
+
+The badge count is not sent to Android.
 
 `type` is one of the catalog types plus `chat.message`. `objectType`/`objectId` carry the thing the event is about and are on the wire whenever the row has them — `share` plus the share id for `share.reply` / `share.reaction` / `share.logged` — so a tap on one of those opens `/circle/<shareId>` instead of falling through to the feed. `targetType`/`targetId` are emitted only by `group.added` and `chat.message` (`chat_group` + the group id); `friend.joined` has neither pair and still lands on the default destination. `notificationId` is part of the contract and the sender supports it, but no v1 producer populates it (`notify()` returns recipient ids, not row ids) — the client must treat it as optional and must not key behaviour on its presence.
 
@@ -425,7 +454,7 @@ Copy lives in `messages/{en,vi}/activity.json` → `reminder.*`, chosen server-s
 
 In order; each failing gate skips the checkpoint for the day, except the last, which waits:
 
-1. Reminders on (`user_profiles.meal_reminders_enabled`, default true; Settings on web and iOS, `PUT /api/v1/profile/reminders`) — applied by the candidate query, with "has a target", "has a time zone" and "has an iOS device".
+1. Reminders on (`user_profiles.meal_reminders_enabled`, default true; Settings on web and iOS, `PUT /api/v1/profile/reminders`) — applied by the candidate query, with "has a target", "has a time zone" and "has a device on a platform push is configured for".
 2. The day the reminder is about is still open (no `day_completion_marks` row) → else `closed`.
 3. Behind the checkpoint's line (table above) → else `on_pace`; an empty yesterday → `empty_day`; a day holding a meal with no calorie figure → `unknown_total` (its total is a floor: it can neither say the day is behind nor be quoted — the same guard as the in-app "may be under-logged" notice).
 4. Today checkpoints only: no meal created in the last 3 h → else `recent_meal`. (The 08:00 question is about yesterday; a breakfast just logged does not answer it.)
@@ -434,7 +463,7 @@ In order; each failing gate skips the checkpoint for the day, except the last, w
 7. Not two reminders ignored in a row today → else `ignored`. Ignored = no app open, no meal logged and no day closed (today or yesterday — the lock-screen buttons close a day without opening the app) between the push and now; with only the newest of each stored, "the last two both ignored" is exactly "nothing since the earlier of them went out".
 8. No other push to this user in the last 30 min → else **wait**: no row is written, the next 15-minute tick rechecks, and the checkpoint gives up when its 90-minute window closes.
 
-"Opened Kallo" is the newest `push_tokens.last_seen_at`: the iOS app re-posts its registration on launch and on every return to the foreground. Web visits are not counted (web has no push). "Another push" is the newest `push_tokens.last_pushed_at`, stamped by `recordPushResults` (`lib/domain/notifications/push-devices.ts`, the one owner of `push_tokens` rows) on every device APNs accepted — activity, chat and reminders alike.
+"Opened Kallo" is the newest `push_tokens.last_seen_at`: the app re-posts its registration on launch and on every return to the foreground. Web visits are not counted (web has no push). "Another push" is the newest `push_tokens.last_pushed_at`, stamped by `recordPushResults` (`lib/domain/notifications/push-devices.ts`, the one owner of `push_tokens` rows) on every device APNs or FCM accepted — activity, chat and reminders alike.
 
 ### Over several days
 
@@ -458,16 +487,16 @@ Someone who walks away gets four reminders over a week, then silence. Opening th
 
 `POST /api/v1/reminders/tick` (`app/api/v1/reminders/tick/route.ts`), `Authorization: Bearer $REMINDER_TICK_SECRET`, no body, every 15 minutes from the `kallo-proxy` Worker's cron trigger (`apps/kallo-proxy/README.md` → "Reminder cron"; Cloudflare crons fire on time, GitHub Actions' schedule does not). 503 until both reminder secrets exist (`docs/GOOGLE_CLOUD_RUN.md` → "Meal reminders"). The tick finishes its work before responding because scale-down can interrupt background work.
 
-1. `loadCandidates` — `push_tokens` (ios) ⋈ `user_profiles` by primary key, grouped per user: switch on, target > 0, time zone set, newest `last_seen_at` / `last_pushed_at`. Driven from the small token table, never a scan of every account.
+1. `loadCandidates` — `push_tokens` (the platforms the sender can reach, so nobody's reminder is claimed when it could not be sent) ⋈ `user_profiles` by primary key, grouped per user: switch on, target > 0, time zone set, newest `last_seen_at` / `last_pushed_at`. Driven from the small token table, never a scan of every account.
 2. In JS, per user: the wall clock in their IANA zone (`lib/core/date/zoned.ts`, DST-safe), the checkpoint whose 90-minute window it is inside, today's local date, the date the reminder is about and that day's UTC bounds.
 3. `loadDecided` — today's `meal_reminders` rows; a decided checkpoint is dropped, and the `sent` ones feed gates 6 and 7.
 4. `loadRecentMeals` (rides `meals_user_logged_at_idx`, ~2 days per user) and `loadClosedDays` (`day_completion_marks` unique index), in parallel.
 5. Decide, then `claimReminders`: one multi-row `INSERT … ON CONFLICT DO NOTHING RETURNING`. The primary key `(user_id, local_date, checkpoint_hour)` is the lock — only claims this tick won are sent, so overlapping ticks never double-push. Claimed before sending: a crash in between loses one reminder rather than sending two.
-6. `sendReminders` — every iOS token of the winners, 100 messages per APNs batch, then `recordPushResults`. Not charged to the push fan-out budgets: reminders are server-initiated and bounded at four per user per day by the claim.
+6. `sendReminders` — every iOS and Android token of the winners, 100 messages per batch, then `recordPushResults`. Not charged to the push fan-out budgets: reminders are server-initiated and bounded at four per user per day by the claim.
 
 Five statements per tick however many users share a checkpoint (most VN users hit the same UTC tick). Response: `{candidates, due, sent, skipped, waiting, delivered}`, logged by the Worker.
 
-### Push payload (APNs)
+### Push payload (iOS; Android carries the same data, see *Android message* above)
 
 Push only, like `chat.message`: **no notifications row, no badge**. `apns-collapse-id: reminder:<local date sent>`, so a new reminder replaces an unanswered one; `thread-id: reminders`; no `sender` (so no `mutable-content` — a plain app notice).
 
@@ -495,7 +524,7 @@ Closing reuses the existing "Mình ăn đủ rồi" mark: one `day_completion_ma
 ### Data
 
 - `meal_reminders` (`20261104044856_add_meal_reminders`): `user_id, local_date, checkpoint_hour (8|10|15|21), outcome (sent|skipped), reason, created_at`, PK `(user_id, local_date, checkpoint_hour)`, RLS on with no policies (server-only, failure-boundary REVOKE in the same file), reaped after 14 days (`20261104044900_meal_reminders_retention`). ≤4 rows per user per day, ~120 B per row with its index → ~7 KB per iOS user at steady state; 1,000 iOS users ≈ 7 MB of the 500 MB Free plan. Exported under `mealReminders`.
-- `user_profiles.meal_reminders_enabled` (bool, default true) and `user_profiles.time_zone` (IANA text, NULL until a device reports one). The iOS app sends `timeZone` with every `POST /api/v1/notifications/push-tokens`; the newest device's zone wins, so a trip moves the reminders with the phone. A zone the server cannot resolve is dropped without failing the registration.
+- `user_profiles.meal_reminders_enabled` (bool, default true) and `user_profiles.time_zone` (IANA text, NULL until a device reports one). The app sends `timeZone` with every `POST /api/v1/notifications/push-tokens`; the newest device's zone wins, so a trip moves the reminders with the phone. A zone the server cannot resolve is dropped without failing the registration.
 - `push_tokens.last_pushed_at` (timestamptz, NULL until the first accepted push).
 
 ### Permission
@@ -507,7 +536,7 @@ iOS asks for notification permission the first time a person logs a meal, not at
 - A web visit is not an "open": a person logging on the web at 09:50 can still get the 10:00 push if nothing was saved in the last 3 h.
 - A meal backdated to an older day counts for gate 4 only when its meal time is within the last two days.
 - Gate 6 sees meals and closed days from the last two days only. Someone who logs only on the web, with an iPhone app they no longer open, counts as away from the third day without a meal.
-- The spacing gate reads the stamp of pushes APNs *accepted*; an attempt that failed does not hold a reminder back.
+- The spacing gate reads the stamp of pushes APNs or FCM *accepted*; an attempt that failed does not hold a reminder back.
 
 ---
 
@@ -539,5 +568,5 @@ The rule governs **new fan-out**, at write time: a notification (and its `data` 
 - `share.invite` re-offer after the old notification was read creates a fresh row — correct; the live join keys on `objectId` (inviteId, stable per meal+recipient).
 - Producers return `withNotifications(db, …)` in place of `db.transaction(...)`; carrying recipient ids out to `after()` is the wrapper's job, not each producer's.
 - Cursor helper (`decodeSharedMealCursor`) carries a feed-specific error message — wrap or accept (cosmetic).
-- Flutter needs no push SDK — the OS hands it the APNs token directly — but the `.p8` key, key id, team id and bundle id are user-side Apple Developer infra, outside the repo.
+- Flutter needs no push SDK on iOS — the OS hands it the APNs token directly — but the `.p8` key, key id, team id and bundle id are user-side Apple Developer infra, outside the repo.
 - `APNS_PRODUCTION` must track the build tokens come from. Getting it wrong makes every send fail with `BadDeviceToken`, which is precisely why that reason never prunes.
