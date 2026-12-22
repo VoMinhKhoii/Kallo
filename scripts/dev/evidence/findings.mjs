@@ -82,7 +82,8 @@ export function reportMarkdown(observations, allow = []) {
       issues.length === 0 ? 'ok' : `${issues.length} issue(s)`,
       ...(allowed.length > 0 ? [`${allowed.length} allowed`] : []),
     ].join(', ');
-    return `| \`${o.route}\`${landed} | ${o.viewport} | ${o.status ?? '—'} | ${shiftTotal(o).toFixed(3)} | ${verdict} | ${o.screenshot} |`;
+    const shift = o.captureError ? '—' : shiftTotal(o).toFixed(3);
+    return `| \`${o.route}\`${landed} | ${o.viewport} | ${o.status ?? '—'} | ${shift} | ${verdict} | ${o.screenshot} |`;
   });
   const details = judged.flatMap(({ o, issues, allowed }) => {
     if (issues.length + allowed.length === 0) return [];

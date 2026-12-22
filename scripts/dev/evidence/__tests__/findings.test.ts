@@ -188,6 +188,13 @@ describe('layout shift', () => {
 });
 
 describe('reportMarkdown', () => {
+  it('shows no layout shift for a page that was never captured', () => {
+    const report = reportMarkdown([
+      { ...clean, status: null, screenshot: '—', captureError: 'timed out' },
+    ]);
+    expect(report).toContain('| phone | — | — | 1 issue(s) | — |');
+  });
+
   it('counts and lists allowed issues apart from the ones that fail', () => {
     const report = reportMarkdown(
       [{ ...clean, consoleErrors: ['Error: known on main'] }],
