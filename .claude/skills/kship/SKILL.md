@@ -114,8 +114,8 @@ gh pr create --draft --base main --label "risk:<tier>" --title "<conventional ti
 
 ## Phase 6: CI and review loop
 
-**6a. CI.** Run `gh pr checks <pr> --watch` in the background. Still pending after 20 minutes: tell
-the user.
+**6a. CI.** Wait with your harness's PR watch if it has one (`watch_pull_request` in T3 Code), otherwise
+with `gh pr checks <pr> --watch` in the background. Still pending after 20 minutes: tell the user.
 
 **6b. Failures.** Read `gh run view <run-id> --log-failed` and fix the cause. Rerun a flaky job once;
 a second failure is real. If `main` fails the same way, stop and tell the user; don't fix `main`

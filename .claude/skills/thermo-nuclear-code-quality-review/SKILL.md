@@ -27,8 +27,8 @@ structure. Do not merely identify local cleanup opportunities. Actively search f
 implementation dramatically simpler, smaller, more direct, and more elegant.
 
 **Division of labor:** `grill-your-own-work` is the correctness/parity adversarial
-closer; THIS skill is the structure/maintainability review. Run both before a PR;
-don't duplicate each other's findings. If you fan out review subagents here, every
+closer; THIS skill is the structure/maintainability review. `/kship` runs it on the
+branch; don't duplicate each other's findings. If you fan out review subagents here, every
 prompt includes **"REPORT ONLY. DO NOT EDIT ANY FILES."** — same rule, same reason
 (edit-capable reviewers have regressed clean gates in this repo's recorded history).
 
@@ -39,8 +39,7 @@ Start from this baseline:
 > Perform a deep code quality audit of the current branch's changes.
 > Rethink how to structure / implement the changes to meaningfully improve code quality without impacting behavior.
 > Work to improve abstractions, modularity, reduce Spaghetti code, improve succinctness and legibility.
-> Be ambitious, if there is a clear path to improving the implementation that involves restructuring some of the codebase, go for it.
-> Be extremely thorough and rigorous. Measure twice, cut once.
+> Be ambitious: if there is a clear path to improving the implementation that involves restructuring some of the codebase, propose it.
 
 ## Repo Ground Rules (before writing any finding)
 
@@ -48,10 +47,10 @@ Start from this baseline:
   `git show origin/main:<file> | grep -n <suspect>`. Pre-existing structural debt
   goes to the ratchet backlog (`file-size-baseline.json`), not the PR verdict —
   report it separately.
-- **Gates around any suggested restructuring.** `bun gates` (CI's fast gates for the
-  diff, on the committed HEAD), then `bun run test`, and `flutter test` for
-  `apps/mobile-flutter`. A restructuring proposal that hasn't been checked against these
-  is a sketch, not a recommendation.
+- **Gates around any restructuring.** A report-only pass changes nothing, so it runs no
+  gates: name the tests that would catch a mistake in each proposal. Whoever applies one runs
+  `bun gates` on the committed HEAD, then `bun run test`, and `flutter test` for
+  `apps/mobile-flutter`.
 - **The gates already hold what a machine can check** (sizes, folder counts, test
   placement, barrels, imports). Your job as reviewer is what they can't see:
   near-threshold growth, poor split choices, mechanical "part1/part2" splits done only
