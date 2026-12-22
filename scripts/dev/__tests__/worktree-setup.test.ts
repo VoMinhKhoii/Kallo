@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readlinkSync,
   realpathSync,
@@ -54,5 +55,32 @@ describe.each([
     run(worktree);
     expect(existsSync(join(main, '.env.local'))).toBe(false);
     expect(existsSync(join(worktree, '.env.local'))).toBe(false);
+  });
+});
+
+describe('.claude/hooks/install-deps.sh', () => {
+  const installsIn = (cwd: string) => {
+    const bin = join(root, 'bin');
+    const called = join(root, 'called');
+    rmSync(called, { force: true });
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, 'bun'), `#!/bin/sh\necho "$@" > "${called}"\n`, {
+      mode: 0o755,
+    });
+    execFileSync(resolve('.claude/hooks/install-deps.sh'), {
+      env: { PATH: `${bin}:/usr/bin:/bin`, CLAUDE_PROJECT_DIR: cwd },
+      stdio: 'ignore',
+    });
+    return existsSync(called);
+  };
+
+  it('installs once in a fresh worktree', () => {
+    expect(installsIn(worktree)).toBe(true);
+    mkdirSync(join(worktree, 'node_modules'));
+    expect(installsIn(worktree)).toBe(false);
+  });
+
+  it('never installs in a plain checkout, where CI reviews PR code', () => {
+    expect(installsIn(main)).toBe(false);
   });
 });
