@@ -17,7 +17,7 @@ import { useMyProfile } from '@/hooks/profile/use-profile';
 export function CircleMealBar() {
   const queryClient = useQueryClient();
   const todayDate = useDashboardDateRefresh(queryClient);
-  const { data: profile, isPending } = useMyProfile();
+  const { data: profile, isFetched } = useMyProfile();
   const { gate: aiConsent } = useAiConsent();
   const { openPaywall } = usePremiumGuard();
   const { submit, streaming, restoredDraft } = useDashboardMealLog({
@@ -29,7 +29,7 @@ export function CircleMealBar() {
 
   // Inert until we have the real userId so a submit can never target an empty
   // user; all hooks above still run unconditionally.
-  if (!profile && !isPending) return null;
+  if (!profile && isFetched) return null;
 
   return (
     <div className="mb-3 shrink-0" inert={!profile}>

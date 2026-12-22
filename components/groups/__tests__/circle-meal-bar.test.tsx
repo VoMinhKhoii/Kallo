@@ -1,14 +1,14 @@
-import { render } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
+import { act, render, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
 import { CircleMealBar } from '@/components/groups/circle-meal-bar';
 
-const profile = vi.hoisted(() => ({
-  current: {} as { data?: { userId: string }; isPending: boolean },
-}));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }));
-vi.mock('@/hooks/profile/use-profile', () => ({
-  useMyProfile: () => profile.current,
-}));
+const fetchMyProfile = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/domain/social/circle-client', () => ({ fetchMyProfile }));
 vi.mock('@/hooks/dashboard/use-dashboard-date-refresh', () => ({
   useDashboardDateRefresh: () => '2026-12-23',
 }));
@@ -25,17 +25,45 @@ vi.mock('@/components/dashboard/today/meal-trigger', () => ({
   InlineMealTrigger: () => <form aria-label="meal bar" />,
 }));
 
-it('shows the bar at once but takes no input until the profile arrives', () => {
-  profile.current = { isPending: true };
-  const { container, rerender } = render(<CircleMealBar />);
-  expect(container.firstElementChild).toHaveAttribute('inert');
+const renderBar = () =>
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <CircleMealBar />
+    </QueryClientProvider>
+  ).container;
+
+afterEach(() => focusManager.setFocused(undefined));
+
+it('shows the bar at once but takes no input until the profile arrives', async () => {
+  const profile = Promise.withResolvers<{ userId: string }>();
+  fetchMyProfile.mockReturnValue(profile.promise);
+  const container = renderBar();
   expect(container.querySelector('form')).toBeInTheDocument();
+  expect(container.firstElementChild).toHaveAttribute('inert');
 
-  profile.current = { data: { userId: 'u1' }, isPending: false };
-  rerender(<CircleMealBar />);
-  expect(container.firstElementChild).not.toHaveAttribute('inert');
+  profile.resolve({ userId: 'u1' });
+  await waitFor(() =>
+    expect(container.firstElementChild).not.toHaveAttribute('inert')
+  );
+});
 
-  profile.current = { isPending: false };
-  rerender(<CircleMealBar />);
+it('stays away after a failed load, even while the profile is asked for again', async () => {
+  fetchMyProfile.mockRejectedValueOnce(new Error('offline'));
+  const container = renderBar();
+  await waitFor(() => expect(container).toBeEmptyDOMElement());
+
+  fetchMyProfile.mockReturnValue(new Promise(() => {}));
+  const calls = fetchMyProfile.mock.calls.length;
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  await waitFor(() =>
+    expect(fetchMyProfile.mock.calls.length).toBeGreaterThan(calls)
+  );
   expect(container).toBeEmptyDOMElement();
 });
