@@ -1,9 +1,8 @@
 // Guards the Android home-screen widget's wiring and its copies of the app's
 // numbers.
 //
-// CI builds no Android on a pull request, so nothing compiles
-// android/.../todaywidget/ before a Play upload. Every piece here fails
-// SILENTLY: a wrong prefs file or key shows an empty widget, a drifted palette
+// CI compiles android/.../todaywidget/ when android/ changes, but every piece
+// here fails SILENTLY: a wrong prefs file or key shows an empty widget, a drifted palette
 // or dial constant draws a dial the app does not, a renamed JSON key reads as
 // nothing, a renamed provider class leaves the widget stale forever. The
 // contract is pinned here instead, against the sources the Kotlin ports (the

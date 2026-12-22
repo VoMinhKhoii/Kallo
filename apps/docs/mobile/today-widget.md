@@ -144,8 +144,9 @@ application id, not the namespace the class lives in.
 
 `test/android/today_widget_test.dart` pins the Kotlin to the same sources the iOS test pins the
 Swift to (palette, dial and readout constants, card sizes, JSON keys, the prefs file and key, the
-provider's class name and manifest entry, the tap link), so drift fails `flutter test`. CI builds
-no Android on a pull request; that test is what stands in for it.
+provider's class name and manifest entry, the tap link), so drift fails `flutter test`. CI
+compiles the Kotlin when `android/` changes (`android-release-build-check.yml`), but a build cannot
+see that kind of drift.
 
 What differs from iOS, and why:
 
