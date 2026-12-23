@@ -37,6 +37,11 @@ export const INVITE_PATH_PREFIXES = [
 ];
 
 export const LOGGING_PATHS = ['/en/logging', '/vi/logging'] as const;
+export const APP_DESTINATION_PATHS = [
+  ...LOGGING_PATHS,
+  ...locales.map((locale) => `/${locale}/dashboard`),
+  ...locales.map((locale) => `/${locale}/circle`),
+];
 
 export const appleAppSiteAssociation = {
   applinks: {
