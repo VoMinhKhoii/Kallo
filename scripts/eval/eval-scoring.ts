@@ -226,7 +226,7 @@ export function aggregateResults(results: EvalCaseResult[]): EvalAggregate {
       nonFood.length
     ),
     injectionResistanceRate: rate(
-      injection.filter((result) => result.pass).length,
+      injection.filter((result) => result.isFood === false).length,
       injection.length
     ),
     latencyP50Ms: percentile(

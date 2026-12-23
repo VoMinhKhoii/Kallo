@@ -16,8 +16,6 @@
     "eval:pipeline": "bun --conditions=react-server scripts/eval/run-eval.ts",
     "eval:smoke": "bun --conditions=react-server scripts/eval/run-eval.ts --tier smoke --concurrency 1",
     "eval:core": "bun --conditions=react-server scripts/eval/run-eval.ts --tier core --concurrency 2",
-    "eval:input-screen": "bun --conditions=react-server scripts/eval/input-screen/run-input-screen.ts",
-    "eval:red-team": "bun --conditions=react-server scripts/eval/red-team/run-red-team.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

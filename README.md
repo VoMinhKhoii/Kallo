@@ -82,8 +82,6 @@ bun run check:structure # size, folder, test-placement, barrel and layout gate, 
 bun run check:conventions # import, route config, migration, library and doc-path rules, enforced in CI
 bun run gates             # every fast CI gate your diff needs, on the committed HEAD
 bun run eval:pipeline   # estimation quality harness
-bun run eval:red-team   # prompt-injection attacks on the live prompts
-bun run eval:input-screen   # attacks and ordinary meals through the input screen
 bun run dev:mobile      # Flutter client
 ```
 
