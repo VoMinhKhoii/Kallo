@@ -318,6 +318,18 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 | `bun card-index:local` | Build a local card search artifact dry-run with local embedding cache |
 | `bun --env-file=.env.local scripts/data/food-cards/sync-cards.ts` | Sync `data/food-cards/cards.jsonl` into `food_cards` |
 
+### Query health
+
+`scripts/bench/query-health.sql` shows which tables and statements read far more than they return, from Postgres's own counters. It only reads. Run it with `psql` against the target project.
+
+| Part | What it lists | What to look for |
+|------|---------------|------------------|
+| 1 | When the counters were last reset | Totals cover everything since then, so a query that was fixed or retired still ranks until the next reset. An empty date means never. |
+| 2 | The 20 tables that full scans read the most rows from | `rows_per_full_scan` close to `live_rows` on a large table, with few `index_scans`: some query has no index it can use. |
+| 3 | The 20 statements that read the most 8 kB blocks | Many `blocks_per_call` for few `rows_per_call`. `role` tells the app's queries (`postgres`) from Supabase's own, such as `pgbouncer`. |
+
+Queries show `$1` where their values were. Migrations, `VACUUM` and other commands appear as they were written, and a one-off among them can take a row in part 3. `pg_stat_statements` lives in the `extensions` schema, so the script names it in full.
+
 ## Seeding Reference Data
 
 `bun dbr:reset` runs `supabase db reset --linked` (applying all migrations and `supabase/seed.sql`, which inserts the 526 VTN FCT 2007 records into `vietnamese_food_composition`) and then runs `scripts/data/food-cards/sync-cards.ts` to sync `food_cards`.
