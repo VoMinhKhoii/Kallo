@@ -452,14 +452,13 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 |---|---|---|
 | `scripts/_lib/` | helpers shared by the scripts themselves | ok |
 | `scripts/assets/` | brand and PWA asset generation, and the Koboyo illustration generator | ok |
-| `scripts/bench/` | latency harness plus KPI and baseline SQL rollups | ok |
+| `scripts/bench/` | cost, KPI and baseline SQL rollups | ok |
 | `scripts/ci/` | CI gates, including `check-structure/` (the structure gate: sizes, folders, test placement, barrels and folder layout), `check-comments/` (the comment ratchet) and `check-conventions/` (the convention ratchet: import, route config, migration and library rules) | ok |
 | `scripts/cloud-run/` | Cloud Run deploy and smoke checks | ok |
 | `scripts/data/` | one-off data pipelines: `usda/`, `vtn_fct/`, `translate-usda-vietnamese/`; `food-cards/` (card seed SQL and sync, and `search-artifact/`, the deploy-time builder of the card search artifact) | ok |
 | `scripts/db/` | backfills and coverage probes run against a live database | ok |
 | `scripts/dev/` | local developer conveniences | ok |
 | `scripts/enrich/` | NIN food enrichment ingestion | ok |
-| `scripts/eval/` | pipeline eval harness; `eval/local/` holds throwaway probes and the gitignored `*.local.ts` experiments | ok |
 | `scripts/ops/` | scheduled and manual production operations | ok |
 | `scripts/seo/` | search-engine notifications: the IndexNow submitter (its key file is in `public/`) | ok |
 | `supabase/migrations/` | append-only SQL ledger — flat by CLI contract (§7) | exempt |
