@@ -124,6 +124,7 @@ export async function runPreciseBranch({
   let rawInput = ctx.message;
   if (ctx.refs && ctx.refs.length > 0) {
     const applied = await ctx.mergePicks(result.data, ctx.refs, userId);
+    if (ctx.signal.aborted) return;
     result.data = applied.result;
     rawInput = ctx.displayText
       ? capRawInput(ctx.displayText)

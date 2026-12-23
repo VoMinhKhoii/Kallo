@@ -51,6 +51,7 @@ export async function runAnalysisStream({
   const startTime = Date.now();
   const promptVersionsUsed = new Map<string, string>();
   const refusal = new AbortController();
+  const ended = new AbortController();
 
   try {
     if (ctx.signal.aborted) {
@@ -61,7 +62,11 @@ export async function runAnalysisStream({
       fallbackModel: CLAUDE_FALLBACK_MODEL,
     });
     const signal = AbortSignal.any([ctx.signal, refusal.signal]);
-    const screened = screenInput(ctx, gemini, refusal);
+    const screened = screenInput(
+      { ...ctx, signal: AbortSignal.any([ctx.signal, ended.signal]) },
+      gemini,
+      refusal
+    );
     const run = {
       emit: holdPreviews(screened, (event) => {
         if (!refusal.signal.aborted) emit(event);
@@ -110,6 +115,8 @@ export async function runAnalysisStream({
     );
 
     emit(toStreamErrorEvent(error));
+  } finally {
+    ended.abort();
   }
 }
 

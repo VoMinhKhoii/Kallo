@@ -220,6 +220,7 @@ export function createClaudeStructuredOutput(
     });
 
     for (let attempt = 1; ; attempt++) {
+      params.abortSignal?.throwIfAborted();
       const t0 = Date.now();
       opts?.onAttemptStart?.(attempt);
       state.accumulated = null;

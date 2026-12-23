@@ -1474,6 +1474,27 @@ describe('POST /api/analyze-meal', () => {
       expect(await readSSEEvents(res)).toEqual([refusal]);
     });
 
+    it('stops the check when the reader has already ended the run', async () => {
+      const signals: AbortSignal[] = [];
+      mockDecide.mockImplementation(
+        ({ signal }: { signal: AbortSignal }) =>
+          new Promise((_, reject) => {
+            signals.push(signal);
+            signal.addEventListener('abort', () => reject(signal.reason));
+          })
+      );
+      mockAnalyzeMeal.mockRejectedValue(new Error('reader down'));
+
+      const res = await POST(createRequest(mealRequestBody('phở')));
+
+      expect(await readSSEEvents(res)).toEqual([
+        expect.objectContaining({ type: 'error', code: 'internal' }),
+      ]);
+      expect(signals).toHaveLength(1);
+      expect(signals[0].aborted).toBe(true);
+      expect(mockLogPipelineEnd).toHaveBeenCalledTimes(1);
+    });
+
     it('sends no name the reader wrote before the verdict', async () => {
       const verdict = Promise.withResolvers<void>();
       refuses(verdict.promise);
