@@ -238,4 +238,13 @@ describe('a meal with more parts than the check covers', () => {
     expect(accepted).toHaveLength(MOST_IDENTITY_CHECKS + 5);
     expect(accepted.at(-1)).toEqual([]);
   });
+
+  it('does not count a part that has no rows to check', async () => {
+    const setupArgs = setup(
+      Array.from({ length: MOST_IDENTITY_CHECKS + 1 }, (_, at) => `Food ${at}`)
+    );
+    setupArgs.matches[0].candidates = [];
+    const { accepted } = await checkIdentities(setupArgs);
+    expect(accepted.at(-1)).toHaveLength(1);
+  });
 });

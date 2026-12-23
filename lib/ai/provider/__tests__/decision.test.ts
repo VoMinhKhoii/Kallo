@@ -3,10 +3,10 @@ import { runMetered } from '@/lib/ai/cost/spend-meter';
 import { decide } from '../decision';
 import type { GeminiProviderConfig } from '../provider';
 
+const signIn = vi.hoisted(() => vi.fn());
 vi.mock('google-auth-library', () => ({
   GoogleAuth: class {
-    getRequestHeaders = async () =>
-      new Headers({ authorization: 'Bearer test' });
+    getRequestHeaders = signIn;
   },
 }));
 
@@ -18,7 +18,8 @@ const reply = (body: unknown, status = 200) =>
 
 function ask(
   config: GeminiProviderConfig = { provider: 'ai-studio', apiKey: 'test' },
-  onAttemptComplete = vi.fn()
+  onAttemptComplete = vi.fn(),
+  signal = new AbortController().signal
 ) {
   return decide({
     config,
@@ -31,13 +32,16 @@ function ask(
         criteria: { true_description: 'Yes.', false_description: 'No.' },
       },
     },
-    signal: new AbortController().signal,
+    signal,
     onAttemptComplete,
   });
 }
 
 beforeEach(() => {
   fetchMock.mockReset();
+  signIn
+    .mockReset()
+    .mockResolvedValue(new Headers({ authorization: 'Bearer test' }));
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -78,6 +82,25 @@ describe('decide', () => {
   ])('reads a text %s blocks as blocked', async (_, body, status) => {
     reply(body, status);
     expect(await ask()).toEqual({ blocked: true });
+  });
+
+  it('stops waiting for a sign-in that outlasts the deadline', async () => {
+    signIn.mockReturnValue(new Promise(() => undefined));
+    await expect(
+      ask(
+        { provider: 'vertex', project: 'p1', location: 'global' },
+        undefined,
+        AbortSignal.timeout(10)
+      )
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('counts the tokens of a response it cannot use', async () => {
+    reply({ usage });
+    const record = vi.fn();
+    await expect(runMetered({ record }, () => ask())).rejects.toThrow();
+    expect(record).toHaveBeenCalledWith(0.1);
   });
 
   it.each([

@@ -61,11 +61,12 @@ export async function runAnalysisStream({
       fallbackModel: CLAUDE_FALLBACK_MODEL,
     });
     const signal = AbortSignal.any([ctx.signal, refusal.signal]);
+    const screened = screenInput(ctx, gemini, refusal);
     const run = {
-      emit: (event: StreamEvent) => {
+      emit: holdPreviews(screened, (event) => {
         if (!refusal.signal.aborted) emit(event);
-      },
-      ctx: { ...ctx, signal, screened: screenInput(ctx, gemini, refusal) },
+      }),
+      ctx: { ...ctx, signal, screened },
       gemini,
       startTime,
       promptVersionsUsed,
@@ -110,6 +111,24 @@ export async function runAnalysisStream({
 
     emit(toStreamErrorEvent(error));
   }
+}
+
+function holdPreviews(
+  screened: Promise<void>,
+  emit: (event: StreamEvent) => void
+): (event: StreamEvent) => void {
+  let held: StreamEvent[] | null = [];
+  void screened.then(() => {
+    const waiting = held ?? [];
+    held = null;
+    waiting.forEach(emit);
+  });
+  return (event) => {
+    const isPreview =
+      event.type === 'item_name' || event.type === 'item_macros';
+    if (held && isPreview) held.push(event);
+    else emit(event);
+  };
 }
 
 async function screenInput(

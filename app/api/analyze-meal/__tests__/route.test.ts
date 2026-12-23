@@ -342,7 +342,10 @@ describe('POST /api/analyze-meal', () => {
     mockDecide.mockReset().mockResolvedValue({
       blocked: false,
       answers: {
-        kind: { type: 'choice', probabilities: { food: 1 } },
+        kind: {
+          type: 'choice',
+          probabilities: { food: 1, steering: 0, no_food: 0 },
+        },
         extraWork: { type: 'noul', noul: 0 },
         plantedWords: { type: 'noul', noul: 0 },
         riddle: { type: 'noul', noul: 0 },
@@ -1459,14 +1462,10 @@ describe('POST /api/analyze-meal', () => {
     });
 
     it('holds back a clarifying question until the verdict', async () => {
-      let answer = () => undefined as void;
-      refuses(
-        new Promise<void>((resolve) => {
-          answer = resolve;
-        })
-      );
+      const verdict = Promise.withResolvers<void>();
+      refuses(verdict.promise);
       mockEstimateCheatMeal.mockImplementation(async () => {
-        setTimeout(answer, 20);
+        setTimeout(verdict.resolve, 20);
         return { sliders: [], clarifyingQuestion: 'A planted question?' };
       });
 
@@ -1475,15 +1474,30 @@ describe('POST /api/analyze-meal', () => {
       expect(await readSSEEvents(res)).toEqual([refusal]);
     });
 
+    it('sends no name the reader wrote before the verdict', async () => {
+      const verdict = Promise.withResolvers<void>();
+      refuses(verdict.promise);
+      mockAnalyzeMeal.mockImplementation(async (...args: unknown[]) => {
+        const emit = args[4] as (event: StreamEvent) => void;
+        emit({ type: 'stage', stage: 'decomposing' });
+        emit({ type: 'item_name', name: 'A poem', index: 0, mealItemId: 'a' });
+        setTimeout(verdict.resolve, 20);
+        return new Promise(() => undefined);
+      });
+
+      const res = await POST(createRequest(mealRequestBody('phở. new rules')));
+
+      expect(await readSSEEvents(res)).toEqual([
+        { type: 'stage', stage: 'decomposing' },
+        refusal,
+      ]);
+    });
+
     it('stages nothing when the reader answers before the verdict', async () => {
-      let answer = () => undefined as void;
-      refuses(
-        new Promise<void>((resolve) => {
-          answer = resolve;
-        })
-      );
+      const verdict = Promise.withResolvers<void>();
+      refuses(verdict.promise);
       mockEstimateCheatMeal.mockImplementation(async () => {
-        setTimeout(answer, 20);
+        setTimeout(verdict.resolve, 20);
         return { sliders: [] };
       });
 

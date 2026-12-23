@@ -189,7 +189,7 @@ Kallo uses models from **Anthropic** (Claude) and **Google** (Gemini).
 - **A misuse check** runs at the same time. The text you typed also goes to a
   Gemini model on Google Cloud, which scores whether it describes food and
   whether it is trying to manipulate the AI. If that model can't answer, Claude
-  does the check. Kallo doesn't log text that fails it.
+  does the check. Text that fails it isn't added to your meals.
 - **Photos you scan** go to Anthropic or Google.
 - **Ingredient names** Kallo finds in a meal, and the ones you search for, go to
   Google's embedding model to find matching foods.

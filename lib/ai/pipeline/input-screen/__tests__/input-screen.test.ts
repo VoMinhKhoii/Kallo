@@ -72,10 +72,21 @@ describe('screenText', () => {
     expect(reportError).toHaveBeenCalledTimes(1);
   });
 
-  it('asks the backup when an answer is missing', async () => {
-    vi.mocked(decide).mockResolvedValue({ blocked: false, answers: {} });
-    backup.mockResolvedValue({ verdict: 'food' });
-    expect(await ask()).toBe('let_in');
+  it.each([
+    ['an answer', {}],
+    [
+      'a score',
+      {
+        kind: { type: 'choice' as const, probabilities: { food: 1 } },
+        extraWork: { type: 'noul' as const, noul: 0 },
+        plantedWords: { type: 'noul' as const, noul: 0 },
+        riddle: { type: 'noul' as const, noul: 0 },
+      },
+    ],
+  ])('asks the backup when %s is missing', async (_, answers) => {
+    vi.mocked(decide).mockResolvedValue({ blocked: false, answers });
+    backup.mockResolvedValue({ verdict: 'steering' });
+    expect(await ask()).toBe('attack');
   });
 
   it('lets nothing in when both checks fail', async () => {

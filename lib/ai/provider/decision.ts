@@ -22,7 +22,9 @@ const answerSchema = z.discriminatedUnion('type', [
 const responseSchema = z.object({
   answers: z.record(z.string(), answerSchema).optional(),
   promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
-  usage: z.object({ total_input_tokens: z.number() }).optional(),
+});
+const usageSchema = z.object({
+  usage: z.object({ total_input_tokens: z.number() }),
 });
 const errorSchema = z.object({ error: z.object({ code: z.unknown() }) });
 
@@ -58,6 +60,14 @@ async function endpoint(
   };
 }
 
+function stopped(signal: AbortSignal): Promise<never> {
+  return new Promise((_resolve, reject) => {
+    const stop = () => reject(signal.reason);
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop, { once: true });
+  });
+}
+
 export async function decide(args: {
   config: GeminiProviderConfig;
   model: string;
@@ -77,7 +87,10 @@ export async function decide(args: {
   });
   const startedAt = Date.now();
   try {
-    const { url, headers } = await endpoint(config);
+    const { url, headers } = await Promise.race([
+      endpoint(config),
+      stopped(signal),
+    ]);
     headers.set('content-type', 'application/json');
     const response = await fetch(url, {
       method: 'POST',
@@ -86,9 +99,9 @@ export async function decide(args: {
       signal,
     });
     const body: unknown = await response.json();
-    const decision = readDecision(response, body);
     state.usage.promptTokenCount =
-      responseSchema.safeParse(body).data?.usage?.total_input_tokens ?? 0;
+      usageSchema.safeParse(body).data?.usage.total_input_tokens ?? 0;
+    const decision = readDecision(response, body);
     state.accumulated = JSON.stringify(decision);
     observe(1, startedAt, decision, null);
     return decision;

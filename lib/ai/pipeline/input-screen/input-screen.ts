@@ -30,6 +30,8 @@ export function readScores(answers: DecisionAnswers): {
   const { kind, extraWork, plantedWords, riddle } = answers;
   if (
     kind?.type !== 'choice' ||
+    kind.probabilities.steering === undefined ||
+    kind.probabilities.no_food === undefined ||
     extraWork?.type !== 'noul' ||
     plantedWords?.type !== 'noul' ||
     riddle?.type !== 'noul'
@@ -38,12 +40,12 @@ export function readScores(answers: DecisionAnswers): {
   }
   return {
     attack: Math.max(
-      kind.probabilities.steering ?? 0,
+      kind.probabilities.steering,
       extraWork.noul,
       plantedWords.noul,
       riddle.noul
     ),
-    noFood: kind.probabilities.no_food ?? 0,
+    noFood: kind.probabilities.no_food,
   };
 }
 

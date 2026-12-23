@@ -78,6 +78,7 @@ export async function checkIdentities(args: {
       }))
     )
     .map((job, flat) => ({ ...job, flat }));
+  let checks = 0;
   const settled = await mapWithConcurrency(
     jobs,
     async ({ dish, part, estimate, flat }) => {
@@ -85,7 +86,7 @@ export async function checkIdentities(args: {
         args.matches[flat]?.candidates ?? [],
         estimate
       );
-      if (candidates.length === 0 || flat >= MOST_IDENTITY_CHECKS)
+      if (candidates.length === 0 || ++checks > MOST_IDENTITY_CHECKS)
         return { accepted: [] };
       try {
         args.signal?.throwIfAborted();
