@@ -33,7 +33,7 @@ export function PaintedHero() {
         </div>
         <p
           style={rise(1)}
-          className="mt-5 max-w-2xl animate-rise text-pretty font-medium text-base text-kallo-text leading-[1.4] tracking-[-0.02em] sm:text-[1.1875rem]"
+          className="mt-5 max-w-2xl animate-rise text-pretty font-medium text-base text-kallo-text leading-[1.4] tracking-[-0.02em] sm:text-lg"
         >
           {t('subtitle')}
         </p>

@@ -16,13 +16,13 @@ export function SectionTitle({
   underlined?: boolean;
   className?: string;
 }) {
-  const line = oneLine ? 'inline' : 'block';
+  const line = oneLine ? 'block lg:inline' : 'block';
 
   return (
     <h2
       id={id}
       className={cn(
-        'font-medium font-serif text-4xl text-kallo-text leading-[1.04] tracking-[-0.03em] sm:text-5xl md:text-6xl',
+        'text-balance font-medium font-serif text-[2rem] text-kallo-text leading-[1.04] tracking-[-0.03em] sm:text-5xl xl:text-6xl',
         className
       )}
     >
