@@ -37,7 +37,6 @@ describe('stampAndStage', () => {
     const result = await stampAndStage(
       {
         resolveLoggedAt: async () => STAMP,
-        screened: Promise.resolve(),
         signal: new AbortController().signal,
       },
       values
@@ -60,7 +59,6 @@ describe('stampAndStage', () => {
           controller.abort();
           return STAMP;
         },
-        screened: Promise.resolve(),
         signal: controller.signal,
       },
       values
@@ -81,7 +79,6 @@ describe('stampAndStage', () => {
           vi.setSystemTime(start + PERSIST_DEADLINE_MS);
           return STAMP;
         },
-        screened: Promise.resolve(),
         signal: new AbortController().signal,
       },
       values

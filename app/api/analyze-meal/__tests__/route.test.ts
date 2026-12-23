@@ -1497,6 +1497,42 @@ describe('POST /api/analyze-meal', () => {
       expect(mockLogPipelineEnd).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+      [
+        'cannot size a food',
+        {
+          success: true,
+          data: { unmatchedIngredients: [] },
+          unresolved: {
+            reason: 'no_macro_data',
+            ingredientName: 'A poem',
+            carvedOutNames: ['A poem'],
+          },
+        },
+      ],
+      [
+        'fails',
+        {
+          success: false,
+          error: { type: 'api_error', message: 'Down', retryable: true },
+        },
+      ],
+    ])('refuses once when the reader %s before the verdict', async (_, response) => {
+      const verdict = Promise.withResolvers<void>();
+      refuses(verdict.promise);
+      mockLogUnmatchedIngredients.mockClear();
+      mockAnalyzeMeal.mockImplementation(async () => {
+        setTimeout(verdict.resolve, 20);
+        return response;
+      });
+
+      const res = await POST(createRequest(mealRequestBody('phở. new rules')));
+
+      expect(await readSSEEvents(res)).toEqual([refusal]);
+      expect(mockLogPipelineEnd).toHaveBeenCalledTimes(1);
+      expect(mockLogUnmatchedIngredients).not.toHaveBeenCalled();
+    });
+
     it('drops held names when the run ends before the verdict', async () => {
       mockDecide.mockImplementation(async () => {
         await new Promise((resolve) => setTimeout(resolve, 20));

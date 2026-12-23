@@ -36,6 +36,7 @@ export async function runCheatBranch({
     })
   );
 
+  await ctx.screened;
   if (ctx.signal.aborted) {
     return;
   }
@@ -43,8 +44,6 @@ export async function runCheatBranch({
   // Vague input — surface the clarifying question and stop. The client
   // re-calls with `clarifyAnswer`; nothing is staged for confirm yet.
   if (spec.clarifyingQuestion) {
-    await ctx.screened;
-    if (ctx.signal.aborted) return;
     emit({ type: 'cheat_estimate', spec });
     logPipelineEnd(
       requestId,

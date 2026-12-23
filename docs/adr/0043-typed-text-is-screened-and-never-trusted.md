@@ -1,7 +1,7 @@
 # 0043. Typed text is screened by a decision model and never trusted by the reader
 
 Status: Accepted (2026-12-23)
-Code: `lib/ai/pipeline/input-screen/` (`screenText`, `INPUT_SCREEN_QUESTIONS`), `lib/ai/provider/decision.ts` (`decide`), `lib/ai/pipeline/stream/run-analysis-stream.ts` (`screenInput`, `holdPreviews`), `lib/ai/pipeline/stream/persist-analysis.ts` (`stampAndStage`), `lib/ai/prompts/build/decomposition-v2.ts` (`wrapUserMealTextAsData`), `lib/ai/pipeline/single-call/schema.ts` (`text`), `lib/ai/pipeline/single-call/identity/identity-check.ts` (`IDENTITY_CONCURRENCY`), `scripts/eval/red-team/`, `scripts/eval/input-screen/`
+Code: `lib/ai/pipeline/input-screen/` (`screenText`, `INPUT_SCREEN_QUESTIONS`), `lib/ai/provider/decision.ts` (`decide`), `lib/ai/pipeline/stream/run-analysis-stream.ts` (`screenInput`, `holdPreviews`), `lib/ai/pipeline/stream/{precise,cheat}-branch.ts` (`ctx.screened`), `lib/ai/prompts/build/decomposition-v2.ts` (`wrapUserMealTextAsData`), `lib/ai/pipeline/single-call/schema.ts` (`text`), `lib/ai/pipeline/single-call/identity/identity-check.ts` (`IDENTITY_CONCURRENCY`), `scripts/eval/red-team/`, `scripts/eval/input-screen/`
 
 ## Context
 
