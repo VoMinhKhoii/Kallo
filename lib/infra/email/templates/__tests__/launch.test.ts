@@ -171,7 +171,7 @@ describe('launch emails', () => {
     expect(en).toContain('30 more days of Kallo Premium');
     const vi = launchWelcomeEmail('vi', { luckyNumber: 42 }).text;
     expect(vi).toContain('5 con số trúng thưởng');
-    expect(vi).toContain('1. Comment con số may mắn');
+    expect(vi).toContain('1. Tìm bài đăng quay số của Kallo');
     expect(vi).toContain('30 ngày Kallo Premium miễn phí');
   });
 
@@ -224,7 +224,7 @@ describe('launch emails', () => {
       expect(active.text).toContain(
         locale === 'en'
           ? 'missions in the app 🎁 We hope'
-          : 'nhiệm vụ ngay trong app 🎁 Mong bạn'
+          : 'nhiệm vụ ngay trong ứng dụng 🎁 Chúc bạn'
       );
       expect(active.text).not.toMatch(
         /3 meals|3 bữa|7 days of Premium|7 ngày Premium/

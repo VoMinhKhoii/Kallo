@@ -38,7 +38,19 @@ describe('launch email profile preferences', () => {
     const greetings = ['Chào An & <Mai>,', 'Hi Minh Khôi,', 'Chào bạn,', 'Hi,'];
     expect(results).toHaveLength(4);
     for (const [i, { message }] of results.entries()) {
-      expect(message.template?.locale).toBe(recipients[i].locale ?? 'en');
+      const locale = recipients[i].locale ?? 'en';
+      expect(message.template?.locale).toBe(locale);
+      expect(message.html).toContain(`<html lang="${locale}">`);
+      const link = message.html.match(
+        /<a class="fallback" href="([^"]+)"/
+      )?.[1];
+      expect(link).toMatch(
+        new RegExp(`^https://kallo[.]fit/${locale}/(logging|dashboard|circle)$`)
+      );
+      expect(message.text).toContain(link);
+      expect(message.text).toContain(
+        locale === 'vi' ? 'Đội ngũ Kallo' : 'The Kallo team'
+      );
       expect(message.template?.vars.greeting).toBe(greetings[i]);
       expect(message.text).toContain(greetings[i]);
       expect(message.html).not.toMatch(/<Mai>|privaterelay|Hi there|Hi ,/);
