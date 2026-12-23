@@ -121,6 +121,28 @@ it.each([
   expect(answer?.answer.split('.')[0]).toContain(`${per100g} calo`);
 });
 
+it('keeps the yogurt, berries and honey when halving the parfait granola', () => {
+  const page = FOOD_PAGES['greek-yogurt-parfait'];
+  const cup = page.capture.variants.find(({ key }) => key === 'coffee-shop');
+  assert.isDefined(cup);
+  const granola = cup.ingredients.find(({ name }) => name === 'Granola');
+  assert.isDefined(granola);
+  const grams = cup.ingredients.reduce((sum, item) => sum + item.grams, 0);
+  const { protein, carbs, fat } = cup.dishes[0];
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('nutrition facts')
+  )?.answer;
+  expect(answer).toContain(`${grams} g coffee shop parfait`);
+  expect(answer).toContain(`${mealKcal(cup)} kcal`);
+  expect(answer).toContain(
+    `${protein} g of protein, ${carbs} g of carbs and ${fat} g of fat`
+  );
+  expect(answer).toContain(`${granola.grams / 2} g`);
+  expect(answer).toContain(
+    `${Math.round(mealKcal(cup) - granola.kcal / 2)} kcal`
+  );
+});
+
 it('splits the restaurant mac and cheese evenly between two people', () => {
   const page = FOOD_PAGES['mac-and-cheese'];
   const bowl = page.capture.variants.find(({ key }) => key === 'restaurant');

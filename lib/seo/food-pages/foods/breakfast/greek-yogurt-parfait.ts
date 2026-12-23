@@ -35,7 +35,14 @@ export const food: FoodContent = {
       `About ${span} kcal. Which yogurt you pick matters, and so does the granola on top. Four typical yogurt bowls, each typed into Kallo the way people describe them.`,
     breakdownOf: 'coffee-shop',
     breakdownLead:
-      'In the coffee shop parfait, 30 g of granola carries as many calories as the whole cup of yogurt under it.',
+      'The 30 g of granola adds 147 kcal, slightly more than the 143 kcal in 150 g of vanilla Greek yogurt.',
+    answers: [
+      {
+        question: 'What are the nutrition facts for a Greek yogurt parfait?',
+        answer:
+          'The 250 g coffee shop parfait has about 353 kcal, with 19 g of protein, 44 g of carbs and 12 g of fat. If you use half the granola (15 g) and keep the same amount of yogurt, berries and honey, the parfait comes to about 280 kcal.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “Greek yogurt, a handful of granola, some berries”, and Kallo works out the rest.',
   },
