@@ -1,3 +1,4 @@
+import type { AppRoute } from '@/lib/app-links/associations';
 import type { EmailMessage } from '@/lib/infra/email/send';
 import { SITE_URL } from '@/lib/seo/site';
 import {
@@ -13,16 +14,14 @@ import {
 } from './layout';
 import { type TemplateRef, withTemplate } from './ref';
 
-type AppRoute = 'logging' | 'circle' | 'dashboard';
-
 const appLink = (locale: EmailLocale, route: AppRoute) =>
   `${SITE_URL}/${locale}/${route}`;
 
 export interface Block {
   subject: string;
   lead?: string[];
-  number?: { label: string; value: string; note: string };
-  lines: string[];
+  number?: { label: string; value: string };
+  lines: (string | string[])[];
   note?: string;
   cta: string;
   closing: string;
@@ -71,13 +70,12 @@ export function renderLetter(
     [
       paragraph(escapeHtml(salutation)),
       ...lead.map((line) => paragraph(richHtml(line))),
-      ...(number
-        ? [
-            numericBlock(number.label, number.value, 'draw'),
-            `<p style="margin:0 0 24px;text-align:center;font-size:14px;line-height:22px">${richHtml(number.note)}</p>`,
-          ]
-        : []),
-      ...block.lines.map((line) => paragraph(richHtml(line))),
+      number ? numericBlock(number.label, number.value, 'draw') : '',
+      ...block.lines.map((line) =>
+        typeof line === 'string'
+          ? paragraph(richHtml(line))
+          : `<ol style="margin:0 0 16px;padding-left:24px">${line.map((step) => `<li style="margin:0 0 8px;padding-left:4px">${richHtml(step)}</li>`).join('')}</ol>`
+      ),
       block.note ? muted(richHtml(block.note)) : '',
       button(block.cta, url),
       paragraph(richHtml(block.closing)),
@@ -90,10 +88,15 @@ export function renderLetter(
     '',
     ...[
       ...lead,
-      ...(number ? [`${number.label}\n${number.value}`, number.note] : []),
+      ...(number ? [`${number.label}\n${number.value}`] : []),
       ...block.lines,
       ...(block.note ? [block.note] : []),
-    ].flatMap((line) => [richText(line), '']),
+    ].flatMap((line) => [
+      typeof line === 'string'
+        ? richText(line)
+        : line.map((step, i) => `${i + 1}. ${richText(step)}`).join('\n'),
+      '',
+    ]),
     block.cta,
     url,
     '',

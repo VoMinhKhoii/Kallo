@@ -118,8 +118,7 @@ const welcome: LaunchEmailKind = {
       locale: string | null;
       display_name: string | null;
       lucky_number: number;
-      time_zone: string | null;
-      deadline: Date | string | null;
+      missions_open: boolean;
       trial_days: number | null;
     }>(sql`
       UPDATE public.launch_participants AS p
@@ -135,10 +134,10 @@ const welcome: LaunchEmailKind = {
           LIMIT ${limit}
           FOR UPDATE SKIP LOCKED
         )
-      RETURNING p.user_id, u.email, up.preferred_locale AS locale, pp.display_name, up.time_zone, p.lucky_number,
-        (SELECT max(m.ends_at) FROM public.launch_missions AS m
+      RETURNING p.user_id, u.email, up.preferred_locale AS locale, pp.display_name, p.lucky_number,
+        EXISTS (SELECT 1 FROM public.launch_missions AS m
          WHERE m.user_id = p.user_id AND m.status = 'pending'
-           AND m.ends_at > ${now.toISOString()}::timestamptz) AS deadline,
+           AND m.ends_at > ${now.toISOString()}::timestamptz) AS missions_open,
         (SELECT round(extract(epoch FROM g.expires_at - g.starts_at) / 86400)::int
          FROM public.entitlement_grants AS g
          WHERE g.user_id = p.user_id AND g.environment = 'production'
@@ -152,9 +151,7 @@ const welcome: LaunchEmailKind = {
       to: row.email,
       message: launchWelcomeEmail(asLocale(row.locale), {
         luckyNumber: row.lucky_number,
-        deadline: row.deadline
-          ? formatDeadline(asLocale(row.locale), row.deadline, row.time_zone)
-          : null,
+        missionsOpen: row.missions_open,
         greeting: salutation(row),
         trialDays: row.trial_days,
       }),

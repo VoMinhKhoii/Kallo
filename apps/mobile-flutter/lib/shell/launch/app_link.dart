@@ -3,39 +3,40 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../router.dart';
-import '../../../../shell/nav/nav_actions.dart';
-import '../../../../shell/launch/route_settled.dart';
+import '../../router.dart';
+import '../nav/nav_actions.dart';
+import 'route_settled.dart';
 
-bool isLoggingLink(Uri uri) =>
-    uri.scheme == 'https' &&
-    uri.authority == 'kallo.fit' &&
-    (uri.path == '/en/logging' || uri.path == '/vi/logging');
+String? appLinkDestination(Uri uri) {
+  if (uri.scheme != 'https' || uri.authority != 'kallo.fit') return null;
+  return switch (uri.path) {
+    '/en/dashboard' || '/vi/dashboard' => '/dashboard',
+    '/en/logging' || '/vi/logging' => '/logging',
+    '/en/circle' || '/vi/circle' => '/circle',
+    _ => null,
+  };
+}
 
-enum _Pending { launch, signIn }
-
-final loggingLinkProvider = Provider<void>((ref) {
+final appLinkProvider = Provider<void>((ref) {
   final router = ref.watch(routerProvider);
   final ready = ref.watch(launchReadyProvider);
   final links = AppLinks();
-  _Pending? pending;
+  ({String path, bool signingIn})? pending;
   var awaitingInitial = true;
 
   void openWhenReady() {
-    if (pending == null || !ready.value) return;
+    final request = pending;
+    if (request == null || !ready.value) return;
     final at = router.state.matchedLocation;
-    if (at == '/start' && pending == _Pending.launch) {
-      pending = _Pending.signIn;
-      router.push('/sign-in');
+    if ((at == '/start' && !request.signingIn) ||
+        at == '/sign-in' ||
+        at == '/sign-in/email') {
+      pending = (path: request.path, signingIn: true);
+      if (at == '/start') router.push('/sign-in');
       return;
     }
-    if (at == '/sign-in' || at == '/sign-in/email') {
-      pending = _Pending.signIn;
-      return;
-    }
-    final afterSignIn = pending == _Pending.signIn;
     pending = null;
-    if (afterSignIn && at != '/dashboard') return;
+    if (request.signingIn && at != '/dashboard') return;
     if (at == '/onboarding' ||
         at == '/welcome' ||
         at == '/sign-up' ||
@@ -45,13 +46,14 @@ final loggingLinkProvider = Provider<void>((ref) {
             router.state.uri.queryParameters['onboarding'] == '1')) {
       return;
     }
-    openLogging(router);
+    pushOverShell(router, base: '/dashboard', path: request.path);
   }
 
   void receive(Uri uri) {
     awaitingInitial = false;
     if (uri.scheme == 'nham' && uri.host == 'auth-callback') return;
-    pending = isLoggingLink(uri) ? _Pending.launch : null;
+    final path = appLinkDestination(uri);
+    pending = path == null ? null : (path: path, signingIn: false);
     openWhenReady();
   }
 

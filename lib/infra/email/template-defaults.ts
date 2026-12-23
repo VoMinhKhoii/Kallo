@@ -22,11 +22,17 @@ export function templateDefaultRows() {
     );
     return LOCALES.map((locale) => {
       const message = definition.render(locale, placeholders);
+      const examples = definition.examples?.(locale);
       return {
         key,
         locale,
         description: definition.description,
-        variables: definition.variables,
+        variables: definition.variables.map((variable) => {
+          const example = examples?.[variable.name];
+          return example && variable.name !== 'greeting'
+            ? { ...variable, example }
+            : variable;
+        }),
         defaultSubject: message.subject,
         defaultHtml: message.html,
         defaultText: message.text,
