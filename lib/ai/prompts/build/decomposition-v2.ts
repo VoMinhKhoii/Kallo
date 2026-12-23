@@ -1,5 +1,5 @@
 import { resolvePromptLocale } from '@/lib/ai/prompts/locale';
-import { buildCountryLine } from '@/lib/ai/prompts/sanitize';
+import { buildCountryLines } from '@/lib/ai/prompts/sanitize';
 import {
   decompositionV2PromptText,
   USER_INPUT_CLOSE,
@@ -39,20 +39,11 @@ export function wrapUserMealTextAsData(rawInput: string): string {
   return `${USER_INPUT_OPEN}\n${inert}\n${USER_INPUT_CLOSE}`;
 }
 
-function buildCountryContextLines(
-  userContext: PromptPersonalizationContext
-): string[] {
-  return [
-    buildCountryLine('country_of_origin', userContext.countryOfOrigin),
-    buildCountryLine('country_of_residence', userContext.countryOfResidence),
-  ].filter((line): line is string => line !== null);
-}
-
 export function buildDecompositionV2Prompt(
   userContext: PromptPersonalizationContext
 ): string {
   return decompositionV2PromptText(
-    buildCountryContextLines(userContext),
+    buildCountryLines(userContext),
     resolvePromptLocale(userContext),
     userContext.outputLanguage
   );

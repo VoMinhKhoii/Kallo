@@ -1,11 +1,12 @@
 import { z } from 'zod';
+import { graphemePrefix } from '@/lib/core/text/grapheme-prefix';
 
 const LONGEST_NAME = 120;
 const LONGEST_QUERY = 200;
 const LONGEST_AMOUNT = 80;
 
 const text = (longest: number) =>
-  z.string().overwrite((value) => value.slice(0, longest));
+  z.string().overwrite((value) => graphemePrefix(value, longest));
 const amount = () => z.number().nonnegative().finite();
 
 export const singleCallPartSchema = z.object({

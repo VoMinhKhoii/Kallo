@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { graphemePrefix } from '@/lib/core/text/grapheme-prefix';
 import {
   explicitMassSchema,
   sizeModifierSchema,
@@ -24,7 +25,7 @@ const nameText = () =>
   z
     .string()
     .min(1)
-    .overwrite((value) => value.slice(0, LONGEST_NAME));
+    .overwrite((value) => graphemePrefix(value, LONGEST_NAME));
 
 /**
  * V2 Call 1 ingredient — pure decomposition. Notably absent: `grams`,

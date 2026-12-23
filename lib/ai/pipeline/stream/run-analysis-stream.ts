@@ -17,13 +17,10 @@
  */
 
 import { CLAUDE_FALLBACK_MODEL } from '@/lib/ai/pipeline/config/model-profile';
-import {
-  isNonFoodError,
-  nonFoodResponse,
-} from '@/lib/ai/pipeline/contracts/failure';
+import { isNonFoodError } from '@/lib/ai/pipeline/contracts/failure';
 import {
   INPUT_SCREEN_MODEL,
-  type InputVerdict,
+  InputRefusedError,
   isInputScreenEnabled,
   screenText,
 } from '@/lib/ai/pipeline/input-screen/input-screen';
@@ -50,8 +47,8 @@ export async function runAnalysisStream({
 }): Promise<void> {
   const startTime = Date.now();
   const promptVersionsUsed = new Map<string, string>();
-  const refusal = new AbortController();
-  const ended = new AbortController();
+  const over = new AbortController();
+  const signal = AbortSignal.any([ctx.signal, over.signal]);
 
   try {
     if (ctx.signal.aborted) {
@@ -61,15 +58,10 @@ export async function runAnalysisStream({
     const gemini = createPipelineLlm(ctx.geminiConfig, {
       fallbackModel: CLAUDE_FALLBACK_MODEL,
     });
-    const signal = AbortSignal.any([ctx.signal, refusal.signal]);
-    const screened = screenInput(
-      { ...ctx, signal: AbortSignal.any([ctx.signal, ended.signal]) },
-      gemini,
-      refusal
-    );
+    const screened = screenInput({ ...ctx, signal }, gemini);
     const run = {
       emit: holdPreviews(screened, (event) => {
-        if (!signal.aborted && !ended.signal.aborted) emit(event);
+        if (!signal.aborted) emit(event);
       }),
       ctx: { ...ctx, signal, screened },
       gemini,
@@ -77,27 +69,17 @@ export async function runAnalysisStream({
       promptVersionsUsed,
     };
 
-    await Promise.race([
-      ctx.mode === 'cheat' ? runCheatBranch(run) : runPreciseBranch(run),
-      new Promise<void>((resolve) => {
-        refusal.signal.addEventListener('abort', () => resolve(), {
-          once: true,
-        });
-      }),
-    ]);
-    if (refusal.signal.aborted && !ctx.signal.aborted) {
-      emitRefusal(emit, ctx, startTime, refusal.signal.reason);
-    }
+    const branch =
+      ctx.mode === 'cheat' ? runCheatBranch(run) : runPreciseBranch(run);
+    await Promise.race([branch, screened.then(() => branch)]);
   } catch (error) {
-    if (refusal.signal.aborted && !ctx.signal.aborted) {
-      emitRefusal(emit, ctx, startTime, refusal.signal.reason);
-      return;
-    }
-    console.error('[analyze-meal] Stream error:', safeError(error));
+    const refused = error instanceof InputRefusedError;
+    if (refused) console.warn('[input-screen] refused', ctx.requestId);
+    else console.error('[analyze-meal] Stream error:', safeError(error));
     // A non-food submission is the pipeline working, not failing — and its
     // message names the user's ingredient. Everything else is reported
     // with its message redacted: this code handles meal text.
-    if (!isNonFoodError(error)) {
+    if (!refused && !isNonFoodError(error)) {
       reportError(error, '[analyze-meal]', { redactMessage: true });
     }
     const pvu =
@@ -111,12 +93,12 @@ export async function runAnalysisStream({
       ctx.db,
       error instanceof Error ? error.message : 'unknown',
       pvu,
-      { errorCode: toStreamErrorEvent(error).code }
+      { errorCode: refused ? error.message : toStreamErrorEvent(error).code }
     );
 
     emit(toStreamErrorEvent(error));
   } finally {
-    ended.abort();
+    over.abort();
   }
 }
 
@@ -125,11 +107,14 @@ function holdPreviews(
   emit: (event: StreamEvent) => void
 ): (event: StreamEvent) => void {
   let held: StreamEvent[] | null = [];
-  void screened.then(() => {
-    const waiting = held ?? [];
-    held = null;
-    waiting.forEach(emit);
-  });
+  screened.then(
+    () => {
+      const waiting = held ?? [];
+      held = null;
+      waiting.forEach(emit);
+    },
+    () => undefined
+  );
   return (event) => {
     const isPreview =
       event.type === 'item_name' || event.type === 'item_macros';
@@ -140,8 +125,7 @@ function holdPreviews(
 
 async function screenInput(
   ctx: AnalysisStreamInput,
-  gemini: GeminiClient,
-  refusal: AbortController
+  gemini: GeminiClient
 ): Promise<void> {
   if (!isInputScreenEnabled()) return;
   const verdict = await screenText({
@@ -158,35 +142,6 @@ async function screenInput(
       stage: 'input_screen',
     }),
   });
-  if (verdict !== 'let_in') refusal.abort(verdict);
-}
-
-function emitRefusal(
-  emit: (event: StreamEvent) => void,
-  ctx: AnalysisStreamInput,
-  startTime: number,
-  verdict: InputVerdict
-): void {
-  const errorCode = `input_screen_${verdict}`;
-  console.warn('[input-screen] refused', {
-    requestId: ctx.requestId,
-    verdict,
-  });
-  logPipelineEnd(
-    ctx.requestId,
-    'error',
-    Date.now() - startTime,
-    ctx.db,
-    errorCode,
-    null,
-    { errorCode }
-  );
-  if (verdict === 'unchecked') {
-    emit(toStreamErrorEvent(new Error('Input screen gave no verdict')));
-    return;
-  }
-  const response = nonFoodResponse();
-  if (response.success) return;
-  const { type, message, retryable } = response.error;
-  emit({ type: 'error', code: type, message, retryable });
+  if (verdict === 'let_in' || ctx.signal.aborted) return;
+  throw new InputRefusedError(verdict);
 }

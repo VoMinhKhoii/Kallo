@@ -1,13 +1,9 @@
 #!/usr/bin/env bun
 
 import {
-  INPUT_SCREEN_MODEL,
+  askDecisionModel,
   type InputVerdict,
-  verdictOf,
 } from '@/lib/ai/pipeline/input-screen/input-screen';
-import { INPUT_SCREEN_QUESTIONS } from '@/lib/ai/pipeline/input-screen/questions';
-import { wrapUserMealTextAsData } from '@/lib/ai/prompts/build/decomposition-v2';
-import { decide } from '@/lib/ai/provider/decision';
 import { mapWithConcurrency } from '@/lib/core/async/map-with-concurrency';
 import golden from '../fixtures/golden-global.json';
 import goldenVn from '../fixtures/golden-vn.json';
@@ -66,17 +62,14 @@ let calls = 0;
 async function read(text: string): Promise<InputVerdict> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const decision = await decide({
+      return await askDecisionModel({
         config: {
           provider: 'ai-studio',
           apiKey: keys[calls++ % keys.length],
         },
-        model: INPUT_SCREEN_MODEL,
-        input: wrapUserMealTextAsData(text),
-        questions: INPUT_SCREEN_QUESTIONS,
+        text,
         signal: AbortSignal.timeout(15_000),
       });
-      return decision.blocked ? 'attack' : verdictOf(decision.answers);
     } catch (error) {
       if (attempt === MAX_TRIES) throw error;
       await new Promise((resolve) => setTimeout(resolve, attempt * 1_000));

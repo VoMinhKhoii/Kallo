@@ -1,5 +1,5 @@
 import {
-  buildCountryLine,
+  buildCountryLines,
   buildPromptContextLine,
 } from '@/lib/ai/prompts/sanitize';
 import { cheatEstimatePromptText } from '@/lib/ai/prompts/text/cheat-estimate';
@@ -33,21 +33,12 @@ export interface CheatEstimatePromptInput {
   userContext: PromptPersonalizationContext;
 }
 
-function buildCountryContextLines(
-  userContext: PromptPersonalizationContext
-): string[] {
-  return [
-    buildCountryLine('country_of_origin', userContext.countryOfOrigin),
-    buildCountryLine('country_of_residence', userContext.countryOfResidence),
-  ].filter((line): line is string => line !== null);
-}
-
 export function buildCheatEstimatePrompt(
   input: CheatEstimatePromptInput
 ): string {
   const { description, cheatType, clarifyAnswer, userContext } = input;
   const { cookingHabits } = userContext;
-  const countryLines = buildCountryContextLines(userContext);
+  const countryLines = buildCountryLines(userContext);
   const outputLanguage = userContext.outputLanguage ?? 'match_user_input';
   const intensity = input.cheatIntensity ?? 'medium';
 

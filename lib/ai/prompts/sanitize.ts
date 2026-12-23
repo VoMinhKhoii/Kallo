@@ -1,3 +1,4 @@
+import type { PromptPersonalizationContext } from '@/lib/ai/prompts/types';
 import { COUNTRIES } from '@/lib/domain/onboarding/data/countries';
 
 const KNOWN_COUNTRIES = new Set<string>(COUNTRIES.map(({ value }) => value));
@@ -21,11 +22,20 @@ export function buildPromptContextLine(
   return safeValue ? `  ${label}: ${safeValue}` : null;
 }
 
-export function buildCountryLine(
+function buildCountryLine(
   label: string,
   country: string | null | undefined
 ): string | null {
   return country && KNOWN_COUNTRIES.has(country)
     ? buildPromptContextLine(label, country)
     : null;
+}
+
+export function buildCountryLines(
+  userContext: PromptPersonalizationContext
+): string[] {
+  return [
+    buildCountryLine('country_of_origin', userContext.countryOfOrigin),
+    buildCountryLine('country_of_residence', userContext.countryOfResidence),
+  ].filter((line) => line !== null);
 }

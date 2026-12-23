@@ -85,7 +85,6 @@ export function systemBlocks(
   ];
 }
 
-/** Claude usage, reported in the counters the trace and budget code read. */
 const tokensIn = (text: string) => Math.ceil(text.length / CHARS_PER_TOKEN);
 
 function unfinishedUsage({
@@ -118,6 +117,7 @@ function unfinishedUsage({
   };
 }
 
+/** Claude usage, reported in the counters the trace and budget code read. */
 function toUsageMetadata(
   usage: Anthropic.Usage,
   ttl: CacheTtl

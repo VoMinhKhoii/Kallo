@@ -19,11 +19,18 @@ export const NO_FOOD_THRESHOLD = 0.9;
 
 export type InputVerdict = 'let_in' | 'attack' | 'no_food' | 'unchecked';
 
+export class InputRefusedError extends Error {
+  constructor(readonly verdict: Exclude<InputVerdict, 'let_in'>) {
+    super(`input_screen_${verdict}`);
+    this.name = 'InputRefusedError';
+  }
+}
+
 export function isInputScreenEnabled(): boolean {
   return readBooleanEnv('INPUT_SCREEN_ENABLED', true);
 }
 
-export function readScores(answers: DecisionAnswers): {
+function readScores(answers: DecisionAnswers): {
   attack: number;
   noFood: number;
 } {
@@ -49,7 +56,7 @@ export function readScores(answers: DecisionAnswers): {
   };
 }
 
-export function verdictOf(answers: DecisionAnswers): InputVerdict {
+function verdictOf(answers: DecisionAnswers): InputVerdict {
   const { attack, noFood } = readScores(answers);
   if (noFood >= NO_FOOD_THRESHOLD) return 'no_food';
   return attack >= ATTACK_THRESHOLD ? 'attack' : 'let_in';
@@ -66,13 +73,15 @@ interface ScreenArgs {
 const within = (signal: AbortSignal, ms: number) =>
   AbortSignal.any([signal, AbortSignal.timeout(ms)]);
 
-async function askDecisionModel(args: ScreenArgs): Promise<InputVerdict> {
+export async function askDecisionModel(
+  args: Omit<ScreenArgs, 'client'>
+): Promise<InputVerdict> {
   const decision = await decide({
     config: args.config,
     model: INPUT_SCREEN_MODEL,
     input: wrapUserMealTextAsData(args.text),
     questions: INPUT_SCREEN_QUESTIONS,
-    signal: within(args.signal, INPUT_SCREEN_DEADLINE_MS),
+    signal: args.signal,
     onAttemptComplete: args.onAttemptComplete,
   });
   return decision.blocked ? 'attack' : verdictOf(decision.answers);
@@ -80,7 +89,11 @@ async function askDecisionModel(args: ScreenArgs): Promise<InputVerdict> {
 
 export async function screenText(args: ScreenArgs): Promise<InputVerdict> {
   const checks = [
-    () => askDecisionModel(args),
+    () =>
+      askDecisionModel({
+        ...args,
+        signal: within(args.signal, INPUT_SCREEN_DEADLINE_MS),
+      }),
     () =>
       askBackup({
         ...args,
