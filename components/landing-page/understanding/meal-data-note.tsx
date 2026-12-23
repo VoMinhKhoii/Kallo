@@ -17,7 +17,7 @@ export async function MealDataNote({ locale }: { locale: Locale }) {
   const { facts } = mealData(locale);
 
   return (
-    <div className="mx-auto mb-8 max-w-2xl text-pretty font-medium text-base text-kallo-text leading-[1.4] tracking-[-0.02em] sm:text-[1.1875rem]">
+    <div className="mx-auto mb-8 max-w-2xl text-pretty font-medium text-base text-kallo-text leading-[1.4] tracking-[-0.02em] sm:text-lg">
       <p>{t('text', { dishes: facts.dishes, ratio: facts.ratio })}</p>
       <p className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-2 font-semibold">
         <MoreLink href="/data/meal-calorie-variation" text={t('numbers')} />

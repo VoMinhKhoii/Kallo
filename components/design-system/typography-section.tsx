@@ -6,7 +6,7 @@ const RAMP = [
     sample: 'Track meals',
     className: 'font-serif text-display',
     metrics: 'clamp(32–64px) · lh 1.05 · tracking -0.023em · Lora 400',
-    use: 'Hero headline only',
+    use: 'Landing section titles on phones',
   },
   {
     role: 'text-h1',
@@ -72,7 +72,7 @@ export function TypographySection() {
       accent="never bold Lora"
       eyebrow="Typography"
       id="typography"
-      intro="Two typefaces with strict jobs, on Anthropic's ramp (64/48/36/28/22, tightening leading as size grows). Lora (serif) carries every headline, number above 18px, and quoted meal string — always weight 400 or lighter, except dialog titles, which are medium (500). Be Vietnam Pro (sans) carries every button, label, and paragraph below 18px. Sentence case everywhere; UPPERCASE only in the 10px eyebrow."
+      intro="Two typefaces with strict jobs, on Anthropic's ramp (64/48/36/28/22, tightening leading as size grows). Lora (serif) carries every headline, number above 18px, and quoted meal string — always weight 400 or lighter, except dialog and landing page titles, which are medium (500). Be Vietnam Pro (sans) carries every button, label, and paragraph below 18px. Sentence case everywhere; UPPERCASE only in the 10px eyebrow."
       title="Two faces,"
     >
       <DsCard title="The ramp — each utility carries size, leading, tracking and weight">

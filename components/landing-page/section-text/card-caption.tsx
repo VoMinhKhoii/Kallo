@@ -16,7 +16,7 @@ export function CardCaption({
   doc: string;
 }) {
   return (
-    <p className="mt-5 font-sans-display text-kallo-text text-xl leading-[1.375] tracking-[-0.025em]">
+    <p className="mt-5 text-balance font-sans-display text-base text-kallo-text leading-[1.375] tracking-[-0.025em] sm:text-lg">
       <MoreLink href={`/docs/${doc}`} lead={lead} text={rest} stretch />
     </p>
   );
