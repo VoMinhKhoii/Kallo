@@ -16,7 +16,7 @@ scratchpad.
 The last row is the short loop in `docs/REVIEW_TIERS.md`. A medium-by-path fix-forward PR
 "reviewed as low" uses its author's row.
 
-Any Codex run we start is `gpt-6.2-astra`, pinned in `astra-review.sh`. Never swap in Sol,
+Any Codex run we start is `gpt-6.3-astra`, pinned in `astra-review.sh`. Never swap in Sol,
 Terra or an older Astra. `@codex review` on GitHub runs whatever model OpenAI sets, so report
 it as "Codex (GitHub)", not as Astra. Outside the low-tier row, Astra sits out later rounds because testers of 6.2
 report that it widens scope and guards against cases nobody hits when it reviews in a loop.
@@ -94,7 +94,7 @@ and `<n> findings` are verdicts. An approval of an older commit, a 👍 or silen
 
 **Post local results on the PR.** In 6c, a review that ran on your machine becomes a PR
 comment: `**Gemini 4 Neon review** of <full sha>: <n> findings` (or `**Codex review (local,
-gpt-6.2-astra)**`, `**Claude review (local)**`), then one line per finding with `path:line`,
+gpt-6.3-astra)**`, `**Claude review (local)**`), then one line per finding with `path:line`,
 severity, claim and what we did. A reviewer that already reviewed this exact commit locally is
 not run again; post that result.
 

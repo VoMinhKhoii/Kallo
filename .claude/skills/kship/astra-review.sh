@@ -5,7 +5,7 @@ if [ $# -lt 4 ]; then
   cat >&2 <<'TEXT'
 astra-review.sh <checkout> <sha> <out-file> <prompt-file>...
 
-One read-only Codex review of a pinned commit, always on gpt-6.2-astra. The prompt files
+One read-only Codex review of a pinned commit, always on gpt-6.3-astra. The prompt files
 are joined in order. Codex reads a throwaway worktree of <sha> in its own read-only
 sandbox, without your config, MCP servers or the checkout's AGENTS.md. The review lands in
 <out-file>, the run log in <out-file>.log. Prints ok, FAILED, QUOTA or MISSING; exits 0 only on ok.
@@ -28,7 +28,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 git -C "$CK" worktree add -q --detach "$WT" "$SHA" || exit 1
 
-cat "$@" | "$CODEX" exec -m gpt-6.2-astra -C "$WT" -s read-only --ephemeral \
+cat "$@" | "$CODEX" exec -m gpt-6.3-astra -C "$WT" -s read-only --ephemeral \
   --ignore-user-config --strict-config \
   -c 'model_reasoning_effort="high"' -c 'approval_policy="never"' \
   -c 'web_search="disabled"' -c 'project_doc_max_bytes=0' \
