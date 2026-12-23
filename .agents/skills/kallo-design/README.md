@@ -296,7 +296,7 @@ Text on the landing page (`app/[locale]/page.tsx`) uses these sizes and no other
 | Card and row title | 22 (`text-h4`) | 28 (`text-h3`) |
 | Body and captions | 16 | 18 (`text-lg`) |
 | Meal sentence in a comparison card | 14 | 18 (`text-lg`) |
-| Buttons, meal totals | 13 to 16 | 14 to 16 |
+| Buttons, form notes, meal totals | 13 to 16 | 14 to 16 |
 | Labels, footer | 13 to 14 | 13 to 14 |
 | Macros in a meal row, language switch | 11 | 11 to 13 |
 
