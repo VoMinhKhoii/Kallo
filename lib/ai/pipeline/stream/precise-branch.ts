@@ -47,6 +47,7 @@ export async function runPreciseBranch({
     }),
   });
 
+  await ctx.screened;
   // The client may have hung up during the run or while the read settled:
   // stage nothing.
   if (ctx.signal.aborted) {

@@ -69,6 +69,11 @@ export const MODEL_RATES: Record<string, ModelRate> = {
     cachedInputPerMTokUsd: 0.03,
     outputPerMTokUsd: 2.5,
   },
+  'gemini-decision-2': {
+    inputPerMTokUsd: 0.1,
+    cachedInputPerMTokUsd: 0.1,
+    outputPerMTokUsd: 0,
+  },
   'claude-haiku-5-5': haiku,
   [`claude-haiku-5-5${VERTEX_RATE_SUFFIX}`]: haiku,
   'claude-opus-5-5': opus,
