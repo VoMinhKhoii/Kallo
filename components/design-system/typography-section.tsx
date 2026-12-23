@@ -6,7 +6,7 @@ const RAMP = [
     sample: 'Track meals',
     className: 'font-serif text-display',
     metrics: 'clamp(32–64px) · lh 1.05 · tracking -0.023em · Lora 400',
-    use: 'Landing section titles on phones',
+    use: 'Hero headline only',
   },
   {
     role: 'text-h1',

@@ -292,7 +292,7 @@ Text on the landing page (`app/[locale]/page.tsx`) uses these sizes and no other
 
 | Role | Phone | From `sm` |
 |---|---|---|
-| Section title | 32 (`text-display`) | 48, then 60 from `xl` |
+| Section title | 32 | 48, then 60 from `xl` |
 | Card and row title | 22 (`text-h4`) | 28 (`text-h3`) |
 | Body and captions | 16 | 18 (`text-lg`) |
 | Meal sentence in a comparison card | 14 | 18 (`text-lg`) |

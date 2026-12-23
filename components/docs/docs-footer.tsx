@@ -68,7 +68,7 @@ export async function DocsFooter({
     <footer
       className={
         landing
-          ? 'relative isolate overflow-hidden'
+          ? 'relative isolate overflow-hidden [--field-solid:13rem] lg:[--field-solid:max(16rem,10vw)]'
           : 'mt-24 bg-kallo-ink dark:border-kallo-border dark:border-t dark:bg-card'
       }
     >
@@ -76,7 +76,7 @@ export async function DocsFooter({
       <div
         className={
           landing
-            ? 'mx-auto max-w-[86rem] px-6 pt-52 pb-8 sm:px-12 lg:px-20 lg:pt-[max(16rem,10vw)]'
+            ? 'mx-auto max-w-[86rem] px-6 pt-(--field-solid) pb-8 sm:px-12 lg:px-20'
             : 'mx-auto max-w-[90rem] px-4 py-16 sm:px-6'
         }
       >
@@ -132,7 +132,7 @@ export async function DocsFooter({
                 ...ALTERNATIVE_SLUGS.map((slug) => ({
                   href: alternativePath(slug),
                   title: landing
-                    ? ALTERNATIVES_CHROME.footerTitles[slug]
+                    ? ALTERNATIVE_PAGES[slug].footerTitle
                     : ALTERNATIVE_PAGES[slug].title,
                 })),
                 ...COMPARE_SLUGS.map((slug) => ({

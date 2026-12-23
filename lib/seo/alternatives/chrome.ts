@@ -2,10 +2,6 @@
 export const ALTERNATIVES_CHROME = {
   /** The English footer column that links every alternatives and comparison page. */
   footerLabel: 'Compare apps',
-  footerTitles: {
-    'cal-ai': 'Cal AI alternatives',
-    myfitnesspal: 'Apps like MyFitnessPal',
-  },
   /** Docs pages these pages and the comparison pages link from their Kallo copy. */
   docs: {
     switching: '/docs/switching',

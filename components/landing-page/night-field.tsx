@@ -5,7 +5,7 @@ export function NightField() {
     <>
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-b from-[9rem] from-transparent to-[13rem] to-kallo-night-field lg:from-[length:max(13rem,8.5vw)] lg:to-[length:max(16rem,10vw)]"
+        className="absolute inset-0 -z-10 bg-linear-to-b from-[9rem] from-transparent to-[length:var(--field-solid)] to-kallo-night-field lg:from-[length:max(13rem,8.5vw)]"
       />
       <picture>
         <source

@@ -89,7 +89,7 @@
      Kallo faces: display + headings render in Lora via `font-serif`,
      always weight 400 (never bold; dialog and landing page titles are medium 500). Each size carries its line-height /
      tracking / weight, so `text-h2` is the complete role. */
-  --text-display: clamp(2rem, 5vw, 4rem); /* 32→64px, landing titles */
+  --text-display: clamp(2rem, 5vw, 4rem); /* 32→64px, hero only */
   --text-display--line-height: 1.05;
   --text-display--letter-spacing: -0.023em;
   --text-display--font-weight: 400;

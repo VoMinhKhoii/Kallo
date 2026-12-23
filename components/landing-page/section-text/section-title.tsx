@@ -21,10 +21,10 @@ export function SectionTitle({
   return (
     <h2
       id={id}
-      className={`text-display ${cn(
-        'text-balance font-medium font-serif text-kallo-text leading-[1.04] tracking-[-0.03em] sm:text-5xl xl:text-6xl',
+      className={cn(
+        'text-balance font-medium font-serif text-[2rem] text-kallo-text leading-[1.04] tracking-[-0.03em] sm:text-5xl xl:text-6xl',
         className
-      )}`}
+      )}
     >
       <span className={line}>{lead}</span>
       {rest ? (
