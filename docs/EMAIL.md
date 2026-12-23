@@ -195,7 +195,7 @@ cooldown across Gmail aliases, while delivery keeps the submitted address
 
 ## Launch emails
 
-Each launch email's button opens one localized app page: the welcome and the meal reminder `/logging`, the Circle reminder and both mission completions `/circle`, the prize `/dashboard` (`lib/infra/email/templates/launch.ts`). An installed app opens `/logging` itself (`lib/app-links/associations.ts`). Every other page, and every page without the app, opens the web app, which signs a signed-out reader in and returns them to it.
+Each launch email's button opens one localized app page: the welcome and the meal reminder `/logging`, the Circle reminder and both mission completions `/circle`, the prize `/dashboard` (`lib/infra/email/templates/launch.ts`). The same HTTPS link opens the matching screen through iOS Universal Links or Android App Links on supported installs (`lib/app-links/associations.ts`). On desktop or without a registered handler, the web app returns the reader to the destination after sign-in.
 
 The launch engine sends the welcome + lucky number email, the prize email and the mission emails from the 15-minute scheduler, at most 60 per run, and stops for the run when every provider is over quota so sign-in codes keep what is left. The waitlist launch announcement is an admin campaign, not one of these. See `docs/LAUNCH.md`.
 

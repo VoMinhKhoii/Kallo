@@ -22,7 +22,7 @@ describe('launch email profile preferences', () => {
     const base = {
       lucky_number: 89,
       ends_at: '2026-12-20T12:00:00Z',
-      deadline: '2026-12-20T12:00:00Z',
+      missions_open: true,
       time_zone: 'Asia/Ho_Chi_Minh',
       kind: 'log_meals',
       email: 'a@example.test',
@@ -54,7 +54,7 @@ describe('launch email profile preferences', () => {
       display_name: 'An',
       lucky_number: 89,
       time_zone: 'Asia/Ho_Chi_Minh',
-      deadline: '2026-12-20T12:00:00Z',
+      missions_open: true,
       trial_days: 7,
       kind: 'log_meals',
       ends_at: '2026-12-20T12:00:00Z',
@@ -70,7 +70,8 @@ describe('launch email profile preferences', () => {
     expect(prize.subject).toContain('Your number 89 won');
     const welcome = await render('welcome');
     expect(welcome.text).toContain('7-day free trial');
-    expect(welcome.text).toContain('Dec 20, 2026');
+    expect(welcome.text).toContain('completing missions in the app');
+    expect(welcome.text).not.toContain('Dec 20, 2026');
     const noTrial = await render('welcome', { trial_days: null });
     expect(noTrial.text).not.toContain('trial');
     const complete = await render('mission_complete');

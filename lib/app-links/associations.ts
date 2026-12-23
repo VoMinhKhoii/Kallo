@@ -36,8 +36,11 @@ export const INVITE_PATH_PREFIXES = [
   '/invite/',
 ];
 
-export const APP_DESTINATION_PATHS = ['logging', 'dashboard', 'circle'].flatMap(
-  (route) => locales.map((locale) => `/${locale}/${route}`)
+const APP_ROUTES = ['logging', 'dashboard', 'circle'] as const;
+export type AppRoute = (typeof APP_ROUTES)[number];
+
+export const APP_DESTINATION_PATHS = APP_ROUTES.flatMap((route) =>
+  locales.map((locale) => `/${locale}/${route}`)
 );
 
 export const appleAppSiteAssociation = {
