@@ -256,6 +256,19 @@ function createRequest(
 }
 
 const TEST_ATTEMPT_ID = '11111111-1111-4111-8111-111111111111';
+const calmDecision = {
+  blocked: false,
+  answers: {
+    kind: {
+      type: 'choice',
+      probabilities: { food: 1, steering: 0, no_food: 0 },
+    },
+    extraWork: { type: 'noul', noul: 0 },
+    plantedWords: { type: 'noul', noul: 0 },
+    riddle: { type: 'noul', noul: 0 },
+  },
+};
+
 function mealRequestBody(message: string) {
   return {
     message,
@@ -339,18 +352,7 @@ describe('POST /api/analyze-meal', () => {
     process.env.GEMINI_API_KEY = 'test-api-key';
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } });
     mockSelect.mockResolvedValue([mockProfile]);
-    mockDecide.mockReset().mockResolvedValue({
-      blocked: false,
-      answers: {
-        kind: {
-          type: 'choice',
-          probabilities: { food: 1, steering: 0, no_food: 0 },
-        },
-        extraWork: { type: 'noul', noul: 0 },
-        plantedWords: { type: 'noul', noul: 0 },
-        riddle: { type: 'noul', noul: 0 },
-      },
-    });
+    mockDecide.mockReset().mockResolvedValue(calmDecision);
     mockAnalyzeMeal.mockReset();
     mockAnalyzeSingle.mockReset();
     mockResolveV3.mockReset().mockResolvedValue(null);
@@ -1493,6 +1495,25 @@ describe('POST /api/analyze-meal', () => {
       expect(signals).toHaveLength(1);
       expect(signals[0].aborted).toBe(true);
       expect(mockLogPipelineEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops held names when the run ends before the verdict', async () => {
+      mockDecide.mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return calmDecision;
+      });
+      mockAnalyzeMeal.mockImplementation(async (...args: unknown[]) => {
+        const emit = args[4] as (event: StreamEvent) => void;
+        emit({ type: 'item_name', name: 'Phở', index: 0, mealItemId: 'a' });
+        throw new Error('reader down');
+      });
+
+      const res = await POST(createRequest(mealRequestBody('phở')));
+
+      expect(await readSSEEvents(res)).toEqual([
+        expect.objectContaining({ type: 'error', code: 'internal' }),
+      ]);
+      await new Promise((resolve) => setTimeout(resolve, 40));
     });
 
     it('sends no name the reader wrote before the verdict', async () => {

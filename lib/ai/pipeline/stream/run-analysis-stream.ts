@@ -69,7 +69,7 @@ export async function runAnalysisStream({
     );
     const run = {
       emit: holdPreviews(screened, (event) => {
-        if (!refusal.signal.aborted) emit(event);
+        if (!signal.aborted && !ended.signal.aborted) emit(event);
       }),
       ctx: { ...ctx, signal, screened },
       gemini,
