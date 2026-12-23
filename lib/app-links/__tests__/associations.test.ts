@@ -9,7 +9,7 @@ import {
 } from '@/lib/app-links/associations';
 
 describe('appleAppSiteAssociation', () => {
-  it('claims only invites with slugs and the two exact logger paths', () => {
+  it('claims only invites with slugs and the six exact email destinations', () => {
     expect(appleAppSiteAssociation.applinks.details).toEqual([
       {
         appIDs: ['ZNG57U88R5.com.khoivo.nham'],
@@ -19,6 +19,10 @@ describe('appleAppSiteAssociation', () => {
           { '/': '/invite/?*' },
           { '/': '/en/logging' },
           { '/': '/vi/logging' },
+          { '/': '/en/dashboard' },
+          { '/': '/vi/dashboard' },
+          { '/': '/en/circle' },
+          { '/': '/vi/circle' },
         ],
       },
     ]);
