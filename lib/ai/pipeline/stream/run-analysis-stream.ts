@@ -74,8 +74,13 @@ export async function runAnalysisStream({
     await Promise.race([branch, screened.then(() => branch)]);
   } catch (error) {
     const refused = error instanceof InputRefusedError;
-    if (refused) console.warn('[input-screen] refused', ctx.requestId);
-    else console.error('[analyze-meal] Stream error:', safeError(error));
+    if (refused) {
+      const { verdict } = error;
+      console.warn('[input-screen] refused', {
+        requestId: ctx.requestId,
+        verdict,
+      });
+    } else console.error('[analyze-meal] Stream error:', safeError(error));
     // A non-food submission is the pipeline working, not failing — and its
     // message names the user's ingredient. Everything else is reported
     // with its message redacted: this code handles meal text.

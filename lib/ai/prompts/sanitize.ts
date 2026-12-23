@@ -1,10 +1,11 @@
 import type { PromptPersonalizationContext } from '@/lib/ai/prompts/types';
+import { stripInvisible } from '@/lib/core/text/strip-invisible';
 import { COUNTRIES } from '@/lib/domain/onboarding/data/countries';
 
 const KNOWN_COUNTRIES = new Set<string>(COUNTRIES.map(({ value }) => value));
 
 export function sanitizePromptContextValue(value: string): string {
-  return value
+  return stripInvisible(value)
     .replace(/[<>&"'`\r\n]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
