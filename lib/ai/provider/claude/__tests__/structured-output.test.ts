@@ -306,6 +306,33 @@ describe('createClaudeStructuredOutput', () => {
     });
   });
 
+  it('prices a call stopped before its first byte at its input, not as unknown', async () => {
+    const stop = new AbortController();
+    stop.abort();
+    const { client } = fakeClaude([{ text: '', error: new Error('aborted') }]);
+    const record = vi.fn();
+    await expect(
+      runMetered({ record }, () =>
+        createClaudeStructuredOutput(client).generateStructuredOutput(
+          params({ abortSignal: stop.signal })
+        )
+      )
+    ).rejects.toThrow('aborted');
+    expect(record.mock.calls[0][0]).toBeGreaterThan(0);
+    expect(record.mock.calls[0][0]).toBeLessThan(0.001);
+  });
+
+  it('leaves a call that failed on its own unpriced', async () => {
+    const { client } = fakeClaude([{ text: '', error: new Error('reset') }]);
+    const record = vi.fn();
+    await expect(
+      runMetered({ record }, () =>
+        createClaudeStructuredOutput(client).generateStructuredOutput(params())
+      )
+    ).rejects.toThrow('reset');
+    expect(record).toHaveBeenCalledWith(null);
+  });
+
   it('sends the prompt uncached when the caller turns caching off', async () => {
     const { client, stream } = fakeClaude([
       { text: '{"dish":"Phở","grams":500}' },

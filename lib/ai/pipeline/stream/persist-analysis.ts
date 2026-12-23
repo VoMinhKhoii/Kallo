@@ -58,12 +58,14 @@ export function upsertPendingAnalysis(values: StagePendingAnalysis) {
  * route's 60 s ends right after the pipeline's 45 s plus this budget.
  *
  * The stamp is awaited on its own, so a stamp that times out, or that the
- * client outlives, writes nothing. Returns null when the client left.
+ * client outlives, writes nothing. Returns null when the run was aborted.
  */
 export async function stampAndStage(
-  run: Pick<AnalysisStreamContext, 'resolveLoggedAt' | 'signal'>,
+  run: Pick<AnalysisStreamContext, 'resolveLoggedAt' | 'screened' | 'signal'>,
   values: Omit<StagePendingAnalysis, 'loggedAt' | 'isBackfilled'>
 ): Promise<{ analysisId: string; loggedAt: Date } | null> {
+  await run.screened;
+  if (run.signal.aborted) return null;
   const deadline = Date.now() + PERSIST_DEADLINE_MS;
   const { loggedAt, isBackfilled } = await withDeadline(
     run.resolveLoggedAt(),

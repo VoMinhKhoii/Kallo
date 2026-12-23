@@ -1,7 +1,7 @@
 ---
 title: Chính sách quyền riêng tư
 description: Kallo thu thập dữ liệu gì, gửi những gì tới mô hình AI, giữ trong bao lâu, và bạn kiểm soát ra sao.
-lastUpdated: '2026-12-09'
+lastUpdated: '2026-12-23'
 ---
 
 Chính sách này giải thích VÕ MINH KHÔI ("Kallo", "chúng tôi") thu thập, sử
@@ -195,6 +195,10 @@ Kallo dùng mô hình của **Anthropic** (Claude) và **Google** (Gemini).
 - **Mô tả bữa ăn** được gửi tới Claude qua API của Anthropic. Nếu bước đó lỗi,
   chính yêu cầu đó được gửi tới Claude chạy trên Google Cloud, hoặc tới Gemini. Mô
   tả của Bữa xả được gửi tới Gemini.
+- **Kiểm tra lạm dụng** chạy cùng lúc. Nội dung bạn gõ cũng được gửi tới một mô
+  hình Gemini trên Google Cloud để chấm xem nội dung đó có nói về đồ ăn thức uống
+  không và có tìm cách điều khiển AI không. Nếu mô hình đó không trả lời được,
+  Claude sẽ kiểm tra thay. Nội dung không đạt thì Kallo không ghi lại.
 - **Ảnh bạn quét** được gửi tới Anthropic hoặc Google.
 - **Tên nguyên liệu** Kallo nhận ra trong bữa ăn, và chữ bạn gõ khi tìm nguyên
   liệu, được gửi tới mô hình nhúng của Google để tìm thực phẩm khớp.
@@ -280,7 +284,7 @@ thứ ba làm quảng cáo.
 | --- | --- | --- |
 | Supabase | Xác thực, cơ sở dữ liệu | Tài khoản, toàn bộ dữ liệu ứng dụng trừ các tệp bạn tải lên |
 | Anthropic (Claude API) | Phân tích bữa ăn bằng AI, đọc ảnh quét | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét, khi Claude đọc ảnh |
-| Google Cloud (Vertex AI: Gemini, và Claude khi cần dự phòng) | Phân tích bữa ăn bằng AI, đọc ảnh quét, tìm nguyên liệu | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét; chữ tìm nguyên liệu |
+| Google Cloud (Vertex AI: Gemini, và Claude khi cần dự phòng) | Phân tích bữa ăn bằng AI, kiểm tra nội dung bữa ăn có bị lạm dụng không, đọc ảnh quét, tìm nguyên liệu | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét; chữ tìm nguyên liệu |
 | Google Cloud (Cloud Run, Cloud Logging) | Hạ tầng vận hành ứng dụng; giữ một bản sao của bản ghi chẩn đoán các lần phân tích bữa ăn bằng AI trong 10 năm | Lưu lượng truy cập, nhật ký máy chủ; nội dung bữa ăn và câu trả lời của AI, lưu không kèm mã định danh tài khoản của bạn |
 | Google Cloud Translate | Dịch dữ liệu nguyên liệu | Tên nguyên liệu |
 | Cloudflare | Phân phối nội dung, chống tấn công; lưu trữ tệp; lưu bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI, không đặt thời hạn xóa (xem mục 7) | Siêu dữ liệu yêu cầu, địa chỉ IP; ảnh đại diện, ảnh góp ý và ảnh nhãn dinh dưỡng; nội dung bữa ăn và câu trả lời của AI, lưu không kèm mã định danh tài khoản của bạn |

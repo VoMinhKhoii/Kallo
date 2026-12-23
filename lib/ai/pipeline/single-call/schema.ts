@@ -1,10 +1,16 @@
 import { z } from 'zod';
 
+const LONGEST_NAME = 120;
+const LONGEST_QUERY = 200;
+const LONGEST_AMOUNT = 80;
+
+const text = (longest: number) =>
+  z.string().overwrite((value) => value.slice(0, longest));
 const amount = () => z.number().nonnegative().finite();
 
 export const singleCallPartSchema = z.object({
-  n: z.string(),
-  en: z.string(),
+  n: text(LONGEST_NAME),
+  en: text(LONGEST_QUERY),
   g: z.number().finite(),
   k: z.number().finite(),
   p: z.number().finite(),
@@ -14,10 +20,10 @@ export const singleCallPartSchema = z.object({
 });
 
 export const singleCallDishSchema = z.object({
-  n: z.string(),
-  en: z.string(),
-  how: z.string(),
-  amt: z.string(),
+  n: text(LONGEST_NAME),
+  en: text(LONGEST_QUERY),
+  how: text(LONGEST_NAME),
+  amt: text(LONGEST_AMOUNT),
   pieces: amount(),
   gramsEach: amount(),
   grams: amount(),

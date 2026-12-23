@@ -1,4 +1,7 @@
-import { buildPromptContextLine } from '@/lib/ai/prompts/sanitize';
+import {
+  buildCountryLine,
+  buildPromptContextLine,
+} from '@/lib/ai/prompts/sanitize';
 import { cheatEstimatePromptText } from '@/lib/ai/prompts/text/cheat-estimate';
 import type { PromptPersonalizationContext } from '@/lib/ai/prompts/types';
 import type { CheatIntensity } from '@/lib/core/types/cheat';
@@ -34,11 +37,8 @@ function buildCountryContextLines(
   userContext: PromptPersonalizationContext
 ): string[] {
   return [
-    buildPromptContextLine('country_of_origin', userContext.countryOfOrigin),
-    buildPromptContextLine(
-      'country_of_residence',
-      userContext.countryOfResidence
-    ),
+    buildCountryLine('country_of_origin', userContext.countryOfOrigin),
+    buildCountryLine('country_of_residence', userContext.countryOfResidence),
   ].filter((line): line is string => line !== null);
 }
 

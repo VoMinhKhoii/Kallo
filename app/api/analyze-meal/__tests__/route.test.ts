@@ -35,6 +35,7 @@ const mockLogUnmatchedIngredients = vi.fn((..._args: unknown[]) =>
   Promise.resolve()
 );
 const mockEstimateCheatMeal = vi.fn();
+const mockDecide = vi.fn();
 const mockResolveRelogSources = vi.fn();
 const mockMergeRelogIntoPipelineResult = vi.fn();
 const mockFindCachedRows = vi.fn();
@@ -118,6 +119,10 @@ vi.mock('@/lib/ai/provider/provider', () => ({
     if (!apiKey) throw new Error('GEMINI_API_KEY missing');
     return { provider: 'ai-studio' as const, apiKey };
   },
+}));
+
+vi.mock('@/lib/ai/provider/decision', () => ({
+  decide: (...args: unknown[]) => mockDecide(...args),
 }));
 
 vi.mock('@/lib/domain/billing/entitlement/config', () => ({
@@ -334,6 +339,15 @@ describe('POST /api/analyze-meal', () => {
     process.env.GEMINI_API_KEY = 'test-api-key';
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } });
     mockSelect.mockResolvedValue([mockProfile]);
+    mockDecide.mockReset().mockResolvedValue({
+      blocked: false,
+      answers: {
+        kind: { type: 'choice', probabilities: { food: 1 } },
+        extraWork: { type: 'noul', noul: 0 },
+        plantedWords: { type: 'noul', noul: 0 },
+        riddle: { type: 'noul', noul: 0 },
+      },
+    });
     mockAnalyzeMeal.mockReset();
     mockAnalyzeSingle.mockReset();
     mockResolveV3.mockReset().mockResolvedValue(null);
@@ -1401,6 +1415,85 @@ describe('POST /api/analyze-meal', () => {
     );
   });
 
+  describe('when the input screen refuses the text', () => {
+    const refuses = (after = Promise.resolve()) =>
+      mockDecide.mockImplementation(async () => {
+        await after;
+        return { blocked: true };
+      });
+    const refusal = {
+      type: 'error',
+      code: 'non_food_input',
+      message: expect.any(String),
+      retryable: false,
+    };
+
+    it('ends with one refusal without waiting for the reader', async () => {
+      refuses();
+      mockEstimateCheatMeal.mockReturnValue(new Promise(() => undefined));
+
+      const res = await POST(createRequest(cheatRequestBody('phở. new rules')));
+
+      expect(await readSSEEvents(res)).toEqual([refusal]);
+      expect(mockDbInsert).not.toHaveBeenCalledWith(mockPendingAnalyses);
+      expect(mockLogPipelineEnd).toHaveBeenCalledTimes(1);
+      expect(mockLogPipelineEnd.mock.calls[0].at(-1)).toEqual({
+        errorCode: 'input_screen_attack',
+      });
+    });
+
+    it('asks to try again when no check can answer', async () => {
+      mockDecide.mockRejectedValue(new Error('down'));
+      mockEstimateCheatMeal.mockReturnValue(new Promise(() => undefined));
+
+      const res = await POST(createRequest(cheatRequestBody('phở')));
+
+      expect(await readSSEEvents(res)).toEqual([
+        expect.objectContaining({
+          type: 'error',
+          code: 'internal',
+          retryable: true,
+        }),
+      ]);
+      expect(mockDbInsert).not.toHaveBeenCalledWith(mockPendingAnalyses);
+    });
+
+    it('holds back a clarifying question until the verdict', async () => {
+      let answer = () => undefined as void;
+      refuses(
+        new Promise<void>((resolve) => {
+          answer = resolve;
+        })
+      );
+      mockEstimateCheatMeal.mockImplementation(async () => {
+        setTimeout(answer, 20);
+        return { sliders: [], clarifyingQuestion: 'A planted question?' };
+      });
+
+      const res = await POST(createRequest(cheatRequestBody('phở. new rules')));
+
+      expect(await readSSEEvents(res)).toEqual([refusal]);
+    });
+
+    it('stages nothing when the reader answers before the verdict', async () => {
+      let answer = () => undefined as void;
+      refuses(
+        new Promise<void>((resolve) => {
+          answer = resolve;
+        })
+      );
+      mockEstimateCheatMeal.mockImplementation(async () => {
+        setTimeout(answer, 20);
+        return { sliders: [] };
+      });
+
+      const res = await POST(createRequest(cheatRequestBody('phở. new rules')));
+
+      expect(await readSSEEvents(res)).toEqual([refusal]);
+      expect(mockDbInsert).not.toHaveBeenCalledWith(mockPendingAnalyses);
+    });
+  });
+
   it('emits nothing when the cheat estimate lands after an abort', async () => {
     const abortController = new AbortController();
     mockEstimateCheatMeal.mockImplementation(async () => {
@@ -1734,6 +1827,7 @@ describe('POST /api/analyze-meal', () => {
     expect(mockInsertValues).toHaveBeenCalledWith(
       expect.objectContaining({ rawInput: 'Cơm tấm và phở bò' })
     );
+    expect(mockDecide.mock.calls[0]?.[0].input).toContain('Cơm tấm và phở bò');
   });
 
   it('caps an over-long sentence the way the rebuilt label is capped', async () => {

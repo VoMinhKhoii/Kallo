@@ -17,44 +17,76 @@
  */
 
 import { CLAUDE_FALLBACK_MODEL } from '@/lib/ai/pipeline/config/model-profile';
-import { isNonFoodError } from '@/lib/ai/pipeline/contracts/failure';
+import {
+  isNonFoodError,
+  nonFoodResponse,
+} from '@/lib/ai/pipeline/contracts/failure';
+import {
+  INPUT_SCREEN_MODEL,
+  type InputVerdict,
+  isInputScreenEnabled,
+  screenText,
+} from '@/lib/ai/pipeline/input-screen/input-screen';
+import { createBudgetAttemptRecorder } from '@/lib/ai/pipeline/telemetry/budget';
 import { logPipelineEnd } from '@/lib/ai/pipeline/telemetry/logging';
-import { createPipelineLlm } from '@/lib/ai/provider/provider';
+import {
+  createPipelineLlm,
+  type GeminiClient,
+} from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { reportError } from '@/lib/infra/telemetry/monitoring/report-error';
 import { runCheatBranch } from './cheat-branch';
 import { runPreciseBranch } from './precise-branch';
 import { toStreamErrorEvent } from './stream-errors';
-import type { AnalysisStreamContext } from './types';
+import type { AnalysisStreamInput } from './types';
 
 export async function runAnalysisStream({
   emit,
   ctx,
 }: {
   emit: (event: StreamEvent) => void;
-  ctx: AnalysisStreamContext;
+  ctx: AnalysisStreamInput;
 }): Promise<void> {
   const startTime = Date.now();
   const promptVersionsUsed = new Map<string, string>();
+  const refusal = new AbortController();
 
   try {
     if (ctx.signal.aborted) {
       return;
     }
 
+    const gemini = createPipelineLlm(ctx.geminiConfig, {
+      fallbackModel: CLAUDE_FALLBACK_MODEL,
+    });
+    const signal = AbortSignal.any([ctx.signal, refusal.signal]);
     const run = {
-      emit,
-      ctx,
-      gemini: createPipelineLlm(ctx.geminiConfig, {
-        fallbackModel: CLAUDE_FALLBACK_MODEL,
-      }),
+      emit: (event: StreamEvent) => {
+        if (!refusal.signal.aborted) emit(event);
+      },
+      ctx: { ...ctx, signal, screened: screenInput(ctx, gemini, refusal) },
+      gemini,
       startTime,
       promptVersionsUsed,
     };
 
-    await (ctx.mode === 'cheat' ? runCheatBranch(run) : runPreciseBranch(run));
+    await Promise.race([
+      ctx.mode === 'cheat' ? runCheatBranch(run) : runPreciseBranch(run),
+      new Promise<void>((resolve) => {
+        refusal.signal.addEventListener('abort', () => resolve(), {
+          once: true,
+        });
+      }),
+    ]);
+    if (refusal.signal.aborted && !ctx.signal.aborted) {
+      emitRefusal(emit, ctx, startTime, refusal.signal.reason);
+    }
   } catch (error) {
+    if (refusal.signal.aborted && !ctx.signal.aborted) {
+      emitRefusal(emit, ctx, startTime, refusal.signal.reason);
+      return;
+    }
     console.error('[analyze-meal] Stream error:', safeError(error));
     // A non-food submission is the pipeline working, not failing — and its
     // message names the user's ingredient. Everything else is reported
@@ -78,4 +110,57 @@ export async function runAnalysisStream({
 
     emit(toStreamErrorEvent(error));
   }
+}
+
+async function screenInput(
+  ctx: AnalysisStreamInput,
+  gemini: GeminiClient,
+  refusal: AbortController
+): Promise<void> {
+  if (!isInputScreenEnabled()) return;
+  const verdict = await screenText({
+    config: ctx.geminiConfig,
+    client: gemini,
+    text: [ctx.message, ctx.cheatType, ctx.clarifyAnswer, ctx.displayText]
+      .filter(Boolean)
+      .join('\n'),
+    signal: ctx.signal,
+    onAttemptComplete: createBudgetAttemptRecorder({
+      db: ctx.db,
+      requestId: ctx.requestId,
+      model: INPUT_SCREEN_MODEL,
+      stage: 'input_screen',
+    }),
+  });
+  if (verdict !== 'let_in') refusal.abort(verdict);
+}
+
+function emitRefusal(
+  emit: (event: StreamEvent) => void,
+  ctx: AnalysisStreamInput,
+  startTime: number,
+  verdict: InputVerdict
+): void {
+  const errorCode = `input_screen_${verdict}`;
+  console.warn('[input-screen] refused', {
+    requestId: ctx.requestId,
+    verdict,
+  });
+  logPipelineEnd(
+    ctx.requestId,
+    'error',
+    Date.now() - startTime,
+    ctx.db,
+    errorCode,
+    null,
+    { errorCode }
+  );
+  if (verdict === 'unchecked') {
+    emit(toStreamErrorEvent(new Error('Input screen gave no verdict')));
+    return;
+  }
+  const response = nonFoodResponse();
+  if (response.success) return;
+  const { type, message, retryable } = response.error;
+  emit({ type: 'error', code: type, message, retryable });
 }

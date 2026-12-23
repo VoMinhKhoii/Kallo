@@ -1,7 +1,7 @@
 ---
 title: Privacy policy
 description: What Kallo collects, what actually reaches the AI model, how long it is kept, and the control you have over it.
-lastUpdated: '2026-12-09'
+lastUpdated: '2026-12-23'
 ---
 
 This policy describes how VÕ MINH KHÔI ("Kallo", "we") collects, uses,
@@ -186,6 +186,10 @@ Kallo uses models from **Anthropic** (Claude) and **Google** (Gemini).
 - **Meal descriptions** go to Claude through Anthropic's API. If that fails, the
   same request goes to Claude hosted on Google Cloud, or to Gemini. Cheat meal
   descriptions go to Gemini.
+- **A misuse check** runs at the same time. The text you typed also goes to a
+  Gemini model on Google Cloud, which scores whether it describes food and
+  whether it is trying to manipulate the AI. If that model can't answer, Claude
+  does the check. Kallo doesn't log text that fails it.
 - **Photos you scan** go to Anthropic or Google.
 - **Ingredient names** Kallo finds in a meal, and the ones you search for, go to
   Google's embedding model to find matching foods.
@@ -266,7 +270,7 @@ advertising.
 | --- | --- | --- |
 | Supabase | Authentication, database | Account, all app data except uploaded files |
 | Anthropic (Claude API) | AI meal analysis, reading scanned photos | Meal text, country, cooking habits, language; photos you scan, when Claude reads them |
-| Google Cloud (Vertex AI: Gemini, and Claude as a backup) | AI meal analysis, reading scanned photos, ingredient search | Meal text, country, cooking habits, language; photos you scan; ingredient search text |
+| Google Cloud (Vertex AI: Gemini, and Claude as a backup) | AI meal analysis, checking meal text for misuse, reading scanned photos, ingredient search | Meal text, country, cooking habits, language; photos you scan; ingredient search text |
 | Google Cloud (Cloud Run, Cloud Logging) | Application hosting; a copy of the diagnostic records of AI meal analyses, kept for 10 years | Request traffic, server logs; meal text and the AI's answers, stored without your account identifier |
 | Google Cloud Translate | Translating ingredient data | Ingredient names |
 | Cloudflare | Content delivery, attack protection; file storage; diagnostic records of AI meal analyses, kept with no end date (see section 7) | Request metadata, IP address; avatars, feedback screenshots and label photos; meal text and the AI's answers, stored without your account identifier |

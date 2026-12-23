@@ -1,11 +1,12 @@
 import { resolvePromptLocale } from '@/lib/ai/prompts/locale';
-import { buildPromptContextLine } from '@/lib/ai/prompts/sanitize';
+import { buildCountryLine } from '@/lib/ai/prompts/sanitize';
 import {
   decompositionV2PromptText,
   USER_INPUT_CLOSE,
   USER_INPUT_OPEN,
 } from '@/lib/ai/prompts/text/decomposition-v2';
 import type { PromptPersonalizationContext } from '@/lib/ai/prompts/types';
+import { stripInvisible } from '@/lib/core/text/strip-invisible';
 
 /**
  * V2 Call 1 — pure decomposition.
@@ -26,29 +27,24 @@ import type { PromptPersonalizationContext } from '@/lib/ai/prompts/types';
  */
 
 /**
- * Wrap raw user meal text in the named data delimiter, neutralizing delimiter
- * collisions first: any literal occurrence of the open/close tokens in the
- * user's text is stripped so a crafted input can't forge a boundary and smuggle
- * instructions outside the data span. Prompt-injection hardening (Phase 1 D3).
+ * Wrap raw user meal text in the named data delimiter. Angle brackets are
+ * escaped, so no spelling of the closing tag typed inside the text can end the
+ * data span, and characters a person cannot see are dropped, so an instruction
+ * cannot hide in them.
  */
 export function wrapUserMealTextAsData(rawInput: string): string {
-  const neutralized = rawInput
-    .split(USER_INPUT_OPEN)
-    .join(' ')
-    .split(USER_INPUT_CLOSE)
-    .join(' ');
-  return `${USER_INPUT_OPEN}\n${neutralized}\n${USER_INPUT_CLOSE}`;
+  const inert = stripInvisible(rawInput)
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return `${USER_INPUT_OPEN}\n${inert}\n${USER_INPUT_CLOSE}`;
 }
 
 function buildCountryContextLines(
   userContext: PromptPersonalizationContext
 ): string[] {
   return [
-    buildPromptContextLine('country_of_origin', userContext.countryOfOrigin),
-    buildPromptContextLine(
-      'country_of_residence',
-      userContext.countryOfResidence
-    ),
+    buildCountryLine('country_of_origin', userContext.countryOfOrigin),
+    buildCountryLine('country_of_residence', userContext.countryOfResidence),
   ].filter((line): line is string => line !== null);
 }
 

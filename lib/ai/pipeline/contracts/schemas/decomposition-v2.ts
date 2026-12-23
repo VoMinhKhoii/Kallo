@@ -18,6 +18,14 @@ export const CARD_QUERY_RULES = {
     'The natural Vietnamese name of that food with diacritics (restore them if the user typed without).',
 } as const;
 
+const LONGEST_NAME = 200;
+
+const nameText = () =>
+  z
+    .string()
+    .min(1)
+    .overwrite((value) => value.slice(0, LONGEST_NAME));
+
 /**
  * V2 Call 1 ingredient — pure decomposition. Notably absent: `grams`,
  * `weightBasis`, `expectedState`. Those move to Call 2 where the LLM sees
@@ -29,27 +37,19 @@ export const CARD_QUERY_RULES = {
  */
 export const decomposedIngredientV2Schema = z
   .object({
-    rawName: z
-      .string()
-      .min(1)
-      .describe(
-        'Ingredient name in the user\'s language as written or inferred from the user input (e.g., "ức gà", "chicken breast", "nước dùng").'
-      ),
-    canonicalName: z
-      .string()
-      .min(1)
-      .describe(
-        'Disambiguated food-composition vocabulary name used for DB matching.'
-      ),
+    rawName: nameText().describe(
+      'Ingredient name in the user\'s language as written or inferred from the user input (e.g., "ức gà", "chicken breast", "nước dùng").'
+    ),
+    canonicalName: nameText().describe(
+      'Disambiguated food-composition vocabulary name used for DB matching.'
+    ),
     // Card-retrieval query strings (lib/ai/matching/cards/). Placed right after
     // the names so they stream early enough for the embedding prewarm.
     // Optional in the stored shape (fixtures, cached decompositions predate
     // them); `mealDecompositionV2CallSchema` makes Call 1 always emit them.
-    queryEn: z.string().min(1).optional().describe(CARD_QUERY_RULES.queryEn),
-    nameVi: z.string().min(1).optional().describe(CARD_QUERY_RULES.nameVi),
-    cookingMethod: z
-      .string()
-      .min(1)
+    queryEn: nameText().optional().describe(CARD_QUERY_RULES.queryEn),
+    nameVi: nameText().optional().describe(CARD_QUERY_RULES.nameVi),
+    cookingMethod: nameText()
       .optional()
       .describe(
         'Actual cooking method for this ingredient when it differs from the dish default. Use this override for every differing ingredient in a mixed-method dish (for example: boiled noodles, fried tofu, raw herbs). Otherwise omit it and inherit the dish method.'
@@ -134,18 +134,12 @@ function dishSchemaOf<I extends z.ZodType, C extends z.ZodType>(
 ) {
   return z
     .object({
-      name: z
-        .string()
-        .min(1)
-        .describe(
-          'User-facing dish name (e.g., "bún bò Huế", "cơm", "thịt kho").'
-        ),
-      cookingMethod: z
-        .string()
-        .min(1)
-        .describe(
-          "Free-form default cooking method for the dish in the user's language. It applies only to ingredients without their own cookingMethod override."
-        ),
+      name: nameText().describe(
+        'User-facing dish name (e.g., "bún bò Huế", "cơm", "thịt kho").'
+      ),
+      cookingMethod: nameText().describe(
+        "Free-form default cooking method for the dish in the user's language. It applies only to ingredients without their own cookingMethod override."
+      ),
       // Legacy: kept so stored decompositions still parse. Call 1 no longer
       // writes it (see `mealDecompositionV2CallSchema`).
       cuisineNote: z.string().optional(),

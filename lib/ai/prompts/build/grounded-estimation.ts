@@ -5,7 +5,7 @@ import {
   type MealItemWithCandidates,
 } from '@/lib/ai/prompts/build/grounded-candidates';
 import { resolvePromptLocale } from '@/lib/ai/prompts/locale';
-import { buildPromptContextLine } from '@/lib/ai/prompts/sanitize';
+import { buildCountryLine } from '@/lib/ai/prompts/sanitize';
 import {
   buildStaticPrefix,
   CALIBRATION_RULE,
@@ -56,11 +56,8 @@ function buildUserContextBlock(
 ): string {
   const { cookingHabits } = userContext;
   const countryLines = [
-    buildPromptContextLine('country_of_origin', userContext.countryOfOrigin),
-    buildPromptContextLine(
-      'country_of_residence',
-      userContext.countryOfResidence
-    ),
+    buildCountryLine('country_of_origin', userContext.countryOfOrigin),
+    buildCountryLine('country_of_residence', userContext.countryOfResidence),
   ].filter((line): line is string => line !== null);
   // No default_rice_portion / default_protein_portion lines: the onboarding
   // portion defaults pushed Call 2's grams up on the 2026-10-12 benchmark, so

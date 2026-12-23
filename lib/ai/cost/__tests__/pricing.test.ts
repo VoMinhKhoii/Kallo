@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { attemptCostUsd, MODEL_RATES } from '../pricing';
 
 describe('MODEL_RATES', () => {
-  it('keeps cached input cheaper than input for every model', () => {
-    for (const rate of Object.values(MODEL_RATES)) {
+  it('keeps cached input cheaper than input for every model that writes text', () => {
+    const writing = Object.values(MODEL_RATES).filter(
+      (rate) => rate.outputPerMTokUsd > 0
+    );
+    for (const rate of writing) {
       expect(rate.cachedInputPerMTokUsd).toBeLessThan(rate.inputPerMTokUsd);
     }
   });

@@ -4,6 +4,8 @@ Read this before changing anything under `lib/ai/`. The root `AGENTS.md` still a
 
 ## The run, in order
 
+Every typed text, cheat meals included, is screened beside the reader (`pipeline/input-screen/`): Gemini Decision 2, a model that returns probabilities and writes no text, scores whether it attacks the software or holds no food, and a high score on either ends the run as "not a meal". When it fails, Haiku answers instead, and when both fail the meal is refused with "try again". Nothing is staged before the verdict. New prompts take typed text only through `wrapUserMealTextAsData`, in the user message, never in the system prompt (the cheat estimator still has to move). [ADR 0043](../../docs/adr/0043-typed-text-is-screened-and-never-trusted.md) holds the red-team results; run `bun run eval:red-team` after a prompt change.
+
 The route resolves `meal_pipeline_v3` once through `lib/flags/flags.ts`. Enrolled users get the single call (`pipeline/single-call/`): one call to the configured reader (Opus by default) reads the whole meal, then Haiku checks which food rows really match. [ADR 0040](../../docs/adr/0040-one-opus-call-reads-the-meal.md) holds the pricing tiers and the measurements. Everyone else gets the grounded pipeline, steps 1 to 7:
 
 1. `runPreciseAnalysis` in `pipeline/precise-analysis.ts` starts the plain read and calls `analyzeMealV2` in `pipeline/grounded/orchestrator.ts` directly. Provider fallback happens within a call in `provider/claude/routing.ts`. To roll back the analyzer, restore the previous Cloud Run revision (`docs/GOOGLE_CLOUD_RUN.md`).
@@ -32,6 +34,7 @@ The route resolves `meal_pipeline_v3` once through `lib/flags/flags.ts`. Enrolle
 - `SINGLE_CALL_PIPELINE_ENABLED=false` turns the single call off and sends typed meals through the grounded pipeline, the plain read and the hold. Otherwise the rollout controls enrollment. Offline captures and missing or unreadable settings use the environment default (on). The single call needs `ANTHROPIC_API_KEY`.
 
 - `PIPELINE_MODEL_PROFILE=haiku`: both calls run on Claude Haiku 5.5, falling back per call to Haiku on Vertex, then Gemini (`createPipelineLlm` in `provider/provider.ts`; setup in `docs/GOOGLE_CLOUD_RUN.md`). Gemini is the default.
+- `INPUT_SCREEN_ENABLED=false` turns the input screen off.
 - `CANDIDATE_SELECTOR_ENABLED=false` turns the selector off.
 - `DISH_RESCUE_ENABLED=false` turns the dish rescue off.
 

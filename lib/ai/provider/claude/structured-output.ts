@@ -32,6 +32,9 @@ import {
 
 /** Attempts per call: the first plus one re-ask on a schema slip. */
 const MAX_ATTEMPTS = 2;
+const MOST_OUTPUT_TOKENS = 6_000;
+const CHARS_PER_TOKEN = 3;
+const IMAGE_TOKENS = 1_600;
 /** Chunk cadence for `onChunk`: Claude streams many tiny deltas, the parsers re-scan the whole text. */
 const CHUNK_INTERVAL_MS = 150;
 
@@ -83,6 +86,38 @@ export function systemBlocks(
 }
 
 /** Claude usage, reported in the counters the trace and budget code read. */
+const tokensIn = (text: string) => Math.ceil(text.length / CHARS_PER_TOKEN);
+
+function unfinishedUsage({
+  reported,
+  stopped,
+  params,
+  written,
+  ttl,
+}: {
+  reported: Anthropic.Usage | undefined;
+  stopped: boolean;
+  params: StructuredOutputParams<unknown>;
+  written: string;
+  ttl: CacheTtl;
+}): StreamUsageMetadata | null {
+  if (reported) {
+    const usage = toUsageMetadata(reported, ttl);
+    return {
+      ...usage,
+      candidatesTokenCount: Math.max(reported.output_tokens, tokensIn(written)),
+    };
+  }
+  if (!stopped) return null;
+  const system = tokensIn(params.systemPrompt);
+  return {
+    promptTokenCount:
+      system + tokensIn(params.userMessage) + (params.image ? IMAGE_TOKENS : 0),
+    cachedContentTokenCount: params.cacheSystemPrompt === false ? 0 : system,
+    candidatesTokenCount: tokensIn(written),
+  };
+}
+
 function toUsageMetadata(
   usage: Anthropic.Usage,
   ttl: CacheTtl
@@ -194,7 +229,7 @@ export function createClaudeStructuredOutput(
         stream = anthropic.messages.stream(
           {
             model: params.model,
-            max_tokens: 16_000,
+            max_tokens: MOST_OUTPUT_TOKENS,
             thinking: leastThinking(params.model),
             system:
               params.cacheSystemPrompt === false
@@ -251,9 +286,14 @@ export function createClaudeStructuredOutput(
         return parsed.data;
       } catch (err) {
         // A stream that failed mid-way still billed its input; keep the counters.
-        const partial = stream?.currentMessage?.usage;
-        if (!state.usage && partial)
-          state.usage = toUsageMetadata(partial, ttl);
+        if (!state.usage)
+          state.usage = unfinishedUsage({
+            reported: stream?.currentMessage?.usage,
+            stopped: params.abortSignal?.aborted ?? false,
+            params,
+            written: state.accumulated ?? '',
+            ttl,
+          });
         onAttempt(attempt, t0, undefined, err);
         const slip = err instanceof Error && err.name === 'ZodError';
         if (!slip || attempt >= MAX_ATTEMPTS || params.abortSignal?.aborted)
