@@ -24,4 +24,6 @@ Tests run on a different runtime from production. The first difference found was
 
 A new Bun release can change a rule or the formatting and fail CI on files nobody touched. The fix is `bun-version` on each `setup-bun` step.
 
-Biome also linted CSS and caught `toLowerCase() === 'ABC'`. Bun does neither. A test in `i18n/__tests__/messages.test.ts` replaces its duplicate key check for the message files.
+Biome also linted CSS, and failed `toLowerCase() === 'ABC'`, an assignment inside an expression, an untyped `let`, `Promise()` without `new` and an explicit `return undefined` from a `void` function. Bun has no rule for these, or only one that also rejects `Array(3)`. Bun does not lint JSON either: `scripts/ci/__tests__/json-keys.test.ts` replaces the duplicate key check.
+
+`bun test` never looks inside a folder whose name starts with a dot. The structure gate refuses a test there.

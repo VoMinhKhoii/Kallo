@@ -1,7 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { parseExpression } from '@babel/parser';
-import type { Node } from '@babel/types';
 import { describe, expect, it } from 'vitest';
 import { locales, namespaces } from '../config';
 import { loadMessages } from '../messages';
@@ -40,31 +38,7 @@ function keyPaths(node: unknown, prefix = ''): string[] {
  */
 const CUISINE_SPECIFIC = /^landing\.understanding\.categories\.[^.]+\.items\./;
 
-function repeatedKeys(node: Node): string[] {
-  if (node.type !== 'ObjectExpression') return [];
-  const seen = new Set<string>();
-  return node.properties.flatMap((property) => {
-    if (property.type !== 'ObjectProperty') return [];
-    if (property.key.type !== 'StringLiteral') return [];
-    const key = property.key.value;
-    const repeated = seen.has(key) ? [key] : [];
-    seen.add(key);
-    return [...repeated, ...repeatedKeys(property.value)];
-  });
-}
-
 describe('the split message catalogue', () => {
-  it('defines each key once, since JSON.parse keeps only the last', () => {
-    expect(repeatedKeys(parseExpression('{"a":{"b":1,"b":2}}'))).toEqual(['b']);
-    for (const locale of locales) {
-      for (const namespace of namespaces) {
-        const file = path.join(DIR, locale, `${namespace}.json`);
-        const catalogue = parseExpression(readFileSync(file, 'utf8'));
-        expect(repeatedKeys(catalogue), file).toEqual([]);
-      }
-    }
-  });
-
   it('has exactly the namespace files the loader imports, per locale', () => {
     // `i18n/request.ts` imports `namespaces` by name, so a file nobody listed
     // never loads and a name with no file is a build error. Both directions.

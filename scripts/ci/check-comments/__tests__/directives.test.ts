@@ -59,6 +59,19 @@ describe('directives belong to their language', () => {
   });
 });
 
+describe('eslint directives', () => {
+  it.each([
+    '// eslint-disable-next-block no-alert',
+    '/* eslint-enable-later */',
+  ])('counts %s, which bun lint does not know', (comment) => {
+    expect(texts('a.ts', `${comment}\nrun();`)).toEqual([comment]);
+  });
+
+  it('allows a bare one', () => {
+    expect(texts('a.ts', '/*eslint-disable*/\nrun();')).toEqual([]);
+  });
+});
+
 describe('directives in their full forms', () => {
   it.each([
     ['a.dart', '// ignore_for_file: type=lint'],

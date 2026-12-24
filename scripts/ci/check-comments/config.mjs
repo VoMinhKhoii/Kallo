@@ -18,7 +18,7 @@ export const REPO_ROOT = path.resolve(
 export const BASELINE_FILE = 'comment-baseline.json';
 
 const ESLINT_DISABLE =
-  /^\/[/*]\s*eslint-(?:disable(?:-next-line|-line)?|enable)\b/;
+  /^\/[/*]\s*eslint-(?:disable(?:-next-line|-line)?|enable)(?=\s|\*\/|$)/;
 
 const HINT_VALUE =
   String.raw`(?:true|false|-?\d+|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|` +
