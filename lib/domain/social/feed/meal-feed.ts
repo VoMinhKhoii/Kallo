@@ -35,7 +35,12 @@ import type {
 import { friendSinceSql } from '@/lib/domain/social/shares/share-visibility';
 import type { AppDb, AppTransaction } from '@/lib/infra/db/client';
 import { db as defaultDb } from '@/lib/infra/db/client';
-import { mealShares, meals, publicProfiles } from '@/lib/infra/db/schema';
+import {
+  friendships,
+  mealShares,
+  meals,
+  publicProfiles,
+} from '@/lib/infra/db/schema';
 
 type Db = AppDb | AppTransaction;
 
@@ -107,6 +112,20 @@ function visibleToViewer(viewerId: string) {
   );
 }
 
+function fromViewerCircle(viewerId: string) {
+  return sql`${mealShares.actorId} = ANY(ARRAY(
+    SELECT ${friendships.userHigh} FROM ${friendships}
+    WHERE ${friendships.userLow} = ${viewerId}
+      AND ${friendships.status} = 'accepted'
+    UNION ALL
+    SELECT ${friendships.userLow} FROM ${friendships}
+    WHERE ${friendships.userHigh} = ${viewerId}
+      AND ${friendships.status} = 'accepted'
+    UNION ALL
+    SELECT ${viewerId}::uuid
+  ))`;
+}
+
 /** Which clock a history feed is ordered and paged by — see the header. */
 export type FeedOrder = 'shared' | 'eaten';
 
@@ -163,6 +182,7 @@ export async function newestFriendSharedAt(
     .where(
       and(
         ne(mealShares.actorId, viewerId),
+        fromViewerCircle(viewerId),
         sql`${mealShares.visibility} <> 'private'`,
         friendSinceSql(viewerId, mealShares.actorId, mealShares.sharedAt)
       )
@@ -251,6 +271,7 @@ export async function sharedMealsBefore(
     .where(
       and(
         visibleToViewer(actorId),
+        fromViewerCircle(actorId),
         sql`${mealShares.visibility} <> 'private'`,
         feedBeforeCursor(order, before)
       )
