@@ -1,3 +1,5 @@
+import type { WeekStart } from '@/lib/core/regional/regional';
+
 export interface WeekStrip {
   days: string[];
 }
@@ -43,27 +45,19 @@ export function todayDateString(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-/**
- * Returns the week number within a month (1-5) using Monday-based calendar weeks.
- * The first partial week (days before the first Monday) is Week 1.
- * Each subsequent Monday starts a new week.
- */
-export function weekOfMonth(dateStr: string): number {
+function daysBeforeFirstWeek(firstOfMonth: Date, weekStart: WeekStart): number {
+  return (weekStart + 7 - firstOfMonth.getDay()) % 7;
+}
+
+export function weekOfMonth(dateStr: string, weekStart: WeekStart): number {
   const date = dateStringToDate(dateStr);
   const day = date.getDate();
-  const firstOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
-  const firstDayOfWeek = firstOfMonth.getDay(); // 0=Sun … 6=Sat
-  // Number of days in the partial first week (before the first Monday).
-  // When the month starts on Monday (firstDayOfWeek===1), this is 0 → full weeks only.
-  const daysBeforeFirstMonday = (8 - firstDayOfWeek) % 7;
-
-  if (daysBeforeFirstMonday === 0) {
-    return Math.ceil(day / 7);
-  }
-  if (day <= daysBeforeFirstMonday) {
-    return 1;
-  }
-  return Math.ceil((day - daysBeforeFirstMonday) / 7) + 1;
+  const partial = daysBeforeFirstWeek(
+    new Date(date.getFullYear(), date.getMonth(), 1),
+    weekStart
+  );
+  if (partial === 0) return Math.ceil(day / 7);
+  return day <= partial ? 1 : Math.ceil((day - partial) / 7) + 1;
 }
 
 /**
@@ -81,9 +75,12 @@ export function getSelectedMonthKey(dateStr: string): string {
  * Returns a week key in MM-YYYY-wN format.
  * Example: "05-2026-w1"
  */
-export function getSelectedWeekKey(dateStr: string): string {
+export function getSelectedWeekKey(
+  dateStr: string,
+  weekStart: WeekStart
+): string {
   const monthKey = getSelectedMonthKey(dateStr);
-  const week = weekOfMonth(dateStr);
+  const week = weekOfMonth(dateStr, weekStart);
   return `${monthKey}-w${week}`;
 }
 
@@ -91,31 +88,25 @@ export function getWeekDateRange(input: {
   year: number;
   month: number;
   weekNumber: number;
+  weekStart: WeekStart;
 }): WeekDateRange {
   const monthIndex = input.month - 1;
   const firstOfMonth = new Date(input.year, monthIndex, 1);
-  const firstDayOfWeek = firstOfMonth.getDay();
-  const daysBeforeFirstMonday = (8 - firstDayOfWeek) % 7;
+  const partial = daysBeforeFirstWeek(firstOfMonth, input.weekStart);
   const daysInMonth = new Date(input.year, input.month, 0).getDate();
 
   let startDay: number;
   let endDay: number;
 
-  if (daysBeforeFirstMonday === 0) {
-    // Month starts on Monday — pure 7-day weeks
+  if (partial === 0) {
     startDay = (input.weekNumber - 1) * 7 + 1;
     endDay = Math.min(input.weekNumber * 7, daysInMonth);
   } else if (input.weekNumber === 1) {
-    // Partial first week: day 1 through the day before the first Monday
     startDay = 1;
-    endDay = daysBeforeFirstMonday;
+    endDay = partial;
   } else {
-    // Full week starting from the first Monday
-    startDay = daysBeforeFirstMonday + (input.weekNumber - 2) * 7 + 1;
-    endDay = Math.min(
-      daysBeforeFirstMonday + (input.weekNumber - 1) * 7,
-      daysInMonth
-    );
+    startDay = partial + (input.weekNumber - 2) * 7 + 1;
+    endDay = Math.min(partial + (input.weekNumber - 1) * 7, daysInMonth);
   }
 
   return {

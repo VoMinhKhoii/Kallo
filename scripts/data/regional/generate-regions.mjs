@@ -33,6 +33,10 @@ async function writesMonthFirst(code) {
   return availableFormats.MMMd.startsWith('M');
 }
 
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+const { firstDay } = (await cldr('cldr-core', 'supplemental/weekData.json'))
+  .supplemental.weekData;
 const { supplemental } = await cldr('cldr-core', 'supplemental/timeData.json');
 const clocks = supplemental.timeData;
 const source = await readFile(path.join(ROOT, COUNTRIES), 'utf8');
@@ -50,6 +54,7 @@ const regions = Object.fromEntries(
         code,
         monthFirst: await writesMonthFirst(code),
         clock12: (clocks[code] ?? clocks['001'])._preferred.startsWith('h'),
+        weekStart: WEEKDAYS.indexOf(firstDay[code] ?? firstDay['001']),
       },
     ])
   )
@@ -66,11 +71,12 @@ const rows = Object.entries(regions).map(
     code: '${region.code}',
     monthFirst: ${region.monthFirst},
     clock12: ${region.clock12},
+    weekStart: ${region.weekStart},
   ),`
 );
 await writeFile(
   path.join(ROOT, DART_TABLE),
-  `typedef Region = ({String code, bool monthFirst, bool clock12});
+  `typedef Region = ({String code, bool monthFirst, bool clock12, int weekStart});
 
 const Map<String, Region> kRegions = {
 ${rows.join('\n')}

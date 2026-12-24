@@ -94,10 +94,7 @@ export function TimelineCalendarPanel({
         // Other months' days were most of the old grid's clutter — and the
         // ring a trailing "1" would carry belongs to a month not on screen.
         showOutsideDays={false}
-        // Monday, to match the tree behind it: `getWeekStart` and `weekOfMonth`
-        // both count from Monday, so a Sunday-first grid would put
-        // "Week 4 · Sep 21 - Sep 27" next to a row starting Sep 20.
-        weekStartsOn={1}
+        weekStartsOn={regional.weekStart}
         // You cannot have eaten a day that hasn't happened. The tree clamps the
         // same way; without this the calendar would be the one way back into a
         // future date.

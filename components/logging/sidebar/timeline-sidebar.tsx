@@ -62,8 +62,9 @@ export function TimelineSidebar({
         dates: mealDates.dates,
         today,
         selectedDate,
+        weekStart: regional.weekStart,
       }),
-    [mealDates, selectedDate, today]
+    [mealDates, selectedDate, today, regional.weekStart]
   );
 
   const selectedMonth = useMemo(
@@ -72,8 +73,8 @@ export function TimelineSidebar({
   );
 
   const selectedWeekKey = useMemo(
-    () => getSelectedWeekKey(selectedDate),
-    [selectedDate]
+    () => getSelectedWeekKey(selectedDate, regional.weekStart),
+    [selectedDate, regional.weekStart]
   );
 
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(
@@ -206,6 +207,7 @@ export function TimelineSidebar({
                       year: month.year,
                       month: month.month,
                       weekNumber: week.weekNumber,
+                      weekStart: regional.weekStart,
                     });
                     const weekRangeLabel = formatRange(
                       regional,

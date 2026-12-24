@@ -3,10 +3,13 @@ import { sql } from 'drizzle-orm';
 
 import {
   dayKeyToUtcDate,
+  shiftDayKey,
   toLocalCalendarDate,
   toUtcDayKey,
+  weekdayIndex,
 } from '@/lib/core/date/day-key';
 import { MS_PER_DAY } from '@/lib/core/date/ms';
+import type { WeekStart } from '@/lib/core/regional/regional';
 import type { BucketTimezone, NutritionRange } from '../types';
 
 const RANGE_DAYS: Record<NutritionRange, number> = {
@@ -20,6 +23,7 @@ interface GetNutritionPeriodOptions {
   range: NutritionRange;
   now?: Date;
   timezoneOffset: number | null;
+  weekStart?: WeekStart;
 }
 
 interface NutritionPeriod {
@@ -32,26 +36,18 @@ export function getNutritionPeriod({
   range,
   now = new Date(),
   timezoneOffset,
+  weekStart = 1,
 }: GetNutritionPeriodOptions): NutritionPeriod {
   const bucketTimezone: BucketTimezone =
     timezoneOffset === null ? 'utc' : 'local';
   // A null offset means "bucket in UTC", which is the zero shift.
   const localizedNow = toLocalCalendarDate(now, timezoneOffset ?? 0);
-  // 7d is the CURRENT calendar week, Monday→Sunday — not a trailing seven days.
-  // A window that starts on a rolling weekday can't be compared week to week,
-  // and the weekday initials under the columns stop lining up with anything.
-  // The tail of the week is simply empty until it is lived.
   if (range === '7d') {
-    const monday = new Date(localizedNow);
-    // getUTCDay() is Sun=0; shift so Monday is 0.
-    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
-    const sunday = new Date(monday);
-    sunday.setUTCDate(sunday.getUTCDate() + 6);
-    return {
-      startDate: toUtcDayKey(monday),
-      endDate: toUtcDayKey(sunday),
-      bucketTimezone,
-    };
+    const startDate = shiftDayKey(
+      toUtcDayKey(localizedNow),
+      -weekdayIndex(localizedNow, weekStart)
+    );
+    return { startDate, endDate: shiftDayKey(startDate, 6), bucketTimezone };
   }
 
   const startDate = new Date(localizedNow);

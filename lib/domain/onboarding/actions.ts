@@ -100,6 +100,9 @@ export async function saveProfileSettings(data: Record<string, unknown>) {
     ...(data.preferredLocale !== undefined && {
       preferredLocale: data.preferredLocale as string,
     }),
+    ...(data.weekStartsOn !== undefined && {
+      weekStartsOn: data.weekStartsOn as number | null,
+    }),
     oilUsage: data.oilUsage as string,
     defaultRicePortion: data.defaultRicePortion as string,
     defaultProteinPortion: data.defaultProteinPortion as string,

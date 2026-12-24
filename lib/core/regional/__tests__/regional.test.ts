@@ -23,11 +23,16 @@ const FORMATS: Record<
   weekday: (r, [a]) => regional.formatWeekday(r, a),
   weekdayInitial: (r, [a]) => regional.formatWeekdayInitial(r, a),
   time: (r, [a]) => regional.formatTime(r, new Date(a)),
+  weekStart: (r) => String(r.weekStart),
 };
 
 describe('regional formats shared with Flutter', () => {
   it.each(cases)('$format $args for $language in $country', (c) => {
-    const r = regional.resolveRegional(c.language, c.country);
+    const r = regional.resolveRegional(
+      c.language,
+      c.country,
+      'weekStartsOn' in c ? c.weekStartsOn : null
+    );
     expect(FORMATS[c.format](r, c.args)).toBe(c.expected);
   });
 

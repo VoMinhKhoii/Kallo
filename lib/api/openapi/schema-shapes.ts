@@ -147,6 +147,12 @@ const onboardingProfile = object(
     countryOfOrigin: nullableString,
     countryOfResidence: nullableString,
     preferredLocale: nullableString,
+    weekStartsOn: {
+      type: ['integer', 'null'],
+      enum: [0, 1, 6, null],
+      description:
+        'First day of the week the user chose: 0 Sunday, 1 Monday, 6 Saturday. Null follows countryOfResidence.',
+    },
     oilUsage: nullableString,
     defaultRicePortion: nullableString,
     defaultProteinPortion: nullableString,

@@ -1,3 +1,4 @@
+import type { WeekStart } from '@/lib/core/regional/regional';
 import {
   dateToDateString,
   getSelectedMonthKey,
@@ -28,6 +29,7 @@ export interface BuildTimelineTreeInput {
   dates: readonly string[];
   today: string;
   selectedDate: string;
+  weekStart: WeekStart;
 }
 
 interface MonthKeyParts {
@@ -60,11 +62,16 @@ function collectMonthKeys(
  * Every day of one calendar week, as `getWeekDateRange` bounds it — already
  * clamped to the month, so the first and last weeks stay partial.
  */
-function daysInWeek(parts: MonthKeyParts, weekNumber: number): string[] {
+function daysInWeek(
+  parts: MonthKeyParts,
+  weekNumber: number,
+  weekStart: WeekStart
+): string[] {
   const range = getWeekDateRange({
     year: parts.year,
     month: parts.month,
     weekNumber,
+    weekStart,
   });
   const monthIndex = parts.month - 1;
   const firstDay = Number(range.start.split('-')[2]);
@@ -78,9 +85,9 @@ function daysInWeek(parts: MonthKeyParts, weekNumber: number): string[] {
   return days;
 }
 
-function weeksInMonth(parts: MonthKeyParts): number {
+function weeksInMonth(parts: MonthKeyParts, weekStart: WeekStart): number {
   const lastOfMonth = new Date(parts.year, parts.month, 0);
-  return weekOfMonth(dateToDateString(lastOfMonth));
+  return weekOfMonth(dateToDateString(lastOfMonth), weekStart);
 }
 
 /**
@@ -111,13 +118,15 @@ export function buildTimelineTree(
     const weeks: WeekSection[] = [];
     // Hoisted: in the loop condition this re-ran every iteration, and each run
     // allocates a Date and calls weekOfMonth, which allocates two more.
-    const weekCount = weeksInMonth(parts);
+    const weekCount = weeksInMonth(parts, input.weekStart);
 
     for (let weekNumber = 1; weekNumber <= weekCount; weekNumber++) {
       // Already ascending — `daysInWeek` counts up and `filter` preserves
       // order. The sidebar renders ascending, so emitting descending here only
       // bought a re-sort on every render.
-      const days = daysInWeek(parts, weekNumber).filter(isReachable);
+      const days = daysInWeek(parts, weekNumber, input.weekStart).filter(
+        isReachable
+      );
 
       if (days.length === 0) continue;
 

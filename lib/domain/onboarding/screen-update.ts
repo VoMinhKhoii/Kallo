@@ -35,7 +35,12 @@ export function buildScreenUpdate(
   };
 
   if (step === 1) {
-    copy('countryOfOrigin', 'countryOfResidence', 'preferredLocale');
+    copy(
+      'countryOfOrigin',
+      'countryOfResidence',
+      'preferredLocale',
+      'weekStartsOn'
+    );
   } else if (step === 2) {
     copy(
       'weightKg',

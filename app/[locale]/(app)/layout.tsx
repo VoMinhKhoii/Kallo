@@ -120,7 +120,10 @@ async function SessionAppShell({ children }: Readonly<AppLayoutProps>) {
     ) ?? 'click';
 
   return (
-    <RegionalProvider country={profile?.countryOfResidence ?? null}>
+    <RegionalProvider
+      country={profile?.countryOfResidence ?? null}
+      weekStartsOn={profile?.weekStartsOn ?? null}
+    >
       <AppShell
         onboardingStep={onboardingStep}
         initialProfile={profile}

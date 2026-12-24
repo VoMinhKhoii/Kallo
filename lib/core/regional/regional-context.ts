@@ -2,4 +2,12 @@
 
 import { createContext } from 'react';
 
-export const RegionalCountryContext = createContext<string | null>(null);
+export interface RegionalChoice {
+  country: string | null;
+  weekStartsOn: number | null;
+}
+
+export const RegionalContext = createContext<RegionalChoice>({
+  country: null,
+  weekStartsOn: null,
+});

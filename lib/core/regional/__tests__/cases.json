@@ -1568,6 +1568,79 @@
       "country": "VN",
       "args": ["2026-12-09T20:05:00"],
       "expected": "20:05"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "United States",
+      "args": [],
+      "expected": "0"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "US",
+      "args": [],
+      "expected": "0"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": [],
+      "expected": "1"
+    },
+    {
+      "format": "weekStart",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": [],
+      "expected": "1"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "Egypt",
+      "args": [],
+      "expected": "6"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": null,
+      "args": [],
+      "expected": "1"
+    },
+    {
+      "format": "weekStart",
+      "language": "vi",
+      "country": null,
+      "args": [],
+      "expected": "1"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "United States",
+      "weekStartsOn": 1,
+      "args": [],
+      "expected": "1"
+    },
+    {
+      "format": "weekStart",
+      "language": "vi",
+      "country": "Vietnam",
+      "weekStartsOn": 0,
+      "args": [],
+      "expected": "0"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "United States",
+      "weekStartsOn": 3,
+      "args": [],
+      "expected": "0"
     }
   ]
 }

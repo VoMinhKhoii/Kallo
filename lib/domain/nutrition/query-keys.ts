@@ -14,7 +14,8 @@ export const nutritionKeys = {
   overview: (
     range: NutritionRangeInput,
     dayScope: NutritionDayScope,
-    timezoneOffset: number | 'utc'
+    timezoneOffset: number | 'utc',
+    weekStart: number
   ) =>
     [
       ...nutritionKeys.all,
@@ -22,5 +23,6 @@ export const nutritionKeys = {
       range,
       dayScope,
       timezoneOffset,
+      weekStart,
     ] as const,
 };

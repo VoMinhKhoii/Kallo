@@ -1,8 +1,8 @@
 import {
   dayKeyToUtcDate,
-  mondayIndex,
   toLocalDayKey,
   toUtcDayKey,
+  weekdayIndex,
 } from '@/lib/core/date/day-key';
 import { MS_PER_DAY } from '@/lib/core/date/ms';
 import { formatMonthName, resolveRegional } from '@/lib/core/regional/regional';
@@ -80,7 +80,7 @@ function getRangeBounds(
   };
 }
 
-function buildMonthHeaders(
+export function buildMonthHeaders(
   startWeek: Date,
   endWeek: Date,
   rangeStart: Date,
@@ -196,7 +196,7 @@ export function buildCalorieAdherenceHeatmapData({
     if (calories === undefined) continue;
 
     const weekIndex = Math.floor(daysBetween(startWeek, current) / 7);
-    const dayIndex = mondayIndex(current);
+    const dayIndex = weekdayIndex(current, 1);
     // Raw progress (consumed ÷ effective target), ungated — drives the ring.
     const consumedRatio = calories / ringTarget;
 

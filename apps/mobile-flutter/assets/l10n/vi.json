@@ -1896,6 +1896,12 @@
     }
   },
   "settings": {
+    "weekStart": {
+      "label": "Tuần bắt đầu từ",
+      "day1": "Thứ Hai",
+      "day0": "Chủ Nhật",
+      "day6": "Thứ Bảy"
+    },
     "title": "Cài đặt",
     "account": {
       "title": "Tài khoản",
