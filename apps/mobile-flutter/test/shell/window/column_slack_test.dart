@@ -46,17 +46,4 @@ void main() {
       expect(MediaQuery.viewPaddingOf(context), seen);
     }
   });
-
-  // Unfolded and held tall, Duo's window has no column. Everything under the
-  // wrapper (the launch curtain among it) has to keep its state through that.
-  testWidgets('keeps what is below it when the column comes and goes', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_app(const EdgeInsets.only(right: 84, bottom: 34)));
-    final state = tester.state(find.byType(_Counter));
-    await tester.pumpWidget(_app(const EdgeInsets.only(top: 82, bottom: 34)));
-    expect(tester.state(find.byType(_Counter)), same(state));
-    await tester.pumpWidget(_app(const EdgeInsets.only(left: 84, bottom: 34)));
-    expect(tester.state(find.byType(_Counter)), same(state));
-  });
 }

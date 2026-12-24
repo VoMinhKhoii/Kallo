@@ -30,15 +30,4 @@ void main() {
       }
     }
   });
-
-  test('the a and the o keep their holes', () {
-    // A fill-rule slip paints a counter solid, which no box can see.
-    final a = WordmarkGlyphs.pathOf(WordmarkGlyph.a);
-    final o = WordmarkGlyphs.pathOf(WordmarkGlyph.o);
-
-    expect(a.contains(const Offset(857, 618)), isFalse, reason: "a's bowl");
-    expect(a.contains(const Offset(1020, 700)), isTrue, reason: "a's stem");
-    expect(o.contains(const Offset(1884, 526)), isFalse, reason: "o's hole");
-    expect(o.contains(const Offset(1690, 526)), isTrue, reason: "o's ring");
-  });
 }

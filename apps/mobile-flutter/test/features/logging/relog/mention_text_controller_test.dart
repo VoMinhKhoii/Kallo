@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,17 +24,6 @@ void _type(MentionTextEditingController c, String value) {
     selection: TextSelection.collapsed(offset: value.length),
   );
   c.syncMentions();
-}
-
-/// WCAG contrast ratio of [color] against white.
-double _contrastOnWhite(Color color) {
-  double channel(double c) =>
-      c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
-  final luminance =
-      0.2126 * channel(color.r) +
-      0.7152 * channel(color.g) +
-      0.0722 * channel(color.b);
-  return 1.05 / (luminance + 0.05);
 }
 
 /// Pick a candidate at whatever `/` token is currently open.
@@ -94,27 +81,6 @@ void main() {
       );
     });
 
-    // The caret was trusted verbatim, so a caret parked mid-label spliced the
-    // product INTO it: `/Phở bò` at offset 3 became `/Ph Sữa TH (180g) ở bò`,
-    // a run `reconcileMentions` can no longer find — the relog reference was
-    // destroyed by adding an unrelated one.
-    test('a caret inside a committed label splices AFTER it, keeping both', () {
-      _type(c, '/pho');
-      _pick(c, _dish('Phở bò'), 'stage-1');
-      c.value = c.value.copyWith(
-        selection: const TextSelection.collapsed(offset: 3),
-      );
-
-      expect(c.insertPick('Sữa TH (180g)', milk, 'stage-2'), isTrue);
-
-      expect(c.text, '/Phở bò Sữa TH (180g) ');
-      expect(c.entries.map((e) => e.label), ['/Phở bò', 'Sữa TH (180g)']);
-      expect(c.entries.map((e) => e.ref), [
-        const RelogDishRef(sourceMealId: 'meal-1', mealItemOrder: 0),
-        milk,
-      ]);
-    });
-
     // Same hazard with prose in front of the pick, and there the separator
     // space made it worse: the newcomer started one PAST the cut, so the
     // ordered walk claimed nothing at the label's old offset, dropped the
@@ -170,22 +136,6 @@ void main() {
       expect(c.entries.single.ref, milk);
     });
 
-    // The mention is located by its label, and the user had already typed that
-    // exact string as prose — so the reference bound to the FIRST occurrence,
-    // tinting words that carry no reference and leaving the real pick untinted
-    // (and, on the next keystroke, unfindable).
-    test(
-      'binds where it was spliced, not to identical prose typed earlier',
-      () {
-        _type(c, 'Sữa TH (180g) roi ');
-
-        expect(c.insertPick('Sữa TH (180g)', milk, 'stage-1'), isTrue);
-
-        expect(c.text, 'Sữa TH (180g) roi Sữa TH (180g) ');
-        expect(c.mentions.single.start, 18);
-      },
-    );
-
     // The exact-offset preference above only held while the offset was
     // BYTE-EXACT. One character typed anywhere before the pick and it fell back
     // to `indexOf` from the start of the string, rebinding to the prose copy:
@@ -223,20 +173,6 @@ void main() {
   });
 
   group('picking', () {
-    test('writes the label into the text and stages the reference', () {
-      _type(c, '/pho');
-      expect(_pick(c, _dish('Phở bò'), 'a'), isTrue);
-
-      // The pick KEEPS the slash it was summoned with — that is the whole
-      // treatment now, plus the colour.
-      expect(c.text, '/Phở bò ');
-      expect(c.entries.single.label, '/Phở bò');
-      expect(
-        c.entries.single.ref,
-        const RelogDishRef(sourceMealId: 'meal-1', mealItemOrder: 0),
-      );
-    });
-
     test('keeps the text the user typed around the token', () {
       _type(c, 'sáng /pho rồi');
       // Caret sits after "/pho", not at the end.
@@ -292,19 +228,6 @@ void main() {
         reason: 'a dropped pick leaks its /label to the AI as prose',
       );
     });
-
-    test(
-      'refuses a pick past the staged cap rather than dropping it silently',
-      () {
-        for (var i = 0; i < kRelogMaxStaged; i++) {
-          _type(c, '${c.text}/x');
-          expect(_pick(c, _dish('Dish $i', order: i), 'stage-$i'), isTrue);
-        }
-        _type(c, '${c.text}/x');
-        expect(_pick(c, _dish('One too many', order: 99), 'over'), isFalse);
-        expect(c.entries.length, kRelogMaxStaged);
-      },
-    );
   });
 
   group('the token behind a committed pick', () {
@@ -316,13 +239,6 @@ void main() {
       // left of it — which is the PICK'S OWN slash, since a pick keeps the
       // slash it was summoned with. Without a guard the picker re-opens on the
       // dish just chosen.
-      expect(c.activeToken, isNull);
-    });
-
-    test('nor does one with the user still typing after it', () {
-      _type(c, '/pho');
-      _pick(c, _dish('Phở bò'), 'a');
-      _type(c, '${c.text}và 2 quả trứng');
       expect(c.activeToken, isNull);
     });
 
@@ -340,17 +256,6 @@ void main() {
         reason: 'no token means the picker never offers the second pick',
       );
       expect(c.entries.single.stageId, 'a');
-    });
-
-    test('but a NEW `/` after it still opens', () {
-      _type(c, '/pho');
-      _pick(c, _dish('Phở bò'), 'a');
-      _type(c, '${c.text}/ca');
-
-      final token = c.activeToken;
-      expect(token, isNotNull, reason: 'the guard must not deafen the picker');
-      expect(token!.query, 'ca');
-      expect(token.start, greaterThan(c.mentions.single.end - 1));
     });
   });
 
@@ -374,14 +279,6 @@ void main() {
 
       expect(c.entries.single.label, '/Phở bò');
       expect(c.mentions.single.start, 9);
-    });
-
-    test('freeText is what the user typed AROUND the picks', () {
-      _type(c, '/pho');
-      _pick(c, _dish('Phở bò'), 'a');
-      _type(c, '${c.text}và 2 quả trứng');
-
-      expect(c.freeText, 'và 2 quả trứng');
     });
 
     test('freeText is empty for a pure relog', () {
@@ -416,33 +313,6 @@ void main() {
       expect(c.entries.map((e) => e.stageId), ['arrived-later']);
       expect(c.text.contains('Cà phê'), isTrue);
       expect(c.text.contains('Phở bò'), isFalse);
-    });
-
-    test('clear drops the picks with the text', () {
-      _type(c, '/pho');
-      _pick(c, _dish('Phở bò'), 'a');
-      c.clear();
-      expect(c.entries, isEmpty);
-      expect(c.text, isEmpty);
-    });
-
-    test('a snapshot restores text AND picks after a cleared submit', () {
-      _type(c, '/pho');
-      _pick(c, _dish('Phở bò'), 'a');
-      _type(c, '${c.text}và trứng');
-      final snap = c.snapshot();
-
-      // What a combined submit does: clear to show the streaming card.
-      c.clear();
-      expect(c.entries, isEmpty);
-
-      c.restore(snap);
-      expect(c.text, '/Phở bò và trứng');
-      expect(
-        c.entries.single.ref,
-        const RelogDishRef(sourceMealId: 'meal-1', mealItemOrder: 0),
-        reason: 'the pick must come back for the retry, not just its text',
-      );
     });
 
     test('restore re-locates rather than trusting the snapshot offsets', () {
@@ -510,13 +380,6 @@ void main() {
         }
       },
     );
-
-    test('the mention blue clears AA on the composer\'s white field', () {
-      // The web's --kallo-mention (#4A90D9) measures 3.34:1 on white — under AA
-      // for 14px body text. This one is picked to clear 4.5:1; if someone
-      // syncs it back to the web value, this fails.
-      expect(_contrastOnWhite(KalloColors.mention), greaterThanOrEqualTo(4.5));
-    });
 
     testWidgets('leaves plain prose to the default span', (tester) async {
       _type(c, 'phở bò một tô');

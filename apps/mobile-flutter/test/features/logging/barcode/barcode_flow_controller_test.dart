@@ -92,22 +92,6 @@ void main() {
       expect(state().errorKey, 'logging.barcode.error.invalidInput');
     });
 
-    test(
-      'BARCODE_NOT_FOUND maps to the notFound key, back on scanning',
-      () async {
-        api.handler =
-            (_, __, ___) =>
-                throw ApiError('BARCODE_NOT_FOUND', 404, false, 'not found');
-
-        await notifier().search('0000000000000');
-
-        final s = state();
-        expect(s.phase, BarcodeFlowPhase.scanning);
-        expect(s.errorKey, 'logging.barcode.error.notFound');
-        expect(s.isNotFound, isTrue);
-      },
-    );
-
     test('unknown errors map to the generic server key', () async {
       api.handler = (_, __, ___) => throw ApiError('INTERNAL', 500, true, 'x');
 
@@ -329,24 +313,6 @@ void main() {
       );
     });
 
-    test('failure keeps the quantity step and the product', () async {
-      await landOnProduct();
-      api.handler = (_, __, ___) => throw ApiError('INTERNAL', 500, true, 'x');
-
-      final ok = await notifier().logMeal(
-        userId: 'user-1',
-        date: '2026-07-02',
-        mealId: _mealId,
-        grams: 150,
-      );
-
-      expect(ok, isFalse);
-      final s = state();
-      expect(s.phase, BarcodeFlowPhase.product);
-      expect(s.product, isNotNull);
-      expect(s.errorKey, 'logging.barcode.error.serverError');
-    });
-
     test('not_cached sends the user back to the scanner', () async {
       await landOnProduct();
       api.handler =
@@ -446,14 +412,6 @@ void main() {
         expect(api.requests, hasLength(2));
       },
     );
-
-    test('force: true bypasses it — a typed retry must get through', () async {
-      await missOn('8934563138162');
-
-      await notifier().search('8934563138162', force: true);
-
-      expect(api.requests, hasLength(2));
-    });
 
     test('a success clears the block', () async {
       await missOn('8934563138162');

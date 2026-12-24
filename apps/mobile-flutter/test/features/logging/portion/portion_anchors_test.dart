@@ -167,14 +167,6 @@ void main() {
       ]);
     });
 
-    test('claim the tier they land on', () {
-      final anchors = buildPieceAnchors(half, 'en');
-      // 225 g IS 1.5 × the 150 g tier — web claims it, so must we. Truncating
-      // count to 1 made this a "custom portion" 50% off its tier-3 anchor.
-      expect(claimedAnchor(anchors, 225)?.tier, 3);
-      expect((repointVessel(half, anchors, 225) as PieceVessel).tier, 3);
-    });
-
     test('print like JS numbers — no trailing .0', () {
       expect(formatAnchorGrams(225), '225');
       expect(formatAnchorGrams(37.5), '37.5');

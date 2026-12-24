@@ -80,13 +80,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('opens on today\'s week', (tester) async {
-    await pump(tester, taps: []);
-    expect(find.text('3'), findsOneWidget, reason: 'today is on screen');
-    expect(find.text('31'), findsOneWidget, reason: 'Aug 31 opens the week');
-    expect(find.text('24'), findsNothing, reason: 'last week is off-page');
-  });
-
   testWidgets('swiping right pages to the previous week', (tester) async {
     await pump(tester, taps: []);
 

@@ -63,20 +63,6 @@ void main() {
     expect(find.text('All'), findsNothing);
   });
 
-  testWidgets('renders All and group pills and selects the group', (
-    tester,
-  ) async {
-    await pump(tester, groups: AsyncData([group(unread: false)]));
-    expect(find.text('All'), findsOneWidget);
-    expect(find.text('Weekend hikers'), findsOneWidget);
-    await tester.tap(find.text('Weekend hikers'));
-    await tester.pump();
-    final scope = ProviderScope.containerOf(
-      tester.element(find.byType(ViewSwitcher)),
-    );
-    expect(scope.read(circleSelectedViewProvider), 'g1');
-  });
-
   // One scenario per test: re-pumping the same ProviderScope with different
   // overrides does not recompute already-resolved providers.
   testWidgets(

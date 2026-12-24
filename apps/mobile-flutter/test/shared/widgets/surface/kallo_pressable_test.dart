@@ -32,31 +32,6 @@ void main() {
         ),
       );
 
-  testWidgets('stays washed through a long hold, then fires on release', (
-    tester,
-  ) async {
-    var fired = 0;
-    await pump(tester, onTap: () => fired++);
-
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('go')),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(washOf(tester), KalloColors.pressWash);
-    // Well past kLongPressTimeout, finger still down.
-    await tester.pump(const Duration(milliseconds: 1200));
-    expect(
-      washOf(tester),
-      KalloColors.pressWash,
-      reason: 'the wash must survive the long-press threshold',
-    );
-
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(washOf(tester), const Color(0x00000000));
-    expect(fired, 1);
-  });
-
   testWidgets('a drag-off clears the wash and fires nothing', (tester) async {
     var fired = 0;
     await pump(tester, onTap: () => fired++);

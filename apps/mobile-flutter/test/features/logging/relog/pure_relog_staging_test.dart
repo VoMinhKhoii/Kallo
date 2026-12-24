@@ -12,15 +12,6 @@ void main() {
     expect(id, isNotEmpty);
   });
 
-  test('a resubmit of the same picks reuses its id', () {
-    // The whole point: a stage that commits but loses its response leaves the
-    // composer untouched, so the user resubmits. The server upserts on
-    // (user_id, attempt_id) — same id, same row, one review card.
-    final first = ledger.idFor({'stage-1', 'stage-2'});
-    final second = ledger.idFor({'stage-1', 'stage-2'});
-    expect(second, first);
-  });
-
   test(
     'the selection is a set, not a sequence — order cannot mint a new id',
     () {

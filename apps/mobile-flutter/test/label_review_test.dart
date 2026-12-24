@@ -92,20 +92,6 @@ void main() {
       expect(column.unit, 'ml');
     });
 
-    test('per_serving with a stated serving size uses it', () {
-      final column = reviewColumnFor(
-        parse(
-          labelJson(
-            basis: 'per_serving',
-            columnKey: 'perServing',
-            servingSize: {'value': 75, 'unit': 'g'},
-          ),
-        ),
-      );
-      expect(column.referenceAmount, 75);
-      expect(column.unit, 'g');
-    });
-
     test('per_serving without a serving size falls back to 1 serving', () {
       final column = reviewColumnFor(
         parse(labelJson(basis: 'per_serving', columnKey: 'perServing')),

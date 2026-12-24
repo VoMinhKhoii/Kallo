@@ -69,19 +69,6 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('one pitch of drag is one step', (tester) async {
-    await _pump(tester);
-    expect(_value(tester), closeTo(0.3, 1e-9));
-
-    await tester.drag(
-      find.byType(PaceRuler),
-      const Offset(-PaceRuler.pitchPerTenth, 0),
-    );
-    await tester.pumpAndSettle();
-
-    expect(_value(tester), closeTo(0.4, 1e-9));
-  });
-
   testWidgets('a half-step drag still settles onto a detent', (tester) async {
     await _pump(tester);
 

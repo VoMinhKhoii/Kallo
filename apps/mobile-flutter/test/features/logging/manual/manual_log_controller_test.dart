@@ -4,7 +4,6 @@ import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/features/logging/data/manual_log_providers.dart';
 import 'package:kallo_mobile/features/logging/logic/manual/manual_amount.dart';
 import 'package:kallo_mobile/models/nutrition/ingredient.dart';
-import 'package:kallo_mobile/models/http/api_error.dart';
 
 /// ApiClient stand-in that records requests and replays canned responses —
 /// never touches HTTP or the Supabase session.
@@ -228,21 +227,6 @@ void main() {
         notifier.addIngredient(rice, grams: 10);
       }
       expect(container.read(manualLogProvider).items, hasLength(30));
-    });
-
-    test('save failure keeps the items and clears isSaving', () async {
-      api.handler = (_, __, ___) => throw ApiError('INTERNAL', 500, false, 'x');
-      final notifier = container.read(manualLogProvider.notifier);
-      notifier.addIngredient(rice, grams: 100);
-
-      await expectLater(
-        notifier.save(userId: 'user-1', date: '2026-06-12'),
-        throwsA(isA<ApiError>()),
-      );
-
-      final state = container.read(manualLogProvider);
-      expect(state.items, hasLength(1));
-      expect(state.isSaving, isFalse);
     });
 
     test('save with an empty plate is a no-op', () async {

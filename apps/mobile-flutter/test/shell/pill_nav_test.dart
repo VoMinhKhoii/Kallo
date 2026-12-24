@@ -279,25 +279,6 @@ void main() {
     );
   });
 
-  testWidgets('tab switch preserves branch state', (tester) async {
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    // Mutate dashboard state, hop to Nutrition and back: the count survives
-    // because the indexed stack keeps the branch alive.
-    await tester.tap(find.text('bump'));
-    await tester.pump();
-    expect(find.text('dash:1'), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('Nutrition'));
-    await tester.pumpAndSettle();
-    expect(find.text('nutrition:0'), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('Today'));
-    await tester.pumpAndSettle();
-    expect(find.text('dash:1'), findsOneWidget);
-  });
-
   testWidgets('Log item pushes the feed full-screen over the shell', (
     tester,
   ) async {

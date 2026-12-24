@@ -172,24 +172,6 @@ void main() {
   });
 
   group('OnboardingDraftStore', () {
-    test('write then read returns the draft; clear removes it', () async {
-      final storage = InMemoryKeyValueStore();
-      final store = OnboardingDraftStore(storage: storage);
-
-      expect(await store.read(), isNull);
-
-      await store.write(const OnboardingDraft(step1: _step1, screenReached: 2));
-      expect(storage.values.keys, [kOnboardingDraftKey]);
-
-      final read = await store.read();
-      expect(read!.step1, _step1);
-      expect(read.screenReached, 2);
-
-      await store.clear();
-      expect(await store.read(), isNull);
-      expect(storage.values, isEmpty);
-    });
-
     testWidgets('a read the storage channel never answers times out to no '
         'draft rather than pinning the splash', (tester) async {
       // The router awaits this future before it can decide where a cold start

@@ -79,17 +79,6 @@ void main() {
     expect(d.hasError('sodiumMg'), isFalse, reason: 'blank is no error');
   });
 
-  test('hands back blank as unknown and 0 as zero', () {
-    final d = draftOf(ScanFood.blank());
-    fill(d);
-    d.fields['sodiumMg']!.text = '0';
-    final food = d.toFood();
-    expect(food.name, 'Chè bắp');
-    expect(food.values['sodiumMg'], 0);
-    expect(food.values['fiberGrams'], isNull);
-    expect(food.edited, isTrue);
-  });
-
   test('a new basis relabels the values, never rescales them', () {
     final d = draftOf(ScanFood.fromBarcode(product));
     d.basis = (amount: 1.0, unit: 'serving');

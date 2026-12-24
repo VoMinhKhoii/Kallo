@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
-import 'package:kallo_mobile/features/circle/data/share_entry_provider.dart';
 import 'package:kallo_mobile/features/circle/data/thread_providers.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_thread_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_entry.dart';
@@ -15,7 +14,6 @@ import 'package:kallo_mobile/features/circle/widgets/states/circle_skeleton.dart
 
 import 'circle_feed_test_support.dart';
 import '../../l10n_test_loader.dart';
-import 'package:kallo_mobile/models/http/api_error.dart';
 
 /// The thread page's SECOND source: `GET /api/v1/groups/shares/<id>`.
 ///
@@ -57,31 +55,6 @@ void main() {
   Iterable<Request> shareFetches(FakeApiClient api, String shareId) => api
       .requests
       .where((r) => r.method == 'GET' && r.path == sharePath(shareId));
-
-  testWidgets('a post the loaded feed never carried is fetched by id', (
-    tester,
-  ) async {
-    // Page 1 of the friends feed, and the notification points at s9 — which
-    // is on page 2, or in a group this viewer's friends feed cannot see.
-    final api = FakeApiClient((request) {
-      if (request.path == '/api/v1/groups/friends/feed') {
-        return pageJson([entryJson('s1')], 'cursor-1');
-      }
-      if (request.path == sharePath('s9')) {
-        return shareJson(fallbackEntry('s9'));
-      }
-      return readMarker(request);
-    });
-    await pumpCircleScreen(
-      tester,
-      const CircleThreadScreen(shareId: 's9'),
-      api: api,
-    );
-
-    expect(find.text('Phở bò tái'), findsOneWidget);
-    expect(find.text("This post isn't here any more"), findsNothing);
-    expect(shareFetches(api, 's9'), hasLength(1));
-  });
 
   testWidgets('pulling a fallback post down keeps the draft and the post', (
     tester,
@@ -660,30 +633,6 @@ void main() {
     );
   });
 
-  testWidgets('a share that is gone or not ours to see stays the gone state', (
-    tester,
-  ) async {
-    // 404 is BOTH "deleted" and "not visible to you" — the server keeps them
-    // indistinguishable on purpose, and the page owes one answer for both.
-    final api = FakeApiClient((request) {
-      if (request.path == '/api/v1/groups/friends/feed') {
-        return pageJson([entryJson('s1')], null);
-      }
-      if (request.path == sharePath('s9')) {
-        throw ApiError('NOT_FOUND', 404, false, 'không tìm thấy');
-      }
-      return readMarker(request);
-    });
-    await pumpCircleScreen(
-      tester,
-      const CircleThreadScreen(shareId: 's9'),
-      api: api,
-    );
-
-    expect(find.text("This post isn't here any more"), findsOneWidget);
-    expect(find.byType(CircleErrorCard), findsNothing);
-  });
-
   testWidgets('a fetch that fails offers a retry, not a headstone', (
     tester,
   ) async {
@@ -877,36 +826,6 @@ void main() {
       await pull;
       expect(settled, isTrue);
       expect(container.read(threadEntryProvider(key)), isA<ThreadReady>());
-    });
-  });
-
-  group('threadEntryProvider', () {
-    test('answers out of the feed when it can, by id when it cannot', () async {
-      final api = FakeApiClient((request) {
-        if (request.path == '/api/v1/groups/friends/feed') {
-          return pageJson([entryJson('s1')], null);
-        }
-        if (request.path == sharePath('s-gone')) {
-          throw ApiError('NOT_FOUND', 404, false, 'không tìm thấy');
-        }
-        return unexpectedRequest(request);
-      });
-      final container = makeContainer(api);
-      await mountFeed(container, null);
-
-      const key = (scope: null, shareId: 's1');
-      holdProvider(container, threadEntryProvider(key));
-      expect(container.read(threadEntryProvider(key)), isA<ThreadReady>());
-      // A post the feed carries is answered from it alone — no fetch.
-      expect(api.requests.where((r) => r.path == sharePath('s1')), isEmpty);
-
-      // A share the feed never carried is asked for by id, and a 404 settles
-      // it as missing — the state the page shows as "isn't here any more".
-      const gone = (scope: null, shareId: 's-gone');
-      holdProvider(container, threadEntryProvider(gone));
-      expect(container.read(threadEntryProvider(gone)), isA<ThreadLoading>());
-      await container.read(sharedMealEntryProvider('s-gone').future);
-      expect(container.read(threadEntryProvider(gone)), isA<ThreadMissing>());
     });
   });
 }

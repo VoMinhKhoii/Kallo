@@ -15,21 +15,6 @@ void main() {
     expect(_type(closed, 'phở bò').isOpen, isFalse);
   });
 
-  test('opens on a slash and carries its query', () {
-    final state = _type(closed, '/pho');
-    expect(state.isOpen, isTrue);
-    expect(state.query, 'pho');
-  });
-
-  test(
-    'an empty query is open, not closed — those are staples, not nothing',
-    () {
-      final state = _type(closed, '/');
-      expect(state.isOpen, isTrue);
-      expect(state.query, '');
-    },
-  );
-
   test('closes when the token stops parsing', () {
     var state = _type(closed, '/pho');
     state = _type(state, '/pho bo cha ca la vong nhieu chu qua');

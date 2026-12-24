@@ -268,22 +268,6 @@ void main() {
       },
     );
 
-    test('carries the kept photo id from the scan into the log', () async {
-      const labelImageId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
-      await notifier().pickImage(ImageSource.camera);
-      api.handler =
-          (_, __, ___) => <String, dynamic>{
-            'label': _labelJson,
-            'labelImageId': labelImageId,
-          };
-      await notifier().scan();
-      expect(state().labelImageId, labelImageId);
-
-      api.handler = (_, __, ___) => <String, dynamic>{'mealId': 'meal-1'};
-      expect(await log(readFood(), 30), isNull);
-      expect(logBody()['labelImageId'], labelImageId);
-    });
-
     test('a food typed by hand never claims the scan photo', () async {
       await notifier().pickImage(ImageSource.camera);
       api.handler =

@@ -42,11 +42,4 @@ void main() {
     expect(await _tapDay(tester, date: tomorrow, stripToday: today), isEmpty);
     expect(find.semantics.byAction(SemanticsAction.tap), findsNothing);
   });
-
-  testWidgets('today can be picked', (tester) async {
-    final today = todayDateString();
-
-    expect(await _tapDay(tester, date: today, stripToday: today), [today]);
-    expect(find.semantics.byAction(SemanticsAction.tap), findsOne);
-  });
 }

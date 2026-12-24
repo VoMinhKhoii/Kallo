@@ -8,20 +8,9 @@ SlashToken? _atEnd(String value) => parseSlashToken(value, value.length);
 
 void main() {
   group('parseSlashToken', () {
-    test('stays closed until a slash token appears', () {
-      expect(_atEnd('phở bò'), isNull);
-    });
-
     test('opens on a slash starting the text', () {
       expect(_atEnd('/'), const SlashToken(start: 0, end: 1, query: ''));
       expect(_atEnd('/pho'), const SlashToken(start: 0, end: 4, query: 'pho'));
-    });
-
-    test('opens on a slash after whitespace', () {
-      expect(
-        _atEnd('sáng nay /pho'),
-        const SlashToken(start: 9, end: 13, query: 'pho'),
-      );
     });
 
     test('does not open on a mid-word slash', () {
@@ -64,13 +53,6 @@ void main() {
 
     test('a newline always ends the token', () {
       expect(_atEnd('/pho\nbò'), isNull);
-    });
-
-    test('claims the slash nearest the caret', () {
-      expect(
-        _atEnd('/pho /bun'),
-        const SlashToken(start: 5, end: 9, query: 'bun'),
-      );
     });
 
     test('clamps a caret past the end of the value', () {

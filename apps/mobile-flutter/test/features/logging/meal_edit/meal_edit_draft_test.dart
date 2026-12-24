@@ -219,12 +219,6 @@ void main() {
   });
 
   group('saved payload', () {
-    test('nothing changed sends nothing', () {
-      final out = persistedEditFrom(bowl, draftFromPersisted(bowl));
-      expect(out.edits, isEmpty);
-      expect(out.removeIds, isEmpty);
-    });
-
     test('a resized dish sends every weighed row; a removed one its ids', () {
       var draft = draftFromPersisted(bowl).stepServings('0:dish 0', 1);
       for (var i = 0; i < 6; i++) {

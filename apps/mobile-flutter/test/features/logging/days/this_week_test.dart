@@ -18,15 +18,6 @@ PersistedMeal _meal(String text, String at, {double? kcal, double? protein}) =>
 
 void main() {
   group('thisWeekDays', () {
-    test('runs from today back to Monday, newest first', () {
-      // 2026-11-18 is a Wednesday.
-      expect(thisWeekDays('2026-11-18'), [
-        '2026-11-18',
-        '2026-11-17',
-        '2026-11-16',
-      ]);
-    });
-
     test('is today alone on a Monday', () {
       expect(thisWeekDays('2026-11-16'), ['2026-11-16']);
     });

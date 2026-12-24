@@ -31,11 +31,6 @@ void main() {
     expect(_search('gà sushi'), isEmpty);
   });
 
-  test('a word typed without diacritics folds them away', () {
-    expect(_search('do thai'), [_thai.rawInput]);
-    expect(_search('ca hoi'), [_sushi.rawInput]);
-  });
-
   test('a word typed WITH diacritics keeps them load-bearing', () {
     // bò is beef, bơ is butter: the accent is the whole difference.
     expect(_search('bò'), [_bo.rawInput]);

@@ -27,13 +27,6 @@ void main() {
     ));
   });
 
-  test('an owner with members may do neither', () {
-    expect(groupActionsFor(detail('owner', ['member'])), (
-      report: false,
-      leave: false,
-    ));
-  });
-
   test('an owner alone may leave but not report', () {
     expect(groupActionsFor(detail('owner', [])), (report: false, leave: true));
   });

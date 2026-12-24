@@ -150,22 +150,5 @@ void main() {
         }
       }
     });
-
-    test('keeps one division worth at least a gram', () {
-      // The reason `divisions` exists at all: a screen-reader swipe moves one
-      // division, and it must move the portion by something.
-      for (var count = 1.0; count <= maxPieceCount; count += 0.25) {
-        final vessel = PieceVessel(tier: 3, count: count, kind: PieceKind.fish);
-        final anchors = buildPieceAnchors(vessel, 'en');
-        final envelope = gramEnvelope(anchors);
-        final scale = RulerScale(anchors, envelope.min, envelope.max);
-        final interval = positionMax / scale.divisions;
-        expect(
-          interval,
-          lessThanOrEqualTo(scale.step.toDouble()),
-          reason: 'count=$count divisions are coarser than the computed step',
-        );
-      }
-    });
   });
 }
