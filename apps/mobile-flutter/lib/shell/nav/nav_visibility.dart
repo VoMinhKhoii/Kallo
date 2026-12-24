@@ -5,9 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Whether the pill nav is currently showing (true) or slid away by a downward
 /// scroll (false).
 ///
-/// Owns the hide-on-scroll rule itself: [TabScaffold]'s
-/// `UserScrollNotification` listener hands every notification to [applyScroll]
-/// and does nothing else, and the places that must always bring the bar back
+/// Owns the hide-on-scroll rule itself: [TabScaffold]'s scroll listeners hand
+/// every notification to [applyScroll] and do nothing else, and the places that must always bring the bar back
 /// (a tab switch, the Add sheet) call [reveal]. `PillNavVeil` reads the state.
 ///
 /// THE RESIZE HAZARD: the bar is the Scaffold's `bottomNavigationBar` under

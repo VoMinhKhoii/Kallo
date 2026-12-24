@@ -196,6 +196,27 @@ void main() {
     expect(pill(tester).bottom, lessThanOrEqualTo(screen));
   });
 
+  testWidgets('a link that opens another tab brings the bar back', (
+    tester,
+  ) async {
+    final router = await pump(tester);
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+    router.go('/nutrition');
+    await tester.pumpAndSettle();
+    router.go('/dashboard');
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey('long')),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThanOrEqualTo(screen));
+
+    router.go('/nutrition');
+    await tester.pumpAndSettle();
+    expect(pill(tester).bottom, lessThanOrEqualTo(screen));
+  });
+
   testWidgets('a tab in the background leaves the hidden bar alone', (
     tester,
   ) async {

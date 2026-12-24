@@ -31,13 +31,31 @@ import 'window/window_layout.dart';
 /// rule itself lives in [NavVisibility]; the listener only forwards to it, and
 /// the bar keeps its laid-out height either way, because that height IS the
 /// bottom inset every branch scrolls against.
-class TabScaffold extends ConsumerWidget {
+class TabScaffold extends ConsumerStatefulWidget {
   const TabScaffold({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TabScaffold> createState() => _TabScaffoldState();
+}
+
+class _TabScaffoldState extends ConsumerState<TabScaffold> {
+  @override
+  void didUpdateWidget(TabScaffold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.navigationShell.currentIndex ==
+        widget.navigationShell.currentIndex) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(navVisibilityProvider.notifier).reveal();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final navigationShell = widget.navigationShell;
     final layout = WindowLayout.of(context);
     bool applyScroll(ScrollNotification n) =>
         !layout.hasControlColumn &&
