@@ -98,7 +98,8 @@ attempts.
 steps that failed in the attempt before a run passed, with each run and the failing
 test lines from its log. The shards of one job count as one step. Cancelled jobs are
 left out, because a newer push cancels jobs too, and so is `CI passed`, which only
-reports the other jobs.
+reports the other jobs. The script asks GitHub for one day at a time because a filtered
+run list stops at 1,000 results, and a fortnight here has had up to 840 successful runs.
 
 `.github/workflows/review-guardrail.yml` runs it every Monday as well, and the run
 fails when one step did this in two or more runs (`LIMIT` in the script). On a red run,
