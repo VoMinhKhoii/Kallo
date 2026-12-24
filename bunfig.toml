@@ -68,7 +68,7 @@ ignorePatterns = ["/.agents/skills/", "/apps/mobile-flutter/"]
 "no-duplicate-case" = "error"
 "no-empty" = ["error", { allowEmptyCatch = true }]
 "no-empty-character-class" = "error"
-"no-empty-pattern" = "error"
+"no-empty-pattern" = ["error", { allowObjectPatternsAsParameters = false }]
 "no-eval" = "error"
 "no-ex-assign" = "error"
 "no-extra-boolean-cast" = "error"
@@ -77,7 +77,7 @@ ignorePatterns = ["/.agents/skills/", "/apps/mobile-flutter/"]
 "no-func-assign" = "error"
 "no-global-assign" = "error"
 "no-import-assign" = "error"
-"no-inner-declarations" = "error"
+"no-inner-declarations" = ["error", "both"]
 "no-irregular-whitespace" = "error"
 "no-label-var" = "error"
 "no-labels" = "error"
@@ -169,7 +169,7 @@ ignorePatterns = ["/.agents/skills/", "/apps/mobile-flutter/"]
 "jsx-a11y/no-interactive-element-to-noninteractive-role" = "error"
 "jsx-a11y/no-noninteractive-element-to-interactive-role" = "error"
 "jsx-a11y/no-noninteractive-tabindex" = "error"
-"jsx-a11y/no-redundant-roles" = "error"
+"jsx-a11y/no-redundant-roles" = ["error", { nav = [] }]
 "jsx-a11y/role-supports-aria-props" = "error"
 "jsx-a11y/scope" = "error"
 "jsx-a11y/tabindex-no-positive" = "error"
@@ -182,7 +182,7 @@ ignorePatterns = ["/.agents/skills/", "/apps/mobile-flutter/"]
 "react-hooks/exhaustive-effect-dependencies" = "error"
 "react-hooks/rules-of-hooks" = "error"
 "react/button-has-type" = "error"
-"react/jsx-key" = "error"
+"react/jsx-key" = ["error", { checkArraysOutsideJSX = true }]
 "react/jsx-no-comment-textnodes" = "error"
 "react/jsx-no-duplicate-props" = "error"
 "react/jsx-no-target-blank" = "error"
