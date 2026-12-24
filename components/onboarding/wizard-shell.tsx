@@ -121,6 +121,7 @@ export function WizardShell({
   useEffect(() => {
     const timer = setTimeout(updateScrollGradient, 150);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- re-check after screen transition
   }, [currentStep, updateScrollGradient]);
 
   useEffect(() => {

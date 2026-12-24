@@ -9,7 +9,7 @@ Bun 1.5 ships a formatter, a linter, a type checker and a test runner that runs 
 
 ## Decision
 
-`bun fmt`, `bun lint`, `bun check` and `bun run test` replace the old tools, all set up in `bunfig.toml`. The lint rules there are Biome's recommended set under their ESLint names, on top of the rules Bun turns on by default.
+`bun fmt`, `bun lint`, `bun check` and `bun run test` replace the old tools, all set up in `bunfig.toml`. The lint rules there are Biome's recommended set under their ESLint names, on top of the rules Bun turns on by default. That set includes the rules Biome adds for React, Next.js and test packages, which `biome rage` does not list; `biome explain <rule>` shows them.
 
 - Production still runs on Node, and `next build` still type checks with `typescript`, so that package stays.
 - Tests still import from `vitest`. Bun provides that module, and `types/vitest.d.ts` loads its types.

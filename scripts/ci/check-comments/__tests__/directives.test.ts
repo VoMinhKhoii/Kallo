@@ -1,4 +1,3 @@
-/* eslint-disable no-template-curly-in-string -- fixtures are source text in other languages, not templates */
 import { describe, expect, it } from 'vitest';
 
 import { counted, readComments } from '../scan.mjs';

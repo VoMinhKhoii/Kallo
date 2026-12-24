@@ -78,6 +78,7 @@ export function useTurnstile(
       widgetRef.current = null;
       setInteractive(false);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- loadAttempt loads the script again after a failed load, it is not read
   }, [siteKey, language, loadAttempt]);
 
   const waiting = siteKey !== null && !token && !failed && !interactive;

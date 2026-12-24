@@ -31,6 +31,7 @@ export function SplitLayout({
   // bar's entrance on every page switch.
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- runs on page change by design
   }, [current]);
 
   return (

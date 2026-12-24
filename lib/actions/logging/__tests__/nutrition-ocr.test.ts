@@ -165,6 +165,7 @@ function servingLabel(
 afterEach(cleanup);
 // Drain every scan's post-response write (the kept photo's re-encode, upload
 // and row), so none of it lands in the next test's mocks.
+// eslint-disable-next-line vitest/no-duplicate-hooks -- cleanup unmounts first, then this drains
 afterEach(async () => {
   await Promise.all(mockAfter.mock.calls.map(([pending]) => pending));
 });

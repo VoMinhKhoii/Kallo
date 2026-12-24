@@ -105,6 +105,7 @@ export function useTickerLine(frame: StreamTickerFrame | null): TickerLine {
       );
     }, VERB_DWELL_MS);
     return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- frameKey re-bases the dwell, it is not read
   }, [reduceMotion, frameKey]);
 
   if (rotation.showingItem && frame != null && frame.kind !== 'phase') {

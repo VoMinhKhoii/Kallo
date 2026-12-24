@@ -13,7 +13,6 @@ singleQuote = true
 trailingComma = "es5"
 ignorePatterns = [
   "*.html",
-  "*.jsonc",
   "*.md",
   "*.mdx",
   "*.toml",
@@ -24,6 +23,10 @@ ignorePatterns = [
   "/supabase/migrations/meta/",
   "package.json",
 ]
+
+[[fmt.overrides]]
+files = ["*.jsonc"]
+options = { trailingComma = "none" }
 
 [fmt.sortImports]
 groups = [
@@ -176,6 +179,7 @@ ignorePatterns = ["/.agents/skills/", "/apps/mobile-flutter/"]
 "oxc/no-accumulating-spread" = "error"
 "oxc/no-const-enum" = "error"
 "react-hooks/exhaustive-deps" = "error"
+"react-hooks/exhaustive-effect-dependencies" = "error"
 "react-hooks/rules-of-hooks" = "error"
 "react/button-has-type" = "error"
 "react/jsx-key" = "error"
@@ -186,6 +190,7 @@ ignorePatterns = ["/.agents/skills/", "/apps/mobile-flutter/"]
 "react/no-children-prop" = "error"
 "react/no-danger" = "warn"
 "react/no-danger-with-children" = "error"
+"react/no-render-return-value" = "error"
 "react/void-dom-elements-no-children" = "error"
 "unicorn/no-instanceof-array" = "error"
 "unicorn/no-thenable" = "error"
@@ -195,13 +200,21 @@ ignorePatterns = ["/.agents/skills/", "/apps/mobile-flutter/"]
 "unicorn/prefer-date-now" = "error"
 "unicorn/prefer-node-protocol" = "error"
 "unicorn/prefer-number-properties" = ["error", { checkNaN = false }]
+"jest/no-export" = "error"
+"vitest/no-duplicate-hooks" = "error"
 "vitest/no-focused-tests" = "error"
 
 [[lint.overrides]]
 files = ["**/__tests__/**"]
+rules = { "@typescript-eslint/no-invalid-void-type" = "off", "no-var" = "off" }
 
-[lint.overrides.rules]
-"@typescript-eslint/no-invalid-void-type" = "off"
-"jsx-a11y/anchor-has-content" = "off"
-"no-lone-blocks" = "off"
-"no-var" = "off"
+[[lint.overrides]]
+files = [
+  "components/groups/navigation/__tests__/*.test.tsx",
+  "components/groups/outage/__tests__/circle-outage.test.tsx",
+]
+rules = { "jsx-a11y/anchor-has-content" = "off" }
+
+[[lint.overrides]]
+files = ["lib/ai/prompts/build/__tests__/*.test.ts"]
+rules = { "no-lone-blocks" = "off" }
