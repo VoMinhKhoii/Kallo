@@ -29,12 +29,13 @@ describe('JSON files', () => {
   });
 
   it('define each key once, since JSON.parse keeps only the last', () => {
-    const files = execFileSync('git', ['ls-files', '-z', '*.json'], {
+    const files = execFileSync('git', ['ls-files', '-z', '*.json', '*.jsonc'], {
       encoding: 'utf8',
     })
       .split('\0')
       .filter((file) => file !== '' && !NOT_OURS.test(file));
     expect(files).toContain('messages/en/errors.json');
+    expect(files).toContain('apps/kallo-proxy/wrangler.jsonc');
     const repeats = files.flatMap((file) =>
       repeatedKeys(parseExpression(readFileSync(file, 'utf8'))).map(
         (key) => `${file}: ${key}`
