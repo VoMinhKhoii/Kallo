@@ -144,6 +144,25 @@ describe('email provider registry', () => {
     warn.mockRestore();
   });
 
+  it('falls back to Resend when Cloudflare refuses its token', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    configureAll();
+    vi.stubEnv('EMAIL_PROVIDER_ORDER', 'cloudflare,resend');
+    fetchMock
+      .mockResolvedValueOnce(
+        json(401, {
+          success: false,
+          errors: [{ code: 10_000, message: 'Authentication error' }],
+        })
+      )
+      .mockResolvedValueOnce(json(200, { id: 're-1' }));
+
+    await expect(
+      sendEmail({ to: 'a@b.co', message: MESSAGE })
+    ).resolves.toEqual({ id: 're-1', skipped: false });
+    warn.mockRestore();
+  });
+
   it('treats an SES quota error as retryable and a rejected message as final', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubEnv('SES_ACCESS_KEY_ID', 'AKIAEXAMPLE');

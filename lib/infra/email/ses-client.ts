@@ -136,9 +136,7 @@ export async function postSesEmail(
   }
   const errorType =
     response.headers.get('x-amzn-errortype')?.split(':')[0] ?? 'UnknownError';
-  const accountRefused = response.status === 401 || response.status === 403;
-  const status =
-    accountRefused || RETRYABLE_ERRORS.has(errorType) ? 429 : response.status;
+  const status = RETRYABLE_ERRORS.has(errorType) ? 429 : response.status;
   return {
     status,
     success: false,

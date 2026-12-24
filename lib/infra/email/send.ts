@@ -45,9 +45,10 @@ type Attempt =
   | { kind: 'late' }
   | { kind: 'unreachable'; cause: unknown };
 
-/** Statuses worth retrying: throttling and provider-side failures. */
+/** Statuses worth retrying: throttling, refused credentials and provider-side
+ *  failures. */
 function isRetryableStatus(status: number): boolean {
-  return status === 429 || status === 408 || status >= 500;
+  return [401, 403, 408, 429].includes(status) || status >= 500;
 }
 
 /** Why a send failed, or null when the provider took it. */
@@ -144,7 +145,8 @@ function settle(outcome: Attempt, subject: string): SendEmailResult {
 /**
  * Send one transactional email through the providers in `providers.ts`, in
  * `EMAIL_PROVIDER_ORDER` (default SES, Cloudflare, Resend), moving to the next
- * when one is throttled, over its quota or unreachable. An edited template
+ * when one is throttled, over its quota, unreachable or refuses our
+ * credentials. An edited template
  * from the admin console replaces the built-in one (`template-overrides.ts`).
  *
  * Deliberately forgiving about configuration: with no provider configured the
@@ -155,11 +157,11 @@ function settle(outcome: Attempt, subject: string): SendEmailResult {
  * right status, and so the auth hook can tell Supabase which failures are
  * worth retrying.
  *
- * Cloudflare answers only after trying the recipient's mail server: 1–3 s
- * measured, 7 s at worst, against the auth hook's 5 s budget. So at the
- * deadline the email counts as handed over: the request keeps running (the
- * deadline stops waiting, it does not abort, and an aborted request is a
- * cancelled send) and its outcome is logged when it lands.
+ * A provider that has not answered may still have taken the email, so at the
+ * deadline it counts as handed over and no other provider is tried. The
+ * request keeps running (an aborted request is a cancelled send at Cloudflare)
+ * and its outcome is logged when it lands. Cloudflare takes 1–3 s, 7 s at
+ * worst, against the auth hook's 5 s budget.
  */
 export async function sendEmail({
   to,

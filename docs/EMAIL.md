@@ -75,7 +75,7 @@ not reported in the API response, so watch the dashboard. Read it with
 `GET /accounts/<id>/email/sending/limits`; it was 200 a day on 2026-12-24, and
 a raise to 10,000 a day was requested that day.
 
-### Providers and fallback
+## Providers and fallback
 
 `providers.ts` is the registry: each provider is one client file
 (`client.ts` for Cloudflare, `resend-client.ts`, `ses-client.ts`) plus one
@@ -83,8 +83,8 @@ entry with an id, a label, a `configured()` check and a `post()` that returns
 the shared `ProviderSendResponse`. `sendEmail` tries the configured providers
 in `EMAIL_PROVIDER_ORDER` (comma-separated ids, default
 `ses,cloudflare,resend`) and moves to the next one when a provider answers
-429, 408 or 5xx or cannot be reached, with whatever is left of the 4 s
-deadline. A request rejected as invalid and an address that bounced are not
+401, 403, 408, 429 or 5xx or cannot be reached, with whatever is left of the
+4 s deadline. So a closed account or a revoked key falls back too. A request rejected as invalid and an address that bounced are not
 resent. To add a provider: write its client returning `ProviderSendResponse`
 (map its quota and throttling errors to status 429), add it to
 `EMAIL_PROVIDERS`, and add its id to the order.
@@ -92,10 +92,9 @@ resent. To add a provider: write its client returning `ProviderSendResponse`
 Amazon SES (`ses-client.ts`) signs one POST to the SES v2 API with AWS
 Signature Version 4, so there is no SDK. It reads `SES_ACCESS_KEY_ID`,
 `SES_SECRET_ACCESS_KEY` and `SES_REGION` (default `ap-southeast-1`) and maps
-SES's throttling, quota, paused-sending and refused-credentials (401 and 403)
-errors to 429, so a closed AWS account or a revoked key falls back to
-Cloudflare. The keys belong to the IAM user `kallo-ses-sender` (AWS account
-678117253939), which may only send from `@mail.kallo.fit`. `mail.kallo.fit` is verified in SES with Easy DKIM
+SES's throttling, quota and paused-sending errors to 429. The keys belong to
+the IAM user `kallo-ses-sender` (AWS account 678117253939), which may only send
+from `@mail.kallo.fit`. `mail.kallo.fit` is verified in SES with Easy DKIM
 (three `*._domainkey.mail` CNAMEs). Production access was approved on
 2026-12-07, and the limit was 50,000 emails a day at 14 a second on
 2026-12-24. SES costs $0.10 per 1,000 emails. The AWS account has been on the
@@ -111,7 +110,7 @@ Cloudflare Email Sending is for transactional email only. Marketing sends,
 such as a launch announcement to the waitlist, are campaigns in the admin
 console's Email tab (admin.kallo.fit), which sends them through Resend.
 
-### Editable templates
+## Editable templates
 
 Every automatic email carries a template key (`templates/ref.ts`, catalog in
 `templates/catalog.ts`). On each 15-minute tick the app writes its built-in
