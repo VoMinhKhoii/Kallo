@@ -733,7 +733,9 @@ over that area. Ink clears AA on both stops (13.2:1 / 11.7:1), so the glyph
 stays on the two-colour system. Today/Nutrition/Circle switch shell
 branches; **Log pushes the feed full-screen** (a root `MaterialPage` — the
 composer owns that screen's bottom edge; a back chevron in the timeline picker
-returns to the previous tab). The bar slides away while the keyboard is up.
+returns to the previous tab). The bar slides away while the keyboard is up
+and while you scroll down. It returns on an upward flick, at the end of the page
+(its slot must never show empty) and on every tab change.
 Settings pushes from the dashboard avatar (`profile_avatar_button.dart`),
 which carries the onboarding pulse-dot; the invite badge moved to the Circle
 tab. This is a sanctioned divergence from the web mobile drawer.

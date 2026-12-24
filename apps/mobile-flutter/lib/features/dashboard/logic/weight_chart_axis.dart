@@ -5,11 +5,11 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/painting.dart';
 
+import '../../../shared/logic/text_fit/axis_label_fit.dart';
 import '../../../theme/text_metrics.dart';
 
 /// A tight, uniform, round-number Y axis fitted to [values].
@@ -183,7 +183,7 @@ Map<int, String> weightXTickLabels({
 
   bool fits(Map<int, String> labels) {
     final widest = labels.values
-        .map((label) => _measure(label, style, textScaler))
+        .map((label) => lineTextWidth(label, style, textScaler))
         .reduce(math.max);
     // 6px of breathing room between neighbouring labels.
     return (widest + 6) * labels.length <= plotWidth;
@@ -257,8 +257,8 @@ Map<int, String> _dropColliding(
   // Centred on its tick unless that overhangs the plot's nearer edge, in which
   // case it is pulled in to [kWeightDateEdgeInset] from that edge — fl_chart's
   // `calcFitInsideOffset`, which the date row's `fitInside` applies.
-  ({double left, double right, bool pulled}) box(int key) {
-    final width = _measure(labels[key]!, style, textScaler);
+  AxisLabelBox box(int key) {
+    final width = lineTextWidth(labels[key]!, style, textScaler);
     final centre = domain > 0 ? (key - domainStart) / domain * plotWidth : 0.0;
     var left = centre - width / 2;
     final centred = left;
@@ -267,29 +267,26 @@ Map<int, String> _dropColliding(
     } else if (left + width > plotWidth) {
       left = plotWidth - kWeightDateEdgeInset - width;
     }
-    return (left: left, right: left + width, pulled: left != centred);
+    final isNow = key == keys.last;
+    final pulled = left != centred && !isNow;
+    return AxisLabelBox(
+      left: left,
+      right: left + width,
+      gap: pulled ? kWeightPulledTickGap : kWeightAxisGap,
+      yieldRank:
+          isNow
+              ? 0
+              : pulled
+              ? 2
+              : 1,
+    );
   }
 
-  final now = box(keys.last);
-  final kept = <int, String>{};
-  ({double left, double right, bool pulled})? previous;
-  for (final key in keys.take(keys.length - 1)) {
-    final tick = box(key);
-    if (tick.right + kWeightAxisGap > now.left) continue;
-    final last = previous;
-    if (last != null) {
-      final gap =
-          last.pulled || tick.pulled ? kWeightPulledTickGap : kWeightAxisGap;
-      if (tick.left < last.right + gap) {
-        if (!last.pulled || tick.pulled) continue;
-        kept.remove(kept.keys.last);
-      }
-    }
-    kept[key] = labels[key]!;
-    previous = tick;
-  }
-  kept[keys.last] = labels[keys.last]!;
-  return kept;
+  final kept = clearAxisLabels(keys, box);
+  return {
+    for (final key in keys)
+      if (kept.contains(key)) key: labels[key]!,
+  };
 }
 
 /// The least clear space beside a date label pulled off its own date. Nearer
@@ -320,28 +317,14 @@ double weightYAxisGutter(
   TextScaler textScaler,
 ) =>
     math.max(
-      _measure(maxLabel, style, textScaler),
-      _measure(minLabel, style, textScaler),
+      lineTextWidth(maxLabel, style, textScaler),
+      lineTextWidth(minLabel, style, textScaler),
     ) +
     kWeightAxisGap;
 
 /// One Y bound, at the precision the domain's [step] warrants.
 String weightBoundLabel(double value, double step) =>
     step >= 1 ? value.toStringAsFixed(0) : value.toStringAsFixed(1);
-
-double _measure(String text, TextStyle style, TextScaler textScaler) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    // `dart:ui`'s TextDirection — easy_localization re-exports intl's
-    // same-named enum, which does not have `ltr`.
-    textDirection: ui.TextDirection.ltr,
-    textScaler: textScaler,
-    maxLines: 1,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width;
-}
 
 /// Floor for the date row: the ticks' lead plus a 12pt line box. It is a FLOOR
 /// only — [weightDateAxisHeight] measures the real one, because this constant

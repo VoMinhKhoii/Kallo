@@ -37,7 +37,8 @@ interface MacroTrendChartProps {
 interface AxisTickProps {
   x?: number;
   y?: number;
-  index?: number;
+  className?: string;
+  payload?: { value: number };
 }
 
 /** Rounded top on the topmost band only. */
@@ -68,11 +69,16 @@ export function MacroTrendChart({
   // weekly axes (5 buckets at 30d, 13 at 90d) so they don't crowd.
   const barSize = points.length <= 7 ? 18 : 10;
 
-  const renderTick = ({ x, y, index }: AxisTickProps) => {
-    const i = index ?? 0;
+  const labelledColumns = points
+    .map((point) => point.index)
+    .filter((index) => tickLabels[index]);
+
+  const renderTick = ({ x, y, className, payload }: AxisTickProps) => {
+    const i = payload?.value ?? 0;
     const emphasised = i === todayIndex || i === selectedIndex;
     return (
       <text
+        className={className}
         x={x}
         y={y}
         dy={10}
@@ -121,7 +127,10 @@ export function MacroTrendChart({
 
           <XAxis
             dataKey="index"
-            interval={0}
+            ticks={labelledColumns}
+            interval="preserveEnd"
+            minTickGap={6}
+            tickFormatter={(index: number) => tickLabels[index] ?? ''}
             tickLine={false}
             axisLine={false}
             tick={renderTick}
