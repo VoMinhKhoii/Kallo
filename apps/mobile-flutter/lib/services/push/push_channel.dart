@@ -55,11 +55,15 @@ class PushChannel {
   }
 
   /// Fetch the token only if notifications are ALREADY allowed. Never shows
-  /// the prompt — that waits for the first logged meal.
+  /// the prompt.
   Future<bool> registerIfAuthorized() async {
     final allowed = await channel.invokeMethod<bool>('registerIfAuthorized');
     return allowed ?? false;
   }
+
+  Future<String?> permission() => channel.invokeMethod<String>('getPermission');
+
+  Future<void> openSettings() => channel.invokeMethod<void>('openSettings');
 
   /// The device's IANA time zone (`Asia/Ho_Chi_Minh`) — the clock the server
   /// runs this user's meal reminders on.

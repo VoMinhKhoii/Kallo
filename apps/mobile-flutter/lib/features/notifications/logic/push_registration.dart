@@ -71,6 +71,7 @@ class _PushRegistrationListenerState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       final push = ref.read(pushServiceProvider);
+      ref.invalidate(pushPermissionProvider);
       unawaited(push.checkIn());
       unawaited(_refreshClosedDays(push));
     }
@@ -95,6 +96,7 @@ class _PushRegistrationListenerState
     // Sign-in, account switch, and sign-out all arrive here; token refreshes
     // re-emit the same user id and are ignored by [_sync].
     ref.listen(sessionProvider, (_, next) => _sync(next.valueOrNull?.user.id));
+    ref.listen(pushPermissionProvider, (_, _) {});
     // App start with a restored session: the stream may have already emitted
     // before this widget mounted, so seed from the resolved value once.
     _sync(ref.read(currentSessionProvider)?.user.id);

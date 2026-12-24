@@ -3,7 +3,9 @@ package fit.kallo.app.push
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import io.flutter.plugin.common.PluginRegistry
 import java.io.File
@@ -13,9 +15,21 @@ internal class PushPermission(private val activity: Activity) :
   private val asked = File(activity.noBackupFilesDir, "push_permission_asked")
   private var waiting: ((Boolean) -> Unit)? = null
 
+  fun state(): String = when {
+    isAllowed(activity) -> GRANTED
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !asked.exists() -> CAN_ASK
+    else -> BLOCKED
+  }
+
+  fun openSettings() {
+    activity.startActivity(
+      Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
+    )
+  }
+
   fun askOnce(answer: (Boolean) -> Unit) {
-    val needsPrompt = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !isAllowed(activity)
-    if (!needsPrompt || !asked.createNewFile()) {
+    if (state() != CAN_ASK || !asked.createNewFile()) {
       answer(isAllowed(activity))
       return
     }
@@ -36,6 +50,9 @@ internal class PushPermission(private val activity: Activity) :
 
   companion object {
     private const val REQUEST_CODE = 4180
+    private const val GRANTED = "granted"
+    private const val CAN_ASK = "canAsk"
+    private const val BLOCKED = "blocked"
 
     fun isAllowed(context: Context): Boolean =
       NotificationManagerCompat.from(context).areNotificationsEnabled()

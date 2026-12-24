@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'push_service.dart';
 
-/// A meal was saved: the one moment the app asks for notification permission
-/// (docs/NOTIFICATIONS.md → "Reminders", "Permission"), so the prompt arrives
-/// when reminders about logging make sense, never at sign-up. iOS shows it once
-/// in the app's life; [PushService.askPermission] also asks once per process.
+/// A meal was saved: the second moment the app asks for notification permission
+/// (docs/NOTIFICATIONS.md → "Permission"), for anyone who answered "Not now" on
+/// the dashboard. The phone shows its prompt once in the app's life;
+/// [PushService.askPermission] also asks once per process.
 /// Called after every SAVE (confirm, manual, barcode, label scan, "log
 /// again"), never after staging a card that still waits for its confirm.
 ///

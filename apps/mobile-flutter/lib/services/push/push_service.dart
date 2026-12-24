@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../http/api_client.dart';
 import 'push_channel.dart';
@@ -11,6 +13,8 @@ import 'push_channel.dart';
 /// keeps flipping between apps from posting on every switch.
 const Duration kCheckInInterval = Duration(minutes: 5);
 
+enum PushPermission { granted, canAsk, blocked }
+
 /// Owns the push device token for the signed-in session.
 ///
 /// Contract:
@@ -19,8 +23,8 @@ const Duration kCheckInInterval = Duration(minutes: 5);
 ///     notifications registers silently, posting the token once it arrives (and
 ///     re-posting an already-cached one straight away, so a second sign-in in
 ///     the same process claims the token without waiting for the OS).
-///   • [askPermission] after the first meal is logged — the one place the
-///     prompt appears (docs/NOTIFICATIONS.md → "Reminders", "Permission").
+///   • [askPermission] and [allowNotifications] show the prompt
+///     (docs/NOTIFICATIONS.md → "Permission").
 ///   • [checkIn] on every return to the foreground: re-posts the token, which
 ///     refreshes the server's "last opened" and the device's time zone.
 ///   • The OS may rotate the token at any time; every `onToken` re-posts.
@@ -30,11 +34,16 @@ const Duration kCheckInInterval = Duration(minutes: 5);
 /// Nothing here is allowed to break auth: every network and channel call is
 /// caught and logged. Push is a nice-to-have; sign-in is not.
 class PushService {
-  PushService(this._api, {PushChannel channel = const PushChannel()})
-    : _channel = channel;
+  PushService(
+    this._api, {
+    PushChannel channel = const PushChannel(),
+    Future<Directory> Function()? directory,
+  }) : _channel = channel,
+       _directory = directory ?? getApplicationSupportDirectory;
 
   final ApiClient _api;
   final PushChannel _channel;
+  final Future<Directory> Function() _directory;
 
   String? _token;
   bool _listening = false;
@@ -102,8 +111,48 @@ class PushService {
     }
   }
 
-  /// Show the notification prompt (first logged meal). A no-op once asked in
-  /// this process, and while signed out.
+  Future<PushPermission?> permission() async {
+    try {
+      final name = await _channel.permission();
+      return PushPermission.values.asNameMap()[name];
+    } catch (error) {
+      debugPrint('[push] permission lookup failed: $error');
+      return null;
+    }
+  }
+
+  Future<bool> takeFirstOpenOffer() async {
+    if (await permission() != PushPermission.canAsk) return false;
+    try {
+      final offered = File('${(await _directory()).path}/push_offered');
+      if (offered.existsSync()) return false;
+      offered.createSync(recursive: true);
+      return true;
+    } catch (error) {
+      debugPrint('[push] first-open offer failed: $error');
+      return false;
+    }
+  }
+
+  Future<bool> allowNotifications() async {
+    try {
+      switch (await permission()) {
+        case PushPermission.canAsk:
+          return await _channel.requestPermission();
+        case PushPermission.blocked:
+          await _channel.openSettings();
+          return false;
+        case PushPermission.granted || null:
+          return true;
+      }
+    } catch (error) {
+      debugPrint('[push] turning notifications on failed: $error');
+      return false;
+    }
+  }
+
+  /// Show the notification prompt. A no-op once asked in this process, and
+  /// while signed out.
   Future<void> askPermission() async {
     if (!_active || _askedPermission) return;
     _askedPermission = true;
@@ -117,10 +166,12 @@ class PushService {
 
   /// The app came back to the foreground: re-post the registration, which is
   /// the server's "opened Kallo" signal and carries the current time zone.
-  /// Spaced by [kCheckInInterval]; nothing to do without a token.
+  /// Spaced by [kCheckInInterval]. Without a token it registers, because
+  /// notifications may have just been allowed in the phone's settings.
   Future<void> checkIn({DateTime? now}) async {
+    if (!_active) return;
     final token = _token;
-    if (!_active || token == null) return;
+    if (token == null) return registerForPush();
     final last = _lastPostedAt;
     final at = now ?? DateTime.now();
     if (last != null && at.difference(last) < kCheckInInterval) return;
@@ -257,3 +308,7 @@ class PushService {
 final pushServiceProvider = Provider<PushService>((ref) {
   return PushService(ref.watch(apiClientProvider));
 });
+
+final pushPermissionProvider = FutureProvider.autoDispose<PushPermission?>(
+  (ref) => ref.watch(pushServiceProvider).permission(),
+);

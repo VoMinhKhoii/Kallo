@@ -49,7 +49,7 @@ export interface ReminderFacts {
    *  only a floor, and a floor cannot say the day is behind, nor be quoted. */
   dayCaloriesKnown: boolean;
   /** Whether that day is closed ("That's everything I ate", or a reminder's
-   *  "That was everything"). */
+   *  "That was all"). */
   dayClosed: boolean;
   /** When the user last logged a meal (its creation, not its meal time). */
   lastMealAt: Date | null;

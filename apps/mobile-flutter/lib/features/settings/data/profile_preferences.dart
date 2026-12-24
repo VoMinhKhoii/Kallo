@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/http/api_client.dart';
+import '../../../services/push/push_service.dart';
 import '../../onboarding/providers/onboarding_providers.dart';
 import '../../privacy/data/auto_share_choice_providers.dart';
 
@@ -22,8 +23,19 @@ Future<bool> setAutoShareToCircle(BuildContext context, bool enabled) =>
     ).read(autoShareChoiceProvider.notifier).record(enabled);
 
 /// Meal reminders on or off (docs/NOTIFICATIONS.md → "Reminders").
-Future<bool> setMealReminders(BuildContext context, bool enabled) =>
-    _put(context, '/api/v1/profile/reminders', 'mealReminders', enabled);
+Future<bool> setMealReminders(BuildContext context, bool enabled) async {
+  final scope = ProviderScope.containerOf(context, listen: false);
+  final stored = await _put(
+    context,
+    '/api/v1/profile/reminders',
+    'mealReminders',
+    enabled,
+  );
+  if (!stored) return false;
+  final allowed = await scope.read(pushServiceProvider).allowNotifications();
+  scope.invalidate(pushPermissionProvider);
+  return allowed;
+}
 
 Future<bool> readAutoShareToCircle(BuildContext context) async {
   final scope = ProviderScope.containerOf(context, listen: false);
