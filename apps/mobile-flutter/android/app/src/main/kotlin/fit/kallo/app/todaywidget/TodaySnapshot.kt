@@ -24,6 +24,7 @@ data class TodaySnapshot(
   val date: String,
   /** "en" or "vi": the language chosen in Kallo, not the phone's. */
   val locale: String,
+  val monthFirst: Boolean,
   val signedIn: Boolean,
   val showRemaining: Boolean,
   val waiting: Boolean,
@@ -106,7 +107,7 @@ data class TodaySnapshot(
   fun shownAt(millis: Long): TodaySnapshot = shownOn(dayKey(millis))
 
   /** Number and date formatting in the language chosen in Kallo. */
-  val format: WidgetFormat get() = WidgetFormat(locale)
+  val format: WidgetFormat get() = WidgetFormat(locale, monthFirst)
 
   val hasTotals: Boolean get() = signedIn && !waiting
 
@@ -132,7 +133,8 @@ data class TodaySnapshot(
     fun unavailable(language: String = Locale.getDefault().language): TodaySnapshot {
       val vietnamese = language.startsWith("vi", ignoreCase = true)
       return TodaySnapshot(
-        v = VERSION, date = "", locale = if (vietnamese) "vi" else "en", signedIn = false,
+        v = VERSION, date = "", locale = if (vietnamese) "vi" else "en", monthFirst = !vietnamese,
+        signedIn = false,
         showRemaining = false, waiting = true, empty = false, target = Macros.zero, eaten = Macros.zero,
         floors = emptyList(), unknown = emptyList(), staleAt = "", meals = emptyList(),
         copy = if (vietnamese) Copy.vietnamese else Copy.english,
@@ -163,6 +165,7 @@ data class TodaySnapshot(
         v = o.getInt("v"),
         date = o.getString("date"),
         locale = o.getString("locale"),
+        monthFirst = !o.has("monthFirst") || o.getBoolean("monthFirst"),
         signedIn = o.getBoolean("signedIn"),
         showRemaining = o.getBoolean("showRemaining"),
         waiting = o.getBoolean("waiting"),

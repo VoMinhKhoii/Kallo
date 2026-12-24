@@ -22,7 +22,7 @@ export function NutritionSkeleton() {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-20 sm:px-6 lg:px-8">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6 lg:px-8">
         <div
           role="status"
           aria-busy="true"

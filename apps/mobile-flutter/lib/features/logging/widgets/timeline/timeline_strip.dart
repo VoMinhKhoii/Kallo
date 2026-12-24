@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -141,8 +140,6 @@ class _TimelineStripState extends State<TimelineStrip> {
 
   @override
   Widget build(BuildContext context) {
-    final locale = context.locale.toString();
-
     return SizedBox(
       height: LoggingSpacing.stripFor(context),
       child: Row(
@@ -165,7 +162,6 @@ class _TimelineStripState extends State<TimelineStrip> {
                   today: widget.today,
                   selectedDate: widget.selectedDate,
                   mealDates: _mealDates,
-                  locale: locale,
                   onSelect: _selectDay,
                 );
               },

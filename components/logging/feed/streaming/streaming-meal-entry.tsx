@@ -1,11 +1,11 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { useLocale } from 'next-intl';
 import { MealEntryItemSkeleton } from '@/components/logging/feed/skeletons/meal-entry-item-skeleton';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
 import { StreamTicker } from '@/components/shared/stream-ticker/stream-ticker';
-import { formatTime } from '@/lib/core/date/format-time';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatTime } from '@/lib/core/regional/regional';
 import type { ChatMessage } from '@/lib/core/types/meal';
 import { loaderIndexForKey } from '@/lib/core/ui/loaders/registry';
 import { deriveStreamTicker } from '@/lib/domain/logging/stream-ticker';
@@ -29,7 +29,7 @@ interface StreamingMealEntryProps {
  * down every time a dish lands.
  */
 export function StreamingMealEntry({ message }: StreamingMealEntryProps) {
-  const locale = useLocale();
+  const regional = useRegional();
   const phase = message.streamingPhase ?? 'waiting';
   const namedItems = message.streamingItems ?? [];
   const completedItems = message.streamingCompletedItems ?? [];
@@ -50,7 +50,7 @@ export function StreamingMealEntry({ message }: StreamingMealEntryProps) {
   const anonymousCount = Math.max(0, DEFAULT_SKELETON_COUNT - totalKnown);
   const showAnonymous = phase !== 'assembling' && phase !== 'done';
 
-  const timeLabel = formatTime(message.timestamp, locale);
+  const timeLabel = formatTime(regional, message.timestamp);
 
   const ticker = deriveStreamTicker({
     isAnalyzing: true,

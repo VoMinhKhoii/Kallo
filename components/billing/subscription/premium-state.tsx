@@ -4,6 +4,8 @@ import { Crown, ExternalLink } from 'lucide-react';
 import type { useTranslations } from 'next-intl';
 import { SECONDARY_BUTTON } from '@/components/settings/chrome/controls';
 import type { useEntitlements } from '@/hooks/billing/use-entitlements';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatDatedDay } from '@/lib/core/regional/regional';
 import { BillingSections } from './billing-sections';
 import { PlanFeatures } from './plan-features';
 import { PlanSummary } from './plan-summary';
@@ -14,29 +16,21 @@ import { UpgradeLink } from './upgrade-link';
 // grant `store` column — `source` is always 'revenuecat' and can't be branched
 // on. Anything not in this map (paddle, ...) is web-managed via management_url.
 
-function formatDate(iso: string | null, locale: string): string | null {
-  if (!iso) return null;
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(new Date(iso));
-}
-
 export function PremiumState({
   data,
-  locale,
   t,
   upgradeHref,
 }: {
   data: NonNullable<ReturnType<typeof useEntitlements>['data']>;
-  locale: string;
   t: ReturnType<typeof useTranslations>;
   // Set only for complimentary Premium: the user has not paid, so the row
   // offers Upgrade the way the Free row does.
   upgradeHref: string | null;
 }) {
-  const renewalDate = formatDate(data.expiresAt, locale);
+  const regional = useRegional();
+  const renewalDate = data.expiresAt
+    ? formatDatedDay(regional, new Date(data.expiresAt))
+    : null;
   const manageUrl = data.hasActiveSubscription ? data.managementUrl : null;
   // A paid, renewable plan gets Claude's outline (Payment, Invoices,
   // Cancellation) under its features, and those rows carry the store link.

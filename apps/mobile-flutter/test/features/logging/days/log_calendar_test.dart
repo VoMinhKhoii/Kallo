@@ -29,9 +29,9 @@ void main() {
   group('weeks', () {
     test('a week starts on its Monday', () {
       // 2026-11-28 is a Saturday.
-      expect(weekOf('2026-11-28'), DateTime(2026, 11, 23));
-      expect(weekOf('2026-11-23'), DateTime(2026, 11, 23));
-      expect(weekOf('2026-11-29'), DateTime(2026, 11, 23));
+      expect(weekOf('2026-11-28', 1), DateTime(2026, 11, 23));
+      expect(weekOf('2026-11-23', 1), DateTime(2026, 11, 23));
+      expect(weekOf('2026-11-29', 1), DateTime(2026, 11, 23));
     });
 
     test('seven days, Monday first, across a month and a year', () {
@@ -44,13 +44,13 @@ void main() {
         '2026-12-05',
         '2026-12-06',
       ]);
-      expect(weekDates(weekOf('2027-01-01')).first, '2026-12-28');
+      expect(weekDates(weekOf('2027-01-01', 1)).first, '2026-12-28');
       expect(shiftWeek(DateTime(2027, 1, 4), -1), DateTime(2026, 12, 28));
     });
 
     test('next is offered only before this week', () {
-      expect(canShowNextWeek(DateTime(2026, 11, 23), '2026-11-28'), isFalse);
-      expect(canShowNextWeek(DateTime(2026, 11, 16), '2026-11-28'), isTrue);
+      expect(canShowNextWeek(DateTime(2026, 11, 23), '2026-11-28', 1), isFalse);
+      expect(canShowNextWeek(DateTime(2026, 11, 16), '2026-11-28', 1), isTrue);
     });
 
     test('previous needs the whole week before to be covered', () {

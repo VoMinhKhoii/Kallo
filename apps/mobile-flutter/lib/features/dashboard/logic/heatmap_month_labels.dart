@@ -1,7 +1,7 @@
 /// Month-strip layout for the adherence heatmap.
 ///
 /// The server emits one header per month with a `startColumn`/`span` in week
-/// columns. Those are *not* safe to position blindly: a Monday-anchored week
+/// columns. Those are *not* safe to position blindly: a week
 /// column straddles the month boundary, so a 1–2 day sliver month shares its
 /// `startColumn` with the next month and the two labels paint on top of each
 /// other. A week column is only ~10–20px wide while a month name is ~22–40px,
@@ -17,6 +17,8 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 
 import '../../../models/profile/dashboard.dart';
+import '../../../shared/regional/regional.dart';
+import '../../../theme/text_metrics.dart';
 
 /// A month header with a resolved, collision-free position.
 class MonthLabelBox {
@@ -43,7 +45,7 @@ List<MonthLabelBox> layoutMonthLabels({
   required double gap,
   required double gridWidth,
   required TextStyle style,
-  required String locale,
+  required Regional regional,
   required TextScaler textScaler,
 }) {
   if (headers.isEmpty || gridWidth <= 0) return const [];
@@ -59,8 +61,9 @@ List<MonthLabelBox> layoutMonthLabels({
     final columns = header.startColumn + header.span - startColumn;
     if (columns < kMinLabelColumns) continue;
 
-    final label = header.label(locale);
-    final textWidth = _measure(label, style, textScaler);
+    final index = header.monthIndex;
+    final label = index == null ? header.month : regional.monthName(index);
+    final textWidth = lineTextWidth(label, style, textScaler);
     final spanWidth = columns * cellSize + (columns - 1) * gap;
     // Too narrow to label: the name would spill more than one column past the
     // month's own columns and read as belonging to its neighbour.
@@ -82,16 +85,4 @@ List<MonthLabelBox> layoutMonthLabels({
   }
 
   return boxes;
-}
-
-double _measure(String text, TextStyle style, TextScaler textScaler) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: TextDirection.ltr,
-    textScaler: textScaler,
-    maxLines: 1,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width;
 }

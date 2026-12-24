@@ -1,0 +1,2 @@
+ALTER TABLE "user_profiles" ADD COLUMN "week_starts_on" smallint;--> statement-breakpoint
+ALTER TABLE "user_profiles" ADD CONSTRAINT "user_profiles_week_starts_on_check" CHECK ("user_profiles"."week_starts_on" IN (0, 1, 6));

@@ -1,7 +1,7 @@
 # 0037. The Nutrition photo transcribes what is printed and marks anything it estimates
 
 Status: Accepted (2026-12-07)
-Code: `lib/ai/pipeline/estimator/nutrition-photo/` (`scanNutritionPhoto`, `normalizeNutritionPhoto`, `rawNutritionPhotoSchema`), `lib/ai/pipeline/estimator/label-ocr/normalization.ts`, `lib/domain/nutrition/ocr/printed-units.ts`, `lib/domain/nutrition/ocr/schema.ts` (`LABEL_ORIGINS`), `lib/domain/nutrition/ocr/image.ts` (`prepareOcrImageForModel`), `lib/api/contracts/nutrition-label.ts` (`allowEstimate`), `scripts/bench/scan-dataset/eval.ts`
+Code: `lib/ai/pipeline/estimator/nutrition-photo/` (`scanNutritionPhoto`, `normalizeNutritionPhoto`, `rawNutritionPhotoSchema`), `lib/ai/pipeline/estimator/label-ocr/normalization.ts`, `lib/domain/nutrition/ocr/printed-units.ts`, `lib/domain/nutrition/ocr/schema.ts` (`LABEL_ORIGINS`), `lib/domain/nutrition/ocr/image.ts` (`prepareOcrImageForModel`), `lib/api/contracts/nutrition-label.ts` (`allowEstimate`)
 
 ## Context
 
@@ -13,7 +13,7 @@ The scan dialog has one photo mode, Nutrition. The owner ruled on 2026-12-06 tha
 
 For the third kind the owner ruled that the app estimates the product's typical values and says so. It never shows them as "From the label".
 
-The eval on 2026-12-07 (`scripts/bench/scan-dataset/eval.ts`) used 244 photos per model in more than 12 languages, plus An's 162 menu cards and 33 can photos. On the first version of this prompt, Sonnet 5.5 read all four core numbers right on 97.0% of the photos with a printed table or card. Opus 5.5 got 95.2% at twice the price and Haiku 5.5 got 87.4%. Sonnet's p95 latency was 4.0 s. Several misses that looked like reading errors were in our own normalizer:
+The eval on 2026-12-07 ("AI evals" on the team's Google Drive) used 244 photos per model in more than 12 languages, plus An's 162 menu cards and 33 can photos. On the first version of this prompt, Sonnet 5.5 read all four core numbers right on 97.0% of the photos with a printed table or card. Opus 5.5 got 95.2% at twice the price and Haiku 5.5 got 87.4%. Sonnet's p95 latency was 4.0 s. Several misses that looked like reading errors were in our own normalizer:
 
 - units in other scripts (ккал, г, ก., 克, غ) were dropped
 - "<0.5" became empty

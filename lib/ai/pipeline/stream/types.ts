@@ -15,6 +15,7 @@ import type { db as appDb } from '@/lib/infra/db/client';
 export interface AnalysisStreamContext {
   /** Aborted when the client hangs up. */
   signal: AbortSignal;
+  screened: Promise<void>;
   db: typeof appDb;
   /** Parent trace row, already inserted so child spans can FK against it. */
   requestId: string;
@@ -55,6 +56,8 @@ export interface AnalysisStreamContext {
     userId: string
   ) => Promise<{ result: PipelineResult; pickNames: string[] }>;
 }
+
+export type AnalysisStreamInput = Omit<AnalysisStreamContext, 'screened'>;
 
 /** One in-flight submission: the request context plus this run's own state. */
 export interface StreamRun {

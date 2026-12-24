@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { useKeptRead } from '@/hooks/recovery/use-kept-read';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { keepReadablePrevious } from '@/lib/core/errors/kept-query-data';
 import { nutritionOverviewQueryOptions } from '@/lib/domain/nutrition/nutrition-client';
 import type {
@@ -15,9 +16,15 @@ export function useNutritionOverview(
   dayScope: NutritionDayScope,
   timezoneOffset: number | null
 ) {
+  const { weekStart } = useRegional();
   const { locked } = usePremiumGuard();
   const query = useQuery({
-    ...nutritionOverviewQueryOptions(range, dayScope, timezoneOffset),
+    ...nutritionOverviewQueryOptions(
+      range,
+      dayScope,
+      timezoneOffset,
+      weekStart
+    ),
     retry: false,
     placeholderData: keepReadablePrevious,
   });

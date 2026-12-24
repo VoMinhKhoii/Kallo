@@ -18,12 +18,13 @@ UserScrollNotification _scroll(
   BuildContext context, {
   required ScrollDirection direction,
   double maxScrollExtent = 2000,
+  double pixels = 0,
   Axis axis = Axis.vertical,
 }) => UserScrollNotification(
   metrics: FixedScrollMetrics(
     minScrollExtent: 0,
     maxScrollExtent: maxScrollExtent,
-    pixels: 0,
+    pixels: pixels,
     viewportDimension: 800,
     axisDirection:
         axis == Axis.vertical ? AxisDirection.down : AxisDirection.right,
@@ -117,6 +118,43 @@ void main() {
         direction: ScrollDirection.reverse,
         maxScrollExtent: 119,
       ),
+    );
+
+    expect(visible(), isTrue);
+  });
+
+  testWidgets('the bar is back once its slot scrolls into view', (
+    tester,
+  ) async {
+    final context = await _context(tester);
+    notifier().applyScroll(
+      _scroll(context, direction: ScrollDirection.reverse),
+    );
+    expect(visible(), isFalse);
+
+    ScrollUpdateNotification at(double pixels) => ScrollUpdateNotification(
+      metrics:
+          _scroll(
+            context,
+            direction: ScrollDirection.reverse,
+            pixels: pixels,
+          ).metrics,
+      context: context,
+      scrollDelta: 1,
+    );
+    notifier().applyScroll(at(1800));
+    expect(visible(), isFalse);
+    notifier().applyScroll(at(1900));
+    expect(visible(), isTrue);
+  });
+
+  testWidgets('a downward nudge at the end of the page keeps the bar', (
+    tester,
+  ) async {
+    final context = await _context(tester);
+
+    notifier().applyScroll(
+      _scroll(context, direction: ScrollDirection.reverse, pixels: 1950),
     );
 
     expect(visible(), isTrue);

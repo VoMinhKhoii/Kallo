@@ -64,7 +64,7 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 **Background.** A single near-white surface — `#fcfcfc` (`--kallo-surface`) — fills the app. Cards sit on it as plain white (`#ffffff`) with hairline borders. No texture, no noise, no gradient meshes, no full-bleed photography. The hero is the one exception: two enormous **blurred radial blobs** (`#E8D5B5/20`, 120px blur, top-right + bottom-left) sit behind the phone mockup as the *only* decorative flourish in the entire product. There is one optional `.noise-bg` utility shipped in `globals.css` — used nowhere in practice. Keep it that way.
 
 **Type system.** Two typefaces, doing very different jobs.
-- **Lora** (serif) — every headline, every number bigger than 18px, every quoted meal string, every "feature" title. Always *normal weight* (`font-weight: 400` or `300`); never bold — except dialog titles (`ResponsiveModal`, `ConfirmDialog`), which are medium 500 by the owner's call (2026-10-14). The signature move is the second clause of a headline rendered in **italic + light + tan** (`#c9a87c`, weight 300, italic) — `Track Vietnamese meals` / *`without the guesswork`*.
+- **Lora** (serif) — every headline, every number bigger than 18px, every quoted meal string, every "feature" title. Always *normal weight* (`font-weight: 400` or `300`); never bold — except dialog titles (`ResponsiveModal`, `ConfirmDialog`), which are medium 500 by the owner's call (2026-10-14), and landing page titles, also medium 500 (owner, 2026-12-23). The signature move is the second clause of a headline rendered in **italic + light + tan** (`#c9a87c`, weight 300, italic) — `Track Vietnamese meals` / *`without the guesswork`*.
 - **Be Vietnam Pro** (sans-serif) — every button, every label, every paragraph below 18px, every uppercase eyebrow, every tabular macro number. Weights used: 400 / 500 / 600 / 700. (It replaced DM Sans as the primary UI sans web-wide — near-identical geometry with full Vietnamese diacritic coverage; DM Sans survives only as a legacy fallback in old mocks.)
 - Numbers are always **tabular** (`font-variant-numeric: tabular-nums`) so totals don't jitter.
 
@@ -285,6 +285,22 @@ The logging timeline writes `P: 38g  C: 72g  F: 14g` — letter, colon, space, v
 `progress-story.tsx` packs `text-[9px]`, `text-[11px]`, `text-xs`, `text-sm`, `font-mono text-xs`, `text-3xl` AND `rounded-xl`, `rounded-[1.25rem]`, `rounded-[1.5rem]`, `rounded-full` into a single component. Pick **one type scale per card** (e.g. 11/13/24 + mono caption) and **one radius family** (e.g. inside 1.5rem outer = 1.25rem inner; nothing else).
 
 ---
+
+## Landing page type (2026-12-23)
+
+Text on the landing page (`app/[locale]/page.tsx`) uses these sizes and no others. The hero headline keeps its own fluid size, 52 to 80px.
+
+| Role | Phone | From `sm` |
+|---|---|---|
+| Section title | 32 | 48, then 60 from `xl` |
+| Card and row title | 22 (`text-h4`) | 28 (`text-h3`) |
+| Body and captions | 16 | 18 (`text-lg`) |
+| Meal sentence in a comparison card | 14 | 18 (`text-lg`) |
+| Buttons, form notes, meal totals | 13 to 16 | 14 to 16 |
+| Labels, footer | 13 to 14 | 13 to 14 |
+| Macros in a meal row, language switch | 11 | 11 to 13 |
+
+Weights are 400, 500 and 600. A section title is never larger than the hero headline at the same width.
 
 ## Dashboard discipline (hardened 2026-07)
 

@@ -733,7 +733,9 @@ over that area. Ink clears AA on both stops (13.2:1 / 11.7:1), so the glyph
 stays on the two-colour system. Today/Nutrition/Circle switch shell
 branches; **Log pushes the feed full-screen** (a root `MaterialPage` — the
 composer owns that screen's bottom edge; a back chevron in the timeline picker
-returns to the previous tab). The bar slides away while the keyboard is up.
+returns to the previous tab). The bar slides away while the keyboard is up
+and while you scroll down. It returns on an upward flick, at the end of the page
+(its slot must never show empty) and on every tab change.
 Settings pushes from the dashboard avatar (`profile_avatar_button.dart`),
 which carries the onboarding pulse-dot; the invite badge moved to the Circle
 tab. This is a sanctioned divergence from the web mobile drawer.
@@ -802,8 +804,13 @@ own border.
 `CN`. A fixed 16px gutter wrapped them into a column of stacked letters.
 Measure the widest label; don't assume.
 
-**`DateFormat.MMMd` is three tokens in Vietnamese** — "6 thg 7". On a dense
-axis use numeric `d/M`: same width in every language.
+**Dates and times come from `context.regional`**
+(`apps/mobile-flutter/lib/shared/regional/regional.dart`, web
+`lib/core/regional/regional.ts`). Pick a named format: `day`, `shortDay`,
+`axisDay`, `datedDay`, `range`, `month`, `time`. English writes the month in
+words, Vietnamese writes `9/12`, and the country sets the order and the clock.
+A mock shows the same: `Wed, Dec 9` in the US, `Wed, 9 Dec` elsewhere,
+`Thứ 4, 9/12` in Vietnamese.
 
 **Server strings are not localized.** The heatmap's month names were built with
 a hardcoded `en-US`, so Vietnamese users read "May / Jun / Jul". Send a number,

@@ -30,6 +30,7 @@ import '../../../logging/widgets/actions/confirm_day_complete.dart';
 import '../../data/dashboard_providers.dart';
 import '../../data/logging_day.dart';
 import 'awaiting_day_meals.dart';
+import '../../../../shared/regional/regional.dart';
 
 const _notice = 'logging.feedArea.partialDayNotice';
 
@@ -113,9 +114,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
       date: cell.date,
     ));
     final day = ref.watch(dayQuery);
-    final title = DateFormat.MMMMEEEEd(
-      locale,
-    ).format(DateTime.parse(cell.date));
+    final title = context.regional.fullDay(DateTime.parse(cell.date));
 
     final meals = day.valueOrNull?.persistedMeals ?? const <PersistedMeal>[];
 

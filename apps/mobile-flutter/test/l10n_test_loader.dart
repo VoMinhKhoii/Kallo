@@ -7,7 +7,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:easy_localization/src/localization.dart';
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Test-only l10n loader that reads the JSON straight from disk.
@@ -59,8 +58,5 @@ void setUpTranslations() {
     const locale = Locale('en');
     final map = await const FsL10nLoader().load('assets/l10n', locale);
     Localization.load(locale, translations: Translations(map));
-    // `DateFormat.MMMd(locale)` throws without this. A widget test gets it
-    // from `MaterialApp`'s localization delegates; a pure one has to ask.
-    await initializeDateFormatting(locale.languageCode, null);
   });
 }

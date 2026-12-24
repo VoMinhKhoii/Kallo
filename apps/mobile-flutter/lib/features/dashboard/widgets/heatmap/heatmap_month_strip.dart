@@ -11,12 +11,12 @@
 /// colliding headers and drops the ones too narrow to label.
 library;
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../models/profile/dashboard.dart';
 import '../../../../theme/text_metrics.dart';
 import '../../logic/heatmap_month_labels.dart';
+import '../../../../shared/regional/regional.dart';
 
 class HeatmapMonthStrip extends StatelessWidget {
   const HeatmapMonthStrip({
@@ -58,7 +58,7 @@ class HeatmapMonthStrip extends StatelessWidget {
             gap: gap,
             gridWidth: gridWidth,
             style: style,
-            locale: context.locale.toString(),
+            regional: context.regional,
             textScaler: MediaQuery.textScalerOf(context),
           ))
             Positioned(

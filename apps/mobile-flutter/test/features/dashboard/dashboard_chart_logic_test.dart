@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/dashboard/logic/heatmap_month_labels.dart';
 import 'package:kallo_mobile/features/dashboard/logic/weight_chart_axis.dart';
 import 'package:kallo_mobile/models/profile/dashboard.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 const _style = TextStyle(fontSize: 10);
 
@@ -47,7 +48,7 @@ void main() {
           gridWidth: 14 * 12 + 13 * 2,
           style: _style,
           textScaler: TextScaler.noScaling,
-          locale: 'en',
+          regional: Regional.resolve('en'),
         );
 
     test('drops a sliver month that shares a column with the next', () {

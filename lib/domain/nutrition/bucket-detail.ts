@@ -1,3 +1,4 @@
+import { formatRange, type Regional } from '@/lib/core/regional/regional';
 import type {
   DaySeriesMetricKey,
   MacroPattern,
@@ -136,41 +137,6 @@ export function scopeCardsToBucket(
   });
 }
 
-/**
- * A day-first date span: "10 – 16 Aug 2026", or "28 Jul – 3 Aug 2026" when it
- * crosses a month. A single day collapses to "13 Aug 2026".
- *
- * Day-first on purpose, and it happens to suit both languages this app ships:
- * Vietnamese writes the day before the month anyway, and the month token comes
- * from the locale ("Aug" / "thg 8"), so nothing is hand-translated. The month
- * and year are stated once when both ends share them. The Dart twin builds the
- * same string (keep in sync).
- */
-export function formatDateSpan(
-  startDate: string,
-  endDate: string,
-  locale: string
-): string {
-  const start = new Date(`${startDate}T00:00:00`);
-  if (Number.isNaN(start.getTime())) return '';
-  const monthOf = (date: Date) =>
-    new Intl.DateTimeFormat(locale, { month: 'short' }).format(date);
-  const full = (date: Date) =>
-    `${date.getDate()} ${monthOf(date)} ${date.getFullYear()}`;
-
-  if (startDate === endDate) return full(start);
-  const end = new Date(`${endDate}T00:00:00`);
-  if (Number.isNaN(end.getTime())) return full(start);
-
-  if (start.getFullYear() !== end.getFullYear()) {
-    return `${full(start)} – ${full(end)}`;
-  }
-  if (start.getMonth() !== end.getMonth()) {
-    return `${start.getDate()} ${monthOf(start)} – ${full(end)}`;
-  }
-  return `${start.getDate()} – ${full(end)}`;
-}
-
 export interface NutritionView {
   macros: MacroPattern[];
   micronutrients: NutrientCardData[];
@@ -198,7 +164,7 @@ export interface NutritionView {
 export function buildNutritionView(
   overview: NutritionOverview,
   selectedIndex: number | null,
-  locale: string
+  regional: Regional
 ): NutritionView {
   const detail =
     selectedIndex === null
@@ -210,10 +176,10 @@ export function buildNutritionView(
       macros: overview.macros,
       micronutrients: overview.micronutrients,
       moreNutrients: overview.moreNutrients,
-      dateSpan: formatDateSpan(
+      dateSpan: formatRange(
+        regional,
         overview.period.startDate,
-        overview.period.endDate,
-        locale
+        overview.period.endDate
       ),
       selectedIndex: null,
     };
@@ -223,7 +189,7 @@ export function buildNutritionView(
     macros: scopeMacrosToBucket(overview.macros, detail),
     micronutrients: scopeCardsToBucket(overview.micronutrients, detail),
     moreNutrients: scopeCardsToBucket(overview.moreNutrients, detail),
-    dateSpan: formatDateSpan(detail.startDate, detail.endDate, locale),
+    dateSpan: formatRange(regional, detail.startDate, detail.endDate),
     selectedIndex,
   };
 }

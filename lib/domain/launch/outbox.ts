@@ -1,6 +1,11 @@
 import 'server-only';
 import { type SQL, sql } from 'drizzle-orm';
-import { isValidTimeZone } from '@/lib/core/date/zoned';
+import { isValidTimeZone, zonedClock, zoneName } from '@/lib/core/date/zoned';
+import {
+  formatClock,
+  formatDatedDay,
+  resolveRegional,
+} from '@/lib/core/regional/regional';
 import { db } from '@/lib/infra/db/client';
 import type { EmailMessage } from '@/lib/infra/email/send';
 import {
@@ -31,14 +36,16 @@ function asLocale(value: string | null | undefined): EmailLocale {
 
 function formatDeadline(
   locale: EmailLocale,
+  country: string | null,
   date: Date | string,
   zone: string | null
 ) {
-  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'long',
-    timeZone: zone && isValidTimeZone(zone) ? zone : 'UTC',
-  }).format(new Date(date));
+  const timeZone = zone && isValidTimeZone(zone) ? zone : 'UTC';
+  const instant = new Date(date);
+  const regional = resolveRegional(locale, country);
+  const clock = zonedClock(instant, timeZone);
+  const time = `${formatClock(regional, clock.minuteOfDay)} ${zoneName(instant, timeZone)}`;
+  return `${formatDatedDay(regional, clock.date)}, ${time}`;
 }
 
 export function timeLeft(
@@ -118,8 +125,7 @@ const welcome: LaunchEmailKind = {
       locale: string | null;
       display_name: string | null;
       lucky_number: number;
-      time_zone: string | null;
-      deadline: Date | string | null;
+      missions_open: boolean;
       trial_days: number | null;
     }>(sql`
       UPDATE public.launch_participants AS p
@@ -135,10 +141,10 @@ const welcome: LaunchEmailKind = {
           LIMIT ${limit}
           FOR UPDATE SKIP LOCKED
         )
-      RETURNING p.user_id, u.email, up.preferred_locale AS locale, pp.display_name, up.time_zone, p.lucky_number,
-        (SELECT max(m.ends_at) FROM public.launch_missions AS m
+      RETURNING p.user_id, u.email, up.preferred_locale AS locale, pp.display_name, p.lucky_number,
+        EXISTS (SELECT 1 FROM public.launch_missions AS m
          WHERE m.user_id = p.user_id AND m.status = 'pending'
-           AND m.ends_at > ${now.toISOString()}::timestamptz) AS deadline,
+           AND m.ends_at > ${now.toISOString()}::timestamptz) AS missions_open,
         (SELECT round(extract(epoch FROM g.expires_at - g.starts_at) / 86400)::int
          FROM public.entitlement_grants AS g
          WHERE g.user_id = p.user_id AND g.environment = 'production'
@@ -152,9 +158,7 @@ const welcome: LaunchEmailKind = {
       to: row.email,
       message: launchWelcomeEmail(asLocale(row.locale), {
         luckyNumber: row.lucky_number,
-        deadline: row.deadline
-          ? formatDeadline(asLocale(row.locale), row.deadline, row.time_zone)
-          : null,
+        missionsOpen: row.missions_open,
         greeting: salutation(row),
         trialDays: row.trial_days,
       }),
@@ -172,6 +176,7 @@ interface MissionRow {
   kind: LaunchMissionKind;
   ends_at: Date | string;
   time_zone: string | null;
+  country: string | null;
   other_ends_at: Date | string | null;
 }
 
@@ -211,7 +216,7 @@ function missionEmail(
             LIMIT ${limit}
             FOR UPDATE SKIP LOCKED
           )
-        RETURNING m.id, u.email, up.preferred_locale AS locale, pp.display_name, m.kind, m.ends_at, up.time_zone,
+        RETURNING m.id, u.email, up.preferred_locale AS locale, pp.display_name, m.kind, m.ends_at, up.time_zone, up.country_of_residence AS country,
           (SELECT o.ends_at FROM public.launch_missions AS o
            WHERE o.user_id = m.user_id AND o.kind <> m.kind AND o.status = 'pending'
              AND o.ends_at > ${now.toISOString()}::timestamptz) AS other_ends_at
@@ -239,7 +244,7 @@ const missionComplete = missionEmail(
     missionCompleteEmail(locale, row.kind, {
       greeting: greetingText,
       circleDeadline: row.other_ends_at
-        ? formatDeadline(locale, row.other_ends_at, row.time_zone)
+        ? formatDeadline(locale, row.country, row.other_ends_at, row.time_zone)
         : null,
     })
 );
@@ -256,7 +261,7 @@ const missionReminder = missionEmail(
   (locale, row, greetingText, now) =>
     missionReminderEmail(locale, row.kind, {
       greeting: greetingText,
-      deadline: formatDeadline(locale, row.ends_at, row.time_zone),
+      deadline: formatDeadline(locale, row.country, row.ends_at, row.time_zone),
       timeLeft: timeLeft(locale, row.ends_at, now),
     })
 );

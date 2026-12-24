@@ -121,6 +121,45 @@ it.each([
   expect(answer?.answer.split('.')[0]).toContain(`${per100g} calo`);
 });
 
+it('counts one teaspoon of oil for the whole pan of three eggs', () => {
+  const page = FOOD_PAGES['trung-chien'];
+  const pair = page.capture.variants.find(({ key }) => key === 'khong-dau');
+  const oil = page.capture.variants
+    .find(({ key }) => key === 'mot-qua')
+    ?.ingredients.find(({ name }) => name === 'Dầu ăn');
+  assert.isDefined(pair);
+  assert.isDefined(oil);
+  const answer = page.answers?.find(
+    ({ question }) => question === '3 quả trứng chiên bao nhiêu calo?'
+  )?.answer;
+  const three = Math.round((mealKcal(pair) * 3) / 2);
+  expect(answer).toContain(`${three} calo`);
+  expect(answer).toContain(`${three + oil.kcal} calo`);
+  expect(answer).toContain(`${mealKcal(pair) * 2} calo`);
+});
+
+it('keeps the yogurt, berries and honey when halving the parfait granola', () => {
+  const page = FOOD_PAGES['greek-yogurt-parfait'];
+  const cup = page.capture.variants.find(({ key }) => key === 'coffee-shop');
+  assert.isDefined(cup);
+  const granola = cup.ingredients.find(({ name }) => name === 'Granola');
+  assert.isDefined(granola);
+  const grams = cup.ingredients.reduce((sum, item) => sum + item.grams, 0);
+  const { protein, carbs, fat } = cup.dishes[0];
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('nutrition facts')
+  )?.answer;
+  expect(answer).toContain(`${grams} g coffee shop parfait`);
+  expect(answer).toContain(`${mealKcal(cup)} kcal`);
+  expect(answer).toContain(
+    `${protein} g of protein, ${carbs} g of carbs and ${fat} g of fat`
+  );
+  expect(answer).toContain(`${granola.grams / 2} g`);
+  expect(answer).toContain(
+    `${Math.round(mealKcal(cup) - granola.kcal / 2)} kcal`
+  );
+});
+
 it('splits the restaurant mac and cheese evenly between two people', () => {
   const page = FOOD_PAGES['mac-and-cheese'];
   const bowl = page.capture.variants.find(({ key }) => key === 'restaurant');
@@ -368,13 +407,11 @@ describe('the English pages stay as published', () => {
     );
     expect(en.hub.heading).toBe('Calories in everyday meals');
     expect(en.formatDate(new Date('2026-11-01T06:22:00.877Z'))).toBe(
-      'November 1, 2026'
+      'Nov 1, 2026'
     );
-    expect(en.loggedOn('November 1, 2026')).toBe(
-      'Logged in Kallo on November 1, 2026'
-    );
-    expect(en.sourcesBody('November 1, 2026', 'USDA FoodData Central')).toBe(
-      'Each meal above was typed into Kallo once, on November 1, 2026. Kallo split it into ingredients, estimated the grams, and took calories and macros from USDA FoodData Central.'
+    expect(en.loggedOn('Nov 1, 2026')).toBe('Logged in Kallo on Nov 1, 2026');
+    expect(en.sourcesBody('Nov 1, 2026', 'USDA FoodData Central')).toBe(
+      'Each meal above was typed into Kallo once, on Nov 1, 2026. Kallo split it into ingredients, estimated the grams, and took calories and macros from USDA FoodData Central.'
     );
     expect(`${en.browse.before}${en.browse.link(50)}${en.browse.after}`).toBe(
       'Or browse all 50 meals.'

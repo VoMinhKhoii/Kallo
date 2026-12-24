@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import {
   Bar,
   BarChart,
@@ -15,7 +15,8 @@ import {
   COMPOSITION_KEYS,
   type CompositionKey,
 } from '@/components/shared/nutrition/composition';
-import { formatDateSpan } from '@/lib/domain/nutrition/bucket-detail';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatRange } from '@/lib/core/regional/regional';
 import type { DaySeriesBucketUnit } from '@/lib/domain/nutrition/types';
 import {
   buildBucketTickLabels,
@@ -37,7 +38,8 @@ interface MacroTrendChartProps {
 interface AxisTickProps {
   x?: number;
   y?: number;
-  index?: number;
+  className?: string;
+  payload?: { value: number };
 }
 
 /** Rounded top on the topmost band only. */
@@ -60,19 +62,24 @@ export function MacroTrendChart({
   onSelect,
 }: MacroTrendChartProps) {
   const t = useTranslations('nutrition');
-  const locale = useLocale();
+  const regional = useRegional();
 
   const { topY, ticks } = buildMacroTrendAxis(maxY);
-  const tickLabels = buildBucketTickLabels(points, unit, locale);
+  const tickLabels = buildBucketTickLabels(points, unit, regional);
   // Fewer, fatter columns for the 7-day view; slimmer ones for the busier
   // weekly axes (5 buckets at 30d, 13 at 90d) so they don't crowd.
   const barSize = points.length <= 7 ? 18 : 10;
 
-  const renderTick = ({ x, y, index }: AxisTickProps) => {
-    const i = index ?? 0;
+  const labelledColumns = points
+    .map((point) => point.index)
+    .filter((index) => tickLabels[index]);
+
+  const renderTick = ({ x, y, className, payload }: AxisTickProps) => {
+    const i = payload?.value ?? 0;
     const emphasised = i === todayIndex || i === selectedIndex;
     return (
       <text
+        className={className}
         x={x}
         y={y}
         dy={10}
@@ -121,7 +128,10 @@ export function MacroTrendChart({
 
           <XAxis
             dataKey="index"
-            interval={0}
+            ticks={labelledColumns}
+            interval="preserveEnd"
+            minTickGap={6}
+            tickFormatter={(index: number) => tickLabels[index] ?? ''}
             tickLine={false}
             axisLine={false}
             tick={renderTick}
@@ -167,7 +177,7 @@ export function MacroTrendChart({
               aria-pressed={point.index === selectedIndex}
               onClick={() => onSelect(point.index)}
             >
-              {formatDateSpan(point.startDate, point.endDate, locale)}
+              {formatRange(regional, point.startDate, point.endDate)}
             </button>
           </li>
         ))}

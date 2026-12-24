@@ -16,6 +16,7 @@ import 'package:kallo_mobile/features/logging/data/handoff_slots.dart';
 import 'package:kallo_mobile/models/profile/heatmap.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/adjacent_retry.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 import '../../../l10n_test_loader.dart';
 
@@ -236,9 +237,9 @@ void main() {
     // Each meal sits under a rule carrying its time.
     expect(
       find.text(
-        DateFormat.jm(
+        Regional.resolve(
           'en',
-        ).format(DateTime.parse('2026-10-20T01:00:00Z').toLocal()),
+        ).time(DateTime.parse('2026-10-20T01:00:00Z').toLocal()),
       ),
       findsOneWidget,
     );
