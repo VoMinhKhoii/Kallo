@@ -37,9 +37,9 @@ export const EMAIL_PROVIDERS: Record<EmailProviderId, EmailProvider> = {
 };
 
 export const DEFAULT_PROVIDER_ORDER: EmailProviderId[] = [
+  'ses',
   'cloudflare',
   'resend',
-  'ses',
 ];
 
 function isProviderId(value: string): value is EmailProviderId {
