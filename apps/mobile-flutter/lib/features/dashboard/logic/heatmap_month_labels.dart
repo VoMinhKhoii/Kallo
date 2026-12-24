@@ -1,7 +1,7 @@
 /// Month-strip layout for the adherence heatmap.
 ///
 /// The server emits one header per month with a `startColumn`/`span` in week
-/// columns. Those are *not* safe to position blindly: a Monday-anchored week
+/// columns. Those are *not* safe to position blindly: a week
 /// column straddles the month boundary, so a 1–2 day sliver month shares its
 /// `startColumn` with the next month and the two labels paint on top of each
 /// other. A week column is only ~10–20px wide while a month name is ~22–40px,

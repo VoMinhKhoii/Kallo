@@ -8,7 +8,7 @@ import '../../logic/timeline_utils.dart';
 import 'log_calendar_day.dart';
 import '../../../../shared/regional/regional.dart';
 
-/// One week of calorie rings, Monday first, each under its weekday's name.
+/// One week of calorie rings, in order, each under its weekday's name.
 class LogWeekRings extends StatelessWidget {
   const LogWeekRings({
     super.key,
@@ -20,7 +20,7 @@ class LogWeekRings extends StatelessWidget {
     required this.onSelectDate,
   });
 
-  /// The week's seven days, Monday first.
+  /// The week's seven days, in order.
   final List<String> dates;
   final String today;
   final String selectedDate;

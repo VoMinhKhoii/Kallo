@@ -43,6 +43,17 @@ class _RegionPageState extends State<RegionPage> {
             onChanged: page.session.changed,
           ),
           const SizedBox(height: KalloSpacing.sp6),
+          GroupLabel(tr('settings.weekStart.label')),
+          const SizedBox(height: KalloSpacing.sp3),
+          WeekStartPicker(
+            country: answers.countryOfResidence,
+            chosen: answers.weekStartsOn,
+            onChanged: (day) {
+              answers.weekStartsOn = day;
+              page.session.changed();
+            },
+          ),
+          const SizedBox(height: KalloSpacing.sp6),
           GroupLabel(tr('onboarding.origin.stepTitle')),
           const SizedBox(height: KalloSpacing.sp3),
           StepOrigin(
@@ -50,10 +61,6 @@ class _RegionPageState extends State<RegionPage> {
             deviceCountry: page.session.device.deviceCountry,
             onChanged: page.session.changed,
           ),
-          const SizedBox(height: KalloSpacing.sp6),
-          GroupLabel(tr('settings.weekStart.label')),
-          const SizedBox(height: KalloSpacing.sp3),
-          WeekStartPicker(answers: answers, onChanged: page.session.changed),
         ],
       );
     },

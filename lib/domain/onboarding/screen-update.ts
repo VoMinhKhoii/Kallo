@@ -1,3 +1,4 @@
+import { weekStartOverride } from '@/lib/core/regional/regional';
 import { ONBOARDING_TOTAL_STEPS } from '@/lib/domain/onboarding/constants';
 import { hasSavedOnboardingProfileData } from '@/lib/domain/onboarding/progress';
 import { floorSubmittedTarget } from '@/lib/domain/onboarding/tdee';
@@ -35,12 +36,14 @@ export function buildScreenUpdate(
   };
 
   if (step === 1) {
-    copy(
-      'countryOfOrigin',
-      'countryOfResidence',
-      'preferredLocale',
-      'weekStartsOn'
-    );
+    copy('countryOfOrigin', 'countryOfResidence', 'preferredLocale');
+    if (has('weekStartsOn')) {
+      const { countryOfResidence } = { ...existing, ...data };
+      updateObj.weekStartsOn = weekStartOverride(
+        countryOfResidence as string | null,
+        data.weekStartsOn as number | null
+      );
+    }
   } else if (step === 2) {
     copy(
       'weightKg',

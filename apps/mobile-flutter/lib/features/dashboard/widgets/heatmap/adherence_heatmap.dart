@@ -33,9 +33,8 @@ import 'heatmap_month_strip.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../shared/regional/regional.dart';
 
-/// Monday-first narrow weekday initials for [locale] (en → M T W T F S S; vi →
-/// the localized initials). Anchored on a known Monday so DST/locale offsets
-/// can't shift the order.
+/// Narrow weekday initials from the person's first day of the week. 7 January
+/// 2024 is a Sunday.
 List<String> _weekdayInitials(Regional regional) => [
   for (var i = 0; i < 7; i++)
     regional.weekdayInitial(DateTime(2024, 1, 7 + regional.weekStart + i)),

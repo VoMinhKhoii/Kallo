@@ -17,7 +17,7 @@ import 'log_week_rings.dart';
 import '../../../../shared/regional/regional.dart';
 
 /// The far pane of a two-pane Log: the back chevron and one week of calorie
-/// rings, then that week's seven days as rows, Monday first. Tapping a day in
+/// rings, then that week's seven days as rows, in order. Tapping a day in
 /// either selects it, and the feed beside it shows that day. The chevrons
 /// page a week at a time, as far back as the 90-day heatmap covers.
 ///

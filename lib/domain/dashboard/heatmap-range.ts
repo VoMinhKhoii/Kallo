@@ -69,8 +69,8 @@ export function heatmapRangeDays(range: HeatmapRange): number | null {
 export function heatmapWeekCount(range: HeatmapRange): number {
   const days = heatmapRangeDays(range);
   if (days === null) return 53;
-  // 90 days rarely starts on a Monday, so it usually spills into a 14th
-  // column; a fitted span starts on one and fills its weeks exactly.
+  // 90 days rarely starts on the first day of a week, so it usually spills
+  // into a 14th column; a fitted span starts on one and fills its weeks exactly.
   if (range === '90d') return RANGE_90_WEEKS;
   return Math.ceil(days / 7);
 }

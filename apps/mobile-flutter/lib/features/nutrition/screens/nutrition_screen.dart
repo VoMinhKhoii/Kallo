@@ -61,6 +61,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   /// that bucket — the calorie hero, the gram legend and the nutrient grid —
   /// rather than opening a second panel repeating them.
   int? _selectedIndex;
+  int? _weekStart;
 
   /// The page's ONE vertical step — header to card, card to header. 12 is
   /// the app-wide rhythm; the 17/600 section headers carry the boundaries
@@ -69,6 +70,14 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
 
   /// The page's horizontal margin.
   static const double _side = KalloSpacing.sp3;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final weekStart = context.regional.weekStart;
+    if (_weekStart != weekStart) _selectedIndex = null;
+    _weekStart = weekStart;
+  }
 
   void _clearSelection() {
     if (_selectedIndex != null) setState(() => _selectedIndex = null);

@@ -3,25 +3,23 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/regional/regional.dart';
 import '../../../../shared/widgets/form/segmented/segmented_strip.dart';
-import '../../../onboarding/logic/onboarding_answers.dart';
 
 class WeekStartPicker extends StatelessWidget {
   const WeekStartPicker({
     super.key,
-    required this.answers,
+    required this.country,
+    required this.chosen,
     required this.onChanged,
   });
 
-  final OnboardingAnswers answers;
-  final VoidCallback onChanged;
+  final String? country;
+  final int? chosen;
+  final ValueChanged<int?> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final byCountry =
-        Regional.resolve(
-          context.locale.languageCode,
-          answers.countryOfResidence,
-        ).weekStart;
+        Regional.resolve(context.locale.languageCode, country).weekStart;
     return SegmentedStrip(
       options: [
         for (final day in kWeekStarts)
@@ -30,11 +28,10 @@ class WeekStartPicker extends StatelessWidget {
             label: tr('settings.weekStart.day$day'),
           ),
       ],
-      activeIndex: kWeekStarts.indexOf(answers.weekStartsOn ?? byCountry),
+      activeIndex: kWeekStarts.indexOf(chosen ?? byCountry),
       onChange: (value) {
         final day = int.parse(value);
-        answers.weekStartsOn = day == byCountry ? null : day;
-        onChanged();
+        onChanged(day == byCountry ? null : day);
       },
     );
   }

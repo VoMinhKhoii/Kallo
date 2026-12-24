@@ -8,7 +8,7 @@ const MIN_LABEL_COLUMNS = 2;
 /**
  * Resolve the server's month headers into non-overlapping grid placements.
  *
- * The headers are *not* safe to place blindly: a Monday-anchored week column
+ * The headers are *not* safe to place blindly: a week column
  * straddles the month boundary, so a 1–2 day sliver month shares its
  * `startColumn` with the next month — both land in the same grid cell and
  * paint on top of each other (the "Apr"/"May" overlap). Walking them in

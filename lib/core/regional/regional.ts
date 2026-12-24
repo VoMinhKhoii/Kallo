@@ -47,6 +47,15 @@ export function resolveRegional(
   };
 }
 
+export function weekStartOverride(
+  country: string | null | undefined,
+  weekStartsOn: number | null | undefined
+): WeekStart | null {
+  const chosen = toWeekStart(weekStartsOn);
+  if (chosen === undefined) return null;
+  return chosen === resolveRegional('en', country).weekStart ? null : chosen;
+}
+
 export {
   formatAxisDay,
   formatClock,

@@ -5,7 +5,11 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { CustomSelect } from '@/components/settings/chrome/custom-select';
 import { SettingsRow } from '@/components/settings/chrome/group';
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
-import { resolveRegional, WEEK_STARTS } from '@/lib/core/regional/regional';
+import {
+  resolveRegional,
+  WEEK_STARTS,
+  weekStartOverride,
+} from '@/lib/core/regional/regional';
 import type { ProfileFormValues } from '@/lib/domain/settings/profile-form';
 import { CountrySelect } from './country-select';
 
@@ -72,9 +76,7 @@ export function RegionalRows() {
                   <CustomSelect
                     value={String(field.value ?? countryStart)}
                     onChange={(day) =>
-                      field.onChange(
-                        Number(day) === countryStart ? null : Number(day)
-                      )
+                      field.onChange(weekStartOverride(country, Number(day)))
                     }
                     options={WEEK_STARTS.map((day) => ({
                       value: String(day),

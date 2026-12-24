@@ -19,7 +19,7 @@ class LogWeekHeader extends StatelessWidget {
     required this.onNext,
   });
 
-  /// The Monday of the week on show.
+  /// The first day of the week on show.
   final DateTime week;
 
   /// Null where the shell's capsule stands beside the page: the month then

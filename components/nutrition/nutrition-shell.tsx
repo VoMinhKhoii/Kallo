@@ -35,6 +35,11 @@ export function NutritionShell() {
   const [dayScope, setDayScope] = useState<NutritionDayScope>('complete');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const clearSelection = useCallback(() => setSelectedIndex(null), []);
+  const [weekStart, setWeekStart] = useState(regional.weekStart);
+  if (weekStart !== regional.weekStart) {
+    setWeekStart(regional.weekStart);
+    setSelectedIndex(null);
+  }
   const today = useMemo(() => localIsoDate(), []);
   const initialRange = resolveInitialRange();
   const selectedRange = range === 'auto' ? initialRange : range;

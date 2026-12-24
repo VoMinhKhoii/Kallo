@@ -44,6 +44,16 @@ describe('buildScreenUpdate', () => {
     ).toEqual({ onboardingStep: 2 });
   });
 
+  it('stores no week start that the country already gives', () => {
+    const save = (existing: object, data: object) =>
+      buildScreenUpdate({ ...existing }, 1, { ...data }, { advance: false })
+        .weekStartsOn;
+    const moved = { countryOfResidence: 'United Kingdom', weekStartsOn: 1 };
+    expect(save({ countryOfResidence: 'US' }, moved)).toBeNull();
+    expect(save({ countryOfResidence: 'US' }, { weekStartsOn: 1 })).toBe(1);
+    expect(save({ countryOfResidence: 'US' }, { weekStartsOn: 0 })).toBeNull();
+  });
+
   it('an empty Settings edit writes nothing', () => {
     expect(
       buildScreenUpdate({ onboardingStep: 1 }, 2, {}, { advance: false })

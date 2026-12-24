@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ import 'package:kallo_mobile/models/nutrition/nutrition_enums.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/states/nutrition_skeleton.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 import 'package:kallo_mobile/shared/widgets/surface/kallo_button.dart';
 import 'package:kallo_mobile/shared/widgets/toast/top_toast_pill.dart';
 import 'package:kallo_mobile/theme/calm_tokens.dart';
@@ -35,7 +37,10 @@ class _Api extends ApiClient {
   }
 }
 
-Map<String, dynamic> _overview(int loggedDays) => {
+Map<String, dynamic> _overview(
+  int loggedDays, {
+  List<Object> series = const [],
+}) => {
   'requestedRange': '7d',
   'resolvedRange': '7d',
   'bucketTimezone': 'UTC',
@@ -61,14 +66,15 @@ Map<String, dynamic> _overview(int loggedDays) => {
   'steady': [],
   'moreNutrients': [],
   'educationCards': [],
-  'daySeries': {'unit': 'day', 'series': []},
+  'daySeries': {'unit': 'day', 'series': series},
 };
 
 Future<ProviderContainer> _pump(
   WidgetTester tester,
   _Api api,
-  String userId,
-) async {
+  String userId, {
+  ValueListenable<int>? weekStart,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(390, 844);
   addTearDown(tester.view.reset);
@@ -105,7 +111,19 @@ Future<ProviderContainer> _pump(
                 localizationsDelegates: context.localizationDelegates,
                 supportedLocales: context.supportedLocales,
                 locale: context.locale,
-                home: const NutritionScreen(),
+                home:
+                    weekStart == null
+                        ? const NutritionScreen()
+                        : ValueListenableBuilder(
+                          valueListenable: weekStart,
+                          builder:
+                              (_, day, child) => RegionalScope(
+                                country: null,
+                                weekStartsOn: day,
+                                child: child!,
+                              ),
+                          child: const NutritionScreen(),
+                        ),
               ),
             ),
       ),
@@ -164,6 +182,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DaySummary), findsOneWidget);
     expect(find.byType(TopToastPill), findsNothing);
+  });
+
+  testWidgets('a new first day of the week drops the picked day', (
+    tester,
+  ) async {
+    final api =
+        _Api()
+          ..overview =
+              () async => _overview(
+                1,
+                series: [
+                  {
+                    'metric': 'calories',
+                    'labelKey': 'calories',
+                    'unit': 'kcal',
+                    'buckets': [
+                      {
+                        'startDate': '2026-08-03',
+                        'endDate': '2026-08-03',
+                        'value': 1500,
+                      },
+                    ],
+                  },
+                ],
+              );
+    final weekStart = ValueNotifier(1);
+    addTearDown(weekStart.dispose);
+    await _pump(tester, api, 'screen-week-start', weekStart: weekStart);
+    DaySummary summary() => tester.widget(find.byType(DaySummary));
+
+    summary().onSelect(0);
+    await tester.pumpAndSettle();
+    expect(summary().selectedIndex, 0);
+
+    weekStart.value = 0;
+    await tester.pumpAndSettle();
+    expect(summary().selectedIndex, isNull);
   });
 
   testWidgets('a hard failure keeps the sloth on the canvas, with no summary '
