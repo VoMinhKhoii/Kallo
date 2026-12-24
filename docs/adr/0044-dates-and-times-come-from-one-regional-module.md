@@ -15,7 +15,7 @@ The platform formatters cannot settle this. `en-VN` is not a locale that `Intl` 
 - English never shows a date as numbers only.
 - Each platform has one module with one set of named formats: full day, day, short day, axis day, dated day, month, month name, month span, range, weekday, weekday initial and time. Both write their own words, so a browser or an OS update cannot change them.
 - A date outside this year carries its year. An axis day never does, and a dated day always does; the subscription row uses the dated day.
-- The country table comes from Unicode CLDR through `generate-regions.mjs`, which writes it for both platforms. Nobody edits it by hand.
+- The country table comes from Unicode CLDR through `generate-regions.mjs`, which writes it for both platforms. Nobody edits it by hand. A profile holds the country's English name or, on older accounts, its two-letter code; both resolve.
 - Both platforms run the same cases, `lib/core/regional/__tests__/cases.json`.
 - Public pages have no reader to ask, so they use the language alone.
 - The phone keeps the last country in a file, because the profile arrives after the first frame and every launch would otherwise start in US order and then switch. Signing out deletes it.

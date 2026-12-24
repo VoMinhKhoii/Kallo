@@ -1512,6 +1512,62 @@
       "country": "United States",
       "args": ["2026-12-09T12:00:00"],
       "expected": "12:00 CH"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "US",
+      "args": ["2026-12-09"],
+      "expected": "Wed, Dec 9"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "US",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "8:05 PM"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "GB",
+      "args": ["2026-12-09"],
+      "expected": "Wed, 9 Dec"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "GB",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "20:05"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "VN",
+      "args": ["2026-12-09"],
+      "expected": "Wed, 9 Dec"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "VN",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "20:05"
+    },
+    {
+      "format": "day",
+      "language": "vi",
+      "country": "VN",
+      "args": ["2026-12-09"],
+      "expected": "Thứ 4, 9/12"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": "VN",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "20:05"
     }
   ]
 }

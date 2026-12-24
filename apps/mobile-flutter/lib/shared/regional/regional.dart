@@ -15,7 +15,8 @@ class Regional {
     final isVietnamese = language.startsWith('vi');
     final region =
         kRegions[country] ??
-        (monthFirst: !isVietnamese, clock12: !isVietnamese);
+        kRegions.values.where((r) => r.code == country).firstOrNull ??
+        (code: '', monthFirst: !isVietnamese, clock12: !isVietnamese);
     return Regional(
       language: isVietnamese ? 'vi' : 'en',
       monthFirst: !isVietnamese && region.monthFirst,

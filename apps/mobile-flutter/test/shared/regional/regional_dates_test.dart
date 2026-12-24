@@ -47,7 +47,11 @@ void main() {
     final web = _repoJson('regions.json') as Map<String, dynamic>;
     expect({
       for (final MapEntry(:key, :value) in kRegions.entries)
-        key: {'monthFirst': value.monthFirst, 'clock12': value.clock12},
+        key: {
+          'code': value.code,
+          'monthFirst': value.monthFirst,
+          'clock12': value.clock12,
+        },
     }, web);
     expect(kRegions.keys.toSet(), {for (final c in kCountries) c.value});
   });

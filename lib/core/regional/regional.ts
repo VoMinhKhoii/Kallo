@@ -14,14 +14,19 @@ const NO_COUNTRY: Record<Locale, Region> = {
   vi: { monthFirst: false, clock12: false },
 };
 
-const REGIONS: Record<string, Region | undefined> = regions;
+const REGIONS = new Map<string, Region>(
+  Object.entries(regions).flatMap(([name, region]) => [
+    [name, region],
+    [region.code, region],
+  ])
+);
 
 export function resolveRegional(
   language: string,
   country?: string | null
 ): Regional {
   const locale: Locale = language.startsWith('vi') ? 'vi' : 'en';
-  const region = (country && REGIONS[country]) || NO_COUNTRY[locale];
+  const region = (country && REGIONS.get(country)) || NO_COUNTRY[locale];
   return {
     language: locale,
     monthFirst: locale === 'en' && region.monthFirst,

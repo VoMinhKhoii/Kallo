@@ -47,6 +47,7 @@ const regions = Object.fromEntries(
     countries.map(async ([, name, code]) => [
       name,
       {
+        code,
         monthFirst: await writesMonthFirst(code),
         clock12: (clocks[code] ?? clocks['001'])._preferred.startsWith('h'),
       },
@@ -61,11 +62,15 @@ await writeFile(
 
 const rows = Object.entries(regions).map(
   ([name, region]) =>
-    `  '${name}': (monthFirst: ${region.monthFirst}, clock12: ${region.clock12}),`
+    `  '${name}': (
+    code: '${region.code}',
+    monthFirst: ${region.monthFirst},
+    clock12: ${region.clock12},
+  ),`
 );
 await writeFile(
   path.join(ROOT, DART_TABLE),
-  `typedef Region = ({bool monthFirst, bool clock12});
+  `typedef Region = ({String code, bool monthFirst, bool clock12});
 
 const Map<String, Region> kRegions = {
 ${rows.join('\n')}
