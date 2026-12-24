@@ -52,12 +52,13 @@ class LogDayRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = localeOf(context);
+    final day = dateStringToDate(date);
     final label =
         date == today
             ? tr('logging.timelineSidebar.todayLabel')
             : date == addDays(today, -1)
             ? tr('logging.timelineSidebar.yesterdayLabel')
-            : context.regional.day(dateStringToDate(date));
+            : '${context.regional.weekday(day)} ${day.day}';
     final t = isFuture ? null : totals;
     final kcal = isFuture ? null : (t != null ? t.kcal : fallbackKcal);
     final nothing = t != null && t.empty;
