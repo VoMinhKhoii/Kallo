@@ -143,7 +143,7 @@ function settle(outcome: Attempt, subject: string): SendEmailResult {
 
 /**
  * Send one transactional email through the providers in `providers.ts`, in
- * `EMAIL_PROVIDER_ORDER` (default Cloudflare, Resend, SES), moving to the next
+ * `EMAIL_PROVIDER_ORDER` (default SES, Cloudflare, Resend), moving to the next
  * when one is throttled, over its quota or unreachable. An edited template
  * from the admin console replaces the built-in one (`template-overrides.ts`).
  *
