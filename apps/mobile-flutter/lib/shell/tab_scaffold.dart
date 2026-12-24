@@ -27,10 +27,10 @@ import 'window/window_layout.dart';
 ///
 /// The shell also owns the hide-on-scroll rule for the bar: reading DOWN a
 /// long branch slides the pill away, the first upward flick (including the
-/// pull-to-refresh overscroll) brings it back. The rule itself lives in
-/// [NavVisibility]; the listener only forwards to it, and the bar keeps its
-/// laid-out height either way, because that height IS the bottom inset every
-/// branch scrolls against.
+/// pull-to-refresh overscroll) or the end of the page brings it back. The
+/// rule itself lives in [NavVisibility]; the listener only forwards to it, and
+/// the bar keeps its laid-out height either way, because that height IS the
+/// bottom inset every branch scrolls against.
 class TabScaffold extends ConsumerWidget {
   const TabScaffold({required this.navigationShell, super.key});
 
@@ -61,7 +61,7 @@ class TabScaffold extends ConsumerWidget {
                           detailOverShell.value && !layout.twoPane),
                   child: child,
                 ),
-            child: NotificationListener<UserScrollNotification>(
+            child: NotificationListener<ScrollNotification>(
               onNotification:
                   (n) =>
                       layout.hasControlColumn

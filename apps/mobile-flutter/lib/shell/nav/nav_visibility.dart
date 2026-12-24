@@ -24,6 +24,8 @@ class NavVisibility extends Notifier<bool> {
   /// up through to get it returned.
   static const double _minScrollToHide = 120;
 
+  static const double _slotReach = 120;
+
   @override
   bool build() => true;
 
@@ -34,10 +36,19 @@ class NavVisibility extends Notifier<bool> {
 
   /// Apply one scroll notification to the bar. Always returns false: this is a
   /// `NotificationListener` callback and the notification must keep bubbling.
-  bool applyScroll(UserScrollNotification n) {
+  bool applyScroll(ScrollNotification n) {
     // Depth 0 only — an inner horizontal strip or a sheet's own list is not
     // the branch scrolling.
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+
+    if (n is! UserScrollNotification && n is! ScrollUpdateNotification) {
+      return false;
+    }
+    if (n.metrics.extentAfter < _slotReach) {
+      reveal();
+      return false;
+    }
+    if (n is! UserScrollNotification) return false;
 
     final bool? hide = switch (n.direction) {
       _ when n.metrics.maxScrollExtent < _minScrollToHide => false,

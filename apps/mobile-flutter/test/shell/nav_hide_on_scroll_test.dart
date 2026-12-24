@@ -139,6 +139,29 @@ void main() {
     expect(pill(tester).top, lessThan(screen));
   });
 
+  testWidgets('reaching the end of a long page brings the bar back', (
+    tester,
+  ) async {
+    await pump(tester);
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+    final long = find.byKey(const ValueKey('long'));
+
+    await tester.drag(long, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThanOrEqualTo(screen));
+
+    await tester.drag(long, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    final position =
+        tester
+            .state<ScrollableState>(
+              find.descendant(of: long, matching: find.byType(Scrollable)),
+            )
+            .position;
+    expect(position.extentAfter, 0);
+    expect(pill(tester).bottom, lessThanOrEqualTo(screen));
+  });
+
   testWidgets('a page barely taller than the viewport never hides the bar', (
     tester,
   ) async {
