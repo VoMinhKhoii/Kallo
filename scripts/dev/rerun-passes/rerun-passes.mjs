@@ -91,7 +91,7 @@ function gh(args) {
 }
 
 function runsThatPassedOnRerun(now) {
-  return Array.from({ length: WINDOW_DAYS + 1 }, (_, daysAgo) =>
+  return Array.from({ length: WINDOW_DAYS }, (_, daysAgo) =>
     new Date(now - daysAgo * DAY_MS).toISOString().slice(0, 10)
   ).flatMap((day) =>
     gh([
