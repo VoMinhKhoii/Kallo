@@ -7,7 +7,7 @@ const mockGenerateContentStream = vi.fn();
 const mockEmbedContent = vi.fn();
 
 vi.mock('@google/genai', () => ({
-  // biome-ignore lint/complexity/useArrowFunction: must use function() for `new` constructor mock
+  // eslint-disable-next-line prefer-arrow-callback -- must use function() for `new` constructor mock
   GoogleGenAI: vi.fn().mockImplementation(function () {
     return {
       models: {

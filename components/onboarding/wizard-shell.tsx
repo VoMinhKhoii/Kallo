@@ -51,10 +51,8 @@ function buildScreenOneDefaults(profile: ProfileRow | null) {
     age: profile?.age ?? undefined,
     activityLevel:
       (profile?.activityLevel as
-        | 'sedentary'
-        | 'light'
-        | 'moderate'
-        | 'very_active') ?? WIZARD_DEFAULTS.activityLevel,
+        'sedentary' | 'light' | 'moderate' | 'very_active') ??
+      WIZARD_DEFAULTS.activityLevel,
     goal:
       (profile?.goal as 'cutting' | 'bulking' | 'maintaining') ??
       WIZARD_DEFAULTS.goal,
@@ -120,7 +118,6 @@ export function WizardShell({
   }, [updateScrollGradient]);
 
   // Re-check gradient when step changes (new screen may have different height)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-check after screen transition
   useEffect(() => {
     const timer = setTimeout(updateScrollGradient, 150);
     return () => clearTimeout(timer);
@@ -228,14 +225,10 @@ export function WizardShell({
           undefined,
         defaultProteinPortion:
           (screenData[3].defaultProteinPortion as
-            | 'small'
-            | 'medium'
-            | 'large') ?? undefined,
+            'small' | 'medium' | 'large') ?? undefined,
         brothConsumption:
           (screenData[3].brothConsumption as
-            | 'leave_it'
-            | 'some'
-            | 'finish_it') ?? undefined,
+            'leave_it' | 'some' | 'finish_it') ?? undefined,
       }
     : {
         oilUsage:
@@ -243,19 +236,13 @@ export function WizardShell({
           undefined,
         defaultRicePortion:
           (initialProfile?.defaultRicePortion as
-            | 'small'
-            | 'medium'
-            | 'large') ?? undefined,
+            'small' | 'medium' | 'large') ?? undefined,
         defaultProteinPortion:
           (initialProfile?.defaultProteinPortion as
-            | 'small'
-            | 'medium'
-            | 'large') ?? undefined,
+            'small' | 'medium' | 'large') ?? undefined,
         brothConsumption:
           (initialProfile?.brothConsumption as
-            | 'leave_it'
-            | 'some'
-            | 'finish_it') ?? undefined,
+            'leave_it' | 'some' | 'finish_it') ?? undefined,
       };
 
   const isNextDisabled = pendingAction !== null || !screenData[currentStep];

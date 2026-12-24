@@ -36,7 +36,6 @@ export function useTurnstile(
   const [interactive, setInteractive] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: loadAttempt loads the script again after a failed load, it is not read
   useEffect(() => {
     if (!siteKey) return;
     let cancelled = false;

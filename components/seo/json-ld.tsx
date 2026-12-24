@@ -7,7 +7,7 @@ export function JsonLd({ data }: { data: object }) {
   return (
     <script
       type="application/ld+json"
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is raw script text built locally from our own copy, with `<` escaped — see comment above.
+      // eslint-disable-next-line react/no-danger -- JSON-LD is raw script text built locally from our own copy, with `<` escaped — see comment above.
       dangerouslySetInnerHTML={{
         __html: JSON.stringify(data).replace(/</g, '\\u003c'),
       }}

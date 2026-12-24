@@ -59,7 +59,7 @@ export function useDashboardQueries({
       for (const read of reads) read.retry();
     },
   };
-  const persistedMeals = today.data ?? [];
+  const persistedMeals = useMemo(() => today.data ?? [], [today.data]);
 
   const todayMeals = useMemo(
     () => mapPersistedMealsToMealEntries(persistedMeals),

@@ -95,7 +95,6 @@ export function useTickerLine(frame: StreamTickerFrame | null): TickerLine {
   // Runs for the WHOLE run, not just while a verb shows: the same tick is what
   // hands the line back from a dish to the stage's verbs. Re-based on every
   // frame so a dish always gets a full dwell.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: frameKey re-bases the dwell, it is not read
   useEffect(() => {
     if (reduceMotion) return;
     const id = setInterval(() => {

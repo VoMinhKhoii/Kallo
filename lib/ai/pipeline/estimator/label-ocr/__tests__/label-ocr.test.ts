@@ -4,8 +4,8 @@ import {
   OCR_NUTRIENT_KEYS,
 } from '@/lib/domain/nutrition/ocr/schema';
 import {
-  NutritionLabelOcrError,
   normalizeNutritionLabelOcr,
+  NutritionLabelOcrError,
   rawNutritionLabelOcrSchema,
 } from '../label-ocr';
 import type { RawNutritionLabelOcr } from '../raw-schema';
@@ -161,9 +161,9 @@ describe('normalizeNutritionLabelOcr', () => {
         })
       )
     ).toThrowError(
-      expect.objectContaining<Partial<NutritionLabelOcrError>>({
+      expect.objectContaining({
         code: 'no_label_detected',
-      })
+      } satisfies Partial<NutritionLabelOcrError>)
     );
   });
 

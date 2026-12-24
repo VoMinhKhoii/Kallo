@@ -17,7 +17,8 @@ export const REPO_ROOT = path.resolve(
 
 export const BASELINE_FILE = 'comment-baseline.json';
 
-const BIOME_IGNORE = /^\/[/*]\s*biome-ignore(-all|-start|-end)?\b/;
+const ESLINT_DISABLE =
+  /^\/[/*]\s*eslint-(?:disable(?:-next-line|-line)?|enable)\b/;
 
 const HINT_VALUE =
   String.raw`(?:true|false|-?\d+|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|` +
@@ -29,7 +30,7 @@ const BUNDLER_HINTS = new RegExp(
 );
 
 const JS_DIRECTIVES = [
-  BIOME_IGNORE,
+  ESLINT_DISABLE,
   /^\/[/*]\s*@ts-(expect-error|ignore|nocheck|check)\b/,
   /^\/[/*]\*?\s*@vitest-environment\b/,
   /^\/\/\/\s*<reference\b/,
@@ -81,7 +82,7 @@ const LANGUAGES = [
     pattern: /\.css$/,
     label: 'CSS',
     lex: (text) => findCFamilyComments(text, CSS),
-    directives: [BIOME_IGNORE],
+    directives: [],
   },
   {
     pattern: /\.sql$/,

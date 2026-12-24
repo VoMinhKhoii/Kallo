@@ -42,17 +42,13 @@ jobs:
         run: node scripts/ci/affected/affected.mjs
 
   lint:
-    name: Lint (Biome)
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Pinned to the version in package.json. Left unpinned, setup-biome
-      # finds no version in bun.lock and installs latest, which promotes
-      # nursery rules and fails the job on untouched files.
-      - uses: biomejs/setup-biome@v2
-        with:
-          version: 2.4.2
-      - run: biome ci .
+      - uses: oven-sh/setup-bun@v2
+      - run: bun fmt --check
+      - run: bun lint
       - name: Structure gate (size, folders, test placement, barrels, layout)
         run: node scripts/ci/check-structure/check-structure.mjs --strict
       - name: Comment ratchet (no new code comments)
@@ -83,7 +79,7 @@ jobs:
       - if: steps.affected.outputs.run == 'true'
         uses: ./.github/actions/setup-bun
       - if: steps.affected.outputs.run == 'true'
-        run: bunx tsc --noEmit
+        run: bun check
 
   test-shard:
     name: Unit Test (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -93,7 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: [1, 2, 3]
     steps:
       # Full history (blobless) for the affected step below.
       - uses: actions/checkout@v4
@@ -112,12 +108,9 @@ jobs:
         uses: ./.github/actions/setup-bun
       - if: steps.affected.outputs.run == 'true'
         run: bun run test -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-        env:
-          SKIP_DB_TESTS: '1'
       # The prod deploy runs the card search artifact builder under Bun on
-      # Linux; the tests above run under Node. Build and search an index with
-      # the builder's own code under Bun, so a native-binary or runtime
-      # mismatch fails here, not in a deploy.
+      # Linux. Build and search an index with the builder's own code, so a
+      # native-binary or runtime mismatch fails here, not in a deploy.
       - name: Card artifact builder runs under Bun
         if: steps.affected.outputs.run == 'true' && matrix.shard == 1
         run: bun scripts/ci/check-card-artifact-runtime.ts
@@ -272,7 +265,7 @@ jobs:
       # rejected with "Tenant or user not found". `pooler-dev` is the CLI's
       # fixed local tenant id (_supavisor.tenants in the `_supabase` database),
       # NOT this project's `project_id`.
-      # Prove the function is REACHABLE before vitest gets a chance to have an
+      # Prove the function is REACHABLE before the test runner gets a chance to have an
       # opinion. A test suite is the wrong place to discover that the gate
       # itself is broken — this step fails the job on a wrong tenant, an
       # unapplied migration, or a pooler that never came up, with no test

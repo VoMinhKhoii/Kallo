@@ -1,4 +1,4 @@
-// biome-ignore-all lint/suspicious/noTemplateCurlyInString: fixtures are source text in other languages, not templates
+/* eslint-disable no-template-curly-in-string -- fixtures are source text in other languages, not templates */
 import { describe, expect, it } from 'vitest';
 
 import { counted, readComments } from '../scan.mjs';
@@ -10,7 +10,7 @@ const texts = (file: string, source: string) =>
 
 describe('directives are not counted', () => {
   it.each([
-    '// biome-ignore lint/suspicious/noExplicitAny: the SDK types it so',
+    '// eslint-disable-next-line no-control-regex -- the SDK types it so',
     '// @ts-expect-error the host has no matchMedia',
     '// @vitest-environment jsdom',
     '/// <reference types="vitest" />',
