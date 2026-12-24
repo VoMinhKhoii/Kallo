@@ -217,7 +217,9 @@ Map<int, String> weightXTickLabels({
   for (var wanted = 5; wanted >= 2; wanted--) {
     final labels = labelsFor(wanted);
     if (labels.length < 2) continue;
-    if (fits(labels) || labels.length == 2) return placed(labels);
+    if (!fits(labels) && labels.length > 2) continue;
+    final kept = placed(labels);
+    if (kept.length == labels.length || labels.length == 2) return kept;
   }
   return {span: tr('dashboard.now')};
 }
