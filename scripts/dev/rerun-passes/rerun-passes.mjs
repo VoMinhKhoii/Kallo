@@ -112,7 +112,8 @@ function runsThatPassedOnRerun(now) {
 function jobLog(jobId) {
   try {
     return gh([`repos/{owner}/{repo}/actions/jobs/${jobId}/logs`]);
-  } catch {
+  } catch (error) {
+    console.error(`No log for job ${jobId}: ${error.stderr || error.message}`);
     return '';
   }
 }
