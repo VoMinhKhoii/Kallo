@@ -121,6 +121,23 @@ it.each([
   expect(answer?.answer.split('.')[0]).toContain(`${per100g} calo`);
 });
 
+it('counts one teaspoon of oil for the whole pan of three eggs', () => {
+  const page = FOOD_PAGES['trung-chien'];
+  const pair = page.capture.variants.find(({ key }) => key === 'khong-dau');
+  const oil = page.capture.variants
+    .find(({ key }) => key === 'mot-qua')
+    ?.ingredients.find(({ name }) => name === 'Dầu ăn');
+  assert.isDefined(pair);
+  assert.isDefined(oil);
+  const answer = page.answers?.find(
+    ({ question }) => question === '3 quả trứng chiên bao nhiêu calo?'
+  )?.answer;
+  const three = Math.round((mealKcal(pair) * 3) / 2);
+  expect(answer).toContain(`${three} calo`);
+  expect(answer).toContain(`${three + oil.kcal} calo`);
+  expect(answer).toContain(`${mealKcal(pair) * 2} calo`);
+});
+
 it('keeps the yogurt, berries and honey when halving the parfait granola', () => {
   const page = FOOD_PAGES['greek-yogurt-parfait'];
   const cup = page.capture.variants.find(({ key }) => key === 'coffee-shop');
