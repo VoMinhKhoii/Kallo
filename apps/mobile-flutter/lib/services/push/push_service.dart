@@ -121,9 +121,7 @@ class PushService {
     }
   }
 
-  Future<bool> takeFirstOpenOffer({
-    required bool Function() stillShown,
-  }) async {
+  Future<bool> takeFirstOpenOffer({required bool Function() stillShown}) async {
     if (await permission() != PushPermission.canAsk) return false;
     try {
       final offered = File('${(await _directory()).path}/push_offered');

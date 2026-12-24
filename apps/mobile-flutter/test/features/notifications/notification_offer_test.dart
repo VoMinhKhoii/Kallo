@@ -148,12 +148,13 @@ void main() {
           path: 'assets/l10n',
           assetLoader: const FsL10nLoader(),
           child: Builder(
-            builder: (context) => MaterialApp.router(
-              routerConfig: router,
-              localizationsDelegates: context.localizationDelegates,
-              supportedLocales: context.supportedLocales,
-              locale: context.locale,
-            ),
+            builder:
+                (context) => MaterialApp.router(
+                  routerConfig: router,
+                  localizationsDelegates: context.localizationDelegates,
+                  supportedLocales: context.supportedLocales,
+                  locale: context.locale,
+                ),
           ),
         ),
       ),

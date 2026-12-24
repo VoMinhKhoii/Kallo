@@ -34,9 +34,8 @@ class _NotificationOfferState extends ConsumerState<NotificationOffer> {
     super.dispose();
   }
 
-  void _offerAfterFrame() => WidgetsBinding.instance.addPostFrameCallback(
-    (_) => unawaited(_offer()),
-  );
+  void _offerAfterFrame() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_offer()));
 
   bool get _dashboardInFront =>
       mounted &&
