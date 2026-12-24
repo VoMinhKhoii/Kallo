@@ -92,10 +92,10 @@ resent. To add a provider: write its client returning `ProviderSendResponse`
 Amazon SES (`ses-client.ts`) signs one POST to the SES v2 API with AWS
 Signature Version 4, so there is no SDK. It reads `SES_ACCESS_KEY_ID`,
 `SES_SECRET_ACCESS_KEY` and `SES_REGION` (default `ap-southeast-1`) and maps
-SES's throttling, quota and paused-sending errors to 429. So is "Email address
-is not verified", SES's answer for ordinary recipients if the account ever drops
-back to the sandbox: the next provider is tried, and a launch email stays queued
-instead of being marked as sent. The keys belong to
+SES's throttling, quota and paused-sending errors to 429. It does the same for
+"Email address is not verified", which SES answers for ordinary recipients if
+the account ever drops back to the sandbox: the next provider is tried, and a
+launch email stays queued if no provider takes it. The keys belong to
 the IAM user `kallo-ses-sender` (AWS account 678117253939), which may only send
 from `@mail.kallo.fit`. `mail.kallo.fit` is verified in SES with Easy DKIM
 (three `*._domainkey.mail` CNAMEs). Production access was approved on
