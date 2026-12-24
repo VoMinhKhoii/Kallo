@@ -45,8 +45,7 @@ type Attempt =
   | { kind: 'late' }
   | { kind: 'unreachable'; cause: unknown };
 
-/** Statuses worth retrying: throttling, refused credentials and provider-side
- *  failures. */
+/** Statuses worth retrying: throttling, refused keys, provider failures. */
 function isRetryableStatus(status: number): boolean {
   return [401, 403, 408, 429].includes(status) || status >= 500;
 }
@@ -145,9 +144,8 @@ function settle(outcome: Attempt, subject: string): SendEmailResult {
 /**
  * Send one transactional email through the providers in `providers.ts`, in
  * `EMAIL_PROVIDER_ORDER` (default SES, Cloudflare, Resend), moving to the next
- * when one is throttled, over its quota, unreachable or refuses our
- * credentials. An edited template
- * from the admin console replaces the built-in one (`template-overrides.ts`).
+ * when one is throttled, over its quota, unreachable or refuses our key. An
+ * edited template replaces the built-in one (`template-overrides.ts`).
  *
  * Deliberately forgiving about configuration: with no provider configured the
  * call is a logged no-op rather than a throw, so local dev and the test suite
