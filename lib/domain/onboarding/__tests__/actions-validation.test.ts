@@ -64,32 +64,35 @@ describe('profile write validation', () => {
     [false, null, true, false, false],
     [true, new Date(), false, true, false],
     [false, new Date(), false, false, false],
-  ] as const)('resolves sharing with enabled=%s, decision=%s, saved meals=%s', async (enabled, at, hasMeals, autoShareToCircle, shouldAskAutoShare) => {
-    select.mockResolvedValue([
-      { autoShareToCircle: enabled, autoShareUpdatedAt: at, hasMeals },
-    ]);
-    expect(await getOnboardingProfile()).toEqual({
-      autoShareToCircle,
-      autoShareUpdatedAt: at,
-      shouldAskAutoShare,
-    });
-  });
-
-  it.each([
-    'countryOfOrigin',
-    'countryOfResidence',
-  ])('rejects invalid %s before either action writes', async (field) => {
-    for (const value of ['x'.repeat(101), 'a<b', 'a>b', 'a\nb', 'a\rb']) {
-      await expect(
-        saveOnboardingScreen(1, { [field]: value })
-      ).rejects.toThrow();
-      await expect(
-        saveProfileSettings({ ...profile, [field]: value })
-      ).rejects.toThrow();
+  ] as const)(
+    'resolves sharing with enabled=%s, decision=%s, saved meals=%s',
+    async (enabled, at, hasMeals, autoShareToCircle, shouldAskAutoShare) => {
+      select.mockResolvedValue([
+        { autoShareToCircle: enabled, autoShareUpdatedAt: at, hasMeals },
+      ]);
+      expect(await getOnboardingProfile()).toEqual({
+        autoShareToCircle,
+        autoShareUpdatedAt: at,
+        shouldAskAutoShare,
+      });
     }
-    expect(set).not.toHaveBeenCalled();
-    expect(select).not.toHaveBeenCalled();
-  });
+  );
+
+  it.each(['countryOfOrigin', 'countryOfResidence'])(
+    'rejects invalid %s before either action writes',
+    async (field) => {
+      for (const value of ['x'.repeat(101), 'a<b', 'a>b', 'a\nb', 'a\rb']) {
+        await expect(
+          saveOnboardingScreen(1, { [field]: value })
+        ).rejects.toThrow();
+        await expect(
+          saveProfileSettings({ ...profile, [field]: value })
+        ).rejects.toThrow();
+      }
+      expect(set).not.toHaveBeenCalled();
+      expect(select).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([0, 4, 1.5, NaN])('rejects invalid step %s', async (step) => {
     await expect(saveOnboardingScreen(step, {})).rejects.toThrow();

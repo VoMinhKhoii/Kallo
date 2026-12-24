@@ -33,22 +33,25 @@ describe('useLogSharedMeal', () => {
     ['en', 2026, 14, 'Dec 14'],
     ['en', 2025, 14, 'Dec 14, 2025'],
     ['vi', 2026, 14, '14 thg 12'],
-  ] as const)('uses the saved local day for %s %i Dec %i', async (language, year, day, expected) => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 11, 17, 12));
-    locale.mockReturnValue(language);
-    const loggedAt = new Date(year, 11, day, 0, 5).toISOString();
-    mockLogSharedMeal.mockResolvedValueOnce({ meal: { loggedAt } });
-    const client = new QueryClient();
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    );
-    const { result } = renderHook(() => useLogSharedMeal(), { wrapper });
-    await act(async () => {
-      await result.current.mutateAsync({ shareId: 'share-1', factor: 1 });
-    });
-    expect(toast.success).toHaveBeenCalledExactlyOnceWith(expected);
-  });
+  ] as const)(
+    'uses the saved local day for %s %i Dec %i',
+    async (language, year, day, expected) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 17, 12));
+      locale.mockReturnValue(language);
+      const loggedAt = new Date(year, 11, day, 0, 5).toISOString();
+      mockLogSharedMeal.mockResolvedValueOnce({ meal: { loggedAt } });
+      const client = new QueryClient();
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      );
+      const { result } = renderHook(() => useLogSharedMeal(), { wrapper });
+      await act(async () => {
+        await result.current.mutateAsync({ shareId: 'share-1', factor: 1 });
+      });
+      expect(toast.success).toHaveBeenCalledExactlyOnceWith(expected);
+    }
+  );
 
   it('cancels then invalidates BOTH the logging-day and daily-meals caches on success', async () => {
     mockLogSharedMeal.mockResolvedValueOnce({

@@ -1,8 +1,8 @@
 'use client';
 
 import { Loader2, Sprout } from 'lucide-react';
-import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEntitlements } from '@/hooks/billing/use-entitlements';
 import { pricingHref } from '@/lib/domain/billing/pricing/pricing-href';
 import { ExpiryReminderBanner } from './expiry-reminder-banner';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -161,110 +162,109 @@ it('restores a cheat submission even when normal-mode picks were hidden', async 
   expect(readStagedDraft('A', day)).toHaveLength(1);
 });
 
-describe.each([
-  false,
-  true,
-])('explicit Cancel with mixed picks = %s', (mixed) => {
-  it('returns the untrimmed sentence and its picks to the composer for retry', async () => {
-    const { input, cancel } = await start(mixed);
-    await cancel();
-    expect(input).toHaveValue(text);
-    expect(readDraft('A', day)).toBe(text);
-    expect(readStagedDraft('A', day).map((entry) => entry.ref)).toEqual(
-      mixed ? [pick.ref] : []
-    );
-    expect(screen.getByRole('button', { name: 'submit' })).toBeEnabled();
-    await submit();
-    expect(fetchAnalysis).toHaveBeenCalledTimes(2);
-    const retry = JSON.parse(String(fetchAnalysis.mock.calls[1][1].body));
-    expect(retry.message).toBe(mixed ? 'và cơm' : text.trim());
-    expect(retry.refs).toEqual(mixed ? [pick.ref] : undefined);
-    expect(retry.loggedDate).toBe(day);
-  });
-
-  it('keeps a newer prefill intact', async () => {
-    const { input, show, cancel } = await start(mixed);
-    show(day, 'Bún chả');
-    await cancel();
-    expect(input).toHaveValue('Bún chả');
-    expect(readStagedDraft('A', day)).toEqual([]);
-  });
-
-  it('restores only when the original day is visible', async () => {
-    const { input, show, cancel } = await start(mixed);
-    show(otherDay);
-    await cancel();
-    expect(input).toHaveValue('');
-    expect(readDraft('A', otherDay)).toBe('');
-    expect(readStagedDraft('A', otherDay)).toEqual([]);
-    show(day);
-    expect(input).toHaveValue(text);
-    expect(readStagedDraft('A', day)).toHaveLength(mixed ? 1 : 0);
-    show(otherDay);
-    expect(input).toHaveValue('');
-    expect(readStagedDraft('A', otherDay)).toEqual([]);
-    fireEvent.change(input, { target: { value: 'Bún chả' } });
-    await submit();
-    expect(fetchAnalysis).toHaveBeenCalledTimes(2);
-    show(day);
-    expect(input).toHaveValue(text);
-    expect(readStagedDraft('A', day)).toHaveLength(mixed ? 1 : 0);
-    await cancel();
-    fireEvent.change(input, { target: { value: 'Trà đá' } });
-    show(otherDay);
-    expect(input).toHaveValue('Bún chả');
-    show(day);
-    expect(input).toHaveValue('Trà đá');
-    expect(readStagedDraft('A', day)).toEqual([]);
-  });
-});
-
-it.each([
-  'cancel',
-  'paywall',
-  'newer draft',
-])('keeps the meal after a Cheat clarification ends with %s', async (end) => {
-  fetchAnalysis.mockResolvedValueOnce(
-    new Response(
-      encodeSSE({
-        type: 'cheat_estimate',
-        spec: {
-          sliders: [],
-          mealSlot: null,
-          confidence: 'low',
-          clarifyingQuestion: { prompt: 'Which meal?' },
-        },
-      })
-    )
-  );
-  const { input } = mountFeed();
-  await submit();
-  if (end === 'paywall')
-    fetchAnalysis.mockResolvedValueOnce(Response.json({}, { status: 402 }));
-  if (end === 'newer draft')
-    fireEvent.change(input, { target: { value: 'Bún chả' } });
-  await act(async () => {
-    fireEvent.click(screen.getByText('Lẩu'));
-  });
-  if (end !== 'paywall')
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'stopAnalyzing' }));
+describe.each([false, true])(
+  'explicit Cancel with mixed picks = %s',
+  (mixed) => {
+    it('returns the untrimmed sentence and its picks to the composer for retry', async () => {
+      const { input, cancel } = await start(mixed);
+      await cancel();
+      expect(input).toHaveValue(text);
+      expect(readDraft('A', day)).toBe(text);
+      expect(readStagedDraft('A', day).map((entry) => entry.ref)).toEqual(
+        mixed ? [pick.ref] : []
+      );
+      expect(screen.getByRole('button', { name: 'submit' })).toBeEnabled();
+      await submit();
+      expect(fetchAnalysis).toHaveBeenCalledTimes(2);
+      const retry = JSON.parse(String(fetchAnalysis.mock.calls[1][1].body));
+      expect(retry.message).toBe(mixed ? 'và cơm' : text.trim());
+      expect(retry.refs).toEqual(mixed ? [pick.ref] : undefined);
+      expect(retry.loggedDate).toBe(day);
     });
-  expect(screen.queryByTestId('cards')).toBeNull();
-  expect(input).toHaveValue(end === 'newer draft' ? 'Bún chả' : text);
-});
 
-it.each([
-  false,
-  true,
-])('does not carry an interrupted meal into another account (mixed = %s)', async (mixed) => {
-  const { show } = await start(mixed);
-  await act(async () => show(day, undefined, 'B'));
-  expect(screen.getByRole('textbox')).toHaveValue('');
-  expect(readDraft('A', day)).toBe('');
-  expect(readDraft('B', day)).toBe('');
-  expect(readStagedDraft('B', day)).toEqual([]);
-});
+    it('keeps a newer prefill intact', async () => {
+      const { input, show, cancel } = await start(mixed);
+      show(day, 'Bún chả');
+      await cancel();
+      expect(input).toHaveValue('Bún chả');
+      expect(readStagedDraft('A', day)).toEqual([]);
+    });
+
+    it('restores only when the original day is visible', async () => {
+      const { input, show, cancel } = await start(mixed);
+      show(otherDay);
+      await cancel();
+      expect(input).toHaveValue('');
+      expect(readDraft('A', otherDay)).toBe('');
+      expect(readStagedDraft('A', otherDay)).toEqual([]);
+      show(day);
+      expect(input).toHaveValue(text);
+      expect(readStagedDraft('A', day)).toHaveLength(mixed ? 1 : 0);
+      show(otherDay);
+      expect(input).toHaveValue('');
+      expect(readStagedDraft('A', otherDay)).toEqual([]);
+      fireEvent.change(input, { target: { value: 'Bún chả' } });
+      await submit();
+      expect(fetchAnalysis).toHaveBeenCalledTimes(2);
+      show(day);
+      expect(input).toHaveValue(text);
+      expect(readStagedDraft('A', day)).toHaveLength(mixed ? 1 : 0);
+      await cancel();
+      fireEvent.change(input, { target: { value: 'Trà đá' } });
+      show(otherDay);
+      expect(input).toHaveValue('Bún chả');
+      show(day);
+      expect(input).toHaveValue('Trà đá');
+      expect(readStagedDraft('A', day)).toEqual([]);
+    });
+  }
+);
+
+it.each(['cancel', 'paywall', 'newer draft'])(
+  'keeps the meal after a Cheat clarification ends with %s',
+  async (end) => {
+    fetchAnalysis.mockResolvedValueOnce(
+      new Response(
+        encodeSSE({
+          type: 'cheat_estimate',
+          spec: {
+            sliders: [],
+            mealSlot: null,
+            confidence: 'low',
+            clarifyingQuestion: { prompt: 'Which meal?' },
+          },
+        })
+      )
+    );
+    const { input } = mountFeed();
+    await submit();
+    if (end === 'paywall')
+      fetchAnalysis.mockResolvedValueOnce(Response.json({}, { status: 402 }));
+    if (end === 'newer draft')
+      fireEvent.change(input, { target: { value: 'Bún chả' } });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Lẩu'));
+    });
+    if (end !== 'paywall')
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'stopAnalyzing' }));
+      });
+    expect(screen.queryByTestId('cards')).toBeNull();
+    expect(input).toHaveValue(end === 'newer draft' ? 'Bún chả' : text);
+  }
+);
+
+it.each([false, true])(
+  'does not carry an interrupted meal into another account (mixed = %s)',
+  async (mixed) => {
+    const { show } = await start(mixed);
+    await act(async () => show(day, undefined, 'B'));
+    expect(screen.getByRole('textbox')).toHaveValue('');
+    expect(readDraft('A', day)).toBe('');
+    expect(readDraft('B', day)).toBe('');
+    expect(readStagedDraft('B', day)).toEqual([]);
+  }
+);
 
 it('returns a declined meal without starting an analysis', async () => {
   ensure.mockResolvedValueOnce(false);

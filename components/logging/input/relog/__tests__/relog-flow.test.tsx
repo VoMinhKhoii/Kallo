@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Integration test for the `/` relog flow as the user experiences it.
  *
@@ -445,59 +446,57 @@ describe('relog `/` flow', () => {
     expect(textarea.value).toBe('/phob');
   });
 
-  it.each([
-    'unchanged',
-    'manual',
-    'date',
-    'account',
-  ])('stages only the submitted picks (composer change = %s)', async (transition) => {
-    const staging = Promise.withResolvers<typeof stagedMeal>();
-    stageRelog.mockReturnValueOnce(staging.promise);
-    const onAiSubmit = vi.fn();
-    const { textarea, show } = renderHarness({ onAiSubmit });
-    type(textarea, '/');
-    await screen.findAllByRole('option');
-    key(textarea, 'Enter');
-    await waitFor(() => expect(stagedRow('Phở bò')).toBeVisible());
-
-    key(textarea, 'Enter');
-
-    // Deterministic staging, not the AI path.
-    await waitFor(() => expect(stageRelog).toHaveBeenCalled());
-    expect(onAiSubmit).not.toHaveBeenCalled();
-    expect(stageRelog.mock.calls[0][0].items).toEqual([
-      {
-        kind: 'dish',
-        sourceMealId: '11111111-1111-4111-8111-111111111111',
-        mealItemOrder: 0,
-      },
-    ]);
-    if (transition === 'manual') {
-      show({ mode: 'manual' });
-      show();
-    }
-    if (transition === 'date') show({ selectedDate: '2026-07-31' });
-    if (transition === 'account') show({ userId: 'second-user' });
-    const edited = transition !== 'unchanged';
-    if (edited) {
-      const live = screen.getByRole('textbox') as HTMLTextAreaElement;
-      type(live, 'Bún chả /');
+  it.each(['unchanged', 'manual', 'date', 'account'])(
+    'stages only the submitted picks (composer change = %s)',
+    async (transition) => {
+      const staging = Promise.withResolvers<typeof stagedMeal>();
+      stageRelog.mockReturnValueOnce(staging.promise);
+      const onAiSubmit = vi.fn();
+      const { textarea, show } = renderHarness({ onAiSubmit });
+      type(textarea, '/');
       await screen.findAllByRole('option');
-      key(live, 'ArrowDown');
-      key(live, 'Enter');
-      expect(stagedRow('Phở gà')).toBeVisible();
+      key(textarea, 'Enter');
+      await waitFor(() => expect(stagedRow('Phở bò')).toBeVisible());
+
+      key(textarea, 'Enter');
+
+      // Deterministic staging, not the AI path.
+      await waitFor(() => expect(stageRelog).toHaveBeenCalled());
+      expect(onAiSubmit).not.toHaveBeenCalled();
+      expect(stageRelog.mock.calls[0][0].items).toEqual([
+        {
+          kind: 'dish',
+          sourceMealId: '11111111-1111-4111-8111-111111111111',
+          mealItemOrder: 0,
+        },
+      ]);
+      if (transition === 'manual') {
+        show({ mode: 'manual' });
+        show();
+      }
+      if (transition === 'date') show({ selectedDate: '2026-07-31' });
+      if (transition === 'account') show({ userId: 'second-user' });
+      const edited = transition !== 'unchanged';
+      if (edited) {
+        const live = screen.getByRole('textbox') as HTMLTextAreaElement;
+        type(live, 'Bún chả /');
+        await screen.findAllByRole('option');
+        key(live, 'ArrowDown');
+        key(live, 'Enter');
+        expect(stagedRow('Phở gà')).toBeVisible();
+      }
+      await act(async () => staging.resolve(stagedMeal));
+      expect(screen.getByRole('textbox')).toHaveValue(
+        edited ? 'Bún chả Phở gà ' : ''
+      );
+      expect(mentionText()).toEqual(edited ? ['Phở gà'] : []);
+      if (transition === 'date') {
+        show();
+        expect(textarea).toHaveValue('');
+        expect(mentionText()).toEqual([]);
+      }
     }
-    await act(async () => staging.resolve(stagedMeal));
-    expect(screen.getByRole('textbox')).toHaveValue(
-      edited ? 'Bún chả Phở gà ' : ''
-    );
-    expect(mentionText()).toEqual(edited ? ['Phở gà'] : []);
-    if (transition === 'date') {
-      show();
-      expect(textarea).toHaveValue('');
-      expect(mentionText()).toEqual([]);
-    }
-  });
+  );
 
   it('restores the picks when a combined submit fails to durably stage', async () => {
     const onAiSubmit = vi.fn();

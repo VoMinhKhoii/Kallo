@@ -11,8 +11,8 @@ import {
   type IngredientMacrosPer100g,
   type IngredientSearchResult,
   type IngredientVesselHint,
-  MANUAL_ITEM_GRAMS_MAX,
   macrosAt,
+  MANUAL_ITEM_GRAMS_MAX,
   sumMacros,
 } from '@/lib/domain/logging/manual-logging';
 

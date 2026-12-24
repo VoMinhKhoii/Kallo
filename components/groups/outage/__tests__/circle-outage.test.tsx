@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -92,22 +93,25 @@ beforeEach(() => {
 it.each([
   ['the feed', <FriendsFeed key="feed" />, reads.feed],
   ['a post', <ShareThread key="post" shareId="s1" />, reads.thread],
-] as const)('covers a full outage of %s with one retry for every failed read', async (_, page, read) => {
-  const user = userEvent.setup();
-  renderCircle(page);
-  const retry = await settledRetry();
-  expect(screen.getAllByRole('button', { name: 'retry' })).toHaveLength(1);
-  expect(screen.queryByText('loadError')).not.toBeInTheDocument();
+] as const)(
+  'covers a full outage of %s with one retry for every failed read',
+  async (_, page, read) => {
+    const user = userEvent.setup();
+    renderCircle(page);
+    const retry = await settledRetry();
+    expect(screen.getAllByRole('button', { name: 'retry' })).toHaveLength(1);
+    expect(screen.queryByText('loadError')).not.toBeInTheDocument();
 
-  const all = [read, reads.groups, reads.invites, reads.marker];
-  const before = all.map((fn) => fn.mock.calls.length);
-  await user.click(retry);
-  await waitFor(() => expect(client.isFetching()).toBe(0));
-  expect(all.map((fn) => fn.mock.calls.length)).toEqual(
-    before.map((calls) => calls + 1)
-  );
-  expect(screen.getAllByRole('button', { name: 'retry' })).toHaveLength(1);
-});
+    const all = [read, reads.groups, reads.invites, reads.marker];
+    const before = all.map((fn) => fn.mock.calls.length);
+    await user.click(retry);
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(all.map((fn) => fn.mock.calls.length)).toEqual(
+      before.map((calls) => calls + 1)
+    );
+    expect(screen.getAllByRole('button', { name: 'retry' })).toHaveLength(1);
+  }
+);
 
 it('spins only the page retry, then names whatever still fails', async () => {
   const user = userEvent.setup();

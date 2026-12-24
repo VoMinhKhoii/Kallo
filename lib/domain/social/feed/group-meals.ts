@@ -2,19 +2,19 @@ import { and, desc, eq } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { SharedMealCursor } from '@/lib/domain/social/feed/cursor';
 import {
-  type FeedOrder,
   feedBeforeCursor,
   feedNewestFirst,
-  type SharedMealRow,
+  type FeedOrder,
   sharedMealColumns,
+  type SharedMealRow,
 } from '@/lib/domain/social/feed/meal-feed';
 import { groupShareVisibleSql } from '@/lib/domain/social/shares/share-visibility';
 import type { AppDb, AppTransaction } from '@/lib/infra/db/client';
 import { db as defaultDb } from '@/lib/infra/db/client';
 import {
   chatGroupMembers,
-  mealShares,
   meals,
+  mealShares,
   publicProfiles,
 } from '@/lib/infra/db/schema';
 

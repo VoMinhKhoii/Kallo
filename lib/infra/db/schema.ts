@@ -281,9 +281,15 @@ export const foodCards = pgTable('food_cards', {
     .references(() => vietnameseFoodComposition.id, { onDelete: 'cascade' }),
   /** The food as a user would name it, e.g. "beef brisket, flat half, raw". */
   food: text('food').notNull(),
-  aliasesEn: text('aliases_en').array().notNull().default(sql`'{}'::text[]`),
+  aliasesEn: text('aliases_en')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   /** Vietnamese names with diacritics; the first is the display name. */
-  namesVi: text('names_vi').array().notNull().default(sql`'{}'::text[]`),
+  namesVi: text('names_vi')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   partCut: text('part_cut'),
   formProcessing: text('form_processing'),
   cookingMethod: text('cooking_method'),
@@ -349,7 +355,9 @@ export const foodCardTextRows = pgTable(
 export const meals = pgTable(
   'meals',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -462,7 +470,9 @@ export const meals = pgTable(
 export const mealItems = pgTable(
   'meal_items',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     mealId: uuid('meal_id')
       .notNull()
       .references(() => meals.id, { onDelete: 'cascade' }),
@@ -532,7 +542,9 @@ export const mealItems = pgTable(
 export const bodyWeightLog = pgTable(
   'body_weight_log',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -568,7 +580,9 @@ export const bodyWeightLog = pgTable(
 export const dayCompletionMarks = pgTable(
   'day_completion_marks',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -639,7 +653,9 @@ export const mealReminders = pgTable(
 export const unmatchedIngredients = pgTable(
   'unmatched_ingredients',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id').references(() => authUsers.id, {
       onDelete: 'cascade',
     }),
@@ -701,7 +717,9 @@ export const synonymCandidates = pgTable(
 export const pipelineRequests = pgTable(
   'pipeline_requests',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -851,7 +869,9 @@ export const analysisModelBudgetEvents = pgTable(
 export const pendingAnalyses = pgTable(
   'pending_analyses',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -1272,7 +1292,9 @@ export const friendsFeedReadMarkers = pgTable('friends_feed_read_markers', {
 export const friendships = pgTable(
   'friendships',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userLow: uuid('user_low')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -1428,7 +1450,9 @@ export const releasedHandles = pgTable(
 export const mealShares = pgTable(
   'meal_shares',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     mealId: uuid('meal_id')
       .notNull()
       .references(() => meals.id, { onDelete: 'cascade' }),
@@ -1554,7 +1578,9 @@ export const mealShareReplies = pgTable(
 export const coachAssignments = pgTable(
   'coach_assignments',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     coachId: uuid('coach_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -1599,7 +1625,9 @@ export const coachAssignments = pgTable(
 export const circleEvents = pgTable(
   'circle_events',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     actorId: uuid('actor_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -1641,7 +1669,9 @@ export const circleEvents = pgTable(
 export const mealShareInvites = pgTable(
   'meal_share_invites',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     sourceMealId: uuid('source_meal_id')
       .notNull()
       .references(() => meals.id, { onDelete: 'cascade' }),
@@ -1718,7 +1748,9 @@ export const mealShareInvites = pgTable(
 export const chatGroups = pgTable(
   'chat_groups',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     kind: text('kind').notNull(),
     name: text('name'),
     createdBy: uuid('created_by')
@@ -1761,7 +1793,9 @@ export const chatGroups = pgTable(
 export const chatGroupMembers = pgTable(
   'chat_group_members',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     groupId: uuid('group_id')
       .notNull()
       .references(() => chatGroups.id, { onDelete: 'cascade' }),
@@ -1798,7 +1832,9 @@ export const chatGroupMembers = pgTable(
 export const chatGroupMessages = pgTable(
   'chat_group_messages',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     groupId: uuid('group_id')
       .notNull()
       .references(() => chatGroups.id, { onDelete: 'cascade' }),
@@ -1828,7 +1864,9 @@ export const chatGroupMessages = pgTable(
 export const userFeedback = pgTable(
   'user_feedback',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -1893,7 +1931,9 @@ export const userFeedback = pgTable(
 export const contentReports = pgTable(
   'content_reports',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     reporterId: uuid('reporter_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -2016,7 +2056,9 @@ export const nutritionLabelImages = pgTable(
 export const entitlementGrants = pgTable(
   'entitlement_grants',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -2094,7 +2136,9 @@ export const entitlementGrants = pgTable(
 export const billingProviderSyncs = pgTable(
   'billing_provider_syncs',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -2151,7 +2195,9 @@ export const billingProviderSyncs = pgTable(
 export const billingWebhookEvents = pgTable(
   'billing_webhook_events',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     source: text('source').notNull(),
     // Provider event id; together with source + deploymentEnvironment this is
     // the idempotency barrier. A redelivery to the same deployment inserts
@@ -2224,7 +2270,9 @@ export const billingWebhookEvents = pgTable(
 export const premiumGrantAudit = pgTable(
   'premium_grant_audit',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     adminUserId: uuid('admin_user_id').notNull(),
     adminEmail: text('admin_email').notNull(),
     // grant | end | offer | undo
@@ -2338,7 +2386,9 @@ export const featureFlags = pgTable(
 export const featureFlagAudit = pgTable(
   'feature_flag_audit',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     flagKey: text('flag_key')
       .notNull()
       .references(() => featureFlags.key, { onDelete: 'cascade' }),
@@ -2422,7 +2472,9 @@ export const launchParticipants = pgTable(
 export const launchMissions = pgTable(
   'launch_missions',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -2473,7 +2525,9 @@ export const launchMissions = pgTable(
 export const waitlistSignups = pgTable(
   'waitlist_signups',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     // Lowercased + NFC-normalised before insert; unique so a re-submit updates
     // the pending row instead of creating a second one.
     email: text('email').notNull(),
@@ -2539,7 +2593,9 @@ export const waitlistSignups = pgTable(
 export const notifications = pgTable(
   'notifications',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     recipientId: uuid('recipient_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -2548,7 +2604,10 @@ export const notifications = pgTable(
     // bounded (≤10 friends, ≤50 group members), so nobody ages out to be
     // re-counted as new or to become unretractable. The UI renders the first
     // two faces; actor_count (= cardinality of this array) carries the rest.
-    actorIds: uuid('actor_ids').array().notNull().default(sql`'{}'::uuid[]`),
+    actorIds: uuid('actor_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
     actorCount: integer('actor_count').notNull().default(1),
     // What happened (the invite / friendship row), versus where tapping goes
     // (the chat group). Both are free-form + nullable: a notification never
@@ -2622,7 +2681,9 @@ export const notifications = pgTable(
 export const pushTokens = pgTable(
   'push_tokens',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -2687,7 +2748,9 @@ export const appleAuthTokens = pgTable('apple_auth_tokens', {
 export const appleTokenRevocations = pgTable(
   'apple_token_revocations',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id').notNull(),
     refreshTokenCiphertext: text('refresh_token_ciphertext'),
     status: text('status').notNull().default('pending'),

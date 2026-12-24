@@ -108,15 +108,18 @@ describe('POST /api/v1/feedback/screenshot', () => {
   it.each([
     ['missing', null],
     ['non-numeric', 'not-a-number'],
-  ])('rejects a %s Content-Length before buffering the body', async (_name, header) => {
-    // A chunked upload declaring no length would otherwise buffer unbounded.
-    const { req, formData } = makeRequest(header);
+  ])(
+    'rejects a %s Content-Length before buffering the body',
+    async (_name, header) => {
+      // A chunked upload declaring no length would otherwise buffer unbounded.
+      const { req, formData } = makeRequest(header);
 
-    const res = await POST(req);
+      const res = await POST(req);
 
-    expect(res.status).toBe(400);
-    expect(formData).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(400);
+      expect(formData).not.toHaveBeenCalled();
+    }
+  );
 
   it('rejects a request with no `file` part', async () => {
     const { req } = makeRequest('2048', null);

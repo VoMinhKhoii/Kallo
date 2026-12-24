@@ -18,9 +18,8 @@ const { mockDbSelect, mockDbInsert, assertFeatureAccess } = vi.hoisted(() => ({
 vi.mock('@/lib/domain/billing/feature-gate', () => ({ assertFeatureAccess }));
 
 vi.mock('@/lib/infra/auth/session', async () => {
-  const { MOCK_USER, MOCK_PROFILE } = await import(
-    '@/lib/actions/meals/__tests__/meal-doubles'
-  );
+  const { MOCK_USER, MOCK_PROFILE } =
+    await import('@/lib/actions/meals/__tests__/meal-doubles');
   return {
     requireAuthAndProfile: vi
       .fn()

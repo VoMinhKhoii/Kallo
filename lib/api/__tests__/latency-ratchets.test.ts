@@ -7,8 +7,8 @@ import {
   lineOf,
   memberObject,
   parseSource,
-  ROOT,
   resolveAlias,
+  ROOT,
   sourceFiles,
   walk,
 } from '@/lib/__test-utils__/source';

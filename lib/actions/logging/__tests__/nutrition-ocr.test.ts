@@ -393,16 +393,19 @@ describe('scanNutritionLabelAction', () => {
       'server_error',
     ],
     ['unknown provider code', { code: 'made_up' }, 'server_error'],
-  ] as const)('maps %s to its stable public code', async (_name, error, code) => {
-    vi.mocked(scanNutritionPhoto).mockRejectedValueOnce(error);
+  ] as const)(
+    'maps %s to its stable public code',
+    async (_name, error, code) => {
+      vi.mocked(scanNutritionPhoto).mockRejectedValueOnce(error);
 
-    expect(
-      await scanNutritionLabelAction({
-        imageBase64: validPngBase64,
-        mimeType: 'image/png',
-      })
-    ).toEqual({ success: false, code });
-  });
+      expect(
+        await scanNutritionLabelAction({
+          imageBase64: validPngBase64,
+          mimeType: 'image/png',
+        })
+      ).toEqual({ success: false, code });
+    }
+  );
 
   it('surfaces an OCR guard block as the rate_limited code', async () => {
     const { Errors } = await import('@/lib/core/errors/catalog');
@@ -488,23 +491,26 @@ describe('scanNutritionLabelAction — keeping the scan', () => {
   it.each([
     ['no label', { code: 'no_label_detected' }, 'no_label_detected'],
     ['provider fault', new Error('boom'), 'server_error'],
-  ])('%s: records a failed scan; the result is identical with storage up or down', async (_name, error, code) => {
-    vi.mocked(scanNutritionPhoto).mockRejectedValueOnce(error);
-    const kept = await scanNutritionLabelAction(input());
-    await settleAfter();
-    expect(mockValues).toHaveBeenCalledWith(
-      expect.objectContaining({
-        status: 'failed',
-        result: null,
-        errorCode: code,
-        storagePath: expect.stringMatching(/^user-123\/[0-9a-f-]{36}\.jpg$/),
-      })
-    );
+  ])(
+    '%s: records a failed scan; the result is identical with storage up or down',
+    async (_name, error, code) => {
+      vi.mocked(scanNutritionPhoto).mockRejectedValueOnce(error);
+      const kept = await scanNutritionLabelAction(input());
+      await settleAfter();
+      expect(mockValues).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'failed',
+          result: null,
+          errorCode: code,
+          storagePath: expect.stringMatching(/^user-123\/[0-9a-f-]{36}\.jpg$/),
+        })
+      );
 
-    mockUpload.mockRejectedValue(new Error('down'));
-    vi.mocked(scanNutritionPhoto).mockRejectedValueOnce(error);
-    expect(await scanNutritionLabelAction(input())).toEqual(kept);
-  });
+      mockUpload.mockRejectedValue(new Error('down'));
+      vi.mocked(scanNutritionPhoto).mockRejectedValueOnce(error);
+      expect(await scanNutritionLabelAction(input())).toEqual(kept);
+    }
+  );
 
   it('keeps nothing for a request refused before the model call', async () => {
     mockCheckFeatureGate.mockResolvedValueOnce({

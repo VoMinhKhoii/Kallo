@@ -4,12 +4,10 @@ const request = vi.hoisted(() => vi.fn(async () => []));
 vi.mock('@/lib/api/client-fetch', () => ({ request }));
 
 const client = await import('@/lib/domain/meals/meals-client');
-const { fetchNutritionOverview } = await import(
-  '@/lib/domain/nutrition/nutrition-client'
-);
-const { fetchCalorieAdherenceHeatmap, fetchWeightSummary } = await import(
-  '@/lib/domain/dashboard/dashboard-client'
-);
+const { fetchNutritionOverview } =
+  await import('@/lib/domain/nutrition/nutrition-client');
+const { fetchCalorieAdherenceHeatmap, fetchWeightSummary } =
+  await import('@/lib/domain/dashboard/dashboard-client');
 
 beforeEach(() => request.mockClear());
 

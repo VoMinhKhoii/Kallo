@@ -14,17 +14,16 @@ describe('calorieReadout', () => {
     });
   });
 
-  it.each<Goal | null>([
-    'bulking',
-    'maintaining',
-    null,
-  ])('leads %s with what has been logged', (goal) => {
-    expect(calorieReadout(741, TARGET, goal)).toMatchObject({
-      headline: 741,
-      framing: 'logged',
-      left: 1259,
-    });
-  });
+  it.each<Goal | null>(['bulking', 'maintaining', null])(
+    'leads %s with what has been logged',
+    (goal) => {
+      expect(calorieReadout(741, TARGET, goal)).toMatchObject({
+        headline: 741,
+        framing: 'logged',
+        left: 1259,
+      });
+    }
+  );
 
   it('never hands a cutter a negative headline', () => {
     const readout = calorieReadout(2341, TARGET, 'cutting');

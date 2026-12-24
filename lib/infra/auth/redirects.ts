@@ -13,10 +13,7 @@ import { SITE_URL } from '@/lib/seo/site';
  * code added here without one fails the type check there.
  */
 export type AuthErrorCode =
-  | 'oauth_missing_code'
-  | 'oauth_exchange'
-  | 'account_exists'
-  | 'verify_failed';
+  'oauth_missing_code' | 'oauth_exchange' | 'account_exists' | 'verify_failed';
 
 /** Locale to use for landing/error redirects, inferred from the (already
  * validated) `next` path; falls back to the default locale. */

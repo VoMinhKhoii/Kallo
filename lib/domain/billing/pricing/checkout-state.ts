@@ -17,12 +17,7 @@ import type { BillingPeriod } from './web-prices';
  *   offering carries no package for this period.
  */
 export type PremiumCtaState =
-  | 'sign-up'
-  | 'loading'
-  | 'buy'
-  | 'current'
-  | 'closed'
-  | 'failed';
+  'sign-up' | 'loading' | 'buy' | 'current' | 'closed' | 'failed';
 
 /** `current` is the signed-in Free user; `none` a Premium user; `checking` not yet known. */
 export type FreeCtaState = 'sign-up' | 'current' | 'none' | 'checking';

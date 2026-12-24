@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   byUser,
-  type DueReminder,
   dueFor,
+  type DueReminder,
   reminderFacts,
   undecided,
 } from '@/lib/domain/reminders/facts';

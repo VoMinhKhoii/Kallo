@@ -9,9 +9,7 @@ import type { S3Client } from '@aws-sdk/client-s3';
  * or a short-lived presigned URL.
  */
 export type StorageBucket =
-  | 'avatars'
-  | 'feedback-screenshots'
-  | 'nutrition-labels';
+  'avatars' | 'feedback-screenshots' | 'nutrition-labels';
 
 interface R2Config {
   accountId: string;

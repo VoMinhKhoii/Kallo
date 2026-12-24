@@ -192,41 +192,40 @@ describe('runReminderTick', () => {
   it.each([
     { failure: 'send', delivered: 101, recorded: 2 },
     { failure: 'record', delivered: 201, recorded: 3 },
-  ])('continues after a middle batch fails to $failure', async ({
-    failure,
-    delivered,
-    recorded,
-  }) => {
-    load.loadCandidates.mockResolvedValue([
-      candidate(HANOI, 'Asia/Ho_Chi_Minh'),
-    ]);
-    const tokens = Array.from({ length: 201 }, (_, i) => ({
-      userId: HANOI,
-      token: String(i),
-      platform: 'ios',
-    }));
-    devices.loadPushDevices.mockResolvedValue(tokens);
-    const { push, sent } = sender(failure === 'send' ? '100' : undefined);
-    if (failure === 'record') {
-      devices.recordPushResults
-        .mockResolvedValueOnce(undefined)
-        .mockRejectedValueOnce(new Error('record failed'));
+  ])(
+    'continues after a middle batch fails to $failure',
+    async ({ failure, delivered, recorded }) => {
+      load.loadCandidates.mockResolvedValue([
+        candidate(HANOI, 'Asia/Ho_Chi_Minh'),
+      ]);
+      const tokens = Array.from({ length: 201 }, (_, i) => ({
+        userId: HANOI,
+        token: String(i),
+        platform: 'ios',
+      }));
+      devices.loadPushDevices.mockResolvedValue(tokens);
+      const { push, sent } = sender(failure === 'send' ? '100' : undefined);
+      if (failure === 'record') {
+        devices.recordPushResults
+          .mockResolvedValueOnce(undefined)
+          .mockRejectedValueOnce(new Error('record failed'));
+      }
+
+      const summary = await runReminderTick({
+        sender: push,
+        actionSecret: SECRET,
+        now: NOW,
+      });
+
+      expect(summary).toMatchObject({ sent: 1, delivered });
+      expect(sent.map((m) => m.token)).toEqual(tokens.map((t) => t.token));
+      expect(devices.recordPushResults).toHaveBeenCalledTimes(recorded);
+      expect(devices.recordPushResults).toHaveBeenLastCalledWith(
+        [{ token: '200', ok: true, shouldPrune: false }],
+        NOW
+      );
     }
-
-    const summary = await runReminderTick({
-      sender: push,
-      actionSecret: SECRET,
-      now: NOW,
-    });
-
-    expect(summary).toMatchObject({ sent: 1, delivered });
-    expect(sent.map((m) => m.token)).toEqual(tokens.map((t) => t.token));
-    expect(devices.recordPushResults).toHaveBeenCalledTimes(recorded);
-    expect(devices.recordPushResults).toHaveBeenLastCalledWith(
-      [{ token: '200', ok: true, shouldPrune: false }],
-      NOW
-    );
-  });
+  );
 
   it('reminds an Android-only user, on a sender that reaches Android', async () => {
     load.loadCandidates.mockResolvedValue([

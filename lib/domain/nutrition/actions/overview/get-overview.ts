@@ -23,7 +23,7 @@ import {
   fetchDayCompletionMarks,
   fetchOverviewRows,
 } from './query';
-import { type NutritionProfile, nullableNumber } from './row-metrics';
+import { nullableNumber, type NutritionProfile } from './row-metrics';
 
 interface UtcBounds {
   startAt: Date;
