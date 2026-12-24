@@ -28,7 +28,7 @@ const RUNS_EVERYTHING = [
 const FLUTTER = /^apps\/mobile-flutter\//;
 const PROSE = [
   /^docs\//,
-  /^\.claude\//,
+  /^\.claude\/(?!settings\.json$)/,
   /^\.agents\//,
   /^\.tuturuuu\//,
   /\.md$/,
