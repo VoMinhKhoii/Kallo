@@ -18,6 +18,7 @@ import 'package:flutter/painting.dart';
 
 import '../../../models/profile/dashboard.dart';
 import '../../../shared/regional/regional.dart';
+import '../../../theme/text_metrics.dart';
 
 /// A month header with a resolved, collision-free position.
 class MonthLabelBox {
@@ -62,7 +63,7 @@ List<MonthLabelBox> layoutMonthLabels({
 
     final index = header.monthIndex;
     final label = index == null ? header.month : regional.monthName(index);
-    final textWidth = _measure(label, style, textScaler);
+    final textWidth = lineTextWidth(label, style, textScaler);
     final spanWidth = columns * cellSize + (columns - 1) * gap;
     // Too narrow to label: the name would spill more than one column past the
     // month's own columns and read as belonging to its neighbour.
@@ -84,16 +85,4 @@ List<MonthLabelBox> layoutMonthLabels({
   }
 
   return boxes;
-}
-
-double _measure(String text, TextStyle style, TextScaler textScaler) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: TextDirection.ltr,
-    textScaler: textScaler,
-    maxLines: 1,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width;
 }

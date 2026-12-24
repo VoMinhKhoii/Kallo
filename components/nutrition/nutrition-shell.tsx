@@ -78,7 +78,7 @@ export function NutritionShell() {
             ) : null}
           </div>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-20 sm:px-6 lg:px-8">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 sm:px-6 lg:px-8">
           <div className="m-auto w-full max-w-2xl">
             <InlineError
               isRetrying={overviewQuery.isRetrying}
@@ -129,7 +129,7 @@ export function NutritionShell() {
             propagation. It is a dismissal, not a control — everything inside
             stays reachable — and Escape does the same job from the keyboard. */}
         <div
-          className="min-h-0 flex-1 overflow-y-auto px-4 pb-20 sm:px-6 lg:px-8"
+          className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6 lg:px-8"
           onClick={() => setSelectedIndex(null)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') setSelectedIndex(null);
