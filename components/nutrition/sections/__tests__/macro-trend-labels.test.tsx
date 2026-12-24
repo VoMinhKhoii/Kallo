@@ -10,19 +10,21 @@ vi.mock('recharts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('recharts')>()),
   ResponsiveContainer: ({ children }: { children: ReactElement }) =>
     cloneElement(children as ReactElement<{ width: number; height: number }>, {
-      width: 340,
+      width: chart.width,
       height: 248,
     }),
 }));
+
+const chart = vi.hoisted(() => ({ width: 340 }));
 
 import { MacroTrendChart } from '../macro-trend-chart';
 
 const DAY_MS = 86_400_000;
 
-function weeksFrom(start: string) {
+function weeksFrom(start: string, count: number) {
   const startMs = Date.parse(`${start}T00:00:00.000Z`);
   const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-  return Array.from({ length: 13 }, (_, index) => ({
+  return Array.from({ length: count }, (_, index) => ({
     index,
     startDate: iso(startMs + index * 7 * DAY_MS),
     endDate: iso(startMs + (index * 7 + 6) * DAY_MS),
@@ -33,10 +35,10 @@ function weeksFrom(start: string) {
   }));
 }
 
-function monthLabels(start: string) {
+function axisLabels(start: string, count = 13) {
   const { container } = render(
     <MacroTrendChart
-      points={weeksFrom(start)}
+      points={weeksFrom(start, count)}
       maxY={1780}
       unit="week"
       todayIndex={-1}
@@ -53,17 +55,37 @@ describe('MacroTrendChart month labels', () => {
   beforeEach(() => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: Element) {
-        return new DOMRect(0, 0, (this.textContent?.length ?? 0) * 9, 12);
+        const size = Number.parseFloat((this as HTMLElement).style.fontSize);
+        const letters = this.textContent?.length ?? 0;
+        return new DOMRect(0, 0, letters * 0.6 * (size || 16), 12);
       }
     );
+    const computed = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) =>
+      element.tagName === 'text'
+        ? ({
+            fontSize: `${element.getAttribute('font-size')}px`,
+            letterSpacing: '0px',
+          } as CSSStyleDeclaration)
+        : computed(element)
+    );
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    chart.width = 340;
+    document.getElementById('recharts_measurement_span')?.remove();
+    vi.restoreAllMocks();
+  });
 
   it('drops a sliver month that would touch the next one', () => {
-    expect(monthLabels('2026-09-26')).toEqual(['Oct', 'Nov', 'Dec']);
+    expect(axisLabels('2026-09-26')).toEqual(['Oct', 'Nov', 'Dec']);
   });
 
   it('keeps the first month when it has room', () => {
-    expect(monthLabels('2026-02-02')).toEqual(['Feb', 'Mar', 'Apr']);
+    expect(axisLabels('2026-02-02')).toEqual(['Feb', 'Mar', 'Apr']);
+  });
+
+  it('keeps every week of a month on a small phone', () => {
+    chart.width = 248;
+    expect(axisLabels('2026-11-25', 5)).toHaveLength(5);
   });
 });

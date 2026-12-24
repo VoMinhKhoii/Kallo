@@ -37,6 +37,7 @@ interface MacroTrendChartProps {
 interface AxisTickProps {
   x?: number;
   y?: number;
+  className?: string;
   payload?: { value: number };
 }
 
@@ -72,11 +73,12 @@ export function MacroTrendChart({
     .map((point) => point.index)
     .filter((index) => tickLabels[index]);
 
-  const renderTick = ({ x, y, payload }: AxisTickProps) => {
+  const renderTick = ({ x, y, className, payload }: AxisTickProps) => {
     const i = payload?.value ?? 0;
     const emphasised = i === todayIndex || i === selectedIndex;
     return (
       <text
+        className={className}
         x={x}
         y={y}
         dy={10}

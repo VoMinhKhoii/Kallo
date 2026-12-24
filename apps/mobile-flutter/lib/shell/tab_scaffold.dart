@@ -39,6 +39,9 @@ class TabScaffold extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = WindowLayout.of(context);
+    bool applyScroll(ScrollNotification n) =>
+        !layout.hasControlColumn &&
+        ref.read(navVisibilityProvider.notifier).applyScroll(n);
     return Scaffold(
       backgroundColor: KalloColors.surface,
       extendBody: true,
@@ -61,15 +64,12 @@ class TabScaffold extends ConsumerWidget {
                           detailOverShell.value && !layout.twoPane),
                   child: child,
                 ),
-            child: NotificationListener<ScrollNotification>(
-              onNotification:
-                  (n) =>
-                      layout.hasControlColumn
-                          ? false
-                          : ref
-                              .read(navVisibilityProvider.notifier)
-                              .applyScroll(n),
-              child: navigationShell,
+            child: NotificationListener<ScrollMetricsNotification>(
+              onNotification: (n) => applyScroll(n.asScrollUpdate()),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: applyScroll,
+                child: navigationShell,
+              ),
             ),
           ),
           if (layout.hasControlColumn)

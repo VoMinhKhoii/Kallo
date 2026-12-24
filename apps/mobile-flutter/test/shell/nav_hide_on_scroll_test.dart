@@ -24,6 +24,8 @@ Widget _scroller(double height, Key key) => ListView(
   children: [SizedBox(height: height, child: const Text('body'))],
 );
 
+final _longHeight = ValueNotifier<double>(2000);
+
 GoRouter _router() => GoRouter(
   initialLocation: '/dashboard',
   routes: [
@@ -34,7 +36,13 @@ GoRouter _router() => GoRouter(
           routes: [
             GoRoute(
               path: '/dashboard',
-              builder: (_, _) => _scroller(2000, const ValueKey('long')),
+              builder:
+                  (_, _) => ValueListenableBuilder(
+                    valueListenable: _longHeight,
+                    builder:
+                        (_, height, _) =>
+                            _scroller(height, const ValueKey('long')),
+                  ),
             ),
           ],
         ),
@@ -159,6 +167,25 @@ void main() {
             )
             .position;
     expect(position.extentAfter, 0);
+    expect(pill(tester).bottom, lessThanOrEqualTo(screen));
+  });
+
+  testWidgets('a page that gets shorter under a hidden bar brings it back', (
+    tester,
+  ) async {
+    addTearDown(() => _longHeight.value = 2000);
+    await pump(tester);
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+
+    await tester.drag(
+      find.byKey(const ValueKey('long')),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThanOrEqualTo(screen));
+
+    _longHeight.value = 950;
+    await tester.pumpAndSettle();
     expect(pill(tester).bottom, lessThanOrEqualTo(screen));
   });
 
