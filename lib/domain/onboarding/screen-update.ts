@@ -37,11 +37,11 @@ export function buildScreenUpdate(
 
   if (step === 1) {
     copy('countryOfOrigin', 'countryOfResidence', 'preferredLocale');
-    if (has('weekStartsOn')) {
-      const { countryOfResidence } = { ...existing, ...data };
+    const saved = { ...existing, ...data };
+    if (has('weekStartsOn') || saved.weekStartsOn != null) {
       updateObj.weekStartsOn = weekStartOverride(
-        countryOfResidence as string | null,
-        data.weekStartsOn as number | null
+        saved.countryOfResidence as string | null,
+        saved.weekStartsOn as number | null
       );
     }
   } else if (step === 2) {

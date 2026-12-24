@@ -52,6 +52,12 @@ describe('buildScreenUpdate', () => {
     expect(save({ countryOfResidence: 'US' }, moved)).toBeNull();
     expect(save({ countryOfResidence: 'US' }, { weekStartsOn: 1 })).toBe(1);
     expect(save({ countryOfResidence: 'US' }, { weekStartsOn: 0 })).toBeNull();
+
+    const olderApp = { countryOfResidence: 'United Kingdom' };
+    const chosen = { countryOfResidence: 'US', weekStartsOn: 1 };
+    expect(save(chosen, olderApp)).toBeNull();
+    expect(save(chosen, { countryOfOrigin: 'Vietnam' })).toBe(1);
+    expect(save({ countryOfResidence: 'US' }, olderApp)).toBeUndefined();
   });
 
   it('an empty Settings edit writes nothing', () => {
