@@ -60,8 +60,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   /// The tapped chart column, if any. Selecting one re-points the WHOLE page at
   /// that bucket — the calorie hero, the gram legend and the nutrient grid —
   /// rather than opening a second panel repeating them.
-  int? _selectedIndex;
-  int? _weekStart;
+  int? _selectedIndex, _weekStart;
 
   /// The page's ONE vertical step — header to card, card to header. 12 is
   /// the app-wide rhythm; the 17/600 section headers carry the boundaries
@@ -74,9 +73,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final weekStart = context.regional.weekStart;
-    if (_weekStart != weekStart) _selectedIndex = null;
-    _weekStart = weekStart;
+    if (_weekStart != context.regional.weekStart) _selectedIndex = null;
+    _weekStart = context.regional.weekStart;
   }
 
   void _clearSelection() {

@@ -57,6 +57,11 @@ class Regional {
   int get hashCode => Object.hash(language, monthFirst, clock12, weekStart);
 }
 
+int? weekStartOverride(String? country, int? weekStartsOn) =>
+    weekStartsOn == Regional.resolve('en', country).weekStart
+        ? null
+        : weekStartsOn;
+
 class RegionalScope extends InheritedWidget {
   const RegionalScope({
     required this.country,

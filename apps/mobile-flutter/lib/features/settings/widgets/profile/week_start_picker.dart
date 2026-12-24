@@ -30,8 +30,7 @@ class WeekStartPicker extends StatelessWidget {
       ],
       activeIndex: kWeekStarts.indexOf(chosen ?? byCountry),
       onChange: (value) {
-        final day = int.parse(value);
-        onChanged(day == byCountry ? null : day);
+        onChanged(weekStartOverride(country, int.parse(value)));
       },
     );
   }
