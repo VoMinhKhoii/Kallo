@@ -56,18 +56,11 @@ export function gatesFor(changed) {
     },
   ];
   if (web.length > 0)
-    gates.push({
-      name: 'format',
-      cmd: 'bun',
-      args: ['fmt', '--check'],
-    });
-  if (web.length > 0)
-    gates.push({
-      name: 'lint',
-      cmd: 'bun',
+    gates.push(
+      { name: 'format', cmd: 'bun', args: ['fmt', '--check'] },
       // Warnings never fail CI, so only errors are worth showing the agent.
-      args: ['lint', '--quiet'],
-    });
+      { name: 'lint', cmd: 'bun', args: ['lint', '--quiet'] }
+    );
   if (web.some((f) => !PROSE.test(f))) {
     gates.push({ name: 'types', cmd: 'bun', args: ['check'] });
   }

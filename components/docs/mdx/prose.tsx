@@ -86,14 +86,15 @@ export function DocsLink({
   }
 
   return (
-    // eslint-disable-next-line jsx-a11y/anchor-has-content -- MDX passes the link text in props
     <a
       className={cn(LINK_CLASS, className)}
       href={href}
       rel={isExternal ? 'noreferrer' : undefined}
       target={isExternal ? '_blank' : undefined}
       {...props}
-    />
+    >
+      {props.children}
+    </a>
   );
 }
 

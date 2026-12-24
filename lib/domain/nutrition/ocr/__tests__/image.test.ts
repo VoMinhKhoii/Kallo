@@ -8,19 +8,15 @@ import {
 } from '@/lib/domain/nutrition/ocr/image';
 
 async function image(format: 'jpeg' | 'png' | 'webp', size = 64) {
-  return (
-    sharp({
-      create: {
-        width: size,
-        height: size,
-        channels: 3,
-        background: '#ffffff',
-      },
-    })
-      // eslint-disable-next-line no-unexpected-multiline -- picks sharp's encoder by name
-      [format]()
-      .toBuffer()
-  );
+  const blank = sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 3,
+      background: '#ffffff',
+    },
+  });
+  return blank[format]().toBuffer();
 }
 
 describe('nutrition OCR image validation', () => {
