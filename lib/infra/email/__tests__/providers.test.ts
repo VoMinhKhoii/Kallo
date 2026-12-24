@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { RateLimitedError } from '@/lib/core/errors/app-error';
 import {
   DEFAULT_PROVIDER_ORDER,
   emailSendingConfigured,
@@ -181,13 +183,51 @@ describe('email provider registry', () => {
     fetchMock.mockResolvedValueOnce(
       json(
         400,
-        { message: 'Email address is not verified' },
+        { message: 'Message contains prohibited content' },
         { 'x-amzn-ErrorType': 'MessageRejected' }
       )
     );
     await expect(
       sendEmail({ to: 'a@b.co', message: MESSAGE })
     ).rejects.toMatchObject({ code: 'INTERNAL' });
+    error.mockRestore();
+  });
+
+  it('falls back when SES only sends to verified addresses, and stays retryable when the others are over quota', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    configureAll();
+    const sandboxRefusal = () =>
+      json(
+        400,
+        {
+          message:
+            'Email address is not verified. The following identities failed the check in region AP-SOUTHEAST-1: a@b.co',
+        },
+        { 'x-amzn-ErrorType': 'MessageRejected' }
+      );
+    const cloudflareQuota = () =>
+      json(429, {
+        success: false,
+        errors: [{ code: 10_000, message: 'quota' }],
+      });
+    fetchMock
+      .mockResolvedValueOnce(sandboxRefusal())
+      .mockResolvedValueOnce(cloudflareQuota())
+      .mockResolvedValueOnce(json(200, { id: 're-1' }))
+      .mockResolvedValueOnce(sandboxRefusal())
+      .mockResolvedValueOnce(cloudflareQuota())
+      .mockResolvedValueOnce(
+        json(429, { name: 'daily_quota_exceeded', message: 'quota' })
+      );
+
+    await expect(
+      sendEmail({ to: 'a@b.co', message: MESSAGE })
+    ).resolves.toEqual({ id: 're-1', skipped: false });
+    await expect(
+      sendEmail({ to: 'a@b.co', message: MESSAGE })
+    ).rejects.toBeInstanceOf(RateLimitedError);
+    warn.mockRestore();
     error.mockRestore();
   });
 });

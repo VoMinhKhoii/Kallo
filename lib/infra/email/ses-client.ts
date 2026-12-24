@@ -12,6 +12,14 @@ const RETRYABLE_ERRORS = new Set([
   'AccountSuspendedException',
 ]);
 
+function isRetryableRefusal(errorType: string, detail: string): boolean {
+  return (
+    RETRYABLE_ERRORS.has(errorType) ||
+    (errorType === 'MessageRejected' &&
+      /email address is not verified/i.test(detail))
+  );
+}
+
 const responseSchema = z.object({
   MessageId: z.string().nullish().catch(null),
   message: z.string().nullish().catch(null),
@@ -136,14 +144,15 @@ export async function postSesEmail(
   }
   const errorType =
     response.headers.get('x-amzn-errortype')?.split(':')[0] ?? 'UnknownError';
-  const status = RETRYABLE_ERRORS.has(errorType) ? 429 : response.status;
+  const detail = payload?.message ?? payload?.Message ?? 'no error body';
+  const status = isRetryableRefusal(errorType, detail) ? 429 : response.status;
   return {
     status,
     success: false,
     errors: [
       {
         code: response.status,
-        message: `${errorType}: ${payload?.message ?? payload?.Message ?? 'no error body'}`,
+        message: `${errorType}: ${detail}`,
       },
     ],
     messageId: null,
