@@ -7,6 +7,7 @@ import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/billing/entitlements_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/services/push/push_channel.dart';
+import 'package:kallo_mobile/services/push/push_service.dart';
 import 'package:kallo_mobile/shared/widgets/form/kallo_switch.dart';
 
 import '../../circle/circle_feed_test_support.dart';
@@ -32,6 +33,7 @@ void main() {
   late bool answer;
   late List<String> calls;
   late _Api api;
+  late PushService push;
 
   setUp(() {
     calls = [];
@@ -59,12 +61,16 @@ void main() {
   bool isOn(WidgetTester tester) => tester.widget<KalloSwitch>(row).value;
 
   Future<void> pump(WidgetTester tester) async {
+    push = PushService(api);
+    await push.registerForPush();
+    calls.clear();
     await pumpSettingsPage(
       tester,
       const SettingsScreen(),
       locale: const Locale('en'),
       overrides: [
         apiClientProvider.overrideWithValue(api),
+        pushServiceProvider.overrideWithValue(push),
         currentSessionProvider.overrideWithValue(testSession()),
         entitlementsUserIdProvider.overrideWithValue(testUserId),
         onboardingResumeProvider.overrideWithValue(false),
@@ -142,5 +148,19 @@ void main() {
     ]);
     expect(calls, isNot(contains('openSettings')));
     expect(isOn(tester), isFalse);
+  });
+
+  testWidgets('signing out during the save leaves the phone alone', (
+    tester,
+  ) async {
+    permission = 'blocked';
+    await pump(tester);
+    await push.unregister();
+
+    await toggle(tester);
+
+    expect(api.saved, hasLength(1));
+    expect(calls, isNot(contains('openSettings')));
+    expect(calls, isNot(contains('registerForPush')));
   });
 }

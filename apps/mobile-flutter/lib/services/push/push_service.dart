@@ -121,11 +121,13 @@ class PushService {
     }
   }
 
-  Future<bool> takeFirstOpenOffer() async {
+  Future<bool> takeFirstOpenOffer({
+    required bool Function() stillShown,
+  }) async {
     if (await permission() != PushPermission.canAsk) return false;
     try {
       final offered = File('${(await _directory()).path}/push_offered');
-      if (offered.existsSync()) return false;
+      if (!stillShown() || offered.existsSync()) return false;
       offered.createSync(recursive: true);
       return true;
     } catch (error) {
@@ -135,6 +137,7 @@ class PushService {
   }
 
   Future<bool> allowNotifications() async {
+    if (!_active) return false;
     try {
       switch (await permission()) {
         case PushPermission.canAsk:

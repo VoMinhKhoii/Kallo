@@ -72,7 +72,7 @@ class _PushRegistrationListenerState
     if (state == AppLifecycleState.resumed) {
       final push = ref.read(pushServiceProvider);
       ref.invalidate(pushPermissionProvider);
-      unawaited(push.checkIn());
+      if (_registeredUserId != null) unawaited(push.checkIn());
       unawaited(_refreshClosedDays(push));
     }
   }

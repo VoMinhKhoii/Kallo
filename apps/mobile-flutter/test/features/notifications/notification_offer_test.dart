@@ -1,11 +1,15 @@
 import 'dart:io';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/notifications/widgets/notification_offer.dart';
 import 'package:kallo_mobile/services/push/push_channel.dart';
 import 'package:kallo_mobile/services/push/push_service.dart';
 
+import '../../l10n_test_loader.dart';
 import '../circle/circle_feed_test_support.dart';
 import '../onboarding/onboarding_test_support.dart';
 import '../settings/settings_test_support.dart';
@@ -115,5 +119,64 @@ void main() {
 
     await open(tester);
     expect(offer, findsOneWidget);
+  });
+
+  testWidgets('a dashboard opened under Log offers once Log is closed', (
+    tester,
+  ) async {
+    final push = PushService(
+      FakeApiClient((_) => null),
+      directory: () async => storage,
+    );
+    await push.registerForPush();
+    permission = null;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const NotificationOffer(child: Text('Dashboard')),
+        ),
+        GoRoute(path: '/logging', builder: (_, __) => const Text('Log')),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+        child: EasyLocalization(
+          supportedLocales: const [Locale('en')],
+          path: 'assets/l10n',
+          assetLoader: const FsL10nLoader(),
+          child: Builder(
+            builder: (context) => MaterialApp.router(
+              routerConfig: router,
+              localizationsDelegates: context.localizationDelegates,
+              supportedLocales: context.supportedLocales,
+              locale: context.locale,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    router.push('/logging');
+    await tester.pumpAndSettle();
+    permission = 'canAsk';
+    expect(find.text('Log'), findsOneWidget);
+    expect(offer, findsNothing);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(offer, findsOneWidget);
+  });
+
+  test('leaving the dashboard during the lookup keeps the offer', () async {
+    final push = PushService(
+      FakeApiClient((_) => null),
+      directory: () async => storage,
+    );
+    expect(await push.takeFirstOpenOffer(stillShown: () => false), isFalse);
+    expect(await push.takeFirstOpenOffer(stillShown: () => true), isTrue);
+    expect(await push.takeFirstOpenOffer(stillShown: () => true), isFalse);
   });
 }
