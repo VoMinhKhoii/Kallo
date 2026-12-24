@@ -25,6 +25,7 @@ Widget _scroller(double height, Key key) => ListView(
 );
 
 final _longHeight = ValueNotifier<double>(2000);
+final _shortHeight = ValueNotifier<double>(550);
 
 GoRouter _router() => GoRouter(
   initialLocation: '/dashboard',
@@ -50,7 +51,13 @@ GoRouter _router() => GoRouter(
           routes: [
             GoRoute(
               path: '/nutrition',
-              builder: (_, _) => _scroller(550, const ValueKey('short')),
+              builder:
+                  (_, _) => ValueListenableBuilder(
+                    valueListenable: _shortHeight,
+                    builder:
+                        (_, height, _) =>
+                            _scroller(height, const ValueKey('short')),
+                  ),
             ),
           ],
         ),
@@ -187,6 +194,28 @@ void main() {
     _longHeight.value = 950;
     await tester.pumpAndSettle();
     expect(pill(tester).bottom, lessThanOrEqualTo(screen));
+  });
+
+  testWidgets('a tab in the background leaves the hidden bar alone', (
+    tester,
+  ) async {
+    addTearDown(() => _shortHeight.value = 550);
+    final router = await pump(tester);
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+    router.go('/nutrition');
+    await tester.pumpAndSettle();
+    router.go('/dashboard');
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey('long')),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThanOrEqualTo(screen));
+
+    _shortHeight.value = 600;
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThanOrEqualTo(screen));
   });
 
   testWidgets('a page barely taller than the viewport never hides the bar', (

@@ -65,7 +65,10 @@ class TabScaffold extends ConsumerWidget {
                   child: child,
                 ),
             child: NotificationListener<ScrollMetricsNotification>(
-              onNotification: (n) => applyScroll(n.asScrollUpdate()),
+              onNotification:
+                  (n) =>
+                      TickerMode.getValuesNotifier(n.context).value.enabled &&
+                      applyScroll(n.asScrollUpdate()),
               child: NotificationListener<ScrollNotification>(
                 onNotification: applyScroll,
                 child: navigationShell,
