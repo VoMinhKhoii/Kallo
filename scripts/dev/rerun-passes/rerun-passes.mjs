@@ -53,18 +53,13 @@ export function failedLines(log) {
 
 export function countRerunPasses(reruns) {
   const byStep = new Map();
-  for (const rerun of reruns) {
-    for (const step of new Set(rerun.failures.map((failure) => failure.step))) {
-      const runs = byStep.get(step) ?? [];
-      runs.push({
-        url: rerun.url,
-        branch: rerun.branch,
-        date: rerun.date,
-        lines: rerun.failures
-          .filter((failure) => failure.step === step)
-          .flatMap((failure) => failure.lines),
-      });
-      byStep.set(step, runs);
+  for (const { failures, ...run } of reruns) {
+    const linesByStep = new Map();
+    for (const { step, lines } of failures) {
+      linesByStep.set(step, [...(linesByStep.get(step) ?? []), ...lines]);
+    }
+    for (const [step, lines] of linesByStep) {
+      byStep.set(step, [...(byStep.get(step) ?? []), { ...run, lines }]);
     }
   }
   const steps = [...byStep]
