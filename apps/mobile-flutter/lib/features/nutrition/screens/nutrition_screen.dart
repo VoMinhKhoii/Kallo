@@ -95,7 +95,12 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       );
     }
 
-    final arg = (userId: userId, range: _range, scope: _dayScope);
+    final arg = (
+      userId: userId,
+      range: _range,
+      scope: _dayScope,
+      weekStart: context.regional.weekStart,
+    );
     final provider = nutritionOverviewProvider(arg);
     Future<bool> refetch() => ref.read(provider.notifier).refetch();
 

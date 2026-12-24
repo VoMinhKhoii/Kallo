@@ -33,7 +33,7 @@ Session _session(String userId) => Session(
 
 void main() {
   final day = DateTime(2026, 12, 9);
-  const british = (userId: 'a', country: 'United Kingdom');
+  const british = (userId: 'a', country: 'United Kingdom', weekStartsOn: null);
 
   late StreamController<Session?> sessions;
   late Map<String, Completer<ProfileRow?>> profiles;
@@ -85,7 +85,9 @@ void main() {
     finish('a', 'United States');
     await tester.pumpAndSettle();
     expect(find.text('Dec 9'), findsOneWidget);
-    expect(store.saved, [(userId: 'a', country: 'United States')]);
+    expect(store.saved, [
+      (userId: 'a', country: 'United States', weekStartsOn: null),
+    ]);
   });
 
   testWidgets('the saved country holds when the profile cannot load', (

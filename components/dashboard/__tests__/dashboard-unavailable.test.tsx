@@ -27,7 +27,10 @@ vi.mock('@/lib/domain/dashboard/dashboard-client', () => ({
   fetchWeightSummary: mocks.weight,
   fetchCalorieAdherenceHeatmap: mocks.heatmap,
 }));
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
+  useTranslations: () => (key: string) => key,
+}));
 vi.mock('@/components/billing/premium-guard-provider', () => ({
   usePremiumGuard: () => ({ openPaywall: vi.fn() }),
 }));

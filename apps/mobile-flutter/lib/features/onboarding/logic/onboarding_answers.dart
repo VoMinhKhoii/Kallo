@@ -28,6 +28,7 @@ class OnboardingAnswers {
     required this.preferredLocale,
     required this.countryOfOrigin,
     required this.countryOfResidence,
+    this.weekStartsOn,
     required this.biologicalSex,
     required this.weightKg,
     required this.heightCm,
@@ -43,6 +44,7 @@ class OnboardingAnswers {
   String preferredLocale;
   String? countryOfOrigin;
   String? countryOfResidence;
+  int? weekStartsOn;
 
   BiologicalSex? biologicalSex;
   double? weightKg;

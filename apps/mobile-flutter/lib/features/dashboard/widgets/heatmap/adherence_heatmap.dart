@@ -25,6 +25,7 @@ import '../../logic/dashboard_spacing.dart';
 import '../../logic/heatmap_colors.dart';
 import '../../logic/heatmap_day_label.dart';
 import '../../logic/heatmap_range.dart';
+import '../../logic/heatmap_weeks.dart';
 import 'awaiting_day_sheet.dart';
 import 'heatmap_grid_painter.dart';
 import 'heatmap_legend.dart';
@@ -36,7 +37,8 @@ import '../../../../shared/regional/regional.dart';
 /// the localized initials). Anchored on a known Monday so DST/locale offsets
 /// can't shift the order.
 List<String> _weekdayInitials(Regional regional) => [
-  for (var i = 1; i <= 7; i++) regional.weekdayInitial(DateTime(2024, 1, i)),
+  for (var i = 0; i < 7; i++)
+    regional.weekdayInitial(DateTime(2024, 1, 7 + regional.weekStart + i)),
 ];
 
 const double _minDayLabelWidth = 16;
@@ -59,8 +61,9 @@ class AdherenceHeatmap extends ConsumerWidget {
       ref.read(heatmapRangeProvider.notifier).state = range;
     }
 
+    final weekStart = context.regional.weekStart;
     Widget body(HeatmapData? data) => _HeatmapBody(
-      data: data,
+      data: data == null ? null : startHeatmapWeeksOn(data, weekStart),
       onRangeResolved: resolve,
       onAwaitingTap:
           (cell) => showAwaitingDaySheet(context, args: args, cell: cell),

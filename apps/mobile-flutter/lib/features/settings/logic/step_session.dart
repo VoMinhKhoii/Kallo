@@ -135,9 +135,7 @@ class StepSession extends ChangeNotifier {
     SettingsStep.aboutYou => _stepTwo(),
     SettingsStep.goal => _bodyStored ? _stepTwo() : null,
     SettingsStep.cooking => answers.stepThreePayload,
-    SettingsStep.region => {
-      for (final key in _keys) key: answers.stepOnePayload[key],
-    },
+    SettingsStep.region => _region(),
   };
 
   /// The fields this page posts. The body page carries the targets too when
@@ -182,7 +180,19 @@ class StepSession extends ChangeNotifier {
     'brothConsumption',
   ];
   // The language is stored by `LanguagePicker` the moment it is picked.
-  static const _regionKeys = ['countryOfOrigin', 'countryOfResidence'];
+  static const _regionKeys = [
+    'countryOfOrigin',
+    'countryOfResidence',
+    'weekStartsOn',
+  ];
+
+  Map<String, dynamic> _region() {
+    final all = {
+      ...answers.stepOnePayload,
+      'weekStartsOn': answers.weekStartsOn,
+    };
+    return {for (final key in _keys) key: all[key]};
+  }
 
   Map<String, dynamic>? _stepTwo() {
     final all = answers.stepTwoValues?.toJson();

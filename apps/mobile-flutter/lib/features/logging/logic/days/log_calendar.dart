@@ -51,9 +51,9 @@ DayMeasure? measureDay(double? kcal, int? target) {
 }
 
 /// The Monday of the week holding [date].
-DateTime weekOf(String date) {
+DateTime weekOf(String date, int weekStart) {
   final d = dateStringToDate(date);
-  return DateTime(d.year, d.month, d.day - (d.weekday - DateTime.monday));
+  return DateTime(d.year, d.month, d.day - weekdayIndex(d, weekStart));
 }
 
 /// [week] moved by [delta] weeks.
@@ -79,5 +79,5 @@ bool canShowPreviousWeek(DateTime week, List<HeatmapCell>? days) {
 }
 
 /// Whether a week after [week] has begun by [today].
-bool canShowNextWeek(DateTime week, String today) =>
-    week.isBefore(weekOf(today));
+bool canShowNextWeek(DateTime week, String today, int weekStart) =>
+    week.isBefore(weekOf(today, weekStart));

@@ -75,7 +75,12 @@ Session _session(String userId, {String token = 'token'}) => Session(
 NutritionOverviewArg _arg(
   String userId, {
   NutritionDayScope scope = NutritionDayScope.complete,
-}) => (userId: userId, range: NutritionRangeInput.d7, scope: scope);
+}) => (
+  userId: userId,
+  range: NutritionRangeInput.d7,
+  scope: scope,
+  weekStart: 1,
+);
 
 void main() {
   test(

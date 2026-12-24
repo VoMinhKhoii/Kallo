@@ -20,7 +20,7 @@ void main() {
   group('thisWeekDays', () {
     test('runs from today back to Monday, newest first', () {
       // 2026-11-18 is a Wednesday.
-      expect(thisWeekDays('2026-11-18'), [
+      expect(thisWeekDays('2026-11-18', 1), [
         '2026-11-18',
         '2026-11-17',
         '2026-11-16',
@@ -28,17 +28,17 @@ void main() {
     });
 
     test('is today alone on a Monday', () {
-      expect(thisWeekDays('2026-11-16'), ['2026-11-16']);
+      expect(thisWeekDays('2026-11-16', 1), ['2026-11-16']);
     });
 
     test('is the whole week on a Sunday', () {
-      expect(thisWeekDays('2026-11-22'), hasLength(7));
-      expect(thisWeekDays('2026-11-22').last, '2026-11-16');
+      expect(thisWeekDays('2026-11-22', 1), hasLength(7));
+      expect(thisWeekDays('2026-11-22', 1).last, '2026-11-16');
     });
 
     test('crosses into the month before', () {
       // 2026-12-02 is a Wednesday; its Monday is Nov 30.
-      expect(thisWeekDays('2026-12-02'), [
+      expect(thisWeekDays('2026-12-02', 1), [
         '2026-12-02',
         '2026-12-01',
         '2026-11-30',
@@ -47,7 +47,7 @@ void main() {
 
     test('crosses into the year before', () {
       // 2027-01-01 is a Friday; its Monday is 2026-12-28.
-      final week = thisWeekDays('2027-01-01');
+      final week = thisWeekDays('2027-01-01', 1);
       expect(week.first, '2027-01-01');
       expect(week.last, '2026-12-28');
       expect(week, hasLength(5));

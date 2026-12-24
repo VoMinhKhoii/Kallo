@@ -122,6 +122,7 @@ NutritionOverviewArg _arg(String userId) => (
   userId: userId,
   range: NutritionRangeInput.auto,
   scope: NutritionDayScope.complete,
+  weekStart: 1,
 );
 
 void main() {

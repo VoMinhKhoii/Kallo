@@ -4,6 +4,7 @@ import '../../logic/days/this_week.dart';
 import '../logging_keys.dart';
 import '../logging_providers.dart';
 import 'day_list_provider.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// A pull to refresh on the days pane of a two-pane Log: the heatmap, the
 /// meal dates and the selected day, then the rest of [week] that is loaded.
@@ -38,8 +39,10 @@ Future<void> refreshLoadedWeekDays(
   List<String>? days,
 }) async {
   LoggingDayArgs args(String date) => LoggingDayArgs(userId, date);
+  final week =
+      days ?? thisWeekDays(todayDateString(), ref.context.regional.weekStart);
   final loaded = [
-    for (final date in days ?? thisWeekDays(todayDateString()))
+    for (final date in week)
       if (date != except && ref.exists(loggingDayProvider(args(date)))) date,
   ];
   Future<void> refetch(String date) async {

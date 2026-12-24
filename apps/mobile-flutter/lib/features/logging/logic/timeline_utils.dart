@@ -22,6 +22,9 @@ DateTime dateStringToDate(String dateStr) {
 /// Convert a [DateTime] to YYYY-MM-DD using local time.
 String dateToDateString(DateTime date) => todayDateString(date);
 
+int weekdayIndex(DateTime date, int weekStart) =>
+    (date.weekday - weekStart) % 7;
+
 /// Shift a YYYY-MM-DD string by [days] (can be negative).
 String addDays(String dateStr, int days) {
   final date = dateStringToDate(dateStr);

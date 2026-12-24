@@ -1,6 +1,6 @@
 # Dates, week start and units: audit and proposed standard
 
-Status: proposed 2026-12-24, waiting for the owner. No product code written.
+Status: 2026-12-24. Dates, times and the week start are built (#786, ADR 0044). Body and food units are not.
 Audited at `9b3d99e22`. All example dates are Wednesday 9 December 2026, 20:05.
 
 ## The standard
@@ -34,9 +34,9 @@ Audited at `9b3d99e22`. All example dates are Wednesday 9 December 2026, 20:05.
 
 ### What each country gets
 
-Source: Unicode CLDR 49.1.0 (`weekData`, `timeData`, `unitPreferenceData`) and CLDR 45 English formats, over the 59 countries Kallo lists.
+Source: Unicode CLDR 49.1.0 (`weekData`, `timeData`, `unitPreferenceData` and its English formats), over the 59 countries Kallo lists.
 
-- **Month before day in English:** United States, Canada, Philippines. The other 56 are day first.
+- **Month before day in English:** United States, Canada, Philippines, Japan. The other 55 are day first.
 - **Week start:** Monday in 32, Sunday in 25, Saturday in 2 (Egypt, Afghanistan).
 - **Time:** 24-hour in 38, 12-hour in 21.
 - **Weight:** lb in the United States and Hong Kong, stone and pounds in the United Kingdom, kg in the other 56.
@@ -69,7 +69,7 @@ So both platforms need one small country table and fixed patterns, not a locale 
 
 - `user_profiles`: add nullable `weight_unit`, `height_unit`, `food_unit`, `week_start`. Null means "follow the country".
 - `user_profiles.aggression`: widen from `numeric(2,1)` to `numeric(3,2)`. See risk 2.
-- Nutrition overview and dashboard heatmap: accept an optional `weekStart`. Without it the answer is Monday first, exactly as now, so installed apps keep working.
+- Nutrition overview: accepts an optional `weekStart`. The heatmap stays Monday first and each client regroups the weeks from the cell dates. Without it the answer is Monday first, exactly as now, so installed apps keep working.
 - The four profile fields go into the export document and the OpenAPI shapes (`docs/DATABASE.md`).
 
 ## Risks, checked

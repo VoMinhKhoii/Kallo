@@ -21,11 +21,12 @@ export function startHeatmapWeeksOn(
   data: HeatmapData,
   weekStart: WeekStart
 ): HeatmapData {
+  if (weekStart === 1) return data;
   const days = data.cells
     .flat()
     .filter((cell) => cell.status !== 'outside')
     .sort((a, b) => a.date.localeCompare(b.date));
-  if (weekStart === 1 || days.length === 0) return data;
+  if (days.length === 0) return data;
 
   const byDate = new Map(days.map((cell) => [cell.date, cell]));
   const first = days[0].date;

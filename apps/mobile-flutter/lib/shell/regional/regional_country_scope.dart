@@ -37,10 +37,13 @@ class _RegionalCountryScopeState extends ConsumerState<RegionalCountryScope> {
       _learn((
         userId: userId,
         country: profile.valueOrNull?.countryOfResidence,
+        weekStartsOn: profile.valueOrNull?.weekStartsOn,
       ));
     }
+    final own = _known?.userId == userId ? _known : null;
     return RegionalScope(
-      country: _known?.userId == userId ? _known?.country : null,
+      country: own?.country,
+      weekStartsOn: own?.weekStartsOn,
       child: widget.child,
     );
   }

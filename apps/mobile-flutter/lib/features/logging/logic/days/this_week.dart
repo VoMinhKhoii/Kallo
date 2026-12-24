@@ -10,8 +10,8 @@ import '../timeline_utils.dart';
 
 /// Today back to this week's Monday, newest first. Weeks start on Monday, as
 /// the rings above and the week strip on Today do.
-List<String> thisWeekDays(String today) {
-  final back = dateStringToDate(today).weekday - DateTime.monday;
+List<String> thisWeekDays(String today, int weekStart) {
+  final back = weekdayIndex(dateStringToDate(today), weekStart);
   return [for (var i = 0; i <= back; i++) addDays(today, -i)];
 }
 

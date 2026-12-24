@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
-typedef AccountCountry = ({String userId, String? country});
+typedef AccountCountry = ({String userId, String? country, int? weekStartsOn});
 
 class RegionalCountryStore {
   RegionalCountryStore({Future<Directory> Function()? directory})
@@ -22,6 +22,7 @@ class RegionalCountryStore {
       return (
         userId: json['userId'] as String,
         country: json['country'] as String?,
+        weekStartsOn: json['weekStartsOn'] as int?,
       );
     } catch (error) {
       debugPrint('regional country load failed: ${error.runtimeType}');
@@ -36,7 +37,11 @@ class RegionalCountryStore {
           if (saved != null) {
             await file.parent.create(recursive: true);
             await file.writeAsString(
-              jsonEncode({'userId': saved.userId, 'country': saved.country}),
+              jsonEncode({
+                'userId': saved.userId,
+                'country': saved.country,
+                'weekStartsOn': saved.weekStartsOn,
+              }),
               flush: true,
             );
           } else if (await file.exists()) {

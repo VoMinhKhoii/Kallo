@@ -26,6 +26,7 @@ void main() {
     'weekday': (r, d) => r.weekday(d[0]),
     'weekdayInitial': (r, d) => r.weekdayInitial(d[0]),
     'time': (r, d) => r.time(d[0]),
+    'weekStart': (r, d) => '${r.weekStart}',
   };
 
   for (final raw in shared['cases'] as List) {
@@ -35,6 +36,7 @@ void main() {
       final r = Regional.resolve(
         c['language'] as String,
         c['country'] as String?,
+        c['weekStartsOn'] as int?,
       );
       expect(
         formats[c['format']]!(r, args.map(DateTime.parse).toList()),
@@ -51,6 +53,7 @@ void main() {
           'code': value.code,
           'monthFirst': value.monthFirst,
           'clock12': value.clock12,
+          'weekStart': value.weekStart,
         },
     }, web);
     expect(kRegions.keys.toSet(), {for (final c in kCountries) c.value});
