@@ -5,9 +5,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:easy_localization/src/localization.dart';
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:kallo_mobile/features/logging/data/logging_models.dart';
 import 'package:kallo_mobile/features/today_widget/logic/today_widget_snapshot.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 import '../../l10n_test_loader.dart';
 
@@ -40,7 +40,6 @@ Future<void> _load(String code) async {
   final locale = Locale(code);
   final map = await const FsL10nLoader().load('assets/l10n', locale);
   Localization.load(locale, translations: Translations(map));
-  await initializeDateFormatting(code, null);
 }
 
 void main() {
@@ -49,11 +48,13 @@ void main() {
   Map<String, Object?> build(
     List<TodayWidgetMeal> meals, {
     String locale = 'en',
+    String? country,
     LoggingProfile profile = _profile,
     DateTime? staleSince,
   }) => todayWidgetSnapshot(
     date: '2026-11-04',
     locale: locale,
+    regional: Regional.resolve(locale, country),
     profile: profile,
     meals: meals,
     staleSince: staleSince,
@@ -104,19 +105,30 @@ void main() {
     expect((meals[1] as Map)['kcal'], 'N/A');
   });
 
-  test('meals run oldest first, in 24-hour time and the locale grouping', () {
-    final first = DateTime(2026, 11, 4, 8, 12).toUtc().toIso8601String();
-    final second = DateTime(2026, 11, 4, 12, 40).toUtc().toIso8601String();
-    final snapshot = build([
-      _meal('late', second, text: 'chicken rice bowl', kcal: 1863),
-      _meal('early', first, text: 'Oats with banana', kcal: 380),
-    ]);
-    expect(snapshot['meals'], [
-      {'time': '8:12', 'text': 'Oats with banana', 'kcal': '380 kcal'},
-      // Capitalised at render, as MealBlock does; the raw input stays intact.
-      {'time': '12:40', 'text': 'Chicken rice bowl', 'kcal': '1,863 kcal'},
-    ]);
-  });
+  test(
+    'meals run oldest first, on the chosen clock with the locale grouping',
+    () {
+      final first = DateTime(2026, 11, 4, 8, 12).toUtc().toIso8601String();
+      final second = DateTime(2026, 11, 4, 12, 40).toUtc().toIso8601String();
+      final snapshot = build([
+        _meal('late', second, text: 'chicken rice bowl', kcal: 1863),
+        _meal('early', first, text: 'Oats with banana', kcal: 380),
+      ]);
+      expect(snapshot['meals'], [
+        {
+          'time': '8:12\u00a0AM',
+          'text': 'Oats with banana',
+          'kcal': '380 kcal',
+        },
+        // Capitalised at render, as MealBlock does; the raw input stays intact.
+        {
+          'time': '12:40\u00a0PM',
+          'text': 'Chicken rice bowl',
+          'kcal': '1,863 kcal',
+        },
+      ]);
+    },
+  );
 
   test(
     'Vietnamese: the time and the grouping follow the app language',
@@ -126,7 +138,7 @@ void main() {
       final at = DateTime(2026, 11, 4, 8, 12).toUtc().toIso8601String();
       final snapshot = build([_meal('a', at, kcal: 1863)], locale: 'vi');
       final meal = (snapshot['meals']! as List).single as Map;
-      expect(meal['time'], '8:12');
+      expect(meal['time'], '08:12');
       expect(meal['kcal'], '1.863 kcal');
       final copy = snapshot['copy']! as Map;
       expect(copy['kcalEaten'], 'Kcal đã ghi');
@@ -186,6 +198,16 @@ void main() {
     expect(snapshot['empty'], isFalse);
   });
 
+  test('the date order and the clock follow the country', () {
+    final at = DateTime(2026, 11, 4, 19, 5).toUtc().toIso8601String();
+    final us = build([_meal('a', at)], country: 'United States');
+    final uk = build([_meal('a', at)], country: 'United Kingdom');
+    String timeOf(Map<String, Object?> s) =>
+        ((s['meals']! as List).single as Map)['time'] as String;
+    expect((us['monthFirst'], timeOf(us)), (true, '7:05\u00a0PM'));
+    expect((uk['monthFirst'], timeOf(uk)), (false, '19:05'));
+  });
+
   test('a day with no meals is empty and keeps its targets', () {
     final snapshot = build(const []);
     expect(snapshot['v'], 3);
@@ -199,11 +221,14 @@ void main() {
 
   test('staleAt is the local time of a reading from the same day', () {
     final sameDay = DateTime(2026, 11, 4, 12, 40);
-    expect(build(const [], staleSince: sameDay)['staleAt'], '12:40');
-    expect(build(const [], staleSince: sameDay.toUtc())['staleAt'], '12:40');
+    expect(build(const [], staleSince: sameDay)['staleAt'], '12:40\u00a0PM');
+    expect(
+      build(const [], staleSince: sameDay.toUtc())['staleAt'],
+      '12:40\u00a0PM',
+    );
     expect(
       build(const [], staleSince: DateTime(2026, 11, 4, 8, 5))['staleAt'],
-      '8:05',
+      '8:05\u00a0AM',
     );
     expect(
       build(const [], staleSince: DateTime(2026, 11, 5, 0, 10))['staleAt'],
@@ -215,11 +240,13 @@ void main() {
     final waiting = todayWidgetWaiting(
       date: '2026-11-04',
       locale: 'en',
+      regional: Regional.resolve('en'),
       tr: tr,
     );
     final signedOut = todayWidgetSignedOut(
       date: '2026-11-04',
       locale: 'en',
+      regional: Regional.resolve('en'),
       tr: tr,
     );
     expect(waiting['waiting'], isTrue);
@@ -233,6 +260,7 @@ void main() {
     final snapshot = todayWidgetSignedOut(
       date: '2026-11-04',
       locale: 'en',
+      regional: Regional.resolve('en'),
       tr: tr,
     );
     expect(snapshot['signedIn'], isFalse);

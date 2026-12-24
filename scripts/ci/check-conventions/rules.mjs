@@ -91,6 +91,24 @@ export const RULES = [
     fix: 'lib/ imports from neither components/ nor hooks/: move the shared piece down into lib/',
   },
   {
+    id: 'raw-date-format',
+    roots: WEB,
+    exts: TS,
+    skipTests: true,
+    exclude: ['lib/core/date/zoned.ts', 'components/ui/'],
+    pattern:
+      /\bIntl\.DateTimeFormat\b|\.toLocale(?:Date|Time)String\(|\.toLocaleString\(\)/,
+    fix: 'write dates and times with lib/core/regional/regional.ts, and pass the locale to toLocaleString for a number (ADR 0044)',
+  },
+  {
+    id: 'dart-raw-date-format',
+    roots: [MOBILE_LIB],
+    optional: true,
+    exts: ['.dart'],
+    pattern: /\bDateFormat\b/,
+    fix: 'write dates and times with context.regional (lib/shared/regional/regional.dart, ADR 0044)',
+  },
+  {
     id: 'route-segment-config',
     roots: ['app'],
     exts: TS,

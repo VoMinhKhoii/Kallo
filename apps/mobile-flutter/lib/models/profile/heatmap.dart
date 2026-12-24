@@ -5,8 +5,6 @@
 /// the one cohesive group in that file with no ties to the rest of it.
 library;
 
-import 'package:intl/intl.dart';
-
 enum HeatmapRange { d30, d90, year }
 
 extension HeatmapRangeValue on HeatmapRange {
@@ -108,13 +106,6 @@ class HeatmapMonthHeader {
         startColumn: json['startColumn'] as int,
         span: json['span'] as int,
       );
-
-  /// The month name in [locale]; falls back to the server's English string.
-  String label(String locale) {
-    final index = monthIndex;
-    if (index == null || index < 1 || index > 12) return month;
-    return DateFormat.MMM(locale).format(DateTime(2024, index));
-  }
 
   Map<String, dynamic> toJson() => {
     'month': month,

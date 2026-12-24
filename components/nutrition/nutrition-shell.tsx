@@ -1,8 +1,9 @@
 'use client';
 
 import { MotionConfig } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { buildNutritionView } from '@/lib/domain/nutrition/bucket-detail';
 import { resolveInitialRange } from '@/lib/domain/nutrition/pattern/summary';
 import type {
@@ -28,7 +29,7 @@ function getTimezoneOffset(): number | null {
 
 export function NutritionShell() {
   const t = useTranslations('nutrition');
-  const locale = useLocale();
+  const regional = useRegional();
   const timezoneOffset = useMemo(() => getTimezoneOffset(), []);
   const [range, setRange] = useState<NutritionRangeInput>('auto');
   const [dayScope, setDayScope] = useState<NutritionDayScope>('complete');
@@ -98,7 +99,7 @@ export function NutritionShell() {
     moreNutrients,
     dateSpan,
     selectedIndex: activeIndex,
-  } = buildNutritionView(overview, selectedIndex, locale);
+  } = buildNutritionView(overview, selectedIndex, regional);
   const todayIndex = findTodayIndex(
     overview.daySeries.series[0]?.buckets ?? [],
     today

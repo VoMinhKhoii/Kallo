@@ -108,7 +108,7 @@ function pageBody(
         </SettingsGroup>
       );
     case 'subscriptions':
-      return <SubscriptionSettings userId={userId} locale={locale} />;
+      return <SubscriptionSettings userId={userId} />;
     case 'account':
       return <AccountPanel userId={userId} email={email} />;
     case 'feedback':

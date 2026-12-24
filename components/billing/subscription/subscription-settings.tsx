@@ -29,10 +29,8 @@ function daysUntil(iso: string | null): number {
  */
 export function SubscriptionSettings({
   userId,
-  locale,
 }: {
   userId: string;
-  locale: string;
 }) {
   const t = useTranslations('billing.settings');
   const tPremium = useTranslations('billing.premium');
@@ -101,7 +99,6 @@ export function SubscriptionSettings({
       {data.tier === 'premium' ? (
         <PremiumState
           data={data}
-          locale={locale}
           t={t}
           upgradeHref={
             data.complimentary && data.purchasesEnabled ? backHref : null

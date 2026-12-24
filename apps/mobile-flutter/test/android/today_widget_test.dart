@@ -16,6 +16,7 @@ import 'package:kallo_mobile/features/logging/data/logging_models.dart';
 import 'package:kallo_mobile/features/today_widget/data/today_widget_store.dart';
 import 'package:kallo_mobile/features/today_widget/logic/today_widget_link.dart';
 import 'package:kallo_mobile/features/today_widget/logic/today_widget_snapshot.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
@@ -230,6 +231,7 @@ void main() {
     final snapshot = todayWidgetSnapshot(
       date: '2026-11-04',
       locale: 'en',
+      regional: Regional.resolve('en'),
       profile: const LoggingProfile(
         userId: 'u',
         calorieTarget: 1,
@@ -247,7 +249,12 @@ void main() {
       ...['time', 'text', 'kcal'],
     });
     expect(
-      todayWidgetSignedOut(date: 'd', locale: 'en', tr: (k) => k).keys.toSet(),
+      todayWidgetSignedOut(
+        date: 'd',
+        locale: 'en',
+        regional: Regional.resolve('en'),
+        tr: (k) => k,
+      ).keys.toSet(),
       snapshot.keys.toSet(),
     );
     expect(

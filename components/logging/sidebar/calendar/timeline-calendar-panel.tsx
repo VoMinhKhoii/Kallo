@@ -2,9 +2,15 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
-import { DateLib, type Formatters, labelDayButton } from 'react-day-picker';
+import { type Formatters, labelDayButton } from 'react-day-picker';
 import { enUS, vi as viLocale } from 'react-day-picker/locale';
 import { Calendar } from '@/components/ui/calendar';
+import { useRegional } from '@/hooks/regional/use-regional';
+import {
+  formatMonth,
+  formatWeekday,
+  type Regional,
+} from '@/lib/core/regional/regional';
 import type { MealDateIndex } from '@/lib/domain/logging/meal-date-index';
 import { dateStringToDate, dateToDateString } from '../timeline-utils';
 import { CalendarDayButton } from './calendar-day-button';
@@ -28,27 +34,11 @@ function dayPickerLocale(locale: string) {
   return locale === 'vi' ? viLocale : enUS;
 }
 
-/** "Mon" rather than DayPicker's two-letter "Mo"; "Thứ 2" in Vietnamese. */
-const formatWeekdayName: Formatters['formatWeekdayName'] = (
-  weekday,
-  options,
-  dateLib
-) => (dateLib ?? new DateLib(options)).format(weekday, 'EEE');
-
-/**
- * date-fns spells the Vietnamese month out ("Tháng Chín 2026"); the app writes
- * months as numbers everywhere else ("Tháng 9").
- */
-const formatViCaption: Formatters['formatCaption'] = (
-  month,
-  options,
-  dateLib
-) => (dateLib ?? new DateLib(options)).format(month, "'Tháng' M, y");
-
-function dayPickerFormatters(locale: string): Partial<Formatters> {
-  return locale === 'vi'
-    ? { formatWeekdayName, formatCaption: formatViCaption }
-    : { formatWeekdayName };
+function dayPickerFormatters(regional: Regional): Partial<Formatters> {
+  return {
+    formatWeekdayName: (weekday) => formatWeekday(regional, weekday),
+    formatCaption: (month) => formatMonth(regional, month),
+  };
 }
 
 export interface TimelineCalendarPanelProps {
@@ -84,6 +74,7 @@ export function TimelineCalendarPanel({
 }: TimelineCalendarPanelProps) {
   const t = useTranslations('logging.timelineSidebar');
   const locale = useLocale();
+  const regional = useRegional();
   const dayPicker = dayPickerLocale(locale);
   const selected = dateStringToDate(selectedDate);
   const progressSource = useMemo(
@@ -113,7 +104,7 @@ export function TimelineCalendarPanel({
         onSelect={(date) => {
           if (date) onSelectDate(dateToDateString(date));
         }}
-        formatters={dayPickerFormatters(locale)}
+        formatters={dayPickerFormatters(regional)}
         classNames={CALENDAR_CLASS_NAMES}
         components={{ DayButton: CalendarDayButton }}
         modifiers={{

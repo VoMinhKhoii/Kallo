@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 
 import '../../../models/profile/dashboard.dart';
+import '../../../shared/regional/regional.dart';
 
 /// A month header with a resolved, collision-free position.
 class MonthLabelBox {
@@ -43,7 +44,7 @@ List<MonthLabelBox> layoutMonthLabels({
   required double gap,
   required double gridWidth,
   required TextStyle style,
-  required String locale,
+  required Regional regional,
   required TextScaler textScaler,
 }) {
   if (headers.isEmpty || gridWidth <= 0) return const [];
@@ -59,7 +60,11 @@ List<MonthLabelBox> layoutMonthLabels({
     final columns = header.startColumn + header.span - startColumn;
     if (columns < kMinLabelColumns) continue;
 
-    final label = header.label(locale);
+    final index = header.monthIndex;
+    final label =
+        index == null
+            ? header.month
+            : regional.monthName(DateTime(2024, index));
     final textWidth = _measure(label, style, textScaler);
     final spanWidth = columns * cellSize + (columns - 1) * gap;
     // Too narrow to label: the name would spill more than one column past the

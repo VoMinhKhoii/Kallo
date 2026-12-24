@@ -1,3 +1,5 @@
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatMonthName } from '@/lib/core/regional/regional';
 import type { HeatmapMonthHeader } from '@/lib/core/types/dashboard';
 
 /** A month must own at least this many week columns to be worth labelling. */
@@ -44,6 +46,7 @@ export function HeatmapMonthHeaderRow({
 }: {
   headers: HeatmapMonthHeader[];
 }) {
+  const regional = useRegional();
   return (
     <>
       {layoutMonthHeaders(headers).map((header) => (
@@ -55,7 +58,7 @@ export function HeatmapMonthHeaderRow({
             gridColumn: `${header.startColumn + 2} / span ${header.span}`,
           }}
         >
-          {header.month}
+          {formatMonthName(regional, new Date(2024, header.monthIndex - 1))}
         </div>
       ))}
     </>

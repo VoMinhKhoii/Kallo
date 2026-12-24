@@ -17,6 +17,7 @@ import '../data/today_widget_store.dart';
 import 'today_widget_copy.dart';
 import 'today_widget_link.dart';
 import 'today_widget_snapshot.dart';
+import '../../../shared/regional/regional.dart';
 
 class TodayWidgetSync extends ConsumerStatefulWidget {
   const TodayWidgetSync({
@@ -80,14 +81,24 @@ class _TodayWidgetSyncState extends ConsumerState<TodayWidgetSync>
     final userId = ref.watch(signedInUserIdProvider);
     if (!_accountKnown || userId != _userId) _switchTo(userId);
     if (userId == null) {
-      return todayWidgetSignedOut(date: _today, locale: locale, tr: tr);
+      return todayWidgetSignedOut(
+        date: _today,
+        locale: locale,
+        regional: context.regional,
+        tr: tr,
+      );
     }
     _follow(userId);
     final profile = _profile;
     final day = _day;
     if (profile == null || day == null) {
       if (_restoring) return null;
-      return todayWidgetWaiting(date: _today, locale: locale, tr: tr);
+      return todayWidgetWaiting(
+        date: _today,
+        locale: locale,
+        regional: context.regional,
+        tr: tr,
+      );
     }
     final stale = _refreshFailed && day.date == _today;
     unawaited(
@@ -98,6 +109,7 @@ class _TodayWidgetSyncState extends ConsumerState<TodayWidgetSync>
     return todayWidgetSnapshot(
       date: day.date,
       locale: locale,
+      regional: context.regional,
       profile: profile,
       meals: day.meals,
       staleSince: stale ? day.syncedAt : null,

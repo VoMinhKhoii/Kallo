@@ -24,10 +24,6 @@ import 'timeline_strip.dart';
 ///   `TimelineStrip` — PageView, PageController and the week the user had paged
 ///   to — in the middle of an animation frame. Keys make that a retire instead.
 ///
-/// * Building inside the builder re-ran, ~20 times per morph, two `DateFormat`
-///   constructions for the chip's label, `dates.toSet()` over every date the
-///   user has ever logged, and seven day cells with a `DateFormat` each.
-///
 /// What is left in the builder is [FadeTransition] and [ScaleTransition], which
 /// animate at the render-object level and rebuild nothing at all.
 class DateMorph extends StatefulWidget {

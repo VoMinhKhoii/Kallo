@@ -2,12 +2,6 @@ export interface WeekStrip {
   days: string[];
 }
 
-export type MobileChipRelativeLabel =
-  | { kind: 'today' }
-  | { kind: 'yesterday' }
-  | { kind: 'lastWeekday'; weekday: string }
-  | { kind: 'date' };
-
 export interface WeekDateRange {
   start: string;
   end: string;
@@ -47,35 +41,6 @@ export function todayDateString(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
-}
-
-/**
- * Formats a date label with weekday.
- * Example: "Sun, May 3"
- */
-export function formatDayLabel(dateStr: string, locale: string): string {
-  const date = dateStringToDate(dateStr);
-  return new Intl.DateTimeFormat(locale, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  }).format(date);
-}
-
-export function formatTimelineDayLabel(
-  dateStr: string,
-  locale: string
-): string {
-  const date = dateStringToDate(dateStr);
-  const weekday = new Intl.DateTimeFormat(locale, {
-    weekday: 'short',
-  }).format(date);
-  const day = new Intl.DateTimeFormat(locale, {
-    month: 'short',
-    day: 'numeric',
-  }).format(date);
-
-  return `${weekday}, ${day}`;
 }
 
 /**
@@ -159,20 +124,6 @@ export function getWeekDateRange(input: {
   };
 }
 
-export function formatWeekDateRange(
-  range: WeekDateRange,
-  locale: string
-): string {
-  const formatter = new Intl.DateTimeFormat(locale, {
-    month: 'short',
-    day: 'numeric',
-  });
-
-  return `${formatter.format(dateStringToDate(range.start))} - ${formatter.format(
-    dateStringToDate(range.end)
-  )}`;
-}
-
 export function getWeekStart(dateStr: string): string {
   const date = dateStringToDate(dateStr);
   const dayOfWeek = date.getDay();
@@ -248,51 +199,4 @@ export function buildWeekStrips(allDates: string[]): WeekStrip[] {
   }
 
   return strips;
-}
-
-/**
- * Formats a compact date for the mobile chip (e.g., "Mon, May 4").
- */
-export function formatMobileChipDate(dateStr: string, locale: string): string {
-  const date = dateStringToDate(dateStr);
-  return new Intl.DateTimeFormat(locale, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  }).format(date);
-}
-
-/**
- * Returns a structured relative label for the mobile chip.
- * - today: selected date is today
- * - yesterday: selected date is yesterday
- * - lastWeekday: selected date is 2-6 days ago (returns localized weekday)
- * - date: all other cases (future or older than 6 days)
- */
-export function getMobileChipRelativeLabel(input: {
-  date: string;
-  today: string;
-  locale: string;
-}): MobileChipRelativeLabel {
-  const dayDiff =
-    dateStringToUtcDayNumber(input.today) -
-    dateStringToUtcDayNumber(input.date);
-
-  if (dayDiff === 0) {
-    return { kind: 'today' };
-  }
-
-  if (dayDiff === 1) {
-    return { kind: 'yesterday' };
-  }
-
-  if (dayDiff >= 2 && dayDiff <= 6) {
-    const date = dateStringToDate(input.date);
-    const weekday = new Intl.DateTimeFormat(input.locale, {
-      weekday: 'short',
-    }).format(date);
-    return { kind: 'lastWeekday', weekday };
-  }
-
-  return { kind: 'date' };
 }

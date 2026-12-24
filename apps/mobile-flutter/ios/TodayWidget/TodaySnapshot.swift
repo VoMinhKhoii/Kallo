@@ -17,7 +17,6 @@ struct TodaySnapshot: Codable, Equatable {
   }
 
   struct Meal: Codable, Equatable {
-    /// Already formatted, 24-hour in every language ("8:12", "19:05").
     let time: String
     let text: String
     /// "380 kcal" — formatted by the app.
@@ -55,6 +54,7 @@ struct TodaySnapshot: Codable, Equatable {
   let date: String
   /// "en" or "vi" — the language chosen in Kallo, not the phone's.
   let locale: String
+  let monthFirst: Bool?
   let signedIn: Bool
   let showRemaining: Bool
   let waiting: Bool
@@ -75,7 +75,7 @@ struct TodaySnapshot: Codable, Equatable {
   func shown(on day: String) -> TodaySnapshot {
     guard day != date else { return self }
     return TodaySnapshot(
-      v: v, date: day, locale: locale, signedIn: signedIn, showRemaining: showRemaining,
+      v: v, date: day, locale: locale, monthFirst: monthFirst, signedIn: signedIn, showRemaining: showRemaining,
       waiting: waiting, empty: false, target: target, eaten: .zero, floors: [], unknown: [],
       staleAt: "", meals: [], copy: copy)
   }
@@ -101,7 +101,8 @@ struct TodaySnapshot: Codable, Equatable {
   static func unavailable(language: String) -> TodaySnapshot {
     let vietnamese = language.lowercased().hasPrefix("vi")
     return TodaySnapshot(
-      v: version, date: "", locale: vietnamese ? "vi" : "en", signedIn: false,
+      v: version, date: "", locale: vietnamese ? "vi" : "en", monthFirst: nil,
+      signedIn: false,
       showRemaining: false, waiting: true, empty: false, target: .zero, eaten: .zero, floors: [],
       unknown: [], staleAt: "", meals: [],
       copy: vietnamese ? .vietnamese : .english)

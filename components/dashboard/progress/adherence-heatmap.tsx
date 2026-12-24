@@ -13,6 +13,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatWeekdayInitial } from '@/lib/core/regional/regional';
 import type {
   HeatmapCell,
   HeatmapData,
@@ -28,8 +30,6 @@ import {
 } from './heatmap-colors';
 import { HeatmapLegend } from './heatmap-legend';
 import { HeatmapMonthHeaderRow } from './heatmap-month-headers';
-
-const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 interface AdherenceHeatmapProps {
   data: HeatmapData;
@@ -52,6 +52,7 @@ export function AdherenceHeatmap({
   todayDate,
 }: AdherenceHeatmapProps) {
   const t = useTranslations('dashboard.adherenceHeatmap');
+  const regional = useRegional();
   const labelOf = useHeatmapDayLabel();
   // The open awaiting day. Kept after close so the dialog's exit animation
   // still has its content.
@@ -76,13 +77,13 @@ export function AdherenceHeatmap({
           <HeatmapMonthHeaderRow headers={data.monthHeaders} />
 
           {/* Gutter — day labels, one per cell row. */}
-          {DAY_LABELS.map((d, i) => (
+          {data.cells.map((row, i) => (
             <div
               key={`lbl-${i}`}
               className="flex h-full items-center justify-end pr-1.5 font-medium text-kallo-text-muted text-xs"
               style={{ gridRow: i + 2, gridColumn: 1 }}
             >
-              {d}
+              {formatWeekdayInitial(regional, row[0].date)}
             </div>
           ))}
 

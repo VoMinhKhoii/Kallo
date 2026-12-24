@@ -97,9 +97,8 @@ class TodayWidgetRenderer(private val context: Context) {
       datePaint.width(date) <= room -> date
       datePaint.width(short) <= room -> short
       else -> {
-        val numeric = day.format.numericDateHeader(now)
-        if (datePaint.width(numeric) > room) datePaint.textSize = STAMP_SIZE.toFloat()
-        datePaint.ellipsized(numeric, room)
+        datePaint.textSize = STAMP_SIZE.toFloat()
+        datePaint.ellipsized(short, room)
       }
     }
     canvas.drawLine(shownDate, datePaint, MARGIN, MARGIN, DATE_LINE_BOX)

@@ -130,7 +130,7 @@ describe('TimelineCalendar', () => {
     const { unmount } = render(<TimelineCalendar {...baseProps} />);
     await openCalendar();
     const english = screen.getByRole('dialog').textContent;
-    expect(english).toMatch(/September/i);
+    expect(english).toMatch(/Sep 2026/);
     unmount();
 
     localeRef.current = 'vi';
@@ -141,7 +141,7 @@ describe('TimelineCalendar', () => {
     expect(vietnamese).not.toMatch(/September/i);
     expect(vietnamese).not.toBe(english);
     // A numbered month, as the rest of the app writes it — not "Tháng Chín".
-    expect(vietnamese).toMatch(/Tháng 9, 2026/);
+    expect(vietnamese).toMatch(/9\/2026/);
     expect(vietnamese).not.toMatch(/Tháng Chín/i);
   });
 

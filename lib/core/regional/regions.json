@@ -1,0 +1,238 @@
+{
+  "Afghanistan": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Argentina": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Australia": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Austria": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Bangladesh": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Belgium": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Brazil": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Cambodia": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Canada": {
+    "monthFirst": true,
+    "clock12": true
+  },
+  "Chile": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "China": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Colombia": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Czech Republic": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Denmark": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Egypt": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Finland": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "France": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Germany": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Greece": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Hong Kong": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Hungary": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "India": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Indonesia": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Ireland": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Israel": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Italy": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Japan": {
+    "monthFirst": true,
+    "clock12": false
+  },
+  "Laos": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Malaysia": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Mexico": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Myanmar": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Nepal": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Netherlands": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "New Zealand": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Nigeria": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Norway": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Pakistan": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Peru": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Philippines": {
+    "monthFirst": true,
+    "clock12": true
+  },
+  "Poland": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Portugal": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Romania": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Russia": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Saudi Arabia": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Singapore": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "South Africa": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "South Korea": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Spain": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Sri Lanka": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Sweden": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Switzerland": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Taiwan": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "Thailand": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Turkey": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "Ukraine": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "United Arab Emirates": {
+    "monthFirst": false,
+    "clock12": true
+  },
+  "United Kingdom": {
+    "monthFirst": false,
+    "clock12": false
+  },
+  "United States": {
+    "monthFirst": true,
+    "clock12": true
+  },
+  "Vietnam": {
+    "monthFirst": false,
+    "clock12": false
+  }
+}

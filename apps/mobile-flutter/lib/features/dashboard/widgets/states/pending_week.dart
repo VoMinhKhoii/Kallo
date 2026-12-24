@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../logging/logic/timeline_utils.dart';
@@ -12,7 +11,6 @@ class PendingWeek extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locale = context.locale.toString();
     return Padding(
       padding: const EdgeInsets.only(bottom: DashboardSpacing.block),
       child: SizedBox(
@@ -31,7 +29,6 @@ class PendingWeek extends StatelessWidget {
                     isSelected: date == todayDate,
                     isAfterToday: date.compareTo(todayDate) > 0,
                     cell: null,
-                    locale: locale,
                     onSelectDay: (_) {},
                   ),
                 ),

@@ -1334,7 +1334,6 @@
       "editDish": "Sửa {name}"
     },
     "days": {
-      "dayFormat": "EEE, d",
       "kcal": "{kcal} kcal",
       "nothingLogged": "Chưa ghi nhận",
       "previousWeek": "Tuần trước",

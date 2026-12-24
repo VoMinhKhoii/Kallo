@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatFullDay, formatWeekday } from '@/lib/core/regional/regional';
 import { cn } from '@/lib/core/ui/cn';
 import { dateStringToDate } from './timeline-utils';
 
@@ -8,7 +10,6 @@ export function TimelineStripDay({
   selectedDate,
   hasMeal,
   isVisible,
-  locale,
   labels,
   onSelect,
 }: {
@@ -17,7 +18,6 @@ export function TimelineStripDay({
   selectedDate: string;
   hasMeal: boolean;
   isVisible: boolean;
-  locale: string;
   labels: {
     hasMeal: string;
     selectedDate: string;
@@ -25,31 +25,22 @@ export function TimelineStripDay({
   };
   onSelect: (date: string) => void;
 }) {
+  const regional = useRegional();
   const dateObj = useMemo(() => dateStringToDate(date), [date]);
   const isToday = date === today;
   const isSelected = date === selectedDate;
   const isFuture = date > today;
 
-  const dayName = useMemo(
-    () => new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(dateObj),
-    [locale, dateObj]
-  );
+  const dayName = formatWeekday(regional, date);
   const accessibleDateLabel = useMemo(() => {
-    const parts = [
-      new Intl.DateTimeFormat(locale, {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      }).format(dateObj),
-    ];
+    const parts = [formatFullDay(regional, date)];
 
     if (isToday) parts.push(labels.today);
     if (isSelected) parts.push(labels.selectedDate);
     if (hasMeal) parts.push(labels.hasMeal);
 
     return parts.join(', ');
-  }, [dateObj, hasMeal, isSelected, isToday, labels, locale]);
+  }, [date, hasMeal, isSelected, isToday, labels, regional]);
   const dayNum = dateObj.getDate();
 
   return (

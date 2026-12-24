@@ -5,7 +5,7 @@ import '../../../../models/social/circle.dart';
 import '../../../../shared/widgets/nutrition/cheat_badge.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
-import '../../../../shared/logic/display_format.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// A post's first line: who shared it, when, and what kind of meal it is.
 ///
@@ -72,8 +72,7 @@ class FeedEntryIdentity extends StatelessWidget {
                         // time regular muted, so weight and colour already part
                         // them. A separator on top of that is punctuation doing
                         // work the type has done.
-                        text:
-                            ' ${formatLoggedTime(sharedAt, locale: context.locale.languageCode)}',
+                        text: ' ${context.regional.time(sharedAt.toLocal())}',
                         style: dashMeta(),
                       ),
                   ],

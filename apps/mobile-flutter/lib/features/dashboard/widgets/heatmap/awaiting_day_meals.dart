@@ -11,6 +11,7 @@ import '../../../../theme/kallo_theme.dart';
 import '../../../logging/logic/format.dart';
 import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 import '../../data/logging_day.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// The meals area of the awaiting-day sheet: a spinner while the day loads,
 /// a retry if it fails, then [AwaitingDayMeals].
@@ -70,9 +71,9 @@ class AwaitingDayMeals extends StatelessWidget {
         for (final meal in meals.reversed) ...[
           const SizedBox(height: KalloSpacing.sp3),
           _TimeDivider(
-            time: DateFormat.jm(
-              locale,
-            ).format(DateTime.parse(meal.loggedAt).toLocal()),
+            time: context.regional.time(
+              DateTime.parse(meal.loggedAt).toLocal(),
+            ),
           ),
           const SizedBox(height: KalloSpacing.sp3),
           _mealBlock(meal.rawInput, meal.nutrition, locale),

@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
@@ -35,6 +35,7 @@ export function GoalTuning({
   goal: Goal;
   targetCalories: number;
 }) {
+  const locale = useLocale();
   const t = useTranslations('onboarding');
 
   // Carb split options with computed macros
@@ -60,7 +61,7 @@ export function GoalTuning({
             {t('bodyMetrics.tdee')}
           </span>
           <div className="font-normal font-serif text-4xl text-kallo-text tracking-tighter">
-            ~{Math.round(tdee).toLocaleString()}{' '}
+            ~{Math.round(tdee).toLocaleString(locale)}{' '}
             <span className="font-sans text-[#8B8682] text-lg">
               {t('bodyMetrics.kcal')}
             </span>

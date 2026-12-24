@@ -1,12 +1,13 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { CheatMealActions } from '@/components/logging/feed/cheat/cheat-meal-actions';
 import { formatMacroOrNA } from '@/components/logging/feed/format-inline-nutrition';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
+import { useRegional } from '@/hooks/regional/use-regional';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
-import { formatTime } from '@/lib/core/date/format-time';
+import { formatTime } from '@/lib/core/regional/regional';
 import { activeAnchorLabel } from '@/lib/domain/cheat/slider-nutrition';
 import { SavedMealSurface } from '../persisted/saved-meal-surface';
 
@@ -18,7 +19,7 @@ interface CheatMealCardProps {
 
 export function CheatMealCard({ meal, onDelete }: CheatMealCardProps) {
   const t = useTranslations('logging.cheatMealCard');
-  const locale = useLocale();
+  const regional = useRegional();
   const persisted = meal.cheatSliders;
   const rows: { key: string; label: string; value: string }[] = persisted
     ? persisted.spec.sliders.map((slider) => ({
@@ -46,7 +47,7 @@ export function CheatMealCard({ meal, onDelete }: CheatMealCardProps) {
       className="relative [overflow-wrap:anywhere]"
     >
       <TurnHeader
-        timeLabel={formatTime(meal.loggedAt, locale)}
+        timeLabel={formatTime(regional, meal.loggedAt)}
         message={meal.rawInput}
       />
       <SavedMealSurface

@@ -3,8 +3,6 @@
 /// lives in `logging_keys.dart` so the local YYYY-MM-DD format has one source.
 library;
 
-import 'package:intl/intl.dart';
-
 import '../data/logging_keys.dart';
 
 /// A 7-day strip of YYYY-MM-DD date strings.
@@ -29,16 +27,6 @@ String addDays(String dateStr, int days) {
   final date = dateStringToDate(dateStr);
   final shifted = DateTime(date.year, date.month, date.day + days);
   return dateToDateString(shifted);
-}
-
-/// Compact chip label: weekday, then month and day in the locale's own
-/// order. `Sun, May 3` in English, `CN, 3 thg 5` in Vietnamese, which puts
-/// the day first; a hand-built `MMM d` read "thg 5 3" there.
-String formatTimelineDayLabel(String dateStr, String locale) {
-  final date = dateStringToDate(dateStr);
-  final weekday = DateFormat('EEE', locale).format(date);
-  final day = DateFormat.MMMd(locale).format(date);
-  return '$weekday, $day';
 }
 
 /// Build a 7-day strip with [anchor] at index 3 (the visual center), so tapping

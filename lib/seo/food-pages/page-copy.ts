@@ -1,3 +1,5 @@
+import { toUtcDayKey } from '@/lib/core/date/day-key';
+import { formatDatedDay, resolveRegional } from '@/lib/core/regional/regional';
 import type { FoodLocale } from './slugs';
 
 /**
@@ -54,12 +56,7 @@ export const FOOD_PAGE_CHROME: Record<FoodLocale, FoodPageChrome> = {
     formatNumber: (n) => n.toLocaleString('en-US'),
     spanJoin: 'to',
     formatDate: (date) =>
-      date.toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }),
+      formatDatedDay(resolveRegional('en'), toUtcDayKey(date)),
     formatList: (items) =>
       new Intl.ListFormat('en', { type: 'conjunction' }).format(items),
     hub: {
@@ -107,7 +104,7 @@ export const FOOD_PAGE_CHROME: Record<FoodLocale, FoodPageChrome> = {
     formatNumber: (n) => n.toLocaleString('vi-VN'),
     spanJoin: 'đến',
     formatDate: (date) =>
-      `ngày ${date.getUTCDate()} tháng ${date.getUTCMonth() + 1} năm ${date.getUTCFullYear()}`,
+      `ngày ${formatDatedDay(resolveRegional('vi'), toUtcDayKey(date))}`,
     formatList: (items) =>
       new Intl.ListFormat('vi', { type: 'conjunction' }).format(items),
     hub: {

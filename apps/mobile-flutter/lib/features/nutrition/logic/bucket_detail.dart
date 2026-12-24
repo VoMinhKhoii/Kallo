@@ -2,8 +2,6 @@
 /// `lib/domain/nutrition/bucket-detail.ts` (keep in sync).
 library;
 
-import 'package:intl/intl.dart';
-
 import '../../../models/nutrition/nutrition.dart';
 
 /// Charted macros, in the order the detail panel lists them.
@@ -107,37 +105,6 @@ BucketDetailData? buildBucketDetail(NutritionDaySeries daySeries, int index) {
 
 DaySeriesBucket? _bucketAt(NutrientDaySeries series, int index) =>
     index >= 0 && index < series.buckets.length ? series.buckets[index] : null;
-
-/// A day-first date span: "10 – 16 Aug 2026", or "28 Jul – 3 Aug 2026" when it
-/// crosses a month. A single day collapses to "13 Aug 2026".
-///
-/// Day-first on purpose, and it happens to suit both languages this app ships:
-/// Vietnamese writes the day before the month anyway, and the month token comes
-/// from the locale ("Aug" / "thg 8"), so nothing is hand-translated. The month
-/// and year are stated once when both ends share them. Mirror of web
-/// `formatDateSpan` (keep in sync).
-String formatDateSpan(String startDate, String endDate, String locale) {
-  final start = DateTime.tryParse(startDate);
-  if (start == null) return '';
-  // Vietnamese capitalises "Tháng" only where it starts a sentence; in a
-  // span it runs on as "22 – 28 tháng 11 2026".
-  String monthOf(DateTime d) {
-    final month = DateFormat.MMM(locale).format(d);
-    return locale.startsWith('vi') ? month.toLowerCase() : month;
-  }
-
-  String full(DateTime d) => '${d.day} ${monthOf(d)} ${d.year}';
-
-  if (startDate == endDate) return full(start);
-  final end = DateTime.tryParse(endDate);
-  if (end == null) return full(start);
-
-  if (start.year != end.year) return '${full(start)} – ${full(end)}';
-  if (start.month != end.month) {
-    return '${start.day} ${monthOf(start)} – ${full(end)}';
-  }
-  return '${start.day} – ${full(end)}';
-}
 
 /// Re-point the macro figures at one bucket, so the calorie hero and the gram
 /// legend read that column instead of the whole range. A macro the bucket has

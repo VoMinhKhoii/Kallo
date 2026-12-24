@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveRegional } from '@/lib/core/regional/regional';
 import {
   buildXTicks,
   makeDayLabeller,
@@ -71,31 +72,21 @@ describe('buildXTicks', () => {
 });
 
 describe('makeDayLabeller', () => {
-  it('labels by the real date, so a label never depends on tick ordinal', () => {
-    const label = makeDayLabeller(['2026-08-28'], 'en-GB', '30d');
-    // Day 22 after 28 Aug is 19 Sep — not "W4".
-    expect(label(22)).toBe('19/9');
-    expect(label(0)).toBe('28/8');
+  const uk = resolveRegional('en', 'United Kingdom');
+
+  it('labels by the real date and rolls over month and year ends', () => {
+    expect(makeDayLabeller(['2026-08-28'], uk)(22)).toBe('19 Sep');
+    expect(makeDayLabeller(['2026-12-30'], uk)(3)).toBe('2 Jan');
   });
 
-  it('keeps day/month order across locales, so the two clients agree', () => {
-    for (const locale of ['vi-VN', 'en-US', 'en-GB']) {
-      expect(makeDayLabeller(['2026-08-28'], locale, '30d')(0)).toBe('28/8');
-    }
+  it('writes the month in words where the month comes first', () => {
+    const label = makeDayLabeller(['2026-12-09'], resolveRegional('en'));
+    expect(label(0)).toBe('Dec 9');
   });
 
-  it('rolls over month and year ends', () => {
-    const label = makeDayLabeller(['2026-12-30'], 'en-GB', '30d');
-    expect(label(3)).toBe('2/1');
-  });
-
-  it('switches to months on the 90-day range', () => {
-    const label = makeDayLabeller(['2026-08-28'], 'en-GB', '90d');
-    expect(label(0)).toBe('28 Aug');
-  });
-
-  it('is inert when the server sent no dates', () => {
-    expect(makeDayLabeller([], 'en-GB', '30d')(5)).toBe('');
+  it('stays blank without dates it can read', () => {
+    expect(makeDayLabeller([], uk)(5)).toBe('');
+    expect(makeDayLabeller(['nope'], uk)(3)).toBe('');
   });
 });
 
@@ -180,12 +171,6 @@ describe('hostile input', () => {
     expect(toDayOffsets(['2026-08-28', '2026-08-28'], 2)).toEqual([0, 0]);
   });
 
-  it('labels nothing rather than throwing on an unparseable first date', () => {
-    // Intl.DateTimeFormat throws RangeError on an Invalid Date.
-    expect(() => makeDayLabeller(['nope'], 'en', '30d')(3)).not.toThrow();
-    expect(makeDayLabeller(['nope'], 'en', '30d')(3)).toBe('');
-  });
-
   it('bands non-finite input instead of hanging the tick loop', () => {
     // `for (v = min; v <= max; v += step)` never advances past Infinity, so an
     // infinite bound froze the main thread rather than drawing a bad chart.
@@ -200,11 +185,5 @@ describe('hostile input', () => {
       expect(band.ticks.length).toBeLessThan(50);
       expect(band.ticks.every(Number.isFinite)).toBe(true);
     }
-  });
-
-  it('puts day before month in every locale, matching mobile', () => {
-    // `Intl` renders `en` as "8/28" against mobile's "28/8" for the same day.
-    expect(makeDayLabeller(['2026-08-28'], 'en', '30d')(0)).toBe('28/8');
-    expect(makeDayLabeller(['2026-08-28'], 'vi', '30d')(0)).toBe('28/8');
   });
 });

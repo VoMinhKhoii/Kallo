@@ -5,6 +5,7 @@ import {
   toUtcDayKey,
 } from '@/lib/core/date/day-key';
 import { MS_PER_DAY } from '@/lib/core/date/ms';
+import { formatMonthName, resolveRegional } from '@/lib/core/regional/regional';
 import type {
   HeatmapCell,
   HeatmapData,
@@ -12,6 +13,8 @@ import type {
   HeatmapRange,
 } from '@/lib/core/types/dashboard';
 import { classifyDayCompleteness } from '@/lib/domain/nutrition/pattern/completeness';
+
+const ENGLISH = resolveRegional('en');
 
 export interface DailyCalories {
   date: string;
@@ -97,12 +100,7 @@ function buildMonthHeaders(
       continue;
     }
 
-    const month = current.toLocaleString('en-US', {
-      month: 'short',
-      timeZone: 'UTC',
-    });
-    // The client localizes from this; `month` above stays for web, which has
-    // its own i18n and reads the string.
+    const month = formatMonthName(ENGLISH, toUtcDayKey(current));
     const monthIndex = current.getUTCMonth() + 1;
     const column = Math.floor(daysBetween(startWeek, current) / 7);
     // Keyed by year too: a span past ~11 months holds the same month twice

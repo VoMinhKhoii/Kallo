@@ -29,6 +29,7 @@ import '../widgets/scope/range_selector.dart';
 import '../widgets/nutrients/source_attribution.dart';
 import '../widgets/nutrients/suggested_foods_sheet.dart';
 import '../widgets/overview/nutrition_panes.dart';
+import '../../../shared/regional/regional.dart';
 
 /// Whether the suggested-foods CTA is offered.
 ///
@@ -273,7 +274,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
     final view = OverviewSelection.resolve(
       overview,
       selectedIndex: _selectedIndex,
-      locale: context.locale.toString(),
+      regional: context.regional,
     );
     // The CTA is off, so its input is not worth computing on every build.
     final foodNutrients =

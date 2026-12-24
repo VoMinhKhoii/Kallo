@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FailedAttemptCard } from '@/components/logging/feed/failed-attempt/failed-attempt-card';
-import { formatTime } from '@/lib/core/date/format-time';
 import type { ChatMessage } from '@/lib/core/types/meal';
 
 const failed: ChatMessage = {
@@ -36,9 +35,7 @@ describe('FailedAttemptCard', () => {
     renderCard();
 
     expect(screen.getAllByText('bún chả hà nội, 2 nem rán')).toHaveLength(1);
-    expect(
-      screen.getByText(formatTime(failed.timestamp, 'en'))
-    ).toBeInTheDocument();
+    expect(screen.getByText('12:41 PM')).toBeInTheDocument();
     const status = screen.getByRole('status');
     expect(status).toHaveAttribute('aria-live', 'polite');
     expect(status).toHaveTextContent('failedAttempt.message');
