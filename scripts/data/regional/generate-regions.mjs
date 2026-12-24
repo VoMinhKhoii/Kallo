@@ -60,6 +60,12 @@ const regions = Object.fromEntries(
   )
 );
 
+const odd = Object.entries(regions).find(
+  ([, region]) => ![0, 1, 6].includes(region.weekStart)
+);
+if (odd)
+  throw new Error(`${odd[0]} starts its week on day ${odd[1].weekStart}`);
+
 await writeFile(
   path.join(ROOT, WEB_TABLE),
   `${JSON.stringify(regions, null, 2)}\n`

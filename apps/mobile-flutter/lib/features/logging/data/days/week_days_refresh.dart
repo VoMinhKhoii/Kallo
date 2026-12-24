@@ -1,10 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../logic/days/this_week.dart';
-import '../logging_keys.dart';
 import '../logging_providers.dart';
 import 'day_list_provider.dart';
-import '../../../../shared/regional/regional.dart';
 
 /// A pull to refresh on the days pane of a two-pane Log: the heatmap, the
 /// meal dates and the selected day, then the rest of [week] that is loaded.
@@ -21,10 +18,10 @@ Future<void> refreshDaysPane(
         .read(loggingDayProvider(LoggingDayArgs(userId, selected)).notifier)
         .refresh(),
   ]);
-  await refreshLoadedWeekDays(ref, userId, selected, days: week);
+  await refreshLoadedWeekDays(ref, userId, selected, week);
 }
 
-/// Refetches this week's days that are already loaded, two at a time, for a
+/// Refetches the days of [week] that are already loaded, two at a time, for a
 /// pull to refresh on a two-pane Log.
 ///
 /// The rows under the rings, and the rings of their days, read each day
@@ -35,12 +32,10 @@ Future<void> refreshDaysPane(
 Future<void> refreshLoadedWeekDays(
   WidgetRef ref,
   String userId,
-  String except, {
-  List<String>? days,
-}) async {
+  String except,
+  List<String> week,
+) async {
   LoggingDayArgs args(String date) => LoggingDayArgs(userId, date);
-  final week =
-      days ?? thisWeekDays(todayDateString(), ref.context.regional.weekStart);
   final loaded = [
     for (final date in week)
       if (date != except && ref.exists(loggingDayProvider(args(date)))) date,
