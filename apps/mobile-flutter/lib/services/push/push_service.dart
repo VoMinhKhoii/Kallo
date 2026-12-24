@@ -53,6 +53,8 @@ class PushService {
   /// once sign-out has begun.
   bool _active = false;
 
+  bool offerIsOpen = false;
+
   /// The registration currently on the wire, if any — sign-out awaits it so a
   /// slow POST cannot land after the DELETE and resurrect the token.
   Future<void>? _inflight;
@@ -125,7 +127,9 @@ class PushService {
     if (await permission() != PushPermission.canAsk) return false;
     try {
       final offered = File('${(await _directory()).path}/push_offered');
-      if (!stillShown() || offered.existsSync()) return false;
+      if (_askedPermission || !stillShown() || offered.existsSync()) {
+        return false;
+      }
       offered.createSync(recursive: true);
       return true;
     } catch (error) {
@@ -152,10 +156,10 @@ class PushService {
     }
   }
 
-  /// Show the notification prompt. A no-op once asked in this process, and
-  /// while signed out.
+  /// Show the notification prompt. A no-op once asked in this process, while
+  /// Kallo's own offer is open, and while signed out.
   Future<void> askPermission() async {
-    if (!_active || _askedPermission) return;
+    if (!_active || _askedPermission || offerIsOpen) return;
     _askedPermission = true;
     try {
       final granted = await _channel.requestPermission();

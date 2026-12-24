@@ -37,10 +37,13 @@ class _NotificationOfferState extends ConsumerState<NotificationOffer> {
   void _offerAfterFrame() =>
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_offer()));
 
-  bool get _dashboardInFront =>
-      mounted &&
-      TickerMode.valuesOf(context).enabled &&
-      !Navigator.of(context, rootNavigator: true).canPop();
+  bool get _dashboardInFront {
+    final location = _routes?.currentConfiguration.uri.path;
+    return mounted &&
+        (location == null || location == '/dashboard') &&
+        TickerMode.valuesOf(context).enabled &&
+        !Navigator.of(context, rootNavigator: true).canPop();
+  }
 
   Future<void> _offer() async {
     if (!_dashboardInFront) return;
@@ -49,6 +52,7 @@ class _NotificationOfferState extends ConsumerState<NotificationOffer> {
       stillShown: () => _dashboardInFront,
     );
     if (!taken || !mounted) return;
+    push.offerIsOpen = true;
     final accepted = await showKalloConfirm(
       context,
       title: tr('notifications.offer.title'),
@@ -56,6 +60,7 @@ class _NotificationOfferState extends ConsumerState<NotificationOffer> {
       confirmLabel: tr('notifications.offer.confirm'),
       cancelLabel: tr('notifications.offer.cancel'),
     );
+    push.offerIsOpen = false;
     if (accepted) await push.askPermission();
   }
 

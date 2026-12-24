@@ -121,22 +121,32 @@ void main() {
     expect(offer, findsOneWidget);
   });
 
-  testWidgets('a dashboard opened under Log offers once Log is closed', (
-    tester,
+  Future<(GoRouter, PushService)> openRoutes(
+    WidgetTester tester,
+    ValueNotifier<bool> loaded,
   ) async {
     final push = PushService(
       FakeApiClient((_) => null),
       directory: () async => storage,
     );
     await push.registerForPush();
-    permission = null;
     final router = GoRouter(
+      initialLocation: '/dashboard',
       routes: [
         GoRoute(
-          path: '/',
-          builder: (_, __) => const NotificationOffer(child: Text('Dashboard')),
+          path: '/dashboard',
+          builder:
+              (_, __) => ValueListenableBuilder(
+                valueListenable: loaded,
+                builder:
+                    (_, ready, __) =>
+                        ready
+                            ? const NotificationOffer(child: Text('Dashboard'))
+                            : const SizedBox(),
+              ),
         ),
         GoRoute(path: '/logging', builder: (_, __) => const Text('Log')),
+        GoRoute(path: '/circle/invite', builder: (_, __) => const Text('Hi')),
       ],
     );
     addTearDown(router.dispose);
@@ -160,15 +170,78 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    return (router, push);
+  }
+
+  testWidgets('a dashboard opened under Log offers once Log is closed', (
+    tester,
+  ) async {
+    final loaded = ValueNotifier(false);
+    final (router, _) = await openRoutes(tester, loaded);
     router.push('/logging');
+    loaded.value = true;
     await tester.pumpAndSettle();
-    permission = 'canAsk';
     expect(find.text('Log'), findsOneWidget);
     expect(offer, findsNothing);
 
     router.pop();
     await tester.pumpAndSettle();
     expect(offer, findsOneWidget);
+  });
+
+  testWidgets('a dashboard sliding away for an invite does not offer', (
+    tester,
+  ) async {
+    final loaded = ValueNotifier(false);
+    final (router, _) = await openRoutes(tester, loaded);
+    router.go('/circle/invite');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    loaded.value = true;
+    await tester.pump();
+    expect(find.text('Dashboard'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(offer, findsNothing);
+
+    router.go('/dashboard');
+    await tester.pumpAndSettle();
+    expect(offer, findsOneWidget);
+  });
+
+  testWidgets('a meal saved while the offer is open does not prompt over it', (
+    tester,
+  ) async {
+    final push = await open(tester);
+    await push.askPermission();
+    expect(prompts, 0);
+
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(prompts, 1);
+  });
+
+  testWidgets('an invite that closes the offer leaves the next save asking', (
+    tester,
+  ) async {
+    final (router, push) = await openRoutes(tester, ValueNotifier(true));
+    expect(offer, findsOneWidget);
+    router.go('/circle/invite');
+    await tester.pumpAndSettle();
+    expect(offer, findsNothing);
+
+    await push.askPermission();
+    expect(prompts, 1);
+  });
+
+  test('no offer once the prompt has been asked for', () async {
+    final push = PushService(
+      FakeApiClient((_) => null),
+      directory: () async => storage,
+    );
+    await push.registerForPush();
+    await push.askPermission();
+    permission = 'canAsk';
+    expect(await push.takeFirstOpenOffer(stillShown: () => true), isFalse);
   });
 
   test('leaving the dashboard during the lookup keeps the offer', () async {
