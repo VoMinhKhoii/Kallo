@@ -20,3 +20,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/dev/regression-of/regression-of.mjs
+
+  rerun-passes:
+    name: Checks that passed only on a rerun
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Count the job steps that failed and then passed on a rerun in the last 14 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/dev/rerun-passes/rerun-passes.mjs

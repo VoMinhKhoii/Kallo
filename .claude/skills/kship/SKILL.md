@@ -117,9 +117,14 @@ gh pr create --draft --base main --label "risk:<tier>" --title "<conventional ti
 **6a. CI.** Wait with your harness's PR watch if it has one (`watch_pull_request` in T3 Code), otherwise
 with `gh pr checks <pr> --watch` in the background. Still pending after 20 minutes: tell the user.
 
-**6b. Failures.** Read `gh run view <run-id> --log-failed` and fix the cause. Rerun a flaky job once;
-a second failure is real. If `main` fails the same way, stop and tell the user; don't fix `main`
-from here. A check the repo lacks is a suggestion for the end, not a commit.
+**6b. Failures.** Read `gh run view <run-id> --log-failed` and fix the cause. When the diff cannot
+reach the failure, name the test or step and run `node scripts/dev/rerun-passes/rerun-passes.mjs`,
+which lists the steps that failed and then passed on a rerun in the last 14 days. Rerun the job
+once; a second failure is real. A rerun that passes goes under `Not in this PR` with the test and
+the run, and when the step was already on the list, say at hand-off that it is flaky and needs a
+fix of its own. Never quiet a check with a skip, a sleep or a retry. If `main` fails the same way,
+stop and tell the user; don't fix `main` from here. A check the repo lacks is a suggestion for the
+end, not a commit.
 
 **6c. Review rounds.** Every tier, on the pushed head with CI green (`review.md`). Don't push while a
 round is running.
