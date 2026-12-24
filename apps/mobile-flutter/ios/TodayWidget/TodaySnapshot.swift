@@ -80,6 +80,8 @@ struct TodaySnapshot: Codable, Equatable {
       staleAt: "", meals: [], copy: copy)
   }
 
+  var format: WidgetFormat { WidgetFormat(locale, monthFirst: monthFirst ?? true) }
+
   var hasTotals: Bool { signedIn && !waiting }
 
   var countsDown: Bool {

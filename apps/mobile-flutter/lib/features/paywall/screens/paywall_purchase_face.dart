@@ -174,7 +174,7 @@ class _PaywallPurchaseFaceState extends ConsumerState<PaywallPurchaseFace> {
     if (days <= 0) return null;
     return PaywallWelcome(
       days: days,
-      until: context.regional.datedDay(until.toLocal()),
+      until: context.regional.shortDay(until.toLocal(), now: now),
     );
   }
 

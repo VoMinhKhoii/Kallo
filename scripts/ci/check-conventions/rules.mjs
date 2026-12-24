@@ -97,7 +97,7 @@ export const RULES = [
     skipTests: true,
     exclude: ['lib/core/date/zoned.ts', 'components/ui/'],
     pattern:
-      /\bIntl\.DateTimeFormat\b|\.toLocale(?:Date|Time)String\(|\.toLocaleString\(\)/,
+      /\bIntl\.DateTimeFormat\b|\.toLocale(?:Date|Time)String\(|\.toLocaleString\((?:\)|undefined|[^)]*\{\s*(?:month|day|year|weekday|hour|dateStyle|timeStyle)\b)/,
     fix: 'write dates and times with lib/core/regional/regional.ts, and pass the locale to toLocaleString for a number (ADR 0044)',
   },
   {

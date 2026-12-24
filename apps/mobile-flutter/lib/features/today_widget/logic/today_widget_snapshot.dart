@@ -70,7 +70,6 @@ final Map<String, double? Function(TodayWidgetMeal m)> _macros = {
 /// counts what it knows, and that total is marked a floor (`≥`).
 Map<String, Object?> todayWidgetSnapshot({
   required String date,
-  required String locale,
   required Regional regional,
   required LoggingProfile profile,
   required List<TodayWidgetMeal> meals,
@@ -80,7 +79,6 @@ Map<String, Object?> todayWidgetSnapshot({
   final saved = [...meals]..sort((a, b) => a.loggedAt.compareTo(b.loggedAt));
   return _envelope(
     date: date,
-    locale: locale,
     regional: regional,
     signedIn: true,
     showRemaining: calorieFraming(profile.goal) == CalorieFraming.remaining,
@@ -114,7 +112,7 @@ Map<String, Object?> todayWidgetSnapshot({
         {
           'time': regional.time(DateTime.parse(m.loggedAt).toLocal()),
           'text': capitalizeFirst(m.rawInput),
-          'kcal': fmtKcal(m.kcal, locale: locale),
+          'kcal': fmtKcal(m.kcal, locale: regional.language),
         },
     ],
     tr: tr,
@@ -124,25 +122,16 @@ Map<String, Object?> todayWidgetSnapshot({
 /// What a signed-out phone shows: no day at all, only the app's own words.
 Map<String, Object?> todayWidgetSignedOut({
   required String date,
-  required String locale,
   required Regional regional,
   required CopyLookup tr,
-}) => _envelope(
-  date: date,
-  locale: locale,
-  regional: regional,
-  signedIn: false,
-  tr: tr,
-);
+}) => _envelope(date: date, regional: regional, signedIn: false, tr: tr);
 
 Map<String, Object?> todayWidgetWaiting({
   required String date,
-  required String locale,
   required Regional regional,
   required CopyLookup tr,
 }) => _envelope(
   date: date,
-  locale: locale,
   regional: regional,
   signedIn: false,
   waiting: true,
@@ -152,7 +141,6 @@ Map<String, Object?> todayWidgetWaiting({
 /// The one shape both cards share, so neither can drift from the Swift.
 Map<String, Object?> _envelope({
   required String date,
-  required String locale,
   required Regional regional,
   required bool signedIn,
   bool showRemaining = false,
@@ -168,7 +156,7 @@ Map<String, Object?> _envelope({
 }) => {
   'v': kTodayWidgetSnapshotVersion,
   'date': date,
-  'locale': locale,
+  'locale': regional.language,
   'monthFirst': regional.monthFirst,
   'signedIn': signedIn,
   'showRemaining': showRemaining,

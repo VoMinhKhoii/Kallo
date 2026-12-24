@@ -53,7 +53,6 @@ void main() {
     DateTime? staleSince,
   }) => todayWidgetSnapshot(
     date: '2026-11-04',
-    locale: locale,
     regional: Regional.resolve(locale, country),
     profile: profile,
     meals: meals,
@@ -239,13 +238,11 @@ void main() {
   test('waiting is anonymous and carries no day', () {
     final waiting = todayWidgetWaiting(
       date: '2026-11-04',
-      locale: 'en',
       regional: Regional.resolve('en'),
       tr: tr,
     );
     final signedOut = todayWidgetSignedOut(
       date: '2026-11-04',
-      locale: 'en',
       regional: Regional.resolve('en'),
       tr: tr,
     );
@@ -259,7 +256,6 @@ void main() {
   test('signed out carries no day at all', () {
     final snapshot = todayWidgetSignedOut(
       date: '2026-11-04',
-      locale: 'en',
       regional: Regional.resolve('en'),
       tr: tr,
     );

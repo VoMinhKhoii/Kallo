@@ -12,11 +12,11 @@ import 'heatmap_colors.dart';
 import '../../../shared/regional/regional.dart';
 
 /// "Tue, Oct 20 · 1,240 kcal" — kcal only when something was logged.
-String heatmapDayHeading(HeatmapCell cell, String locale, Regional regional) {
+String heatmapDayHeading(HeatmapCell cell, Regional regional) {
   final day = regional.day(DateTime.parse(cell.date));
   final calories = cell.calories;
   if (calories == null) return day;
-  return '$day · ${fmtKcal(calories, locale: locale)}';
+  return '$day · ${fmtKcal(calories, locale: regional.language)}';
 }
 
 String heatmapDayStatus(HeatmapCell cell) {

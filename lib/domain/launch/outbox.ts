@@ -2,8 +2,8 @@ import 'server-only';
 import { type SQL, sql } from 'drizzle-orm';
 import { isValidTimeZone, zonedClock, zoneName } from '@/lib/core/date/zoned';
 import {
+  formatClock,
   formatDatedDay,
-  formatTime,
   resolveRegional,
 } from '@/lib/core/regional/regional';
 import { db } from '@/lib/infra/db/client';
@@ -44,9 +44,7 @@ function formatDeadline(
   const instant = new Date(date);
   const regional = resolveRegional(locale, country);
   const clock = zonedClock(instant, timeZone);
-  const wall = new Date(`${clock.date}T00:00:00`);
-  wall.setMinutes(clock.minuteOfDay);
-  const time = `${formatTime(regional, wall)} ${zoneName(instant, timeZone)}`;
+  const time = `${formatClock(regional, clock.minuteOfDay)} ${zoneName(instant, timeZone)}`;
   return `${formatDatedDay(regional, clock.date)}, ${time}`;
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { SubscriptionSettings } from '@/components/billing/subscription/subscription-settings';
 import { AccountPanel } from '@/components/settings/account/account-panel';
@@ -35,12 +35,11 @@ interface PageContentProps extends SettingsAccount {
 /** One settings page: its header, then the rows it owns. */
 export function PageContent(props: PageContentProps) {
   const t = useTranslations('settings.pages');
-  const locale = useLocale();
 
   const content = (
     <>
       <SectionHeader title={t(`${props.page}.title`)} />
-      {pageBody(props, locale)}
+      {pageBody(props)}
     </>
   );
   return props.page === 'profile' ? (
@@ -50,10 +49,13 @@ export function PageContent(props: PageContentProps) {
   );
 }
 
-function pageBody(
-  { page, profile, profileForm, userId, email }: PageContentProps,
-  locale: string
-): ReactNode {
+function pageBody({
+  page,
+  profile,
+  profileForm,
+  userId,
+  email,
+}: PageContentProps): ReactNode {
   // Pages holding profile-form fields sit inside its <form> so Enter saves.
   const withForm = (rows: ReactNode) =>
     profileForm ? (

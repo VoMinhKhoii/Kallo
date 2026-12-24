@@ -16,15 +16,12 @@ List<String> buildBucketTickLabels(
   if (unit != 'week' || startDates.length <= _denseWeekAxis) {
     return [for (final date in startDates) bucketLabel(date, unit, regional)];
   }
-  var previous = '';
-  return [
+  final months = [
     for (final date in startDates)
-      () {
-        final d = DateTime.tryParse(date);
-        final month = d == null ? '' : regional.monthName(d);
-        if (month == previous) return '';
-        previous = month;
-        return month;
-      }(),
+      regional.monthName(DateTime.parse(date).month),
+  ];
+  return [
+    for (final (i, month) in months.indexed)
+      i > 0 && month == months[i - 1] ? '' : month,
   ];
 }

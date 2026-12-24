@@ -6,7 +6,7 @@ export 'regional_dates.dart';
 
 class Regional {
   const Regional({
-    required this.isVietnamese,
+    required this.language,
     required this.monthFirst,
     required this.clock12,
   });
@@ -17,25 +17,27 @@ class Regional {
         kRegions[country] ??
         (monthFirst: !isVietnamese, clock12: !isVietnamese);
     return Regional(
-      isVietnamese: isVietnamese,
+      language: isVietnamese ? 'vi' : 'en',
       monthFirst: !isVietnamese && region.monthFirst,
       clock12: region.clock12,
     );
   }
 
-  final bool isVietnamese;
+  final String language;
   final bool monthFirst;
   final bool clock12;
+
+  bool get isVietnamese => language == 'vi';
 
   @override
   bool operator ==(Object other) =>
       other is Regional &&
-      other.isVietnamese == isVietnamese &&
+      other.language == language &&
       other.monthFirst == monthFirst &&
       other.clock12 == clock12;
 
   @override
-  int get hashCode => Object.hash(isVietnamese, monthFirst, clock12);
+  int get hashCode => Object.hash(language, monthFirst, clock12);
 }
 
 class RegionalScope extends InheritedWidget {

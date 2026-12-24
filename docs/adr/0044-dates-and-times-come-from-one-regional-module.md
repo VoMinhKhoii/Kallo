@@ -14,7 +14,7 @@ The platform formatters cannot settle this. `en-VN` is not a locale that `Intl` 
 - **Language picks the words. The country of residence picks the order of day and month in English and the 12 or 24-hour clock.** Vietnamese always writes the day first. With no country, English follows the United States and Vietnamese follows Vietnam.
 - English never shows a date as numbers only.
 - Each platform has one module with one set of named formats: full day, day, short day, axis day, dated day, month, month name, month span, range, weekday, weekday initial and time. Both write their own words, so a browser or an OS update cannot change them.
-- A date outside this year carries its year. An axis day never does, and a dated day always does; billing uses the dated day.
+- A date outside this year carries its year. An axis day never does, and a dated day always does; the subscription row uses the dated day.
 - The country table comes from Unicode CLDR through `generate-regions.mjs`, which writes it for both platforms. Nobody edits it by hand.
 - Both platforms run the same cases, `lib/core/regional/__tests__/cases.json`.
 - Public pages have no reader to ask, so they use the language alone.

@@ -1,55 +1,47 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/onboarding/data/profile_row.dart';
 import '../../features/onboarding/providers/onboarding_providers.dart';
 import '../../services/auth/session_provider.dart';
 import '../../shared/regional/regional.dart';
 import 'regional_country_store.dart';
 
-final accountCountryProvider = NotifierProvider<_Country, AccountCountry?>(
-  _Country.new,
-);
-
-class _Country extends Notifier<AccountCountry?> {
-  @override
-  AccountCountry? build() {
-    ref.listen(profileProvider, (_, next) {
-      if (!_settled(next)) return;
-      final country = _owned(next);
-      if (country == state) return;
-      state = country;
-      unawaited(ref.read(regionalCountryStoreProvider).save(country));
-    });
-    return _owned(ref.read(profileProvider)) ?? ref.read(savedCountryProvider);
-  }
-
-  bool _settled(AsyncValue<ProfileRow?> profile) =>
-      !profile.isLoading &&
-      !profile.hasError &&
-      !ref.read(sessionProvider).isLoading;
-
-  AccountCountry? _owned(AsyncValue<ProfileRow?> profile) {
-    final userId = ref.read(signedInUserIdProvider);
-    if (userId == null || !_settled(profile)) return null;
-    return (userId: userId, country: profile.valueOrNull?.countryOfResidence);
-  }
-}
-
-class RegionalCountryScope extends ConsumerWidget {
+class RegionalCountryScope extends ConsumerStatefulWidget {
   const RegionalCountryScope({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final saved = ref.watch(accountCountryProvider);
+  ConsumerState<RegionalCountryScope> createState() =>
+      _RegionalCountryScopeState();
+}
+
+class _RegionalCountryScopeState extends ConsumerState<RegionalCountryScope> {
+  late AccountCountry? _known = ref.read(savedCountryProvider);
+
+  void _learn(AccountCountry? country) {
+    if (country == _known) return;
+    _known = country;
+    final store = ref.read(regionalCountryStoreProvider);
+    Future.microtask(() => store.save(country));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider);
     final userId = ref.watch(signedInUserIdProvider);
+    final profile = ref.watch(profileProvider);
+    if (userId == null) {
+      if (!session.isLoading) _learn(null);
+    } else if (!profile.isLoading && !profile.hasError) {
+      _learn((
+        userId: userId,
+        country: profile.valueOrNull?.countryOfResidence,
+      ));
+    }
     return RegionalScope(
-      country: saved?.userId == userId ? saved?.country : null,
-      child: child,
+      country: _known?.userId == userId ? _known?.country : null,
+      child: widget.child,
     );
   }
 }

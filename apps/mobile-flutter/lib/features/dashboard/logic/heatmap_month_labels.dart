@@ -61,10 +61,7 @@ List<MonthLabelBox> layoutMonthLabels({
     if (columns < kMinLabelColumns) continue;
 
     final index = header.monthIndex;
-    final label =
-        index == null
-            ? header.month
-            : regional.monthName(DateTime(2024, index));
+    final label = index == null ? header.month : regional.monthName(index);
     final textWidth = _measure(label, style, textScaler);
     final spanWidth = columns * cellSize + (columns - 1) * gap;
     // Too narrow to label: the name would spill more than one column past the

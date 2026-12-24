@@ -184,7 +184,7 @@ String _renewalLine({
   // subscription starts now, and naming a date would be an invented grace
   // period.
   String startsAfter(int days) =>
-      regional.datedDay(now.add(Duration(days: days)));
+      regional.shortDay(now.add(Duration(days: days)), now: now);
   return switch (intro) {
     // A paid first week is a charge today, so it is disclosed — AFTER the full
     // price, which stays the most prominent term. The auto-renewal itself is

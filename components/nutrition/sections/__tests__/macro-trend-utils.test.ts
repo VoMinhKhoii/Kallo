@@ -329,11 +329,7 @@ describe('buildBucketTickLabels', () => {
 
   it('labels every column on the 7-day axis', () => {
     // 2026-05-04 is a Monday.
-    const labels = buildBucketTickLabels(
-      points('2026-05-04', 7, 1),
-      'day',
-      en
-    );
+    const labels = buildBucketTickLabels(points('2026-05-04', 7, 1), 'day', en);
     expect(labels).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
   });
 
@@ -343,13 +339,7 @@ describe('buildBucketTickLabels', () => {
       'week',
       en
     );
-    expect(labels).toEqual([
-      'May 4',
-      'May 11',
-      'May 18',
-      'May 25',
-      'Jun 1',
-    ]);
+    expect(labels).toEqual(['May 4', 'May 11', 'May 18', 'May 25', 'Jun 1']);
   });
 
   it('anchors the 90-day axis at month boundaries', () => {

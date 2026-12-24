@@ -218,9 +218,7 @@ describe('SubscriptionSettings', () => {
       isFetching: false,
       refetch: vi.fn(),
     });
-    const { rerender } = render(
-      <SubscriptionSettings userId="user-1" />
-    );
+    const { rerender } = render(<SubscriptionSettings userId="user-1" />);
     mocks.useEntitlements.mockReturnValue({
       data: entitlements({ tier: 'premium', willRenew: true }),
       isPending: false,

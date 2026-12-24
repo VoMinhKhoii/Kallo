@@ -58,7 +58,7 @@ export function HeatmapMonthHeaderRow({
             gridColumn: `${header.startColumn + 2} / span ${header.span}`,
           }}
         >
-          {formatMonthName(regional, new Date(2024, header.monthIndex - 1))}
+          {formatMonthName(regional, header.monthIndex)}
         </div>
       ))}
     </>

@@ -450,7 +450,7 @@ class _HeatmapBodyState extends State<_HeatmapBody>
     }
 
     final text =
-        '${heatmapDayHeading(cell, context.locale.toString(), context.regional)}\n'
+        '${heatmapDayHeading(cell, context.regional)}\n'
         '${heatmapDayStatus(cell)}';
     final x = wi * step + sq / 2;
     final y = di * step;

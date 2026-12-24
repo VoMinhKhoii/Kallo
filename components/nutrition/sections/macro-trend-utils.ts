@@ -204,7 +204,7 @@ export function buildBucketTickLabels(
     );
   }
   const months = points.map((point) =>
-    formatMonthName(regional, point.startDate)
+    formatMonthName(regional, Number(point.startDate.slice(5, 7)))
   );
   return months.map((month, i) => (month === months[i - 1] ? '' : month));
 }

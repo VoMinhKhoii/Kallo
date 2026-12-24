@@ -20,7 +20,7 @@ void main() {
     'axisDay': (r, d) => r.axisDay(d[0]),
     'datedDay': (r, d) => r.datedDay(d[0]),
     'month': (r, d) => r.month(d[0]),
-    'monthName': (r, d) => r.monthName(d[0]),
+    'monthName': (r, d) => r.monthName(d[0].month),
     'monthSpan': (r, d) => r.monthSpan(d[0], d[1]),
     'range': (r, d) => r.range(d[0], d[1], now: now),
     'weekday': (r, d) => r.weekday(d[0]),

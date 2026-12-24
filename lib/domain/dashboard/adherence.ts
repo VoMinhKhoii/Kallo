@@ -100,8 +100,8 @@ function buildMonthHeaders(
       continue;
     }
 
-    const month = formatMonthName(ENGLISH, toUtcDayKey(current));
     const monthIndex = current.getUTCMonth() + 1;
+    const month = formatMonthName(ENGLISH, monthIndex);
     const column = Math.floor(daysBetween(startWeek, current) / 7);
     // Keyed by year too: a span past ~11 months holds the same month twice
     // (Oct 2025 and Oct 2026), which must stay two headers.

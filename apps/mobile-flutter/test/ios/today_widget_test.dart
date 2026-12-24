@@ -200,7 +200,6 @@ void main() {
     ];
     final snapshot = todayWidgetSnapshot(
       date: '2026-11-04',
-      locale: 'en',
       regional: Regional.resolve('en'),
       profile: const LoggingProfile(
         userId: 'u',
@@ -217,7 +216,6 @@ void main() {
     expect(
       todayWidgetSignedOut(
         date: '2026-11-04',
-        locale: 'en',
         regional: Regional.resolve('en'),
         tr: (k) => k,
       ).keys.toSet(),

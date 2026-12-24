@@ -409,9 +409,7 @@ describe('the English pages stay as published', () => {
     expect(en.formatDate(new Date('2026-11-01T06:22:00.877Z'))).toBe(
       'Nov 1, 2026'
     );
-    expect(en.loggedOn('Nov 1, 2026')).toBe(
-      'Logged in Kallo on Nov 1, 2026'
-    );
+    expect(en.loggedOn('Nov 1, 2026')).toBe('Logged in Kallo on Nov 1, 2026');
     expect(en.sourcesBody('Nov 1, 2026', 'USDA FoodData Central')).toBe(
       'Each meal above was typed into Kallo once, on Nov 1, 2026. Kallo split it into ingredients, estimated the grams, and took calories and macros from USDA FoodData Central.'
     );

@@ -36,7 +36,7 @@ struct TodayWidgetView: View {
   @ViewBuilder
   private func header(theme: WidgetTheme) -> some View {
     let day = entry.day
-    let format = WidgetFormat(day.locale, monthFirst: day.monthFirst)
+    let format = day.format
     let date = format.dateHeader(entry.date)
     if let lastUpdated = day.lastUpdated {
       ViewThatFits(in: .horizontal) {

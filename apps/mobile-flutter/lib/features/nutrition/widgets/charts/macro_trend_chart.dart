@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../models/nutrition/nutrition.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../logic/chart_axis.dart';
-import '../../logic/format_date.dart';
+import '../../logic/bucket_tick_labels.dart';
 import '../../logic/macro_trend_bars.dart';
 import '../../logic/rhythm_logic.dart';
 import 'macro_trend_axis.dart';

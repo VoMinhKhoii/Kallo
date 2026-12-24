@@ -10,10 +10,10 @@ struct WidgetFormat {
   private let isVietnamese: Bool
   private let monthFirst: Bool
 
-  init(_ identifier: String, monthFirst: Bool? = nil) {
+  init(_ identifier: String, monthFirst: Bool) {
     locale = Locale(identifier: identifier)
     isVietnamese = identifier.hasPrefix("vi")
-    self.monthFirst = monthFirst ?? true
+    self.monthFirst = monthFirst
   }
 
   /// Locale grouping, as the app's `formatCount` (en "1,932", vi "1.932").
@@ -72,7 +72,7 @@ struct CalorieWording: Equatable {
     let copy = day.copy
     let dash = WidgetFormat.noValue
     let unit = Self.unit(day, long: long)
-    let target = WidgetFormat(day.locale).count(day.target.kcal)
+    let target = day.format.count(day.target.kcal)
     if !day.hasTotals {
       return CalorieWording(
         figure: dash, unit: unit,
@@ -99,7 +99,7 @@ struct CalorieWording: Equatable {
     fitsDetail: (String) -> Bool
   ) -> CalorieWording {
     let copy = day.copy
-    let format = WidgetFormat(day.locale)
+    let format = day.format
     let atLeast = day.floors.contains("kcal")
     let eatenText = (atLeast ? "≥" : "") + format.count(day.eaten.kcal)
     let left = day.target.kcal - day.eaten.kcal

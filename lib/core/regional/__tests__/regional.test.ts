@@ -16,7 +16,8 @@ const FORMATS: Record<
   axisDay: (r, [a]) => regional.formatAxisDay(r, a),
   datedDay: (r, [a]) => regional.formatDatedDay(r, a),
   month: (r, [a]) => regional.formatMonth(r, a),
-  monthName: (r, [a]) => regional.formatMonthName(r, a),
+  monthName: (r, [a]) =>
+    regional.formatMonthName(r, new Date(a).getUTCMonth() + 1),
   monthSpan: (r, [a, b]) => regional.formatMonthSpan(r, a, b),
   range: (r, [a, b]) => regional.formatRange(r, a, b, today),
   weekday: (r, [a]) => regional.formatWeekday(r, a),

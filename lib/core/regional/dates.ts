@@ -133,10 +133,8 @@ export function formatMonth(r: Regional, input: DayInput): string {
     : `${enMonthShort(d)} ${d.year}`;
 }
 
-export function formatMonthName(r: Regional, input: DayInput): string {
-  const d = calendarDay(input);
-  if (!d) return '';
-  return r.language === 'vi' ? `Th${d.month}` : enMonthShort(d);
+export function formatMonthName(r: Regional, month: number): string {
+  return r.language === 'vi' ? `Th${month}` : EN_MONTHS[month - 1].slice(0, 3);
 }
 
 export function formatMonthSpan(
@@ -195,12 +193,17 @@ export function formatWeekdayInitial(r: Regional, input: DayInput): string {
   return r.language === 'vi' ? name : name.slice(0, 1);
 }
 
-export function formatTime(r: Regional, input: Date | string | number): string {
-  const at = new Date(input);
-  if (Number.isNaN(at.getTime())) return '';
-  const minute = String(at.getMinutes()).padStart(2, '0');
-  const hour = at.getHours();
+export function formatClock(r: Regional, minuteOfDay: number): string {
+  const hour = Math.floor(minuteOfDay / 60);
+  const minute = String(minuteOfDay % 60).padStart(2, '0');
   if (!r.clock12) return `${String(hour).padStart(2, '0')}:${minute}`;
   const [am, pm] = r.language === 'vi' ? ['SA', 'CH'] : ['AM', 'PM'];
   return `${hour % 12 || 12}:${minute}\u00a0${hour < 12 ? am : pm}`;
+}
+
+export function formatTime(r: Regional, input: Date | string | number): string {
+  const at = new Date(input);
+  return Number.isNaN(at.getTime())
+    ? ''
+    : formatClock(r, at.getHours() * 60 + at.getMinutes());
 }

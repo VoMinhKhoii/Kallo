@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:kallo_mobile/features/nutrition/logic/format_date.dart';
+import 'package:kallo_mobile/features/nutrition/logic/bucket_tick_labels.dart';
 import 'package:kallo_mobile/shared/regional/regional.dart';
 
 /// `count` consecutive bucket start dates stepping `stepDays` from `start`.

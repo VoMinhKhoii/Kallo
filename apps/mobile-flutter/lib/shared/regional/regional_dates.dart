@@ -74,8 +74,8 @@ extension RegionalDates on Regional {
   String month(DateTime d) =>
       isVietnamese ? '${d.month}/${d.year}' : '${_enMonthShort(d)} ${d.year}';
 
-  String monthName(DateTime d) =>
-      isVietnamese ? 'Th${d.month}' : _enMonthShort(d);
+  String monthName(int month) =>
+      isVietnamese ? 'Th$month' : _enMonths[month - 1].substring(0, 3);
 
   String monthSpan(DateTime start, DateTime end) {
     if (start.year != end.year) return '${month(start)} – ${month(end)}';

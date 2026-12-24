@@ -31,6 +31,7 @@ export function resolveRegional(
 
 export {
   formatAxisDay,
+  formatClock,
   formatDatedDay,
   formatDay,
   formatFullDay,
