@@ -17,7 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 
 import '../../../models/profile/dashboard.dart';
-import '../../../shared/logic/text_fit/axis_label_fit.dart';
+import '../../../theme/text_metrics.dart';
 
 /// A month header with a resolved, collision-free position.
 class MonthLabelBox {
@@ -61,7 +61,7 @@ List<MonthLabelBox> layoutMonthLabels({
     if (columns < kMinLabelColumns) continue;
 
     final label = header.label(locale);
-    final textWidth = axisLabelWidth(label, style, textScaler);
+    final textWidth = lineTextWidth(label, style, textScaler);
     final spanWidth = columns * cellSize + (columns - 1) * gap;
     // Too narrow to label: the name would spill more than one column past the
     // month's own columns and read as belonging to its neighbour.

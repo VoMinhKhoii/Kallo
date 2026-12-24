@@ -183,7 +183,7 @@ Map<int, String> weightXTickLabels({
 
   bool fits(Map<int, String> labels) {
     final widest = labels.values
-        .map((label) => axisLabelWidth(label, style, textScaler))
+        .map((label) => lineTextWidth(label, style, textScaler))
         .reduce(math.max);
     // 6px of breathing room between neighbouring labels.
     return (widest + 6) * labels.length <= plotWidth;
@@ -258,7 +258,7 @@ Map<int, String> _dropColliding(
   // case it is pulled in to [kWeightDateEdgeInset] from that edge — fl_chart's
   // `calcFitInsideOffset`, which the date row's `fitInside` applies.
   AxisLabelBox box(int key) {
-    final width = axisLabelWidth(labels[key]!, style, textScaler);
+    final width = lineTextWidth(labels[key]!, style, textScaler);
     final centre = domain > 0 ? (key - domainStart) / domain * plotWidth : 0.0;
     var left = centre - width / 2;
     final centred = left;
@@ -273,7 +273,7 @@ Map<int, String> _dropColliding(
       left: left,
       right: left + width,
       gap: pulled ? kWeightPulledTickGap : kWeightAxisGap,
-      rank:
+      yieldRank:
           isNow
               ? 0
               : pulled
@@ -282,10 +282,10 @@ Map<int, String> _dropColliding(
     );
   }
 
-  final kept = clearAxisLabels([for (final key in keys) box(key)]);
+  final kept = clearAxisLabels(keys, box);
   return {
-    for (var i = 0; i < keys.length; i++)
-      if (kept.contains(i)) keys[i]: labels[keys[i]]!,
+    for (final key in keys)
+      if (kept.contains(key)) key: labels[key]!,
   };
 }
 
@@ -317,8 +317,8 @@ double weightYAxisGutter(
   TextScaler textScaler,
 ) =>
     math.max(
-      axisLabelWidth(maxLabel, style, textScaler),
-      axisLabelWidth(minLabel, style, textScaler),
+      lineTextWidth(maxLabel, style, textScaler),
+      lineTextWidth(minLabel, style, textScaler),
     ) +
     kWeightAxisGap;
 

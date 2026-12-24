@@ -8,28 +8,29 @@ import 'package:kallo_mobile/models/nutrition/nutrition.dart';
 import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
 
-NutritionDaySeries _weeks(DateTime start) => NutritionDaySeries(
-  unit: 'week',
-  series: [
-    NutrientDaySeries(
-      metric: 'protein',
-      labelKey: 'protein',
-      unit: 'g',
-      target: null,
-      min: null,
-      max: null,
-      buckets: [
-        for (var i = 0; i < 13; i++)
-          DaySeriesBucket(
-            startDate: _iso(start.add(Duration(days: i * 7))),
-            endDate: _iso(start.add(Duration(days: i * 7 + 6))),
-            value: 120,
-            ratioOfTarget: null,
-          ),
+NutritionDaySeries _weeks(DateTime start, {int count = 13}) =>
+    NutritionDaySeries(
+      unit: 'week',
+      series: [
+        NutrientDaySeries(
+          metric: 'protein',
+          labelKey: 'protein',
+          unit: 'g',
+          target: null,
+          min: null,
+          max: null,
+          buckets: [
+            for (var i = 0; i < count; i++)
+              DaySeriesBucket(
+                startDate: _iso(start.add(Duration(days: i * 7))),
+                endDate: _iso(start.add(Duration(days: i * 7 + 6))),
+                value: 120,
+                ratioOfTarget: null,
+              ),
+          ],
+        ),
       ],
-    ),
-  ],
-);
+    );
 
 String _iso(DateTime day) => day.toIso8601String().substring(0, 10);
 
@@ -110,6 +111,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_months(tester).map((m) => m.text), ['Feb', 'Mar', 'Apr']);
+  });
+
+  testWidgets('the newest week keeps its date when some have to go', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(_weeks(DateTime.utc(2026, 11, 25), count: 5), 226, 1.3),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('23/12'), findsOneWidget);
+    expect(find.text('16/12'), findsNothing);
   });
 
   for (final (width, scale) in [(256.0, 1.0), (306.0, 1.0), (306.0, 1.3)]) {

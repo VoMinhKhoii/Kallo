@@ -40,22 +40,18 @@ class NavVisibility extends Notifier<bool> {
     // the branch scrolling.
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
 
-    if (n is! UserScrollNotification && n is! ScrollUpdateNotification) {
-      return false;
-    }
-    if (n.metrics.extentAfter < _slotReach) {
-      reveal();
-      return false;
-    }
-    if (n is! UserScrollNotification) return false;
-
-    final bool? hide = switch (n.direction) {
-      _ when n.metrics.maxScrollExtent < _minScrollToHide => false,
-      ScrollDirection.reverse => true,
-      ScrollDirection.forward => false,
-      // `idle` ends a gesture without expressing an intent — leave the bar
-      // wherever the drag left it.
-      ScrollDirection.idle => null,
+    final bool? hide = switch (n) {
+      ScrollUpdateNotification() ||
+      UserScrollNotification() when n.metrics.extentAfter < _slotReach => false,
+      UserScrollNotification(:final direction) => switch (direction) {
+        _ when n.metrics.maxScrollExtent < _minScrollToHide => false,
+        ScrollDirection.reverse => true,
+        ScrollDirection.forward => false,
+        // `idle` ends a gesture without expressing an intent — leave the bar
+        // wherever the drag left it.
+        ScrollDirection.idle => null,
+      },
+      _ => null,
     };
     if (hide != null && state == hide) state = !hide;
     return false;
