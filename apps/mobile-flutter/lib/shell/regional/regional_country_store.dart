@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
+
+typedef AccountCountry = ({String userId, String? country});
 
 class RegionalCountryStore {
   RegionalCountryStore({Future<Directory> Function()? directory})
@@ -11,23 +14,31 @@ class RegionalCountryStore {
   final Future<Directory> Function() _directory;
   Future<void> _pending = Future.value();
 
-  Future<String?> load() async {
+  Future<AccountCountry?> load() async {
     try {
       final file = await _file();
-      return await file.exists() ? await file.readAsString() : null;
+      if (!await file.exists()) return null;
+      final json = jsonDecode(await file.readAsString()) as Map;
+      return (
+        userId: json['userId'] as String,
+        country: json['country'] as String?,
+      );
     } catch (error) {
       debugPrint('regional country load failed: ${error.runtimeType}');
       return null;
     }
   }
 
-  Future<void> save(String? country) =>
+  Future<void> save(AccountCountry? saved) =>
       _pending = _pending.then((_) async {
         try {
           final file = await _file();
-          if (country != null) {
+          if (saved != null) {
             await file.parent.create(recursive: true);
-            await file.writeAsString(country, flush: true);
+            await file.writeAsString(
+              jsonEncode({'userId': saved.userId, 'country': saved.country}),
+              flush: true,
+            );
           } else if (await file.exists()) {
             await file.delete();
           }
@@ -37,11 +48,11 @@ class RegionalCountryStore {
       });
 
   Future<File> _file() async =>
-      File('${(await _directory()).path}/regional-country');
+      File('${(await _directory()).path}/regional-country.json');
 }
 
 final regionalCountryStoreProvider = Provider<RegionalCountryStore>(
   (ref) => RegionalCountryStore(),
 );
 
-final savedCountryProvider = Provider<String?>((ref) => null);
+final savedCountryProvider = Provider<AccountCountry?>((ref) => null);

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RegionalProvider } from '@/components/providers/regional-provider';
 
 // The panel is loaded through next/dynamic so react-day-picker stays out of the
 // logging route's bundle. In jsdom that loader resolves on its own schedule,
@@ -122,6 +123,23 @@ describe('TimelineCalendar', () => {
     expect(weekdays.at(-1)).toBe('Sun');
   });
 
+  it('names each day in the order of the country the person lives in', async () => {
+    render(
+      <RegionalProvider country="United Kingdom">
+        <TimelineCalendar {...baseProps} />
+      </RegionalProvider>
+    );
+    await openCalendar();
+    expect(
+      screen.getByRole('button', {
+        name: /^Tuesday, 22 September.*selected/,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Wednesday, 16 September/ })
+    ).toBeInTheDocument();
+  });
+
   it('formats the grid in the active locale, not always English', async () => {
     // DayPicker renders month names, weekday headings and the day cells'
     // accessible labels from a date-fns locale of its own. Left unset, a
@@ -175,7 +193,7 @@ describe('TimelineCalendar', () => {
     // ride ON the localized label rather than replace it.
     expect(
       screen.getByRole('button', {
-        name: /16 tháng 09.*hasMealIndicator/i,
+        name: /16 tháng 9.*hasMealIndicator/i,
       })
     ).toBeInTheDocument();
   });

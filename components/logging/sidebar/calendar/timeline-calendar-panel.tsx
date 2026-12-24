@@ -2,11 +2,12 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
-import { type Formatters, labelDayButton } from 'react-day-picker';
+import { DateLib, type Formatters, labelDayButton } from 'react-day-picker';
 import { enUS, vi as viLocale } from 'react-day-picker/locale';
 import { Calendar } from '@/components/ui/calendar';
 import { useRegional } from '@/hooks/regional/use-regional';
 import {
+  formatFullDay,
   formatMonth,
   formatWeekday,
   type Regional,
@@ -118,7 +119,10 @@ export function TimelineCalendarPanel({
         // overriding here would otherwise throw away the localized wrapper and
         // announce a Vietnamese date as "Today, …, selected".
         labels={{
-          labelDayButton: (date, modifiers, options, dateLib) => {
+          labelDayButton: (date, modifiers, options) => {
+            const dateLib = new DateLib(options, {
+              format: () => formatFullDay(regional, date),
+            });
             // A locale's label may be a plain string for the fixed ones, so the
             // type is `string | fn` across the bag; DayPicker's own resolveLabel
             // branches the same way.
