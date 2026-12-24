@@ -100,6 +100,9 @@ test lines from its log. The shards of one job count as one step. Cancelled jobs
 left out, because a newer push cancels jobs too, and so is `CI passed`, which only
 reports the other jobs. The script asks GitHub for one day at a time because a filtered
 run list stops at 1,000 results, and a fortnight here has had up to 840 successful runs.
+It asks for each job log with `--allow-escape-sequences` first and without it second:
+the `gh` on GitHub's runners refuses to print a log that has colour codes unless it gets
+the flag, and `gh` 2.89 does not know the flag.
 
 `.github/workflows/review-guardrail.yml` runs it every Monday as well, and the run
 fails when one step did this in two or more runs (`LIMIT` in the script). On a red run,

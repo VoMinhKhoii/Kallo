@@ -78,10 +78,11 @@ export function countRerunPasses(reruns) {
   };
 }
 
-function gh(args) {
+function gh(args, stdio) {
   return execFileSync('gh', ['api', ...args], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+    stdio,
   });
 }
 
@@ -110,12 +111,17 @@ function runsThatPassedOnRerun(now) {
 }
 
 function jobLog(jobId) {
-  try {
-    return gh([`repos/{owner}/{repo}/actions/jobs/${jobId}/logs`]);
-  } catch (error) {
-    console.error(`No log for job ${jobId}: ${error.stderr || error.message}`);
-    return '';
+  const path = `repos/{owner}/{repo}/actions/jobs/${jobId}/logs`;
+  let reason = '';
+  for (const flags of [['--allow-escape-sequences'], []]) {
+    try {
+      return gh([path, ...flags], ['ignore', 'pipe', 'pipe']);
+    } catch (error) {
+      reason = error.stderr || error.message;
+    }
   }
+  console.error(`No log for job ${jobId}: ${reason.trim()}`);
+  return '';
 }
 
 function failuresBeforeThePass(run) {
