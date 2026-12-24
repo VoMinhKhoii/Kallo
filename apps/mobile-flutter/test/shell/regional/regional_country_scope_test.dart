@@ -39,34 +39,32 @@ void main() {
   late Map<String, Completer<ProfileRow?>> profiles;
   late _Store store;
 
-  setUp(() {
+  Future<void> pump(WidgetTester tester, {AccountCountry? saved}) {
     sessions = StreamController();
     profiles = {'a': Completer(), 'b': Completer()};
     store = _Store();
-  });
-
-  Future<void> pump(WidgetTester tester, {AccountCountry? saved}) =>
-      tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sessionProvider.overrideWith((ref) => sessions.stream),
-            profileProvider.overrideWith((ref) {
-              final userId = ref.watch(signedInUserIdProvider);
-              return userId == null ? null : profiles[userId]!.future;
-            }),
-            savedCountryProvider.overrideWithValue(saved),
-            regionalCountryStoreProvider.overrideWithValue(store),
-          ],
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: RegionalCountryScope(
-              child: Builder(
-                builder: (context) => Text(context.regional.shortDay(day)),
-              ),
+    return tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionProvider.overrideWith((ref) => sessions.stream),
+          profileProvider.overrideWith((ref) {
+            final userId = ref.watch(signedInUserIdProvider);
+            return userId == null ? null : profiles[userId]!.future;
+          }),
+          savedCountryProvider.overrideWithValue(saved),
+          regionalCountryStoreProvider.overrideWithValue(store),
+        ],
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: RegionalCountryScope(
+            child: Builder(
+              builder: (context) => Text(context.regional.shortDay(day)),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 
   Future<void> signIn(WidgetTester tester, String? userId) async {
     sessions.add(userId == null ? null : _session(userId));
