@@ -13,6 +13,10 @@ import { listChatGroupMessages } from '@/lib/actions/chat-groups/messages';
 import { listFriendsThreadFeed } from '@/lib/actions/groups/feed';
 import { removeFriend } from '@/lib/actions/groups/friendship';
 import { newestGroupSharedAt } from '@/lib/domain/social/feed/group-meals';
+import {
+  newestFriendSharedAt,
+  sharedMealsBefore,
+} from '@/lib/domain/social/feed/meal-feed';
 import { canViewShare } from '@/lib/domain/social/shares/share-visibility';
 import { type AppTransaction, encodeDbUrl } from '@/lib/infra/db/client';
 import * as schema from '@/lib/infra/db/schema';
@@ -89,6 +93,36 @@ async function shareMeal(tx: AppTransaction, owner: string) {
     .returning();
   return share;
 }
+
+describe.skipIf(!databaseUrl)('friends feed circle', () => {
+  it('shows both sides of a friendship their own and each other’s shares, and no one else’s', async () => {
+    await withPair(async (tx, viewer, owner) => {
+      const stranger = randomUUID();
+      await tx.execute(sql`INSERT INTO auth.users (id) VALUES (${stranger})`);
+      await tx.insert(schema.publicProfiles).values({
+        userId: stranger,
+        handle: `s${stranger}`,
+        avatarSeed: stranger,
+      });
+      const viewerShare = await shareMeal(tx, viewer);
+      const ownerShare = await shareMeal(tx, owner);
+      await shareMeal(tx, stranger);
+      const feedOf = async (userId: string) => {
+        const { rows } = await sharedMealsBefore(userId, null, tx);
+        return rows.map((row) => row.shareId);
+      };
+
+      expect(await feedOf(viewer)).toEqual([ownerShare.id, viewerShare.id]);
+      expect(await feedOf(owner)).toEqual([ownerShare.id, viewerShare.id]);
+      expect(await newestFriendSharedAt(viewer, tx)).not.toBeNull();
+      expect(await newestFriendSharedAt(stranger, tx)).toBeNull();
+
+      await unfriend(tx, viewer, owner);
+      expect(await feedOf(viewer)).toEqual([viewerShare.id]);
+      expect(await newestFriendSharedAt(viewer, tx)).toBeNull();
+    });
+  });
+});
 
 describe.skipIf(!databaseUrl)('feed read markers', () => {
   it('acknowledges the exact share once even when reopening both feeds', async () => {

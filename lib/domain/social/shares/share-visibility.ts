@@ -53,6 +53,23 @@ export function friendSinceSql(
   `;
 }
 
+export function narrowToCircleSql(
+  viewerId: string,
+  ownerId: SQLWrapper
+): SQL<boolean> {
+  return sql<boolean>`${ownerId} = ANY(ARRAY(
+    SELECT ${friendships.userHigh} FROM ${friendships}
+    WHERE ${friendships.userLow} = ${viewerId}
+      AND ${friendships.status} = 'accepted'
+    UNION ALL
+    SELECT ${friendships.userLow} FROM ${friendships}
+    WHERE ${friendships.userHigh} = ${viewerId}
+      AND ${friendships.status} = 'accepted'
+    UNION ALL
+    SELECT ${viewerId}::uuid
+  ))`;
+}
+
 /** The share columns (or bound values) a visibility predicate reads. */
 export interface ShareColumns {
   actorId: SQLWrapper | string;
