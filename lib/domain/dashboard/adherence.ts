@@ -1,10 +1,11 @@
 import {
   dayKeyToUtcDate,
-  mondayIndex,
   toLocalDayKey,
   toUtcDayKey,
+  weekdayIndex,
 } from '@/lib/core/date/day-key';
 import { MS_PER_DAY } from '@/lib/core/date/ms';
+import { formatMonthName, resolveRegional } from '@/lib/core/regional/regional';
 import type {
   HeatmapCell,
   HeatmapData,
@@ -12,6 +13,8 @@ import type {
   HeatmapRange,
 } from '@/lib/core/types/dashboard';
 import { classifyDayCompleteness } from '@/lib/domain/nutrition/pattern/completeness';
+
+const ENGLISH = resolveRegional('en');
 
 export interface DailyCalories {
   date: string;
@@ -77,7 +80,7 @@ function getRangeBounds(
   };
 }
 
-function buildMonthHeaders(
+export function buildMonthHeaders(
   startWeek: Date,
   endWeek: Date,
   rangeStart: Date,
@@ -97,13 +100,8 @@ function buildMonthHeaders(
       continue;
     }
 
-    const month = current.toLocaleString('en-US', {
-      month: 'short',
-      timeZone: 'UTC',
-    });
-    // The client localizes from this; `month` above stays for web, which has
-    // its own i18n and reads the string.
     const monthIndex = current.getUTCMonth() + 1;
+    const month = formatMonthName(ENGLISH, monthIndex);
     const column = Math.floor(daysBetween(startWeek, current) / 7);
     // Keyed by year too: a span past ~11 months holds the same month twice
     // (Oct 2025 and Oct 2026), which must stay two headers.
@@ -198,7 +196,7 @@ export function buildCalorieAdherenceHeatmapData({
     if (calories === undefined) continue;
 
     const weekIndex = Math.floor(daysBetween(startWeek, current) / 7);
-    const dayIndex = mondayIndex(current);
+    const dayIndex = weekdayIndex(current, 1);
     // Raw progress (consumed ÷ effective target), ungated — drives the ring.
     const consumedRatio = calories / ringTarget;
 

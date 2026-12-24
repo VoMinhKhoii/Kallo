@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -8,10 +7,11 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../logic/bucket_label_fit.dart';
 import '../../logic/chart_axis.dart';
-import '../../logic/format_date.dart';
+import '../../logic/bucket_tick_labels.dart';
 import '../../logic/macro_trend_bars.dart';
 import '../../logic/rhythm_logic.dart';
 import 'macro_trend_axis.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// A stacked **bar** chart of macro **calories** per bucket (day for 7d, week
 /// for 30d/90d): total bar height = that bucket's calories, each stacked
@@ -111,7 +111,7 @@ class MacroTrendChart extends StatelessWidget {
     final tickLabels = buildBucketTickLabels(
       [for (final bar in bars) bar.startDate],
       daySeries.unit,
-      context.locale.toString(),
+      context.regional,
     );
 
     final axis = buildMacroTrendAxis(data.maxY);

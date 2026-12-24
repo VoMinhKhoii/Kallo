@@ -29,6 +29,7 @@ import '../widgets/scope/range_selector.dart';
 import '../widgets/nutrients/source_attribution.dart';
 import '../widgets/nutrients/suggested_foods_sheet.dart';
 import '../widgets/overview/nutrition_panes.dart';
+import '../../../shared/regional/regional.dart';
 
 /// Whether the suggested-foods CTA is offered.
 ///
@@ -59,7 +60,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   /// The tapped chart column, if any. Selecting one re-points the WHOLE page at
   /// that bucket — the calorie hero, the gram legend and the nutrient grid —
   /// rather than opening a second panel repeating them.
-  int? _selectedIndex;
+  int? _selectedIndex, _weekStart;
 
   /// The page's ONE vertical step — header to card, card to header. 12 is
   /// the app-wide rhythm; the 17/600 section headers carry the boundaries
@@ -68,6 +69,13 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
 
   /// The page's horizontal margin.
   static const double _side = KalloSpacing.sp3;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_weekStart != context.regional.weekStart) _selectedIndex = null;
+    _weekStart = context.regional.weekStart;
+  }
 
   void _clearSelection() {
     if (_selectedIndex != null) setState(() => _selectedIndex = null);
@@ -94,7 +102,12 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       );
     }
 
-    final arg = (userId: userId, range: _range, scope: _dayScope);
+    final arg = (
+      userId: userId,
+      range: _range,
+      scope: _dayScope,
+      weekStart: context.regional.weekStart,
+    );
     final provider = nutritionOverviewProvider(arg);
     Future<bool> refetch() => ref.read(provider.notifier).refetch();
 
@@ -273,7 +286,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
     final view = OverviewSelection.resolve(
       overview,
       selectedIndex: _selectedIndex,
-      locale: context.locale.toString(),
+      regional: context.regional,
     );
     // The CTA is off, so its input is not worth computing on every build.
     final foodNutrients =

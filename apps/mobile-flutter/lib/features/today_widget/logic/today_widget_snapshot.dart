@@ -9,13 +9,12 @@
 /// back to the phone's language for a figure or a sentence.
 library;
 
-import 'package:intl/intl.dart';
-
 import '../../../shared/logic/calorie_readout.dart';
 import '../../../shared/logic/display_format.dart';
 import '../../logging/data/logging_models.dart';
 import '../../logging/logic/format.dart' show fmtKcal;
 import '../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
+import '../../../shared/regional/regional.dart';
 
 const int kTodayWidgetSnapshotVersion = 3;
 
@@ -71,18 +70,16 @@ final Map<String, double? Function(TodayWidgetMeal m)> _macros = {
 /// counts what it knows, and that total is marked a floor (`≥`).
 Map<String, Object?> todayWidgetSnapshot({
   required String date,
-  required String locale,
+  required Regional regional,
   required LoggingProfile profile,
   required List<TodayWidgetMeal> meals,
   DateTime? staleSince,
   required CopyLookup tr,
 }) {
   final saved = [...meals]..sort((a, b) => a.loggedAt.compareTo(b.loggedAt));
-  // 24-hour in both languages ("8:12", "19:05"): no AM/PM to make room for.
-  final time = DateFormat('H:mm');
   return _envelope(
     date: date,
-    locale: locale,
+    regional: regional,
     signedIn: true,
     showRemaining: calorieFraming(profile.goal) == CalorieFraming.remaining,
     target: {
@@ -108,14 +105,14 @@ Map<String, Object?> todayWidgetSnapshot({
     empty: saved.isEmpty,
     staleAt:
         staleSince != null && todayDateString(staleSince.toLocal()) == date
-            ? time.format(staleSince.toLocal())
+            ? regional.time(staleSince.toLocal())
             : '',
     meals: [
       for (final m in saved)
         {
-          'time': time.format(DateTime.parse(m.loggedAt).toLocal()),
+          'time': regional.time(DateTime.parse(m.loggedAt).toLocal()),
           'text': capitalizeFirst(m.rawInput),
-          'kcal': fmtKcal(m.kcal, locale: locale),
+          'kcal': fmtKcal(m.kcal, locale: regional.language),
         },
     ],
     tr: tr,
@@ -125,17 +122,17 @@ Map<String, Object?> todayWidgetSnapshot({
 /// What a signed-out phone shows: no day at all, only the app's own words.
 Map<String, Object?> todayWidgetSignedOut({
   required String date,
-  required String locale,
+  required Regional regional,
   required CopyLookup tr,
-}) => _envelope(date: date, locale: locale, signedIn: false, tr: tr);
+}) => _envelope(date: date, regional: regional, signedIn: false, tr: tr);
 
 Map<String, Object?> todayWidgetWaiting({
   required String date,
-  required String locale,
+  required Regional regional,
   required CopyLookup tr,
 }) => _envelope(
   date: date,
-  locale: locale,
+  regional: regional,
   signedIn: false,
   waiting: true,
   tr: tr,
@@ -144,7 +141,7 @@ Map<String, Object?> todayWidgetWaiting({
 /// The one shape both cards share, so neither can drift from the Swift.
 Map<String, Object?> _envelope({
   required String date,
-  required String locale,
+  required Regional regional,
   required bool signedIn,
   bool showRemaining = false,
   bool waiting = false,
@@ -159,7 +156,8 @@ Map<String, Object?> _envelope({
 }) => {
   'v': kTodayWidgetSnapshotVersion,
   'date': date,
-  'locale': locale,
+  'locale': regional.language,
+  'monthFirst': regional.monthFirst,
   'signedIn': signedIn,
   'showRemaining': showRemaining,
   'waiting': waiting,

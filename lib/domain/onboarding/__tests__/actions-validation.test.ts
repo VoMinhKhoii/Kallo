@@ -169,6 +169,20 @@ describe('profile write validation', () => {
     );
   });
 
+  it('stores a chosen week start, clears it with null and keeps it when absent', async () => {
+    await saveProfileSettings({ ...profile, weekStartsOn: 0 });
+    expect(set).toHaveBeenLastCalledWith(
+      expect.objectContaining({ weekStartsOn: 0 })
+    );
+    await saveProfileSettings(profile);
+    expect(set.mock.lastCall?.[0]).not.toHaveProperty('weekStartsOn');
+    await saveOnboardingScreen(1, { weekStartsOn: null }, { advance: false });
+    expect(set).toHaveBeenLastCalledWith({ weekStartsOn: null });
+    await expect(
+      saveOnboardingScreen(1, { weekStartsOn: 3 })
+    ).rejects.toThrow();
+  });
+
   it('accepts web/Flutter full steps, Settings subsets and empty Skip', async () => {
     const {
       countryOfOrigin,

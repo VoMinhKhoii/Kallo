@@ -1,14 +1,15 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { RefObject } from 'react';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { Button } from '@/components/ui/button';
 import { useMarkDayComplete } from '@/hooks/meals/mutations/use-mark-day-complete';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { useRouter } from '@/i18n/navigation';
-import { dayKeyToUtcDate } from '@/lib/core/date/day-key';
+import { formatFullDay } from '@/lib/core/regional/regional';
 import { AwaitingDayMeals } from './awaiting-day-meals';
 import { AwaitingDayTotal } from './awaiting-day-total';
 
@@ -43,18 +44,13 @@ export function AwaitingDayDialog({
 }: AwaitingDayDialogProps) {
   const t = useTranslations('dashboard.adherenceHeatmap.dayDialog');
   const tNotice = useTranslations('logging.feedArea.partialDayNotice');
-  const locale = useLocale();
+  const regional = useRegional();
   const queryClient = useQueryClient();
   const router = useRouter();
   const markDay = useMarkDayComplete(userId, date);
   const roundedCalories = Math.round(calories);
 
-  const title = dayKeyToUtcDate(date).toLocaleDateString(locale, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
+  const title = formatFullDay(regional, date);
 
   const confirm = () =>
     markDay.mutate(undefined, {

@@ -271,4 +271,39 @@ void main() {
     );
     expect(agreed.dirty, isFalse);
   });
+
+  test('the region page saves a picked week start and only then is dirty', () {
+    final region = StepSession.fromProfile(
+      SettingsStep.region,
+      ProfileRow(Map.of(kFullProfile)..['weekStartsOn'] = 0),
+    );
+    expect(region.dirty, isFalse);
+
+    region.answers.weekStartsOn = null;
+    region.changed();
+    expect(region.dirty, isTrue);
+    expect(region.payload!['weekStartsOn'], isNull);
+
+    region.markSaved(region.payload!);
+    expect(region.dirty, isFalse);
+  });
+
+  test('a move saves no week start that the new country already gives', () {
+    final region = StepSession.fromProfile(
+      SettingsStep.region,
+      ProfileRow(
+        Map.of(kFullProfile)
+          ..['countryOfResidence'] = 'United States'
+          ..['weekStartsOn'] = 1,
+      ),
+    );
+    region.answers.countryOfResidence = 'United Kingdom';
+    region.changed();
+    region.markSaved(region.payload!);
+    expect(region.dirty, isFalse);
+
+    region.answers.countryOfResidence = 'Egypt';
+    region.changed();
+    expect(region.payload!['weekStartsOn'], isNull);
+  });
 }

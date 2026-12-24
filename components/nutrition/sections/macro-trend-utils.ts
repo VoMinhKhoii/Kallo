@@ -1,4 +1,10 @@
 import { KCAL_PER_GRAM } from '@/components/shared/nutrition/composition';
+import {
+  formatAxisDay,
+  formatMonthName,
+  formatWeekdayInitial,
+  type Regional,
+} from '@/lib/core/regional/regional';
 import type {
   DaySeriesBucketUnit,
   MacroKey,
@@ -175,65 +181,30 @@ function niceStep(axisTarget: number): number {
   }
 }
 
-/**
- * Day buckets → localized weekday initial; week buckets → `d/M` of the week
- * start. Parse as local midnight so the label doesn't shift a day under UTC.
- */
 export function formatBucketLabel(
   startDate: string,
   unit: DaySeriesBucketUnit,
-  locale: string
+  regional: Regional
 ): string {
-  const d = new Date(`${startDate}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return '';
-  if (unit === 'week') return `${d.getDate()}/${d.getMonth() + 1}`;
-  // Vietnamese convention: weekday number for Mon–Sat, "CN" for Sunday. Taking
-  // the first grapheme of vi short weekdays ("Th 2".."Th 7"/"CN") yields six
-  // indistinct "T"s, so use the numeric scheme instead (matches the mobile chart).
-  if (locale.startsWith('vi')) {
-    return d.getDay() === 0 ? 'CN' : String(d.getDay() + 1);
-  }
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(
-    d
-  );
-  return Array.from(weekday)[0] ?? '';
+  return unit === 'week'
+    ? formatAxisDay(regional, startDate)
+    : formatWeekdayInitial(regional, startDate);
 }
 
-/** How many `d/M` week labels fit before they start colliding on a phone. */
 const DENSE_WEEK_AXIS = 8;
 
-/**
- * One tick label per bucket, `''` where the axis should stay bare. 7d (7 day
- * columns) and 30d (5 week columns) label every column. 90d is 13 week columns,
- * where 13 `d/M` labels collide — so it falls back to a month name at the first
- * column and at every crossing into a new month, reading "Jun · Jul · Aug".
- */
 export function buildBucketTickLabels(
   points: MacroTrendPoint[],
   unit: DaySeriesBucketUnit,
-  locale: string
+  regional: Regional
 ): string[] {
   if (unit !== 'week' || points.length <= DENSE_WEEK_AXIS) {
     return points.map((point) =>
-      formatBucketLabel(point.startDate, unit, locale)
+      formatBucketLabel(point.startDate, unit, regional)
     );
   }
-
-  // Vietnamese abbreviated months are wide enough that the last one runs off
-  // the card and the neighbours nearly touch. "Th8" matches the weekday scheme
-  // this axis already uses and reads at a glance. Mirror of the Flutter
-  // `buildBucketTickLabels` (keep in sync).
-  const month = new Intl.DateTimeFormat(locale, { month: 'short' });
-  const label = (d: Date) =>
-    locale.startsWith('vi') ? `Th${d.getMonth() + 1}` : month.format(d);
-
-  let previousMonth: number | null = null;
-  return points.map((point) => {
-    const d = new Date(`${point.startDate}T00:00:00`);
-    if (Number.isNaN(d.getTime())) return '';
-    const current = d.getMonth();
-    if (previousMonth === current) return '';
-    previousMonth = current;
-    return label(d);
-  });
+  const months = points.map((point) =>
+    formatMonthName(regional, Number(point.startDate.slice(5, 7)))
+  );
+  return months.map((month, i) => (month === months[i - 1] ? '' : month));
 }

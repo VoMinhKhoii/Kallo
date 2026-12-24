@@ -11,6 +11,7 @@ import 'package:flutter/painting.dart';
 
 import '../../../shared/logic/text_fit/axis_label_fit.dart';
 import '../../../theme/text_metrics.dart';
+import '../../../shared/regional/regional.dart';
 
 /// A tight, uniform, round-number Y axis fitted to [values].
 ///
@@ -138,7 +139,7 @@ Map<int, String> weightXTickLabels({
   required int pointCount,
   required List<int> offsets,
   required List<String> dates,
-  required String locale,
+  required Regional regional,
   required double plotWidth,
   required TextStyle style,
   required TextScaler textScaler,
@@ -149,12 +150,6 @@ Map<int, String> weightXTickLabels({
 
   final hasDates = dates.length == pointCount;
   final lastIndex = pointCount - 1;
-
-  // Numeric day/month, every locale. `DateFormat.MMMd` renders Vietnamese as
-  // "6 thg 7" — three tokens for one tick, which both reads badly and eats the
-  // width four ticks need. "6/7" is unambiguous at a glance and the same size
-  // in every language.
-  final format = DateFormat('d/M', locale);
 
   final span = offsets[lastIndex];
   final firstDay = hasDates ? _utcDay(dates.first) : null;
@@ -175,7 +170,7 @@ Map<int, String> weightXTickLabels({
       } else if (firstDay == null) {
         if (key == 0) labels[key] = tr('dashboard.start');
       } else {
-        labels[key] = format.format(firstDay.add(Duration(days: key)));
+        labels[key] = regional.axisDay(firstDay.add(Duration(days: key)));
       }
     }
     return labels;
@@ -197,7 +192,8 @@ Map<int, String> weightXTickLabels({
   if (pointCount == 1) {
     final parsed = hasDates ? DateTime.tryParse(dates[0]) : null;
     final labels = {
-      offsets[0]: parsed != null ? format.format(parsed) : tr('dashboard.now'),
+      offsets[0]:
+          parsed != null ? regional.axisDay(parsed) : tr('dashboard.now'),
     };
     return fits(labels) ? labels : const {};
   }
@@ -221,7 +217,9 @@ Map<int, String> weightXTickLabels({
   for (var wanted = 5; wanted >= 2; wanted--) {
     final labels = labelsFor(wanted);
     if (labels.length < 2) continue;
-    if (fits(labels) || labels.length == 2) return placed(labels);
+    if (!fits(labels) && labels.length > 2) continue;
+    final kept = placed(labels);
+    if (kept.length == labels.length || labels.length == 2) return kept;
   }
   return {span: tr('dashboard.now')};
 }

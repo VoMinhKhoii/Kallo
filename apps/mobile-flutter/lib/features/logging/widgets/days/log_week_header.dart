@@ -2,10 +2,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../shared/logic/display_format.dart';
 import '../../../../shell/header/app_header_back_button.dart';
 import '../../../../theme/calm_tokens.dart';
 import 'log_week_chevron.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// The top of the days pane: the back chevron, the month the week on show
 /// falls in ("November 2026", or "Nov – Dec 2026" across two) and the
@@ -19,7 +19,7 @@ class LogWeekHeader extends StatelessWidget {
     required this.onNext,
   });
 
-  /// The Monday of the week on show.
+  /// The first day of the week on show.
   final DateTime week;
 
   /// Null where the shell's capsule stands beside the page: the month then
@@ -32,14 +32,9 @@ class LogWeekHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locale = context.locale.toString();
     final last = DateTime(week.year, week.month, week.day + 6);
     // One month's name, or both when the week runs across two.
-    final name =
-        last.month == week.month
-            ? DateFormat.MMMM(locale).format(week)
-            : '${DateFormat.MMM(locale).format(week)} – '
-                '${DateFormat.MMM(locale).format(last)}';
+    final name = context.regional.monthSpan(week, last);
     return SizedBox(
       height: 44,
       child: Row(
@@ -54,14 +49,12 @@ class LogWeekHeader extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      capitalizeFirst(name),
+                      name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: kSectionHeader(),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text('${last.year}', style: dashMeta()),
                 ],
               ),
             ),

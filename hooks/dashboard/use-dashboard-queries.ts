@@ -1,17 +1,20 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useDailyMeals } from '@/hooks/meals/queries/use-daily-meals';
 import { useKeptRead } from '@/hooks/recovery/use-kept-read';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { useWeightSummary } from '@/hooks/weight/use-weight-summary';
 import { keepReadablePrevious } from '@/lib/core/errors/kept-query-data';
 import type {
   DashboardProfile,
+  HeatmapData,
   HeatmapRange,
   TimeRange,
 } from '@/lib/core/types/dashboard';
 import { fetchCalorieAdherenceHeatmap } from '@/lib/domain/dashboard/dashboard-client';
+import { startHeatmapWeeksOn } from '@/lib/domain/dashboard/heatmap-weeks';
 import {
   buildTodayNutritionData,
   mapPersistedMealsToMealEntries,
@@ -32,6 +35,7 @@ export function useDashboardQueries({
   heatmapRange,
   hasMeasuredHeatmap,
 }: UseDashboardQueriesInput) {
+  const { weekStart } = useRegional();
   const weightSummaryQuery = useWeightSummary(weightRange);
   const heatmapQuery = useQuery({
     queryKey: ['dashboard', 'heatmapData', heatmapRange],
@@ -43,6 +47,10 @@ export function useDashboardQueries({
         timezoneOffset,
       });
     },
+    select: useCallback(
+      (data: HeatmapData) => startHeatmapWeeksOn(data, weekStart),
+      [weekStart]
+    ),
     enabled: hasMeasuredHeatmap,
     staleTime: 60_000,
     placeholderData: keepReadablePrevious,

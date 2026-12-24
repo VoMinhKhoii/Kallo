@@ -25,27 +25,21 @@ import '../../logic/dashboard_spacing.dart';
 import '../../logic/heatmap_colors.dart';
 import '../../logic/heatmap_day_label.dart';
 import '../../logic/heatmap_range.dart';
+import '../../logic/heatmap_weeks.dart';
 import 'awaiting_day_sheet.dart';
 import 'heatmap_grid_painter.dart';
 import 'heatmap_legend.dart';
 import 'heatmap_month_strip.dart';
 import '../../../../theme/calm_tokens.dart';
+import '../../../../shared/regional/regional.dart';
 
-/// Monday-first narrow weekday initials for [locale] (en → M T W T F S S; vi →
-/// the localized initials). Anchored on a known Monday so DST/locale offsets
-/// can't shift the order.
-List<String> _weekdayInitials(String locale) {
-  // 2024-01-01 is a Monday.
-  final monday = DateTime(2024, 1, 1);
-  final fmt = DateFormat('EEEEE', locale); // narrow weekday
-  return [
-    for (var i = 0; i < 7; i++) fmt.format(monday.add(Duration(days: i))),
-  ];
-}
+/// Narrow weekday initials from the person's first day of the week. 7 January
+/// 2024 is a Sunday.
+List<String> _weekdayInitials(Regional regional) => [
+  for (var i = 0; i < 7; i++)
+    regional.weekdayInitial(DateTime(2024, 1, 7 + regional.weekStart + i)),
+];
 
-/// Floor for the weekday gutter; the real width is measured, because narrow
-/// weekday names are not one character in every language — Vietnamese renders
-/// `T2`…`T7`, `CN`, which wrapped to two lines inside a fixed 16.
 const double _minDayLabelWidth = 16;
 const double _dayLabelPadRight = 4;
 const double _bubbleHalfW = 100;
@@ -66,8 +60,9 @@ class AdherenceHeatmap extends ConsumerWidget {
       ref.read(heatmapRangeProvider.notifier).state = range;
     }
 
+    final weekStart = context.regional.weekStart;
     Widget body(HeatmapData? data) => _HeatmapBody(
-      data: data,
+      data: data == null ? null : startHeatmapWeeksOn(data, weekStart),
       onRangeResolved: resolve,
       onAwaitingTap:
           (cell) => showAwaitingDaySheet(context, args: args, cell: cell),
@@ -234,7 +229,7 @@ class _HeatmapBodyState extends State<_HeatmapBody>
   Widget build(BuildContext context) {
     final data = widget.data;
     final numWeeks = _numWeeks;
-    final dayLabels = _weekdayInitials(context.locale.toString());
+    final dayLabels = _weekdayInitials(context.regional);
     final monthLabelStyle = dashMeta(color: kInkMuted);
     final dayLabelStyle = dashMeta(color: kInkMuted);
     // One scaler for the whole card: the gutter has to be measured at the same
@@ -457,7 +452,7 @@ class _HeatmapBodyState extends State<_HeatmapBody>
     }
 
     final text =
-        '${heatmapDayHeading(cell, context.locale.toString())}\n'
+        '${heatmapDayHeading(cell, context.regional)}\n'
         '${heatmapDayStatus(cell)}';
     final x = wi * step + sq / 2;
     final y = di * step;

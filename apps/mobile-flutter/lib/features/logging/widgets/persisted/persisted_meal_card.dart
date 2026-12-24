@@ -18,6 +18,7 @@ import '../turn/turn_header.dart';
 import 'persisted_meal_actions.dart';
 import 'persisted_meal_card_content.dart';
 import 'persisted_meal_expanded_details.dart';
+import '../../../../shared/regional/regional.dart';
 
 class PersistedMealCard extends ConsumerStatefulWidget {
   const PersistedMealCard({
@@ -124,9 +125,7 @@ class _PersistedMealCardState extends ConsumerState<PersistedMealCard>
   @override
   Widget build(BuildContext context) {
     final meal = widget.meal;
-    final time = DateFormat.jm(
-      context.locale.toString(),
-    ).format(DateTime.parse(meal.loggedAt).toLocal());
+    final time = context.regional.time(DateTime.parse(meal.loggedAt).toLocal());
 
     // Only meals with a gram-bearing ingredient row can be edited; a
     // legacy/empty meal has nothing to scale. Mirrors the web card's `canEdit`.

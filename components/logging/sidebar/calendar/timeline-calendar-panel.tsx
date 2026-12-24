@@ -5,6 +5,13 @@ import { useMemo } from 'react';
 import { DateLib, type Formatters, labelDayButton } from 'react-day-picker';
 import { enUS, vi as viLocale } from 'react-day-picker/locale';
 import { Calendar } from '@/components/ui/calendar';
+import { useRegional } from '@/hooks/regional/use-regional';
+import {
+  formatFullDay,
+  formatMonth,
+  formatWeekday,
+  type Regional,
+} from '@/lib/core/regional/regional';
 import type { MealDateIndex } from '@/lib/domain/logging/meal-date-index';
 import { dateStringToDate, dateToDateString } from '../timeline-utils';
 import { CalendarDayButton } from './calendar-day-button';
@@ -28,27 +35,11 @@ function dayPickerLocale(locale: string) {
   return locale === 'vi' ? viLocale : enUS;
 }
 
-/** "Mon" rather than DayPicker's two-letter "Mo"; "Thứ 2" in Vietnamese. */
-const formatWeekdayName: Formatters['formatWeekdayName'] = (
-  weekday,
-  options,
-  dateLib
-) => (dateLib ?? new DateLib(options)).format(weekday, 'EEE');
-
-/**
- * date-fns spells the Vietnamese month out ("Tháng Chín 2026"); the app writes
- * months as numbers everywhere else ("Tháng 9").
- */
-const formatViCaption: Formatters['formatCaption'] = (
-  month,
-  options,
-  dateLib
-) => (dateLib ?? new DateLib(options)).format(month, "'Tháng' M, y");
-
-function dayPickerFormatters(locale: string): Partial<Formatters> {
-  return locale === 'vi'
-    ? { formatWeekdayName, formatCaption: formatViCaption }
-    : { formatWeekdayName };
+function dayPickerFormatters(regional: Regional): Partial<Formatters> {
+  return {
+    formatWeekdayName: (weekday) => formatWeekday(regional, weekday),
+    formatCaption: (month) => formatMonth(regional, month),
+  };
 }
 
 export interface TimelineCalendarPanelProps {
@@ -84,6 +75,7 @@ export function TimelineCalendarPanel({
 }: TimelineCalendarPanelProps) {
   const t = useTranslations('logging.timelineSidebar');
   const locale = useLocale();
+  const regional = useRegional();
   const dayPicker = dayPickerLocale(locale);
   const selected = dateStringToDate(selectedDate);
   const progressSource = useMemo(
@@ -102,10 +94,7 @@ export function TimelineCalendarPanel({
         // Other months' days were most of the old grid's clutter — and the
         // ring a trailing "1" would carry belongs to a month not on screen.
         showOutsideDays={false}
-        // Monday, to match the tree behind it: `getWeekStart` and `weekOfMonth`
-        // both count from Monday, so a Sunday-first grid would put
-        // "Week 4 · Sep 21 - Sep 27" next to a row starting Sep 20.
-        weekStartsOn={1}
+        weekStartsOn={regional.weekStart}
         // You cannot have eaten a day that hasn't happened. The tree clamps the
         // same way; without this the calendar would be the one way back into a
         // future date.
@@ -113,7 +102,7 @@ export function TimelineCalendarPanel({
         onSelect={(date) => {
           if (date) onSelectDate(dateToDateString(date));
         }}
-        formatters={dayPickerFormatters(locale)}
+        formatters={dayPickerFormatters(regional)}
         classNames={CALENDAR_CLASS_NAMES}
         components={{ DayButton: CalendarDayButton }}
         modifiers={{
@@ -127,7 +116,10 @@ export function TimelineCalendarPanel({
         // overriding here would otherwise throw away the localized wrapper and
         // announce a Vietnamese date as "Today, …, selected".
         labels={{
-          labelDayButton: (date, modifiers, options, dateLib) => {
+          labelDayButton: (date, modifiers, options) => {
+            const dateLib = new DateLib(options, {
+              format: () => formatFullDay(regional, date),
+            });
             // A locale's label may be a plain string for the fixed ones, so the
             // type is `string | fn` across the bag; DayPicker's own resolveLabel
             // branches the same way.

@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:kallo_mobile/features/nutrition/logic/bucket_detail.dart';
 import 'package:kallo_mobile/models/nutrition/nutrition.dart';
@@ -56,10 +55,6 @@ NutrientCardData _card(NutritionNutrientKey nutrient) => NutrientCardData(
 );
 
 void main() {
-  setUpAll(() async {
-    await initializeDateFormatting('en');
-  });
-
   group('buildBucketDetail', () {
     test('splits the bucket into macros and micronutrients', () {
       final detail = buildBucketDetail(
@@ -193,33 +188,6 @@ void main() {
   group('localIsoDate', () {
     test('reads the local calendar date and zero-pads', () {
       expect(localIsoDate(DateTime(2026, 1, 9, 22, 30)), '2026-01-09');
-    });
-  });
-
-  group('formatDateSpan', () {
-    test('collapses a single day to one dated day', () {
-      expect(formatDateSpan('2026-05-04', '2026-05-04', 'en'), '4 May 2026');
-    });
-
-    test('states the month and year once inside a single month', () {
-      expect(
-        formatDateSpan('2026-08-10', '2026-08-16', 'en'),
-        '10 – 16 Aug 2026',
-      );
-    });
-
-    test('repeats the month when the span crosses one', () {
-      expect(
-        formatDateSpan('2026-07-28', '2026-08-03', 'en'),
-        '28 Jul – 3 Aug 2026',
-      );
-    });
-
-    test('states both years when the span crosses one', () {
-      expect(
-        formatDateSpan('2025-12-29', '2026-01-04', 'en'),
-        '29 Dec 2025 – 4 Jan 2026',
-      );
     });
   });
 }

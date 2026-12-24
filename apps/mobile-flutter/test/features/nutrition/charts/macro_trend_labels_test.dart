@@ -121,8 +121,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('23/12'), findsOneWidget);
-    expect(find.text('16/12'), findsNothing);
+    expect(find.text('Dec 23'), findsOneWidget);
+    expect(find.text('Dec 16'), findsNothing);
   });
 
   for (final (width, scale) in [(256.0, 1.0), (306.0, 1.0), (306.0, 1.3)]) {

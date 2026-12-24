@@ -80,7 +80,7 @@ NutritionOverviewArg _arg(
   String userId, {
   NutritionRangeInput range = NutritionRangeInput.d7,
   NutritionDayScope scope = NutritionDayScope.complete,
-}) => (userId: userId, range: range, scope: scope);
+}) => (userId: userId, range: range, scope: scope, weekStart: 1);
 
 void main() {
   late ProviderContainer container;

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:kallo_mobile/features/nutrition/logic/bucket_detail.dart';
 import 'package:kallo_mobile/features/nutrition/logic/overview_selection.dart';
 import 'package:kallo_mobile/models/nutrition/nutrition.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 /// [OverviewSelection] is the block the nutrition screen used to inline: the
 /// same resolution of one overview against the tapped chart column, asserted
@@ -114,17 +114,15 @@ final _overview = NutritionOverview(
   ),
 );
 
+final _us = Regional.resolve('en');
+
 void main() {
   const today = '2026-08-11';
-
-  setUpAll(() async {
-    await initializeDateFormatting('en');
-  });
 
   OverviewSelection resolve(int? index) => OverviewSelection.resolve(
     _overview,
     selectedIndex: index,
-    locale: 'en',
+    regional: _us,
     today: today,
   );
 
@@ -139,7 +137,10 @@ void main() {
     expect(view.minerals.map((c) => c.nutrient), [
       NutritionNutrientKey.sodiumMg,
     ]);
-    expect(view.dateSpan, formatDateSpan('2026-08-10', '2026-08-12', 'en'));
+    expect(
+      view.dateSpan,
+      _us.range(DateTime(2026, 8, 10), DateTime(2026, 8, 12)),
+    );
     expect(view.buckets, _overview.daySeries.series.first.buckets);
     expect(view.todayIndex, 1);
   });
@@ -158,7 +159,7 @@ void main() {
     expect(view.macros.every((m) => m.consistencyPct == null), isTrue);
     expect(view.vitamins.single.averagePerDay, 80);
     expect(view.minerals.single.averagePerDay, 90);
-    expect(view.dateSpan, formatDateSpan('2026-08-11', '2026-08-11', 'en'));
+    expect(view.dateSpan, _us.shortDay(DateTime(2026, 8, 11)));
   });
 
   test('a column with nothing logged in it stays on the range', () {
@@ -168,6 +169,9 @@ void main() {
     expect(view.active, isNull);
     expect(view.macros, same(_overview.macros));
     expect(view.vitamins.single.averagePerDay, 70);
-    expect(view.dateSpan, formatDateSpan('2026-08-10', '2026-08-12', 'en'));
+    expect(
+      view.dateSpan,
+      _us.range(DateTime(2026, 8, 10), DateTime(2026, 8, 12)),
+    );
   });
 }

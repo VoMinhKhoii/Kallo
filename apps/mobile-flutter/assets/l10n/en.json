@@ -1337,7 +1337,6 @@
       "editDish": "Edit {name}"
     },
     "days": {
-      "dayFormat": "EEE d",
       "kcal": "{kcal} kcal",
       "nothingLogged": "Nothing logged",
       "previousWeek": "Previous week",
@@ -1900,6 +1899,12 @@
     }
   },
   "settings": {
+    "weekStart": {
+      "label": "Week starts on",
+      "day1": "Monday",
+      "day0": "Sunday",
+      "day6": "Saturday"
+    },
     "title": "Settings",
     "account": {
       "title": "Account",

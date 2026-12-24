@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { calcMacroGrams } from '@/lib/domain/onboarding/tdee';
 
@@ -34,6 +34,7 @@ export function TargetHero({
   aggression,
   children,
 }: TargetHeroProps) {
+  const locale = useLocale();
   const t = useTranslations('onboarding.bodyMetrics');
   const tSettings = useTranslations('settings');
 
@@ -58,7 +59,7 @@ export function TargetHero({
         <p
           className={`font-semibold text-[40px] tabular-nums leading-none tracking-tight ${newTargetClass}`}
         >
-          {newTarget.toLocaleString()}{' '}
+          {newTarget.toLocaleString(locale)}{' '}
           <span className="font-normal text-[15px] text-kallo-text-muted tracking-normal">
             {t('kcal')}
           </span>
@@ -66,7 +67,7 @@ export function TargetHero({
         {diverged && savedCalorieTarget !== null ? (
           <p className="mt-2 text-[13px] text-kallo-text-muted tabular-nums">
             {tSettings('targetRitual.replaces', {
-              kcal: Math.round(savedCalorieTarget).toLocaleString(),
+              kcal: Math.round(savedCalorieTarget).toLocaleString(locale),
             })}
           </p>
         ) : null}
@@ -89,7 +90,8 @@ export function TargetHero({
         ) : null}
         {/* The deficit or surplus itself reads on the pace row. */}
         <p className="mt-4 text-[13px] text-kallo-text-muted">
-          {t('basedOnTdee')} ~{Math.round(tdee).toLocaleString()} {t('kcal')}
+          {t('basedOnTdee')} ~{Math.round(tdee).toLocaleString(locale)}{' '}
+          {t('kcal')}
           {goal === 'maintaining' && (
             <>
               <br />

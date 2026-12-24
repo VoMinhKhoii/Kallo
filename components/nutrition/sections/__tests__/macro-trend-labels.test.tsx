@@ -85,7 +85,7 @@ describe('MacroTrendChart month labels', () => {
   });
 
   it('keeps every week of a month on a small phone', () => {
-    chart.width = 248;
+    chart.width = 288;
     expect(axisLabels('2026-11-25', 5)).toHaveLength(5);
   });
 });

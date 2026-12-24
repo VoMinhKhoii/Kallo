@@ -3,6 +3,7 @@ library;
 
 import '../../../models/nutrition/nutrition.dart';
 import 'bucket_detail.dart';
+import '../../../shared/regional/regional.dart';
 
 /// Everything the nutrition screen derives from one overview plus the tapped
 /// chart column, resolved in one pass.
@@ -29,7 +30,7 @@ class OverviewSelection {
   factory OverviewSelection.resolve(
     NutritionOverview overview, {
     required int? selectedIndex,
-    required String locale,
+    required Regional regional,
     String? today,
   }) {
     // `active`, not `selectedIndex`: tapping a column with nothing logged in
@@ -54,14 +55,10 @@ class OverviewSelection {
       vitamins: cards.where((c) => c.group == NutrientGroup.vitamin).toList(),
       minerals: cards.where((c) => c.group != NutrientGroup.vitamin).toList(),
       buckets: buckets,
-      dateSpan:
-          detail == null
-              ? formatDateSpan(
-                overview.period.startDate,
-                overview.period.endDate,
-                locale,
-              )
-              : formatDateSpan(detail.startDate, detail.endDate, locale),
+      dateSpan: regional.range(
+        DateTime.parse(detail?.startDate ?? overview.period.startDate),
+        DateTime.parse(detail?.endDate ?? overview.period.endDate),
+      ),
       todayIndex: findTodayIndex(buckets, today ?? localIsoDate()),
     );
   }

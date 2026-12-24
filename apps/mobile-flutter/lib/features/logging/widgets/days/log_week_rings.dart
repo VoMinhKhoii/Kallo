@@ -6,8 +6,9 @@ import '../../../../theme/calm_tokens.dart';
 import '../../logic/days/log_calendar.dart';
 import '../../logic/timeline_utils.dart';
 import 'log_calendar_day.dart';
+import '../../../../shared/regional/regional.dart';
 
-/// One week of calorie rings, Monday first, each under its weekday's name.
+/// One week of calorie rings, in order, each under its weekday's name.
 class LogWeekRings extends StatelessWidget {
   const LogWeekRings({
     super.key,
@@ -19,7 +20,7 @@ class LogWeekRings extends StatelessWidget {
     required this.onSelectDate,
   });
 
-  /// The week's seven days, Monday first.
+  /// The week's seven days, in order.
   final List<String> dates;
   final String today;
   final String selectedDate;
@@ -33,18 +34,18 @@ class LogWeekRings extends StatelessWidget {
   Widget build(BuildContext context) {
     final locale = context.locale.toString();
     final days = [for (final date in dates) dateStringToDate(date)];
-    // "Mon" where every name fits inside its day's cell, "M" where one does
-    // not. Measured, not assumed: Vietnamese writes "Th 2", and large text
-    // widens them all.
-    final short = [for (final d in days) DateFormat.E(locale).format(d)];
+    final regional = context.regional;
+    final short = [for (final d in days) regional.weekday(d)];
     final names =
         short.every((name) => _fits(context, name))
             ? short
-            : [for (final d in days) DateFormat('EEEEE', locale).format(d)];
+            : [for (final d in days) regional.weekdayInitial(d)];
     return Row(
       children: [
         for (var i = 0; i < dates.length; i++)
-          Expanded(child: Center(child: _day(dates[i], names[i], locale))),
+          Expanded(
+            child: Center(child: _day(context, dates[i], names[i], locale)),
+          ),
       ],
     );
   }
@@ -61,11 +62,16 @@ class LogWeekRings extends StatelessWidget {
     return width <= LogCalendarDay.width - 8;
   }
 
-  Widget _day(String date, String weekday, String locale) {
+  Widget _day(
+    BuildContext context,
+    String date,
+    String weekday,
+    String locale,
+  ) {
     final kcal = kcalFor(date);
     final measure = measureDay(kcal, calorieTarget);
     final isFuture = date.compareTo(today) > 0;
-    final name = DateFormat.MMMMEEEEd(locale).format(dateStringToDate(date));
+    final name = context.regional.fullDay(dateStringToDate(date));
     final label = [
       if (date == today) tr('logging.timelineSidebar.todayLabel'),
       name,
