@@ -1,12 +1,14 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:kallo_mobile/features/logging/logic/composer/composer_modes.dart';
 import 'package:kallo_mobile/features/logging/logic/meal_log_mode.dart';
+import 'package:kallo_mobile/features/logging/widgets/composer/bar/mode_label.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
 import 'package:kallo_mobile/models/logging/cheat.dart';
 import 'package:kallo_mobile/shared/widgets/badges/premium_chip.dart';
@@ -39,8 +41,13 @@ Widget _routed(GoRouter router) => EasyLocalization(
   ),
 );
 
+Finder _inMenu(String label) => find.descendant(
+  of: find.byType(KalloMenuSurface),
+  matching: find.text(label),
+);
+
 Finder _row(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(ListRow));
+    find.ancestor(of: _inMenu(label), matching: find.byType(ListRow));
 
 Finder _inRow(String label, Finder what) =>
     find.descendant(of: _row(label), matching: what);
@@ -141,7 +148,7 @@ void main() {
     );
     for (final label in ['Instant', 'Manual', 'Scan product']) {
       await open(tester, modes);
-      await tester.tap(find.text(label));
+      await tester.tap(_inMenu(label));
       await tester.pumpAndSettle();
       expect(ran.removeLast(), label);
       expect(find.byType(KalloMenuSurface), findsNothing);
@@ -153,20 +160,20 @@ void main() {
     final picked = <CheatIntensity>[];
     await open(tester, testModes(onCheat: picked.add));
 
-    await tester.tap(find.text('Cheat meal'));
+    await tester.tap(_inMenu('Cheat meal'));
     await tester.pumpAndSettle();
     expect(picked, isEmpty);
     expect(find.text('How much did you eat?').hitTestable(), findsOneWidget);
-    expect(find.text('Instant').hitTestable(), findsNothing);
+    expect(_inMenu('Instant').hitTestable(), findsNothing);
     expect(tester.getSize(find.byType(KalloMenuSurface)), const Size(268, 237));
     expect(_inRow('Medium', find.byIcon(LucideIcons.check300)), findsNothing);
 
     await tester.tap(find.text('How much did you eat?'));
     await tester.pumpAndSettle();
-    expect(find.text('Instant').hitTestable(), findsOneWidget);
+    expect(_inMenu('Instant').hitTestable(), findsOneWidget);
     expect(picked, isEmpty);
 
-    await tester.tap(find.text('Cheat meal'));
+    await tester.tap(_inMenu('Cheat meal'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Heavy'));
     await tester.pumpAndSettle();
@@ -180,7 +187,7 @@ void main() {
     usePhone(tester);
     final picked = <CheatIntensity>[];
     await open(tester, testModes(onCheat: picked.add));
-    await tester.tap(find.text('Cheat meal'));
+    await tester.tap(_inMenu('Cheat meal'));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(200, 100));
     await tester.pumpAndSettle();
@@ -210,7 +217,7 @@ void main() {
     final controller = MealInputController();
     await open(tester, testModes(), controller: controller);
     expect(_fieldFocused(tester), isFalse);
-    await tester.tap(find.text('Instant'));
+    await tester.tap(_inMenu('Instant'));
     await tester.pumpAndSettle();
     expect(_fieldFocused(tester), isFalse);
 
@@ -245,7 +252,7 @@ void main() {
     expect(find.byType(KalloMenuSurface), findsOneWidget);
     expect(_fieldFocused(tester), isTrue);
     await tester.tapAt(
-      tester.getCenter(find.text('Instant')),
+      tester.getCenter(_inMenu('Instant')),
       kind: PointerDeviceKind.mouse,
     );
     await tester.pumpAndSettle();
@@ -289,7 +296,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(plusButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cheat meal'));
+    await tester.tap(_inMenu('Cheat meal'));
     await tester.pumpAndSettle();
     locked.value = {MealLogMode.cheat};
     await tester.pumpAndSettle();
@@ -314,7 +321,6 @@ void main() {
                   alignment: Alignment.bottomCenter,
                   child: _input(
                     testModes(
-                      mode: MealLogMode.manual,
                       locked: {MealLogMode.normal, MealLogMode.cheat},
                       onInstant: () => ran.add('Instant'),
                     ),
@@ -339,14 +345,106 @@ void main() {
     expect(find.bySemanticsLabel('Manual'), findsOneWidget);
 
     for (final label in ['Instant', 'Cheat meal']) {
-      await tester.tap(find.text(label));
+      await tester.tap(_inMenu(label));
       await tester.pumpAndSettle();
       expect(find.text('paywall'), findsOneWidget);
-      expect(find.text(label).hitTestable(), findsNothing);
+      expect(_inMenu(label).hitTestable(), findsNothing);
       router.pop();
       await tester.pumpAndSettle();
-      expect(find.text(label).hitTestable(), findsOneWidget);
+      expect(_inMenu(label).hitTestable(), findsOneWidget);
     }
     expect(ran, isEmpty);
+  });
+
+  for (final typing in [false, true]) {
+    testWidgets('the mode opens the same menu as the +, out of itself, '
+        '${typing ? 'typing' : 'at rest'}', (tester) async {
+      usePhone(tester);
+      final controller = MealInputController();
+      await tester.pumpWidget(
+        composerApp(_input(testModes(), controller: controller)),
+      );
+      await tester.pumpAndSettle();
+      if (typing) controller.focus();
+      await tester.pumpAndSettle();
+      final label = find.byType(ComposerModeLabel);
+      final surface = find.byType(KalloMenuSurface);
+      double shown() =>
+          tester
+              .widget<AnimatedOpacity>(
+                find
+                    .ancestor(of: label, matching: find.byType(AnimatedOpacity))
+                    .first,
+              )
+              .opacity;
+
+      Offset mouth(Rect small, Rect whole) {
+        final scale = small.width / whole.width;
+        return (small.topLeft - whole.topLeft * scale) / (1 - scale);
+      }
+
+      Future<(Rect, Offset, Offset)> cycle(Finder button) async {
+        await tester.tap(button);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 32));
+        final opening = tester.getRect(surface);
+        await tester.pumpAndSettle();
+        final whole = tester.getRect(surface);
+        expect(shown(), 0);
+        await tester.tapAt(const Offset(390, 100));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 48));
+        final closing = tester.getRect(surface);
+        await tester.pumpAndSettle();
+        expect(surface, findsNothing);
+        expect(shown(), 1);
+        return (whole, mouth(opening, whole), mouth(closing, whole));
+      }
+
+      final name = tester.getCenter(label);
+      final plus = tester.getCenter(plusButton);
+      final (fromName, nameOut, nameIn) = await cycle(label);
+      final (fromPlus, plusOut, plusIn) = await cycle(plusButton);
+      expect(fromName, fromPlus);
+      expect(nameOut, offsetMoreOrLessEquals(name, epsilon: 1));
+      expect(nameIn, offsetMoreOrLessEquals(name, epsilon: 1));
+      expect(plusOut, offsetMoreOrLessEquals(plus, epsilon: 1));
+      expect(plusIn, offsetMoreOrLessEquals(plus, epsilon: 1));
+      expect(_fieldFocused(tester), typing);
+    });
+  }
+
+  testWidgets('screen reader focus returns to the button that was tapped', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final handle = tester.ensureSemantics();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final focused = <Object?>[];
+    messenger.setMockDecodedMessageHandler<Object?>(
+      SystemChannels.accessibility,
+      (message) async {
+        if (message is Map && message['type'] == 'focus') {
+          focused.add(message['nodeId']);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => messenger.setMockDecodedMessageHandler<Object?>(
+        SystemChannels.accessibility,
+        null,
+      ),
+    );
+    await tester.pumpWidget(composerApp(_input(testModes())));
+    await tester.pumpAndSettle();
+    for (final button in [find.bySemanticsLabel('Instant'), plusButton]) {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(390, 100));
+      await tester.pumpAndSettle();
+      expect(focused.last, tester.getSemantics(button).id);
+    }
+    handle.dispose();
   });
 }
