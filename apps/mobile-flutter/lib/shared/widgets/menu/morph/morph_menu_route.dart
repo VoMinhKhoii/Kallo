@@ -3,16 +3,21 @@ import 'package:flutter/widgets.dart';
 class MorphMenuRoute extends OverlayRoute<void> {
   MorphMenuRoute({
     required this.builder,
-    required bool takesFocus,
     required this.inner,
     required this.onLeaveInner,
     required this.onClosing,
     required this.onGone,
-  }) : _focus = takesFocus ? FocusScopeNode() : null,
+  }) : _focus = _typing ? null : FocusScopeNode(),
        super(requestFocus: false);
 
   final WidgetBuilder builder;
   final FocusScopeNode? _focus;
+  bool _finished = false;
+
+  static bool get _typing =>
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<EditableText>() !=
+      null;
   final bool Function() inner;
   final VoidCallback onLeaveInner;
   final void Function(VoidCallback done) onClosing;
@@ -66,14 +71,15 @@ class MorphMenuRoute extends OverlayRoute<void> {
   }
 
   void finish() {
-    if (isActive || navigator == null) return;
+    if (_finished || navigator == null) return;
+    _finished = true;
     navigator!.finalizeRoute(this);
   }
 
   void redraw() => overlayEntries.firstOrNull?.markNeedsBuild();
 
   void drop() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (isActive) navigator!.removeRoute(this);
+    isActive ? navigator!.removeRoute(this) : finish();
   });
 
   @override

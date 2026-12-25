@@ -73,14 +73,13 @@ class _KalloMorphMenuState extends State<KalloMorphMenu> {
     final navigator = Navigator.of(context, rootNavigator: true);
     final motion = _motion ??= MorphMenuMotion(navigator);
     _route?.finish();
-    _page = page ?? widget.root;
+    _page = page;
     setState(
       () => motion.open(still: _still, onShown: () => _moveFocus(_rootEntry)),
     );
     late final MorphMenuRoute route;
     route = MorphMenuRoute(
       builder: _buildLayer,
-      takesFocus: !widget.covers && View.of(context).viewInsets.bottom == 0,
       inner: () => motion.showsNested,
       onLeaveInner: () => _turn(false),
       onClosing: _close,
@@ -168,7 +167,7 @@ class _KalloMorphMenuState extends State<KalloMorphMenu> {
       onDismiss: _toggle,
       held: held?.child,
       root: MorphMenuPageView(
-        page: _page!,
+        page: _page ?? widget.root!,
         active: motion.isOpen && !motion.showsNested,
         entryKey: _rootEntry,
         onPick: _pick,

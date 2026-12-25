@@ -194,6 +194,17 @@ void main() {
     shown.value = false;
     await tester.pumpAndSettle();
     expect(_surface, findsNothing);
+
+    shown.value = true;
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(200, 500));
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(_surface, findsOneWidget);
+    shown.value = false;
+    await tester.pumpAndSettle();
+    expect(_surface, findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -240,12 +251,15 @@ void main() {
   ) async {
     usePhone(tester);
     final card = FocusNode();
+    final field = FocusNode();
     addTearDown(card.dispose);
+    addTearDown(field.dispose);
     await tester.pumpWidget(
       _tabbed(
         Column(
           children: [
             Focus(focusNode: card, child: const SizedBox(height: 40)),
+            TextField(focusNode: field),
             menuWith(),
           ],
         ),
@@ -260,10 +274,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(card.hasFocus, isTrue);
 
-    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    field.requestFocus();
+    await tester.pump();
     await tester.tap(find.text('open face'));
     await tester.pumpAndSettle();
-    expect(card.hasFocus, isTrue);
+    expect(_surface, findsOneWidget);
+    expect(field.hasFocus, isTrue);
+  });
+
+  testWidgets('an open menu follows what its rows become', (tester) async {
+    usePhone(tester);
+    final locked = ValueNotifier(true);
+    addTearDown(locked.dispose);
+    await tester.pumpWidget(
+      _tabbed(
+        ValueListenableBuilder(
+          valueListenable: locked,
+          builder:
+              (_, value, _) => KalloMorphMenu(
+                root: KalloMorphMenuPage(
+                  rows: [
+                    KalloMorphMenuRow(
+                      label: 'Cheat',
+                      badge: value ? const Text('Premium') : null,
+                    ),
+                  ],
+                ),
+                builder: (_, menu) => _button(menu, 'open'),
+              ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    expect(find.text('Premium'), findsOneWidget);
+    locked.value = false;
+    await tester.pumpAndSettle();
+    expect(find.text('Cheat'), findsOneWidget);
+    expect(find.text('Premium'), findsNothing);
   });
 
   testWidgets('a menu left open on another tab still closes', (tester) async {
