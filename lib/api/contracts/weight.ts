@@ -13,10 +13,6 @@ import { timezoneOffsetSchema } from '@/lib/core/validation/primitives';
 /** Body schema for `POST /api/v1/weight` (re-export of the shared validator). */
 export { weightLogSchema } from '@/lib/core/validation/weight';
 
-/**
- * Query schema for `GET /api/v1/weight/summary`. The range is the last N days
- * (`'30d'`, `'90d'`, `'371d'`…), without the heatmap's `'year'`.
- */
 export const weightSummaryQuerySchema = z.object({
   range: dayRangeSchema,
   timezoneOffset: timezoneOffsetSchema,
