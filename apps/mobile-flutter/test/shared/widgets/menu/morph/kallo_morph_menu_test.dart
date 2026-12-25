@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -375,6 +376,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(log.picked, isEmpty);
     expect(find.text('More').hitTestable(), findsOneWidget);
+
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('More')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await finger.moveTo(menu.topCenter - const Offset(0, 8));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(log.picked, isEmpty);
+    expect(_surface, findsOneWidget);
+
+    await tester.tap(find.text('Three'));
+    await tester.pumpAndSettle();
+    expect(log.picked, ['Three']);
   });
 
   testWidgets('a screen reader gets the menu alone and picks by tapping', (

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/data/logging_models.dart';
 import 'package:kallo_mobile/features/logging/data/logging_ui_state.dart';
 import 'package:kallo_mobile/features/logging/data/stream_analysis_controller.dart';
+import 'package:kallo_mobile/features/logging/widgets/composer/bar/action_button.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
 import 'package:kallo_mobile/features/logging/widgets/feed/feed_area.dart';
 import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
@@ -16,7 +17,6 @@ import 'package:kallo_mobile/models/logging/relog.dart';
 import 'package:kallo_mobile/models/logging/streaming.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
@@ -110,7 +110,7 @@ void main() {
 
   Future<void> send(WidgetTester tester) async {
     await tester.pump();
-    await tester.tap(find.byIcon(LucideIcons.arrowUp400));
+    await tester.tap(find.byType(ComposerActionButton));
     await tester.pump();
     expect(container.read(streamAnalysisProvider).isAnalyzing, isTrue);
   }
@@ -138,7 +138,7 @@ void main() {
       await tester.pump();
       expect(api.sent, hasLength(2));
       expect(api.sent.last.toJson(), api.sent.first.toJson());
-      await tester.tap(find.byIcon(LucideIcons.square300));
+      await tester.tap(find.byType(ComposerActionButton));
       await tester.pumpAndSettle();
       expect(container.read(composerDraftProvider).text, 'phở bò');
     },
@@ -153,7 +153,7 @@ void main() {
     final first = api.streams.single;
     final staleCancel =
         tester.widget<MealInput>(find.byType(MealInput)).onCancel!;
-    await tester.tap(find.byIcon(LucideIcons.square300));
+    await tester.tap(find.byType(ComposerActionButton));
     expect(first.hasListener, isFalse);
     expect(container.read(streamAnalysisProvider).status, StreamStatus.idle);
     expect(container.read(composerDraftProvider).text, 'phở bò');
@@ -166,7 +166,7 @@ void main() {
     expect(api.sent.last.message, 'bún chả');
     expect(api.sent.last.attemptId, isNot(api.sent.first.attemptId));
     expect(container.read(streamAnalysisProvider).isAnalyzing, isTrue);
-    await tester.tap(find.byIcon(LucideIcons.square300));
+    await tester.tap(find.byType(ComposerActionButton));
     await tester.pumpAndSettle();
     expect(container.read(composerDraftProvider).text, 'bún chả');
   });
@@ -200,7 +200,7 @@ void main() {
     await tester.pump();
     expect(api.sent, hasLength(2));
     expect(api.sent.last.toJson(), api.sent.first.toJson());
-    await tester.tap(find.byIcon(LucideIcons.square300));
+    await tester.tap(find.byType(ComposerActionButton));
     await tester.pumpAndSettle();
     expect(composer.text, text);
     expect(composer.entries.single.ref, pick);
@@ -228,7 +228,7 @@ void main() {
     await tester.pumpWidget(
       app(container, const FeedArea(profile: _profile, date: '2026-01-02')),
     );
-    await tester.tap(find.byIcon(LucideIcons.square300));
+    await tester.tap(find.byType(ComposerActionButton));
     await tester.pumpAndSettle();
     expect(container.read(composerDraftProvider).text, isEmpty);
     await tester.enterText(find.byType(TextField), 'bún chả');

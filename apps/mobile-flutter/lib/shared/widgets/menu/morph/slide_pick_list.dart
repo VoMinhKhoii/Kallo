@@ -61,8 +61,13 @@ class _SlidePickListState extends State<SlidePickList>
     return null;
   }
 
+  bool _onScreen(Offset finger) {
+    final view = context.findRenderObject()! as RenderBox;
+    return (Offset.zero & view.size).contains(view.globalToLocal(finger));
+  }
+
   void _follow(Offset finger) {
-    final row = _rowAt(_list.globalToLocal(finger));
+    final row = _onScreen(finger) ? _rowAt(_list.globalToLocal(finger)) : null;
     if (row == _hot) return;
     if (row == null) return _cool();
     HapticFeedback.selectionClick();
@@ -110,10 +115,16 @@ class _SlidePickListState extends State<SlidePickList>
       child: SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp2),
-        child: _rows(),
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          onTap: _holdTheArena,
+          child: _rows(),
+        ),
       ),
     );
   }
+
+  static void _holdTheArena() {}
 
   Widget _rows() => Listener(
     key: _listKey,

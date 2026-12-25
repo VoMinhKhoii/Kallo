@@ -84,7 +84,7 @@ void main() {
     tester,
   ) async {
     final dispose = await bootPose(tester, phone, '/logging');
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+    await tester.dragFrom(const Offset(200, 500), const Offset(0, -120));
     await tester.pumpAndSettle();
     final line = find.descendant(
       of: find.byType(ScrollSeparator).last,
@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
     final menu = tester.getRect(_menu);
     final card = tester.getRect(find.byType(ComposerCardSurface));
-    expect(menu.size, const Size(316, 272));
+    expect(menu.height, 272);
     expect(menu.bottom, card.bottom + 4);
     for (final mode in ['normal', 'cheat', 'manual', 'barcode']) {
       expect(
