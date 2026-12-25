@@ -26,7 +26,7 @@ altitudes: the gates CI runs, and the behavior observed.
 git rev-parse --show-toplevel && git branch --show-current   # the worktree, not the main checkout
 bun gates                       # CI's fast gates for this diff, on the committed HEAD (the push gate's own list)
 bun run test > "$OUT" 2>&1      # FULL suite (`bun test` is Bun's runner and fails here)
-# mobile (apps/mobile-flutter): flutter test
+# mobile (apps/mobile-flutter): flutter analyze, flutter test <tests for the change>; CI runs the full suite
 ```
 - Send suite output to a file once and grep the file — it was re-run 4× just to read
   failure names that had gone to `tail` (`f6072383` L2233–2254).
@@ -34,7 +34,7 @@ bun run test > "$OUT" 2>&1      # FULL suite (`bun test` is Bun's runner and fai
   again until the code changes. A push through the active
   pre-push gate (`git config core.hooksPath` names `.githooks`) is the `bun gates` run; without
   that gate, run it yourself.
-- One heavy toolchain job at a time: a suite run alongside a Flutter agent took 11,040s
+- One heavy toolchain job at a time, behind the lock in `AGENTS.md` §8: a suite run alongside a Flutter agent took 11,040s
   and reported 66 bogus errors (`f6072383` L991–1003).
 - Do not push before the result returns. Name only gates whose output you can point to —
   "All gates green (…Biome…)" came from a run with no Biome line; CI failed it

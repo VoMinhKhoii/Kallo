@@ -16,8 +16,20 @@ const REPO = repoFacts(ROOT);
 if (REPO === null) throw new Error('git could not list this checkout');
 const DB = REPO.dbFiles;
 const groups = (files: string[] | null) => groupsFor(files, REPO);
-const NONE = { web: false, migrations: false, image: false, deps: false };
-const ALL = { web: true, migrations: true, image: true, deps: true };
+const NONE = {
+  web: false,
+  migrations: false,
+  image: false,
+  deps: false,
+  flutter: false,
+};
+const ALL = {
+  web: true,
+  migrations: true,
+  image: true,
+  deps: true,
+  flutter: true,
+};
 
 describe('groupsFor', () => {
   it('runs everything when the diff or the checkout is unknown', () => {
@@ -26,13 +38,29 @@ describe('groupsFor', () => {
     expect(groupsFor(['docs/X.md'], null)).toEqual(ALL);
   });
 
-  it('skips every gated job for a Flutter-only PR', () => {
-    expect(groups(['apps/mobile-flutter/lib/main.dart'])).toEqual(NONE);
+  it('runs only the Flutter jobs for a Flutter-only PR', () => {
+    expect(groups(['apps/mobile-flutter/lib/main.dart'])).toEqual({
+      ...NONE,
+      flutter: true,
+    });
     // A pub dependency change is still one for Dependency Review.
     expect(groups(['apps/mobile-flutter/pubspec.lock'])).toEqual({
       ...NONE,
       deps: true,
+      flutter: true,
     });
+  });
+
+  it('runs the Flutter jobs for their workflow, and not for web files', () => {
+    expect(groups(['.github/workflows/flutter-ci.yml']).flutter).toBe(true);
+    expect(groups(['lib/seo/site.ts', 'docs/X.md']).flutter).toBe(false);
+  });
+
+  it('leaves Flutter out when only the web dependencies change', () => {
+    for (const file of ['package.json', 'bun.lock']) {
+      expect(groups([file])).toEqual({ ...ALL, flutter: false });
+      expect(groups([file, 'apps/mobile-flutter/lib/main.dart'])).toEqual(ALL);
+    }
   });
 
   it('runs Dependency Review only for manifests and action versions', () => {
@@ -92,8 +120,6 @@ describe('groupsFor', () => {
       '.github/workflows/ci.yml',
       '.github/actions/setup-bun/action.yml',
       'scripts/ci/affected/affected.mjs',
-      'package.json',
-      'bun.lock',
     ]) {
       expect(groups(['docs/X.md', file])).toEqual(ALL);
     }
@@ -105,6 +131,7 @@ describe('groupsFor', () => {
       migrations: true,
       image: false,
       deps: false,
+      flutter: false,
     });
     expect(groups(['supabase/config.toml']).migrations).toBe(true);
     expect(groups(['lib/seo/site.ts'])).toEqual({
@@ -112,6 +139,7 @@ describe('groupsFor', () => {
       migrations: false,
       image: false,
       deps: false,
+      flutter: false,
     });
   });
 

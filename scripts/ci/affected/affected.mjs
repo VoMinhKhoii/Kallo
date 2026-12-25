@@ -18,9 +18,8 @@ const RUNS_EVERYTHING = [
   /^\.github\/workflows\/ci\.yml$/,
   /^\.github\/actions\//,
   /^scripts\/ci\/affected\//,
-  /^package\.json$/,
-  /^bun\.lock$/,
 ];
+const RUNS_ALL_BUT_FLUTTER = [/^package\.json$/, /^bun\.lock$/];
 
 // Paths no web job builds, imports or reads: the Flutter app, and prose and
 // agent files unless a unit test lives in their folder (repoFacts()). MDX is
@@ -85,6 +84,8 @@ const RULES = {
       (copied) => file === copied || file.startsWith(`${copied}/`)
     ),
   deps: (file) => DEPS.some((rule) => rule.test(file)),
+  flutter: (file) =>
+    FLUTTER.test(file) || file === '.github/workflows/flutter-ci.yml',
 };
 export const GROUPS = Object.keys(RULES);
 const ALL = Object.fromEntries(GROUPS.map((group) => [group, true]));
@@ -101,6 +102,11 @@ export function groupsFor(files, repo) {
   if (files === null || files.length === 0 || repo === null) return { ...ALL };
   if (files.some((file) => RUNS_EVERYTHING.some((rule) => rule.test(file)))) {
     return { ...ALL };
+  }
+  if (
+    files.some((file) => RUNS_ALL_BUT_FLUTTER.some((rule) => rule.test(file)))
+  ) {
+    return { ...ALL, flutter: files.some((file) => RULES.flutter(file)) };
   }
   return Object.fromEntries(
     GROUPS.map((group) => [
