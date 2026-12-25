@@ -44,10 +44,12 @@ class _SlidePickListState extends State<SlidePickList>
     super.dispose();
   }
 
+  RenderBox get _list =>
+      _listKey.currentContext!.findRenderObject()! as RenderBox;
+
   Rect _rectOf(int index) {
     final row = _keys[index].currentContext!.findRenderObject()! as RenderBox;
-    final list = _listKey.currentContext!.findRenderObject()! as RenderBox;
-    return row.localToGlobal(Offset.zero, ancestor: list) & row.size;
+    return row.localToGlobal(Offset.zero, ancestor: _list) & row.size;
   }
 
   int? _rowAt(Offset point) {
@@ -59,8 +61,8 @@ class _SlidePickListState extends State<SlidePickList>
     return null;
   }
 
-  void _follow(Offset point) {
-    final row = _rowAt(point);
+  void _follow(Offset finger) {
+    final row = _rowAt(_list.globalToLocal(finger));
     if (row == _hot) return;
     if (row == null) return _cool();
     HapticFeedback.selectionClick();
@@ -83,6 +85,7 @@ class _SlidePickListState extends State<SlidePickList>
 
   void _release(PointerUpEvent event) {
     if (event.pointer != _pointer) return;
+    _follow(event.position);
     final row = _hot;
     _pointer = null;
     _cool();
@@ -118,10 +121,10 @@ class _SlidePickListState extends State<SlidePickList>
     onPointerDown: (event) {
       if (_pointer != null) return;
       _pointer = event.pointer;
-      _follow(event.localPosition);
+      _follow(event.position);
     },
     onPointerMove: (event) {
-      if (event.pointer == _pointer) _follow(event.localPosition);
+      if (event.pointer == _pointer) _follow(event.position);
     },
     onPointerUp: _release,
     onPointerCancel: (event) {

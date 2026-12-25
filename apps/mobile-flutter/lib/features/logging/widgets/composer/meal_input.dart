@@ -189,11 +189,14 @@ class _MealInputState extends State<MealInput> {
   }
 
   Widget _buildCard(BuildContext context, KalloMorphMenuHandle menu) {
-    return ComposerCardSurface(
-      child: SpringValue(
-        target: _grown ? 1 : 0,
-        builder:
-            (_, spring, _) => _buildRows(menu, growth: spring.clamp(0.0, 1.0)),
+    return TextFieldTapRegion(
+      child: ComposerCardSurface(
+        child: SpringValue(
+          target: _grown ? 1 : 0,
+          builder:
+              (_, spring, _) =>
+                  _buildRows(menu, growth: spring.clamp(0.0, 1.0)),
+        ),
       ),
     );
   }

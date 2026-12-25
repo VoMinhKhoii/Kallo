@@ -46,13 +46,13 @@ class MorphMenuMotion {
   double get rootOpacity => _pageOpacity(shown: !_nested, from: _rootFrom);
   double get nestedOpacity => _pageOpacity(shown: _nested, from: _nestedFrom);
 
-  void open({required bool still}) {
+  void open({required bool still, required VoidCallback onShown}) {
     if (_fade.isDismissed) {
       _showRoot();
     } else if (_nested) {
-      turnTo(nested: false, still: still);
+      turnTo(nested: false, still: still, onShown: () {});
     }
-    _fade.forward();
+    _fade.forward().whenComplete(onShown);
     if (still) {
       _grow.value = 1;
     } else {
@@ -68,11 +68,15 @@ class MorphMenuMotion {
     if (!still) _grow.springTo(0);
   }
 
-  void turnTo({required bool nested, required bool still}) {
+  void turnTo({
+    required bool nested,
+    required bool still,
+    required VoidCallback onShown,
+  }) {
     _rootFrom = rootOpacity;
     _nestedFrom = nestedOpacity;
     _nested = nested;
-    _swap.forward(from: 0);
+    _swap.forward(from: 0).whenComplete(onShown);
     final target = nested ? 1.0 : 0.0;
     if (still) {
       _turn.value = target;

@@ -71,9 +71,8 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
       _nested = false;
     });
     _portal.show();
-    _motion.open(still: _still);
+    _motion.open(still: _still, onShown: () => _moveFocus(_rootEntry));
     widget.onOpenChanged?.call(true);
-    _moveFocus(_rootEntry);
   }
 
   void _close() {
@@ -91,8 +90,11 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
 
   void _turn(bool nested) {
     setState(() => _nested = nested);
-    _motion.turnTo(nested: nested, still: _still);
-    _moveFocus(nested ? _nestedEntry : _rootEntry);
+    _motion.turnTo(
+      nested: nested,
+      still: _still,
+      onShown: () => _moveFocus(nested ? _nestedEntry : _rootEntry),
+    );
   }
 
   void _moveFocus(GlobalKey target) {

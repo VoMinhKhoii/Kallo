@@ -54,51 +54,59 @@ class MorphMenuLayer extends StatelessWidget {
       ignoring: !open,
       child: ExcludeSemantics(
         excluding: !open,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Semantics(
-                label: tr('common.close'),
-                button: true,
-                onTap: onDismiss,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  excludeFromSemantics: true,
+        child: TextFieldTapRegion(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Semantics(
+                  label: tr('common.close'),
+                  button: true,
                   onTap: onDismiss,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: onDismiss,
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              left: left,
-              bottom: overlaySize.height - bottom,
-              child: AnimatedBuilder(
-                animation: motion.changes,
-                builder:
-                    (context, _) => Transform.scale(
-                      scale: motion.scale,
-                      alignment: Alignment.bottomLeft,
-                      origin: Offset(mouth.dx + overhang, -mouth.dy - overhang),
-                      child: Opacity(
-                        opacity: motion.opacity,
-                        child: KalloMenuSurface(
-                          radius: kSheetRadius,
-                          shadows: kCardShadows,
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: math.max(
-                                0,
-                                pane.right - KalloSpacing.sp2 - left,
+              Positioned(
+                left: left,
+                bottom: overlaySize.height - bottom,
+                child: AnimatedBuilder(
+                  animation: motion.changes,
+                  builder:
+                      (context, _) => Transform.scale(
+                        scale: motion.scale,
+                        alignment: Alignment.bottomLeft,
+                        origin: Offset(
+                          mouth.dx + overhang,
+                          -mouth.dy - overhang,
+                        ),
+                        child: IgnorePointer(
+                          ignoring: motion.opacity < 1,
+                          child: Opacity(
+                            opacity: motion.opacity,
+                            child: KalloMenuSurface(
+                              radius: kSheetRadius,
+                              shadows: kCardShadows,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: math.max(
+                                    0,
+                                    pane.right - KalloSpacing.sp2 - left,
+                                  ),
+                                  maxHeight: math.max(0, bottom - ceiling),
+                                ),
+                                child: _pages(still),
                               ),
-                              maxHeight: math.max(0, bottom - ceiling),
                             ),
-                            child: _pages(still),
                           ),
                         ),
                       ),
-                    ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -110,25 +118,28 @@ class MorphMenuLayer extends StatelessWidget {
     explicitChildNodes: true,
     label: label,
     onDismiss: onDismiss,
-    child: Material(
-      type: MaterialType.transparency,
-      child: MorphBox(
-        t: motion.turn,
-        children: [
-          _page(
-            root,
-            shown: !showsNested,
-            opacity: motion.rootOpacity,
-            shift: still ? 0 : -_pageShift * motion.turn,
-          ),
-          if (nested case final nested?)
+    child: Listener(
+      behavior: HitTestBehavior.opaque,
+      child: Material(
+        type: MaterialType.transparency,
+        child: MorphBox(
+          t: motion.turn,
+          children: [
             _page(
-              nested,
-              shown: showsNested,
-              opacity: motion.nestedOpacity,
-              shift: still ? 0 : _pageShift * (1 - motion.turn),
+              root,
+              shown: !showsNested,
+              opacity: motion.rootOpacity,
+              shift: still ? 0 : -_pageShift * motion.turn,
             ),
-        ],
+            if (nested case final nested?)
+              _page(
+                nested,
+                shown: showsNested,
+                opacity: motion.nestedOpacity,
+                shift: still ? 0 : _pageShift * (1 - motion.turn),
+              ),
+          ],
+        ),
       ),
     ),
   );
@@ -139,7 +150,7 @@ class MorphMenuLayer extends StatelessWidget {
     required double opacity,
     required double shift,
   }) => IgnorePointer(
-    ignoring: !shown,
+    ignoring: !shown || opacity < 1,
     child: ExcludeSemantics(
       excluding: !shown,
       child: Opacity(

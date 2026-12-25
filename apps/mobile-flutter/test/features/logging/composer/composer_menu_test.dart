@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +24,21 @@ Widget _input(ComposerModes modes, {MealInputController? controller}) =>
       onSubmit: (_) {},
       onBarcodePressed: () {},
     );
+
+Widget _routed(GoRouter router) => EasyLocalization(
+  supportedLocales: const [Locale('en')],
+  path: 'assets/l10n',
+  assetLoader: const FsL10nLoader(),
+  child: Builder(
+    builder:
+        (context) => MaterialApp.router(
+          localizationsDelegates: context.localizationDelegates,
+          supportedLocales: context.supportedLocales,
+          locale: context.locale,
+          routerConfig: router,
+        ),
+  ),
+);
 
 Finder _row(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(ListRow));
@@ -211,6 +227,79 @@ void main() {
     expect(_fieldFocused(tester), isTrue);
   });
 
+  testWidgets('a mouse opens the menu without dropping the keyboard', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final controller = MealInputController();
+    await tester.pumpWidget(
+      composerApp(_input(testModes(), controller: controller)),
+    );
+    await tester.pumpAndSettle();
+    controller.focus();
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getCenter(plusButton),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloMenuSurface), findsOneWidget);
+    expect(_fieldFocused(tester), isTrue);
+    await tester.tapAt(
+      tester.getCenter(find.text('Instant')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloMenuSurface), findsNothing);
+    expect(_fieldFocused(tester), isTrue);
+  });
+
+  testWidgets('a lock that lands on the levels opens the paywall', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final picked = <CheatIntensity>[];
+    final locked = ValueNotifier<Set<MealLogMode>>({});
+    addTearDown(locked.dispose);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder:
+              (_, _) => Material(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: ValueListenableBuilder(
+                    valueListenable: locked,
+                    builder:
+                        (_, locked, _) => _input(
+                          testModes(locked: locked, onCheat: picked.add),
+                        ),
+                  ),
+                ),
+              ),
+        ),
+        GoRoute(
+          path: '/paywall',
+          builder: (_, _) => const Material(child: Text('paywall')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_routed(router));
+    await tester.pumpAndSettle();
+    await tester.tap(plusButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cheat meal'));
+    await tester.pumpAndSettle();
+    locked.value = {MealLogMode.cheat};
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Heavy'));
+    await tester.pumpAndSettle();
+    expect(find.text('paywall'), findsOneWidget);
+    expect(picked, isEmpty);
+  });
+
   testWidgets('a locked mode wears the chip and opens the paywall', (
     tester,
   ) async {
@@ -241,22 +330,7 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
-    await tester.pumpWidget(
-      EasyLocalization(
-        supportedLocales: const [Locale('en')],
-        path: 'assets/l10n',
-        assetLoader: const FsL10nLoader(),
-        child: Builder(
-          builder:
-              (context) => MaterialApp.router(
-                localizationsDelegates: context.localizationDelegates,
-                supportedLocales: context.supportedLocales,
-                locale: context.locale,
-                routerConfig: router,
-              ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_routed(router));
     await tester.pumpAndSettle();
     await tester.tap(plusButton);
     await tester.pumpAndSettle();

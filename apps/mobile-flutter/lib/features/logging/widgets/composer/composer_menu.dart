@@ -38,7 +38,14 @@ class ComposerMenu extends StatelessWidget {
           KalloMorphMenuRow(
             label: cheatIntensityLabel(level),
             checked: modes.cheatOn && level == modes.intensity,
-            onPick: () => modes.onCheat(level),
+            then:
+                modes.locked.contains(MealLogMode.cheat)
+                    ? MorphMenuThen.stay
+                    : MorphMenuThen.close,
+            onPick:
+                modes.locked.contains(MealLogMode.cheat)
+                    ? () => openPaywall(context)
+                    : () => modes.onCheat(level),
           ),
       ],
     ),

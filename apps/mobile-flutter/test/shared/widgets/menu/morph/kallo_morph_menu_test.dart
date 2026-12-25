@@ -188,6 +188,52 @@ void main() {
     expect(log.pageTaps, 0);
   });
 
+  testWidgets('a quick second tap on the button closes instead of picking', (
+    tester,
+  ) async {
+    final log = await pump(tester);
+    await toggle(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    await toggle(tester);
+    await tester.pumpAndSettle();
+    expect(log.picked, isEmpty);
+    expect(log.openings, [true, false]);
+    expect(_surface, findsNothing);
+  });
+
+  testWidgets('a double tap on More does not pick from the next page', (
+    tester,
+  ) async {
+    final log = await pump(tester);
+    await toggle(tester);
+    await tester.pumpAndSettle();
+    final more = tester.getCenter(find.text('More'));
+    await tester.tapAt(more);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(more);
+    await tester.pumpAndSettle();
+    expect(log.picked, isEmpty);
+    expect(find.text('Low').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('letting go while the menu still grows picks the row beneath', (
+    tester,
+  ) async {
+    final log = await pump(tester);
+    await toggle(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 160));
+    final point = tester.getRect(find.text('About One')).bottomLeft;
+    final finger = await tester.startGesture(point);
+    await tester.pumpAndSettle();
+    expect(point.dy, greaterThan(tester.getRect(find.text('Two')).top - 8));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(log.picked, ['Two']);
+  });
+
   testWidgets('the highlight follows the finger and letting go picks', (
     tester,
   ) async {
@@ -339,7 +385,9 @@ void main() {
     tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
       SystemChannels.accessibility,
       (message) async {
-        if (message is Map && message['type'] == 'focus') focused.add(message);
+        if (message is Map && message['type'] == 'focus') {
+          focused.add(message['nodeId']);
+        }
         return null;
       },
     );
@@ -354,7 +402,6 @@ void main() {
     expect(find.semantics.byLabel('page'), findsOne);
     await toggle(tester);
     await tester.pumpAndSettle();
-    expect(focused, hasLength(1));
     expect(find.semantics.byLabel('page'), findsNothing);
     expect(find.semantics.byLabel('open'), findsNothing);
     final one = tester.getSemantics(find.bySemanticsLabel('One'));
@@ -370,11 +417,12 @@ void main() {
         hasCheckedState: true,
       ),
     );
+    expect(focused, [one.id]);
     tester.semantics.tap(find.semantics.byLabel('Two'));
     await tester.pumpAndSettle();
     expect(log.picked, ['Two']);
-    expect(focused, hasLength(2));
     expect(find.semantics.byLabel('page'), findsOne);
+    expect(focused.last, tester.getSemantics(find.bySemanticsLabel('open')).id);
     handle.dispose();
   });
 
