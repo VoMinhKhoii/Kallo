@@ -16,8 +16,7 @@ import { timezoneOffsetSchema } from '@/lib/core/validation/primitives';
 
 /**
  * Query schema for `GET /api/v1/dashboard/heatmap`. The heatmap range is
- * `'year'` or the last N days (`'30d'`, `'90d'`, `'140d'`…), wider than the
- * weight-summary range, which is `'30d' | '90d'` only.
+ * `'year'` or the last N days (`'30d'`, `'90d'`, `'140d'`…).
  */
 export const heatmapQuerySchema = z.object({
   range: heatmapRangeSchema,
