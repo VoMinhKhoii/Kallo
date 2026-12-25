@@ -263,4 +263,27 @@ void main() {
     expect(find.byType(DaySummary), findsOneWidget);
     expect(find.byType(TopToastPill), findsNothing);
   });
+
+  testWidgets('a range that fails to load can be switched back', (
+    tester,
+  ) async {
+    final api = _Api()..overview = () async => _overview(3);
+    await _pump(tester, api, 'screen-range');
+    Future<void> pick(String from, String to) async {
+      await tester.tap(find.text(from));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(to));
+      await tester.pumpAndSettle();
+    }
+
+    api.overview = () async => throw StateError('offline');
+    await pick('7 days', '30 days');
+    expect(find.byType(InlineError), findsOneWidget);
+    expect(find.text('30 days'), findsOneWidget);
+
+    api.overview = () async => _overview(3);
+    await pick('30 days', '7 days');
+    expect(find.byType(InlineError), findsNothing);
+    expect(find.byType(DaySummary), findsOneWidget);
+  });
 }

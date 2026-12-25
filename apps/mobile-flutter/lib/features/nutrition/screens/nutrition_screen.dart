@@ -15,8 +15,10 @@ import '../../../shared/widgets/typography/section_header_row.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../theme/kallo_theme.dart';
 import '../../dashboard/logic/dashboard_spacing.dart';
+import '../logic/overview/bucket_detail.dart' show localIsoDate;
+import '../logic/overview/days_in_range.dart';
 import '../logic/helpers.dart';
-import '../logic/overview_selection.dart';
+import '../logic/overview/overview_selection.dart';
 import '../providers/nutrition_overview_provider.dart';
 import '../widgets/summary/day_summary.dart';
 import '../widgets/states/empty_state.dart';
@@ -25,7 +27,7 @@ import '../widgets/nutrients/macro_rows_card.dart';
 import '../widgets/nutrients/nutrient_grid.dart';
 import '../widgets/states/micronutrients_locked_card.dart';
 import '../widgets/states/nutrition_skeleton.dart';
-import '../widgets/scope/range_selector.dart';
+import '../widgets/scope/chart_header.dart';
 import '../widgets/nutrients/source_attribution.dart';
 import '../widgets/nutrients/suggested_foods_sheet.dart';
 import '../widgets/overview/nutrition_panes.dart';
@@ -41,9 +43,6 @@ const bool kShowSuggestedFoods = false;
 /// with its stacked macro-calorie chart, the three macros as grouped rows, and
 /// every tracked nutrient as grouped rows under Vitamins / Minerals, closing
 /// on the FAO/WHO source line.
-///
-/// The page title carries the timeframe toggle (7 / 30 / 90 days) on its own
-/// row — there is no app header here; the page IS its title.
 class NutritionScreen extends ConsumerStatefulWidget {
   const NutritionScreen({super.key});
 
@@ -53,8 +52,6 @@ class NutritionScreen extends ConsumerStatefulWidget {
 
 class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   NutritionRangeInput _range = NutritionRangeInput.auto;
-  // The card opens on the informative complete-day average; the user can flip to
-  // "all days" via the in-card swap.
   NutritionDayScope _dayScope = NutritionDayScope.complete;
 
   /// The tapped chart column, if any. Selecting one re-points the WHOLE page at
@@ -126,7 +123,6 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
 
     final async = ref.watch(provider);
     final overview = usableOverview(arg, async);
-    final isFetching = async.isLoading && async.hasValue;
     void retry() {
       if (ref.read(provider).isLoading) return;
       refetch();
@@ -138,61 +134,53 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       bottom: false,
       child: ScrollSeparator(
         header: Padding(
-          padding: const EdgeInsets.fromLTRB(_side, 0, _side, _side),
-          child: Row(
-            textDirection:
+          padding: const EdgeInsets.symmetric(horizontal: _side),
+          child: Container(
+            height: KalloIcons.hit,
+            alignment:
                 WindowLayout.of(context).mirrored
-                    ? TextDirection.rtl
-                    : TextDirection.ltr,
-            children: [
-              // Shrink-to-fit, never ellipsis: the title row gives the 216pt
-              // range control its width first, and "Dinh dưỡng" is wider than
-              // "Nutrition" — a clipped page title is worse than a slightly
-              // smaller one, and the same rule the segments themselves follow.
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment:
-                      WindowLayout.of(context).mirrored
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                  child: Text(
-                    tr('nutrition.title'),
-                    maxLines: 1,
-                    softWrap: false,
-                    style: kPageTitle(),
-                  ),
-                ),
-              ),
-              const SizedBox(width: KalloSpacing.sp2),
-              NutritionRangeSelector(
-                // An explicit pick highlights immediately. Reading the server's
-                // `resolvedRange` alone meant the segment only moved once the
-                // refetch landed, and with nothing cached for the new selection
-                // the fallback below flashed 7d on the way from 30d to 90d.
-                // `auto` still defers — that is the whole point of it.
-                resolvedRange:
-                    _range == NutritionRangeInput.auto
-                        ? (overview?.resolvedRange ?? '7d')
-                        : _range.value,
-                onRangeChange:
-                    (range) => setState(() {
-                      _range = range;
-                      _selectedIndex = null;
-                    }),
-                disabled: isFetching,
-              ),
-            ],
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+            child: Text(
+              tr('nutrition.title'),
+              maxLines: 1,
+              style: kPageTitle(),
+            ),
           ),
         ),
         child: NutritionPanes(
           onClearSelection: _clearSelection,
           onRefresh: refetch,
-          page: (bottom, slot) => _page(async, overview, bottom, slot, retry),
+          page:
+              (bottom, slot) => [
+                if (slot != PaneSlot.near)
+                  NutritionChartHeader(
+                    slot: slot,
+                    oneDay: overview != null && _viewOf(overview).oneDay,
+                    range: _range,
+                    pending:
+                        overview != null &&
+                        _range != NutritionRangeInput.auto &&
+                        overview.resolvedRange != _range.value,
+                    onRangeChanged:
+                        (range) => setState(() {
+                          _range = range;
+                          _selectedIndex = null;
+                        }),
+                  ),
+                ..._page(async, overview, bottom, slot, retry),
+              ],
         ),
       ),
     );
   }
+
+  OverviewSelection _viewOf(NutritionOverview overview) =>
+      OverviewSelection.resolve(
+        overview,
+        selectedIndex: _selectedIndex,
+        regional: context.regional,
+      );
 
   /// The page, chosen from the async state BEFORE anything is built: skeleton
   /// while the first overview is in flight, the centred failed state when it
@@ -283,11 +271,10 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   /// The content page's body. Every figure on it is resolved first — one pass
   /// over the overview and the tapped column — so what follows is layout.
   Widget _buildBody(NutritionOverview overview, PaneSlot slot) {
-    final view = OverviewSelection.resolve(
-      overview,
-      selectedIndex: _selectedIndex,
-      regional: context.regional,
+    final joined = DateTime.tryParse(
+      ref.watch(currentSessionProvider.select((s) => s?.user.createdAt)) ?? '',
     );
+    final view = _viewOf(overview);
     // The CTA is off, so its input is not worth computing on every build.
     final foodNutrients =
         kShowSuggestedFoods
@@ -298,28 +285,24 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (slot != PaneSlot.near) ...[
-          // The section header names the scope the figure is averaged over. The
-          // unit used to carry it ("kcal per complete day"); saying it once here
-          // keeps the figure clean without leaving the scope inferable only from
-          // a button that names the OTHER one. A selected column is that bucket,
-          // not an average over a day scope, so it drops the qualifier.
-          SectionHeaderRow(
-            title: tr('nutrition.macros.calories'),
-            meta:
-                view.active != null
-                    ? tr('nutrition.cardTitle')
-                    : '${tr('nutrition.cardTitle')} · '
-                        '${tr(overview.loggedDays == 0 || _dayScope == NutritionDayScope.all ? 'nutrition.rhythm.loggedDays' : 'nutrition.rhythm.completeDays')}',
-          ),
-          const SizedBox(height: _gap),
           DaySummary(
             macros: view.macros,
             resolvedRange: overview.resolvedRange,
             daySeries: overview.daySeries,
             calorieAverages: overview.calorieAverages,
             previousCalorieAverages: overview.previousCalorieAverages,
+            daysInRange: daysInRange(
+              period: overview.period,
+              today: localIsoDate(),
+              joined: joined,
+              loggedDays: overview.calorieAverages.all.days,
+            ),
             scope: _dayScope,
-            onScopeChange: (scope) => setState(() => _dayScope = scope),
+            onScopeChange:
+                (scope) => setState(() {
+                  _dayScope = scope;
+                  _selectedIndex = null;
+                }),
             dateSpan: view.dateSpan,
             todayIndex: view.todayIndex,
             selectedIndex: view.active,
@@ -386,14 +369,18 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       // header, the plain rhythm below it, so the two screens separate their
       // sections the same way.
       if (!first) const SizedBox(height: DashboardSpacing.sectionBreak),
-      SectionHeaderRow(
-        title: title,
-        meta:
-            cards.any((c) => isLowConfidence(c.displayState))
-                ? tr('nutrition.summary.limitedData')
-                : null,
+      Container(
+        height: first ? KalloIcons.hit : null,
+        alignment: Alignment.centerLeft,
+        child: SectionHeaderRow(
+          title: title,
+          meta:
+              cards.any((c) => isLowConfidence(c.displayState))
+                  ? tr('nutrition.summary.limitedData')
+                  : null,
+        ),
       ),
-      const SizedBox(height: _gap),
+      SizedBox(height: first ? NutritionChartHeader.gap : _gap),
       NutrientGrid(cards: cards),
     ];
   }

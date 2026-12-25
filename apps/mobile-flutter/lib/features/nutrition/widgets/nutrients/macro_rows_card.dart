@@ -53,15 +53,11 @@ class MacroRowsCard extends StatelessWidget {
     return GroupedListCard(showSeparators: false, children: rows);
   }
 
-  /// "125 / 138 g avg" — the qualifier rides on the row because this card
-  /// carries no header of its own; it belongs to the Calories section above.
   String _figure(MacroPattern macro, String locale) {
     final avg = formatLocalizedNumber(macro.averagePerDay, locale);
     final target = macro.target;
-    final figure =
-        target != null
-            ? '$avg / ${formatLocalizedNumber(target, locale)} ${macro.unit}'
-            : '$avg ${macro.unit}';
-    return tr('nutrition.rhythm.avgValue', namedArgs: {'value': figure});
+    return target != null
+        ? '$avg / ${formatLocalizedNumber(target, locale)} ${macro.unit}'
+        : '$avg ${macro.unit}';
   }
 }

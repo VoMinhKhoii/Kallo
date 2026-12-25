@@ -206,7 +206,8 @@ clears WCAG AA for normal text at **4.8:1** on the canvas. The obvious reds do
 not: iOS system red `#FF3B30` is 3.1:1 and Tailwind red-600 `#DC2626` is 4.27:1.
 Check any replacement against `kPage`, not against white. Home's Progress
 section keeps its own colours: `heatmapOnTarget`, `heatmapUnder` and
-`heatmapFar` for the days, `trendGood` and `trendBad` for the weight change.
+`heatmapFar` for the days, `trendGood` and `trendBad` for the weight change and
+Nutrition's calorie change, both drawn by `TrendBadge`.
 `heatmapFar` shares the terracotta by coincidence, not by reference.
 
 No third "disabled" tier. The old `kInkSecondary` (taupe) / `kInkDisabled`

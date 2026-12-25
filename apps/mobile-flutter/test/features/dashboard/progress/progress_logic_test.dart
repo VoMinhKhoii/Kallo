@@ -6,6 +6,7 @@ import 'package:kallo_mobile/features/dashboard/logic/progress/square_grid.dart'
 import 'package:kallo_mobile/features/dashboard/logic/progress/weight_trend.dart';
 import 'package:kallo_mobile/models/profile/heatmap.dart';
 import 'package:kallo_mobile/models/profile/weight.dart';
+import 'package:kallo_mobile/shared/widgets/badges/trend_badge.dart';
 
 import 'progress_fixtures.dart';
 
