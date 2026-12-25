@@ -58,7 +58,7 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
   final _rootEntry = GlobalKey();
   final _nestedEntry = GlobalKey();
   late final _motion = MorphMenuMotion(this);
-  final _overlay = MorphMenuOverlay();
+  late final _overlay = MorphMenuOverlay(builder: _buildLayer, onBack: _back);
 
   bool get _still => MediaQuery.disableAnimationsOf(context);
 
@@ -86,7 +86,7 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
     _change(
       () => _motion.open(still: _still, onShown: () => _moveFocus(_rootEntry)),
     );
-    _overlay.show(context, _buildLayer);
+    _overlay.show(context);
     widget.onOpenChanged?.call(true);
   }
 
@@ -103,6 +103,12 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
     _moveFocus(_triggerKey);
   }
 
+  bool _back() {
+    if (!_motion.isOpen) return false;
+    _motion.showsNested ? _turn(false) : _close();
+    return true;
+  }
+
   void _turn(bool nested) {
     _change(
       () => _motion.turnTo(
@@ -110,16 +116,6 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
         still: _still,
         onShown: () => _moveFocus(nested ? _nestedEntry : _rootEntry),
       ),
-    );
-  }
-
-  Rect _measure(BuildContext target) {
-    final box = target.findRenderObject()! as RenderBox;
-    final overlay =
-        Overlay.of(context, rootOverlay: true).context.findRenderObject();
-    return MatrixUtils.transformRect(
-      box.getTransformTo(overlay),
-      Offset.zero & box.size,
     );
   }
 
@@ -141,10 +137,12 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
 
   Widget _buildLayer(BuildContext overlay) {
     if (!mounted) return const SizedBox.shrink();
-    final measured = _measure(context);
+    final measured = MorphMenuOverlay.measure(context);
     final anchor = widget.heldInset.inflateRect(measured);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _overlay.isShown && _measure(context) != measured) {
+      if (mounted &&
+          _overlay.isShown &&
+          MorphMenuOverlay.measure(context) != measured) {
         _overlay.redraw();
       }
     });
@@ -153,7 +151,7 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
       label: widget.label,
       placement: MorphMenuPlacement(
         anchor: anchor,
-        trigger: _measure(_triggerKey.currentContext!).center,
+        trigger: MorphMenuOverlay.measure(_triggerKey.currentContext!).center,
         room: menuRoom(overlay, anchor.center),
         covers: widget.covers,
         lifts: widget.held != null,
@@ -185,8 +183,7 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
   Widget build(BuildContext context) => PopScope(
     canPop: !_motion.isOpen,
     onPopInvokedWithResult: (didPop, _) {
-      if (didPop) return;
-      _motion.showsNested ? _turn(false) : _close();
+      if (!didPop) _back();
     },
     child: widget.builder(
       context,

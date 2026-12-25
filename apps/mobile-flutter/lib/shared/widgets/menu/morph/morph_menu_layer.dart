@@ -46,6 +46,7 @@ class MorphMenuLayer extends StatelessWidget {
                 if (held != null)
                   _faded(() => motion.backdropOpacity, const _Backdrop()),
                 Semantics(
+                  container: true,
                   label: tr('common.close'),
                   button: true,
                   onTap: onDismiss,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,6 +182,51 @@ void main() {
     await tester.pumpAndSettle();
     // Straight onto the sheet's second level.
     expect(find.byType(GroupAddPage), findsOneWidget);
+  });
+
+  testWidgets('a group menu that loads after you left Circle stays shut', (
+    tester,
+  ) async {
+    final detail = Completer<ChatGroupDetail>();
+    final here = ValueNotifier(true);
+    addTearDown(here.dispose);
+    await pumpCircleScreen(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: here,
+        builder: (_, value, child) => TickerMode(enabled: value, child: child!),
+        child: const Scaffold(body: ViewSwitcher()),
+      ),
+      overrides: [
+        chatGroupsProvider.overrideWith((_) => [group(unread: false)]),
+        circleFeedProvider.overrideWith((_) => Stream.value(const [])),
+        friendsReadMarkerProvider.overrideWith(
+          (_) async => FriendsReadMarker(DateTime.utc(2026)),
+        ),
+        circleFriendsProvider.overrideWith((_) async => const []),
+        chatGroupDetailProvider('g1').overrideWith((_) => detail.future),
+      ],
+    );
+    await tester.longPress(find.text('Weekend hikers'));
+    here.value = false;
+    await tester.pump();
+    detail.complete(
+      const ChatGroupDetail(
+        id: 'g1',
+        kind: 'group',
+        name: 'Weekend hikers',
+        myRole: 'owner',
+        members: [],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloMenuSurface), findsNothing);
+
+    here.value = true;
+    await tester.pump();
+    await tester.longPress(find.text('Weekend hikers'));
+    await tester.pumpAndSettle();
+    expect(find.text('View group'), findsOneWidget);
   });
 
   testWidgets("the owner's long-press menu also offers rename", (tester) async {

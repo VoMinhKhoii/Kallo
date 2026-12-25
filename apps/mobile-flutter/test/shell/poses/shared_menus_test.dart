@@ -33,6 +33,19 @@ void _expectInside(
 void main() {
   setUpAll(initializePoseHarness);
 
+  testWidgets("Android's back closes Circle's menu and stays in the app", (
+    tester,
+  ) async {
+    final dispose = await bootPose(tester, phone, '/circle');
+    await tester.tap(find.byType(CircleAddMenu));
+    await tester.pumpAndSettle();
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(_menu, findsNothing);
+    expect(find.byType(CircleAddMenu).hitTestable(), findsOneWidget);
+    await dispose();
+  });
+
   for (final pose in [...poses, innerLandscapeLeft]) {
     for (final scale in [1.0, 1.3]) {
       testWidgets("Circle's menus fit ${pose.name} at ${scale}x", (

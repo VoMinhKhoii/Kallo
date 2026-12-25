@@ -68,16 +68,20 @@ class MorphMenuPlacement {
 
   bool get _left => edge == MorphMenuEdge.left;
 
-  BoxConstraints get limits =>
-      covers
-          ? BoxConstraints(
-            maxWidth: math.max(0, room.right - anchor.left + overhang),
-            maxHeight: math.max(0, anchor.bottom + overhang - room.top),
-          )
-          : BoxConstraints(
-            maxWidth: math.max(0, room.width),
-            maxHeight: math.max(0, room.height),
-          );
+  BoxConstraints get limits {
+    if (covers) {
+      return BoxConstraints(
+        maxWidth: math.max(0, room.right - anchor.left + overhang),
+        maxHeight: math.max(0, anchor.bottom + overhang - room.top),
+      );
+    }
+    final kept =
+        lifts ? heldGap + math.min(anchor.height, KalloIcons.hit) : 0.0;
+    return BoxConstraints(
+      maxWidth: math.max(0, room.width),
+      maxHeight: math.max(0, room.height - kept),
+    );
+  }
 
   MorphMenuSpot resolve(Size menu) {
     if (covers) {

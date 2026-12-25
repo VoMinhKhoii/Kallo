@@ -116,6 +116,17 @@ void main() {
       expect(spot.mouth, spot.item.topRight);
     });
 
+    test('keeps room for itself in a pane too short for the menu', () {
+      const room = Rect.fromLTRB(8, 507, 661, 607);
+      const reply = Rect.fromLTWH(40, 540, 500, 60);
+      final placement = _place(reply, room: room, lifts: true);
+      final menu = Size(200, placement.limits.constrainHeight(120));
+      final spot = placement.resolve(menu);
+      expect(spot.item.height, greaterThan(40));
+      expect(_inside(room, spot.item), isTrue);
+      expect(_inside(room, spot.menu & menu), isTrue);
+    });
+
     test('wider than the room keeps its own margins', () {
       const card = Rect.fromLTWH(4, 200, 382, 100);
       final item = _place(card, lifts: true).resolve(_menu).item;

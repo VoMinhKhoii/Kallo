@@ -76,7 +76,9 @@ class _CircleTabState extends State<CircleTab> {
     setState(() => _menuOpen = true);
     final page = await widget.loadMenu!();
     if (!mounted) return;
-    if (page == null) return setState(() => _menuOpen = false);
+    if (page == null || !TickerMode.valuesOf(context).enabled) {
+      return setState(() => _menuOpen = false);
+    }
     setState(() => _menu = page);
     HapticFeedback.lightImpact();
     toggle();
