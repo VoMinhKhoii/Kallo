@@ -43,6 +43,9 @@ class NutritionSelection {
   NutritionSelection loaded() =>
       NutritionSelection(range: range, scope: scope, column: column);
 
-  NutritionSelection failed() =>
-      NutritionSelection(range: range, scope: _scopeBefore ?? scope);
+  NutritionSelection failed() => NutritionSelection(
+    range: range,
+    scope: _scopeBefore ?? scope,
+    column: column,
+  );
 }

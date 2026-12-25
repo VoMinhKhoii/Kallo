@@ -25,6 +25,7 @@ void main() {
     final all = opening.withScope(NutritionDayScope.all);
     expect(all.canGoBack, isTrue);
     expect(all.withColumn(2).failed().scope, NutritionDayScope.complete);
+    expect(all.withColumn(2).failed().column, 2);
     expect(all.loaded().canGoBack, isFalse);
     expect(all.loaded().failed().scope, NutritionDayScope.all);
     expect(

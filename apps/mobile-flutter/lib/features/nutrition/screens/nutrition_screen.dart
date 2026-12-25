@@ -40,10 +40,6 @@ import '../../../shared/regional/regional.dart';
 /// it back is this one flip rather than a rebuild.
 const bool kShowSuggestedFoods = false;
 
-/// Nutrition screen — a single-view overview of the period: the calorie card
-/// with its stacked macro-calorie chart, the three macros as grouped rows, and
-/// every tracked nutrient as grouped rows under Vitamins / Minerals, closing
-/// on the FAO/WHO source line.
 class NutritionScreen extends ConsumerStatefulWidget {
   const NutritionScreen({super.key});
 
@@ -133,6 +129,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       if (usableOverview(arg, next) == null) {
         if (!_picked.canGoBack) return;
         setState(() => _picked = _picked.failed());
+      } else {
+        _picked = _picked.loaded();
       }
       if (!TickerMode.valuesOf(context).enabled) return;
       showTopToast(
@@ -312,7 +310,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
               loggedDays: overview.calorieAverages.all.days,
             ),
             scope: _shownScope,
-            pending: _shownScope != _picked.scope,
+            pickedScope: _picked.scope,
             onScopeChange: (scope) => _select(_picked.withScope(scope)),
             dateSpan: view.dateSpan,
             todayIndex: view.todayIndex,

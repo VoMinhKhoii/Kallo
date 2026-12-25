@@ -21,14 +21,14 @@ class DaySummary extends StatelessWidget {
     required this.previousCalorieAverages,
     required this.daysInRange,
     required this.scope,
-    this.pending = false,
+    NutritionDayScope? pickedScope,
     required this.onScopeChange,
     required this.dateSpan,
     required this.todayIndex,
     required this.selectedIndex,
     required this.onSelect,
     required this.isEmpty,
-  });
+  }) : pickedScope = pickedScope ?? scope;
 
   final List<MacroPattern> macros;
   final String resolvedRange;
@@ -37,7 +37,7 @@ class DaySummary extends StatelessWidget {
   final CalorieAverages previousCalorieAverages;
   final int daysInRange;
   final NutritionDayScope scope;
-  final bool pending;
+  final NutritionDayScope pickedScope;
   final ValueChanged<NutritionDayScope> onScopeChange;
   final String dateSpan;
   final int todayIndex;
@@ -131,7 +131,7 @@ class DaySummary extends StatelessWidget {
                 counted: counted.days,
                 total: daysInRange,
                 scope: scope,
-                pending: pending,
+                picked: pickedScope,
                 onScopeChange: onScopeChange,
               ),
             ),

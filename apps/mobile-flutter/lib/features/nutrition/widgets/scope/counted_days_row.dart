@@ -14,14 +14,14 @@ class CountedDaysRow extends StatelessWidget {
     required this.counted,
     required this.total,
     required this.scope,
-    required this.pending,
+    required this.picked,
     required this.onScopeChange,
   });
 
   final int counted;
   final int total;
   final NutritionDayScope scope;
-  final bool pending;
+  final NutritionDayScope picked;
   final ValueChanged<NutritionDayScope> onScopeChange;
 
   static String _name(NutritionDayScope scope) =>
@@ -50,9 +50,9 @@ class CountedDaysRow extends StatelessWidget {
         ])
           KalloMorphMenuRow(
             label: _name(option),
-            checked: option == scope,
+            checked: option == picked,
             onPick: () {
-              if (option != scope) onScopeChange(option);
+              if (option != picked) onScopeChange(option);
             },
           ),
       ],
@@ -62,7 +62,7 @@ class CountedDaysRow extends StatelessWidget {
           key: menu.triggerKey,
           padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp2),
           child: AnimatedOpacity(
-            opacity: pending ? 0.6 : 1,
+            opacity: picked == scope ? 1 : 0.6,
             duration: KalloMotion.quick,
             child: ListRow(
               label: plural(

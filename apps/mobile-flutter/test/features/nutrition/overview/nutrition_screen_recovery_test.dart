@@ -459,6 +459,17 @@ void main() {
     expect(find.text('2,000'), findsOneWidget);
     expect(find.text('140 / 147 g'), findsOneWidget);
 
+    await tester.tap(find.byType(CountedDaysRow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Complete days'));
+    await tester.pumpAndSettle();
+    expect(api.paths.last, contains('days=complete'));
+    await tester.tap(find.byType(CountedDaysRow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All logged days'));
+    await tester.pumpAndSettle();
+    expect(api.paths.last, contains('days=all'));
+
     held.complete(of(protein: 90.4));
     await tester.pumpAndSettle();
     expect(find.text('1,200'), findsOneWidget);
