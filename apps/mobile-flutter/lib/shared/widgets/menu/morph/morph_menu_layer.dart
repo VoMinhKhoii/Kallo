@@ -1,60 +1,52 @@
-import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../shell/window/window_layout.dart';
-import '../../../../theme/calm_tokens.dart';
-import '../../../../theme/kallo_theme.dart';
-import '../../sheet/kallo_sheet.dart' show kSheetRadius;
-import '../anchored_menu_geometry.dart';
-import '../kallo_menu_card.dart';
+import '../kallo_menu_surface.dart';
 import 'morph_box.dart';
 import 'morph_menu_motion.dart';
+import 'morph_menu_placement.dart';
+import 'morph_menu_stage.dart';
 
 class MorphMenuLayer extends StatelessWidget {
   const MorphMenuLayer({
     super.key,
     required this.label,
-    required this.anchor,
-    required this.overlaySize,
-    required this.mouth,
+    required this.placement,
     required this.motion,
     required this.onDismiss,
     required this.root,
     this.nested,
+    this.held,
   });
 
-  static const double overhang = KalloSpacing.sp1;
   static const double _pageShift = 28;
 
-  final String label;
-  final Rect anchor;
-  final Size overlaySize;
-  final Offset mouth;
+  final String? label;
+  final MorphMenuPlacement placement;
   final MorphMenuMotion motion;
   final VoidCallback onDismiss;
   final Widget root;
   final Widget? nested;
+  final Widget? held;
 
   @override
   Widget build(BuildContext context) {
-    final layout = WindowLayout.of(context);
-    final pane = menuPane(layout, anchor.center);
-    final left = anchor.left - overhang;
-    final bottom = anchor.bottom + overhang;
-    final ceiling =
-        math.max(pane.top, layout.viewPadding.top) + KalloSpacing.sp3;
     final still = MediaQuery.disableAnimationsOf(context);
     return IgnorePointer(
       ignoring: !motion.isOpen,
       child: ExcludeSemantics(
         excluding: !motion.isOpen,
-        child: TextFieldTapRegion(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Semantics(
+        child: BlockSemantics(
+          child: TextFieldTapRegion(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (held != null)
+                  _faded(() => motion.backdropOpacity, const _Backdrop()),
+                Semantics(
+                  container: true,
                   label: tr('common.close'),
                   button: true,
                   onTap: onDismiss,
@@ -64,53 +56,55 @@ class MorphMenuLayer extends StatelessWidget {
                     onTap: onDismiss,
                   ),
                 ),
-              ),
-              Positioned(
-                left: left,
-                bottom: overlaySize.height - bottom,
-                child: AnimatedBuilder(
-                  animation: motion.changes,
-                  builder:
-                      (context, _) => Transform.scale(
-                        scale: motion.scale,
-                        alignment: Alignment.bottomLeft,
-                        origin: Offset(
-                          mouth.dx + overhang,
-                          mouth.dy - anchor.height - overhang,
-                        ),
-                        child: IgnorePointer(
-                          ignoring: motion.opacity < 1,
-                          child: Opacity(
-                            opacity: motion.opacity,
-                            child: KalloMenuSurface(
-                              radius: kSheetRadius,
-                              shadows: kCardShadows,
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxWidth: math.max(
-                                    0,
-                                    pane.right - KalloSpacing.sp2 - left,
-                                  ),
-                                  maxHeight: math.max(0, bottom - ceiling),
-                                ),
-                                child: _pages(still),
-                              ),
+                Flow.unwrapped(
+                  clipBehavior: Clip.none,
+                  delegate: MorphMenuStage(
+                    motion: motion,
+                    placement: placement,
+                  ),
+                  children: [
+                    if (held case final held?)
+                      IgnorePointer(
+                        child: ExcludeSemantics(
+                          child: _faded(
+                            () => motion.heldOpacity,
+                            Material(
+                              type: MaterialType.transparency,
+                              child: held,
                             ),
                           ),
                         ),
                       ),
+                    AnimatedBuilder(
+                      animation: motion.changes,
+                      builder:
+                          (context, _) => IgnorePointer(
+                            ignoring: motion.opacity < 1,
+                            child: Opacity(
+                              opacity: motion.opacity,
+                              child: KalloMenuSurface(child: _pages(still)),
+                            ),
+                          ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  Widget _faded(double Function() opacity, Widget child) => AnimatedBuilder(
+    animation: motion.changes,
+    builder: (_, child) => Opacity(opacity: opacity(), child: child),
+    child: child,
+  );
+
   Widget _pages(bool still) => Semantics(
     scopesRoute: true,
-    namesRoute: true,
+    namesRoute: label != null,
     explicitChildNodes: true,
     label: label,
     onDismiss: onDismiss,
@@ -153,6 +147,21 @@ class MorphMenuLayer extends StatelessWidget {
         opacity: opacity,
         child: Transform.translate(offset: Offset(shift, 0), child: child),
       ),
+    ),
+  );
+}
+
+class _Backdrop extends StatelessWidget {
+  const _Backdrop();
+
+  static const Color _scrim = Color(0x33141413);
+  static const double _blur = 8;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: _blur, sigmaY: _blur),
+      child: const ColoredBox(color: _scrim),
     ),
   );
 }

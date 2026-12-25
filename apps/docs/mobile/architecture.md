@@ -156,14 +156,10 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   sheet ends that draft's lifetime.
 
   Any sent message can be **held for Copy / Edit** (`widgets/turn/user_message_bubble.dart`,
-  an iOS `CupertinoContextMenu`). Edit is the path back to your own words: it parks the
+  on the shared `KalloHoldMenu`). Edit is the path back to your own words: it parks the
   message in `composerRefillProvider` and the dock refills the field from there
   (`logic/composer/composer_refill.dart`) — deliberately NOT a re-run, so the sentence can
-  be fixed first. A draft it displaces comes back from the toast's Undo. The lifted
-  preview is hand-built (`widgets/turn/sent_bubble.dart`, via
-  `CupertinoContextMenu.builder`): the default one clips the child to a flat 12 radius and
-  re-lays it out against the screen, which cost the bubble its tightened corner and
-  re-flowed a wrapped meal into one long line.
+  be fixed first. A draft it displaces comes back from the toast's Undo.
   Manual logging (`widgets/sheets/manual/` + `logic/manual/`), plate first: the meal
   sheet (optional name — blank saves as the ingredient names joined with " + " —, a
   `MacroRing` from `shared/widgets/gauge/`, the plate's rows, Save) stacks an add sheet
@@ -175,7 +171,7 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   `components/logging/input/manual/sheet/`.
   Meal editing (`logic/meal_edit/` + `widgets/meal_edit/` + `widgets/actions/
   meal_hold_menu.dart`): press and hold any meal card — saved or staged — for the
-  context menu. Tap anywhere on a saved meal card with details to show or hide
+  same menu. Tap anywhere on a saved meal card with details to show or hide
   the breakdown below the title divider. Saved meals keep macros and calories on one line when possible,
   hiding all three icons before wrapping the values. Saved cheat meals add a
   thin tan outline and an approximate calorie total. The time stands alone.
@@ -215,7 +211,13 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   then by the vessel count, matching the web `containerAnchorG` helper. The server
   chooses the country bowl band's low or high endpoint when a small or large size
   was typed; the client uses that supplied base unchanged.
-- **nutrition** — editorial overview, 7/30/90 toggle, macro composition, nutrient rows. Both clients send `range: 'auto'` and the SERVER picks the opening window (`lib/domain/nutrition/pattern/summary.ts`) — it is `7d` for everyone since 2026-09-10, where it used to promote heavy loggers to `30d`.
+- **nutrition** — the title stays pinned; under it, in the page, the chart's name and the
+  7/30/90 day menu (`NutritionRangeMenu`), which stay when a range fails to load. The card
+  shows the average, its change against the period before (`CalorieChange`: green when it
+  moved toward the calorie target, red when it moved away, grey under 50 kcal or with no
+  target), the macro chart and the days it counts (`CountedDaysRow`). `daysInRange` stops at
+  today and starts when the account did, because the 7-day range is a calendar week that can
+  run past today. Web keeps its switch and its "All" link. Both clients send `range: 'auto'` and the SERVER picks the opening window (`lib/domain/nutrition/pattern/summary.ts`) — it is `7d` for everyone since 2026-09-10, where it used to promote heavy loggers to `30d`.
   A failed refresh keeps the matching overview and shows one short toast.
   With no usable overview, the illustrated retry sits directly on the page.
 - **privacy** — the two first-meal dialogs, both on the alert card in

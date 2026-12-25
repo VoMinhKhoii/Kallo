@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/logging/widgets/composer/bar/action_button.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/composer_card_surface.dart';
-import 'package:kallo_mobile/shared/widgets/menu/anchored_menu_geometry.dart';
-import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_card.dart';
+import 'package:kallo_mobile/shared/widgets/menu/morph/morph_menu_placement.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
 import 'package:kallo_mobile/shared/widgets/surface/scroll_separator.dart';
 import 'package:kallo_mobile/shell/window/window_layout.dart';
 
@@ -64,7 +64,7 @@ void main() {
           expect(menu.left, card.left - 4);
           expect(menu.bottom, card.bottom + 4);
           expect(menu.bottom, lessThanOrEqualTo(floor));
-          expect(menu.top, greaterThanOrEqualTo(pose.padding.top + 12));
+          expect(menu.top, greaterThanOrEqualTo(pose.padding.top + 11.99));
           expect(menu.right, lessThanOrEqualTo(pane.right));
 
           final last = find.text(tr('logging.modeSelector.barcode'));

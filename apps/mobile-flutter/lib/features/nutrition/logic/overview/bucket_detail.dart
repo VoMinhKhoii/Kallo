@@ -2,7 +2,7 @@
 /// `lib/domain/nutrition/bucket-detail.ts` (keep in sync).
 library;
 
-import '../../../models/nutrition/nutrition.dart';
+import '../../../../models/nutrition/nutrition.dart';
 
 /// Charted macros, in the order the detail panel lists them.
 const List<String> kDetailMacros = [

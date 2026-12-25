@@ -76,10 +76,11 @@ NutritionOverview? usableOverview(
   if (error is ApiError && (error.status == 401 || error.status == 403)) {
     return null;
   }
-  return identical(value, _lastOverviewByArg[_overviewCacheKey(arg)])
-      ? value
-      : null;
+  return isOverviewFor(arg, value) ? value : null;
 }
+
+bool isOverviewFor(NutritionOverviewArg arg, NutritionOverview overview) =>
+    identical(overview, _lastOverviewByArg[_overviewCacheKey(arg)]);
 
 class NutritionOverviewNotifier
     extends FamilyAsyncNotifier<NutritionOverview, NutritionOverviewArg> {

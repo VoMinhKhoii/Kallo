@@ -5,18 +5,12 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../models/nutrition/nutrition.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../../../shared/widgets/nutrition/composition_bar.dart';
+import '../../logic/overview/calorie_change.dart';
 import '../../logic/rhythm_logic.dart';
-import 'calorie_scope_stats.dart';
 import '../charts/macro_trend_chart.dart';
+import '../scope/counted_days_row.dart';
+import 'calorie_figure.dart';
 
-/// The calorie card at the top of the nutrition view: the hero average over
-/// the active day scope, a switch naming the OTHER scope, the dates the figure
-/// covers, and the stacked macro-calorie chart under them.
-///
-/// The gram legend that used to close the card now lives in the macro rows
-/// below it (`MacroRowsCard`) — the chart's own pigments are the colour key,
-/// and each macro reads better as a row with its target than as a third
-/// wrapped item repeating the same three names.
 class DaySummary extends StatelessWidget {
   const DaySummary({
     super.key,
@@ -25,40 +19,43 @@ class DaySummary extends StatelessWidget {
     required this.daySeries,
     required this.calorieAverages,
     required this.previousCalorieAverages,
+    required this.daysInRange,
     required this.scope,
+    NutritionDayScope? pickedScope,
     required this.onScopeChange,
     required this.dateSpan,
     required this.todayIndex,
     required this.selectedIndex,
     required this.onSelect,
     required this.isEmpty,
-  });
+  }) : pickedScope = pickedScope ?? scope;
 
   final List<MacroPattern> macros;
   final String resolvedRange;
   final NutritionDaySeries daySeries;
   final CalorieAverages calorieAverages;
-
-  /// The same averages for the equal-length window before this one.
   final CalorieAverages previousCalorieAverages;
+  final int daysInRange;
   final NutritionDayScope scope;
+  final NutritionDayScope pickedScope;
   final ValueChanged<NutritionDayScope> onScopeChange;
-
-  /// The dates the figures cover — the range, or the tapped bucket.
   final String dateSpan;
   final int todayIndex;
   final int? selectedIndex;
   final ValueChanged<int> onSelect;
-
-  /// Nothing logged in the range: one figure, no scope swap to choose between.
   final bool isEmpty;
+
+  static const EdgeInsets _inset = EdgeInsets.symmetric(
+    horizontal: KalloSpacing.sp4,
+  );
 
   @override
   Widget build(BuildContext context) {
-    final locale = context.locale.languageCode;
     final composition = buildComposition(macros);
-
-    final activeAvg = calorieAverages.forScope(scope).averagePerDay;
+    final calories = macros.where((m) => m.key == 'calories').firstOrNull;
+    final counted = calorieAverages.forScope(scope);
+    final average = counted.averagePerDay;
+    final previous = previousCalorieAverages.forScope(scope).averagePerDay;
 
     // For multi-day ranges with ≥2 buckets, show the macro-calorie trend chart;
     // a single day has no trend, so it keeps the composition bar.
@@ -76,85 +73,67 @@ class DaySummary extends StatelessWidget {
     final showTrend = resolvedRange != '1d' && bucketCount >= 2;
 
     return Container(
-      // 16 horizontal / 12 vertical — the app-wide card inset where the card
-      // opens and closes on text. No shadow: on the native canvas a white card
-      // separates by surface alone.
-      padding: const EdgeInsets.symmetric(
-        horizontal: KalloSpacing.sp4,
-        vertical: KalloSpacing.sp3,
+      clipBehavior: Clip.antiAlias,
+      padding: EdgeInsets.only(
+        top: KalloSpacing.sp3,
+        bottom: isEmpty ? KalloSpacing.sp3 : 0,
       ),
       decoration: BoxDecoration(
         color: kCardSurface,
         borderRadius: BorderRadius.circular(kCardRadius),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CalorieScopeStats(
-            averages: calorieAverages,
-            scope: scope,
-            locale: locale,
-            onScopeChange: onScopeChange,
-            dateSpan: dateSpan,
-            selectedValue:
-                selectedIndex == null
-                    ? null
-                    : (macros
-                            .where((m) => m.key == 'calories')
-                            .firstOrNull
-                            ?.averagePerDay ??
-                        0),
-            hasSelection: selectedIndex != null,
-            isEmpty: isEmpty,
-            // How this window compares with the one before it, same length and
-            // same day scope. Absent while a column is selected — one bucket
-            // has no "period before" of its own — and absent when nothing was
-            // logged back then.
-            diff:
-                selectedIndex == null &&
-                        activeAvg != null &&
-                        previousCalorieAverages.forScope(scope).averagePerDay !=
-                            null
-                    ? activeAvg -
-                        previousCalorieAverages.forScope(scope).averagePerDay!
-                    : null,
+          Padding(
+            padding: _inset,
+            child: CalorieFigure(
+              value:
+                  selectedIndex == null
+                      ? average
+                      : calories?.averagePerDay ?? 0,
+              dates: dateSpan,
+              locale: context.locale.languageCode,
+              change:
+                  selectedIndex == null && average != null && previous != null
+                      ? CalorieChange(
+                        average: average,
+                        previous: previous,
+                        target: calories?.target,
+                      )
+                      : null,
+            ),
           ),
-          if (composition.totalKcal > 0) ...[
+          if (composition.totalKcal > 0 || showTrend && !isEmpty) ...[
             const SizedBox(height: KalloSpacing.sp3),
-            if (showTrend)
-              MacroTrendChart(
-                daySeries: daySeries,
-                todayIndex: todayIndex,
-                selectedIndex: selectedIndex,
-                onSelect: onSelect,
-              )
-            else
-              CompositionBar(segments: composition.segments),
+            Padding(
+              padding: _inset,
+              child:
+                  showTrend
+                      ? MacroTrendChart(
+                        daySeries: daySeries,
+                        todayIndex: todayIndex,
+                        selectedIndex: selectedIndex,
+                        onSelect: onSelect,
+                      )
+                      : CompositionBar(segments: composition.segments),
+            ),
           ],
-          // The complete-day rule, said once where the filtered figure lives.
-          // Ported from the web card (`components/nutrition/sections/
-          // day-summary.tsx`), which shows it on the COMPLETE scope only and
-          // hides it — rather than swapping the copy — everywhere else: on All
-          // nothing is being set aside, so the note would explain a rule the
-          // card is not applying, and with a column selected the figure is one
-          // bucket rather than an average over a scope at all.
-          if (scope == NutritionDayScope.complete &&
-              selectedIndex == null &&
-              !isEmpty) ...[
-            const SizedBox(height: KalloSpacing.sp4),
-            Divider(height: 1, thickness: 1, color: kHairline),
+          if (!isEmpty) ...[
             const SizedBox(height: KalloSpacing.sp3),
-            Text(
-              tr(
-                'nutrition.rhythm.completeDaysHint',
-                // One unbreakable term: "Tất cả" split across two lines.
-                namedArgs: {
-                  'allLabel': tr(
-                    'nutrition.rhythm.loggedDays',
-                  ).replaceAll(' ', String.fromCharCode(0x00A0)),
-                },
+            Padding(
+              padding: _inset,
+              child: Divider(height: 1, thickness: 1, color: kHairline),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp2),
+              child: CountedDaysRow(
+                counted: counted.days,
+                total: daysInRange,
+                scope: scope,
+                picked: pickedScope,
+                onScopeChange: onScopeChange,
               ),
-              style: dashMeta(),
             ),
           ],
         ],

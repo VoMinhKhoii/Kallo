@@ -49,7 +49,7 @@ class MealActionIconButton extends StatelessWidget {
 
     // No `Tooltip` here any more. iOS has no tooltips, and a dark label
     // appearing under the thumb after a hold is a distinctly Android
-    // affordance — one that also collides with `showKalloAnchoredMenu`, the
+    // affordance — one that also collides with `KalloHoldMenu`, the
     // app's real long-press gesture. It cost nothing to remove: it already
     // carried `excludeFromSemantics: true` because the Semantics below
     // names the button, so the label is unchanged for VoiceOver.

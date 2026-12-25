@@ -154,7 +154,8 @@ class _RepliesSliver extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: KalloSpacing.sp3,
           children: [
-            for (final reply in replies) ReplyRow(reply: reply, locale: locale),
+            for (final reply in replies)
+              ReplyRow(key: ValueKey(reply.id), reply: reply, locale: locale),
           ],
         ),
       ),

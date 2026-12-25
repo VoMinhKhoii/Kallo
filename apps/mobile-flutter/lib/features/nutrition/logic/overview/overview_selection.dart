@@ -1,9 +1,9 @@
 /// The overview as the page reads it once a chart column may be selected.
 library;
 
-import '../../../models/nutrition/nutrition.dart';
+import '../../../../models/nutrition/nutrition.dart';
 import 'bucket_detail.dart';
-import '../../../shared/regional/regional.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// Everything the nutrition screen derives from one overview plus the tapped
 /// chart column, resolved in one pass.
@@ -15,6 +15,7 @@ import '../../../shared/regional/regional.dart';
 class OverviewSelection {
   const OverviewSelection({
     required this.active,
+    required this.oneDay,
     required this.macros,
     required this.vitamins,
     required this.minerals,
@@ -48,6 +49,7 @@ class OverviewSelection {
             : overview.daySeries.series.first.buckets;
     return OverviewSelection(
       active: detail == null ? null : selectedIndex,
+      oneDay: detail != null && !detail.isWeekBucket,
       macros:
           detail == null
               ? overview.macros
@@ -55,10 +57,13 @@ class OverviewSelection {
       vitamins: cards.where((c) => c.group == NutrientGroup.vitamin).toList(),
       minerals: cards.where((c) => c.group != NutrientGroup.vitamin).toList(),
       buckets: buckets,
-      dateSpan: regional.range(
-        DateTime.parse(detail?.startDate ?? overview.period.startDate),
-        DateTime.parse(detail?.endDate ?? overview.period.endDate),
-      ),
+      dateSpan:
+          detail != null && !detail.isWeekBucket
+              ? regional.fullDay(DateTime.parse(detail.startDate))
+              : regional.range(
+                DateTime.parse(detail?.startDate ?? overview.period.startDate),
+                DateTime.parse(detail?.endDate ?? overview.period.endDate),
+              ),
       todayIndex: findTodayIndex(buckets, today ?? localIsoDate()),
     );
   }
@@ -66,6 +71,8 @@ class OverviewSelection {
   /// The selected column, or null when nothing is selected AND when the tap
   /// resolved to a bucket with nothing in it.
   final int? active;
+
+  final bool oneDay;
 
   /// The macro figures, scoped to the selected bucket when there is one.
   final List<MacroPattern> macros;

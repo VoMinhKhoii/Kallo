@@ -128,7 +128,6 @@
     "title": "Nutrition",
     "subtitle": "Review long-term macro and micronutrient patterns.",
     "loading": "Loading nutrition overview…",
-    "cardTitle": "Average",
     "range": {
       "label": "Nutrition range",
       "7d": "7 days",
@@ -550,18 +549,11 @@
     "rhythm": {
       "eyebrow": "The shape of your days",
       "calories": "kcal",
-      "loggedDays": "All",
-      "completeDays": "Complete days",
-      "completeDaysHint": "Only days logging at least 85% of your calorie target are counted here. The rest are counted in “{allLabel}”.",
       "avgPerLoggedDay": "avg per logged day",
       "avgPerCompleteDay": "avg per complete day",
-      "avgValue": "{value} avg",
       "days": "days",
-      "noCompleteDays": "No fully-logged days yet — keep logging, or tap All.",
       "compositionLabel": "{macro} {pct}%",
       "macroCompositionAria": "Macro composition",
-      "diffUp": "up from the period before",
-      "diffDown": "down from the period before",
       "consistency": {
         "steady": "steady",
         "rhythmic": "rhythmic",
@@ -605,6 +597,29 @@
       "title": "A blank page, for now",
       "description": "Log a few meals and your weekly pattern will start to take shape here, gently.",
       "logMeal": "Log a meal"
+    },
+    "chart": {
+      "average": "Average calories",
+      "day": "Calories"
+    },
+    "change": {
+      "up": "{amount} more than the period before",
+      "down": "{amount} less than the period before",
+      "flat": "{amount} difference from the period before",
+      "good": "closer to your target",
+      "bad": "further from your target"
+    },
+    "days": {
+      "menu": "Which days count",
+      "complete": "Complete days",
+      "all": "All logged days",
+      "counted": {
+        "one": "{counted} of {total} day counted",
+        "other": "{counted} of {total} days counted"
+      },
+      "completeNote": "Days with at least 85% of your calorie target",
+      "allNote": "Includes days you logged in part",
+      "noneNote": "No day reached 85% of your calorie target. Choose “{allLabel}” to see them."
     }
   },
   "onboarding": {
