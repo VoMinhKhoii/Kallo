@@ -1696,7 +1696,8 @@ describe('POST /api/analyze-meal', () => {
     expect(mockLogUnmatchedIngredients).toHaveBeenCalledWith(
       [{ ingredientName: 'Mì gói', mealContext: 'no_macro_data carve-out' }],
       null,
-      expect.anything()
+      expect.anything(),
+      'user-1'
     );
   });
 
@@ -1767,7 +1768,8 @@ describe('POST /api/analyze-meal', () => {
     expect(mockLogUnmatchedIngredients).toHaveBeenCalledWith(
       unmatched,
       null,
-      expect.anything()
+      expect.anything(),
+      'user-1'
     );
   });
 
