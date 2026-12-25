@@ -485,7 +485,7 @@ Someone who walks away gets four reminders over a week, then silence. Opening th
 
 ### Tick (`lib/domain/reminders/tick.ts`)
 
-`POST /api/v1/reminders/tick` (`app/api/v1/reminders/tick/route.ts`), `Authorization: Bearer $REMINDER_TICK_SECRET`, no body, every 15 minutes from the `kallo-proxy` Worker's cron trigger (`apps/kallo-proxy/README.md` → "Reminder cron"; Cloudflare crons fire on time, GitHub Actions' schedule does not). 503 until both reminder secrets exist (`docs/GOOGLE_CLOUD_RUN.md` → "Meal reminders"). The tick finishes its work before responding because scale-down can interrupt background work.
+`POST /api/v1/reminders/tick` (`app/api/v1/reminders/tick/route.ts`), `Authorization: Bearer $REMINDER_TICK_SECRET`, no body, every 15 minutes from the `kallo-proxy` Worker's cron trigger (`apps/kallo-proxy/README.md` → "Reminder cron"; Cloudflare crons fire on time, GitHub Actions' schedule does not). 503 until both reminder secrets exist (`docs/GOOGLE_CLOUD_RUN.md` → "Meal reminders"). The tick finishes its work before responding, because Cloud Run throttles CPU after a response and scale-down can interrupt what is left.
 
 1. `loadCandidates` — `push_tokens` (the platforms the sender can reach, so nobody's reminder is claimed when it could not be sent) ⋈ `user_profiles` by primary key, grouped per user: switch on, target > 0, time zone set, newest `last_seen_at` / `last_pushed_at`. Driven from the small token table, never a scan of every account.
 2. In JS, per user: the wall clock in their IANA zone (`lib/core/date/zoned.ts`, DST-safe), the checkpoint whose 90-minute window it is inside, today's local date, the date the reminder is about and that day's UTC bounds.

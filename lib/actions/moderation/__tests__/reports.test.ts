@@ -1,17 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// `after()` needs a request scope; the double collects the task so a case can
-// run it — and prove the request already resolved before the email went out.
-const { afterTasks, mockResolveTarget, mockSendEmail } = vi.hoisted(() => ({
-  afterTasks: [] as Array<() => unknown>,
+const { mockResolveTarget, mockSendEmail } = vi.hoisted(() => ({
   mockResolveTarget: vi.fn(),
   mockSendEmail: vi.fn(),
-}));
-vi.mock('next/server', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  after: (task: () => unknown) => {
-    afterTasks.push(task);
-  },
 }));
 vi.mock('@/lib/infra/db/client', () => ({ db: {} }));
 vi.mock('@/lib/domain/social/moderation/report-targets', () => ({
@@ -60,16 +51,11 @@ function fakeDb(inserted: unknown[], existing: unknown[] = []) {
   return { db, captured };
 }
 
-async function runAfterTasks() {
-  for (const task of afterTasks.splice(0)) await task();
-}
-
 describe('createContentReport', () => {
   const originalAdmins = process.env.ADMIN_EMAILS;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    afterTasks.length = 0;
     process.env.ADMIN_EMAILS = 'mod@kallo.fit, Ops@Kallo.fit';
     mockResolveTarget.mockResolvedValue({ ownerId: OWNER, excerpt: 'mean' });
     mockSendEmail.mockResolvedValue({ id: 'email-1', skipped: false });
@@ -106,9 +92,6 @@ describe('createContentReport', () => {
       reason: 'harassment',
       note: 'keeps insulting me',
     });
-    // Nothing is sent inside the request; the alert is scheduled after it.
-    expect(mockSendEmail).not.toHaveBeenCalled();
-    await runAfterTasks();
     expect(mockSendEmail.mock.calls.map(([arg]) => arg.to).sort()).toEqual([
       'mod@kallo.fit',
       'ops@kallo.fit',
@@ -129,7 +112,6 @@ describe('createContentReport', () => {
     await expect(
       createContentReport(REPORTER, validInput, db as never)
     ).resolves.toEqual({ id: REPORT_ID });
-    await expect(runAfterTasks()).resolves.toBeUndefined();
 
     expect(mockSendEmail).toHaveBeenCalledTimes(2);
     expect(consoleError).toHaveBeenCalled();
@@ -144,7 +126,6 @@ describe('createContentReport', () => {
       .mockImplementation(() => undefined);
 
     await createContentReport(REPORTER, validInput, db as never);
-    await runAfterTasks();
 
     expect(mockSendEmail).not.toHaveBeenCalled();
     expect(consoleWarn).toHaveBeenCalled();
@@ -157,7 +138,7 @@ describe('createContentReport', () => {
     await expect(
       createContentReport(REPORTER, validInput, db as never)
     ).resolves.toEqual({ id: REPORT_ID });
-    expect(afterTasks).toHaveLength(0);
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
   it('404s a target that is missing or not visible to the reporter', async () => {

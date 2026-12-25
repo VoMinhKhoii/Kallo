@@ -3,7 +3,6 @@
 // session and every read of the target is gated in report-targets.ts.
 
 import { and, eq } from 'drizzle-orm';
-import { after } from 'next/server';
 import {
   type CreateReportBody,
   createReportBodySchema,
@@ -23,8 +22,8 @@ import { alertAdminsOfReport } from './report-alert';
  * 400. One report per reporter per target: a repeat (a retry, or a second
  * tap) returns the existing report's id and does not email the admins again.
  *
- * On a new report, every ADMIN_EMAILS address is emailed after the response is
- * sent (`after`); an email failure is logged and never fails the request.
+ * On a new report, every ADMIN_EMAILS address is emailed before the response,
+ * where it cannot be cut off; a failure is logged and never fails the request.
  */
 export async function createContentReport(
   reporterId: string,
@@ -81,19 +80,17 @@ export async function createContentReport(
     return { id: existing.id };
   }
 
-  after(() =>
-    alertAdminsOfReport({
-      reportId: inserted.id,
-      targetKind: parsed.targetKind,
-      targetId: parsed.targetId,
-      targetUserId: target.ownerId,
-      reporterId,
-      reason: parsed.reason,
-      note: parsed.note ?? null,
-      excerpt: target.excerpt,
-      createdAt: inserted.createdAt,
-    })
-  );
+  await alertAdminsOfReport({
+    reportId: inserted.id,
+    targetKind: parsed.targetKind,
+    targetId: parsed.targetId,
+    targetUserId: target.ownerId,
+    reporterId,
+    reason: parsed.reason,
+    note: parsed.note ?? null,
+    excerpt: target.excerpt,
+    createdAt: inserted.createdAt,
+  });
 
   return { id: inserted.id };
 }
