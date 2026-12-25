@@ -282,6 +282,14 @@ const profile = await db.query.userProfiles.findFirst({
 
 The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env.
 
+**Run a query with no parameters inside `db.transaction`.** Outside one,
+postgres.js 3.4 may send the next request's query down the same connection before
+the first has answered, and Supavisor can lose that second reply in transaction mode
+([supavisor#1239](https://github.com/supabase/supavisor/issues/1239)). The
+request then hangs until Cloud Run ends it at 60 s, and the connection stays
+stuck. A transaction reserves its connection, so nothing else is sent on it.
+`/api/healthz`, which every app launch calls, does this for that reason.
+
 ## CLI Commands
 
 ### Local (Drizzle)

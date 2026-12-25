@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Errors } from '@/lib/core/errors/catalog';
 
 const execute = vi.fn();
+const executeOnPool = vi.fn();
+const transaction = vi.fn(
+  (run: (tx: { execute: typeof execute }) => Promise<unknown>) =>
+    run({ execute })
+);
 const consoleError = vi
   .spyOn(console, 'error')
   .mockImplementation(() => undefined);
@@ -12,7 +17,8 @@ const consoleInfo = vi
 
 vi.mock('@/lib/infra/db/client', () => ({
   db: {
-    execute,
+    execute: executeOnPool,
+    transaction,
   },
 }));
 
@@ -50,6 +56,8 @@ function makeRequest(
 describe('GET /api/healthz', () => {
   beforeEach(() => {
     execute.mockReset();
+    executeOnPool.mockReset();
+    transaction.mockClear();
     consoleError.mockClear();
     consoleInfo.mockClear();
     assertRateLimit.mockReset();
@@ -73,6 +81,18 @@ describe('GET /api/healthz', () => {
       expect.stringContaining('[healthz]'),
       expect.objectContaining({ hasNewUserTrigger: true })
     );
+  });
+
+  it('keeps both statements on a reserved connection', async () => {
+    execute.mockResolvedValue([HEALTHY]);
+
+    await GET(makeRequest());
+
+    expect(transaction).toHaveBeenCalledExactlyOnceWith(expect.any(Function), {
+      accessMode: 'read only',
+    });
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(executeOnPool).not.toHaveBeenCalled();
   });
 
   it('returns 503 and logs which invariant failed', async () => {

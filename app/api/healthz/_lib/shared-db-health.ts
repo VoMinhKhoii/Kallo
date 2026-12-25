@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 
-import { db } from '@/lib/infra/db/client';
+import { type AppTransaction, db } from '@/lib/infra/db/client';
 
 /**
  * The schema invariants a deploy is allowed to go live on, probed once per
@@ -64,8 +64,8 @@ let cached: { at: number; result: SharedDatabaseHealthResult } | null = null;
  * to `public.vietnamese_food_composition` are safe here precisely because we
  * never reach this statement when the table is absent.
  */
-async function seededFood(): Promise<boolean> {
-  const rows = await db.execute<SeededFoodRow>(sql`
+async function seededFood(tx: AppTransaction): Promise<boolean> {
+  const rows = await tx.execute<SeededFoodRow>(sql`
     SELECT EXISTS (
       SELECT 1
       FROM public.vietnamese_food_composition
@@ -75,8 +75,8 @@ async function seededFood(): Promise<boolean> {
   return rows[0]?.has_seeded_food ?? false;
 }
 
-async function query(): Promise<SharedDatabaseHealthResult> {
-  const rows = await db.execute<StructuralHealthRow>(sql`
+async function query(tx: AppTransaction): Promise<SharedDatabaseHealthResult> {
+  const rows = await tx.execute<StructuralHealthRow>(sql`
     WITH checks AS (
       SELECT
         (to_regclass('public.user_profiles') IS NOT NULL) AS has_user_profiles,
@@ -131,7 +131,7 @@ async function query(): Promise<SharedDatabaseHealthResult> {
   // otherwise the `FROM public.vietnamese_food_composition` inside it would fail
   // to parse. An absent table is `hasSeededFood: false`, reported not thrown.
   const hasSeededFood =
-    row.has_food_table && row.has_food_source_id ? await seededFood() : false;
+    row.has_food_table && row.has_food_source_id ? await seededFood(tx) : false;
 
   const checks: SharedDatabaseHealth = {
     hasUserProfiles: row.has_user_profiles,
@@ -174,7 +174,8 @@ export function probeSharedDatabaseHealth(): Promise<SharedDatabaseHealthResult>
     return Promise.resolve(cached.result);
   }
 
-  inFlight ??= query()
+  inFlight ??= db
+    .transaction(query, { accessMode: 'read only' })
     .then((result) => {
       if (result.ok) cached = { at: Date.now(), result };
       return result;
