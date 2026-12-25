@@ -84,7 +84,11 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   dialog can also close. Required setup keeps the retry available in place.
   If saving local answers fails on `/welcome`, the setup animation gives way
   to a single retry. The answers stay on the device until all steps save.
-- **dashboard** — calorie-remaining ring, macro bars, adherence heatmap, weight chart, recent meals.
+- **dashboard** — calorie-remaining ring, macro bars, recent meals, and Progress
+  (weight and days on target, by month or 90 days).
+  The bundle carries 30 days of weigh-ins and 90 days of calories. The older
+  weigh-ins come from `/api/v1/weight/summary?range=90d`, saved on the device
+  beside the bundle. Until they arrive, only the pages that need them wait.
   The initial Dashboard read has a 15-second deadline. With no usable data
   the page keeps its header and navigation and offers one retry. On launch,
   a saved Dashboard can supply all sections for the same account, local date

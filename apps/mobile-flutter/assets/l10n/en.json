@@ -151,7 +151,7 @@
       "refresh": "Don't have these?"
     },
     "sources": {
-      "caption": "Targets from WHO/FAO · Vietnam RDA · NASEM\u00a0DRI",
+      "caption": "Targets from WHO/FAO · Vietnam RDA · NASEM DRI",
       "title": "Where targets come from",
       "intro": "Daily targets are drawn from internationally recognized reference intakes, matched to your profile (age, sex, and region).",
       "whoFao": "WHO/FAO — Vitamin and Mineral Requirements in Human Nutrition, 2nd ed. (2004)",
@@ -978,7 +978,6 @@
     "recentMeals": "Recent meals",
     "viewAll": "View all",
     "progress": "Progress",
-    "consistency": "Consistency",
     "weeklyAverage": "Weekly average",
     "target": "Target",
     "weekOf": "Week of",
@@ -990,19 +989,13 @@
     "todayLoadError": "Today's meals did not load, please try again.",
     "sectionErrorTitle": "This didn’t load.",
     "progressLoadError": "The weight trend did not load, please try again.",
-    "heatmapLoadError": "The consistency section did not load, please try again.",
     "loadingWeightTrend": "Loading weight trend…",
-    "now": "Now",
     "goal": "Goal",
-    "start": "Start",
     "projected": "Projected",
     "insufficientWeightData": "First entry in — log again tomorrow to draw your trend.",
     "noWeightData": "Log your first weight to start tracking your trend.",
     "offTrack": "Off track",
     "mealsLogged": "{count} logged",
-    "ranges": {
-      "thirtyDays": "30 days"
-    },
     "units": {
       "kg": "kg"
     },
@@ -1028,28 +1021,54 @@
       "netChange": "Net change",
       "steady": "Steady"
     },
-    "adherenceHeatmap": {
-      "onTrack": "{percent}% on track · {window}",
-      "notLogged": "Not logged",
-      "partial": "Awaiting confirmation",
-      "future": "Future day",
-      "outside": "Outside selected range",
-      "onTarget": "On target",
-      "noData": "No data",
-      "cheatDay": "Cheat day",
-      "overTarget": "Over target",
-      "nearlyFull": "Nearly full",
-      "light": "Light day",
-      "veryLight": "Very light day",
-      "window": {
-        "d30": "30 days",
-        "d90": "90 days",
-        "year": "1 year"
+    "progressView": {
+      "views": {
+        "month": "Month",
+        "ninetyDays": "90 days"
       },
+      "earlier": {
+        "month": "Previous month",
+        "ninetyDays": "Previous 90 days"
+      },
+      "later": {
+        "month": "Next month",
+        "ninetyDays": "Next 90 days"
+      },
+      "marks": {
+        "onTarget": "On target",
+        "under": "Under",
+        "over": "Over"
+      },
+      "counts": {
+        "onTarget": {
+          "one": "day on target",
+          "other": "days on target"
+        },
+        "under": {
+          "one": "day under target",
+          "other": "days under target"
+        },
+        "over": {
+          "one": "day over target",
+          "other": "days over target"
+        }
+      },
+      "toConfirm": {
+        "one": "{} day to confirm",
+        "other": "{} days to confirm"
+      },
+      "needsConfirming": "needs confirming",
+      "weight": {
+        "up": "Up {amount}",
+        "down": "Down {amount}",
+        "flat": "Steady, {amount}"
+      }
+    },
+    "adherenceHeatmap": {
+      "notLogged": "Not logged",
       "dayDialog": {
         "addMissed": "Add a missed meal",
         "total": "Total",
-        "todayNote": "You can confirm today once it's over.",
         "loadError": "Couldn’t load this day’s meals."
       }
     },

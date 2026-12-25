@@ -151,7 +151,7 @@
       "refresh": "Không có sẵn?"
     },
     "sources": {
-      "caption": "Mục tiêu theo WHO/FAO · RDA Việt Nam · NASEM\u00a0DRI",
+      "caption": "Mục tiêu theo WHO/FAO · RDA Việt Nam · NASEM DRI",
       "title": "Nguồn của mục tiêu",
       "intro": "Mục tiêu hằng ngày dựa trên các mức tham chiếu được công nhận quốc tế, điều chỉnh theo hồ sơ của bạn (tuổi, giới tính và khu vực).",
       "whoFao": "WHO/FAO — Nhu cầu Vitamin và Khoáng chất trong Dinh dưỡng, tái bản lần 2 (2004)",
@@ -978,7 +978,6 @@
     "recentMeals": "Bữa ăn gần đây",
     "viewAll": "Xem tất cả",
     "progress": "Tiến trình",
-    "consistency": "Độ đều đặn",
     "weeklyAverage": "Trung bình tuần",
     "target": "Mục tiêu",
     "weekOf": "Tuần",
@@ -990,19 +989,13 @@
     "todayLoadError": "Bữa ăn hôm nay chưa tải được, vui lòng thử lại.",
     "sectionErrorTitle": "Phần này chưa tải được.",
     "progressLoadError": "Xu hướng cân nặng chưa tải được, vui lòng thử lại.",
-    "heatmapLoadError": "Phần độ đều đặn chưa tải được, vui lòng thử lại.",
     "loadingWeightTrend": "Đang tải xu hướng cân nặng…",
-    "now": "Hiện tại",
     "goal": "Mục tiêu",
-    "start": "Bắt đầu",
     "projected": "Dự kiến",
     "insufficientWeightData": "Đã ghi ngày đầu tiên — ghi lại vào ngày mai để vẽ xu hướng.",
     "noWeightData": "Ghi cân nặng đầu tiên để bắt đầu theo dõi xu hướng.",
     "offTrack": "Lệch kế hoạch",
     "mealsLogged": "Đã ghi {count}",
-    "ranges": {
-      "thirtyDays": "30 ngày"
-    },
     "units": {
       "kg": "kg"
     },
@@ -1028,28 +1021,54 @@
       "netChange": "Thay đổi",
       "steady": "Ổn định"
     },
-    "adherenceHeatmap": {
-      "onTrack": "{percent}% đúng mục tiêu · {window}",
-      "notLogged": "Chưa ghi nhận",
-      "partial": "Chờ xác nhận",
-      "future": "Ngày trong tương lai",
-      "outside": "Ngoài khoảng đang xem",
-      "onTarget": "Đúng mục tiêu",
-      "noData": "Không có dữ liệu",
-      "cheatDay": "Ngày xả",
-      "overTarget": "Vượt mục tiêu",
-      "nearlyFull": "Gần đủ",
-      "light": "Ăn nhẹ",
-      "veryLight": "Ăn rất ít",
-      "window": {
-        "d30": "30 ngày",
-        "d90": "90 ngày",
-        "year": "1 năm"
+    "progressView": {
+      "views": {
+        "month": "Tháng",
+        "ninetyDays": "90 ngày"
       },
+      "earlier": {
+        "month": "Tháng trước",
+        "ninetyDays": "90 ngày trước"
+      },
+      "later": {
+        "month": "Tháng sau",
+        "ninetyDays": "90 ngày sau"
+      },
+      "marks": {
+        "onTarget": "Đạt mục tiêu",
+        "under": "Thiếu",
+        "over": "Vượt"
+      },
+      "counts": {
+        "onTarget": {
+          "one": "ngày đạt mục tiêu",
+          "other": "ngày đạt mục tiêu"
+        },
+        "under": {
+          "one": "ngày thiếu",
+          "other": "ngày thiếu"
+        },
+        "over": {
+          "one": "ngày vượt",
+          "other": "ngày vượt"
+        }
+      },
+      "toConfirm": {
+        "one": "{} ngày chờ xác nhận",
+        "other": "{} ngày chờ xác nhận"
+      },
+      "needsConfirming": "cần xác nhận",
+      "weight": {
+        "up": "Tăng {amount}",
+        "down": "Giảm {amount}",
+        "flat": "Giữ nguyên, {amount}"
+      }
+    },
+    "adherenceHeatmap": {
+      "notLogged": "Chưa ghi nhận",
       "dayDialog": {
         "addMissed": "Thêm bữa còn thiếu",
         "total": "Tổng",
-        "todayNote": "Bạn có thể xác nhận hôm nay khi ngày kết thúc.",
         "loadError": "Chưa tải được bữa ăn của ngày này."
       }
     },

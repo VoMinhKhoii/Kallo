@@ -1,0 +1,247 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/features/dashboard/logic/progress/day_span.dart';
+import 'package:kallo_mobile/features/dashboard/logic/progress/progress_day.dart';
+import 'package:kallo_mobile/features/dashboard/logic/progress/progress_history.dart';
+import 'package:kallo_mobile/features/dashboard/logic/progress/square_grid.dart';
+import 'package:kallo_mobile/features/dashboard/logic/progress/weight_trend.dart';
+import 'package:kallo_mobile/models/profile/heatmap.dart';
+import 'package:kallo_mobile/models/profile/weight.dart';
+
+import 'progress_fixtures.dart';
+
+DateTime _day(int month, int day, [int year = 2026]) =>
+    DateTime.utc(year, month, day);
+
+HeatmapCell _cell(
+  HeatmapCellStatus status, {
+  double? ratio,
+  bool cheat = false,
+  String date = '2026-12-10',
+}) => HeatmapCell(
+  date: date,
+  ratio: ratio,
+  consumedRatio: ratio,
+  calories: 900,
+  status: status,
+  hasCheatMeal: cheat,
+);
+
+ProgressHistory _history({
+  WeightSummaryData? older,
+  List<({String date, double kg})> weights = const [],
+}) => ProgressHistory(
+  todayDate: progressToday,
+  heatmap: heatmapOf(tidyWeeks),
+  recentWeights: weightsOf(weights, recent: true),
+  olderWeights: older,
+);
+
+void main() {
+  group('months', () {
+    List<int> months(DateTime today, DateTime? first) => [
+      for (final span in progressSpans(
+        ProgressView.month,
+        today: today,
+        firstRecord: first,
+      ))
+        span.first.month,
+    ];
+
+    test('reach only months the 90 days cover whole', () {
+      expect(months(_day(12, 23), _day(9, 25)), [12, 11, 10]);
+      expect(months(_day(12, 29), _day(1, 1)), [12, 11, 10]);
+      expect(months(_day(12, 30), _day(1, 1)), [12, 11]);
+      expect(months(_day(3, 31), _day(1, 1)), [3, 2, 1]);
+    });
+
+    test('stop at the first record, through an empty month between', () {
+      expect(months(_day(12, 23), null), [12]);
+      expect(months(_day(12, 23), _day(12, 5)), [12]);
+      expect(months(_day(12, 23), _day(10, 31)), [12, 11, 10]);
+    });
+
+    test('cross a year', () {
+      expect(months(_day(1, 15, 2027), _day(1, 1)), [1, 12, 11]);
+    });
+  });
+
+  test('a day reads as the person sees it', () {
+    DayMark? of(
+      HeatmapCellStatus status, {
+      double? ratio,
+      bool cheat = false,
+    }) => markOf(_cell(status, ratio: ratio, cheat: cheat));
+    const logged = HeatmapCellStatus.logged;
+    expect(of(logged, ratio: 0.849), DayMark.under);
+    expect(of(logged, ratio: 0.85), DayMark.onTarget);
+    expect(of(logged, ratio: 1.15), DayMark.onTarget);
+    expect(of(logged, ratio: 1.151), DayMark.over);
+    expect(of(logged, ratio: 1, cheat: true), DayMark.over);
+    expect(of(HeatmapCellStatus.partial), DayMark.under);
+    expect(of(HeatmapCellStatus.unlogged), isNull);
+    expect(of(logged), isNull);
+  });
+
+  test('today is neither counted nor waiting', () {
+    final today = ProgressDay(
+      _cell(HeatmapCellStatus.partial, date: progressToday),
+      today: utcDay(progressToday),
+    );
+    expect(today.mark, isNull);
+    expect(today.waiting, isFalse);
+    expect(today.readable, isTrue);
+  });
+
+  test('waiting days come newest first and count as Under', () {
+    final history = _history();
+    expect(
+      [for (final day in history.waiting) day.date],
+      [_day(12, 13), _day(11, 22)],
+    );
+    final december = DaySpan.monthOf(_day(12, 1));
+    expect(history.count(december, DayMark.under), 2);
+    expect(history.count(december, DayMark.onTarget), 19);
+  });
+
+  group('weight change', () {
+    WeightChange change(double kg, WeightGoalDirection goal) =>
+        WeightChange(kg, goal);
+
+    test('is good toward the goal and bad away from it', () {
+      expect(change(-1.1, WeightGoalDirection.down).tone, TrendTone.good);
+      expect(change(1.1, WeightGoalDirection.down).tone, TrendTone.bad);
+      expect(change(1.1, WeightGoalDirection.up).tone, TrendTone.good);
+      expect(change(-1.1, WeightGoalDirection.up).tone, TrendTone.bad);
+    });
+
+    test('is flat and grey under a quarter kilo', () {
+      final small = change(-0.2, WeightGoalDirection.down);
+      expect(small.direction, TrendDirection.flat);
+      expect(small.tone, TrendTone.neutral);
+      expect(
+        change(-0.3, WeightGoalDirection.down).direction,
+        TrendDirection.down,
+      );
+    });
+
+    test('is good within half a kilo when maintaining', () {
+      expect(change(0.5, WeightGoalDirection.flat).tone, TrendTone.good);
+      expect(change(-0.6, WeightGoalDirection.flat).tone, TrendTone.bad);
+    });
+
+    test('starts from the last weigh-in before the page', () {
+      final page = WeightPage(
+        weighIns: [
+          (date: _day(11, 20), kg: 71),
+          (date: _day(11, 28), kg: 70),
+          (date: _day(12, 3), kg: 69.5),
+          (date: _day(12, 9), kg: 69),
+        ],
+        span: DaySpan.monthOf(_day(12, 1)),
+        goal: WeightGoalDirection.down,
+      );
+      expect(page.before!.kg, 70);
+      expect(page.change!.kg, 1);
+    });
+
+    test('says nothing about one weigh-in or none', () {
+      final lone = [(date: _day(12, 3), kg: 69.5)];
+      WeightPage page(int month) => WeightPage(
+        weighIns: lone,
+        span: DaySpan.monthOf(_day(month, 1)),
+        goal: WeightGoalDirection.down,
+      );
+      expect(page(12).change, isNull);
+      expect(page(11).change, isNull);
+    });
+  });
+
+  test('today\'s weights win over an older copy of the same days', () {
+    final history = _history(
+      weights: const [(date: '2026-12-20', kg: 68)],
+      older: weightsOf(const [
+        (date: '2026-10-02', kg: 72),
+        (date: '2026-12-20', kg: 75),
+      ], recent: false),
+    );
+    expect([for (final w in history.weighIns) w.kg], [72, 68]);
+  });
+
+  test('a month needs older weights only when none came before it', () {
+    final december = DaySpan.monthOf(_day(12, 1));
+    expect(
+      _history(
+        weights: const [(date: '2026-12-20', kg: 68)],
+      ).hasWeightsFor(december),
+      isFalse,
+    );
+    expect(
+      _history(
+        weights: const [(date: '2026-11-28', kg: 68)],
+      ).hasWeightsFor(december),
+      isTrue,
+    );
+  });
+
+  test('30 days of weights cover a month up to its 30th day', () {
+    bool covered(String today) => ProgressHistory(
+      todayDate: today,
+      heatmap: null,
+      recentWeights: null,
+      olderWeights: null,
+    ).recentCovers(DaySpan.monthOf(utcDay(today)));
+    expect(covered('2026-12-01'), isTrue);
+    expect(covered('2026-12-30'), isTrue);
+    expect(covered('2026-12-31'), isFalse);
+  });
+
+  test('the kilo axis holds every value on whole steps', () {
+    for (final values in [
+      [68.1, 70.3],
+      [69.0],
+      [60.2, 90.4],
+      [68.0, 71.0],
+    ]) {
+      final axis = kgAxisFor(values, fallback: 70);
+      final high = axis.low + axis.rows * axis.step;
+      expect(axis.low, lessThanOrEqualTo(values.first));
+      expect(high, greaterThanOrEqualTo(values.last));
+      expect(axis.low % axis.step, 0);
+    }
+    expect(kgAxisFor(const [], fallback: 70).low, 69);
+  });
+
+  group('the 90 squares', () {
+    for (final weekStart in [0, 1, 6]) {
+      for (var shift = 0; shift < 7; shift++) {
+        test('fill to the right edge, week from $weekStart, +$shift', () {
+          final today = shiftDay(_day(12, 20), shift);
+          final grid = SquareGrid(
+            width: 346,
+            gutter: 27,
+            span: DaySpan(shiftDay(today, -89), today),
+            weekStart: weekStart,
+          );
+          expect(grid.side, 20);
+          expect(grid.rectOf(today).right, closeTo(346, 0.001));
+          expect(grid.rectOf(grid.span.first).left, greaterThanOrEqualTo(27));
+          for (final day in grid.span.days) {
+            expect(grid.dayAt(grid.rectOf(day).center), day);
+          }
+        });
+      }
+    }
+
+    test('answer nothing outside their days', () {
+      final grid = SquareGrid(
+        width: 346,
+        gutter: 27,
+        span: DaySpan(_day(9, 25), _day(12, 23)),
+        weekStart: 0,
+      );
+      expect(grid.dayAt(const Offset(30, 5)), isNull);
+      expect(grid.dayAt(const Offset(10, 60)), isNull);
+      expect(grid.dayAt(const Offset(340, 150)), isNull);
+    });
+  });
+}
