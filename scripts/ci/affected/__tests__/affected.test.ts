@@ -56,6 +56,16 @@ describe('groupsFor', () => {
     expect(groups(['lib/seo/site.ts', 'docs/X.md']).flutter).toBe(false);
   });
 
+  it('runs the Flutter jobs for the web files its tests read', () => {
+    for (const file of [
+      'docs/brand/kallo/assets/kallo-wordmark.svg',
+      'lib/domain/onboarding/tdee.ts',
+      'supabase/migrations/20261102000000_x.sql',
+    ]) {
+      expect([file, groups([file]).flutter]).toEqual([file, true]);
+    }
+  });
+
   it('leaves Flutter out when only the web dependencies change', () => {
     for (const file of ['package.json', 'bun.lock']) {
       expect(groups([file])).toEqual({ ...ALL, flutter: false });
@@ -125,13 +135,13 @@ describe('groupsFor', () => {
     }
   });
 
-  it('runs the migrations job for supabase/ and nothing else in a web PR', () => {
+  it('runs the migrations job for supabase/, and not for other web files', () => {
     expect(groups(['supabase/migrations/20261102000000_x.sql'])).toEqual({
       web: true,
       migrations: true,
       image: false,
       deps: false,
-      flutter: false,
+      flutter: true,
     });
     expect(groups(['supabase/config.toml']).migrations).toBe(true);
     expect(groups(['lib/seo/site.ts'])).toEqual({

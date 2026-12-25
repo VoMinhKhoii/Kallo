@@ -70,7 +70,7 @@ const isProse = (file) => PROSE.some((rule) => rule.test(file));
  * Whether one changed file needs each group. `repo` comes from repoFacts().
  *
  * @type {Record<string, (file: string, repo: { dbFiles: Set<string>,
- *   testDirs: string[], imageFiles: string[] }) => boolean>}
+ *   testDirs: string[], imageFiles: string[], flutterInputs: string[] }) => boolean>}
  */
 const RULES = {
   web: (file, repo) =>
@@ -84,8 +84,13 @@ const RULES = {
       (copied) => file === copied || file.startsWith(`${copied}/`)
     ),
   deps: (file) => DEPS.some((rule) => rule.test(file)),
-  flutter: (file) =>
-    FLUTTER.test(file) || file === '.github/workflows/flutter-ci.yml',
+  flutter: (file, repo) =>
+    FLUTTER.test(file) ||
+    file === '.github/workflows/flutter-ci.yml' ||
+    repo.flutterInputs.some(
+      (input) =>
+        file === input || (input.endsWith('/') && file.startsWith(input))
+    ),
 };
 export const GROUPS = Object.keys(RULES);
 const ALL = Object.fromEntries(GROUPS.map((group) => [group, true]));
@@ -95,7 +100,7 @@ const ALL = Object.fromEntries(GROUPS.map((group) => [group, true]));
  * is unknown, and `repo` (repoFacts()) when the checkout could not be listed.
  *
  * @param {string[] | null} files
- * @param {{ dbFiles: Set<string>, testDirs: string[], imageFiles: string[] } | null} repo
+ * @param {{ dbFiles: Set<string>, testDirs: string[], imageFiles: string[], flutterInputs: string[] } | null} repo
  * @returns {Record<string, boolean>}
  */
 export function groupsFor(files, repo) {
@@ -106,7 +111,7 @@ export function groupsFor(files, repo) {
   if (
     files.some((file) => RUNS_ALL_BUT_FLUTTER.some((rule) => rule.test(file)))
   ) {
-    return { ...ALL, flutter: files.some((file) => RULES.flutter(file)) };
+    return { ...ALL, flutter: files.some((file) => RULES.flutter(file, repo)) };
   }
   return Object.fromEntries(
     GROUPS.map((group) => [
@@ -166,7 +171,7 @@ export function importClosure(root, entries) {
  * `testDirs`: each prose or agent folder that holds a unit test (the folder
  * above `__tests__`), since the test may read any file in it.
  * `imageFiles`: the paths the Dockerfile copies into the image by hand, and
- * every repo file they import.
+ * every repo file they import. `flutterInputs`: what Flutter's tests read.
  */
 export function repoFacts(root) {
   const tests = git(root, ['ls-files', '-z', '*.test.ts', '*.test.tsx']);
@@ -186,7 +191,23 @@ export function repoFacts(root) {
     ]),
     testDirs: [...new Set(testDirs)],
     imageFiles: imageInputs(root),
+    flutterInputs: flutterInputs(root),
   };
+}
+
+function flutterInputs(root) {
+  const tests = git(root, [
+    'ls-files',
+    '-z',
+    'apps/mobile-flutter/test/*.dart',
+  ]);
+  return (tests ?? []).flatMap((test) =>
+    [
+      ...readFileSync(path.join(root, test), 'utf8').matchAll(
+        /['"]\.\.\/\.\.\/([^'"$]+)/g
+      ),
+    ].map(([, input]) => input)
+  );
 }
 
 /** What the Dockerfile copies by hand, and every repo file those files import. */
