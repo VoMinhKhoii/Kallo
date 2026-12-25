@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:kallo_mobile/features/logging/widgets/composer/bar/action_button.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/composer_card_surface.dart';
 import 'package:kallo_mobile/shared/widgets/menu/anchored_menu_geometry.dart';
 import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_card.dart';
@@ -79,6 +80,19 @@ void main() {
       });
     }
   }
+
+  testWidgets('tapping send with nothing typed leaves the keyboard up', (
+    tester,
+  ) async {
+    final dispose = await bootPose(tester, phone, '/logging');
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ComposerActionButton));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.focusNode!.hasFocus, isTrue);
+    await dispose();
+  });
 
   testWidgets('a small phone at large text still shows the whole line', (
     tester,

@@ -29,6 +29,8 @@ class ComposerRoundButton extends StatefulWidget {
 class _ComposerRoundButtonState extends State<ComposerRoundButton> {
   static const double _pressedScale = 0.92;
 
+  static void _swallow() {}
+
   bool _pressed = false;
 
   void _press(bool pressed) {
@@ -50,7 +52,7 @@ class _ComposerRoundButtonState extends State<ComposerRoundButton> {
         onPointerCancel: (_) => _press(false),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
+          onTap: widget.onTap ?? _swallow,
           child: SizedBox.square(
             dimension: KalloIcons.hit,
             child: Center(
