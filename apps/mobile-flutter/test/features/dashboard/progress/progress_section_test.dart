@@ -39,6 +39,11 @@ Future<void> confirmDay(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+const _phones = TargetPlatformVariant({
+  TargetPlatform.iOS,
+  TargetPlatform.android,
+});
+
 void main() {
   setUpAll(initializeProgressTests);
 
@@ -77,6 +82,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nov 2026'), findsOneWidget);
     expect(find.byType(WeightPlot), findsOneWidget);
+  }, variant: _phones);
+
+  testWidgets('a swipe the system takes for Back settles on the same month', (
+    tester,
+  ) async {
+    await pumpProgress(tester);
+    final before = tester.getRect(find.byType(WeightCard));
+    final drag = await tester.startGesture(Offset(14, before.center.dy));
+    await drag.moveBy(const Offset(30, 0));
+    await drag.moveBy(const Offset(50, 0));
+    await tester.pump();
+    expect(find.byType(WeightPlot), findsNWidgets(2));
+    await drag.cancel();
+    await tester.pumpAndSettle();
+    expect(find.text('Dec 2026'), findsOneWidget);
+    expect(tester.getRect(find.byType(WeightCard)), before);
+  }, variant: _phones);
+
+  testWidgets('system Back closes the confirm sheet and leaves Home', (
+    tester,
+  ) async {
+    await pumpProgress(tester);
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text("That's everything I ate"), findsNothing);
+    expect(find.text('Dec 2026'), findsOneWidget);
   });
 
   testWidgets('a vertical drag on the cards scrolls the page', (tester) async {
@@ -86,7 +119,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('Progress')).dy, lessThan(before - 80));
     expect(find.text('Dec 2026'), findsOneWidget);
-  });
+  }, variant: _phones);
 
   testWidgets('the chevrons stop where the 90 days of records stop', (
     tester,
@@ -108,7 +141,7 @@ void main() {
     await tester.tap(later);
     await tester.pumpAndSettle();
     expect(find.text('Nov 2026'), findsOneWidget);
-  });
+  }, variant: _phones);
 
   testWidgets('tapping a day reads it in both cards, and a second tap clears', (
     tester,
@@ -238,7 +271,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text("That's everything I ate"), findsNothing);
-  });
+  }, variant: _phones);
 
   testWidgets('only a waiting day says it needs confirming', (tester) async {
     final semantics = tester.ensureSemantics();
