@@ -326,7 +326,7 @@ When you add a feature that doesn't exist yet (Workouts, Sleep, Mood, Reminders,
 
 3. **Pick the right scale of reuse.**
    - **Token-level** (always reuse): `--kallo-*` colors, the type families, radii, shadows, the icon allowance, the eight Hard Rules.
-   - **Pattern-level** (reuse when applicable): trust-line separator (` · `), Lora-italic verdict, eyebrow-when-needed, bounded numbers, hairline borders over shadows.
+   - **Pattern-level** (reuse when applicable): trust-line separator (` · `), Lora-italic verdict, eyebrow-when-needed, whole-number estimates, hairline borders over shadows.
    - **Component-level** (avoid blind reuse): the meal-input box, the timeline rail, the persisted-meal-card. These are *meal-shaped*. If your feature isn't a meal, build the equivalent component fresh in the same tokens.
 
 4. **Borrow analogies, not implementations.** A "Today's session" dashboard widget should *recall* TodayDock (eyebrow + big tabular figure + one accent ring + a short subline) without being its sibling component. A weekly volume view should *recall* AdherenceHeatmap (5-step warm scale, ResizeObserver sizing, mono "85% on track" stat) without literally importing it.

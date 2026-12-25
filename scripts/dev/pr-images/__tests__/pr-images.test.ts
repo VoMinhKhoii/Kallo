@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { imageCommits, screenFiles, warningFor } from '../pr-images.mjs';
+import { evidencePath, imageMarkdown } from '../../evidence/publish.mjs';
+import { lastScreenChange, screenFiles, warningFor } from '../pr-images.mjs';
 
 const UPLOAD = '2f99117ee746d8220944e351ed08e5ed58928193';
 const image = (commit: string) =>
-  `![a.png](https://github.com/o/r/blob/${UPLOAD}/feat/x/${commit}/a.png?raw=true)`;
+  imageMarkdown('o/r', UPLOAD, evidencePath('feat/x', commit, 'a.png'));
 const screens = ['components/groups/circle-meal-bar.tsx'];
 
 describe('screenFiles', () => {
@@ -33,19 +34,21 @@ describe('screenFiles', () => {
   });
 });
 
-describe('imageCommits', () => {
-  it('reads the captured commit from Markdown and HTML images', () => {
-    const html = `<img src="https://github.com/o/r/blob/${UPLOAD}/t3/y/7427440/b.png?raw=true">`;
-    expect(imageCommits(`${image('358ec02')}\n${html}`)).toEqual([
-      '358ec02',
-      '7427440',
-    ]);
-  });
-
-  it('ignores a link to a file that is no image', () => {
-    expect(
-      imageCommits(`https://github.com/o/r/blob/${UPLOAD}/docs/1234567/x.md`)
-    ).toEqual([]);
+describe('lastScreenChange', () => {
+  it('finds the newest commit that touched a screen, even one later undone', () => {
+    const log = [
+      'commit ccc',
+      '',
+      'lib/seo/site.ts',
+      'commit bbb',
+      '',
+      'app/globals.css',
+      'commit aaa',
+      '',
+      'app/globals.css',
+      'components/groups/circle-meal-bar.tsx',
+    ].join('\n');
+    expect(lastScreenChange(log)).toBe('bbb');
   });
 });
 

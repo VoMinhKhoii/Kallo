@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { capturedCommits } from '../evidence/publish.mjs';
 
 const SCREEN = [
   /^(?:app|components)\/.*\.(?:tsx|css)$/,
@@ -8,8 +9,6 @@ const SCREEN = [
   /^apps\/mobile-flutter\/(?:ios\/TodayWidget|android\/.*\/todaywidget)\/.*\.(?:swift|kt)$/,
   /^apps\/mobile-flutter\/lib\/(?:shell|theme|shared\/widgets|features\/[^/]+\/(?:screens|widgets))\/.*\.dart$/,
 ];
-const PUBLISHED =
-  /\/blob\/[0-9a-f]{40}\/[^\s)"]+\/([0-9a-f]{7})\/[^\s)"/]+\.(?:png|jpe?g|gif|webp)/gi;
 const EXPLAINED = /^\W*No screenshots: \S/m;
 
 export function screenFiles(files) {
@@ -19,13 +18,16 @@ export function screenFiles(files) {
   );
 }
 
-export function imageCommits(body) {
-  return [...new Set([...body.matchAll(PUBLISHED)].map((match) => match[1]))];
+export function lastScreenChange(log) {
+  return log
+    .split('commit ')
+    .map((entry) => entry.split('\n'))
+    .find(([, ...files]) => screenFiles(files).length > 0)?.[0];
 }
 
 export function warningFor({ screens, body, showsLastChange }) {
   if (screens.length === 0 || EXPLAINED.test(body)) return null;
-  const commits = imageCommits(body);
+  const commits = capturedCommits(body);
   if (commits.length === 0) {
     return `${screens.length} screen file(s) changed and the PR body has no screenshot.`;
   }
@@ -63,12 +65,9 @@ function main() {
   const screens = screenFiles(
     run('git', 'diff', '--name-only', range).split('\n')
   );
-  const touched = screenFiles(
-    run('git', 'log', '--name-only', '--format=', range).split('\n')
+  const lastChange = lastScreenChange(
+    run('git', 'log', '--name-only', '--format=commit %H', range)
   );
-  const lastChange =
-    screens.length > 0 &&
-    run('git', 'log', '-1', '--format=%H', range, '--', ...touched);
   const showsLastChange = (commit) => {
     try {
       run('git', 'merge-base', '--is-ancestor', lastChange, commit);
