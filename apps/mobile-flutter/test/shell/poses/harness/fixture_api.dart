@@ -10,8 +10,10 @@ FakeApiClient fixtureApi(PoseFixtures f, {bool paid = false}) => FakeApiClient((
   final path = Uri.parse(request.path).path;
   return switch (path) {
     '/api/v1/dashboard' => f.dashboard,
-    '/api/v1/dashboard/heatmap' => f.heatmap,
-    '/api/v1/weight/summary' => f.weightHistory,
+    '/api/v1/dashboard/heatmap' =>
+      request.path.contains('range=371d') ? f.heatmapOver(53) : f.heatmap,
+    '/api/v1/weight/summary' =>
+      request.path.contains('range=371d') ? f.weightYear : f.weightHistory,
     '/api/v1/logging/day' => f.dayFor(
       Uri.parse(request.path).queryParameters['date'],
     ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/dashboard/data/weight_history_provider.dart';
+import 'package:kallo_mobile/features/dashboard/logic/progress/progress_history.dart';
 import 'package:kallo_mobile/features/dashboard/logic/progress/square_grid.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/days/day_squares.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/days/progress_legend.dart';
@@ -121,26 +122,24 @@ void main() {
     expect(find.text('Dec 2026'), findsOneWidget);
   }, variant: _phones);
 
-  testWidgets('the chevrons stop where the 90 days of records stop', (
-    tester,
-  ) async {
+  testWidgets('the chevrons stop where the records stop', (tester) async {
     await pumpProgress(tester);
     final earlier = find.bySemanticsLabel('Previous month');
     final later = find.bySemanticsLabel('Next month');
     await tester.tap(later);
     await tester.pumpAndSettle();
     expect(find.text('Dec 2026'), findsOneWidget);
-    for (final month in ['Nov 2026', 'Oct 2026', 'Oct 2026']) {
+    for (final month in ['Nov 2026', 'Oct 2026', 'Sep 2026', 'Sep 2026']) {
       await tester.tap(earlier);
       await tester.pumpAndSettle();
       expect(find.text(month), findsOneWidget);
     }
     await tester.fling(find.byType(WeightPlot), const Offset(300, 0), 1200);
     await tester.pumpAndSettle();
-    expect(find.text('Oct 2026'), findsOneWidget);
+    expect(find.text('Sep 2026'), findsOneWidget);
     await tester.tap(later);
     await tester.pumpAndSettle();
-    expect(find.text('Nov 2026'), findsOneWidget);
+    expect(find.text('Oct 2026'), findsOneWidget);
   }, variant: _phones);
 
   testWidgets('tapping a day reads it in both cards, and a second tap clears', (
@@ -332,7 +331,11 @@ void main() {
     tester,
   ) async {
     final reply = Completer<WeightSummaryData>();
-    await pumpProgress(tester, history: () => reply.future);
+    await pumpProgress(
+      tester,
+      history: () => reply.future,
+      archive: () => Completer<ProgressArchive>().future,
+    );
     expect(find.text('68.3'), findsOneWidget);
     await tester.tap(find.text('90 days'));
     for (var i = 0; i < 10; i++) {
@@ -388,6 +391,7 @@ void main() {
     var reads = 0;
     await pumpProgress(
       tester,
+      archive: () async => throw ApiError('FORBIDDEN', 403, false, 'no access'),
       history: () async {
         if (reads++ == 0) return weightsOf(noisyWeights, recent: false);
         throw ApiError('FORBIDDEN', 403, false, 'no access');
@@ -403,12 +407,25 @@ void main() {
     expect(find.textContaining('weight trend did not load'), findsOneWidget);
   });
 
+  testWidgets('the year of weights stands in for the 90 days that failed', (
+    tester,
+  ) async {
+    await pumpProgress(
+      tester,
+      history: () async => throw StateError('offline'),
+    );
+    await openNinetyDays(tester);
+    expect(find.text('68.3'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
+
   testWidgets('weights that did not load say so and retry alone', (
     tester,
   ) async {
     var reads = 0;
     await pumpProgress(
       tester,
+      archive: () async => throw StateError('offline'),
       history: () async {
         if (reads++ == 0) throw StateError('offline');
         return weightsOf(noisyWeights, recent: false);
@@ -441,6 +458,17 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Previous month'));
     await tester.pumpAndSettle();
     expect(find.text('Dec 2026'), findsOneWidget);
+  });
+
+  testWidgets('a last weight from months ago is not called a first one', (
+    tester,
+  ) async {
+    await pumpProgress(tester, weights: const [(date: '2026-10-15', kg: 72)]);
+    expect(find.text('72.0'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Log your first weight')),
+      findsNothing,
+    );
   });
 
   testWidgets('Reduce Motion turns the page without travel', (tester) async {

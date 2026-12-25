@@ -1,6 +1,8 @@
 enum ProgressView { month, ninetyDays }
 
 const int kProgressDays = 90;
+const int kArchiveDays = 371;
+const int kProgressMonths = 12;
 
 DateTime utcDay(String iso) {
   final parsed = DateTime.parse(iso);
@@ -43,20 +45,31 @@ class DaySpan {
   int get hashCode => Object.hash(first, last);
 }
 
+DaySpan spanBefore(ProgressView view, DaySpan span) => switch (view) {
+  ProgressView.month => DaySpan.monthOf(shiftDay(span.first, -1)),
+  ProgressView.ninetyDays => DaySpan(
+    shiftDay(span.first, -kProgressDays),
+    shiftDay(span.first, -1),
+  ),
+};
+
 List<DaySpan> progressSpans(
   ProgressView view, {
   required DateTime today,
   required DateTime? firstRecord,
+  required DateTime covered,
 }) {
-  final covered = shiftDay(today, 1 - kProgressDays);
-  if (view == ProgressView.ninetyDays) return [DaySpan(covered, today)];
-  final months = [DaySpan.monthOf(today)];
-  if (firstRecord == null) return months;
-  while (true) {
-    final earlier = DaySpan.monthOf(shiftDay(months.last.first, -1));
+  final spans = [
+    view == ProgressView.month
+        ? DaySpan.monthOf(today)
+        : DaySpan(shiftDay(today, 1 - kProgressDays), today),
+  ];
+  while (firstRecord != null && spans.length < kProgressMonths) {
+    final earlier = spanBefore(view, spans.last);
     if (earlier.first.isBefore(covered) || earlier.last.isBefore(firstRecord)) {
-      return months;
+      break;
     }
-    months.add(earlier);
+    spans.add(earlier);
   }
+  return spans;
 }

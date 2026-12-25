@@ -97,7 +97,7 @@ class DaySquares extends StatelessWidget {
           maxScaleFactor: math.max(1, grid.step / kDashMetaLine),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: SquareGrid.gap,
+            spacing: grid.rowStep - grid.side,
             children: [
               for (final initial in weekdayInitials(regional))
                 SizedBox(

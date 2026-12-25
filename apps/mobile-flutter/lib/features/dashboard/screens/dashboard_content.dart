@@ -35,7 +35,6 @@ class DashboardContent extends StatefulWidget {
   /// Pull-to-refresh: refetches the one aggregate the whole screen reads.
   final Future<void> Function() onRefresh;
 
-  /// Today-anchored args — Progress and the week strip's rings stay "as of today" regardless of the selected day.
   final DashboardArgs args;
   final String todayDate;
   final DockTargets targets;
@@ -197,9 +196,6 @@ class DashboardContentState extends State<DashboardContent>
                 // The shell extends behind its floating nav. Its measured
                 // height arrives here as bottom clearance, including insets.
                 padding: padding.copyWith(bottom: bottom),
-                // Built in full, not lazily: there are three children at
-                // most, and a lazy list leaves Progress unbuilt while it is
-                // off screen, with nothing for the reveal above to scroll to.
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

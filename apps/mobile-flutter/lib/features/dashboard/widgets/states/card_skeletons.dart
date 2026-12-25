@@ -1,11 +1,3 @@
-/// Dashboard-specific skeleton compositions — the Today card placeholder, built from the shared skeleton primitives.
-///
-/// These mirror the real dashboard cards so the loading→loaded swap is calm.
-/// The shared primitives ([SkeletonPulse], [SkeletonBar], [SkeletonCircle],
-/// [SkeletonCard]) live in `shared/widgets/feedback/skeleton.dart`; only
-/// the dashboard-shaped layouts live here.
-library;
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -98,9 +90,6 @@ class TodayCardSkeleton extends StatelessWidget {
   );
 }
 
-/// The full-page loading skeleton — a week-strip row, the Today card, and
-/// Progress, all under one shimmer sweep. Mirrors the loaded
-/// page's scroll and padding so the swap to real data doesn't jump.
 class DashboardSkeleton extends StatelessWidget {
   const DashboardSkeleton({super.key, required this.onRefresh});
 

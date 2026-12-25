@@ -15,7 +15,8 @@ import '../../dashboard/data/dashboard_providers.dart'
     show
         dashboardBundleProvider,
         dashboardDayProvider,
-        localTimezoneOffsetMinutes;
+        localTimezoneOffsetMinutes,
+        olderDaysProvider;
 import '../../logging/data/days/day_list_provider.dart';
 import '../../logging/data/logging_keys.dart' show todayDateString;
 import '../../logging/data/logging_providers.dart'
@@ -53,6 +54,7 @@ Future<String> acceptMealShareInvite(
   // which read off a separate bundle/day cache.
   DashboardCache.forgetAll();
   container.invalidate(dashboardBundleProvider);
+  container.invalidate(olderDaysProvider);
   container.invalidate(dashboardDayProvider);
   container.invalidate(circleFeedProvider);
   final meal = json['meal'] as Map<String, dynamic>?;

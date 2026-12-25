@@ -20,7 +20,6 @@ class ProgressMetrics {
   static const double plotTop = 8;
   static const double plotHeight = 112;
   static const double monthHeight = 210;
-  static const double minGutter = 27;
   static const double legendTuck = 8;
 
   double get metaLine => lineBoxHeight(dashMeta(), scaler);
