@@ -512,4 +512,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(summary().selectedIndex, isNull);
   });
+
+  testWidgets('a new range keeps naming the days of the numbers it shows', (
+    tester,
+  ) async {
+    final api = _Api()..overview = () async => _overview(3);
+    await _pump(tester, api, 'screen-seed');
+    Future<void> pickDays(String label) async {
+      await tester.tap(find.byType(CountedDaysRow));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await pickDays('All logged days');
+    api.overview = () async => throw StateError('offline');
+    await pickDays('Complete days');
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    DaySummary summary() => tester.widget(find.byType(DaySummary));
+    expect(summary().scope, NutritionDayScope.complete);
+
+    final held = Completer<Map<String, dynamic>>();
+    api.overview = () => held.future;
+    await tester.tap(find.text('7 days'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('30 days'));
+    await tester.pumpAndSettle();
+    expect(summary().scope, NutritionDayScope.all);
+    expect(summary().pickedScope, NutritionDayScope.complete);
+
+    held.complete(_overview(9));
+    await tester.pumpAndSettle();
+    expect(summary().scope, NutritionDayScope.complete);
+  });
 }

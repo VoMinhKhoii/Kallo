@@ -142,9 +142,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
 
     final async = ref.watch(provider);
     final overview = usableOverview(arg, async);
-    _shownScope = _picked.shownScope(
-      loaded: overview != null && isOverviewFor(arg, overview),
-    );
+    _shownScope =
+        (overview == null ? null : overviewScope(overview)) ?? _picked.scope;
     void retry() {
       if (ref.read(provider).isLoading) return;
       refetch();

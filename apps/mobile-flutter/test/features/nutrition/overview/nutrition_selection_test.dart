@@ -37,11 +37,4 @@ void main() {
       NutritionDayScope.complete,
     );
   });
-
-  test('the page keeps naming the days it still shows', () {
-    final all = opening.withScope(NutritionDayScope.all);
-    expect(all.shownScope(loaded: false), NutritionDayScope.complete);
-    expect(all.shownScope(loaded: true), NutritionDayScope.all);
-    expect(opening.shownScope(loaded: false), NutritionDayScope.complete);
-  });
 }

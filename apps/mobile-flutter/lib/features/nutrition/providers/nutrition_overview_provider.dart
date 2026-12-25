@@ -79,6 +79,11 @@ NutritionOverview? usableOverview(
   return isOverviewFor(arg, value) ? value : null;
 }
 
+final _scopeOf = Expando<NutritionDayScope>();
+
+NutritionDayScope? overviewScope(NutritionOverview overview) =>
+    _scopeOf[overview];
+
 bool isOverviewFor(NutritionOverviewArg arg, NutritionOverview overview) =>
     identical(overview, _lastOverviewByArg[_overviewCacheKey(arg)]);
 
@@ -137,6 +142,7 @@ class NutritionOverviewNotifier
   }
 
   void _remember(NutritionOverview overview) {
+    _scopeOf[overview] = arg.scope;
     _lastOverviewByArg[_overviewCacheKey(arg)] = overview;
     _lastOverviewByAccount[_accountKey(arg.userId)] = overview;
   }
