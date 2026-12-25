@@ -95,6 +95,7 @@ describe('groupsFor', () => {
       'scripts/ci/affected/affected.mjs',
       'package.json',
       'bun.lock',
+      'patches/postgres@3.4.9.patch',
     ]) {
       expect(groups(['docs/X.md', file])).toEqual(ALL);
     }

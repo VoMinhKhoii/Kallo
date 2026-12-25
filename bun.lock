@@ -86,6 +86,9 @@
   "trustedDependencies": [
     "sharp",
   ],
+  "patchedDependencies": {
+    "postgres@3.4.9": "patches/postgres@3.4.9.patch",
+  },
   "overrides": {
     "@protobufjs/utf8": "^1.1.1",
     "flatted": "^3.4.4",

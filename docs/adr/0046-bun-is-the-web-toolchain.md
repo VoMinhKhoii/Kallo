@@ -1,4 +1,4 @@
-# 0045. Bun formats, lints, type checks and tests the web code
+# 0046. Bun formats, lints, type checks and tests the web code
 
 Status: Accepted (2026-12-24)
 Code: `bunfig.toml`, `types/vitest.d.ts`, `.github/workflows/ci.yml`, `scripts/dev/push-gates/plan.mjs`
