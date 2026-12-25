@@ -5,13 +5,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '../app-shell';
 
 const {
+  refreshMock,
   readStepOneLocaleDraftMock,
   restoreOnboardingNudgeMock,
   wizardShellPropsSpy,
 } = vi.hoisted(() => ({
+  refreshMock: vi.fn(),
   readStepOneLocaleDraftMock: vi.fn(),
   restoreOnboardingNudgeMock: vi.fn(),
   wizardShellPropsSpy: vi.fn(),
+}));
+
+vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => ({ refresh: refreshMock }),
 }));
 
 vi.mock('@/lib/domain/onboarding/actions', () => ({
@@ -31,7 +37,11 @@ vi.mock('@/components/onboarding/wizard-shell', () => ({
     onComplete?: () => void;
   }) => {
     wizardShellPropsSpy(props);
-    return <div>Wizard Shell</div>;
+    return (
+      <button type="button" onClick={props.onClose}>
+        Wizard Shell
+      </button>
+    );
   },
 }));
 
@@ -141,6 +151,20 @@ describe('AppShell', () => {
         initialStep: 3,
       })
     );
+  });
+
+  it('rereads the profile when onboarding closes early', async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell onboardingStep={0} initialProfile={null} isFirstSession>
+        <div>Content</div>
+      </AppShell>
+    );
+
+    await user.click(screen.getByText('Wizard Shell'));
+
+    expect(screen.queryByText('Wizard Shell')).not.toBeInTheDocument();
+    expect(refreshMock).toHaveBeenCalledOnce();
   });
 
   it('pins the authenticated shell to the viewport', () => {

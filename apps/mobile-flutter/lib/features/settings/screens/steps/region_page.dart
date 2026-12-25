@@ -7,6 +7,7 @@ import '../../../onboarding/screens/step_language.dart';
 import '../../../onboarding/screens/step_origin.dart';
 import '../../logic/step_session.dart';
 import '../../widgets/chrome/settings_step_page.dart';
+import '../../widgets/profile/week_start_picker.dart';
 
 /// "Khu vực & ngôn ngữ" — onboarding screens 1 and 2 on one page: the app
 /// language, then where the user cooks.
@@ -40,6 +41,17 @@ class _RegionPageState extends State<RegionPage> {
             localeFromDevice: page.session.device.localeFromDevice,
             showSettingsNote: false,
             onChanged: page.session.changed,
+          ),
+          const SizedBox(height: KalloSpacing.sp6),
+          GroupLabel(tr('settings.weekStart.label')),
+          const SizedBox(height: KalloSpacing.sp3),
+          WeekStartPicker(
+            country: answers.countryOfResidence,
+            chosen: answers.weekStartsOn,
+            onChanged: (day) {
+              answers.weekStartsOn = day;
+              page.session.changed();
+            },
           ),
           const SizedBox(height: KalloSpacing.sp6),
           GroupLabel(tr('onboarding.origin.stepTitle')),

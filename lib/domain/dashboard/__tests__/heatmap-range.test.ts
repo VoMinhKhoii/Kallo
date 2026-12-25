@@ -15,6 +15,7 @@ function choose(availableWidth: number, availableHeight?: number) {
     availableWidth,
     availableHeight,
     todayDate: TODAY,
+    weekStart: 1,
   });
 }
 
@@ -65,6 +66,7 @@ describe('chooseRenderedHeatmapRange', () => {
         preferredRange: '30d',
         availableWidth: 900,
         todayDate: TODAY,
+        weekStart: 1,
       })
     ).toBe('30d');
   });

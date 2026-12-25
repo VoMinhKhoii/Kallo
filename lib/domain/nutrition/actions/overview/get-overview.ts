@@ -1,6 +1,7 @@
 'use server';
 
 import { getUtcDayRangeForLocalDate } from '@/lib/core/date/local-day';
+import type { WeekStart } from '@/lib/core/regional/regional';
 import { checkFeatureGate } from '@/lib/domain/billing/feature-gate';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import {
@@ -100,6 +101,7 @@ async function buildOverview({
   requestedRange,
   resolvedRange,
   timezoneOffset,
+  weekStart,
   dayScope,
   loggedDaysLast30,
 }: {
@@ -108,10 +110,15 @@ async function buildOverview({
   requestedRange: NutritionRangeInput;
   resolvedRange: NutritionOverview['resolvedRange'];
   timezoneOffset: number | null;
+  weekStart: WeekStart | undefined;
   dayScope: NutritionDayScope | undefined;
   loggedDaysLast30: Promise<number>;
 }): Promise<NutritionOverview> {
-  const period = getNutritionPeriod({ range: resolvedRange, timezoneOffset });
+  const period = getNutritionPeriod({
+    range: resolvedRange,
+    timezoneOffset,
+    weekStart,
+  });
   const bounds = getUtcBounds(period, timezoneOffset);
   const calorieTarget = nullableNumber(profile.calorieTarget);
 
@@ -193,6 +200,7 @@ export async function getNutritionOverview(
     resolvedRange:
       parsed.range === 'auto' ? resolveInitialRange() : parsed.range,
     timezoneOffset: parsed.timezoneOffset,
+    weekStart: parsed.weekStart,
     dayScope: parsed.days,
     loggedDaysLast30,
   });

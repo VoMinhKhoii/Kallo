@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildBucketDetail,
-  formatDateSpan,
   scopeCardsToBucket,
 } from '@/lib/domain/nutrition/bucket-detail';
 import type {
@@ -161,38 +160,5 @@ describe('buildBucketDetail', () => {
     expect(scoped[0].percentOfTarget).toBeCloseTo(125.95);
     expect(scoped[1].averagePerDay).toBeNull();
     expect(scoped[1].percentOfTarget).toBeNull();
-  });
-});
-
-describe('formatDateSpan', () => {
-  it('collapses a single day to one dated day', () => {
-    expect(formatDateSpan('2026-05-04', '2026-05-04', 'en')).toBe('4 May 2026');
-  });
-
-  it('states the month and year once inside a single month', () => {
-    expect(formatDateSpan('2026-08-10', '2026-08-16', 'en')).toBe(
-      '10 – 16 Aug 2026'
-    );
-  });
-
-  it('repeats the month when the span crosses one', () => {
-    expect(formatDateSpan('2026-07-28', '2026-08-03', 'en')).toBe(
-      '28 Jul – 3 Aug 2026'
-    );
-  });
-
-  it('states both years when the span crosses one', () => {
-    expect(formatDateSpan('2025-12-29', '2026-01-04', 'en')).toBe(
-      '29 Dec 2025 – 4 Jan 2026'
-    );
-  });
-
-  it('takes the month token from the locale', () => {
-    // vi spells the short month "thg 8", and day-first suits it natively.
-    expect(formatDateSpan('2026-08-10', '2026-08-16', 'vi')).toBe(
-      `10 – 16 ${new Intl.DateTimeFormat('vi', { month: 'short' }).format(
-        new Date('2026-08-16T00:00:00')
-      )} 2026`
-    );
   });
 });

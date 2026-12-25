@@ -27,13 +27,7 @@ function daysUntil(iso: string | null): number {
  *  - premium/app→ "manage in App Store / Google Play" deep link
  *  - lifetime   → no expiry, no management
  */
-export function SubscriptionSettings({
-  userId,
-  locale,
-}: {
-  userId: string;
-  locale: string;
-}) {
+export function SubscriptionSettings({ userId }: { userId: string }) {
   const t = useTranslations('billing.settings');
   const tPremium = useTranslations('billing.premium');
   const tLanding = useTranslations('landing.pricing');
@@ -101,7 +95,6 @@ export function SubscriptionSettings({
       {data.tier === 'premium' ? (
         <PremiumState
           data={data}
-          locale={locale}
           t={t}
           upgradeHref={
             data.complimentary && data.purchasesEnabled ? backHref : null

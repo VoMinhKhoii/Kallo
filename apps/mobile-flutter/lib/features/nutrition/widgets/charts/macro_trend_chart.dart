@@ -1,14 +1,17 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../models/nutrition/nutrition.dart';
+import '../../../../shared/widgets/typography/painted_text_style.dart';
+import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
+import '../../logic/bucket_label_fit.dart';
 import '../../logic/chart_axis.dart';
-import '../../logic/format_date.dart';
+import '../../logic/bucket_tick_labels.dart';
 import '../../logic/macro_trend_bars.dart';
 import '../../logic/rhythm_logic.dart';
 import 'macro_trend_axis.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// A stacked **bar** chart of macro **calories** per bucket (day for 7d, week
 /// for 30d/90d): total bar height = that bucket's calories, each stacked
@@ -108,11 +111,12 @@ class MacroTrendChart extends StatelessWidget {
     final tickLabels = buildBucketTickLabels(
       [for (final bar in bars) bar.startDate],
       daySeries.unit,
-      context.locale.toString(),
+      context.regional,
     );
 
     final axis = buildMacroTrendAxis(data.maxY);
     final step = axis.step;
+    final textScaler = MediaQuery.textScalerOf(context);
 
     // 140 of plot plus the bucket axis under it — the chart was 248, which on
     // a 390x844 phone pushed the vitamins below the fold and the page's last
@@ -124,54 +128,64 @@ class MacroTrendChart extends StatelessWidget {
       // slack to pay for it — its widest label is four digits at 10pt.
       child: Padding(
         padding: const EdgeInsets.only(right: 14),
-        child: BarChart(
-          BarChartData(
-            minY: 0,
-            maxY: axis.topY,
-            alignment: BarChartAlignment.spaceBetween,
-            // Tap-to-select, not hover-to-peek: no tooltip, the tapped index is
-            // handed up and the breakdown renders below the chart.
-            barTouchData: BarTouchData(
-              enabled: true,
-              handleBuiltInTouches: false,
-              touchCallback: (event, response) {
-                if (event is! FlTapUpEvent) return;
-                final index = response?.spot?.touchedBarGroupIndex;
-                if (index != null) onSelect(index);
-              },
-            ),
-            gridData: FlGridData(
-              show: true,
-              drawVerticalLine: false,
-              horizontalInterval: step,
-              getDrawingHorizontalLine:
-                  (value) => FlLine(
-                    color: KalloColors.borderBiscotti40,
-                    strokeWidth: 1,
-                    dashArray: [4, 4],
+        child: LayoutBuilder(
+          builder:
+              (context, constraints) => BarChart(
+                BarChartData(
+                  minY: 0,
+                  maxY: axis.topY,
+                  alignment: BarChartAlignment.spaceBetween,
+                  // Tap-to-select, not hover-to-peek: no tooltip, the tapped index is
+                  // handed up and the breakdown renders below the chart.
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    handleBuiltInTouches: false,
+                    touchCallback: (event, response) {
+                      if (event is! FlTapUpEvent) return;
+                      final index = response?.spot?.touchedBarGroupIndex;
+                      if (index != null) onSelect(index);
+                    },
                   ),
-            ),
-            borderData: FlBorderData(show: false),
-            titlesData: FlTitlesData(
-              topTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: step,
+                    getDrawingHorizontalLine:
+                        (value) => FlLine(
+                          color: KalloColors.borderBiscotti40,
+                          strokeWidth: 1,
+                          dashArray: [4, 4],
+                        ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    leftTitles: kcalAxisTitles(
+                      step: step,
+                      maxLabel: axis.maxLabel,
+                      textScaler: textScaler,
+                    ),
+                    bottomTitles: bucketAxisTitles(
+                      labels: fitBucketLabels(
+                        labels: tickLabels,
+                        columnWidth: barWidth,
+                        plotWidth:
+                            constraints.maxWidth - kcalGutterWidth(textScaler),
+                        style: paintedTextStyle(context, dashMeta()),
+                        textScaler: textScaler,
+                      ),
+                      todayIndex: todayIndex,
+                      selectedIndex: selectedIndex,
+                    ),
+                  ),
+                  barGroups: groups,
+                ),
               ),
-              rightTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              leftTitles: kcalAxisTitles(
-                step: step,
-                maxLabel: axis.maxLabel,
-                textScaler: MediaQuery.textScalerOf(context),
-              ),
-              bottomTitles: bucketAxisTitles(
-                labels: tickLabels,
-                todayIndex: todayIndex,
-                selectedIndex: selectedIndex,
-              ),
-            ),
-            barGroups: groups,
-          ),
         ),
       ),
     );

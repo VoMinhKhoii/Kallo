@@ -6,6 +6,7 @@ import {
   profileSettingsSchema,
 } from '@/lib/api/contracts/onboarding';
 import { Errors } from '@/lib/core/errors/catalog';
+import { weekStartOverride } from '@/lib/core/regional/regional';
 import {
   buildScreenUpdate,
   type ScreenUpdateOptions,
@@ -99,6 +100,12 @@ export async function saveProfileSettings(data: Record<string, unknown>) {
     // one instead of turning the account English.
     ...(data.preferredLocale !== undefined && {
       preferredLocale: data.preferredLocale as string,
+    }),
+    ...(data.weekStartsOn !== undefined && {
+      weekStartsOn: weekStartOverride(
+        data.countryOfResidence as string | null,
+        data.weekStartsOn as number | null
+      ),
     }),
     oilUsage: data.oilUsage as string,
     defaultRicePortion: data.defaultRicePortion as string,

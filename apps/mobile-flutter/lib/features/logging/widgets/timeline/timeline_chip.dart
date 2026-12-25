@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -6,6 +5,7 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_motion.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/timeline_utils.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// The collapsed date pill that lives in the app header. Tapping it asks the
 /// parent to open the [TimelineStrip] as a dropdown overlay — the chip itself
@@ -34,9 +34,10 @@ class _TimelineChipState extends State<TimelineChip> {
 
   @override
   Widget build(BuildContext context) {
-    final locale = context.locale.toString();
     final hasMeal = widget.dates.contains(widget.selectedDate);
-    final formatted = formatTimelineDayLabel(widget.selectedDate, locale);
+    final formatted = context.regional.day(
+      dateStringToDate(widget.selectedDate),
+    );
 
     // 36pt visual on a 44pt tap target — the app-wide chip metric.
     //

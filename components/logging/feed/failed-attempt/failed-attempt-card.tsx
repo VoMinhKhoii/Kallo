@@ -1,10 +1,11 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
 import { useFailureExplanation } from '@/hooks/meals/analysis/use-failed-attempt-retry';
-import { formatTime } from '@/lib/core/date/format-time';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatTime } from '@/lib/core/regional/regional';
 import type { ChatMessage } from '@/lib/core/types/meal';
 import { cn } from '@/lib/core/ui/cn';
 
@@ -26,7 +27,7 @@ export function FailedAttemptCard({
   onRetry,
   onDiscard,
 }: FailedAttemptCardProps) {
-  const locale = useLocale();
+  const regional = useRegional();
   const t = useTranslations('logging');
   const explain = useFailureExplanation();
 
@@ -36,7 +37,7 @@ export function FailedAttemptCard({
       exit={{ opacity: 0 }}
       className="relative lg:pointer-fine:last:mb-20"
     >
-      <TurnHeader timeLabel={formatTime(message.timestamp, locale)} />
+      <TurnHeader timeLabel={formatTime(regional, message.timestamp)} />
       <div className="rounded-[22px] bg-card px-4 pt-3 pb-1 [overflow-wrap:anywhere]">
         {message.userInput && (
           <p className="font-sans-display text-base text-kallo-text leading-[1.45]">

@@ -59,6 +59,7 @@ export const userProfiles = pgTable(
     countryOfOrigin: text('country_of_origin'),
     countryOfResidence: text('country_of_residence'),
     preferredLocale: text('preferred_locale').default('en'),
+    weekStartsOn: smallint('week_starts_on'),
     // Off by default: a new account's meals stay private until the user turns
     // Circle auto-share on in Settings (KALLO-03). auto_share_updated_at is the
     // consent record — set on every change through setAutoShareToCircle, NULL
@@ -165,6 +166,10 @@ export const userProfiles = pgTable(
     check(
       'user_profiles_preferred_locale_check',
       sql`${table.preferredLocale} IN ('en', 'vi')`
+    ),
+    check(
+      'user_profiles_week_starts_on_check',
+      sql`${table.weekStartsOn} IN (0, 1, 6)`
     ),
   ]
 );

@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'cafe',
     breakdownLead:
       'In the cafe toast, the two slices of sourdough are just over half of it. A whole avocado adds 177 kcal.',
+    answers: [
+      {
+        question: 'How many calories are in one slice of avocado on toast?',
+        answer:
+          'If you split the café serving evenly, one slice of avo on toast comes to about 246 kcal. The two slices total 491 kcal, including 56 kcal from the olive oil. Skip the oil and each slice comes to about 218 kcal.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “avocado toast, one slice of sourdough, half an avocado, an egg”, and Kallo works out the rest.',
   },

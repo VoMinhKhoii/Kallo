@@ -356,7 +356,7 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
     The 40pt strip over the fold stays empty, so the panes are unequal: 0 to 455.5 and
     495.5 to 875 on a 951pt window. Today and Nutrition put the day on the far side
     and the task beside the column. Log puts its days on the far side: the back
-    chevron, one week of calorie rings, Monday first, drawn as the web calendar draws them
+    chevron, one week of calorie rings, starting on the person's week start (`Regional.weekStart`), drawn as the web calendar draws them
     (ink while short, green from 85% of the target, bare for the future) and paged a week
     at a time over the 90-day heatmap, then that week's seven days as rows, each with its
     macros and calories on one line. The rows share the height left under the rings, so

@@ -59,6 +59,19 @@ describe('line rules', () => {
   });
 
   it.each([
+    ["new Intl.DateTimeFormat('en').format(d)", 1],
+    ["d.toLocaleDateString('en-GB')", 1],
+    ["d.toLocaleString('en-US', { month: 'short' })", 1],
+    ['n.toLocaleString()', 1],
+    ['n.toLocaleString(undefined)', 1],
+    ['n.toLocaleString(locale)', 0],
+    ['n.toLocaleString(tag, { maximumFractionDigits: 1 })', 0],
+    ['formatDay(regional, date)', 0],
+  ])('raw-date-format: %s', (source, expected) => {
+    expect(hits('raw-date-format', source)).toBe(expected);
+  });
+
+  it.each([
     ["import { Button } from '@/components/ui/button';", 1],
     ["const Sheet = lazy(() => import('@/components/sheet'));", 1],
     ["import { cn } from '@/lib/core/ui/cn';", 0],

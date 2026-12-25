@@ -128,6 +128,22 @@ it.each([
   }
 );
 
+it('splits the café avocado toast evenly with and without the oil', () => {
+  const page = FOOD_PAGES['avocado-toast'];
+  const cafe = page.capture.variants.find(({ key }) => key === 'cafe');
+  assert(cafe);
+  const oil = cafe.ingredients.find(({ name }) => name === 'Olive oil');
+  assert(oil);
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('one slice of avocado on toast')
+  )?.answer;
+  const total = mealKcal(cafe);
+  expect(answer).toContain(`${Math.round(total / 2)} kcal`);
+  expect(answer).toContain(`${total} kcal`);
+  expect(answer).toContain(`${oil.kcal} kcal`);
+  expect(answer).toContain(`${Math.round((total - oil.kcal) / 2)} kcal`);
+});
+
 it('counts one teaspoon of oil for the whole pan of three eggs', () => {
   const page = FOOD_PAGES['trung-chien'];
   const pair = page.capture.variants.find(({ key }) => key === 'khong-dau');
@@ -414,13 +430,11 @@ describe('the English pages stay as published', () => {
     );
     expect(en.hub.heading).toBe('Calories in everyday meals');
     expect(en.formatDate(new Date('2026-11-01T06:22:00.877Z'))).toBe(
-      'November 1, 2026'
+      'Nov 1, 2026'
     );
-    expect(en.loggedOn('November 1, 2026')).toBe(
-      'Logged in Kallo on November 1, 2026'
-    );
-    expect(en.sourcesBody('November 1, 2026', 'USDA FoodData Central')).toBe(
-      'Each meal above was typed into Kallo once, on November 1, 2026. Kallo split it into ingredients, estimated the grams, and took calories and macros from USDA FoodData Central.'
+    expect(en.loggedOn('Nov 1, 2026')).toBe('Logged in Kallo on Nov 1, 2026');
+    expect(en.sourcesBody('Nov 1, 2026', 'USDA FoodData Central')).toBe(
+      'Each meal above was typed into Kallo once, on Nov 1, 2026. Kallo split it into ingredients, estimated the grams, and took calories and macros from USDA FoodData Central.'
     );
     expect(`${en.browse.before}${en.browse.link(50)}${en.browse.after}`).toBe(
       'Or browse all 50 meals.'

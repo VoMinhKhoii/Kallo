@@ -47,6 +47,14 @@ export const NUTRITION_PATHS: Record<string, PathItem> = {
             'Which days count toward the averages. `complete` uses only fully logged days; `all` uses every day in the range.',
           schema: { type: 'string', enum: ['all', 'complete'] },
         },
+        {
+          name: 'weekStart',
+          in: 'query',
+          required: false,
+          description:
+            'First day of the `7d` week: 0 Sunday, 1 Monday, 6 Saturday. Monday when absent.',
+          schema: { type: 'integer', enum: [0, 1, 6] },
+        },
       ],
       ok: ref('NutritionOverview'),
     }),

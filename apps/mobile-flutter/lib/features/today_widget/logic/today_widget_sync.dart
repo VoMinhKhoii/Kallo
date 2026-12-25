@@ -17,6 +17,7 @@ import '../data/today_widget_store.dart';
 import 'today_widget_copy.dart';
 import 'today_widget_link.dart';
 import 'today_widget_snapshot.dart';
+import '../../../shared/regional/regional.dart';
 
 class TodayWidgetSync extends ConsumerStatefulWidget {
   const TodayWidgetSync({
@@ -68,26 +69,26 @@ class _TodayWidgetSyncState extends ConsumerState<TodayWidgetSync>
 
   @override
   Widget build(BuildContext context) {
-    final snapshot = _snapshot(context.locale.toString());
+    final snapshot = _snapshot(context.regional);
     if (snapshot != null) {
       Future.microtask(() => ref.read(todayWidgetStoreProvider).save(snapshot));
     }
     return TodayWidgetLink(child: widget.child);
   }
 
-  Map<String, Object?>? _snapshot(String locale) {
+  Map<String, Object?>? _snapshot(Regional regional) {
     if (ref.watch(sessionProvider).isLoading) return null;
     final userId = ref.watch(signedInUserIdProvider);
     if (!_accountKnown || userId != _userId) _switchTo(userId);
     if (userId == null) {
-      return todayWidgetSignedOut(date: _today, locale: locale, tr: tr);
+      return todayWidgetSignedOut(date: _today, regional: regional, tr: tr);
     }
     _follow(userId);
     final profile = _profile;
     final day = _day;
     if (profile == null || day == null) {
       if (_restoring) return null;
-      return todayWidgetWaiting(date: _today, locale: locale, tr: tr);
+      return todayWidgetWaiting(date: _today, regional: regional, tr: tr);
     }
     final stale = _refreshFailed && day.date == _today;
     unawaited(
@@ -97,7 +98,7 @@ class _TodayWidgetSyncState extends ConsumerState<TodayWidgetSync>
     );
     return todayWidgetSnapshot(
       date: day.date,
-      locale: locale,
+      regional: regional,
       profile: profile,
       meals: day.meals,
       staleSince: stale ? day.syncedAt : null,

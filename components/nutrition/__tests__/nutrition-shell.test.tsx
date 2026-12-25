@@ -27,26 +27,42 @@ vi.mock('@/components/billing/premium-guard-provider', () => ({
   usePremiumGuard: () => ({ locked: mocks.locked }),
 }));
 vi.mock('@/lib/domain/nutrition/bucket-detail', () => ({
-  buildNutritionView: (overview: { label: string }) => ({
+  buildNutritionView: (
+    overview: { label: string },
+    selectedIndex: number | null
+  ) => ({
     macros: overview.label,
     micronutrients: [],
     moreNutrients: [],
     dateSpan: null,
-    selectedIndex: null,
+    selectedIndex,
   }),
 }));
 vi.mock('../sections/day-summary', () => ({
   DaySummary: ({
     macros,
     onScopeChange,
+    selectedIndex,
+    onSelect,
   }: {
     macros: string;
+    selectedIndex: number | null;
+    onSelect: (index: number) => void;
     onScopeChange: (scope: 'all' | 'complete') => void;
   }) => (
     <div data-testid="summary">
       {macros}
       <button type="button" onClick={() => onScopeChange('all')}>
         all days
+      </button>
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onSelect(0);
+        }}
+      >
+        column {selectedIndex ?? 'none'}
       </button>
     </div>
   ),
@@ -110,6 +126,7 @@ vi.mock('../states/inline-error', () => ({
   ),
 }));
 
+import { RegionalProvider } from '@/components/providers/regional-provider';
 import { NutritionShell } from '../nutrition-shell';
 
 function overview(label: string, micronutrientsLocked = false) {
@@ -214,6 +231,25 @@ describe('NutritionShell recovery', () => {
     await failRefresh(client, new Error('offline again'));
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalledTimes(2));
     expect(screen.getByTestId('summary')).toHaveTextContent('fresh figures');
+  });
+
+  it('drops the picked day when the week starts on another day', async () => {
+    mocks.request.mockImplementation(async () => overview('week figures'));
+    const client = new QueryClient();
+    const shell = (weekStartsOn: number) => (
+      <QueryClientProvider client={client}>
+        <RegionalProvider country={null} weekStartsOn={weekStartsOn}>
+          <NutritionShell />
+        </RegionalProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(shell(1));
+    fireEvent.click(await screen.findByText('column none'));
+    expect(screen.getByText('column 0')).toBeInTheDocument();
+
+    rerender(shell(0));
+    expect(await screen.findByText('column none')).toBeInTheDocument();
+    expect(mocks.request.mock.lastCall?.[0]).toContain('weekStart=0');
   });
 
   it('retries a hard failure in place, busy until the overview lands', async () => {

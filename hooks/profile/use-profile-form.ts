@@ -25,6 +25,7 @@ import {
   type ProfileFormValues,
   profileGoalSchema,
   type ProfileInput,
+  weekStartSettingSchema,
 } from '@/lib/domain/settings/profile-form';
 
 export function useProfileForm(profile: ProfileInput) {
@@ -42,6 +43,7 @@ export function useProfileForm(profile: ProfileInput) {
       createBodyMetricsSchema(bodyMetricsMessages(tValidation))
         .merge(profileGoalSchema)
         .merge(countrySchema)
+        .merge(weekStartSettingSchema)
         .merge(cookingHabitsSchema),
     [tValidation]
   );
@@ -104,6 +106,7 @@ export function useProfileForm(profile: ProfileInput) {
           fatTargetG: macros.fatG,
           countryOfOrigin: values.countryOfOrigin,
           countryOfResidence: values.countryOfResidence,
+          weekStartsOn: values.weekStartsOn,
           oilUsage: values.oilUsage,
           defaultRicePortion: values.defaultRicePortion,
           defaultProteinPortion: values.defaultProteinPortion,

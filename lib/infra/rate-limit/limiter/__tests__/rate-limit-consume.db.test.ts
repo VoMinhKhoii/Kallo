@@ -43,9 +43,8 @@
  * Upstream: supautils #196 / #200 / #214 / #225, fixed in supautils 3.2.2 —
  * the hint path assumed the denied object was a RELATION and dereferenced a
  * NULL name for a function. It reaches Postgres images `17.6.1.155`+, i.e.
- * supabase CLI ~2.112+. Bumping the CLI in `.github/workflows/ci.yml` would
- * make an `anon` invocation safe again; the inheriting probe role below is
- * correct on either image, so this file does not depend on that bump.
+ * supabase CLI ~2.112+, which CI runs. The inheriting probe role below is
+ * correct on either image, so an older local CLI works too.
  *
  * Run locally (the pooler username is tenant-qualified — a plain `postgres`
  * gets "Tenant or user not found"; `pooler-dev` is the CLI's fixed local

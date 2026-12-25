@@ -24,7 +24,7 @@ signed-in user, locale ────┘   (lib/features/today_widget)       + Wid
 - **Below the localizations, on purpose.** easy_localization's `tr()` returns the bare key above
   `MaterialApp`'s Localizations. Mounted in `main.dart`, the widget would print `dashboard.protein`.
 - **Snapshot v3.** The app sends the local date, locale, goals, rounded totals, saved meals
-  oldest first and localized copy with its `{placeholders}`. Meal times use 24-hour `H:mm`.
+  oldest first and localized copy with its `{placeholders}`. Meal times follow the person's country (`Regional.time`), and `monthFirst` tells the widget how to order its own date.
   Staged analyses and account identifiers stay out of the payload. A missing, unreadable or
   older snapshot draws dashes and an Open Kallo prompt in the phone's language.
   Both earlier v2 formats lack part of the information needed to draw the dial.

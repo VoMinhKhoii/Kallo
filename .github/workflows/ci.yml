@@ -224,7 +224,7 @@ jobs:
       - uses: supabase/setup-cli@v3
         if: steps.affected.outputs.run == 'true'
         with:
-          version: 2.90.0
+          version: 3.8.0
       - uses: actions/setup-node@v4
         if: steps.affected.outputs.run == 'true'
         with:
@@ -239,16 +239,13 @@ jobs:
       # once without starting them.
       - name: Install dependencies and start local Supabase with migrations and seed
         if: steps.affected.outputs.run == 'true'
+        env:
+          SUPABASE_USE_SLIM_IMAGES: "1"
         run: |
           bun install --frozen-lockfile &
           install_pid=$!
-          supabase services \
-            | awk -F'|' '$1 ~ /supabase\/(supavisor|realtime|storage-api|gotrue) *$/ { gsub(/ /, "", $1); gsub(/ /, "", $2); print "ghcr.io/" $1 ":" $2 }' \
-            | xargs -r -P 4 -n 1 timeout 45s docker pull --quiet &
-          prefetch_pid=$!
           supabase start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector
           wait "$install_pid"
-          wait "$prefetch_pid" || true
       - name: Lint database schema
         if: steps.affected.outputs.run == 'true'
         run: supabase db lint

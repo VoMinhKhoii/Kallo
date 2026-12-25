@@ -444,7 +444,7 @@ void main() {
       await h.fail('/api/v1/logging/day');
       expect(h.last['showRemaining'], isTrue);
       expect(h.kcal, 300);
-      expect(h.last['staleAt'], '9:05');
+      expect(h.last['staleAt'], '9:05\u00a0AM');
     });
   });
 
@@ -463,23 +463,23 @@ void main() {
       await h.refreshLog();
       expect(h.last['staleAt'], '');
       await h.fail('/api/v1/logging/day');
-      expect(h.last['staleAt'], '12:40');
+      expect(h.last['staleAt'], '12:40\u00a0PM');
       expect(h.kcal, 450);
       expect(h.target, 1932);
 
       h.now = DateTime(2026, 12, 19, 15);
       await h.resume();
-      expect(h.last['staleAt'], '12:40');
+      expect(h.last['staleAt'], '12:40\u00a0PM');
 
       await h.refreshLog();
-      expect(h.last['staleAt'], '12:40');
+      expect(h.last['staleAt'], '12:40\u00a0PM');
       await h.loadLog([_meal('phở bò', 450)]);
       expect(h.last['staleAt'], '');
 
       h.now = DateTime(2026, 12, 19, 16);
       await h.refreshLog();
       await h.fail('/api/v1/logging/day');
-      expect(h.last['staleAt'], '15:00');
+      expect(h.last['staleAt'], '3:00\u00a0PM');
     });
 
     testWidgets('either copy succeeding clears the other one failing', (
@@ -501,7 +501,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await h.fail('/api/v1/dashboard');
-      expect(h.last['staleAt'], '12:40');
+      expect(h.last['staleAt'], '12:40\u00a0PM');
     });
 
     testWidgets('a profile failure alone does not date the day', (
@@ -537,14 +537,14 @@ void main() {
       await h.refreshLog();
       await h.fail('/api/v1/logging/day');
       expect(h.kcal, 500);
-      expect(h.last['staleAt'], '12:40');
+      expect(h.last['staleAt'], '12:40\u00a0PM');
 
       h.container
           .read(loggingDayProvider(const LoggingDayArgs('u1', _date)).notifier)
           .reconcileMeal(PersistedMeal.fromJson(_meal('phở bò', 520)));
       await tester.pumpAndSettle();
       expect(h.kcal, 520);
-      expect(h.last['staleAt'], '12:40');
+      expect(h.last['staleAt'], '12:40\u00a0PM');
     });
 
     testWidgets('the time is when the reply landed, not when it was drawn', (
@@ -564,7 +564,7 @@ void main() {
 
       await h.refreshLog();
       await h.fail('/api/v1/logging/day');
-      expect(h.last['staleAt'], '12:40');
+      expect(h.last['staleAt'], '12:40\u00a0PM');
     });
   });
 
@@ -583,14 +583,14 @@ void main() {
       await h.fail('/api/v1/dashboard');
       await h.fail('/api/v1/logging/day');
       expect(h.kcal, 300);
-      expect(h.last['staleAt'], '9:05');
+      expect(h.last['staleAt'], '9:05\u00a0AM');
       expect(h.records.record!.stale, isTrue);
     });
 
     testWidgets('a day that was already dated stays dated', (tester) async {
       final h = _Harness(tester, record: _record(stale: true));
       await h.start();
-      expect(h.last['staleAt'], '9:05');
+      expect(h.last['staleAt'], '9:05\u00a0AM');
       await h.loadLog([_meal('phở bò', 450)]);
       expect(h.kcal, 450);
       expect(h.last['staleAt'], '');
@@ -605,7 +605,7 @@ void main() {
       await h.fail('/api/v1/dashboard');
       expect(h.kcal, 300);
       expect(h.last['empty'], isFalse);
-      expect(h.last['staleAt'], '9:05');
+      expect(h.last['staleAt'], '9:05\u00a0AM');
     });
 
     testWidgets('a fetched dashboard replaces the saved copy', (tester) async {
@@ -613,7 +613,7 @@ void main() {
         ..cache.saved = _bundle(const []);
       await h.start();
       h.expectSavedCopyInApp(0);
-      expect(h.last['staleAt'], '9:05');
+      expect(h.last['staleAt'], '9:05\u00a0AM');
       await h.answer('/api/v1/dashboard', _bundle([_meal('phở bò', 450)]));
       expect(h.kcal, 450);
       expect(h.last['staleAt'], '');

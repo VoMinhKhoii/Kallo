@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HeatmapCell } from '@/lib/core/types/dashboard';
 import { useHeatmapDayLabel } from '../heatmap-day-label';
 
@@ -18,6 +18,14 @@ function labelOf(cell: HeatmapCell) {
 }
 
 describe('useHeatmapDayLabel', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 9, 21, 12) });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('heads an awaiting day with its date and kcal', () => {
     expect(labelOf({ ...BASE, status: 'partial', calories: 1240.4 })).toEqual({
       heading: 'Tue, Oct 20 · kcal',

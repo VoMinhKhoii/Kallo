@@ -1334,7 +1334,6 @@
       "editDish": "Sửa {name}"
     },
     "days": {
-      "dayFormat": "EEE, d",
       "kcal": "{kcal} kcal",
       "nothingLogged": "Chưa ghi nhận",
       "previousWeek": "Tuần trước",
@@ -1897,6 +1896,12 @@
     }
   },
   "settings": {
+    "weekStart": {
+      "label": "Tuần bắt đầu từ",
+      "day1": "Thứ Hai",
+      "day0": "Chủ Nhật",
+      "day6": "Thứ Bảy"
+    },
     "title": "Cài đặt",
     "account": {
       "title": "Tài khoản",

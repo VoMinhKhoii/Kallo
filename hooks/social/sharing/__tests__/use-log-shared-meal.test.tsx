@@ -32,7 +32,7 @@ describe('useLogSharedMeal', () => {
     ['en', 2026, 17, 'logSuccess'],
     ['en', 2026, 14, 'Dec 14'],
     ['en', 2025, 14, 'Dec 14, 2025'],
-    ['vi', 2026, 14, '14 thg 12'],
+    ['vi', 2026, 14, '14/12'],
   ] as const)(
     'uses the saved local day for %s %i Dec %i',
     async (language, year, day, expected) => {

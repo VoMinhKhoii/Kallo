@@ -75,11 +75,6 @@ export function AppShell({
   const handleClose = () => {
     setShowOnboarding(false);
     setDraftAutoOpenDismissed(true);
-  };
-
-  const handleComplete = () => {
-    setShowOnboarding(false);
-    setDraftAutoOpenDismissed(true);
     router.refresh();
   };
 
@@ -179,7 +174,7 @@ export function AppShell({
             initialStep={hasStepOneLocaleDraft ? 1 : resumeStep}
             initialProfile={initialProfile}
             onClose={handleClose}
-            onComplete={handleComplete}
+            onComplete={handleClose}
           />
         )}
       </div>
