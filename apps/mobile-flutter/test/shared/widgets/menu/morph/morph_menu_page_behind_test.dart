@@ -228,6 +228,93 @@ void main() {
     expect(menu.bottom, lessThanOrEqualTo(450));
   });
 
+  KalloMorphMenu menuWith({ValueChanged<bool>? onOpenChanged}) =>
+      KalloMorphMenu(
+        onOpenChanged: onOpenChanged,
+        root: const KalloMorphMenuPage(rows: [KalloMorphMenuRow(label: 'One')]),
+        builder: (_, menu) => _button(menu, 'open'),
+      );
+
+  testWidgets('keys stop reaching the page, except a field being typed in', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final card = FocusNode();
+    addTearDown(card.dispose);
+    await tester.pumpWidget(
+      _tabbed(
+        Column(
+          children: [
+            Focus(focusNode: card, child: const SizedBox(height: 40)),
+            menuWith(),
+          ],
+        ),
+      ),
+    );
+    card.requestFocus();
+    await tester.pump();
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    expect(card.hasFocus, isFalse);
+    await tester.tapAt(const Offset(200, 500));
+    await tester.pumpAndSettle();
+    expect(card.hasFocus, isTrue);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    expect(card.hasFocus, isTrue);
+  });
+
+  testWidgets('a menu left open on another tab still closes', (tester) async {
+    usePhone(tester);
+    final here = ValueNotifier(true);
+    addTearDown(here.dispose);
+    await tester.pumpWidget(
+      _tabbed(
+        ValueListenableBuilder(
+          valueListenable: here,
+          builder:
+              (_, value, child) => TickerMode(enabled: value, child: child!),
+          child: menuWith(),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    here.value = false;
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(200, 500));
+    await tester.pumpAndSettle();
+    expect(_surface, findsNothing);
+  });
+
+  testWidgets('a menu the navigator takes away opens again', (tester) async {
+    usePhone(tester);
+    final openings = <bool>[];
+    await tester.pumpWidget(
+      MaterialApp(home: Material(child: menuWith(onOpenChanged: openings.add))),
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    for (var round = 1; round <= 2; round++) {
+      await tester.tap(find.text('open face'));
+      await tester.pumpAndSettle();
+      expect(_surface, findsOneWidget);
+      if (round == 1) {
+        late Route<dynamic> menu;
+        navigator.popUntil((route) {
+          menu = route;
+          return true;
+        });
+        navigator.removeRoute(menu);
+        await tester.pumpAndSettle();
+        expect(_surface, findsNothing);
+        expect(openings, [true, false]);
+      }
+    }
+    expect(openings, [true, false, true]);
+  });
+
   testWidgets('a tablet with its keyboard up still offers every row', (
     tester,
   ) async {

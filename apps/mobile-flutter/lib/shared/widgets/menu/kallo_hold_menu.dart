@@ -26,17 +26,19 @@ class KalloHoldMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => KalloMorphMenu(
     root: KalloMorphMenuPage(rows: rows, header: header),
-    heldInset: plate ? _plateInset : EdgeInsets.zero,
     held:
         plate
-            ? DecoratedBox(
-              decoration: BoxDecoration(
-                color: kCardSurface,
-                borderRadius: BorderRadius.circular(KalloRadii.card),
+            ? MorphMenuHeld(
+              inset: _plateInset,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: kCardSurface,
+                  borderRadius: BorderRadius.circular(KalloRadii.card),
+                ),
+                child: Padding(padding: _plateInset, child: child),
               ),
-              child: Padding(padding: _plateInset, child: child),
             )
-            : child,
+            : MorphMenuHeld(child: child),
     builder:
         (_, menu) => GestureDetector(
           key: menu.triggerKey,

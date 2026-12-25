@@ -132,7 +132,7 @@ class MorphMenuPlacement {
   ({Rect item, bool above}) _lifted(double menuHeight) {
     final roomTall = (room.height - heldGap - menuHeight) / anchor.height;
     final roomWide = math.max(1.0, room.width / anchor.width);
-    final scale = math.max(0.01, math.min(math.min(lift, roomWide), roomTall));
+    final scale = math.max(0.001, math.min(math.min(lift, roomWide), roomTall));
     final growFrom = _left ? Alignment.centerLeft : Alignment.centerRight;
     final grown = growFrom.inscribe(anchor.size * scale, anchor);
     double fit(double low, double high, double from, double to) =>

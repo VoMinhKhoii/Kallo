@@ -32,8 +32,7 @@ import '../../../../theme/kallo_theme.dart';
 /// scaled into it (`FittedBox`, `BoxFit.cover`) rather than re-flow 15% wider.
 /// The hold's lift is a paint-only transform over the pinned copy, laid out
 /// at its resting rect (`morph_menu_stage.dart`), so the text still never
-/// re-flows; the only tight box the pill sees is `Positioned.fromRect` at its
-/// own resting size, which it fills exactly.
+/// re-flows.
 class SentBubble extends StatelessWidget {
   const SentBubble({super.key, required this.text, required this.pageWidth});
 

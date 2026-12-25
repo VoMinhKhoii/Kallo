@@ -62,39 +62,36 @@ class _CircleTabState extends State<CircleTab> {
   /// at exactly the moment the menu was about to open.
   bool _pointerDown = false;
 
-  bool _menuOpen = false;
-  KalloMorphMenuPage _menu = const KalloMorphMenuPage(rows: []);
-
-  bool get _pressed => _pointerDown || _menuOpen;
+  bool _loadingMenu = false;
 
   void _pointer(bool down) {
     if (_pointerDown != down) setState(() => _pointerDown = down);
   }
 
-  Future<void> _openMenu(VoidCallback toggle) async {
-    if (_menuOpen) return;
-    setState(() => _menuOpen = true);
-    final page = await widget.loadMenu!();
+  Future<void> _openMenu(
+    Future<KalloMorphMenuPage?> Function() load,
+    KalloMorphMenuHandle menu,
+  ) async {
+    if (_loadingMenu) return;
+    setState(() => _loadingMenu = true);
+    final page = await load();
     if (!mounted) return;
-    if (page == null || !TickerMode.valuesOf(context).enabled) {
-      return setState(() => _menuOpen = false);
-    }
-    setState(() => _menu = page);
+    setState(() => _loadingMenu = false);
+    if (page == null || !TickerMode.valuesOf(context).enabled) return;
     HapticFeedback.lightImpact();
-    toggle();
+    menu.toggle(page);
   }
 
   @override
-  Widget build(BuildContext context) => KalloMorphMenu(
-    root: _menu,
-    onOpenChanged: (open) => setState(() => _menuOpen = open),
-    builder: _buildTab,
-  );
+  Widget build(BuildContext context) => KalloMorphMenu(builder: _buildTab);
 
   Widget _buildTab(BuildContext context, KalloMorphMenuHandle menu) {
     final selected = widget.selected;
-    final longPress =
-        widget.loadMenu == null ? null : () => _openMenu(menu.toggle);
+    final pressed = _pointerDown || _loadingMenu || menu.isOpen;
+    final longPress = switch (widget.loadMenu) {
+      final load? => () => _openMenu(load, menu),
+      null => null,
+    };
     void tap() {
       HapticFeedback.selectionClick();
       widget.onTap();
@@ -124,7 +121,7 @@ class _CircleTabState extends State<CircleTab> {
             fit: StackFit.expand,
             children: [
               AnimatedScale(
-                scale: _pressed ? 0.97 : 1,
+                scale: pressed ? 0.97 : 1,
                 duration: KalloMotion.press,
                 curve: KalloEase.press,
                 child: AnimatedContainer(
@@ -143,7 +140,7 @@ class _CircleTabState extends State<CircleTab> {
                   ),
                   alignment: Alignment.bottomCenter,
                   decoration: BoxDecoration(
-                    color: _pressed ? wash : wash.withValues(alpha: 0),
+                    color: pressed ? wash : wash.withValues(alpha: 0),
                     borderRadius: BorderRadius.circular(KalloRadii.xl),
                   ),
                   child: Column(

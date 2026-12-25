@@ -41,3 +41,22 @@ class KalloMorphMenuPage {
   final double minWidth;
   final List<KalloMorphMenuRow> rows;
 }
+
+class KalloMorphMenuHandle {
+  const KalloMorphMenuHandle({
+    required this.triggerKey,
+    required this.isOpen,
+    required this.toggle,
+  });
+
+  final Key triggerKey;
+  final bool isOpen;
+  final void Function([KalloMorphMenuPage? page]) toggle;
+}
+
+class MorphMenuHeld {
+  const MorphMenuHeld({required this.child, this.inset = EdgeInsets.zero});
+
+  final Widget child;
+  final EdgeInsets inset;
+}

@@ -94,6 +94,13 @@ class MorphMenuMotion {
     _turn.springTo(nested ? 1 : 0, still: still);
   }
 
+  void reset() {
+    _open = false;
+    _grow.value = 0;
+    _fade.value = 0;
+    _showRoot();
+  }
+
   void _showRoot() {
     _nested = false;
     _rootFrom = 1;
