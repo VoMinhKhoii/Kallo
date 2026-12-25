@@ -21,9 +21,6 @@ class NutritionSelection {
 
   bool get canGoBack => _scopeBefore != null;
 
-  NutritionDayScope shownScope({required bool loaded}) =>
-      loaded ? scope : _scopeBefore ?? scope;
-
   NutritionSelection withRange(NutritionRangeInput range) =>
       NutritionSelection(range: range, scope: scope, scopeBefore: _scopeBefore);
 
