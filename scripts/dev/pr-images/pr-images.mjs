@@ -4,6 +4,8 @@ import { pathToFileURL } from 'node:url';
 
 const SCREEN = [
   /^(?:app|components)\/.*\.(?:tsx|css)$/,
+  /^(?:messages|apps\/mobile-flutter\/assets\/l10n)\/.*\.json$/,
+  /^apps\/mobile-flutter\/(?:ios\/TodayWidget|android\/.*\/todaywidget)\/.*\.(?:swift|kt)$/,
   /^apps\/mobile-flutter\/lib\/(?:shell|theme|shared\/widgets|features\/[^/]+\/(?:screens|widgets))\/.*\.dart$/,
 ];
 const PUBLISHED =
@@ -61,9 +63,12 @@ function main() {
   const screens = screenFiles(
     run('git', 'diff', '--name-only', range).split('\n')
   );
+  const touched = screenFiles(
+    run('git', 'log', '--name-only', '--format=', range).split('\n')
+  );
   const lastChange =
     screens.length > 0 &&
-    run('git', 'log', '-1', '--format=%H', range, '--', ...screens);
+    run('git', 'log', '-1', '--format=%H', range, '--', ...touched);
   const showsLastChange = (commit) => {
     try {
       run('git', 'merge-base', '--is-ancestor', lastChange, commit);

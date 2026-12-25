@@ -15,6 +15,8 @@ describe('screenFiles', () => {
         'app/globals.css',
         'apps/mobile-flutter/lib/features/auth/widgets/auth_submit_button.dart',
         'apps/mobile-flutter/lib/shell/nav/pill_nav.dart',
+        'messages/en/landing.json',
+        'apps/mobile-flutter/ios/TodayWidget/TodayWidgetView.swift',
         'components/groups/__tests__/circle-meal-bar.test.tsx',
         'apps/mobile-flutter/lib/features/logging/logic/logging_spacing.dart',
         'apps/mobile-flutter/pubspec.yaml',
@@ -25,6 +27,8 @@ describe('screenFiles', () => {
       'app/globals.css',
       'apps/mobile-flutter/lib/features/auth/widgets/auth_submit_button.dart',
       'apps/mobile-flutter/lib/shell/nav/pill_nav.dart',
+      'messages/en/landing.json',
+      'apps/mobile-flutter/ios/TodayWidget/TodayWidgetView.swift',
     ]);
   });
 });
