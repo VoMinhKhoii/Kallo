@@ -75,9 +75,9 @@ class DaysCard extends StatelessWidget {
           if (waiting.isNotEmpty) ...[
             const SizedBox(height: KalloSpacing.sp1),
             ConfirmRow(count: waiting.length, onTap: () => onConfirm(waiting)),
-            const SizedBox(height: KalloSpacing.sp3),
+            const SizedBox(height: ProgressMetrics.heroGap - KalloSpacing.sp1),
           ] else
-            const SizedBox(height: KalloSpacing.sp4),
+            const SizedBox(height: ProgressMetrics.heroGap),
           AnimatedSwitcher(
             duration: KalloMotion.quick,
             child: KeyedSubtree(key: ValueKey(group), child: _days(context)),

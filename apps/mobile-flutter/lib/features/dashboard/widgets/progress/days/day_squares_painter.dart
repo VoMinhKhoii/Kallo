@@ -3,7 +3,6 @@ import 'package:flutter/rendering.dart';
 import '../../../../../shared/regional/regional.dart';
 import '../../../../../theme/calm_tokens.dart';
 import '../../../../../theme/kallo_colors.dart';
-import '../../../../../theme/kallo_palette.dart';
 import '../../../logic/progress/progress_day.dart';
 import '../../../logic/progress/progress_history.dart';
 import '../../../logic/progress/square_grid.dart';
@@ -26,7 +25,6 @@ class DaySquaresPainter extends CustomPainter {
   final DateTime? picked;
   final DayMark? group;
   final ValueChanged<ProgressDay> onDay;
-  final KalloPaletteId palette = KalloPalette.currentId;
 
   static const double _dot = 5;
   static const double _pinGap = 3;
@@ -95,17 +93,5 @@ class DaySquaresPainter extends CustomPainter {
       ];
 
   @override
-  bool shouldRepaint(DaySquaresPainter oldDelegate) =>
-      oldDelegate.history != history ||
-      oldDelegate.grid.width != grid.width ||
-      oldDelegate.grid.gutter != grid.gutter ||
-      oldDelegate.grid.span != grid.span ||
-      oldDelegate.regional != regional ||
-      oldDelegate.picked != picked ||
-      oldDelegate.group != group ||
-      oldDelegate.palette != palette;
-
-  @override
-  bool shouldRebuildSemantics(DaySquaresPainter oldDelegate) =>
-      shouldRepaint(oldDelegate);
+  bool shouldRepaint(DaySquaresPainter oldDelegate) => true;
 }

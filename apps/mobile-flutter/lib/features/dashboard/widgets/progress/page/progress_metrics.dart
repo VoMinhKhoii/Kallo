@@ -16,6 +16,7 @@ class ProgressMetrics {
 
   static const double cardPadding = KalloSpacing.sp4;
   static const double cardGap = KalloSpacing.sp3;
+  static const double heroGap = KalloSpacing.sp4;
   static const double plotTop = 8;
   static const double plotHeight = 112;
   static const double monthHeight = 210;
@@ -32,11 +33,12 @@ class ProgressMetrics {
   double get plot => tickTop + metaLine + 1;
   double get daysHeader => metaLine + 6;
 
-  double get weightCard => cardPadding * 3 + hero + plot;
+  double get weightCard => cardPadding * 2 + hero + heroGap + plot;
 
   double daysCard({required double body, required bool waiting}) =>
-      cardPadding * 3 +
+      cardPadding * 2 +
       hero +
+      heroGap +
       (waiting ? confirmRow : 0) +
       daysHeader +
       body +

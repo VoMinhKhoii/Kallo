@@ -39,7 +39,7 @@ class ProgressHistory {
 
   ProgressDay? operator [](DateTime date) => _days[date];
 
-  List<ProgressDay> get waiting =>
+  late final List<ProgressDay> waiting =
       _days.values.where((day) => day.waiting).toList()
         ..sort((a, b) => b.date.compareTo(a.date));
 

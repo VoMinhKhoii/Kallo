@@ -1,10 +1,11 @@
 import '../../../../models/profile/heatmap.dart';
+import '../../../logging/logic/meal_utils.dart' show partialDayFraction;
 import 'day_span.dart';
 
 enum DayMark { onTarget, under, over }
 
 abstract final class TargetBand {
-  static const double low = 0.85;
+  static const double low = partialDayFraction;
   static const double high = 1.15;
 }
 

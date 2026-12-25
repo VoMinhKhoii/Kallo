@@ -90,9 +90,6 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
       date: _cell.date,
     );
     if (ok) {
-      // markDayComplete refreshes the surfaces keyed on the MARKED day; the
-      // heatmap is keyed on today, so it is refreshed here or the cell keeps
-      // its ring.
       scope.invalidate(dashboardBundleProvider(widget.args));
       scope.invalidate(heatmapProvider(widget.args));
     }

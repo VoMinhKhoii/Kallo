@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../../theme/kallo_colors.dart';
-import '../../../../../theme/kallo_palette.dart';
 import '../../../logic/progress/weight_trend.dart';
 import '../page/progress_metrics.dart';
 import 'weight_scale.dart';
@@ -18,7 +17,6 @@ class WeightLinePainter extends CustomPainter {
   final List<WeighIn> line;
   final WeighIn? dot;
   final DateTime? cursor;
-  final KalloPaletteId palette = KalloPalette.currentId;
 
   static const double _stroke = 2.5;
   static const double _dotRadius = 5.5;
@@ -91,10 +89,5 @@ class WeightLinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(WeightLinePainter oldDelegate) =>
-      oldDelegate.scale != scale ||
-      oldDelegate.line != line ||
-      oldDelegate.dot != dot ||
-      oldDelegate.cursor != cursor ||
-      oldDelegate.palette != palette;
+  bool shouldRepaint(WeightLinePainter oldDelegate) => true;
 }

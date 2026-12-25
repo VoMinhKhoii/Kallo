@@ -71,7 +71,7 @@ class WeightCard extends StatelessWidget {
           date: pickedLabel,
           trailing: change == null ? null : WeightChangeBadge(change: change),
         ),
-        const SizedBox(height: KalloSpacing.sp4),
+        const SizedBox(height: ProgressMetrics.heroGap),
         WeightPlot(
           page: page,
           scale: scale,
