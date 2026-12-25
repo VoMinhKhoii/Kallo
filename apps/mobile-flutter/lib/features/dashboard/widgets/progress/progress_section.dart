@@ -147,8 +147,11 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
       );
       _goBackOnceSettled(settled: !busy && !older.isLoading);
     }
+    for (final view in ProgressView.values) {
+      _pages[view] = _pages[view]!.clamp(0, history.spans(view).length - 1);
+    }
     final spans = history.spans(_view);
-    final page = _pages[_view] = _page.clamp(0, spans.length - 1);
+    final page = _page;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

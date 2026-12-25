@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/dashboard/logic/progress/progress_history.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/page/progress_pending_page.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/progress/weight/weight_card.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/skeleton.dart';
 
 import 'progress_fixtures.dart';
@@ -160,6 +161,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nov 2026'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a page that went away while the other view was open is not '
+      'where the switch lands', (tester) async {
+    final reply = Completer<ProgressArchive>();
+    final weeks = [...tidyWeeks];
+    weeks[0] = '    ---';
+    weeks[1] = '---oooo';
+    await pumpProgress(
+      tester,
+      heatmap: heatmapOf(weeks),
+      weights: const [(date: '2026-12-20', kg: 70)],
+      archive: () => reply.future,
+    );
+    await tester.tap(find.text('90 days'));
+    await _pumpAWhile(tester);
+    await _tapTimes(tester, _earlierDays, 1);
+    await tester.tap(find.text('Month'));
+    await _pumpAWhile(tester);
+    reply.complete((
+      heatmap: heatmapOf(weeks),
+      weights: weightsOf(const [(date: '2026-12-20', kg: 70)], recent: false),
+    ));
+    await tester.pumpAndSettle();
+    final left = tester.getTopLeft(find.byType(WeightCard)).dx;
+
+    await tester.tap(find.text('90 days'));
+    await tester.pump();
+    expect(tester.getTopLeft(find.byType(WeightCard)).dx, left);
+    await tester.pumpAndSettle();
+    expect(find.text('Sep 25 – Dec 23'), findsOneWidget);
   });
 
   testWidgets('less than a month of history has no way back, then a returning '
