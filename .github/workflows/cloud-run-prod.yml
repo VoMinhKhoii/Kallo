@@ -93,7 +93,7 @@ jobs:
         with:
           # Kept at the version prod has always deployed with — the prod
           # workflow runs only on a real main-merge deploy, so this is never
-          # exercised by PR CI. Not bumped to CI's 2.90.0 to avoid an
+          # exercised by PR CI. Not bumped to CI's 3.8.0 to avoid an
           # unverified behavioral change on the prod path.
           version: 1.200.3
       - name: Read prod database URL

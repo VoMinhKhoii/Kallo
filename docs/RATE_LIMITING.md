@@ -850,8 +850,8 @@ through the pooler, including the two that switch role.
 `supautils`, loaded by the Supabase Postgres image, decorates permission-denied
 errors with a `GRANT … TO <role>` hint for the roles in its
 `supautils.hint_roles` GUC (`anon, authenticated, service_role`). On supautils
-3.2.0–3.2.1 — shipped by Postgres images before `17.6.1.155`, which is what
-supabase CLI 2.90.0 (our CI pin) installs — the FUNCTION arm of that hint
+3.2.0–3.2.1 — shipped by Postgres images before `17.6.1.155`, which older
+local Supabase CLIs still install — the FUNCTION arm of that hint
 dereferences a NULL relation name and **segfaults the backend**:
 
 ```
@@ -879,8 +879,8 @@ Two consequences:
   a PostgREST-exposed schema, so `POST /rest/v1/rpc/rate_limit_consume` runs as
   `anon` and hits the identical denied-function path. Upstream fixed it in
   supautils 3.2.2 (supabase/supautils #196, #200, #214, #225); hosted projects
-  on an image `17.6.1.155` or newer are not affected. Bumping the CI pin to
-  supabase CLI ~2.112+ would clear it locally too.
+  on an image `17.6.1.155` or newer are not affected, and neither is CI, which
+  runs supabase CLI 3.8.0.
 
 ## Known edges
 

@@ -231,7 +231,7 @@ jobs:
       - uses: supabase/setup-cli@v3
         if: steps.affected.outputs.run == 'true'
         with:
-          version: 2.90.0
+          version: 3.8.0
       - uses: actions/setup-node@v4
         if: steps.affected.outputs.run == 'true'
         with:
@@ -246,16 +246,13 @@ jobs:
       # once without starting them.
       - name: Install dependencies and start local Supabase with migrations and seed
         if: steps.affected.outputs.run == 'true'
+        env:
+          SUPABASE_USE_SLIM_IMAGES: "1"
         run: |
           bun install --frozen-lockfile &
           install_pid=$!
-          supabase services \
-            | awk -F'|' '$1 ~ /supabase\/(supavisor|realtime|storage-api|gotrue) *$/ { gsub(/ /, "", $1); gsub(/ /, "", $2); print "ghcr.io/" $1 ":" $2 }' \
-            | xargs -r -P 4 -n 1 timeout 45s docker pull --quiet &
-          prefetch_pid=$!
           supabase start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector
           wait "$install_pid"
-          wait "$prefetch_pid" || true
       - name: Lint database schema
         if: steps.affected.outputs.run == 'true'
         run: supabase db lint
@@ -358,6 +355,12 @@ jobs:
         run: |
           [ -n "${{ vars.NEXT_PUBLIC_AVATAR_BASE_URL }}" ] || { echo "Set the NEXT_PUBLIC_AVATAR_BASE_URL repo variable." >&2; exit 1; }
           [ -n "${{ vars.R2_ACCOUNT_ID }}" ] || { echo "Set the R2_ACCOUNT_ID repo variable." >&2; exit 1; }
+      - uses: actions/cache/restore@v4
+        if: env.PUBLISH != 'true'
+        with:
+          path: .next/cache
+          key: next-build-${{ runner.os }}-${{ github.sha }}
+          restore-keys: next-build-${{ runner.os }}-
       - name: Build container image
         env:
           # Only a published image uploads source maps: the upload creates a
@@ -368,7 +371,9 @@ jobs:
         # with the same tsconfig.build.json and its type check, and this image
         # never ships without that job passing (container-publish needs it).
         run: >
+          mkdir -p .next/cache &&
           docker build
+          ${{ env.PUBLISH != 'true' && '--build-context next-cache=.next/cache' || '' }}
           --build-arg SKIP_NEXT_TYPECHECK=1
           --build-arg NEXT_DEPLOYMENT_ID=${{ env.IMAGE_TAG }}
           --build-arg NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
