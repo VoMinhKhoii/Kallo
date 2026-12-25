@@ -44,7 +44,12 @@ class ComposerBarLayout {
   double get fieldInset =>
       typed ? 0 : fieldShift + (twoRows ? 0 : _besideField);
 
-  double get textEnd => typed || twoRows ? KalloSpacing.sp5 : 0;
+  double get textEnd =>
+      typed || twoRows
+          ? KalloSpacing.sp5
+          : named
+          ? 0
+          : _restLabel;
 
   double get _besideField =>
       inset + labelRight - buttonShift + (named ? _restLabel : 0);

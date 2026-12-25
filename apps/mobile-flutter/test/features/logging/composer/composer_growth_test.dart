@@ -207,6 +207,25 @@ void main() {
     expect(_card(tester).height, 96);
   });
 
+  testWidgets('the hint stays put while the mode fades for an analysis', (
+    tester,
+  ) async {
+    Future<Rect> hint({required bool analyzing}) async {
+      await pump(
+        tester,
+        analyzing: analyzing,
+        onCancel: () {},
+        locale: 'vi',
+        width: 320,
+        textScale: 1.3,
+      );
+      return tester.getRect(find.text('logging.composerPlaceholder'.tr()));
+    }
+
+    final idle = await hint(analyzing: false);
+    expect(await hint(analyzing: true), idle);
+  });
+
   testWidgets('text that lands in a resting field never shows the mode on it', (
     tester,
   ) async {
