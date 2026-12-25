@@ -5,6 +5,7 @@ import '../../../../shared/widgets/feedback/kallo_refresh.dart';
 import '../../../../shared/widgets/feedback/skeleton.dart';
 import '../../../../shared/widgets/panes/two_pane_scaffold.dart';
 import '../../logic/dashboard_spacing.dart';
+import '../progress/page/progress_skeleton.dart';
 import 'card_skeletons.dart';
 import 'dash_skeleton_header.dart';
 
@@ -42,13 +43,7 @@ class DashboardPaneSkeleton extends StatelessWidget {
         DashSkeletonHeader(),
         TodayCardSkeleton(),
       ]),
-      near: pane(true, const [
-        DashSkeletonHeader(),
-        WeightCardSkeleton(),
-        SizedBox(height: DashboardSpacing.block),
-        DashSkeletonHeader(),
-        SkeletonCard(children: [SkeletonBar(height: 120, radius: 10)]),
-      ]),
+      near: pane(true, const [ProgressSkeleton()]),
     );
   }
 }

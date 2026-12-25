@@ -129,12 +129,19 @@ void main() {
       'danger': (KalloColors.danger, const Color(0xFFD11A1A)),
       'offTarget': (KalloColors.offTarget, const Color(0xFFD37B69)),
       'offTarget70': (KalloColors.offTarget70, const Color(0xB3D37B69)),
-      'heatmapOnTarget': (KalloColors.heatmapOnTarget, const Color(0xFF7CA368)),
+      'heatmapOnTarget': (KalloColors.heatmapOnTarget, const Color(0xFF4AD968)),
       'heatmapClose': (KalloColors.heatmapClose, const Color(0xFFA6C495)),
       'heatmapSlight': (KalloColors.heatmapSlight, const Color(0xFFD4C9AD)),
       'heatmapModerate': (KalloColors.heatmapModerate, const Color(0xFFE09C84)),
       'heatmapFar': (KalloColors.heatmapFar, const Color(0xFFD37B69)),
       'heatmapBarMiss': (KalloColors.heatmapBarMiss, const Color(0xFFD4C9AD)),
+      'heatmapUnder': (KalloColors.heatmapUnder, const Color(0xFFC9F4D2)),
+      'heatmapEmpty': (KalloColors.heatmapEmpty, const Color(0xFFD9D6CE)),
+      'heatmapFaint': (KalloColors.heatmapFaint, const Color(0xFFF3F1ED)),
+      'weightLine': (KalloColors.weightLine, const Color(0xFFC39A63)),
+      'plotGrid': (KalloColors.plotGrid, const Color(0xFFECEAE4)),
+      'trendGood': (KalloColors.trendGood, const Color(0xFF1FB84A)),
+      'trendBad': (KalloColors.trendBad, const Color(0xFFFF383C)),
       'inputBorder': (KalloColors.inputBorder, const Color(0xFFE2DFD4)),
       'inputBorder40': (KalloColors.inputBorder40, const Color(0x66E2DFD4)),
       'textWarm': (KalloColors.textWarm, const Color(0xFF7B6F62)),
@@ -148,7 +155,7 @@ void main() {
       'btnDarkHover': (KalloColors.btnDarkHover, const Color(0xFF1C1917)),
       'btnDarkHover2': (KalloColors.btnDarkHover2, const Color(0xFF3D3425)),
     };
-    expect(pinned, hasLength(108));
+    expect(pinned, hasLength(115));
     for (final MapEntry(key: name, value: (actual, expected))
         in pinned.entries) {
       expect(actual, expected, reason: name);

@@ -11,6 +11,7 @@ FakeApiClient fixtureApi(PoseFixtures f, {bool paid = false}) => FakeApiClient((
   return switch (path) {
     '/api/v1/dashboard' => f.dashboard,
     '/api/v1/dashboard/heatmap' => f.heatmap,
+    '/api/v1/weight/summary' => f.weightHistory,
     '/api/v1/logging/day' => f.dayFor(
       Uri.parse(request.path).queryParameters['date'],
     ),

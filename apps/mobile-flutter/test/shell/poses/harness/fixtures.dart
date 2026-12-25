@@ -146,6 +146,13 @@ class PoseFixtures {
     'canProject': true,
   };
 
+  Map<String, dynamic> get weightHistory => {
+    ...weights,
+    'range': '90d',
+    'weights': [for (var i = 0; i < 60; i++) 71.6 - i * .05],
+    'weightDates': [for (var i = 0; i < 60; i++) date(89 - (i * 89 ~/ 59))],
+  };
+
   Map<String, dynamic> get heatmap => {
     'cells': [
       for (var r = 0; r < 7; r++)

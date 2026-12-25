@@ -9,7 +9,6 @@ import 'package:kallo_mobile/features/dashboard/widgets/states/card_skeletons.da
 import 'package:kallo_mobile/features/dashboard/widgets/states/dashboard_refresh_notice.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/states/section_state.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
-import 'package:kallo_mobile/models/profile/heatmap.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/adjacent_retry.dart';
 import 'package:kallo_mobile/shared/widgets/surface/kallo_button.dart';
 
@@ -29,7 +28,6 @@ void main() {
     expect(find.text('66.6'), findsOneWidget);
     expect(find.byType(WeekStrip), findsOneWidget);
     expect(find.text(tr('dashboard.progressLoadError')), findsNothing);
-    expect(find.text(tr('dashboard.heatmapLoadError')), findsNothing);
     expect(find.byType(SectionState), findsNothing);
     expect(find.byType(TodayCardSkeleton), findsNothing);
   }
@@ -204,26 +202,6 @@ void main() {
     await h.fail(1, _offline);
     expect(find.text('Bánh mì'), findsNothing);
     expect(find.byType(SectionState), findsOneWidget);
-  });
-
-  testWidgets('a wide window retries the year it could not read', (
-    tester,
-  ) async {
-    final h = DashboardHarness(tester)..saveDay('Bánh mì');
-    await h.start();
-    h.container.read(heatmapRangeProvider.notifier).state = HeatmapRange.year;
-    await h.settle();
-    expect(h.api.reads, hasLength(2));
-    await h.fail(0, _offline);
-    h.api.reads.last.reply.completeError(_offline);
-    await h.settle();
-    expectSavedDay();
-
-    await tester.tap(find.byType(AdjacentRetry));
-    await h.settle();
-    expect(h.api.loads, hasLength(2));
-    expect(h.api.reads, hasLength(4));
-    expectSavedDay();
   });
 
   testWidgets('Vietnamese at large text fits a small phone', (tester) async {

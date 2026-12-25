@@ -1,14 +1,13 @@
 /// DashboardScreen — RN port of `app/(app)/(tabs)/dashboard.tsx`.
 ///
-/// A vertically scrolling stack of the three web sections, in the web's order:
+/// A vertically scrolling stack of two sections:
 ///   1. TODAY SUMMARY  — week title + the calorie-ring / macros / meals dock
-///   2. PROGRESS       — "Progress" + 30-day badge + the WeightChart card
-///   3. CONSISTENCY    — "Consistency" + 90-day badge + AdherenceHeatmap
+///   2. PROGRESS       — weight and days on target, by month or 90 days
 ///
 /// One aggregate fetch ([dashboardBundleProvider]) seeds the per-section
 /// providers; sections render only after it resolves, so they hit the warm
-/// cache (one request, one cold-start). Mobile deviations match the RN plan:
-/// the range badges are passive labels, fixed at 30d/90d.
+/// cache (one request, one cold-start). Progress alone fetches more: the
+/// weigh-ins older than the bundle's 30 days ([weightHistoryProvider]).
 library;
 
 import 'package:easy_localization/easy_localization.dart';
@@ -22,6 +21,7 @@ import '../widgets/states/card_skeletons.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../theme/kallo_theme.dart';
 import '../data/dashboard_providers.dart';
+import '../data/weight_history_provider.dart';
 import '../../../shared/logic/display_format.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../onboarding/providers/first_session_profile.dart';
@@ -84,16 +84,16 @@ class DashboardScreen extends ConsumerWidget {
     // Awaiting the refetch is what makes the spinner honest: it lives exactly
     // as long as the load it stands for. The skeleton pulls the same one — a
     // first load that hangs is where a pull is most wanted.
-    Future<void> refresh() => ref
-        .refresh(dashboardBundleProvider(args).future)
-        .then<void>((_) {}, onError: (Object _) {});
+    Future<void> refresh() {
+      ref.invalidate(weightHistoryProvider(args));
+      return ref
+          .refresh(dashboardBundleProvider(args).future)
+          .then<void>((_) {}, onError: (Object _) {});
+    }
+
     void retry() {
       if (ref.read(dashboardBundleProvider(args)).isLoading) return;
       ref.invalidate(dashboardBundleProvider(args));
-      final heatmap = heatmapProvider(args);
-      if (ref.exists(heatmap) && ref.read(heatmap).hasError) {
-        ref.invalidate(heatmap);
-      }
     }
 
     return Screen(
