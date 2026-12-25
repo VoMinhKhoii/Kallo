@@ -244,16 +244,19 @@ describe.each(routes)('%s (%s)', (_route, method, guard, load) => {
   it.each([
     ['malformed', '{"broken'],
     ['valid', '{}'],
-  ])('answers an anonymous caller 401 without reading a %s body', async (_kind, body) => {
-    rejectAuth();
-    const req = makeRequest(method, body);
+  ])(
+    'answers an anonymous caller 401 without reading a %s body',
+    async (_kind, body) => {
+      rejectAuth();
+      const req = makeRequest(method, body);
 
-    const res = await call(load, method, req);
+      const res = await call(load, method, req);
 
-    expect(res.status).toBe(401);
-    expect(req.bodyUsed).toBe(false);
-    expect(action).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(401);
+      expect(req.bodyUsed).toBe(false);
+      expect(action).not.toHaveBeenCalled();
+    }
+  );
 
   it('answers malformed JSON from a signed-in caller with a 400', async () => {
     const res = await call(load, method, makeRequest(method, '{"broken'));

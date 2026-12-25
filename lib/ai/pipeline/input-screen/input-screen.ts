@@ -1,6 +1,6 @@
 import { readBooleanEnv } from '@/lib/ai/pipeline/config/feature-flags';
 import { wrapUserMealTextAsData } from '@/lib/ai/prompts/build/decomposition-v2';
-import { type DecisionAnswers, decide } from '@/lib/ai/provider/decision';
+import { decide, type DecisionAnswers } from '@/lib/ai/provider/decision';
 import type {
   GeminiClient,
   GeminiProviderConfig,

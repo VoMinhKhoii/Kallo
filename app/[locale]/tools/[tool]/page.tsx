@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
 import { AuthProvider } from '@/components/auth/auth-provider';
 import { LazyAuthDialog } from '@/components/auth/lazy-auth-dialog';
 import { ClientAuthRequestConfig } from '@/components/auth/request-config/client-auth-request-config';
@@ -29,8 +29,8 @@ import { exampleMealPages } from '@/lib/seo/tools/example-meals';
 import {
   isToolSlug,
   TOOL_SLUGS,
-  TOOLS_PREFIX,
   toolPath,
+  TOOLS_PREFIX,
 } from '@/lib/seo/tools/slugs';
 
 /**

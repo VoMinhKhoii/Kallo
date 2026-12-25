@@ -2,9 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const { recordAnalysisModelBudgetEvent } = await import(
-  '../model-budget-events'
-);
+const { recordAnalysisModelBudgetEvent } =
+  await import('../model-budget-events');
 
 const fixedNow = new Date('2026-05-07T12:34:15.250Z');
 

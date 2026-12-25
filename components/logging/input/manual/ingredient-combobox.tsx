@@ -7,8 +7,8 @@ import { useStateWord } from '@/components/logging/input/manual/manual-food-row'
 import { useIngredientSearch } from '@/hooks/meals/queries/use-ingredient-search';
 import { isComposingKey } from '@/lib/core/ui/input-composition';
 import {
-  type IngredientSearchResult,
   ingredientName,
+  type IngredientSearchResult,
 } from '@/lib/domain/logging/manual-logging';
 
 const EMPTY_RESULTS: IngredientSearchResult[] = [];
@@ -97,7 +97,7 @@ export function IngredientCombobox({
         }}
         type="text"
         role="combobox"
-        // biome-ignore lint/a11y/noAutofocus: opening manual mode should raise the mobile keyboard
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- opening manual mode should raise the mobile keyboard
         autoFocus={autoFocus}
         aria-expanded={open}
         aria-controls={listboxId}

@@ -106,11 +106,14 @@ setup when the change detector says the database is unaffected. The final
 Pushes to main always run the full check.
 
 After checking timestamp order against the base branch, CI starts a fresh
-local Supabase database while Bun installs dependencies and Docker prefetches
-the pooler and schema images. Supabase pulls any missing images itself. Both
-the install and database startup must succeed before CI lints the schema,
-checks the rate limiter functions and runs the database suites through the
-transaction pooler. CI replays the migrations and seed on every such run.
+local Supabase database while Bun installs dependencies. Both the install and
+database startup must succeed before CI lints the schema, checks the rate
+limiter functions and runs the database suites through the transaction pooler.
+CI replays the migrations and seed on every such run.
+
+The job sets `SUPABASE_USE_SLIM_IMAGES` to keep the download small. Slim images
+exist only for the versions a CLI release ships with, so CI runs that release's
+Postgres 17 and not production's exact minor version.
 
 **Migration ordering matters**: Drizzle migrations that add columns must be timestamped BEFORE manual migrations that reference those columns (e.g., `search_text` column must exist before the trgm migration creates a GIN index on it).
 
@@ -307,7 +310,7 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 
 | Command | Description |
 |---------|-------------|
-| `bun run test` | Run all tests via Vitest |
+| `bun run test` | Run all unit tests |
 | `bun run test:watch` | Run tests in watch mode |
 | `bun --env-file=.env.local run test -- lib/infra/db/__tests__/` | Run DB-level search tests (requires remote DB) |
 

@@ -18,9 +18,8 @@ vi.mock('@/lib/infra/db/client', () => ({
   db: { transaction: (fn: (tx: unknown) => unknown) => fn({}) },
 }));
 
-const { resolveComposerPicks } = await import(
-  '@/lib/actions/meals/relog/resolve-picks'
-);
+const { resolveComposerPicks } =
+  await import('@/lib/actions/meals/relog/resolve-picks');
 const { isAppError } = await import('@/lib/core/errors/app-error');
 
 const BARCODE = '8935001234567';

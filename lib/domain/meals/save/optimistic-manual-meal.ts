@@ -9,9 +9,9 @@ import { getUtcInstantForLocalDate } from '@/lib/core/date/local-day';
 import {
   type IngredientMacrosPer100g,
   itemLabel,
-  type ManualMealItem,
   macrosAt,
   manualDishOf,
+  type ManualMealItem,
   manualMealTitle,
   sumMacros,
 } from '@/lib/domain/logging/manual-logging';

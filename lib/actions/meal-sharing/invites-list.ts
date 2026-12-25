@@ -7,8 +7,8 @@ import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
 import {
   friendships,
-  mealShareInvites,
   meals,
+  mealShareInvites,
   publicProfiles,
 } from '@/lib/infra/db/schema';
 import type { MealShareInvite } from './types';

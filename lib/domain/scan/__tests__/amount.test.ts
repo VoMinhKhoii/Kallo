@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ParsedBarcodeProduct } from '@/lib/domain/barcode/types';
 import {
-  CUSTOM_STEP,
   canStepScanAmount,
+  CUSTOM_STEP,
   formatSize,
   initialScanAmount,
   MAX_SCAN_AMOUNT,

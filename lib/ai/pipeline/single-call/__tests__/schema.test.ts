@@ -46,23 +46,20 @@ describe('single-call schema', () => {
     for (const key of ['g', 'k', 'p', 'c', 'f'])
       expect(grammar.properties?.[key]).not.toHaveProperty('minimum');
   });
-  it.each([
-    'g',
-    'k',
-    'p',
-    'c',
-    'f',
-  ] as const)('rejects nonfinite %s while keeping positive numbers', (key) => {
-    const value = answer();
-    for (const invalid of [Infinity, -Infinity, NaN]) {
-      value.dishes[0].parts[0][key] = invalid;
-      expect(singleCallAnswerSchema.safeParse(value).success).toBe(false);
+  it.each(['g', 'k', 'p', 'c', 'f'] as const)(
+    'rejects nonfinite %s while keeping positive numbers',
+    (key) => {
+      const value = answer();
+      for (const invalid of [Infinity, -Infinity, NaN]) {
+        value.dishes[0].parts[0][key] = invalid;
+        expect(singleCallAnswerSchema.safeParse(value).success).toBe(false);
+      }
+      value.dishes[0].parts[0][key] = 4;
+      expect(
+        clampParts(singleCallAnswerSchema.parse(value)).dishes[0].parts[0][key]
+      ).toBe(4);
     }
-    value.dishes[0].parts[0][key] = 4;
-    expect(
-      clampParts(singleCallAnswerSchema.parse(value)).dishes[0].parts[0][key]
-    ).toBe(4);
-  });
+  );
   it('retains nonnegative dish validation and requires every adjustment mark', () => {
     expect(
       singleCallAnswerSchema.safeParse({

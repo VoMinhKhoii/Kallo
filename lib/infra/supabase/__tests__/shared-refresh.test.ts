@@ -1,8 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  REUSE_MS,
   resetSharedRefreshesForTests,
+  REUSE_MS,
   sharedRefreshFetch,
 } from '@/lib/infra/supabase/shared-refresh';
 

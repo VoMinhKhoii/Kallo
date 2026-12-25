@@ -1,7 +1,7 @@
 import {
   type TurnstileMode,
-  type TurnstileOutcome,
   turnstileMode,
+  type TurnstileOutcome,
   verifyTurnstileToken,
 } from '@/lib/infra/security/turnstile';
 import { readBodyField } from './auth-body';

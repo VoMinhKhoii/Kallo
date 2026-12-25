@@ -22,9 +22,8 @@ vi.mock('@/lib/infra/rate-limit/limiter/limiter', () => ({
 }));
 
 const { GET } = await import('@/app/api/healthz/route');
-const { resetSharedDatabaseHealthForTests } = await import(
-  '@/app/api/healthz/_lib/shared-db-health'
-);
+const { resetSharedDatabaseHealthForTests } =
+  await import('@/app/api/healthz/_lib/shared-db-health');
 
 // One object serving both probe queries: the structural query reads its
 // presence flags, the separate seeded-food query reads `has_seeded_food`. A

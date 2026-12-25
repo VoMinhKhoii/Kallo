@@ -100,16 +100,19 @@ describe('resolvePortion — fallback ladder', () => {
     ['peeled-egg', 'vi', 'any', 1, 'quả'],
     ['chicken-breast', 'en', 'cooked', 1, 'piece'],
     ['banh-mi-loaf', 'vi', 'raw', 3, 'lát'],
-  ] as const)('defers %s × "%s" to Call 2 instead of a prior anchor', (conceptId, locale, form, count, unitToken) => {
-    const r = resolvePortion(conceptInput({ conceptId, locale, form }), {
-      count,
-      unitToken,
-      sizeModifier: 'large',
-    });
-    expect(r.provenance).toBe('llm_range');
-    expect(r.grams).toBeNull();
-    expect(anchorGramsFromResolution(r)).toBeNull();
-  });
+  ] as const)(
+    'defers %s × "%s" to Call 2 instead of a prior anchor',
+    (conceptId, locale, form, count, unitToken) => {
+      const r = resolvePortion(conceptInput({ conceptId, locale, form }), {
+        count,
+        unitToken,
+        sizeModifier: 'large',
+      });
+      expect(r.provenance).toBe('llm_range');
+      expect(r.grams).toBeNull();
+      expect(anchorGramsFromResolution(r)).toBeNull();
+    }
+  );
 
   it('"1 chén cơm" gets no gram anchor; "200g cơm" still anchors 200 g', () => {
     const rice = conceptInput({

@@ -61,9 +61,8 @@ describe('resolveGeminiProvider', () => {
 
   it('builds the embedding client on the embedding location', async () => {
     const { GoogleGenAI } = await import('@google/genai');
-    const { createGeminiClient, __resetAiClientCacheForTests } = await import(
-      '../provider'
-    );
+    const { createGeminiClient, __resetAiClientCacheForTests } =
+      await import('../provider');
     __resetAiClientCacheForTests();
     vi.mocked(GoogleGenAI).mockClear();
     createGeminiClient({

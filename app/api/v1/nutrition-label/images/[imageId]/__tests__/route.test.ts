@@ -34,9 +34,8 @@ vi.mock('@/lib/infra/db/client', () => ({
   },
 }));
 
-const { GET } = await import(
-  '@/app/api/v1/nutrition-label/images/[imageId]/route'
-);
+const { GET } =
+  await import('@/app/api/v1/nutrition-label/images/[imageId]/route');
 
 function get(imageId: string) {
   return GET(
