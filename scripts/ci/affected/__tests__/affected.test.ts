@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  dartTestReads,
   dockerfileCopies,
   groupsFor,
   importClosure,
@@ -54,6 +55,22 @@ describe('groupsFor', () => {
   it('runs the Flutter jobs for their workflow, and not for web files', () => {
     expect(groups(['.github/workflows/flutter-ci.yml']).flutter).toBe(true);
     expect(groups(['lib/seo/site.ts', 'docs/X.md']).flutter).toBe(false);
+  });
+
+  it('reads files and folders outside the app from a Dart test', () => {
+    expect(
+      dartTestReads(`
+        import '../../l10n_test_loader.dart';
+        final svg = File('../../docs/brand/logo.svg');
+        final dir = Directory("../../supabase/migrations/");
+        final json = File('../../lib/core/regional/$path');
+      `)
+    ).toEqual([
+      'l10n_test_loader.dart',
+      'docs/brand/logo.svg',
+      'supabase/migrations',
+      'lib/core/regional',
+    ]);
   });
 
   it('runs the Flutter jobs for the web files its tests read', () => {
@@ -125,7 +142,7 @@ describe('groupsFor', () => {
     expect(groups(['apps/kallo-proxy/src/index.ts']).web).toBe(true);
   });
 
-  it('runs everything when CI itself or the dependencies change', () => {
+  it('runs everything when CI itself changes', () => {
     for (const file of [
       '.github/workflows/ci.yml',
       '.github/actions/setup-bun/action.yml',

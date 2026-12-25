@@ -5,21 +5,21 @@
 // a job was skipped that this said to run.
 //
 // Every rule errs toward running: a file no rule knows about runs the web
-// jobs, a change to CI itself or to the dependencies runs everything, and so
-// does a diff that cannot be read. Pushes to main always run everything.
+// jobs, a change to the dependencies runs all but Flutter, and a change to CI
+// itself or a diff that cannot be read runs everything, as every push does.
 
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// A change to how CI runs, or to the dependency set, can break any job.
+const WEB_DEPENDENCIES = [/^package\.json$/, /^bun\.lock$/];
+// A change to how CI runs can break any job.
 const RUNS_EVERYTHING = [
   /^\.github\/workflows\/ci\.yml$/,
   /^\.github\/actions\//,
   /^scripts\/ci\/affected\//,
 ];
-const RUNS_ALL_BUT_FLUTTER = [/^package\.json$/, /^bun\.lock$/];
 
 // Paths no web job builds, imports or reads: the Flutter app, and prose and
 // agent files unless a unit test lives in their folder (repoFacts()). MDX is
@@ -37,6 +37,7 @@ const PROSE = [
 // the `*.db.test.ts` suites against it. Those suites and every file they import
 // come from repoFacts(), so they need no entry here.
 const MIGRATIONS = [
+  ...WEB_DEPENDENCIES,
   /^supabase\//,
   /^scripts\/ci\/check-migration-timestamps\.js$/,
   /^lib\/__test-utils__\//,
@@ -49,6 +50,7 @@ const MIGRATIONS = [
 // `next build` breakage is the Build job's, which runs the same build. Pushes
 // to main always build the image, before any deploy can use it.
 const IMAGE = [
+  ...WEB_DEPENDENCIES,
   /^Dockerfile$/,
   /^\.dockerignore$/,
   /^next\.config\.ts$/,
@@ -64,6 +66,8 @@ const MANIFEST =
   /(^|\/)(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|pubspec\.(yaml|lock)|Gemfile(\.lock)?|Podfile(\.lock)?|Package\.(swift|resolved)|(build|settings)\.gradle(\.kts)?|gradle\.lockfile|requirements[^/]*\.txt|pyproject\.toml|Pipfile(\.lock)?|poetry\.lock|uv\.lock|go\.(mod|sum)|Cargo\.(toml|lock))$/;
 const DEPS = [MANIFEST, /^\.github\/(workflows|actions)\//];
 
+const isAtOrUnder = (file, place) =>
+  file === place || file.startsWith(`${place}/`);
 const isProse = (file) => PROSE.some((rule) => rule.test(file));
 
 /**
@@ -80,17 +84,12 @@ const RULES = {
     repo.dbFiles.has(file) || MIGRATIONS.some((rule) => rule.test(file)),
   image: (file, repo) =>
     IMAGE.some((rule) => rule.test(file)) ||
-    repo.imageFiles.some(
-      (copied) => file === copied || file.startsWith(`${copied}/`)
-    ),
+    repo.imageFiles.some((copied) => isAtOrUnder(file, copied)),
   deps: (file) => DEPS.some((rule) => rule.test(file)),
   flutter: (file, repo) =>
     FLUTTER.test(file) ||
     file === '.github/workflows/flutter-ci.yml' ||
-    repo.flutterInputs.some(
-      (input) =>
-        file === input || (input.endsWith('/') && file.startsWith(input))
-    ),
+    repo.flutterInputs.some((input) => isAtOrUnder(file, input)),
 };
 export const GROUPS = Object.keys(RULES);
 const ALL = Object.fromEntries(GROUPS.map((group) => [group, true]));
@@ -107,11 +106,6 @@ export function groupsFor(files, repo) {
   if (files === null || files.length === 0 || repo === null) return { ...ALL };
   if (files.some((file) => RUNS_EVERYTHING.some((rule) => rule.test(file)))) {
     return { ...ALL };
-  }
-  if (
-    files.some((file) => RUNS_ALL_BUT_FLUTTER.some((rule) => rule.test(file)))
-  ) {
-    return { ...ALL, flutter: files.some((file) => RULES.flutter(file, repo)) };
   }
   return Object.fromEntries(
     GROUPS.map((group) => [
@@ -195,18 +189,23 @@ export function repoFacts(root) {
   };
 }
 
+export function dartTestReads(source) {
+  return [...source.matchAll(/['"]\.\.\/\.\.\/([^'"$]+)/g)].map(([, read]) =>
+    read.replace(/\/$/, '')
+  );
+}
+
 function flutterInputs(root) {
   const tests = git(root, [
     'ls-files',
     '-z',
     'apps/mobile-flutter/test/*.dart',
   ]);
-  return (tests ?? []).flatMap((test) =>
-    [
-      ...readFileSync(path.join(root, test), 'utf8').matchAll(
-        /['"]\.\.\/\.\.\/([^'"$]+)/g
-      ),
-    ].map(([, input]) => input)
+  const reads = (tests ?? []).flatMap((test) =>
+    dartTestReads(readFileSync(path.join(root, test), 'utf8'))
+  );
+  return [...new Set(reads)].filter((read) =>
+    existsSync(path.join(root, read))
   );
 }
 
