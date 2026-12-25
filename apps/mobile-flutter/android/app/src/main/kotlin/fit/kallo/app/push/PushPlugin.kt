@@ -36,6 +36,12 @@ class PushPlugin :
     when (call.method) {
       "registerForPush" -> registerForPush(result)
       "registerIfAuthorized" -> result.success(register(PushPermission.isAllowed(context)))
+      "getPermission" ->
+        result.success(if (PushToken.isConfigured(context)) permission?.state() else null)
+      "openSettings" -> {
+        permission?.openSettings()
+        result.success(null)
+      }
       "getTimeZone" -> result.success(TimeZone.getDefault().id)
       "setReminderCategories" -> {
         ReminderStore.saveCategories(context, call.argument("titles"), call.argument("apiBase"))

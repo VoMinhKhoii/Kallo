@@ -24,6 +24,7 @@ import '../../../theme/kallo_theme.dart';
 import '../data/dashboard_providers.dart';
 import '../../../shared/logic/display_format.dart';
 import '../../../theme/calm_tokens.dart';
+import '../../notifications/widgets/notification_offer.dart';
 import '../../onboarding/providers/first_session_profile.dart';
 import '../../onboarding/providers/profile_recovery.dart';
 import '../widgets/today/dock_targets.dart';
@@ -109,12 +110,14 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
         child: switch (view.bundle) {
-          final data? => DashboardContent(
-            args: args,
-            todayDate: todayDate,
-            targets: _targetsFor(data),
-            isFirstRun: _isFirstRun(data),
-            onRefresh: refresh,
+          final data? => NotificationOffer(
+            child: DashboardContent(
+              args: args,
+              todayDate: todayDate,
+              targets: _targetsFor(data),
+              isFirstRun: _isFirstRun(data),
+              onRefresh: refresh,
+            ),
           ),
           null when view.error != null => DashboardFailure(
             busy: view.busy,

@@ -67,7 +67,7 @@ void main() {
     expect(args['apiBase'], isA<String>());
     final titles = Map<String, Object?>.from(args['titles']! as Map);
     expect(titles, containsPair('logMeal', 'Log a meal'));
-    expect(titles, containsPair('closeDay', 'That was everything'));
+    expect(titles, containsPair('closeDay', 'That was all'));
     for (final value in titles.values) {
       expect(value.toString(), isNot(startsWith('notifications.')));
     }

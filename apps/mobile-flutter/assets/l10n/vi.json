@@ -2187,11 +2187,17 @@
     "premiumFeature": "Tính năng Premium"
   },
   "notifications": {
+    "offer": {
+      "title": "Bật thông báo nhé?",
+      "description": "Kallo sẽ nhắc bạn ghi bữa ăn và báo khi bạn bè nhắn tin.",
+      "confirm": "Bật",
+      "cancel": "Để sau"
+    },
     "reminderActions": {
-      "addToYesterday": "Ghi thêm cho hôm qua",
+      "addToYesterday": "Nhập hôm qua",
       "logMeal": "Ghi món",
       "logMore": "Ghi thêm",
-      "closeDay": "Vậy là hết rồi"
+      "closeDay": "Đã nhập đủ"
     }
   }
 }

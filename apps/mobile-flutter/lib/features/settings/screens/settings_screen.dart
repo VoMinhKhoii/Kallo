@@ -24,6 +24,7 @@ import '../../onboarding/providers/onboarding_providers.dart'
 import '../../onboarding/widgets/onboarding_dialog.dart';
 import '../../onboarding/widgets/onboarding_nudge.dart';
 import '../../privacy/data/auto_share_choice_providers.dart';
+import '../../../services/push/push_service.dart';
 import '../data/linked_identities.dart';
 import '../logic/profile_summaries.dart';
 import '../logic/settings_spacing.dart';
@@ -115,6 +116,9 @@ class _SettingsListState extends ConsumerState<_SettingsList> {
   Widget build(BuildContext context) {
     final profileState = ref.watch(profileProvider);
     final profile = profileState.valueOrNull;
+    final permission = ref.watch(pushPermissionProvider).valueOrNull;
+    final phoneAllowsReminders =
+        permission == null || permission == PushPermission.granted;
     final showSubscription = ref.watch(subscriptionSectionVisibleProvider);
     final identityState = ref.watch(myCircleProfileProvider);
     final linkedIdentities = ref.watch(linkedIdentitiesProvider);
@@ -177,7 +181,7 @@ class _SettingsListState extends ConsumerState<_SettingsList> {
                   (profileState.hasError ? null : profile.autoShareToCircle),
             ),
             ProfileSwitchRow(
-              value: profile.mealRemindersEnabled,
+              value: profile.mealRemindersEnabled && phoneAllowsReminders,
               // Drawn, not the font glyph: the w300 font's bell fills solid.
               leading: LucideBell(size: KalloIcons.size, color: kInk),
               labelKey: 'settings.reminders.label',

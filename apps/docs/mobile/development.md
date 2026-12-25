@@ -218,7 +218,7 @@ flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:3000 …
 ```
 
 The emulator image needs Google Play services (`google_apis`). The app gets a token once it is
-signed in and notifications are allowed; the prompt comes after the first saved meal. Read the device's token from a debug build with
+signed in and notifications are allowed; Kallo offers them on the first dashboard visit. Read the device's token from a debug build with
 `adb shell run-as fit.kallo.app cat shared_prefs/com.google.android.gms.appid.xml`, then send it
 an FCM HTTP v1 message in the shape `docs/NOTIFICATIONS.md` describes. A swiped-away app still
 gets pushes. A force-stopped one gets none until it is opened again, so don't test "app killed"
@@ -242,7 +242,7 @@ removable and are not:
   published, the shortcut would list that person in the launcher's long-press menu.
 - **Every notice sets a group.** Android bundles four or more ungrouped notices, and a tap on
   that bundle opens Today and clears them all, whichever line was tapped.
-- **"That was everything" is left off on Android 7 to 9.** The button calls `kallo.fit` from native
+- **"That was all" is left off on Android 7 to 9.** The button calls `kallo.fit` from native
   code, `kallo.fit` accepts only TLS 1.3, and Android's own HTTP client has that from Android 10
   on. The app itself is fine there, because Dart brings its own TLS. Seen on an Android 8.1
   emulator: the request ended in `TLSV1_ALERT_PROTOCOL_VERSION`.

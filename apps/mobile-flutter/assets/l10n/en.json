@@ -2190,11 +2190,17 @@
     "premiumFeature": "Premium feature"
   },
   "notifications": {
+    "offer": {
+      "title": "Turn on notifications?",
+      "description": "Kallo can remind you to log meals and tell you when friends message you.",
+      "confirm": "Turn on",
+      "cancel": "Not now"
+    },
     "reminderActions": {
       "addToYesterday": "Add to yesterday",
       "logMeal": "Log a meal",
       "logMore": "Log more",
-      "closeDay": "That was everything"
+      "closeDay": "That was all"
     }
   }
 }
