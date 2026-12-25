@@ -20,6 +20,7 @@ const RUNS_EVERYTHING = [
   /^scripts\/ci\/affected\//,
   /^package\.json$/,
   /^bun\.lock$/,
+  /^patches\//,
 ];
 
 // Paths no web job builds, imports or reads: the Flutter app, and prose and
