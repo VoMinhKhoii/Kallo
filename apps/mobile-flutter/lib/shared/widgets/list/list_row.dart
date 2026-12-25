@@ -24,6 +24,7 @@ class ListRow extends StatefulWidget {
     this.icon,
     this.leading,
     this.label,
+    this.labelTrailing,
     this.subline,
     this.sublineColor,
     this.status,
@@ -44,6 +45,7 @@ class ListRow extends StatefulWidget {
   final Widget? leading;
 
   final String? label;
+  final Widget? labelTrailing;
 
   /// Current-value subline under the label; makes the row 64pt.
   final String? subline;
@@ -123,6 +125,7 @@ class _ListRowState extends State<ListRow> {
               Expanded(
                 child: ListRowText(
                   label: widget.label,
+                  labelTrailing: widget.labelTrailing,
                   subline: widget.subline,
                   sublineColor: widget.sublineColor,
                   status: widget.status,

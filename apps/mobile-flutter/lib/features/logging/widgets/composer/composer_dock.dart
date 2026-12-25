@@ -1,11 +1,13 @@
+import 'dart:math' as math;
+
 import '../../../../shared/widgets/panes/pane_insets.dart';
 import '../../../../shared/widgets/panes/pane_slot.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../shared/widgets/surface/measured_height.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
-import '../../logic/logging_spacing.dart';
 
 /// The composer's floating dock: the feed FLOWS UNDER it. The list runs the
 /// full height of the tab and its cards pass behind the dock as you scroll,
@@ -115,7 +117,7 @@ class ComposerDock extends StatelessWidget {
                 padding: paneInsets(
                   context,
                   slot: PaneSlot.near,
-                  bottom: bottomInset + LoggingSpacing.block,
+                  bottom: math.max(bottomInset, KalloSpacing.sp2),
                 ),
                 child: child,
               ),

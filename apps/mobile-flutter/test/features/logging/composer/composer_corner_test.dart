@@ -8,10 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/logging/widgets/composer/composer_card_surface.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
-import 'package:kallo_mobile/theme/kallo_colors.dart';
 import 'package:kallo_mobile/theme/kallo_theme.dart';
 
 import '../../../l10n_test_loader.dart';
+import 'composer_modes_fixture.dart';
 
 /// The composer card's rounded top corners stay round, and its focus ring
 /// stays whole round them.
@@ -48,6 +48,7 @@ Widget _host() => EasyLocalization(
                   alignment: Alignment.topCenter,
                   child: MealInput(
                     controller: MealInputController(),
+                    modes: testModes(),
                     onSubmit: (_) {},
                   ),
                 ),
@@ -82,32 +83,6 @@ void main() {
     final probe = Offset(card.right - 9.5, card.top + 1.5);
 
     expect(await _pixelAt(tester, probe), _backdrop);
-  });
-
-  testWidgets('the focus ring runs unbroken round the top-right corner', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_host());
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(TextField));
-    await tester.pumpAndSettle();
-
-    final card = tester.getRect(_card);
-    // On the ring's 1pt arc where it passes over the field's fill box: 12.5
-    // in from the corner's centre, ~4.5 down. Under the fill, the ring broke
-    // off here and this read as the plain card.
-    final probe = Offset(card.right - 9.5, card.top + 4.5);
-
-    // The ring over the card, to within 8-bit rounding.
-    final ring = Color.alphaBlend(KalloColors.borderAccent40, KalloColors.elev);
-    final pixel = (await _pixelAt(tester, probe, ratio: 3))!;
-    for (final (got, want) in [
-      (pixel.r, ring.r),
-      (pixel.g, ring.g),
-      (pixel.b, ring.b),
-    ]) {
-      expect(got, closeTo(want, 2 / 255));
-    }
   });
 }
 

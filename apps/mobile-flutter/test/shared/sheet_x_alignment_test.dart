@@ -6,8 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'package:kallo_mobile/features/logging/logic/meal_log_mode.dart';
-import 'package:kallo_mobile/features/logging/widgets/sheets/meal_mode_sheet.dart';
 import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet_header.dart';
@@ -112,26 +110,6 @@ void main() {
       tester,
       content: find.byIcon(LucideIcons.utensils300),
       sheet: 'Add sheet',
-    );
-  });
-
-  testWidgets('meal-mode sheet: the X sits on the mode icons', (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        _opener(
-          (context, ref) =>
-              showMealModeSheet(context, current: MealLogMode.normal),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-
-    expectAligned(
-      tester,
-      content: find.byIcon(mealModeIcon(MealLogMode.normal)),
-      sheet: 'meal-mode sheet',
     );
   });
 

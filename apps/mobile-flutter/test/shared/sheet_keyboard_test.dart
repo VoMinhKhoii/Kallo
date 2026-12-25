@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:kallo_mobile/features/logging/logic/meal_log_mode.dart';
-import 'package:kallo_mobile/features/logging/widgets/sheets/meal_mode_sheet.dart';
+import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet_header.dart';
+import 'package:kallo_mobile/shell/nav/add_sheet.dart';
 
 import '../l10n_test_loader.dart';
 
@@ -93,11 +93,10 @@ void main() {
     _sizeTo(tester, keyboard: _keyboard);
     await tester.pumpWidget(
       _wrap(
-        Builder(
+        Consumer(
           builder:
-              (c) => TextButton(
-                onPressed:
-                    () => showMealModeSheet(c, current: MealLogMode.cheat),
+              (c, ref, _) => TextButton(
+                onPressed: () => showAddSheet(c, ref),
                 child: const Text('open'),
               ),
         ),
@@ -111,7 +110,7 @@ void main() {
     // The header the sheet is dismissed from, and the deepest row it owns.
     for (final finder in [
       find.byType(KalloSheetHeader),
-      find.text('logging.cheatIntensity.title'.tr()),
+      find.byType(ListRow).last,
     ]) {
       await tester.ensureVisible(finder);
       await tester.pumpAndSettle();

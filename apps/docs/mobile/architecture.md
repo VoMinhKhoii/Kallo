@@ -92,11 +92,11 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   header reloads the whole Dashboard. A 401 or 403 discards the saved data.
   A late response from a superseded load cannot replace a newer result.
 - **logging** — date timeline, calorie ring, streaming meal analysis (SSE), meal input/cards.
-  Composer modes: normal (AI), cheat meal (AI slider estimate — intensity strip, clarify
+  Composer modes: normal (AI), cheat meal (AI slider estimate — a "How much did you eat?" step, clarify
   fallback, and a "log it again" list via `/api/v1/meals/cheat-*` on the `/` picker's
   grey band (`widgets/picker/`), filtered on the device by what you type), manual, barcode.
   Instant mode also carries **picks**: typing `/` opens a picker of dishes and meals you
-  have logged before (`/api/v1/meals/relog/candidates`), and the composer's own scan icon
+  have logged before (`/api/v1/meals/relog/candidates`), and the composer's own camera button
   opens the barcode sheet in PICK mode, which hands the product back instead of logging
   it. Either becomes tinted text inside the field plus a staged reference. Picks alone
   stage a deterministic review card (`/api/v1/meals/relog/stage`, no AI); picks alongside
@@ -106,7 +106,9 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   its own sentence as `displayText`, so the saved meal is labelled in the order it was
   typed rather than with the resolved names appended. Tinting comes from
   `MentionTextEditingController.buildTextSpan`, not the web's mirror-element overlay.
-  The mode sheet's Scan row still logs in one shot — the composer icon composes, every
+  The modes live in the menu that opens out of the composer's + (`ComposerMenu`, on the
+  shared `KalloMorphMenu`), in the feed and in Home's quick-log sheet. Opening it leaves the
+  keyboard as it was. Its Scan row still logs in one shot — the camera button composes, every
   other entry point saves.
   The analysis stream owns one `AnalysisAttempt` with the request and the editable
   draft, including its picks. Retry and consent replay the original request on its
