@@ -22,6 +22,8 @@ import '../../circle/data/circle_providers.dart'
 // Prefixed: dashboard_providers also exports a `loggingDayProvider`.
 import '../../dashboard/data/dashboard_cache.dart';
 import '../../dashboard/data/dashboard_providers.dart' as dash;
+import '../../dashboard/data/progress_archive_provider.dart';
+import '../../dashboard/logic/progress/day_span.dart' show kProgressDays;
 import '../../nutrition/providers/nutrition_overview_provider.dart';
 import '../logic/meal_log_mode.dart';
 import 'days/day_list_provider.dart';
@@ -267,6 +269,8 @@ void invalidateMealSurfaces(
   for (final day in {date, todayDateString()}) {
     invalidate(dash.dashboardBundleProvider((userId: userId, date: day)));
   }
+  final firstOnHome = addDays(todayDateString(), 1 - kProgressDays);
+  if (date.compareTo(firstOnHome) < 0) invalidate(progressArchiveProvider);
   // A meal written before the dashboard first opened this session must not be
   // hidden behind the copy saved for a fast launch.
   DashboardCache.forget(userId);

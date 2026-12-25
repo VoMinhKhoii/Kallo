@@ -309,8 +309,6 @@ final dashboardDayProvider =
       });
     });
 
-/// The last 30 days of weigh-ins, off the bundle. Anything older comes from
-/// `weightHistoryProvider`.
 final weightSummaryProvider =
     FutureProvider.family<WeightSummaryData, DashboardArgs>(
       (ref, args) => _shown(ref, args, (bundle) => bundle.weightSummary),

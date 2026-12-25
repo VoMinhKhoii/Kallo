@@ -1,15 +1,3 @@
-/// DashboardScreen — RN port of `app/(app)/(tabs)/dashboard.tsx`.
-///
-/// A vertically scrolling stack of two sections:
-///   1. TODAY SUMMARY  — week title + the calorie-ring / macros / meals dock
-///   2. PROGRESS       — weight and days on target, by month or 90 days
-///
-/// One aggregate fetch ([dashboardBundleProvider]) seeds the per-section
-/// providers; sections render only after it resolves, so they hit the warm
-/// cache (one request, one cold-start). Progress alone fetches more: the
-/// weigh-ins older than the bundle's 30 days ([weightHistoryProvider]).
-library;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +9,7 @@ import '../widgets/states/card_skeletons.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../theme/kallo_theme.dart';
 import '../data/dashboard_providers.dart';
+import '../data/progress_archive_provider.dart';
 import '../data/weight_history_provider.dart';
 import '../../../shared/logic/display_format.dart';
 import '../../../theme/calm_tokens.dart';
@@ -86,6 +75,7 @@ class DashboardScreen extends ConsumerWidget {
     // first load that hangs is where a pull is most wanted.
     Future<void> refresh() {
       ref.invalidate(weightHistoryProvider(args));
+      ref.invalidate(progressArchiveProvider(args));
       return ref
           .refresh(dashboardBundleProvider(args).future)
           .then<void>((_) {}, onError: (Object _) {});

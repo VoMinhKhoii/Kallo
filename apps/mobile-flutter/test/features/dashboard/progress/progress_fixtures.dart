@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:kallo_mobile/features/dashboard/logic/progress/progress_history.dart';
 import 'package:kallo_mobile/models/profile/heatmap.dart';
 import 'package:kallo_mobile/models/profile/weight.dart';
 
@@ -130,5 +131,64 @@ WeightSummaryData weightsOf(
     periodElapsedDays: 29,
     projectedEndWeight: 68,
     canProject: false,
+  );
+}
+
+ProgressArchive archiveFrom(String firstDay, {double startKg = 80}) {
+  final first = DateTime.parse('${firstDay}T00:00:00Z');
+  final today = DateTime.parse('${progressToday}T00:00:00Z');
+  final from = today.subtract(const Duration(days: 370));
+  final monday = from.subtract(Duration(days: from.weekday - 1));
+  final kept = [
+    for (var i = 0; i <= today.difference(first).inDays; i += 7)
+      (date: _dayKey(first.add(Duration(days: i))), kg: startKg - i * 0.03),
+  ];
+  return (
+    heatmap: HeatmapData(
+      cells: [
+        for (var row = 0; row < 7; row++)
+          [
+            for (var week = 0; week < 54; week++)
+              _archiveCell(
+                monday.add(Duration(days: week * 7 + row)),
+                from: from,
+                first: first,
+                today: today,
+              ),
+          ],
+      ],
+      monthHeaders: const [],
+    ),
+    weights: weightsOf(kept, recent: false),
+  );
+}
+
+String _dayKey(DateTime day) => day.toIso8601String().substring(0, 10);
+
+HeatmapCell _archiveCell(
+  DateTime day, {
+  required DateTime from,
+  required DateTime first,
+  required DateTime today,
+}) {
+  final outside = day.isBefore(from);
+  final future = day.isAfter(today);
+  final logged = !outside && !future && !day.isBefore(first);
+  final waits = logged && day.day == 5;
+  return HeatmapCell(
+    date: _dayKey(day),
+    ratio: logged && !waits ? 1 : null,
+    consumedRatio: logged ? 1 : null,
+    calories: logged ? (waits ? 800 : 1960) : null,
+    status:
+        outside
+            ? HeatmapCellStatus.outside
+            : future
+            ? HeatmapCellStatus.future
+            : waits
+            ? HeatmapCellStatus.partial
+            : logged
+            ? HeatmapCellStatus.logged
+            : HeatmapCellStatus.unlogged,
   );
 }

@@ -3,6 +3,7 @@ import 'package:kallo_mobile/features/dashboard/logic/progress/day_span.dart';
 import 'package:kallo_mobile/features/dashboard/logic/progress/progress_day.dart';
 import 'package:kallo_mobile/features/dashboard/logic/progress/progress_history.dart';
 import 'package:kallo_mobile/features/dashboard/logic/progress/square_grid.dart';
+import 'package:kallo_mobile/features/dashboard/logic/progress/weight_load.dart';
 import 'package:kallo_mobile/features/dashboard/logic/progress/weight_trend.dart';
 import 'package:kallo_mobile/models/profile/heatmap.dart';
 import 'package:kallo_mobile/models/profile/weight.dart';
@@ -37,31 +38,182 @@ ProgressHistory _history({
 );
 
 void main() {
-  group('months', () {
-    List<int> months(DateTime today, DateTime? first) => [
-      for (final span in progressSpans(
+  group('pages', () {
+    List<DaySpan> spans(
+      ProgressView view,
+      DateTime today,
+      DateTime? first, {
+      int covered = kProgressDays,
+    }) => progressSpans(
+      view,
+      today: today,
+      firstRecord: first,
+      covered: shiftDay(today, 1 - covered),
+    );
+    List<int> months(
+      DateTime today,
+      DateTime? first, {
+      int covered = kProgressDays,
+    }) => [
+      for (final span in spans(
         ProgressView.month,
-        today: today,
-        firstRecord: first,
+        today,
+        first,
+        covered: covered,
       ))
         span.first.month,
     ];
 
-    test('reach only months the 90 days cover whole', () {
+    test('reach only months the loaded days cover whole', () {
       expect(months(_day(12, 23), _day(9, 25)), [12, 11, 10]);
-      expect(months(_day(12, 29), _day(1, 1)), [12, 11, 10]);
       expect(months(_day(12, 30), _day(1, 1)), [12, 11]);
       expect(months(_day(3, 31), _day(1, 1)), [3, 2, 1]);
     });
 
     test('stop at the first record, through an empty month between', () {
-      expect(months(_day(12, 23), null), [12]);
-      expect(months(_day(12, 23), _day(12, 5)), [12]);
-      expect(months(_day(12, 23), _day(10, 31)), [12, 11, 10]);
+      expect(months(_day(12, 23), null, covered: kArchiveDays), [12]);
+      expect(months(_day(12, 23), _day(12, 5), covered: kArchiveDays), [12]);
+      expect(months(_day(12, 23), _day(7, 31), covered: kArchiveDays), [
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+      ]);
     });
 
-    test('cross a year', () {
-      expect(months(_day(1, 15, 2027), _day(1, 1)), [1, 12, 11]);
+    test('stop at 12 months, whatever day it is', () {
+      for (var i = 0; i < 366; i++) {
+        final today = shiftDay(_day(1, 1), i);
+        final all = spans(
+          ProgressView.month,
+          today,
+          _day(1, 1, 2020),
+          covered: kArchiveDays,
+        );
+        expect(all, hasLength(12), reason: '$today');
+        expect(all.last.first.isBefore(shiftDay(today, -370)), isFalse);
+      }
+    });
+
+    test('turn 90 days at a time with no day lost between', () {
+      final all = spans(
+        ProgressView.ninetyDays,
+        _day(12, 23),
+        _day(1, 1, 2020),
+        covered: kArchiveDays,
+      );
+      expect(all, hasLength(4));
+      for (var i = 1; i < all.length; i++) {
+        expect(all[i].length, 90);
+        expect(shiftDay(all[i].last, 1), all[i - 1].first);
+      }
+      expect(all.last.first, _day(12, 29, 2025));
+    });
+  });
+
+  group('history past 90 days', () {
+    ProgressHistory build({
+      required List<String> weeks,
+      ProgressArchive? archive,
+      List<({String date, double kg})> weights = const [],
+    }) => ProgressHistory(
+      todayDate: progressToday,
+      heatmap: heatmapOf(weeks),
+      recentWeights: weightsOf(weights, recent: true),
+      olderWeights: weightsOf(weights, recent: false),
+      archive: archive,
+    );
+    final lately = [
+      '    ---',
+      for (var i = 0; i < 10; i++) '-------',
+      'ooooooo',
+      'ooooooo',
+      'oot....',
+    ];
+    List<int> monthsOf(ProgressHistory history) => [
+      for (final span in history.spans(ProgressView.month)) span.first.month,
+    ];
+
+    test('offers one page more only where the records run to the edge', () {
+      final running = build(weeks: tidyWeeks);
+      expect(monthsOf(running), [12, 11, 10, 9]);
+      expect(running.covers(running.spans(ProgressView.month).last), isFalse);
+      expect(running.spans(ProgressView.ninetyDays), hasLength(2));
+
+      final recent = build(weeks: lately);
+      expect(monthsOf(recent), [12]);
+      expect(recent.spans(ProgressView.ninetyDays), hasLength(1));
+    });
+
+    test('goes back to the first record once it is loaded', () {
+      final history = build(
+        weeks: tidyWeeks,
+        archive: archiveFrom('2026-06-20'),
+      );
+      expect(monthsOf(history), [12, 11, 10, 9, 8, 7, 6]);
+      expect(history.spans(ProgressView.month).every(history.covers), isTrue);
+    });
+
+    test('finds the months of someone back after a long break', () {
+      final away = build(weeks: lately, archive: archiveFrom('2026-05-02'));
+      expect(monthsOf(away).last, 5);
+    });
+
+    test('keeps the newest answer for the days both hold', () {
+      final history = build(
+        weeks: tidyWeeks,
+        archive: archiveFrom('2026-01-01'),
+      );
+      expect(history[_day(12, 6)]!.mark, DayMark.over);
+      expect(history[_day(8, 6)]!.mark, DayMark.onTarget);
+    });
+
+    test('counts only the last 90 days as waiting', () {
+      final history = build(
+        weeks: tidyWeeks,
+        archive: archiveFrom('2026-01-01'),
+      );
+      expect(history[_day(8, 5)]!.waiting, isTrue);
+      expect(
+        [for (final day in history.waiting) day.date],
+        [_day(12, 13), _day(11, 22)],
+      );
+    });
+
+    test('says no change for a month whose start may be missing', () {
+      const weights = [
+        (date: '2026-10-05', kg: 79.4),
+        (date: '2026-10-26', kg: 78.2),
+        (date: '2026-12-20', kg: 77.0),
+      ];
+      WeightLoad load(ProgressHistory history, int month) => weightLoadFor(
+        history,
+        ProgressView.month,
+        DaySpan.monthOf(_day(month, 1)),
+        olderFailed: false,
+      );
+      final pending = build(weeks: tidyWeeks, weights: weights);
+      expect(load(pending, 10), WeightLoad.settling);
+      expect(load(pending, 12), WeightLoad.ready);
+      final loaded = build(
+        weeks: tidyWeeks,
+        weights: weights,
+        archive: archiveFrom('2026-01-01'),
+      );
+      expect(load(loaded, 10), WeightLoad.ready);
+    });
+
+    test('measures 90 days inside the 90 days, loaded or not', () {
+      final span = DaySpan(_day(9, 25), _day(12, 23));
+      WeightPage page(ProgressArchive? archive) => build(
+        weeks: tidyWeeks,
+        weights: noisyWeights,
+        archive: archive,
+      ).weightPage(ProgressView.ninetyDays, span);
+      expect(page(null).before, isNull);
+      expect(page(archiveFrom('2026-01-01')).before, isNull);
     });
   });
 
@@ -172,13 +324,13 @@ void main() {
     expect(
       _history(
         weights: const [(date: '2026-12-20', kg: 68)],
-      ).hasWeightsFor(december),
+      ).knowsStartOf(ProgressView.month, december),
       isFalse,
     );
     expect(
       _history(
         weights: const [(date: '2026-11-28', kg: 68)],
-      ).hasWeightsFor(december),
+      ).knowsStartOf(ProgressView.month, december),
       isTrue,
     );
   });

@@ -88,7 +88,10 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   (weight and days on target, by month or 90 days).
   The bundle carries 30 days of weigh-ins and 90 days of calories. The older
   weigh-ins come from `/api/v1/weight/summary?range=90d`, saved on the device
-  beside the bundle. Until they arrive, only the pages that need them wait.
+  beside the bundle. Going back past 90 days reads
+  `/api/v1/dashboard/heatmap?range=371d` and `/api/v1/weight/summary?range=371d`,
+  once per session and never as part of opening Home. Only the pages that need
+  an answer wait for it.
   The initial Dashboard read has a 15-second deadline. With no usable data
   the page keeps its header and navigation and offers one retry. On launch,
   a saved Dashboard can supply all sections for the same account, local date

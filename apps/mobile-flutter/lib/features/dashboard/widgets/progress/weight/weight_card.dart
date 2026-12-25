@@ -5,14 +5,13 @@ import '../../../../../shared/widgets/feedback/inline_retry.dart';
 import '../../../../../shared/widgets/feedback/skeleton.dart';
 import '../../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../../theme/kallo_theme.dart';
+import '../../../logic/progress/weight_load.dart';
 import '../../../logic/progress/weight_trend.dart';
 import '../page/progress_hero.dart';
 import '../page/progress_metrics.dart';
 import 'weight_change_badge.dart';
 import 'weight_plot.dart';
 import 'weight_scale.dart';
-
-enum WeightLoad { ready, settling, loading, failed }
 
 class WeightCard extends StatelessWidget {
   const WeightCard({

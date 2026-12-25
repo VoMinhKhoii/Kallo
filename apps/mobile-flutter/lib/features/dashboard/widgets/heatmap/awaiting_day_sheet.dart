@@ -1,11 +1,3 @@
-/// The days waiting to be confirmed, one after another: each day's meals, and
-/// the one-way "Mình ăn đủ rồi" the logging feed offers.
-///
-/// Two honest answers sit under the meals: something is missing (open that
-/// day's logging to add it), or that's everything — the same one-way mark,
-/// behind the same "are you sure?" the logging feed asks.
-library;
-
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';

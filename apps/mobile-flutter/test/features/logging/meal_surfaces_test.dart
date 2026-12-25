@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/dashboard/data/dashboard_providers.dart';
+import 'package:kallo_mobile/features/dashboard/data/progress_archive_provider.dart';
 import 'package:kallo_mobile/features/logging/data/logging_providers.dart'
     hide loggingDayProvider;
+import 'package:kallo_mobile/features/logging/logic/timeline_utils.dart'
+    show addDays;
 import 'package:kallo_mobile/shared/logic/display_format.dart';
 
 void main() {
@@ -16,4 +19,20 @@ void main() {
       );
     }
   });
+
+  test(
+    'only a day Home does not load by itself refreshes the older months',
+    () {
+      bool refreshes(int daysAgo) {
+        final stale = <ProviderOrFamily>[];
+        final day = addDays(todayDateString(), -daysAgo);
+        invalidateMealSurfaces(stale.add, 'u1', day);
+        return stale.contains(progressArchiveProvider);
+      }
+
+      expect(refreshes(0), isFalse);
+      expect(refreshes(89), isFalse);
+      expect(refreshes(90), isTrue);
+    },
+  );
 }
