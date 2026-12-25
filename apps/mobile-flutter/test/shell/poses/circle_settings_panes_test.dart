@@ -295,7 +295,13 @@ void main() {
       resize(tester, pose);
       await settlePose(tester);
       expect(tester.state(find.byType(SettingsStepPage)), same(step));
-      expect(find.text('70'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SettingsStepPage),
+          matching: find.text('70'),
+        ),
+        findsOneWidget,
+      );
       expect(tester.widget<SaveDock>(find.byType(SaveDock)).visible, isTrue);
     }
     await dispose();
