@@ -49,8 +49,8 @@ Start from this baseline:
   report it separately.
 - **Gates around any restructuring.** A report-only pass changes nothing, so it runs no
   gates: name the tests that would catch a mistake in each proposal. Whoever applies one runs
-  `bun gates` on the committed HEAD, then `bun run test`, and `flutter test` for
-  `apps/mobile-flutter`.
+  `bun gates` on the committed HEAD, then `bun run test`, and for
+  `apps/mobile-flutter` the `flutter test` files that cover the change.
 - **The gates already hold what a machine can check** (sizes, folder counts, test
   placement, barrels, imports). Your job as reviewer is what they can't see:
   near-threshold growth, poor split choices, mechanical "part1/part2" splits done only

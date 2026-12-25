@@ -5,22 +5,20 @@
 // a job was skipped that this said to run.
 //
 // Every rule errs toward running: a file no rule knows about runs the web
-// jobs, a change to CI itself or to the dependencies runs everything, and so
-// does a diff that cannot be read. Pushes to main always run everything.
+// jobs, a change to the dependencies runs all but Flutter, and a change to CI
+// itself or a diff that cannot be read runs everything, as every push does.
 
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// A change to how CI runs, or to the dependency set, can break any job.
+const WEB_DEPENDENCIES = [/^package\.json$/, /^bun\.lock$/, /^patches\//];
+// A change to how CI runs can break any job.
 const RUNS_EVERYTHING = [
   /^\.github\/workflows\/ci\.yml$/,
   /^\.github\/actions\//,
   /^scripts\/ci\/affected\//,
-  /^package\.json$/,
-  /^bun\.lock$/,
-  /^patches\//,
 ];
 
 // Paths no web job builds, imports or reads: the Flutter app, and prose and
@@ -39,6 +37,7 @@ const PROSE = [
 // the `*.db.test.ts` suites against it. Those suites and every file they import
 // come from repoFacts(), so they need no entry here.
 const MIGRATIONS = [
+  ...WEB_DEPENDENCIES,
   /^supabase\//,
   /^scripts\/ci\/check-migration-timestamps\.js$/,
   /^lib\/__test-utils__\//,
@@ -51,6 +50,7 @@ const MIGRATIONS = [
 // `next build` breakage is the Build job's, which runs the same build. Pushes
 // to main always build the image, before any deploy can use it.
 const IMAGE = [
+  ...WEB_DEPENDENCIES,
   /^Dockerfile$/,
   /^\.dockerignore$/,
   /^next\.config\.ts$/,
@@ -66,13 +66,15 @@ const MANIFEST =
   /(^|\/)(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|pubspec\.(yaml|lock)|Gemfile(\.lock)?|Podfile(\.lock)?|Package\.(swift|resolved)|(build|settings)\.gradle(\.kts)?|gradle\.lockfile|requirements[^/]*\.txt|pyproject\.toml|Pipfile(\.lock)?|poetry\.lock|uv\.lock|go\.(mod|sum)|Cargo\.(toml|lock))$/;
 const DEPS = [MANIFEST, /^\.github\/(workflows|actions)\//];
 
+const isAtOrUnder = (file, place) =>
+  file === place || file.startsWith(`${place}/`);
 const isProse = (file) => PROSE.some((rule) => rule.test(file));
 
 /**
  * Whether one changed file needs each group. `repo` comes from repoFacts().
  *
  * @type {Record<string, (file: string, repo: { dbFiles: Set<string>,
- *   testDirs: string[], imageFiles: string[] }) => boolean>}
+ *   testDirs: string[], imageFiles: string[], flutterInputs: string[] }) => boolean>}
  */
 const RULES = {
   web: (file, repo) =>
@@ -82,10 +84,12 @@ const RULES = {
     repo.dbFiles.has(file) || MIGRATIONS.some((rule) => rule.test(file)),
   image: (file, repo) =>
     IMAGE.some((rule) => rule.test(file)) ||
-    repo.imageFiles.some(
-      (copied) => file === copied || file.startsWith(`${copied}/`)
-    ),
+    repo.imageFiles.some((copied) => isAtOrUnder(file, copied)),
   deps: (file) => DEPS.some((rule) => rule.test(file)),
+  flutter: (file, repo) =>
+    FLUTTER.test(file) ||
+    file === '.github/workflows/flutter-ci.yml' ||
+    repo.flutterInputs.some((input) => isAtOrUnder(file, input)),
 };
 export const GROUPS = Object.keys(RULES);
 const ALL = Object.fromEntries(GROUPS.map((group) => [group, true]));
@@ -95,7 +99,7 @@ const ALL = Object.fromEntries(GROUPS.map((group) => [group, true]));
  * is unknown, and `repo` (repoFacts()) when the checkout could not be listed.
  *
  * @param {string[] | null} files
- * @param {{ dbFiles: Set<string>, testDirs: string[], imageFiles: string[] } | null} repo
+ * @param {{ dbFiles: Set<string>, testDirs: string[], imageFiles: string[], flutterInputs: string[] } | null} repo
  * @returns {Record<string, boolean>}
  */
 export function groupsFor(files, repo) {
@@ -161,7 +165,7 @@ export function importClosure(root, entries) {
  * `testDirs`: each prose or agent folder that holds a unit test (the folder
  * above `__tests__`), since the test may read any file in it.
  * `imageFiles`: the paths the Dockerfile copies into the image by hand, and
- * every repo file they import.
+ * every repo file they import. `flutterInputs`: what Flutter's tests read.
  */
 export function repoFacts(root) {
   const tests = git(root, ['ls-files', '-z', '*.test.ts', '*.test.tsx']);
@@ -177,7 +181,27 @@ export function repoFacts(root) {
     dbFiles: importClosure(root, [...suites, 'bunfig.toml', 'vitest.setup.ts']),
     testDirs: [...new Set(testDirs)],
     imageFiles: imageInputs(root),
+    flutterInputs: flutterInputs(root),
   };
+}
+
+export function dartTestReads(source) {
+  const joined = source.replace(/'\s*\n\s*'/g, '');
+  return [...joined.matchAll(/['"]\.\.\/\.\.\/([^'"$]+)/g)].map(([, read]) =>
+    read.replace(/\/$/, '')
+  );
+}
+
+function flutterInputs(root) {
+  const tests = git(root, [
+    'ls-files',
+    '-z',
+    'apps/mobile-flutter/test/*.dart',
+  ]);
+  const reads = (tests ?? []).flatMap((test) =>
+    dartTestReads(readFileSync(path.join(root, test), 'utf8'))
+  );
+  return [...new Set(reads)];
 }
 
 /** What the Dockerfile copies by hand, and every repo file those files import. */

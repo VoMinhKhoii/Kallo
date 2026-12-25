@@ -8,7 +8,7 @@ In `apps/docs/mobile/`: `development.md` before you run the app, `releasing.md` 
 
 ## 2. Gates
 
-- While you build: `flutter analyze`, and `flutter test` on the tests that cover the code you changed. Before signing off: the full `flutter test`, once.
+- While you build: `flutter analyze`, and `flutter test` on the tests that cover the code you changed. CI runs the full suite on every push and a failure blocks the merge, so leave it out locally.
 - From the repo root: `bun check:structure`, `bun check:comments` and `bun check:conventions`.
 
 ## 3. Conventions

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  dartTestReads,
   dockerfileCopies,
   groupsFor,
   importClosure,
@@ -16,8 +17,20 @@ const REPO = repoFacts(ROOT);
 if (REPO === null) throw new Error('git could not list this checkout');
 const DB = REPO.dbFiles;
 const groups = (files: string[] | null) => groupsFor(files, REPO);
-const NONE = { web: false, migrations: false, image: false, deps: false };
-const ALL = { web: true, migrations: true, image: true, deps: true };
+const NONE = {
+  web: false,
+  migrations: false,
+  image: false,
+  deps: false,
+  flutter: false,
+};
+const ALL = {
+  web: true,
+  migrations: true,
+  image: true,
+  deps: true,
+  flutter: true,
+};
 
 describe('groupsFor', () => {
   it('runs everything when the diff or the checkout is unknown', () => {
@@ -26,12 +39,64 @@ describe('groupsFor', () => {
     expect(groupsFor(['docs/X.md'], null)).toEqual(ALL);
   });
 
-  it('skips every gated job for a Flutter-only PR', () => {
-    expect(groups(['apps/mobile-flutter/lib/main.dart'])).toEqual(NONE);
+  it('runs only the Flutter jobs for a Flutter-only PR', () => {
+    expect(groups(['apps/mobile-flutter/lib/main.dart'])).toEqual({
+      ...NONE,
+      flutter: true,
+    });
     // A pub dependency change is still one for Dependency Review.
     expect(groups(['apps/mobile-flutter/pubspec.lock'])).toEqual({
       ...NONE,
       deps: true,
+      flutter: true,
+    });
+  });
+
+  it('runs the Flutter jobs for their workflow, and not for web files', () => {
+    expect(groups(['.github/workflows/flutter-ci.yml']).flutter).toBe(true);
+    expect(groups(['lib/seo/site.ts', 'docs/X.md']).flutter).toBe(false);
+  });
+
+  it('reads files and folders outside the app from a Dart test', () => {
+    expect(
+      dartTestReads(`
+        import '../../l10n_test_loader.dart';
+        final svg = File('../../docs/brand/logo.svg');
+        final dir = Directory("../../supabase/migrations/");
+        final json = File('../../lib/core/regional/$path');
+        final sql = File(
+          '../../supabase/migrations/'
+          '1_block.sql',
+        );
+      `)
+    ).toEqual([
+      'l10n_test_loader.dart',
+      'docs/brand/logo.svg',
+      'supabase/migrations',
+      'lib/core/regional',
+      'supabase/migrations/1_block.sql',
+    ]);
+  });
+
+  it('runs the Flutter jobs for the web files its tests read', () => {
+    for (const file of [
+      'docs/brand/kallo/assets/kallo-wordmark.svg',
+      'lib/domain/onboarding/tdee.ts',
+      'supabase/migrations/20260629120000_block_duplicate_email_signup.sql',
+    ]) {
+      expect([file, groups([file]).flutter]).toEqual([file, true]);
+    }
+  });
+
+  it('leaves Flutter out when only the web dependencies change', () => {
+    for (const file of ['package.json', 'bun.lock']) {
+      expect(groups([file])).toEqual({ ...ALL, flutter: false });
+      expect(groups([file, 'apps/mobile-flutter/lib/main.dart'])).toEqual(ALL);
+    }
+    expect(groups(['patches/postgres@3.4.9.patch'])).toEqual({
+      ...ALL,
+      deps: false,
+      flutter: false,
     });
   });
 
@@ -88,14 +153,11 @@ describe('groupsFor', () => {
     expect(groups(['apps/kallo-proxy/src/index.ts']).web).toBe(true);
   });
 
-  it('runs everything when CI itself or the dependencies change', () => {
+  it('runs everything when CI itself changes', () => {
     for (const file of [
       '.github/workflows/ci.yml',
       '.github/actions/setup-bun/action.yml',
       'scripts/ci/affected/affected.mjs',
-      'package.json',
-      'bun.lock',
-      'patches/postgres@3.4.9.patch',
     ]) {
       expect(groups(['docs/X.md', file])).toEqual(ALL);
     }
@@ -107,6 +169,7 @@ describe('groupsFor', () => {
       migrations: true,
       image: false,
       deps: false,
+      flutter: false,
     });
     expect(groups(['supabase/config.toml']).migrations).toBe(true);
     expect(groups(['lib/seo/site.ts'])).toEqual({
@@ -114,6 +177,7 @@ describe('groupsFor', () => {
       migrations: false,
       image: false,
       deps: false,
+      flutter: false,
     });
   });
 
