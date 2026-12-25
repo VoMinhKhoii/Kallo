@@ -61,19 +61,22 @@ describe('getPushSender', () => {
     ['RSA', () => generateKeyPairSync('rsa', { modulusLength: 2048 })],
     ['Ed25519', () => generateKeyPairSync('ed25519')],
     ['EC P-384', () => generateKeyPairSync('ec', { namedCurve: 'P-384' })],
-  ])('turns iOS off for a valid PKCS#8 key APNs cannot use (%s)', async (_, make) => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    stubIdentity();
-    vi.stubEnv(
-      'APNS_KEY_P8',
-      make().privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()
-    );
+  ])(
+    'turns iOS off for a valid PKCS#8 key APNs cannot use (%s)',
+    async (_, make) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      stubIdentity();
+      vi.stubEnv(
+        'APNS_KEY_P8',
+        make().privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()
+      );
 
-    const sender = getPushSender();
+      const sender = getPushSender();
 
-    expect(sender.platforms).toEqual([]);
-    await expect(sender.send([MESSAGE])).resolves.toEqual([]);
-  });
+      expect(sender.platforms).toEqual([]);
+      await expect(sender.send([MESSAGE])).resolves.toEqual([]);
+    }
+  );
 
   it('builds the real sender when the identity and a valid key are set', () => {
     stubIdentity();

@@ -76,7 +76,10 @@ const wide = aboveIdealBand(files);
 const hardFailures = fileDiff.failures;
 const softFailures = [
   ...folderDiff.failures,
-  ...tests.map((t) => `${t} — test outside a __tests__/ folder`),
+  ...tests.map(
+    (t) =>
+      `${t} — test outside a __tests__/ folder, or in a dot folder that bun test skips`
+  ),
   ...barrels.map((b) => `${b.rel} — barrel file (${b.kind})`),
   ...layoutFindings(),
 ];

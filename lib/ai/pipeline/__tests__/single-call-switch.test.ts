@@ -16,12 +16,10 @@ vi.mock('@/lib/ai/pipeline/single-call/run', () => ({ analyzeMealSingleCall }));
 vi.mock('@/lib/ai/pipeline/plain-read/plain-read', () => ({ startPlainRead }));
 vi.mock('@/lib/ai/pipeline/plain-read/hold', () => ({ holdToPlainRead }));
 
-const { isPublishable, runPreciseAnalysis } = await import(
-  '../precise-analysis'
-);
-const { isSingleCallPipelineEnabled } = await import(
-  '../config/single-call-flag'
-);
+const { isPublishable, runPreciseAnalysis } =
+  await import('../precise-analysis');
+const { isSingleCallPipelineEnabled } =
+  await import('../config/single-call-flag');
 
 const MEAL = { displayedNutrition: { caloriesKcal: 480 } };
 const run = (signal = new AbortController().signal) =>

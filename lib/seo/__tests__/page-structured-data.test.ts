@@ -69,36 +69,36 @@ describe('page structured data', () => {
     expect(typed(tool, 'WebApplication').isAccessibleForFree).toBe(true);
   });
 
-  it.each([
-    'en',
-    'vi',
-  ])('licenses the %s data page and links both downloads', (locale) => {
-    const dataset = typed(
-      mealDataStructuredData({
-        locale,
-        url: 'https://kallo.fit/en/data/meal-calorie-variation',
-        name: 'n',
-        description: 'd',
-        first: '2026-11-01T10:00:00.000Z',
-        last: '2026-11-02T10:00:00.000Z',
-      }),
-      'Dataset'
-    );
-    expect(dataset.temporalCoverage).toBe('2026-11-01/2026-11-02');
-    expect(dataset.license).toBe(
-      'https://creativecommons.org/licenses/by/4.0/'
-    );
-    expect(dataset.distribution).toEqual([
-      {
-        '@type': 'DataDownload',
-        encodingFormat: 'text/csv',
-        contentUrl: 'https://kallo.fit/data/meal-calorie-variation.csv',
-      },
-      {
-        '@type': 'DataDownload',
-        encodingFormat: 'application/json',
-        contentUrl: 'https://kallo.fit/data/meal-calorie-variation.json',
-      },
-    ]);
-  });
+  it.each(['en', 'vi'])(
+    'licenses the %s data page and links both downloads',
+    (locale) => {
+      const dataset = typed(
+        mealDataStructuredData({
+          locale,
+          url: 'https://kallo.fit/en/data/meal-calorie-variation',
+          name: 'n',
+          description: 'd',
+          first: '2026-11-01T10:00:00.000Z',
+          last: '2026-11-02T10:00:00.000Z',
+        }),
+        'Dataset'
+      );
+      expect(dataset.temporalCoverage).toBe('2026-11-01/2026-11-02');
+      expect(dataset.license).toBe(
+        'https://creativecommons.org/licenses/by/4.0/'
+      );
+      expect(dataset.distribution).toEqual([
+        {
+          '@type': 'DataDownload',
+          encodingFormat: 'text/csv',
+          contentUrl: 'https://kallo.fit/data/meal-calorie-variation.csv',
+        },
+        {
+          '@type': 'DataDownload',
+          encodingFormat: 'application/json',
+          contentUrl: 'https://kallo.fit/data/meal-calorie-variation.json',
+        },
+      ]);
+    }
+  );
 });

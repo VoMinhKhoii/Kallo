@@ -53,9 +53,9 @@ This repo deploys a single production service via `cloud-run-prod.yml`:
      tied to one connection (a transaction, or a new connection's setup),
      whether postgres.js put it on a connection, whether it is first in line
      there, and that connection's pid (behind the Supavisor pooler, the pooler
-     connection's, not a Postgres backend's). Two app dashboard calls hung for the full 60 s in December
-     2026 without ever reaching Postgres as a slow query; this line tells a
-     query that was never sent from one the pooler never answered.
+     connection's, not a Postgres backend's). This line showed that the app
+     dashboard calls that hung for the full 60 s in December 2026 were waiting
+     on queries the pooler never answered. ADR 0045 has the cause and the fix.
 
 ### SEO crawl check
 

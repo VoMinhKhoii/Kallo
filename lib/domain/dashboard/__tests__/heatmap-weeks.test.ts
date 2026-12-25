@@ -28,27 +28,30 @@ describe('startHeatmapWeeksOn', () => {
     ['90d', '2026-03-31'],
     ['year', '2026-12-24'],
     ['year', '2026-01-01'],
-  ] as const)('%s on %s keeps every day, one per row weekday', (range, today) => {
-    const server = fromServer(range, today);
-    for (const weekStart of [0, 6] as const) {
-      const moved = startHeatmapWeeksOn(server, weekStart);
-      moved.cells.forEach((row, day) => {
-        for (const cell of row) {
-          expect(dayKeyToUtcDate(cell.date).getUTCDay()).toBe(
-            (weekStart + day) % 7
-          );
-        }
-      });
-      const past = (data: HeatmapData) =>
-        shown(data)
-          .filter((cell) => cell.status !== 'future')
-          .sort((a, b) => a.date.localeCompare(b.date));
-      expect(past(moved)).toEqual(past(server));
-      const lastWeek = moved.cells.map((row) => row.at(-1)?.date ?? '');
-      const last = range === 'year' ? `${today.slice(0, 4)}-12-31` : today;
-      expect(lastWeek[0] <= last && last <= lastWeek[6]).toBe(true);
+  ] as const)(
+    '%s on %s keeps every day, one per row weekday',
+    (range, today) => {
+      const server = fromServer(range, today);
+      for (const weekStart of [0, 6] as const) {
+        const moved = startHeatmapWeeksOn(server, weekStart);
+        moved.cells.forEach((row, day) => {
+          for (const cell of row) {
+            expect(dayKeyToUtcDate(cell.date).getUTCDay()).toBe(
+              (weekStart + day) % 7
+            );
+          }
+        });
+        const past = (data: HeatmapData) =>
+          shown(data)
+            .filter((cell) => cell.status !== 'future')
+            .sort((a, b) => a.date.localeCompare(b.date));
+        expect(past(moved)).toEqual(past(server));
+        const lastWeek = moved.cells.map((row) => row.at(-1)?.date ?? '');
+        const last = range === 'year' ? `${today.slice(0, 4)}-12-31` : today;
+        expect(lastWeek[0] <= last && last <= lastWeek[6]).toBe(true);
+      }
     }
-  });
+  );
 
   it('labels each month over its own weeks', () => {
     const { monthHeaders } = startHeatmapWeeksOn(

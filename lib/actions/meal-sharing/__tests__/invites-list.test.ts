@@ -81,11 +81,12 @@ describe('listMealShareInvitesAction sender avatar', () => {
     ).resolves.toBe(GOOGLE_PICTURE);
   });
 
-  it.each(
-    Object.entries(HOSTILE_AVATAR_URLS)
-  )('drops a stored OAuth picture with %s', async (_, url) => {
-    await expect(
-      senderAvatar({ avatarUrl: url, avatarPath: null })
-    ).resolves.toBeNull();
-  });
+  it.each(Object.entries(HOSTILE_AVATAR_URLS))(
+    'drops a stored OAuth picture with %s',
+    async (_, url) => {
+      await expect(
+        senderAvatar({ avatarUrl: url, avatarPath: null })
+      ).resolves.toBeNull();
+    }
+  );
 });

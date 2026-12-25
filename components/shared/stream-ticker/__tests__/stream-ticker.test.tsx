@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MealItem } from '@/lib/core/types/meal';
@@ -51,9 +52,8 @@ vi.mock('motion/react', () => ({
   useReducedMotion: () => false,
 }));
 
-const { StreamTicker } = await import(
-  '@/components/shared/stream-ticker/stream-ticker'
-);
+const { StreamTicker } =
+  await import('@/components/shared/stream-ticker/stream-ticker');
 
 function macros(calories: number) {
   return { calories, protein: 0, carbs: 0, fat: 0 };

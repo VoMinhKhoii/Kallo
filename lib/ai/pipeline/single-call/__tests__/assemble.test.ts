@@ -340,36 +340,37 @@ describe('three-tier assembly', () => {
     ])
   ) as unknown as NutritionValues;
   const base = row('base', per100);
-  it.each([
-    1, 2, 3,
-  ] as const)('assembles tier %s with exact micronutrient and link semantics', (tier) => {
-    const source = dish({ grams: 137, kcal: 400, p: 40, c: 25, f: 15 });
-    const chosen: ChosenRow =
-      tier === 3 ? { tier, row: null } : { tier, row: base };
-    const result = assemble('grilled chicken breast', [source], [chosen]);
-    const part = result.mealItems[0].ingredients[0];
-    const macroKeys = ['caloriesKcal', 'proteinG', 'carbohydrateG', 'fatG'];
-    for (const key of NUTRITION_KEYS) {
-      if (macroKeys.includes(key)) continue;
-      expect(part.displayedNutrition[key]).toBe(
-        tier === 3 ? null : (per100[key]! * 137) / 100
+  it.each([1, 2, 3] as const)(
+    'assembles tier %s with exact micronutrient and link semantics',
+    (tier) => {
+      const source = dish({ grams: 137, kcal: 400, p: 40, c: 25, f: 15 });
+      const chosen: ChosenRow =
+        tier === 3 ? { tier, row: null } : { tier, row: base };
+      const result = assemble('grilled chicken breast', [source], [chosen]);
+      const part = result.mealItems[0].ingredients[0];
+      const macroKeys = ['caloriesKcal', 'proteinG', 'carbohydrateG', 'fatG'];
+      for (const key of NUTRITION_KEYS) {
+        if (macroKeys.includes(key)) continue;
+        expect(part.displayedNutrition[key]).toBe(
+          tier === 3 ? null : (per100[key]! * 137) / 100
+        );
+      }
+      expect(part.foodCompositionId).toBe(tier === 1 ? 'base' : null);
+      expect(part.displayedNutrition.caloriesKcal).toBe(
+        tier === 1 ? (187 * 137) / 100 : 400
       );
+      expect(part.displayedNutrition.proteinG).toBe(
+        tier === 1 ? (21 * 137) / 100 : 40
+      );
+      expect(part.displayedNutrition.carbohydrateG).toBe(
+        tier === 1 ? (13 * 137) / 100 : 25
+      );
+      expect(part.displayedNutrition.fatG).toBe(
+        tier === 1 ? (5 * 137) / 100 : 15
+      );
+      expect(result.unmatchedIngredients).toHaveLength(tier === 3 ? 1 : 0);
     }
-    expect(part.foodCompositionId).toBe(tier === 1 ? 'base' : null);
-    expect(part.displayedNutrition.caloriesKcal).toBe(
-      tier === 1 ? (187 * 137) / 100 : 400
-    );
-    expect(part.displayedNutrition.proteinG).toBe(
-      tier === 1 ? (21 * 137) / 100 : 40
-    );
-    expect(part.displayedNutrition.carbohydrateG).toBe(
-      tier === 1 ? (13 * 137) / 100 : 25
-    );
-    expect(part.displayedNutrition.fatG).toBe(
-      tier === 1 ? (5 * 137) / 100 : 15
-    );
-    expect(result.unmatchedIngredients).toHaveLength(tier === 3 ? 1 : 0);
-  });
+  );
   it('keeps tier 2 alcohol from its base row with no source link', () => {
     const beer = row(
       'beer',

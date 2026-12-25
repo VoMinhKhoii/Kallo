@@ -113,31 +113,34 @@ describe('searchIngredients — row parsing', () => {
     ['CONNECT_TIMEOUT', 1, 2],
     ['CONNECT_TIMEOUT', 2, 2],
     ['42601', 1, 1],
-  ] as const)('handles %s on %i nutrition reads', async (code, failures, attempts) => {
-    lexicalCatalogSearchScored.mockReturnValue(
-      scoredHits(['usda_5746_cooked'])
-    );
-    const failure = new Error('query failed', {
-      cause: Object.assign(new Error(), { code }),
-    });
-    let reads = 0;
-    execute.mockImplementation(async (sql: unknown) => {
-      if (!JSON.stringify(sql).includes('WHERE v.id IN')) return [];
-      if (++reads <= failures) throw failure;
-      return [
-        { ...riceDbRow, id: 'usda_5746_cooked', name_primary: 'Ức gà hầm' },
-      ];
-    });
-    const response = searchIngredients(query);
-    if (failures < attempts) {
-      expect((await response)[0].namePrimary).toBe('Ức gà hầm');
-    } else {
-      await expect(response).rejects.toBe(failure);
+  ] as const)(
+    'handles %s on %i nutrition reads',
+    async (code, failures, attempts) => {
+      lexicalCatalogSearchScored.mockReturnValue(
+        scoredHits(['usda_5746_cooked'])
+      );
+      const failure = new Error('query failed', {
+        cause: Object.assign(new Error(), { code }),
+      });
+      let reads = 0;
+      execute.mockImplementation(async (sql: unknown) => {
+        if (!JSON.stringify(sql).includes('WHERE v.id IN')) return [];
+        if (++reads <= failures) throw failure;
+        return [
+          { ...riceDbRow, id: 'usda_5746_cooked', name_primary: 'Ức gà hầm' },
+        ];
+      });
+      const response = searchIngredients(query);
+      if (failures < attempts) {
+        expect((await response)[0].namePrimary).toBe('Ức gà hầm');
+      } else {
+        await expect(response).rejects.toBe(failure);
+      }
+      expect(reads).toBe(attempts);
+      expect(lexicalCatalogSearchScored).toHaveBeenCalledTimes(1);
+      expect(generateEmbeddingBatch).not.toHaveBeenCalled();
     }
-    expect(reads).toBe(attempts);
-    expect(lexicalCatalogSearchScored).toHaveBeenCalledTimes(1);
-    expect(generateEmbeddingBatch).not.toHaveBeenCalled();
-  });
+  );
 
   it('maps a row, parsing the numeric strings the driver returns', async () => {
     const ids = Array.from({ length: 10 }, (_, i) => `fct-${i}`);

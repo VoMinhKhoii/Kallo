@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import {
-  type AuthSearchParams,
   authIntent,
+  type AuthSearchParams,
 } from '@/components/auth/request-config/auth-request-config';
 import { createClient } from '@/lib/infra/supabase/server';
 

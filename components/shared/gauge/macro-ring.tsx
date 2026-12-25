@@ -1,7 +1,7 @@
 import {
   COMPOSITION_COLORS,
-  type CompositionSegment,
   compositionFromGrams,
+  type CompositionSegment,
   type MacroGramsInput,
 } from '@/components/shared/nutrition/composition';
 

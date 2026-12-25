@@ -22,8 +22,8 @@ import {
 import { createLease, type RateLimitLease, toMicroUsd } from './release';
 import {
   AI_SPEND_DAILY_LIMIT_USD,
-  type AiSpendKind,
   aiSpendEstimatesUsd,
+  type AiSpendKind,
 } from './spend-limits';
 
 export { type RateLimitLease, toMicroUsd } from './release';

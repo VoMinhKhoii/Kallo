@@ -53,38 +53,41 @@ describe('EXPORT_COVERAGE columns', () => {
       table,
       excluded,
     ])
-  )('%s: every column is exported or excluded with a reason', async (_name, table, excluded) => {
-    const baseline = {
-      stranger: await exportJson(STRANGER),
-      owner: await exportJson(OWNER),
-    };
-    const columns = Object.values(
-      getTableColumns(table as PgTable)
-    ) as Column[];
-    const dropped: string[] = [];
-    const listedButExported: string[] = [];
-    for (const column of columns) {
-      const reaches =
-        (await exportJson(STRANGER, column)) !== baseline.stranger ||
-        (await exportJson(OWNER, column)) !== baseline.owner;
-      const listed = column.name in (excluded as Record<string, string>);
-      if (!reaches && !listed) dropped.push(column.name);
-      if (reaches && listed) listedButExported.push(column.name);
+  )(
+    '%s: every column is exported or excluded with a reason',
+    async (_name, table, excluded) => {
+      const baseline = {
+        stranger: await exportJson(STRANGER),
+        owner: await exportJson(OWNER),
+      };
+      const columns = Object.values(
+        getTableColumns(table as PgTable)
+      ) as Column[];
+      const dropped: string[] = [];
+      const listedButExported: string[] = [];
+      for (const column of columns) {
+        const reaches =
+          (await exportJson(STRANGER, column)) !== baseline.stranger ||
+          (await exportJson(OWNER, column)) !== baseline.owner;
+        const listed = column.name in (excluded as Record<string, string>);
+        if (!reaches && !listed) dropped.push(column.name);
+        if (reaches && listed) listedButExported.push(column.name);
+      }
+      expect(
+        dropped,
+        'Export these columns, or list them in excludedColumns with a reason (lib/domain/account-export/coverage.ts)'
+      ).toEqual([]);
+      expect(
+        listedButExported,
+        'These columns reach the export; drop them from excludedColumns'
+      ).toEqual([]);
+      const names = new Set(columns.map((column) => column.name));
+      expect(
+        Object.keys(excluded as Record<string, string>).filter(
+          (name) => !names.has(name)
+        ),
+        'excludedColumns names a column the table no longer has'
+      ).toEqual([]);
     }
-    expect(
-      dropped,
-      'Export these columns, or list them in excludedColumns with a reason (lib/domain/account-export/coverage.ts)'
-    ).toEqual([]);
-    expect(
-      listedButExported,
-      'These columns reach the export; drop them from excludedColumns'
-    ).toEqual([]);
-    const names = new Set(columns.map((column) => column.name));
-    expect(
-      Object.keys(excluded as Record<string, string>).filter(
-        (name) => !names.has(name)
-      ),
-      'excludedColumns names a column the table no longer has'
-    ).toEqual([]);
-  });
+  );
 });

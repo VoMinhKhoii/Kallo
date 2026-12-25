@@ -169,12 +169,15 @@ describe('createContentReport', () => {
     [{ ...validInput, reason: 'annoying' }],
     [{ ...validInput, targetId: 'not-a-uuid' }],
     [{ ...validInput, note: 'x'.repeat(501) }],
-  ])('rejects an invalid body before resolving the target: %j', async (input) => {
-    const { db } = fakeDb([]);
+  ])(
+    'rejects an invalid body before resolving the target: %j',
+    async (input) => {
+      const { db } = fakeDb([]);
 
-    await expect(
-      createContentReport(REPORTER, input as never, db as never)
-    ).rejects.toThrow();
-    expect(mockResolveTarget).not.toHaveBeenCalled();
-  });
+      await expect(
+        createContentReport(REPORTER, input as never, db as never)
+      ).rejects.toThrow();
+      expect(mockResolveTarget).not.toHaveBeenCalled();
+    }
+  );
 });

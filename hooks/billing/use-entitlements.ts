@@ -2,8 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import {
-  type EntitlementsResponse,
   entitlementsKeys,
+  type EntitlementsResponse,
   fetchEntitlements,
 } from '@/lib/domain/billing/entitlements-client';
 

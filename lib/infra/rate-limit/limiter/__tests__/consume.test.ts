@@ -5,16 +5,16 @@ import { serializeError } from '@/lib/core/errors/serialize';
 import { createInMemoryRateLimitConsumer } from '../__fixtures__/in-memory-consumer';
 import {
   assertRateLimit,
-  type ConsumeRateLimitOptions,
   consumeRateLimit,
+  type ConsumeRateLimitOptions,
   orderRateLimitKeys,
   RateLimitPolicyMisuseError,
   resetRateLimitMemoryForTests,
 } from '../consume';
 import { rateLimitPolicies } from '../policies';
 import type {
-  RateLimitConsumeRow,
   RateLimitConsumer,
+  RateLimitConsumeRow,
   RateLimitPolicy,
 } from '../types';
 

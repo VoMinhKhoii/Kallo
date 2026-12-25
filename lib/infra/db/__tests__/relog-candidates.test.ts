@@ -11,7 +11,7 @@
  * `meals` / `meal_items` tables, `extensions.unaccent`, and at least one row in
  * `auth.users` (borrowed as the seed owner — the FK requires a real user).
  *
- * Run: bun --env-file=.env.local vitest run lib/db/__tests__/relog-candidates.test.ts
+ * Run: bun --env-file=.env.local run test -- lib/infra/db/__tests__/relog-candidates.test.ts
  */
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
