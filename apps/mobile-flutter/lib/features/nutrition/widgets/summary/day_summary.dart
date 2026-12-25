@@ -21,6 +21,7 @@ class DaySummary extends StatelessWidget {
     required this.previousCalorieAverages,
     required this.daysInRange,
     required this.scope,
+    this.pending = false,
     required this.onScopeChange,
     required this.dateSpan,
     required this.todayIndex,
@@ -36,6 +37,7 @@ class DaySummary extends StatelessWidget {
   final CalorieAverages previousCalorieAverages;
   final int daysInRange;
   final NutritionDayScope scope;
+  final bool pending;
   final ValueChanged<NutritionDayScope> onScopeChange;
   final String dateSpan;
   final int todayIndex;
@@ -129,6 +131,7 @@ class DaySummary extends StatelessWidget {
                 counted: counted.days,
                 total: daysInRange,
                 scope: scope,
+                pending: pending,
                 onScopeChange: onScopeChange,
               ),
             ),

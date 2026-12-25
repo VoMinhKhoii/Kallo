@@ -21,11 +21,17 @@ class NutritionSelection {
 
   bool get canGoBack => _scopeBefore != null;
 
-  NutritionSelection withRange(NutritionRangeInput range) =>
-      NutritionSelection(range: range, scope: scope);
+  NutritionDayScope shownScope({required bool loaded}) =>
+      loaded ? scope : _scopeBefore ?? scope;
 
-  NutritionSelection withScope(NutritionDayScope scope) =>
-      NutritionSelection(range: range, scope: scope, scopeBefore: this.scope);
+  NutritionSelection withRange(NutritionRangeInput range) =>
+      NutritionSelection(range: range, scope: scope, scopeBefore: _scopeBefore);
+
+  NutritionSelection withScope(NutritionDayScope scope) => NutritionSelection(
+    range: range,
+    scope: scope,
+    scopeBefore: _scopeBefore ?? this.scope,
+  );
 
   NutritionSelection withColumn(int? column) => NutritionSelection(
     range: range,

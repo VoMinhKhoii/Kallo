@@ -55,10 +55,10 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   NutritionSelection _picked = const NutritionSelection();
   int? _weekStart;
   DateTime? _joined;
+  NutritionDayScope _shownScope = NutritionDayScope.complete;
 
   static const double _gap = KalloSpacing.sp3;
 
-  /// The page's horizontal margin.
   static const double _side = KalloSpacing.sp3;
 
   @override
@@ -121,7 +121,12 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
     ref.listen(provider, (prev, next) {
       if (next.isLoading) return;
       if (!next.hasError) {
+        final loaded = next.requireValue;
+        if (!isOverviewFor(arg, loaded)) return;
         _picked = _picked.loaded();
+        if (prev?.valueOrNull?.period != loaded.period) {
+          _picked = _picked.withColumn(null);
+        }
         return;
       }
       if (prev != null && prev.hasError && !prev.isLoading) return;
@@ -139,6 +144,9 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
 
     final async = ref.watch(provider);
     final overview = usableOverview(arg, async);
+    _shownScope = _picked.shownScope(
+      loaded: overview != null && isOverviewFor(arg, overview),
+    );
     void retry() {
       if (ref.read(provider).isLoading) return;
       refetch();
@@ -303,7 +311,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
               joined: _joined,
               loggedDays: overview.calorieAverages.all.days,
             ),
-            scope: _picked.scope,
+            scope: _shownScope,
+            pending: _shownScope != _picked.scope,
             onScopeChange: (scope) => _select(_picked.withScope(scope)),
             dateSpan: view.dateSpan,
             todayIndex: view.todayIndex,
@@ -324,9 +333,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
             macros: view.macros,
             hasFigures:
                 view.active != null ||
-                overview.calorieAverages
-                        .forScope(_picked.scope)
-                        .averagePerDay !=
+                overview.calorieAverages.forScope(_shownScope).averagePerDay !=
                     null,
           ),
           if (overview.loggedDays == 0) ...[

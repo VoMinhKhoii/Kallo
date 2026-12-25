@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../../../../models/nutrition/nutrition.dart';
 import '../../../../shared/widgets/list/list_row.dart';
 import '../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
+import '../../../../theme/kallo_motion.dart';
 import '../../../../theme/kallo_theme.dart';
 
 class CountedDaysRow extends StatelessWidget {
@@ -13,12 +14,14 @@ class CountedDaysRow extends StatelessWidget {
     required this.counted,
     required this.total,
     required this.scope,
+    required this.pending,
     required this.onScopeChange,
   });
 
   final int counted;
   final int total;
   final NutritionDayScope scope;
+  final bool pending;
   final ValueChanged<NutritionDayScope> onScopeChange;
 
   static String _name(NutritionDayScope scope) =>
@@ -58,18 +61,22 @@ class CountedDaysRow extends StatelessWidget {
         (_, menu) => Padding(
           key: menu.triggerKey,
           padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp2),
-          child: ListRow(
-            label: plural(
-              'nutrition.days.counted',
-              total,
-              namedArgs: {'counted': '$counted', 'total': '$total'},
+          child: AnimatedOpacity(
+            opacity: pending ? 0.6 : 1,
+            duration: KalloMotion.quick,
+            child: ListRow(
+              label: plural(
+                'nutrition.days.counted',
+                total,
+                namedArgs: {'counted': '$counted', 'total': '$total'},
+              ),
+              subline: _reason,
+              showChevron: true,
+              onTap: () {
+                HapticFeedback.lightImpact();
+                menu.toggle();
+              },
             ),
-            subline: _reason,
-            showChevron: true,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              menu.toggle();
-            },
           ),
         ),
   );

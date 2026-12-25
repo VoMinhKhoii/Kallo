@@ -428,4 +428,77 @@ void main() {
     expect(find.text('0 of 1 day counted'), findsNothing);
     expect(find.textContaining('No day reached 85%'), findsOneWidget);
   });
+
+  testWidgets('the card and the macros change days together', (tester) async {
+    Map<String, dynamic> of({required double protein}) => {
+      ..._overview(5),
+      'calorieAverages': {
+        'all': {'averagePerDay': 1200, 'days': 5},
+        'complete': {'averagePerDay': 2000, 'days': 3},
+      },
+      'macros': [
+        {
+          'key': 'protein',
+          'labelKey': 'nutrition.macros.protein',
+          'averagePerDay': protein,
+          'target': 147,
+          'unit': 'g',
+          'consistencyPct': null,
+          'nutrientType': 'range',
+        },
+      ],
+    };
+    final api = _Api()..overview = () async => of(protein: 140);
+    await _pump(tester, api, 'screen-together');
+    final held = Completer<Map<String, dynamic>>();
+    api.overview = () => held.future;
+    await tester.tap(find.byType(CountedDaysRow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All logged days'));
+    await tester.pumpAndSettle();
+    expect(find.text('2,000'), findsOneWidget);
+    expect(find.text('140 / 147 g'), findsOneWidget);
+
+    held.complete(of(protein: 90.4));
+    await tester.pumpAndSettle();
+    expect(find.text('1,200'), findsOneWidget);
+    expect(find.text('90.4 / 147 g'), findsOneWidget);
+  });
+
+  testWidgets('a refresh that moves the dates drops the tapped column', (
+    tester,
+  ) async {
+    Map<String, dynamic> from(String day) => {
+      ..._overview(
+        3,
+        series: [
+          {
+            'metric': 'calories',
+            'labelKey': 'calories',
+            'unit': 'kcal',
+            'buckets': [
+              {'startDate': day, 'endDate': day, 'value': 1500},
+            ],
+          },
+        ],
+      ),
+      'period': {'startDate': day, 'endDate': '2026-08-14'},
+    };
+    final api = _Api()..overview = () async => from('2026-08-07');
+    final container = await _pump(tester, api, 'screen-moves');
+    DaySummary summary() => tester.widget(find.byType(DaySummary));
+    summary().onSelect(0);
+    await tester.pumpAndSettle();
+    final notifier = container.read(
+      nutritionOverviewProvider(_arg('screen-moves')).notifier,
+    );
+    await notifier.refetch();
+    await tester.pumpAndSettle();
+    expect(summary().selectedIndex, 0);
+
+    api.overview = () async => from('2026-08-08');
+    await notifier.refetch();
+    await tester.pumpAndSettle();
+    expect(summary().selectedIndex, isNull);
+  });
 }

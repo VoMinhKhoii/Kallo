@@ -27,6 +27,20 @@ void main() {
     expect(all.withColumn(2).failed().scope, NutritionDayScope.complete);
     expect(all.loaded().canGoBack, isFalse);
     expect(all.loaded().failed().scope, NutritionDayScope.all);
-    expect(all.withRange(NutritionRangeInput.d30).canGoBack, isFalse);
+    expect(
+      all.withRange(NutritionRangeInput.d30).failed().scope,
+      NutritionDayScope.complete,
+    );
+    expect(
+      all.withScope(NutritionDayScope.complete).failed().scope,
+      NutritionDayScope.complete,
+    );
+  });
+
+  test('the page keeps naming the days it still shows', () {
+    final all = opening.withScope(NutritionDayScope.all);
+    expect(all.shownScope(loaded: false), NutritionDayScope.complete);
+    expect(all.shownScope(loaded: true), NutritionDayScope.all);
+    expect(opening.shownScope(loaded: false), NutritionDayScope.complete);
   });
 }
