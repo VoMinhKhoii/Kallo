@@ -44,6 +44,7 @@ class ProfileRow {
   // ── Region / locale ────────────────────────────────────────────────────
   String? get countryOfOrigin => _string('countryOfOrigin');
   String? get countryOfResidence => _string('countryOfResidence');
+  int? get weekStartsOn => _int('weekStartsOn');
   String? get preferredLocale => _string('preferredLocale');
 
   // ── Body metrics ───────────────────────────────────────────────────────
@@ -74,9 +75,10 @@ class ProfileRow {
   String? get brothConsumption => _string('brothConsumption');
 
   // ── Sharing ────────────────────────────────────────────────────────────
-  /// Mirrors the server default (off): a missing field never reads as opted
-  /// in.
-  bool get autoShareToCircle => raw['autoShareToCircle'] == true;
+  bool? get autoShareToCircle => switch (raw['autoShareToCircle']) {
+    final bool enabled => enabled,
+    _ => null,
+  };
 
   bool get shouldAskAutoShare => raw['shouldAskAutoShare'] == true;
 

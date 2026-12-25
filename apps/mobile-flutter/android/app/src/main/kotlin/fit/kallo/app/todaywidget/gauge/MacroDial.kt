@@ -38,20 +38,16 @@ class MacroDial(
     label = name.uppercase(day.format.locale)
     glyph.mutate().setTint(color)
     val m = GaugeReadout.macroLines(radius)
-    val dash = GaugeReadout.NO_VALUE
+    val wording = MacroWording.of(day, macro, eaten, target)
     dial = GaugeDial(
       radius = radius,
       progress = if (target > 0) eaten.toDouble() / target else 0.0,
       fill = color, track = theme.track, overFill = theme.offTarget,
       lines = listOf(
         DialLine(
-          if (day.signedIn) (if (macro.key in day.floors) "≥" else "") + "${eaten}g" else "${dash}g",
-          m[0], type.paint(type.medium, m[0].size, theme.ink, -0.02 * m[0].size),
+          wording.figure, m[0], type.paint(type.medium, m[0].size, theme.ink, -0.02 * m[0].size),
         ),
-        DialLine(
-          if (day.signedIn) "/${target}g" else "/${dash}g",
-          m[1], type.paint(type.regular, m[1].size, theme.muted),
-        ),
+        DialLine(wording.detail, m[1], type.paint(type.regular, m[1].size, theme.muted)),
       ),
     )
   }
@@ -76,5 +72,18 @@ class MacroDial(
     glyph.draw(canvas)
     canvas.drawLine(label, labelPaint, rowLeft + glyphSize + 6, top, labelHeight)
     dial.draw(canvas, left + (width - dial.width) / 2, top + labelHeight + GaugeReadout.LABEL_GAP)
+  }
+}
+
+data class MacroWording(val figure: String, val detail: String) {
+  companion object {
+    fun of(day: TodaySnapshot, macro: Macro, eaten: Int, target: Int): MacroWording {
+      val dash = GaugeReadout.NO_VALUE
+      return when {
+        !day.hasTotals -> MacroWording("${dash}g", "/${dash}g")
+        macro.key in day.unknown -> MacroWording(dash, "/${target}g")
+        else -> MacroWording((if (macro.key in day.floors) "≥" else "") + "${eaten}g", "/${target}g")
+      }
+    }
   }
 }

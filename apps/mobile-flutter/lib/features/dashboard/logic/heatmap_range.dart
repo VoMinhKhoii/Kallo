@@ -83,7 +83,9 @@ HeatmapRange chooseRenderedHeatmapRange({
 /// and everybody notices on a device.
 HeatmapRange heatmapRangeForColumns(int columns) {
   if (columns >= heatmapWeekCount[HeatmapRange.year]!) return HeatmapRange.year;
-  if (columns > heatmapWeekCount[HeatmapRange.d30]!) return HeatmapRange.d90;
+  if (columns > heatmapWeekCount[HeatmapRange.d30]! + 1) {
+    return HeatmapRange.d90;
+  }
   return HeatmapRange.d30;
 }
 

@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { useDailyLimitNotice } from '@/hooks/meals/analysis/use-daily-limit-notice';
+import { useFailedAttemptRetry } from '@/hooks/meals/analysis/use-failed-attempt-retry';
 import { useStreamAnalysis } from '@/hooks/meals/analysis/use-stream-analysis';
 import { useStreamingScroll } from '@/hooks/meals/analysis/use-streaming-scroll';
 import { useStreamingTerminalEffects } from '@/hooks/meals/analysis/use-streaming-terminal-effects';
@@ -24,9 +26,10 @@ import { useMarkDayComplete } from '@/hooks/meals/mutations/use-mark-day-complet
 import { useSaveManualMeal } from '@/hooks/meals/mutations/use-save-manual-meal';
 import { useRecentCheatOccasions } from '@/hooks/meals/queries/use-recent-cheat-occasions';
 import { useRelogComposer } from '@/hooks/meals/relog/use-relog-composer';
+import { useConsentRefusal } from '@/hooks/privacy/use-consent-refusal';
 import { useSubmitGuard } from '@/hooks/ui/use-submit-guard';
 import type { CheatIntensity } from '@/lib/core/types/cheat';
-import type { ChatMessage } from '@/lib/core/types/meal';
+import type { AnalysisFailure, ChatMessage } from '@/lib/core/types/meal';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 import { retractExchange } from '@/lib/domain/logging/retract-exchange';
 import type { LoggingProfile } from '@/lib/domain/logging/types';
@@ -62,8 +65,13 @@ export function useFeedController(args: {
   const stream = useStreamAnalysis({ aiConsent });
   const { guard } = useSubmitGuard();
 
-  const { handleDeleteMeal, handleUpdateMeal, handleLogAgain, replaceOldMeal } =
-    useMealCardActions({ userId: profile.userId, selectedDate });
+  const {
+    handleDeleteMeal,
+    handleUpdateMeal,
+    handleLogAgain,
+    replaceOldMeal,
+    hiddenMealIds,
+  } = useMealCardActions({ userId: profile.userId, selectedDate });
   const { hiddenAnalysisIds, handleDiscardPending } = useDiscardPending({
     userId: profile.userId,
     selectedDate,
@@ -79,7 +87,12 @@ export function useFeedController(args: {
   const isCheat = loggingMode === 'cheat';
   const recentCheatOccasions = useRecentCheatOccasions(profile.userId, isCheat);
 
-  const day = useFeedDay({ profile, selectedDate, isDateNavigationPending });
+  const day = useFeedDay({
+    profile,
+    selectedDate,
+    isDateNavigationPending,
+    hiddenMealIds,
+  });
 
   const confirmMeal = useConfirmMeal(profile.userId, (analysisId) => {
     setMessages((prev) => prev.filter((m) => m.analysisId !== analysisId));
@@ -116,12 +129,18 @@ export function useFeedController(args: {
     scrollToBottom,
   });
 
+  const consentRefusal = useConsentRefusal(
+    aiConsent,
+    `${profile.userId}:${selectedDate}`
+  );
+
   const { handleSubmit } = useFeedSubmit({
     ...analysis,
     scrollToBottom,
     guard,
     isCheat,
     cheatIntensity,
+    consentRefusal,
   });
 
   useMealPrefill({
@@ -164,12 +183,35 @@ export function useFeedController(args: {
     streamingMsgId,
   });
 
+  const { rememberFailed, restoreRetry, failedAttempt } = useFailedAttemptRetry(
+    {
+      ...analysis,
+      guard,
+    }
+  );
+
+  const { onDailyLimit, notice: dailyLimit } = useDailyLimitNotice({
+    getRequest: stream.getRequest,
+    selectedDate,
+    setMessages,
+    placeNote: relog.placeNote,
+    enterManually: () => inputRef.current?.selectMode('manual'),
+    focusComposer: () => inputRef.current?.focus(),
+  });
+
+  const handleFailed = (msgId: string, failure: AnalysisFailure) => {
+    if (failure.dailyLimit) onDailyLimit(msgId);
+    else rememberFailed(msgId, failure);
+  };
+
   useStreamingTerminalEffects({
     ...analysis,
     streamingMsgId,
     scrollToBottom,
     onAnalysisComplete: handleAnalysisComplete,
     onPaymentRequired,
+    onFailed: handleFailed,
+    restoreRetry,
   });
 
   const { pendingMessages, displayMessages, unconfirmedMessages } =
@@ -186,7 +228,7 @@ export function useFeedController(args: {
 
   const handleCancel = () => {
     stream.cancel();
-    if (streamingMsgId) {
+    if (streamingMsgId && !restoreRetry(streamingMsgId)) {
       relog.cancelSubmit();
       setMessages((prev) => retractExchange(prev, streamingMsgId).messages);
     }
@@ -243,6 +285,9 @@ export function useFeedController(args: {
     relog,
     handleBarcodeSuccess,
     handleCancel,
+    failedAttempt,
+    dailyLimit,
+    consentNotice: consentRefusal.notice,
     loggingMode,
     setLoggingMode,
     cheatIntensity,

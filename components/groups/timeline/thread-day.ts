@@ -1,3 +1,5 @@
+import { formatDay, type Regional } from '@/lib/core/regional/regional';
+
 /** Local calendar-day identity for an ISO timestamp. Feed grouping is a
  * viewer-local presentation concern, so it deliberately follows the browser. */
 export function threadDayKey(iso: string): string {
@@ -8,7 +10,7 @@ export function threadDayKey(iso: string): string {
  * server cursor. Today/yesterday copy remains localized by the caller. */
 export function threadDayLabel(
   iso: string,
-  locale: string,
+  regional: Regional,
   todayLabel: string,
   yesterdayLabel: string
 ): string {
@@ -20,12 +22,7 @@ export function threadDayLabel(
   yesterday.setDate(now.getDate() - 1);
   if (key === threadDayKey(yesterday.toISOString())) return yesterdayLabel;
 
-  const date = new Date(iso);
-  return date.toLocaleDateString(locale, {
-    month: 'long',
-    day: 'numeric',
-    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
-  });
+  return formatDay(regional, new Date(iso), now);
 }
 
 export interface ThreadDay<T> {

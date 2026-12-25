@@ -17,8 +17,10 @@ The rail must paint in the right state on the first frame. A state read after mo
 - `setExpandMode` commits the new mode and writes its cookie before it dispatches, because the mode is not machine state. The event carries the new mode so the machine can resolve the sidebar state it implies, and switching from hover to click cancels a pending peek-in.
 - `pinnedCollapsed` describes the resting state, so `peeked` counts as collapsed (`state !== 'open'`). `effectiveCollapsed` is the separate "draw the narrow rail" flag.
 - In hover mode a click on the rail's empty space does nothing (`handleAsideClick` in `desktop-sidebar.tsx`). Before that, a click during a hover peek pinned the rail open, and the following hover-out did not collapse it. The hook's side of the invariant is that from `peeked`, a hover-out alone returns to `closed`.
+- Hover and focus start a peek in the navigation and account area. The collapsed header stays put so the K can reveal the expand icon without moving the button out from under the pointer. Leaving the body for the header cancels a pending peek. Once expanded, the whole sidebar including the header keeps the peek open so the user can pin it. Tooltip triggers stay mounted through these transitions to preserve keyboard focus.
+- The header button reports the visible state with `aria-expanded`. Its name describes the next action. During a preview, “Keep sidebar open” pins the visible rail. Only a pinned rail offers “Collapse sidebar”.
 
-`hooks/ui/__tests__/use-sidebar-state.test.ts` covers each of these.
+`hooks/ui/__tests__/use-sidebar-state.test.ts` covers the transitions. `components/app/navigation/__tests__/main-sidebar.test.tsx` covers focus and the button's accessible name and state.
 
 ## Consequences
 

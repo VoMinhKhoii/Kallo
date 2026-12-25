@@ -27,6 +27,7 @@ import '../../../../theme/calm_tokens.dart';
 import '../../logic/weight_chart_axis.dart';
 import 'weight_chart_series.dart';
 import 'weight_chart_titles.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// Canvas width : height — 334 × ~139 on a 390pt phone, of which the date row
 /// takes the measured date-row height and the plot keeps the artboard's ~120.
@@ -154,7 +155,7 @@ class WeightChartCanvas extends StatelessWidget {
                     pointCount: weights.length,
                     offsets: offsets,
                     dates: weightDates,
-                    locale: context.locale.toString(),
+                    regional: context.regional,
                     plotWidth: plotWidth,
                     style: painted,
                     textScaler: scaler,

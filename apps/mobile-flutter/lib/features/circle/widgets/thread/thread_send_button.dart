@@ -3,9 +3,11 @@ import 'package:flutter/cupertino.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../shared/widgets/surface/kallo_pressable.dart';
+import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_motion.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/circle_spacing.dart';
+import '../../logic/replies/reply_draft.dart';
 import '../../../../shared/widgets/surface/primary_fill.dart';
 
 /// The reply dock's send affordance — the arrow-up beside the pill. Its
@@ -23,9 +25,7 @@ import '../../../../shared/widgets/surface/primary_fill.dart';
 ///
 /// Its own file because it is the one part of the dock that redraws as the user
 /// types: it listens to the controller ITSELF rather than making the composer
-/// rebuild the field, its decoration and the pill on every keystroke. Even then
-/// the button is built once and handed to the listener as its `child` — a
-/// keystroke decides only how much of it shows.
+/// rebuild the field, its decoration and the pill on every keystroke.
 class ThreadSendButton extends StatelessWidget {
   const ThreadSendButton({
     required this.controller,
@@ -42,15 +42,15 @@ class ThreadSendButton extends StatelessWidget {
 
   final VoidCallback onSubmit;
 
-  @override
-  Widget build(BuildContext context) {
-    final button = Semantics(
+  Widget _button(bool fits) {
+    final tap = submitting || !fits ? null : onSubmit;
+    return Semantics(
       // On the node that only exists once there is a draft, not on
       // [ThreadSendButton] itself: at rest this widget renders nothing, and a
       // key on the outer shell would hand a test a zero-sized target to tap.
       key: const Key('reply-send'),
       button: true,
-      enabled: !submitting,
+      enabled: tap != null,
       label: tr('groups.feed.replySend'),
       // The action goes on the ANNOTATED node, and `excludeSemantics` is
       // exactly why: it drops the [KalloPressable]'s own tap action, so
@@ -62,7 +62,7 @@ class ThreadSendButton extends StatelessWidget {
       // ONE callback behind both the annotation and the target, null on both
       // while submitting, so what the screen reader can do never diverges from
       // what the finger can.
-      onTap: submitting ? null : onSubmit,
+      onTap: tap,
       excludeSemantics: true,
       // A TIGHT height, not a minHeight: the dock is laid out in the page's
       // overlay Stack, where the slot is loose and `alignment` makes a
@@ -84,7 +84,7 @@ class ThreadSendButton extends StatelessWidget {
           // strictly worse — it reports the target as enabled, so the disc
           // washed under the finger while a reply was in flight, contradicting
           // the `enabled: !submitting` two lines up.
-          onTap: submitting ? null : onSubmit,
+          onTap: tap,
           height: kReplyDockHeight,
           constraints: const BoxConstraints(minWidth: kReplyDockHeight),
           alignment: Alignment.center,
@@ -95,8 +95,8 @@ class ThreadSendButton extends StatelessWidget {
             decoration: BoxDecoration(
               // The press is carried by [KalloPressable]'s wash over this
               // fill, not by a second one: beige has nowhere lighter to go.
-              color: PrimaryFill.color(),
-              gradient: PrimaryFill.gradient(),
+              color: fits ? PrimaryFill.color() : KalloColors.track,
+              gradient: fits ? PrimaryFill.gradient() : null,
               shape: BoxShape.circle,
             ),
             child:
@@ -114,12 +114,16 @@ class ThreadSendButton extends StatelessWidget {
                       // the disc and the button out-weighed the field it sends.
                       // (It was `tertiary` 18 back when the disc was 32.)
                       size: KalloIcons.action,
-                      color: PrimaryFill.label,
+                      color: fits ? PrimaryFill.label : KalloColors.textMuted,
                     ),
           ),
         ),
       ),
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
       // The same step the pill insets its own disc by, so field-to-button reads
@@ -127,13 +131,14 @@ class ThreadSendButton extends StatelessWidget {
       // belongs INSIDE the morph so it collapses with the button: a constant
       // gap on the Row would leave a dead strip between a resting pill and the
       // dock's edge for a button that is not there.
-      child: Padding(
-        padding: const EdgeInsets.only(left: kReplyDockGap),
-        child: button,
-      ),
       builder:
-          (context, value, child) =>
-              _Morph(shown: value.text.trim().isNotEmpty, child: child!),
+          (context, value, _) => _Morph(
+            shown: value.text.trim().isNotEmpty,
+            child: Padding(
+              padding: const EdgeInsets.only(left: kReplyDockGap),
+              child: _button(!replyTooLong(value.text)),
+            ),
+          ),
     );
   }
 }

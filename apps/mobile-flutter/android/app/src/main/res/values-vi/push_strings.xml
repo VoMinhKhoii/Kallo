@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_channel_messages">Tin nhắn</string>
+    <string name="push_channel_circle">Hoạt động nhóm</string>
+    <string name="push_channel_reminders">Nhắc ghi bữa ăn</string>
+    <string name="push_reader">Bạn</string>
+</resources>

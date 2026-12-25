@@ -9,6 +9,7 @@ import '../../logic/days/this_week.dart';
 import '../../logic/format.dart';
 import '../../logic/timeline_utils.dart';
 import 'log_day_figures.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// One day of the week under its rings, read as a table row: the day's name,
 /// its three macros each in a column of its own, then its calories at the
@@ -51,15 +52,13 @@ class LogDayRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = localeOf(context);
+    final day = dateStringToDate(date);
     final label =
         date == today
             ? tr('logging.timelineSidebar.todayLabel')
             : date == addDays(today, -1)
             ? tr('logging.timelineSidebar.yesterdayLabel')
-            : DateFormat(
-              tr('logging.days.dayFormat'),
-              locale,
-            ).format(dateStringToDate(date));
+            : '${context.regional.weekday(day)} ${day.day}';
     final t = isFuture ? null : totals;
     final kcal = isFuture ? null : (t != null ? t.kcal : fallbackKcal);
     final nothing = t != null && t.empty;

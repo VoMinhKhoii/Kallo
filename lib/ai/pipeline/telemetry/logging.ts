@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import type { MealReader } from '@/lib/ai/pipeline/config/single-call-flag';
 import {
   cloudTrace,
   traceResultSummary,
@@ -14,7 +15,7 @@ import type { AppDb } from '@/lib/infra/db/client';
 import { pipelineRequests } from '@/lib/infra/db/schema';
 
 export interface LogPipelineStartArgs {
-  useSingleCall: boolean;
+  reader: MealReader | null;
   userId: string;
   rawInput: string;
   userContext: UserContext;
@@ -40,13 +41,15 @@ export async function logPipelineStart(
 ): Promise<string> {
   const id = args.requestId ?? crypto.randomUUID();
   const entryMode = args.entryMode ?? 'precise';
-  const single = entryMode === 'precise' && args.useSingleCall;
+  const single = entryMode === 'precise' && args.reader;
   cloudTrace.start(id, {
     rawInput: args.rawInput,
     entryMode,
     pipelineVersion: single ? 'single' : 'v2',
     gitSha: process.env.GIT_COMMIT_SHA ?? null,
-    profile: single ? 'opus' : (process.env.PIPELINE_MODEL_PROFILE ?? 'stable'),
+    profile: single
+      ? single.model
+      : (process.env.PIPELINE_MODEL_PROFILE ?? 'stable'),
     createdAt: new Date().toISOString(),
   });
 

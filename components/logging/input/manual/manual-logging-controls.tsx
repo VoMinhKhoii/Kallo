@@ -2,7 +2,7 @@
 
 import { Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { IngredientCombobox } from '@/components/logging/input/manual/ingredient-combobox';
 import { ManualMealTotals } from '@/components/logging/input/manual/manual-meal-totals';
 import { cn } from '@/lib/core/ui/cn';
@@ -29,6 +29,7 @@ interface ManualLoggingControlsProps {
   onRowChange: (id: string, patch: Partial<Omit<ManualMealRow, 'id'>>) => void;
   onRowAdd: (afterId?: string) => string;
   onRowRemove: (id: string) => void;
+  firstSearchRef?: RefObject<HTMLInputElement | null>;
 }
 
 /** Manual mode's ingredient rows on a wide screen: the meal's optional name, a
@@ -42,6 +43,7 @@ export function ManualLoggingControls({
   onRowChange,
   onRowAdd,
   onRowRemove,
+  firstSearchRef,
 }: ManualLoggingControlsProps) {
   const t = useTranslations('logging');
   const searchRefs = useRef(new Map<string, HTMLInputElement | null>());
@@ -119,6 +121,7 @@ export function ManualLoggingControls({
                 }
                 inputRef={(el) => {
                   searchRefs.current.set(row.id, el);
+                  if (idx === 0 && firstSearchRef) firstSearchRef.current = el;
                 }}
               />
               <div className="relative w-[92px] shrink-0">

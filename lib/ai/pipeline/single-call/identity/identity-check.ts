@@ -7,12 +7,15 @@ import { NUTRITION_TIMEOUT_MS } from '@/lib/ai/pipeline/config/stage-timeouts';
 import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type { GeminiClient, StreamOptions } from '@/lib/ai/provider/provider';
 import { fetchWithTimeout } from '@/lib/core/async/fetch-with-timeout';
+import { mapWithConcurrency } from '@/lib/core/async/map-with-concurrency';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { withinBand } from '../rows';
 import type { DishEstimate, PartEstimate } from '../shape';
 import { IDENTITY_SYSTEM_PROMPT, identityUserMessage } from './prompt';
 
 export const IDENTITY_MODEL = 'claude-haiku-5-5';
+export const IDENTITY_CONCURRENCY = 8;
+export const MOST_IDENTITY_CHECKS = 40;
 const verdict = z.enum(['yes', 'no', 'absent']);
 export const identitySchema = z.object({
   r1: verdict,
@@ -66,20 +69,25 @@ export async function checkIdentities(args: {
   signal?: AbortSignal;
   deadlineAt?: number;
 }): Promise<{ accepted: V2MatchCandidate[][]; failures: IdentityFailure[] }> {
-  const jobs = args.decomposition.mealItems.flatMap((dish, at) =>
-    dish.ingredients.map((part, index) => ({
-      dish,
-      part,
-      estimate: args.estimates[at].parts[index],
-    }))
-  );
-  const results = await Promise.all(
-    jobs.map(async ({ dish, part, estimate }, flat) => {
+  const jobs = args.decomposition.mealItems
+    .flatMap((dish, at) =>
+      dish.ingredients.map((part, index) => ({
+        dish,
+        part,
+        estimate: args.estimates[at].parts[index],
+      }))
+    )
+    .map((job, flat) => ({ ...job, flat }));
+  let checks = 0;
+  const settled = await mapWithConcurrency(
+    jobs,
+    async ({ dish, part, estimate, flat }) => {
       const candidates = rankedCandidates(
         args.matches[flat]?.candidates ?? [],
         estimate
       );
-      if (candidates.length === 0) return { accepted: [] };
+      if (candidates.length === 0 || ++checks > MOST_IDENTITY_CHECKS)
+        return { accepted: [] };
       try {
         args.signal?.throwIfAborted();
         if (args.deadlineAt !== undefined && Date.now() >= args.deadlineAt)
@@ -130,7 +138,11 @@ export async function checkIdentities(args: {
           failure: { ingredientIndex: flat, error: String(safeError(error)) },
         };
       }
-    })
+    },
+    IDENTITY_CONCURRENCY
+  );
+  const results = settled.map((job) =>
+    job.status === 'fulfilled' ? job.value : { accepted: [] }
   );
   return {
     accepted: results.map((result) => result.accepted),

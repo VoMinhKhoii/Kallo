@@ -113,6 +113,7 @@ export function useSlashPicker({
         );
         return true;
       }
+      if (event.key === 'Tab' && options.length === 0) return false;
       if (event.key === 'Enter' || event.key === 'Tab') {
         event.preventDefault();
         const candidate = options[highlighted];

@@ -8,15 +8,18 @@ import { ComposerSendButton } from '@/components/logging/input/composer/composer
 import { ComposerTextField } from '@/components/logging/input/composer/composer-text-field';
 import type { MealInputProps } from '@/components/logging/input/composer/meal-input-props';
 import { useMealInputState } from '@/components/logging/input/composer/use-meal-input-state';
+import { useTouchSheet } from '@/components/logging/input/composer/use-touch-sheet';
 import { ManualLoggingControls } from '@/components/logging/input/manual/manual-logging-controls';
 import { ManualSheetLauncher } from '@/components/logging/input/manual/sheet/manual-sheet-launcher';
-import { useIsMobile } from '@/hooks/ui/use-mobile';
+import { AiConsentRefusedNote } from '@/components/privacy/ai-consent-refused-note';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
+import type { InputMode } from '@/lib/domain/logging/types';
 
 export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
   function MealInput(
     {
       userId,
+      consentNotice,
       onSubmit,
       onCancel,
       disabled,
@@ -40,16 +43,21 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
     ref
   ) {
     const t = useTranslations('logging');
-    const isMobile = useIsMobile();
+    const touchSheet = useTouchSheet();
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const isManual = mode === 'manual';
     const isCheat = mode === 'cheat';
-    // Manual mode on a phone hands the plate to the stacked sheets.
-    const sheetSave = isManual && isMobile ? onManualSave : undefined;
+    const sheetSave = isManual && touchSheet ? onManualSave : undefined;
+
+    const selectMode = (next: InputMode) => {
+      onModeChange?.(next);
+      setIsSheetOpen(next === 'manual' && touchSheet && !!onManualSave);
+    };
 
     const {
       text,
       textareaRef,
+      manualSearchRef,
       manualRows,
       manualName,
       setManualName,
@@ -66,13 +74,14 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
       disabled,
       hasExternalContent,
       onSubmit,
+      selectMode,
       onTextareaSync,
       onTextareaKeyDown,
     });
 
     const placeholder = isCheat ? t('cheatPlaceholder') : t('placeholder');
 
-    return (
+    const composer = (
       /* `relative` anchors popupSlot, which opens upward over the feed. */
       <div className="relative flex flex-col gap-2 rounded-2xl border border-kallo-border/40 bg-card p-3 shadow-[0_4px_20px_color-mix(in_srgb,var(--color-kallo-accent)_6%,transparent)] transition-all duration-300 focus-within:border-kallo-accent/40 focus-within:shadow-[0_4px_20px_color-mix(in_srgb,var(--color-kallo-accent)_12%,transparent)]">
         {popupSlot}
@@ -87,6 +96,7 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
             onRowChange={handleRowChange}
             onRowAdd={handleRowAdd}
             onRowRemove={handleRowRemove}
+            firstSearchRef={manualSearchRef}
           />
         )}
 
@@ -137,11 +147,7 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
               mode={mode}
               intensity={cheatIntensity ?? 'medium'}
               disabled={disabled}
-              onChangeMode={(next) => {
-                onModeChange(next);
-                // On a phone, picking Manual is a request to log one now.
-                setIsSheetOpen(next === 'manual' && isMobile && !!onManualSave);
-              }}
+              onChangeMode={selectMode}
               onChangeIntensity={(next) => onChangeIntensity?.(next)}
             />
           )}
@@ -156,6 +162,14 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
           )}
         </div>
       </div>
+    );
+    return (
+      <>
+        {!isManual && consentNotice?.draft === text && (
+          <AiConsentRefusedNote onReview={consentNotice.onReview} />
+        )}
+        {composer}
+      </>
     );
   }
 );

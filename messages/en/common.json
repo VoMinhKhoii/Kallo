@@ -31,7 +31,10 @@
     "privacyLink": "Learn more",
     "continue": "Allow",
     "notNow": "Not now",
-    "error": "Couldn’t save your choice"
+    "error": "Couldn’t save your choice",
+    "updated": "We’ve updated this notice to include Claude.",
+    "refusedNote": "Couldn’t confirm AI access. Your note is still here.",
+    "review": "Review AI consent"
   },
   "sharingChoice": {
     "title": "Auto-share meals with your circle?",

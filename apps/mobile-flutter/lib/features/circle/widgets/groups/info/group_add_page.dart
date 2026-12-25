@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,27 +15,18 @@ import '../../../../../theme/calm_tokens.dart';
 import '../../../../../theme/kallo_theme.dart';
 import '../../../data/circle_providers.dart';
 import '../../../data/local_blocks.dart';
-import '../../states/circle_error.dart';
-import '../../states/friend_list_skeleton.dart';
+import '../../../logic/groups/group_pick_draft.dart';
+import '../../../logic/groups/group_picks.dart';
 import '../friend_pick_row.dart';
+import '../group_pick_error.dart';
+import '../roster_status.dart';
 import 'group_rows_card.dart';
 import 'group_search_field.dart';
 
-/// The group sheet's second level: pick friends to add.
-///
-/// A page of its own rather than a search box inside the info page: adding
-/// is a task with its own confirm, and the "Add (n)" capsule in the header is
-/// where iOS puts that confirm. Growing a group is `unlimited_circle`, so on
-/// a plan without it the capsule opens the paywall and the Premium marker
-/// sits beside the list's label.
-///
-/// The search text and the picks live in the sheet ([search], [selected]):
-/// `SheetPageSwap` rebuilds each page from scratch on every swap.
 class GroupAddPage extends ConsumerWidget {
   const GroupAddPage({
     required this.group,
-    required this.search,
-    required this.selected,
+    required this.draft,
     required this.busy,
     required this.onToggle,
     required this.onBack,
@@ -42,18 +35,22 @@ class GroupAddPage extends ConsumerWidget {
   });
 
   final ChatGroupDetail group;
-  final TextEditingController search;
-  final Set<String> selected;
+  final GroupPickDraft draft;
   final bool busy;
   final ValueChanged<String> onToggle;
   final VoidCallback onBack;
-  final VoidCallback onAdd;
+  final ValueChanged<List<String>> onAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gate = premiumGate(ref, PremiumFeature.unlimitedCircle);
-    final count = selected.length;
-    final memberIds = {for (final m in group.members) m.userId};
+    final friends = ref.watch(visibleCircleFriendsProvider);
+    final list = friends.valueOrNull;
+    final candidates =
+        list == null ? <CircleMember>[] : addCandidates(list, group);
+    final picks = eligiblePicks(draft.selected, candidates);
+    final rejection = activeRejection(draft.rejection, picks);
+    final ready = friends is AsyncData && !(rejection?.blocks ?? false);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -63,48 +60,72 @@ class GroupAddPage extends ConsumerWidget {
           onBack: onBack,
           trailing: SheetCapsuleButton(
             label:
-                count == 0
+                picks.isEmpty
                     ? tr('groups.info.addCta')
                     : tr(
                       'groups.info.addCount',
-                      namedArgs: {'count': '$count'},
+                      namedArgs: {'count': '${picks.length}'},
                     ),
-            onTap: count == 0 ? null : gate.tap(context, busy ? null : onAdd),
+            onTap:
+                picks.isEmpty
+                    ? null
+                    : gate.tap(
+                      context,
+                      busy || !ready ? null : () => onAdd(picks),
+                    ),
           ),
         ),
         Flexible(
-          child: SingleChildScrollView(
-            physics: const ClampingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              KalloSpacing.sp4,
-              0,
-              KalloSpacing.sp4,
-              KalloSpacing.sp6 + MediaQuery.paddingOf(context).bottom,
-            ),
-            child: ref
-                .watch(visibleCircleFriendsProvider)
-                .when(
-                  loading:
-                      () => FriendListSkeleton(
-                        semanticsLabel: tr('common.loading'),
-                      ),
-                  error:
-                      (_, __) => CircleErrorCard(
-                        compact: true,
-                        onRetry: () => ref.invalidate(circleFriendsProvider),
-                      ),
-                  data:
-                      (friends) => _body(
-                        friends
-                            .where(
-                              (f) =>
-                                  f.isAccepted &&
-                                  !memberIds.contains(f.profile.userId),
-                            )
-                            .toList(),
-                        gate.locked,
-                      ),
-                ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final pad = EdgeInsets.fromLTRB(
+                KalloSpacing.sp4,
+                0,
+                KalloSpacing.sp4,
+                (list == null ? 0 : KalloSpacing.sp6) +
+                    MediaQuery.paddingOf(context).bottom,
+              );
+              return SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: pad,
+                child:
+                    list == null
+                        ? ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight:
+                                box.hasBoundedHeight
+                                    ? math.max(0, box.maxHeight - pad.vertical)
+                                    : 0,
+                          ),
+                          child: RosterStatus(
+                            friends: friends,
+                            onRetry:
+                                () => ref.invalidate(circleFriendsProvider),
+                          ),
+                        )
+                        : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (rejection != null)
+                              Padding(
+                                key: draft.actionsKey,
+                                padding: const EdgeInsets.fromLTRB(
+                                  KalloSpacing.sp4,
+                                  0,
+                                  KalloSpacing.sp4,
+                                  KalloSpacing.sp3,
+                                ),
+                                child: GroupPickError(
+                                  rejection: rejection,
+                                  members: candidates,
+                                  failedKey: 'groups.info.addError',
+                                ),
+                              ),
+                            _body(candidates, gate.locked),
+                          ],
+                        ),
+              );
+            },
           ),
         ),
       ],
@@ -123,7 +144,7 @@ class GroupAddPage extends ConsumerWidget {
       );
     }
     return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: search,
+      valueListenable: draft.search,
       builder: (context, value, _) {
         final query = value.text.trim().toLowerCase();
         final filtered =
@@ -133,7 +154,7 @@ class GroupAddPage extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            GroupSearchField(controller: search),
+            GroupSearchField(controller: draft.search),
             const SizedBox(height: KalloSpacing.sp5),
             if (filtered.isEmpty)
               Padding(
@@ -148,7 +169,7 @@ class GroupAddPage extends ConsumerWidget {
                   for (final friend in filtered)
                     FriendPickRow(
                       profile: friend.profile,
-                      selected: selected.contains(friend.profile.userId),
+                      selected: draft.selected.contains(friend.profile.userId),
                       onTap: () => onToggle(friend.profile.userId),
                     ),
                 ],

@@ -13,6 +13,7 @@ import 'meal_entry_card.dart';
 import 'meal_entry_confirm_button.dart';
 import 'meal_entry_body.dart';
 import '../turn/meal_time_divider.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// An unconfirmed analysis: its dishes, the meal edit sheet they open into
 /// (tap a dish, or hold the card), and Log meal.
@@ -137,9 +138,7 @@ class _MealEntryState extends State<MealEntry> {
         // the one card still awaiting confirmation. Skipped for the streaming
         // reveal, where the footer already drew one above the chat bubble.
         if (widget.showTimeDivider) ...[
-          MealTimeDivider(
-            time: DateFormat.jm(context.locale.toString()).format(_enteredAt),
-          ),
+          MealTimeDivider(time: context.regional.time(_enteredAt)),
           const SizedBox(height: LoggingSpacing.block),
         ],
         MealHoldMenu(

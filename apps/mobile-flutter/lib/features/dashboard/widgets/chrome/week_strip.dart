@@ -13,7 +13,6 @@
 /// browsable — the day card behind them fetches its own summary.
 library;
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,7 +80,6 @@ class _WeekStripState extends ConsumerState<WeekStrip> {
         byDate[cell.date] = cell;
       }
     }
-    final locale = context.locale.toString();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: DashboardSpacing.block),
@@ -112,7 +110,6 @@ class _WeekStripState extends ConsumerState<WeekStrip> {
                       isSelected: d == widget.selectedDate,
                       isAfterToday: d.compareTo(widget.todayDate) > 0,
                       cell: byDate[d],
-                      locale: locale,
                       onSelectDay: widget.onSelectDay,
                     ),
                   ),

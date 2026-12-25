@@ -22,6 +22,7 @@ import '../../../shell/window/window_layout.dart';
 import '../../../shared/widgets/panes/two_pane_scaffold.dart';
 
 import '../widgets/chrome/dashboard_section.dart';
+import '../../../shared/regional/regional.dart';
 
 class DashboardContent extends StatefulWidget {
   const DashboardContent({
@@ -125,17 +126,16 @@ class DashboardContentState extends State<DashboardContent>
 
   /// A human date line for the card: "Today" / "Yesterday" / a localized
   /// weekday-month-day (e.g. "Mon, Jun 9").
-  String _dateLabel(String date, String locale) {
+  String _dateLabel(String date, Regional regional) {
     if (date == widget.todayDate) return tr('dashboard.today');
     if (date == addDays(widget.todayDate, -1)) {
       return tr('dashboard.yesterday');
     }
-    return DateFormat.MMMEd(locale).format(dateStringToDate(date));
+    return regional.day(dateStringToDate(date));
   }
 
   @override
   Widget build(BuildContext context) {
-    final locale = context.locale.toString();
     final layout = WindowLayout.of(context);
 
     final children = <Widget>[
@@ -152,7 +152,7 @@ class DashboardContentState extends State<DashboardContent>
         TodaySection(
           args: widget.args,
           targets: widget.targets,
-          dateLabel: _dateLabel(widget.todayDate, locale),
+          dateLabel: _dateLabel(widget.todayDate, context.regional),
           isFirstRun: true,
         )
       else
@@ -165,7 +165,7 @@ class DashboardContentState extends State<DashboardContent>
             userId: widget.args.userId,
             targets: widget.targets,
             onPageChanged: _onPageChanged,
-            dateLabel: (d) => _dateLabel(d, locale),
+            dateLabel: (d) => _dateLabel(d, context.regional),
           ),
         ),
       // SECTION 2 — Progress.

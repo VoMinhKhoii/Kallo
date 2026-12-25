@@ -57,20 +57,22 @@
         }
       }
     },
-    "useWeb": "Try it on the web",
+    "useWeb": "Start here on web",
     "videoLabel": "A breakfast typed into Kallo in plain words and split into foods with their calories",
     "waitlist": {
       "label": "Email address",
       "placeholder": "you@email.com",
-      "submit": "Get notified when iOS releases",
+      "submit": "Join the Android waitlist",
       "submitting": "Sending…",
       "success": "Check your inbox",
       "successBody": "We sent you a link. Tap it to confirm — that's the only thing left to do.",
       "invalidEmail": "Enter a valid email address.",
       "error": "Something went wrong. Please try again.",
-      "rateLimited": "Too many tries. Please wait a moment and try again.",
-      "privacy": "One email to confirm, one when the mobile app is out. Nothing else."
+      "rateLimited": "Too many tries. Please wait a moment and try again."
     }
+  },
+  "download": {
+    "appStore": "Download on the App Store"
   },
   "understanding": {
     "videoLabel": "Two logs of the same breakfast side by side, the detailed one with more calories",
@@ -216,8 +218,8 @@
     "linkedin": "LinkedIn"
   },
   "waitlistStatus": {
-    "confirmed": "You're on the list",
-    "already": "You're already on the list",
+    "confirmed": "You're on the Android waitlist",
+    "already": "You're already on the Android waitlist",
     "expired": "That link has expired",
     "invalid": "That link isn't valid"
   },

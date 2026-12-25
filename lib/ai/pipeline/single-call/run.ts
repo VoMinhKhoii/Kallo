@@ -5,6 +5,10 @@ import { dropWholeDishRowsFromParts } from '@/lib/ai/matching/rank/part-vs-dish'
 import { createStreamedMatching } from '@/lib/ai/matching/streamed-matching';
 import { isPortionVesselEnabled } from '@/lib/ai/pipeline/config/portion-vessel-flag';
 import {
+  DEFAULT_READER,
+  type MealReader,
+} from '@/lib/ai/pipeline/config/single-call-flag';
+import {
   MATCHING_TIMEOUT_MS,
   SINGLE_CALL_TIMEOUT_MS,
 } from '@/lib/ai/pipeline/config/stage-timeouts';
@@ -54,18 +58,21 @@ export async function analyzeMealSingleCall(
   onEvent?: (event: StreamEvent) => void,
   options: {
     traceContext?: AnalyzeMealTraceContext;
+    reader?: MealReader;
     signal?: AbortSignal;
     onDiagnostics?: (diagnostics: V2PipelineDiagnostics) => void;
   } = {}
 ): Promise<PipelineResponse> {
   const emit = onEvent ?? (() => {});
+  const reader = options.reader ?? DEFAULT_READER;
+  const model = `claude-${reader.model}-5-5`;
   const trace = options.traceContext;
   const startedAt = Date.now();
   const outputLanguage = userContext.outputLanguage;
   const budget = initV2BudgetAccounting({
     db,
     requestId: trace?.requestId ?? null,
-    decompositionModel: SINGLE_CALL_MODEL,
+    decompositionModel: model,
     nutritionModel: IDENTITY_MODEL,
   });
   const streamedMatching = createStreamedMatching(db, gemini);
@@ -93,7 +100,12 @@ export async function analyzeMealSingleCall(
       trace,
       'decomposition',
       1,
-      { rawInputLength: rawInput.length, model: SINGLE_CALL_MODEL },
+      {
+        rawInputLength: rawInput.length,
+        model,
+        effort: reader.effort,
+        cache: reader.cache,
+      },
       ({ stageLogId }) => {
         const callTrace = buildLlmStageTrace({
           trace,
@@ -101,7 +113,7 @@ export async function analyzeMealSingleCall(
           name: 'single-call',
           builder: () => SINGLE_CALL_SYSTEM_PROMPT,
           templateSample: SINGLE_CALL_SYSTEM_PROMPT,
-          model: SINGLE_CALL_MODEL,
+          model,
         });
         return fetchWithTimeout(
           (signal) =>
@@ -110,9 +122,14 @@ export async function analyzeMealSingleCall(
                 schema: singleCallAnswerSchema,
                 systemPrompt: SINGLE_CALL_SYSTEM_PROMPT,
                 userMessage,
-                model: SINGLE_CALL_MODEL,
-                claudeFallbackModel: SINGLE_CALL_FALLBACK_MODEL,
-                effort: 'low',
+                model,
+                claudeFallbackModel:
+                  model === SINGLE_CALL_MODEL
+                    ? SINGLE_CALL_FALLBACK_MODEL
+                    : undefined,
+                effort: reader.effort,
+                cacheSystemPrompt:
+                  reader.cache === 'off' ? false : reader.cache,
                 abortSignal: options.signal
                   ? AbortSignal.any([signal, options.signal])
                   : signal,
@@ -244,7 +261,7 @@ export async function analyzeMealSingleCall(
     recordSingleCallRun({
       trace,
       userContext,
-      model: SINGLE_CALL_MODEL,
+      model,
       result,
       totalMs: Date.now() - startedAt,
       providerRetries,

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useRef, useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   fetchMealsByDate: vi.fn(),
@@ -93,7 +93,12 @@ function OpenedFromCell() {
 }
 
 describe('AwaitingDayDialog', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 9, 21, 12) });
     vi.clearAllMocks();
     // The server answers newest first.
     mocks.fetchMealsByDate.mockResolvedValue([
@@ -220,5 +225,36 @@ describe('AwaitingDayDialog', () => {
     expect(
       screen.getByRole('button', { name: 'addMissed' })
     ).toBeInTheDocument();
+  });
+
+  it('retries only the meals of that day and leaves the dialog usable', async () => {
+    const user = userEvent.setup();
+    const answer = Promise.withResolvers<ReturnType<typeof meal>[]>();
+    mocks.fetchMealsByDate
+      .mockReset()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockReturnValueOnce(answer.promise);
+    const { onOpenChange } = renderDialog();
+
+    const message = 'adherenceHeatmap.dayDialog.loadError';
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'retry' }));
+
+    const retry = screen.getByRole('button', { name: 'retry' });
+    await waitFor(() => expect(retry).toHaveAttribute('aria-busy', 'true'));
+    await user.click(retry);
+    expect(mocks.fetchMealsByDate).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'addMissed' })).toBeEnabled();
+
+    answer.resolve([
+      meal('m1', 'phở bò', '2026-10-20T01:00:00.000Z', 300, {
+        protein: 15,
+        fat: 4,
+      }),
+    ]);
+    expect(await screen.findByText('Phở bò')).toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

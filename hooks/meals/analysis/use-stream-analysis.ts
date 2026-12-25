@@ -12,6 +12,7 @@ import { parseSSEChunk } from '@/lib/ai/streaming/encoder';
 import {
   classifyPreStreamRefusal,
   preStreamErrorMessage,
+  preStreamFailure,
 } from '@/lib/ai/streaming/pre-stream-refusal';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { ComposerPickRef } from '@/lib/domain/logging/relog/relog';
@@ -32,7 +33,7 @@ export interface StreamAnalyzeInput {
 }
 
 type SendOutcome =
-  | Exclude<AnalyzeOutcome, 'consentDeclined'>
+  | Exclude<AnalyzeOutcome, 'consentDeclined' | 'consentRefused'>
   | 'consentRequired';
 
 const INACTIVITY_MS = 45_000;
@@ -41,6 +42,9 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
   const [state, setState] = useState<StreamAnalysisState>(INITIAL_STREAM_STATE);
   const abortRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);
+  const requestRef = useRef<StreamAnalyzeInput | null>(null);
+
+  const getRequest = useCallback(() => requestRef.current, []);
 
   const reset = useCallback(() => {
     setState(INITIAL_STREAM_STATE);
@@ -83,6 +87,9 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
       ...prev,
       status: 'error',
       error,
+      retryable: true,
+      reason: null,
+      dailyLimit: false,
       isAnalyzing: false,
     }));
   }, []);
@@ -91,8 +98,7 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
     async (
       input: StreamAnalyzeInput,
       controller: AbortController,
-      thisRequestId: number,
-      consentGranted: boolean
+      thisRequestId: number
     ): Promise<SendOutcome> => {
       let receivedTerminal = false;
       let durablyStaged = false;
@@ -133,7 +139,7 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
           const halted = interruption(controller, thisRequestId);
           if (halted === 'notStaged') return halted;
           const refusal = classifyPreStreamRefusal(response.status, body);
-          if (refusal === 'consentRequired' && !consentGranted) {
+          if (refusal === 'consentRequired') {
             return halted ?? 'consentRequired';
           }
           const error = preStreamErrorMessage(response.status, body);
@@ -141,6 +147,8 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
             ...prev,
             status: refusal === 'paymentRequired' ? 'paymentRequired' : 'error',
             error,
+            ...preStreamFailure(response.status, body),
+            dailyLimit: refusal === 'dailyLimit',
             isAnalyzing: false,
           }));
           if (halted) return halted;
@@ -203,41 +211,52 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
   );
 
   const analyze = useCallback(
-    async (input: StreamAnalyzeInput): Promise<AnalyzeOutcome> => {
+    async (
+      input: StreamAnalyzeInput,
+      onStart?: () => void
+    ): Promise<AnalyzeOutcome> => {
       abortRef.current?.abort();
+      requestRef.current = input;
 
       const controller = new AbortController();
       abortRef.current = controller;
       const thisRequestId = ++requestIdRef.current;
       const halted = () => interruption(controller, thisRequestId);
 
+      setState(INITIAL_STREAM_STATE);
+
+      const stopped = (
+        outcome: 'consentDeclined' | 'consentRefused'
+      ): AnalyzeOutcome => {
+        const stop = halted();
+        if (stop) return stop;
+        if (outcome === 'consentRefused') aiConsent.onRefused();
+        setState({ ...INITIAL_STREAM_STATE, status: 'consentRequired' });
+        return outcome;
+      };
+
+      const askedNow = !aiConsent.consented;
+      if (!(await aiConsent.ensure())) return stopped('consentDeclined');
+      const afterAsk = halted();
+      if (afterAsk) return afterAsk;
+
+      onStart?.();
       setState({
         ...INITIAL_STREAM_STATE,
         status: 'connecting',
         isAnalyzing: true,
       });
 
-      const declined = (): AnalyzeOutcome => {
-        const stop = halted();
-        if (stop) return stop;
-        setState({ ...INITIAL_STREAM_STATE, status: 'consentRequired' });
-        return 'consentDeclined';
-      };
-
-      const askedNow = !aiConsent.consented;
-      if (!(await aiConsent.ensure())) return declined();
-      const afterAsk = halted();
-      if (afterAsk) return afterAsk;
-
-      const outcome = await send(input, controller, thisRequestId, askedNow);
+      const outcome = await send(input, controller, thisRequestId);
       if (outcome !== 'consentRequired') return outcome;
+      if (askedNow) return stopped('consentRefused');
       const afterRefusal = halted();
       if (afterRefusal) return afterRefusal;
-      if (!(await aiConsent.onRequired())) return declined();
+      if (!(await aiConsent.onRequired())) return stopped('consentDeclined');
       const afterReask = halted();
       if (afterReask) return afterReask;
-      const resent = await send(input, controller, thisRequestId, true);
-      return resent === 'consentRequired' ? 'notStaged' : resent;
+      const resent = await send(input, controller, thisRequestId);
+      return resent === 'consentRequired' ? stopped('consentRefused') : resent;
     },
     [aiConsent, interruption, send]
   );
@@ -247,5 +266,6 @@ export function useStreamAnalysis({ aiConsent }: { aiConsent: AiConsentGate }) {
     analyze,
     cancel,
     reset,
+    getRequest,
   };
 }

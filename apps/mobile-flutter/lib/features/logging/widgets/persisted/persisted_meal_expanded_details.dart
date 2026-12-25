@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/logic/display_format.dart';
 import '../macros/macro_trio.dart';
 import '../macros/dish_nutrition_row.dart';
 import '../../../../theme/calm_tokens.dart';
@@ -43,7 +44,7 @@ class PersistedMealExpandedDetails extends StatelessWidget {
               // identifies them; the row grows a line only for the names
               // that need it.
               name: Text(
-                group.name,
+                capitalizeFirst(group.name),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: dashBody(),

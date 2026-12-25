@@ -1,6 +1,6 @@
 # Code Review Rules
 
-Read by `/kship`'s local review passes, by Claude's review in CI and by the Codex GitHub reviewer; the "Code Review Rules" heading in `AGENTS.md` points here. Drawn from 130 Codex threads on PRs #414–#463 and the 38 fix PRs that repaired an earlier PR between 2026-07-15 and 2026-10-19. Humans judge every finding.
+Read by `/kship`'s local review passes, by Claude's review in CI, by Claude Code's built-in reviewers (through the root `REVIEW.md`) and by the Codex GitHub reviewer; the "Code Review Rules" heading in `AGENTS.md` points here. Drawn from 130 Codex threads on PRs #414–#463 and the 38 fix PRs that repaired an earlier PR between 2026-07-15 and 2026-10-19. Humans judge every finding.
 
 **Report shape.** Start with a count ("3 findings, 1 P1") or say plainly that there is nothing to fix. Every finding names `file:line`, the input or caller that reaches it, and what the user sees. When a bug is a pattern (a missing deadline check, a substring match, an unhandled null), list every site in the diff in that one finding: we fix the class in one round, never one site per round (#430 took five rounds for one deadline class).
 
@@ -16,6 +16,7 @@ Read by `/kship`'s local review passes, by Claude's review in CI and by the Code
 - Text matching: every keyword test uses word boundaries (`miến` matched `miếng` and shipped null macros, #247); compare NFC/NFD-normalized strings (#424, #426); never unaccent Vietnamese (`AGENTS.md` §7).
 - Parity: a user-facing string or behavior added on web exists on Flutter and in both `messages/` locales, and the other way round (#447, #453). Layout on a device cannot be judged from source: ask for the screenshot.
 - Migrations: a new table or vector column states rows × bytes against the 500 MB plan (#431).
+- Checks that decide what passes: `main` requires the `CI passed` check, so a weakened check is how a failing change merges. When a PR edits `.github/workflows/`, `.github/actions/`, `.githooks/`, `scripts/ci/`, `scripts/dev/push-gates/`, `scripts/dev/guards/` or `.claude/settings.json`, report every check it loosens, skips or deletes, unless the PR description says that is its purpose.
 - Security: the classes in `docs/LESSONS.md` keep coming back: a check on one path but not its siblings, a shared budget charged before the caller's own, an undo path (remove, sign-out, delete) left open, a user-settable value trusted. Report every site of the class (#332 → #528).
 
 **AI pipeline (`lib/ai/prompts/`, `lib/ai/pipeline/`, `lib/ai/matching/`).** Two kinds of finding:

@@ -68,7 +68,13 @@ function renderMealLog() {
       useDashboardMealLog({
         userId: 'user-1',
         todayDate,
-        aiConsent: { consented: true, ensure, onRequired: ensure },
+        aiConsent: {
+          consented: true,
+          ensure,
+          onRequired: ensure,
+          onRefused: vi.fn(),
+          review: ensure,
+        },
         openPaywall,
       }),
     { wrapper: Page, reactStrictMode: true }
@@ -136,6 +142,7 @@ describe('useDashboardMealLog', () => {
     expect(result.current.streaming.error).toBeNull();
     expect(result.current.restoredDraft).toBeNull();
     expect(fake.saved).toHaveBeenCalledOnce();
+    expect(fake.saved.mock.calls[0][1]).toMatchObject({ duration: 5000 });
     expect(client.getQueryData(day)).toEqual([{ id: input.mealId }]);
     const toast = render(fake.saved.mock.calls[0][1].action);
     await act(async () => {
@@ -250,5 +257,48 @@ describe('useDashboardMealLog', () => {
     expect(fake.saved).toHaveBeenCalledOnce();
     expect(result.current.streaming.isActive).toBe(false);
     expect(result.current.restoredDraft).toBeNull();
+  });
+
+  it('shows no analysis while the consent question is open and keeps the draft', async () => {
+    let answer!: (ok: boolean) => void;
+    ensure.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        answer = resolve;
+      })
+    );
+    const { result } = renderMealLog();
+    act(() => result.current.submit(TEXT));
+    await act(async () => {});
+
+    expect(result.current.streaming.isActive).toBe(false);
+    expect(result.current.restoredDraft?.text).toBe(TEXT);
+    expect(request).not.toHaveBeenCalled();
+
+    await act(async () => answer(false));
+
+    expect(result.current.streaming.isActive).toBe(false);
+    expect(result.current.restoredDraft?.text).toBe(TEXT);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('stops after one re-ask when the server refuses consent twice, keeping the note', async () => {
+    const refusal = () =>
+      Response.json(
+        { error: { code: 'ai_consent_required', message: 'Allow AI' } },
+        { status: 403 }
+      );
+    request
+      .mockImplementationOnce(async () => refusal())
+      .mockImplementationOnce(async () => refusal());
+    const { result, submit } = renderMealLog();
+
+    await submit();
+
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(ensure).toHaveBeenCalledTimes(2);
+    expect(result.current.streaming.error).toBeNull();
+    expect(result.current.streaming.isActive).toBe(false);
+    expect(result.current.streaming.consentNotice).not.toBeNull();
+    expect(result.current.restoredDraft?.text).toBe(TEXT);
   });
 });

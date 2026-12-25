@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../models/http/api_error.dart';
 import '../../../services/billing/entitlement_state.dart';
 import '../../../services/billing/entitlements_provider.dart';
 import '../../../services/http/api_client.dart';
@@ -22,7 +23,12 @@ int nutritionTimezoneOffset() => -DateTime.now().timeZoneOffset.inMinutes;
 /// The family argument: the requested range plus the day scope (all vs complete
 /// days) the averages/series are computed over.
 typedef NutritionOverviewArg =
-    ({String userId, NutritionRangeInput range, NutritionDayScope scope});
+    ({
+      String userId,
+      NutritionRangeInput range,
+      NutritionDayScope scope,
+      int weekStart,
+    });
 
 /// `keepPreviousData` semantics: a provider instance seeds from its own last
 /// overview when it has one, and otherwise from whatever the account last saw —
@@ -57,7 +63,23 @@ EntitlementTier? _cachedTier;
 String _accountKey(String userId) => '$userId:${nutritionTimezoneOffset()}';
 
 String _overviewCacheKey(NutritionOverviewArg arg) =>
-    '${_accountKey(arg.userId)}:${arg.range.value}:${arg.scope.value}';
+    '${_accountKey(arg.userId)}:${arg.range.value}:${arg.scope.value}:'
+    '${arg.weekStart}';
+
+NutritionOverview? usableOverview(
+  NutritionOverviewArg arg,
+  AsyncValue<NutritionOverview> async,
+) {
+  final value = async.valueOrNull;
+  if (!async.hasError || value == null) return value;
+  final error = async.error;
+  if (error is ApiError && (error.status == 401 || error.status == 403)) {
+    return null;
+  }
+  return identical(value, _lastOverviewByArg[_overviewCacheKey(arg)])
+      ? value
+      : null;
+}
 
 class NutritionOverviewNotifier
     extends FamilyAsyncNotifier<NutritionOverview, NutritionOverviewArg> {
@@ -108,7 +130,7 @@ class NutritionOverviewNotifier
     // retry:false in RN — surface failures immediately (no runWithRetry).
     final json = await api.get<Map<String, dynamic>>(
       '/api/v1/nutrition/overview?range=${arg.range.value}&tz=$tz'
-      '&days=${arg.scope.value}',
+      '&days=${arg.scope.value}&weekStart=${arg.weekStart}',
     );
     return NutritionOverview.fromJson(json);
   }

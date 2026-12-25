@@ -173,6 +173,22 @@ export class FeatureLockedError extends AppError {
   }
 }
 
+export class CircleLimitReachedError extends AppError {
+  constructor(
+    userMessage: string,
+    public readonly memberId?: string
+  ) {
+    super('CIRCLE_LIMIT_REACHED', 409, false, userMessage);
+    this.name = 'CircleLimitReachedError';
+  }
+
+  toJSON() {
+    const envelope = super.toJSON();
+    if (this.memberId === undefined) return envelope;
+    return { error: { ...envelope.error, memberId: this.memberId } };
+  }
+}
+
 export function isAppError(e: unknown): e is AppError {
   return e instanceof AppError;
 }

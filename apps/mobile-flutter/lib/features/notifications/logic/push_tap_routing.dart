@@ -6,7 +6,9 @@ import '../../../shell/launch/route_settled.dart';
 import '../../../shell/nav/nav_actions.dart';
 import '../../../services/push/push_channel.dart';
 import '../../circle/data/feed_providers.dart';
+import '../../circle/data/requested_invite/requested_invite.dart';
 import '../../circle/logic/circle_thread_route.dart';
+import '../../circle/logic/groups/group_access.dart';
 import '../../logging/data/handoff_slots.dart';
 import '../../../shared/logic/display_format.dart' show todayDateString;
 
@@ -28,7 +30,7 @@ const Set<String> kPushNotificationTypes = {
 /// Meal reminders (docs/NOTIFICATIONS.md → "Reminders"): a tap, "Log a meal",
 /// "Log more" and "Add to yesterday" all open the logging feed on the day the
 /// reminder is about (`date`). The "close the day" buttons never reach Dart —
-/// iOS answers them in the background (`AppDelegate.swift`).
+/// native code answers them in the background, on iOS and Android.
 const Set<String> kReminderTypes = {
   'reminder.checkpoint',
   'reminder.yesterday',
@@ -50,10 +52,16 @@ const Set<String> kPushGroupTypes = {'group.added', 'chat.message'};
 /// [pendingLoggingDayProvider] for the screen to claim, the handshake every
 /// "open logging on day X" path uses.
 class PushDestination {
-  const PushDestination({required this.path, this.groupId, this.loggingDay});
+  const PushDestination({
+    required this.path,
+    this.groupId,
+    this.inviteId,
+    this.loggingDay,
+  });
 
   final String path;
   final String? groupId;
+  final String? inviteId;
   final String? loggingDay;
 
   @override
@@ -61,14 +69,16 @@ class PushDestination {
       other is PushDestination &&
       other.path == path &&
       other.groupId == groupId &&
+      other.inviteId == inviteId &&
       other.loggingDay == loggingDay;
 
   @override
-  int get hashCode => Object.hash(path, groupId, loggingDay);
+  int get hashCode => Object.hash(path, groupId, inviteId, loggingDay);
 
   @override
   String toString() =>
-      'PushDestination($path, groupId: $groupId, loggingDay: $loggingDay)';
+      'PushDestination($path, groupId: $groupId, inviteId: $inviteId, '
+      'loggingDay: $loggingDay)';
 }
 
 /// Resolve an APNs payload to a destination, or null when there is nothing
@@ -106,6 +116,12 @@ PushDestination? pushDestinationFor(PushPayload payload) {
     // friends feed, so a tap must reset any group scope left by an earlier
     // one.
     return PushDestination(path: circleThreadLocation(shareId: objectId));
+  }
+
+  if (type == 'share.invite' &&
+      _stringAt(data, 'objectType') == 'invite' &&
+      objectId != null) {
+    return PushDestination(path: '/circle', inviteId: objectId);
   }
 
   if (kPushGroupTypes.contains(type)) {
@@ -150,6 +166,8 @@ void _whenReady(ValueListenable<bool> ready, VoidCallback run) {
 }
 
 void _routeTo(ProviderContainer container, PushDestination destination) {
+  final requestedInvite = container.read(requestedInviteProvider.notifier);
+  requestedInvite.clear();
   final day = destination.loggingDay;
   if (day != null) {
     // Park the day first so the screen lands on it even when it is already
@@ -168,6 +186,8 @@ void _routeTo(ProviderContainer container, PushDestination destination) {
   // after a group tap must not stay scoped to that earlier group.
   container.read(circleSelectedViewProvider.notifier).state =
       destination.groupId;
+  if (destination.inviteId case final inviteId?) requestedInvite.open(inviteId);
+  if (destination.groupId case final groupId?) recheckGroup(container, groupId);
   // Circle is the branch every notification destination lives under, so it is
   // what goes down first on a cold tap — named HERE because which branch owns
   // a thread is this feature's knowledge, not the shell's.

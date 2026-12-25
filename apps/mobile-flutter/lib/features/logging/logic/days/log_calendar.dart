@@ -4,7 +4,7 @@
 ///
 /// Pure, so the week maths is tested without a widget. The rules follow the
 /// web calendar (`components/logging/sidebar/calendar/`): weeks start on
-/// Monday, a day past today is not a day you can open, and a ring is drawn
+/// the person's own first day, a day past today is not a day you can open, and a ring is drawn
 /// only for a day whose total and target are both known.
 library;
 
@@ -50,17 +50,17 @@ DayMeasure? measureDay(double? kcal, int? target) {
   );
 }
 
-/// The Monday of the week holding [date].
-DateTime weekOf(String date) {
+/// The first day of the week holding [date].
+DateTime weekOf(String date, int weekStart) {
   final d = dateStringToDate(date);
-  return DateTime(d.year, d.month, d.day - (d.weekday - DateTime.monday));
+  return DateTime(d.year, d.month, d.day - weekdayIndex(d, weekStart));
 }
 
 /// [week] moved by [delta] weeks.
 DateTime shiftWeek(DateTime week, int delta) =>
     DateTime(week.year, week.month, week.day + 7 * delta);
 
-/// The seven days of the week that starts on [week], Monday first.
+/// The seven days of the week that starts on [week], in order.
 List<String> weekDates(DateTime week) => [
   for (var i = 0; i < 7; i++)
     dateToDateString(DateTime(week.year, week.month, week.day + i)),
@@ -79,5 +79,5 @@ bool canShowPreviousWeek(DateTime week, List<HeatmapCell>? days) {
 }
 
 /// Whether a week after [week] has begun by [today].
-bool canShowNextWeek(DateTime week, String today) =>
-    week.isBefore(weekOf(today));
+bool canShowNextWeek(DateTime week, String today, int weekStart) =>
+    week.isBefore(weekOf(today, weekStart));

@@ -7,6 +7,7 @@ import { EntitlementLifecycleSync } from '@/components/billing/activation/entitl
 import { PremiumGuardProvider } from '@/components/billing/premium-guard-provider';
 import { AiConsentProvider } from '@/components/privacy/ai-consent-provider';
 import { SharingChoiceProvider } from '@/components/privacy/sharing-choice-provider';
+import { RegionalProvider } from '@/components/providers/regional-provider';
 import { AppThemeProvider } from '@/components/providers/theme/app-theme-provider';
 import { SettingsDialog } from '@/components/settings/dialog/settings-dialog';
 import { getMyPublicProfile } from '@/lib/actions/groups/profile';
@@ -119,38 +120,43 @@ async function SessionAppShell({ children }: Readonly<AppLayoutProps>) {
     ) ?? 'click';
 
   return (
-    <AppShell
-      onboardingStep={onboardingStep}
-      initialProfile={profile}
-      isFirstSession={isFirstSession}
-      user={{ email: user.email ?? null, displayName, avatarUrl }}
-      initialSidebarState={initialSidebarState}
-      initialSidebarExpandMode={initialSidebarExpandMode}
+    <RegionalProvider
+      country={profile?.countryOfResidence ?? null}
+      weekStartsOn={profile?.weekStartsOn ?? null}
     >
-      <EntitlementLifecycleSync userId={user.id} />
-      <PremiumGuardProvider
-        userId={user.id}
-        enforcementEnabled={enforcementEnabled}
+      <AppShell
+        onboardingStep={onboardingStep}
+        initialProfile={profile}
+        isFirstSession={isFirstSession}
+        user={{ email: user.email ?? null, displayName, avatarUrl }}
+        initialSidebarState={initialSidebarState}
+        initialSidebarExpandMode={initialSidebarExpandMode}
       >
-        <AiConsentProvider initialStatus={aiConsentStatus(profile)}>
-          <SharingChoiceProvider
-            userId={user.id}
-            initialEnabled={profile?.autoShareToCircle ?? false}
-            shouldAsk={shouldAsk}
-          >
-            {children}
-            {/* Settings opens over any page via `?settings=`; inside the
+        <EntitlementLifecycleSync userId={user.id} />
+        <PremiumGuardProvider
+          userId={user.id}
+          enforcementEnabled={enforcementEnabled}
+        >
+          <AiConsentProvider initialStatus={aiConsentStatus(profile)}>
+            <SharingChoiceProvider
+              userId={user.id}
+              initialEnabled={profile?.autoShareToCircle ?? false}
+              shouldAsk={shouldAsk}
+            >
+              {children}
+              {/* Settings opens over any page via `?settings=`; inside the
               providers because its rows read AI consent and entitlements. */}
-            <Suspense fallback={null}>
-              <SettingsDialog
-                profile={profile}
-                userId={user.id}
-                email={user.email ?? null}
-              />
-            </Suspense>
-          </SharingChoiceProvider>
-        </AiConsentProvider>
-      </PremiumGuardProvider>
-    </AppShell>
+              <Suspense fallback={null}>
+                <SettingsDialog
+                  profile={profile}
+                  userId={user.id}
+                  email={user.email ?? null}
+                />
+              </Suspense>
+            </SharingChoiceProvider>
+          </AiConsentProvider>
+        </PremiumGuardProvider>
+      </AppShell>
+    </RegionalProvider>
   );
 }

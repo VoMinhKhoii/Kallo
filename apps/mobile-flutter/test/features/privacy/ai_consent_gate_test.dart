@@ -139,10 +139,13 @@ void main() {
     expect(api.puts, isEmpty);
   });
 
-  testWidgets('Continue records consent, answers true, and never asks again', (
+  testWidgets('Allow records consent, answers true, and never asks again', (
     tester,
   ) async {
-    api.reply = (_) => {'aiProcessingConsentedAt': '2026-09-25T12:10:00.000Z'};
+    api.reply =
+        (_) => {
+          'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
+        };
     final answers = await _pumpGate(tester, api: api, consented: false);
 
     await tester.tap(find.text('log meal'));
@@ -164,7 +167,10 @@ void main() {
   testWidgets('someone who agreed to the older text is asked exactly once', (
     tester,
   ) async {
-    api.reply = (_) => {'aiProcessingConsentedAt': '2026-12-08T12:10:00.000Z'};
+    api.reply =
+        (_) => {
+          'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
+        };
     final answers = await _pumpGate(
       tester,
       api: api,
@@ -264,6 +270,62 @@ void main() {
       expect(find.byType(AiConsentDialog), findsNothing);
     },
   );
+
+  testWidgets('a withdrawal in flight pauses AI without asking', (
+    tester,
+  ) async {
+    final pending = Completer<Object?>();
+    final api = FakeApiClient()..reply = (_) => pending.future;
+    final answers = await _pumpGate(tester, api: api, consented: true);
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('log meal')),
+    );
+    unawaited(container.read(aiConsentWithdrawalProvider.notifier).withdraw());
+    await tester.pump();
+
+    await tester.tap(find.text('log meal'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AiConsentDialog), findsNothing);
+    expect(answers, [false]);
+    pending.complete({'aiProcessingConsentedAt': null});
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('an unknown withdrawal is checked before anything is sent', (
+    tester,
+  ) async {
+    var reachable = false;
+    final api =
+        FakeApiClient()
+          ..reply = _down
+          ..getReply =
+              (_) =>
+                  reachable ? {'aiProcessingConsentedAt': null} : _down(null);
+    final answers = await _pumpGate(tester, api: api, consented: true);
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('log meal')),
+    );
+    await container.read(aiConsentWithdrawalProvider.notifier).withdraw();
+    expect(
+      container.read(aiConsentWithdrawalProvider),
+      AiConsentWithdrawal.unknown,
+    );
+
+    await tester.tap(find.text('log meal'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AiConsentDialog), findsNothing);
+    expect(answers, [false]);
+
+    reachable = true;
+    await tester.tap(find.text('log meal'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AiConsentDialog), findsOneWidget);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(answers, [false, false]);
+    expect(api.gets, hasLength(3));
+  });
 }
 
 class _DelayedProfileApi extends ApiClient {
@@ -274,3 +336,5 @@ class _DelayedProfileApi extends ApiClient {
   @override
   Future<T> get<T>(String path) async => (await _gate.future) as T;
 }
+
+Never _down(Object? _) => throw Exception('down');

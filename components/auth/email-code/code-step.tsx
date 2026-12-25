@@ -2,19 +2,14 @@
 
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { useAuthDialog } from '@/components/auth/auth-provider';
 import { TurnstileField } from '@/components/auth/email-code/turnstile-field';
-import { useResendCode } from '@/hooks/auth/use-resend-code';
+import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
+import { useEmailCodeStep } from '@/hooks/auth/use-email-code-step';
 import { useTurnstile } from '@/hooks/auth/use-turnstile';
 import { useRouter } from '@/i18n/navigation';
-import {
-  EMAIL_CODE_MAX_LENGTH,
-  EMAIL_CODE_MIN_LENGTH,
-  emailCodeErrorKey,
-} from '@/lib/infra/auth/email-code';
+import { EMAIL_CODE_MAX_LENGTH } from '@/lib/infra/auth/email-code';
 import { safeNextPath } from '@/lib/infra/auth/safe-next';
-import { createClient } from '@/lib/infra/supabase/client';
 
 /**
  * Step two of email sign-in: type the emailed code. A code that arrives whole
@@ -30,78 +25,36 @@ export function CodeStep() {
   const { codeEmail, next, closeDialog, showAuth, turnstileSiteKey } =
     useAuthDialog();
   const turnstile = useTurnstile(turnstileSiteKey, locale);
-  const [code, setCode] = useState('');
-  const [verifying, setVerifying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const resendCode = useResendCode({
+  const step = useEmailCodeStep({
     email: codeEmail,
     next,
     locale,
     turnstile,
+    onVerified: () => {
+      closeDialog();
+      // `next` (an invite link) is re-validated so it can never become an open
+      // redirect; a hard navigation makes the server re-read the new session.
+      const safeNext = safeNextPath(next);
+      if (safeNext) {
+        window.location.assign(safeNext);
+        return;
+      }
+      router.push('/logging');
+      router.refresh();
+    },
   });
 
   if (!codeEmail) return null;
 
-  const verify = async (value: string) => {
-    setVerifying(true);
-    setError(null);
-    setNotice(null);
-    const { error: verifyError } = await createClient().auth.verifyOtp({
-      email: codeEmail,
-      token: value,
-      type: 'email',
-    });
-
-    if (verifyError) {
-      setError(t(`errors.${emailCodeErrorKey(verifyError)}`));
-      setVerifying(false);
-      return;
-    }
-
-    closeDialog();
-    // `next` (an invite link) is re-validated so it can never become an open
-    // redirect; a hard navigation makes the server re-read the new session.
-    const safeNext = safeNextPath(next);
-    if (safeNext) {
-      window.location.assign(safeNext);
-      return;
-    }
-    router.push('/logging');
-    router.refresh();
-  };
-
-  const onCodeChange = (value: string) => {
-    const digits = value.replace(/\D/g, '').slice(0, EMAIL_CODE_MAX_LENGTH);
-    // More than one digit in a single change means the code arrived whole.
-    const arrivedWhole = digits.length - code.length > 1;
-    setCode(digits);
-    setError(null);
-    if (arrivedWhole && digits.length >= EMAIL_CODE_MIN_LENGTH && !verifying) {
-      void verify(digits);
-    }
-  };
-
-  const complete = code.length >= EMAIL_CODE_MIN_LENGTH;
-
-  const resend = async () => {
-    setError(null);
-    setNotice(null);
-    const sendError = await resendCode.resend();
-    if (sendError) {
-      setError(t(`errors.${emailCodeErrorKey(sendError)}`));
-      return;
-    }
-    setCode('');
-    setNotice(t('resent'));
-  };
+  const { code, complete, verifying, resending, error, notice } = step;
+  const messageId = error || notice ? 'email-code-message' : undefined;
 
   return (
     <form
       className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (complete && !verifying) void verify(code);
+        step.submit();
       }}
     >
       <div className="space-y-1 text-center">
@@ -121,25 +74,26 @@ export function CodeStep() {
         <input
           id="email-code"
           value={code}
-          onChange={(event) => onCodeChange(event.target.value)}
+          onChange={(event) => step.changeCode(event.target.value)}
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={EMAIL_CODE_MAX_LENGTH}
           // biome-ignore lint/a11y/noAutofocus: the code field is this step's only task, reached by the user's own "Send code".
           autoFocus
-          aria-invalid={error ? true : undefined}
+          aria-invalid={error?.rejectsCode ? true : undefined}
+          aria-describedby={messageId}
           className="w-full rounded-xl border border-kallo-border/60 bg-card px-4 py-3 text-center font-sans-display text-kallo-text text-xl tracking-[0.4em] outline-none transition-all duration-200 focus:border-kallo-accent"
         />
         {error && (
-          <p
-            role="alert"
-            className="font-sans-display text-kallo-danger text-sm"
-          >
-            {error}
+          <p id={messageId} role="alert" className={dialogShell.error}>
+            {error.message}
           </p>
         )}
         {notice && !error && (
-          <p className="font-sans-display text-kallo-text-muted text-sm">
+          <p
+            id={messageId}
+            className="font-sans-display text-kallo-text-muted text-sm"
+          >
             {notice}
           </p>
         )}
@@ -149,7 +103,7 @@ export function CodeStep() {
         <TurnstileField turnstile={turnstile} />
         <button
           type="submit"
-          disabled={verifying || !complete}
+          disabled={verifying || resending || !complete}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-kallo-ink px-4 py-3 font-medium font-sans-display text-kallo-surface text-sm tracking-tight transition-all duration-200 hover:bg-kallo-ink-hover disabled:opacity-60"
         >
           {verifying && <Loader2 className="size-icon-inline animate-spin" />}
@@ -160,12 +114,14 @@ export function CodeStep() {
       <div className="space-y-3 text-center">
         <button
           type="button"
-          onClick={resend}
-          disabled={!resendCode.ready || verifying}
-          className="font-sans-display text-kallo-text-muted text-sm transition-colors hover:text-kallo-text disabled:text-kallo-text-muted/60 disabled:hover:text-kallo-text-muted/60"
+          onClick={() => void step.resend()}
+          disabled={!step.canResend}
+          aria-busy={resending || undefined}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-kallo-border bg-card px-4 py-3 font-medium font-sans-display text-kallo-text text-sm tracking-tight transition-colors hover:bg-kallo-hover disabled:text-kallo-text-muted disabled:hover:bg-card"
         >
-          {resendCode.cooldown > 0
-            ? t('resendIn', { seconds: resendCode.cooldown })
+          {resending && <Loader2 className="size-icon-inline animate-spin" />}
+          {step.cooldown > 0
+            ? t('resendIn', { seconds: step.cooldown })
             : t('resend')}
         </button>
         <button

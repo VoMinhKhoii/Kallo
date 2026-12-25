@@ -96,6 +96,30 @@ void main() {
     expect(find.text('/62g'), findsOneWidget);
   });
 
+  testWidgets('missing readings are dashes on arcs the same size', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final known = tester.getRect(find.byType(RoundedGaugeArc).first);
+    await tester.pumpWidget(
+      _wrap(const MacroDialRow(current: null, target: null)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('—'), findsNWidgets(3));
+    expect(find.text('/—'), findsNWidgets(3));
+    expect(find.text('0g'), findsNothing);
+    expect(tester.getRect(find.byType(RoundedGaugeArc).first), known);
+  });
+
+  testWidgets('a measured row reads an absent macro as zero', (tester) async {
+    await tester.pumpWidget(
+      _wrap(const MacroDialRow(current: {}, target: _target)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('0g'), findsNWidgets(3));
+    expect(find.text('—'), findsNothing);
+  });
+
   testWidgets('compact readouts share their smallest fit at large text', (
     tester,
   ) async {

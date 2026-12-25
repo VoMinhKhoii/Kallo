@@ -1,10 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildMealDateIndex } from '@/lib/domain/logging/meal-date-index';
 import { TimelineSidebar } from '../timeline-sidebar';
 
 describe('TimelineSidebar', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 4, 3, 12) });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   /**
    * Helper to find a button by its aria-controls attribute.
    * Necessary because multiple week buttons can have the same accessible name
@@ -32,6 +40,7 @@ describe('TimelineSidebar', () => {
     selectedDate: '2026-05-02',
     isPending: false,
     isError: false,
+    isRetrying: false,
     onRetry: vi.fn(),
     onSelectDate: vi.fn(),
   };
@@ -50,7 +59,7 @@ describe('TimelineSidebar', () => {
 
     // Find month button for May 2026 (05-2026)
     const monthButton = screen.getByRole('button', {
-      name: /5\/2026/i,
+      name: /May 2026/,
     });
     expect(monthButton).toHaveAttribute('aria-expanded', 'true');
 
@@ -98,7 +107,7 @@ describe('TimelineSidebar', () => {
 
     // Retry button should be present
     const retryButton = screen.getByRole('button', {
-      name: /retryDates/i,
+      name: 'retry',
     });
     expect(retryButton).toBeInTheDocument();
 
@@ -179,7 +188,7 @@ describe('TimelineSidebar', () => {
 
     const weekButton = getButtonByControls('week-05-2026-w1');
     // May 2026: week 1 = May 1–3 (days before the first Monday, May 4)
-    expect(weekButton).toHaveTextContent('May 1 - May 3');
+    expect(weekButton).toHaveTextContent('May 1 – 3');
 
     const dateButtons = screen
       .getAllByRole('button')
@@ -206,7 +215,7 @@ describe('TimelineSidebar', () => {
 
     // Find month button for May 2026 (05-2026)
     const monthButton = screen.getByRole('button', {
-      name: /5\/2026/i,
+      name: /May 2026/,
     });
 
     // Initially expanded (contains selected date)
@@ -278,5 +287,23 @@ describe('TimelineSidebar', () => {
     expect(week1Button).not.toBe(week2Button);
     expect(week2Button).not.toBe(week3Button);
     expect(week3Button).not.toBe(week4Button);
+  });
+
+  it('shows one load error instead of claiming there is no history', () => {
+    render(
+      <TimelineSidebar
+        {...baseProps}
+        mealDates={buildMealDateIndex([])}
+        isError
+        isRetrying
+      />
+    );
+
+    expect(screen.getByText('failedToLoadDates')).toBeInTheDocument();
+    expect(screen.queryByText('noPreviousMeals')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'retry' })).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
   });
 });

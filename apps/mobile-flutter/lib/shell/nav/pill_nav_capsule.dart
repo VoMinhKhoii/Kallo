@@ -40,10 +40,7 @@ class PillNavCapsule extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
   final Axis axis;
 
-  void _goBranch(WidgetRef ref, int index) {
-    // Switching tabs always brings the bar back: the destination scrolls from
-    // its own offset and the user has just told us they want the nav.
-    ref.read(navVisibilityProvider.notifier).reveal();
+  void _goBranch(int index) {
     navigationShell.goBranch(
       index,
       // Re-tapping the active tab pops that branch to its root (the standard
@@ -78,7 +75,7 @@ class PillNavCapsule extends ConsumerWidget {
             activeIcon: LucideIcons.house400,
             label: tr('app.nav.today'),
             active: current == 0,
-            onTap: () => _goBranch(ref, 0),
+            onTap: () => _goBranch(0),
           ),
           PillNavItem(
             axis: axis,
@@ -107,7 +104,7 @@ class PillNavCapsule extends ConsumerWidget {
             activeIcon: LucideIcons.apple400,
             label: tr('app.nav.nutrition'),
             active: current == 1,
-            onTap: () => _goBranch(ref, 1),
+            onTap: () => _goBranch(1),
           ),
           PillNavItem(
             axis: axis,
@@ -115,7 +112,7 @@ class PillNavCapsule extends ConsumerWidget {
             activeIcon: LucideIcons.users400,
             label: tr('app.nav.circle'),
             active: current == 2,
-            onTap: () => _goBranch(ref, 2),
+            onTap: () => _goBranch(2),
             showInviteBadge: true,
           ),
         ],

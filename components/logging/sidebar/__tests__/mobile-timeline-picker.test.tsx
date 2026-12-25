@@ -6,7 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MobileTimelinePicker } from '../mobile-timeline-picker';
 
 describe('MobileTimelinePicker', () => {
@@ -16,12 +16,18 @@ describe('MobileTimelinePicker', () => {
     selectedDate: '2026-05-06',
     isPending: false,
     isError: false,
+    isRetrying: false,
     onRetry: vi.fn(),
     onSelectDate: vi.fn(),
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 4, 6, 12) });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   function getDateButton(accessibleDate: string) {
@@ -59,12 +65,12 @@ describe('MobileTimelinePicker', () => {
     );
     await user.click(screen.getByLabelText('selectDate'));
 
-    const tomorrow = getDateButton('Thursday, May 7, 2026');
+    const tomorrow = getDateButton('Thursday, May 7');
     expect(tomorrow).toBeDisabled();
     fireEvent.click(tomorrow);
     expect(defaultProps.onSelectDate).not.toHaveBeenCalled();
 
-    await user.click(getDateButton('Wednesday, May 6, 2026'));
+    await user.click(getDateButton('Wednesday, May 6'));
     expect(defaultProps.onSelectDate).toHaveBeenCalledWith('2026-05-06');
   });
 
@@ -88,8 +94,8 @@ describe('MobileTimelinePicker', () => {
 
     // Selected = today = 2026-05-06 → centered window spans May 3 to May 9
     expect(screen.getByTestId('mobile-week-slider')).toBeInTheDocument();
-    expect(getDateButton('May 3, 2026')).toBeInTheDocument();
-    expect(getDateButton('May 9, 2026')).toBeInTheDocument();
+    expect(getDateButton('May 3')).toBeInTheDocument();
+    expect(getDateButton('May 9')).toBeInTheDocument();
     expect(screen.getByLabelText('nextWeek')).toBeDisabled();
   });
 
@@ -121,8 +127,8 @@ describe('MobileTimelinePicker', () => {
     await user.click(screen.getByLabelText('previousWeek'));
 
     // Anchor 2026-05-06 → 2026-04-29; centered window April 26 to May 2.
-    expect(getDateButton('April 26, 2026')).toBeInTheDocument();
-    expect(getDateButton('May 2, 2026')).toBeInTheDocument();
+    expect(getDateButton('April 26')).toBeInTheDocument();
+    expect(getDateButton('May 2')).toBeInTheDocument();
     expect(screen.getByLabelText('nextWeek')).not.toBeDisabled();
   });
 
@@ -135,8 +141,8 @@ describe('MobileTimelinePicker', () => {
     await user.click(screen.getByLabelText('previousWeek'));
 
     // Two prev chevrons from anchor 2026-05-06 → 2026-04-22; window April 19 to April 25.
-    expect(getDateButton('April 19, 2026')).toBeInTheDocument();
-    expect(getDateButton('April 25, 2026')).toBeInTheDocument();
+    expect(getDateButton('April 19')).toBeInTheDocument();
+    expect(getDateButton('April 25')).toBeInTheDocument();
   });
 
   it('navigates back toward the current week with the next chevron', async () => {
@@ -166,8 +172,8 @@ describe('MobileTimelinePicker', () => {
     await user.click(screen.getByLabelText('selectDate'));
 
     // Centered on 2026-04-22 → window April 19 to April 25.
-    expect(getDateButton('April 19, 2026')).toBeInTheDocument();
-    expect(getDateButton('April 25, 2026')).toBeInTheDocument();
+    expect(getDateButton('April 19')).toBeInTheDocument();
+    expect(getDateButton('April 25')).toBeInTheDocument();
     expect(screen.getByLabelText('nextWeek')).not.toBeDisabled();
   });
 
@@ -179,7 +185,7 @@ describe('MobileTimelinePicker', () => {
     );
 
     await user.click(screen.getByLabelText('selectDate'));
-    await user.click(getDateButton('May 3, 2026'));
+    await user.click(getDateButton('May 3'));
 
     expect(onSelectDate).toHaveBeenCalledWith('2026-05-03');
     await waitFor(() =>
@@ -196,7 +202,7 @@ describe('MobileTimelinePicker', () => {
     );
 
     await user.click(screen.getByLabelText('selectDate'));
-    await user.click(getDateButton('May 6, 2026'));
+    await user.click(getDateButton('May 6'));
 
     expect(onSelectDate).not.toHaveBeenCalled();
     await waitFor(() =>
@@ -235,14 +241,14 @@ describe('MobileTimelinePicker', () => {
 
     await user.click(screen.getByLabelText('selectDate'));
 
-    const day = getDateButton('May 4, 2026');
+    const day = getDateButton('May 4');
     fireEvent.pointerDown(day, { clientX: 100 });
     fireEvent.pointerUp(day, { clientX: 180 });
     fireEvent.click(day);
 
     expect(onSelectDate).not.toHaveBeenCalled();
     expect(screen.getByTestId('mobile-week-slider')).toBeInTheDocument();
-    expect(getDateButton('April 27, 2026')).toBeInTheDocument();
+    expect(getDateButton('April 27')).toBeInTheDocument();
   });
 
   it('keeps inactive week buttons out of the tab order', async () => {
@@ -252,7 +258,7 @@ describe('MobileTimelinePicker', () => {
     await user.click(screen.getByLabelText('selectDate'));
 
     const slider = screen.getByTestId('mobile-week-slider');
-    const selectedDay = getDateButton('May 6, 2026');
+    const selectedDay = getDateButton('May 6');
     const hiddenSlides = slider.querySelectorAll(
       '[data-week-start][aria-hidden="true"]'
     );
@@ -280,12 +286,10 @@ describe('MobileTimelinePicker', () => {
     render(<MobileTimelinePicker {...defaultProps} isError={true} />);
 
     expect(screen.getByLabelText('selectDate')).toBeInTheDocument();
-    expect(screen.getByTestId('mobile-picker-error')).toHaveAttribute(
-      'role',
-      'alert'
+    expect(screen.getByText('failedToLoadDates')).toHaveClass(
+      'text-kallo-error'
     );
-    expect(screen.getByText('failedToLoadDates')).toBeInTheDocument();
-    expect(screen.getByLabelText('retryDates')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'retry' })).toBeInTheDocument();
   });
 
   it('allows opening the week slider in error state', async () => {
@@ -309,7 +313,7 @@ describe('MobileTimelinePicker', () => {
       />
     );
 
-    await user.click(screen.getByLabelText('retryDates'));
+    await user.click(screen.getByRole('button', { name: 'retry' }));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -323,8 +327,8 @@ describe('MobileTimelinePicker', () => {
       />
     );
 
-    expect(screen.getByLabelText('retryDates')).toBeDisabled();
-    expect(screen.getByLabelText('retryDates')).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'retry' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'retry' })).toHaveAttribute(
       'aria-busy',
       'true'
     );

@@ -1,23 +1,20 @@
 'use client';
 
-import { Check, Loader2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { labelFor } from '@/components/groups/invite/profile-identity';
+import { InviteActions } from '@/components/groups/meal-invites/invite-actions';
 import { PortionReadout } from '@/components/groups/meal-invites/portion-readout';
 import {
   InviteConfirmDialog,
   type InviteConfirmKind,
 } from '@/components/shared/invite-confirm/invite-confirm-dialog';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
-import {
-  useAcceptMealShareInvite,
-  useDismissMealShareInvite,
-  useStageCheatMealShareInvite,
-} from '@/hooks/social/sharing/use-meal-share-invites';
+import { useInviteResponse } from '@/hooks/social/sharing/use-invite-response';
 import { useRouter } from '@/i18n/navigation';
 import type { MealShareInvite } from '@/lib/actions/meal-sharing/types';
 import { toLocalDayKey } from '@/lib/core/date/day-key';
@@ -33,15 +30,10 @@ function formatG(value: number | null, na: string): string {
 export function InviteCard({ invite }: { invite: MealShareInvite }) {
   const t = useTranslations('groups.invites');
   const router = useRouter();
-  const accept = useAcceptMealShareInvite();
-  const stageCheat = useStageCheatMealShareInvite();
-  const dismiss = useDismissMealShareInvite();
   const na = t('na');
   const senderLabel = labelFor(invite.from);
   const { locked, requirePremium } = usePremiumGuard();
   const isCheat = invite.meal.entryMode === 'cheat';
-  const accepting = accept.isPending || stageCheat.isPending;
-  const busy = accepting || dismiss.isPending;
   const isSplit = invite.mode === 'split' && !isCheat;
   // Taking a cheat offer is a cheat WRITE, which is gated. Chip it before the
   // tap, so a free user meets the paywall instead of an error toast telling
@@ -66,35 +58,15 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
     setConfirming(isCheat ? 'acceptCheat' : 'accept');
   };
 
-  const confirm = (kind: InviteConfirmKind) => {
-    if (busy) {
-      return;
-    }
-    // A cheat offer is not "add this meal" — nobody can say what I ate from
-    // where THEY put the sliders. Taking it reopens their spec on my own
-    // logging feed, on the day the meal was eaten, and I set my amounts there.
-    if (kind === 'acceptCheat') {
-      stageCheat.mutate(invite.id, {
-        onSuccess: (staged) => openLandedDay(staged.loggedAt),
-        onError: () => toast.error(t('error')),
-      });
-      return;
-    }
-    if (kind === 'dismiss') {
-      dismiss.mutate(invite.id, { onError: () => toast.error(t('error')) });
-      return;
-    }
-    accept.mutate(invite.id, {
-      // The copy lands at the SOURCE meal's instant, so "added to your diary"
-      // used to point at a day the user was not on and would not find. Take
-      // them there, the way the cheat path does.
-      onSuccess: (saved) => {
-        toast.success(t('accepted'));
-        openLandedDay(saved.meal.loggedAt);
-      },
-      onError: () => toast.error(t('error')),
-    });
-  };
+  const { pending, confirm } = useInviteResponse(invite.id, {
+    onAccepted: (saved) => {
+      toast.success(t('accepted'));
+      openLandedDay(saved.meal.loggedAt);
+    },
+    onStaged: openLandedDay,
+    onGone: () => toast(t('gone')),
+    onError: () => toast.error(t('error')),
+  });
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-kallo-border/60 bg-card p-4 text-kallo-text shadow-sm">
@@ -141,26 +113,13 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
         </span>
       </div>
 
-      <div className="mt-1 grid grid-cols-2 gap-3 font-medium text-base leading-[1.3] tracking-[-0.2px]">
-        <button
-          type="button"
-          onClick={() => setConfirming('dismiss')}
-          disabled={busy}
-          className="min-h-9 rounded-full border border-kallo-border px-3 py-1 transition-colors enabled:hover:bg-kallo-hover disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {t('dismiss')}
-        </button>
-        <button
-          type="button"
-          onClick={requestAccept}
-          disabled={busy}
-          aria-busy={accepting}
-          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-kallo-text px-3 py-1 text-card transition-colors enabled:hover:bg-kallo-text/90 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {accepting && <Loader2 className="size-icon-small animate-spin" />}
-          {isCheat ? t('acceptCheat') : t('accept')}
-        </button>
-      </div>
+      <InviteActions
+        acceptLabel={isCheat ? t('acceptCheat') : t('accept')}
+        dismissLabel={t('dismiss')}
+        onAccept={requestAccept}
+        onDismiss={() => setConfirming('dismiss')}
+        pending={pending}
+      />
 
       <InviteConfirmDialog
         kind={confirming}

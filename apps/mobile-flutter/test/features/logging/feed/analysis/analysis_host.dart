@@ -44,7 +44,8 @@ class AnalysisApi extends ApiClient {
   @override
   Future<T> put<T>(String path, [Object? body]) async {
     puts.add(body);
-    return {'aiProcessingConsentedAt': '2026-09-25T12:10:00.000Z'} as T;
+    return {'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String()}
+        as T;
   }
 }
 

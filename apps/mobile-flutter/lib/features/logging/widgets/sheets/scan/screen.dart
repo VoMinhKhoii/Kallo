@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../models/logging/scan_outcome.dart';
 import '../../../../../services/billing/feature_lock.dart';
-import '../../../../privacy/logic/ai_consent_gate.dart';
 import '../../../data/barcode_providers.dart';
 import '../../../data/label_scan_providers.dart';
 import '../../../logic/relog/scan_purpose.dart';
@@ -93,10 +92,7 @@ class ScanScreenState extends ConsumerState<ScanScreen>
         openPaywall(context);
       }
       if (next.isAiConsentRequired && !(prev?.isAiConsentRequired ?? false)) {
-        reaskAiConsent(context, ref).then((ok) {
-          if (!mounted) return;
-          ok ? scanLabel() : resumeScanning();
-        });
+        onLabelConsentRefused();
       }
     });
   }
@@ -111,6 +107,7 @@ class ScanScreenState extends ConsumerState<ScanScreen>
     final panel = buildScanPanel(this, barcode, label);
     final busy =
         (mode == ScanType.barcode &&
+            !typing &&
             barcode.phase == BarcodeFlowPhase.searching) ||
         (mode == ScanType.label && label.phase == LabelScanPhase.scanning);
     final live = panel == null && !busy;
@@ -138,6 +135,7 @@ class ScanScreenState extends ConsumerState<ScanScreen>
                 controller: labelCamera.controller,
                 photoPath: label.image?.path,
                 problem: label.cameraProblemKey?.tr(),
+                cameraDown: labelCamera.openFailed.value,
               ),
             ScanCameraVeil(shown: veiled, onCovered: swapCamera),
             if (busy)
@@ -156,6 +154,7 @@ class ScanScreenState extends ConsumerState<ScanScreen>
                 onClose: () => Navigator.of(context).maybePop(),
                 onLight: toggleTorch,
                 lightOn: torch,
+                cameraDown: labelCameraDown,
                 onTypeBarcode: startTyping,
                 onLibrary: pickFromLibrary,
                 onShutter: shoot,

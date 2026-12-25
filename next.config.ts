@@ -59,6 +59,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: process.env.SKIP_NEXT_TYPECHECK === '1',
   },
   experimental: {
+    agentUpgrade: false,
     // OCR sends at most 4 MiB of decoded image bytes as base64 (~5.34 MiB).
     serverActions: { bodySizeLimit: '6mb' },
   },

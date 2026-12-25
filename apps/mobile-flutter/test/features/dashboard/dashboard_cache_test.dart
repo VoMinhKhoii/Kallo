@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:kallo_mobile/features/dashboard/data/dashboard_cache.dart';
 import 'package:kallo_mobile/features/dashboard/data/dashboard_providers.dart';
+import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 
@@ -56,10 +57,12 @@ class _Api extends ApiClient {
   _Api(this.weight);
   double weight;
   var calls = 0;
+  ApiError? error;
 
   @override
   Future<T> get<T>(String path) async {
     calls += 1;
+    if (error case final error?) throw error;
     return _bundleJson(weight) as T;
   }
 }
@@ -78,6 +81,11 @@ class _SaveTrackingCache extends DashboardCache {
     int tz,
     Map<String, dynamic> bundle,
   ) => lastSave = super.save(userId, date, tz, bundle);
+
+  Future<void>? lastClear;
+
+  @override
+  Future<void> clear(String userId) => lastClear = super.clear(userId);
 }
 
 void main() {
@@ -155,6 +163,55 @@ void main() {
       expect(api.calls, 2);
     },
   );
+
+  test('a failed refresh leaves every section on the saved copy', () async {
+    await cache.save(_userId, _date, tz, _bundleJson(70));
+    final api = _Api(72)..error = ApiError('OFFLINE', 503, false, 'offline');
+    final container = containerWith(api);
+    final sub = container.listen(dashboardViewProvider(_args), (_, __) {});
+    addTearDown(sub.close);
+    await container.read(dashboardBundleProvider(_args).future);
+    await pumpEventQueue();
+
+    final view = container.read(dashboardViewProvider(_args));
+    expect(view.bundle!.saved, isTrue);
+    expect(view.error, isA<ApiError>());
+    expect(view.busy, isFalse);
+    expect(
+      container.read(shownDayProvider(_args)).value,
+      same(view.bundle!.day),
+    );
+    expect(
+      container.read(weightSummaryProvider(_args)).value,
+      same(view.bundle!.weightSummary),
+    );
+    expect(
+      container.read(heatmapProvider(_args)).value,
+      same(view.bundle!.heatmap),
+    );
+    expect(api.calls, 1);
+    expect(
+      File('${dir.path}/dashboard-cache/$_userId.json').existsSync(),
+      isTrue,
+    );
+  });
+
+  test('a refused refresh deletes the saved copy from the device', () async {
+    await cache.save(_userId, _date, tz, _bundleJson(70));
+    final api = _Api(72)..error = ApiError('REFUSED', 403, false, 'refused');
+    final container = containerWith(api);
+    final sub = container.listen(dashboardViewProvider(_args), (_, __) {});
+    addTearDown(sub.close);
+    await container.read(dashboardBundleProvider(_args).future);
+    await pumpEventQueue();
+
+    expect(container.read(dashboardViewProvider(_args)).bundle, isNull);
+    await cache.lastClear;
+    expect(
+      File('${dir.path}/dashboard-cache/$_userId.json').existsSync(),
+      isFalse,
+    );
+  });
 
   test('each fetch replaces the saved copy', () async {
     final api = _Api(71);

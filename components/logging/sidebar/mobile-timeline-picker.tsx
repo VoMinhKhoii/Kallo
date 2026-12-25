@@ -1,13 +1,12 @@
 'use client';
 
 import {
-  AlertCircle,
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import {
   type PointerEvent,
   useCallback,
@@ -17,15 +16,13 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '@/components/ui/button';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatDay } from '@/lib/core/regional/regional';
 import { cn } from '@/lib/core/ui/cn';
 import { TimelineStripDay } from './timeline-strip-day';
-import {
-  addDays,
-  buildCenteredStripFromAnchor,
-  formatTimelineDayLabel,
-} from './timeline-utils';
+import { addDays, buildCenteredStripFromAnchor } from './timeline-utils';
 import { useMobileHeaderSlot } from './use-mobile-header-slot';
 
 const SWIPE_THRESHOLD_PX = 40;
@@ -38,8 +35,8 @@ export interface MobileTimelinePickerProps {
   selectedDate: string;
   isPending: boolean;
   isError: boolean;
-  isRetrying?: boolean;
-  onRetry: () => void;
+  isRetrying: boolean;
+  onRetry?: () => void;
   onSelectDate: (date: string) => void;
 }
 
@@ -49,12 +46,12 @@ export function MobileTimelinePicker({
   selectedDate,
   isPending,
   isError,
-  isRetrying = false,
+  isRetrying,
   onRetry,
   onSelectDate,
 }: MobileTimelinePickerProps) {
   const t = useTranslations('logging.timelineSidebar');
-  const locale = useLocale();
+  const regional = useRegional();
   const [mode, setMode] = useState<'chip' | 'strip'>('chip');
   const wrapperRef = useRef<HTMLDivElement>(null);
   const pointerStartXRef = useRef<number | null>(null);
@@ -107,7 +104,7 @@ export function MobileTimelinePicker({
 
   const mealDates = useMemo(() => new Set(dates), [dates]);
   const hasMeal = mealDates.has(selectedDate);
-  const formattedDate = formatTimelineDayLabel(selectedDate, locale);
+  const formattedDate = formatDay(regional, selectedDate);
   const dayCellLabels = useMemo(
     () => ({
       hasMeal: t('hasMealIndicator'),
@@ -345,7 +342,6 @@ export function MobileTimelinePicker({
                                 selectedDate={selectedDate}
                                 hasMeal={mealDates.has(date)}
                                 isVisible={isVisibleWeek}
-                                locale={locale}
                                 labels={dayCellLabels}
                                 onSelect={handleSelectDay}
                               />
@@ -377,28 +373,15 @@ export function MobileTimelinePicker({
         </div>
       )}
 
-      {isError && (
-        <div className="flex justify-center px-3 lg:hidden">
-          <div
-            className="flex max-w-[min(22rem,calc(100vw-2rem))] items-center gap-2 rounded-full border border-kallo-danger/30 bg-kallo-danger/10 px-3 py-1.5"
-            data-testid="mobile-picker-error"
-            role="alert"
-          >
-            <div className="flex flex-1 items-center gap-1.5 text-kallo-danger text-xs">
-              <AlertCircle className="size-icon-small shrink-0" aria-hidden />
-              <span>{t('failedToLoadDates')}</span>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onRetry}
-              disabled={isRetrying}
-              aria-busy={isRetrying}
-              aria-label={t('retryDates')}
-            >
-              {t('retryDates')}
-            </Button>
-          </div>
+      {isError && onRetry && (
+        <div className="px-3 lg:hidden">
+          <InlineRetry
+            layout="adjacent"
+            className="text-center"
+            message={t('failedToLoadDates')}
+            onRetry={onRetry}
+            isRetrying={isRetrying}
+          />
         </div>
       )}
     </>

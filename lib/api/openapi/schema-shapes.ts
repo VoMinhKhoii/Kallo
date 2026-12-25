@@ -1,18 +1,13 @@
 import { NUTRITION_KEYS } from '@/lib/ai/types/nutrition-values';
 import type { JsonSchema } from '@/lib/api/openapi/components';
-
-const nullableNumber: JsonSchema = { type: ['number', 'null'] };
-const nullableString: JsonSchema = { type: ['string', 'null'] };
-const uuid: JsonSchema = { type: 'string', format: 'uuid' };
-
-function object(
-  properties: Record<string, JsonSchema>,
-  required: string[] = Object.keys(properties)
-): JsonSchema {
-  return { type: 'object', additionalProperties: false, required, properties };
-}
-
-const array = (items: JsonSchema): JsonSchema => ({ type: 'array', items });
+import {
+  array,
+  nullableNumber,
+  nullableString,
+  object,
+  uuid,
+} from '@/lib/api/openapi/json-shape';
+import { onboardingProfile } from '@/lib/api/openapi/profile-shape';
 
 const nutritionValues = object(
   Object.fromEntries(NUTRITION_KEYS.map((key) => [key, nullableNumber]))
@@ -126,45 +121,6 @@ const ingredientSearchResult = object(
     },
   },
   ['id', 'namePrimary', 'nameEn', 'nameAlt', 'state', 'similarity', 'per100g']
-);
-
-const onboardingProfile = object(
-  {
-    userId: uuid,
-    weightKg: nullableString,
-    heightCm: { type: ['integer', 'null'] },
-    age: { type: ['integer', 'null'] },
-    biologicalSex: nullableString,
-    activityLevel: nullableString,
-    tdeeKcal: { type: ['integer', 'null'] },
-    goal: nullableString,
-    aggression: nullableString,
-    carbSplit: nullableString,
-    calorieTarget: { type: ['integer', 'null'] },
-    proteinTargetG: { type: ['integer', 'null'] },
-    carbsTargetG: { type: ['integer', 'null'] },
-    fatTargetG: { type: ['integer', 'null'] },
-    countryOfOrigin: nullableString,
-    countryOfResidence: nullableString,
-    preferredLocale: nullableString,
-    oilUsage: nullableString,
-    defaultRicePortion: nullableString,
-    defaultProteinPortion: nullableString,
-    brothConsumption: nullableString,
-    onboardingStep: { type: 'integer' },
-    onboardingCompletedAt: { type: ['string', 'null'], format: 'date-time' },
-    onboardingMinimizedAt: { type: ['string', 'null'], format: 'date-time' },
-    autoShareToCircle: { type: 'boolean' },
-    autoShareUpdatedAt: { type: ['string', 'null'], format: 'date-time' },
-    shouldAskAutoShare: { type: 'boolean' },
-    aiProcessingConsentedAt: {
-      type: ['string', 'null'],
-      format: 'date-time',
-      description:
-        'When the user agreed to send meal text, scanned photos and ingredient search text to the third-party AI; null until they agree (or after they withdraw). AI endpoints answer 403 ai_consent_required while null.',
-    },
-  },
-  ['userId', 'onboardingStep']
 );
 
 const calorieScope = object({

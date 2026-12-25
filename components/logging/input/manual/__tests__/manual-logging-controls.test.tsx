@@ -304,7 +304,11 @@ describe('ManualLoggingControls', () => {
     );
     expect(screen.getByText('manualLogging.recent')).toBeInTheDocument();
 
-    mockUseIngredientSearch.mockReturnValue({ data: [], isFetching: false });
+    mockUseIngredientSearch.mockReturnValue({
+      data: [],
+      isFetching: false,
+      isAnswered: true,
+    });
     await user.type(
       screen.getByPlaceholderText('manualLogging.searchPlaceholder'),
       'zzz'

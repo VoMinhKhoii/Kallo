@@ -2,9 +2,8 @@
 
 import type { RefObject } from 'react';
 import { useEffect } from 'react';
-import { toast } from 'sonner';
 import type { StreamAnalysisState } from '@/lib/ai/streaming/client-state';
-import type { ChatMessage } from '@/lib/core/types/meal';
+import type { AnalysisFailure, ChatMessage } from '@/lib/core/types/meal';
 import { retractExchange } from '@/lib/domain/logging/retract-exchange';
 
 interface UseStreamingTerminalEffectsParams {
@@ -17,6 +16,8 @@ interface UseStreamingTerminalEffectsParams {
   lastErrorRef: RefObject<string | null>;
   onAnalysisComplete?: (analysisId: string) => void;
   onPaymentRequired?: (msgId: string) => void;
+  onFailed?: (msgId: string, failure: AnalysisFailure) => void;
+  restoreRetry?: (msgId: string) => boolean;
 }
 
 type Terminal = {
@@ -30,27 +31,36 @@ type Terminal = {
 function deriveTerminal(
   s: Pick<
     StreamAnalysisState,
-    'status' | 'result' | 'cheatSpec' | 'analysisId' | 'loggedAt' | 'error'
+    | 'status'
+    | 'result'
+    | 'cheatSpec'
+    | 'analysisId'
+    | 'loggedAt'
+    | 'error'
+    | 'retryable'
+    | 'reason'
+    | 'dailyLimit'
   >,
   streamingMsgId: string | null,
-  lastAnalysisId: string | null,
-  lastError: string | null
+  lastAnalysisId: string | null
 ): Terminal | null {
   if (!streamingMsgId) return null;
 
   if (s.status === 'error') {
-    if (!s.error || lastError === s.error) return null;
+    const failure: AnalysisFailure = s.dailyLimit
+      ? { retryable: false, dailyLimit: true }
+      : { retryable: s.retryable, ...(s.reason ? { reason: s.reason } : {}) };
     return {
       kind: 'error',
       msgId: streamingMsgId,
-      error: s.error,
+      error: s.error ?? undefined,
       patch: {
         isStreaming: false,
         streamingPhase: undefined,
         streamingItems: undefined,
         streamingCompletedItems: undefined,
         parsedMeal: undefined,
-        content: s.error,
+        failure,
       },
     };
   }
@@ -96,16 +106,37 @@ export function useStreamingTerminalEffects({
   lastErrorRef,
   onAnalysisComplete,
   onPaymentRequired,
+  onFailed,
+  restoreRetry,
 }: UseStreamingTerminalEffectsParams) {
-  const { status, result, cheatSpec, analysisId, loggedAt, error, reset } =
-    stream;
+  const {
+    status,
+    result,
+    cheatSpec,
+    analysisId,
+    loggedAt,
+    error,
+    retryable,
+    reason,
+    dailyLimit,
+    reset,
+  } = stream;
 
   useEffect(() => {
     const terminal = deriveTerminal(
-      { status, result, cheatSpec, analysisId, loggedAt, error },
+      {
+        status,
+        result,
+        cheatSpec,
+        analysisId,
+        loggedAt,
+        error,
+        retryable,
+        reason,
+        dailyLimit,
+      },
       streamingMsgId,
-      lastAnalysisIdRef.current,
-      lastErrorRef.current
+      lastAnalysisIdRef.current
     );
     if (!terminal) return;
 
@@ -116,15 +147,16 @@ export function useStreamingTerminalEffects({
 
     setStreamingMsgId(null);
 
-    if (terminal.kind === 'error' && terminal.error) {
-      toast.error(terminal.error);
-    }
-
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === terminal.msgId ? { ...msg, ...terminal.patch } : msg
       )
     );
+
+    const { failure } = terminal.patch;
+    if (terminal.kind === 'error' && failure) {
+      onFailed?.(terminal.msgId, failure);
+    }
 
     if (terminal.analysisId) onAnalysisComplete?.(terminal.analysisId);
 
@@ -137,12 +169,16 @@ export function useStreamingTerminalEffects({
     analysisId,
     loggedAt,
     error,
+    retryable,
+    reason,
+    dailyLimit,
     reset,
     streamingMsgId,
     scrollToBottom,
     lastAnalysisIdRef,
     lastErrorRef,
     onAnalysisComplete,
+    onFailed,
     setStreamingMsgId,
     setMessages,
   ]);
@@ -159,13 +195,16 @@ export function useStreamingTerminalEffects({
     setStreamingMsgId(null);
 
     onPaymentRequired?.(msgId);
-    setMessages((prev) => retractExchange(prev, msgId).messages);
+    if (!restoreRetry?.(msgId)) {
+      setMessages((prev) => retractExchange(prev, msgId).messages);
+    }
     reset();
   }, [
     status,
     reset,
     streamingMsgId,
     onPaymentRequired,
+    restoreRetry,
     setStreamingMsgId,
     setMessages,
   ]);

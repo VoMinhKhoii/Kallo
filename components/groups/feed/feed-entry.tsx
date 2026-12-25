@@ -13,8 +13,8 @@ import {
 import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import { MacroScale } from '@/components/shared/nutrition/macro-scale';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
+import { useToggleReaction } from '@/hooks/social/responses/use-toggle-reaction';
 import { useLogSharedMeal } from '@/hooks/social/sharing/use-log-shared-meal';
-import { useToggleReaction } from '@/hooks/social/sharing/use-toggle-reaction';
 import { Link } from '@/i18n/navigation';
 import type { CircleFeedEntry } from '@/lib/actions/groups/types';
 import { capitalizeFirst } from '@/lib/core/text/capitalize';

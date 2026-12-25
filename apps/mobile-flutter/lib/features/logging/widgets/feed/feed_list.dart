@@ -8,10 +8,11 @@ import '../../data/logging_models.dart';
 import '../../logic/feed/feed_entries.dart';
 import '../../logic/feed/view_state.dart';
 import '../../logic/logging_spacing.dart';
-import '../terminal/logging_day_error_state.dart';
 import 'feed_meal_card.dart';
 import 'feed_scroll_pin.dart';
 import 'feed_tail_room.dart';
+import 'placeholder/feed_day_error_view.dart';
+import 'placeholder/feed_day_retry_row.dart';
 import 'placeholder/feed_no_meals_view.dart';
 import 'staged_meal_card.dart';
 import '../../../../shared/widgets/feedback/kallo_refresh.dart';
@@ -90,12 +91,12 @@ class FeedList extends StatelessWidget {
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final reserve = dockHeight + keyboardInset;
 
-    // Day fetch error → red alert card with retry (LoggingDayErrorState).
     if (view.hasError && !hasCards) {
-      return Padding(
-        // Centre the alert in the space the dock leaves, not behind it.
-        padding: EdgeInsets.only(bottom: reserve),
-        child: LoggingDayErrorState(onRetry: onRetryDay),
+      return FeedDayErrorView(
+        header: header,
+        reserve: reserve,
+        busy: view.isRetrying,
+        onRetry: onRetryDay,
       );
     }
 
@@ -127,12 +128,16 @@ class FeedList extends StatelessWidget {
           (context, tailRoom) => KalloRefreshableScroll(
             controller: scrollController,
             onRefresh: onRefresh,
-            // Log is a pushed route, not a shell branch: no floating nav
-            // reports itself here, and the composer dock the feed scrolls
-            // under already measures its own safe-area inset.
             slivers:
                 (_) => [
                   if (header != null) SliverToBoxAdapter(child: header),
+                  if (view.hasError)
+                    SliverToBoxAdapter(
+                      child: FeedDayRetryRow(
+                        busy: view.isRetrying,
+                        onRetry: onRetryDay,
+                      ),
+                    ),
                   SliverPadding(
                     padding: paneInsets(
                       context,

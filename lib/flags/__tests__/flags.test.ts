@@ -59,6 +59,7 @@ describe('evaluateFeatureFlag', () => {
 });
 
 describe('resolveMealPipelineV3', () => {
+  const defaults = { model: 'opus', effort: 'low', cache: '1h' };
   const findFirst = vi.fn();
   const db = { query: { featureFlags: { findFirst } } } as unknown as AppDb;
 
@@ -82,7 +83,7 @@ describe('resolveMealPipelineV3', () => {
       await resolveMealPipelineV3(db, uuid(1), {
         SINGLE_CALL_PIPELINE_ENABLED: value,
       })
-    ).toBe(false);
+    ).toBeNull();
     expect(findFirst).not.toHaveBeenCalled();
   });
 
@@ -95,28 +96,56 @@ describe('resolveMealPipelineV3', () => {
       await Promise.all(
         [0, 1].map((n) => resolveMealPipelineV3(db, uuid(n), {}))
       )
-    ).toEqual([false, true]);
+    ).toEqual([null, defaults]);
     vi.advanceTimersByTime(29_999);
-    expect(await resolveMealPipelineV3(db, uuid(1), {})).toBe(true);
+    expect(await resolveMealPipelineV3(db, uuid(1), {})).toEqual(defaults);
     expect(
       await resolveMealPipelineV3(db, uuid(1), {
         SINGLE_CALL_PIPELINE_ENABLED: 'no',
       })
-    ).toBe(false);
+    ).toBeNull();
     expect(findFirst).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(1);
     expect(
       await resolveMealPipelineV3(db, uuid(1), {
         SINGLE_CALL_PIPELINE_ENABLED: 'true',
       })
-    ).toBe(false);
+    ).toBeNull();
     expect(findFirst).toHaveBeenCalledTimes(2);
+  });
+
+  it('resolves settings only for enrolled users and defaults invalid settings', async () => {
+    const readerConfig = { model: 'sonnet', effort: 'medium', cache: '5m' };
+    findFirst.mockResolvedValueOnce({ ...flag, readerConfig });
+    expect(await resolveMealPipelineV3(db, uuid(1), {})).toEqual(readerConfig);
+    expect(await resolveMealPipelineV3(db, uuid(0), {})).toBeNull();
+    clearMealPipelineV3Cache(db);
+    findFirst.mockResolvedValueOnce({
+      ...flag,
+      readerConfig: { ...readerConfig, model: 'anything' },
+    });
+    expect(await resolveMealPipelineV3(db, uuid(1), {})).toEqual(defaults);
+    expect(await resolveMealPipelineV3(db, uuid(0), {})).toBeNull();
+  });
+
+  it('respects a disabled rollout before the reader column exists', async () => {
+    findFirst
+      .mockRejectedValueOnce(
+        new Error('missing column', { cause: { code: '42703' } })
+      )
+      .mockResolvedValueOnce({ ...flag, enabled: false });
+    expect(await resolveMealPipelineV3(db, uuid(1), {})).toBeNull();
+    expect(findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        columns: expect.objectContaining({ readerConfig: false }),
+      })
+    );
   });
 
   it('falls back quietly when the row is missing', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     findFirst.mockResolvedValue(undefined);
-    expect(await resolveMealPipelineV3(db, null, {})).toBe(true);
+    expect(await resolveMealPipelineV3(db, null, {})).toEqual(defaults);
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -131,22 +160,22 @@ describe('resolveMealPipelineV3', () => {
       .mockResolvedValueOnce({ ...flag, enabled: false })
       .mockRejectedValueOnce(new Error('later outage'));
 
-    expect(await resolveMealPipelineV3(db, uuid(0), {})).toBe(true);
+    expect(await resolveMealPipelineV3(db, uuid(0), {})).toEqual(defaults);
     vi.advanceTimersByTime(9_999);
-    expect(await resolveMealPipelineV3(db, uuid(0), {})).toBe(true);
+    expect(await resolveMealPipelineV3(db, uuid(0), {})).toEqual(defaults);
     expect(findFirst).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(1);
-    expect(await resolveMealPipelineV3(db, uuid(0), {})).toBe(true);
+    expect(await resolveMealPipelineV3(db, uuid(0), {})).toEqual(defaults);
     expect(findFirst).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(10_000);
-    expect(await resolveMealPipelineV3(db, uuid(0), {})).toBe(false);
+    expect(await resolveMealPipelineV3(db, uuid(0), {})).toBeNull();
     expect(findFirst).toHaveBeenCalledTimes(3);
 
     vi.advanceTimersByTime(30_000);
-    expect(await resolveMealPipelineV3(db, uuid(0), {})).toBe(true);
+    expect(await resolveMealPipelineV3(db, uuid(0), {})).toEqual(defaults);
     expect(warn).toHaveBeenCalledTimes(2);
   });
 
@@ -157,7 +186,7 @@ describe('resolveMealPipelineV3', () => {
 
     const pending = resolveMealPipelineV3(db, uuid(0), {});
     await vi.advanceTimersByTimeAsync(1_500);
-    expect(await pending).toBe(true);
+    expect(await pending).toEqual(defaults);
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,7 +1,7 @@
 # 0029. Meal sharing refreshes every cached day, sends explicit parts, and holds the send behind Undo
 
 Status: Accepted (2026-12-02)
-Code: `hooks/social/sharing/use-meal-share-invites.ts` (`useAcceptMealShareInvite`, `useStageCheatMealShareInvite`), `hooks/social/sharing/use-log-shared-meal.ts` (`useLogSharedMeal`), `hooks/social/sharing/use-share-meal-with-friends.ts`, `hooks/social/sharing/use-share-meal.ts`, `hooks/social/sharing/use-share-draft.ts` (`useShareDraft`), `hooks/social/sharing/use-share-submit.ts` (`useShareSubmit`), `hooks/social/sharing/use-toggle-reaction.ts` (`useToggleReaction`)
+Code: `hooks/social/sharing/use-meal-share-invites.ts` (`useAcceptMealShareInvite`, `useStageCheatMealShareInvite`), `hooks/social/sharing/use-log-shared-meal.ts` (`useLogSharedMeal`), `hooks/social/sharing/use-share-meal-with-friends.ts`, `hooks/social/sharing/use-share-meal.ts`, `hooks/social/sharing/use-share-draft.ts` (`useShareDraft`), `hooks/social/sharing/use-share-submit.ts` (`useShareSubmit`), `hooks/social/responses/use-toggle-reaction.ts` (`useToggleReaction`)
 
 ## Context
 

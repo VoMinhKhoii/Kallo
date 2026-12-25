@@ -98,6 +98,20 @@ Supabase uses timestamp-based filenames: `YYYYMMDDHHMMSS_description.sql`
 
 The described ledger is `supabase/migrations/README.md`.
 
+### CI validation
+
+The Validate Migrations job checks the PR diff at checkout. It skips database
+setup when the change detector says the database is unaffected. The final
+`CI passed` check compares that decision with the Affected jobs result.
+Pushes to main always run the full check.
+
+After checking timestamp order against the base branch, CI starts a fresh
+local Supabase database while Bun installs dependencies and Docker prefetches
+the pooler and schema images. Supabase pulls any missing images itself. Both
+the install and database startup must succeed before CI lints the schema,
+checks the rate limiter functions and runs the database suites through the
+transaction pooler. CI replays the migrations and seed on every such run.
+
 **Migration ordering matters**: Drizzle migrations that add columns must be timestamped BEFORE manual migrations that reference those columns (e.g., `search_text` column must exist before the trgm migration creates a GIN index on it).
 
 ### Relationship helpers and caller identity
@@ -303,6 +317,18 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 |---------|-------------|
 | `bun card-index:local` | Build a local card search artifact dry-run with local embedding cache |
 | `bun --env-file=.env.local scripts/data/food-cards/sync-cards.ts` | Sync `data/food-cards/cards.jsonl` into `food_cards` |
+
+### Query health
+
+`scripts/bench/query-health.sql` shows which tables are read row by row and which statements read the most for the rows they return or change, from Postgres's own counters. It only reads. Run it with `psql` against the target project.
+
+| Part | What it lists | What to look for |
+|------|---------------|------------------|
+| 1 | When the counters were last reset | Totals cover everything since then, so a query that was fixed or retired can still rank. An empty date means never. |
+| 2 | The 20 tables that sequential scans (reads that use no index) read the most rows from | `rows_per_seq_scan` close to `live_rows` on a large table: some query reads the whole table. Check its plan with `EXPLAIN`. The read may be meant, or an index may be missing. |
+| 3 | The 20 statements that read the most 8 kB blocks | Many `blocks_per_call` for few `rows_per_call`, which counts rows returned or, for a write, rows changed. `role` tells the app's queries (`postgres`) from Supabase's own, such as `pgbouncer`. |
+
+Queries show `$1` where their values were. Migrations, `VACUUM` and other commands appear as they were written, and a one-off among them can take a row in part 3. `pg_stat_statements` lives in the `extensions` schema, so the script names it in full.
 
 ## Seeding Reference Data
 

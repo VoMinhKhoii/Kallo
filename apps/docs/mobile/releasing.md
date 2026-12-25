@@ -235,11 +235,12 @@ same team. The widget needs iOS 17 (its deployment target); on iOS 15–16 the a
 the widget is simply not offered. How the widget works and how to test it:
 [today-widget.md](./today-widget.md).
 
-### Invites and meal logging (Universal Links / App Links)
+### Invites and email buttons (Universal Links / App Links)
 
-The apps handle invitations and two exact logger paths, `https://kallo.fit/en/logging`
-and `https://kallo.fit/vi/logging`. Desktop browsers and phones without a handler keep
-the localized web page and its sign-in flow. The app keeps the account language.
+The mobile listener handles invitations and six exact HTTPS paths on `kallo.fit`.
+Both `/en` and `/vi` support `/dashboard` (Today), `/logging` (Log), and
+`/circle` (Circle). Desktop browsers and phones without a handler keep the
+localized web page and its sign-in flow. The app keeps the account language.
 The logger opens above the current tab, or Today on a cold start. A signed-out
 visitor can sign in to continue. Back cancels that request. Onboarding and pending
 invitations keep their normal priority.
@@ -252,7 +253,7 @@ invitations keep their normal priority.
   **Associated Domains** capability (enabled 2026-11-27) and the match profile was regenerated
   with it. A profile without it fails codesign.
 - **Android**: the `autoVerify` intent filter in `AndroidManifest.xml` uses `pathPrefix`
-  for invitations and `path` for logging. Android checks `assetlinks.json` at install. A
+  for invitations and `path` for each email destination. Android checks `assetlinks.json` at install. A
   new signing key (or a new package) must be added to `ANDROID_CERT_SHA256`, or links open in
   the browser.
 
@@ -262,11 +263,12 @@ otherwise get `/en/invite/<slug>` too and show the error screen.
 
 **Rollout order.** Release the mobile builds with the new listener before publishing
 the expanded Apple association. Older iOS builds with the same entitlement can pick
-up the new paths and open Kallo without navigating to Log. The association cannot
+up the new paths and open Kallo without navigating to the correct tab. The association cannot
 distinguish those versions. Allow for adoption and [Apple's CDN and device caches](https://developer.apple.com/documentation/technotes/tn3155-debugging-universal-links).
-Older Android builds keep logging on the web until the manifest update is installed.
-The Android signing statement stays the same. Check both URLs from an external app
-on signed builds, cold and warm, and verify Back returns to the previous tab.
+Older Android builds keep the new destinations on the web until the manifest update is installed.
+The Android signing statement stays the same. Test all six links from an external app
+on signed builds, cold and warm. Verify that Today and Circle switch tabs and that
+Back from Log returns to the previous tab.
 
 Checks: on iOS, long-press a link in Notes → "Open in Kallo"; Apple's cached copy is at
 `https://app-site-association.cdn-apple.com/a/v1/kallo.fit`. On Android,

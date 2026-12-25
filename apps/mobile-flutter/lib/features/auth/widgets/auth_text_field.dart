@@ -30,6 +30,7 @@ class AuthTextField extends StatefulWidget {
     this.onChanged,
     this.enabled = true,
     this.errorText,
+    this.errorMarksField = true,
     this.obscureText = false,
   });
 
@@ -48,6 +49,8 @@ class AuthTextField extends StatefulWidget {
 
   /// Per-field validation message. Null = valid/untouched.
   final String? errorText;
+
+  final bool errorMarksField;
 
   /// Hide the typed characters (the App Review password).
   final bool obscureText;
@@ -85,7 +88,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
     // focus with the caret alone, Android darkens the hairline
     // ([KalloFieldFocus]).
     final Color borderColor;
-    if (hasError) {
+    if (hasError && widget.errorMarksField) {
       borderColor = KalloColors.danger;
     } else if (_focused) {
       borderColor = KalloFieldFocus.border(KalloColors.border);

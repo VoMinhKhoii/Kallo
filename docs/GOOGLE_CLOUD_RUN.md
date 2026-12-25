@@ -8,7 +8,10 @@ This repo deploys a single production service via `cloud-run-prod.yml`:
 
 ## Deployment Model
 
-1. A pull request runs CI, including a `docker build` (not pushed).
+1. CI builds a local image for same-repository pull requests that touch image
+   inputs, then smoke-tests the card worker. Both PR and main builds use
+   Docker's default builder. The build stage inherits the installed dependencies
+   directly. Only the standalone output and worker dependencies enter the runtime image.
 2. After review and verification, merge to `main`; its CI run pushes
    `kallo:<sha>`, built with `NEXT_DEPLOYMENT_ID=<sha>` so every static asset
    URL carries `?dpl=<sha>` (`deploymentId` in `next.config.ts`). Two builds
@@ -41,6 +44,18 @@ This repo deploys a single production service via `cloud-run-prod.yml`:
      server logs any pause of 50 ms or more as `gc-pause`
      (`lib/infra/telemetry/monitoring/gc-pauses.ts`); the workflow comment has
      the measurements.
+   - A `/api/v1/dashboard` request still running after 10 s logs one
+     `request-stalled` line (`lib/infra/telemetry/monitoring/request-stall.ts`).
+     It names the loaders still waiting and every database query in flight for
+     5 s or more, `BEGIN`, `COMMIT` and `ROLLBACK` included (the client patches
+     postgres.js's query `handle` once, in `lib/infra/db/in-flight-queries.ts`).
+     For each query it says whether it came through the pool's queue or is
+     tied to one connection (a transaction, or a new connection's setup),
+     whether postgres.js put it on a connection, whether it is first in line
+     there, and that connection's pid (behind the Supavisor pooler, the pooler
+     connection's, not a Postgres backend's). Two app dashboard calls hung for the full 60 s in December
+     2026 without ever reaching Postgres as a slow query; this line tells a
+     query that was never sent from one the pooler never answered.
 
 ### SEO crawl check
 
@@ -99,6 +114,45 @@ TestFlight and App Store builds use production APNs. Local Debug builds require
 an independently configured sandbox key and `APNS_PRODUCTION=false`; do not use
 the production-only key for local sandbox delivery. Apple capability and signing
 profile requirements are in [mobile releasing](../apps/docs/mobile/releasing.md#push-notifications-apns--what-ci-cannot-do-for-you).
+
+## Android push notifications (optional until configured)
+
+Android pushes go through Firebase Cloud Messaging (`lib/infra/push/fcm.ts`,
+[ADR 0042](adr/0042-android-push-uses-fcm-without-the-firebase-sdks.md)). There
+is no key to store: the app sends with the runtime service account's own token.
+The deploy passes the GitHub repository variable `FCM_PROJECT_ID` through; while
+it is unset, Android push is off and iOS is unaffected.
+
+Two owner steps turn it on. First, let the runtime service account send. The
+narrowest predefined role with the permission,
+`roles/firebasecloudmessaging.admin`, also manages topic subscriptions, so
+create a role with that one permission:
+
+```bash
+gcloud iam roles create kalloPushSender --project=cal-487315 \
+  --title="Kallo push sender" --stage=GA \
+  --permissions=cloudmessaging.messages.create
+gcloud projects add-iam-policy-binding cal-487315 \
+  --member="serviceAccount:$GCP_RUNTIME_SERVICE_ACCOUNT" \
+  --role="projects/cal-487315/roles/kalloPushSender" --condition=None
+```
+
+Then set the variable and deploy:
+
+```bash
+gh variable set FCM_PROJECT_ID --body cal-487315
+```
+
+Do this before an Android build with the Firebase key reaches people: phones
+register as soon as they have such a build, and until the variable is set their
+pushes are dropped.
+
+Use the project the Android app is registered in. With any other project FCM
+answers `SENDER_ID_MISMATCH` and nothing is delivered. `FCM send failed (403)
+PERMISSION_DENIED` in the logs means the role is missing. Neither deletes a
+registration.
+
+To turn Android push off, `gh variable delete FCM_PROJECT_ID` and deploy.
 
 ## Meal reminders (optional until configured)
 
@@ -430,11 +484,13 @@ DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifa
 
 ## Single-call meal analysis
 
-The `meal_pipeline_v3` row in `public.feature_flags` selects typed meals for the Claude Opus 5.5 pipeline (`lib/ai/pipeline/single-call/`, ADR 0040). The seed enrolls 50% of user buckets. Changes in the admin `/rollouts` page take up to 30 seconds to reach each instance. The remaining users run the grounded pipeline.
+The `meal_pipeline_v3` row in `public.feature_flags` selects typed meals for the single-call pipeline (`lib/ai/pipeline/single-call/`, ADR 0040). The seed enrolls 50% of user buckets. Changes in the admin `/rollouts` page take up to 30 seconds to reach each instance. The remaining users run the grounded pipeline.
 
-`SINGLE_CALL_PIPELINE_ENABLED=false` bypasses the database and forces the grounded pipeline. If the table or row is absent or the query fails, the environment alone decides (single call by default). Offline captures also use that environment default. The deploy mounts the Anthropic key whenever the repository variable is not `false`. A missing or unreadable key then fails the deploy before it starts.
+The same row holds `reader_config`. Founders can choose the first Claude 5.5 model (Opus, Sonnet or Haiku), effort (low or medium) and prompt caching (off, five minutes or one hour). Null or invalid settings use Opus, low effort and one hour. Each request keeps its selection through retries. Offline captures use the anonymous rollout decision, so they use v3 at 100% and v2 during a partial rollout. The full prompt, named output fields and Haiku identity checks stay fixed. Apply the additive migration before serving the new reader.
 
-A failed call walks this waterfall: Opus on the Claude API, Opus on Vertex AI (needs its own quota, as Haiku does below), Sonnet 5.5 on the same answer schema, then the stable Gemini model.
+`SINGLE_CALL_PIPELINE_ENABLED=false` bypasses the database and forces the grounded pipeline. If the table or row is absent or the query fails, the environment alone decides (single call by default). The deploy mounts the Anthropic key whenever the repository variable is not `false`. A missing or unreadable key then fails the deploy before it starts.
+
+Provider failures try the selected model on Vertex AI after the Claude API. Only Opus also falls back to Sonnet 5.5 before the stable Gemini fallback.
 
 To turn it off, `gh variable set SINGLE_CALL_PIPELINE_ENABLED --body false` and deploy. For an immediate rollback without a deploy, `gcloud run services update <service> --update-env-vars SINGLE_CALL_PIPELINE_ENABLED=false`; the next deploy keeps whatever the repository variable says. With it off, meals run the grounded pipeline, the plain read and the hold described below.
 

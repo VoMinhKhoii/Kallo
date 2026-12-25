@@ -9,7 +9,9 @@ import * as z from 'zod/mini';
 import { useAuthDialog } from '@/components/auth/auth-provider';
 import { TurnstileField } from '@/components/auth/email-code/turnstile-field';
 import { FormInput } from '@/components/auth/form-input';
+import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
 import { useTurnstile } from '@/hooks/auth/use-turnstile';
+import { cn } from '@/lib/core/ui/cn';
 import {
   emailCodeErrorKey,
   emailCodeRedirect,
@@ -90,13 +92,18 @@ export function EmailStep() {
       <div>
         <TurnstileField turnstile={turnstile} />
         {formError && (
-          <p className="mb-4 font-sans-display text-kallo-danger text-sm">
+          <p
+            id="email-step-error"
+            role="alert"
+            className={cn(dialogShell.error, 'mb-4')}
+          >
             {formError}
           </p>
         )}
         <button
           type="submit"
           disabled={loading || waitingForCheck || !isValid}
+          aria-describedby={formError ? 'email-step-error' : undefined}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-kallo-ink px-4 py-3 font-medium font-sans-display text-kallo-surface text-sm tracking-tight transition-all duration-200 hover:bg-kallo-ink-hover disabled:opacity-60"
         >
           {(loading || checking) && (

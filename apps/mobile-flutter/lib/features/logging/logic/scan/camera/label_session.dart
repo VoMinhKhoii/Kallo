@@ -29,7 +29,7 @@ class LabelCameraSession {
   final VoidCallback onRecovered;
 
   /// An open failed and was reported, and no open has succeeded since.
-  bool _reportedFailure = false;
+  final ValueNotifier<bool> openFailed = ValueNotifier<bool>(false);
 
   /// The live controller, or null while none is open. Listen to rebuild.
   final ValueNotifier<CameraController?> controller =
@@ -139,8 +139,8 @@ class LabelCameraSession {
         return;
       }
       controller.value = opened;
-      if (_reportedFailure) {
-        _reportedFailure = false;
+      if (openFailed.value) {
+        openFailed.value = false;
         onRecovered();
       }
     } on CameraException catch (error) {
@@ -192,7 +192,7 @@ class LabelCameraSession {
     _wanted = false;
     // A failure is the open's to recover from; the next open after a close is
     // a fresh start, and must not clear what the photo picker says meanwhile.
-    _reportedFailure = false;
+    openFailed.value = false;
     final live = controller.value;
     if (live != null) {
       controller.value = null;
@@ -234,7 +234,7 @@ class LabelCameraSession {
   }
 
   void _report(LabelImageFailure failure) {
-    _reportedFailure = true;
+    openFailed.value = true;
     onFailure(failure);
   }
 
@@ -246,6 +246,7 @@ class LabelCameraSession {
     final run = _run;
     final teardown = _teardown;
     controller.dispose();
+    openFailed.dispose();
     return Future.wait([
       if (live != null) reportingFailure(live.dispose()),
       if (run != null) run,

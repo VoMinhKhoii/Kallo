@@ -35,6 +35,13 @@ export const food: FoodContent = {
     breakdownOf: 'restaurant',
     breakdownLead:
       'In the restaurant piece, the meat sauce and the pasta are about even. The mozzarella, parmesan and béchamel together add 226 kcal, more than either.',
+    answers: [
+      {
+        question: 'How many calories are in 300 g of lasagna?',
+        answer:
+          'The 300 g tray of frozen beef lasagna above has about 471 kcal, or 157 kcal per 100 g. Half the tray comes to about 236 kcal. If your label lists calories per 100 g, multiply that number by three for a 300 g portion.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “one square of homemade lasagna, beef and ricotta”, and Kallo works out the rest.',
   },

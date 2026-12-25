@@ -85,8 +85,7 @@ export default async function Home({
   if (!hasLocale(routing.locales, locale)) notFound();
 
   // The docs footer, not a marketing one: it is already the full site directory
-  // (including Legal), and its espresso ground is what ends the page — a cream
-  // footer under a cream page needs a rule and still reads as more page.
+  // (including Legal).
   const sections = await getDocsTree(locale);
 
   const t = await getTranslations({ locale, namespace: 'metadata' });

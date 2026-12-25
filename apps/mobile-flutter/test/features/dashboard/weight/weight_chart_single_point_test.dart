@@ -97,7 +97,7 @@ void main() {
 
       final chart = tester.getRect(find.byType(WeightChartCanvas));
       // The point's own date — not "Start", and not nothing.
-      final label = find.text('6/8');
+      final label = find.text('Aug 6');
       expect(label, findsOneWidget);
       final tick = tester.getRect(label);
 

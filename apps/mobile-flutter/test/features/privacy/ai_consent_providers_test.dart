@@ -109,7 +109,10 @@ void main() {
     });
 
     test('PUTs consent, records it and refetches the profile', () async {
-      api.reply = (_) => {'aiProcessingConsentedAt': _consentedAt};
+      api.reply =
+          (_) => {
+            'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
+          };
       await container.read(profileProvider.future);
       expect(container.read(aiConsentProvider), isFalse);
 
@@ -150,6 +153,46 @@ void main() {
       );
       expect(container.read(aiConsentRecordProvider), isNull);
     });
+
+    test('an outdated server choice does not authorize a new send', () async {
+      api.reply = (_) => {'aiProcessingConsentedAt': _consentedAt};
+      expect(
+        await container.read(aiConsentRecordProvider.notifier).grant(),
+        isFalse,
+      );
+      expect(container.read(aiConsentProvider), isFalse);
+    });
+
+    test(
+      'after a lost answer only a current saved choice allows a send',
+      () async {
+        api.reply = (_) => throw Exception('lost answer');
+        final record = container.read(aiConsentRecordProvider.notifier);
+        api.getReply = (_) => {'aiProcessingConsentedAt': _consentedAt};
+        expect(await record.grant(), isFalse);
+        api.getReply =
+            (_) => {
+              'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
+            };
+        expect(await record.grant(), isTrue);
+        expect(api.puts, hasLength(2));
+        expect(api.gets, hasLength(2));
+        expect(container.read(aiConsentProvider), isTrue);
+      },
+    );
+
+    test(
+      'an incomplete profile cannot confirm that AI was turned off',
+      () async {
+        api.reply = (_) => throw Exception('lost answer');
+        api.getReply = (_) => <String, dynamic>{};
+        expect(
+          await container.read(aiConsentWithdrawalProvider.notifier).withdraw(),
+          AiConsentWithdrawalResult.unknown,
+        );
+        expect(container.read(aiConsentProvider), isFalse);
+      },
+    );
 
     test('markMissing overrides a profile that still shows consent', () async {
       container.read(aiConsentRecordProvider.notifier).markMissing();

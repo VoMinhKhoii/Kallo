@@ -113,7 +113,20 @@ describe('waitlist emails', () => {
   it.each(LOCALES)('renders the welcome email for %s', (locale) => {
     const message = waitlistWelcomeEmail(locale);
     expectWellFormed(message);
-    expect(message.html).toContain(`https://kallo.fit/${locale}`);
+    expect(message.html).toContain(
+      `href="https://kallo.fit/${locale}/dashboard"`
+    );
+    expect(message.html).toContain(
+      locale === 'en' ? '>Open Kallo</a>' : '>Mở Kallo</a>'
+    );
+    expect(message.text).toContain('Android');
+    expect(message.html).not.toContain('apps.apple.com');
+  });
+
+  it.each(
+    LOCALES
+  )('tells %s confirm readers the waitlist is for Android', (locale) => {
+    expect(waitlistConfirmEmail(locale, confirmUrl).text).toContain('Android');
   });
 
   it('uses different subjects for confirm and welcome', () => {

@@ -24,4 +24,6 @@ export interface AiConsentGate {
    * Resolves with the answer, so the caller can re-send on true.
    */
   onRequired: () => Promise<boolean>;
+  onRefused: () => void;
+  review: () => Promise<boolean>;
 }

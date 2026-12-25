@@ -4,8 +4,12 @@ import type { ChatMessage } from '@/lib/core/types/meal';
 import { useFeedSubmit } from '../use-feed-submit';
 
 function useSubmitHarness(outcome: AnalyzeOutcome = 'staged') {
-  const analyze = vi.fn().mockResolvedValue(outcome);
+  const analyze = vi.fn(async (_input: unknown, start?: () => void) => {
+    if (outcome !== 'consentDeclined') start?.();
+    return outcome;
+  });
   const onStart = vi.fn();
+  const consentRefusal = { onStart: vi.fn(), onRefused: vi.fn() };
   const earlier: ChatMessage = {
     id: 'earlier-user',
     role: 'user',
@@ -27,10 +31,11 @@ function useSubmitHarness(outcome: AnalyzeOutcome = 'staged') {
     guard: (fn) => fn(),
     lastAnalysisIdRef: { current: null },
     lastErrorRef: { current: null },
+    consentRefusal,
   });
 
   const submit = (message = 'Phở bò') => handleSubmit({ message, onStart });
-  return { analyze, onStart, messages, submit };
+  return { analyze, onStart, messages, submit, consentRefusal };
 }
 
 describe('useFeedSubmit', () => {
@@ -40,24 +45,39 @@ describe('useFeedSubmit', () => {
     expect(await submit()).toBe('staged');
 
     expect(onStart).toHaveBeenCalledOnce();
-    expect(analyze).toHaveBeenCalledWith({
-      message: 'Phở bò',
-      loggedDate: '2026-04-06',
-      timezoneOffset: expect.any(Number),
-      attemptId: expect.any(String),
-    });
+    expect(analyze).toHaveBeenCalledWith(
+      {
+        message: 'Phở bò',
+        loggedDate: '2026-04-06',
+        timezoneOffset: expect.any(Number),
+        attemptId: expect.any(String),
+      },
+      expect.any(Function)
+    );
     expect(messages).toHaveLength(3);
     expect(
       messages.every((message) => message.loggedDate === '2026-04-06')
     ).toBe(true);
   });
 
-  it('takes back only its own exchange and leaves restoration to the composer', async () => {
-    const { messages, submit } = useSubmitHarness('consentDeclined');
+  it('shows nothing and leaves the composer alone while consent is declined', async () => {
+    const { messages, submit, onStart } = useSubmitHarness('consentDeclined');
 
     expect(await submit()).toBe('consentDeclined');
 
+    expect(onStart).not.toHaveBeenCalled();
     expect(messages.map((m) => m.id)).toEqual(['earlier-user']);
+  });
+
+  it('takes back its exchange and raises the consent note on a repeated refusal', async () => {
+    const { messages, submit, consentRefusal } =
+      useSubmitHarness('consentRefused');
+
+    expect(await submit()).toBe('consentRefused');
+
+    expect(messages.map((m) => m.id)).toEqual(['earlier-user']);
+    expect(consentRefusal.onStart).toHaveBeenCalledOnce();
+    expect(consentRefusal.onRefused).toHaveBeenCalledOnce();
   });
 
   it('keeps the exchange for any other unstaged end (the error card owns it)', async () => {

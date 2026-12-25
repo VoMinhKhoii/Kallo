@@ -31,7 +31,10 @@
     "privacyLink": "Tìm hiểu thêm",
     "continue": "Cho phép",
     "notNow": "Để sau",
-    "error": "Không thể lưu lựa chọn"
+    "error": "Không thể lưu lựa chọn",
+    "updated": "Thông báo này đã được cập nhật để bổ sung Claude.",
+    "refusedNote": "Không xác nhận được quyền dùng AI. Ghi chú của bạn vẫn còn đây.",
+    "review": "Xem lại quyền dùng AI"
   },
   "sharingChoice": {
     "title": "Tự động chia sẻ bữa ăn với vòng kết nối?",

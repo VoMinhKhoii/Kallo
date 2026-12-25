@@ -9,12 +9,13 @@ import {
   Wheat,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
-import { formatTime } from '@/lib/core/date/format-time';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatTime } from '@/lib/core/regional/regional';
 import type {
   CheatSlider,
   CheatSliderLevels,
@@ -40,7 +41,7 @@ interface CheatSliderCardProps {
   spec: CheatSliderSpec;
   userInput?: string;
   timestamp: Date;
-  isConfirming?: boolean;
+  confirmation: 'idle' | 'saving' | 'locked';
   /** Confirm with the chosen slider levels. */
   onConfirm?: (levels: CheatSliderLevels) => void;
   /** Answer a clarifying question (rare vague-input fallback). */
@@ -51,12 +52,12 @@ export function CheatSliderCard({
   spec,
   userInput,
   timestamp,
-  isConfirming,
+  confirmation,
   onConfirm,
   onClarify,
 }: CheatSliderCardProps) {
   const t = useTranslations('logging.cheatSliders');
-  const locale = useLocale();
+  const regional = useRegional();
   const [levels, setLevels] = useState<CheatSliderLevels>(() =>
     defaultLevels(spec)
   );
@@ -66,7 +67,7 @@ export function CheatSliderCard({
     [spec, levels]
   );
 
-  const timeLabel = formatTime(timestamp, locale);
+  const timeLabel = formatTime(regional, timestamp);
 
   // Vague-input fallback: a single clarifying question instead of sliders.
   if (spec.clarifyingQuestion) {
@@ -93,8 +94,7 @@ export function CheatSliderCard({
                 <button
                   key={option}
                   type="button"
-                  disabled={isConfirming}
-                  aria-busy={isConfirming}
+                  disabled={confirmation !== 'idle'}
                   onClick={() => onClarify?.(option)}
                   className="rounded-full border border-kallo-border/60 px-3 py-1.5 font-sans-display text-kallo-text text-sm transition-colors hover:border-kallo-accent/60 hover:bg-kallo-hover/40 disabled:opacity-50"
                 >
@@ -163,8 +163,8 @@ export function CheatSliderCard({
           meal rather than inside the card. */}
       <button
         type="button"
-        disabled={isConfirming}
-        aria-busy={isConfirming}
+        disabled={confirmation !== 'idle'}
+        aria-busy={confirmation === 'saving'}
         onClick={() => onConfirm?.(levels)}
         className="mt-2 w-full rounded-xl bg-kallo-btn py-2.5 font-medium font-sans-display text-kallo-btn-ink text-sm transition-colors hover:bg-kallo-btn-hover disabled:opacity-50"
       >

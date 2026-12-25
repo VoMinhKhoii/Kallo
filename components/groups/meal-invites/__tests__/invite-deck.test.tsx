@@ -16,6 +16,7 @@ vi.mock('@/hooks/social/sharing/use-meal-share-invites', () => ({
   useAcceptMealShareInvite: () => ({ isPending: false, mutate: vi.fn() }),
   useStageCheatMealShareInvite: () => ({ isPending: false, mutate: vi.fn() }),
   useDismissMealShareInvite: () => ({ isPending: false, mutate: vi.fn() }),
+  useRetireMealShareInvite: () => vi.fn(),
 }));
 vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),

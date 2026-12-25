@@ -15,6 +15,7 @@
     "activity": "Activity",
     "settings": "Settings",
     "expandSidebar": "Expand sidebar",
+    "keepSidebarOpen": "Keep sidebar open",
     "collapseSidebar": "Collapse sidebar",
     "completeProfile": "Complete profile",
     "resumeTitle": "Your estimates are using default settings",

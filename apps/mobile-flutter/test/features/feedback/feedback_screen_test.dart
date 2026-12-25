@@ -8,7 +8,7 @@ import 'package:kallo_mobile/features/feedback/screens/feedback_screen.dart';
 import 'package:kallo_mobile/features/feedback/widgets/feedback_form.dart';
 import 'package:kallo_mobile/shared/widgets/chrome/inline_nav_bar.dart';
 import 'package:kallo_mobile/shared/widgets/form/segmented/segmented_strip.dart';
-import 'package:kallo_mobile/shared/widgets/form/quiet_action_button.dart';
+import 'package:kallo_mobile/shared/widgets/surface/kallo_button.dart';
 
 import '../../l10n_test_loader.dart';
 
@@ -71,10 +71,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: find.byType(QuietActionButton),
-        matching: find.text(title),
-      ),
+      find.descendant(of: find.byType(KalloButton), matching: find.text(title)),
       findsOneWidget,
     );
 
@@ -139,16 +136,16 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    final submit = find.byType(QuietActionButton);
-    expect(tester.widget<QuietActionButton>(submit).enabled, isFalse);
+    final submit = find.byType(KalloButton);
+    expect(tester.widget<KalloButton>(submit).disabled, isTrue);
     // Whitespace is not content either.
     await tester.enterText(find.byType(TextField), '   ');
     await tester.pumpAndSettle();
-    expect(tester.widget<QuietActionButton>(submit).enabled, isFalse);
+    expect(tester.widget<KalloButton>(submit).disabled, isTrue);
 
     await tester.enterText(find.byType(TextField), 'the keyboard eats taps');
     await tester.pumpAndSettle();
-    expect(tester.widget<QuietActionButton>(submit).enabled, isTrue);
-    expect(tester.widget<QuietActionButton>(submit).onTap, isNotNull);
+    expect(tester.widget<KalloButton>(submit).disabled, isFalse);
+    expect(tester.widget<KalloButton>(submit).onPressed, isNotNull);
   });
 }

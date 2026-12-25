@@ -11,10 +11,14 @@ scratchpad.
 | Claude | Neon + Astra | Neon | Claude + Codex + Neon | Neon |
 | Neon (`agy`) | Claude + Astra | Claude | Claude + Codex + Neon | Claude |
 | Codex | Claude + Neon | Claude | Claude + Codex + Neon | Claude |
+| Anyone, on a PR that is low by path | Astra (Claude when Codex wrote the change) | The same reviewer | Claude + Codex | Claude + Codex |
 
-Any Codex run we start is `gpt-6.2-astra`, pinned in `astra-review.sh`. Never swap in Sol,
+The last row is the short loop in `docs/REVIEW_TIERS.md`. A medium-by-path fix-forward PR
+"reviewed as low" uses its author's row.
+
+Any Codex run we start is `gpt-6.3-astra`, pinned in `astra-review.sh`. Never swap in Sol,
 Terra or an older Astra. `@codex review` on GitHub runs whatever model OpenAI sets, so report
-it as "Codex (GitHub)", not as Astra. Astra sits out later rounds because testers of 6.2
+it as "Codex (GitHub)", not as Astra. Outside the low-tier row, Astra sits out later rounds because testers of 6.2
 report that it widens scope and guards against cases nobody hits when it reviews in a loop.
 
 Start a round's reviewers on the same commit and wait for all of them. Judge the findings
@@ -62,7 +66,7 @@ A finding counts only when its `F<n>.verdict.md` starts with `VALID`.
 
 **Claude, locally** (where `claude-pass.sh` is present):
 ```bash
-"$K"/claude-pass.sh claude-opus-5-5 "$CK" <sha> $SCR/claude-<name>.md "$K"/claude/review.md $SCR/review-brief.md [$SCR/pass-<name>.md]
+"$K"/claude-pass.sh claude-opus-5-6 "$CK" <sha> $SCR/claude-<name>.md "$K"/claude/review.md $SCR/review-brief.md [$SCR/pass-<name>.md]
 ```
 
 **Claude and Codex, on the PR**: one comment each. The first line is exactly `@claude review`
@@ -90,7 +94,7 @@ and `<n> findings` are verdicts. An approval of an older commit, a 👍 or silen
 
 **Post local results on the PR.** In 6c, a review that ran on your machine becomes a PR
 comment: `**Gemini 4 Neon review** of <full sha>: <n> findings` (or `**Codex review (local,
-gpt-6.2-astra)**`, `**Claude review (local)**`), then one line per finding with `path:line`,
+gpt-6.3-astra)**`, `**Claude review (local)**`), then one line per finding with `path:line`,
 severity, claim and what we did. A reviewer that already reviewed this exact commit locally is
 not run again; post that result.
 
@@ -108,7 +112,8 @@ not run again; post that result.
    `gh run list --workflow claude-review.yml --limit 1`. The comment only counts from an owner,
    member or collaborator. Treat Claude as unable to run in this round.
 5. In a round with other reviewers left, go on with them. With none left, use the first that
-   runs: Neon, Astra, Claude, skipping the family that wrote the change until last.
+   runs: Neon, Astra, Claude, skipping the family that wrote the change until last. On the
+   low-tier row Neon never stands in, and a local round with no reviewer left goes to 6.
 6. Nobody can run: say so under Evidence and, on the PR, stop and hand it to the user.
 
 Say on the PR who did not run and why. A review that did not run is never a clean pass.

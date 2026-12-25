@@ -6,7 +6,7 @@ user-invocable: true
 
 # Kallo Design Skill
 
-Kallo is an AI-powered Vietnamese meal tracker. Users describe meals in natural language — `2 mực kho mặn + 50gr nạc dăm luộc + 1 chén cơm + canh chua` — and the app decomposes them into Vietnamese ingredients, looks up real food-composition data, and returns a bounded calorie/macro estimate. Visual direction is **Apple Notes on cream paper**: warm, beigy, restrained, more typography than chrome. Less is more.
+Kallo is an AI-powered Vietnamese meal tracker. Users describe meals in natural language — `2 mực kho mặn + 50gr nạc dăm luộc + 1 chén cơm + canh chua` — and the app decomposes them into Vietnamese ingredients, looks up real food-composition data, and returns a bounded calorie/macro estimate. Visual direction is **Apple Notes on near-white paper**: a near-neutral canvas (`--kallo-surface`), white cards, neutral ink, warm beige for hover, selection, tracks and quiet fills. Restrained, more typography than chrome. Less is more.
 
 ## Platforms — pick your surface first
 
@@ -35,7 +35,7 @@ and layout**. Read only the doc for the surface you're building — not both.
 
 ## When the user asks you to build something
 
-If they want a **visual artifact** (slide, mock, throwaway prototype, marketing surface): copy the assets you need out of this skill folder into the working project, link `colors_and_type.css`, follow the type and color rules from README.md, and produce a single self-contained HTML file the user can view. Prefer Lora for any text above 18px; prefer Be Vietnam Pro for everything else.
+If they want a **visual artifact** (slide, mock, throwaway prototype, marketing surface): copy the assets you need out of this skill folder into the working project, link `colors_and_type.css` for the fonts and type, override its older `--kallo-*` colors with the values in `app/globals.css`, follow the type and color rules from README.md, and produce a single self-contained HTML file the user can view. Prefer Lora for any text above 18px; prefer Be Vietnam Pro for everything else.
 
 If they're working on **production Next.js code** for the Kallo app: read the real components in this repo; this skill is a reference, not a replacement. `app/globals.css` defines the `--kallo-*` tokens, the named type ramp (`text-display`, `text-h1`–`text-h4`, `text-caption`, `text-2xs`, `text-eyebrow`), the semantic spacing (`p-card`, `gap-section`, `py-band`) and the warm shadow scale, and re-points the shadcn tokens (`primary`, `destructive`, `ring`, `border`) at the palette. `components/ui/button.tsx` holds the `buttonVariants` table. The live specimen page is `/design-system` in the running app (unlisted, noindexed).
 
@@ -72,7 +72,7 @@ The README has a full **Drift watchlist** section calling out 8 anti-patterns th
 - **No emoji.** Anywhere. Use Lucide icons instead.
 - **Icon allowance is small**: `ArrowRight`, `ArrowUp`, `Sparkles`, `Flame` (once, the calorie ring), `Check`, `ChevronDown`, and the four nav-rail icons. Anything else needs to justify itself.
 - **No pure red, no pure green, no purple gradients.** Status colors are sage `#7ca368` and terracotta `#d37b69`. One exception (owner, 2026-10-14): the delete action inside a confirm uses conventional error red `--kallo-error` (`#dc2626`), and every web confirm goes through `components/shared/confirm-dialog` (medium-500 Lora title, one filled action, Cancel bare until hover).
-- **Lora is never bold** — 400 normal or 300 italic light. Exception (owner, 2026-10-14): dialog titles — `ResponsiveModal` (Log weight) and `ConfirmDialog` — are Lora medium (500). The signature treatment is the second clause of a headline in italic 300 at `--kallo-accent` (`#c9a87c`).
+- **Lora is never bold** — 400 normal or 300 italic light. Exception (owner, 2026-10-14): dialog titles — `ResponsiveModal` (Log weight) and `ConfirmDialog` — are Lora medium (500), and so are landing page titles (owner, 2026-12-23). The signature treatment is the second clause of a headline in italic 300 at `--kallo-accent` (`#c9a87c`).
 - **No photography in the product.** Marketing imagery, if used, must be warm-toned (tungsten/golden hour), grainy, never blue-cast.
 - **Preserve Vietnamese diacritics** in dish names — never anglicize `phở`, `bún chả`, `mực kho`.
 - **Bounded estimates, never fake precision.** When generating sample data, write ranges (`760–845 kcal`) and confidence labels, not single-decimal numbers.

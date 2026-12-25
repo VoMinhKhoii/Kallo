@@ -29,6 +29,7 @@ import '../widgets/scope/range_selector.dart';
 import '../widgets/nutrients/source_attribution.dart';
 import '../widgets/nutrients/suggested_foods_sheet.dart';
 import '../widgets/overview/nutrition_panes.dart';
+import '../../../shared/regional/regional.dart';
 
 /// Whether the suggested-foods CTA is offered.
 ///
@@ -59,7 +60,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   /// The tapped chart column, if any. Selecting one re-points the WHOLE page at
   /// that bucket — the calorie hero, the gram legend and the nutrient grid —
   /// rather than opening a second panel repeating them.
-  int? _selectedIndex;
+  int? _selectedIndex, _weekStart;
 
   /// The page's ONE vertical step — header to card, card to header. 12 is
   /// the app-wide rhythm; the 17/600 section headers carry the boundaries
@@ -68,6 +69,13 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
 
   /// The page's horizontal margin.
   static const double _side = KalloSpacing.sp3;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_weekStart != context.regional.weekStart) _selectedIndex = null;
+    _weekStart = context.regional.weekStart;
+  }
 
   void _clearSelection() {
     if (_selectedIndex != null) setState(() => _selectedIndex = null);
@@ -94,29 +102,35 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       );
     }
 
-    final provider = nutritionOverviewProvider((
+    final arg = (
       userId: userId,
       range: _range,
       scope: _dayScope,
-    ));
+      weekStart: context.regional.weekStart,
+    );
+    final provider = nutritionOverviewProvider(arg);
     Future<bool> refetch() => ref.read(provider.notifier).refetch();
 
-    // A refetch that fails while we still hold a prior overview keeps the
-    // content on screen (copyWithPrevious) and surfaces the failure as a top
-    // toast instead of nuking what the user is reading.
     ref.listen(provider, (prev, next) {
-      if (next.hasError && next.hasValue) {
-        showTopToast(
-          context,
-          tr('nutrition.errors.overviewToast'),
-          variant: TopToastVariant.error,
-        );
-      }
+      final settledError = next.hasError && !next.isLoading;
+      final wasSettledError = prev != null && prev.hasError && !prev.isLoading;
+      if (!settledError || wasSettledError) return;
+      if (usableOverview(arg, next) == null) return;
+      if (!TickerMode.valuesOf(context).enabled) return;
+      showTopToast(
+        context,
+        tr('nutrition.errors.refreshError'),
+        variant: TopToastVariant.error,
+      );
     });
 
     final async = ref.watch(provider);
-    // `isFetching`: a refetch in flight while previous data is shown.
+    final overview = usableOverview(arg, async);
     final isFetching = async.isLoading && async.hasValue;
+    void retry() {
+      if (ref.read(provider).isLoading) return;
+      refetch();
+    }
 
     return Screen(
       bounded: true,
@@ -159,7 +173,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                 // `auto` still defers — that is the whole point of it.
                 resolvedRange:
                     _range == NutritionRangeInput.auto
-                        ? (async.valueOrNull?.resolvedRange ?? '7d')
+                        ? (overview?.resolvedRange ?? '7d')
                         : _range.value,
                 onRangeChange:
                     (range) => setState(() {
@@ -174,8 +188,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
         child: NutritionPanes(
           onClearSelection: _clearSelection,
           onRefresh: refetch,
-          page:
-              (bottom, slot) => _page(async, isFetching, bottom, slot, refetch),
+          page: (bottom, slot) => _page(async, overview, bottom, slot, retry),
         ),
       ),
     );
@@ -188,16 +201,16 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   /// failed one is a different LAYOUT, not the content one with a card in it.
   List<Widget> _page(
     AsyncValue<NutritionOverview> async,
-    bool isFetching,
+    NutritionOverview? overview,
     double bottomInset,
     PaneSlot slot,
     VoidCallback onRetry,
   ) {
-    final overview = async.valueOrNull;
     if (overview != null) {
       return _scrollPage(_buildBody(overview, slot), bottomInset, slot);
     }
-    if (slot == PaneSlot.near && !async.isLoading) return [];
+    final loading = async.isLoading && !async.hasError;
+    if (slot == PaneSlot.near && !loading) return [];
     if (slot == PaneSlot.near) {
       return _scrollPage(
         const NutritionSkeleton(slot: PaneSlot.near),
@@ -205,7 +218,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
         slot,
       );
     }
-    if (async.isLoading) {
+    if (loading) {
       return _scrollPage(NutritionSkeleton(slot: slot), bottomInset, slot);
     }
     // The failed page has nothing on it but the state card, so the card sits
@@ -218,7 +231,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
         padding: EdgeInsets.fromLTRB(_side, 0, _side, bottomInset),
         footer: const SourceAttribution(),
         child: InlineError(
-          isRetrying: isFetching,
+          isRetrying: async.isLoading,
           message: tr('nutrition.errors.overview'),
           retryLabel: tr('nutrition.errors.retry'),
           onRetry: onRetry,
@@ -273,7 +286,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
     final view = OverviewSelection.resolve(
       overview,
       selectedIndex: _selectedIndex,
-      locale: context.locale.toString(),
+      regional: context.regional,
     );
     // The CTA is off, so its input is not worth computing on every build.
     final foodNutrients =

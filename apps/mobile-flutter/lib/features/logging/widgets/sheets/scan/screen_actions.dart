@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../../privacy/logic/ai_consent_gate.dart';
+import '../../../../privacy/widgets/ai_consent_dialog.dart';
 import '../../../data/barcode_providers.dart';
 import '../../../data/label_scan_providers.dart';
 import 'camera/mode_chip.dart';
@@ -28,6 +29,9 @@ mixin ScanScreenActions
   /// shows, never replaces the newer photo, and never goes to the AI. The
   /// latest photo always wins.
   int _photoToken = 0;
+
+  bool consentAsked = false;
+  bool consentStopped = false;
 
   BarcodeFlowController get barcodeNotifier =>
       ref.read(barcodeFlowProvider.notifier);
@@ -56,9 +60,11 @@ mixin ScanScreenActions
   void onDetect(BarcodeCapture capture) {
     // `mode`: a code caught while the camera dims out for label mode is not
     // looked up.
+    final flow = ref.read(barcodeFlowProvider);
     if (typing ||
         mode != ScanType.barcode ||
-        ref.read(barcodeFlowProvider).phase != BarcodeFlowPhase.scanning) {
+        flow.phase != BarcodeFlowPhase.scanning ||
+        flow.errorKey != null) {
       return;
     }
     final raw = barcodeCamera.claimDetection(capture);
@@ -75,9 +81,30 @@ mixin ScanScreenActions
     barcodeNotifier.search(raw);
   }
 
-  void lookUpTyped(String digits) {
-    setState(() => typing = false);
-    barcodeNotifier.search(digits, force: true);
+  Future<void> lookUpTyped(String digits) async {
+    await barcodeNotifier.search(digits, force: true);
+    if (!mounted || !typing) return;
+    final flow = ref.read(barcodeFlowProvider);
+    if (flow.phase == BarcodeFlowPhase.product || flow.isNotFound) {
+      stopTyping();
+    }
+  }
+
+  void editTyped() {
+    final flow = ref.read(barcodeFlowProvider);
+    if (flow.phase == BarcodeFlowPhase.searching || flow.errorKey != null) {
+      barcodeNotifier.scanAgain();
+    }
+  }
+
+  void leaveTyping() {
+    stopTyping();
+    barcodeNotifier.scanAgain();
+  }
+
+  void retryLookup() {
+    final code = ref.read(barcodeFlowProvider).lastBarcode;
+    if (code != null) barcodeNotifier.search(code, force: true);
   }
 
   /// A photo is in (shutter or library): read it straight away — no second
@@ -114,9 +141,29 @@ mixin ScanScreenActions
   /// photo and goes back to the camera rather than leaving it frozen there
   /// (reopened: a trip out of the app while the photo was held shut it).
   Future<void> scanLabel() async {
-    final ok = await ensureAiConsent(context, ref);
+    final answer = await askAiConsent(context, ref);
     if (!mounted) return;
-    ok ? labelNotifier.scan() : resumeScanning();
+    if (answer.granted) return sendLabel(asked: answer.asked);
+    if (!consentStopped) resumeScanning();
+  }
+
+  void sendLabel({required bool asked}) {
+    setState(() {
+      consentAsked = asked;
+      consentStopped = false;
+    });
+    labelNotifier.scan();
+  }
+
+  void onLabelConsentRefused() {
+    if (!aiConsentRefusalMayAsk(ref, asked: consentAsked)) {
+      setState(() => consentStopped = true);
+      return;
+    }
+    showAiConsentDialog(context).then((ok) {
+      if (!mounted) return;
+      ok ? sendLabel(asked: true) : resumeScanning();
+    });
   }
 
   void pickFromLibrary() => _takePhoto(
@@ -132,7 +179,7 @@ mixin ScanScreenActions
     if (saving) return;
     if (editing != null) return cancelEditing();
     if (others) return closeOthers();
-    if (typing) return stopTyping();
+    if (typing) return leaveTyping();
     resumeScanning();
   }
 
@@ -141,6 +188,7 @@ mixin ScanScreenActions
     _photoToken++;
     setState(() {
       frozen = null;
+      consentStopped = false;
       clearResult();
     });
     mode == ScanType.barcode

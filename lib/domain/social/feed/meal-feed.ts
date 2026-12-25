@@ -32,7 +32,10 @@ import type {
   ShareRepliesSummary,
   ShareReply,
 } from '@/lib/domain/social/shares/replies';
-import { friendSinceSql } from '@/lib/domain/social/shares/share-visibility';
+import {
+  friendSinceSql,
+  narrowToCircleSql,
+} from '@/lib/domain/social/shares/share-visibility';
 import type { AppDb, AppTransaction } from '@/lib/infra/db/client';
 import { db as defaultDb } from '@/lib/infra/db/client';
 import { mealShares, meals, publicProfiles } from '@/lib/infra/db/schema';
@@ -163,6 +166,7 @@ export async function newestFriendSharedAt(
     .where(
       and(
         ne(mealShares.actorId, viewerId),
+        narrowToCircleSql(viewerId, mealShares.actorId),
         sql`${mealShares.visibility} <> 'private'`,
         friendSinceSql(viewerId, mealShares.actorId, mealShares.sharedAt)
       )
@@ -251,6 +255,7 @@ export async function sharedMealsBefore(
     .where(
       and(
         visibleToViewer(actorId),
+        narrowToCircleSql(actorId, mealShares.actorId),
         sql`${mealShares.visibility} <> 'private'`,
         feedBeforeCursor(order, before)
       )

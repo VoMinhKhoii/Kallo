@@ -10,6 +10,7 @@
 
 import {
   AppError,
+  CircleLimitReachedError,
   FeatureLockedError,
   type FeatureLockedReason,
   PayloadTooLargeError,
@@ -90,8 +91,8 @@ export const Errors = {
   // A circle quota (groups, friends) that belongs to SOMEONE OTHER than the
   // actor. Deliberately 409, not 402: a paywall would be shown to the wrong
   // user. The actor's own quota denials go through `featureLocked`.
-  circleLimitReached: (detail: string) =>
-    new AppError('CIRCLE_LIMIT_REACHED', 409, false, detail),
+  circleLimitReached: (detail: string, memberId?: string) =>
+    new CircleLimitReachedError(detail, memberId),
 
   rateLimited: (
     message?: string,

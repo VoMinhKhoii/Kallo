@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../logic/onboarding_step_spec.dart';
@@ -90,17 +91,31 @@ class OnboardingAnswer extends StatelessWidget {
               top: fadeHeight + ctaGap,
               bottom: 12 + inset,
             ),
-            child: KalloButton(
-              title: spec.ctaLabel,
-              animateTitle: true,
-              variant: KalloButtonVariant.cta,
-              loading: busy,
-              disabled: onContinue == null,
-              onPressed: onContinue,
-            ),
+            child: _cta(),
           ),
         ),
       ),
     ],
   );
+
+  Widget _cta() {
+    final button = KalloButton(
+      title: spec.ctaLabel,
+      animateTitle: true,
+      variant: KalloButtonVariant.cta,
+      loading: busy,
+      disabled: onContinue == null,
+      onPressed: onContinue,
+    );
+    if (!busy) return button;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: false,
+      label: spec.ctaLabel,
+      value: tr('common.loading'),
+      excludeSemantics: true,
+      child: button,
+    );
+  }
 }

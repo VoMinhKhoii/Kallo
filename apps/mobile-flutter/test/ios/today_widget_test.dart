@@ -10,11 +10,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:kallo_mobile/features/logging/data/logging_models.dart';
 import 'package:kallo_mobile/features/today_widget/data/today_widget_store.dart';
 import 'package:kallo_mobile/features/today_widget/logic/today_widget_snapshot.dart';
 import 'package:kallo_mobile/features/today_widget/logic/today_widget_link.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
@@ -56,23 +56,38 @@ double swiftConst(String swift, String name) {
   return double.parse(expr);
 }
 
-void main() {
-  setUpAll(() => initializeDateFormatting('en', null));
+Map<String, Object?> appCopy(String locale) {
+  final strings = jsonDecode(read('assets/l10n/$locale.json')) as Map;
+  return {
+    for (final MapEntry(key: field, value: path)
+        in kTodayWidgetCopyKeys.entries)
+      field: path
+          .split('.')
+          .fold<Object?>(strings, (node, part) => (node! as Map)[part]),
+  };
+}
 
+void main() {
   test('the widget draws the app palette, value for value', () {
     final swift = read('$widgetDir/WidgetTheme.swift');
     final dart = read('lib/theme/palette/kallo_palette_values.dart');
-    for (final (swiftName, dartName) in [
-      ('light', 'light'),
-      ('aurora', 'aurora'),
+    for (final (swiftName, dartName, opaqueColors) in [
+      ('light', 'light', 9),
+      ('aurora', 'aurora', 8),
     ]) {
       final ours = swiftPalette(swift, swiftName);
       final theirs = dartPalette(dart, dartName);
-      expect(ours.keys, hasLength(9), reason: swiftName);
+      expect(ours.keys, hasLength(opaqueColors), reason: swiftName);
       for (final MapEntry(key: field, value: hex) in ours.entries) {
         expect(hex, theirs[field], reason: '$swiftName.$field');
       }
     }
+    final auroraInk = dartPalette(dart, 'aurora')['text'];
+    expect(auroraInk, 'F4F0EC');
+    expect(
+      swift.split('static let aurora = WidgetTheme(')[1],
+      contains('track: rgb(0x$auroraInk).opacity(0.23),'),
+    );
     // Aurora's two lights are the brand hues.
     final colors = read('lib/theme/kallo_colors.dart');
     expect(colors, contains('brandApricot = Color(0xFFFFD2B0)'));
@@ -185,7 +200,7 @@ void main() {
     ];
     final snapshot = todayWidgetSnapshot(
       date: '2026-11-04',
-      locale: 'en',
+      regional: Regional.resolve('en'),
       profile: const LoggingProfile(
         userId: 'u',
         calorieTarget: 1,
@@ -201,7 +216,7 @@ void main() {
     expect(
       todayWidgetSignedOut(
         date: '2026-11-04',
-        locale: 'en',
+        regional: Regional.resolve('en'),
         tr: (k) => k,
       ).keys.toSet(),
       topFields.toSet(),
@@ -219,9 +234,12 @@ void main() {
     'every copy key exists in both locales with the placeholders filled',
     () {
       const placeholders = {
+        'loggedOfTarget': ['{logged}', '{target}'],
         'leftOfTarget': ['{left}', '{target}'],
         'overTargetBy': ['{over}', '{target}'],
         'fraction': ['{logged}', '{target}'],
+        'lastUpdated': ['{time}'],
+        'goal': ['{target}'],
       };
       for (final locale in ['en', 'vi']) {
         final strings =
@@ -240,12 +258,28 @@ void main() {
         }
       }
       // …and those are the names the widget fills.
-      final format = read('$widgetDir/Gauge/CalorieDial.swift');
+      final format = read('$widgetDir/WidgetFormat.swift');
       for (final name in ['left', 'over', 'logged', 'target']) {
         expect(format, contains('"$name":'));
       }
+      expect(read('$widgetDir/TodaySnapshot.swift'), contains('"time":'));
     },
   );
+
+  test('the card shown without a stored day speaks the app copy', () {
+    final swift = read('$widgetDir/TodaySnapshot.swift');
+    for (final (name, locale) in [('english', 'en'), ('vietnamese', 'vi')]) {
+      final block =
+          swift
+              .split('static let $name = TodaySnapshot.Copy(')[1]
+              .split('")\n')[0];
+      final ours = {
+        for (final m in RegExp(r'(\w+): "([^"]*)').allMatches(block))
+          m.group(1)!: m.group(2)!,
+      };
+      expect(ours, appCopy(locale), reason: locale);
+    }
+  });
 
   test('one App Group, one key, one kind, one tap link', () {
     for (final path in [

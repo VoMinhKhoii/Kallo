@@ -97,6 +97,10 @@ vi.mock('@/components/logging/sidebar/mobile-timeline-picker', () => ({
 // Mock actions
 vi.mock('@/lib/domain/meals/meals-client', () => ({
   fetchMealDateSummaries: vi.fn(),
+  fetchLoggingDay: async () => ({
+    persistedMeals: [],
+    pendingConfirmations: [],
+  }),
 }));
 
 // Mock hooks

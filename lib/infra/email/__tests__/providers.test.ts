@@ -50,13 +50,13 @@ describe('email provider registry', () => {
     vi.unstubAllGlobals();
   });
 
-  it('defaults to Cloudflare, then Resend, then SES', () => {
+  it('defaults to SES, then Cloudflare, then Resend', () => {
     expect(providerOrder()).toEqual(DEFAULT_PROVIDER_ORDER);
     configureAll();
     expect(providerChain().map((p) => p.id)).toEqual([
+      'ses',
       'cloudflare',
       'resend',
-      'ses',
     ]);
   });
 
@@ -84,6 +84,7 @@ describe('email provider registry', () => {
   it('falls through Cloudflare and Resend quotas to SES', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     configureAll();
+    vi.stubEnv('EMAIL_PROVIDER_ORDER', 'cloudflare,resend,ses');
     fetchMock
       .mockResolvedValueOnce(
         json(429, {
@@ -111,6 +112,54 @@ describe('email provider registry', () => {
       Destination: { ToAddresses: ['a@b.co'] },
       Content: { Simple: { Subject: { Data: 'Hi' } } },
     });
+    warn.mockRestore();
+  });
+
+  it('falls back to Cloudflare when SES refuses the account or its key', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    configureAll();
+    fetchMock
+      .mockResolvedValueOnce(
+        json(
+          403,
+          { message: 'The security token included in the request is invalid.' },
+          { 'x-amzn-ErrorType': 'UnrecognizedClientException' }
+        )
+      )
+      .mockResolvedValueOnce(
+        json(200, {
+          success: true,
+          errors: [],
+          result: { delivered: ['a@b.co'], message_id: 'cf-1' },
+        })
+      );
+
+    await expect(
+      sendEmail({ to: 'a@b.co', message: MESSAGE })
+    ).resolves.toMatchObject({ skipped: false });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain(
+      'api.cloudflare.com'
+    );
+    warn.mockRestore();
+  });
+
+  it('falls back to Resend when Cloudflare refuses its token', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    configureAll();
+    vi.stubEnv('EMAIL_PROVIDER_ORDER', 'cloudflare,resend');
+    fetchMock
+      .mockResolvedValueOnce(
+        json(401, {
+          success: false,
+          errors: [{ code: 10_000, message: 'Authentication error' }],
+        })
+      )
+      .mockResolvedValueOnce(json(200, { id: 're-1' }));
+
+    await expect(
+      sendEmail({ to: 'a@b.co', message: MESSAGE })
+    ).resolves.toEqual({ id: 're-1', skipped: false });
     warn.mockRestore();
   });
 

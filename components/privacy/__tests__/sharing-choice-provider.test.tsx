@@ -14,7 +14,7 @@ vi.mock('@/lib/actions/visibility/sharing-preferences', () => ({
 
 import {
   SharingChoiceProvider,
-  useAutoShareSetting,
+  useStoredSharing,
 } from '@/components/privacy/sharing-choice-provider';
 import {
   SharingChoiceContext,
@@ -23,12 +23,12 @@ import {
 
 interface Handles {
   gate: SharingChoiceGate | null;
-  setting: ReturnType<typeof useAutoShareSetting> | null;
+  setting: ReturnType<typeof useStoredSharing> | null;
 }
 
 function Probe({ handles }: { handles: Handles }) {
   handles.gate = useContext(SharingChoiceContext);
-  handles.setting = useAutoShareSetting();
+  handles.setting = useStoredSharing();
   return <p>sharing:{String(handles.setting.enabled)}</p>;
 }
 
@@ -90,7 +90,10 @@ describe('SharingChoiceProvider', () => {
     expect(getOnboardingProfile).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: 'keepPrivate' }));
     await Promise.all(saves);
-    expect(setAutoShareToCircle).toHaveBeenCalledExactlyOnceWith(false);
+    expect(setAutoShareToCircle).toHaveBeenCalledExactlyOnceWith(
+      false,
+      'user-1'
+    );
   });
 
   it('stops a save on a failed read and recovers an existing choice on retry', async () => {
@@ -130,7 +133,10 @@ describe('SharingChoiceProvider', () => {
     await userEvent.click(screen.getByRole('button', { name: 'enable' }));
 
     await save;
-    expect(setAutoShareToCircle).toHaveBeenCalledExactlyOnceWith(true);
+    expect(setAutoShareToCircle).toHaveBeenCalledExactlyOnceWith(
+      true,
+      'user-1'
+    );
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(screen.getByText('sharing:true')).toBeInTheDocument();
 
@@ -151,8 +157,42 @@ describe('SharingChoiceProvider', () => {
     );
 
     await save;
-    expect(setAutoShareToCircle).toHaveBeenCalledExactlyOnceWith(false);
+    expect(setAutoShareToCircle).toHaveBeenCalledExactlyOnceWith(
+      false,
+      'user-1'
+    );
     expect(screen.getByText('sharing:false')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['enable', 'keepPrivate'],
+    ['keepPrivate', 'enable'],
+  ])('spins only %s while it saves and locks both', async (chosen, other) => {
+    let finish!: () => void;
+    setAutoShareToCircle.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const { gate } = renderProvider({ shouldAsk: true });
+    let save: Promise<void> = Promise.resolve();
+    act(() => {
+      save = gate().ensure();
+    });
+    await userEvent.click(await screen.findByRole('button', { name: chosen }));
+
+    const pressed = screen.getByRole('button', { name: chosen });
+    const idle = screen.getByRole('button', { name: other });
+    expect(pressed).toBeDisabled();
+    expect(idle).toBeDisabled();
+    expect(pressed).toHaveAttribute('aria-busy', 'true');
+    expect(idle).toHaveAttribute('aria-busy', 'false');
+    expect(pressed.querySelector('.animate-spin')).not.toBeNull();
+    expect(idle.querySelector('.animate-spin')).toBeNull();
+
+    await act(async () => finish());
+    await save;
+    expect(setAutoShareToCircle).toHaveBeenCalledTimes(1);
   });
 
   it('treats Escape as keeping meals private, never as sharing', async () => {
@@ -166,7 +206,10 @@ describe('SharingChoiceProvider', () => {
     await userEvent.keyboard('{Escape}');
 
     await save;
-    expect(setAutoShareToCircle).toHaveBeenCalledExactlyOnceWith(false);
+    expect(setAutoShareToCircle).toHaveBeenCalledExactlyOnceWith(
+      false,
+      'user-1'
+    );
   });
 
   it('asks once for saves that arrive together', async () => {
@@ -240,26 +283,59 @@ describe('SharingChoiceProvider', () => {
   it('does not ask after the choice was made in Settings', async () => {
     const { gate, setting } = renderProvider({ shouldAsk: true });
 
-    await act(() => setting().setEnabled(true));
+    act(() =>
+      setting().adopt({ userId: 'user-1', enabled: true, chosen: true })
+    );
     expect(screen.getByText('sharing:true')).toBeInTheDocument();
 
     await gate().ensure();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('rolls a failed Settings change back and keeps asking', async () => {
-    setAutoShareToCircle.mockRejectedValueOnce(new Error('offline'));
+  it('keeps asking when a Settings change did not land', async () => {
     const { gate, setting } = renderProvider({ shouldAsk: true });
 
-    await act(() =>
-      expect(setting().setEnabled(true)).rejects.toThrow('offline')
+    act(() =>
+      setting().adopt({ userId: 'user-1', enabled: false, chosen: false })
     );
-    expect(screen.getByText('sharing:false')).toBeInTheDocument();
-
     act(() => {
       void gate().ensure();
     });
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+  });
+
+  it('ignores a late Settings answer from the previous account', () => {
+    const view = renderProvider({ userId: 'user-1', shouldAsk: true });
+    view.rerender({ userId: 'user-2', shouldAsk: true });
+
+    act(() =>
+      view.setting().adopt({ userId: 'user-1', enabled: true, chosen: true })
+    );
+
+    expect(screen.getByText('sharing:false')).toBeInTheDocument();
+  });
+
+  it('finishes on a lost reply once the server shows the choice landed', async () => {
+    setAutoShareToCircle.mockRejectedValueOnce(new Error('lost reply'));
+    getOnboardingProfile.mockResolvedValueOnce({
+      userId: 'user-1',
+      shouldAskAutoShare: false,
+      autoShareToCircle: true,
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { gate } = renderProvider({ shouldAsk: true });
+    let save: Promise<void> = Promise.resolve();
+    act(() => {
+      save = gate().ensure();
+    });
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'enable' })
+    );
+
+    await save;
+    expect(screen.getByText('sharing:true')).toBeInTheDocument();
+    expect(setAutoShareToCircle).toHaveBeenCalledTimes(1);
   });
 
   it('adopts newer server values for the same account', () => {

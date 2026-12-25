@@ -14,7 +14,7 @@ See `lib/ai/pipeline/config/stage-timeouts.ts`. A matching deadline stops waitin
 
 ## Verification
 
-Use `bun eval:smoke` or `bun eval:core` with configured credentials for live evaluation. These runs can incur provider charges. Compare the same fixtures and model profile across revisions. The report in `scripts/eval/eval-report.ts` shows p50, p90 and fixture budget violations. For production, correlate the request and stage traces described in `docs/GOOGLE_CLOUD_RUN.md` with provider attempts. Separate first attempts from retries and fallback.
+For live evaluation, run the smoke or core tier of the pipeline eval ("AI evals" on the team's Google Drive) with configured credentials. These runs can incur provider charges. Compare the same fixtures and model profile across revisions. Its report shows p50, p90 and fixture budget violations. For production, correlate the request and stage traces described in `docs/GOOGLE_CLOUD_RUN.md` with provider attempts. Separate first attempts from retries and fallback.
 
 ## Historical calibration
 

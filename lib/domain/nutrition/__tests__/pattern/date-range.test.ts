@@ -44,6 +44,22 @@ describe('getNutritionPeriod', () => {
     ).toMatchObject({ startDate: '2026-04-27', endDate: '2026-05-03' });
   });
 
+  it.each([
+    [0, '2026-05-03', '2026-05-03', '2026-05-09'],
+    [0, '2026-05-02', '2026-04-26', '2026-05-02'],
+    [6, '2026-05-03', '2026-05-02', '2026-05-08'],
+    [1, '2026-05-03', '2026-04-27', '2026-05-03'],
+  ] as const)('starts the 7d week on day %i: %s', (weekStart, today, startDate, endDate) => {
+    expect(
+      getNutritionPeriod({
+        range: '7d',
+        now: new Date(`${today}T12:00:00.000Z`),
+        timezoneOffset: 0,
+        weekStart,
+      })
+    ).toMatchObject({ startDate, endDate });
+  });
+
   it('keeps the trailing window for the longer ranges', () => {
     expect(
       getNutritionPeriod({

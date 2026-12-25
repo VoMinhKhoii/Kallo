@@ -224,4 +224,15 @@ describe('useSlashPicker', () => {
     act(() => view.result.current.setOptions([OPTIONS[0]]));
     expect(view.result.current.highlighted).toBe(0);
   });
+
+  it('lets Tab move on when there is nothing to pick', () => {
+    const { view, type, press, onSelect } = setup();
+    type('/pho');
+    act(() => view.result.current.setOptions([]));
+    const { consumed, event } = press('Tab');
+    expect(consumed).toBe(false);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(view.result.current.isOpen).toBe(true);
+  });
 });

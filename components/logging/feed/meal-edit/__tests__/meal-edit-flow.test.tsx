@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { PersistedMealCard } from '@/components/logging/feed/persisted/persisted-meal-card';
@@ -90,6 +96,25 @@ async function openEditFromMenu(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('editing a saved meal on web', () => {
+  it.each([
+    ['chicken burrito bowl', 'Chicken burrito bowl'],
+    ['đậu hũ', 'Đậu hũ'],
+    ['iPro shake', 'iPro shake'],
+  ])('formats %s in the editor without changing the saved name', async (name, title) => {
+    const user = userEvent.setup();
+    const original = {
+      ...meal,
+      rawInput: name,
+      mealItemGroups: [{ ...meal.mealItemGroups[0], name }],
+    };
+    renderCard({ meal: original, onUpdate: vi.fn() });
+    const dialog = await openEditFromMenu(user);
+    expect(within(dialog).getByRole('heading', { name: title })).toBeVisible();
+    expect(within(dialog).getAllByText(title)).toHaveLength(2);
+    expect(original.rawInput).toBe(name);
+    expect(original.mealItemGroups[0].name).toBe(name);
+  });
+
   it('moves Edit and Remove off the row and into the card menus', async () => {
     renderCard({ onUpdate: vi.fn(), onDelete: vi.fn() });
     expect(screen.queryByRole('button', { name: 'editAmounts' })).toBeNull();
@@ -205,12 +230,35 @@ describe('editing a saved meal on web', () => {
 
     await user.keyboard('{Escape}');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'saving' })).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
 
     fail(new Error('offline'));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'save' })).toBeEnabled()
     );
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const error = screen.getByRole('alert');
+    const save = screen.getByRole('button', { name: 'save' });
+    expect(error).toHaveClass('text-left', 'text-kallo-error');
+    expect(
+      error.compareDocumentPosition(
+        screen.getByRole('button', { name: 'cancel' })
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(save).toHaveAccessibleDescription('saveUnconfirmed');
+    await user.click(screen.getByRole('button', { name: 'moreWhole' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(save);
+    fail(new Error('offline'));
+    await screen.findByRole('alert');
+    onUpdate.mockResolvedValueOnce(undefined);
+    await user.click(save);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onUpdate).toHaveBeenCalledTimes(3);
+    expect(onUpdate.mock.calls[2]).toEqual(onUpdate.mock.calls[1]);
   });
 
   it('asks before removing the meal', async () => {

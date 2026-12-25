@@ -11,9 +11,9 @@ import {
 } from '@/lib/domain/social/circle-client';
 import { friendsKeys, profileKeys } from '@/lib/domain/social/query-keys';
 
-export function useMyProfile() {
+export function useMyProfile(userId?: string) {
   return useQuery<PublicProfile>({
-    queryKey: profileKeys.mine,
+    queryKey: userId ? [...profileKeys.mine, userId] : profileKeys.mine,
     queryFn: fetchMyProfile,
   });
 }

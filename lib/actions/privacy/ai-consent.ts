@@ -6,6 +6,7 @@ import {
   aiConsentSchema,
 } from '@/lib/api/contracts/onboarding';
 import { Errors } from '@/lib/core/errors/catalog';
+import { getRequestUser } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
 import { userProfiles } from '@/lib/infra/db/schema';
 import { createClient } from '@/lib/infra/supabase/server';
@@ -39,6 +40,20 @@ export async function setAiProcessingConsent(
     .returning({ consentedAt: userProfiles.aiProcessingConsentedAt });
 
   const row = updated[0];
+  if (!row) throw Errors.profileNotFound();
+
+  return { aiProcessingConsentedAt: row.consentedAt?.toISOString() ?? null };
+}
+
+export async function readAiProcessingConsent(): Promise<AiConsentState> {
+  const user = await getRequestUser();
+  if (!user) throw Errors.notAuthenticated();
+
+  const [row] = await db
+    .select({ consentedAt: userProfiles.aiProcessingConsentedAt })
+    .from(userProfiles)
+    .where(eq(userProfiles.userId, user.id))
+    .limit(1);
   if (!row) throw Errors.profileNotFound();
 
   return { aiProcessingConsentedAt: row.consentedAt?.toISOString() ?? null };

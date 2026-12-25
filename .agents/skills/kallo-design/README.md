@@ -13,7 +13,7 @@ The product is built as a single Next.js app with two surfaces:
    - **Dashboard** — today's calorie ring, weight trend, weekly adherence heatmap.
    - **Nutrition** — long-term macro + micronutrient patterns with confidence labels.
 
-The visual direction is **Apple Notes on cream paper** — warm, beigy, restrained, more typography than chrome. Less is more; the user's own words are the loudest thing on the screen.
+The visual direction is **Apple Notes on near-white paper**: a near-neutral canvas (`--kallo-surface`), white cards, neutral ink, warm beige for hover, selection, tracks and quiet fills. Restrained, more typography than chrome. Less is more; the user's own words are the loudest thing on the screen.
 
 ---
 
@@ -64,11 +64,11 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 **Background.** A single near-white surface — `#fcfcfc` (`--kallo-surface`) — fills the app. Cards sit on it as plain white (`#ffffff`) with hairline borders. No texture, no noise, no gradient meshes, no full-bleed photography. The hero is the one exception: two enormous **blurred radial blobs** (`#E8D5B5/20`, 120px blur, top-right + bottom-left) sit behind the phone mockup as the *only* decorative flourish in the entire product. There is one optional `.noise-bg` utility shipped in `globals.css` — used nowhere in practice. Keep it that way.
 
 **Type system.** Two typefaces, doing very different jobs.
-- **Lora** (serif) — every headline, every number bigger than 18px, every quoted meal string, every "feature" title. Always *normal weight* (`font-weight: 400` or `300`); never bold — except dialog titles (`ResponsiveModal`, `ConfirmDialog`), which are medium 500 by the owner's call (2026-10-14). The signature move is the second clause of a headline rendered in **italic + light + tan** (`#c9a87c`, weight 300, italic) — `Track Vietnamese meals` / *`without the guesswork`*.
+- **Lora** (serif) — every headline, every number bigger than 18px, every quoted meal string, every "feature" title. Always *normal weight* (`font-weight: 400` or `300`); never bold — except dialog titles (`ResponsiveModal`, `ConfirmDialog`), which are medium 500 by the owner's call (2026-10-14), and landing page titles, also medium 500 (owner, 2026-12-23). The signature move is the second clause of a headline rendered in **italic + light + tan** (`#c9a87c`, weight 300, italic) — `Track Vietnamese meals` / *`without the guesswork`*.
 - **Be Vietnam Pro** (sans-serif) — every button, every label, every paragraph below 18px, every uppercase eyebrow, every tabular macro number. Weights used: 400 / 500 / 600 / 700. (It replaced DM Sans as the primary UI sans web-wide — near-identical geometry with full Vietnamese diacritic coverage; DM Sans survives only as a legacy fallback in old mocks.)
 - Numbers are always **tabular** (`font-variant-numeric: tabular-nums`) so totals don't jitter.
 
-**Color.** A warm cream canvas carrying **neutral ink**. Text in the app is a two-step neutral pair: primary ink `#141413` (`--kallo-text` — names, values, titles, active labels) and muted ink `#6E6D66` (`--kallo-text-muted` — metadata, timestamps, idle labels, placeholders). Muted never gets lighter — fog-class values like `#B0AEA5` are retired for contrast. Hairlines, dividers, and letter-discs are `#E8E6DC` (`--kallo-border`). The umber CTA `--kallo-btn` is **punctuation, not paint**: exactly one primary action per surface, never two in the same viewport; every secondary action is border-only or plain text. Tan `#c9a87c` survives in the Lora-italic accent clause and focus rings only — unread dots and ambient indicators are neutral `#141413`. (Espresso `#2c2416` / taupe `#8b7355` linger in legacy marketing surfaces; new work uses the neutral pair.) Macros are *not* a separate palette — protein = tan, carbs = taupe, fat = a cool stone gray. Status colors are deliberately warm: success is a leafy sage (`#7ca368`), danger is terracotta (`#d37b69`) — and danger ink appears only inside confirmation dialogs, never on the triggering row. **No pure red, no pure green, no electric blue, no purple gradients** — with one owner-approved exception (2026-10-14): the filled delete action in a confirm dialog is conventional error red `--kallo-error` (`#dc2626`), rendered only by `components/shared/confirm-dialog`.
+**Color.** A near-neutral gray-white canvas (`#fcfcfc`, `--kallo-surface`) carrying **neutral ink**. Text in the app is a two-step neutral pair: primary ink `#141413` (`--kallo-text` — names, values, titles, active labels) and muted ink `#6E6D66` (`--kallo-text-muted` — metadata, timestamps, idle labels, placeholders). Muted never gets lighter — fog-class values like `#B0AEA5` are retired for contrast. Hairlines, dividers, and letter-discs are `#E8E6DC` (`--kallo-border`). The umber CTA `--kallo-btn` is **punctuation, not paint**: exactly one primary action per surface, never two in the same viewport; every secondary action is border-only or plain text. Tan `#c9a87c` survives in the Lora-italic accent clause and focus rings only — unread dots and ambient indicators are neutral `#141413`. (Espresso `#2c2416` / taupe `#8b7355` linger in legacy marketing surfaces; new work uses the neutral pair.) Macros have one set of pigments, used app-wide: `--kallo-macro-protein` (rose), `--kallo-macro-carbs` (apricot) and `--kallo-macro-fat` (gold). The older tan, taupe and gray trio is retired. Status colors are deliberately warm: success is a leafy sage (`#7ca368`), danger is terracotta (`#d37b69`) — and danger ink appears only inside confirmation dialogs, never on the triggering row. **No pure red, no pure green, no electric blue, no purple gradients** — with one owner-approved exception (2026-10-14): the filled delete action in a confirm dialog is conventional error red `--kallo-error` (`#dc2626`), rendered only by `components/shared/confirm-dialog`. A web dialog's send or save failure is a second exception: one line in `--kallo-error` from `dialogShell.error` (`components/shared/dialog-shell`), on the content's left edge, under what failed and above the action row, announced with `role="alert"`. Field errors stay under their own input.
 
 **Spacing.** A 4-px base scale (0.25rem multiples). Density skews **generous** — cards have 16–20px of internal padding, sections have 24–32px gaps. The dashboard breathes.
 
@@ -106,7 +106,7 @@ Submit buttons inside input bars are a **smaller, slightly square** rounded rect
 **Transparency & blur.** The fixed marketing header uses `bg-kallo-surface/80 backdrop-blur-xl` — the only place blur is used in the marketing surface. Inside the app, the hero demo's status bar and the floating "smart context" badge use the same trick. Modals/sheets, when needed, sit on `bg-white/95 backdrop-blur-md`. **Never use blur on full-screen overlays** — Kallo has no glassmorphism aesthetic.
 
 **Layout rules.**
-- The desktop sidebar is **fixed-width** (260px expanded / 68px collapsed) with a 220ms `ease-out` width transition. It sticks at `top: 0.75rem` and never reflows nav items during collapse.
+- The desktop sidebar is **260px expanded / 68px collapsed** at the default type size. Its 42px rows touch, and icons stay in place as the rail changes width over 200ms. Labels fade over 150ms. Reduced motion disables both transitions. The collapsed K reveals the expand icon on hover or keyboard focus. Hovering the navigation area can preview the full sidebar without pinning it.
 - The marketing header is `position: fixed`, full-bleed, with a hairline bottom border.
 - Cards never exceed 1440px content width. The hero centers at 1400px.
 - On mobile, the dashboard becomes a single column; the bottom-right corner houses a 44×44 floating meal trigger.
@@ -205,7 +205,7 @@ When in doubt, **mimic these specific files from the source repo** — they are 
 | Surface | Source file | Why it's canonical |
 |---|---|---|
 | **Landing** | `components/landing-page/header.tsx`, `components/landing-page/hero/` | The hero's Lora-italic-tan headline split, the cream-blob ambient backgrounds, the AI-badge pill pattern, the phone-in-CSS demo, the "no photography" discipline. |
-| **Sidebar** | `components/app/navigation/desktop-sidebar.tsx` | Width animates only on `width`, not children. 220ms ease-out. Hairline border + faint shadow; the active row is the `bg-kallo-hover` wash with semibold text (no fill). Section labels are 10px medium, 0.06em tracked. |
+| **Sidebar** | `components/app/navigation/desktop-sidebar.tsx` | `components/app/navigation/sidebar/sidebar.module.css` aligns the toggle, nav icons and avatar. The active row uses the `bg-kallo-hover` wash with semibold text. Section labels are 10px medium, 0.06em tracked. |
 | **Onboarding** | `components/onboarding/wizard-shell.tsx` | The `rounded-[28px]` modal on `bg-[#2C2416]/20 backdrop-blur-sm` overlay. Footer pinned with skip+next, `bg-[#2C2416]` dark CTA (NOT umber, this is the one place the espresso-as-CTA shows up). Step indicator at the top, gradient scroll fade at the bottom. |
 | **Logging feed** | `components/logging/feed/feed-area.tsx`, `components/logging/feed/persisted/persisted-meal-card.tsx`, `components/logging/input/composer/meal-input.tsx` | The 40px-deep left indent for the timeline. The `top:2 -left-[43px]` dot + `-left-10 w-px` rail. Curly-quoted meal text in Lora 17. Empty state's three-suggestion-chip pattern. The meal-input bar's focus-within tan-tinted shadow. |
 | **Adherence heatmap** | `components/dashboard/progress/adherence-heatmap.tsx` + `heatmap-colors.ts` | The 5-step diverging warm scale, the ResizeObserver-driven cell sizing, the `font-mono` "85% on track" stat, the gradient-bar legend at the bottom, the staggered fade-in (0.16s with reduced-motion fallback). |
@@ -215,6 +215,19 @@ When in doubt, **mimic these specific files from the source repo** — they are 
 | **Side panes** | `components/groups/info/*` | Reuses the left sidebar's card chrome (`rounded-xl border-kallo-border/60 bg-white`, 12px shell gutter) and its collapse-to-strip behavior. Messenger-style sections: 13px semibold headings with flipping chevrons; destructive rows styled as plain nav rows — danger ink only inside the confirm dialog. |
 
 ---
+
+### Inline recovery and feedback
+
+When the rest of a page still works, keep a failed read in its own row.
+`InlineRetry` in `components/shared/inline-retry/inline-retry.tsx` supports
+`layout="adjacent"` for compact rows. The underlined action follows the error
+by 8px on the same baseline and wraps as a unit. Only the action shows progress.
+Use “Check again” for a read that verifies a setting after a failed write.
+Keep the stacked layout for a dedicated retry area.
+
+In Settings, Send feedback uses the standard action on desktop and fills the
+form width on phones. The label can wrap. Keep the chosen topic, text and image
+visible while Send is busy.
 
 ## Drift watchlist — what you'll see in the codebase but should NOT copy
 
@@ -273,13 +286,29 @@ The logging timeline writes `P: 38g  C: 72g  F: 14g` — letter, colon, space, v
 
 ---
 
+## Landing page type (2026-12-23)
+
+Text on the landing page (`app/[locale]/page.tsx`) uses these sizes and no others. The hero headline keeps its own fluid size, 52 to 80px.
+
+| Role | Phone | From `sm` |
+|---|---|---|
+| Section title | 32 | 48, then 60 from `xl` |
+| Card and row title | 22 (`text-h4`) | 28 (`text-h3`) |
+| Body and captions | 16 | 18 (`text-lg`) |
+| Meal sentence in a comparison card | 14 | 18 (`text-lg`) |
+| Buttons, form notes, meal totals | 13 to 16 | 14 to 16 |
+| Labels, footer | 13 to 14 | 13 to 14 |
+| Macros in a meal row, language switch | 11 | 11 to 13 |
+
+Weights are 400, 500 and 600. A section title is never larger than the hero headline at the same width.
+
 ## Dashboard discipline (hardened 2026-07)
 
 The web dashboard (`components/dashboard/*`) is locked to these rules. They exist as tokens, not conventions — reach for the token, don't invent a value.
 
 **Type — exactly three sizes.** `text-hero` (44px stat numbers; the `--text-hero` theme token in `app/globals.css` carries weight 500, line-height 1, −0.04em tracking), `text-sm` (14px body: meal names, inputs, empty states), `text-xs` (12px labels + meta: eyebrows, section headers, chart ticks, heatmap labels, legend, tooltips). No `text-lg`, no bracket sizes, no fourth step. Both stat heroes (calories remaining, current weight) are `text-hero` — never differently sized.
 
-**Ink — three colors.** Primary ink `#141413` (`--kallo-text`) for numbers and primary copy, muted ink `#6E6D66` (`--kallo-text-muted`) for everything secondary, tan `--kallo-accent` as the single highlight (flame, chart line, focus rings). White appears only on the umber `--kallo-btn` CTA — one per surface; terracotta `--kallo-danger` only on live validation errors and confirm dialogs. Data-viz pigments (heatmap diverging scale, macro-bar gold/taupe/stone) are chart ink, not text ink — don't promote them.
+**Ink — three colors.** Primary ink `#141413` (`--kallo-text`) for numbers and primary copy, muted ink `#6E6D66` (`--kallo-text-muted`) for everything secondary, tan `--kallo-accent` as the single highlight (flame, chart line, focus rings). White appears only on the umber `--kallo-btn` CTA — one per surface; terracotta `--kallo-danger` only on live validation errors and confirm dialogs. Data-viz pigments (heatmap diverging scale, the three `--kallo-macro-*` colors) are chart ink, not text ink — don't promote them.
 
 **Card chrome — one recipe.** `rounded-2xl border border-kallo-border/60 bg-card p-4 shadow-kallo-text/[0.03] shadow-sm` (the sidebar's crisp language) plus the shared hover: `transition-[border-color,box-shadow] duration-200 hover:border-kallo-accent/50 hover:shadow-md hover:shadow-kallo-text/[0.06]`. Inner elements are `rounded-xl`. No borderless floating-blob cards, no `rounded-[1.375rem]`, no 32px-blur shadows.
 

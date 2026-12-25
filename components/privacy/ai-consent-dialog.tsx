@@ -4,29 +4,31 @@ import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ChoiceDialog, choiceButton } from '@/components/privacy/choice-dialog';
 import { Button } from '@/components/ui/button';
+import type { AiConsentNoticeState } from '@/hooks/privacy/use-ai-consent-controller';
 import { Link } from '@/i18n/navigation';
 
 export function AiConsentDialog({
-  open,
-  isSaving,
+  notice,
   onContinue,
   onNotNow,
 }: {
-  open: boolean;
-  isSaving: boolean;
+  notice: AiConsentNoticeState;
   onContinue: () => void;
   onNotNow: () => void;
 }) {
   const t = useTranslations('common.aiConsent');
+  const { open, saving, failed, updated } = notice;
 
   return (
     <ChoiceDialog
       open={open}
-      busy={isSaving}
+      busy={saving}
       onDismiss={onNotNow}
       title={t('title')}
+      lead={updated ? t('updated') : undefined}
       body={t('body')}
       note={t('shared')}
+      error={failed ? t('error') : undefined}
       link={
         <Link
           href="/docs/legal/privacy"
@@ -42,7 +44,7 @@ export function AiConsentDialog({
         <Button
           variant="secondary"
           onClick={onNotNow}
-          disabled={isSaving}
+          disabled={saving}
           className={choiceButton}
         >
           {t('notNow')}
@@ -50,11 +52,11 @@ export function AiConsentDialog({
 
         <Button
           onClick={onContinue}
-          disabled={isSaving}
-          aria-busy={isSaving}
+          disabled={saving}
+          aria-busy={saving}
           className={choiceButton}
         >
-          {isSaving && <Loader2 className="size-icon-inline animate-spin" />}
+          {saving && <Loader2 className="size-icon-inline animate-spin" />}
           {t('continue')}
         </Button>
       </div>

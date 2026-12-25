@@ -28,6 +28,7 @@ export interface ScanCameraChoice {
 export function ScanCameraFooter({
   mode,
   disabled,
+  unavailable,
   cameras,
   cameraId,
   onCamera,
@@ -39,6 +40,7 @@ export function ScanCameraFooter({
   mode: ScanMode;
   /** A code is being looked up or a photo read. */
   disabled: boolean;
+  unavailable: boolean;
   cameras: ScanCameraChoice[];
   cameraId: string | null;
   onCamera: (id: string) => void;
@@ -52,9 +54,21 @@ export function ScanCameraFooter({
   const fileInput = useRef<HTMLInputElement>(null);
   // On a phone the label footer would not fit three worded buttons: the two
   // quiet ones keep their icon and name it for screen readers.
-  const compact = phone && mode === 'label';
+  const uploadFirst = mode === 'label' && unavailable;
+  const compact = phone && mode === 'label' && !uploadFirst;
   const word = (text: string) => (
     <span className={cn(compact && 'sr-only')}>{text}</span>
+  );
+  const upload = (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => fileInput.current?.click()}
+      className={uploadFirst ? SCAN_PRIMARY : SCAN_BARE}
+    >
+      <ImageUp />
+      {word(t('library'))}
+    </button>
   );
 
   return (
@@ -71,15 +85,7 @@ export function ScanCameraFooter({
             {t('typeBarcode')}
           </button>
         ) : (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => fileInput.current?.click()}
-            className={SCAN_BARE}
-          >
-            <ImageUp />
-            {word(t('library'))}
-          </button>
+          !uploadFirst && upload
         )}
         <button
           type="button"
@@ -100,7 +106,8 @@ export function ScanCameraFooter({
             onCamera={onCamera}
           />
         )}
-        {mode === 'label' && (
+        {uploadFirst && upload}
+        {mode === 'label' && !unavailable && (
           <button
             type="button"
             disabled={disabled}

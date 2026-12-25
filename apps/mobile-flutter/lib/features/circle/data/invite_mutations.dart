@@ -30,28 +30,31 @@ import 'circle_providers.dart'
 /// `loggingDayProvider` FAMILY (rather than one day's instance) is what makes
 /// the meal appear wherever it actually landed.
 /// Returns the instant the copy landed on, so the caller can show that day.
-Future<String> acceptMealShareInvite(WidgetRef ref, String inviteId) async {
-  final api = ref.read(apiClientProvider);
+Future<String> acceptMealShareInvite(
+  ProviderContainer container,
+  String inviteId,
+) async {
+  final api = container.read(apiClientProvider);
   final json = await api
       .post<Map<String, dynamic>>('/api/v1/groups/invites/accept', {
         'inviteId': inviteId,
         'loggedDate': todayDateString(),
         'timezoneOffset': localTimezoneOffsetMinutes(),
       });
-  ref.invalidate(mealShareInvitesProvider);
-  ref.invalidate(loggingDayProvider);
+  container.invalidate(mealShareInvitesProvider);
+  container.invalidate(loggingDayProvider);
   // The copy lands on the SOURCE meal's day, usually not today, so the
   // timeline needs a dot on a day it has already cached — without this the
   // caller navigates to a date the picker still shows as empty.
-  ref.invalidate(mealDatesProvider);
+  container.invalidate(mealDatesProvider);
   // And the two-pane Log's month calendar, whose ring for that day grew.
-  ref.invalidate(loggingDayListProvider);
+  container.invalidate(loggingDayListProvider);
   // A newly-logged meal must also heal the dashboard's Today + week-strip ring,
   // which read off a separate bundle/day cache.
   DashboardCache.forgetAll();
-  ref.invalidate(dashboardBundleProvider);
-  ref.invalidate(dashboardDayProvider);
-  ref.invalidate(circleFeedProvider);
+  container.invalidate(dashboardBundleProvider);
+  container.invalidate(dashboardDayProvider);
+  container.invalidate(circleFeedProvider);
   final meal = json['meal'] as Map<String, dynamic>?;
   return meal?['loggedAt'] as String? ?? '';
 }
@@ -66,28 +69,34 @@ Future<String> acceptMealShareInvite(WidgetRef ref, String inviteId) async {
 /// card is stamped at the SOURCE meal's instant, which is usually not today.
 ///
 /// Consumes the invite, hence the inbox invalidation.
-Future<String> stageCheatMealShareInvite(WidgetRef ref, String inviteId) async {
-  final api = ref.read(apiClientProvider);
+Future<String> stageCheatMealShareInvite(
+  ProviderContainer container,
+  String inviteId,
+) async {
+  final api = container.read(apiClientProvider);
   final json = await api.post<Map<String, dynamic>>(
     '/api/v1/groups/invites/accept-cheat',
     {'inviteId': inviteId},
   );
-  ref.invalidate(mealShareInvitesProvider);
+  container.invalidate(mealShareInvitesProvider);
   // The staged card lives on the logging day, so that family must refetch. No
   // dashboard invalidation: nothing has been logged yet, and the ring must not
   // move until the recipient confirms their own amounts.
-  ref.invalidate(loggingDayProvider);
+  container.invalidate(loggingDayProvider);
   // The timeline dot matters more here than on accept: taking a cheat offer
   // spends it, and the staged card on its own past day is the only way back.
-  ref.invalidate(mealDatesProvider);
+  container.invalidate(mealDatesProvider);
   return json['loggedAt'] as String? ?? '';
 }
 
 /// Dismiss an invite (`POST /api/v1/groups/invites/dismiss`).
-Future<void> dismissMealShareInvite(WidgetRef ref, String inviteId) async {
-  final api = ref.read(apiClientProvider);
+Future<void> dismissMealShareInvite(
+  ProviderContainer container,
+  String inviteId,
+) async {
+  final api = container.read(apiClientProvider);
   await api.post<dynamic>('/api/v1/groups/invites/dismiss', {
     'inviteId': inviteId,
   });
-  ref.invalidate(mealShareInvitesProvider);
+  container.invalidate(mealShareInvitesProvider);
 }

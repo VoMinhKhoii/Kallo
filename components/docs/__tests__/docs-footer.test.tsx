@@ -62,4 +62,35 @@ describe('DocsFooter', () => {
       screen.queryByRole('link', { name: 'Calories in meals' })
     ).toBeNull();
   });
+
+  it('links the pricing page', async () => {
+    render(await DocsFooter({ sections }));
+
+    expect(screen.getByRole('link', { name: 'pricing' })).toHaveAttribute(
+      'href',
+      '/pricing'
+    );
+  });
+
+  it('keeps every link on the landing page', async () => {
+    const { container: docs } = render(await DocsFooter({ sections }));
+    const { container: landing } = render(
+      await DocsFooter({ landing: true, sections })
+    );
+    const hrefs = (root: HTMLElement) =>
+      [...root.querySelectorAll('a')].map((link) => link.getAttribute('href'));
+
+    expect(hrefs(landing)).toEqual(hrefs(docs));
+  });
+
+  it.each([
+    false,
+    true,
+  ])('keeps the bottom row at caption size (landing: %s)', async (landing) => {
+    render(await DocsFooter({ landing, sections }));
+
+    expect(screen.getByRole('link', { name: 'pricing' })).toHaveClass(
+      'text-caption'
+    );
+  });
 });

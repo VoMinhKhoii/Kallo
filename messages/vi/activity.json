@@ -3,6 +3,7 @@
   "someone": "Một người bạn",
   "loading": "Đang tải hoạt động",
   "loadingMore": "Đang tải hoạt động cũ hơn",
+  "loadMoreError": "Chưa thể tải hoạt động trước đó.",
   "mobileButton": "Hoạt động",
   "sections": {
     "new": "Mới",

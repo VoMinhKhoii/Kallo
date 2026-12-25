@@ -28,6 +28,7 @@ class SectionState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.compact = true,
+    this.busy = false,
   });
 
   final String message;
@@ -37,6 +38,7 @@ class SectionState extends StatelessWidget {
   /// In-card sizing by default — a section's error sits inside the dashboard.
   /// The screen-level failure, which owns the whole page, passes false.
   final bool compact;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +55,7 @@ class SectionState extends StatelessWidget {
               ? KalloButton(
                 title: actionLabel!,
                 variant: KalloButtonVariant.cta,
+                loading: busy,
                 onPressed: onAction,
               )
               : null,

@@ -13,14 +13,31 @@ import '../../onboarding/providers/onboarding_providers.dart';
 import '../data/ai_consent_providers.dart';
 import '../widgets/ai_consent_dialog.dart';
 
-/// Resolves true when consent to this text is on record — showing the sheet first
+/// Resolves true when consent to this text is on record — asking first
 /// when it is not. False means the user chose "Not now": send nothing.
 ///
 /// A profile still loading is awaited rather than read as "no consent", so a
 /// user who already agreed is never asked again just because the row had not
 /// arrived yet.
-Future<bool> ensureAiConsent(BuildContext context, WidgetRef ref) async {
-  if (ref.read(aiConsentProvider)) return true;
+Future<bool> ensureAiConsent(BuildContext context, WidgetRef ref) async =>
+    (await askAiConsent(context, ref)).granted;
+
+typedef AiConsentAnswer = ({bool granted, bool asked});
+
+const AiConsentAnswer _declined = (granted: false, asked: false);
+
+Future<AiConsentAnswer> askAiConsent(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  if (ref.read(aiConsentProvider)) return (granted: true, asked: false);
+  final withdrawal = ref.read(aiConsentWithdrawalProvider);
+  if (withdrawal.busy) return _declined;
+  if (withdrawal == AiConsentWithdrawal.unknown) {
+    await ref.read(aiConsentWithdrawalProvider.notifier).verify();
+    if (!context.mounted) return _declined;
+    if (ref.read(aiConsentWithdrawalProvider).pausesAi) return _declined;
+  }
   final profile = ref.read(profileProvider);
   // Also wait while `isReloading` (sign-in reload carrying stale signed-out
   // `null`) or while retrying after a failed initial fetch (`AsyncError` with
@@ -35,9 +52,14 @@ Future<bool> ensureAiConsent(BuildContext context, WidgetRef ref) async {
       // Unknown reads as not consented: the sheet asks, the server decides.
     }
   }
-  if (ref.read(aiConsentProvider)) return true;
-  if (!context.mounted) return false;
-  return showAiConsentDialog(context);
+  if (ref.read(aiConsentProvider)) return (granted: true, asked: false);
+  if (!context.mounted) return _declined;
+  return (granted: await showAiConsentDialog(context), asked: true);
+}
+
+bool aiConsentRefusalMayAsk(WidgetRef ref, {required bool asked}) {
+  ref.read(aiConsentRecordProvider.notifier).markMissing();
+  return !asked;
 }
 
 /// Run [start] — something that sends user content to the AI — only once
@@ -73,10 +95,10 @@ class AiConsentAsk {
   void run(
     BuildContext context,
     WidgetRef ref,
-    VoidCallback start, {
+    void Function(bool asked) start, {
     VoidCallback? onDeclined,
   }) {
-    if (ref.read(aiConsentProvider)) return start();
+    if (ref.read(aiConsentProvider)) return start(false);
     if (_pending) return onDeclined?.call();
     _pending = true;
     unawaited(_ask(context, ref, start, onDeclined));
@@ -85,23 +107,16 @@ class AiConsentAsk {
   Future<void> _ask(
     BuildContext context,
     WidgetRef ref,
-    VoidCallback start,
+    void Function(bool asked) start,
     VoidCallback? onDeclined,
   ) async {
-    final bool ok;
+    final AiConsentAnswer answer;
     try {
-      ok = await ensureAiConsent(context, ref);
+      answer = await askAiConsent(context, ref);
     } finally {
       _pending = false;
     }
     if (!context.mounted) return;
-    ok ? start() : onDeclined?.call();
+    answer.granted ? start(answer.asked) : onDeclined?.call();
   }
-}
-
-/// The server refused with `ai_consent_required` (consent withdrawn on another
-/// device, or a stale profile): forget what this device believed and ask.
-Future<bool> reaskAiConsent(BuildContext context, WidgetRef ref) {
-  ref.read(aiConsentRecordProvider.notifier).markMissing();
-  return showAiConsentDialog(context);
 }

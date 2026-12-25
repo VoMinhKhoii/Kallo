@@ -109,15 +109,12 @@ class _ManualAddSheetState extends ConsumerState<ManualAddSheet> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(manualLogProvider);
-    final shown = _search.shown(
-      ref.watch(
-        ingredientSearchProvider((
-          userId: widget.userId,
-          query: _search.query,
-          language: context.locale.languageCode,
-        )),
-      ),
-    );
+    final search = ingredientSearchProvider((
+      userId: widget.userId,
+      query: _search.query,
+      language: context.locale.languageCode,
+    ));
+    final shown = _search.shown(ref.watch(search));
     final media = MediaQuery.of(context);
     final strip = ManualPeekStrip.visibleHeight(context);
     final height =
@@ -164,6 +161,11 @@ class _ManualAddSheetState extends ConsumerState<ManualAddSheet> {
                         resultsAsync: shown.results,
                         itemFor: state.itemFor,
                         onPick: _pick,
+                        onRetry: () {
+                          if (!ref.read(search).isLoading) {
+                            ref.invalidate(search);
+                          }
+                        },
                         showDone: _addedAny,
                       )
                       : ManualFoodPage(

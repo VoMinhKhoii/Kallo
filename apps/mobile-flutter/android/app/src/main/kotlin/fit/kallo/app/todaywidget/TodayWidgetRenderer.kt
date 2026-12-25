@@ -12,12 +12,12 @@ import fit.kallo.app.todaywidget.draw.WidgetType
 import fit.kallo.app.todaywidget.draw.drawLine
 import fit.kallo.app.todaywidget.draw.drawLineCentred
 import fit.kallo.app.todaywidget.draw.ellipsized
+import fit.kallo.app.todaywidget.draw.width
 import fit.kallo.app.todaywidget.gauge.DialRow
 import fit.kallo.app.todaywidget.gauge.GaugeReadout
 import fit.kallo.app.todaywidget.gauge.Macro
 import fit.kallo.app.todaywidget.gauge.calorieDial
 import fit.kallo.app.todaywidget.meals.MealList
-import java.util.Locale
 import kotlin.math.floor
 
 /** The three looks the iOS widget has, picked here from the size the launcher gives. */
@@ -43,7 +43,7 @@ class TodayWidgetRenderer(private val context: Context) {
    * the launcher's memory budget.
    */
   fun render(
-    day: TodaySnapshot?,
+    day: TodaySnapshot,
     now: Long,
     widthDp: Double,
     heightDp: Double,
@@ -66,12 +66,7 @@ class TodayWidgetRenderer(private val context: Context) {
     return bitmap
   }
 
-  /**
-   * A card shorter than the smallest legible layout (the date over a radius-20
-   * dial; a 2-row widget in landscape on a short screen) is laid out at that
-   * height and drawn whole at a smaller scale, never clipped.
-   */
-  private fun draw(canvas: Canvas, day: TodaySnapshot?, now: Long, w: Double, h: Double, theme: WidgetTheme) {
+  private fun draw(canvas: Canvas, day: TodaySnapshot, now: Long, w: Double, h: Double, theme: WidgetTheme) {
     val shortest = CONTENT_TOP + GaugeReadout.calorieHeight(GaugeReadout.MIN_CALORIE_RADIUS) + MARGIN
     if (h >= shortest) return drawContent(canvas, day, now, w, h, theme)
     val k = h / shortest
@@ -81,19 +76,34 @@ class TodayWidgetRenderer(private val context: Context) {
     canvas.restore()
   }
 
-  private fun drawContent(canvas: Canvas, day: TodaySnapshot?, now: Long, w: Double, h: Double, theme: WidgetTheme) {
-    val left = MARGIN
+  private fun drawContent(canvas: Canvas, day: TodaySnapshot, now: Long, w: Double, h: Double, theme: WidgetTheme) {
     val inner = w - 2 * MARGIN
-    val date = WidgetFormat(day?.locale ?: Locale.getDefault().language).dateHeader(now)
-    val datePaint = type.paint(type.semibold, DATE_SIZE, theme.ink, -0.3)
-    // Every free-standing line is held to the card's width ("Th 5, thg 12 28"
-    // is 112dp; a 2-cell card can be 78dp inside its margins).
-    canvas.drawLine(datePaint.ellipsized(date, inner), datePaint, left, MARGIN, DATE_LINE_BOX)
-    // Signed out draws the same dials, empty and dashed (`CalorieWording`).
-    day ?: return
+    drawHeader(canvas, day, now, theme, inner)
     val family = familyOf(w, h)
     val drawn = drawDials(canvas, day, theme, family, inner, h)
     if (family == Family.LARGE) drawMeals(canvas, day, theme, CONTENT_TOP + drawn + MEALS_GAP, inner, h)
+  }
+
+  private fun drawHeader(canvas: Canvas, day: TodaySnapshot, now: Long, theme: WidgetTheme, inner: Double) {
+    val datePaint = type.paint(type.semibold, DATE_SIZE, theme.ink, -0.3)
+    val stampPaint = type.paint(type.regular, STAMP_SIZE, theme.muted)
+    val date = day.format.dateHeader(now)
+    val stamp = day.lastUpdated?.let { full ->
+      if (datePaint.width(date) + STAMP_GAP + stampPaint.width(full) <= inner) full else day.staleAt
+    }
+    val room = if (stamp == null) inner else inner - stampPaint.width(stamp) - STAMP_GAP
+    val short = day.format.shortDateHeader(now)
+    val shownDate = when {
+      datePaint.width(date) <= room -> date
+      datePaint.width(short) <= room -> short
+      else -> {
+        datePaint.textSize = STAMP_SIZE.toFloat()
+        datePaint.ellipsized(short, room)
+      }
+    }
+    canvas.drawLine(shownDate, datePaint, MARGIN, MARGIN, DATE_LINE_BOX)
+    if (stamp == null) return
+    canvas.drawLine(stamp, stampPaint, MARGIN + inner - stampPaint.width(stamp), MARGIN, DATE_LINE_BOX)
   }
 
   /**
@@ -120,9 +130,9 @@ class TodayWidgetRenderer(private val context: Context) {
     val rowBox = if (family == Family.LARGE) minOf(h, MEDIUM_HEIGHT) else h
     val fullRadius = GaugeReadout.calorieRadius(rowBox - CONTENT_TOP - MARGIN, CALORIE_RADIUS_CAP)
     val radii = generateSequence(fullRadius) { it - 1 }.takeWhile { it >= GaugeReadout.MIN_CALORIE_RADIUS }
-    val signInBelow = family != Family.LARGE
+    val promptBelow = family != Family.LARGE
     if (family != Family.SMALL) {
-      val row = radii.map { DialRow(it, day, theme, type, ::glyph, signInBelow) }
+      val row = radii.map { DialRow(it, day, theme, type, ::glyph, promptBelow) }
         .firstOrNull { it.minWidth <= inner && CONTENT_TOP + it.height <= rowBox - MARGIN }
       if (row != null) {
         row.draw(canvas, MARGIN, dialsTop(family, row.height, h), inner)
@@ -133,10 +143,10 @@ class TodayWidgetRenderer(private val context: Context) {
     }
     // A line no radius can narrow enough (a long signed-out sentence on a
     // 2-cell card) keeps the arc as large as fits and is ellipsized.
-    val dial = radii.map { calorieDial(it, day, theme, type, signInBelow) }.firstOrNull { it.width <= inner }
+    val dial = radii.map { calorieDial(it, day, theme, type, promptBelow) }.firstOrNull { it.width <= inner }
       ?: calorieDial(
         minOf(fullRadius, maxOf(GaugeReadout.MIN_CALORIE_RADIUS, floor(inner / 2))),
-        day, theme, type, signInBelow, inner,
+        day, theme, type, promptBelow, inner,
       )
     dial.draw(canvas, MARGIN + (inner - dial.width) / 2, dialsTop(family, dial.height, h))
     return dial.height
@@ -147,17 +157,16 @@ class TodayWidgetRenderer(private val context: Context) {
     if (family == Family.LARGE) CONTENT_TOP
     else CONTENT_TOP + maxOf(0.0, (h - MARGIN - CONTENT_TOP - height) / 2)
 
-  /** The large card's meals under the dials, or "Sign in to track" where they would go. */
   private fun drawMeals(canvas: Canvas, day: TodaySnapshot, theme: WidgetTheme, mealsTop: Double, inner: Double, h: Double) {
     val left = MARGIN
     val room = h - MARGIN - mealsTop
-    if (day.signedIn) {
+    val message = day.mealAreaMessage
+    if (message == null) {
       MealList(day.meals, theme, type).draw(canvas, left, mealsTop, inner, room)
     } else {
-      // Signed out: "Sign in to track" in the middle of where the meals go.
       val paint = type.paint(type.regular, MealList.SIZE, theme.muted)
       canvas.drawLineCentred(
-        paint.ellipsized(day.copy.signedOut, inner), paint, left + inner / 2, mealsTop + (room - MealList.LINE_BOX) / 2, MealList.LINE_BOX,
+        paint.ellipsized(message, inner), paint, left + inner / 2, mealsTop + (room - MealList.LINE_BOX) / 2, MealList.LINE_BOX,
       )
     }
   }
@@ -188,6 +197,8 @@ class TodayWidgetRenderer(private val context: Context) {
     const val DATE_GAP = 8.0
     const val MEALS_GAP = 24.0
     const val CALORIE_RADIUS_CAP = 57.0
+    const val STAMP_SIZE = 12.0
+    const val STAMP_GAP = 8.0
 
     /** Where the dials start: under the date header and its gap. */
     private const val CONTENT_TOP = MARGIN + DATE_LINE_BOX + DATE_GAP

@@ -7,7 +7,7 @@
  *   route: string, viewport: string, status: number | null, finalPath: string,
  *   signedIn: boolean, consoleErrors: string[], pageErrors: string[],
  *   serverErrors: string[], failedRequests: string[], overflowPx: number,
- *   brokenImages: string[], screenshot: string, captureError: string | null
+ *   brokenImages: string[], screenshot: string, captureError: string | null, layoutShifts: { score: number, element: string, text?: string, movedPx: number }[]
  * }} Observation
  */
 
@@ -21,6 +21,9 @@ const SIGN_IN =
 // A run cannot pass without a real screenshot of the page, whatever --allow says.
 const NOT_CAPTURED = ['capture failed:', 'landed on '];
 const MAX_ISSUE_CHARS = 240;
+const MAX_LAYOUT_SHIFT = 0.05;
+
+const shiftTotal = (o) => o.layoutShifts.reduce((sum, s) => sum + s.score, 0);
 
 /** The problems one page shows, each a line a person can act on. */
 export function issuesFor(observation) {
@@ -41,6 +44,15 @@ export function issuesFor(observation) {
   }
   for (const src of unique(o.brokenImages))
     issues.push(`image did not load: ${src}`);
+  if (shiftTotal(o) > MAX_LAYOUT_SHIFT) {
+    const moves = [...o.layoutShifts]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 2)
+      .map((s) => `${s.element} "${s.text ?? ''}" by ${s.movedPx}px`);
+    issues.push(
+      `page jumps as it loads (${shiftTotal(o).toFixed(3)}): moved ${moves.join(', ')}`
+    );
+  }
   // Stack traces stay in report.json; the summary keeps the message.
   return unique(issues.map((i) => i.split('\n')[0].slice(0, MAX_ISSUE_CHARS)));
 }
@@ -70,7 +82,8 @@ export function reportMarkdown(observations, allow = []) {
       issues.length === 0 ? 'ok' : `${issues.length} issue(s)`,
       ...(allowed.length > 0 ? [`${allowed.length} allowed`] : []),
     ].join(', ');
-    return `| \`${o.route}\`${landed} | ${o.viewport} | ${o.status ?? '—'} | ${verdict} | ${o.screenshot} |`;
+    const shift = o.captureError ? '—' : shiftTotal(o).toFixed(3);
+    return `| \`${o.route}\`${landed} | ${o.viewport} | ${o.status ?? '—'} | ${shift} | ${verdict} | ${o.screenshot} |`;
   });
   const details = judged.flatMap(({ o, issues, allowed }) => {
     if (issues.length + allowed.length === 0) return [];
@@ -82,8 +95,8 @@ export function reportMarkdown(observations, allow = []) {
     ];
   });
   return [
-    '| Route | Width | HTTP | Result | Screenshot |',
-    '| --- | --- | --- | --- | --- |',
+    '| Route | Width | HTTP | Layout shift | Result | Screenshot |',
+    '| --- | --- | --- | --- | --- | --- |',
     ...rows,
     '',
     ...details,

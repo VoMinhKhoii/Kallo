@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { attemptCostUsd, MODEL_RATES } from '../pricing';
 
 describe('MODEL_RATES', () => {
-  it('keeps cached input cheaper than input for every model', () => {
-    for (const rate of Object.values(MODEL_RATES)) {
+  it('keeps cached input cheaper than input for every model that writes text', () => {
+    const writing = Object.values(MODEL_RATES).filter(
+      (rate) => rate.outputPerMTokUsd > 0
+    );
+    for (const rate of writing) {
       expect(rate.cachedInputPerMTokUsd).toBeLessThan(rate.inputPerMTokUsd);
     }
   });
@@ -30,6 +33,17 @@ describe('attemptCostUsd', () => {
     });
     // 6000*0.25 + 4000*0.025 + 1500*1.5 = 1500 + 100 + 2250 = 3850 per 1M.
     expect(usd).toBeCloseTo(0.00385, 10);
+  });
+
+  it('prices Sonnet cache hits and five-minute writes on global Vertex', () => {
+    const usd = attemptCostUsd('claude-sonnet-5-5@vertex', {
+      ...none,
+      inputTokens: 3000,
+      cachedTokens: 1000,
+      cacheWriteTokens: 1000,
+      cacheWriteTtl: '5m',
+    });
+    expect(usd).toBeCloseTo(0.0046, 10);
   });
 
   it('bills Claude cache writes at 2x input', () => {

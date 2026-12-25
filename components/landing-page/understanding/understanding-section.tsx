@@ -26,7 +26,7 @@ import { StackedComparison } from './stacked-comparison';
  * moving. It was 8.5 against a 15.5 stack top, so the gap jumped a rem mid
  * scroll and read as a stutter.
  *
- * The h2 measures 7.8rem, so the remainder here is the air under the title.
+ * The h2 measures 7.8rem from `xl`, so the remainder here is the air under the title.
  * Grow that air by growing this, never by pushing the stack top down.
  */
 const HEADING_TOP_REM = 6;
@@ -94,7 +94,7 @@ export function UnderstandingSection({ subtitle }: { subtitle: ReactNode }) {
           cancellation and the sticky arithmetic. Flex children do not collapse
           margins, so the two survive independently. */}
       <div className="mx-auto max-w-[86rem] px-6 sm:px-12 md:flex md:flex-col lg:px-20">
-        {/* The hero's headline treatment at the pricing heading's size, in two
+        {/* The hero's headline treatment in two
             blocks so the rule sits under the second clause rather than wherever
             the text happens to wrap.
 
@@ -103,7 +103,7 @@ export function UnderstandingSection({ subtitle }: { subtitle: ReactNode }) {
             margin below is doing. */}
         <div
           data-reveal=""
-          className="z-10 text-center md:sticky md:top-0 md:mb-[var(--heading-mb)] md:h-[var(--heading-h)] md:pt-24"
+          className="z-10 text-center md:sticky md:top-0 md:mb-[var(--heading-mb)] md:h-[var(--heading-h)] md:pt-20 lg:pt-24"
           style={
             {
               '--heading-h': `${HEADING_TOP_REM + HEADING_REM}rem`,

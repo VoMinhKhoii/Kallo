@@ -2,18 +2,25 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../models/http/access_loss.dart';
 import '../../../../models/http/api_error.dart';
+import '../../../../services/auth/session_provider.dart';
 import '../../../../services/http/api_client.dart';
+import '../../../../shared/regional/regional.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
+import '../../../../theme/kallo_motion.dart';
 import '../../../circle/data/circle_providers.dart'
     show mealShareInvitesProvider;
 import '../../data/days/day_list_provider.dart';
 import '../../data/days/held_removals_provider.dart';
 import '../../data/days/week_days_refresh.dart';
+import '../../data/logging_keys.dart';
 import '../../data/logging_models.dart';
 import '../../data/logging_providers.dart';
 import '../../data/stream_analysis_controller.dart';
+import '../../data/mutations/meal_outcome.dart';
 import '../../data/mutations/persisted_meal_mutations.dart';
+import '../days/this_week.dart';
 
 /// Everything the feed does to a meal card that already exists server-side:
 /// removal with its undo window (for a SAVED meal, and for a STAGED analysis
@@ -31,7 +38,6 @@ class FeedMealActions {
     required this.date,
     required this.onHoldRemoval,
     required this.onReleaseRemoval,
-    required this.onRemovalFailed,
   });
 
   final BuildContext context;
@@ -44,9 +50,6 @@ class FeedMealActions {
 
   /// Put it back / let it go: the id stops being filtered out.
   final ValueChanged<String> onReleaseRemoval;
-
-  /// The DELETE was rejected — release the id AND surface the error.
-  final ValueChanged<String> onRemovalFailed;
 
   /// Trailing-swipe removal of a saved meal: the day visibly heals (the meal
   /// drops out of the totals immediately) with a 5-second undo. The DELETE only
@@ -96,19 +99,22 @@ class FeedMealActions {
 
   /// Re-log a saved meal onto the current day.
   Future<void> logAgain(PersistedMeal meal) =>
-      logMealAgain(context, ref, userId: userId, date: date, mealId: meal.id);
+      logMealAgain(context, userId: userId, date: date, mealId: meal.id);
 
   /// Pull-to-refresh: refetch the day + the meal-dates strip. Awaited so the
   /// platform refresh control holds its spinner until the data settles.
   Future<void> refreshDay() async {
+    final week = thisWeekDays(todayDateString(), context.regional.weekStart);
     ref.invalidate(mealDatesProvider(userId));
     // Only a two-pane Log has the calendar, and with it the week's rows.
     final days = ref.exists(loggingDayListProvider(userId));
     ref.invalidate(loggingDayListProvider(userId));
-    await ref
-        .read(loggingDayProvider(LoggingDayArgs(userId, date)).notifier)
-        .refresh();
-    if (days) await refreshLoadedWeekDays(ref, userId, date);
+    try {
+      await ref
+          .read(loggingDayProvider(LoggingDayArgs(userId, date)).notifier)
+          .refresh();
+    } catch (_) {}
+    if (days) await refreshLoadedWeekDays(ref, userId, date, week);
   }
 
   Future<void> _finalizeDiscard(String analysisId) => _deleteAfterUndoWindow(
@@ -165,7 +171,7 @@ class FeedMealActions {
       context,
       toast,
       actionLabel: 'logging.undo'.tr(),
-      duration: const Duration(seconds: 5),
+      duration: KalloMotion.undoWindow,
       onAction: () {
         undone = true;
         holdMealRemoval(scope, id, held: false);
@@ -173,6 +179,11 @@ class FeedMealActions {
       },
     );
     if (undone) return;
+    if (!_sameAccount(scope)) {
+      holdMealRemoval(scope, id, held: false);
+      if (context.mounted) onReleaseRemoval(id);
+      return;
+    }
     try {
       await scope.read(apiClientProvider).delete<void>(path);
     } catch (error) {
@@ -180,13 +191,16 @@ class FeedMealActions {
           goneMeansDeleted &&
           error is ApiError &&
           (error.status == 400 || error.status == 404);
-      if (!gone) {
-        // Releasing the id makes the card reappear, keeping the feed truthful.
-        invalidateMealSurfaces(scope.invalidate, userId, date);
-        holdMealRemoval(scope, id, held: false);
-        if (context.mounted) onRemovalFailed(id);
+      if (!gone &&
+          !await _removedAnyway(scope, id, error, pending: goneMeansDeleted)) {
+        _restoreAfterFailedRemoval(scope, id, error);
         return;
       }
+    }
+    if (!_sameAccount(scope)) {
+      holdMealRemoval(scope, id, held: false);
+      if (context.mounted) onReleaseRemoval(id);
+      return;
     }
     onDeleted?.call(scope);
     // Heal every date-keyed surface. With the feed still open the refresh
@@ -209,5 +223,47 @@ class FeedMealActions {
     }
     holdMealRemoval(scope, id, held: false);
     if (context.mounted) onReleaseRemoval(id);
+  }
+
+  bool _sameAccount(ProviderContainer scope) =>
+      scope.read(signedInUserIdProvider) == userId;
+
+  Future<bool> _removedAnyway(
+    ProviderContainer scope,
+    String id,
+    Object error, {
+    required bool pending,
+  }) async {
+    if (!mealOutcomeUnknown(error) || !_sameAccount(scope)) return false;
+    try {
+      final held = await dayHoldsMeal(
+        scope.read(apiClientProvider),
+        date: date,
+        id: id,
+        pending: pending,
+      );
+      return !held && _sameAccount(scope);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _restoreAfterFailedRemoval(
+    ProviderContainer scope,
+    String id,
+    Object error,
+  ) {
+    if (_sameAccount(scope)) {
+      invalidateMealSurfaces(scope.invalidate, userId, date);
+    }
+    holdMealRemoval(scope, id, held: false);
+    if (!context.mounted) return;
+    onReleaseRemoval(id);
+    if (isAccessLoss(error) || !_sameAccount(scope)) return;
+    showTopToast(
+      context,
+      'logging.removeError'.tr(),
+      variant: TopToastVariant.error,
+    );
   }
 }

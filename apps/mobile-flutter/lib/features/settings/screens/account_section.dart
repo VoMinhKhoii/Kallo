@@ -16,9 +16,11 @@ import '../../../services/auth/session_provider.dart';
 import '../../../shared/widgets/brand/apple_logo.dart';
 import '../../../shared/widgets/dialog/kallo_confirm.dart';
 import '../../../shared/widgets/brand/google_logo.dart';
+import '../../../shared/widgets/feedback/adjacent_retry.dart';
 import '../../../shared/widgets/list/list_row.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../theme/kallo_theme.dart';
+import '../data/linked_identities.dart';
 import '../widgets/list/settings_group.dart';
 import 'account_delete_screen.dart';
 import '../widgets/chrome/settings_navigator.dart';
@@ -50,7 +52,9 @@ void _showErrorToast(BuildContext context, String message) =>
 /// refresh identities on the next app resume. The last remaining identity can't
 /// be removed (it would lock the user out).
 class AccountSection extends ConsumerStatefulWidget {
-  const AccountSection({super.key});
+  const AccountSection({super.key, this.errorCovered = false});
+
+  final bool errorCovered;
 
   @override
   ConsumerState<AccountSection> createState() => _AccountSectionState();
@@ -58,26 +62,21 @@ class AccountSection extends ConsumerStatefulWidget {
 
 class _AccountSectionState extends ConsumerState<AccountSection> {
   bool _exporting = false;
-  bool _retrying =
-      false; // manual retry of the initial identity fetch in flight
 
   // ── Linked sign-in methods state ──────────────────────────────────────
-  List<UserIdentity>? _identities;
   String? _busyProvider; // provider with an action in flight
   bool _linkInFlight = false; // a browser link round-trip is pending
-  bool _loadFailed = false; // initial identity fetch errored
   AppLifecycleListener? _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    _load();
     // Linking hands off to the browser; refresh identities when we return.
     _lifecycle = AppLifecycleListener(
       onResume: () {
         if (_linkInFlight) {
           _linkInFlight = false;
-          _load();
+          _reload();
         }
       },
     );
@@ -89,35 +88,20 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     super.dispose();
   }
 
-  Future<void> _load() async {
-    // Only the manual retry row (shown after an empty initial load) gets a busy
-    // spinner; the silent initState/resume loads don't flash one.
-    final isRetry = _identities == null && _loadFailed;
-    if (isRetry) setState(() => _retrying = true);
+  List<UserIdentity>? get _identities =>
+      ref.read(linkedIdentitiesProvider).valueOrNull;
+
+  Future<void> _reload() async {
+    final isRefresh = _identities != null;
     try {
-      final list = await ref.read(authControllerProvider).getUserIdentities();
-      if (!mounted) return;
-      setState(() {
-        _identities = list;
-        _busyProvider = null;
-        _loadFailed = false;
-        _retrying = false;
-      });
+      ref.invalidate(linkedIdentitiesProvider);
+      await ref.read(linkedIdentitiesProvider.future);
     } catch (_) {
-      if (!mounted) return;
-      // Surface the failure (don't leave the rows silently disabled) — the
-      // build() shows a tappable retry row when no identities loaded.
-      final isRefresh = _identities != null;
-      setState(() {
-        _busyProvider = null;
-        _loadFailed = true;
-        _retrying = false;
-      });
-      // The retry row only covers the empty initial load; a failed *refresh*
-      // (after link/unlink/resume) keeps the stale list, so toast it instead —
-      // otherwise a failed reload reads as a successful no-op.
-      if (isRefresh) _showErrorToast(context, tr('settings.account.loadError'));
+      if (mounted && isRefresh) {
+        _showErrorToast(context, tr('settings.account.loadError'));
+      }
     }
+    if (mounted) setState(() => _busyProvider = null);
   }
 
   bool _isLinked(String provider) =>
@@ -161,7 +145,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     setState(() => _busyProvider = identity.provider);
     try {
       await ref.read(authControllerProvider).unlinkIdentity(identity);
-      await _load();
+      await _reload();
     } catch (_) {
       if (!mounted) return;
       setState(() => _busyProvider = null);
@@ -235,20 +219,26 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
 
   @override
   Widget build(BuildContext context) {
+    final identities = ref.watch(linkedIdentitiesProvider);
     final rows = <Widget>[];
 
     // Linked sign-in methods — or a single retry row if the initial fetch
     // failed and nothing loaded (silently-disabled rows would misrepresent the
     // user's linked methods).
-    if (_identities == null && _loadFailed) {
-      rows.add(
-        ListRow(
-          icon: LucideIcons.refreshCw300,
-          label: tr('settings.account.loadError'),
-          busy: _retrying,
-          onTap: _load,
-        ),
-      );
+    if (identities.valueOrNull == null && identities.hasError) {
+      if (!widget.errorCovered) {
+        rows.add(
+          ListRow(
+            icon: LucideIcons.keyRound300,
+            status: AdjacentRetry(
+              message: tr('settings.account.loadError'),
+              busy: identities.isLoading,
+              padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp2),
+              onRetry: _reload,
+            ),
+          ),
+        );
+      }
     } else {
       rows.add(
         _providerRow(

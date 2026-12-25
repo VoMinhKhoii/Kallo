@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'services/analytics/analytics.dart';
 import 'services/analytics/screen_tracking.dart';
+import 'services/auth/first_session.dart';
 import 'services/auth/session_provider.dart';
 import 'features/auth/screens/email_auth_screen.dart';
 import 'features/auth/screens/sign_in_screen.dart';
@@ -69,10 +69,20 @@ final _shellKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
 /// auth-stream bridge), matching RN's `onAuthStateChange` re-render, and on
 /// the async provider settles [routerRefreshProvider] listens to.
 final routerProvider = Provider<GoRouter>((ref) {
-  final router = GoRouter(
+  final refresh = ref.watch(routerRefreshProvider);
+  late final GoRouter router;
+  router = GoRouter(
     navigatorKey: _rootKey,
     initialLocation: '/',
-    refreshListenable: ref.watch(routerRefreshProvider),
+    refreshListenable: refresh,
+    observers: [
+      PopObserver(() {
+        if (ref.read(onboardingResumeProvider) ||
+            ref.read(pendingInviteSlugProvider) != null) {
+          refresh.ping();
+        }
+      }),
+    ],
     // `state.error` is always a GoException here, so the pose turns on what it
     // says: "no routes for location" is an address with no screen behind it; a
     // redirect loop or any other GoException is a route that failed. The two
@@ -81,7 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         (context, state) => RouteErrorScreen(
           notFound: RouteErrorScreen.isNotFound(state.error),
         ),
-    redirect: (context, state) => _redirect(ref, state.matchedLocation),
+    redirect: (context, state) => _redirect(ref, router, state.matchedLocation),
     routes: [
       // Index — pure redirect target (resolved above). A bare splash so there's
       // a frame to render while the redirect computes.
@@ -263,7 +273,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// Gathers what [resolveRedirect] needs out of Riverpod. The rule itself is in
 /// `router_redirect.dart` — plain values in, a location out — so it can be
 /// tested without a Supabase client or a single pumped screen.
-String? _redirect(Ref ref, String location) {
+String? _redirect(Ref ref, GoRouter router, String location) {
   final sessionAsync = ref.read(sessionProvider);
   // The AUTHORITATIVE session, straight off the client: the listenable and the
   // provider both subscribe to `onAuthStateChange`, so on sign-out the redirect
@@ -272,6 +282,7 @@ String? _redirect(Ref ref, String location) {
   final session = ref.read(currentSessionReaderProvider)();
   final draftAsync = ref.read(onboardingDraftProvider);
   final profileAsync = ref.read(profileProvider);
+  final midTask = _isMidTask(router, location);
 
   return resolveRedirect(
     location: location,
@@ -281,14 +292,27 @@ String? _redirect(Ref ref, String location) {
       loading: !isRouterSourceSettled(draftAsync),
       value: draftAsync.valueOrNull,
     ),
-    firstSession: _isFirstSession(session?.user),
+    firstSession: isFirstSession(session?.user),
     dismissed: ref.read(onboardingForceDismissedProvider),
     onboarding: (
       force: ref.read(onboardingResumeProvider),
-      loading: !isRouterSourceSettled(profileAsync),
+      loading:
+          !isRouterSourceSettled(profileAsync) ||
+          (midTask && profileAsync.hasError),
     ),
     pendingInvite: ref.read(pendingInviteSlugProvider),
+    midTask: midTask,
   );
+}
+
+bool _isMidTask(GoRouter router, String location) {
+  final current = router.routerDelegate.currentConfiguration;
+  if (current.isEmpty || current.uri.path != location) return false;
+  return switch (location) {
+    '/onboarding' => current.matches.length == 1,
+    '/dashboard' => _rootKey.currentState?.canPop() ?? false,
+    _ => !isEntryRoute(location),
+  };
 }
 
 /// Whether an async source has an answer the redirect may act on. A REFRESH
@@ -303,17 +327,3 @@ bool isRouterSourceSettled(AsyncValue<Object?> async) =>
     (async.hasValue &&
         !async.isReloading &&
         !(async.hasError && async.valueOrNull == null));
-
-/// Whether this looks like the user's very first session — a brand-new account
-/// whose last sign-in is within 60s of creation. Mirrors the web layout's
-/// `isFirstSession` gate (`app/[locale]/(app)/layout.tsx`) so only fresh
-/// sign-ups are force-routed into onboarding.
-bool _isFirstSession(User? user) {
-  if (user == null) return false;
-  final created = DateTime.tryParse(user.createdAt);
-  if (created == null) return false;
-  final lastRaw = user.lastSignInAt;
-  final lastSignIn = lastRaw != null ? DateTime.tryParse(lastRaw) : null;
-  final signIn = lastSignIn ?? created;
-  return signIn.difference(created).abs() < const Duration(seconds: 60);
-}

@@ -8,6 +8,8 @@ import 'package:kallo_mobile/features/dashboard/widgets/weight/weight_chart_canv
 
 import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
+import 'package:kallo_mobile/theme/calm_tokens.dart';
 
 /// Seen on device (vi, 30-day range): the last date tick ran into the "Now"
 /// label and the row read "16/9Hiện tại".
@@ -132,4 +134,29 @@ void main() {
       });
     }
   }
+
+  test('keeps the first date by showing fewer dates, not by dropping it', () {
+    final labels = weightXTickLabels(
+      pointCount: 5,
+      offsets: const [0, 7, 15, 21, 27],
+      dates: const [
+        '2026-11-26',
+        '2026-12-03',
+        '2026-12-11',
+        '2026-12-17',
+        '2026-12-23',
+      ],
+      regional: Regional.resolve('en', 'United Kingdom'),
+      plotWidth: 305,
+      style: dashMeta(),
+      textScaler: TextScaler.noScaling,
+      domainStart: -0.5,
+      domainEnd: 30,
+    );
+
+    expect(labels.keys.first, 0);
+    expect(labels[0], '26 Nov');
+    expect(labels[27], 'Now');
+    expect(labels.length, greaterThan(2));
+  });
 }

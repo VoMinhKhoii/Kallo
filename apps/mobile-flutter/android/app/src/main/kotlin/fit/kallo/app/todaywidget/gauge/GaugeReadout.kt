@@ -116,7 +116,7 @@ object GaugeReadout {
   }
 
   /** The smallest calorie dial drawn; every radius search stops here. */
-  const val MIN_CALORIE_RADIUS = 20.0
+  const val MIN_CALORIE_RADIUS = 30.0
 
   /** The calorie dial's whole height at [r]. */
   fun calorieHeight(r: Double) = layout(r, calorieLines(r)).height

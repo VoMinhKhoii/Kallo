@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmptyPrompt } from '@/components/logging/feed/composer/empty-prompt';
 
@@ -32,6 +33,10 @@ describe('the empty-day prompt', () => {
     profile.data = { displayName: 'Bartholomewsworthington' };
     render(<EmptyPrompt />);
     expect(screen.queryByText(/Named$/)).not.toBeInTheDocument();
+  });
+
+  it('leaves the greeting to the browser, whose clock the server cannot know', () => {
+    expect(renderToString(<EmptyPrompt />)).toMatch(/>\u00a0<\/p>$/);
   });
 
   it('does not reshuffle when the name arrives', () => {

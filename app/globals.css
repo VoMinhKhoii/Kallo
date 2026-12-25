@@ -87,7 +87,7 @@
      Metrics calibrated to Anthropic's display ramp (64/48/36/28/22 with
      1.05→1.3 leading and per-size negative tracking), expressed in the
      Kallo faces: display + headings render in Lora via `font-serif`,
-     always weight 400 (never bold; dialog titles are the one medium-500 exception). Each size carries its line-height /
+     always weight 400 (never bold; dialog and landing page titles are medium 500). Each size carries its line-height /
      tracking / weight, so `text-h2` is the complete role. */
   --text-display: clamp(2rem, 5vw, 4rem); /* 32→64px, hero only */
   --text-display--line-height: 1.05;
@@ -177,6 +177,7 @@
   --color-kallo-gold-edge: var(--kallo-gold-edge);
   --color-kallo-gold-wash: var(--kallo-gold-wash);
   --color-kallo-ink-fixed: var(--kallo-ink-fixed);
+  --color-kallo-night-field: var(--kallo-night-field);
   --color-kallo-segment: var(--kallo-segment);
   --color-kallo-thumb: var(--kallo-thumb);
   --color-kallo-premium-fill: var(--kallo-premium-fill);
@@ -293,6 +294,7 @@
   /* Ink that stays ink in every theme, for labels on surfaces that do not
      change with it: the gold Upgrade fill, the camera's lit torch disc. */
   --kallo-ink-fixed: #141413;
+  --kallo-night-field: #332925;
   /* The segmented period switch's track, and the thumb on any segmented
      control (white here, the warm selection fill in the dark themes). */
   --kallo-segment: #edece7;
@@ -810,17 +812,26 @@ svg.lucide * {
   vector-effect: non-scaling-stroke;
 }
 
-/* Toasts float above the mobile tab bar (its 64px pill plus 6px/8px insets)
-   wherever the bar is on screen: through 767.98px, matching its `md:hidden`.
-   Sonner's own `mobileOffset` only applies at 600px and below. This selector
-   outranks Sonner's `[data-sonner-toaster][data-y-position=bottom]` on
-   specificity, so it wins whatever order the two stylesheets load in. Scoped
-   to pages that render the bar; public pages keep the default offset. */
-@media (max-width: 767.98px) {
-  body:has([data-mobile-tab-bar])
-    [data-sonner-toaster][data-y-position="bottom"] {
-    bottom: calc(max(env(safe-area-inset-bottom), 0.5rem) + 5rem);
+body:has(:where(#meal-input)) {
+  --kallo-toast-bottom: 6.5rem;
+}
+
+body:has([data-onboarding-wizard]) {
+  --kallo-toast-bottom: 24px;
+}
+
+body:has([data-scan-dialog]) {
+  --kallo-toast-bottom: 24px;
+}
+
+@media (max-height: 600px) {
+  [data-vaul-drawer-direction="bottom"]:has([data-meal-editor]) {
+    max-height: min(95dvh, 100dvh - env(safe-area-inset-top));
   }
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+  color: var(--kallo-error);
 }
 
 /* Aurora's glow, lit behind the whole app shell from its top corners. Every

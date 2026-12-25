@@ -1,16 +1,17 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { buildNutritionView } from '@/lib/domain/nutrition/bucket-detail';
-import { nutritionOverviewQueryOptions } from '@/lib/domain/nutrition/nutrition-client';
+import { resolveInitialRange } from '@/lib/domain/nutrition/pattern/summary';
 import type {
   NutritionDayScope,
   NutritionRangeInput,
 } from '@/lib/domain/nutrition/types';
 import { NutritionSkeleton } from './nutrition-skeleton';
+import { DayScopeSwitch } from './sections/day-scope-switch';
 import { DaySummary } from './sections/day-summary';
 import { findTodayIndex, localIsoDate } from './sections/macro-trend-utils';
 import { NutrientSection } from './sections/nutrient-section';
@@ -18,6 +19,7 @@ import { NutritionHeader } from './sections/nutrition-header';
 import { SourceAttribution } from './sections/source-attribution';
 import { EmptyState } from './states/empty-state';
 import { InlineError } from './states/inline-error';
+import { useNutritionOverview } from './use-nutrition-overview';
 import { useNutritionShellEffects } from './use-nutrition-shell-effects';
 
 function getTimezoneOffset(): number | null {
@@ -27,54 +29,68 @@ function getTimezoneOffset(): number | null {
 
 export function NutritionShell() {
   const t = useTranslations('nutrition');
-  const locale = useLocale();
+  const regional = useRegional();
   const timezoneOffset = useMemo(() => getTimezoneOffset(), []);
   const [range, setRange] = useState<NutritionRangeInput>('auto');
   const [dayScope, setDayScope] = useState<NutritionDayScope>('complete');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const clearSelection = useCallback(() => setSelectedIndex(null), []);
+  const [weekStart, setWeekStart] = useState(regional.weekStart);
+  if (weekStart !== regional.weekStart) {
+    setWeekStart(regional.weekStart);
+    setSelectedIndex(null);
+  }
   const today = useMemo(() => localIsoDate(), []);
+  const initialRange = resolveInitialRange();
+  const selectedRange = range === 'auto' ? initialRange : range;
+  const changeRange = (next: NutritionRangeInput) => {
+    setRange(next === initialRange ? 'auto' : next);
+    setSelectedIndex(null);
+  };
 
-  const overviewQuery = useQuery({
-    ...nutritionOverviewQueryOptions(range, dayScope, timezoneOffset),
-    retry: false,
-    // Render the previous range's data while a new range fetches so the
-    // layout stays in place rather than collapsing to skeleton.
-    placeholderData: keepPreviousData,
-  });
-  const { isError, error } = overviewQuery;
-  const overviewErrorMessage = t('errors.overview');
-  const overviewErrorToast = t('errors.overviewToast');
-  const overviewRetryLabel = t('errors.retry');
+  const overviewQuery = useNutritionOverview(range, dayScope, timezoneOffset);
+  const { isError, error, overview, refreshFailed } = overviewQuery;
 
   useNutritionShellEffects({
     selectedIndex,
     clearSelection,
     isError,
     error,
-    errorToast: overviewErrorToast,
+    refreshFailed,
+    errorToast: t('errors.refreshError'),
   });
 
   if (overviewQuery.isLoading) return <NutritionSkeleton />;
 
-  if (overviewQuery.isError || !overviewQuery.data) {
+  if (!overview) {
     return (
-      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-4 pb-20 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl">
-          <InlineError
-            isRetrying={overviewQuery.isFetching}
-            message={overviewErrorMessage}
-            onRetry={() => {
-              void overviewQuery.refetch();
-            }}
-            retryLabel={overviewRetryLabel}
-          />
+      <main className="flex min-h-0 flex-1 flex-col">
+        <div className="shrink-0 px-4 pt-4 sm:px-6 lg:px-8">
+          <div className="mx-auto mb-3 w-full max-w-2xl">
+            <NutritionHeader
+              resolvedRange={selectedRange}
+              onRangeChange={changeRange}
+            />
+            {dayScope === 'all' ? (
+              <div className="mt-3 flex justify-end">
+                <DayScopeSwitch scope={dayScope} onScopeChange={setDayScope} />
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 sm:px-6 lg:px-8">
+          <div className="m-auto w-full max-w-2xl">
+            <InlineError
+              isRetrying={overviewQuery.isRetrying}
+              message={t('errors.overview')}
+              onRetry={overviewQuery.retry}
+              retryLabel={t('errors.retry')}
+            />
+          </div>
         </div>
       </main>
     );
   }
-
-  const overview = overviewQuery.data;
 
   // Tapping a column re-points the WHOLE page at that bucket — the calorie
   // hero, the gram legend and the nutrient grid — rather than opening a second
@@ -88,7 +104,7 @@ export function NutritionShell() {
     moreNutrients,
     dateSpan,
     selectedIndex: activeIndex,
-  } = buildNutritionView(overview, selectedIndex, locale);
+  } = buildNutritionView(overview, selectedIndex, regional);
   const todayIndex = findTodayIndex(
     overview.daySeries.series[0]?.buckets ?? [],
     today
@@ -102,15 +118,8 @@ export function NutritionShell() {
         <div className="shrink-0 px-4 pt-4 sm:px-6 lg:px-8">
           <div className="mx-auto mb-3 w-full max-w-2xl">
             <NutritionHeader
-              resolvedRange={range === 'auto' ? overview.resolvedRange : range}
-              // `selectedIndex` is positional, and the bucket axis is rebuilt
-              // on a range change — index 3 is a Thursday on 7d and some week
-              // in June on 90d. Carrying it over would silently scope the page
-              // to a bucket nobody picked. (The Flutter screen does the same.)
-              onRangeChange={(next) => {
-                setRange(next);
-                setSelectedIndex(null);
-              }}
+              resolvedRange={selectedRange}
+              onRangeChange={changeRange}
               disabled={overviewQuery.isFetching}
             />
           </div>
@@ -120,7 +129,7 @@ export function NutritionShell() {
             propagation. It is a dismissal, not a control — everything inside
             stays reachable — and Escape does the same job from the keyboard. */}
         <div
-          className="min-h-0 flex-1 overflow-y-auto px-4 pb-20 sm:px-6 lg:px-8"
+          className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6 lg:px-8"
           onClick={() => setSelectedIndex(null)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') setSelectedIndex(null);

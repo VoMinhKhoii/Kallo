@@ -5,7 +5,6 @@
 /// the strip owns paging, the cell owns one day's presentation.
 library;
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,6 +15,7 @@ import '../../../logging/logic/meal_utils.dart' show partialDayFraction;
 import '../../../logging/logic/timeline_utils.dart';
 import '../../logic/dashboard_spacing.dart';
 import '../../../../shared/widgets/gauge/day_ring_painter.dart';
+import '../../../../shared/regional/regional.dart';
 
 class WeekDayCell extends StatelessWidget {
   const WeekDayCell({
@@ -25,7 +25,6 @@ class WeekDayCell extends StatelessWidget {
     required this.isSelected,
     required this.isAfterToday,
     required this.cell,
-    required this.locale,
     required this.onSelectDay,
   });
 
@@ -40,7 +39,6 @@ class WeekDayCell extends StatelessWidget {
   /// This day's heatmap slice, or null when the day is older than the 90-day
   /// heatmap window (browsable, but drawn with the track only).
   final HeatmapCell? cell;
-  final String locale;
   final ValueChanged<String> onSelectDay;
 
   static const double ring = 36;
@@ -58,10 +56,7 @@ class WeekDayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dt = dateStringToDate(date);
-    final weekday = DateFormat(
-      'EEE',
-      locale,
-    ).format(dt); // locale-aware, e.g. "Sun"
+    final weekday = context.regional.weekday(dt);
     final labelColor = isToday ? kInk : kInkMuted;
 
     final consumed = cell?.consumedRatio;

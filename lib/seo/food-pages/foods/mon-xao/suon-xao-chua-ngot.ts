@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'com-nha',
     breakdownLead:
       'Ở bữa năm miếng sườn, 190 g sườn non đã là 504 calo; dầu xào (90) và đường (50) đưa đĩa sườn lên 657. Hai bát cơm, 208 g, thêm 253 calo.',
+    answers: [
+      {
+        question: '1 miếng sườn xào chua ngọt bao nhiêu calo?',
+        answer:
+          'Một miếng sườn xào chua ngọt trong đĩa 5 miếng ở bữa cơm nhà có khoảng 131 calo, tính cả nước sốt. Ở đĩa 6 miếng, mỗi miếng nhỏ hơn và có khoảng 86 calo. Đĩa 5 miếng có 190 g thịt và 10 g dầu xào, còn đĩa 6 miếng chỉ có 138 g thịt và 4 g dầu.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “sườn xào chua ngọt 3 miếng, 1 bát cơm, rau luộc”, Kallo lo phần còn lại.',
   },

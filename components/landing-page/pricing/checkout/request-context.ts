@@ -18,6 +18,10 @@ export const PricingRequestContext = createContext<{
   applyVisitor: (visitor: PricingVisitor) => void;
 } | null>(null);
 
+export function useSignedInVisitor(): boolean {
+  return Boolean(use(PricingRequestContext)?.visitor?.userId);
+}
+
 export function usePricingRequest() {
   const ctx = use(PricingRequestContext);
   if (!ctx) {

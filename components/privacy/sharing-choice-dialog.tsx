@@ -31,15 +31,8 @@ export function SharingChoiceDialog({
       title={t('title')}
       body={t('body')}
       note={t('settingsHint')}
+      error={failed ? t('error') : undefined}
     >
-      {failed && (
-        <p
-          role="alert"
-          className="font-sans-display text-[13px] text-kallo-danger"
-        >
-          {t('error')}
-        </p>
-      )}
       <div className="flex flex-col gap-2">
         <Button
           onClick={() => onChoose(true)}

@@ -4,6 +4,10 @@ import type { PipelineResponse } from '@/lib/ai/types/result';
 import type { UserContext } from '@/lib/ai/types/user-context';
 import type { AppDb } from '@/lib/infra/db/client';
 
+const resolveMealPipelineV3 = vi.fn().mockResolvedValue(null);
+const analyzeMealSingleCall = vi.fn();
+vi.mock('@/lib/flags/flags', () => ({ resolveMealPipelineV3 }));
+vi.mock('@/lib/ai/pipeline/single-call/run', () => ({ analyzeMealSingleCall }));
 const analyzeMeal = vi.fn();
 const settle = vi.fn();
 const abort = vi.fn();
@@ -41,6 +45,16 @@ beforeEach(() => {
 });
 
 describe('runPreciseAnalysis', () => {
+  it('uses the anonymous rollout settings when offline captures omit a reader', async () => {
+    const reader = { model: 'sonnet', effort: 'medium', cache: '5m' };
+    resolveMealPipelineV3.mockResolvedValueOnce(reader);
+    analyzeMealSingleCall.mockResolvedValueOnce({ success: true, data: RAW });
+    await run();
+    expect(resolveMealPipelineV3).toHaveBeenCalledWith({});
+    expect(analyzeMealSingleCall.mock.calls[0]?.[5].reader).toEqual(reader);
+    expect(startPlainRead).not.toHaveBeenCalled();
+  });
+
   it('returns the pipeline result held near the plain read', async () => {
     analyzeMeal.mockResolvedValue({ success: true, data: RAW });
 

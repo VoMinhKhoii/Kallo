@@ -123,7 +123,7 @@
       "components/onboarding/screen-body-metrics.tsx": 2,
       "components/onboarding/screen-cooking.tsx": 2,
       "components/onboarding/screen-origin.tsx": 8,
-      "components/onboarding/wizard-shell.tsx": 4,
+      "components/onboarding/wizard-shell.tsx": 1,
       "components/settings/feedback/feedback-panel.tsx": 1
     },
     "hooks-export-non-hook": {

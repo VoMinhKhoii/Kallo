@@ -2,7 +2,7 @@ import { cacheLife } from 'next/cache';
 import { appleAppSiteAssociation } from '@/lib/app-links/associations';
 
 /**
- * iOS Universal Links: tells iOS that kallo.fit invite links open the Kallo
+ * iOS Universal Links: tells iOS which kallo.fit links open the Kallo
  * app (`applinks:kallo.fit` in `Runner.entitlements`). Apple's CDN fetches this
  * when the app is installed and refreshes it about once a day, so it must be
  * served as JSON, over https, with no redirect. The document itself is

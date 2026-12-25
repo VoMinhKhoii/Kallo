@@ -6,8 +6,10 @@ import { shapeAnswer } from '@/lib/ai/pipeline/single-call/shape';
 import type { GeminiClient } from '@/lib/ai/provider/provider';
 import {
   checkIdentities,
+  IDENTITY_CONCURRENCY,
   IDENTITY_MODEL,
   identitySchema,
+  MOST_IDENTITY_CHECKS,
   rankedCandidates,
 } from '../identity-check';
 import { identityUserMessage } from '../prompt';
@@ -87,6 +89,22 @@ describe('rankedCandidates', () => {
 });
 
 describe('checkIdentities', () => {
+  it('keeps one meal from taking every call the organization may have open', async () => {
+    const names = Array.from({ length: 20 }, (_, i) => `Food ${i}`);
+    const args = setup(names);
+    let open = 0;
+    let most = 0;
+    args.generateStructuredOutput.mockImplementation(async () => {
+      most = Math.max(most, ++open);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      open--;
+      return answer;
+    });
+    const { accepted } = await checkIdentities(args);
+    expect(most).toBe(IDENTITY_CONCURRENCY);
+    expect(accepted.map((rows) => rows.length)).toEqual(names.map(() => 1));
+  });
+
   it('uses one fixed five-slot grammar, Haiku, and the attempt recorder on every part', async () => {
     const args = setup(['Chicken', 'Rice']);
     const onAttemptComplete = vi.fn();
@@ -205,5 +223,28 @@ describe('identity run deadline', () => {
     ).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect((await pending).failures).toHaveLength(1);
+  });
+});
+
+describe('a meal with more parts than the check covers', () => {
+  it('checks the first ones and leaves the rest on the reader numbers', async () => {
+    const setupArgs = setup(
+      Array.from({ length: MOST_IDENTITY_CHECKS + 5 }, (_, at) => `Food ${at}`)
+    );
+    const { accepted } = await checkIdentities(setupArgs);
+    expect(setupArgs.generateStructuredOutput).toHaveBeenCalledTimes(
+      MOST_IDENTITY_CHECKS
+    );
+    expect(accepted).toHaveLength(MOST_IDENTITY_CHECKS + 5);
+    expect(accepted.at(-1)).toEqual([]);
+  });
+
+  it('does not count a part that has no rows to check', async () => {
+    const setupArgs = setup(
+      Array.from({ length: MOST_IDENTITY_CHECKS + 1 }, (_, at) => `Food ${at}`)
+    );
+    setupArgs.matches[0].candidates = [];
+    const { accepted } = await checkIdentities(setupArgs);
+    expect(accepted.at(-1)).toHaveLength(1);
   });
 });
