@@ -1,7 +1,7 @@
 # 0045. Send one query at a time on each database connection
 
 Status: Accepted (2026-12-25)
-Code: `lib/infra/db/client.ts` (`getClient`), `patches/postgres@3.4.9.patch`, `lib/infra/db/__tests__/pooler-burst.db.test.ts`
+Code: `lib/infra/db/client.ts` (`getClient`), `patches/postgres@3.4.9.patch`, `lib/infra/db/__tests__/connection/pooler-burst.db.test.ts`
 
 ## Context
 
