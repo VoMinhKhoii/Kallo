@@ -81,7 +81,7 @@ describe('ScreenBodyMetrics', () => {
     );
 
     expect(screen.getByText(/^Translates to a/)).toHaveTextContent(line);
-    const { tdeeKcal, calorieTarget } = onChange.mock.lastCall?.[0];
+    const [[{ tdeeKcal, calorieTarget }]] = onChange.mock.calls.slice(-1);
     expect(line).toContain(`~${Math.abs(tdeeKcal - calorieTarget)} kcal`);
   });
 });
