@@ -51,7 +51,7 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 - The trust line: *"3 logged days · 84% avg confidence · 30 days view"* — em-dot separator (`·`, not `|` or `•`), units never abbreviated to fake precision.
 - Adherence labels are diverging and qualitative: `On target`, `Slightly over`, `Slightly under`, `Over`, `Under`, `Far over`, `Far under` — never a raw percentage on its own.
 
-**Tone for AI output.** Confidence is *labelled*, not hidden. Estimates come with a range (`760–845 kcal`), and the upper bound is highlighted when the user's goal is cutting. The product never claims to know exact calories.
+**Tone for AI output.** Confidence is *labelled*, not hidden. A meal shows one whole number (`780 kcal`), already leaning toward the bound that suits the user's goal; the bounds stay internal, and copy never says Kallo shows a range. The product never claims to know exact calories.
 
 **Emoji.** **None.** Not in copy, not in chip labels, not in empty states. The only "icons" in running text are lucide-react glyphs and section dots.
 
@@ -337,7 +337,7 @@ When you add a feature that doesn't exist yet (Workouts, Sleep, Mood, Reminders,
 
 7. **Write the empty state and verdict in the canonical voice.** The area's illustration + Lora question + Be Vietnam Pro subline (+ suggestion chips where the surface has them) for the empty state, composed through `SurfaceState`. Lora-italic accent (tan for highlight, terracotta for attention) for the verdict — one per screen, not six.
 
-8. **Bound your numbers.** Estimated values get a range (`est. 1RM 88–94 kg`). Real measurements get the right precision (`68.5 kg`, `12 reps`, `1h 12m`). Robot dates get rewritten to human form (see card 22).
+8. **Right precision.** Calories are one whole number, never a range (see _Tone for AI output_). Real measurements get the right precision (`68.5 kg`, `12 reps`, `1h 12m`). Robot dates get rewritten to human form (see card 22).
 
 **Worked example: Workouts.** Cards 23–26 walk it through.
 - **Card 25** is the venture — a full page mocked up as a *session canvas* on the stone (`--kallo-track`) background instead of cream, with a thin week-strip at the top and exercise blocks anchored by a small line-art sketch. Different mental model from meal logging, different "room" within the same house. Sets are rendered in a clean four-column grid (**Set / Weight / Reps / RPE**) with the unit pinned to the right of each cell — `kg`, `reps`, `/10`.

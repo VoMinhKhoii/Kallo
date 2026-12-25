@@ -10,7 +10,8 @@
 # 2. A session launched from a desktop app can start with a bare PATH
 #    (/usr/bin:/bin:/usr/sbin:/sbin), so node, gh, codex, bun and flutter are
 #    missing from every Bash call. Append the usual install dirs that exist and
-#    are missing; a configured PATH keeps its precedence.
+#    are missing; a configured PATH keeps its precedence. In zsh, let a glob
+#    that matches nothing through as text, as bash does, instead of failing.
 repo="${CLAUDE_PROJECT_DIR:-.}"
 # Whether git would run .githooks/pre-push right now, however core.hooksPath is
 # spelled (".githooks", "./.githooks", an absolute path): ask git, compare files.
@@ -43,4 +44,5 @@ done
 if [ -n "$add" ]; then
   echo "export PATH=\"\$PATH$add\"" >> "$CLAUDE_ENV_FILE"
 fi
+echo '[ -z "${ZSH_VERSION:-}" ] || setopt nonomatch' >> "$CLAUDE_ENV_FILE"
 exit 0
