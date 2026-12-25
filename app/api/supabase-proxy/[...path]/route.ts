@@ -164,7 +164,7 @@ async function proxy(
       cache: 'no-store',
     });
     replyBody =
-      req.method === 'POST' && SESSION_PATHS.has(path)
+      req.method === 'POST' && upstream.ok && SESSION_PATHS.has(path)
         ? withAccountStart(await upstream.text())
         : upstream.body;
   } catch (error) {

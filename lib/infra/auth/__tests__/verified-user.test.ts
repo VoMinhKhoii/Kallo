@@ -52,7 +52,7 @@ describe('verifyUser', () => {
       id: 'u1',
       email: 'a@b.com',
       userMetadata: { avatar_url: 'https://x/a.png' },
-      createdAt: '2026-01-01T00:00:00.000Z',
+      startedAt: '2026-01-01T00:00:00.000Z',
       lastSignInAt: '2026-10-27T00:00:00.000Z',
     });
     expect(fake.execute).toHaveBeenCalledTimes(1);
@@ -72,7 +72,7 @@ describe('verifyUser', () => {
     ]);
 
     expect(await verifyUser(supabase, fake.db)).toMatchObject({
-      createdAt: '2027-01-10T08:09:30.000Z',
+      startedAt: '2027-01-10T08:09:30.000Z',
       lastSignInAt: '2027-01-10T08:09:30.000Z',
     });
   });

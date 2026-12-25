@@ -60,12 +60,11 @@ async function SessionAppShell({ children }: Readonly<AppLayoutProps>) {
     redirect('/');
   }
 
-  // Detect first session: last_sign_in_at ≈ created_at (within 1 minute)
-  const createdMs = new Date(user.createdAt).getTime();
+  const startedMs = new Date(user.startedAt).getTime();
   const signInMs = user.lastSignInAt
     ? new Date(user.lastSignInAt).getTime()
-    : createdMs;
-  const isFirstSession = Math.abs(signInMs - createdMs) < 60_000;
+    : startedMs;
+  const isFirstSession = Math.abs(signInMs - startedMs) < 60_000;
 
   let profile = null;
   let shouldAsk: boolean | null = null;

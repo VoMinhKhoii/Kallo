@@ -19,7 +19,7 @@ export interface VerifiedUser {
   id: string;
   email: string | null;
   userMetadata: Record<string, unknown>;
-  createdAt: string;
+  startedAt: string;
   lastSignInAt: string | null;
 }
 
@@ -102,7 +102,7 @@ export async function verifyUser(
     id: row.id,
     email: row.email,
     userMetadata: row.raw_user_meta_data ?? {},
-    createdAt: new Date(accountStartedAt(row)).toISOString(),
+    startedAt: new Date(accountStartedAt(row)).toISOString(),
     lastSignInAt: row.last_sign_in_at
       ? new Date(row.last_sign_in_at).toISOString()
       : null,
@@ -193,7 +193,7 @@ async function verifyWithAuthServer(
     id: user.id,
     email: user.email ?? null,
     userMetadata: user.user_metadata ?? {},
-    createdAt: new Date(accountStartedAt(user)).toISOString(),
+    startedAt: new Date(accountStartedAt(user)).toISOString(),
     lastSignInAt: user.last_sign_in_at
       ? new Date(user.last_sign_in_at).toISOString()
       : null,
