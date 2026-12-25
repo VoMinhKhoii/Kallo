@@ -16,7 +16,7 @@ The saved onboarding step cannot answer the question. Closing the wizard saves n
 ## Decision
 
 - An account starts at `email_confirmed_at`, or at `created_at` when there is none.
-- The auth proxy puts that time in `user.created_at` of every `/token` and `/verify` reply. App builds already installed compare `created_at` on the phone, and every release build signs in through the proxy, so they get the fix without an update.
+- The auth proxy puts that time in `user.created_at` of every successful `/token` and `/verify` reply. App builds already installed compare `created_at` on the phone, and every release build signs in through the proxy, so they get the fix without an update.
 - Accounts confirmed before 2026-12-26 (Vietnam time) keep `created_at`. Without that line, older accounts still in their first session with onboarding unfinished would have it opened for them.
 
 ## Consequences
