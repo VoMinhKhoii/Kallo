@@ -20,9 +20,8 @@ vi.mock('@/lib/domain/billing/billing', () => ({
   getBillingConfig: mockGetBillingConfig,
 }));
 
-const { assertFeatureAccess, checkFeatureGate } = await import(
-  '@/lib/domain/billing/feature-gate'
-);
+const { assertFeatureAccess, checkFeatureGate } =
+  await import('@/lib/domain/billing/feature-gate');
 
 const input = { userId: '11111111-1111-1111-1111-111111111111' };
 

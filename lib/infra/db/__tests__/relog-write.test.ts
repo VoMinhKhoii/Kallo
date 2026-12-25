@@ -10,7 +10,7 @@
  * Requires: DATABASE_URL in .env.local, plus `meals`, `meal_items`,
  * `meal_shares`, `user_profiles` and at least one `auth.users` row.
  *
- * Run: bun --env-file=.env.local vitest run lib/db/__tests__/relog-write.test.ts
+ * Run: bun --env-file=.env.local run test -- lib/infra/db/__tests__/relog-write.test.ts
  */
 import { inArray, sql } from 'drizzle-orm';
 import postgres from 'postgres';
@@ -59,7 +59,7 @@ async function resolveSeedUserId(databaseUrl: string): Promise<string | null> {
  *
  * Point DATABASE_URL at a scratch database you own, then set RELOG_WRITE_TEST=1
  * to acknowledge it. Without the flag this file skips, so the documented
- * `vitest run lib/db/__tests__/` against a real project stays safe.
+ * `bun run test -- lib/infra/db/__tests__/` against a real project stays safe.
  */
 const databaseUrl = process.env.DATABASE_URL;
 const optedIn = process.env.RELOG_WRITE_TEST === '1';

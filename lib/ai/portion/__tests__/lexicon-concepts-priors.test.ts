@@ -185,23 +185,24 @@ describe('concept/prior reachability invariants', () => {
     ['peeled-egg', 'trứng gà bóc vỏ', 'quả'],
   ] as const;
 
-  it.each(
-    HEAD_PORTION_CASES
-  )('reaches %s from the real surface %s and unit %s', (conceptId, surface, unit) => {
-    expect(resolveConcept(surface)).toBe(conceptId);
-    expect(resolveUnitType(unit)).not.toBeNull();
-    const prior = PORTION_PRIORS.find((p) => p.conceptId === conceptId);
-    const edibleConcepts = new Set([
-      'fish-fillet',
-      'peeled-shrimp',
-      'picked-crab-meat',
-      'peeled-egg',
-    ]);
-    const expectedBasis = edibleConcepts.has(conceptId)
-      ? 'edible'
-      : 'gross_as_served';
-    expect(prior?.massBasis).toBe(expectedBasis);
-  });
+  it.each(HEAD_PORTION_CASES)(
+    'reaches %s from the real surface %s and unit %s',
+    (conceptId, surface, unit) => {
+      expect(resolveConcept(surface)).toBe(conceptId);
+      expect(resolveUnitType(unit)).not.toBeNull();
+      const prior = PORTION_PRIORS.find((p) => p.conceptId === conceptId);
+      const edibleConcepts = new Set([
+        'fish-fillet',
+        'peeled-shrimp',
+        'picked-crab-meat',
+        'peeled-egg',
+      ]);
+      const expectedBasis = edibleConcepts.has(conceptId)
+        ? 'edible'
+        : 'gross_as_served';
+      expect(prior?.massBasis).toBe(expectedBasis);
+    }
+  );
 
   it('keeps every prior reachable from a real concept surface and unit type', () => {
     for (const prior of PORTION_PRIORS) {

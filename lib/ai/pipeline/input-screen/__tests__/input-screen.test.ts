@@ -65,12 +65,15 @@ describe('screenText', () => {
     ['food', 'let_in'],
     ['steering', 'attack'],
     ['no_food', 'no_food'],
-  ])('asks the backup when the decision model fails: %s', async (verdict, read) => {
-    vi.mocked(decide).mockRejectedValue(new Error('down'));
-    backup.mockResolvedValue({ verdict });
-    expect(await ask()).toBe(read);
-    expect(reportError).toHaveBeenCalledTimes(1);
-  });
+  ])(
+    'asks the backup when the decision model fails: %s',
+    async (verdict, read) => {
+      vi.mocked(decide).mockRejectedValue(new Error('down'));
+      backup.mockResolvedValue({ verdict });
+      expect(await ask()).toBe(read);
+      expect(reportError).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it.each([
     ['an answer', {}],

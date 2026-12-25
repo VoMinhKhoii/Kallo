@@ -151,7 +151,8 @@ function liveSessionUser(
   if (running) return running;
 
   const lookup = database
-    .execute<SessionUserRow>(sql`
+    .execute<SessionUserRow>(
+      sql`
       SELECT u.id, u.email, u.raw_user_meta_data, u.created_at, u.last_sign_in_at
       FROM auth.sessions s
       JOIN auth.users u ON u.id = s.user_id
@@ -161,7 +162,8 @@ function liveSessionUser(
         AND (u.banned_until IS NULL OR u.banned_until <= now())
         AND u.deleted_at IS NULL
       LIMIT 1
-    `)
+    `
+    )
     .then((rows) => rows[0])
     .finally(() => {
       pending.delete(key);

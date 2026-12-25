@@ -100,20 +100,26 @@ describe('chooseRow', () => {
     ).toEqual([2, 2]);
   });
 
-  it.each([
-    'caloriesKcal',
-    'proteinG',
-    'carbohydrateG',
-    'fatG',
-  ] as const)('keeps model macros when %s is missing even inside absolute slack', (key) => {
-    const tiny = { ...part, kcal: 8, p: 1, c: 1, f: 0 };
-    const values = { caloriesKcal: 8, proteinG: 1, carbohydrateG: 1, fatG: 0 };
-    const incomplete = row('incomplete', { ...values, [key]: null });
-    const complete = row('complete', values);
-    expect(chooseRow(tiny, [incomplete])).toEqual({ tier: 2, row: incomplete });
-    expect(chooseRow(tiny, [incomplete, complete])).toEqual({
-      tier: 1,
-      row: complete,
-    });
-  });
+  it.each(['caloriesKcal', 'proteinG', 'carbohydrateG', 'fatG'] as const)(
+    'keeps model macros when %s is missing even inside absolute slack',
+    (key) => {
+      const tiny = { ...part, kcal: 8, p: 1, c: 1, f: 0 };
+      const values = {
+        caloriesKcal: 8,
+        proteinG: 1,
+        carbohydrateG: 1,
+        fatG: 0,
+      };
+      const incomplete = row('incomplete', { ...values, [key]: null });
+      const complete = row('complete', values);
+      expect(chooseRow(tiny, [incomplete])).toEqual({
+        tier: 2,
+        row: incomplete,
+      });
+      expect(chooseRow(tiny, [incomplete, complete])).toEqual({
+        tier: 1,
+        row: complete,
+      });
+    }
+  );
 });

@@ -16,8 +16,8 @@ import {
   parsePositiveNumber,
 } from '@/lib/domain/nutrition/ocr/printed-units';
 import {
-  type NutritionValues,
   nutritionLabelScanSchema,
+  type NutritionValues,
   type OcrConfidence,
   type ParsedNutritionLabel,
 } from '@/lib/domain/nutrition/ocr/schema';

@@ -50,10 +50,7 @@ export type BoundedNutrition = {
 
 /** The 4 macros that get goal-adjusted (shown to users) */
 export type GoalAdjustedNutrient =
-  | 'caloriesKcal'
-  | 'proteinG'
-  | 'carbohydrateG'
-  | 'fatG';
+  'caloriesKcal' | 'proteinG' | 'carbohydrateG' | 'fatG';
 
 /** All NutritionValues keys — useful for iteration. Lives with the type it enumerates. */
 export const NUTRITION_KEYS: readonly (keyof NutritionValues)[] = [

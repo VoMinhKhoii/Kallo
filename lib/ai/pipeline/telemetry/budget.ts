@@ -6,8 +6,8 @@ import { safeError } from '@/lib/core/errors/safe-error';
 import type { AppDb } from '@/lib/infra/db/client';
 import {
   type AnalysisModelProviderErrorCategory,
-  type RecordAnalysisModelBudgetEventInput,
   recordAnalysisModelBudgetEvent,
+  type RecordAnalysisModelBudgetEventInput,
 } from './model-budget-events';
 
 export const ANALYSIS_MODEL_BUDGET_ROUTE = '/api/analyze-meal';

@@ -63,9 +63,7 @@ export interface LinkAppleTokenInput {
  * revoked at once (or queued for the retry worker) rather than stored.
  */
 export type LinkAppleTokenOutcome =
-  | 'stored'
-  | 'not_configured'
-  | 'account_deleted';
+  'stored' | 'not_configured' | 'account_deleted';
 
 /**
  * Exchange the code and store the sealed refresh token (one row per user; a

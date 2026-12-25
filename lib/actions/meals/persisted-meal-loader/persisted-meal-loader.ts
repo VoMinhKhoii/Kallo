@@ -7,7 +7,7 @@ import {
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import type { CheatSlidersPersisted } from '@/lib/core/types/cheat';
 import type { AppTransaction } from '@/lib/infra/db/client';
-import { mealItems, mealShares, meals } from '@/lib/infra/db/schema';
+import { mealItems, meals, mealShares } from '@/lib/infra/db/schema';
 
 type MealRow = typeof meals.$inferSelect;
 

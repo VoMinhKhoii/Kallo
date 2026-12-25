@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { hasLocale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AuthErrorToast } from '@/components/auth/auth-error-toast';
 import { AuthProvider } from '@/components/auth/auth-provider';
@@ -105,7 +105,7 @@ export default async function Home({
             object passed through JSON.stringify — never user input. */}
         <script
           type="application/ld+json"
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is raw script text built locally, not user input — see comment above.
+          // eslint-disable-next-line react/no-danger -- JSON-LD is raw script text built locally, not user input — see comment above.
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
         <PageCanvas />

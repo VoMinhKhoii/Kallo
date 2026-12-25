@@ -22,7 +22,7 @@ Leave these alone:
 
 - `supabase/migrations/`. Applied migrations are an append-only ledger, so their comments stay frozen.
 - Exempt paths listed in `scripts/ci/check-comments/config.mjs`.
-- Directives: `biome-ignore` and its reason, `@ts-expect-error`, `@vitest-environment`, `/// <reference>`, `turbopackIgnore`, Dart `// ignore:` and `// ignore_for_file:`, drizzle-kit's `--> statement-breakpoint`. The check never counts them.
+- Directives: `eslint-disable` and its reason, `@ts-expect-error`, `@vitest-environment`, `/// <reference>`, `turbopackIgnore`, Dart `// ignore:` and `// ignore_for_file:`, drizzle-kit's `--> statement-breakpoint`. The check never counts them.
 
 `bun check:comments --list <path>` prints every counted comment in the slice with its file and line.
 
@@ -77,8 +77,8 @@ Keep a ledger as you go, one line per comment: `path:line<TAB>category<TAB>targe
 ```bash
 bun check:comments --write-baseline        # lock in the shrink; entries only go down
 bun check:comments --same-code             # every changed file holds the same code as the merge base
-bunx @biomejs/biome check --write <touched files>
-bunx tsc --noEmit                          # when web files changed
+bun fmt <touched files>
+bun check                                  # when web files changed
 bun run test <touched folders>
 (cd apps/mobile-flutter && dart format <touched files> && flutter analyze)   # when Dart changed
 (cd apps/mobile-flutter && flutter test <touched test folders>)

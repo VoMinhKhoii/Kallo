@@ -1,7 +1,7 @@
 'use client';
 
-import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
+import Image from 'next/image';
 import { APP_STORE_URL } from '@/lib/app-links/app-store';
 import { cn } from '@/lib/core/ui/cn';
 import type { AnalyticsEvents } from '@/lib/infra/telemetry/analytics/events';

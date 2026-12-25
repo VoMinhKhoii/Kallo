@@ -236,13 +236,10 @@ describe('every model the app runs is priced', () => {
   // after about 330 meals a day.
   it('covers every model profile and the label OCR model', async () => {
     const { MODEL_RATES } = await import('../pricing');
-    const { HAIKU_PROFILE, NEXT_PROFILE, STABLE_PROFILE } = await import(
-      '@/lib/ai/pipeline/config/model-profile'
-    );
+    const { HAIKU_PROFILE, NEXT_PROFILE, STABLE_PROFILE } =
+      await import('@/lib/ai/pipeline/config/model-profile');
     const { NUTRITION_PHOTO_FALLBACK_MODEL, NUTRITION_PHOTO_MODEL } =
-      await import(
-        '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo'
-      );
+      await import('@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo');
 
     const models = [STABLE_PROFILE, NEXT_PROFILE, HAIKU_PROFILE].flatMap(
       (profile) => [

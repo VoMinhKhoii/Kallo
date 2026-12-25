@@ -270,7 +270,7 @@ export async function runPhase2(opts: Phase2Options): Promise<Checkpoint2> {
       const prompt = buildPrompt(category, batch);
 
       let batchDone = false;
-      for (let attempt = 0; attempt <= MAX_PARSE_RETRIES && !batchDone; ) {
+      for (let attempt = 0; attempt <= MAX_PARSE_RETRIES && !batchDone;) {
         // Pick an available key — wait outside parse retry budget
         let slot = pickKey(keys, keyIdx);
         while (!slot) {

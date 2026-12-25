@@ -69,15 +69,12 @@ vi.mock('@/lib/ai/pipeline/stream/persist-analysis', () => ({
   upsertPendingAnalysis: vi.fn(async () => [{ id: 'analysis-1' }]),
 }));
 
-const { loadRelogCandidatesAction } = await import(
-  '@/lib/actions/meals/relog/load-candidates'
-);
-const { stageRelogAnalysisAction } = await import(
-  '@/lib/actions/meals/relog/stage-relog-analysis'
-);
-const { relogMealItemsAction } = await import(
-  '@/lib/actions/meals/relog/relog-items'
-);
+const { loadRelogCandidatesAction } =
+  await import('@/lib/actions/meals/relog/load-candidates');
+const { stageRelogAnalysisAction } =
+  await import('@/lib/actions/meals/relog/stage-relog-analysis');
+const { relogMealItemsAction } =
+  await import('@/lib/actions/meals/relog/relog-items');
 
 const user = { kind: 'user', value: 'user-123' };
 const PROFILE_CREATED_AT = new Date('2026-01-01T00:00:00.000Z');

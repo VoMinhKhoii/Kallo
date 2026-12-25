@@ -4,10 +4,10 @@ import { useTranslations } from 'next-intl';
 import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
 import { secondaryName } from '@/lib/domain/logging/manual-display';
 import {
-  type IngredientSearchResult,
   ingredientName,
-  MANUAL_MEAL_MAX_ITEMS,
+  type IngredientSearchResult,
   macrosAt,
+  MANUAL_MEAL_MAX_ITEMS,
 } from '@/lib/domain/logging/manual-logging';
 import { ManualAmountCard } from './manual-amount-card';
 import { ManualFoodHeader } from './manual-food-header';

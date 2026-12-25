@@ -2,7 +2,7 @@
 
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { ChoiceDialog, choiceButton } from '@/components/privacy/choice-dialog';
+import { choiceButton, ChoiceDialog } from '@/components/privacy/choice-dialog';
 import { Button } from '@/components/ui/button';
 
 export function SharingChoiceDialog({

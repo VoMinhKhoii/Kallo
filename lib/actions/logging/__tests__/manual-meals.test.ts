@@ -164,41 +164,42 @@ const GATE_CASES = [
 ] as const;
 
 describe('saveManualMealAction', () => {
-  it.each(
-    GATE_CASES
-  )('scopes the response, preserves stored micros (%s)', async (_, arrangeGate, locked) => {
-    arrangeGate();
-    mockCompositionRows([riceRow]);
-    const inserted = mockInserts(UUID_MEAL);
+  it.each(GATE_CASES)(
+    'scopes the response, preserves stored micros (%s)',
+    async (_, arrangeGate, locked) => {
+      arrangeGate();
+      mockCompositionRows([riceRow]);
+      const inserted = mockInserts(UUID_MEAL);
 
-    const result = await saveManualMealAction({
-      ...baseInput,
-      items: [{ foodCompositionId: 'fct-rice', grams: 150 }],
-    });
+      const result = await saveManualMealAction({
+        ...baseInput,
+        items: [{ foodCompositionId: 'fct-rice', grams: 150 }],
+      });
 
-    const ingredient = result.meal.mealItemGroups[0].ingredients[0];
-    expect(ingredient.nutrition.caloriesKcal).toBeCloseTo(195); // 130 × 1.5
-    expect(ingredient.nutrition.proteinG).toBeCloseTo(4.05);
-    expect(ingredient.nutrition.carbohydrateG).toBeCloseTo(42);
-    expect(ingredient.nutrition.fatG).toBeCloseTo(0.45);
-    expect(ingredient.nutrition.sodiumMg).toBe(locked ? null : 1.5);
-    expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 1.5);
-    expect(result.meal.mealItemGroups[0].nutrition.sodiumMg).toBe(
-      locked ? null : 1.5
-    );
-    expect(gate).toHaveBeenCalledExactlyOnceWith(
-      { userId: mockUser.id },
-      'micronutrients'
-    );
-    // Unknown stays unknown — never a false zero.
-    expect(ingredient.nutrition.fiberG).toBeNull();
+      const ingredient = result.meal.mealItemGroups[0].ingredients[0];
+      expect(ingredient.nutrition.caloriesKcal).toBeCloseTo(195); // 130 × 1.5
+      expect(ingredient.nutrition.proteinG).toBeCloseTo(4.05);
+      expect(ingredient.nutrition.carbohydrateG).toBeCloseTo(42);
+      expect(ingredient.nutrition.fatG).toBeCloseTo(0.45);
+      expect(ingredient.nutrition.sodiumMg).toBe(locked ? null : 1.5);
+      expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 1.5);
+      expect(result.meal.mealItemGroups[0].nutrition.sodiumMg).toBe(
+        locked ? null : 1.5
+      );
+      expect(gate).toHaveBeenCalledExactlyOnceWith(
+        { userId: mockUser.id },
+        'micronutrients'
+      );
+      // Unknown stays unknown — never a false zero.
+      expect(ingredient.nutrition.fiberG).toBeNull();
 
-    const mealRow = inserted[0] as Record<string, unknown>;
-    expect(mealRow.caloriesKcal).toBeCloseTo(195);
-    expect(mealRow.fiberG).toBeNull();
-    expect(mealRow.sodiumMg).toBe(1.5);
-    expect((inserted[1] as Record<string, unknown>[])[0].sodiumMg).toBe(1.5);
-  });
+      const mealRow = inserted[0] as Record<string, unknown>;
+      expect(mealRow.caloriesKcal).toBeCloseTo(195);
+      expect(mealRow.fiberG).toBeNull();
+      expect(mealRow.sodiumMg).toBe(1.5);
+      expect((inserted[1] as Record<string, unknown>[])[0].sodiumMg).toBe(1.5);
+    }
+  );
 
   it('sums nutrition across items into the meal total', async () => {
     mockCompositionRows([riceRow, chickenRow]);
