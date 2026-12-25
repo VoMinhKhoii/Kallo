@@ -59,12 +59,7 @@ export const HEATMAP_RAMP = {
  * for a string that happens to spell one.
  */
 export type HeatmapTier =
-  | 'onTarget'
-  | 'nearlyFull'
-  | 'light'
-  | 'veryLight'
-  | 'overTarget'
-  | 'noData';
+  'onTarget' | 'nearlyFull' | 'light' | 'veryLight' | 'overTarget' | 'noData';
 
 export const HEATMAP_BANDS = {
   gate: 0.85,

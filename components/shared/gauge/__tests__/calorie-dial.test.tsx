@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Goal } from '@/lib/domain/onboarding/types';
@@ -39,19 +40,18 @@ describe('CalorieDial', () => {
     ).toBeInTheDocument();
   });
 
-  it.each<Goal | null>([
-    'bulking',
-    'maintaining',
-    null,
-  ])('counts up for %s — the figure they are trying to reach', (goal) => {
-    renderDial(741, goal);
+  it.each<Goal | null>(['bulking', 'maintaining', null])(
+    'counts up for %s — the figure they are trying to reach',
+    (goal) => {
+      renderDial(741, goal);
 
-    expect(screen.getByText('741')).toBeInTheDocument();
-    expect(screen.getByText('caloriesLogged')).toBeInTheDocument();
-    expect(
-      screen.getByText('leftOfTarget left=1,259 target=2,000')
-    ).toBeInTheDocument();
-  });
+      expect(screen.getByText('741')).toBeInTheDocument();
+      expect(screen.getByText('caloriesLogged')).toBeInTheDocument();
+      expect(
+        screen.getByText('leftOfTarget left=1,259 target=2,000')
+      ).toBeInTheDocument();
+    }
+  );
 
   it('names the overshoot rather than a negative remainder', () => {
     renderDial(2341, 'bulking');

@@ -63,10 +63,7 @@ export function walk(
     ancestors.push(current);
     for (const key of VISITOR_KEYS[current.type] ?? []) {
       const value = (current as unknown as Record<string, unknown>)[key] as
-        | Node
-        | (Node | null)[]
-        | null
-        | undefined;
+        Node | (Node | null)[] | null | undefined;
       for (const child of Array.isArray(value) ? value : [value]) {
         if (child) go(child);
       }

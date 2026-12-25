@@ -1,7 +1,5 @@
 export type CopyHint =
-  | 'copySelectedMac'
-  | 'copySelectedCtrl'
-  | 'copySelectedTouch';
+  'copySelectedMac' | 'copySelectedCtrl' | 'copySelectedTouch';
 
 export function copyHintFor(browser: Window): CopyHint {
   if (browser.matchMedia?.('(pointer: coarse)').matches) {

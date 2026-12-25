@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react';
 import * as intlServer from 'next-intl/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -83,14 +84,14 @@ describe('DocsFooter', () => {
     expect(hrefs(landing)).toEqual(hrefs(docs));
   });
 
-  it.each([
-    false,
-    true,
-  ])('keeps the bottom row at caption size (landing: %s)', async (landing) => {
-    render(await DocsFooter({ landing, sections }));
+  it.each([false, true])(
+    'keeps the bottom row at caption size (landing: %s)',
+    async (landing) => {
+      render(await DocsFooter({ landing, sections }));
 
-    expect(screen.getByRole('link', { name: 'pricing' })).toHaveClass(
-      'text-caption'
-    );
-  });
+      expect(screen.getByRole('link', { name: 'pricing' })).toHaveClass(
+        'text-caption'
+      );
+    }
+  );
 });

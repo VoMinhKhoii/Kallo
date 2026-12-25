@@ -14,8 +14,8 @@ import { barcodeImagePath } from '@/lib/domain/barcode/image/image';
 import { buildBarcodeMealItem } from '@/lib/domain/barcode/meal-item';
 import {
   type BarcodeProductRecord,
-  type ParsedBarcodeProduct,
   parseAmountUnit,
+  type ParsedBarcodeProduct,
 } from '@/lib/domain/barcode/types';
 import { stampLoggedAt } from '@/lib/domain/meals/logged-at';
 import { formatRawLoggedAmount } from '@/lib/domain/scan/format';

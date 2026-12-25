@@ -122,19 +122,17 @@ describe('loadCalorieAdherenceHeatmap', () => {
 
   // Any whole day count from 1 to 371 is a range now ('14d' included); these
   // are not.
-  it.each([
-    'week',
-    '0d',
-    '372d',
-    '1.5d',
-  ])('rejects invalid range input %s', async (range) => {
-    await expect(
-      loadCalorieAdherenceHeatmap({
-        range: range as never,
-        timezoneOffset: 0,
-      })
-    ).rejects.toThrow();
-  });
+  it.each(['week', '0d', '372d', '1.5d'])(
+    'rejects invalid range input %s',
+    async (range) => {
+      await expect(
+        loadCalorieAdherenceHeatmap({
+          range: range as never,
+          timezoneOffset: 0,
+        })
+      ).rejects.toThrow();
+    }
+  );
 });
 
 describe('loadVerdictAction', () => {
@@ -257,21 +255,23 @@ describe('dashboard timezoneOffset validation', () => {
   const verdict = (timezoneOffset: number) => () =>
     loadVerdictAction({ timezoneOffset });
 
-  it.each([
-    -1441, -1440, -841, 721, 1440, 1441,
-  ])('both actions reject out-of-range offset %i', async (timezoneOffset) => {
-    expect(await zodErrorFrom(heatmap(timezoneOffset))).toBeInstanceOf(
-      ZodError
-    );
-    expect(await zodErrorFrom(verdict(timezoneOffset))).toBeInstanceOf(
-      ZodError
-    );
-  });
+  it.each([-1441, -1440, -841, 721, 1440, 1441])(
+    'both actions reject out-of-range offset %i',
+    async (timezoneOffset) => {
+      expect(await zodErrorFrom(heatmap(timezoneOffset))).toBeInstanceOf(
+        ZodError
+      );
+      expect(await zodErrorFrom(verdict(timezoneOffset))).toBeInstanceOf(
+        ZodError
+      );
+    }
+  );
 
-  it.each([
-    -840, -420, 0, 330, 720,
-  ])('both actions accept in-range offset %i', async (timezoneOffset) => {
-    expect(await zodErrorFrom(heatmap(timezoneOffset))).toBeNull();
-    expect(await zodErrorFrom(verdict(timezoneOffset))).toBeNull();
-  });
+  it.each([-840, -420, 0, 330, 720])(
+    'both actions accept in-range offset %i',
+    async (timezoneOffset) => {
+      expect(await zodErrorFrom(heatmap(timezoneOffset))).toBeNull();
+      expect(await zodErrorFrom(verdict(timezoneOffset))).toBeNull();
+    }
+  );
 });

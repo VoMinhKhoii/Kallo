@@ -35,12 +35,7 @@ export interface MealQuantityEdit {
 export type ChatRole = 'user' | 'assistant';
 
 export type StreamingPhase =
-  | 'waiting'
-  | 'decomposing'
-  | 'matching'
-  | 'estimating'
-  | 'assembling'
-  | 'done';
+  'waiting' | 'decomposing' | 'matching' | 'estimating' | 'assembling' | 'done';
 
 export interface ChatMessage {
   id: string;

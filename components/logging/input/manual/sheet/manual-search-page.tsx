@@ -19,8 +19,8 @@ import {
 } from '@/lib/domain/logging/manual-display';
 import {
   formatKcal,
-  type IngredientSearchResult,
   ingredientName,
+  type IngredientSearchResult,
 } from '@/lib/domain/logging/manual-logging';
 
 /**
@@ -82,7 +82,7 @@ export function ManualSearchPage({
             type="search"
             spellCheck={false}
             autoComplete="off"
-            // biome-ignore lint/a11y/noAutofocus: opening the add sheet is a request to search
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- opening the add sheet is a request to search
             autoFocus={autoFocus}
             aria-label={t('sheetSearchPlaceholder')}
             placeholder={t('sheetSearchPlaceholder')}

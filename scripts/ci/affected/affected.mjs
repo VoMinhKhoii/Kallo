@@ -20,6 +20,7 @@ const RUNS_EVERYTHING = [
   /^scripts\/ci\/affected\//,
   /^package\.json$/,
   /^bun\.lock$/,
+  /^patches\//,
 ];
 
 // Paths no web job builds, imports or reads: the Flutter app, and prose and
@@ -28,7 +29,7 @@ const RUNS_EVERYTHING = [
 const FLUTTER = /^apps\/mobile-flutter\//;
 const PROSE = [
   /^docs\//,
-  /^\.claude\//,
+  /^\.claude\/(?!settings\.json$)/,
   /^\.agents\//,
   /^\.tuturuuu\//,
   /\.md$/,
@@ -173,11 +174,7 @@ export function repoFacts(root) {
   });
   const suites = tests.filter((test) => test.endsWith('.db.test.ts'));
   return {
-    dbFiles: importClosure(root, [
-      ...suites,
-      'vitest.config.ts',
-      'vitest.setup.ts',
-    ]),
+    dbFiles: importClosure(root, [...suites, 'bunfig.toml', 'vitest.setup.ts']),
     testDirs: [...new Set(testDirs)],
     imageFiles: imageInputs(root),
   };

@@ -2,10 +2,7 @@ import type { SubmitFeedbackInput } from '@/lib/api/contracts/feedback';
 import { writeOutcomeUnknown } from '@/lib/core/errors/client';
 
 type SendProblem =
-  | 'uploadError'
-  | 'rateLimitError'
-  | 'unconfirmedError'
-  | 'error';
+  'uploadError' | 'rateLimitError' | 'unconfirmedError' | 'error';
 
 export type FeedbackProblem = SendProblem | 'screenshotTooLarge';
 

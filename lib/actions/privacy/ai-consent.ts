@@ -2,8 +2,8 @@
 
 import { eq } from 'drizzle-orm';
 import {
-  type AiConsentState,
   aiConsentSchema,
+  type AiConsentState,
 } from '@/lib/api/contracts/onboarding';
 import { Errors } from '@/lib/core/errors/catalog';
 import { getRequestUser } from '@/lib/infra/auth/session';

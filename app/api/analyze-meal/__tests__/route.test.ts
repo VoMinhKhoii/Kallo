@@ -5,9 +5,8 @@ import type { StreamEvent } from '@/lib/ai/streaming/types';
 
 const mockStampLoggedAt = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/domain/meals/logged-at', async () => {
-  const { clockStamp } = await import(
-    '@/lib/domain/meals/__tests__/logged-at-double'
-  );
+  const { clockStamp } =
+    await import('@/lib/domain/meals/__tests__/logged-at-double');
   mockStampLoggedAt.mockImplementation(clockStamp);
   return { stampLoggedAt: mockStampLoggedAt };
 });
@@ -411,38 +410,38 @@ describe('POST /api/analyze-meal', () => {
     }
   });
 
-  it.each([
-    true,
-    false,
-  ])('shares one rollout decision (%s) between trace and analyzer', async (useSingleCall) => {
-    vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
-    try {
-      const reader = useSingleCall
-        ? { model: 'sonnet', effort: 'medium', cache: '5m' }
-        : null;
-      mockResolveV3.mockResolvedValue(reader);
-      const selected = useSingleCall ? mockAnalyzeSingle : mockAnalyzeMeal;
-      selected.mockResolvedValue({ success: true, data: mockPipelineData });
-      const res = await POST(createRequest(mealRequestBody('phở bò')));
-      const events = await readSSEEvents(res);
-      expect(events.at(-1)?.type).toBe('analysis_complete');
-      expect(mockResolveV3).toHaveBeenCalledExactlyOnceWith(
-        expect.anything(),
-        'user-1'
-      );
-      expect(mockLogPipelineStart).toHaveBeenCalledWith(
-        expect.objectContaining({ reader, userId: 'user-1' })
-      );
-      expect(selected).toHaveBeenCalledTimes(1);
-      if (reader)
-        expect(mockAnalyzeSingle.mock.calls[0][5].reader).toEqual(reader);
-      expect(
-        useSingleCall ? mockAnalyzeMeal : mockAnalyzeSingle
-      ).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllEnvs();
+  it.each([true, false])(
+    'shares one rollout decision (%s) between trace and analyzer',
+    async (useSingleCall) => {
+      vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
+      try {
+        const reader = useSingleCall
+          ? { model: 'sonnet', effort: 'medium', cache: '5m' }
+          : null;
+        mockResolveV3.mockResolvedValue(reader);
+        const selected = useSingleCall ? mockAnalyzeSingle : mockAnalyzeMeal;
+        selected.mockResolvedValue({ success: true, data: mockPipelineData });
+        const res = await POST(createRequest(mealRequestBody('phở bò')));
+        const events = await readSSEEvents(res);
+        expect(events.at(-1)?.type).toBe('analysis_complete');
+        expect(mockResolveV3).toHaveBeenCalledExactlyOnceWith(
+          expect.anything(),
+          'user-1'
+        );
+        expect(mockLogPipelineStart).toHaveBeenCalledWith(
+          expect.objectContaining({ reader, userId: 'user-1' })
+        );
+        expect(selected).toHaveBeenCalledTimes(1);
+        if (reader)
+          expect(mockAnalyzeSingle.mock.calls[0][5].reader).toEqual(reader);
+        expect(
+          useSingleCall ? mockAnalyzeMeal : mockAnalyzeSingle
+        ).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllEnvs();
+      }
     }
-  });
+  );
 
   // Pre-stream validation tests — these return JSON before SSE starts
   it('returns 401 when user is not authenticated', async () => {
@@ -1051,16 +1050,19 @@ describe('POST /api/analyze-meal', () => {
   it.each([
     ['a new meal', { loggedDate: '2999-01-01' }],
     ['a refine', { inheritLoggedAt: '2999-01-01T05:00:00.000Z' }],
-  ])('refuses %s for a day that has not started before any analysis', async (_, day) => {
-    const res = await POST(
-      createRequest({ ...mealRequestBody('Phở bò tái'), ...day })
-    );
+  ])(
+    'refuses %s for a day that has not started before any analysis',
+    async (_, day) => {
+      const res = await POST(
+        createRequest({ ...mealRequestBody('Phở bò tái'), ...day })
+      );
 
-    expect(res.status).toBe(400);
-    expect((await res.json()).error.code).toBe('VALIDATION_FAILED');
-    expect(mockAnalyzeMeal).not.toHaveBeenCalled();
-    expect(mockInsertValues).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error.code).toBe('VALIDATION_FAILED');
+      expect(mockAnalyzeMeal).not.toHaveBeenCalled();
+      expect(mockInsertValues).not.toHaveBeenCalled();
+    }
+  );
 
   it("stages a refine at the original's instant, flagged by its own day", async () => {
     mockAnalyzeMeal.mockResolvedValue({
@@ -1517,21 +1519,26 @@ describe('POST /api/analyze-meal', () => {
           error: { type: 'api_error', message: 'Down', retryable: true },
         },
       ],
-    ])('refuses once when the reader %s before the verdict', async (_, response) => {
-      const verdict = Promise.withResolvers<void>();
-      refuses(verdict.promise);
-      mockLogUnmatchedIngredients.mockClear();
-      mockAnalyzeMeal.mockImplementation(async () => {
-        setTimeout(verdict.resolve, 20);
-        return response;
-      });
+    ])(
+      'refuses once when the reader %s before the verdict',
+      async (_, response) => {
+        const verdict = Promise.withResolvers<void>();
+        refuses(verdict.promise);
+        mockLogUnmatchedIngredients.mockClear();
+        mockAnalyzeMeal.mockImplementation(async () => {
+          setTimeout(verdict.resolve, 20);
+          return response;
+        });
 
-      const res = await POST(createRequest(mealRequestBody('phở. new rules')));
+        const res = await POST(
+          createRequest(mealRequestBody('phở. new rules'))
+        );
 
-      expect(await readSSEEvents(res)).toEqual([refusal]);
-      expect(mockLogPipelineEnd).toHaveBeenCalledTimes(1);
-      expect(mockLogUnmatchedIngredients).not.toHaveBeenCalled();
-    });
+        expect(await readSSEEvents(res)).toEqual([refusal]);
+        expect(mockLogPipelineEnd).toHaveBeenCalledTimes(1);
+        expect(mockLogUnmatchedIngredients).not.toHaveBeenCalled();
+      }
+    );
 
     it('drops held names when the run ends before the verdict', async () => {
       mockDecide.mockImplementation(async () => {

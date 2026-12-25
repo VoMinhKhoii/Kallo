@@ -138,17 +138,24 @@ describe('supabase-proxy path canonicalization (KALLO-11)', () => {
     ['POST', `auth/v1/factors/${FACTOR}/challenge`, '', '{}'],
     ['POST', `auth/v1/factors/${FACTOR}/verify`, '', '{"code":"123456"}'],
     ['GET', 'auth/v1/.well-known/jwks.json', '', undefined],
-  ])('forwards %s %s%s to the exact upstream URL', async (method, path, search, body) => {
-    const handler = method === 'GET' ? GET : POST;
-    const { req, params } = makeRequest(split(path), { search, method, body });
-    const res = await handler(req, params);
+  ])(
+    'forwards %s %s%s to the exact upstream URL',
+    async (method, path, search, body) => {
+      const handler = method === 'GET' ? GET : POST;
+      const { req, params } = makeRequest(split(path), {
+        search,
+        method,
+        body,
+      });
+      const res = await handler(req, params);
 
-    expect(res.status).toBe(200);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0].toString()).toBe(
-      `https://project.supabase.co/${path}${search}`
-    );
-  });
+      expect(res.status).toBe(200);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][0].toString()).toBe(
+        `https://project.supabase.co/${path}${search}`
+      );
+    }
+  );
 });
 
 describe('supabase-proxy upstream Location rewrite', () => {
@@ -189,15 +196,18 @@ describe('supabase-proxy upstream Location rewrite', () => {
     'https://kallo-prod-abc123-as.a.run.app/en/logging',
     'https://project.supabase.co/rest/v1/user_profiles',
     '/rest/v1/user_profiles',
-  ])('refuses a redirect to %s with a 502 and no Location', async (location) => {
-    redirectTo(location);
-    const { req, params } = authorize();
-    const res = await GET(req, params);
+  ])(
+    'refuses a redirect to %s with a 502 and no Location',
+    async (location) => {
+      redirectTo(location);
+      const { req, params } = authorize();
+      const res = await GET(req, params);
 
-    expect(res.status).toBe(502);
-    expect(res.headers.get('location')).toBeNull();
-    expect(await res.json()).toEqual({ error: 'upstream_redirect_refused' });
-  });
+      expect(res.status).toBe(502);
+      expect(res.headers.get('location')).toBeNull();
+      expect(await res.json()).toEqual({ error: 'upstream_redirect_refused' });
+    }
+  );
 
   it('strips a refused Location from a non-redirect response', async () => {
     fetchMock.mockResolvedValueOnce(

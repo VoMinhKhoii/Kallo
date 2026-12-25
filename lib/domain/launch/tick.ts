@@ -3,8 +3,8 @@ import { RateLimitedError } from '@/lib/core/errors/app-error';
 import { emailSendingConfigured } from '@/lib/infra/email/providers';
 import {
   EmailProviderUnreachableError,
-  type SendEmailInput,
   sendEmail,
+  type SendEmailInput,
 } from '@/lib/infra/email/send';
 import { LAUNCH_EMAIL_KINDS, type LaunchEmailKind } from './outbox';
 import {

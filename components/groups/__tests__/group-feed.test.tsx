@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
@@ -181,41 +182,44 @@ describe('a refused group reopened during an outage', () => {
     ['details', 401],
     ['details', 403],
     ['details', 404],
-  ])('has no posts or details left once the %s answered %s', async (read, status) => {
-    fetchFeed.mockResolvedValue(postPage);
-    const client = renderFeed();
-    await screen.findByText('post');
-    expect(screen.getByText('info Lunch club')).toBeVisible();
+  ])(
+    'has no posts or details left once the %s answered %s',
+    async (read, status) => {
+      fetchFeed.mockResolvedValue(postPage);
+      const client = renderFeed();
+      await screen.findByText('post');
+      expect(screen.getByText('info Lunch club')).toBeVisible();
 
-    const denied = new ApiError('DENIED', status, false);
-    const [fetch, queryKey] =
-      read === 'feed'
-        ? [fetchFeed, chatGroupsKeys.feed(ID)]
-        : [fetchDetail, chatGroupsKeys.detail(ID)];
-    fetch.mockRejectedValueOnce(denied);
-    await act(() => client.refetchQueries({ queryKey, exact: true }));
-    await settle();
-    expect(client.getQueryData(chatGroupsKeys.feed(ID))).toBeUndefined();
-    expect(client.getQueryData(chatGroupsKeys.detail(ID))).toBeUndefined();
-    expect(screen.queryByText('post')).not.toBeInTheDocument();
-    client.leave();
-
-    fetchFeed.mockRejectedValue(outage());
-    fetchDetail.mockRejectedValue(outage());
-    for (const _ of [1, 2]) {
-      fetchFeed.mockClear();
-      fetchDetail.mockClear();
-      const { leave } = renderFeed(false, 'en', client);
-      expect(screen.queryByText('post')).not.toBeInTheDocument();
+      const denied = new ApiError('DENIED', status, false);
+      const [fetch, queryKey] =
+        read === 'feed'
+          ? [fetchFeed, chatGroupsKeys.feed(ID)]
+          : [fetchDetail, chatGroupsKeys.detail(ID)];
+      fetch.mockRejectedValueOnce(denied);
+      await act(() => client.refetchQueries({ queryKey, exact: true }));
       await settle();
-      expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+      expect(client.getQueryData(chatGroupsKeys.feed(ID))).toBeUndefined();
+      expect(client.getQueryData(chatGroupsKeys.detail(ID))).toBeUndefined();
       expect(screen.queryByText('post')).not.toBeInTheDocument();
-      expect(screen.queryByText('info Lunch club')).not.toBeInTheDocument();
-      expect(fetchFeed).toHaveBeenCalledTimes(1);
-      expect(fetchDetail).toHaveBeenCalledTimes(1);
-      leave();
+      client.leave();
+
+      fetchFeed.mockRejectedValue(outage());
+      fetchDetail.mockRejectedValue(outage());
+      for (const _ of [1, 2]) {
+        fetchFeed.mockClear();
+        fetchDetail.mockClear();
+        const { leave } = renderFeed(false, 'en', client);
+        expect(screen.queryByText('post')).not.toBeInTheDocument();
+        await settle();
+        expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+        expect(screen.queryByText('post')).not.toBeInTheDocument();
+        expect(screen.queryByText('info Lunch club')).not.toBeInTheDocument();
+        expect(fetchFeed).toHaveBeenCalledTimes(1);
+        expect(fetchDetail).toHaveBeenCalledTimes(1);
+        leave();
+      }
     }
-  });
+  );
 
   it('ignores posts that arrive after the details refused access', async () => {
     let deliver: (value: typeof postPage) => void = () => {};
@@ -276,27 +280,33 @@ describe('an empty group', () => {
   it.each([
     ['en', 'Nothing has been shared in Lunch club yet.'],
     ['vi', 'Chưa có gì được chia sẻ trong Lunch club.'],
-  ] as const)('borrows the tab name when the details fail (%s)', async (locale, sentence) => {
-    fetchDetail.mockRejectedValue(outage());
-    fetchList.mockResolvedValue([
-      { id: 'other', kind: 'group', title: 'Runners' },
-      { id: ID, kind: 'group', title: 'Lunch club' },
-    ]);
-    renderFeed(false, locale);
+  ] as const)(
+    'borrows the tab name when the details fail (%s)',
+    async (locale, sentence) => {
+      fetchDetail.mockRejectedValue(outage());
+      fetchList.mockResolvedValue([
+        { id: 'other', kind: 'group', title: 'Runners' },
+        { id: ID, kind: 'group', title: 'Lunch club' },
+      ]);
+      renderFeed(false, locale);
 
-    expect(await screen.findByText(sentence)).toBeVisible();
-  });
+      expect(await screen.findByText(sentence)).toBeVisible();
+    }
+  );
 
   it.each([
     ['en', 'Nothing has been shared in this group yet.'],
     ['vi', 'Chưa có gì được chia sẻ trong nhóm này.'],
-  ] as const)('stays generic when no name is known (%s)', async (locale, sentence) => {
-    fetchDetail.mockRejectedValue(outage());
-    fetchList.mockRejectedValue(outage());
-    renderFeed(false, locale);
+  ] as const)(
+    'stays generic when no name is known (%s)',
+    async (locale, sentence) => {
+      fetchDetail.mockRejectedValue(outage());
+      fetchList.mockRejectedValue(outage());
+      renderFeed(false, locale);
 
-    expect(await screen.findByText(sentence)).toBeVisible();
-  });
+      expect(await screen.findByText(sentence)).toBeVisible();
+    }
+  );
 
   it('does not claim emptiness when the feed itself failed', async () => {
     fetchFeed.mockRejectedValue(outage());

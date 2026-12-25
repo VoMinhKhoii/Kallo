@@ -25,8 +25,7 @@ export interface FeatureGateInput {
 }
 
 export type FeatureGateResult =
-  | { locked: false }
-  | { locked: true; reason: FeatureLockedReason };
+  { locked: false } | { locked: true; reason: FeatureLockedReason };
 
 /** Non-throwing gate. `{ locked: false }` whenever enforcement is off. */
 export async function checkFeatureGate(

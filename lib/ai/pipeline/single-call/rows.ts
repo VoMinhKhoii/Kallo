@@ -2,8 +2,7 @@ import type { V2MatchCandidate } from '@/lib/ai/matching/candidate';
 import type { PartEstimate } from './shape';
 
 export type ChosenRow =
-  | { tier: 1 | 2; row: V2MatchCandidate }
-  | { tier: 3; row: null };
+  { tier: 1 | 2; row: V2MatchCandidate } | { tier: 3; row: null };
 
 export const MACROS = [
   ['kcal', 'caloriesKcal'],
