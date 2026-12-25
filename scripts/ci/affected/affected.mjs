@@ -204,9 +204,7 @@ function flutterInputs(root) {
   const reads = (tests ?? []).flatMap((test) =>
     dartTestReads(readFileSync(path.join(root, test), 'utf8'))
   );
-  return [...new Set(reads)].filter((read) =>
-    existsSync(path.join(root, read))
-  );
+  return [...new Set(reads)];
 }
 
 /** What the Dockerfile copies by hand, and every repo file those files import. */
