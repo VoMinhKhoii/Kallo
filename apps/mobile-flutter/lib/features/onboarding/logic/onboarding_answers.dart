@@ -7,6 +7,8 @@
 /// the payloads below, so the schema is not written out in four places.
 library;
 
+import 'dart:math' as math;
+
 import '../../../models/profile/onboarding.dart';
 import '../../../shared/data/countries.dart';
 import '../../../shared/logic/bmi.dart';
@@ -147,11 +149,16 @@ class OnboardingAnswers {
 
   /// kcal added or removed per day at the current goal + pace — the number the
   /// pace ruler reads out. Zero while maintaining.
-  int get paceKcal =>
-      goal == Goal.maintaining
-          ? 0
-          : (deficitOverride ?? (aggression ?? 0) * kAggressionKcalPerKg)
-              .round();
+  int get paceKcal {
+    if (goal == Goal.maintaining) return 0;
+    final tdee = tdeeKcal;
+    final target = targets?.calories.round();
+    if (tdee == null || target == null) {
+      return (deficitOverride ?? (aggression ?? 0) * kAggressionKcalPerKg)
+          .round();
+    }
+    return math.max(goal == Goal.cutting ? tdee - target : target - tdee, 0);
+  }
 
   // ── Server payloads ─────────────────────────────────────────────────────
 

@@ -39,4 +39,49 @@ describe('ScreenBodyMetrics', () => {
 
     expect(screen.getByText('bodyMetrics.aggression')).toBeInTheDocument();
   });
+
+  it.each([
+    {
+      name: 'the full pace when the target is above the minimum',
+      body: {},
+      goal: 'cutting' as const,
+      line: 'Translates to a ~880 kcal/day deficit.',
+    },
+    {
+      name: 'only the deficit left above the minimum',
+      body: { biologicalSex: 'female' as const, weightKg: 50, heightCm: 155 },
+      goal: 'cutting' as const,
+      line: 'Translates to a ~595 kcal/day deficit.',
+    },
+    {
+      name: 'no deficit when maintenance is below the minimum',
+      body: {
+        biologicalSex: 'female' as const,
+        weightKg: 40,
+        heightCm: 145,
+        age: 60,
+        activityLevel: 'sedentary' as const,
+      },
+      goal: 'cutting' as const,
+      line: 'Translates to a ~0 kcal/day deficit.',
+    },
+    {
+      name: 'the full pace when gaining',
+      body: { biologicalSex: 'female' as const, weightKg: 50, heightCm: 155 },
+      goal: 'bulking' as const,
+      line: 'Translates to a ~880 kcal/day surplus.',
+    },
+  ])('shows $name', ({ body, goal, line }) => {
+    const onChange = vi.fn();
+    render(
+      <ScreenBodyMetrics
+        defaultValues={{ ...baseDefaults, ...body, goal, aggression: 0.8 }}
+        onChange={onChange}
+      />
+    );
+
+    expect(screen.getByText(/^Translates to a/)).toHaveTextContent(line);
+    const { tdeeKcal, calorieTarget } = onChange.mock.lastCall?.[0];
+    expect(line).toContain(`~${Math.abs(tdeeKcal - calorieTarget)} kcal`);
+  });
 });
