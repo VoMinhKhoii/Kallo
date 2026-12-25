@@ -127,6 +127,15 @@ void main() {
       expect(_inside(room, spot.menu & menu), isTrue);
     });
 
+    test('grown to fill the room sits inside it on every phone width', () {
+      for (var width = 320.0; width <= 480; width += 1 / 2.625) {
+        final room = Rect.fromLTRB(8, 59, width - 8, 802);
+        final post = Rect.fromLTRB(16, 200, width - 16, 400);
+        final item = _place(post, room: room, lifts: true).resolve(_menu).item;
+        expect(_inside(room, item), isTrue, reason: '$width: $item');
+      }
+    });
+
     test('wider than the room keeps its own margins', () {
       const card = Rect.fromLTWH(4, 200, 382, 100);
       final item = _place(card, lifts: true).resolve(_menu).item;
