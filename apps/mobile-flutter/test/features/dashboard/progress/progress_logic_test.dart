@@ -183,6 +183,18 @@ void main() {
     );
   });
 
+  test('30 days of weights cover a month up to its 30th day', () {
+    bool covered(String today) => ProgressHistory(
+      todayDate: today,
+      heatmap: null,
+      recentWeights: null,
+      olderWeights: null,
+    ).recentCovers(DaySpan.monthOf(utcDay(today)));
+    expect(covered('2026-12-01'), isTrue);
+    expect(covered('2026-12-30'), isTrue);
+    expect(covered('2026-12-31'), isFalse);
+  });
+
   test('the kilo axis holds every value on whole steps', () {
     for (final values in [
       [68.1, 70.3],

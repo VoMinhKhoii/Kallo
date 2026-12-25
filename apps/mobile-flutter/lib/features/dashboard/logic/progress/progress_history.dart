@@ -61,6 +61,9 @@ class ProgressHistory {
   WeightPage weightPage(DaySpan span) =>
       WeightPage(weighIns: weighIns, span: span, goal: goal);
 
+  bool recentCovers(DaySpan span) =>
+      !span.first.isBefore(shiftDay(today, 1 - kRecentWeightDays));
+
   bool hasWeightsFor(DaySpan span) =>
       olderWeights != null ||
       weighIns.any((weighIn) => weighIn.date.isBefore(span.first));

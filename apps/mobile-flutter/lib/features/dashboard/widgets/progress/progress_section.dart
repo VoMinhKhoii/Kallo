@@ -169,9 +169,8 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
   ) {
     if (history.hasWeightsFor(span)) return WeightLoad.ready;
     final failed = older.hasError && !older.isLoading;
-    final thisMonth =
-        _view == ProgressView.month && span.contains(history.today);
-    if (thisMonth && history.weightPage(span).points.isNotEmpty) {
+    if (history.recentCovers(span) &&
+        history.weightPage(span).points.isNotEmpty) {
       return WeightLoad.settling;
     }
     return failed ? WeightLoad.failed : WeightLoad.loading;
