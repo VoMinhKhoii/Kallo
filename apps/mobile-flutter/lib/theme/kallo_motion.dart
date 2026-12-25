@@ -106,7 +106,11 @@ abstract final class KalloSpring {
 }
 
 extension SpringTo on AnimationController {
-  TickerFuture springTo(double target, {bool still = false}) {
+  TickerFuture springTo(
+    double target, {
+    bool still = false,
+    Tolerance tolerance = Tolerance.defaultTolerance,
+  }) {
     if (still) {
       value = target;
       return TickerFuture.complete();
@@ -118,6 +122,7 @@ extension SpringTo on AnimationController {
         target,
         velocity,
         snapToEnd: true,
+        tolerance: tolerance,
       ),
     );
   }

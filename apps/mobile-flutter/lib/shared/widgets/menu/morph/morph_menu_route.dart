@@ -12,6 +12,7 @@ class MorphMenuRoute extends OverlayRoute<void> {
 
   final WidgetBuilder builder;
   final FocusScopeNode? _focus;
+  bool _popped = false;
   bool _finished = false;
 
   static bool get _typing =>
@@ -66,12 +67,13 @@ class MorphMenuRoute extends OverlayRoute<void> {
 
   @override
   bool didPop(void result) {
+    _popped = true;
     onClosing(finish);
     return super.didPop(result);
   }
 
   void finish() {
-    if (_finished || navigator == null) return;
+    if (!_popped || _finished || navigator == null) return;
     _finished = true;
     navigator!.finalizeRoute(this);
   }
