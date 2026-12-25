@@ -22,6 +22,7 @@ export async function emitPartialFailure(args: {
   emit: (event: StreamEvent) => void;
   requestId: string;
   db: typeof appDb;
+  userId: string;
   startTime: number;
   promptVersionsUsed: Record<string, string> | null;
   unresolved?: PipelineUnresolved;
@@ -57,7 +58,8 @@ export async function emitPartialFailure(args: {
           mealContext: 'no_macro_data carve-out',
         })),
         null,
-        args.db
+        args.db,
+        args.userId
       ).catch((err) =>
         console.error('Failed to log carved-out ingredients:', safeError(err))
       );

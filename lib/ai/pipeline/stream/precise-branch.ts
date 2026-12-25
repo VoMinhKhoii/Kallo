@@ -95,6 +95,7 @@ export async function runPreciseBranch({
       emit,
       requestId,
       db,
+      userId,
       startTime,
       promptVersionsUsed: pvu,
       unresolved: result.unresolved,
@@ -197,9 +198,13 @@ export async function runPreciseBranch({
     { result: result.data }
   );
   if (result.data.unmatchedIngredients.length > 0) {
-    logUnmatchedIngredients(result.data.unmatchedIngredients, null, db).catch(
-      (err) =>
-        console.error('Failed to log unmatched ingredients:', safeError(err))
+    logUnmatchedIngredients(
+      result.data.unmatchedIngredients,
+      null,
+      db,
+      userId
+    ).catch((err) =>
+      console.error('Failed to log unmatched ingredients:', safeError(err))
     );
   }
 }
