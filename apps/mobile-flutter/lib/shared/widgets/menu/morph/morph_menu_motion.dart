@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/physics.dart';
 
 import '../../../../theme/kallo_motion.dart';
 
@@ -21,6 +22,7 @@ class MorphMenuMotion {
       );
 
   static const double _closedScale = 0.16;
+  static const Tolerance _lowered = Tolerance(distance: 0.01, velocity: 0.3);
   static const Duration _pageOut = Duration(milliseconds: 70);
 
   final AnimationController _grow;
@@ -74,7 +76,7 @@ class MorphMenuMotion {
     _open = false;
     _still = still;
     final faded = _fade.reverse();
-    final shrunk = still ? null : _grow.springTo(0);
+    final shrunk = still ? null : _grow.springTo(0, tolerance: _lowered);
     final last = settles && shrunk != null ? shrunk : faded;
     last.whenComplete(() {
       if (!still) _grow.value = 0;

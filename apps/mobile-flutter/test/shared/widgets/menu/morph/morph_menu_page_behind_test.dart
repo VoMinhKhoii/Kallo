@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
 import 'package:kallo_mobile/shared/widgets/menu/kallo_hold_menu.dart';
 import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
@@ -337,6 +338,31 @@ void main() {
     expect(_surface, findsNothing);
   });
 
+  testWidgets('a link that replaces the page takes the menu with it', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => Material(child: menuWith())),
+        GoRoute(
+          path: '/invite',
+          builder: (_, _) => const Material(child: Text('invite')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    expect(_surface, findsOneWidget);
+    router.go('/invite');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(_surface, findsNothing);
+    expect(find.text('invite').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('a menu the navigator takes away opens again', (tester) async {
     usePhone(tester);
     final openings = <bool>[];
@@ -471,12 +497,14 @@ void main() {
 
       await tester.tapAt(const Offset(4, 4));
       var last = lifted;
-      for (var i = 0; i < 120 && faces().evaluate().length == 2; i++) {
+      var frames = 0;
+      for (; frames < 120 && faces().evaluate().length == 2; frames++) {
         last = tester.getRect(faces().last);
         await tester.pump(const Duration(milliseconds: 8));
       }
       expect(faces(), findsOneWidget);
       expect(last.top, closeTo(still ? lifted.top : resting.top, 2));
+      expect(frames * 8, lessThan(330));
     });
   }
 }
