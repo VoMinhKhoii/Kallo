@@ -6,7 +6,15 @@ user-invocable: true
 
 # Kallo Design Skill
 
-Kallo is an AI-powered Vietnamese meal tracker. Users describe meals in natural language — `2 mực kho mặn + 50gr nạc dăm luộc + 1 chén cơm + canh chua` — and the app decomposes them into Vietnamese ingredients, looks up real food-composition data, and returns a bounded calorie/macro estimate. Visual direction is **Apple Notes on near-white paper**: a near-neutral canvas (`--kallo-surface`), white cards, neutral ink, warm beige for hover, selection, tracks and quiet fills. Restrained, more typography than chrome. Less is more.
+Kallo is an AI-powered Vietnamese meal tracker. Users describe meals in natural language — `2 mực kho mặn + 50gr nạc dăm luộc + 1 chén cơm + canh chua` — and the app decomposes them into Vietnamese ingredients, looks up real food-composition data, and returns a calorie and macro estimate. Visual direction is **Apple Notes on near-white paper**: a near-neutral canvas (`--kallo-surface`), white cards, neutral ink, warm beige for hover, selection, tracks and quiet fills. Restrained, more typography than chrome. Less is more.
+
+## Owner rulings for web and mobile
+
+- **One number per meal.** People see a single figure; the low and high bounds behind it are internal. Copy never says that Kallo shows a range (owner, 2026-12-03), and sample data uses whole numbers (`780 kcal`), never decimals.
+- **No mono in a form.** A typed number uses the app font with `tabular-nums` (owner, 2026-12-02); the `font-mono` weight field is older, so do not copy it. On a phone, keep one row per nutrient: name on the left, value on the right, unit muted.
+- **Action icons under a meal card** sit on the left on web and on the right in the app, for the thumb (owner, 2026-10-14). Do not unify them.
+- **Count before you show it.** Containers, pills, icons and helper sentences are what made a native-looking screen feel heavy (owner, 2026-09-27). Cut each one the screen works without.
+- **Zoom in before you call it done.** Crop corners, borders, rings, ticks and gaps at 2x or more; a full-screen shot hides overlaps and uneven spacing.
 
 ## Platforms — pick your surface first
 
@@ -71,9 +79,8 @@ The README has a full **Drift watchlist** section calling out 8 anti-patterns th
 - **Sentence case** for every button, link and heading. UPPERCASE only for 10px eyebrow labels.
 - **No emoji.** Anywhere. Use Lucide icons instead.
 - **Icon allowance is small**: `ArrowRight`, `ArrowUp`, `Sparkles`, `Flame` (once, the calorie ring), `Check`, `ChevronDown`, and the four nav-rail icons. Anything else needs to justify itself.
-- **No pure red, no pure green, no purple gradients.** Status colors are sage `#7ca368` and terracotta `#d37b69`. One exception (owner, 2026-10-14): the delete action inside a confirm uses conventional error red `--kallo-error` (`#dc2626`), and every web confirm goes through `components/shared/confirm-dialog` (medium-500 Lora title, one filled action, Cancel bare until hover).
+- **No pure red, no pure green, no purple gradients.** Status colors are sage `#7ca368` and terracotta `#d37b69`. One exception (owner, 2026-10-14): the delete action inside a confirm uses conventional error red (`--kallo-error-fill` behind white text, `--kallo-error` for red text), and every web confirm goes through `components/shared/confirm-dialog` (medium-500 Lora title, one filled action, Cancel bare until hover).
 - **Lora is never bold** — 400 normal or 300 italic light. Exception (owner, 2026-10-14): dialog titles — `ResponsiveModal` (Log weight) and `ConfirmDialog` — are Lora medium (500), and so are landing page titles (owner, 2026-12-23). The signature treatment is the second clause of a headline in italic 300 at `--kallo-accent` (`#c9a87c`).
 - **No photography in the product.** Marketing imagery, if used, must be warm-toned (tungsten/golden hour), grainy, never blue-cast.
 - **Preserve Vietnamese diacritics** in dish names — never anglicize `phở`, `bún chả`, `mực kho`.
-- **Bounded estimates, never fake precision.** When generating sample data, write ranges (`760–845 kcal`) and confidence labels, not single-decimal numbers.
 - **Ink is the neutral pair** — primary `#141413`, muted `#6E6D66` (never lighter), hairlines `#E8E6DC` — and **brown (`--kallo-btn`) fires on exactly one primary CTA per surface**; selected/hover states are the beige `--kallo-hover` wash + black text (+ semibold when selected), never a filled umber or black pill. See README → "Visual foundations" (Color / Hover, press & selection).

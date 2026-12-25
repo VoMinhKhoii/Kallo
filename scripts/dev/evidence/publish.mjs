@@ -20,6 +20,14 @@ export function evidencePath(branch, sha, file) {
   return `${branch}/${sha.slice(0, 7)}/${basename(file)}`;
 }
 
+export function capturedCommits(body) {
+  const published = new RegExp(
+    `/blob/[0-9a-f]{40}/[^\\s)"]+/([0-9a-f]{7})/[^\\s)"/]+${IMAGE.source.replace('$', '')}`,
+    'gi'
+  );
+  return [...new Set([...body.matchAll(published)].map((match) => match[1]))];
+}
+
 /** An image link pinned to the upload's commit, so it never changes later. */
 export function imageMarkdown(repo, commit, path) {
   return `![${basename(path)}](https://github.com/${repo}/blob/${commit}/${path}?raw=true)`;

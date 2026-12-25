@@ -12,6 +12,10 @@ Everything here runs against the **dev** project from `.env.local`, signed in as
 the dev evidence account. Never point it at prod, and never upload a screen that
 shows a real person's data: the repo is public.
 
+`node scripts/dev/pr-images/pr-images.mjs <pr>` warns when a PR changes a
+screen and its body has no published screenshot, or none taken at or after the
+last change to a screen. A line `No screenshots: <reason>` in the body answers it.
+
 ## One-time setup
 
 `.env.local` needs the evidence account (dev only; `.env.example` lists them):

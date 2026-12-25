@@ -41,7 +41,7 @@ COMMON=$(git -C "$CK" rev-parse --path-format=absolute --git-common-dir)
 ADMIN=$(git -C "$REVIEW_DIR" rev-parse --path-format=absolute --git-dir)
 PROFILE="(version 1)(allow default)(deny file-write* $DENY(subpath \"$COMMON\"))(allow file-write* (subpath \"$ADMIN\"))"
 # Plan mode refuses unlisted commands and chains; one refused command or read ends a print-mode
-# run with "jetski: no output produced". ~/.pub-cache holds Dart package sources a Flutter
+# run with "agy: no output produced". ~/.pub-cache holds Dart package sources a Flutter
 # review reads; ~/.gemini/memory is agy's own memory. Never add a folder with credentials.
 NEON_READ_ONLY='{"permissions":{"allow":["command(git diff)","command(git log)","command(git show)","command(git status)","command(git rev-parse)","command(git ls-files)","command(git blame)","command(git grep)","command(grep)","command(ls)","command(cat)","command(head)","command(wc)","command(tail)","read_file('"$REVIEW_DIR"')","read_file('"$HOME"'/.pub-cache)","read_file('"$HOME"'/.gemini/memory)"],"deny":["write_file(*)"]}}'
 
@@ -52,7 +52,7 @@ run() { # <out-file> <prompt-file> -- one Neon agent
     -p="$(cat "$prompt")") > "$out" 2>&1
   rc=$?
   [ -s "$out" ] || rc=1
-  grep -q '^jetski: no output produced' "$out" && rc=1
+  grep -qE '^(jetski|agy): no output produced' "$out" && rc=1
   grep -q 'RESOURCE_EXHAUSTED' "$out" && rc=quota
   echo "$rc" > "$out.rc"
 }
