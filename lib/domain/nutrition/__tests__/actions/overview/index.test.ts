@@ -177,6 +177,29 @@ describe('getNutritionOverview', () => {
     });
   });
 
+  it('counts days marked complete by hand in the previous window too', async () => {
+    mockFetchDailyCalorieTotals.mockResolvedValue([
+      { date: '2026-04-13', calories: 2000 },
+      { date: '2026-04-15', calories: 400 },
+      { date: '2026-04-16', calories: 300 },
+    ]);
+    const marks = ['2026-04-15', '2026-04-24'];
+    mockFetchDayCompletionMarks.mockImplementation(
+      async (_userId: string, startDate: string, endDate: string) =>
+        marks.filter((date) => date >= startDate && date <= endDate)
+    );
+
+    const overview = await getNutritionOverview({
+      range: '7d',
+      timezoneOffset: null,
+    });
+
+    expect(overview.previousCalorieAverages).toEqual({
+      all: { averagePerDay: 900, days: 3 },
+      complete: { averagePerDay: 1200, days: 2 },
+    });
+  });
+
   it('returns ready 7d overview and sodium caveat from FAO condiment missing sodium', async () => {
     const overview = await getNutritionOverview({
       range: '7d',

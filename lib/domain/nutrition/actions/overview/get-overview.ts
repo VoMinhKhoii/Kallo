@@ -75,15 +75,18 @@ async function fetchPreviousCalorieAverages({
 }) {
   const previous = getPreviousPeriod(period);
   const bounds = getUtcBounds(previous, timezoneOffset);
-  const dayTotals = await fetchDailyCalorieTotals({
-    userId,
-    startDate: previous.startDate,
-    endDate: previous.endDate,
-    startAt: bounds.startAt,
-    exclusiveEndAt: bounds.exclusiveEndAt,
-    timezoneOffset,
-  });
-  return buildCalorieAverages(dayTotals, calorieTarget);
+  const [dayTotals, marks] = await Promise.all([
+    fetchDailyCalorieTotals({
+      userId,
+      startDate: previous.startDate,
+      endDate: previous.endDate,
+      startAt: bounds.startAt,
+      exclusiveEndAt: bounds.exclusiveEndAt,
+      timezoneOffset,
+    }),
+    fetchDayCompletionMarks(userId, previous.startDate, previous.endDate),
+  ]);
+  return buildCalorieAverages(dayTotals, calorieTarget, new Set(marks));
 }
 
 /**
