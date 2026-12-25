@@ -18,10 +18,8 @@ class ComposerControls extends StatelessWidget {
     super.key,
     required this.modes,
     required this.menu,
-    required this.modeKey,
     required this.layout,
     required this.grown,
-    required this.typed,
     required this.analyzing,
     required this.canSubmit,
     required this.onSubmit,
@@ -30,10 +28,8 @@ class ComposerControls extends StatelessWidget {
 
   final ComposerModes modes;
   final KalloMorphMenuHandle menu;
-  final GlobalKey modeKey;
   final ComposerBarLayout layout;
   final bool grown;
-  final bool typed;
   final bool analyzing;
   final bool canSubmit;
   final VoidCallback onSubmit;
@@ -49,11 +45,7 @@ class ComposerControls extends StatelessWidget {
           ComposerRoundButton(
             key: menu.triggerKey,
             label: 'logging.modeSelector.title'.tr(),
-            value:
-                modes.cheatOn
-                    ? '${mealModeLabel(modes.mode)} '
-                        '${cheatIntensityLabel(modes.intensity)}'
-                    : mealModeLabel(modes.mode),
+            value: modes.spoken,
             expanded: menu.isOpen,
             onTap: menu.toggle,
             child: _glyph(LucideIcons.plus300),
@@ -61,18 +53,19 @@ class ComposerControls extends StatelessWidget {
           Positioned(
             right: layout.labelRight,
             child: Transform.translate(
-              offset: Offset(layout.shift, 0),
-              child: Opacity(
-                opacity: typed ? layout.secondRow : 1,
-                child: Reveal(
-                  shown: !analyzing && !menu.isOpen,
-                  child: ComposerModeLabel(
-                    key: modeKey,
-                    modes: modes,
-                    maxWidth: layout.labelMaxWidth,
-                    levelShown: layout.secondRow,
-                    expanded: menu.isOpen,
-                    onTap: () => menu.toggle(from: modeKey),
+              offset: Offset(layout.buttonShift, 0),
+              child: IgnorePointer(
+                ignoring: layout.labelOpacity == 0,
+                child: Opacity(
+                  opacity: layout.labelOpacity,
+                  child: Reveal(
+                    shown: !analyzing && !menu.isOpen,
+                    child: ComposerModeLabel(
+                      modes: modes,
+                      menu: menu,
+                      maxWidth: layout.labelMaxWidth,
+                      levelShown: layout.levelShown,
+                    ),
                   ),
                 ),
               ),
@@ -82,7 +75,7 @@ class ComposerControls extends StatelessWidget {
             Positioned(
               right: 0,
               child: Transform.translate(
-                offset: Offset(layout.shift, 0),
+                offset: Offset(layout.buttonShift, 0),
                 child: Reveal(
                   shown: !analyzing,
                   child: ComposerRoundButton(

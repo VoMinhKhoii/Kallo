@@ -17,7 +17,6 @@ class ComposerField extends StatelessWidget {
   });
 
   static const double restHeight = 52;
-  static const double _besideButton = KalloSpacing.sp8;
   static const double _tallest = kDashBodyLine * 8 + KalloSpacing.sp3_5 * 2;
   static const double _caret = 20;
   static const double _iosCaretExtra = 2;
@@ -29,10 +28,9 @@ class ComposerField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resting = _besideButton * (1 - layout.growth);
     final style = dashBody();
     return Transform.translate(
-      offset: Offset(resting, 0),
+      offset: Offset(layout.fieldShift, 0),
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           minHeight: restHeight,
@@ -57,9 +55,7 @@ class ComposerField extends StatelessWidget {
             contentPadding: EdgeInsets.fromLTRB(
               KalloSpacing.sp5,
               KalloSpacing.sp3_5,
-              controller.text.isEmpty
-                  ? layout.hintEnd + resting
-                  : KalloSpacing.sp5,
+              layout.fieldEnd,
               KalloSpacing.sp3_5,
             ),
             hintText:

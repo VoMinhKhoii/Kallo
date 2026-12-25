@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../../shared/widgets/typography/painted_text_style.dart';
 import '../../../../../theme/calm_tokens.dart';
 import '../../../../../theme/kallo_colors.dart';
@@ -7,14 +8,13 @@ import '../../../../../theme/kallo_theme.dart';
 import '../../../logic/composer/composer_modes.dart';
 import '../../../logic/meal_log_mode.dart';
 
-class ComposerModeLabel extends StatelessWidget {
+class ComposerModeLabel extends StatefulWidget {
   const ComposerModeLabel({
     super.key,
     required this.modes,
+    required this.menu,
     required this.maxWidth,
     required this.levelShown,
-    required this.expanded,
-    required this.onTap,
   });
 
   static const EdgeInsets _padding = EdgeInsets.only(
@@ -24,14 +24,16 @@ class ComposerModeLabel extends StatelessWidget {
   static const double _iconGap = KalloSpacing.sp1_5;
 
   final ComposerModes modes;
+  final KalloMorphMenuHandle menu;
   final double maxWidth;
   final double levelShown;
-  final bool expanded;
-  final VoidCallback onTap;
 
-  static double widthOf(BuildContext context, String name) {
+  static double widthOf(BuildContext context, ComposerModes modes) {
     final painter = TextPainter(
-      text: TextSpan(text: name, style: paintedTextStyle(context, dashBody())),
+      text: TextSpan(
+        text: mealModeLabel(modes.mode),
+        style: paintedTextStyle(context, dashBody()),
+      ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
@@ -42,18 +44,27 @@ class ComposerModeLabel extends StatelessWidget {
   }
 
   @override
+  State<ComposerModeLabel> createState() => _ComposerModeLabelState();
+}
+
+class _ComposerModeLabelState extends State<ComposerModeLabel> {
+  final _button = GlobalKey();
+
+  void _open() => widget.menu.toggle(from: _button);
+
+  @override
   Widget build(BuildContext context) {
-    final name = mealModeLabel(modes.mode);
-    final level = modes.cheatOn ? cheatIntensityLabel(modes.intensity) : null;
+    final ComposerModeLabel(:modes, :maxWidth, :levelShown) = widget;
     return Semantics(
+      key: _button,
       button: true,
-      expanded: expanded,
-      label: level == null ? name : '$name $level',
+      expanded: false,
+      label: modes.spoken,
       excludeSemantics: true,
-      onTap: onTap,
+      onTap: _open,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+        onTap: _open,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
           child: SizedBox(
@@ -62,7 +73,7 @@ class ComposerModeLabel extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
               child: Padding(
-                padding: _padding,
+                padding: ComposerModeLabel._padding,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -71,9 +82,13 @@ class ComposerModeLabel extends StatelessWidget {
                       size: KalloIcons.action,
                       color: KalloColors.text,
                     ),
-                    const SizedBox(width: _iconGap),
-                    Text(name, style: dashBody(), maxLines: 1),
-                    if (level != null && levelShown > 0)
+                    const SizedBox(width: ComposerModeLabel._iconGap),
+                    Text(
+                      mealModeLabel(modes.mode),
+                      style: dashBody(),
+                      maxLines: 1,
+                    ),
+                    if (modes.cheatOn && levelShown > 0)
                       ClipRect(
                         child: Align(
                           alignment: Alignment.centerLeft,
@@ -81,7 +96,7 @@ class ComposerModeLabel extends StatelessWidget {
                           child: Opacity(
                             opacity: levelShown,
                             child: Text(
-                              ' $level',
+                              ' ${cheatIntensityLabel(modes.intensity)}',
                               style: dashBody(color: kInkMuted),
                               maxLines: 1,
                             ),

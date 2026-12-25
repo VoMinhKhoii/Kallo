@@ -1,51 +1,55 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/widgets.dart';
-
 import '../../../../../theme/kallo_theme.dart';
-import 'mode_label.dart';
 
 class ComposerBarLayout {
-  ComposerBarLayout.resolve(
-    BuildContext context, {
-    required double width,
-    required String mode,
-    required bool camera,
-    required this.growth,
-  }) : labelRight = camera ? KalloIcons.hit : 0,
-       _restLabel = math.min(
-         ComposerModeLabel.widthOf(context, mode),
-         width -
-             inset * 2 -
-             KalloIcons.hit -
-             (camera ? KalloIcons.hit : 0) -
-             _leastField,
-       ),
-       _grownLabel =
-           width -
-           inset * 2 -
-           KalloIcons.hit * 2 -
-           (camera ? KalloIcons.hit : 0);
+  const ComposerBarLayout({
+    required this.width,
+    required this.labelWidth,
+    required this.camera,
+    required this.typed,
+    required double growth,
+  }) : _growth = growth;
 
   static const double inset = KalloSpacing.sp1;
+  static const double _besidePlus = KalloSpacing.sp8;
   static const double _leastField = KalloIcons.hit * 2;
   static const double _rowsApartAt = 0.6;
 
-  final double growth;
-  final double labelRight;
-  final double _restLabel;
-  final double _grownLabel;
+  final double width;
+  final double labelWidth;
+  final bool camera;
+  final bool typed;
+  final double _growth;
 
-  double get shift => -KalloIcons.hit * growth;
+  double get labelRight => camera ? KalloIcons.hit : 0;
 
-  bool get twoRows => growth >= _rowsApartAt;
+  double get buttonShift => -KalloIcons.hit * _growth;
 
-  double get secondRow =>
-      ((growth - _rowsApartAt) / (1 - _rowsApartAt)).clamp(0.0, 1.0);
+  double get secondRowHeight => KalloIcons.hit * _growth;
 
-  double get labelMaxWidth => lerpDouble(_restLabel, _grownLabel, secondRow)!;
+  double get levelShown =>
+      ((_growth - _rowsApartAt) / (1 - _rowsApartAt)).clamp(0.0, 1.0);
 
-  double get hintEnd =>
-      twoRows ? KalloSpacing.sp5 : inset + labelRight - shift + _restLabel;
+  double get labelOpacity => typed ? levelShown : 1;
+
+  double get labelMaxWidth =>
+      lerpDouble(_restLabel, _besideLabel - KalloIcons.hit, levelShown)!;
+
+  double get fieldShift => _besidePlus * (1 - _growth);
+
+  double get fieldEnd =>
+      typed
+          ? KalloSpacing.sp5
+          : fieldShift +
+              (twoRows
+                  ? KalloSpacing.sp5
+                  : inset + labelRight - buttonShift + _restLabel);
+
+  bool get twoRows => _growth >= _rowsApartAt;
+
+  double get _besideLabel => width - inset * 2 - KalloIcons.hit - labelRight;
+
+  double get _restLabel => math.min(labelWidth, _besideLabel - _leastField);
 }

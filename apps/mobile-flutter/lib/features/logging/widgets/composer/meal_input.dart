@@ -3,15 +3,14 @@ import 'package:flutter/services.dart';
 
 import '../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../shared/widgets/motion/spring_value.dart';
-import '../../../../theme/kallo_theme.dart';
 import '../../logic/composer/composer_modes.dart';
 import '../../logic/logging_spacing.dart';
-import '../../logic/meal_log_mode.dart';
 import 'composer_card_surface.dart';
 import 'composer_menu.dart';
 import 'bar/bar_layout.dart';
 import 'bar/composer_controls.dart';
 import 'bar/composer_field.dart';
+import 'bar/mode_label.dart';
 import '../relog/mention_text_controller.dart';
 import '../timeline/hidden_while_keyboard_up.dart';
 
@@ -93,7 +92,6 @@ class _MealInputState extends State<MealInput> {
       widget.textController ?? _ownedController;
 
   final FocusNode _focusNode = FocusNode();
-  final GlobalKey _modeKey = GlobalKey();
 
   @override
   void initState() {
@@ -180,7 +178,9 @@ class _MealInputState extends State<MealInput> {
                 child: ComposerMenu(
                   modes: widget.modes,
                   onOpenChanged: widget.onMenuOpenChanged,
-                  builder: (_, menu) => _buildCard(menu, box.maxWidth),
+                  builder:
+                      (context, menu) =>
+                          _buildCard(context, menu, box.maxWidth),
                 ),
               ),
             ],
@@ -188,19 +188,24 @@ class _MealInputState extends State<MealInput> {
     );
   }
 
-  Widget _buildCard(KalloMorphMenuHandle menu, double width) {
+  Widget _buildCard(
+    BuildContext context,
+    KalloMorphMenuHandle menu,
+    double width,
+  ) {
+    final labelWidth = ComposerModeLabel.widthOf(context, widget.modes);
     return TextFieldTapRegion(
       child: ComposerCardSurface(
         child: SpringValue(
           target: _grown ? 1 : 0,
           builder:
-              (context, spring, _) => _buildRows(
+              (_, spring, _) => _buildRows(
                 menu,
-                ComposerBarLayout.resolve(
-                  context,
+                ComposerBarLayout(
                   width: width,
-                  mode: mealModeLabel(widget.modes.mode),
+                  labelWidth: labelWidth,
                   camera: widget.modes.onCamera != null,
+                  typed: _controller.text.isNotEmpty,
                   growth: spring.clamp(0.0, 1.0),
                 ),
               ),
@@ -236,7 +241,7 @@ class _MealInputState extends State<MealInput> {
                         cheat: widget.modes.cheatOn,
                       ),
                     ),
-                    SizedBox(height: KalloIcons.hit * layout.growth),
+                    SizedBox(height: layout.secondRowHeight),
                   ],
                 ),
                 Positioned(
@@ -246,10 +251,8 @@ class _MealInputState extends State<MealInput> {
                   child: ComposerControls(
                     modes: widget.modes,
                     menu: menu,
-                    modeKey: _modeKey,
                     layout: layout,
                     grown: _grown,
-                    typed: _controller.text.isNotEmpty,
                     analyzing: widget.analyzing,
                     canSubmit: _canSubmit,
                     onSubmit: _submit,

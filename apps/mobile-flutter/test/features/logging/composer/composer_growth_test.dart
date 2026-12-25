@@ -11,6 +11,7 @@ import 'package:kallo_mobile/features/logging/widgets/composer/bar/mode_label.da
 import 'package:kallo_mobile/features/logging/widgets/composer/bar/round_button.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/bar/send_fill.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
 import 'package:kallo_mobile/theme/kallo_gradients.dart';
 import 'package:kallo_mobile/theme/kallo_palette.dart';
 import 'package:kallo_mobile/theme/theme_controller.dart';
@@ -235,6 +236,22 @@ void main() {
     expect(seen, isTrue);
     await tester.pumpAndSettle();
     expect(tester.widget<Opacity>(covered.first).opacity, 1);
+  });
+
+  testWidgets('a tap on text over the unseen mode lands in the text', (
+    tester,
+  ) async {
+    final controller = await pump(tester);
+    controller.setText('two slices of sourdough with butter');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.tapAt(tester.getCenter(find.text('Instant')));
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloMenuSurface), findsNothing);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+      isTrue,
+    );
   });
 
   for (final locale in ['en', 'vi']) {
