@@ -11,7 +11,6 @@ import 'package:kallo_mobile/features/logging/widgets/relog/mention_text_control
 import 'package:kallo_mobile/features/logging/widgets/relog/relog_picker_popup.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 
-import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
 import 'composer_modes_fixture.dart';
 
@@ -171,7 +170,6 @@ class _HostState extends State<_Host> {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpL10nBinding();
-  setUpAll(loadAppFonts);
 
   late MentionTextEditingController textController;
   late MealInputController inputController;
