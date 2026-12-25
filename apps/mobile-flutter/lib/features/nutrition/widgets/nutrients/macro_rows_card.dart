@@ -17,9 +17,14 @@ import 'nutrient_row.dart';
 /// not status — the pigment is what ties the row to its band in the chart
 /// above).
 class MacroRowsCard extends StatelessWidget {
-  const MacroRowsCard({super.key, required this.macros});
+  const MacroRowsCard({
+    super.key,
+    required this.macros,
+    this.hasFigures = true,
+  });
 
   final List<MacroPattern> macros;
+  final bool hasFigures;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +39,7 @@ class MacroRowsCard extends StatelessWidget {
           label: tr(macro.labelKey),
           value: _figure(macro, locale),
           percentOfTarget:
-              target != null && target > 0
+              hasFigures && target != null && target > 0
                   ? macro.averagePerDay / target * 100
                   : null,
           fillColor: kCompositionColors[key]!,
@@ -54,7 +59,8 @@ class MacroRowsCard extends StatelessWidget {
   }
 
   String _figure(MacroPattern macro, String locale) {
-    final avg = formatLocalizedNumber(macro.averagePerDay, locale);
+    final avg =
+        hasFigures ? formatLocalizedNumber(macro.averagePerDay, locale) : '—';
     final target = macro.target;
     return target != null
         ? '$avg / ${formatLocalizedNumber(target, locale)} ${macro.unit}'

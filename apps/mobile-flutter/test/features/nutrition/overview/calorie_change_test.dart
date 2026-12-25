@@ -41,6 +41,11 @@ void main() {
       expect(read(1900, 2100), (TrendDirection.down, TrendTone.neutral));
     });
 
+    test('reads the numbers people see, not their decimals', () {
+      expect(read(2050.2, 2000.2), (TrendDirection.up, TrendTone.bad));
+      expect(read(1900.2, 2099.8), (TrendDirection.down, TrendTone.neutral));
+    });
+
     test('gives the size of the change', () {
       expect(CalorieChange(average: 1, previous: 90, target: 9).kcal, 89);
     });

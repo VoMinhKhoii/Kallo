@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:kallo_mobile/features/nutrition/providers/nutrition_overview_provider.dart';
 import 'package:kallo_mobile/features/nutrition/screens/nutrition_screen.dart';
+import 'package:kallo_mobile/features/nutrition/widgets/scope/counted_days_row.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/states/inline_error.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/summary/day_summary.dart';
 import 'package:kallo_mobile/models/nutrition/nutrition_enums.dart';
@@ -26,9 +27,11 @@ class _Api extends ApiClient {
   Future<Map<String, dynamic>> Function() overview =
       () async => throw StateError('unset');
   var overviewCalls = 0;
+  final paths = <String>[];
 
   @override
   Future<T> get<T>(String path) async {
+    paths.add(path);
     if (!path.startsWith('/api/v1/nutrition/overview')) {
       throw StateError('not under test');
     }
@@ -281,9 +284,99 @@ void main() {
     expect(find.byType(InlineError), findsOneWidget);
     expect(find.text('30 days'), findsOneWidget);
 
-    api.overview = () async => _overview(3);
     await pick('30 days', '7 days');
     expect(find.byType(InlineError), findsNothing);
     expect(find.byType(DaySummary), findsOneWidget);
+  });
+
+  testWidgets('days that fail to load go back to the ones that did', (
+    tester,
+  ) async {
+    final api = _Api()..overview = () async => _overview(3);
+    await _pump(tester, api, 'screen-days');
+    api.overview = () async => throw StateError('offline');
+    await tester.tap(find.byType(CountedDaysRow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All logged days'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(api.paths.last, contains('days=all'));
+    expect(find.byType(InlineError), findsNothing);
+    expect(find.byType(TopToastPill), findsOneWidget);
+    expect(
+      tester.widget<DaySummary>(find.byType(DaySummary)).scope,
+      NutritionDayScope.complete,
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('a column tapped while a new range loads picks nothing', (
+    tester,
+  ) async {
+    final api = _Api()..overview = () async => _overview(3);
+    await _pump(tester, api, 'screen-pending');
+    final held = Completer<Map<String, dynamic>>();
+    api.overview = () => held.future;
+    await tester.tap(find.text('7 days'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('30 days'));
+    await tester.pumpAndSettle();
+    final summary = tester.widget<DaySummary>(find.byType(DaySummary));
+    summary.onSelect(0);
+    held.complete({
+      ..._overview(
+        3,
+        series: [
+          {
+            'metric': 'calories',
+            'labelKey': 'calories',
+            'unit': 'kcal',
+            'buckets': [
+              {
+                'startDate': '2026-07-09',
+                'endDate': '2026-07-15',
+                'value': 1500,
+              },
+            ],
+          },
+        ],
+      ),
+      'resolvedRange': '30d',
+    });
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<DaySummary>(find.byType(DaySummary)).selectedIndex,
+      isNull,
+    );
+  });
+
+  testWidgets('macros without a counted day are a dash, not zero', (
+    tester,
+  ) async {
+    final api =
+        _Api()
+          ..overview =
+              () async => {
+                ..._overview(1),
+                'calorieAverages': {
+                  'all': {'averagePerDay': 900, 'days': 1},
+                  'complete': {'averagePerDay': null, 'days': 0},
+                },
+                'macros': [
+                  {
+                    'key': 'protein',
+                    'labelKey': 'nutrition.macros.protein',
+                    'averagePerDay': 0,
+                    'target': 147,
+                    'unit': 'g',
+                    'consistencyPct': null,
+                    'nutrientType': 'range',
+                  },
+                ],
+              };
+    await _pump(tester, api, 'screen-partial');
+    expect(find.text('— / 147 g'), findsOneWidget);
+    expect(find.text('0 of 1 day counted'), findsNothing);
+    expect(find.textContaining('No day reached 85%'), findsOneWidget);
   });
 }

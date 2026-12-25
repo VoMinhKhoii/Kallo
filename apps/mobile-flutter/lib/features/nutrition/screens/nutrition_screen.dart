@@ -58,11 +58,11 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   /// that bucket — the calorie hero, the gram legend and the nutrient grid —
   /// rather than opening a second panel repeating them.
   int? _selectedIndex, _weekStart;
+  NutritionDayScope? _scopeBefore;
 
-  /// The page's ONE vertical step — header to card, card to header. 12 is
-  /// the app-wide rhythm; the 17/600 section headers carry the boundaries
-  /// that a bigger gap used to.
   static const double _gap = KalloSpacing.sp3;
+
+  static const _openingRange = NutritionRangeInput.d7;
 
   /// The page's horizontal margin.
   static const double _side = KalloSpacing.sp3;
@@ -112,7 +112,14 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       final settledError = next.hasError && !next.isLoading;
       final wasSettledError = prev != null && prev.hasError && !prev.isLoading;
       if (!settledError || wasSettledError) return;
-      if (usableOverview(arg, next) == null) return;
+      final scopeBefore = _scopeBefore;
+      if (usableOverview(arg, next) == null) {
+        if (scopeBefore == null) return;
+        setState(() {
+          _dayScope = scopeBefore;
+          _scopeBefore = null;
+        });
+      }
       if (!TickerMode.valuesOf(context).enabled) return;
       showTopToast(
         context,
@@ -158,13 +165,14 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                     slot: slot,
                     oneDay: overview != null && _viewOf(overview).oneDay,
                     range: _range,
-                    pending:
-                        overview != null &&
-                        _range != NutritionRangeInput.auto &&
-                        overview.resolvedRange != _range.value,
+                    pending: overview != null && _awaitsRange(overview),
                     onRangeChanged:
                         (range) => setState(() {
-                          _range = range;
+                          _range =
+                              range == _openingRange
+                                  ? NutritionRangeInput.auto
+                                  : range;
+                          _scopeBefore = null;
                           _selectedIndex = null;
                         }),
                   ),
@@ -173,6 +181,11 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
         ),
       ),
     );
+  }
+
+  bool _awaitsRange(NutritionOverview overview) {
+    final range = _range == NutritionRangeInput.auto ? _openingRange : _range;
+    return overview.resolvedRange != range.value;
   }
 
   OverviewSelection _viewOf(NutritionOverview overview) =>
@@ -275,7 +288,6 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       ref.watch(currentSessionProvider.select((s) => s?.user.createdAt)) ?? '',
     );
     final view = _viewOf(overview);
-    // The CTA is off, so its input is not worth computing on every build.
     final foodNutrients =
         kShowSuggestedFoods
             ? suggestedFoodNutrients(overview)
@@ -300,35 +312,35 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
             scope: _dayScope,
             onScopeChange:
                 (scope) => setState(() {
+                  _scopeBefore = _dayScope;
                   _dayScope = scope;
                   _selectedIndex = null;
                 }),
             dateSpan: view.dateSpan,
             todayIndex: view.todayIndex,
             selectedIndex: view.active,
-            onSelect:
-                (index) => setState(
-                  () => _selectedIndex = _selectedIndex == index ? null : index,
-                ),
+            onSelect: (index) {
+              if (_awaitsRange(overview)) return;
+              setState(
+                () => _selectedIndex = _selectedIndex == index ? null : index,
+              );
+            },
             isEmpty: overview.loggedDays == 0,
           ),
-          // The three macros belong to the calorie section — same average, same
-          // scope, broken out — so they carry no header of their own.
           const SizedBox(height: _gap),
-          MacroRowsCard(macros: view.macros),
-          // Nothing logged yet: the page keeps its shape at zero, and the prompt
-          // sits under the card rather than replacing everything — so the layout
-          // someone will use every day is the first thing they see.
+          MacroRowsCard(
+            macros: view.macros,
+            hasFigures:
+                view.active != null ||
+                overview.calorieAverages.forScope(_dayScope).averagePerDay !=
+                    null,
+          ),
           if (overview.loggedDays == 0) ...[
             const SizedBox(height: _gap),
             const EmptyState(),
           ],
-          // The single CTA sits right under the summary so it's visible on load,
-          // not buried below the full nutrient list.
           if (kShowSuggestedFoods && foodNutrients.isNotEmpty) ...[
             const SizedBox(height: _gap),
-            // The in-app primary tier — beige + ink, fully rounded — not a
-            // bespoke umber pill.
             KalloButton(
               title: tr('nutrition.suggestedFoods.button'),
               onPressed:
