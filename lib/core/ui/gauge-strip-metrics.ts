@@ -5,8 +5,8 @@ import {
 import { gaugeMetaSize } from '@/lib/core/ui/gauge-figure-size';
 import { gaugeReadoutLayout } from '@/lib/core/ui/gauge-readout-layout';
 import {
-  type GaugeStripSizes,
   gaugeStackedSizes,
+  type GaugeStripSizes,
   gaugeStripSizes,
 } from '@/lib/core/ui/gauge-strip-layout';
 

@@ -121,14 +121,13 @@ describe('mealMessageSchema', () => {
     expect(result.success).toBe(false);
   });
 
-  it.each([
-    'https://',
-    'http://',
-    'www.',
-  ])('rejects URL-like garbage: %s', (message) => {
-    const result = mealMessageSchema.safeParse({ message });
-    expect(result.success).toBe(false);
-  });
+  it.each(['https://', 'http://', 'www.'])(
+    'rejects URL-like garbage: %s',
+    (message) => {
+      const result = mealMessageSchema.safeParse({ message });
+      expect(result.success).toBe(false);
+    }
+  );
 
   it('accepts string with mixed letters and numbers', () => {
     const result = mealMessageSchema.safeParse(mealBody('2 tô phở'));
@@ -291,16 +290,12 @@ describe('displayTextSchema', () => {
     if (result.success) expect(result.data).toBe('Cơm tấm');
   });
 
-  it.each([
-    'https://example.com',
-    'www.abc',
-    '12345',
-    '!@#$%',
-    'aaaaaaaa',
-    '',
-  ])('rejects %j', (value) => {
-    expect(displayTextSchema.safeParse(value).success).toBe(false);
-  });
+  it.each(['https://example.com', 'www.abc', '12345', '!@#$%', 'aaaaaaaa', ''])(
+    'rejects %j',
+    (value) => {
+      expect(displayTextSchema.safeParse(value).success).toBe(false);
+    }
+  );
 
   it('accepts a 900-char legal sentence', () => {
     expect(displayTextSchema.safeParse(NINE_HUNDRED_CHARS).success).toBe(true);

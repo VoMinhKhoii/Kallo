@@ -80,20 +80,21 @@ describe('scripts/bench/ai-cost.sql rate mirror', () => {
     expect(blocks.length).toBeGreaterThan(0);
   });
 
-  it.each(
-    blocks.map((block, i) => [i, block] as const)
-  )('rates block %i matches MODEL_RATES', (_i, block) => {
-    const values = block.slice(0, block.indexOf(')),') + 2);
-    const parsed = Object.fromEntries(
-      [...values.matchAll(row)].map(([, model, input, cached, output]) => [
-        model,
-        {
-          inputPerMTokUsd: Number(input),
-          cachedInputPerMTokUsd: Number(cached),
-          outputPerMTokUsd: Number(output),
-        },
-      ])
-    );
-    expect(parsed).toEqual(MODEL_RATES);
-  });
+  it.each(blocks.map((block, i) => [i, block] as const))(
+    'rates block %i matches MODEL_RATES',
+    (_i, block) => {
+      const values = block.slice(0, block.indexOf(')),') + 2);
+      const parsed = Object.fromEntries(
+        [...values.matchAll(row)].map(([, model, input, cached, output]) => [
+          model,
+          {
+            inputPerMTokUsd: Number(input),
+            cachedInputPerMTokUsd: Number(cached),
+            outputPerMTokUsd: Number(output),
+          },
+        ])
+      );
+      expect(parsed).toEqual(MODEL_RATES);
+    }
+  );
 });

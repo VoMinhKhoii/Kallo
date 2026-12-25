@@ -23,15 +23,18 @@ describe('resolveIngredientPortion — adapter', () => {
     ['cá', 'Unrelated selected nutrition row', 1, 'con', 'nướng'],
     ['trứng gà', 'Trứng gà', 3, 'quả', 'luộc'],
     ['cơm', 'Cơm trắng', 1, 'chén', null],
-  ] as const)('gives "%s" × %s no gram anchor', (rawName, canonicalName, count, unitToken, method) => {
-    const r = resolveIngredientPortion({
-      ingredient: ing({ rawName, canonicalName, count, unitToken }),
-      dishCookingMethod: method,
-      inputLanguage: 'vi',
-    });
-    expect(r.provenance).toBe('llm_range');
-    expect(anchorGramsFromResolution(r)).toBeNull();
-  });
+  ] as const)(
+    'gives "%s" × %s no gram anchor',
+    (rawName, canonicalName, count, unitToken, method) => {
+      const r = resolveIngredientPortion({
+        ingredient: ing({ rawName, canonicalName, count, unitToken }),
+        dishCookingMethod: method,
+        inputLanguage: 'vi',
+      });
+      expect(r.provenance).toBe('llm_range');
+      expect(anchorGramsFromResolution(r)).toBeNull();
+    }
+  );
 
   it('still anchors an explicit "200g cơm"', () => {
     const r = resolveIngredientPortion({

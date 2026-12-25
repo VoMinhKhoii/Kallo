@@ -116,29 +116,31 @@ describe('auth shared-budget admission', () => {
     expect(count(test.global)).toBe(before + 1);
   });
 
-  it.each([
-    'codes',
-    'all',
-  ])('does not charge shared budgets for captcha_failed in %s mode', async (mode) => {
-    vi.stubEnv('TURNSTILE_MODE', mode);
-    fetchMock.mockImplementation(async (url) =>
-      String(url) === SITEVERIFY
-        ? Response.json({ success: false })
-        : Response.json({})
-    );
-    const response = await post('otp', emailBody('invalid-token'));
-    expect(response.status).toBe(400);
-    expect((await response.json()).error_code).toBe('captcha_failed');
-    expect(count('auth:email:ip')).toBe(1);
-    expect(count('auth:global')).toBe(0);
-    expect(count('auth:email:recipient')).toBe(0);
+  it.each(['codes', 'all'])(
+    'does not charge shared budgets for captcha_failed in %s mode',
+    async (mode) => {
+      vi.stubEnv('TURNSTILE_MODE', mode);
+      fetchMock.mockImplementation(async (url) =>
+        String(url) === SITEVERIFY
+          ? Response.json({ success: false })
+          : Response.json({})
+      );
+      const response = await post('otp', emailBody('invalid-token'));
+      expect(response.status).toBe(400);
+      expect((await response.json()).error_code).toBe('captcha_failed');
+      expect(count('auth:email:ip')).toBe(1);
+      expect(count('auth:global')).toBe(0);
+      expect(count('auth:email:recipient')).toBe(0);
 
-    fetchMock.mockImplementation(async () => Response.json({ success: true }));
-    expect((await post('otp', emailBody('valid-token'), IP_B)).status).toBe(
-      200
-    );
-    expect(count('auth:email:recipient')).toBe(1);
-  });
+      fetchMock.mockImplementation(async () =>
+        Response.json({ success: true })
+      );
+      expect((await post('otp', emailBody('valid-token'), IP_B)).status).toBe(
+        200
+      );
+      expect(count('auth:email:recipient')).toBe(1);
+    }
+  );
 
   it('stops IP refusals before siteverify', async () => {
     vi.stubEnv('TURNSTILE_MODE', 'codes');
@@ -175,8 +177,11 @@ describe('auth shared-budget admission', () => {
       { refresh_token: 'test-refresh' },
       'auth:refresh:global',
     ],
-  ])('still charges the global budget without an IP on %s', async (path, body, route) => {
-    expect((await post(path, body, null)).status).toBe(200);
-    expect(count(route)).toBe(1);
-  });
+  ])(
+    'still charges the global budget without an IP on %s',
+    async (path, body, route) => {
+      expect((await post(path, body, null)).status).toBe(200);
+      expect(count(route)).toBe(1);
+    }
+  );
 });

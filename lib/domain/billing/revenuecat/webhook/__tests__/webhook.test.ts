@@ -97,8 +97,7 @@ class InMemoryDb {
               source: values.source as string,
               externalEventId: values.externalEventId as string,
               deploymentEnvironment: values.deploymentEnvironment as
-                | 'production'
-                | 'sandbox',
+                'production' | 'sandbox',
               processedAt: null,
               processingError: null,
               attemptCount: 0,
@@ -1086,27 +1085,30 @@ describe('RevenueCat webhook reconciliation', () => {
       firstDeployment: 'sandbox' as const,
       secondDeployment: 'production' as const,
     },
-  ])('does not let $firstDeployment suppress the same event in $secondDeployment', async ({
-    providerEnvironment,
-    firstDeployment,
-    secondDeployment,
-  }) => {
-    const payload = body({
-      id: `shared-${providerEnvironment.toLowerCase()}`,
-      environment: providerEnvironment,
-    });
+  ])(
+    'does not let $firstDeployment suppress the same event in $secondDeployment',
+    async ({ providerEnvironment, firstDeployment, secondDeployment }) => {
+      const payload = body({
+        id: `shared-${providerEnvironment.toLowerCase()}`,
+        environment: providerEnvironment,
+      });
 
-    expect((await post(payload, undefined, firstDeployment)).status).toBe(200);
-    expect(database.grants).toHaveLength(0);
+      expect((await post(payload, undefined, firstDeployment)).status).toBe(
+        200
+      );
+      expect(database.grants).toHaveLength(0);
 
-    expect((await post(payload, undefined, secondDeployment)).status).toBe(200);
-    expect(database.events).toHaveLength(2);
-    expect(
-      database.events.map((event) => event.deploymentEnvironment).sort()
-    ).toEqual(['production', 'sandbox']);
-    expect(database.grants).toHaveLength(1);
-    expect(database.grants[0]?.environment).toBe(secondDeployment);
-  });
+      expect((await post(payload, undefined, secondDeployment)).status).toBe(
+        200
+      );
+      expect(database.events).toHaveLength(2);
+      expect(
+        database.events.map((event) => event.deploymentEnvironment).sort()
+      ).toEqual(['production', 'sandbox']);
+      expect(database.grants).toHaveLength(1);
+      expect(database.grants[0]?.environment).toBe(secondDeployment);
+    }
+  );
 
   it('reconciles future lifecycle types instead of hard-coding a reducer', async () => {
     const fetchSnapshot = vi.fn(async (userId: string) => snapshot(userId));

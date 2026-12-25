@@ -23,9 +23,8 @@ const consoleError = vi
   .spyOn(console, 'error')
   .mockImplementation(() => undefined);
 
-const { GET, POST, PUT } = await import(
-  '@/app/api/supabase-proxy/[...path]/route'
-);
+const { GET, POST, PUT } =
+  await import('@/app/api/supabase-proxy/[...path]/route');
 
 /** The (policy, key) pairs the route consumed, in call order. */
 function policyCalls() {

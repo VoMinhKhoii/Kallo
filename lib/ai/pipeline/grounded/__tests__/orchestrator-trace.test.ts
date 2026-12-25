@@ -35,9 +35,8 @@ vi.mock('@/lib/ai/pipeline/telemetry/run-telemetry', async () => {
   };
 });
 
-const { analyzeMealV2 } = await import(
-  '@/lib/ai/pipeline/grounded/orchestrator'
-);
+const { analyzeMealV2 } =
+  await import('@/lib/ai/pipeline/grounded/orchestrator');
 
 // Save process.env state once so afterEach can restore each mutation. The
 // first test in this file sets PIPELINE_TRACE_ENABLED='true'; without this

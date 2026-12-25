@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntitlementsResponse } from '@/lib/domain/billing/entitlements-client';
@@ -130,26 +132,25 @@ describe('SubscriptionSettings', () => {
     },
     { source: 'promo', hasActiveSubscription: true, title: 'promoExpiryTitle' },
     { source: 'revenuecat', hasActiveSubscription: true, title: 'expiryTitle' },
-  ])('ending-soon copy for $source (subscription: $hasActiveSubscription)', ({
-    source,
-    hasActiveSubscription,
-    title,
-  }) => {
-    mocks.useEntitlements.mockReturnValue({
-      data: entitlements({
-        tier: 'premium',
-        source,
-        hasActiveSubscription,
-        willRenew: false,
-        expiresAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
-      }),
-      isPending: false,
-      isError: false,
-    });
-    render(<SubscriptionSettings userId="user-1" />);
+  ])(
+    'ending-soon copy for $source (subscription: $hasActiveSubscription)',
+    ({ source, hasActiveSubscription, title }) => {
+      mocks.useEntitlements.mockReturnValue({
+        data: entitlements({
+          tier: 'premium',
+          source,
+          hasActiveSubscription,
+          willRenew: false,
+          expiresAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+        }),
+        isPending: false,
+        isError: false,
+      });
+      render(<SubscriptionSettings userId="user-1" />);
 
-    expect(screen.getByText(title)).toBeInTheDocument();
-  });
+      expect(screen.getByText(title)).toBeInTheDocument();
+    }
+  );
 
   it('offers Upgrade beside complimentary Premium while purchases are open', () => {
     mocks.useEntitlements.mockReturnValue({

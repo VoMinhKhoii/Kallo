@@ -53,14 +53,12 @@ vi.mock('@/lib/infra/db/client', () => ({
   },
 }));
 
-const { NutritionLabelOcrError } = await import(
-  '@/lib/ai/pipeline/estimator/label-ocr/normalization'
-);
+const { NutritionLabelOcrError } =
+  await import('@/lib/ai/pipeline/estimator/label-ocr/normalization');
 const { createLabelImageUrl, linkLabelImageToMeal, scanWithStoredLabelImage } =
   await import('@/lib/domain/nutrition/label-images/label-images');
-const { NUTRITION_LABEL_BUCKET } = await import(
-  '@/lib/domain/nutrition/label-images/bucket'
-);
+const { NUTRITION_LABEL_BUCKET } =
+  await import('@/lib/domain/nutrition/label-images/bucket');
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
@@ -276,24 +274,27 @@ describe('scanWithStoredLabelImage — failed scan', () => {
       new Error('Gemini returned empty response'),
       'server_error',
     ],
-  ])('%s: rethrows the same error and records it as failed', async (_name, error, code) => {
-    await expect(
-      scanWithStoredLabelImage(input, async () => {
-        throw error;
-      })
-    ).rejects.toBe(error);
+  ])(
+    '%s: rethrows the same error and records it as failed',
+    async (_name, error, code) => {
+      await expect(
+        scanWithStoredLabelImage(input, async () => {
+          throw error;
+        })
+      ).rejects.toBe(error);
 
-    await settleAfter();
-    const [row] = mocks.insertValues.mock.calls[0] ?? [];
-    expect(row).toMatchObject({
-      userId: USER,
-      status: 'failed',
-      result: null,
-      errorCode: code,
-      model: 'test-ocr-model',
-    });
-    expect(row.storagePath).toBe(`${USER}/${row.id}.jpg`);
-  });
+      await settleAfter();
+      const [row] = mocks.insertValues.mock.calls[0] ?? [];
+      expect(row).toMatchObject({
+        userId: USER,
+        status: 'failed',
+        result: null,
+        errorCode: code,
+        model: 'test-ocr-model',
+      });
+      expect(row.storagePath).toBe(`${USER}/${row.id}.jpg`);
+    }
+  );
 });
 
 describe('scanWithStoredLabelImage — photo and row never diverge', () => {

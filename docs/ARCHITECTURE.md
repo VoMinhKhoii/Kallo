@@ -489,7 +489,7 @@ Context and decision, all active. A new decision a future editor would otherwise
 ## Enforcement
 
 `bun check:structure` checks file size (400 hard / 200 component, 100–200 target), folder size
-(≤10 direct source files), test placement (`__tests__/`), barrel files and folder layout (a file
+(≤10 direct source files), test placement (`__tests__/`, and no dot folder, which `bun test` skips), barrel files and folder layout (a file
 named like its sibling folder, a subfolder in `supabase/migrations`, and the Flutter rules: no
 `lib/data/`, `controls/` or `panels/`, no loose file at a feature's root, no export-only file, no
 layer folder under `test/features/<feature>/`). Size and folder rules are ratcheted against

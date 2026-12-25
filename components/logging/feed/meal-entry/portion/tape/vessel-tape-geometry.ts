@@ -3,8 +3,8 @@ import {
   glyphRowAspect,
   glyphWidthRatio,
   interpolate,
-  POSITION_MAX,
   type PortionAnchor,
+  POSITION_MAX,
   positionBreaks,
 } from '@/components/logging/feed/meal-entry/portion/portion-anchors';
 import {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   isSettingsPageVisible,
-  PINNED_SETTINGS_PAGE,
   parseSettingsPage,
+  PINNED_SETTINGS_PAGE,
   SETTINGS_GROUPS,
   SETTINGS_PAGES,
 } from '../pages';

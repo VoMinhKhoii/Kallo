@@ -30,19 +30,22 @@ describe('GET /api/v1/account', () => {
     });
   });
 
-  it.each([
-    5, 3600,
-  ])('surfaces a refusal with the standard 429 envelope and Retry-After: %s', async (retryAfterSeconds) => {
-    const error = Errors.rateLimited(undefined, retryAfterSeconds);
-    exportMyDataAction.mockResolvedValue({
-      ...error.toJSON(),
-      retryAfterSeconds,
-    });
-    const response = await GET();
-    expect(response.status).toBe(429);
-    expect(response.headers.get('Retry-After')).toBe(String(retryAfterSeconds));
-    expect(await response.json()).toEqual(error.toJSON());
-  });
+  it.each([5, 3600])(
+    'surfaces a refusal with the standard 429 envelope and Retry-After: %s',
+    async (retryAfterSeconds) => {
+      const error = Errors.rateLimited(undefined, retryAfterSeconds);
+      exportMyDataAction.mockResolvedValue({
+        ...error.toJSON(),
+        retryAfterSeconds,
+      });
+      const response = await GET();
+      expect(response.status).toBe(429);
+      expect(response.headers.get('Retry-After')).toBe(
+        String(retryAfterSeconds)
+      );
+      expect(await response.json()).toEqual(error.toJSON());
+    }
+  );
 
   it('does not start an export without authentication', async () => {
     requireUserId.mockRejectedValue(Errors.notAuthenticated());

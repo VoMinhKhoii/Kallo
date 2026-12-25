@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type React from 'react';
@@ -503,27 +504,30 @@ describe('PricingSection checkout status', () => {
       'hammock',
     ],
     ['confirmed', 'activating', 'activatingTitle', 'pendingCta', 'broom'],
-  ])('shows %s as its own status and only checks the plan', async (outcome, kind, title, cta, art) => {
-    mocks.purchase.mockReturnValue(purchaseState({ outcome }));
-    const user = userEvent.setup();
-    renderPricing({ userId: 'user-1', from: '/en/settings' });
+  ])(
+    'shows %s as its own status and only checks the plan',
+    async (outcome, kind, title, cta, art) => {
+      mocks.purchase.mockReturnValue(purchaseState({ outcome }));
+      const user = userEvent.setup();
+      renderPricing({ userId: 'user-1', from: '/en/settings' });
 
-    const status = await screen.findByTestId(`paywall-status-${kind}`);
-    expect(screen.queryByTestId('pricing-premium-cta')).toBeNull();
-    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
-    expect(
-      status
-        .querySelector('[data-illustration]')
-        ?.getAttribute('data-illustration')
-    ).toContain(art);
-    expect(status.querySelector('.lucide-check')).toBeNull();
-    expect(screen.queryByText('offerNote')).toBeNull();
+      const status = await screen.findByTestId(`paywall-status-${kind}`);
+      expect(screen.queryByTestId('pricing-premium-cta')).toBeNull();
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+      expect(
+        status
+          .querySelector('[data-illustration]')
+          ?.getAttribute('data-illustration')
+      ).toContain(art);
+      expect(status.querySelector('.lucide-check')).toBeNull();
+      expect(screen.queryByText('offerNote')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: cta }));
-    expect(mocks.check).toHaveBeenCalledTimes(1);
-    expect(mocks.select).not.toHaveBeenCalled();
-    expect(mocks.push).not.toHaveBeenCalled();
-  });
+      await user.click(screen.getByRole('button', { name: cta }));
+      expect(mocks.check).toHaveBeenCalledTimes(1);
+      expect(mocks.select).not.toHaveBeenCalled();
+      expect(mocks.push).not.toHaveBeenCalled();
+    }
+  );
 
   it('keeps the art and message while a check runs, busy on the button only', async () => {
     mocks.purchase.mockReturnValue(

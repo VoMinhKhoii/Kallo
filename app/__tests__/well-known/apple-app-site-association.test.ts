@@ -6,9 +6,8 @@ vi.mock('next/cache', () => ({ cacheLife: () => undefined }));
 
 describe('/.well-known/apple-app-site-association', () => {
   it('serves the Universal Links document as JSON, which iOS requires', async () => {
-    const { GET } = await import(
-      '@/app/.well-known/apple-app-site-association/route'
-    );
+    const { GET } =
+      await import('@/app/.well-known/apple-app-site-association/route');
     const response = await GET();
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toContain('application/json');

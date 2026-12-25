@@ -106,14 +106,17 @@ describe('decide', () => {
   it.each([
     ['a rate limit', { error: { code: 429 } }, 429],
     ['an empty response', {}, 200],
-  ])('throws on %s, reported as an attempt that cost nothing', async (_, body, status) => {
-    reply(body, status);
-    const record = vi.fn();
-    const onAttemptComplete = vi.fn();
-    await expect(
-      runMetered({ record }, () => ask(undefined, onAttemptComplete))
-    ).rejects.toThrow();
-    expect(record).toHaveBeenCalledWith(0);
-    expect(onAttemptComplete.mock.calls[0][0].error).toBeInstanceOf(Error);
-  });
+  ])(
+    'throws on %s, reported as an attempt that cost nothing',
+    async (_, body, status) => {
+      reply(body, status);
+      const record = vi.fn();
+      const onAttemptComplete = vi.fn();
+      await expect(
+        runMetered({ record }, () => ask(undefined, onAttemptComplete))
+      ).rejects.toThrow();
+      expect(record).toHaveBeenCalledWith(0);
+      expect(onAttemptComplete.mock.calls[0][0].error).toBeInstanceOf(Error);
+    }
+  );
 });

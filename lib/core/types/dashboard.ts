@@ -10,11 +10,7 @@ export type TimeRange = WeightRange;
  */
 export type HeatmapRange = 'year' | `${number}d`;
 export type HeatmapCellStatus =
-  | 'logged'
-  | 'partial'
-  | 'unlogged'
-  | 'future'
-  | 'outside';
+  'logged' | 'partial' | 'unlogged' | 'future' | 'outside';
 
 export interface HeatmapCell {
   date: string;

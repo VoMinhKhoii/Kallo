@@ -11,12 +11,10 @@ vi.mock('@/lib/ai/matching/nutrition-batch', () => ({
   batchFetchNutrition: vi.fn(),
 }));
 
-const { attachCandidateNutrition } = await import(
-  '@/lib/ai/matching/candidate'
-);
-const { batchFetchNutrition } = await import(
-  '@/lib/ai/matching/nutrition-batch'
-);
+const { attachCandidateNutrition } =
+  await import('@/lib/ai/matching/candidate');
+const { batchFetchNutrition } =
+  await import('@/lib/ai/matching/nutrition-batch');
 
 const candidate = (id: string) => ({
   info: { foodCompositionId: id } as never,

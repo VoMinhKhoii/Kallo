@@ -200,10 +200,13 @@ describe('verifyUser', () => {
   it.each([
     new AuthRetryableFetchError('fetch failed', 0),
     new AuthApiError('unavailable', 503, undefined),
-  ])('throws on an outage ($name), never reporting a sign-out', async (error) => {
-    getClaims.mockResolvedValue({ data: null, error });
-    await expect(verifyUser(supabase, createFakeDb().db)).rejects.toBe(error);
-  });
+  ])(
+    'throws on an outage ($name), never reporting a sign-out',
+    async (error) => {
+      getClaims.mockResolvedValue({ data: null, error });
+      await expect(verifyUser(supabase, createFakeDb().db)).rejects.toBe(error);
+    }
+  );
 
   // The real auth-js client, its network stubbed. `eA.eA.eA` makes the decoder
   // throw a SyntaxError and an `alg` that is not a string a TypeError (Codex);

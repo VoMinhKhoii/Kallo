@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  APP_DESTINATION_PATHS,
   androidAssetLinks,
+  APP_DESTINATION_PATHS,
   appleAppSiteAssociation,
   INVITE_PATH_PREFIXES,
 } from '@/lib/app-links/associations';

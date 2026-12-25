@@ -34,9 +34,9 @@ import type { BarcodeProvider } from '@/lib/domain/barcode/providers/types';
 import type { BarcodeProductRecord } from '@/lib/domain/barcode/types';
 import {
   BarcodeServiceError,
-  STALE_REFRESH_TIMEOUT_MS,
   searchBarcodeProduct,
   stageBarcodeMeal,
+  STALE_REFRESH_TIMEOUT_MS,
 } from '../service';
 
 function providerStub(

@@ -44,23 +44,25 @@ describe('setAutoShareToCircle', () => {
     mockReturning.mockResolvedValue([{ userId: USER_ID }]);
   });
 
-  it.each([
-    true,
-    false,
-  ])('stamps auto_share_updated_at when set to %s', async (enabled) => {
-    const before = Date.now();
+  it.each([true, false])(
+    'stamps auto_share_updated_at when set to %s',
+    async (enabled) => {
+      const before = Date.now();
 
-    await setAutoShareToCircle(enabled, USER_ID);
+      await setAutoShareToCircle(enabled, USER_ID);
 
-    expect(mockSet).toHaveBeenCalledTimes(1);
-    const values = mockSet.mock.calls[0][0] as {
-      autoShareToCircle: boolean;
-      autoShareUpdatedAt: Date;
-    };
-    expect(values.autoShareToCircle).toBe(enabled);
-    expect(values.autoShareUpdatedAt).toBeInstanceOf(Date);
-    expect(values.autoShareUpdatedAt.getTime()).toBeGreaterThanOrEqual(before);
-  });
+      expect(mockSet).toHaveBeenCalledTimes(1);
+      const values = mockSet.mock.calls[0][0] as {
+        autoShareToCircle: boolean;
+        autoShareUpdatedAt: Date;
+      };
+      expect(values.autoShareToCircle).toBe(enabled);
+      expect(values.autoShareUpdatedAt).toBeInstanceOf(Date);
+      expect(values.autoShareUpdatedAt.getTime()).toBeGreaterThanOrEqual(
+        before
+      );
+    }
+  );
 
   it('rejects a non-boolean from a direct caller before touching the DB', async () => {
     await expect(setAutoShareToCircle('yes' as never)).rejects.toThrow();

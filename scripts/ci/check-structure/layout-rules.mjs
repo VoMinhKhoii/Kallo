@@ -146,3 +146,7 @@ function dartLayout() {
 export function layoutFindings() {
   return [...nameClashes(), ...migrationSubfolders(), ...dartLayout()];
 }
+
+export function isMisplacedTest(rel) {
+  return !rel.includes('/__tests__/') || /(^|\/)\./.test(rel);
+}
