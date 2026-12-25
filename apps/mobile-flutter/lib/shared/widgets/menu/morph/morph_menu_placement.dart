@@ -26,11 +26,12 @@ Rect menuPane(WindowLayout layout, Offset anchor) {
 
 Rect menuRoom(BuildContext context, Offset anchor) {
   final layout = WindowLayout.of(context);
-  final pane = menuPane(layout, anchor);
-  final covered = math.max(
-    layout.viewPadding.bottom,
-    MediaQuery.viewInsetsOf(context).bottom,
-  );
+  final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+  final pane =
+      keyboard > 0
+          ? WindowRegions(layout).paneFor(anchor.dx)
+          : menuPane(layout, anchor);
+  final covered = math.max(layout.viewPadding.bottom, keyboard);
   return Rect.fromLTRB(
     pane.left + KalloSpacing.sp2,
     math.max(pane.top, layout.viewPadding.top) + KalloSpacing.sp3,

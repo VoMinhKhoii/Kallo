@@ -228,6 +228,37 @@ void main() {
     expect(menu.bottom, lessThanOrEqualTo(450));
   });
 
+  testWidgets('a tablet with its keyboard up still offers every row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomLeft,
+            child: KalloHoldMenu(
+              rows: [
+                for (final label in ['Report', 'Block'])
+                  KalloMorphMenuRow(label: label, onPick: () {}),
+              ],
+              child: const SizedBox(width: 500, height: 80, child: Text('hi')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.longPress(find.text('hi'));
+    await tester.pumpAndSettle();
+    for (final label in ['Report', 'Block']) {
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
+    expect(tester.getRect(_surface).bottom, lessThanOrEqualTo(464));
+  });
+
   testWidgets('a row shows its detail, its tick and what it destroys', (
     tester,
   ) async {
