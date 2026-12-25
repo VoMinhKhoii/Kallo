@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { evidencePath, imageMarkdown } from '../../evidence/publish.mjs';
-import { lastScreenChange, screenFiles, warningFor } from '../pr-images.mjs';
+import { screenFiles, warningFor } from '../pr-images.mjs';
 
 const UPLOAD = '2f99117ee746d8220944e351ed08e5ed58928193';
 const image = (commit: string) =>
@@ -31,24 +31,6 @@ describe('screenFiles', () => {
       'messages/en/landing.json',
       'apps/mobile-flutter/ios/TodayWidget/TodayWidgetView.swift',
     ]);
-  });
-});
-
-describe('lastScreenChange', () => {
-  it('finds the newest commit that touched a screen, even one later undone', () => {
-    const log = [
-      'commit ccc',
-      '',
-      'lib/seo/site.ts',
-      'commit bbb',
-      '',
-      'app/globals.css',
-      'commit aaa',
-      '',
-      'app/globals.css',
-      'components/groups/circle-meal-bar.tsx',
-    ].join('\n');
-    expect(lastScreenChange(log)).toBe('bbb');
   });
 });
 

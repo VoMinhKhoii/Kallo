@@ -18,13 +18,6 @@ export function screenFiles(files) {
   );
 }
 
-export function lastScreenChange(log) {
-  return log
-    .split('commit ')
-    .map((entry) => entry.split('\n'))
-    .find(([, ...files]) => screenFiles(files).length > 0)?.[0];
-}
-
 export function warningFor({ screens, body, showsLastChange }) {
   if (screens.length === 0 || EXPLAINED.test(body)) return null;
   const commits = capturedCommits(body);
@@ -65,9 +58,12 @@ function main() {
   const screens = screenFiles(
     run('git', 'diff', '--name-only', range).split('\n')
   );
-  const lastChange = lastScreenChange(
-    run('git', 'log', '--name-only', '--format=commit %H', range)
+  const touched = screenFiles(
+    run('git', 'log', '--name-only', '--format=', range).split('\n')
   );
+  const lastChange =
+    screens.length > 0 &&
+    run('git', 'log', '-1', '--format=%H', range, '--', ...touched);
   const showsLastChange = (commit) => {
     try {
       run('git', 'merge-base', '--is-ancestor', lastChange, commit);
