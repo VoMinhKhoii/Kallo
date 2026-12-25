@@ -5,13 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../shared/widgets/menu/kallo_anchored_menu.dart';
 import '../../../../shared/widgets/menu/kallo_hold_menu.dart';
+import '../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
 import 'sent_bubble.dart';
 import '../../data/handoff_slots.dart';
-
-enum _Action { copy, edit }
 
 /// The user's meal, as a sent chat message.
 ///
@@ -90,11 +88,6 @@ class _UserMessageBubbleState extends ConsumerState<UserMessageBubble> {
     showTopToast(context, 'logging.messageCopied'.tr());
   }
 
-  void _run(_Action action) => switch (action) {
-    _Action.copy => _copy(),
-    _Action.edit => _edit(),
-  };
-
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerRight,
@@ -120,19 +113,18 @@ class _UserMessageBubbleState extends ConsumerState<UserMessageBubble> {
                 // On the pill, not on this widget: the menu anchors to the
                 // BUBBLE's rect, and this widget's own box is the full-width
                 // row it is aligned inside.
-                child: KalloHoldMenu<_Action>(
+                child: KalloHoldMenu(
                   header: widget.sentAt,
-                  onSelected: _run,
-                  actions: [
-                    KalloMenuAction(
+                  rows: [
+                    KalloMorphMenuRow(
                       label: 'logging.copyMessage'.tr(),
                       icon: LucideIcons.copy300,
-                      value: _Action.copy,
+                      onPick: _copy,
                     ),
-                    KalloMenuAction(
+                    KalloMorphMenuRow(
                       label: 'logging.edit'.tr(),
                       icon: LucideIcons.pencil300,
-                      value: _Action.edit,
+                      onPick: _edit,
                     ),
                   ],
                   child: SentBubble(

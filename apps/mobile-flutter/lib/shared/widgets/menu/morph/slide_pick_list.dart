@@ -115,12 +115,10 @@ class _SlidePickListState extends State<SlidePickList>
     while (_keys.length < widget.items.length) {
       _keys.add(GlobalKey());
     }
-    return NotificationListener<ScrollStartNotification>(
-      onNotification: (_) {
-        _cancel();
-        return false;
-      },
+    return NotificationListener<Notification>(
+      onNotification: _keepScrolling,
       child: SingleChildScrollView(
+        primary: false,
         physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp2),
         child: GestureDetector(
@@ -133,6 +131,12 @@ class _SlidePickListState extends State<SlidePickList>
   }
 
   static void _holdTheArena() {}
+
+  bool _keepScrolling(Notification notification) {
+    if (notification is ScrollStartNotification) _cancel();
+    return notification is ScrollNotification ||
+        notification is ScrollMetricsNotification;
+  }
 
   Widget _rows() => Listener(
     key: _listKey,

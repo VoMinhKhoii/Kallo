@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
@@ -18,7 +19,8 @@ import 'package:kallo_mobile/features/circle/widgets/invite/circle_add_menu.dart
 import 'package:kallo_mobile/models/social/chat_group.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
 import 'package:kallo_mobile/shared/widgets/avatar/profile_avatar.dart';
-import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_card.dart';
+import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
 
 import 'circle_feed_test_support.dart';
 import '../../l10n_test_loader.dart';
@@ -797,43 +799,40 @@ void main() {
     tester,
   ) async {
     await pumpMenu(tester);
-    expect(find.byType(KalloMenuActionRow), findsNothing);
+    expect(find.byType(KalloMenuSurface), findsNothing);
 
-    final button = tester.getRect(find.byType(CircleAddMenu));
+    final button = tester.getRect(find.byType(IconButton));
     await tester.tap(find.byType(CircleAddMenu));
     await tester.pumpAndSettle();
 
-    expect(find.text('Add friend'), findsOneWidget);
-    expect(find.text('Create group'), findsOneWidget);
-
-    // Hanging BELOW the button and aligned to its right edge — the whole
-    // point of an anchored menu over a bottom sheet.
-    final row = tester.getRect(find.byType(KalloMenuActionRow).first);
-    expect(row.top, greaterThan(button.bottom));
-    expect(row.right, lessThanOrEqualTo(button.right));
-
-    // One menu anatomy, app-wide: 44pt full-bleed rows on the 240 card — no
-    // side padding of their own, so the press wash runs edge to edge.
-    expect(row.width, closeTo(kKalloMenuWidth, 0.5));
-    expect(row.height, closeTo(kKalloMenuRowHeight, 0.5));
-    // The whole row is tappable, not just its label.
-    for (final widget in tester.widgetList<KalloMenuActionRow>(
-      find.byType(KalloMenuActionRow),
-    )) {
-      expect(widget.onTap, isNotNull);
+    final menu = tester.getRect(find.byType(KalloMenuSurface));
+    expect(menu.top, button.bottom + 4);
+    expect(menu.right, button.right - 8);
+    for (final label in ['Add friend', 'Create group']) {
+      final row = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(ListRow),
+      );
+      expect(tester.getSize(row).height, 52);
+      expect(find.text(label).hitTestable(), findsOneWidget);
     }
+    final glyph = tester.getRect(find.byIcon(LucideIcons.users300));
+    expect(
+      glyph.right,
+      lessThan(tester.getRect(find.text('Create group')).left),
+    );
   });
 
   testWidgets('tapping the scrim dismisses the add popover', (tester) async {
     await pumpMenu(tester);
     await tester.tap(find.byType(CircleAddMenu));
     await tester.pumpAndSettle();
-    expect(find.byType(KalloMenuActionRow), findsNWidgets(2));
+    expect(find.byType(KalloMenuSurface), findsOneWidget);
 
     // Bottom-left is scrim, well clear of the card in the top-right corner.
     await tester.tapAt(const Offset(20, 500));
     await tester.pumpAndSettle();
-    expect(find.byType(KalloMenuActionRow), findsNothing);
+    expect(find.byType(KalloMenuSurface), findsNothing);
   });
 }
 

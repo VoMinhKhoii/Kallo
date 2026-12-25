@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_motion.dart';
@@ -25,7 +26,7 @@ class CircleTab extends StatefulWidget {
     required this.selected,
     required this.unread,
     required this.onTap,
-    this.onLongPress,
+    this.loadMenu,
     this.people,
     this.semanticsLabel,
     this.openHint,
@@ -40,9 +41,7 @@ class CircleTab extends StatefulWidget {
 
   final VoidCallback onTap;
 
-  /// Called with the tab's rect in the root overlay; null for "All". The tab
-  /// stays pressed until the returned future (the menu) completes.
-  final Future<void> Function(Rect anchor)? onLongPress;
+  final Future<KalloMorphMenuPage?> Function()? loadMenu;
 
   /// Who the view holds; given to the open tab only.
   final TabPeople? people;
@@ -63,8 +62,8 @@ class _CircleTabState extends State<CircleTab> {
   /// at exactly the moment the menu was about to open.
   bool _pointerDown = false;
 
-  /// The long-press menu is loading or open; the tab stays washed under it.
   bool _menuOpen = false;
+  KalloMorphMenuPage _menu = const KalloMorphMenuPage(rows: []);
 
   bool get _pressed => _pointerDown || _menuOpen;
 
@@ -72,29 +71,28 @@ class _CircleTabState extends State<CircleTab> {
     if (_pointerDown != down) setState(() => _pointerDown = down);
   }
 
-  Future<void> _longPress(Future<void> Function(Rect) onLongPress) async {
-    final box = context.findRenderObject() as RenderBox?;
-    final overlay =
-        Overlay.of(context, rootOverlay: true).context.findRenderObject()
-            as RenderBox?;
-    if (box == null || overlay == null || _menuOpen) return;
+  Future<void> _openMenu(VoidCallback toggle) async {
+    if (_menuOpen) return;
     setState(() => _menuOpen = true);
-    try {
-      await onLongPress(
-        box.localToGlobal(Offset.zero, ancestor: overlay) & box.size,
-      );
-    } finally {
-      if (mounted) setState(() => _menuOpen = false);
-    }
+    final page = await widget.loadMenu!();
+    if (!mounted) return;
+    if (page == null) return setState(() => _menuOpen = false);
+    setState(() => _menu = page);
+    HapticFeedback.lightImpact();
+    toggle();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => KalloMorphMenu(
+    root: _menu,
+    onOpenChanged: (open) => setState(() => _menuOpen = open),
+    builder: _buildTab,
+  );
+
+  Widget _buildTab(BuildContext context, KalloMorphMenuHandle menu) {
     final selected = widget.selected;
-    final longPress = switch (widget.onLongPress) {
-      final onLongPress? => () => _longPress(onLongPress),
-      null => null,
-    };
+    final longPress =
+        widget.loadMenu == null ? null : () => _openMenu(menu.toggle);
     void tap() {
       HapticFeedback.selectionClick();
       widget.onTap();
@@ -102,6 +100,7 @@ class _CircleTabState extends State<CircleTab> {
 
     final wash = selected ? KalloColors.hover : KalloColors.pressWash;
     return Semantics(
+      key: menu.triggerKey,
       button: true,
       selected: selected,
       label: widget.semanticsLabel ?? widget.label,

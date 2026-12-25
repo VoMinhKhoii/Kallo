@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_card.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
 import 'package:kallo_mobile/shared/widgets/menu/morph/kallo_morph_menu.dart';
 import 'package:kallo_mobile/theme/calm_tokens.dart';
 import 'package:kallo_mobile/theme/kallo_colors.dart';
@@ -49,6 +49,7 @@ Widget _host(_Log log, {bool reduceMotion = false, double textScale = 1}) =>
                     bottom: 40,
                     child: KalloMorphMenu(
                       label: 'Ways',
+                      covers: true,
                       onOpenChanged: log.openings.add,
                       root: KalloMorphMenuPage(
                         rows: [
@@ -68,6 +69,7 @@ Widget _host(_Log log, {bool reduceMotion = false, double textScale = 1}) =>
                       ),
                       nested: KalloMorphMenuPage(
                         title: 'Levels',
+                        minWidth: 268,
                         rows: [
                           KalloMorphMenuRow(
                             label: 'Low',

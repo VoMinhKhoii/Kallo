@@ -1,0 +1,316 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_hold_menu.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
+import 'package:kallo_mobile/shared/widgets/menu/morph/kallo_morph_menu.dart';
+import 'package:kallo_mobile/theme/kallo_colors.dart';
+
+import '../../../../l10n_test_loader.dart';
+
+const _phone = Size(400, 800);
+final _surface = find.byType(KalloMenuSurface);
+
+Widget _button(KalloMorphMenuHandle menu, String label) => Semantics(
+  key: menu.triggerKey,
+  button: true,
+  label: label,
+  child: GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: menu.toggle,
+    child: SizedBox(width: 90, height: 44, child: Text('$label face')),
+  ),
+);
+
+Widget _tabbed(Widget page, {VoidCallback? onTab}) => MaterialApp(
+  home: Scaffold(
+    body: Navigator(
+      onGenerateRoute:
+          (_) => MaterialPageRoute<void>(builder: (_) => Material(child: page)),
+    ),
+    bottomNavigationBar: SizedBox(
+      height: 80,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTab,
+        child: const Text('tabs'),
+      ),
+    ),
+  ),
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpTranslations();
+
+  void usePhone(WidgetTester tester) {
+    tester.view.physicalSize = _phone;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  testWidgets('an open menu hides and blocks everything around its button', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final handle = tester.ensureSemantics();
+    var tabTaps = 0;
+    await tester.pumpWidget(
+      _tabbed(
+        Column(
+          children: [
+            const Text('before'),
+            KalloMorphMenu(
+              root: KalloMorphMenuPage(
+                rows: [
+                  for (final label in ['One', 'Two'])
+                    KalloMorphMenuRow(label: label, onPick: () {}),
+                ],
+              ),
+              builder: (_, menu) => _button(menu, 'open'),
+            ),
+            const Text('after'),
+          ],
+        ),
+        onTab: () => tabTaps++,
+      ),
+    );
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    for (final label in ['before', 'after', 'tabs', 'open']) {
+      expect(find.semantics.byLabel(label), findsNothing, reason: label);
+    }
+    expect(find.semantics.byLabel('One'), findsOne);
+
+    await tester.tapAt(const Offset(200, 760));
+    await tester.pumpAndSettle();
+    expect(tabTaps, 0);
+    expect(_surface, findsNothing);
+    expect(find.semantics.byLabel('after'), findsOne);
+    handle.dispose();
+  });
+
+  testWidgets('scrolling the menu never reaches the page behind it', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final heard = <Notification>[];
+    await tester.pumpWidget(
+      _tabbed(
+        NotificationListener<Notification>(
+          onNotification: (notification) {
+            if (notification is ScrollNotification) heard.add(notification);
+            return false;
+          },
+          child: ListView(
+            children: [
+              KalloMorphMenu(
+                root: KalloMorphMenuPage(
+                  rows: [
+                    for (var i = 0; i < 30; i++)
+                      KalloMorphMenuRow(label: 'Row $i', onPick: () {}),
+                  ],
+                ),
+                builder: (_, menu) => _button(menu, 'open'),
+              ),
+              const SizedBox(height: 2000),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    heard.clear();
+    await tester.drag(find.text('Row 3'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Row 9')).dy, lessThan(400));
+    expect(heard, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a page a row opens covers the menu', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      _tabbed(
+        Builder(
+          builder:
+              (context) => KalloMorphMenu(
+                root: KalloMorphMenuPage(
+                  rows: [
+                    KalloMorphMenuRow(
+                      label: 'Go',
+                      then: MorphMenuThen.stay,
+                      onPick:
+                          () => Navigator.of(context, rootNavigator: true).push(
+                            MaterialPageRoute<void>(
+                              builder:
+                                  (_) => const Material(child: Text('new')),
+                            ),
+                          ),
+                    ),
+                  ],
+                ),
+                builder: (_, menu) => _button(menu, 'open'),
+              ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+    expect(find.text('Go').hitTestable(), findsNothing);
+    expect(find.text('new').hitTestable(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Go').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the menu goes with its button', (tester) async {
+    usePhone(tester);
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      _tabbed(
+        ValueListenableBuilder(
+          valueListenable: shown,
+          builder:
+              (_, value, _) =>
+                  value
+                      ? KalloMorphMenu(
+                        root: const KalloMorphMenuPage(
+                          rows: [KalloMorphMenuRow(label: 'One')],
+                        ),
+                        builder: (_, menu) => _button(menu, 'open'),
+                      )
+                      : const SizedBox(),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    expect(_surface, findsOneWidget);
+    shown.value = false;
+    await tester.pumpAndSettle();
+    expect(_surface, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a dropdown stays clear of the keyboard', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      _tabbed(
+        Align(
+          alignment: const Alignment(1, 0.5),
+          child: KalloMorphMenu(
+            root: KalloMorphMenuPage(
+              rows: [
+                for (final label in ['One', 'Two', 'Three'])
+                  KalloMorphMenuRow(label: label, onPick: () {}),
+              ],
+            ),
+            builder: (_, menu) => _button(menu, 'open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    final button = tester.getRect(find.text('open face'));
+    expect(tester.getRect(_surface).top, button.top + 48);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 350);
+    await tester.pumpAndSettle();
+    final moved = tester.getRect(find.text('open face'));
+    final menu = tester.getRect(_surface);
+    expect(menu.bottom, moved.top - 4);
+    expect(menu.bottom, lessThanOrEqualTo(450));
+  });
+
+  testWidgets('a row shows its detail, its tick and what it destroys', (
+    tester,
+  ) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      _tabbed(
+        KalloMorphMenu(
+          root: const KalloMorphMenuPage(
+            header: '1:04 AM',
+            rows: [
+              KalloMorphMenuRow(label: 'Cup', detail: '100 ml', checked: true),
+              KalloMorphMenuRow(label: 'Pack', detail: '1 L', checked: false),
+              KalloMorphMenuRow(label: 'Remove', destructive: true),
+            ],
+          ),
+          builder: (_, menu) => _button(menu, 'open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open face'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.text('100 ml')).right,
+      tester.getRect(find.text('1 L')).right,
+    );
+    expect(
+      tester.getRect(find.text('1:04 AM')).bottom,
+      lessThan(tester.getRect(find.text('Cup')).top),
+    );
+    Color ink(String label) =>
+        tester.widget<Text>(find.text(label)).style!.color!;
+    expect(ink('Remove'), KalloColors.danger);
+    expect(ink('Cup'), isNot(KalloColors.danger));
+    for (final row in tester.widgetList<ListRow>(find.byType(ListRow))) {
+      expect(row.onTap, isNull);
+    }
+  });
+
+  for (final still in [false, true]) {
+    testWidgets('a held item goes back before it is let go '
+        '${still ? 'with Reduce Motion' : ''}', (tester) async {
+      usePhone(tester);
+      const face = Key('face');
+      Finder faces() => find.byKey(face);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: _phone, disableAnimations: still),
+          child: _tabbed(
+            ListView(
+              children: [
+                const SizedBox(height: 560),
+                KalloHoldMenu(
+                  rows: [
+                    KalloMorphMenuRow(label: 'Edit', onPick: () {}),
+                    KalloMorphMenuRow(label: 'Remove', onPick: () {}),
+                  ],
+                  child: const SizedBox(key: face, height: 300),
+                ),
+                const SizedBox(height: 600),
+              ],
+            ),
+          ),
+        ),
+      );
+      final resting = tester.getRect(faces());
+      final finger = await tester.startGesture(const Offset(200, 600));
+      await tester.pump(const Duration(milliseconds: 510));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(faces(), findsNWidgets(2));
+      final lifted = tester.getRect(faces().last);
+      expect(lifted.bottom, lessThanOrEqualTo(800));
+      expect(lifted.top, lessThan(resting.top - 50));
+      expect(tester.getRect(_surface).overlaps(lifted.deflate(1)), isFalse);
+
+      await tester.tapAt(const Offset(4, 4));
+      var last = lifted;
+      for (var i = 0; i < 120 && faces().evaluate().length == 2; i++) {
+        last = tester.getRect(faces().last);
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      expect(faces(), findsOneWidget);
+      expect(last.top, closeTo(still ? lifted.top : resting.top, 2));
+    });
+  }
+}

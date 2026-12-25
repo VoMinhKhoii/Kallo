@@ -30,6 +30,7 @@ class MorphMenuMotion {
 
   bool _open = false;
   bool _nested = false;
+  bool _still = false;
   double _rootFrom = 1;
   double _nestedFrom = 0;
 
@@ -46,6 +47,9 @@ class MorphMenuMotion {
   double get opacity => _fade.value;
   double get scale =>
       math.max(_closedScale, _closedScale + (1 - _closedScale) * _grow.value);
+  double get lift => _grow.value.clamp(0, 1);
+  double get backdropOpacity => _still ? opacity : lift;
+  double get heldOpacity => _still ? opacity : 1;
   double get turn => _turn.value;
   double get rootOpacity => _pageOpacity(shown: !_nested, from: _rootFrom);
   double get nestedOpacity => _pageOpacity(shown: _nested, from: _nestedFrom);
@@ -57,17 +61,25 @@ class MorphMenuMotion {
       turnTo(nested: false, still: still, onShown: () {});
     }
     _open = true;
+    _still = still;
     _fade.forward().whenComplete(onShown);
     _grow.springTo(1, still: still);
   }
 
-  void close({required bool still, required VoidCallback onClosed}) {
+  void close({
+    required bool still,
+    required bool settles,
+    required VoidCallback onClosed,
+  }) {
     _open = false;
-    _fade.reverse().whenComplete(() {
+    _still = still;
+    final faded = _fade.reverse();
+    final shrunk = still ? null : _grow.springTo(0);
+    final last = settles && shrunk != null ? shrunk : faded;
+    last.whenComplete(() {
       if (!still) _grow.value = 0;
       onClosed();
     });
-    if (!still) _grow.springTo(0);
   }
 
   void turnTo({

@@ -11,7 +11,7 @@ import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
 import 'package:kallo_mobile/models/logging/cheat.dart';
 import 'package:kallo_mobile/shared/widgets/badges/premium_chip.dart';
 import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
-import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_card.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
 
 import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
