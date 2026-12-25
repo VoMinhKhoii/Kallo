@@ -4,8 +4,6 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-FROM scratch AS next-cache
-
 FROM deps AS builder
 COPY . .
 
@@ -44,7 +42,6 @@ ENV NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
-    --mount=type=bind,from=next-cache,target=/app/.next/cache,rw \
     bun run build
 
 # Consolidate standalone assets: copy public/ and .next/static/ into standalone tree
