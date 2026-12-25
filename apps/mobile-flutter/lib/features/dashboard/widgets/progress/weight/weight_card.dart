@@ -77,7 +77,7 @@ class WeightCard extends StatelessWidget {
           picked: picked,
           onPick: onPick,
           spoken:
-              isLatest && page.line.isEmpty
+              isLatest && page.lastKnown == null && page.points.isEmpty
                   ? tr('dashboard.noWeightData')
                   : null,
         ),

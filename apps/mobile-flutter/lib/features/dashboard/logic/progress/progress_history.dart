@@ -55,6 +55,8 @@ class ProgressHistory {
 
   late final DateTime _ninetyFrom = shiftDay(today, 1 - kProgressDays);
 
+  late final DateTime _archiveFrom = shiftDay(today, 1 - kArchiveDays);
+
   late final DateTime? _firstRecord = _findFirstRecord();
 
   DateTime? _findFirstRecord() {
@@ -85,7 +87,7 @@ class ProgressHistory {
     view,
     today: today,
     firstRecord: _firstRecord,
-    covered: archive == null ? _ninetyFrom : shiftDay(today, 1 - kArchiveDays),
+    covered: archive == null ? _ninetyFrom : _archiveFrom,
   );
 
   int count(DaySpan span, DayMark mark) =>
@@ -106,8 +108,16 @@ class ProgressHistory {
   bool recentCovers(DaySpan span) =>
       !span.first.isBefore(shiftDay(today, 1 - kRecentWeightDays));
 
-  bool knowsStartOf(ProgressView view, DaySpan span) =>
-      archive != null ||
-      weightPage(view, span).before != null ||
-      olderWeights != null && !_lineFrom(view, span).isBefore(_ninetyFrom);
+  DateTime? get _weightsFrom =>
+      archive != null
+          ? _archiveFrom
+          : olderWeights != null
+          ? _ninetyFrom
+          : null;
+
+  bool knowsStartOf(ProgressView view, DaySpan span) {
+    final from = _weightsFrom;
+    return weightPage(view, span).before != null ||
+        from != null && !_lineFrom(view, span).isBefore(from);
+  }
 }

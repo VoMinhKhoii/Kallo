@@ -125,6 +125,7 @@ void main() {
     expect(find.text('Try again'), findsNothing);
     await _tapTimes(tester, _earlierMonth, 1);
     expect(find.text('This didn’t load.'), findsOneWidget);
+    expect(find.byType(SkeletonBar), findsNothing);
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(reads, 2);

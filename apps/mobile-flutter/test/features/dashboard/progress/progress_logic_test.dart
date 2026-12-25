@@ -241,6 +241,28 @@ void main() {
       }
     });
 
+    test('says no change for the last month the year reaches', () {
+      const weights = [
+        (date: '2026-01-05', kg: 75.0),
+        (date: '2026-01-25', kg: 76.0),
+      ];
+      final history = build(
+        weeks: tidyWeeks,
+        archive: (
+          heatmap: archiveFrom('2025-01-01').heatmap,
+          weights: weightsOf(weights, recent: false),
+        ),
+      );
+      WeightLoad load(int month) => weightLoadFor(
+        history,
+        ProgressView.month,
+        DaySpan.monthOf(_day(month, 1)),
+        olderFailed: false,
+      );
+      expect(load(1), WeightLoad.settling);
+      expect(load(2), WeightLoad.ready);
+    });
+
     test('never offers an empty month Home did load', () {
       ProgressHistory startedOn(String first, String today) => ProgressHistory(
         todayDate: today,

@@ -45,8 +45,10 @@ class ProgressPendingPage extends StatelessWidget {
                     : const WeightCardPlaceholder(),
           ),
         ),
-        const SizedBox(height: ProgressMetrics.cardGap),
-        DaysCardPlaceholder(body: body, waiting: waiting),
+        if (!failed) ...[
+          const SizedBox(height: ProgressMetrics.cardGap),
+          DaysCardPlaceholder(body: body, waiting: waiting),
+        ],
       ],
     );
     return failed ? cards : SkeletonPulse(child: cards);

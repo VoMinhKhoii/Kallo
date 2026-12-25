@@ -460,6 +460,17 @@ void main() {
     expect(find.text('Dec 2026'), findsOneWidget);
   });
 
+  testWidgets('a last weight from months ago is not called a first one', (
+    tester,
+  ) async {
+    await pumpProgress(tester, weights: const [(date: '2026-10-15', kg: 72)]);
+    expect(find.text('72.0'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Log your first weight')),
+      findsNothing,
+    );
+  });
+
   testWidgets('Reduce Motion turns the page without travel', (tester) async {
     await pumpProgress(tester, reduceMotion: true);
     await tester.tap(find.bySemanticsLabel('Previous month'));

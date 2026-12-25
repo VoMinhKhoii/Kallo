@@ -11,6 +11,7 @@ WeightLoad weightLoadFor(
 }) {
   if (history.knowsStartOf(view, span)) return WeightLoad.ready;
   final drawable =
+      history.archive != null ||
       history.olderWeights != null ||
       history.recentCovers(span) &&
           history.weightPage(view, span).points.isNotEmpty;
