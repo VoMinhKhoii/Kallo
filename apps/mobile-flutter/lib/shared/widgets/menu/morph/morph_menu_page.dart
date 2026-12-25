@@ -51,7 +51,7 @@ class KalloMorphMenuHandle {
 
   final Key triggerKey;
   final bool isOpen;
-  final void Function([KalloMorphMenuPage? page]) toggle;
+  final void Function({KalloMorphMenuPage? page, GlobalKey? from}) toggle;
 }
 
 class MorphMenuHeld {

@@ -106,8 +106,10 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   its own sentence as `displayText`, so the saved meal is labelled in the order it was
   typed rather than with the resolved names appended. Tinting comes from
   `MentionTextEditingController.buildTextSpan`, not the web's mirror-element overlay.
-  The modes live in the menu that opens out of the composer's + (`ComposerMenu`, on the
-  shared `KalloMorphMenu`), in the feed and in Home's quick-log sheet. Opening it leaves the
+  The modes live in one menu (`ComposerMenu`, on the shared `KalloMorphMenu`), in the feed and
+  in Home's quick-log sheet. It opens out of the composer's + or out of the mode's name, which
+  always shows beside the camera (`ComposerModeLabel`; `ComposerBarLayout` keeps the hint and
+  the typed text clear of it). Opening the menu leaves the
   keyboard as it was. Its Scan row still logs in one shot — the camera button composes, every
   other entry point saves.
   The analysis stream owns one `AnalysisAttempt` with the request and the editable

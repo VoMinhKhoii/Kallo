@@ -8,6 +8,7 @@ import '../../../../../theme/kallo_theme.dart';
 import '../../../logic/composer/composer_modes.dart';
 import '../../../logic/meal_log_mode.dart';
 import 'action_button.dart';
+import 'bar_layout.dart';
 import 'mode_label.dart';
 import 'reveal.dart';
 import 'round_button.dart';
@@ -17,8 +18,10 @@ class ComposerControls extends StatelessWidget {
     super.key,
     required this.modes,
     required this.menu,
+    required this.modeKey,
+    required this.layout,
     required this.grown,
-    required this.growth,
+    required this.typed,
     required this.analyzing,
     required this.canSubmit,
     required this.onSubmit,
@@ -27,8 +30,10 @@ class ComposerControls extends StatelessWidget {
 
   final ComposerModes modes;
   final KalloMorphMenuHandle menu;
+  final GlobalKey modeKey;
+  final ComposerBarLayout layout;
   final bool grown;
-  final double growth;
+  final bool typed;
   final bool analyzing;
   final bool canSubmit;
   final VoidCallback onSubmit;
@@ -37,22 +42,10 @@ class ComposerControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stops = analyzing && !canSubmit && onCancel != null;
-    final cheatAtRest = modes.cheatOn && !grown;
     return SizedBox(
       height: KalloIcons.hit,
       child: Stack(
         children: [
-          Positioned(
-            left: KalloIcons.hit + KalloSpacing.sp1_5,
-            right: KalloIcons.hit * 2 + KalloSpacing.sp2,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Reveal(
-                shown: modes.cheatOn && grown,
-                child: ComposerModeLabel(modes: modes, onTap: menu.toggle),
-              ),
-            ),
-          ),
           ComposerRoundButton(
             key: menu.triggerKey,
             label: 'logging.modeSelector.title'.tr(),
@@ -63,22 +56,33 @@ class ComposerControls extends StatelessWidget {
                     : mealModeLabel(modes.mode),
             expanded: menu.isOpen,
             onTap: menu.toggle,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Reveal(shown: !cheatAtRest, child: _glyph(LucideIcons.plus300)),
-                Reveal(
-                  shown: cheatAtRest,
-                  child: _glyph(mealModeIcon(MealLogMode.cheat)),
+            child: _glyph(LucideIcons.plus300),
+          ),
+          Positioned(
+            right: layout.labelRight,
+            child: Transform.translate(
+              offset: Offset(layout.shift, 0),
+              child: Opacity(
+                opacity: typed ? layout.secondRow : 1,
+                child: Reveal(
+                  shown: !analyzing && !menu.isOpen,
+                  child: ComposerModeLabel(
+                    key: modeKey,
+                    modes: modes,
+                    maxWidth: layout.labelMaxWidth,
+                    levelShown: layout.secondRow,
+                    expanded: menu.isOpen,
+                    onTap: () => menu.toggle(from: modeKey),
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
           if (modes.onCamera case final onCamera?)
             Positioned(
               right: 0,
               child: Transform.translate(
-                offset: Offset(-KalloIcons.hit * growth, 0),
+                offset: Offset(layout.shift, 0),
                 child: Reveal(
                   shown: !analyzing,
                   child: ComposerRoundButton(

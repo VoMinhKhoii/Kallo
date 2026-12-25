@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
@@ -55,8 +56,10 @@ void main() {
     VoidCallback? onCancel,
     double textScale = 1,
     bool reduceMotion = false,
+    String locale = 'en',
+    double width = 402,
   }) async {
-    tester.view.physicalSize = const Size(402, 874);
+    tester.view.physicalSize = Size(width, 874);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final controller = MealInputController();
@@ -69,6 +72,7 @@ void main() {
           onCancel: onCancel,
           analyzing: analyzing,
         ),
+        locale: locale,
         textScale: textScale,
         reduceMotion: reduceMotion,
       ),
@@ -128,27 +132,193 @@ void main() {
     expect(_card(tester).height, 96);
   });
 
-  testWidgets('the mode is named beside the + only in Cheat meal', (
+  testWidgets('the mode is always named, and the level once it has room', (
+    tester,
+  ) async {
+    final level = find.textContaining('Medium');
+    for (final (mode, name, icon) in [
+      (MealLogMode.normal, 'Instant', LucideIcons.zap300),
+      (MealLogMode.cheat, 'Cheat meal', LucideIcons.pizza300),
+    ]) {
+      final controller = await pump(tester, mode: mode);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final label = find.byType(ComposerModeLabel);
+      void named() {
+        expect(find.descendant(of: label, matching: find.text(name)), findsOne);
+        expect(
+          find.descendant(of: label, matching: find.byIcon(icon)),
+          findsOne,
+        );
+        expect(_shown(tester, label), 1);
+        expect(tester.getSize(label).height, 44);
+        expect(_round(LucideIcons.plus300), findsOne);
+      }
+
+      named();
+      expect(level, findsNothing);
+
+      controller.focus();
+      await tester.pumpAndSettle();
+      named();
+      expect(level, mode == MealLogMode.cheat ? findsOne : findsNothing);
+    }
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Cheat meal Medium')),
+      isSemantics(
+        label: 'Cheat meal Medium',
+        isButton: true,
+        hasTapAction: true,
+        hasExpandedState: true,
+        isExpanded: false,
+      ),
+    );
+  });
+
+  testWidgets('the mode slides with the camera on the same spring', (
     tester,
   ) async {
     final controller = await pump(tester);
+    final label = find.byType(ComposerModeLabel);
+    final camera = _round(LucideIcons.camera300);
+    final rest = tester.getRect(camera);
+    expect(tester.getRect(label).right, rest.left);
+
     controller.focus();
+    await tester.pump();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(
+        tester.getRect(label).right,
+        closeTo(tester.getRect(camera).left, 0.01),
+      );
+    }
     await tester.pumpAndSettle();
-    expect(_shown(tester, find.byType(ComposerModeLabel)), 0);
-    expect(find.text('Instant'), findsNothing);
+    expect(tester.getRect(camera).left, rest.left - 44);
+  });
 
-    final cheat = await pump(tester, mode: MealLogMode.cheat);
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
-    expect(_shown(tester, find.byIcon(LucideIcons.pizza300).last), 1);
-    expect(_shown(tester, find.byIcon(LucideIcons.plus300)), 0);
+  testWidgets('the mode hides while a meal is analyzed', (tester) async {
+    await pump(tester, analyzing: true, onCancel: () {});
     expect(_shown(tester, find.byType(ComposerModeLabel)), 0);
+    expect(find.bySemanticsLabel('Instant'), findsNothing);
+  });
 
-    cheat.focus();
+  testWidgets('text that lands in a resting field never shows the mode on it', (
+    tester,
+  ) async {
+    final controller = await pump(tester);
+    controller.setText('two slices of sourdough with butter');
+    await tester.pump();
+    final label = find.byType(ComposerModeLabel);
+    final covered = find.ancestor(of: label, matching: find.byType(Opacity));
+    var seen = false;
+    for (var i = 0; i < 60; i++) {
+      final box =
+          tester
+              .state<EditableTextState>(find.byType(EditableText))
+              .renderEditable;
+      final lines = box
+          .getBoxesForSelection(
+            TextSelection(
+              baseOffset: 0,
+              extentOffset: box.text!.toPlainText().length,
+            ),
+          )
+          .map((b) => b.toRect().shift(box.localToGlobal(Offset.zero)));
+      final name = tester.getRect(find.text('Instant'));
+      if (lines.any((line) => line.deflate(3).overlaps(name.deflate(3)))) {
+        seen = true;
+        expect(tester.widget<Opacity>(covered.first).opacity, 0);
+      }
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(seen, isTrue);
     await tester.pumpAndSettle();
-    expect(_shown(tester, find.byType(ComposerModeLabel)), 1);
-    expect(find.bySemanticsLabel('Cheat meal Medium'), findsOneWidget);
-    expect(_shown(tester, find.byIcon(LucideIcons.plus300)), 1);
+    expect(tester.widget<Opacity>(covered.first).opacity, 1);
+  });
+
+  for (final locale in ['en', 'vi']) {
+    for (final mode in [MealLogMode.normal, MealLogMode.cheat]) {
+      for (final (width, scale) in [
+        (402.0, 1.0),
+        (402.0, 1.3),
+        (360.0, 1.0),
+        (320.0, 1.0),
+        (320.0, 1.3),
+      ]) {
+        testWidgets('the hint keeps off the mode: '
+            '$locale ${mode.name} ${width}pt ${scale}x', (tester) async {
+          final controller = await pump(
+            tester,
+            mode: mode,
+            textScale: scale,
+            locale: locale,
+            width: width,
+          );
+          final rest = 'logging.composerPlaceholder'.tr();
+          final grown =
+              mode == MealLogMode.cheat
+                  ? 'logging.cheatPlaceholder'.tr()
+                  : rest;
+          final label = find.byType(ComposerModeLabel);
+          final plus = _round(LucideIcons.plus300);
+
+          void apart(Finder hint) {
+            final said = tester.getRect(hint);
+            final named = tester.getRect(label);
+            expect(
+              said.right <= named.left + 0.01 ||
+                  said.bottom <= named.center.dy - 8,
+              isTrue,
+              reason: '$said $named',
+            );
+          }
+
+          expect(find.text(rest), findsOne);
+          apart(find.text(rest));
+          expect(
+            tester.getRect(label).left - tester.getRect(plus).right,
+            greaterThanOrEqualTo(87.99),
+          );
+          if (width > 320 && scale == 1) {
+            expect(
+              tester
+                  .renderObject<RenderParagraph>(find.text(rest))
+                  .didExceedMaxLines,
+              isFalse,
+            );
+          }
+
+          controller.focus();
+          await tester.pump();
+          for (var i = 0; i < 40; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            apart(
+              find.text(rest).evaluate().isEmpty
+                  ? find.text(grown)
+                  : find.text(rest),
+            );
+          }
+          await tester.pumpAndSettle();
+          expect(find.text(grown), findsOne);
+          expect(
+            tester.getRect(label).left,
+            greaterThanOrEqualTo(tester.getRect(plus).right),
+          );
+        });
+      }
+    }
+  }
+
+  testWidgets('a tap between the + and the mode still starts typing', (
+    tester,
+  ) async {
+    await pump(tester, mode: MealLogMode.cheat, width: 320, textScale: 1.3);
+    final left = tester.getRect(_round(LucideIcons.plus300)).right;
+    final right = tester.getRect(find.byType(ComposerModeLabel)).left;
+    await tester.tapAt(Offset((left + right) / 2, _card(tester).center.dy));
+    await tester.pumpAndSettle();
+    expect(_card(tester).height, greaterThan(90));
   });
 
   testWidgets('the level is never cut short on a 320pt phone', (tester) async {

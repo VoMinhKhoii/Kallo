@@ -5,13 +5,14 @@ import 'package:flutter/material.dart';
 import '../../../../../theme/calm_tokens.dart';
 import '../../../../../theme/kallo_colors.dart';
 import '../../../../../theme/kallo_theme.dart';
+import 'bar_layout.dart';
 
 class ComposerField extends StatelessWidget {
   const ComposerField({
     super.key,
     required this.controller,
     required this.focusNode,
-    required this.growth,
+    required this.layout,
     required this.cheat,
   });
 
@@ -23,12 +24,12 @@ class ComposerField extends StatelessWidget {
 
   final TextEditingController controller;
   final FocusNode focusNode;
-  final double growth;
+  final ComposerBarLayout layout;
   final bool cheat;
 
   @override
   Widget build(BuildContext context) {
-    final resting = _besideButton * (1 - growth);
+    final resting = _besideButton * (1 - layout.growth);
     final style = dashBody();
     return Transform.translate(
       offset: Offset(resting, 0),
@@ -56,11 +57,13 @@ class ComposerField extends StatelessWidget {
             contentPadding: EdgeInsets.fromLTRB(
               KalloSpacing.sp5,
               KalloSpacing.sp3_5,
-              KalloSpacing.sp5 + (controller.text.isEmpty ? resting * 2 : 0),
+              controller.text.isEmpty
+                  ? layout.hintEnd + resting
+                  : KalloSpacing.sp5,
               KalloSpacing.sp3_5,
             ),
             hintText:
-                cheat
+                cheat && layout.twoRows
                     ? 'logging.cheatPlaceholder'.tr()
                     : 'logging.composerPlaceholder'.tr(),
             hintMaxLines: 1,
