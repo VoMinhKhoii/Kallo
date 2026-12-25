@@ -1,4 +1,4 @@
-# 0045. The composer's + menu is an overlay in the shared menu family
+# 0047. The composer's + menu is an overlay in the shared menu family
 
 Status: Accepted (2026-12-25)
 Code: `apps/mobile-flutter/lib/shared/widgets/menu/morph/kallo_morph_menu.dart` (`KalloMorphMenu`), `apps/mobile-flutter/lib/features/logging/widgets/composer/composer_menu.dart` (`ComposerMenu`), `apps/mobile-flutter/lib/shared/widgets/surface/scroll_separator.dart` (`ScrollSeparator.hairlineMuted`)
