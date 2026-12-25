@@ -133,43 +133,59 @@ class KalloMenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(KalloRadii.xl);
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: KalloColors.sheet,
-        shape: KalloShapes.squircle(KalloRadii.xl),
-        shadows: const [KalloShadows.md],
-      ),
-      child: ClipRSuperellipse(
-        borderRadius: radius,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (header != null) ...[
-              Container(
-                height: kKalloMenuHeaderHeight,
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: KalloSpacing.sp3,
-                ),
-                child: Text(header!, style: dashMeta()),
-              ),
-              const _Hairline(),
-            ],
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const _Hairline(),
-              rows[i],
-            ],
+    return KalloMenuSurface(
+      radius: KalloRadii.xl,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (header != null) ...[
+            Container(
+              height: kKalloMenuHeaderHeight,
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp3),
+              child: Text(header!, style: dashMeta()),
+            ),
+            const KalloMenuHairline(),
           ],
-        ),
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const KalloMenuHairline(),
+            rows[i],
+          ],
+        ],
       ),
     );
   }
 }
 
-class _Hairline extends StatelessWidget {
-  const _Hairline();
+class KalloMenuSurface extends StatelessWidget {
+  const KalloMenuSurface({
+    super.key,
+    required this.radius,
+    required this.child,
+    this.shadows = const [KalloShadows.md],
+  });
+
+  final double radius;
+  final List<BoxShadow> shadows;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: ShapeDecoration(
+      color: KalloColors.sheet,
+      shape: KalloShapes.squircle(radius),
+      shadows: shadows,
+    ),
+    child: ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(radius),
+      child: child,
+    ),
+  );
+}
+
+class KalloMenuHairline extends StatelessWidget {
+  const KalloMenuHairline({super.key});
 
   @override
   Widget build(BuildContext context) =>

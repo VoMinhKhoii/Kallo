@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
 
 import '../../../l10n_test_loader.dart';
+import 'composer_modes_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +35,7 @@ void main() {
                 home: Scaffold(
                   body: MealInput(
                     controller: controller,
+                    modes: testModes(),
                     onSubmit: submitted.add,
                   ),
                 ),
@@ -48,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'phở bò');
-    await tester.pump();
+    await tester.pumpAndSettle();
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(
       field.focusNode!.hasFocus,

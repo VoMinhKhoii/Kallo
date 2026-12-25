@@ -119,12 +119,12 @@ void main() {
     final input = tester.getRect(find.byType(MealInput));
     expect(input.left, 495.5);
     expect(input.right, 863);
-    expect(input.bottom, 623);
+    expect(input.bottom, 635);
     expect(tester.getRect(find.byType(LogWeekHeader)).top, 28);
     tester.view.viewInsets = const FakeViewPadding(bottom: 440);
     tester.view.padding = const FakeViewPadding(right: 168);
     await tester.pump();
-    expect(tester.getRect(find.byType(MealInput)).bottom, 437);
+    expect(tester.getRect(find.byType(MealInput)).bottom, 441);
     tester.view.viewInsets = const FakeViewPadding();
     for (final pose in [outerPortrait, innerLandscape, pipPinned]) {
       resize(tester, pose);

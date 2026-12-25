@@ -5,8 +5,8 @@ import '../../../theme/kallo_motion.dart';
 /// A sheet's own one-deep navigation: the surface stays put and its CONTENT
 /// slides, so a second level never stacks a second modal on the first.
 ///
-/// Used where a sheet has a setting worth its own page (the mode sheet's cheat
-/// intensity). A nested [Navigator] is the obvious reach and the wrong one: it
+/// Used where a sheet has a setting worth its own page (a group's name
+/// or members). A nested [Navigator] is the obvious reach and the wrong one: it
 /// captures the `pop(result)` the host sheet answers its caller with, and a
 /// second `showNhamSheet` puts a surface, a grabber and a scrim on top of the
 /// surface, grabber and scrim already there — two sheets to dismiss for one

@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart' show IconData, TargetPlatform;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../models/logging/cheat.dart';
+
 /// How a meal gets logged. `normal` = describe it in words (AI); `cheat` = the
 /// slider-estimate flow for hard-to-count occasions; `manual` = search foods +
 /// grams; `barcode` = scan a packaged product, by its barcode OR by the
@@ -18,7 +20,7 @@ enum MealLogMode { normal, cheat, manual, barcode }
 /// Single source of truth for whether barcode logging is offered: the two
 /// phone platforms, where `camera` and `mobile_scanner` both run. It was
 /// iOS-only until 2026-11-27, which left Android users with three modes and
-/// no way to scan. Every entry point (the mode sheet's row, the composer icon)
+/// no way to scan. Every entry point (the + menu's row, the composer's camera)
 /// gates on this so they can't drift apart.
 bool get isBarcodeLoggingSupported =>
     defaultTargetPlatform == TargetPlatform.iOS ||
@@ -28,8 +30,7 @@ IconData mealModeIcon(MealLogMode mode) => switch (mode) {
   MealLogMode.normal => LucideIcons.zap300, // lightning
   MealLogMode.cheat => LucideIcons.pizza300,
   MealLogMode.manual => LucideIcons.pencil300,
-  // Not `scanBarcode`: the row now covers the nutrition label too.
-  MealLogMode.barcode => LucideIcons.scanLine300,
+  MealLogMode.barcode => LucideIcons.camera300,
 };
 
 String mealModeLabel(MealLogMode mode) => switch (mode) {
@@ -38,3 +39,13 @@ String mealModeLabel(MealLogMode mode) => switch (mode) {
   MealLogMode.manual => 'logging.modeSelector.manual'.tr(),
   MealLogMode.barcode => 'logging.modeSelector.barcode'.tr(),
 };
+
+String mealModeDescription(MealLogMode mode) => switch (mode) {
+  MealLogMode.normal => 'logging.modeSelector.normalDesc'.tr(),
+  MealLogMode.cheat => 'logging.modeSelector.cheatDesc'.tr(),
+  MealLogMode.manual => 'logging.modeSelector.manualDesc'.tr(),
+  MealLogMode.barcode => 'logging.modeSelector.barcodeDesc'.tr(),
+};
+
+String cheatIntensityLabel(CheatIntensity intensity) =>
+    'logging.cheatIntensity.${intensity.name}'.tr();

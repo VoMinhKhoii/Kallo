@@ -9,11 +9,9 @@ import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../shell/nav/nav_actions.dart';
 import '../../../../theme/kallo_theme.dart';
-import '../../data/logging_providers.dart';
-import '../../logic/composer/composer_actions.dart';
+import '../../logic/composer/composer_modes.dart';
 import '../../logic/logging_spacing.dart';
 import '../../logic/meal_log_mode.dart';
-import '../cheat/cheat_intensity_group.dart';
 import '../composer/meal_input.dart';
 import '../../data/handoff_slots.dart';
 
@@ -22,8 +20,8 @@ import '../../data/handoff_slots.dart';
 /// It parks the text in [pendingMealProvider] and navigates to `/logging`,
 /// where the feed claims it and submits it — one pipeline, one retry story.
 ///
-/// The mode selector is the feed composer's, unforked: it reads and writes
-/// [mealLogModeProvider], so "Cheat meal" here runs the cheat estimator there.
+/// The + menu is the feed composer's, unforked: it reads and writes
+/// `mealLogModeProvider`, so "Cheat meal" here runs the cheat estimator there.
 class QuickLogSheet extends ConsumerStatefulWidget {
   const QuickLogSheet({super.key});
 
@@ -90,18 +88,6 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
     });
   }
 
-  /// The same chooser the feed composer opens — one menu, one dispatch.
-  Future<void> _openModeSheet() => chooseLogMode(
-    context,
-    current: ref.read(mealLogModeProvider),
-    onPersistentMode: (mode) {
-      ref.read(mealLogModeProvider.notifier).state = mode;
-      _controller.focus();
-    },
-    onManual: () => _handOffOneShot(MealLogMode.manual),
-    onBarcode: () => _handOffOneShot(MealLogMode.barcode),
-  );
-
   /// [showQuickLogSheet] opens the one-shot after this sheet pops with it.
   void _handOffOneShot(MealLogMode mode) {
     if (mounted) Navigator.of(context).pop(mode);
@@ -110,8 +96,6 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final mode = ref.watch(mealLogModeProvider);
-    final isCheat = mode == MealLogMode.cheat;
 
     // `KalloSheetSurface` lifts itself clear of the keyboard; the insets are
     // read here only to size the bottom gap. Stretch: the composer fills it.
@@ -137,19 +121,12 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
             child: MealInput(
               controller: _controller,
               onSubmit: _submit,
-              modeLabel: mealModeLabel(mode),
-              modeDetail:
-                  isCheat
-                      ? cheatIntensityLabel(ref.watch(cheatIntensityProvider))
-                      : null,
-              modeIcon: mealModeIcon(mode),
-              hintText: isCheat ? 'logging.cheatPlaceholder'.tr() : null,
-              onModePressed: _openModeSheet,
-              // The same one-shot hand-off the mode sheet's Barcode row takes.
-              onBarcodePressed:
-                  isBarcodeLoggingSupported
-                      ? () => _handOffOneShot(MealLogMode.barcode)
-                      : null,
+              modes: watchComposerModes(
+                ref,
+                onManual: () => _handOffOneShot(MealLogMode.manual),
+                onScan: () => _handOffOneShot(MealLogMode.barcode),
+                onCamera: () => _handOffOneShot(MealLogMode.barcode),
+              ),
             ),
           ),
         ],
