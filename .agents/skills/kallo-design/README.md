@@ -33,7 +33,6 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 - *"Log a few meals and your weekly pattern will start to take shape here, gently."*
 - *"A quiet stretch. Keep logging to sharpen the pattern."*
 - *"Useful uncertainty, not fake certainty."*
-- *"Bounded estimates so you can make better decisions without pretending the data is perfect."*
 
 **Person.** Second person, intimate. *"What did you eat?"* not *"Log a meal"*. *"Your estimates are using default settings"* not *"Settings incomplete"*. The product talks **to you**, not **about itself**.
 
