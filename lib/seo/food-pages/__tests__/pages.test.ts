@@ -121,6 +121,22 @@ it.each([
   expect(answer?.answer.split('.')[0]).toContain(`${per100g} calo`);
 });
 
+it('splits the café avocado toast evenly with and without the oil', () => {
+  const page = FOOD_PAGES['avocado-toast'];
+  const cafe = page.capture.variants.find(({ key }) => key === 'cafe');
+  assert.isDefined(cafe);
+  const oil = cafe.ingredients.find(({ name }) => name === 'Olive oil');
+  assert.isDefined(oil);
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('one slice of avocado on toast')
+  )?.answer;
+  const total = mealKcal(cafe);
+  expect(answer).toContain(`${Math.round(total / 2)} kcal`);
+  expect(answer).toContain(`${total} kcal`);
+  expect(answer).toContain(`${oil.kcal} kcal`);
+  expect(answer).toContain(`${Math.round((total - oil.kcal) / 2)} kcal`);
+});
+
 it('counts one teaspoon of oil for the whole pan of three eggs', () => {
   const page = FOOD_PAGES['trung-chien'];
   const pair = page.capture.variants.find(({ key }) => key === 'khong-dau');
