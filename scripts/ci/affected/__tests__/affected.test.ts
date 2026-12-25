@@ -93,6 +93,11 @@ describe('groupsFor', () => {
       expect(groups([file])).toEqual({ ...ALL, flutter: false });
       expect(groups([file, 'apps/mobile-flutter/lib/main.dart'])).toEqual(ALL);
     }
+    expect(groups(['patches/postgres@3.4.9.patch'])).toEqual({
+      ...ALL,
+      deps: false,
+      flutter: false,
+    });
   });
 
   it('runs Dependency Review only for manifests and action versions', () => {

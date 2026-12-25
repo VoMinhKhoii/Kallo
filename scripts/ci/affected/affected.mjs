@@ -13,7 +13,7 @@ import { appendFileSync, existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const WEB_DEPENDENCIES = [/^package\.json$/, /^bun\.lock$/];
+const WEB_DEPENDENCIES = [/^package\.json$/, /^bun\.lock$/, /^patches\//];
 // A change to how CI runs can break any job.
 const RUNS_EVERYTHING = [
   /^\.github\/workflows\/ci\.yml$/,
