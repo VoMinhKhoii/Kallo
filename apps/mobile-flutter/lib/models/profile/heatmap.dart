@@ -5,16 +5,6 @@
 /// the one cohesive group in that file with no ties to the rest of it.
 library;
 
-enum HeatmapRange { d30, d90, year }
-
-extension HeatmapRangeValue on HeatmapRange {
-  String get value => switch (this) {
-    HeatmapRange.d30 => '30d',
-    HeatmapRange.d90 => '90d',
-    HeatmapRange.year => 'year',
-  };
-}
-
 enum HeatmapCellStatus { logged, partial, unlogged, future, outside }
 
 class HeatmapCell {

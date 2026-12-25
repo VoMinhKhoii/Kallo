@@ -351,6 +351,13 @@ abstract final class KalloColors {
   static Color get heatmapModerate => _p.heatmapModerate;
   static Color get heatmapFar => _p.heatmapFar;
   static Color get heatmapBarMiss => _p.heatmapBarMiss;
+  static Color get heatmapUnder => _p.heatmapUnder;
+  static Color get heatmapEmpty => _p.heatmapEmpty;
+  static Color get heatmapFaint => _p.heatmapFaint;
+  static Color get weightLine => _p.weightLine;
+  static Color get plotGrid => _p.plotGrid;
+  static Color get trendGood => _p.trendGood;
+  static Color get trendBad => _p.trendBad;
 
   // ── Settings + onboarding neutral/cream palette ──────────────────────
   static Color get inputBorder => _p.inputBorder; // unified neutral hairline
