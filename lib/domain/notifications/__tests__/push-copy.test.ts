@@ -14,8 +14,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.unmock('next-intl');
 
 import {
-  type PushLocale,
   pushCopy,
+  type PushLocale,
   toPushLocale,
 } from '@/lib/domain/notifications/push-copy';
 import { NOTIFICATION_TYPES } from '@/lib/domain/notifications/types';
@@ -40,57 +40,60 @@ function render(locale: PushLocale, type: string, group = ''): string {
 }
 
 describe('pushCopy', () => {
-  it.each([
-    'en',
-    'vi',
-  ] as const)('titles every catalogue row by the actor in %s', (locale) => {
-    for (const type of NOTIFICATION_TYPES) {
-      const { title, body } = pushCopy(type, locale, {
-        actorName: 'Mai',
-        groupName: 'Trip',
-      });
-      // The actor is the title — iOS draws their avatar beside it — so the
-      // body must not name them a second time.
-      expect(title).toBe('Mai');
-      expect(body).toBe(render(locale, type, 'Trip'));
-      expect(body).not.toContain('Mai');
-      expect(body).not.toContain('{');
+  it.each(['en', 'vi'] as const)(
+    'titles every catalogue row by the actor in %s',
+    (locale) => {
+      for (const type of NOTIFICATION_TYPES) {
+        const { title, body } = pushCopy(type, locale, {
+          actorName: 'Mai',
+          groupName: 'Trip',
+        });
+        // The actor is the title — iOS draws their avatar beside it — so the
+        // body must not name them a second time.
+        expect(title).toBe('Mai');
+        expect(body).toBe(render(locale, type, 'Trip'));
+        expect(body).not.toContain('Mai');
+        expect(body).not.toContain('{');
+      }
     }
-  });
+  );
 
-  it.each([
-    'en',
-    'vi',
-  ] as const)('has a push row for every catalogue type in %s', (locale) => {
-    // A type with a feed row and no push row would render the raw key onto a
-    // lock screen.
-    for (const type of NOTIFICATION_TYPES) {
-      expect(typeof template(locale, type)).toBe('string');
+  it.each(['en', 'vi'] as const)(
+    'has a push row for every catalogue type in %s',
+    (locale) => {
+      // A type with a feed row and no push row would render the raw key onto a
+      // lock screen.
+      for (const type of NOTIFICATION_TYPES) {
+        expect(typeof template(locale, type)).toBe('string');
+      }
     }
-  });
+  );
 
-  it.each([
-    'en',
-    'vi',
-  ] as const)('falls back to the catalogue’s own anonymous label in %s', (locale) => {
-    const someone = CATALOGUE[locale].someone;
-    expect(pushCopy('friend.joined', locale, {}).title).toBe(someone);
-    // A blank or whitespace name is as good as no name.
-    expect(pushCopy('friend.joined', locale, { actorName: '  ' }).title).toBe(
-      someone
-    );
-  });
+  it.each(['en', 'vi'] as const)(
+    'falls back to the catalogue’s own anonymous label in %s',
+    (locale) => {
+      const someone = CATALOGUE[locale].someone;
+      expect(pushCopy('friend.joined', locale, {}).title).toBe(someone);
+      // A blank or whitespace name is as good as no name.
+      expect(pushCopy('friend.joined', locale, { actorName: '  ' }).title).toBe(
+        someone
+      );
+    }
+  );
 
   it.each([
     ['en', 'a group'],
     ['vi', 'một nhóm'],
-  ] as const)('names a nameless group in %s rather than leaving a hole', (locale, aGroup) => {
-    // Not in the catalogue: the feed always has a real group name to
-    // interpolate, so this fallback exists only for push.
-    expect(pushCopy('group.added', locale, { actorName: 'Mai' }).body).toBe(
-      render(locale, 'group.added', aGroup)
-    );
-  });
+  ] as const)(
+    'names a nameless group in %s rather than leaving a hole',
+    (locale, aGroup) => {
+      // Not in the catalogue: the feed always has a real group name to
+      // interpolate, so this fallback exists only for push.
+      expect(pushCopy('group.added', locale, { actorName: 'Mai' }).body).toBe(
+        render(locale, 'group.added', aGroup)
+      );
+    }
+  );
 
   it('gives a chat message the sender as its title and their words as body', () => {
     // The one type with no catalogue row: chat lives in its own surface and

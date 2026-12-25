@@ -30,10 +30,7 @@ export const PASSWORD_MAX_BYTES = 72;
  * line, since a shared module cannot know the locale.
  */
 export type PasswordIssue =
-  | 'too_short'
-  | 'too_long'
-  | 'needs_letter'
-  | 'needs_digit';
+  'too_short' | 'too_long' | 'needs_letter' | 'needs_digit';
 
 const HAS_LETTER = /[A-Za-z]/;
 const HAS_DIGIT = /\d/;

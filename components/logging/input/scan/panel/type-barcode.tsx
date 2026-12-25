@@ -48,7 +48,7 @@ export function TypeBarcodeFooter({
 
   const field = (
     <input
-      // biome-ignore lint/a11y/noAutofocus: typing is why this field opened.
+      // eslint-disable-next-line jsx-a11y/no-autofocus -- typing is why this field opened.
       autoFocus
       aria-label={t('typeBarcode')}
       aria-invalid={error !== null}

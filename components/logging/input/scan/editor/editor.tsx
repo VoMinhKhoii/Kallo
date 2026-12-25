@@ -33,7 +33,7 @@ import {
   ScanHeader,
 } from '../frame/chrome';
 import { useScanOnPhone } from '../frame/shell';
-import { SCAN_FIELD, ScanEditorNutrient, scanEditorGroup } from './field';
+import { SCAN_FIELD, scanEditorGroup, ScanEditorNutrient } from './field';
 
 /**
  * Edit everything about a food — its name, what its values are per, the four

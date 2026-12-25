@@ -80,6 +80,7 @@ describe('groupsFor', () => {
   it('runs the web jobs for prose a web job reads', () => {
     // The docs pages import MDX.
     expect(groups(['content/docs/en/overview.mdx']).web).toBe(true);
+    expect(groups(['.claude/settings.json']).web).toBe(true);
   });
 
   it('runs the web jobs for a file no rule knows', () => {

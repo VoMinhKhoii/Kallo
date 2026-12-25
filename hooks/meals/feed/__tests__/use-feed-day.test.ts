@@ -127,17 +127,18 @@ describe('useFeedDay', () => {
       expect(result.current.dailyTotals.calories).toBe(900);
     });
 
-    it.each([
-      401, 403,
-    ])('drops a cached day once access is lost (%i)', (status) => {
-      failed({ data: day, error: new ApiError('FORBIDDEN', status, false) });
-      const { result } = renderDay();
+    it.each([401, 403])(
+      'drops a cached day once access is lost (%i)',
+      (status) => {
+        failed({ data: day, error: new ApiError('FORBIDDEN', status, false) });
+        const { result } = renderDay();
 
-      expect(result.current.isDayError).toBe(true);
-      expect(result.current.persistedMeals).toEqual([]);
-      expect(result.current.pendingConfirmations).toEqual([]);
-      expect(result.current.dailyTotals.calories).toBe(0);
-    });
+        expect(result.current.isDayError).toBe(true);
+        expect(result.current.persistedMeals).toEqual([]);
+        expect(result.current.pendingConfirmations).toEqual([]);
+        expect(result.current.dailyTotals.calories).toBe(0);
+      }
+    );
 
     it('stays a busy failed day while a retry with nothing cached runs', () => {
       failed({
@@ -170,14 +171,22 @@ describe('useFeedDay', () => {
     it.each([
       ['first load', 0],
       ['retry', 1],
-    ])('reads a %s paused offline as a failed day, not an empty one', (_label, errorUpdateCount) => {
-      failed({ errorUpdateCount, isError: false, error: null, isPaused: true });
-      const { result } = renderDay();
+    ])(
+      'reads a %s paused offline as a failed day, not an empty one',
+      (_label, errorUpdateCount) => {
+        failed({
+          errorUpdateCount,
+          isError: false,
+          error: null,
+          isPaused: true,
+        });
+        const { result } = renderDay();
 
-      expect(result.current.isDayLoading).toBe(false);
-      expect(result.current.isDayError).toBe(true);
-      expect(result.current.isDayRetrying).toBe(false);
-    });
+        expect(result.current.isDayLoading).toBe(false);
+        expect(result.current.isDayError).toBe(true);
+        expect(result.current.isDayRetrying).toBe(false);
+      }
+    );
 
     it('keeps a cached day while its refresh is paused offline', () => {
       failed({ data: day, isError: false, error: null, isPaused: true });

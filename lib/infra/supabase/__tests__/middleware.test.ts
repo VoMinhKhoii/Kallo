@@ -172,10 +172,13 @@ describe('signed-out visitor', () => {
     new AuthApiError('rate limited', 429, 'over_request_rate_limit'),
     new AuthUnknownError('bad json', new Error('parse')),
     new AuthApiError('Invalid API key', 401, undefined),
-  ])('does not treat a Supabase outage ($name $status) as signed out', async (error) => {
-    session(null, error);
-    expect(await location('/en/dashboard')).toBeNull();
-  });
+  ])(
+    'does not treat a Supabase outage ($name $status) as signed out',
+    async (error) => {
+      session(null, error);
+      expect(await location('/en/dashboard')).toBeNull();
+    }
+  );
 
   it('does not treat a failed session query as signed out', async () => {
     session({ id: 'user-1' });
@@ -204,13 +207,12 @@ describe('signed-out visitor', () => {
 describe('signed-in visitor', () => {
   beforeEach(() => session({ id: 'user-1' }));
 
-  it.each([
-    '/en/dashboard',
-    '/en/logging',
-    '/vi/logging',
-  ])('reaches %s without a redirect', async (path) => {
-    expect(await location(path)).toBeNull();
-  });
+  it.each(['/en/dashboard', '/en/logging', '/vi/logging'])(
+    'reaches %s without a redirect',
+    async (path) => {
+      expect(await location(path)).toBeNull();
+    }
+  );
 
   it('is sent from the landing page to logging, keeping the query', async () => {
     const url = await location('/vi?date=2026-10-05');

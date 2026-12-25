@@ -70,22 +70,17 @@ describe('resolveMealPipelineV3', () => {
     vi.restoreAllMocks();
   });
 
-  it.each([
-    'false',
-    '0',
-    'off',
-    'no',
-    'disabled',
-    'disable',
-    ' OFF ',
-  ])('honors %s before any query', async (value) => {
-    expect(
-      await resolveMealPipelineV3(db, uuid(1), {
-        SINGLE_CALL_PIPELINE_ENABLED: value,
-      })
-    ).toBeNull();
-    expect(findFirst).not.toHaveBeenCalled();
-  });
+  it.each(['false', '0', 'off', 'no', 'disabled', 'disable', ' OFF '])(
+    'honors %s before any query',
+    async (value) => {
+      expect(
+        await resolveMealPipelineV3(db, uuid(1), {
+          SINGLE_CALL_PIPELINE_ENABLED: value,
+        })
+      ).toBeNull();
+      expect(findFirst).not.toHaveBeenCalled();
+    }
+  );
 
   it('shares the in-flight row across users and reloads at exactly 30 seconds', async () => {
     vi.useFakeTimers();

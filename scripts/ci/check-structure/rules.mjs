@@ -8,11 +8,12 @@ import {
   REPO_ROOT,
   SIZE_EXEMPT,
 } from './config.mjs';
+import { isMisplacedTest } from './layout-rules.mjs';
 
 const toRel = (full) =>
   path.relative(REPO_ROOT, full).split(path.sep).join('/');
 
-function* walkAll(dir) {
+function* walkAll(dir, dotFolders = false) {
   let entries;
   try {
     entries = readdirSync(dir, { withFileTypes: true });
@@ -22,8 +23,9 @@ function* walkAll(dir) {
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
-      yield* walkAll(full);
+      if (entry.name === 'node_modules') continue;
+      if (entry.name.startsWith('.') && !dotFolders) continue;
+      yield* walkAll(full, dotFolders);
     } else if (entry.isFile()) {
       yield full;
     }
@@ -53,16 +55,15 @@ export function oversizeFolders(folders) {
     .sort((a, b) => b.count - a.count);
 }
 
-/** Every *.test.ts(x) must sit inside a __tests__/ folder. */
 export function misplacedTests() {
   const found = [];
   for (const root of TS_ROOTS) {
     const abs = path.join(REPO_ROOT, root);
     if (!existsSync(abs)) continue;
-    for (const full of walkAll(abs)) {
+    for (const full of walkAll(abs, true)) {
       const rel = toRel(full);
       if (!/\.test\.tsx?$/.test(rel)) continue;
-      if (!rel.includes('/__tests__/')) found.push(rel);
+      if (isMisplacedTest(rel)) found.push(rel);
     }
   }
   for (const name of readdirSync(REPO_ROOT)) {

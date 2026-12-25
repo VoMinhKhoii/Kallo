@@ -4,11 +4,7 @@
  */
 
 export type RateLimitKeyKind =
-  | 'user'
-  | 'ip'
-  | 'account'
-  | 'recipient'
-  | 'global';
+  'user' | 'ip' | 'account' | 'recipient' | 'global';
 
 /**
  * What a request is throttled ON.
@@ -49,11 +45,7 @@ export type RateLimitSource = 'db' | 'memory-prefilter' | 'degraded' | 'none';
  * `concurrent` is the one-at-a-time slot of a policy with `concurrency`.
  */
 export type RateLimitReason =
-  | 'minute'
-  | 'hour'
-  | 'day'
-  | 'flood'
-  | 'concurrent';
+  'minute' | 'hour' | 'day' | 'flood' | 'concurrent';
 
 /**
  * What an event row records. The window/flood reasons come from a real block;

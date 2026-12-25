@@ -172,92 +172,93 @@ describe.skipIf(!databaseUrl)('feed read markers', () => {
 describe.skipIf(!databaseUrl)(
   'group share visibility across re-friending',
   () => {
-    it.each([
-      'remove',
-      'block',
-    ] as const)('hides %s-gap shares from feed, marker, unread and activity rank', async (ending) => {
-      await withPair(async (tx, viewer, owner) => {
-        const direct = await getOrCreateDirectChatGroup(viewer, owner, tx);
-        const [named] = await tx
-          .insert(schema.chatGroups)
-          .values({ kind: 'group', name: 'test group', createdBy: viewer })
-          .returning();
-        await tx.insert(schema.chatGroupMembers).values([
-          { groupId: named.id, userId: viewer, role: 'owner' },
-          { groupId: named.id, userId: owner, role: 'member' },
-        ]);
-        await tx.execute(sql`
+    it.each(['remove', 'block'] as const)(
+      'hides %s-gap shares from feed, marker, unread and activity rank',
+      async (ending) => {
+        await withPair(async (tx, viewer, owner) => {
+          const direct = await getOrCreateDirectChatGroup(viewer, owner, tx);
+          const [named] = await tx
+            .insert(schema.chatGroups)
+            .values({ kind: 'group', name: 'test group', createdBy: viewer })
+            .returning();
+          await tx.insert(schema.chatGroupMembers).values([
+            { groupId: named.id, userId: viewer, role: 'owner' },
+            { groupId: named.id, userId: owner, role: 'member' },
+          ]);
+          await tx.execute(sql`
         UPDATE public.chat_group_members
         SET joined_at = now() - interval '1 day', last_read_at = now() - interval '1 day'
         WHERE group_id IN (${direct.id}, ${named.id})
       `);
-        await tx.execute(sql`
+          await tx.execute(sql`
         UPDATE public.chat_groups SET updated_at = now() - interval '2 hours' WHERE id = ${direct.id}
       `);
-        await tx.execute(sql`
+          await tx.execute(sql`
         UPDATE public.chat_groups SET updated_at = now() - interval '3 hours' WHERE id = ${named.id}
       `);
-        await unfriend(tx, viewer, owner);
-        if (ending === 'block') {
-          await tx
-            .insert(schema.userBlocks)
-            .values({ blockerId: viewer, blockedId: owner });
-        }
-        const gap = await shareMeal(tx, owner);
-        await tx.execute(
-          sql`DELETE FROM public.user_blocks WHERE blocker_id = ${viewer}`
-        );
-        await befriend(tx, viewer, owner);
-        expect(await getOrCreateDirectChatGroup(viewer, owner, tx)).toEqual(
-          direct
-        );
+          await unfriend(tx, viewer, owner);
+          if (ending === 'block') {
+            await tx
+              .insert(schema.userBlocks)
+              .values({ blockerId: viewer, blockedId: owner });
+          }
+          const gap = await shareMeal(tx, owner);
+          await tx.execute(
+            sql`DELETE FROM public.user_blocks WHERE blocker_id = ${viewer}`
+          );
+          await befriend(tx, viewer, owner);
+          expect(await getOrCreateDirectChatGroup(viewer, owner, tx)).toEqual(
+            direct
+          );
 
-        // Stale direct memberships cannot substitute for the new friend-since
-        // boundary, even when a named group admits the same share.
-        expect(
-          (await listGroupMealFeed(viewer, { groupId: direct.id }, tx)).entries
-        ).toEqual([]);
-        expect(await newestGroupSharedAt(direct.id, viewer, tx)).toBeNull();
-        const groups = await listMyChatGroups(
-          viewer,
-          { timezoneOffset: 0 },
-          tx
-        );
-        expect(groups.find((group) => group.id === direct.id)).toMatchObject({
-          unread: false,
-          lastMealSharedAt: null,
-        });
-        // A named group still admits non-friend shares by membership since join.
-        // Its presence also catches an uncorrelated inner chat_groups alias.
-        expect(groups[0].id).toBe(named.id);
-        expect(groups.find((group) => group.id === named.id)).toMatchObject({
-          unread: true,
-          lastMealSharedAt: gap.sharedAt.toISOString(),
-        });
-        await unfriend(tx, viewer, owner);
-        expect(
-          (
-            await listGroupMealFeed(viewer, { groupId: named.id }, tx)
-          ).entries.map((entry) => entry.meal.shareId)
-        ).toEqual([gap.id]);
+          // Stale direct memberships cannot substitute for the new friend-since
+          // boundary, even when a named group admits the same share.
+          expect(
+            (await listGroupMealFeed(viewer, { groupId: direct.id }, tx))
+              .entries
+          ).toEqual([]);
+          expect(await newestGroupSharedAt(direct.id, viewer, tx)).toBeNull();
+          const groups = await listMyChatGroups(
+            viewer,
+            { timezoneOffset: 0 },
+            tx
+          );
+          expect(groups.find((group) => group.id === direct.id)).toMatchObject({
+            unread: false,
+            lastMealSharedAt: null,
+          });
+          // A named group still admits non-friend shares by membership since join.
+          // Its presence also catches an uncorrelated inner chat_groups alias.
+          expect(groups[0].id).toBe(named.id);
+          expect(groups.find((group) => group.id === named.id)).toMatchObject({
+            unread: true,
+            lastMealSharedAt: gap.sharedAt.toISOString(),
+          });
+          await unfriend(tx, viewer, owner);
+          expect(
+            (
+              await listGroupMealFeed(viewer, { groupId: named.id }, tx)
+            ).entries.map((entry) => entry.meal.shareId)
+          ).toEqual([gap.id]);
 
-        await tx.execute(
-          sql`DELETE FROM public.chat_group_members WHERE group_id = ${named.id}`
-        );
-        expect(await canViewShare(viewer, gap.id, tx)).toBe(false);
-        await befriend(tx, viewer, owner);
-        const current = await shareMeal(tx, owner);
-        expect(
-          (
-            await listGroupMealFeed(viewer, { groupId: direct.id }, tx)
-          ).entries.map((entry) => entry.meal.shareId)
-        ).toEqual([current.id]);
-        expect(
-          new Date((await newestGroupSharedAt(direct.id, viewer, tx)) ?? '')
-        ).toEqual(current.sharedAt);
-        expect(await canViewShare(viewer, current.id, tx)).toBe(true);
-      });
-    });
+          await tx.execute(
+            sql`DELETE FROM public.chat_group_members WHERE group_id = ${named.id}`
+          );
+          expect(await canViewShare(viewer, gap.id, tx)).toBe(false);
+          await befriend(tx, viewer, owner);
+          const current = await shareMeal(tx, owner);
+          expect(
+            (
+              await listGroupMealFeed(viewer, { groupId: direct.id }, tx)
+            ).entries.map((entry) => entry.meal.shareId)
+          ).toEqual([current.id]);
+          expect(
+            new Date((await newestGroupSharedAt(direct.id, viewer, tx)) ?? '')
+          ).toEqual(current.sharedAt);
+          expect(await canViewShare(viewer, current.id, tx)).toBe(true);
+        });
+      }
+    );
 
     it('keeps the viewer’s own non-private shares visible in a direct chat', async () => {
       await withPair(async (tx, viewer, owner) => {

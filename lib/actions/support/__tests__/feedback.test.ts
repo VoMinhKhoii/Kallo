@@ -231,15 +231,18 @@ describe('submitFeedbackAction with a reportId', () => {
     ['locale', { locale: 'en' }],
     ['route', { route: '/log' }],
     ['metadata', { metadata: { os: '26.0' } }],
-  ])('refuses the id for a report with a different %s', async (_field, difference) => {
-    stubSelects([{ ...stored, ...difference }], [{ count: 0 }]);
+  ])(
+    'refuses the id for a report with a different %s',
+    async (_field, difference) => {
+      stubSelects([{ ...stored, ...difference }], [{ count: 0 }]);
 
-    await expect(submitFeedbackAction(input)).rejects.toMatchObject({
-      code: 'CONFLICT',
-      status: 409,
-    });
-    expect(mockTxInsert).not.toHaveBeenCalled();
-  });
+      await expect(submitFeedbackAction(input)).rejects.toMatchObject({
+        code: 'CONFLICT',
+        status: 409,
+      });
+      expect(mockTxInsert).not.toHaveBeenCalled();
+    }
+  );
 
   it('gives the same refusal when the id belongs to someone else', async () => {
     stubSelects([], [{ count: 0 }]);

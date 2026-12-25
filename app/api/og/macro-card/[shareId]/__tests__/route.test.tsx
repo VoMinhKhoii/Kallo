@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Characterization tests for the macro-card OG route.
  *

@@ -25,9 +25,8 @@ vi.mock('@/lib/ai/matching/cards/search-index/search-index', () => ({
   cardIndexStatus: statusMock,
 }));
 
-const { createMatchingPrewarm, matchIngredients } = await import(
-  '../match-ingredients'
-);
+const { createMatchingPrewarm, matchIngredients } =
+  await import('../match-ingredients');
 
 const ings = [
   { rawName: 'Cơm', canonicalName: 'Cơm' },

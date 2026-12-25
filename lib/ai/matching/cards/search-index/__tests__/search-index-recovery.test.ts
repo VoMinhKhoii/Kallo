@@ -54,9 +54,8 @@ const {
   searchCardIndex,
 } = await import('../search-index');
 const { writeFixture } = await import('./artifact-fixture');
-const { reportError } = await import(
-  '@/lib/infra/telemetry/monitoring/report-error'
-);
+const { reportError } =
+  await import('@/lib/infra/telemetry/monitoring/report-error');
 
 const db = {} as AppDb;
 let dir = '';

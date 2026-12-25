@@ -8,9 +8,8 @@ const SUPABASE_URL = 'https://project-ref.supabase.co';
 
 async function fetchMetadata() {
   vi.resetModules();
-  const { GET } = await import(
-    '@/app/.well-known/oauth-protected-resource/route'
-  );
+  const { GET } =
+    await import('@/app/.well-known/oauth-protected-resource/route');
   const response = await GET();
   return { response, body: await response.json() };
 }

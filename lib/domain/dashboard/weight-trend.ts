@@ -1,11 +1,7 @@
 import type { WeightGoalDirection, WeightRange } from '@/lib/core/types/weight';
 
 export type WeightTrendStatus =
-  | 'insufficient'
-  | 'on_pace'
-  | 'ahead'
-  | 'behind'
-  | 'stable';
+  'insufficient' | 'on_pace' | 'ahead' | 'behind' | 'stable';
 
 interface BuildWeightTrendSummaryInput {
   weights: number[];

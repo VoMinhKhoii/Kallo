@@ -5,6 +5,7 @@ import {
   holdsDart,
   isDartBarrel,
   isLooseFileFolder,
+  isMisplacedTest,
   testLayerFolders,
 } from '../layout-rules.mjs';
 
@@ -25,6 +26,14 @@ describe('clashingFiles', () => {
         folders: ['.cache', 'node_modules'],
       })
     ).toEqual([]);
+  });
+});
+
+describe('isMisplacedTest', () => {
+  it('wants a __tests__ folder, and none with a leading dot above it', () => {
+    expect(isMisplacedTest('app/__tests__/well-known/a.test.ts')).toBe(false);
+    expect(isMisplacedTest('lib/meals/a.test.ts')).toBe(true);
+    expect(isMisplacedTest('app/.well-known/__tests__/a.test.ts')).toBe(true);
   });
 });
 

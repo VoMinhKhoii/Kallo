@@ -34,8 +34,8 @@ import { db } from '@/lib/infra/db/client';
 import {
   friendships,
   mealItems,
-  mealShareInvites,
   meals,
+  mealShareInvites,
 } from '@/lib/infra/db/schema';
 import { inviteStillHeld } from './invite-lifecycle';
 import { scaleOwnMealInPlace } from './scale';

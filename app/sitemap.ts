@@ -7,8 +7,8 @@ import { alternateLanguages } from '@/lib/seo/alternates';
 import { ALTERNATIVE_PAGES } from '@/lib/seo/alternatives/pages';
 import {
   ALTERNATIVE_SLUGS,
-  ALTERNATIVES_LOCALE,
   alternativePath,
+  ALTERNATIVES_LOCALE,
 } from '@/lib/seo/alternatives/slugs';
 import { COMPARE_PAGES } from '@/lib/seo/compare/pages';
 import {
@@ -32,8 +32,8 @@ import { SITE_URL } from '@/lib/seo/site';
 import {
   TOOL_PAGES_REVISED,
   TOOL_SLUGS,
-  TOOLS_PREFIX,
   toolPath,
+  TOOLS_PREFIX,
 } from '@/lib/seo/tools/slugs';
 
 // Only the publicly crawlable, unauthenticated surfaces belong here. Everything

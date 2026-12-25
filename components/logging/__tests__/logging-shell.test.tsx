@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -130,12 +131,10 @@ vi.mock('@/i18n/navigation', () => ({
   usePathname: () => '/logging',
 }));
 
-const { fetchMealDateSummaries: loadMealDates } = await import(
-  '@/lib/domain/meals/meals-client'
-);
-const { usePrefetchDates } = await import(
-  '@/hooks/meals/queries/use-prefetch-dates'
-);
+const { fetchMealDateSummaries: loadMealDates } =
+  await import('@/lib/domain/meals/meals-client');
+const { usePrefetchDates } =
+  await import('@/hooks/meals/queries/use-prefetch-dates');
 
 const mockLoadMealDates = loadMealDates as Mock;
 const mockUsePrefetchDates = usePrefetchDates as Mock;

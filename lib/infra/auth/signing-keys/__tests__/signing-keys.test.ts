@@ -3,8 +3,8 @@ import {
   ensureSigningKeys,
   preloadSigningKeys,
   REFRESH_AFTER_MS,
-  RETRY_AFTER_FAILURE_MS,
   resetSigningKeysForTests,
+  RETRY_AFTER_FAILURE_MS,
   signingKeys,
 } from '@/lib/infra/auth/signing-keys/signing-keys';
 
@@ -121,9 +121,8 @@ describe('signingKeys', () => {
     vi.resetModules();
     const bootCopy = await import('@/lib/infra/auth/signing-keys/signing-keys');
     vi.resetModules();
-    const routeCopy = await import(
-      '@/lib/infra/auth/signing-keys/signing-keys'
-    );
+    const routeCopy =
+      await import('@/lib/infra/auth/signing-keys/signing-keys');
     expect(routeCopy).not.toBe(bootCopy);
 
     const boot = bootCopy.preloadSigningKeys();

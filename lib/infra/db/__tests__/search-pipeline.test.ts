@@ -21,7 +21,7 @@
  * Requires: DATABASE_URL in .env.local pointing at a seeded
  * Supabase dev database with embeddings backfilled.
  *
- * Run: bun --env-file=.env.local vitest run lib/db/__tests__/search-pipeline.test.ts
+ * Run: bun --env-file=.env.local run test -- lib/infra/db/__tests__/search-pipeline.test.ts
  */
 
 import postgres from 'postgres';

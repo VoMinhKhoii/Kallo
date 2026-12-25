@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CONFIDENCE_THRESHOLDS,
   classifyConfidence,
+  CONFIDENCE_THRESHOLDS,
   FUZZY_FALLBACK_THRESHOLD,
   FUZZY_SIMILARITY_THRESHOLD,
   VECTOR_SIMILARITY_THRESHOLD,

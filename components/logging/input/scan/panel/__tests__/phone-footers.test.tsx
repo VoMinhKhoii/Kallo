@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ScanMissFooter } from '../state-panel';
@@ -57,21 +58,21 @@ describe('TypeBarcodeFooter', () => {
 });
 
 describe('ScanMissFooter', () => {
-  it.each([
-    true,
-    false,
-  ])('names Enter manually in visible text, locked or not (phone %s)', (phone) => {
-    h.phone = phone;
-    render(
-      <ScanMissFooter
-        primary={{ label: 'Scan again', onClick: vi.fn() }}
-        secondary={{ label: 'Scan label', onClick: vi.fn(), locked: true }}
-        enterManually={{ onClick: vi.fn(), locked: true }}
-      />
-    );
+  it.each([true, false])(
+    'names Enter manually in visible text, locked or not (phone %s)',
+    (phone) => {
+      h.phone = phone;
+      render(
+        <ScanMissFooter
+          primary={{ label: 'Scan again', onClick: vi.fn() }}
+          secondary={{ label: 'Scan label', onClick: vi.fn(), locked: true }}
+          enterManually={{ onClick: vi.fn(), locked: true }}
+        />
+      );
 
-    const manual = screen.getByRole('button', { name: 'enterManually' });
-    expect(manual).toHaveTextContent('enterManually');
-    expect(manual.querySelector('.sr-only')).toBeNull();
-  });
+      const manual = screen.getByRole('button', { name: 'enterManually' });
+      expect(manual).toHaveTextContent('enterManually');
+      expect(manual.querySelector('.sr-only')).toBeNull();
+    }
+  );
 });

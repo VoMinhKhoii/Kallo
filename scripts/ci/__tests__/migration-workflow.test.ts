@@ -12,9 +12,11 @@ describe('migration job setup', () => {
     ['success', 0],
     ['bun', 11],
     ['database', 12],
-  ] as const)('handles %s without hiding required failures', (failure, code) => {
-    if (!setup) throw new Error('Missing migration setup step');
-    const script = `
+  ] as const)(
+    'handles %s without hiding required failures',
+    (failure, code) => {
+      if (!setup) throw new Error('Missing migration setup step');
+      const script = `
       bun() {
         [[ "$*" == "install --frozen-lockfile" ]] || return 10
         if [[ "$FAIL" == bun ]]; then return 11; fi
@@ -25,9 +27,10 @@ describe('migration job setup', () => {
       }
       ${setup}
     `;
-    const result = spawnSync('bash', ['-eo', 'pipefail', '-c', script], {
-      env: { ...process.env, FAIL: failure },
-    });
-    expect(result.status, result.stderr.toString()).toBe(code);
-  });
+      const result = spawnSync('bash', ['-eo', 'pipefail', '-c', script], {
+        env: { ...process.env, FAIL: failure },
+      });
+      expect(result.status, result.stderr.toString()).toBe(code);
+    }
+  );
 });
