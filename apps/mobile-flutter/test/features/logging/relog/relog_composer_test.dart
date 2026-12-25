@@ -141,7 +141,6 @@ FeedComposer _composerFor({
   onSubmit: (_) {},
   onCancel: () {},
   analyzing: false,
-  onBarcodePressed: () {},
   onHeightChanged: (_) {},
   onDismissNotice: () {},
   noticeDismissed: true,

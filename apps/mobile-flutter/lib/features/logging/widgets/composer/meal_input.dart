@@ -26,7 +26,6 @@ class MealInputController {
 }
 
 /// Natural-language meal composer: a growing multiline input + submit/stop.
-/// Ported 1:1 from web `components/logging/input/composer/meal-input.tsx`.
 class MealInput extends StatefulWidget {
   const MealInput({
     super.key,
@@ -34,7 +33,6 @@ class MealInput extends StatefulWidget {
     required this.onSubmit,
     required this.modes,
     this.onCancel,
-    this.onBarcodePressed,
     this.onMenuOpenChanged,
     this.notice,
     this.analyzing = false,
@@ -52,7 +50,6 @@ class MealInput extends StatefulWidget {
   final bool analyzing;
 
   final ComposerModes modes;
-  final VoidCallback? onBarcodePressed;
   final ValueChanged<bool>? onMenuOpenChanged;
 
   /// An optional band across the TOP of the card, inside its border — the
@@ -242,7 +239,6 @@ class _MealInputState extends State<MealInput> {
                     growth: growth,
                     analyzing: widget.analyzing,
                     canSubmit: _canSubmit,
-                    onScan: widget.onBarcodePressed,
                     onSubmit: _submit,
                     onCancel: widget.onCancel,
                   ),

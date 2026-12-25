@@ -5,7 +5,7 @@ enum MorphMenuThen { close, next, stay }
 class KalloMorphMenuRow {
   const KalloMorphMenuRow({
     required this.label,
-    required this.onPick,
+    this.onPick,
     this.description,
     this.icon,
     this.badge,
@@ -21,7 +21,7 @@ class KalloMorphMenuRow {
   final String? badgeLabel;
   final bool? checked;
   final MorphMenuThen then;
-  final VoidCallback onPick;
+  final VoidCallback? onPick;
 }
 
 class KalloMorphMenuPage {

@@ -21,6 +21,7 @@ ComposerModes testModes({
   ValueChanged<CheatIntensity> onCheat = _unusedLevel,
   VoidCallback onManual = _unused,
   VoidCallback? onScan = _unused,
+  VoidCallback? onCamera = _unused,
 }) => ComposerModes(
   mode: mode,
   intensity: intensity,
@@ -29,6 +30,7 @@ ComposerModes testModes({
   onCheat: onCheat,
   onManual: onManual,
   onScan: onScan,
+  onCamera: onCamera,
 );
 
 Future<void> initComposerTests() async {

@@ -37,7 +37,6 @@ Widget _host(MealInputController controller) => composerApp(
               controller: controller,
               modes: testModes(),
               onSubmit: (_) {},
-              onBarcodePressed: () {},
             ),
           ),
         ),

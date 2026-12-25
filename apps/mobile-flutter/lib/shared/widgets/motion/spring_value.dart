@@ -29,11 +29,10 @@ class _SpringValueState extends State<SpringValue>
   void didUpdateWidget(SpringValue oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.target == widget.target) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _spring.value = widget.target;
-    } else {
-      _spring.springTo(widget.target);
-    }
+    _spring.springTo(
+      widget.target,
+      still: MediaQuery.disableAnimationsOf(context),
+    );
   }
 
   @override

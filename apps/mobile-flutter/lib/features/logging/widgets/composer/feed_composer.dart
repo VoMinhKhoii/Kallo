@@ -39,7 +39,6 @@ class FeedComposer extends ConsumerWidget {
     required this.onSubmit,
     required this.onCancel,
     required this.analyzing,
-    required this.onBarcodePressed,
     this.onMenuOpenChanged,
     required this.onHeightChanged,
     required this.onDismissNotice,
@@ -68,7 +67,6 @@ class FeedComposer extends ConsumerWidget {
   final ValueChanged<String> onSubmit;
   final VoidCallback onCancel;
   final bool analyzing;
-  final VoidCallback onBarcodePressed;
   final ValueChanged<bool>? onMenuOpenChanged;
   final ValueChanged<double> onHeightChanged;
 
@@ -158,7 +156,6 @@ class FeedComposer extends ConsumerWidget {
               : null,
       modes: modes,
       onMenuOpenChanged: onMenuOpenChanged,
-      onBarcodePressed: isBarcodeLoggingSupported ? onBarcodePressed : null,
     );
     return Column(
       // Min: the dock is bounded now, and `max` would stretch it full height.

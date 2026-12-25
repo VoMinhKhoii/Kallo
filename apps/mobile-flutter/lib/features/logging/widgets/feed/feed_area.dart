@@ -284,6 +284,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
           ref,
           onManual: sheets.openManual,
           onScan: sheets.openBarcode,
+          onCamera: sheets.openBarcodeFromComposer,
         ),
         userId: profile.userId,
         stagingRepeat: _stagingRepeat,
@@ -297,7 +298,6 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
         onSubmit: _submitComposer,
         onCancel: () => _analysis.cancel(stream.inFlight),
         analyzing: stream.isAnalyzing,
-        onBarcodePressed: sheets.openBarcodeFromComposer,
         onMenuOpenChanged: (open) => _menuOpen.value = open,
         noticeDismissed: _noticeDismissedFor == widget.date,
         onDismissNotice:

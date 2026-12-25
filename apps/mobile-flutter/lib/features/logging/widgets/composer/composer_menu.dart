@@ -16,8 +16,6 @@ class ComposerMenu extends StatelessWidget {
     this.onOpenChanged,
   });
 
-  static const Offset _plusCentre = Offset(26, 26);
-
   final ComposerModes modes;
   final ValueChanged<bool>? onOpenChanged;
   final Widget Function(BuildContext context, KalloMorphMenuHandle menu)
@@ -26,59 +24,79 @@ class ComposerMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => KalloMorphMenu(
     label: 'logging.modeSelector.title'.tr(),
-    mouth: _plusCentre,
     onOpenChanged: onOpenChanged,
     root: KalloMorphMenuPage(
-      rows: [for (final mode in modes.offered) _modeRow(context, mode)],
+      rows: [
+        _mode(
+          context,
+          MealLogMode.normal,
+          checked: modes.mode == MealLogMode.normal,
+          onPick: modes.onInstant,
+        ),
+        _mode(
+          context,
+          MealLogMode.cheat,
+          checked: modes.cheatOn,
+          then: MorphMenuThen.next,
+        ),
+        _mode(context, MealLogMode.manual, onPick: modes.onManual),
+        if (modes.onScan case final onScan?)
+          _mode(context, MealLogMode.barcode, onPick: onScan),
+      ],
     ),
     nested: KalloMorphMenuPage(
       title: 'logging.cheatIntensity.label'.tr(),
       rows: [
         for (final level in CheatIntensity.values)
-          KalloMorphMenuRow(
+          _gated(
+            context,
+            MealLogMode.cheat,
             label: cheatIntensityLabel(level),
             checked: modes.cheatOn && level == modes.intensity,
-            then:
-                modes.locked.contains(MealLogMode.cheat)
-                    ? MorphMenuThen.stay
-                    : MorphMenuThen.close,
-            onPick:
-                modes.locked.contains(MealLogMode.cheat)
-                    ? () => openPaywall(context)
-                    : () => modes.onCheat(level),
+            onPick: () => modes.onCheat(level),
           ),
       ],
     ),
     builder: builder,
   );
 
-  KalloMorphMenuRow _modeRow(BuildContext context, MealLogMode mode) {
+  KalloMorphMenuRow _mode(
+    BuildContext context,
+    MealLogMode mode, {
+    bool? checked,
+    MorphMenuThen then = MorphMenuThen.close,
+    VoidCallback? onPick,
+  }) => _gated(
+    context,
+    mode,
+    label: mealModeLabel(mode),
+    description: mealModeDescription(mode),
+    icon: mealModeIcon(mode),
+    checked: checked,
+    then: then,
+    onPick: onPick,
+  );
+
+  KalloMorphMenuRow _gated(
+    BuildContext context,
+    MealLogMode mode, {
+    required String label,
+    String? description,
+    IconData? icon,
+    bool? checked,
+    MorphMenuThen then = MorphMenuThen.close,
+    VoidCallback? onPick,
+  }) {
     final locked = modes.locked.contains(mode);
-    final persistent = mode == MealLogMode.normal || mode == MealLogMode.cheat;
     return KalloMorphMenuRow(
-      label: mealModeLabel(mode),
-      description: mealModeDescription(mode),
-      icon: mealModeIcon(mode),
+      label: label,
+      description: description,
+      icon: icon,
+      checked: checked,
       badge: locked ? const PremiumChip() : null,
       badgeLabel: locked ? 'paywall.premiumChip'.tr() : null,
-      checked: persistent ? mode == modes.mode : null,
-      then:
-          locked
-              ? MorphMenuThen.stay
-              : mode == MealLogMode.cheat
-              ? MorphMenuThen.next
-              : MorphMenuThen.close,
-      onPick:
-          locked
-              ? () => openPaywall(context)
-              : switch (mode) {
-                MealLogMode.normal => modes.onInstant,
-                MealLogMode.cheat => _noop,
-                MealLogMode.manual => modes.onManual,
-                MealLogMode.barcode => modes.onScan ?? _noop,
-              },
+      then: locked ? MorphMenuThen.stay : then,
+      onPick: locked ? () => openPaywall(context) : onPick,
     );
   }
-
-  static void _noop() {}
 }

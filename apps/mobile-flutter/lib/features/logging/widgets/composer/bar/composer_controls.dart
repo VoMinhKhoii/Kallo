@@ -21,7 +21,6 @@ class ComposerControls extends StatelessWidget {
     required this.growth,
     required this.analyzing,
     required this.canSubmit,
-    required this.onScan,
     required this.onSubmit,
     required this.onCancel,
   });
@@ -32,7 +31,6 @@ class ComposerControls extends StatelessWidget {
   final double growth;
   final bool analyzing;
   final bool canSubmit;
-  final VoidCallback? onScan;
   final VoidCallback onSubmit;
   final VoidCallback? onCancel;
 
@@ -76,7 +74,7 @@ class ComposerControls extends StatelessWidget {
               ],
             ),
           ),
-          if (onScan case final onScan?)
+          if (modes.onCamera case final onCamera?)
             Positioned(
               right: 0,
               child: Transform.translate(
@@ -85,7 +83,7 @@ class ComposerControls extends StatelessWidget {
                   shown: !analyzing,
                   child: ComposerRoundButton(
                     label: 'logging.barcode.title'.tr(),
-                    onTap: onScan,
+                    onTap: onCamera,
                     child: _glyph(mealModeIcon(MealLogMode.barcode)),
                   ),
                 ),

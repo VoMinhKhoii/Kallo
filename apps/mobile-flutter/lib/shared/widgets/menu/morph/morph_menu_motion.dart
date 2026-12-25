@@ -28,6 +28,7 @@ class MorphMenuMotion {
   final AnimationController _turn;
   final AnimationController _swap;
 
+  bool _open = false;
   bool _nested = false;
   double _rootFrom = 1;
   double _nestedFrom = 0;
@@ -38,6 +39,9 @@ class MorphMenuMotion {
     _turn,
     _swap,
   ]);
+
+  bool get isOpen => _open;
+  bool get showsNested => _nested;
 
   double get opacity => _fade.value;
   double get scale =>
@@ -52,15 +56,13 @@ class MorphMenuMotion {
     } else if (_nested) {
       turnTo(nested: false, still: still, onShown: () {});
     }
+    _open = true;
     _fade.forward().whenComplete(onShown);
-    if (still) {
-      _grow.value = 1;
-    } else {
-      _grow.springTo(1);
-    }
+    _grow.springTo(1, still: still);
   }
 
   void close({required bool still, required VoidCallback onClosed}) {
+    _open = false;
     _fade.reverse().whenComplete(() {
       if (!still) _grow.value = 0;
       onClosed();
@@ -77,12 +79,7 @@ class MorphMenuMotion {
     _nestedFrom = nestedOpacity;
     _nested = nested;
     _swap.forward(from: 0).whenComplete(onShown);
-    final target = nested ? 1.0 : 0.0;
-    if (still) {
-      _turn.value = target;
-    } else {
-      _turn.springTo(target);
-    }
+    _turn.springTo(nested ? 1 : 0, still: still);
   }
 
   void _showRoot() {

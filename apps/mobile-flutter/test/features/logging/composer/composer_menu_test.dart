@@ -22,7 +22,6 @@ Widget _input(ComposerModes modes, {MealInputController? controller}) =>
       controller: controller ?? MealInputController(),
       modes: modes,
       onSubmit: (_) {},
-      onBarcodePressed: () {},
     );
 
 Widget _routed(GoRouter router) => EasyLocalization(
@@ -334,7 +333,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(plusButton);
     await tester.pumpAndSettle();
-    expect(find.byType(PremiumChip), findsNWidgets(2));
+    expect(find.byType(PremiumChip).hitTestable(), findsNWidgets(2));
     expect(_inRow('Manual', find.byType(PremiumChip)), findsNothing);
     expect(find.bySemanticsLabel('Instant, Premium'), findsOneWidget);
     expect(find.bySemanticsLabel('Manual'), findsOneWidget);

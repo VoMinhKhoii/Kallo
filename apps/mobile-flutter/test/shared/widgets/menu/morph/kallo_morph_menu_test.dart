@@ -49,7 +49,6 @@ Widget _host(_Log log, {bool reduceMotion = false, double textScale = 1}) =>
                     bottom: 40,
                     child: KalloMorphMenu(
                       label: 'Ways',
-                      mouth: const Offset(26, 26),
                       onOpenChanged: log.openings.add,
                       root: KalloMorphMenuPage(
                         rows: [
@@ -60,11 +59,10 @@ Widget _host(_Log log, {bool reduceMotion = false, double textScale = 1}) =>
                               checked: label == 'One',
                               onPick: () => log.picked.add(label),
                             ),
-                          KalloMorphMenuRow(
+                          const KalloMorphMenuRow(
                             label: 'More',
                             description: 'About More',
                             then: MorphMenuThen.next,
-                            onPick: () {},
                           ),
                         ],
                       ),

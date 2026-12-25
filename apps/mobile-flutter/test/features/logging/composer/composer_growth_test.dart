@@ -66,7 +66,6 @@ void main() {
           modes: testModes(mode: mode),
           onSubmit: (_) {},
           onCancel: onCancel,
-          onBarcodePressed: () {},
           analyzing: analyzing,
         ),
         textScale: textScale,

@@ -20,8 +20,6 @@ class MorphMenuLayer extends StatelessWidget {
     required this.overlaySize,
     required this.mouth,
     required this.motion,
-    required this.open,
-    required this.showsNested,
     required this.onDismiss,
     required this.root,
     this.nested,
@@ -35,8 +33,6 @@ class MorphMenuLayer extends StatelessWidget {
   final Size overlaySize;
   final Offset mouth;
   final MorphMenuMotion motion;
-  final bool open;
-  final bool showsNested;
   final VoidCallback onDismiss;
   final Widget root;
   final Widget? nested;
@@ -51,9 +47,9 @@ class MorphMenuLayer extends StatelessWidget {
         math.max(pane.top, layout.viewPadding.top) + KalloSpacing.sp3;
     final still = MediaQuery.disableAnimationsOf(context);
     return IgnorePointer(
-      ignoring: !open,
+      ignoring: !motion.isOpen,
       child: ExcludeSemantics(
-        excluding: !open,
+        excluding: !motion.isOpen,
         child: TextFieldTapRegion(
           child: Stack(
             children: [
@@ -80,7 +76,7 @@ class MorphMenuLayer extends StatelessWidget {
                         alignment: Alignment.bottomLeft,
                         origin: Offset(
                           mouth.dx + overhang,
-                          -mouth.dy - overhang,
+                          mouth.dy - anchor.height - overhang,
                         ),
                         child: IgnorePointer(
                           ignoring: motion.opacity < 1,
@@ -127,14 +123,14 @@ class MorphMenuLayer extends StatelessWidget {
           children: [
             _page(
               root,
-              shown: !showsNested,
+              shown: !motion.showsNested,
               opacity: motion.rootOpacity,
               shift: still ? 0 : -_pageShift * motion.turn,
             ),
             if (nested case final nested?)
               _page(
                 nested,
-                shown: showsNested,
+                shown: motion.showsNested,
                 opacity: motion.nestedOpacity,
                 shift: still ? 0 : _pageShift * (1 - motion.turn),
               ),
