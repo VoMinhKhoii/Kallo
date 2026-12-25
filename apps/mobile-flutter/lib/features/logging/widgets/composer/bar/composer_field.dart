@@ -31,7 +31,8 @@ class ComposerField extends StatelessWidget {
     final style = dashBody();
     return Transform.translate(
       offset: Offset(layout.fieldShift, 0),
-      child: ConstrainedBox(
+      child: Container(
+        padding: EdgeInsets.only(right: layout.fieldInset),
         constraints: const BoxConstraints(
           minHeight: restHeight,
           maxHeight: _tallest,
@@ -55,7 +56,7 @@ class ComposerField extends StatelessWidget {
             contentPadding: EdgeInsets.fromLTRB(
               KalloSpacing.sp5,
               KalloSpacing.sp3_5,
-              layout.fieldEnd,
+              layout.textEnd,
               KalloSpacing.sp3_5,
             ),
             hintText:

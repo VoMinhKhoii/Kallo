@@ -202,6 +202,9 @@ void main() {
     await pump(tester, analyzing: true, onCancel: () {});
     expect(_shown(tester, find.byType(ComposerModeLabel)), 0);
     expect(find.bySemanticsLabel('Instant'), findsNothing);
+    await tester.tapAt(tester.getCenter(find.byType(ComposerModeLabel)));
+    await tester.pumpAndSettle();
+    expect(_card(tester).height, 96);
   });
 
   testWidgets('text that lands in a resting field never shows the mode on it', (
@@ -327,16 +330,18 @@ void main() {
     }
   }
 
-  testWidgets('a tap between the + and the mode still starts typing', (
-    tester,
-  ) async {
-    await pump(tester, mode: MealLogMode.cheat, width: 320, textScale: 1.3);
-    final left = tester.getRect(_round(LucideIcons.plus300)).right;
-    final right = tester.getRect(find.byType(ComposerModeLabel)).left;
-    await tester.tapAt(Offset((left + right) / 2, _card(tester).center.dy));
-    await tester.pumpAndSettle();
-    expect(_card(tester).height, greaterThan(90));
-  });
+  testWidgets(
+    'the field ends where the mode begins, so its middle starts typing',
+    (tester) async {
+      await pump(tester, mode: MealLogMode.cheat, width: 320, textScale: 1.3);
+      final field = tester.getRect(find.byType(TextField));
+      expect(field.width, greaterThanOrEqualTo(87.99));
+      expect(field.right, tester.getRect(find.byType(ComposerModeLabel)).left);
+      await tester.tapAt(field.center);
+      await tester.pumpAndSettle();
+      expect(_card(tester).height, greaterThan(90));
+    },
+  );
 
   testWidgets('the level is never cut short on a 320pt phone', (tester) async {
     final controller = await pump(tester, mode: MealLogMode.cheat);

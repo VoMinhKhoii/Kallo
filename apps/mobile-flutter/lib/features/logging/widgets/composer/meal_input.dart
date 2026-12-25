@@ -206,6 +206,7 @@ class _MealInputState extends State<MealInput> {
                   labelWidth: labelWidth,
                   camera: widget.modes.onCamera != null,
                   typed: _controller.text.isNotEmpty,
+                  named: !widget.analyzing,
                   growth: spring.clamp(0.0, 1.0),
                 ),
               ),

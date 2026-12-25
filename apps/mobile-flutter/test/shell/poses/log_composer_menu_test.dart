@@ -50,9 +50,7 @@ void main() {
         for (final keyboard in [false, true]) {
           var floor = pose.size.height;
           if (keyboard) {
-            await tester.tapAt(
-              tester.getRect(_plus).centerRight + const Offset(24, 0),
-            );
+            await tester.tap(find.byType(TextField));
             floor -= _raiseKeyboard(tester, pose);
             await tester.pumpAndSettle();
           }

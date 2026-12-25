@@ -9,6 +9,7 @@ class ComposerBarLayout {
     required this.labelWidth,
     required this.camera,
     required this.typed,
+    required this.named,
     required double growth,
   }) : _growth = growth;
 
@@ -21,6 +22,7 @@ class ComposerBarLayout {
   final double labelWidth;
   final bool camera;
   final bool typed;
+  final bool named;
   final double _growth;
 
   double get labelRight => camera ? KalloIcons.hit : 0;
@@ -39,13 +41,13 @@ class ComposerBarLayout {
 
   double get fieldShift => _besidePlus * (1 - _growth);
 
-  double get fieldEnd =>
-      typed
-          ? KalloSpacing.sp5
-          : fieldShift +
-              (twoRows
-                  ? KalloSpacing.sp5
-                  : inset + labelRight - buttonShift + _restLabel);
+  double get fieldInset =>
+      typed ? 0 : fieldShift + (twoRows ? 0 : _besideField);
+
+  double get textEnd => typed || twoRows ? KalloSpacing.sp5 : 0;
+
+  double get _besideField =>
+      inset + labelRight - buttonShift + (named ? _restLabel : 0);
 
   bool get twoRows => _growth >= _rowsApartAt;
 
