@@ -49,6 +49,13 @@ Future<void> initializePoseHarness() async {
     ),
   );
   await activeIcons.load();
+  final trendIcons = FontLoader('packages/lucide_icons_flutter/Lucide500');
+  trendIcons.addFont(
+    rootBundle.load(
+      'packages/lucide_icons_flutter/assets/build_font/LucideVariable-w500.ttf',
+    ),
+  );
+  await trendIcons.load();
   // The Apple mark is a glyph of the iOS system font. A Mac carries the same
   // font; anywhere else the mark renders as a box, which only shows in the
   // pictures.

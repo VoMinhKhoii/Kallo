@@ -283,7 +283,10 @@ void main() {
         .widgetList<ListRow>(find.byType(ListRow))
         .where((row) => row.selected);
     expect(selected.single.label, 'Body metrics');
-    expect(find.byIcon(LucideIcons.chevronLeft300), findsOneWidget);
+    expect(
+      find.byIcon(LucideIcons.chevronLeft300).hitTestable(),
+      findsOneWidget,
+    );
     final field = find.byType(EditableText).first;
     await tester.enterText(field, '70');
     await settlePose(tester);
