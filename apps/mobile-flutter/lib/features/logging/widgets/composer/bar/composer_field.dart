@@ -71,6 +71,10 @@ class ComposerField extends StatelessWidget {
     );
   }
 
+  static double lineHeight(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(kDashBodyLine) +
+      KalloSpacing.sp3_5 * 2;
+
   static double _cursorHeight(TextScaler scaler) {
     final drawn = scaler.scale(_caret);
     return switch (defaultTargetPlatform) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -148,6 +149,22 @@ void main() {
     expect(_shown(tester, find.byType(ComposerModeLabel)), 1);
     expect(find.bySemanticsLabel('Cheat meal Medium'), findsOneWidget);
     expect(_shown(tester, find.byIcon(LucideIcons.plus300)), 1);
+  });
+
+  testWidgets('the level is never cut short on a 320pt phone', (tester) async {
+    final controller = await pump(tester, mode: MealLogMode.cheat);
+    tester.view.physicalSize = const Size(320, 568);
+    controller.focus();
+    await tester.pumpAndSettle();
+    final label = find.textContaining('Medium', findRichText: true);
+    expect(
+      tester.getRect(label).right,
+      lessThanOrEqualTo(tester.getRect(_round(LucideIcons.camera300)).left),
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+      isFalse,
+    );
   });
 
   testWidgets('stop takes the end of the line until the next meal is typed', (

@@ -30,17 +30,19 @@ class ComposerModeLabel extends StatelessWidget {
         onTap: onTap,
         child: SizedBox(
           height: KalloIcons.hit,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                mealModeIcon(MealLogMode.cheat),
-                size: KalloIcons.action,
-                color: KalloColors.text,
-              ),
-              const SizedBox(width: KalloSpacing.sp1_5),
-              Flexible(
-                child: Text.rich(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  mealModeIcon(MealLogMode.cheat),
+                  size: KalloIcons.action,
+                  color: KalloColors.text,
+                ),
+                const SizedBox(width: KalloSpacing.sp1_5),
+                Text.rich(
                   TextSpan(
                     children: [
                       TextSpan(text: name, style: dashBody()),
@@ -51,10 +53,9 @@ class ComposerModeLabel extends StatelessWidget {
                     ],
                   ),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

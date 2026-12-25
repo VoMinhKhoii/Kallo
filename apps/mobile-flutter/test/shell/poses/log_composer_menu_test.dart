@@ -80,6 +80,29 @@ void main() {
     }
   }
 
+  testWidgets('a small phone at large text still shows the whole line', (
+    tester,
+  ) async {
+    const small = Pose(
+      'small-android',
+      Size(360, 640),
+      EdgeInsets.only(top: 24, bottom: 48),
+    );
+    final dispose = await bootPose(tester, small, '/logging', textScale: 1.3);
+    await tester.tap(find.byType(TextField));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 2);
+    tester.view.padding = const FakeViewPadding(top: 24 * 2);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'g');
+    await tester.pumpAndSettle();
+    final card = tester.getRect(find.byType(ComposerCardSurface));
+    final line = tester.getRect(find.byType(EditableText));
+    expect(line.height, greaterThan(29));
+    expect(line.top - card.top, greaterThanOrEqualTo(13));
+    expect(card.bottom, 640 - 300 - 8);
+    await dispose();
+  });
+
   testWidgets("the header's line steps aside while the menu is open", (
     tester,
   ) async {
