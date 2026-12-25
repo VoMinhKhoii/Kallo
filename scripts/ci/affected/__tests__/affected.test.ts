@@ -64,12 +64,17 @@ describe('groupsFor', () => {
         final svg = File('../../docs/brand/logo.svg');
         final dir = Directory("../../supabase/migrations/");
         final json = File('../../lib/core/regional/$path');
+        final sql = File(
+          '../../supabase/migrations/'
+          '1_block.sql',
+        );
       `)
     ).toEqual([
       'l10n_test_loader.dart',
       'docs/brand/logo.svg',
       'supabase/migrations',
       'lib/core/regional',
+      'supabase/migrations/1_block.sql',
     ]);
   });
 
@@ -77,7 +82,7 @@ describe('groupsFor', () => {
     for (const file of [
       'docs/brand/kallo/assets/kallo-wordmark.svg',
       'lib/domain/onboarding/tdee.ts',
-      'supabase/migrations/20261102000000_x.sql',
+      'supabase/migrations/20260629120000_block_duplicate_email_signup.sql',
     ]) {
       expect([file, groups([file]).flutter]).toEqual([file, true]);
     }
@@ -152,13 +157,13 @@ describe('groupsFor', () => {
     }
   });
 
-  it('runs the migrations job for supabase/, and not for other web files', () => {
+  it('runs the migrations job for supabase/ and nothing else in a web PR', () => {
     expect(groups(['supabase/migrations/20261102000000_x.sql'])).toEqual({
       web: true,
       migrations: true,
       image: false,
       deps: false,
-      flutter: true,
+      flutter: false,
     });
     expect(groups(['supabase/config.toml']).migrations).toBe(true);
     expect(groups(['lib/seo/site.ts'])).toEqual({

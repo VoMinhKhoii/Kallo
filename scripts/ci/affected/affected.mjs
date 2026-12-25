@@ -190,7 +190,8 @@ export function repoFacts(root) {
 }
 
 export function dartTestReads(source) {
-  return [...source.matchAll(/['"]\.\.\/\.\.\/([^'"$]+)/g)].map(([, read]) =>
+  const joined = source.replace(/'\s*\n\s*'/g, '');
+  return [...joined.matchAll(/['"]\.\.\/\.\.\/([^'"$]+)/g)].map(([, read]) =>
     read.replace(/\/$/, '')
   );
 }
