@@ -65,11 +65,14 @@ class WeightPage {
     required List<WeighIn> weighIns,
     required DaySpan span,
     required WeightGoalDirection goal,
-  }) : before = weighIns.where((w) => w.date.isBefore(span.first)).lastOrNull,
+    required DateTime lineFrom,
+  }) : lastKnown =
+           weighIns.where((w) => w.date.isBefore(span.first)).lastOrNull,
        points = [
          for (final w in weighIns)
            if (span.contains(w.date)) w,
        ] {
+    before = lastKnown?.date.isBefore(lineFrom) ?? true ? null : lastKnown;
     final line = this.line;
     change =
         points.isEmpty || line.length < 2
@@ -77,8 +80,9 @@ class WeightPage {
             : WeightChange(line.last.kg - line.first.kg, goal);
   }
 
-  final WeighIn? before;
+  final WeighIn? lastKnown;
   final List<WeighIn> points;
+  late final WeighIn? before;
   late final WeightChange? change;
 
   List<WeighIn> get line => [if (before != null) before!, ...points];
@@ -86,7 +90,7 @@ class WeightPage {
   KgAxis axis(double anchorKg) => kgAxisFor([
     if (points.isNotEmpty)
       for (final weighIn in line) weighIn.kg,
-  ], fallback: before?.kg ?? anchorKg);
+  ], fallback: lastKnown?.kg ?? anchorKg);
 
   WeighIn? on(DateTime day) => points.where((w) => w.date == day).firstOrNull;
 }

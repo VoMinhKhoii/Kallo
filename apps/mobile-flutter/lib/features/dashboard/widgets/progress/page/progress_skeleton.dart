@@ -5,6 +5,7 @@ import '../../../../../shared/widgets/form/segmented/segmented_strip.dart';
 import '../../../../../shared/widgets/form/segmented/segmented_tone.dart';
 import '../../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../../theme/kallo_theme.dart';
+import '../days/days_card_placeholder.dart';
 import '../weight/weight_card.dart';
 import 'progress_metrics.dart';
 import 'progress_nav.dart';
@@ -51,25 +52,7 @@ class ProgressSkeleton extends StatelessWidget {
             ),
           ),
           const SizedBox(height: ProgressMetrics.cardGap),
-          SizedBox(
-            height: metrics.daysCard(
-              body: ProgressMetrics.monthHeight,
-              waiting: false,
-            ),
-            child: KalloCard(
-              padding: padding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SkeletonBar(width: 170, height: metrics.hero - 6, radius: 8),
-                  const SizedBox(height: KalloSpacing.sp4 + 6),
-                  const Expanded(
-                    child: SkeletonBar(height: double.infinity, radius: 10),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const DaysCardPlaceholder(),
         ],
       ),
     );

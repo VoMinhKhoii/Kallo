@@ -267,6 +267,7 @@ void invalidateMealSurfaces(
   for (final day in {date, todayDateString()}) {
     invalidate(dash.dashboardBundleProvider((userId: userId, date: day)));
   }
+  if (dash.isOlderThanHome(date)) invalidate(dash.olderDaysProvider);
   // A meal written before the dashboard first opened this session must not be
   // hidden behind the copy saved for a fast launch.
   DashboardCache.forget(userId);

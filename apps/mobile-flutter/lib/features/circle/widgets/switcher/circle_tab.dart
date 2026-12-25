@@ -79,7 +79,7 @@ class _CircleTabState extends State<CircleTab> {
     setState(() => _loadingMenu = false);
     if (page == null || !TickerMode.valuesOf(context).enabled) return;
     HapticFeedback.lightImpact();
-    menu.toggle(page);
+    menu.toggle(page: page);
   }
 
   @override

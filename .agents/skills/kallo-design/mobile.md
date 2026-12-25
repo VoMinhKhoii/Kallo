@@ -860,9 +860,12 @@ days on target, and a swipe anywhere on the cards moves both as one page.
   never waits.
 - The weight change is coloured by the goal, icon and text both. Under 0.25 kg
   it is a grey flat arrow. When maintaining, within 0.5 kg is green.
-- Paging stops at the oldest month the 90 days cover in full, and at the first
-  thing the person logged, so a month nobody can load never reads as "not
-  logged".
+- Paging goes back to the first thing the person logged, 12 months or four
+  90-day pages at most. The year loads when they first go back; until then the
+  page past the loaded days is a skeleton, and a failed one offers a retry. A
+  month that is not loaded never reads as "not logged".
+- "2 days to confirm" counts the last 90 days, so it does not jump when older
+  months load.
 - Every height comes from `ProgressMetrics`, so tapping a day, a slow request or
   a failed one moves nothing.
 

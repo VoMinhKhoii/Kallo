@@ -14,6 +14,7 @@ import '../../../logic/progress/square_grid.dart';
 import '../../../logic/progress/weight_trend.dart';
 import '../days/day_squares.dart';
 import '../days/days_card.dart';
+import '../../../logic/progress/weight_load.dart';
 import '../weight/weight_card.dart';
 import '../weight/weight_scale.dart';
 import 'progress_hero.dart';
@@ -30,6 +31,7 @@ class ProgressPage extends StatelessWidget {
     required this.view,
     required this.span,
     required this.width,
+    required this.gutter,
     required this.weightLoad,
     required this.selection,
     required this.onSelect,
@@ -41,6 +43,7 @@ class ProgressPage extends StatelessWidget {
   final ProgressView view;
   final DaySpan span;
   final double width;
+  final double gutter;
   final WeightLoad weightLoad;
   final ProgressSelection selection;
   final ValueChanged<ProgressSelection> onSelect;
@@ -53,9 +56,8 @@ class ProgressPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inner = width - ProgressMetrics.cardPadding * 2;
-    final weights = history.weightPage(span);
+    final weights = history.weightPage(view, span);
     final axis = weights.axis(history.anchorKg);
-    final gutter = progressGutter(context, axis);
     final grid =
         view == ProgressView.month
             ? null
@@ -134,15 +136,24 @@ class ProgressPage extends StatelessWidget {
   }
 }
 
-double progressGutter(BuildContext context, KgAxis axis) {
+double progressGutter(BuildContext context, List<KgAxis> axes) {
   final style = paintedTextStyle(context, dashMeta());
   final scaler = MediaQuery.textScalerOf(context);
   final widest = [
-    for (final text in [
-      for (final kg in [axis.low, axis.high]) kg.toStringAsFixed(0),
+    for (final text in {
+      for (final axis in axes) ...[
+        axis.low.toStringAsFixed(0),
+        axis.high.toStringAsFixed(0),
+      ],
       ...weekdayInitials(context.regional),
-    ])
+    })
       lineTextWidth(text, style, scaler),
   ].reduce(math.max);
-  return math.max(ProgressMetrics.minGutter, widest + 6);
+  return math.max(SquareGrid.minGutter, widest + 6);
 }
+
+double progressBodyHeight(ProgressView view, double width) =>
+    view == ProgressView.month
+        ? ProgressMetrics.monthHeight
+        : 7 * SquareGrid.rowStepFor(width - ProgressMetrics.cardPadding * 2) -
+            SquareGrid.gap;

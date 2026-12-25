@@ -29,6 +29,11 @@ class ComposerModes {
   final VoidCallback? onCamera;
 
   bool get cheatOn => mode == MealLogMode.cheat;
+
+  String get spoken =>
+      cheatOn
+          ? '${mealModeLabel(mode)} ${cheatIntensityLabel(intensity)}'
+          : mealModeLabel(mode);
 }
 
 ComposerModes watchComposerModes(

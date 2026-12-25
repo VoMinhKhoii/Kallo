@@ -42,12 +42,14 @@ class _KalloMorphMenuState extends State<KalloMorphMenu> {
   final _triggerKey = GlobalKey();
   final _rootEntry = GlobalKey();
   final _nestedEntry = GlobalKey();
+  late GlobalKey _tapped = _triggerKey;
   MorphMenuMotion? _motion;
   MorphMenuRoute? _route;
   KalloMorphMenuPage? _page;
 
   bool get _still => MediaQuery.disableAnimationsOf(context);
   bool get _isOpen => _motion?.isOpen ?? false;
+  NavigatorState get _navigator => Navigator.of(context, rootNavigator: true);
 
   @override
   void didUpdateWidget(KalloMorphMenu oldWidget) {
@@ -66,14 +68,14 @@ class _KalloMorphMenuState extends State<KalloMorphMenu> {
   void _redrawNextFrame() =>
       WidgetsBinding.instance.addPostFrameCallback((_) => _route?.redraw());
 
-  void _toggle([KalloMorphMenuPage? page]) =>
-      _isOpen ? Navigator.of(context, rootNavigator: true).pop() : _show(page);
+  void _toggle({KalloMorphMenuPage? page, GlobalKey? from}) =>
+      _isOpen ? _navigator.pop() : _show(page, from ?? _triggerKey);
 
-  void _show(KalloMorphMenuPage? page) {
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final motion = _motion ??= MorphMenuMotion(navigator);
+  void _show(KalloMorphMenuPage? page, GlobalKey from) {
+    final motion = _motion ??= MorphMenuMotion(_navigator);
     _route?.finish();
     _page = page;
+    _tapped = from;
     setState(
       () => motion.open(still: _still, onShown: () => _moveFocus(_rootEntry)),
     );
@@ -86,7 +88,7 @@ class _KalloMorphMenuState extends State<KalloMorphMenu> {
       onGone: () => _forget(route),
     );
     _route = route;
-    navigator.push(route);
+    _navigator.push(route);
     widget.onOpenChanged?.call(true);
   }
 
@@ -100,7 +102,7 @@ class _KalloMorphMenuState extends State<KalloMorphMenu> {
     );
     _route?.redraw();
     widget.onOpenChanged?.call(false);
-    _moveFocus(_triggerKey);
+    _moveFocus(_tapped);
   }
 
   void _forget(MorphMenuRoute route) {
@@ -157,7 +159,7 @@ class _KalloMorphMenuState extends State<KalloMorphMenu> {
       label: widget.label,
       placement: MorphMenuPlacement(
         anchor: anchor,
-        trigger: MorphMenuRoute.measure(_triggerKey.currentContext!).center,
+        trigger: MorphMenuRoute.measure(_tapped.currentContext!).center,
         room: menuRoom(overlay, anchor.center),
         covers: widget.covers,
         lifts: held != null,

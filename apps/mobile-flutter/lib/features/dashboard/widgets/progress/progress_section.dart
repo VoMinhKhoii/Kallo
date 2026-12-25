@@ -1,20 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../theme/kallo_motion.dart';
 import '../../../../models/http/access_loss.dart';
-import '../../../../models/profile/weight.dart';
 import '../../data/dashboard_providers.dart';
+import '../../data/progress_archive_provider.dart';
 import '../../data/weight_history_provider.dart';
 import '../../logic/progress/day_span.dart';
 import '../../logic/progress/progress_day.dart';
 import '../../logic/progress/progress_history.dart';
-import '../heatmap/awaiting_day_sheet.dart';
+import '../../logic/progress/weight_load.dart';
+import 'days/confirm_days.dart';
 import 'page/progress_nav.dart';
 import 'page/progress_page.dart';
 import 'page/progress_pager.dart';
-import 'weight/weight_card.dart';
 
 class ProgressSection extends ConsumerStatefulWidget {
   const ProgressSection({super.key, required this.args});
@@ -33,6 +35,10 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
   late PageController _pager = _pagerAt(0);
   ProgressSelection _selection = kNothingSelected;
   int _selectionPage = 0;
+  bool _wantsArchive = false;
+  Timer? _settle;
+
+  static const Duration _settleTime = Duration(milliseconds: 1500);
 
   static PageController _pagerAt(int page) =>
       PageController(initialPage: page, keepPage: false);
@@ -42,11 +48,16 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
   @override
   void didUpdateWidget(ProgressSection old) {
     super.didUpdateWidget(old);
-    if (old.args != widget.args) _selection = kNothingSelected;
+    if (old.args == widget.args) return;
+    _selection = kNothingSelected;
+    _wantsArchive = _view == ProgressView.ninetyDays || _page > 0;
+    _settle?.cancel();
+    _settle = null;
   }
 
   @override
   void dispose() {
+    _settle?.cancel();
     _pager.dispose();
     super.dispose();
   }
@@ -56,6 +67,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
     final old = _pager;
     setState(() {
       _view = view;
+      _goBack();
       _selection = kNothingSelected;
       _pager = _pagerAt(_page);
     });
@@ -86,7 +98,10 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
 
   void _turned(int page) {
     HapticFeedback.selectionClick();
-    setState(() => _pages[_view] = page);
+    setState(() {
+      _pages[_view] = page;
+      _goBack();
+    });
   }
 
   void _settled() {
@@ -96,35 +111,47 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
 
   void _confirm(List<ProgressDay> days, List<DaySpan> spans) {
     setState(() => _selection = kNothingSelected);
-    final walks = days.length > 1;
-    void bringUp(DateTime day) {
-      if (!mounted || !_pager.hasClients) return;
-      final page = spans.indexWhere((span) => span.contains(day));
-      if (page >= 0 && page != _page) _pager.jumpToPage(page);
-    }
-
-    if (walks) bringUp(days.first.date);
-    showAwaitingDaySheet(
+    confirmDays(
       context,
       args: widget.args,
-      cells: [for (final day in days) day.cell],
-      onDay: walks ? (cell) => bringUp(utcDay(cell.date)) : null,
-      onDone: walks ? () => bringUp(spans.first.last) : null,
+      days: days,
+      spans: spans,
+      pager: _pager,
     );
+  }
+
+  void _goBack() => _wantsArchive = true;
+
+  void _goBackOnceSettled({required bool settled}) {
+    if (_wantsArchive || !settled) return;
+    _settle ??= Timer(_settleTime, () => setState(_goBack));
   }
 
   @override
   Widget build(BuildContext context) {
     final args = widget.args;
     final older = ref.watch(weightHistoryProvider(args));
+    final archive =
+        _wantsArchive ? ref.watch(progressArchiveProvider(args)) : null;
     final history = ProgressHistory(
       todayDate: args.date,
       heatmap: ref.watch(heatmapProvider(args)).valueOrNull,
       recentWeights: ref.watch(weightSummaryProvider(args)).valueOrNull,
       olderWeights: isAccessLoss(older.error) ? null : older.valueOrNull,
+      archive: isAccessLoss(archive?.error) ? null : archive?.valueOrNull,
+      archiveFailed: archive?.hasError ?? false,
     );
+    if (history.spans(ProgressView.month).length == 1) {
+      final busy = ref.watch(
+        dashboardViewProvider(args).select((view) => view.busy),
+      );
+      _goBackOnceSettled(settled: !busy && !older.isLoading);
+    }
+    for (final view in ProgressView.values) {
+      _pages[view] = _pages[view]!.clamp(0, history.spans(view).length - 1);
+    }
     final spans = history.spans(_view);
-    final page = _page.clamp(0, spans.length - 1);
+    final page = _page;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -144,35 +171,30 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
           spans: spans,
           onPageChanged: _turned,
           onSettled: _settled,
+          earlierFailed:
+              archive != null && archive.hasError && !archive.isLoading,
+          onRetryEarlier: () => ref.invalidate(progressArchiveProvider(args)),
           pageBuilder:
-              (span, width) => ProgressPage(
+              (span, width, gutter) => ProgressPage(
                 history: history,
                 view: _view,
                 span: span,
                 width: width,
-                weightLoad: _weightLoad(history, span, older),
+                gutter: gutter,
+                weightLoad: weightLoadFor(
+                  history,
+                  _view,
+                  span,
+                  olderFailed: older.hasError && !older.isLoading,
+                ),
                 selection: _selection,
                 onSelect: _select,
                 onConfirm: (days) => _confirm(days, spans),
                 onRetryWeight:
-                    () => ref.invalidate(weightHistoryProvider(widget.args)),
+                    () => ref.invalidate(weightHistoryProvider(args)),
               ),
         ),
       ],
     );
-  }
-
-  WeightLoad _weightLoad(
-    ProgressHistory history,
-    DaySpan span,
-    AsyncValue<WeightSummaryData> older,
-  ) {
-    if (history.hasWeightsFor(span)) return WeightLoad.ready;
-    final failed = older.hasError && !older.isLoading;
-    if (history.recentCovers(span) &&
-        history.weightPage(span).points.isNotEmpty) {
-      return WeightLoad.settling;
-    }
-    return failed ? WeightLoad.failed : WeightLoad.loading;
   }
 }

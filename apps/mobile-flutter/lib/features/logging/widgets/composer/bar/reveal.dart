@@ -18,6 +18,7 @@ class Reveal extends StatelessWidget {
       excluding: !shown,
       child: AnimatedOpacity(
         opacity: shown ? 1 : 0,
+        alwaysIncludeSemantics: true,
         duration: KalloMotion.press,
         child: SpringValue(
           target: shown ? 1 : _hiddenScale,

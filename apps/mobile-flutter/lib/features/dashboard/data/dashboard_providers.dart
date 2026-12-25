@@ -24,6 +24,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/auth/session_provider.dart';
+import '../../../shared/logic/display_format.dart' show todayDateString;
+import '../logic/progress/day_span.dart' show kProgressDays, shiftDay, utcDay;
 import '../../../services/http/api_client.dart';
 import '../../circle/data/circle_providers.dart'
     show refreshInvitesAfterRelease;
@@ -309,12 +311,16 @@ final dashboardDayProvider =
       });
     });
 
-/// The last 30 days of weigh-ins, off the bundle. Anything older comes from
-/// `weightHistoryProvider`.
 final weightSummaryProvider =
     FutureProvider.family<WeightSummaryData, DashboardArgs>(
       (ref, args) => _shown(ref, args, (bundle) => bundle.weightSummary),
     );
+
+final olderDaysProvider = Provider<Object>((ref) => Object());
+
+bool isOlderThanHome(String date) => utcDay(
+  date,
+).isBefore(shiftDay(utcDay(todayDateString()), 1 - kProgressDays));
 
 final heatmapProvider = FutureProvider.family<HeatmapData, DashboardArgs>(
   (ref, args) => _shown(ref, args, (bundle) => bundle.heatmap),

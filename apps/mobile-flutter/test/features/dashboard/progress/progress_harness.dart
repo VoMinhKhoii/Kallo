@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/dashboard/data/dashboard_providers.dart';
 import 'package:kallo_mobile/features/dashboard/data/logging_day.dart';
+import 'package:kallo_mobile/features/dashboard/data/progress_archive_provider.dart';
 import 'package:kallo_mobile/features/dashboard/data/weight_history_provider.dart';
+import 'package:kallo_mobile/features/dashboard/logic/progress/progress_history.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/page/progress_page.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/progress_section.dart';
 import 'package:kallo_mobile/models/profile/heatmap.dart';
@@ -64,7 +66,9 @@ Future<void> pumpProgress(
   List<({String date, double kg})>? weights,
   WeightGoalDirection goal = WeightGoalDirection.down,
   Future<WeightSummaryData> Function()? history,
+  Future<ProgressArchive> Function()? archive,
   ApiClient? api,
+  String date = progressToday,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -84,6 +88,14 @@ Future<void> pumpProgress(
           (ref, args) =>
               history?.call() ??
               Future.value(weightsOf(entries, recent: false, goal: goal)),
+        ),
+        progressArchiveProvider.overrideWith(
+          (ref, args) =>
+              archive?.call() ??
+              Future.value((
+                heatmap: heatmap ?? heatmapOf(tidyWeeks),
+                weights: weightsOf(entries, recent: false, goal: goal),
+              )),
         ),
         dashboardBundleProvider.overrideWith(
           (ref, args) => Future.error(StateError('no bundle in this test')),
@@ -119,9 +131,9 @@ Future<void> pumpProgress(
                   backgroundColor: kPage,
                   body: ListView(
                     padding: const EdgeInsets.all(12),
-                    children: const [
-                      ProgressSection(args: progressArgs),
-                      SizedBox(height: 400),
+                    children: [
+                      ProgressSection(args: (userId: 'u1', date: date)),
+                      const SizedBox(height: 400),
                     ],
                   ),
                 ),

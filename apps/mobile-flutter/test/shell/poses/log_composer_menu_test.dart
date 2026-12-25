@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/logging/widgets/composer/bar/action_button.dart';
+import 'package:kallo_mobile/features/logging/widgets/composer/bar/mode_label.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/composer_card_surface.dart';
 import 'package:kallo_mobile/shared/widgets/menu/morph/morph_menu_placement.dart';
 import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
@@ -18,6 +19,8 @@ Finder get _plus =>
     find.bySemanticsLabel(tr('logging.modeSelector.title')).first;
 
 final _menu = find.byType(KalloMenuSurface);
+
+final _mode = find.byType(ComposerModeLabel);
 
 double _raiseKeyboard(WidgetTester tester, Pose pose) {
   final height = math.min(336.0, pose.size.height * 0.45);
@@ -72,9 +75,15 @@ void main() {
           await tester.pumpAndSettle();
           expect(last.hitTestable(), findsOneWidget);
 
-          await tester.tapAt(Offset(menu.right + 4, card.top - 2));
-          await tester.pumpAndSettle();
-          expect(_menu, findsNothing);
+          for (final again in [true, false]) {
+            await tester.tapAt(Offset(menu.right + 4, card.top - 2));
+            await tester.pumpAndSettle();
+            expect(_menu, findsNothing);
+            if (!again) break;
+            await tester.tap(_mode);
+            await tester.pumpAndSettle();
+            expect(tester.getRect(_menu), menu);
+          }
         }
         await dispose();
       });
@@ -146,7 +155,7 @@ void main() {
     await dispose();
   });
 
-  testWidgets('the + menu opens over the quick-log sheet unclipped', (
+  testWidgets('the menu opens over the quick-log sheet unclipped', (
     tester,
   ) async {
     final dispose = await bootPose(tester, phone, '/dashboard');
@@ -156,7 +165,14 @@ void main() {
     await tester.pumpAndSettle();
     _raiseKeyboard(tester, phone);
     await tester.pumpAndSettle();
-    await tester.tap(_plus);
+    expect(
+      find.descendant(
+        of: _mode,
+        matching: find.text(tr('logging.modeSelector.normal')),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(_mode);
     await tester.pumpAndSettle();
     final menu = tester.getRect(_menu);
     final card = tester.getRect(find.byType(ComposerCardSurface));
