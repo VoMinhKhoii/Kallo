@@ -18,9 +18,8 @@ const {
   resolveCardBackend,
   searchCardIndex,
 } = await import('../search-index');
-const { overwrite, textVector, writeFixture } = await import(
-  './artifact-fixture'
-);
+const { overwrite, textVector, writeFixture } =
+  await import('./artifact-fixture');
 
 const db = {} as AppDb;
 const far = () => Date.now() + 60_000;

@@ -60,29 +60,32 @@ describe('logPipelineStart', () => {
     [true, 'precise', 'single', 'sonnet'],
     [false, 'precise', 'v2', 'haiku'],
     [true, 'cheat', 'v2', 'haiku'],
-  ] as const)('labels traces with single-call=%s and mode=%s', async (useSingleCall, entryMode, pipelineVersion, profile) => {
-    const start = vi.spyOn(cloudTrace, 'start').mockImplementation(() => {});
-    vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
-    vi.stubEnv('PIPELINE_MODEL_PROFILE', 'haiku');
-    try {
-      const id = await logPipelineStart({
-        db: createMockInsertDb().asAppDb,
-        userId: 'test',
-        rawInput: 'meal',
-        userContext: MOCK_USER_CONTEXT,
-        entryMode,
-        reader: useSingleCall
-          ? { model: 'sonnet', effort: 'low', cache: 'off' }
-          : null,
-      });
-      expect(start).toHaveBeenCalledWith(
-        id,
-        expect.objectContaining({ pipelineVersion, profile })
-      );
-    } finally {
-      vi.unstubAllEnvs();
+  ] as const)(
+    'labels traces with single-call=%s and mode=%s',
+    async (useSingleCall, entryMode, pipelineVersion, profile) => {
+      const start = vi.spyOn(cloudTrace, 'start').mockImplementation(() => {});
+      vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
+      vi.stubEnv('PIPELINE_MODEL_PROFILE', 'haiku');
+      try {
+        const id = await logPipelineStart({
+          db: createMockInsertDb().asAppDb,
+          userId: 'test',
+          rawInput: 'meal',
+          userContext: MOCK_USER_CONTEXT,
+          entryMode,
+          reader: useSingleCall
+            ? { model: 'sonnet', effort: 'low', cache: 'off' }
+            : null,
+        });
+        expect(start).toHaveBeenCalledWith(
+          id,
+          expect.objectContaining({ pipelineVersion, profile })
+        );
+      } finally {
+        vi.unstubAllEnvs();
+      }
     }
-  });
+  );
 
   it('logs SQL and code without bound values, then rethrows the original error', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});

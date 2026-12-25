@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   act,
   fireEvent,
@@ -577,16 +578,17 @@ describe('FeedArea', () => {
       expect(screen.getByTestId('macro-summary')).toBeInTheDocument();
     });
 
-    it.each([
-      401, 403,
-    ])('drops the kept day when access is lost (%i)', (status) => {
-      refreshFailed(new ApiError('FORBIDDEN', status, false));
-      renderPastDay();
+    it.each([401, 403])(
+      'drops the kept day when access is lost (%i)',
+      (status) => {
+        refreshFailed(new ApiError('FORBIDDEN', status, false));
+        renderPastDay();
 
-      expect(screen.queryByTestId('persisted-meal-card')).toBeNull();
-      expect(screen.queryByTestId('macro-summary')).toBeNull();
-      expect(screen.getByRole('alert')).toHaveTextContent('loadErrorTitle');
-    });
+        expect(screen.queryByTestId('persisted-meal-card')).toBeNull();
+        expect(screen.queryByTestId('macro-summary')).toBeNull();
+        expect(screen.getByRole('alert')).toHaveTextContent('loadErrorTitle');
+      }
+    );
   });
 
   describe('a day that never loaded with a staged answer on screen', () => {

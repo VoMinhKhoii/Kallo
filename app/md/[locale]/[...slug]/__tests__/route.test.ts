@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GET, generateStaticParams } from '@/app/md/[locale]/[...slug]/route';
+import { generateStaticParams, GET } from '@/app/md/[locale]/[...slug]/route';
 import { locales } from '@/i18n/config';
 import { DOCS_SLUGS } from '@/lib/domain/docs/navigation';
 import { negotiate } from '@/lib/infra/http/negotiate';
@@ -49,27 +49,28 @@ describe('the public pages outside the docs', () => {
   // Every page the route prerenders must render, and the proxy must send its
   // URL here. What each page says is tested beside its renderer
   // (lib/seo/markdown/__tests__/).
-  it.each(
-    locales
-  )('renders every one in %s, and negotiation routes each one here', async (locale) => {
-    const paths = sitePagePaths(locale);
-    expect(paths.length).toBeGreaterThan(5);
-    for (const path of paths) {
-      const url = `/${locale}${path}`;
-      expect(
-        negotiate({ pathname: url, accept: 'text/markdown', method: 'GET' }),
-        url
-      ).toEqual({ kind: 'markdown', rewriteTo: `/md${url}` });
+  it.each(locales)(
+    'renders every one in %s, and negotiation routes each one here',
+    async (locale) => {
+      const paths = sitePagePaths(locale);
+      expect(paths.length).toBeGreaterThan(5);
+      for (const path of paths) {
+        const url = `/${locale}${path}`;
+        expect(
+          negotiate({ pathname: url, accept: 'text/markdown', method: 'GET' }),
+          url
+        ).toEqual({ kind: 'markdown', rewriteTo: `/md${url}` });
 
-      const response = await call(locale, path.slice(1).split('/'));
-      expect(response.status, url).toBe(200);
-      const body = await response.text();
-      expect(body.match(/^# /gm), url).toHaveLength(1);
-      expect(body, url).not.toMatch(/undefined|\[object Object\]|NaN/);
-      // Links are absolute: an agent has no base URL to resolve against.
-      expect(body, url).not.toMatch(/\]\(\//);
+        const response = await call(locale, path.slice(1).split('/'));
+        expect(response.status, url).toBe(200);
+        const body = await response.text();
+        expect(body.match(/^# /gm), url).toHaveLength(1);
+        expect(body, url).not.toMatch(/undefined|\[object Object\]|NaN/);
+        // Links are absolute: an agent has no base URL to resolve against.
+        expect(body, url).not.toMatch(/\]\(\//);
+      }
     }
-  });
+  );
 
   it('404s a page the locale does not have', async () => {
     for (const slug of [
@@ -125,23 +126,23 @@ describe('the markdown route', () => {
     expect(body).toContain('/openapi.json');
   });
 
-  it.each([
-    'en',
-    'vi',
-  ])('serves substantial About, Contact and Privacy trust pages in %s', async (locale) => {
-    for (const slug of [
-      ['company', 'about'],
-      ['company', 'contact'],
-      ['legal', 'privacy'],
-    ]) {
-      const response = await call(locale, ['docs', ...slug]);
-      expect(response.status, `${locale}/${slug.join('/')}`).toBe(200);
+  it.each(['en', 'vi'])(
+    'serves substantial About, Contact and Privacy trust pages in %s',
+    async (locale) => {
+      for (const slug of [
+        ['company', 'about'],
+        ['company', 'contact'],
+        ['legal', 'privacy'],
+      ]) {
+        const response = await call(locale, ['docs', ...slug]);
+        expect(response.status, `${locale}/${slug.join('/')}`).toBe(200);
 
-      const body = await response.text();
-      expect(body.startsWith('# '), `${locale}/${slug.join('/')}`).toBe(true);
-      expect(body.length, `${locale}/${slug.join('/')}`).toBeGreaterThan(500);
+        const body = await response.text();
+        expect(body.startsWith('# '), `${locale}/${slug.join('/')}`).toBe(true);
+        expect(body.length, `${locale}/${slug.join('/')}`).toBeGreaterThan(500);
+      }
     }
-  });
+  );
 
   it('answers the 404 slug with a 404 and recovery links', async () => {
     const response = await call('en', ['not-found']);

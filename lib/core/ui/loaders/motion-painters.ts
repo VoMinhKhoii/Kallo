@@ -13,8 +13,8 @@ import {
   easeInOut,
   easeOut,
   ellipse,
-  type LoaderSpec,
   loaderPhase,
+  type LoaderSpec,
   roundRect,
   withAlpha,
 } from '@/lib/core/ui/loaders/loader-math';

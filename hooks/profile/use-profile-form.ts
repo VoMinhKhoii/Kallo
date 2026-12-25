@@ -1,8 +1,8 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useTransition } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -23,8 +23,8 @@ import {
   buildDefaultValues,
   PAGE_FOR_FIELD,
   type ProfileFormValues,
-  type ProfileInput,
   profileGoalSchema,
+  type ProfileInput,
   weekStartSettingSchema,
 } from '@/lib/domain/settings/profile-form';
 
@@ -64,8 +64,7 @@ export function useProfileForm(profile: ProfileInput) {
 
   function handleInvalid(errors: FieldErrors<ProfileFormValues>) {
     const firstField = Object.keys(errors)[0] as
-      | keyof ProfileFormValues
-      | undefined;
+      keyof ProfileFormValues | undefined;
     if (firstField) settings.show(PAGE_FOR_FIELD[firstField]);
     toast.error(t('profilePanel.invalidError'));
   }

@@ -53,7 +53,7 @@ export function ProfileAvatar({
         </span>
       )}
       {showPhoto && (
-        // biome-ignore lint/performance/noImgElement: remote Google avatars aren't worth a next/image remotePatterns entry
+        // eslint-disable-next-line @next/next/no-img-element -- remote Google avatars aren't worth a next/image remotePatterns entry
         <img
           src={avatarUrl}
           alt=""

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type {
@@ -69,9 +70,12 @@ describe('DaySummary complete-day hint', () => {
   it.each([
     ['en', enNutrition],
     ['vi', viNutrition],
-  ])('interpolates the all-days label in %s rather than restating it', (_locale, messages) => {
-    expect(messages.rhythm.completeDaysHint).toContain('{allLabel}');
-  });
+  ])(
+    'interpolates the all-days label in %s rather than restating it',
+    (_locale, messages) => {
+      expect(messages.rhythm.completeDaysHint).toContain('{allLabel}');
+    }
+  );
 
   it('stays hidden on the all-days scope, which sets nothing aside', () => {
     renderSummary({ scope: 'all' });

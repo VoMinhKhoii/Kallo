@@ -59,8 +59,8 @@ describe('codeShape', () => {
 describe('codeShape with directives and unreadable files', () => {
   it('keeps a JSX container that still holds a directive', () => {
     const before =
-      '<div>{/* biome-ignore lint/a: keep */ /* old note */}<p>hi</p></div>';
-    const after = '<div>{/* biome-ignore lint/a: keep */}<p>hi</p></div>';
+      '<div>{/* eslint-disable-line a -- keep */ /* old note */}<p>hi</p></div>';
+    const after = '<div>{/* eslint-disable-line a -- keep */}<p>hi</p></div>';
     const lost = '<div><p>hi</p></div>';
     expect(codeShape('a.tsx', after)).toBe(codeShape('a.tsx', before));
     expect(codeShape('a.tsx', lost)).not.toBe(codeShape('a.tsx', before));

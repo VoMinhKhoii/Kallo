@@ -7,9 +7,8 @@ vi.mock('@/lib/domain/meals/confirm-staged', () => ({ confirmStagedMeal }));
 vi.mock('@/lib/infra/auth/session', () => ({ requireAuthAndProfile }));
 
 const { Errors } = await import('@/lib/core/errors/catalog');
-const { confirmScanMealAction } = await import(
-  '@/lib/actions/meals/confirm-scan-meal'
-);
+const { confirmScanMealAction } =
+  await import('@/lib/actions/meals/confirm-scan-meal');
 
 const input = {
   analysisId: '2b8e2f6a-4f9f-4d38-9f6e-1a2b3c4d5e6f',

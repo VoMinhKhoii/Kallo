@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { Index, type IndexConfig } from 'usearch';
 import { describe, expect, it } from 'vitest';
 import {
-  DIMS,
   decodeHalfvecSend,
+  DIMS,
   exactTopK,
   floatToHalf,
   halfToFloat,

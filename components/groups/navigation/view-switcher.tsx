@@ -57,8 +57,8 @@ export function ViewSwitcher() {
   // Defaults to false while the marker is still loading, to avoid a flash.
   const allUnread = Boolean(
     latestSharedAt &&
-      readMarker &&
-      new Date(latestSharedAt) > new Date(readMarker.lastReadAt)
+    readMarker &&
+    new Date(latestSharedAt) > new Date(readMarker.lastReadAt)
   );
 
   // Nothing to switch between until there's a group (keep it visible on error

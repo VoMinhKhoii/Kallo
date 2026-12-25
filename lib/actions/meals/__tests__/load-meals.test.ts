@@ -82,104 +82,105 @@ describe('loadMealsByDate', () => {
     vi.clearAllMocks();
   });
 
-  it.each(
-    GATE_CASES
-  )('scopes meals, groups, and ingredients (%s)', async (_, arrangeGate, locked) => {
-    arrangeGate();
-    mockDbSelect
-      .mockReturnValueOnce({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            orderBy: vi.fn().mockResolvedValue([
+  it.each(GATE_CASES)(
+    'scopes meals, groups, and ingredients (%s)',
+    async (_, arrangeGate, locked) => {
+      arrangeGate();
+      mockDbSelect
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              orderBy: vi.fn().mockResolvedValue([
+                {
+                  id: UUID_MEAL,
+                  rawInput: 'Phở bò',
+                  mealSlot: 'lunch',
+                  confidenceOverall: 'high',
+                  loggedAt: new Date('2026-04-06T12:00:00.000Z'),
+                  caloriesKcal: 830,
+                  proteinG: 34,
+                  carbohydrateG: 125,
+                  fatG: 18,
+                  sodiumMg: 240,
+                },
+              ]),
+            }),
+          }),
+        })
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue([
               {
-                id: UUID_MEAL,
-                rawInput: 'Phở bò',
-                mealSlot: 'lunch',
-                confidenceOverall: 'high',
-                loggedAt: new Date('2026-04-06T12:00:00.000Z'),
-                caloriesKcal: 830,
-                proteinG: 34,
+                id: UUID_1,
+                mealId: UUID_MEAL,
+                ingredientName: 'Bánh phở',
+                mealItemName: 'Phở bò',
+                mealItemOrder: 0,
+                foodCompositionId: 'fc-1',
+                estimatedGrams: 400,
+                userFacingUnit: '1 tô',
+                cookingMethod: 'luộc',
+                matchConfidence: 0.9,
+                caloriesKcal: 620,
+                proteinG: 9,
                 carbohydrateG: 125,
-                fatG: 18,
+                fatG: 5,
                 sodiumMg: 240,
+              },
+              {
+                id: UUID_2,
+                mealId: UUID_MEAL,
+                ingredientName: 'Thịt bò',
+                mealItemName: 'Phở bò',
+                mealItemOrder: 0,
+                foodCompositionId: 'fc-2',
+                estimatedGrams: 100,
+                userFacingUnit: null,
+                cookingMethod: 'luộc',
+                matchConfidence: 0.85,
+                caloriesKcal: 210,
+                proteinG: 25,
+                carbohydrateG: null,
+                fatG: 13,
+                sodiumMg: null,
               },
             ]),
           }),
-        }),
-      })
-      .mockReturnValueOnce({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockResolvedValue([
-            {
-              id: UUID_1,
-              mealId: UUID_MEAL,
-              ingredientName: 'Bánh phở',
-              mealItemName: 'Phở bò',
-              mealItemOrder: 0,
-              foodCompositionId: 'fc-1',
-              estimatedGrams: 400,
-              userFacingUnit: '1 tô',
-              cookingMethod: 'luộc',
-              matchConfidence: 0.9,
-              caloriesKcal: 620,
-              proteinG: 9,
-              carbohydrateG: 125,
-              fatG: 5,
-              sodiumMg: 240,
-            },
-            {
-              id: UUID_2,
-              mealId: UUID_MEAL,
-              ingredientName: 'Thịt bò',
-              mealItemName: 'Phở bò',
-              mealItemOrder: 0,
-              foodCompositionId: 'fc-2',
-              estimatedGrams: 100,
-              userFacingUnit: null,
-              cookingMethod: 'luộc',
-              matchConfidence: 0.85,
-              caloriesKcal: 210,
-              proteinG: 25,
-              carbohydrateG: null,
-              fatG: 13,
-              sodiumMg: null,
-            },
-          ]),
-        }),
-      })
-      // Third select: the per-meal share lookup. No share for this meal.
-      .mockReturnValueOnce({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockResolvedValue([]),
-        }),
+        })
+        // Third select: the per-meal share lookup. No share for this meal.
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue([]),
+          }),
+        });
+
+      const meals = await loadMealsByDate({
+        date: '2026-04-06',
+        timezoneOffset: 0,
       });
 
-    const meals = await loadMealsByDate({
-      date: '2026-04-06',
-      timezoneOffset: 0,
-    });
-
-    expect(mockTransaction).toHaveBeenCalledWith(expect.any(Function), {
-      isolationLevel: 'repeatable read',
-      accessMode: 'read only',
-    });
-    expect(mockTxSelect).toHaveBeenCalledTimes(3);
-    expect(meals).toHaveLength(1);
-    expect(meals[0]?.nutrition.caloriesKcal).toBe(830);
-    expect(meals[0]?.nutrition.proteinG).toBe(34);
-    expect(meals[0]?.mealItemGroups[0]?.nutrition.caloriesKcal).toBe(830);
-    expect(meals[0]?.mealItemGroups[0]?.nutrition.sodiumMg).toBe(
-      locked ? null : 240
-    );
-    expect(meals[0]?.nutrition.sodiumMg).toBe(locked ? null : 240);
-    expect(
-      meals[0]?.mealItemGroups[0]?.ingredients[0]?.nutrition.sodiumMg
-    ).toBe(locked ? null : 240);
-    expect(gate).toHaveBeenCalledTimes(1);
-    expect(
-      meals[0]?.mealItemGroups[0]?.ingredients[0]?.nutrition.proteinG
-    ).toBe(9);
-  });
+      expect(mockTransaction).toHaveBeenCalledWith(expect.any(Function), {
+        isolationLevel: 'repeatable read',
+        accessMode: 'read only',
+      });
+      expect(mockTxSelect).toHaveBeenCalledTimes(3);
+      expect(meals).toHaveLength(1);
+      expect(meals[0]?.nutrition.caloriesKcal).toBe(830);
+      expect(meals[0]?.nutrition.proteinG).toBe(34);
+      expect(meals[0]?.mealItemGroups[0]?.nutrition.caloriesKcal).toBe(830);
+      expect(meals[0]?.mealItemGroups[0]?.nutrition.sodiumMg).toBe(
+        locked ? null : 240
+      );
+      expect(meals[0]?.nutrition.sodiumMg).toBe(locked ? null : 240);
+      expect(
+        meals[0]?.mealItemGroups[0]?.ingredients[0]?.nutrition.sodiumMg
+      ).toBe(locked ? null : 240);
+      expect(gate).toHaveBeenCalledTimes(1);
+      expect(
+        meals[0]?.mealItemGroups[0]?.ingredients[0]?.nutrition.proteinG
+      ).toBe(9);
+    }
+  );
 });
 
 describe('loadPendingAnalysesByDate', () => {

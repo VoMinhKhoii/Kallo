@@ -104,4 +104,4 @@ wording — `_evidence/validation/results.md`). Condensed 2026-09-20; rules 3–
 gate-list corrections are round-2, transcript-derived, and once-per-commit dates from
 2026-12-22; none is blind-validated.
 Evidence: `_evidence/findings.md` §F1/F2/F4, `_evidence/findings-r2.md` §R1/§R4.
-Drift re-check: `grep -n 'biome ci\|check-structure\|tsc --noEmit\|bun run test' .github/workflows/ci.yml`
+Drift re-check: `grep -n 'bun fmt\|bun lint\|check-structure\|bun check\|bun run test' .github/workflows/ci.yml`

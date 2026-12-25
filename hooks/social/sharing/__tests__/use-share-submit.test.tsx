@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -65,18 +66,18 @@ describe('useShareSubmit', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it.each([
-    'split',
-    'whole',
-  ] as const)('shows a neutral pending toast in %s mode', (mode) => {
-    const { share, submit } = setup(true, mode);
-    submit();
+  it.each(['split', 'whole'] as const)(
+    'shows a neutral pending toast in %s mode',
+    (mode) => {
+      const { share, submit } = setup(true, mode);
+      submit();
 
-    expect(toastMock).toHaveBeenCalledWith('sharing:2', expect.anything());
-    expect(toastMock.success).not.toHaveBeenCalled();
-    expect(lastOptions().duration).toBe(5000);
-    expect(share.mutate).not.toHaveBeenCalled();
-  });
+      expect(toastMock).toHaveBeenCalledWith('sharing:2', expect.anything());
+      expect(toastMock.success).not.toHaveBeenCalled();
+      expect(lastOptions().duration).toBe(5000);
+      expect(share.mutate).not.toHaveBeenCalled();
+    }
+  );
 
   it('sends once after the undo window, never again on dismiss', () => {
     const { share, submit } = setup(true);

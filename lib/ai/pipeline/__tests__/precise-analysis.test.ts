@@ -20,9 +20,8 @@ vi.mock('@/lib/ai/pipeline/grounded/orchestrator', () => ({
 vi.mock('@/lib/ai/pipeline/plain-read/plain-read', () => ({ startPlainRead }));
 vi.mock('@/lib/ai/pipeline/plain-read/hold', () => ({ holdToPlainRead }));
 
-const { isPublishable, runPreciseAnalysis } = await import(
-  '../precise-analysis'
-);
+const { isPublishable, runPreciseAnalysis } =
+  await import('../precise-analysis');
 
 const READ = { totalKcal: 500, foods: [] };
 const RAW = { displayedNutrition: { caloriesKcal: 800 } };

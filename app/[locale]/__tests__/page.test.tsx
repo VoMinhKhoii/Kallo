@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 
 // The global next-intl mock has no `hasLocale`, which the page uses to narrow

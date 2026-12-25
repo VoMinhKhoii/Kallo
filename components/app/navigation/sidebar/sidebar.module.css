@@ -14,7 +14,7 @@
     filter 200ms;
 }
 
-.rail[data-collapsed="true"] {
+.rail[data-collapsed='true'] {
   width: calc(var(--sb-band) + 2px);
 }
 
@@ -53,17 +53,17 @@
   white-space: nowrap;
 }
 
-.rail[data-collapsed="true"] .label {
+.rail[data-collapsed='true'] .label {
   opacity: 0;
   pointer-events: none;
 }
 
-.rail[data-collapsed="true"] .wordmark {
+.rail[data-collapsed='true'] .wordmark {
   transition-duration: 75ms;
 }
 
-.rail[data-collapsed="true"] .label,
-.rail[data-collapsed="true"] .label > span {
+.rail[data-collapsed='true'] .label,
+.rail[data-collapsed='true'] .label > span {
   text-overflow: clip;
 }
 
@@ -73,7 +73,7 @@
   translate: 50% 0;
 }
 
-.rail[data-collapsed="true"] .badge {
+.rail[data-collapsed='true'] .badge {
   top: calc(var(--sb-inset) - 2px);
   right: auto;
   left: calc(var(--sb-inset) + var(--sb-icon) - 2px);

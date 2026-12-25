@@ -78,6 +78,7 @@ function getClient() {
           DB_CONNECT_TIMEOUT_DEFAULT_S,
         // Prepared statements are unsupported in PgBouncer transaction mode.
         prepare: false,
+        max_pipeline: 0,
       })
     );
     trackInFlightQueries(state.client);

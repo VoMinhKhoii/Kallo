@@ -20,7 +20,7 @@ import { buildEmptyOverview } from './empty-overview';
 import { buildMacroPatterns } from './macro-patterns';
 import { buildNutrientCards, toSummaryItem } from './nutrient-cards';
 import type { OverviewMealItemRow } from './query';
-import { type NutritionProfile, nullableNumber } from './row-metrics';
+import { nullableNumber, type NutritionProfile } from './row-metrics';
 import { partitionSpotlight } from './spotlight';
 
 const DEFAULT_NUTRIENT_SET = new Set<NutritionNutrientKey>(DEFAULT_NUTRIENTS);
