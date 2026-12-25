@@ -21,9 +21,6 @@ import { alertAdminsOfReport } from './report-alert';
  * target (the body has no field for it). Reporting your own content is a
  * 400. One report per reporter per target: a repeat (a retry, or a second
  * tap) returns the existing report's id and does not email the admins again.
- *
- * On a new report, every ADMIN_EMAILS address is emailed before the response,
- * where it cannot be cut off; a failure is logged and never fails the request.
  */
 export async function createContentReport(
   reporterId: string,

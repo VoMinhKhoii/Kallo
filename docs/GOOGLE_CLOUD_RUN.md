@@ -872,11 +872,11 @@ load test shows whether earlier scale-out justifies additional cold starts.
 Cloud Run
 [bills](https://cloud.google.com/run/docs/configuring/billing-settings) CPU and
 memory only while an instance starts, handles requests or shuts down, and gives
-it almost no CPU between requests. From 2026-12-14 to this change the service
-ran with `--no-cpu-throttling`, which bills an instance from startup to
-termination. The reminder tick every 15 minutes and ordinary traffic kept one
-instance up all day, so billed time went from about 760 to 86,570 seconds a day,
-about $119 a month at list price for 0.3% mean CPU use.
+it almost no CPU between requests. `--no-cpu-throttling`, which production used
+from 2026-12-14, bills an instance from startup to termination. The reminder
+tick every 15 minutes and ordinary traffic kept one instance up all day, so
+billed time went from about 760 to 86,570 seconds a day, about $119 a month at
+list price for 0.3% mean CPU use.
 
 What throttling costs: garbage collection and signing-key refreshes stall
 between requests. With one throttled vCPU, `gc-pause` lines of 50 ms or more had
