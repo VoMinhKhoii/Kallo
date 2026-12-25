@@ -293,7 +293,7 @@ void main() {
     tester,
   ) async {
     final api = _Api()..overview = () async => _overview(3);
-    await _pump(tester, api, 'screen-days');
+    final container = await _pump(tester, api, 'screen-days');
     api.overview = () async => throw StateError('offline');
     await tester.tap(find.byType(CountedDaysRow));
     await tester.pumpAndSettle();
@@ -308,6 +308,55 @@ void main() {
       NutritionDayScope.complete,
     );
     await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    api.overview = () async => _overview(3);
+    await tester.tap(find.byType(CountedDaysRow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All logged days'));
+    await tester.pumpAndSettle();
+    NutritionDayScope scope() =>
+        tester.widget<DaySummary>(find.byType(DaySummary)).scope;
+    expect(scope(), NutritionDayScope.all);
+    expect(find.byType(InlineError), findsNothing);
+
+    api.overview = () async => throw StateError('offline');
+    await container
+        .read(
+          nutritionOverviewProvider((
+            userId: 'screen-days',
+            range: NutritionRangeInput.auto,
+            scope: NutritionDayScope.all,
+            weekStart: 1,
+          )).notifier,
+        )
+        .refetch();
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    expect(scope(), NutritionDayScope.all, reason: 'it had loaded before');
+  });
+
+  testWidgets('going back to 7 days asks again, so a new week shows', (
+    tester,
+  ) async {
+    final api = _Api()..overview = () async => _overview(3);
+    await _pump(tester, api, 'screen-week');
+    Future<void> pick(String from, String to) async {
+      await tester.tap(find.text(from));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(to));
+      await tester.pumpAndSettle();
+    }
+
+    await pick('7 days', '30 days');
+    api.overview =
+        () async => {
+          ..._overview(1),
+          'period': {'startDate': '2026-08-08', 'endDate': '2026-08-14'},
+        };
+    await pick('30 days', '7 days');
+    expect(
+      tester.widget<DaySummary>(find.byType(DaySummary)).dateSpan,
+      contains('8 – 14'),
+    );
   });
 
   testWidgets('a column tapped while a new range loads picks nothing', (

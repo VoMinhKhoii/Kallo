@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/nutrition/logic/overview/calorie_change.dart';
 import 'package:kallo_mobile/features/nutrition/logic/overview/days_in_range.dart';
-import 'package:kallo_mobile/shared/widgets/badges/trend_badge.dart';
+import 'package:kallo_mobile/models/trend.dart';
 
 void main() {
   group('the calorie change', () {

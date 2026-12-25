@@ -1,12 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../models/trend.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
-
-enum TrendTone { good, bad, neutral }
-
-enum TrendDirection { up, down, flat }
 
 class TrendBadge extends StatelessWidget {
   const TrendBadge({

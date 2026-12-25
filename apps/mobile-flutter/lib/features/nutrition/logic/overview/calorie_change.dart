@@ -1,4 +1,4 @@
-import '../../../../shared/widgets/badges/trend_badge.dart';
+import '../../../../models/trend.dart';
 
 const int kSteadyKcal = 50;
 

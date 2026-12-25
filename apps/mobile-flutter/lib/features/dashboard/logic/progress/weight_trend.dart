@@ -1,5 +1,5 @@
 import '../../../../models/profile/weight.dart';
-import '../../../../shared/widgets/badges/trend_badge.dart';
+import '../../../../models/trend.dart';
 import 'day_span.dart';
 
 const int kRecentWeightDays = 30;

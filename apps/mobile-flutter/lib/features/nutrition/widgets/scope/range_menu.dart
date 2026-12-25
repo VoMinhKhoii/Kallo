@@ -34,8 +34,6 @@ class NutritionRangeMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown =
-        range == NutritionRangeInput.auto ? NutritionRangeInput.d7 : range;
     return KalloMorphMenu(
       label: tr('nutrition.range.label'),
       root: KalloMorphMenuPage(
@@ -43,9 +41,9 @@ class NutritionRangeMenu extends StatelessWidget {
           for (final option in _ranges)
             KalloMorphMenuRow(
               label: _label(option),
-              checked: option == shown,
+              checked: option == range,
               onPick: () {
-                if (option != shown) onChanged(option);
+                if (option != range) onChanged(option);
               },
             ),
         ],
@@ -61,7 +59,7 @@ class NutritionRangeMenu extends StatelessWidget {
           button: true,
           expanded: menu.isOpen,
           label: tr('nutrition.range.label'),
-          value: _label(shown),
+          value: _label(range),
           onTap: open,
           excludeSemantics: true,
           child: CupertinoButton(
@@ -76,7 +74,7 @@ class NutritionRangeMenu extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_label(shown), maxLines: 1, style: dashBody()),
+                    Text(_label(range), maxLines: 1, style: dashBody()),
                     const SizedBox(width: KalloSpacing.sp1),
                     Icon(
                       LucideIcons.chevronDown300,

@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/scope/counted_days_row.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/summary/day_summary.dart';
 import 'package:kallo_mobile/models/nutrition/nutrition.dart';
+import 'package:kallo_mobile/models/trend.dart';
 import 'package:kallo_mobile/shared/widgets/badges/trend_badge.dart';
 import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
 import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';

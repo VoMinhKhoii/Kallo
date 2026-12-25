@@ -18,6 +18,7 @@ import '../../dashboard/logic/dashboard_spacing.dart';
 import '../logic/overview/bucket_detail.dart' show localIsoDate;
 import '../logic/overview/days_in_range.dart';
 import '../logic/helpers.dart';
+import '../logic/overview/nutrition_selection.dart';
 import '../logic/overview/overview_selection.dart';
 import '../providers/nutrition_overview_provider.dart';
 import '../widgets/summary/day_summary.dart';
@@ -51,18 +52,11 @@ class NutritionScreen extends ConsumerStatefulWidget {
 }
 
 class _NutritionScreenState extends ConsumerState<NutritionScreen> {
-  NutritionRangeInput _range = NutritionRangeInput.auto;
-  NutritionDayScope _dayScope = NutritionDayScope.complete;
-
-  /// The tapped chart column, if any. Selecting one re-points the WHOLE page at
-  /// that bucket — the calorie hero, the gram legend and the nutrient grid —
-  /// rather than opening a second panel repeating them.
-  int? _selectedIndex, _weekStart;
-  NutritionDayScope? _scopeBefore;
+  NutritionSelection _picked = const NutritionSelection();
+  int? _weekStart;
+  DateTime? _joined;
 
   static const double _gap = KalloSpacing.sp3;
-
-  static const _openingRange = NutritionRangeInput.d7;
 
   /// The page's horizontal margin.
   static const double _side = KalloSpacing.sp3;
@@ -70,12 +64,30 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_weekStart != context.regional.weekStart) _selectedIndex = null;
+    if (_weekStart != context.regional.weekStart) {
+      _picked = _picked.withColumn(null);
+    }
     _weekStart = context.regional.weekStart;
   }
 
   void _clearSelection() {
-    if (_selectedIndex != null) setState(() => _selectedIndex = null);
+    if (_picked.column != null) {
+      setState(() => _picked = _picked.withColumn(null));
+    }
+  }
+
+  NutritionOverviewArg _argFor(String userId) => (
+    userId: userId,
+    range: _picked.request,
+    scope: _picked.scope,
+    weekStart: _weekStart!,
+  );
+
+  void _select(NutritionSelection picked) {
+    setState(() => _picked = picked);
+    final userId = ref.read(signedInUserIdProvider);
+    if (userId == null) return;
+    ref.invalidate(nutritionOverviewProvider(_argFor(userId)));
   }
 
   @override
@@ -99,26 +111,23 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
       );
     }
 
-    final arg = (
-      userId: userId,
-      range: _range,
-      scope: _dayScope,
-      weekStart: context.regional.weekStart,
+    _joined = DateTime.tryParse(
+      ref.watch(currentSessionProvider.select((s) => s?.user.createdAt)) ?? '',
     );
+    final arg = _argFor(userId);
     final provider = nutritionOverviewProvider(arg);
     Future<bool> refetch() => ref.read(provider.notifier).refetch();
 
     ref.listen(provider, (prev, next) {
-      final settledError = next.hasError && !next.isLoading;
-      final wasSettledError = prev != null && prev.hasError && !prev.isLoading;
-      if (!settledError || wasSettledError) return;
-      final scopeBefore = _scopeBefore;
+      if (next.isLoading) return;
+      if (!next.hasError) {
+        _picked = _picked.loaded();
+        return;
+      }
+      if (prev != null && prev.hasError && !prev.isLoading) return;
       if (usableOverview(arg, next) == null) {
-        if (scopeBefore == null) return;
-        setState(() {
-          _dayScope = scopeBefore;
-          _scopeBefore = null;
-        });
+        if (!_picked.canGoBack) return;
+        setState(() => _picked = _picked.failed());
       }
       if (!TickerMode.valuesOf(context).enabled) return;
       showTopToast(
@@ -164,17 +173,10 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                   NutritionChartHeader(
                     slot: slot,
                     oneDay: overview != null && _viewOf(overview).oneDay,
-                    range: _range,
-                    pending: overview != null && _awaitsRange(overview),
+                    range: _picked.range,
+                    pending: overview != null && _picked.awaits(overview),
                     onRangeChanged:
-                        (range) => setState(() {
-                          _range =
-                              range == _openingRange
-                                  ? NutritionRangeInput.auto
-                                  : range;
-                          _scopeBefore = null;
-                          _selectedIndex = null;
-                        }),
+                        (range) => _select(_picked.withRange(range)),
                   ),
                 ..._page(async, overview, bottom, slot, retry),
               ],
@@ -183,15 +185,10 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
     );
   }
 
-  bool _awaitsRange(NutritionOverview overview) {
-    final range = _range == NutritionRangeInput.auto ? _openingRange : _range;
-    return overview.resolvedRange != range.value;
-  }
-
   OverviewSelection _viewOf(NutritionOverview overview) =>
       OverviewSelection.resolve(
         overview,
-        selectedIndex: _selectedIndex,
+        selectedIndex: _picked.column,
         regional: context.regional,
       );
 
@@ -284,9 +281,6 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   /// The content page's body. Every figure on it is resolved first — one pass
   /// over the overview and the tapped column — so what follows is layout.
   Widget _buildBody(NutritionOverview overview, PaneSlot slot) {
-    final joined = DateTime.tryParse(
-      ref.watch(currentSessionProvider.select((s) => s?.user.createdAt)) ?? '',
-    );
     final view = _viewOf(overview);
     final foodNutrients =
         kShowSuggestedFoods
@@ -306,23 +300,21 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
             daysInRange: daysInRange(
               period: overview.period,
               today: localIsoDate(),
-              joined: joined,
+              joined: _joined,
               loggedDays: overview.calorieAverages.all.days,
             ),
-            scope: _dayScope,
-            onScopeChange:
-                (scope) => setState(() {
-                  _scopeBefore = _dayScope;
-                  _dayScope = scope;
-                  _selectedIndex = null;
-                }),
+            scope: _picked.scope,
+            onScopeChange: (scope) => _select(_picked.withScope(scope)),
             dateSpan: view.dateSpan,
             todayIndex: view.todayIndex,
             selectedIndex: view.active,
             onSelect: (index) {
-              if (_awaitsRange(overview)) return;
+              if (_picked.awaits(overview)) return;
               setState(
-                () => _selectedIndex = _selectedIndex == index ? null : index,
+                () =>
+                    _picked = _picked.withColumn(
+                      _picked.column == index ? null : index,
+                    ),
               );
             },
             isEmpty: overview.loggedDays == 0,
@@ -332,7 +324,9 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
             macros: view.macros,
             hasFigures:
                 view.active != null ||
-                overview.calorieAverages.forScope(_dayScope).averagePerDay !=
+                overview.calorieAverages
+                        .forScope(_picked.scope)
+                        .averagePerDay !=
                     null,
           ),
           if (overview.loggedDays == 0) ...[
