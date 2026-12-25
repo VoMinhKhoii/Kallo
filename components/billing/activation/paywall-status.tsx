@@ -7,10 +7,7 @@ import type { SurfaceKind } from '@/lib/brand/illustrations/cast';
 import { SYSTEM_CAST } from '@/lib/brand/illustrations/casts/system';
 
 export type PaywallStatusKind =
-  | 'active'
-  | 'unconfirmed'
-  | 'payment_pending'
-  | 'activating';
+  'active' | 'unconfirmed' | 'payment_pending' | 'activating';
 
 interface PaywallStatusProps {
   kind: PaywallStatusKind;

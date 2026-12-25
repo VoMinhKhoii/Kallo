@@ -6,6 +6,7 @@ import { useDailyMeals } from '@/hooks/meals/queries/use-daily-meals';
 import { useKeptRead } from '@/hooks/recovery/use-kept-read';
 import { useRegional } from '@/hooks/regional/use-regional';
 import { useWeightSummary } from '@/hooks/weight/use-weight-summary';
+import type { PersistedMeal } from '@/lib/actions/meals/types';
 import { keepReadablePrevious } from '@/lib/core/errors/kept-query-data';
 import type {
   DashboardProfile,
@@ -19,6 +20,8 @@ import {
   buildTodayNutritionData,
   mapPersistedMealsToMealEntries,
 } from '@/lib/domain/dashboard/today';
+
+const NO_MEALS: PersistedMeal[] = [];
 
 interface UseDashboardQueriesInput {
   todayDate: string;
@@ -67,7 +70,7 @@ export function useDashboardQueries({
       for (const read of reads) read.retry();
     },
   };
-  const persistedMeals = today.data ?? [];
+  const persistedMeals = today.data ?? NO_MEALS;
 
   const todayMeals = useMemo(
     () => mapPersistedMealsToMealEntries(persistedMeals),

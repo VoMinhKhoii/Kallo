@@ -1,11 +1,11 @@
+// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ViewSwitcher } from '@/components/groups/navigation/view-switcher';
 
 const state = vi.hoisted(() => ({
   marker: undefined as
-    | { lastReadAt: string; latestSharedAt: string | null }
-    | undefined,
+    { lastReadAt: string; latestSharedAt: string | null } | undefined,
 }));
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@/i18n/navigation', () => ({ usePathname: () => '/circle' }));
@@ -35,17 +35,20 @@ describe('All unread without an ambient feed request', () => {
     ['2026-11-10T12:00:00Z', true],
     ['2026-11-10T10:00:00Z', false],
     [null, false],
-  ])('uses latest shared time %s (including meals eaten on older days)', (latestSharedAt, unread) => {
-    state.marker = { lastReadAt: '2026-11-10T10:00:00Z', latestSharedAt };
-    render(<ViewSwitcher />);
-    expect(
-      Boolean(
-        screen
-          .getByRole('link', { name: 'all' })
-          .querySelector('[aria-hidden="true"]')
-      )
-    ).toBe(unread);
-  });
+  ])(
+    'uses latest shared time %s (including meals eaten on older days)',
+    (latestSharedAt, unread) => {
+      state.marker = { lastReadAt: '2026-11-10T10:00:00Z', latestSharedAt };
+      render(<ViewSwitcher />);
+      expect(
+        Boolean(
+          screen
+            .getByRole('link', { name: 'all' })
+            .querySelector('[aria-hidden="true"]')
+        )
+      ).toBe(unread);
+    }
+  );
 
   it('does not flash unread while the marker loads', () => {
     render(<ViewSwitcher />);

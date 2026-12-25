@@ -18,8 +18,6 @@ updates:
           - "*"
         exclude-patterns:
           - "@types/*"
-          - "@biomejs/*"
-          - "vitest"
           - "@testing-library/*"
           - "jsdom"
         update-types:
@@ -28,8 +26,6 @@ updates:
       dev-deps:
         patterns:
           - "@types/*"
-          - "@biomejs/*"
-          - "vitest"
           - "@testing-library/*"
           - "jsdom"
         update-types:

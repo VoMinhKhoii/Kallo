@@ -26,16 +26,16 @@ vi.mock('sonner', () => ({
 
 import {
   clickConfirm,
-  DualConfirm,
   deferred,
+  DualConfirm,
   installServerMocks,
   LoggingRing,
   makeClient,
   renderWith,
-  SERVER_CALORIES,
-  Surfaces,
   savedMeal,
   server,
+  SERVER_CALORIES,
+  Surfaces,
 } from './save-flow-harness';
 
 beforeEach(() => {

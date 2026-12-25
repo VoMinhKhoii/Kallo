@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   type InfiniteData,
   QueryClient,
@@ -122,22 +123,25 @@ describe('an invite answered in Activity', () => {
   it.each([
     ['accept', 'invite.status.accepted'],
     ['dismiss', 'invite.status.unavailable'],
-  ] as const)('retires after %s while the refresh stalls', async (action, label) => {
-    const { arrive, tree, unmount } = renderActivity(offer('n1', 'a'));
-    await respond(action);
+  ] as const)(
+    'retires after %s while the refresh stalls',
+    async (action, label) => {
+      const { arrive, tree, unmount } = renderActivity(offer('n1', 'a'));
+      await respond(action);
 
-    expect(await screen.findByText(label)).toBeVisible();
-    expect(offers()).toHaveLength(0);
-    await waitFor(() => expect(fetchFeed).toHaveBeenCalled());
+      expect(await screen.findByText(label)).toBeVisible();
+      expect(offers()).toHaveLength(0);
+      await waitFor(() => expect(fetchFeed).toHaveBeenCalled());
 
-    await arrive(offer('n2', 'b', { createdAt: LATE }), offer('n1', 'a'));
-    expect(screen.getByText(label)).toBeVisible();
-    expect(offers()).toHaveLength(1);
+      await arrive(offer('n2', 'b', { createdAt: LATE }), offer('n1', 'a'));
+      expect(screen.getByText(label)).toBeVisible();
+      expect(offers()).toHaveLength(1);
 
-    unmount();
-    render(tree);
-    expect(screen.getByText(label)).toBeVisible();
-  });
+      unmount();
+      render(tree);
+      expect(screen.getByText(label)).toBeVisible();
+    }
+  );
 
   it('retires every row that carries the same invite', async () => {
     renderActivity(

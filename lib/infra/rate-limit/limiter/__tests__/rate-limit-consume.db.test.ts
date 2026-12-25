@@ -14,7 +14,7 @@
  * every error and reported green against a wrong tenant, a stale schema, or a
  * database that was never reachable — i.e. exactly when this suite is the only
  * thing that would have caught the problem. CI additionally asserts the
- * function exists BEFORE vitest runs, so a broken gate cannot look like a
+ * function exists BEFORE the tests run, so a broken gate cannot look like a
  * passing one.
  *
  * CI runs it in the `migrations` job against local Supabase THROUGH THE
@@ -51,7 +51,7 @@
  * tenant id, not this project's project_id):
  *   supabase start && supabase db reset
  *   DATABASE_URL=postgresql://postgres.pooler-dev:postgres@127.0.0.1:54329/postgres \
- *     bunx vitest run lib/infra/rate-limit/limiter/__tests__/rate-limit-consume.db.test.ts
+ *     bun run test -- lib/infra/rate-limit/limiter/__tests__/rate-limit-consume.db.test.ts
  */
 
 import { randomUUID } from 'node:crypto';

@@ -9,10 +9,10 @@ import { usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/core/ui/cn';
 import { isActiveRoute, NAV_ITEMS } from './nav-items';
 import { OnboardingNudge } from './onboarding-nudge';
-import styles from './sidebar/sidebar.module.css';
-import { SidebarNavLink } from './sidebar/sidebar-nav-link';
 import { SidebarBrandHeader } from './sidebar-brand-header';
+import { SidebarNavLink } from './sidebar/sidebar-nav-link';
 import { UserMenu, type UserMenuUser } from './user-menu';
+import styles from './sidebar/sidebar.module.css';
 
 export interface DesktopSidebarProps {
   user: UserMenuUser;

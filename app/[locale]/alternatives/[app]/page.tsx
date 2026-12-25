@@ -16,8 +16,8 @@ import { VendorArticle } from '@/components/seo/vendor-article';
 import { ALTERNATIVE_PAGES } from '@/lib/seo/alternatives/pages';
 import {
   ALTERNATIVE_SLUGS,
-  ALTERNATIVES_LOCALE,
   alternativePath,
+  ALTERNATIVES_LOCALE,
   isAlternativeSlug,
 } from '@/lib/seo/alternatives/slugs';
 import { COMPARE_CHROME } from '@/lib/seo/compare/chrome';

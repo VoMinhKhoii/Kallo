@@ -59,7 +59,7 @@ export function ScanCameraStage({
           />
         )}
         {held && (
-          // biome-ignore lint/performance/noImgElement: a blob/data URL of the user's own camera frame; next/image cannot optimise it.
+          // eslint-disable-next-line @next/next/no-img-element -- a blob/data URL of the user's own camera frame; next/image cannot optimise it.
           <img
             src={held}
             alt=""

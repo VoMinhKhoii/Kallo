@@ -40,10 +40,7 @@ import type { RateLimitPolicyName } from '@/lib/infra/rate-limit/limiter/limiter
 export type RouteAuth = 'none' | 'session' | 'admin' | 'webhook-sig';
 
 export type RouteRateLimit =
-  | RateLimitPolicyName
-  | 'auth-proxy'
-  | 'webhook-sig'
-  | 'none-cheap';
+  RateLimitPolicyName | 'auth-proxy' | 'webhook-sig' | 'none-cheap';
 
 /** `[auth, bodyBound, rateLimit]`, plus `guardedIn` when the guard is not in
  *  the route file itself. */

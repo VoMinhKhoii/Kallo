@@ -4,8 +4,8 @@ import { NUTRITION_KEYS } from '@/lib/ai/types/nutrition-values';
 import {
   createEmptyRow,
   hasCompleteRow,
-  type IngredientSearchResult,
   ingredientName,
+  type IngredientSearchResult,
   itemLabel,
   type ManualMealRow,
   parseGrams,

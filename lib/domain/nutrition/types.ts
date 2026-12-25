@@ -6,15 +6,9 @@ export type BucketTimezone = 'local' | 'utc';
 export type TargetSource = 'vietnam_rda' | 'who_fao' | 'nasem' | 'unsupported';
 export type NutrientGroup = 'mineral' | 'vitamin' | 'other';
 export type ConfidenceDisplayState =
-  | 'normal'
-  | 'limited_data'
-  | 'warning_points'
-  | 'insufficient_data';
+  'normal' | 'limited_data' | 'warning_points' | 'insufficient_data';
 export type NutritionStatus =
-  | 'below_target'
-  | 'adequate'
-  | 'above_target'
-  | 'limited_data';
+  'below_target' | 'adequate' | 'above_target' | 'limited_data';
 export type NutrientType = 'floor' | 'ceiling' | 'range';
 
 export type NutritionNutrientKey =
@@ -87,11 +81,7 @@ export interface MacroPattern {
  * so the UI can join a series to its card.
  */
 export type DaySeriesMetricKey =
-  | 'calories'
-  | 'protein'
-  | 'carbohydrate'
-  | 'fat'
-  | NutritionNutrientKey;
+  'calories' | 'protein' | 'carbohydrate' | 'fat' | NutritionNutrientKey;
 
 /** Whether the time axis buckets by day (1d/7d) or by week (30d/90d). */
 export type DaySeriesBucketUnit = 'day' | 'week';

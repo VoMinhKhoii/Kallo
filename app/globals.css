@@ -1,6 +1,6 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
 /* Not the web app, so their class-like strings must not become CSS, which ships
    inside every page's HTML (`experimental.inlineCss`). */
@@ -528,10 +528,10 @@
    borrows the button colour (the vessel-tape needle) stays flat. The `md:`
    form covers buttons that only fill from tablet width up. */
 .aurora
-:is(button, a, [role="button"]):not(:disabled, [aria-disabled="true"]):is(
-  [data-slot="button"].bg-primary,
-  .bg-kallo-btn
-) {
+  :is(button, a, [role='button']):not(:disabled, [aria-disabled='true']):is(
+    [data-slot='button'].bg-primary,
+    .bg-kallo-btn
+  ) {
   background-image: linear-gradient(
     135deg,
     var(--kallo-brand-apricot),
@@ -541,18 +541,18 @@
 /* The sweep sits above the hover background colour, so hover lifts the
    sweep itself instead. */
 .aurora
-:is(button, a, [role="button"]):not(:disabled, [aria-disabled="true"]):is(
-  [data-slot="button"].bg-primary,
-  .bg-kallo-btn,
-  .md\:bg-kallo-btn
-):hover {
+  :is(button, a, [role='button']):not(:disabled, [aria-disabled='true']):is(
+    [data-slot='button'].bg-primary,
+    .bg-kallo-btn,
+    .md\:bg-kallo-btn
+  ):hover {
   filter: brightness(1.06);
 }
 @media (width >= 48rem) {
   .aurora
-    :is(button, a, [role="button"]):not(
+    :is(button, a, [role='button']):not(
       :disabled,
-      [aria-disabled="true"]
+      [aria-disabled='true']
     ).md\:bg-kallo-btn {
     background-image: linear-gradient(
       135deg,
@@ -578,28 +578,28 @@
      `data-disabled` comes two ways: present-and-empty (Radix) or
      "true"/"false" (cmdk), so only those two values count as disabled. */
   :is(
-      button,
-      [role="button"],
-      [role="tab"],
-      [role="slider"],
-      [data-slot="slider"],
-      summary,
-      label[for],
-      select,
-      input[type="button"],
-      input[type="submit"],
-      input[type="reset"],
-      input[type="image"],
-      input[type="checkbox"],
-      input[type="radio"],
-      input[type="range"]
-    ):not(
-      :disabled,
-      [aria-disabled="true"],
-      [data-disabled=""],
-      [data-disabled="true"]
-    ),
-  input[type="file"]:enabled:not([aria-disabled="true"])::file-selector-button {
+    button,
+    [role='button'],
+    [role='tab'],
+    [role='slider'],
+    [data-slot='slider'],
+    summary,
+    label[for],
+    select,
+    input[type='button'],
+    input[type='submit'],
+    input[type='reset'],
+    input[type='image'],
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='range']
+  ):not(
+    :disabled,
+    [aria-disabled='true'],
+    [data-disabled=''],
+    [data-disabled='true']
+  ),
+  input[type='file']:enabled:not([aria-disabled='true'])::file-selector-button {
     cursor: pointer;
   }
 }
@@ -607,18 +607,18 @@
 /* The shadcn kit stamps `cursor-default` on menu items and list options, and
    components/ui is CLI-managed. Unlayered, so it outranks that utility. */
 :is(
-    [role="menuitem"],
-    [role="menuitemradio"],
-    [role="menuitemcheckbox"],
-    [role="option"],
-    [data-slot="select-scroll-up-button"],
-    [data-slot="select-scroll-down-button"]
-  ):not(
-    :disabled,
-    [aria-disabled="true"],
-    [data-disabled=""],
-    [data-disabled="true"]
-  ) {
+  [role='menuitem'],
+  [role='menuitemradio'],
+  [role='menuitemcheckbox'],
+  [role='option'],
+  [data-slot='select-scroll-up-button'],
+  [data-slot='select-scroll-down-button']
+):not(
+  :disabled,
+  [aria-disabled='true'],
+  [data-disabled=''],
+  [data-disabled='true']
+) {
   cursor: pointer;
 }
 
@@ -706,7 +706,7 @@
     [data-reveal] {
       animation: kallo-reveal 0.7s cubic-bezier(0.32, 0.72, 0, 1) backwards;
     }
-    [data-reveal="pending"] {
+    [data-reveal='pending'] {
       animation: none;
       opacity: 0;
     }
@@ -738,11 +738,11 @@
    axis — visual size is unchanged, so compact (h-8/h-9) buttons stay
    compact. */
 @media (pointer: coarse) {
-  [data-slot="button"] {
+  [data-slot='button'] {
     position: relative;
   }
-  [data-slot="button"]::after {
-    content: "";
+  [data-slot='button']::after {
+    content: '';
     position: absolute;
     top: 50%;
     left: 50%;
@@ -757,9 +757,9 @@
    viewports so desktop sizing (md:text-sm) is preserved. Kept unlayered so
    it overrides Tailwind utilities like `text-sm`. */
 @media screen and (max-width: 767px) {
-  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not(
-      [type="color"]
-    ):not([type="file"]),
+  input:not([type='range']):not([type='checkbox']):not([type='radio']):not(
+      [type='color']
+    ):not([type='file']),
   textarea,
   select {
     font-size: 16px;
@@ -825,12 +825,12 @@ body:has([data-scan-dialog]) {
 }
 
 @media (max-height: 600px) {
-  [data-vaul-drawer-direction="bottom"]:has([data-meal-editor]) {
+  [data-vaul-drawer-direction='bottom']:has([data-meal-editor]) {
     max-height: min(95dvh, 100dvh - env(safe-area-inset-top));
   }
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+[data-sonner-toaster] [data-sonner-toast][data-type='error'] {
   color: var(--kallo-error);
 }
 

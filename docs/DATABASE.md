@@ -310,7 +310,7 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 
 | Command | Description |
 |---------|-------------|
-| `bun run test` | Run all tests via Vitest |
+| `bun run test` | Run all unit tests |
 | `bun run test:watch` | Run tests in watch mode |
 | `bun --env-file=.env.local run test -- lib/infra/db/__tests__/` | Run DB-level search tests (requires remote DB) |
 
