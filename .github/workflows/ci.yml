@@ -155,7 +155,7 @@ jobs:
       # do not crowd the repo's 10 GB cache.
       - if: steps.affected.outputs.run == 'true'
         uses: actions/cache/restore@v4
-        with:
+        with: &next-build-cache
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ github.sha }}
           restore-keys: next-build-${{ runner.os }}-
@@ -357,10 +357,7 @@ jobs:
           [ -n "${{ vars.R2_ACCOUNT_ID }}" ] || { echo "Set the R2_ACCOUNT_ID repo variable." >&2; exit 1; }
       - uses: actions/cache/restore@v4
         if: env.PUBLISH != 'true'
-        with:
-          path: .next/cache
-          key: next-build-${{ runner.os }}-${{ github.sha }}
-          restore-keys: next-build-${{ runner.os }}-
+        with: *next-build-cache
       - name: Build container image
         env:
           # Only a published image uploads source maps: the upload creates a
@@ -373,7 +370,7 @@ jobs:
         run: >
           mkdir -p .next/cache &&
           docker build
-          ${{ env.PUBLISH != 'true' && '--build-context next-cache=.next/cache' || '' }}
+          --build-context next-cache=.next/cache
           --build-arg SKIP_NEXT_TYPECHECK=1
           --build-arg NEXT_DEPLOYMENT_ID=${{ env.IMAGE_TAG }}
           --build-arg NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}

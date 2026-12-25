@@ -879,8 +879,7 @@ Two consequences:
   a PostgREST-exposed schema, so `POST /rest/v1/rpc/rate_limit_consume` runs as
   `anon` and hits the identical denied-function path. Upstream fixed it in
   supautils 3.2.2 (supabase/supautils #196, #200, #214, #225); hosted projects
-  on an image `17.6.1.155` or newer are not affected, and neither is CI, which
-  runs supabase CLI 3.8.0.
+  on an image `17.6.1.155` or newer are not affected, and neither is CI.
 
 ## Known edges
 

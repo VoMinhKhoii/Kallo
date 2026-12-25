@@ -111,9 +111,9 @@ database startup must succeed before CI lints the schema, checks the rate
 limiter functions and runs the database suites through the transaction pooler.
 CI replays the migrations and seed on every such run.
 
-The job sets `SUPABASE_USE_SLIM_IMAGES`, which downloads 282 MB instead of
-about 1 GB. Slim images exist only for the versions a CLI release ships with, so
-CI runs that release's Postgres 17 and not production's exact minor version.
+The job sets `SUPABASE_USE_SLIM_IMAGES` to keep the download small. Slim images
+exist only for the versions a CLI release ships with, so CI runs that release's
+Postgres 17 and not production's exact minor version.
 
 **Migration ordering matters**: Drizzle migrations that add columns must be timestamped BEFORE manual migrations that reference those columns (e.g., `search_text` column must exist before the trgm migration creates a GIN index on it).
 
