@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-// bun test does not provide a jsdom environment, so we test the
-// hook's core logic (ref-based guard) directly instead of using renderHook.
-
 describe('useSubmitGuard (logic)', () => {
-  /** Minimal recreation of the guard logic for unit testing. */
   function createGuard() {
     let isSubmitting = false;
 
@@ -35,14 +31,11 @@ describe('useSubmitGuard (logic)', () => {
         resolveSlow = r;
       });
 
-    // Start first (stays pending)
     const first = guard(slowFn);
 
-    // Second should be blocked
     const second = await guard(async () => 'blocked');
     expect(second).toBeUndefined();
 
-    // Resolve first
     resolveSlow!('first');
     expect(await first).toBe('first');
   });
@@ -80,7 +73,6 @@ describe('useSubmitGuard (logic)', () => {
       await pending;
     });
 
-    // During execution
     expect(getIsSubmitting()).toBe(true);
 
     resolveFn!();

@@ -1,5 +1,6 @@
 import type { ParsedBarcodeProduct } from '@/lib/domain/barcode/types';
 import {
+  type LabelOrigin,
   type NutritionValues,
   OCR_NUTRIENT_KEYS,
   type OcrConfidence,
@@ -29,6 +30,7 @@ export interface ScanFood {
   basisAmount: number;
   values: NutritionValues;
   source: ScanFoodSource;
+  origin?: LabelOrigin;
   /** One serving / one pack, in `unit`; null when the source doesn't say. */
   servingSize: number | null;
   packageSize: number | null;
@@ -136,6 +138,7 @@ export function scanFoodFromLabel(
     unit: column.unit,
     basisAmount: column.referenceAmount,
     source: 'label',
+    origin: label.origin ?? 'label',
     barcode: null,
     ...labelSizes(label, column.unit),
     edited: false,
@@ -207,7 +210,13 @@ export function editScanFood(
   return {
     ...food,
     ...edit,
-    servingSize: sameUnit ? food.servingSize : null,
+    // A serving-basis food always has a 1-serving portion (like a per-serving
+    // label); switching to g/ml drops the old unit's serving and pack sizes.
+    servingSize: sameUnit
+      ? food.servingSize
+      : edit.unit === 'serving'
+        ? 1
+        : null,
     packageSize: sameUnit ? food.packageSize : null,
     edited: true,
   };

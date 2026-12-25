@@ -1,6 +1,8 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useLocale } from 'next-intl';
+import { useMemo } from 'react';
 import { useDebouncedValue } from '@/hooks/ui/use-debounced-value';
 import type {
   IngredientSearchResponse,
@@ -21,20 +23,40 @@ async function fetchIngredients(q: string): Promise<IngredientSearchResult[]> {
   return data.results;
 }
 
-/**
- * Debounced, deterministic ingredient search against
- * `GET /api/v1/ingredients/search`. An empty query returns the user's recent
- * foods (instant suggestions before typing). Previous results are kept while
- * a new query is in flight so the dropdown never flickers empty mid-typing.
- */
 export function useIngredientSearch(query: string, enabled: boolean) {
-  const q = useDebouncedValue(query.trim(), DEBOUNCE_MS);
+  const typed = query.trim();
+  const locale = useLocale();
+  const q = useDebouncedValue(typed, DEBOUNCE_MS);
 
-  return useQuery<IngredientSearchResult[]>({
-    queryKey: ['ingredient-search', q],
-    queryFn: () => fetchIngredients(q),
+  const { data, isFetching, isError, isSuccess, refetch } = useQuery({
+    queryKey: ['ingredient-search', locale, q],
+    queryFn: async () => ({ query: q, results: await fetchIngredients(q) }),
     enabled,
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
   });
+
+  const isForEarlierQuery = data !== undefined && data.query !== typed;
+  const waiting = typed !== q || isForEarlierQuery;
+  const results = useMemo(
+    () =>
+      locale === 'en'
+        ? data?.results.map((row) =>
+            row.displayNameEn ? { ...row, preferEnglish: true } : row
+          )
+        : data?.results,
+    [data, locale]
+  );
+  return {
+    data: isForEarlierQuery ? undefined : results,
+    shownQuery: typed,
+    isFetching: isFetching || waiting,
+    isError: !waiting && isError,
+    isAnswered: !waiting && isSuccess,
+    isForEarlierQuery,
+    retry: () => {
+      if (waiting) return;
+      void refetch({ cancelRefetch: false });
+    },
+  };
 }

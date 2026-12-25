@@ -4,10 +4,12 @@ import { useLocale } from 'next-intl';
 import {
   compositionFromGrams,
   type MacroGramsInput,
+  roundedMacroGrams,
 } from '@/components/shared/nutrition/composition';
 import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import { MacroScale } from '@/components/shared/nutrition/macro-scale';
-import { formatTime } from '@/lib/core/date/format-time';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatTime } from '@/lib/core/regional/regional';
 import { capitalizeFirst } from '@/lib/core/text/capitalize';
 import { formatLocalizedNumber } from '@/lib/core/text/format-number';
 
@@ -35,7 +37,7 @@ export function DayMealBlock({ label, calories, grams }: DayMealBlockProps) {
         <CompositionBar segments={composition.segments} variant="compact" />
       )}
       <MacroScale
-        grams={grams}
+        grams={roundedMacroGrams(grams)}
         trailing={
           <span className="font-medium font-sans-display text-[15px] text-kallo-text tabular-nums">
             {formatLocalizedNumber(calories, locale)} kcal
@@ -48,11 +50,11 @@ export function DayMealBlock({ label, calories, grams }: DayMealBlockProps) {
 
 /** The rule between meals, with the next meal's time in its middle. */
 export function TimeDivider({ loggedAt }: { loggedAt: string }) {
-  const locale = useLocale();
+  const regional = useRegional();
   return (
     <div className="flex items-center gap-3 text-kallo-text-muted text-xs tabular-nums">
       <span aria-hidden="true" className="h-px flex-1 bg-kallo-border/60" />
-      <time dateTime={loggedAt}>{formatTime(loggedAt, locale)}</time>
+      <time dateTime={loggedAt}>{formatTime(regional, loggedAt)}</time>
       <span aria-hidden="true" className="h-px flex-1 bg-kallo-border/60" />
     </div>
   );

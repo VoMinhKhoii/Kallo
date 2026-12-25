@@ -1,7 +1,6 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
 import { scanNutritionLabelAction } from '@/lib/actions/logging/nutrition-ocr';
 import {
   isOcrSourceImageMimeType,
@@ -24,8 +23,6 @@ const ENCODE_ATTEMPTS = [
 
 class OcrImageEnvironmentError extends Error {}
 
-/** A failed read, carrying its code — so a caller that tracks several reads
- *  can pin each failure to its own photo rather than to the shared state. */
 export class OcrScanError extends Error {
   constructor(
     readonly code: OcrErrorCode,
@@ -83,8 +80,6 @@ async function compressNutritionLabelImage(file: File): Promise<{
 
   let bitmap: ImageBitmap;
   try {
-    // Resize during decode so a high-resolution phone photo is never expanded
-    // into a full-size RGBA bitmap in page memory.
     bitmap = await createImageBitmap(file, {
       resizeWidth: OCR_CLIENT_RESIZE_WIDTH,
       resizeQuality: 'high',
@@ -132,22 +127,13 @@ async function compressNutritionLabelImage(file: File): Promise<{
   throw new Error('Compressed image exceeds the upload budget');
 }
 
-/**
- * Reading one label photo, behind the AI-processing consent gate (App Store
- * 5.1.2(i)): the photo goes to the AI provider, so `scanLabel` asks first and
- * resolves null — sending nothing — on "Not now". A server refusal for consent
- * (the action's typed `ai_consent_required` code) asks again and, on
- * "Continue", re-sends the same photo once.
- */
 export function useNutritionOcr(aiConsent: AiConsentGate) {
-  const [isCompressing, setIsCompressing] = useState(false);
-  const [errorCode, setErrorCode] = useState<OcrErrorCode | null>(null);
-
-  const mutation = useMutation<ParsedNutritionLabel | null, Error, File>({
-    mutationFn: async (file: File) => {
-      setErrorCode(null);
-      setIsCompressing(true);
-
+  const mutation = useMutation<
+    ParsedNutritionLabel | null,
+    Error,
+    { file: File; askedNow: boolean }
+  >({
+    mutationFn: async ({ file, askedNow }) => {
       let compressed: Awaited<ReturnType<typeof compressNutritionLabelImage>>;
       try {
         compressed = await compressNutritionLabelImage(file);
@@ -156,10 +142,7 @@ export function useNutritionOcr(aiConsent: AiConsentGate) {
           error instanceof OcrImageEnvironmentError
             ? 'server_error'
             : 'invalid_image';
-        setErrorCode(code);
         throw new OcrScanError(code, { cause: error });
-      } finally {
-        setIsCompressing(false);
       }
 
       const send = async () => {
@@ -169,19 +152,24 @@ export function useNutritionOcr(aiConsent: AiConsentGate) {
             mimeType: compressed.mimeType,
           });
         } catch (error) {
-          setErrorCode('server_error');
           throw new OcrScanError('server_error', { cause: error });
         }
       };
 
       let result = await send();
       if (!result.success && result.code === 'ai_consent_required') {
+        if (askedNow) {
+          aiConsent.onRefused();
+          throw new OcrScanError('ai_consent_required');
+        }
         if (!(await aiConsent.onRequired())) return null;
         result = await send();
+        if (!result.success && result.code === 'ai_consent_required') {
+          aiConsent.onRefused();
+        }
       }
 
       if (!result.success) {
-        setErrorCode(result.code);
         throw new OcrScanError(result.code);
       }
 
@@ -189,18 +177,12 @@ export function useNutritionOcr(aiConsent: AiConsentGate) {
     },
   });
 
-  const scanLabel = async (file: File) =>
-    (await aiConsent.ensure()) ? mutation.mutateAsync(file) : null;
-
-  return {
-    scanLabel,
-    isScanning: mutation.isPending,
-    isCompressing,
-    data: mutation.data ?? null,
-    error: errorCode,
-    resetError: () => {
-      setErrorCode(null);
-      mutation.reset();
-    },
+  const scanLabel = async (file: File, onStart?: () => void) => {
+    const askedNow = !aiConsent.consented;
+    if (!(await aiConsent.ensure())) return null;
+    onStart?.();
+    return mutation.mutateAsync({ file, askedNow });
   };
+
+  return { scanLabel };
 }

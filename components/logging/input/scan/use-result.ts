@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import { carryAmount, type ScanAmount } from '@/lib/domain/scan/amount';
+import { draftOf, type ScanDraft } from '@/lib/domain/scan/editor';
 import type { ScanFood } from '@/lib/domain/scan/food';
-import { saveScanFood } from './save';
+import { SAVE_NOT_SENT, SAVE_UNCONFIRMED, saveScanFood } from './save';
 
 /**
  * What the dialog does with a result: type a code, edit or type a food, size
@@ -21,10 +23,12 @@ export function useScanResult({
   /** The server refused the save as Premium. */
   onLocked: () => void;
 }) {
-  const [typing, setTyping] = useState(false);
+  const [typing, setTypingState] = useState(false);
+  const [typedCode, setTypedCode] = useState('');
   const [editing, setEditing] = useState<{
     food: ScanFood;
     isNew: boolean;
+    draft: ScanDraft;
   } | null>(null);
   /** A food the user edited or typed — it wins over the scanned one. */
   const [editedFood, setEditedFood] = useState<ScanFood | null>(null);
@@ -32,10 +36,20 @@ export function useScanResult({
   const [amount, setAmountState] = useState<ScanAmount | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [unconfirmedCount, setUnconfirmedCount] = useState(0);
   const savingRef = useRef(false);
+  const typingRef = useRef(false);
   /** One id per save — this food at this amount — kept across its retries;
    *  a different food or amount is a different meal, and a new id. */
   const mealIdRef = useRef<string | null>(null);
+  const sharingChoice = useSharingChoice();
+
+  const setTyping = useCallback((next: boolean) => {
+    typingRef.current = next;
+    setTypingState(next);
+    setTypedCode('');
+  }, []);
+  const isTyping = useCallback(() => typingRef.current, []);
 
   const clear = useCallback(() => {
     mealIdRef.current = null;
@@ -44,7 +58,7 @@ export function useScanResult({
     setEditedFood(null);
     setAmountState(null);
     setSaveError(null);
-  }, []);
+  }, [setTyping]);
 
   const finishEditing = useCallback(
     (food: ScanFood) => {
@@ -64,6 +78,11 @@ export function useScanResult({
     setAmountState(next);
   }, []);
 
+  const fail = useCallback((key: string) => {
+    setSaveError(key);
+    if (key === SAVE_UNCONFIRMED) setUnconfirmedCount((count) => count + 1);
+  }, []);
+
   /** Log `food` at `resolved` and close on success; a failure keeps the
    *  result, its amount and edits, with the reason beside Add meal. */
   const add = useCallback(
@@ -75,6 +94,14 @@ export function useScanResult({
       setSaveError(null);
       try {
         mealIdRef.current ??= crypto.randomUUID();
+        const choiceSettled = await sharingChoice.ensure().then(
+          () => true,
+          () => false
+        );
+        if (!choiceSettled) {
+          fail(SAVE_NOT_SENT);
+          return;
+        }
         const result = await saveScanFood({
           food,
           amount: resolved,
@@ -87,22 +114,28 @@ export function useScanResult({
           clear();
           if (result.ok) onSaved();
           else onLocked();
-        } else setSaveError(result.errorKey);
+        } else fail(result.errorKey);
       } catch {
-        setSaveError('barcodeError.server_error');
+        fail(SAVE_UNCONFIRMED);
       } finally {
         savingRef.current = false;
         setSaving(false);
       }
     },
-    [clear, loggedDate, onLocked, onSaved]
+    [clear, fail, loggedDate, onLocked, onSaved, sharingChoice]
   );
 
   return {
     typing,
     setTyping,
+    isTyping,
+    typedCode,
+    setTypedCode,
     editing,
-    openEditor: (food: ScanFood, isNew: boolean) => setEditing({ food, isNew }),
+    openEditor: (food: ScanFood, isNew: boolean) =>
+      setEditing({ food, isNew, draft: draftOf(food) }),
+    changeDraft: (change: Partial<ScanDraft>) =>
+      setEditing((e) => e && { ...e, draft: { ...e.draft, ...change } }),
     cancelEditing: () => setEditing(null),
     finishEditing,
     editedFood,
@@ -110,6 +143,7 @@ export function useScanResult({
     setAmount,
     saving,
     saveError,
+    unconfirmedCount,
     add,
     clear,
   };

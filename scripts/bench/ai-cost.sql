@@ -2,7 +2,7 @@
 -- table (one row per LLM attempt, plus one 0-token request-count row per meal
 -- analysis). Read-only; run with psql against the target project.
 --
--- Rates mirror lib/ai/cost/pricing.ts (USD per 1M tokens); pricing.test.ts
+-- Stored cost includes TTL-specific cache writes. Fallback rates mirror lib/ai/cost/pricing.ts (USD per 1M tokens); pricing.test.ts
 -- fails if a rates block drifts from it. Unknown models price as NULL, never
 -- as zero — and so does any analysis with a billable attempt on one.
 --
@@ -20,16 +20,19 @@ rates(model, input_rate, cached_rate, output_rate) as (values
   ('gemini-3-flash-preview', 0.50, 0.05, 3.00),
   ('gemini-2.5-flash-lite', 0.10, 0.01, 0.40),
   ('gemini-2.5-flash', 0.30, 0.03, 2.50),
+  ('gemini-decision-2', 0.10, 0.10, 0.00),
   ('claude-haiku-5-5', 0.10, 0.01, 0.50),
-  ('claude-haiku-5-5@vertex', 0.11, 0.011, 0.55),
-  ('claude-sonnet-5-5', 2.00, 0.20, 10.00),
-  ('claude-sonnet-5-5@vertex', 2.20, 0.22, 11.00)),
+  ('claude-haiku-5-5@vertex', 0.10, 0.01, 0.50),
+  ('claude-opus-5-5', 4.00, 0.20, 20.00),
+  ('claude-opus-5-5@vertex', 4.00, 0.20, 20.00),
+  ('claude-sonnet-5-5', 2.00, 0.10, 10.00),
+  ('claude-sonnet-5-5@vertex', 2.00, 0.10, 10.00)),
 priced as (
-  select e.*, (
+  select e.*, coalesce(e.cost_usd, (
     (e.input_tokens - e.cached_tokens) * r.input_rate
     + e.cached_tokens * r.cached_rate
     + (e.output_tokens + e.thought_tokens) * r.output_rate
-  ) / 1e6 as usd
+  ) / 1e6) as usd
   from analysis_model_budget_events e
   left join rates r using (model)
   where e.created_at >= (select since from params)
@@ -50,10 +53,13 @@ rates(model, input_rate, cached_rate, output_rate) as (values
   ('gemini-3-flash-preview', 0.50, 0.05, 3.00),
   ('gemini-2.5-flash-lite', 0.10, 0.01, 0.40),
   ('gemini-2.5-flash', 0.30, 0.03, 2.50),
+  ('gemini-decision-2', 0.10, 0.10, 0.00),
   ('claude-haiku-5-5', 0.10, 0.01, 0.50),
-  ('claude-haiku-5-5@vertex', 0.11, 0.011, 0.55),
-  ('claude-sonnet-5-5', 2.00, 0.20, 10.00),
-  ('claude-sonnet-5-5@vertex', 2.20, 0.22, 11.00)),
+  ('claude-haiku-5-5@vertex', 0.10, 0.01, 0.50),
+  ('claude-opus-5-5', 4.00, 0.20, 20.00),
+  ('claude-opus-5-5@vertex', 4.00, 0.20, 20.00),
+  ('claude-sonnet-5-5', 2.00, 0.10, 10.00),
+  ('claude-sonnet-5-5@vertex', 2.00, 0.10, 10.00)),
 per_request as (
   select e.request_id, e.route,
     count(*) filter (where e.request_count = 0) as attempts,
@@ -63,11 +69,11 @@ per_request as (
     -- the analysis; NULL it instead. Token-free rows (the reservation) don't count.
     case when bool_and(r.input_rate is not null
         or e.input_tokens + e.output_tokens + e.thought_tokens = 0)
-      then sum((
+      then sum(coalesce(e.cost_usd, (
         (e.input_tokens - e.cached_tokens) * r.input_rate
         + e.cached_tokens * r.cached_rate
         + (e.output_tokens + e.thought_tokens) * r.output_rate
-      ) / 1e6)
+      ) / 1e6))
     end as usd
   from analysis_model_budget_events e
   left join rates r using (model)

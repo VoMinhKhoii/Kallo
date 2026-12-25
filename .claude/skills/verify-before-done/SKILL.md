@@ -2,7 +2,7 @@
 name: verify-before-done
 description: |
   Invoke before ANY claim of done / fixed / complete / verified / ready for review — and
-  before /ship, pushing, un-drafting a PR, or telling the user "test it now". Green gates
+  before /kship, pushing, un-drafting a PR, or telling the user "test it now". Green gates
   are not proof the product works: requires CI-equivalent gates, the behavior observed
   once, and a report where every claim points at a tool result.
 allowed-tools:
@@ -24,16 +24,16 @@ altitudes: the gates CI runs, and the behavior observed.
 
 ```bash
 git rev-parse --show-toplevel && git branch --show-current   # the worktree, not the main checkout
-bunx tsc --noEmit
-biome ci .                      # not a scoped `biome check <files>`
-bun check:structure             # most-missed gate on record — CI caught it in 4 sessions
+bun gates                       # CI's fast gates for this diff, on the committed HEAD (the push gate's own list)
 bun run test > "$OUT" 2>&1      # FULL suite (`bun test` is Bun's runner and fails here)
-# touched supabase/migrations?
-node scripts/ci/check-migration-timestamps.js
-# mobile (apps/mobile-flutter): flutter analyze && flutter test
+# mobile (apps/mobile-flutter): flutter test
 ```
 - Send suite output to a file once and grep the file — it was re-run 4× just to read
   failure names that had gone to `tail` (`f6072383` L2233–2254).
+- Once per commit: a gate or suite that passed on this `HEAD` with a clean tree is not run
+  again until the code changes. A push through the active
+  pre-push gate (`git config core.hooksPath` names `.githooks`) is the `bun gates` run; without
+  that gate, run it yourself.
 - One heavy toolchain job at a time: a suite run alongside a Flutter agent took 11,040s
   and reported 66 bogus errors (`f6072383` L991–1003).
 - Do not push before the result returns. Name only gates whose output you can point to —
@@ -101,6 +101,7 @@ verified and why. An explicit "not verified" is fine; an implicit one is the fai
 
 **Status:** rules 1, 2, 6, 7 VALIDATED 2-0 (blind A/B, 2026-07-05, under the 0.1.0
 wording — `_evidence/validation/results.md`). Condensed 2026-09-20; rules 3–5 and the
-gate-list corrections are round-2, transcript-derived, NOT blind-validated.
+gate-list corrections are round-2, transcript-derived, and once-per-commit dates from
+2026-12-22; none is blind-validated.
 Evidence: `_evidence/findings.md` §F1/F2/F4, `_evidence/findings-r2.md` §R1/§R4.
 Drift re-check: `grep -n 'biome ci\|check-structure\|tsc --noEmit\|bun run test' .github/workflows/ci.yml`

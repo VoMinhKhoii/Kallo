@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useTransition } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -25,28 +25,25 @@ import {
   type ProfileFormValues,
   type ProfileInput,
   profileGoalSchema,
+  weekStartSettingSchema,
 } from '@/lib/domain/settings/profile-form';
 
 export function useProfileForm(profile: ProfileInput) {
   const t = useTranslations('settings');
   const tValidation = useTranslations('validation.bodyMetrics');
-  const locale = useLocale();
   const [isPending, startTransition] = useTransition();
-  // Set synchronously, so a second submit (Enter while Save is pending)
-  // can't start a save that races the first and lands older values last.
   const saving = useRef(false);
   const router = useRouter();
   const settings = useSettingsDialog();
 
   const defaultValues = useMemo(() => buildDefaultValues(profile), [profile]);
 
-  // Built with locale-aware messages so validation errors follow the active
-  // locale. Shares the shape of the type-level ProfileFormValues.
   const localizedProfileSchema = useMemo(
     () =>
       createBodyMetricsSchema(bodyMetricsMessages(tValidation))
         .merge(profileGoalSchema)
         .merge(countrySchema)
+        .merge(weekStartSettingSchema)
         .merge(cookingHabitsSchema),
     [tValidation]
   );
@@ -57,10 +54,6 @@ export function useProfileForm(profile: ProfileInput) {
     mode: 'onBlur',
   });
 
-  // The form lives in the app shell for the whole session (the dialog closing
-  // keeps unsaved edits), so a profile changed elsewhere arrives as new props
-  // instead of a fresh mount. Adopt it, keeping any field the user has edited
-  // but not saved.
   useEffect(() => {
     form.reset(defaultValues, { keepDirtyValues: true });
   }, [form, defaultValues]);
@@ -80,7 +73,6 @@ export function useProfileForm(profile: ProfileInput) {
   function handleSave(values: ProfileFormValues) {
     if (saving.current) return;
     saving.current = true;
-    // Compute TDEE and macros for persistence
     const bmr = calcBMR({
       biologicalSex: values.biologicalSex,
       weightKg: values.weightKg,
@@ -115,7 +107,7 @@ export function useProfileForm(profile: ProfileInput) {
           fatTargetG: macros.fatG,
           countryOfOrigin: values.countryOfOrigin,
           countryOfResidence: values.countryOfResidence,
-          preferredLocale: locale,
+          weekStartsOn: values.weekStartsOn,
           oilUsage: values.oilUsage,
           defaultRicePortion: values.defaultRicePortion,
           defaultProteinPortion: values.defaultProteinPortion,
@@ -123,8 +115,6 @@ export function useProfileForm(profile: ProfileInput) {
         });
         form.reset(values);
         toast.success(t('saved'));
-        // The shell holds the profile the dialog opened with, and the page
-        // behind the dialog may show the old target: refetch both.
         router.refresh();
       } catch {
         toast.error(t('profilePanel.saveError'));

@@ -12,6 +12,8 @@ struct TodayWidgetView: View {
   static let dateGap: Double = 8
   static let mealsGap: Double = 24
   static let calorieRadiusCap: Double = 57
+  static let stampSize: Double = 12
+  static let stampGap: Double = 8
 
   let entry: TodayEntry
   @Environment(\.widgetFamily) private var family
@@ -20,11 +22,7 @@ struct TodayWidgetView: View {
     let theme = entry.theme
     GeometryReader { geo in
       VStack(alignment: .leading, spacing: 0) {
-        ReadoutText(
-          text: WidgetFormat(entry.day?.locale ?? Locale.preferredLanguages.first ?? "en")
-            .dateHeader(entry.date),
-          font: WidgetFont.semibold(Self.dateSize), color: theme.ink,
-          height: Self.dateLineBox, tracking: -0.3)
+        header(theme: theme)
         content(theme: theme, room: rowRoom(geo.size.height))
           .padding(.top, Self.dateGap)
         Spacer(minLength: 0)
@@ -33,6 +31,44 @@ struct TodayWidgetView: View {
     }
     .padding(Self.margin)
     .clipped()
+  }
+
+  @ViewBuilder
+  private func header(theme: WidgetTheme) -> some View {
+    let day = entry.day
+    let format = day.format
+    let date = format.dateHeader(entry.date)
+    if let lastUpdated = day.lastUpdated {
+      ViewThatFits(in: .horizontal) {
+        stampedLine(date, stamp: lastUpdated, spoken: lastUpdated, theme: theme)
+        stampedLine(date, stamp: day.staleAt, spoken: lastUpdated, theme: theme)
+        stampedLine(
+          format.shortDateHeader(entry.date), stamp: day.staleAt, spoken: lastUpdated,
+          theme: theme)
+        dateLine(date, theme: theme)
+      }
+    } else {
+      dateLine(date, theme: theme)
+    }
+  }
+
+  private func dateLine(_ date: String, theme: WidgetTheme) -> some View {
+    ReadoutText(
+      text: date, font: WidgetFont.semibold(Self.dateSize), color: theme.ink,
+      height: Self.dateLineBox, tracking: -0.3)
+  }
+
+  private func stampedLine(_ date: String, stamp: String, spoken: String, theme: WidgetTheme)
+    -> some View
+  {
+    HStack(spacing: 0) {
+      dateLine(date, theme: theme)
+      Spacer(minLength: Self.stampGap)
+      ReadoutText(
+        text: stamp, font: WidgetFont.regular(Self.stampSize), color: theme.muted,
+        height: Self.dateLineBox)
+        .accessibilityLabel(spoken)
+    }
   }
 
   /// The height the dial row may take: the box under the date, or — on the
@@ -44,31 +80,28 @@ struct TodayWidgetView: View {
 
   @ViewBuilder
   private func content(theme: WidgetTheme, room: Double) -> some View {
-    // Signed out draws the same dials, empty and dashed (`CalorieWording`).
-    if let day = entry.day {
-      let radius = GaugeReadout.calorieRadius(fitting: room, cap: Self.calorieRadiusCap)
-      switch family {
-      case .systemSmall:
-        CalorieDialView(radius: radius, day: day, theme: theme)
-          .frame(maxWidth: .infinity)
-      case .systemLarge:
-        VStack(alignment: .leading, spacing: Self.mealsGap) {
-          DialRow(calorieRadius: radius, day: day, theme: theme, signInBelow: false)
-          if day.signedIn {
-            MealList(meals: day.meals, theme: theme)
-          } else {
-            // Signed out: "Sign in to track" in the middle of where the meals go.
-            ReadoutText(
-              text: day.copy.signedOut, font: WidgetFont.regular(MealRow.size),
-              color: theme.muted, height: MealRow.lineBox)
-              .frame(maxWidth: .infinity, maxHeight: .infinity)
-          }
+    let day = entry.day
+    let radius = GaugeReadout.calorieRadius(fitting: room, cap: Self.calorieRadiusCap)
+    switch family {
+    case .systemSmall:
+      CalorieDialView(radius: radius, day: day, theme: theme)
+        .frame(maxWidth: .infinity)
+    case .systemLarge:
+      VStack(alignment: .leading, spacing: Self.mealsGap) {
+        DialRow(calorieRadius: radius, day: day, theme: theme, promptBelow: false)
+        if let message = day.mealAreaMessage {
+          ReadoutText(
+            text: message, font: WidgetFont.regular(MealRow.size),
+            color: theme.muted, height: MealRow.lineBox)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+          MealList(meals: day.meals, theme: theme)
         }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .layoutPriority(1)
-      default:
-        DialRow(calorieRadius: radius, day: day, theme: theme)
       }
+      .frame(maxHeight: .infinity, alignment: .top)
+      .layoutPriority(1)
+    default:
+      DialRow(calorieRadius: radius, day: day, theme: theme)
     }
   }
 }

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 
 import '../../../theme/calm_tokens.dart';
@@ -17,9 +18,11 @@ class SheetCapsuleButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.icon,
+    this.busy = false,
   });
 
   final String label;
+  final bool busy;
 
   /// A leading glyph, for an action a word alone undersells (the pencil on
   /// "Enter manually").
@@ -32,7 +35,7 @@ class SheetCapsuleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = onTap == null ? KalloColors.textMuted : kInk;
     return CupertinoButton(
-      onPressed: onTap,
+      onPressed: busy ? null : onTap,
       padding: EdgeInsets.zero,
       minimumSize: const Size.square(KalloIcons.hit),
       child: SizedBox(
@@ -54,10 +57,27 @@ class SheetCapsuleButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 16, color: color),
+                  Icon(icon, size: KalloIcons.tertiary, color: color),
                   const SizedBox(width: 6),
                 ],
-                Text(label, style: kButtonLabel(color: color)),
+                if (busy)
+                  Semantics(
+                    label: label,
+                    value: 'common.loading'.tr(),
+                    liveRegion: true,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Opacity(
+                          opacity: 0,
+                          child: Text(label, style: kButtonLabel(color: color)),
+                        ),
+                        CupertinoActivityIndicator(radius: 9, color: color),
+                      ],
+                    ),
+                  )
+                else
+                  Text(label, style: kButtonLabel(color: color)),
               ],
             ),
           ),

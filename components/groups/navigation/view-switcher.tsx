@@ -2,6 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import { CircleFeedLink } from '@/components/groups/navigation/circle-feed-link';
+import { useCircleOutage } from '@/components/groups/outage/circle-outage-provider';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
+import { useQueryRetry } from '@/hooks/recovery/use-query-retry';
 import { useMyChatGroups } from '@/hooks/social/circle/use-chat-groups';
 import { useFriendsFeedReadMarker } from '@/hooks/social/circle/use-friend-thread-feed';
 import { usePathname } from '@/i18n/navigation';
@@ -38,7 +41,10 @@ export function ViewSwitcher() {
   const t = useTranslations('groups.switcher');
   const pathname = usePathname();
   const selection = circleFeedSelection(pathname);
-  const { data: groups = [], isError, refetch } = useMyChatGroups();
+  const groupsQuery = useMyChatGroups();
+  const { data: groups = [] } = groupsQuery;
+  const { failed, retrying, retry } = useQueryRetry(groupsQuery);
+  const { quiet } = useCircleOutage();
   const { data: readMarker } = useFriendsFeedReadMarker();
 
   const namedGroups = groups.filter((g) => g.kind === 'group');
@@ -57,52 +63,51 @@ export function ViewSwitcher() {
 
   // Nothing to switch between until there's a group (keep it visible on error
   // so the retry affordance isn't stranded).
-  if (namedGroups.length === 0 && !isError) return null;
+  if (namedGroups.length === 0 && !failed) return null;
 
   return (
-    <nav
-      aria-label={t('label')}
-      className="mb-3 flex items-center gap-2 overflow-x-auto"
-    >
-      <CircleFeedLink
-        href="/circle"
-        aria-current={selection === 'all' ? 'page' : undefined}
-        className={cn(
-          PILL_BASE,
-          selection === 'all' ? PILL_ACTIVE : PILL_INACTIVE
-        )}
+    <div className="mb-3 flex flex-wrap items-center gap-x-3">
+      <nav
+        aria-label={t('label')}
+        className="flex max-w-full items-center gap-2 overflow-x-auto"
       >
-        {allUnread && <UnreadDot />}
-        {t('all')}
-      </CircleFeedLink>
-
-      {namedGroups.map((group) => {
-        const href = circleGroupHref(group.id);
-        const active = selection === group.id;
-        return (
-          <CircleFeedLink
-            key={group.id}
-            href={href}
-            aria-current={active ? 'page' : undefined}
-            className={cn(PILL_BASE, active ? PILL_ACTIVE : PILL_INACTIVE)}
-          >
-            {group.unread && <UnreadDot />}
-            {group.title}
-          </CircleFeedLink>
-        );
-      })}
-
-      {/* On a load failure the group pills would otherwise vanish silently,
-       * stranding the only path to a group — offer an explicit retry. */}
-      {isError && (
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className={cn(PILL_BASE, PILL_INACTIVE)}
+        <CircleFeedLink
+          href="/circle"
+          aria-current={selection === 'all' ? 'page' : undefined}
+          className={cn(
+            PILL_BASE,
+            selection === 'all' ? PILL_ACTIVE : PILL_INACTIVE
+          )}
         >
-          {t('retry')}
-        </button>
+          {allUnread && <UnreadDot />}
+          {t('all')}
+        </CircleFeedLink>
+
+        {namedGroups.map((group) => {
+          const href = circleGroupHref(group.id);
+          const active = selection === group.id;
+          return (
+            <CircleFeedLink
+              key={group.id}
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              className={cn(PILL_BASE, active ? PILL_ACTIVE : PILL_INACTIVE)}
+            >
+              {group.unread && <UnreadDot />}
+              {group.title}
+            </CircleFeedLink>
+          );
+        })}
+      </nav>
+      {failed && !quiet && (
+        <InlineRetry
+          layout="adjacent"
+          className="min-w-0"
+          message={t('loadError')}
+          onRetry={retry}
+          isRetrying={retrying}
+        />
       )}
-    </nav>
+    </div>
   );
 }

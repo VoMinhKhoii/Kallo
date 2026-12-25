@@ -59,6 +59,7 @@ export const userProfiles = pgTable(
     countryOfOrigin: text('country_of_origin'),
     countryOfResidence: text('country_of_residence'),
     preferredLocale: text('preferred_locale').default('en'),
+    weekStartsOn: smallint('week_starts_on'),
     // Off by default: a new account's meals stay private until the user turns
     // Circle auto-share on in Settings (KALLO-03). auto_share_updated_at is the
     // consent record — set on every change through setAutoShareToCircle, NULL
@@ -75,7 +76,7 @@ export const userProfiles = pgTable(
       withTimezone: true,
     }),
     // Meal reminders (docs/NOTIFICATIONS.md → "Reminders"): on by default, one
-    // switch in Settings. `time_zone` is the IANA zone the iOS app reports with
+    // switch in Settings. `time_zone` is the IANA zone the mobile app reports with
     // its push registration — the reminder tick reads the user's local clock
     // from it, DST included. NULL until a device reports one, and a user with
     // no zone gets no reminders.
@@ -165,6 +166,10 @@ export const userProfiles = pgTable(
     check(
       'user_profiles_preferred_locale_check',
       sql`${table.preferredLocale} IN ('en', 'vi')`
+    ),
+    check(
+      'user_profiles_week_starts_on_check',
+      sql`${table.weekStartsOn} IN (0, 1, 6)`
     ),
   ]
 );
@@ -289,6 +294,12 @@ export const foodCards = pgTable('food_cards', {
   cookingMethod: text('cooking_method'),
   fatLevel: text('fat_level'),
   brand: text('brand'),
+  /**
+   * How the row is eaten: 'dish' (a whole prepared dish, e.g. a filled
+   * dumpling), 'drink', 'snack' or 'ingredient'. Matching keeps a dish's own
+   * parts off a whole-dish row (`grounded/part-vs-dish.ts`).
+   */
+  eatenState: text('eaten_state').notNull().default('ingredient'),
   /** One-sentence description embedded alongside the names. */
   card: text('card').notNull(),
 });
@@ -360,6 +371,11 @@ export const meals = pgTable(
     loggedAt: timestamp('logged_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Logged for a day that had already passed in the user's own timezone
+    // (`stampLoggedAt`), so the Circle feed hides its share time. A copy of the
+    // same eating event keeps its source's flag; rows from before the column
+    // read false and fall back to the feed's loggedAt/sharedAt gap.
+    isBackfilled: boolean('is_backfilled').notNull().default(false),
 
     // Cheat-meal logging (entry_mode='cheat'): a slider-based occasion estimate
     // that bypasses ingredient decomposition. 'precise' is the default pipeline.
@@ -875,6 +891,8 @@ export const pendingAnalyses = pgTable(
     loggedAt: timestamp('logged_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Copied onto meals.is_backfilled at confirm.
+    isBackfilled: boolean('is_backfilled').notNull().default(false),
     expiresAt: timestamp('expires_at', { withTimezone: true })
       .notNull()
       .default(sql`now() + interval '30 minutes'`),
@@ -2271,6 +2289,9 @@ export const premiumSettings = pgTable(
     welcomeDays: integer('welcome_days').notNull().default(14),
     // Optional: the offer stops on its own from this moment.
     welcomeAutoOffAt: timestamp('welcome_auto_off_at', { withTimezone: true }),
+    launchStartsAt: timestamp('launch_starts_at', { withTimezone: true }),
+    launchJoinEndsAt: timestamp('launch_join_ends_at', { withTimezone: true }),
+    waitlistBonusDays: integer('waitlist_bonus_days').notNull().default(0),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -2281,6 +2302,166 @@ export const premiumSettings = pgTable(
     check(
       'premium_settings_welcome_days_check',
       sql`${table.welcomeDays} BETWEEN 1 AND 365`
+    ),
+    check(
+      'premium_settings_waitlist_bonus_days_check',
+      sql`${table.waitlistBonusDays} BETWEEN 0 AND 365`
+    ),
+  ]
+);
+
+export const featureFlags = pgTable(
+  'feature_flags',
+  {
+    key: text('key').primaryKey(),
+    label: text('label').notNull(),
+    description: text('description').notNull().default(''),
+    enabled: boolean('enabled').notNull().default(false),
+    rolloutPct: integer('rollout_pct').notNull().default(0),
+    readerConfig: jsonb('reader_config'),
+    allowUserIds: uuid('allow_user_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    denyUserIds: uuid('deny_user_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedByEmail: text('updated_by_email'),
+  },
+  (table) => [
+    check(
+      'feature_flags_rollout_pct_check',
+      sql`${table.rolloutPct} BETWEEN 0 AND 100`
+    ),
+  ]
+);
+
+export const featureFlagAudit = pgTable(
+  'feature_flag_audit',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    flagKey: text('flag_key')
+      .notNull()
+      .references(() => featureFlags.key, { onDelete: 'cascade' }),
+    adminUserId: uuid('admin_user_id').notNull(),
+    adminEmail: text('admin_email').notNull(),
+    action: text('action').notNull(),
+    reason: text('reason').notNull(),
+    beforeState: jsonb('before_state').notNull(),
+    afterState: jsonb('after_state').notNull(),
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+    undoneByEmail: text('undone_by_email'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check(
+      'feature_flag_audit_action_check',
+      sql`${table.action} IN ('update', 'undo')`
+    ),
+    index('feature_flag_audit_flag_key_created_at_idx').on(
+      table.flagKey,
+      table.createdAt
+    ),
+  ]
+);
+
+export const emailTemplates = pgTable(
+  'email_templates',
+  {
+    key: text('key').notNull(),
+    locale: text('locale').notNull(),
+    description: text('description').notNull(),
+    variables: jsonb('variables').notNull(),
+    defaultSubject: text('default_subject').notNull(),
+    defaultHtml: text('default_html').notNull(),
+    defaultText: text('default_text').notNull(),
+    defaultsSyncedAt: timestamp('defaults_synced_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    overrideEnabled: boolean('override_enabled').notNull().default(false),
+    overrideSubject: text('override_subject'),
+    overrideHtml: text('override_html'),
+    overrideText: text('override_text'),
+    overrideUpdatedAt: timestamp('override_updated_at', { withTimezone: true }),
+    overrideUpdatedByEmail: text('override_updated_by_email'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.key, table.locale] }),
+    check('email_templates_locale_check', sql`${table.locale} IN ('en', 'vi')`),
+  ]
+);
+
+export const launchParticipants = pgTable(
+  'launch_participants',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    luckyNumber: smallint('lucky_number').notNull(),
+    fromWaitlist: boolean('from_waitlist').notNull().default(false),
+    enrolledAt: timestamp('enrolled_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    welcomeEmailSentAt: timestamp('welcome_email_sent_at', {
+      withTimezone: true,
+    }),
+    prizeGrantedAt: timestamp('prize_granted_at', { withTimezone: true }),
+    prizeGrantedByEmail: text('prize_granted_by_email'),
+    prizeEmailSentAt: timestamp('prize_email_sent_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('launch_participants_lucky_number_idx').on(table.luckyNumber),
+    check(
+      'launch_participants_lucky_number_check',
+      sql`${table.luckyNumber} BETWEEN 1 AND 999`
+    ),
+  ]
+);
+
+export const launchMissions = pgTable(
+  'launch_missions',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    status: text('status').notNull().default('pending'),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    reminderEmailSentAt: timestamp('reminder_email_sent_at', {
+      withTimezone: true,
+    }),
+    completionEmailSentAt: timestamp('completion_email_sent_at', {
+      withTimezone: true,
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('launch_missions_user_kind_key').on(table.userId, table.kind),
+    index('launch_missions_pending_ends_idx')
+      .on(table.endsAt)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      'launch_missions_kind_check',
+      sql`${table.kind} IN ('log_meals', 'invite_friends')`
+    ),
+    check(
+      'launch_missions_status_check',
+      sql`${table.status} IN ('pending', 'completed', 'failed')`
+    ),
+    check(
+      'launch_missions_window_check',
+      sql`${table.endsAt} > ${table.startsAt}`
     ),
   ]
 );
@@ -2430,17 +2611,17 @@ export const notifications = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Push tokens — device registrations for native (APNs) delivery
+// Push tokens — device registrations for native (APNs, FCM) delivery
 // ---------------------------------------------------------------------------
-// One row per device, keyed by the APNs device token. The token — not
+// One row per device, keyed by the APNs or FCM device token. The token — not
 // (user, device) — is unique because a token is reassigned by the OS
 // when a different account signs in on the same handset: the POST upsert moves
 // it to the new owner rather than fanning one device's push to two people.
 //
 // last_seen_at is refreshed on every registration ping; the retention cron
 // reaps rows idle past 270 days so an uninstalled app stops costing sends.
-// Dead tokens are also pruned inline whenever APNs answers 410 Unregistered.
-// The platform CHECK stays wider than the API contract (iOS-only) on purpose:
+// Dead tokens are also pruned inline whenever APNs or FCM calls them unregistered.
+// The platform CHECK stays wider than the API contract (no `web`) on purpose:
 // narrowing an accepted value is an edge concern, not a migration.
 
 export const pushTokens = pgTable(
@@ -2458,7 +2639,7 @@ export const pushTokens = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // When APNs last accepted a push for this device. The reminder tick holds a
+    // When APNs or FCM last accepted a push for this device. The reminder tick holds a
     // reminder back while another push landed in the last 30 minutes.
     lastPushedAt: timestamp('last_pushed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })

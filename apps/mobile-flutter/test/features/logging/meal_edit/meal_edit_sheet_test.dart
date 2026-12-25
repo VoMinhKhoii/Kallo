@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -45,10 +46,14 @@ const _bowl = ContainerVessel(
   dishClass: DishClass.soup,
 );
 
-List<MealItem> _staged(ClientVessel vessel, double grams) => [
+List<MealItem> _staged(
+  ClientVessel vessel,
+  double grams, {
+  String name = 'Cá kho',
+}) => [
   MealItem(
     id: 'a',
-    name: 'Cá kho',
+    name: name,
     quantity: grams,
     unit: 'g',
     macros: const MacroBreakdown(calories: 300, protein: 30, carbs: 4, fat: 6),
@@ -266,6 +271,23 @@ void main() {
     expect(commits, isEmpty);
   });
 
+  for (final pair in [
+    ('chicken burrito bowl', 'Chicken burrito bowl'),
+    ('đậu hũ', 'Đậu hũ'),
+    ('iPro shake', 'iPro shake'),
+  ]) {
+    testWidgets('displays ${pair.$2} without renaming the dish', (
+      tester,
+    ) async {
+      final items = _staged(_fish, 150, name: pair.$1);
+      final commits = await _open(tester, draftFromStaged(items, items));
+      expect(find.text(pair.$2), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(commits.single.dishes.single.name, pair.$1);
+    });
+  }
+
   testWidgets('a save in flight cannot be dismissed', (tester) async {
     final items = _staged(_fish, 150);
     final pending = Completer<void>();
@@ -274,21 +296,25 @@ void main() {
       draftFromStaged(items, items),
       onCommit: (_) => pending.future,
     );
+    final center = tester.getCenter(find.text('Done'));
     await tester.tap(find.text('Done'));
     await tester.pump();
+    expect(tester.getCenter(find.byType(CupertinoActivityIndicator)), center);
     await tester.tapAt(const Offset(20, 20)); // the barrier
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Edit meal'), findsOneWidget);
     pending.completeError(Exception('offline'));
     await tester.pumpAndSettle();
+    expect(find.byType(CupertinoActivityIndicator), findsNothing);
     expect(find.text('Edit meal'), findsOneWidget, reason: 'kept to retry');
   });
 
   testWidgets('opening onto a lower dish scrolls its ruler into view', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 700));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 700);
+    addTearDown(tester.view.reset);
     final items = [
       for (final id in ['a', 'b', 'c', 'd'])
         MealItem(
@@ -319,16 +345,35 @@ void main() {
       draftFromStaged(items, items),
       onCommit: (_) async {
         calls++;
-        throw Exception('offline');
+        if (calls <= 2) throw Exception('offline');
       },
     );
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(calls, 1);
     expect(find.text('Edit meal'), findsOneWidget);
+    final error = find.text(
+      'Couldn’t confirm the changes. Your edits are still here.',
+    );
+    expect(error, findsOneWidget);
+    expect(
+      tester.getTopLeft(error).dy,
+      greaterThan(tester.getBottomLeft(find.text('Edit meal')).dy),
+    );
+    await tester.tap(find.bySemanticsLabel('More of the whole meal'));
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(error, findsOneWidget);
+    expect(find.text('1.5×'), findsWidgets);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(calls, 3);
+    expect(find.text('Edit meal'), findsNothing);
   });
 
-  testWidgets('on a saved meal, minus at half a serving offers to remove', (
+  testWidgets('on a saved meal, minus at a quarter serving offers to remove', (
     tester,
   ) async {
     const meal = PersistedMeal(
@@ -369,8 +414,14 @@ void main() {
     );
     final commits = await _open(tester, draftFromPersisted(meal));
     expect(find.text('350 ml'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('One less serving of Latte'));
+    await tester.ensureVisible(
+      find.bySemanticsLabel('One less serving of Latte'),
+    );
     await tester.pumpAndSettle();
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.bySemanticsLabel('One less serving of Latte'));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.bySemanticsLabel('Remove Latte'));
     await tester.pumpAndSettle();
     expect(find.text('Latte'), findsNothing);
@@ -380,5 +431,76 @@ void main() {
     final out = persistedEditFrom(meal, commits.single);
     expect(out.removeIds, ['latte']);
     expect(out.edits, isEmpty);
+  });
+
+  testWidgets(
+    'per-serving meal hides Amount and scales down to 0.5× and 1/3×',
+    (tester) async {
+      const meal = PersistedMeal(
+        id: 'm',
+        rawInput: 'Mini Wontons (1 serving)',
+        loggedAt: '2026-10-23T12:00:00Z',
+        nutrition: MealNutrition(caloriesKcal: 210),
+        mealItemGroups: [
+          PersistedMealItemGroup(
+            name: 'Mini Wontons',
+            order: 0,
+            nutrition: MealNutrition(caloriesKcal: 210),
+            ingredients: [
+              PersistedIngredient(
+                id: 'wontons',
+                ingredientName: 'Mini Wontons',
+                estimatedGrams: 1,
+                userFacingUnit: 'serving',
+                nutrition: MealNutrition(
+                  caloriesKcal: 210,
+                  proteinG: 13,
+                  carbohydrateG: 31,
+                  fatG: 5,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+      final commits = await _open(tester, draftFromPersisted(meal));
+      expect(find.text('Amount'), findsNothing);
+      expect(find.text('1 g'), findsNothing);
+
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.bySemanticsLabel('Less of the whole meal'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('0.5×'), findsNWidgets(2));
+      expect(find.text('105'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Less of the whole meal'));
+      await tester.pumpAndSettle();
+      expect(find.text('1/3×'), findsNWidgets(2));
+      expect(find.text('70'), findsOneWidget);
+
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      final out = persistedEditFrom(meal, commits.single);
+      expect(out.edits, [
+        {'id': 'wontons', 'newGrams': 0.333},
+      ]);
+    },
+  );
+
+  testWidgets('dish calories add up to the whole meal', (tester) async {
+    MealItem dish(String id, double kcal) => MealItem(
+      id: id,
+      name: 'Dish $id',
+      quantity: 100,
+      unit: 'g',
+      macros: MacroBreakdown(calories: kcal, protein: 1, carbs: 1, fat: 1),
+    );
+    final items = [dish('a', 121.4), dish('b', 291.3), dish('c', 46.4)];
+    await _open(tester, draftFromStaged(items, items));
+    expect(find.text('459'), findsOneWidget);
+    for (final kcal in ['122 kcal', '291 kcal', '46 kcal']) {
+      expect(find.text(kcal, skipOffstage: false), findsOneWidget);
+    }
   });
 }

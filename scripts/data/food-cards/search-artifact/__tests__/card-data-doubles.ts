@@ -1,19 +1,13 @@
-/**
- * Test doubles for the artifact builder: synthetic card data, a database that
- * answers only inside READ ONLY transactions (with an independent
- * re-implementation of `match_food_card_texts`), and an in-memory bucket with
- * GCS's generation preconditions.
- */
 import { createHash } from 'node:crypto';
 import { vi } from 'vitest';
 import {
   DIMS,
   floatToHalf,
-  halfToFloat,
-  PREFIX_DIMS,
 } from '@/lib/ai/matching/cards/search-index/search-core.mjs';
 import type { ReadOnlySql } from '../connect';
-import type { Storage } from '../publish';
+import type { EmbedTextsFn } from '../embeddings/embeddings';
+import type { CardTextSourceRow } from '../fingerprint';
+import type { Storage } from '../gcs';
 
 export function rng(seed: number) {
   let a = seed;
@@ -27,135 +21,98 @@ export function rng(seed: number) {
 
 export interface CardData {
   texts: Uint16Array;
+  textStrings: string[];
   textRows: string[][];
-  queries: number[][];
+  cardRows: CardTextSourceRow[];
+  vectorByText: Map<string, Uint16Array>;
 }
 
-export function cardData(
-  count: number,
-  queryCount: number,
-  seed = 11
-): CardData {
+export function cardData(count: number, seed = 11): CardData {
   const next = rng(seed);
-  const texts = new Uint16Array(count * DIMS);
-  for (let k = 0; k < texts.length; k++) texts[k] = floatToHalf(next() * 2 - 1);
-  const textRows = Array.from({ length: count }, (_, i) =>
-    i % 7 === 0 ? [`row_${i}`, `row_shared_${i % 3}`] : [`row_${i}`]
-  );
-  const queries = Array.from({ length: queryCount }, () =>
-    Array.from({ length: DIMS }, () => next() * 2 - 1)
-  );
-  return { texts, textRows, queries };
-}
-
-/**
- * `match_food_card_texts` from its SQL definition, written independently of
- * search-core: top `perQuery` strings by the cosine of the 256-dim prefixes,
- * rescored with all 768 dims (query cast to half precision), max per row.
- */
-export function matchFoodCardTexts(
-  data: Pick<CardData, 'texts' | 'textRows'>,
-  queries: number[][],
-  perQuery = 100
-) {
-  const count = data.texts.length / DIMS;
-  const stored = (i: number, j: number) =>
-    halfToFloat(data.texts[i * DIMS + j]);
-  const cosine = (q: number[], i: number, dims: number) => {
-    let dot = 0;
-    let a = 0;
-    let b = 0;
-    for (let j = 0; j < dims; j++) {
-      dot += stored(i, j) * q[j];
-      a += stored(i, j) ** 2;
-      b += q[j] ** 2;
+  const cardRows: CardTextSourceRow[] = Array.from(
+    { length: count },
+    (_, i) => {
+      const id = `row_${String(i).padStart(4, '0')}`;
+      const label = `text_${String(i).padStart(4, '0')}`;
+      return {
+        id,
+        name_en: label,
+        name_primary: label,
+        food: label,
+        card: label,
+        aliases_en: i % 7 === 0 ? [`shared_${i % 3}`] : [],
+        names_vi: [],
+      };
     }
-    return dot / Math.sqrt(a * b);
-  };
-  const rows: {
-    query_index: number;
-    food_composition_id: string;
-    similarity: number;
-  }[] = [];
-  queries.forEach((raw, n) => {
-    const q = raw.map((x) => halfToFloat(floatToHalf(x)));
-    const nearest = Array.from({ length: count }, (_, i) => i)
-      .map((i) => ({ i, d: cosine(q, i, PREFIX_DIMS) }))
-      .sort((x, y) => y.d - x.d)
-      .slice(0, perQuery);
-    const best = new Map<string, number>();
-    for (const { i } of nearest) {
-      const sim = cosine(q, i, DIMS);
-      for (const id of data.textRows[i]) {
-        best.set(id, Math.max(best.get(id) ?? -2, sim));
+  );
+  const textStrings: string[] = [];
+  const textRows: string[][] = [];
+  const byText = new Map<string, Set<string>>();
+  for (const row of cardRows) {
+    for (const s of [row.name_en, ...(row.aliases_en ?? [])]) {
+      if (!s) continue;
+      let ids = byText.get(s);
+      if (!ids) {
+        ids = new Set();
+        byText.set(s, ids);
       }
+      ids.add(row.id);
     }
-    for (const [id, similarity] of best) {
-      rows.push({ query_index: n + 1, food_composition_id: id, similarity });
-    }
+  }
+  const sorted = [...byText.keys()].sort((a, b) =>
+    a < b ? -1 : a > b ? 1 : 0
+  );
+  const texts = new Uint16Array(sorted.length * DIMS);
+  const vectorByText = new Map<string, Uint16Array>();
+  sorted.forEach((s, i) => {
+    textStrings.push(s);
+    textRows.push([...(byText.get(s) ?? [])].sort());
+    const vec = new Uint16Array(DIMS);
+    for (let j = 0; j < DIMS; j++) vec[j] = floatToHalf(next() * 2 - 1);
+    texts.set(vec, i * DIMS);
+    vectorByText.set(s, vec);
   });
-  return rows;
+  return { texts, textStrings, textRows, cardRows, vectorByText };
 }
 
-/** halfvec_send bytes for one stored string. */
-function halfvecSend(data: CardData, i: number): Uint8Array {
+function halfvecSend(vec: Uint16Array): Uint8Array {
   const bytes = new Uint8Array(4 + 2 * DIMS);
   const view = new DataView(bytes.buffer);
   view.setInt16(0, DIMS);
-  for (let j = 0; j < DIMS; j++)
-    view.setUint16(4 + 2 * j, data.texts[i * DIMS + j]);
+  for (let j = 0; j < DIMS; j++) view.setUint16(4 + 2 * j, vec[j]);
   return bytes;
 }
 
-/**
- * A database holding `data` that refuses any query outside a transaction and
- * records each transaction's mode. `dbAnswers` overrides the vector search.
- */
 export function fakeDatabase(
   data: CardData,
   opts: {
-    dbAnswers?: (queries: number[][]) => unknown[];
-    unembedded?: number;
+    legacyTablePresent?: boolean;
+    cardRowsCount?: number;
   } = {}
 ) {
   const modes: string[] = [];
-  const count = data.texts.length / DIMS;
-  const links = data.textRows.flatMap((rows, i) =>
-    rows.map((id) => ({ text_id: i + 1, food_composition_id: id }))
-  );
+  const legacyPresent = opts.legacyTablePresent ?? false;
+  const cardRowsCount = opts.cardRowsCount ?? data.cardRows.length;
   const unsafe = vi.fn(async (query: string, params?: unknown[]) => {
     if (query.includes("E'\\n' ORDER BY q.id"))
       return [{ md5: 'catalog-md5', n: '1' }];
-    if (query.includes('count(DISTINCT r.text_id)'))
-      return [
-        { md5: 'links-md5', n: String(links.length), texts: String(count) },
-      ];
-    if (query.includes('min(id)')) return [{ min: 1, max: count }];
-    if (query.includes('FROM food_card_texts WHERE embedding IS NULL'))
-      return [{ n: String(opts.unembedded ?? 0) }];
-    if (query.includes('id = ANY')) return [{ md5: 'sampled-md5' }];
-    if (query.includes('halfvec_send(t.embedding)'))
-      return Array.from({ length: count }, (_, i) => ({
-        id: i + 1,
-        b: halfvecSend(data, i),
-      }));
-    if (query.includes('FROM food_card_text_rows')) return links;
-    if (query.includes('to_regclass')) return [{ present: true }];
-    if (query.includes('FROM ingredient_query_embeddings'))
-      return data.queries.map((q) => ({ e: JSON.stringify(q) }));
-    if (query.includes('match_food_card_texts')) {
-      const literal = String(params?.[0]);
-      const queries = JSON.parse(
-        `[${literal.slice(1, -1).replaceAll('"[', '[').replaceAll(']"', ']')}]`
-      ) as number[][];
-      return opts.dbAnswers
-        ? opts.dbAnswers(queries)
-        : matchFoodCardTexts(data, queries);
+    if (query.includes("E'\\n' ORDER BY c.id"))
+      return [{ md5: 'cards-md5', n: String(cardRowsCount) }];
+    if (query.includes('ORDER BY c.food_composition_id')) return data.cardRows;
+    if (query.includes('to_regclass')) return [{ present: legacyPresent }];
+    if (query.includes('halfvec_send(embedding)')) {
+      const requested = (params?.[0] as string[]) ?? [];
+      return requested
+        .filter((t) => data.vectorByText.has(t))
+        .map((text) => ({
+          text,
+          b: halfvecSend(data.vectorByText.get(text) as Uint16Array),
+        }));
     }
     if (query.includes('FROM vietnamese_food_composition v'))
       return [
         {
-          id: 'row_0',
+          id: 'row_0000',
           source_code: 'USDA_SR',
           state: 'raw',
           name_en: 'Beef',
@@ -184,12 +141,21 @@ export function fakeDatabase(
   return { sql, modes, unsafe };
 }
 
+export function fakeEmbedder(data: CardData): EmbedTextsFn {
+  return vi.fn(async (texts: string[]) =>
+    texts.map((t) => {
+      const vec = data.vectorByText.get(t);
+      if (!vec) throw new Error(`no synthetic vector for ${t}`);
+      return vec;
+    })
+  );
+}
+
 interface StoredObject {
   body: Buffer;
   generation: number;
 }
 
-/** A bucket with GCS's create-if-absent / replace-this-generation rules. */
 export function memoryBucket() {
   const objects = new Map<string, StoredObject>();
   let nextGeneration = 1000;

@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:kallo_mobile/features/dashboard/data/dashboard_cache.dart';
 import 'package:kallo_mobile/features/dashboard/data/dashboard_providers.dart';
+import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 
@@ -56,25 +57,54 @@ class _Api extends ApiClient {
   _Api(this.weight);
   double weight;
   var calls = 0;
+  ApiError? error;
 
   @override
   Future<T> get<T>(String path) async {
     calls += 1;
+    if (error case final error?) throw error;
     return _bundleJson(weight) as T;
   }
 }
 
+/// Keeps the last save the provider started without awaiting it, so a test
+/// can wait for the write itself instead of a guessed number of event-loop
+/// turns (real file IO finishes on its own schedule).
+class _SaveTrackingCache extends DashboardCache {
+  _SaveTrackingCache({super.directory});
+  Future<void>? lastSave;
+
+  @override
+  Future<void> save(
+    String userId,
+    String date,
+    int tz,
+    Map<String, dynamic> bundle,
+  ) => lastSave = super.save(userId, date, tz, bundle);
+
+  Future<void>? lastClear;
+
+  @override
+  Future<void> clear(String userId) => lastClear = super.clear(userId);
+}
+
 void main() {
   late Directory dir;
-  late DashboardCache cache;
+  late _SaveTrackingCache cache;
   final tz = localTimezoneOffsetMinutes();
 
   setUp(() async {
     DashboardCache.resetSession();
     dir = await Directory.systemTemp.createTemp('dashboard-cache-test');
-    cache = DashboardCache(directory: () async => dir);
+    cache = _SaveTrackingCache(directory: () async => dir);
   });
-  tearDown(() => dir.delete(recursive: true));
+  // The provider saves each fetched bundle without awaiting it, so a save can
+  // still be writing when a test ends; deleting under it fails with "Directory
+  // not empty". `clear` runs after any save under way for the user.
+  tearDown(() async {
+    await cache.clear(_userId);
+    await dir.delete(recursive: true);
+  });
 
   ProviderContainer containerWith(_Api api) {
     final container = ProviderContainer(
@@ -134,13 +164,62 @@ void main() {
     },
   );
 
+  test('a failed refresh leaves every section on the saved copy', () async {
+    await cache.save(_userId, _date, tz, _bundleJson(70));
+    final api = _Api(72)..error = ApiError('OFFLINE', 503, false, 'offline');
+    final container = containerWith(api);
+    final sub = container.listen(dashboardViewProvider(_args), (_, __) {});
+    addTearDown(sub.close);
+    await container.read(dashboardBundleProvider(_args).future);
+    await pumpEventQueue();
+
+    final view = container.read(dashboardViewProvider(_args));
+    expect(view.bundle!.saved, isTrue);
+    expect(view.error, isA<ApiError>());
+    expect(view.busy, isFalse);
+    expect(
+      container.read(shownDayProvider(_args)).value,
+      same(view.bundle!.day),
+    );
+    expect(
+      container.read(weightSummaryProvider(_args)).value,
+      same(view.bundle!.weightSummary),
+    );
+    expect(
+      container.read(heatmapProvider(_args)).value,
+      same(view.bundle!.heatmap),
+    );
+    expect(api.calls, 1);
+    expect(
+      File('${dir.path}/dashboard-cache/$_userId.json').existsSync(),
+      isTrue,
+    );
+  });
+
+  test('a refused refresh deletes the saved copy from the device', () async {
+    await cache.save(_userId, _date, tz, _bundleJson(70));
+    final api = _Api(72)..error = ApiError('REFUSED', 403, false, 'refused');
+    final container = containerWith(api);
+    final sub = container.listen(dashboardViewProvider(_args), (_, __) {});
+    addTearDown(sub.close);
+    await container.read(dashboardBundleProvider(_args).future);
+    await pumpEventQueue();
+
+    expect(container.read(dashboardViewProvider(_args)).bundle, isNull);
+    await cache.lastClear;
+    expect(
+      File('${dir.path}/dashboard-cache/$_userId.json').existsSync(),
+      isFalse,
+    );
+  });
+
   test('each fetch replaces the saved copy', () async {
     final api = _Api(71);
     final container = containerWith(api);
     final sub = container.listen(dashboardBundleProvider(_args), (_, __) {});
     addTearDown(sub.close);
     await container.read(dashboardBundleProvider(_args).future);
-    await pumpEventQueue();
+    await cache.lastSave;
 
     DashboardCache.resetSession();
     final saved = await cache.takeOnce(_userId, _date, tz);

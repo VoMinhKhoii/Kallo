@@ -7,17 +7,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../models/http/api_error.dart';
 import '../../../services/http/api_client.dart';
-import '../../../shared/widgets/chrome/inline_nav_bar.dart';
+import '../../../shared/widgets/chrome/sub_page_header.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
+import '../logic/feedback_problem.dart';
+import '../logic/feedback_sender.dart';
 import '../widgets/feedback_form.dart';
 import '../widgets/feedback_success.dart';
 
 /// Marketing version — kept in sync with `pubspec.yaml` (no `package_info_plus`
 /// dependency), mirroring the `_appVersion` constant in the settings screen.
-const String _appVersion = '1.0.1';
+const String _appVersion = '1.0.6';
 
 const int _maxScreenshotBytes = 5 * 1024 * 1024;
 
@@ -38,13 +39,11 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   String _type = 'bug';
   final _message = TextEditingController();
   XFile? _image;
+  final _sender = FeedbackSender();
+  bool _picking = false;
   bool _busy = false;
   bool _sent = false;
-  String? _error;
-  // Cache the uploaded screenshot path keyed by the picked file, so a failed
-  // submit retry reuses the object instead of uploading a new orphan each time.
-  String? _uploadedPath;
-  String? _uploadedForImagePath;
+  FeedbackProblem? _problem;
 
   @override
   void initState() {
@@ -65,7 +64,13 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     if (mounted) setState(() {});
   }
 
+  void _changeType(String type) {
+    if (!_busy) setState(() => _type = type);
+  }
+
   Future<void> _pickImage() async {
+    if (_busy || _picking) return;
+    setState(() => _picking = true);
     try {
       final picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -80,23 +85,23 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       if (length > _maxScreenshotBytes) {
         setState(() {
           _image = null;
-          _error = tr('settings.feedback.screenshotTooLarge');
+          _problem = FeedbackProblem.screenshotTooLarge;
         });
         return;
       }
       setState(() {
         _image = picked;
-        _uploadedPath = null;
-        _uploadedForImagePath = null;
-        _error = null;
+        _problem = null;
       });
     } on PlatformException {
       // Distinguish a permission denial from a plain cancellation.
       if (mounted) {
-        setState(() => _error = tr('settings.feedback.photoPermission'));
+        setState(() => _problem = FeedbackProblem.photoPermission);
       }
     } catch (_) {
       // Cancellation / unknown — leave the form as-is.
+    } finally {
+      if (mounted) setState(() => _picking = false);
     }
   }
 
@@ -116,76 +121,32 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     }
   }
 
-  String _contentTypeFor(XFile file) {
-    final mime = file.mimeType;
-    if (mime != null && mime.isNotEmpty) return mime;
-    final name = file.name.toLowerCase();
-    if (name.endsWith('.png')) return 'image/png';
-    if (name.endsWith('.webp')) return 'image/webp';
-    return 'image/jpeg';
-  }
-
   Future<void> _submit() async {
     final message = _message.text.trim();
-    if (message.isEmpty || _busy) return;
-    // Capture context-derived values before any await (no BuildContext across
-    // async gaps).
-    final locale = context.locale.languageCode;
-    final route = _currentRoute();
+    if (message.isEmpty || _busy || _picking) return;
+    final report = FeedbackReport(
+      type: _type,
+      message: message,
+      appVersion: _appVersion,
+      platform: _platform(),
+      locale: context.locale.languageCode,
+      route: _currentRoute(),
+    );
     setState(() {
       _busy = true;
-      _error = null;
+      _problem = null;
     });
-
-    try {
-      final api = ref.read(apiClientProvider);
-      String? screenshotPath;
-      final image = _image;
-      if (image != null) {
-        if (_uploadedPath != null && _uploadedForImagePath == image.path) {
-          // Already uploaded this exact file on a previous (failed) attempt.
-          screenshotPath = _uploadedPath;
-        } else {
-          final bytes = await image.readAsBytes();
-          screenshotPath = await api.uploadFeedbackScreenshot(
-            bytes: bytes,
-            filename: image.name,
-            contentType: _contentTypeFor(image),
-          );
-          _uploadedPath = screenshotPath;
-          _uploadedForImagePath = image.path;
-        }
-      }
-      await api.submitFeedback(
-        type: _type,
-        message: message,
-        screenshotPath: screenshotPath,
-        appVersion: _appVersion,
-        platform: _platform(),
-        locale: locale,
-        route: route,
-      );
-      if (mounted) {
-        setState(() {
-          _sent = true;
-          _busy = false;
-        });
-      }
-    } on ApiError catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.message;
-          _busy = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _error = tr('settings.feedback.error');
-          _busy = false;
-        });
-      }
-    }
+    final problem = await _sender.send(
+      ref.read(apiClientProvider),
+      report,
+      image: _image,
+    );
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _problem = problem;
+      _sent = problem == null;
+    });
   }
 
   void _reset() {
@@ -194,9 +155,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       // Keep the last-selected type — a follow-up is often the same kind.
       _message.clear();
       _image = null;
-      _uploadedPath = null;
-      _uploadedForImagePath = null;
-      _error = null;
+      _problem = null;
     });
   }
 
@@ -205,12 +164,11 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     return Screen(
       bottom: false,
       child: ScrollSeparator(
-        // The same inline bar as every settings sub-page — this is one,
-        // pushed from the settings list; it just lives in its own feature.
-        header: InlineNavBar(
+        // The same header as every settings sub-page — this is one, pushed
+        // from the settings list; it just lives in its own feature.
+        header: SubPageHeader(
           title: tr('settings.feedback.title'),
           parentTitle: tr('settings.title'),
-          onBack: () => Navigator.of(context).pop(),
         ),
         child:
             _sent
@@ -220,17 +178,17 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 )
                 : FeedbackForm(
                   type: _type,
-                  onTypeChanged: (v) => setState(() => _type = v),
+                  onTypeChanged: _changeType,
                   message: _message,
                   image: _image,
                   busy: _busy,
-                  error: _error,
+                  picking: _picking,
+                  problem: _problem,
                   onPickImage: _pickImage,
                   onRemoveImage:
                       () => setState(() {
                         _image = null;
-                        _uploadedPath = null;
-                        _uploadedForImagePath = null;
+                        _problem = null;
                       }),
                   onSubmit: _submit,
                 ),

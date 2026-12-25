@@ -7,7 +7,7 @@ import { buildTimelineTree } from '../timeline-tree';
 const TODAY = '2026-09-22';
 
 function daysOf(dates: string[], today = TODAY, selectedDate = TODAY) {
-  return buildTimelineTree({ dates, today, selectedDate })
+  return buildTimelineTree({ dates, today, selectedDate, weekStart: 1 })
     .flatMap((month) => month.weeks)
     .flatMap((week) => week.days);
 }
@@ -50,6 +50,7 @@ describe('buildTimelineTree', () => {
 
   it('buckets the partial first and last weeks correctly', () => {
     const august = buildTimelineTree({
+      weekStart: 1,
       dates: ['2026-08-10'],
       today: TODAY,
       selectedDate: TODAY,
@@ -64,6 +65,7 @@ describe('buildTimelineTree', () => {
 
   it('covers a month that only holds the selected date', () => {
     const months = buildTimelineTree({
+      weekStart: 1,
       dates: [],
       today: TODAY,
       selectedDate: '2026-06-04',
@@ -74,6 +76,7 @@ describe('buildTimelineTree', () => {
 
   it('orders months newest first and weeks oldest first', () => {
     const months = buildTimelineTree({
+      weekStart: 1,
       dates: ['2026-07-03', '2026-09-16'],
       today: TODAY,
       selectedDate: TODAY,
@@ -85,6 +88,7 @@ describe('buildTimelineTree', () => {
 
   it('emits week keys that match getSelectedWeekKey', () => {
     const months = buildTimelineTree({
+      weekStart: 1,
       dates: ['2026-09-16'],
       today: TODAY,
       selectedDate: TODAY,

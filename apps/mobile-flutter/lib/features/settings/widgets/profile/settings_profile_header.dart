@@ -34,11 +34,22 @@ class SettingsProfileHeader extends ConsumerWidget {
 
   static const double _avatar = 64;
 
+  /// What each button measures on a classic 402pt iPhone: half of its 378pt
+  /// column less the 8pt between them. Up to there they share the row, so
+  /// the phone and anything narrower are as before.
+  static const double _buttonMaxWidth = 185;
+
+  static Widget _capped(Widget button) => Flexible(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _buttonMaxWidth),
+      child: button,
+    ),
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(myCircleProfileProvider).valueOrNull;
     final email = ref.watch(currentSessionProvider)?.user.email;
-    final name = profile?.label ?? tr('settings.rows.notSet');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -53,21 +64,22 @@ class SettingsProfileHeader extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: kSectionHeader(),
-                    ),
-                    if (email != null) ...[
-                      const SizedBox(height: 2),
+                    if (profile != null) ...[
+                      Text(
+                        profile.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: kSectionHeader(),
+                      ),
+                      if (email != null) const SizedBox(height: 2),
+                    ],
+                    if (email != null)
                       Text(
                         email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: dashMeta(),
                       ),
-                    ],
                   ],
                 ),
               ),
@@ -77,18 +89,21 @@ class SettingsProfileHeader extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: KalloSpacing.sp2),
+        // Each button takes half the row up to [_buttonMaxWidth], the pair
+        // packed left: on a wide column two half-width 34pt pills read as
+        // bars, not buttons.
         Row(
           children: [
-            Expanded(
-              child: KalloSmallButton(
+            _capped(
+              KalloSmallButton(
                 expand: true,
                 label: tr('settings.me.editProfile'),
                 onPressed: onEditProfile,
               ),
             ),
             const SizedBox(width: KalloSpacing.sp2),
-            Expanded(
-              child: KalloSmallButton(
+            _capped(
+              KalloSmallButton(
                 expand: true,
                 label: tr('settings.me.editCircle'),
                 onPressed: onEditCircle,

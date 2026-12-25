@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { graphemePrefix } from '@/lib/core/text/grapheme-prefix';
 import {
   explicitMassSchema,
   sizeModifierSchema,
@@ -18,6 +19,14 @@ export const CARD_QUERY_RULES = {
     'The natural Vietnamese name of that food with diacritics (restore them if the user typed without).',
 } as const;
 
+const LONGEST_NAME = 200;
+
+const nameText = () =>
+  z
+    .string()
+    .min(1)
+    .overwrite((value) => graphemePrefix(value, LONGEST_NAME));
+
 /**
  * V2 Call 1 ingredient — pure decomposition. Notably absent: `grams`,
  * `weightBasis`, `expectedState`. Those move to Call 2 where the LLM sees
@@ -29,27 +38,19 @@ export const CARD_QUERY_RULES = {
  */
 export const decomposedIngredientV2Schema = z
   .object({
-    rawName: z
-      .string()
-      .min(1)
-      .describe(
-        'Ingredient name in the user\'s language as written or inferred from the user input (e.g., "ức gà", "chicken breast", "nước dùng").'
-      ),
-    canonicalName: z
-      .string()
-      .min(1)
-      .describe(
-        'Disambiguated food-composition vocabulary name used for DB matching.'
-      ),
+    rawName: nameText().describe(
+      'Ingredient name in the user\'s language as written or inferred from the user input (e.g., "ức gà", "chicken breast", "nước dùng").'
+    ),
+    canonicalName: nameText().describe(
+      'Disambiguated food-composition vocabulary name used for DB matching.'
+    ),
     // Card-retrieval query strings (lib/ai/matching/cards/). Placed right after
     // the names so they stream early enough for the embedding prewarm.
     // Optional in the stored shape (fixtures, cached decompositions predate
     // them); `mealDecompositionV2CallSchema` makes Call 1 always emit them.
-    queryEn: z.string().min(1).optional().describe(CARD_QUERY_RULES.queryEn),
-    nameVi: z.string().min(1).optional().describe(CARD_QUERY_RULES.nameVi),
-    cookingMethod: z
-      .string()
-      .min(1)
+    queryEn: nameText().optional().describe(CARD_QUERY_RULES.queryEn),
+    nameVi: nameText().optional().describe(CARD_QUERY_RULES.nameVi),
+    cookingMethod: nameText()
       .optional()
       .describe(
         'Actual cooking method for this ingredient when it differs from the dish default. Use this override for every differing ingredient in a mixed-method dish (for example: boiled noodles, fried tofu, raw herbs). Otherwise omit it and inherit the dish method.'
@@ -111,26 +112,35 @@ export const decomposedIngredientV2Schema = z
   })
   .strict();
 
+const dishCountSchema = z
+  .object({
+    count: z.number().nonnegative().finite(),
+    unitToken: z.string().min(1).max(24),
+  })
+  .strict()
+  .nullable()
+  .describe(
+    'How many of this WHOLE dish the user ate, when the dish splits into several foods: "2 burgers" → count 2, unitToken "burger"; "2 tô phở" → 2, "tô"; "nửa dĩa cơm chiên" → 0.5, "dĩa". Its ingredients then describe ONE unit of the dish. null when no count was typed for the whole dish, and for a dish of one food, whose count stays on the food.'
+  );
+
 /**
  * The dish and meal shapes are built from the ingredient shape, so the stored
  * schema and the schema Call 1 fills (`mealDecompositionV2CallSchema`) differ
- * only where their ingredient schemas do.
+ * only where their ingredient schemas do, and in `dishCount`: Call 1 must
+ * write it (null when absent), a stored meal may lack it.
  */
-function dishSchemaOf<I extends z.ZodType>(ingredient: I) {
+function dishSchemaOf<I extends z.ZodType, C extends z.ZodType>(
+  ingredient: I,
+  dishCount: C
+) {
   return z
     .object({
-      name: z
-        .string()
-        .min(1)
-        .describe(
-          'User-facing dish name (e.g., "bún bò Huế", "cơm", "thịt kho").'
-        ),
-      cookingMethod: z
-        .string()
-        .min(1)
-        .describe(
-          "Free-form default cooking method for the dish in the user's language. It applies only to ingredients without their own cookingMethod override."
-        ),
+      name: nameText().describe(
+        'User-facing dish name (e.g., "bún bò Huế", "cơm", "thịt kho").'
+      ),
+      cookingMethod: nameText().describe(
+        "Free-form default cooking method for the dish in the user's language. It applies only to ingredients without their own cookingMethod override."
+      ),
       // Legacy: kept so stored decompositions still parse. Call 1 no longer
       // writes it (see `mealDecompositionV2CallSchema`).
       cuisineNote: z.string().optional(),
@@ -147,6 +157,7 @@ function dishSchemaOf<I extends z.ZodType>(ingredient: I) {
         .describe(
           'Size cue attached to the dish vessel word ("tô nhỏ"→small). Omit when unspecified.'
         ),
+      dishCount,
       servedMassG: z
         .number()
         .positive()
@@ -193,7 +204,8 @@ function mealSchemaOf<D extends z.ZodType>(dish: D) {
 }
 
 export const decomposedDishV2Schema = dishSchemaOf(
-  decomposedIngredientV2Schema
+  decomposedIngredientV2Schema,
+  dishCountSchema.optional()
 );
 export const mealDecompositionV2Schema = mealSchemaOf(decomposedDishV2Schema);
 
@@ -204,6 +216,7 @@ export type DecomposedIngredientV2 = z.infer<
   typeof decomposedIngredientV2Schema
 >;
 export type DecomposedDishV2 = z.infer<typeof decomposedDishV2Schema>;
+export type DishCount = NonNullable<DecomposedDishV2['dishCount']>;
 export type MealDecompositionV2 = z.infer<typeof mealDecompositionV2Schema>;
 
 /**
@@ -214,13 +227,15 @@ export type MealDecompositionV2 = z.infer<typeof mealDecompositionV2Schema>;
  * It leaves out the two free-text notes. Each optional field slows Claude's
  * first compile of a new schema: with both notes it took 125 s cold, without
  * them 25 s. `stateNote` only echoed the user's words, which Call 2 reads in
- * the meal text itself; `cuisineNote` was read by nothing downstream.
+ * the meal text itself; `cuisineNote` was read by nothing downstream. For the
+ * same reason `dishCount` is required and nullable here, not optional.
  */
 export const mealDecompositionV2CallSchema = mealSchemaOf(
   dishSchemaOf(
     decomposedIngredientV2Schema
       .omit({ statedKcal: true, stateNote: true })
-      .required({ queryEn: true, nameVi: true })
+      .required({ queryEn: true, nameVi: true }),
+    dishCountSchema
   ).omit({ cuisineNote: true })
 );
 

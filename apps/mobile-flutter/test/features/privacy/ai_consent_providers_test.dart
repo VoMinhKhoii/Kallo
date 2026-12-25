@@ -6,17 +6,7 @@ import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 
-/// Records PUTs and answers with a canned consent state — never touches HTTP.
-class FakeApiClient extends ApiClient {
-  final List<(String, Object?)> puts = [];
-  Object? Function(Object? body)? reply;
-
-  @override
-  Future<T> put<T>(String path, [Object? body]) async {
-    puts.add((path, body));
-    return reply!(body) as T;
-  }
-}
+import 'ai_consent_test_support.dart';
 
 const _consentedAt = '2026-09-25T12:10:00.000Z';
 
@@ -73,6 +63,30 @@ void main() {
     });
   });
 
+  group('aiConsentIsCurrent — does the person have to be asked', () {
+    final current = _profile(consentedAt: kAiConsentTextDate.toIso8601String());
+    final outdated = _profile(consentedAt: _consentedAt);
+
+    test('a consent from before this text asks', () {
+      expect(aiConsentIsCurrent(profile: outdated), isFalse);
+      expect(aiConsentOnRecord(profile: outdated), isTrue);
+    });
+
+    test('a consent given since does not ask', () {
+      expect(aiConsentIsCurrent(profile: current), isTrue);
+    });
+
+    test('no consent asks', () {
+      expect(aiConsentIsCurrent(profile: _profile()), isFalse);
+      expect(aiConsentIsCurrent(), isFalse);
+    });
+
+    test('an answer from this session wins over the profile', () {
+      expect(aiConsentIsCurrent(recorded: true, profile: outdated), isTrue);
+      expect(aiConsentIsCurrent(recorded: false, profile: current), isFalse);
+    });
+  });
+
   group('AiConsentRecord.record', () {
     late FakeApiClient api;
     late ProviderContainer container;
@@ -95,7 +109,10 @@ void main() {
     });
 
     test('PUTs consent, records it and refetches the profile', () async {
-      api.reply = (_) => {'aiProcessingConsentedAt': _consentedAt};
+      api.reply =
+          (_) => {
+            'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
+          };
       await container.read(profileProvider.future);
       expect(container.read(aiConsentProvider), isFalse);
 
@@ -136,6 +153,46 @@ void main() {
       );
       expect(container.read(aiConsentRecordProvider), isNull);
     });
+
+    test('an outdated server choice does not authorize a new send', () async {
+      api.reply = (_) => {'aiProcessingConsentedAt': _consentedAt};
+      expect(
+        await container.read(aiConsentRecordProvider.notifier).grant(),
+        isFalse,
+      );
+      expect(container.read(aiConsentProvider), isFalse);
+    });
+
+    test(
+      'after a lost answer only a current saved choice allows a send',
+      () async {
+        api.reply = (_) => throw Exception('lost answer');
+        final record = container.read(aiConsentRecordProvider.notifier);
+        api.getReply = (_) => {'aiProcessingConsentedAt': _consentedAt};
+        expect(await record.grant(), isFalse);
+        api.getReply =
+            (_) => {
+              'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
+            };
+        expect(await record.grant(), isTrue);
+        expect(api.puts, hasLength(2));
+        expect(api.gets, hasLength(2));
+        expect(container.read(aiConsentProvider), isTrue);
+      },
+    );
+
+    test(
+      'an incomplete profile cannot confirm that AI was turned off',
+      () async {
+        api.reply = (_) => throw Exception('lost answer');
+        api.getReply = (_) => <String, dynamic>{};
+        expect(
+          await container.read(aiConsentWithdrawalProvider.notifier).withdraw(),
+          AiConsentWithdrawalResult.unknown,
+        );
+        expect(container.read(aiConsentProvider), isFalse);
+      },
+    );
 
     test('markMissing overrides a profile that still shows consent', () async {
       container.read(aiConsentRecordProvider.notifier).markMissing();

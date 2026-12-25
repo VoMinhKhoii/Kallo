@@ -9,6 +9,7 @@ import '../../../../../theme/calm_tokens.dart';
 import '../../../data/chat_group_providers.dart';
 import '../../../logic/group_permissions.dart';
 import '../../../logic/group_flows.dart';
+import '../../../logic/groups/group_pick_draft.dart';
 import '../../../logic/moderation_flows.dart';
 import '../../states/group_info_error.dart';
 import '../../states/group_info_skeleton.dart';
@@ -47,8 +48,7 @@ class _GroupInfoSheetState extends ConsumerState<GroupInfoSheet> {
   late GroupSheetLevel _level = widget.initial;
   bool _busy = false;
   late final _name = TextEditingController(text: widget.initialName);
-  final _search = TextEditingController();
-  final _picked = <String>{};
+  final _draft = GroupPickDraft();
 
   /// Removed here until a fresh detail reflects it: a dismissed
   /// [Dismissible] still in the tree is an assertion.
@@ -57,7 +57,7 @@ class _GroupInfoSheetState extends ConsumerState<GroupInfoSheet> {
   @override
   void dispose() {
     _name.dispose();
-    _search.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
@@ -70,10 +70,7 @@ class _GroupInfoSheetState extends ConsumerState<GroupInfoSheet> {
   void _go(GroupSheetLevel level) => setState(() {
     _swaps++;
     _level = level;
-    if (level == GroupSheetLevel.info) {
-      _picked.clear();
-      _search.clear();
-    }
+    if (level == GroupSheetLevel.info) _draft.clear();
   });
 
   /// Runs one of the sheet's mutations; on success it lands back on the info.
@@ -94,12 +91,18 @@ class _GroupInfoSheetState extends ConsumerState<GroupInfoSheet> {
     ),
   );
 
-  Future<void> _add() => _submit(() async {
-    final ids = _picked.toList();
+  Future<void> _add(List<String> ids) => _submit(() async {
+    final isCurrent = _isCurrent(_swaps);
+    setState(() => _draft.rejection = null);
     final ok = await addMembersFlow(
       context,
       groupId: widget.groupId,
       userIds: ids,
+      onRejected: (rejection) {
+        if (!isCurrent()) return;
+        setState(() => _draft.rejection = rejection);
+        _draft.revealActions();
+      },
     );
     // Re-added people come out of the removal mask at once.
     if (ok) _removed.removeAll(ids);
@@ -121,13 +124,9 @@ class _GroupInfoSheetState extends ConsumerState<GroupInfoSheet> {
       info: _info(group),
       child: GroupAddPage(
         group: group,
-        search: _search,
-        selected: _picked,
+        draft: _draft,
         busy: _busy,
-        onToggle:
-            (id) => setState(
-              () => _picked.contains(id) ? _picked.remove(id) : _picked.add(id),
-            ),
+        onToggle: (id) => setState(() => _draft.toggle(id)),
         onBack: () => _go(GroupSheetLevel.info),
         onAdd: _add,
       ),

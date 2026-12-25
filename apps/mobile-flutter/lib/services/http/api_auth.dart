@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../models/http/api_error.dart';
 import '../auth/supabase_service.dart';
 
 /// Inside this window a token is refreshed ahead of time, in the background:
@@ -79,13 +80,17 @@ class ApiAuth {
   /// a launch used to wait the whole refresh (0.9 s p50, 4.8 s p95 on the
   /// auth server) before its first request, for a token still good for
   /// minutes.
-  Future<Session?> session() async {
+  Future<Session?> session({bool refreshAhead = true}) async {
     final auth = _client();
     final session = auth.currentSession;
-    if (session != null) {
+    if (refreshAhead && session != null) {
       if (_expiresWithin(session, _mustRefreshSkew)) {
         // Send what is held if it fails; a 401 brings the request back here.
         await _refreshOnce(session.user.id);
+        final current = auth.currentSession;
+        if (current != null && current.user.id != session.user.id) {
+          throw ApiError('NOT_AUTHENTICATED', 401, false, 'Account changed');
+        }
       } else if (_expiresWithin(session, _refreshSkew)) {
         unawaited(_refreshOnce(session.user.id));
       }

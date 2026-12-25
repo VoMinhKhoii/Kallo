@@ -31,6 +31,33 @@ describe('MealList', () => {
     expect(screen.getByText(/F:\s*18g/)).toBeInTheDocument();
   });
 
+  it('shows the whole grams counted by Today and preserves missing macros', () => {
+    render(
+      <MealList
+        meals={[
+          { ...MEAL, proteinG: 20.4, carbsG: 12.5, fatG: null },
+          { ...MEAL, id: 'meal-2', proteinG: 15.3, carbsG: null, fatG: 4.6 },
+        ]}
+      />
+    );
+
+    expect(screen.getByText(/P:\s*20g/)).toBeInTheDocument();
+    expect(screen.getByText(/P:\s*15g/)).toBeInTheDocument();
+    expect(screen.getByText(/C:\s*13g/)).toBeInTheDocument();
+    expect(screen.getByText(/F:\s*5g/)).toBeInTheDocument();
+    expect(screen.getByText(/F:\s*—/)).toBeInTheDocument();
+  });
+
+  it('keeps a measured composition even when its label rounds to zero', () => {
+    render(
+      <MealList
+        meals={[{ ...MEAL, proteinG: 0.4, carbsG: null, fatG: null }]}
+      />
+    );
+
+    expect(screen.getByText(/P:\s*0g/)).toBeInTheDocument();
+  });
+
   it('drops the composition for a meal whose macros were never resolved', () => {
     render(
       <MealList

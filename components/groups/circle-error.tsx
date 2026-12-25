@@ -15,10 +15,12 @@ export function CircleError({
   onRetry,
   isRetrying,
   compact = false,
+  title,
 }: {
   onRetry: () => void;
   isRetrying: boolean;
   compact?: boolean;
+  title?: string;
 }) {
   const t = useTranslations('groups.error');
 
@@ -35,7 +37,7 @@ export function CircleError({
       compact={compact}
       kind="error"
       subtitle={t('body')}
-      title={t('title')}
+      title={title ?? t('title')}
     />
   );
 }

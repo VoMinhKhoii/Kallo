@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntitlementsResponse } from '@/lib/domain/billing/entitlements-client';
 
@@ -46,7 +46,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('freePlan')).toBeInTheDocument();
     expect(screen.queryByText(/trial/i)).toBeNull();
@@ -63,7 +63,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('freePlan')).toBeInTheDocument();
     expect(screen.getByText('purchasesUnavailable')).toBeInTheDocument();
@@ -82,7 +82,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('premiumPlan')).toBeInTheDocument();
     // Each row opens the Paddle portal, where the card, receipts and
@@ -111,7 +111,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('billing.paymentAppStore')).toBeInTheDocument();
     expect(screen.queryByText('billing.invoicesTitle')).not.toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText(title)).toBeInTheDocument();
   });
@@ -162,12 +162,88 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('premiumPlan')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'upgradeCta' })
     ).toBeInTheDocument();
+  });
+
+  it('offers a retry, not Free or Upgrade, when the plan cannot be read', () => {
+    const refetch = vi.fn();
+    mocks.useEntitlements.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      isFetching: false,
+      refetch,
+    });
+    render(<SubscriptionSettings userId="user-1" />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('loadError');
+    expect(screen.queryByText('loading')).toBeNull();
+    expect(screen.queryByText('freePlan')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'retry' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalledWith({ cancelRefetch: false });
+    expect(mocks.useEntitlements).toHaveBeenLastCalledWith('user-1');
+  });
+
+  it('holds the retry busy while the plan is re-read', () => {
+    const refetch = vi.fn();
+    mocks.useEntitlements.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      isFetching: true,
+      refetch,
+    });
+    render(<SubscriptionSettings userId="user-1" />);
+
+    const retry = screen.getByRole('button', { name: 'retry' });
+    expect(retry).toBeDisabled();
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    fireEvent.click(retry);
+    expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it('shows the plan once a retry lands', () => {
+    mocks.useEntitlements.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
+    const { rerender } = render(<SubscriptionSettings userId="user-1" />);
+    mocks.useEntitlements.mockReturnValue({
+      data: entitlements({ tier: 'premium', willRenew: true }),
+      isPending: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
+    rerender(<SubscriptionSettings userId="user-1" />);
+
+    expect(screen.getByText('premiumPlan')).toBeInTheDocument();
+    expect(screen.queryByText('loadError')).toBeNull();
+  });
+
+  it('keeps a known plan on screen when a later re-read fails', () => {
+    mocks.useEntitlements.mockReturnValue({
+      data: entitlements({ tier: 'premium', willRenew: true }),
+      isPending: false,
+      isError: true,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
+    render(<SubscriptionSettings userId="user-1" />);
+
+    expect(screen.getByText('premiumPlan')).toBeInTheDocument();
+    expect(screen.queryByText('loadError')).toBeNull();
   });
 
   it('offers no Upgrade beside paid Premium', () => {
@@ -183,7 +259,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.queryByRole('link', { name: 'upgradeCta' })).toBeNull();
   });

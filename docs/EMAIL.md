@@ -1,17 +1,25 @@
 # Email
 
-Every email the app sends goes through **Cloudflare Email Sending** (beta,
-Workers Paid plan), composed by code in this repo. Nothing is templated in a
-third-party dashboard.
+Every email the app sends is composed by code in this repo and goes out
+through **Amazon SES**, or through Cloudflare Email Sending (beta, Workers Paid
+plan) or Resend when SES is over quota, down or refuses our account
+("Providers and fallback"). The admin console can replace the text of any
+automatic email ("Editable templates"); no provider dashboard templates
+anything.
 
 ## Layout
 
 ```text
-lib/infra/email/config.ts          — sender identity, send timeout, "is it configured?"
+lib/infra/email/config.ts          — sender identity, send timeout
+lib/infra/email/providers.ts       — the provider registry and order, "is it configured?"
 lib/infra/email/client.ts          — Cloudflare Email Sending REST call (importable with no token)
+lib/infra/email/resend-client.ts   — Resend REST call
+lib/infra/email/ses-client.ts      — Amazon SES v2 call, SigV4-signed
 lib/infra/email/send.ts            — the only send seam: sendEmail({ to, message })
+lib/infra/email/template-overrides.ts — swaps in an admin-edited template
+lib/infra/email/template-defaults.ts  — writes the built-in templates to email_templates
 lib/infra/email/auth-email.ts      — Supabase hook payload → the emails to send
-lib/infra/email/templates/   — plain HTML builders returning { subject, html, text }
+lib/infra/email/templates/   — plain HTML builders returning { subject, html, text, template }
 app/api/auth/send-email/     — the Supabase "Send Email" auth hook endpoint
 ```
 
@@ -20,7 +28,21 @@ tree and outside next-intl's request scope, so copy lives inline in the
 template file as a `Record<'en' | 'vi', …>` and colours are literal hex (email
 clients have no CSS variables — the same constraint the Satori OG route has).
 
-## The provider
+All built-in templates share a single adaptive card. The transparent wordmarks
+in `public/email/` sit inside the card with empty alt text to keep the inbox
+snippet clean. The support address and website sit below the card. Codes and
+draw numbers use lining figures with system fallbacks. The button is black
+with white text and a 12px radius, and cream in dark mode. Launch emails
+(`templates/letter.ts`) end with “Warmly, The Kallo team” or “Thân mến, Đội
+ngũ Kallo”, then the button's fallback link.
+
+Launch, prize and mission mail read `user_profiles.preferred_locale` and
+`public_profiles.display_name` when the scheduler claims the email. English is
+the default. The optional `{{greeting}}` variable includes punctuation. Blank
+names and email addresses produce “Hi,” or “Chào bạn,”. Waitlist emails use
+the signup language and a generic greeting. Admin alerts stay in English.
+
+## Cloudflare
 
 `client.ts` POSTs to
 `https://api.cloudflare.com/client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/email/sending/send`
@@ -47,9 +69,60 @@ does about it:
 
 Limits (account-wide, shared with SMTP): 3,000 emails a month are included in
 Workers Paid, then $0.35 per 1,000; a daily quota that starts low and grows
-with reputation (dashboard → Email Sending; raise it with Cloudflare's limit
-increase form); 50 recipients and 5 MiB per message. Quota is not reported in
-the API response, so watch the dashboard.
+with reputation (raise it in the dashboard → Manage account → Limits →
+Daily sending quota → Request); 50 recipients and 5 MiB per message. Quota is
+not reported in the API response, so watch the dashboard. Read it with
+`GET /accounts/<id>/email/sending/limits`; it was 200 a day on 2026-12-24, and
+a raise to 10,000 a day was requested that day.
+
+## Providers and fallback
+
+`providers.ts` is the registry: each provider is one client file
+(`client.ts` for Cloudflare, `resend-client.ts`, `ses-client.ts`) plus one
+entry with an id, a label, a `configured()` check and a `post()` that returns
+the shared `ProviderSendResponse`. `sendEmail` tries the configured providers
+in `EMAIL_PROVIDER_ORDER` (comma-separated ids, default
+`ses,cloudflare,resend`) and moves to the next one when a provider answers
+401, 403, 408, 429 or 5xx or cannot be reached, with whatever is left of the
+4 s deadline. So a closed account or a revoked key falls back too. A request rejected as invalid and an address that bounced are not
+resent. To add a provider: write its client returning `ProviderSendResponse`
+(map its quota and throttling errors to status 429), add it to
+`EMAIL_PROVIDERS`, and add its id to the order.
+
+Amazon SES (`ses-client.ts`) signs one POST to the SES v2 API with AWS
+Signature Version 4, so there is no SDK. It reads `SES_ACCESS_KEY_ID`,
+`SES_SECRET_ACCESS_KEY` and `SES_REGION` (default `ap-southeast-1`) and maps
+SES's throttling, quota and paused-sending errors to 429. The keys belong to
+the IAM user `kallo-ses-sender` (AWS account 678117253939), which may only send
+from `@mail.kallo.fit`. `mail.kallo.fit` is verified in SES with Easy DKIM
+(three `*._domainkey.mail` CNAMEs). Production access was approved on
+2026-12-07, and the limit was 50,000 emails a day at 14 a second on
+2026-12-24. SES costs $0.10 per 1,000 emails. The AWS account has been on the
+paid plan since 2026-12-24. A $5 monthly AWS budget alerts founder@kallo.fit.
+
+Resend sends from the same `mail.kallo.fit` address: its DKIM
+(`resend._domainkey.mail`) and return-path (`send.mail`) records are still in
+DNS from before the move to Cloudflare. The free plan allows 100 emails a day
+and 3,000 a month; past that it also answers 429 and queues nothing. Resend
+Pro ($20 a month) has no daily cap.
+
+Cloudflare Email Sending is for transactional email only. Marketing sends,
+such as a launch announcement to the waitlist, are campaigns in the admin
+console's Email tab (admin.kallo.fit), which sends them through Resend.
+
+## Editable templates
+
+Every automatic email carries a template key (`templates/ref.ts`, catalog in
+`templates/catalog.ts`). On each 15-minute tick the app writes its built-in
+version of each template, in both languages and with `{{placeholders}}` for
+the per-send values, to `public.email_templates` (`template-defaults.ts`). The
+admin console's Email tab edits the `override_*` columns. When an override is
+enabled, `sendEmail` sends it with the placeholders filled in (HTML-escaped in
+the HTML) instead of the built-in version (`template-overrides.ts`). An
+override missing a required placeholder, such as `{{code}}` in the sign-in
+email, is ignored and the built-in version goes out. Overrides are cached for
+a minute; if they cannot be read within 250 ms, the built-in version goes
+out.
 
 ## Auth email
 
@@ -96,10 +169,10 @@ GoTrue keeps the redirect, i.e. while it is on the Redirect URLs allow-list
 Every note says the code or link expires in **10 minutes**: Supabase's
 `otp_expiry` must be 600 s (dashboard → Authentication → Providers → Email).
 
-Locale comes from the `next` parameter the app embeds in `emailRedirectTo`,
-resolved through the same `localeFromNext` / `safeNextPath` helpers the auth
-routes use. A caller that passes no locale-prefixed `next` gets English. Both
-apps pass one on every code request (`emailCodeRedirect`, web and Flutter).
+For existing accounts the signed user ID selects the saved EN or VI profile
+language. A missing preference, failed lookup or timeout after 150 ms falls
+back to the locale in the redirect’s `next` parameter and then English. Signup
+and invite skip the lookup. Auth messages never include the display name.
 
 ### Rollback
 
@@ -110,7 +183,9 @@ falls back to Supabase's own sender; no deploy is involved. The commented-out
 
 ## Waitlist email
 
-The landing-page waitlist is double opt-in: the signup POST stores an
+The landing-page waitlist is for Android, which is not on Google Play yet;
+iPhone visitors get the App Store button (`lib/app-links/app-store.ts`).
+It is double opt-in: the signup POST stores an
 unconfirmed row and sends a confirm link; following that link is what sets
 `confirmed_at` and triggers the welcome email. See `lib/domain/waitlist/`.
 Signup waits to a fixed 4.5-second minimum whether it sends or skips a
@@ -119,6 +194,12 @@ where possible and are logged and reported without changing `{ok:true}`.
 The canonical mailbox shares a recipient budget and rolling five-minute
 cooldown across Gmail aliases, while delivery keeps the submitted address
 (normalised for storage). See `docs/RATE_LIMITING.md`.
+
+## Launch emails
+
+Each launch email's button opens one localized app page: the welcome and the meal reminder `/logging`, the Circle reminder and both mission completions `/circle`, the prize `/dashboard` (`lib/infra/email/templates/launch.ts`). The same HTTPS link opens the matching screen through iOS Universal Links or Android App Links on supported installs (`lib/app-links/associations.ts`). On desktop or without a registered handler, the web app returns the reader to the destination after sign-in.
+
+The launch engine sends the welcome + lucky number email, the prize email and the mission emails from the 15-minute scheduler, at most 60 per run, and stops for the run when every provider is over quota so sign-in codes keep what is left. The waitlist launch announcement is an admin campaign, not one of these. See `docs/LAUNCH.md`.
 
 ## Content-report alerts
 
@@ -132,8 +213,9 @@ target by the same person does not alert again.
 
 ## Local development
 
-`CLOUDFLARE_EMAIL_API_TOKEN` is intentionally **unset** locally. `sendEmail`
-then logs and returns `{ id: null, skipped: true }` instead of throwing, so
+`CLOUDFLARE_EMAIL_API_TOKEN`, `RESEND_API_KEY` and the SES keys are
+intentionally **unset** locally. With no provider configured, `sendEmail`
+logs and returns `{ id: null, skipped: true }` instead of throwing, so
 sign-up and the waitlist work end-to-end offline — you just don't get mail.
 
 To exercise real delivery:
@@ -156,9 +238,12 @@ and skip the quota, so use one for testing.
 
 ## Deployment
 
-`CLOUDFLARE_EMAIL_API_TOKEN` and `SEND_EMAIL_HOOK_SECRET` come from Secret
-Manager (`kallo-prod-cloudflare-email-api-token`,
-`kallo-prod-send-email-hook-secret`) — see `docs/GOOGLE_CLOUD_RUN.md`.
+`CLOUDFLARE_EMAIL_API_TOKEN`, `RESEND_API_KEY`, `SES_ACCESS_KEY_ID`,
+`SES_SECRET_ACCESS_KEY` and `SEND_EMAIL_HOOK_SECRET` come from Secret Manager
+(`kallo-prod-cloudflare-email-api-token`, `kallo-prod-resend-api-key`,
+`kallo-prod-ses-access-key-id`, `kallo-prod-ses-secret-access-key`,
+`kallo-prod-send-email-hook-secret`) — see `docs/GOOGLE_CLOUD_RUN.md`. The
+Resend key and the SES user are send-only.
 `CLOUDFLARE_ACCOUNT_ID` is the `R2_ACCOUNT_ID` repo variable (same account).
 Domain onboarding, the hook URI, and the required Cloudflare WAF skip rule are
 in `docs/PROD_DOMAIN_SETUP.md` §7b.

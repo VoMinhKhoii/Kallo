@@ -11,12 +11,6 @@ import type { WebPrices } from '@/lib/domain/billing/pricing/web-prices';
 
 const TOKEN = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN ?? '';
 
-/**
- * The visitor's own Premium prices, from Paddle's price preview (country by
- * IP). `data` stays undefined while loading, without a client token, or when
- * Paddle is unreachable — the pricing card then shows its message-file
- * fallback, so the page never waits on a third party to say what it costs.
- */
 export function useWebPrices(enabled = true) {
   const environment = paddleEnvironment(TOKEN);
   return useQuery<WebPrices | null>({

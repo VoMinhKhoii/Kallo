@@ -72,6 +72,7 @@
         "noDangerouslySetInnerHtml": "warn"
       },
       "suspicious": {
+        "noAlert": "error",
         "noExplicitAny": "off",
         "noArrayIndexKey": "off",
         "noDocumentCookie": "off",

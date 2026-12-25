@@ -7,6 +7,9 @@ import 'package:kallo_mobile/features/onboarding/data/onboarding_draft.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_draft_providers.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
+import 'package:kallo_mobile/services/auth/session_provider.dart';
+
+import 'onboarding_test_support.dart';
 
 /// Records every onboarding post so the flush order is assertable, and can be
 /// told to fail the Nth one.
@@ -43,6 +46,35 @@ class _NeverAnswersStore implements KeyValueStore {
   Future<void> delete(String key) async {}
 }
 
+class _AlwaysFailingApi extends ApiClient {
+  @override
+  Future<T> post<T>(String path, [Object? body]) =>
+      Future.error(ApiError('BOOM', 503, true, 'offline'));
+}
+
+class _HeldApi extends ApiClient {
+  final posts = <({int step, Completer<void> reply})>[];
+
+  @override
+  Future<T> post<T>(String path, [Object? body]) async {
+    final step = (body as Map<String, dynamic>)['step'] as int;
+    final reply = Completer<void>();
+    posts.add((step: step, reply: reply));
+    await reply.future;
+    return <String, dynamic>{} as T;
+  }
+}
+
+class _UnreadableStore extends InMemoryKeyValueStore {
+  bool unreadable = false;
+
+  @override
+  Future<String?> read(String key) =>
+      unreadable ? Future.error(StateError('locked')) : super.read(key);
+}
+
+final _account = StateProvider<String?>((ref) => testUserId);
+
 ProviderContainer _container({
   required KeyValueStore storage,
   required ApiClient api,
@@ -53,6 +85,7 @@ ProviderContainer _container({
         OnboardingDraftStore(storage: storage),
       ),
       apiClientProvider.overrideWithValue(api),
+      signedInUserIdProvider.overrideWith((ref) => ref.watch(_account)),
     ],
   );
   addTearDown(container.dispose);
@@ -347,6 +380,78 @@ void main() {
       final kept = await OnboardingDraftStore(storage: storage).read();
       expect(kept, isNotNull);
       expect(kept!.step3, _step3);
+    });
+
+    test('a second failure still keeps every answer', () async {
+      final storage = InMemoryKeyValueStore();
+      await OnboardingDraftStore(storage: storage).write(_full);
+      final saved = storage.values[kOnboardingDraftKey];
+      final notifier = _container(
+        storage: storage,
+        api: _AlwaysFailingApi(),
+      ).read(onboardingDraftProvider.notifier);
+
+      for (var attempt = 0; attempt < 2; attempt++) {
+        await expectLater(notifier.flush(), throwsA(isA<ApiError>()));
+        expect(storage.values[kOnboardingDraftKey], saved);
+      }
+    });
+
+    test('an account change stops the flush and keeps the draft', () async {
+      for (final next in [null, 'another-account']) {
+        final storage = InMemoryKeyValueStore();
+        await OnboardingDraftStore(storage: storage).write(_full);
+        final api = _HeldApi();
+        final container = _container(storage: storage, api: api);
+        final flush = container.read(onboardingDraftProvider.notifier).flush();
+        final stopped = expectLater(flush, throwsStateError);
+        await pumpEventQueue();
+
+        container.read(_account.notifier).state = next;
+        api.posts.single.reply.complete();
+        await stopped;
+
+        expect(api.posts, hasLength(1), reason: '$next');
+        expect(storage.values, isNotEmpty, reason: '$next');
+      }
+    });
+
+    test('an older flush cannot clear the draft under a newer one', () async {
+      final storage = InMemoryKeyValueStore();
+      await OnboardingDraftStore(
+        storage: storage,
+      ).write(const OnboardingDraft(step3: _step3, screenReached: 6));
+      final api = _HeldApi();
+      final notifier = _container(
+        storage: storage,
+        api: api,
+      ).read(onboardingDraftProvider.notifier);
+
+      final older = expectLater(notifier.flush(), throwsStateError);
+      await pumpEventQueue();
+      final newer = notifier.flush();
+      await pumpEventQueue();
+
+      api.posts.first.reply.complete();
+      await older;
+      expect(storage.values, isNotEmpty);
+
+      api.posts.last.reply.complete();
+      await newer;
+      expect(storage.values, isEmpty);
+    });
+
+    test('an unreadable store falls back to the draft in memory', () async {
+      final storage = _UnreadableStore();
+      await OnboardingDraftStore(storage: storage).write(_full);
+      final api = _RecordingApi();
+      final container = _container(storage: storage, api: api);
+      await container.read(onboardingDraftProvider.future);
+
+      storage.unreadable = true;
+      await container.read(onboardingDraftProvider.notifier).flush();
+
+      expect(api.steps, [1, 2, 3]);
     });
 
     test('does nothing when there is no draft', () async {

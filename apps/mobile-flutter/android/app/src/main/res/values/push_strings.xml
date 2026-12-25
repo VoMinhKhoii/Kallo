@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_channel_messages">Messages</string>
+    <string name="push_channel_circle">Circle activity</string>
+    <string name="push_channel_reminders">Meal reminders</string>
+    <string name="push_reader">You</string>
+</resources>

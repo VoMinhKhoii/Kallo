@@ -12,6 +12,7 @@
  * route handlers and the actions cannot drift apart.
  */
 import { z } from 'zod';
+import { stripInvisible } from '@/lib/core/text/strip-invisible';
 import {
   dateStringSchema,
   timezoneOffsetSchema,
@@ -47,6 +48,7 @@ export const scanNutritionLabelSchema = z.object({
       return (value.length * 3) / 4 - padding <= OCR_MAX_IMAGE_BYTES;
     }, 'Image payload is too large'),
   mimeType: z.enum(OCR_UPLOAD_MIME_TYPES),
+  allowEstimate: z.boolean().default(false),
 });
 
 export type ScanNutritionLabelInput = z.infer<typeof scanNutritionLabelSchema>;
@@ -70,7 +72,7 @@ export const labelImageIdSchema = z.string().uuid();
  * the full set, which this accepts unchanged.
  */
 export const logNutritionLabelMealSchema = z.object({
-  productName: z.string().min(1).max(200),
+  productName: z.string().overwrite(stripInvisible).trim().min(1).max(200),
   amount: z.number().finite().positive().max(100_000),
   unit: z.enum(['g', 'ml', 'serving']),
   confidence: ocrConfidenceSchema,

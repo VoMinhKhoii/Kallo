@@ -2,7 +2,7 @@
  * The shapes behind a food page: what is written by hand (`foods/<group>/<slug>.ts`)
  * and what the capture script writes (`captures/<slug>.json`).
  */
-import type { FoodLocale } from './slugs';
+import type { FoodLocale, FoodSlug } from './slugs';
 
 /**
  * One meal on a food page: the heading the reader sees and the sentence typed
@@ -17,6 +17,12 @@ export interface FoodPageMeal {
   key: string;
   label: string;
   text: string;
+  /**
+   * Dishes the text names that have their own page in the same locale. The
+   * meal card links the first place each one's words appear; the text itself
+   * does not change.
+   */
+  links?: { words: string; to: FoodSlug }[];
 }
 
 /**
@@ -39,7 +45,9 @@ export const FOOD_GROUPS = {
     'bun-cuon': 'Bún, bánh cuốn và món cuốn',
     'com-tam-banh-mi': 'Cơm tấm, bánh mì và xôi',
     'do-uong': 'Đồ uống',
+    'banh-an-vat': 'Bánh và ăn vặt',
     'nau-o-nha': 'Nấu ở nhà',
+    'mon-xao': 'Món xào và chiên',
   },
 } as const satisfies Record<FoodLocale, Record<string, string>>;
 
@@ -64,6 +72,7 @@ export interface FoodPageCopy {
   /** The meal whose ingredients explain what moves the number. */
   breakdownOf: string;
   breakdownLead: string;
+  answers?: { question: string; answer: string }[];
   tryLine: string;
 }
 

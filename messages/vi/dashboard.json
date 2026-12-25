@@ -89,7 +89,10 @@
   "streaming": {
     "saved": "Đã lưu bữa ăn",
     "undo": "Hoàn tác",
-    "dismiss": "Bỏ qua"
+    "dismiss": "Bỏ qua",
+    "saveFailed": "Chưa lưu được bữa ăn"
   },
+  "pageErrorTitle": "Tổng quan chưa tải được.",
+  "pageErrorBody": "Kiểm tra kết nối rồi thử lại nhé.",
   "sectionErrorTitle": "Phần này chưa tải được."
 }

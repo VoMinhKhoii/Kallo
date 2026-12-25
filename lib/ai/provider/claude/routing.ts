@@ -8,6 +8,7 @@ import type {
 } from '../types';
 import {
   type createClaudeStructuredOutput,
+  isClaudeImageMimeType,
   slipReason,
 } from './structured-output';
 
@@ -63,21 +64,27 @@ export function withClaudeRouting(
         warnNoKeyOnce();
         return viaGemini(fallback, opts);
       }
-      if (params.image) return viaGemini(fallback, opts);
+      if (params.image && !isClaudeImageMimeType(params.image.mimeType)) {
+        return viaGemini(fallback, opts);
+      }
       let attempts = 0;
-      for (const step of steps) {
-        const counted = countAttempts(
-          attempts ? fallbackHooks(opts, attempts, params.model) : opts
-        );
-        try {
-          return await viaClaude(step)(params, counted.opts);
-        } catch (err) {
-          if (params.abortSignal?.aborted) throw err;
-          attempts += counted.attempts();
-          console.warn(`[llm] ${params.model} failed (${describe(err)})`);
-          // The SDK's own errors are the provider failing, a dropped stream
-          // included; a bad answer is never one.
-          if (!(err instanceof Anthropic.AnthropicError)) break;
+      for (const call of claudeCalls(params)) {
+        for (const step of steps) {
+          const counted = countAttempts(
+            attempts ? fallbackHooks(opts, attempts, params.model) : opts
+          );
+          try {
+            return await runStep(call, (timed) =>
+              viaClaude(step)(timed, counted.opts)
+            );
+          } catch (err) {
+            if (params.abortSignal?.aborted) throw err;
+            attempts += counted.attempts();
+            console.warn(`[llm] ${call.model} failed (${describe(err)})`);
+            // The SDK's own errors are the provider failing, a dropped stream
+            // included; a bad answer is never one.
+            if (!(err instanceof Anthropic.AnthropicError)) break;
+          }
         }
       }
       console.warn(`[llm] re-running on ${options.fallbackModel}`);
@@ -96,6 +103,31 @@ export function withClaudeRouting(
       gemini.generateStructuredOutputStream
     ),
   };
+}
+
+function claudeCalls<T>(
+  params: StructuredOutputParams<T>
+): StructuredOutputParams<T>[] {
+  const { claudeFallbackModel, effort: _effort, ...rest } = params;
+  return claudeFallbackModel
+    ? [params, { ...rest, model: claudeFallbackModel }]
+    : [params];
+}
+
+function runStep<T>(
+  params: StructuredOutputParams<T>,
+  run: (params: StructuredOutputParams<T>) => Promise<T>
+): Promise<T> {
+  if (params.claudeStepTimeoutMs === undefined) return run(params);
+  const signals = [AbortSignal.timeout(params.claudeStepTimeoutMs)];
+  if (params.abortSignal) signals.push(params.abortSignal);
+  const abortSignal = AbortSignal.any(signals);
+  const aborted = new Promise<never>((_resolve, reject) => {
+    const stop = () => reject(new Anthropic.APIUserAbortError());
+    if (abortSignal.aborted) stop();
+    else abortSignal.addEventListener('abort', stop, { once: true });
+  });
+  return Promise.race([run({ ...params, abortSignal }), aborted]);
 }
 
 type AttemptHooks = Pick<StreamOptions, 'onAttemptStart' | 'onAttemptComplete'>;

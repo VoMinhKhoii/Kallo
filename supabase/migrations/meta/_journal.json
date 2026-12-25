@@ -694,6 +694,48 @@
       "when": 1793767736023,
       "tag": "20261104044856_add_meal_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1795624160283,
+      "tag": "20261125162920_add_food_cards_eaten_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1795855587580,
+      "tag": "20261128084627_add_meals_is_backfilled",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796583623594,
+      "tag": "20261206190023_launch_engine_and_email_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797220727896,
+      "tag": "20261214035847_feature_flags_and_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797444718618,
+      "tag": "20261216181158_meal_reader_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1798106032701,
+      "tag": "20261224095352_week_starts_on",
+      "breakpoints": true
     }
   ]
 }

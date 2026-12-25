@@ -27,6 +27,7 @@ class ScanFood {
     this.barcode,
     this.edited = false,
     this.confidence,
+    this.origin = LabelOrigin.label,
   });
 
   /// A barcode product: per 100 of its unit, sized by its serving and pack.
@@ -65,6 +66,7 @@ class ScanFood {
       unit: column.unit,
       basisAmount: column.referenceAmount,
       source: ScanFoodSource.label,
+      origin: label.origin,
       servingSize: shortcuts.servingAmount,
       packageSize: shortcuts.packageAmount,
       confidence: label.confidence,
@@ -107,6 +109,7 @@ class ScanFood {
   final bool edited;
 
   final LabelConfidence? confidence;
+  final LabelOrigin origin;
 
   /// Logs by barcode: a product the user hasn't changed.
   bool get logsByBarcode => barcode != null && !edited;
@@ -145,11 +148,18 @@ class ScanFood {
     basisAmount: basisAmount ?? this.basisAmount,
     values: values ?? this.values,
     source: source,
-    // A new unit makes the old serving / pack sizes meaningless.
-    servingSize: unit == null || unit == this.unit ? servingSize : null,
+    // A serving-basis food always has a 1-serving portion (like a per-serving
+    // label); switching to g/ml drops the old unit's serving and pack sizes.
+    servingSize:
+        unit == null || unit == this.unit
+            ? servingSize
+            : unit == 'serving'
+            ? 1.0
+            : null,
     packageSize: unit == null || unit == this.unit ? packageSize : null,
     barcode: barcode,
     edited: edited ?? this.edited,
     confidence: confidence,
+    origin: origin,
   );
 }

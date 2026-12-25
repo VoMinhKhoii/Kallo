@@ -89,7 +89,7 @@ export function CompareMealCard({
           panel, whose `overflow-hidden` clipped the right-hand card. The
           subgrid keeps the rows underneath level whether the sentence took one
           line or two. */}
-      <p className="font-serif text-[15px] text-kallo-text leading-snug first-letter:uppercase sm:text-[17px]">
+      <p className="font-serif text-kallo-text text-sm leading-snug first-letter:uppercase sm:text-lg">
         {t.rich(`${base}.variants.${variant.id}.input`, {
           // Bold and highlighted, in the same tint the moved macro wears below,
           // so the eye can travel from the words to the number they moved.
@@ -102,7 +102,9 @@ export function CompareMealCard({
           // sentence people type, and marking a phrase there would imply it was
           // the change.
           b: (chunks) => (
-            <strong className={`font-semibold ${HIGHLIGHT_MARK}`}>
+            <strong
+              className={`whitespace-nowrap font-medium ${HIGHLIGHT_MARK}`}
+            >
               {chunks}
             </strong>
           ),
@@ -117,24 +119,19 @@ export function CompareMealCard({
       />
 
       <div className="mt-1.5 flex items-center justify-between border-kallo-border/50 border-t pt-2">
-        <span className="font-bold font-sans-display text-[13px] text-kallo-text">
+        <span className="font-sans-display font-semibold text-[13px] text-kallo-text">
           {tHero('total')}
         </span>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {/* The total carries no mark. It is the consequence of the shift
               above, not the shift itself, and two highlights per card turned
               the pair into a page of yellow. */}
-          {/* No explicit size, so this lands on exactly whatever the calories
-              beside it inherit. The app's cards set macros a step or two below
-              their calories; the landing page does not, because here the two
-              are being read across a pair rather than skimmed down a feed, and
-              a macro you have to lean in for cannot be compared at a glance. */}
-          <span className="font-sans-display text-kallo-text-soft text-sm tabular-nums lg:text-base">
+          <span className="font-normal font-sans-display text-caption text-kallo-text-soft tabular-nums sm:text-sm lg:text-base">
             P: {formatMacroValue(totals.protein)}
             {'  '}C: {formatMacroValue(totals.carbs)}
             {'  '}F: {formatMacroValue(totals.fat)}
           </span>
-          <span className="font-bold font-sans-display text-kallo-text tabular-nums">
+          <span className="font-sans-display font-semibold text-kallo-text text-sm tabular-nums sm:text-base">
             {formatCaloriesValue(totals.calories)}
           </span>
         </div>

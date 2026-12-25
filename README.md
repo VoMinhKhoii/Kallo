@@ -14,7 +14,7 @@ multilingual input and output.
 
 **Try it at [kallo.fit](https://kallo.fit).** Free tools built on the same data:
 [calories in 50 everyday meals](https://kallo.fit/en/calories),
-[calo trong 25 món Việt](https://kallo.fit/vi/calories),
+[calo trong 30 món Việt](https://kallo.fit/vi/calories),
 [TDEE, deficit, macro, protein and BMI calculators](https://kallo.fit/en/tools) and
 [how much the same meal varies](https://kallo.fit/en/data/meal-calorie-variation).
 
@@ -78,8 +78,9 @@ Common tasks:
 bun run test            # Vitest
 bunx biome check --write <path>   # lint and format; scope it to what you touched
 bunx tsc --noEmit       # types
-bun run check:structure # size + folder + test-placement + barrel gate, enforced in CI
-bun run eval:pipeline   # estimation quality harness
+bun run check:structure # size, folder, test-placement, barrel and layout gate, enforced in CI
+bun run check:conventions # import, route config, migration, library and doc-path rules, enforced in CI
+bun run gates             # every fast CI gate your diff needs, on the committed HEAD
 bun run dev:mobile      # Flutter client
 ```
 

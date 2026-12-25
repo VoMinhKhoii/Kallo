@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { SubscriptionSettings } from '@/components/billing/subscription/subscription-settings';
 import { AccountPanel } from '@/components/settings/account/account-panel';
@@ -35,20 +35,27 @@ interface PageContentProps extends SettingsAccount {
 /** One settings page: its header, then the rows it owns. */
 export function PageContent(props: PageContentProps) {
   const t = useTranslations('settings.pages');
-  const locale = useLocale();
 
-  return (
+  const content = (
     <>
       <SectionHeader title={t(`${props.page}.title`)} />
-      {pageBody(props, locale)}
+      {pageBody(props)}
     </>
+  );
+  return props.page === 'profile' ? (
+    <div className="flex min-h-full flex-col">{content}</div>
+  ) : (
+    content
   );
 }
 
-function pageBody(
-  { page, profile, profileForm, userId, email }: PageContentProps,
-  locale: string
-): ReactNode {
+function pageBody({
+  page,
+  profile,
+  profileForm,
+  userId,
+  email,
+}: PageContentProps): ReactNode {
   // Pages holding profile-form fields sit inside its <form> so Enter saves.
   const withForm = (rows: ReactNode) =>
     profileForm ? (
@@ -61,8 +68,8 @@ function pageBody(
     case 'profile':
       return (
         <>
-          <SettingsGroup>
-            <IdentityRows />
+          <SettingsGroup className="flex flex-1 flex-col">
+            <IdentityRows key={userId} userId={userId} />
           </SettingsGroup>
           {!profile && <SetupPrompt />}
         </>
@@ -97,13 +104,13 @@ function pageBody(
     case 'privacy':
       return (
         <SettingsGroup>
-          {profile && <SharingRow initialValue={profile.autoShareToCircle} />}
+          {profile && <SharingRow key={userId} />}
           {profile && <AiConsentRow />}
           <ExportRow userId={userId} />
         </SettingsGroup>
       );
     case 'subscriptions':
-      return <SubscriptionSettings userId={userId} locale={locale} />;
+      return <SubscriptionSettings userId={userId} />;
     case 'account':
       return <AccountPanel userId={userId} email={email} />;
     case 'feedback':

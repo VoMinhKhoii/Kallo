@@ -67,6 +67,19 @@ describe('ShareToCircleButton', () => {
     );
   });
 
+  it('keeps the selected circle inside the larger tap target', () => {
+    render(<ShareToCircleButton mealId="meal-1" share={SHARED} />);
+    const button = screen.getByRole('button', { name: 'shared' });
+    expect(button).toHaveClass('size-11');
+    expect(button).not.toHaveClass('bg-kallo-hover');
+    expect(button.firstElementChild).toHaveClass(
+      'size-8',
+      'rounded-full',
+      'bg-kallo-hover'
+    );
+    expect(button.querySelector('svg')).toHaveClass('size-icon-action');
+  });
+
   it('stays unshared and says so when sharing fails', async () => {
     const user = userEvent.setup();
     settleWith('onError');

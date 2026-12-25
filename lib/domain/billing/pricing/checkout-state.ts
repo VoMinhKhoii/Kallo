@@ -24,8 +24,8 @@ export type PremiumCtaState =
   | 'closed'
   | 'failed';
 
-/** `current` is the signed-in Free user; `none` a Premium user or unknown. */
-export type FreeCtaState = 'sign-up' | 'current' | 'none';
+/** `current` is the signed-in Free user; `none` a Premium user; `checking` not yet known. */
+export type FreeCtaState = 'sign-up' | 'current' | 'none' | 'checking';
 
 const PRODUCT_FOR: Record<BillingPeriod, string> = {
   monthly: PRODUCT_IDS.monthly,
@@ -66,5 +66,6 @@ export function premiumCtaState(input: CheckoutInputs): PremiumCtaState {
 }
 
 export function freeCtaState(tier: 'free' | 'premium' | null): FreeCtaState {
+  if (tier === null) return 'checking';
   return tier === 'free' ? 'current' : 'none';
 }

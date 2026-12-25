@@ -4,8 +4,9 @@ How to run and iterate on the **Flutter** app (`apps/mobile-flutter`) locally.
 
 ## Prerequisites
 
-- **Flutter** 3.44+ (`flutter --version`) and the iOS toolchain (`flutter doctor`)
-- **Xcode** 26+ with an iOS Simulator runtime installed
+- **Flutter** 3.47.9 (`flutter --version`), the version CI pins, and the iOS toolchain (`flutter doctor`)
+- **Xcode** 26+ with an iOS Simulator runtime installed. Release builds use Xcode 27.1 in CI
+  (see [releasing.md](./releasing.md#ci-github-actions)). Xcode 27.1 needs macOS 26.6 or newer
 - **CocoaPods** (installed; see [the CocoaPods gotcha](#gotcha-cocoapods-breaks-after-a-ruby-bump))
 - The **`/api/v1` backend** running locally if you want real data (see [Backend](#backend))
 
@@ -103,7 +104,7 @@ dev build without RevenueCat config still boots).
 > requests offline access, which is the grant behind Google's "you shared data with this
 > app" mail on every sign-in. Removing the iOS client ID from that Supabase list breaks
 > iOS Google sign-in outright. Android needs the
-> debug **SHA-1** registered on an Android OAuth client (package `com.nham.kallo_mobile`);
+> debug **SHA-1** registered on an Android OAuth client (package `fit.kallo.app`);
 > no Firebase / `google-services.json`.
 
 | Environment | API_BASE_URL | Supabase |
@@ -130,8 +131,7 @@ These are all client-public values (the Supabase key is a publishable key).
 
 The app calls the `/api/v1` REST + SSE surface. Without it running you'll see
 "Unable to load today's meals" (the app still boots and auth still works). Start the Next.js
-dev server on `localhost:3000` from the worktree that carries `/api/v1`
-(the `feat/api-v1-mobile-backend` / RN branch):
+dev server on `localhost:3000` from this checkout:
 
 ```bash
 bun run dev
@@ -146,6 +146,106 @@ view for its Turnstile token. With no `TURNSTILE_SITE_KEY` in the dev server's e
 tells the app to send without one. To exercise the widget, set Cloudflare's test keys in
 `.env.local` (see `.env.example`); they work on `localhost` and a LAN IP alike. The code arrives
 by email only when the dev server can send mail (`docs/EMAIL.md` → "Local development").
+
+## Checking layouts at iPhone Duo's window sizes
+
+Two tools, and neither needs Xcode 27 on your Mac.
+
+**The pose suite** renders the real router, shell and screens against a fake API at every
+window iPhone Duo hands an app, plus a classic phone both ways up, and fails on any layout
+exception. It runs with the ordinary tests:
+
+```bash
+cd apps/mobile-flutter
+flutter test test/shell/poses
+```
+
+To look at the result, ask it for PNGs (one per screen and window, about a minute for all
+of them):
+
+```bash
+flutter test test/shell/poses --update-goldens --dart-define=DUO_OUT=/absolute/output/dir
+```
+
+`DUO_OUT` must be an absolute path. The images are for review and are never committed or
+compared. Add `--dart-define=POSE_LOCALE=vi` to render in Vietnamese, strings and fixture
+meals both; `pose_gallery_test.dart` then still fails on a layout exception, while the
+cases that open something by its English name fail at that step. Windows are named in `test/shell/poses/harness/poses.dart`, beside the boot and
+`resize` helpers the other window tests share. Screens are the list at the top of
+`pose_gallery_test.dart`, and each entry carries its own steps to open it and what to
+measure. Add to the end of either list: the renders depend on the order the cases run in.
+The gallery runs as an iPhone (`TargetPlatformVariant`), so sign-in shows "Continue with
+Apple"; on a Mac the harness loads the system font, and the Apple mark draws. With
+`DUO_OUT` the images carry real shadows: a plain test run paints every shadow as a solid
+slab, and the gallery turns that off while it renders.
+
+**The simulator tour** shows what only iOS draws: the status column, the Dynamic Island,
+the fold. `.github/workflows/ios-duo-sim.yml` builds `test/shell/poses/sim/sim_tour_main.dart`
+(the same fixtures as the pose suite, as an app) on GitHub's `xcode-27` runner, which
+ships Xcode 27.1 and the iPhone Duo simulator, then closes, opens, half-folds and turns
+the simulated phone and uploads two pictures of each screen in each pose: the display's
+own pixels (`<pose>/<screen>.png`) and the device with its frame around it
+(`<pose>/framed/<screen>.png`). A route written `/onboarding@5` opens the wizard on its
+fifth screen. Run it from the Actions tab ("iOS Duo simulator"). It runs twice, side by
+side, once in English and once in Vietnamese (the script writes the language to
+`duo_locale.txt` beside the route), and takes about an hour. Each language has two
+artifacts: `duo-sim-tour-<en|vi>` with everything, and `duo-sim-framed-<en|vi>` with only
+the framed shots and the classic iPhone's. The simulator
+has two displays, so a screenshot needs `--display=1` (outer) or `--display=3` (inner).
+No command opens or folds the simulated phone, so the job clicks Device Hub's pose
+buttons; if Apple moves them, the `desktop-*.png` files in the artifact show where they
+went. Device Hub now and then drops a rotate click, so after every fold or turn the
+job reads the window's size from the app and clicks rotate again when the shape is wrong;
+a pose that still will not turn fails the job. Device Hub's own screenshot button saves the display without the frame, so the
+framed picture is a crop of the desktop: the job sets the desktop to 1920x1080, puts
+Device Hub in full screen and zooms in first, which draws the device about 900 points
+wide.
+
+## Push notifications on Android
+
+iOS talks to APNs directly. Android has no background push of its own, so the app uses
+Firebase Cloud Messaging through one library, `firebase-messaging`. There is no
+`google-services.json`: `android/app/build.gradle.kts` writes the same four string resources
+when `KALLO_FIREBASE_ANDROID_API_KEY` is set at build time. Without the key the app still
+builds and runs, push is off, and the notification prompt never shows.
+
+The key is in the Firebase console: project `cal-487315` → Project settings → the Android app
+`fit.kallo.app`. Set it before the build:
+
+```bash
+export KALLO_FIREBASE_ANDROID_API_KEY=…
+flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:3000 …
+```
+
+The emulator image needs Google Play services (`google_apis`). The app gets a token once it is
+signed in and notifications are allowed; the prompt comes after the first saved meal. Read the device's token from a debug build with
+`adb shell run-as fit.kallo.app cat shared_prefs/com.google.android.gms.appid.xml`, then send it
+an FCM HTTP v1 message in the shape `docs/NOTIFICATIONS.md` describes. A swiped-away app still
+gets pushes. A force-stopped one gets none until it is opened again, so don't test "app killed"
+with `am force-stop`.
+
+The code is in `android/app/src/main/kotlin/fit/kallo/app/push/`, and
+`test/android/push_wiring_test.dart` holds it to the Dart and iOS sides. Six things there look
+removable and are not:
+
+- **The app draws every notice.** Messages carry only `data`, so `PushMessagingService` runs
+  even when the app is closed, and can add the avatar and the buttons.
+- **The prompt marker is a file in `noBackupFilesDir`.** Android would show the permission
+  prompt a second time after a "no". The marker stops that, and it stays out of backups so a
+  restored phone is asked once for itself.
+- **`MainActivity.onCreate` drops the tap when it has saved state.** Android recreates the
+  activity with the intent that first started it. Without this, opening Kallo from recents
+  would jump to an old notification again. `PushTap.take` covers the other case, a relaunch
+  from the recents list.
+- **A person's notice publishes a shortcut, then withdraws it.** Android 11 and later show the
+  sender's avatar on a collapsed notice only when it belongs to a conversation shortcut. Left
+  published, the shortcut would list that person in the launcher's long-press menu.
+- **Every notice sets a group.** Android bundles four or more ungrouped notices, and a tap on
+  that bundle opens Today and clears them all, whichever line was tapped.
+- **"That was everything" is left off on Android 7 to 9.** The button calls `kallo.fit` from native
+  code, `kallo.fit` accepts only TLS 1.3, and Android's own HTTP client has that from Android 10
+  on. The app itself is fine there, because Dart brings its own TLS. Seen on an Android 8.1
+  emulator: the request ended in `TLSV1_ALERT_PROTOCOL_VERSION`.
 
 ## Gotchas
 

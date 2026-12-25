@@ -45,7 +45,6 @@ function composer(rows: ManualMealRow[], name = '') {
 describe('useManualSubmit — the md+ composer rows', () => {
   const rows: ManualMealRow[] = [
     { id: 'r1', query: 'cơm nhà', ingredient: rice, grams: '150' },
-    // Incomplete rows are left out, not sent.
     { id: 'r2', query: 'chưa chọn', ingredient: null, grams: '100' },
   ];
 
@@ -58,9 +57,55 @@ describe('useManualSubmit — the md+ composer rows', () => {
     result.current();
     expect(save).toHaveBeenCalledWith(
       [{ ingredient: rice, grams: 150, label: 'cơm nhà' }],
-      'Trưa'
+      'Trưa',
+      ['r1']
     );
     await waitFor(() => expect(inputRef.current.clear).toHaveBeenCalled());
+  });
+
+  it.each([
+    'grams',
+    'name',
+    'composer',
+  ])('keeps a newer %s when the save lands', async (edit) => {
+    const inputRef = composer(rows, 'Trưa');
+    const submitted = inputRef.current;
+    const saving = Promise.withResolvers<void>();
+    const { result } = renderHook(() =>
+      useManualSubmit({ inputRef, save: () => saving.promise, isSaving: false })
+    );
+    result.current();
+    if (edit === 'grams') {
+      submitted.getManualRows = () => [{ ...rows[0], grams: '200' }];
+    } else if (edit === 'name') {
+      submitted.getManualName = () => 'Tối';
+    } else {
+      inputRef.current = composer([...rows], 'Trưa').current;
+    }
+    saving.resolve();
+    await saving.promise;
+    expect(submitted.clear).not.toHaveBeenCalled();
+    expect(inputRef.current.clear).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    false,
+    true,
+  ])('settles a hidden composer with edits %s', async (edited) => {
+    const submitted = composer(rows).current;
+    const inputRef: { current: MealInputHandle | null } = {
+      current: submitted,
+    };
+    const saving = Promise.withResolvers<void>();
+    const { result } = renderHook(() =>
+      useManualSubmit({ inputRef, save: () => saving.promise, isSaving: false })
+    );
+    result.current();
+    if (edited) submitted.getManualName = () => 'New meal';
+    inputRef.current = null;
+    saving.resolve();
+    await saving.promise;
+    expect(submitted.clear).toHaveBeenCalledTimes(edited ? 0 : 1);
   });
 
   it('keeps the rows when the save fails', async () => {
@@ -110,8 +155,8 @@ describe('useManualSave', () => {
 
   it('sends a trimmed name, or none when blank, and says it saved once', async () => {
     const { save, saveManualMeal, scrollToBottom } = setup(async () => ({}));
-    await save(items, '  Cơm trưa ');
-    await save(items, '   ');
+    await save(items, '  Cơm trưa ', ['a']);
+    await save(items, '   ', ['a']);
     const [named, blank] = saveManualMeal.mutateAsync.mock.calls.map(
       (call) => (call as unknown[])[0] as { name?: string; loggedDate: string }
     );
@@ -123,12 +168,11 @@ describe('useManualSave', () => {
     expect(track).toHaveBeenCalledWith('meal_logged', { method: 'manual' });
   });
 
-  it('rejects a failed save without a second toast — the rollback says why', async () => {
+  it('rejects a failed save without a toast of its own', async () => {
     const { save } = setup(async () => {
       throw new Error('offline');
     });
-    await expect(save(items, '')).rejects.toThrow('offline');
-    // The mutation's onError (rollbackOptimisticMeal) owns the error toast.
+    await expect(save(items, '', ['a'])).rejects.toThrow('offline');
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
     expect(track).not.toHaveBeenCalled();

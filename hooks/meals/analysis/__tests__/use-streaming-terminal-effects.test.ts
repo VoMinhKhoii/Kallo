@@ -20,7 +20,11 @@ function baseStream(
     result: null,
     cheatSpec: null,
     analysisId: null,
+    loggedAt: null,
     error: null,
+    retryable: false,
+    reason: null,
+    dailyLimit: false,
     isAnalyzing: false,
     reset: vi.fn(),
     ...overrides,
@@ -53,10 +57,8 @@ describe('useStreamingTerminalEffects — paymentRequired', () => {
     expect(onPaymentRequired).toHaveBeenCalledTimes(1);
     expect(setStreamingMsgId).toHaveBeenCalledWith(null);
     expect(stream.reset).toHaveBeenCalledTimes(1);
-    // No error toast on the paywall path.
     expect(toastError).not.toHaveBeenCalled();
 
-    // The streaming bubble is removed (functional updater filters it out).
     const updater = setMessages.mock.calls[0][0] as (
       prev: ChatMessage[]
     ) => ChatMessage[];
@@ -68,9 +70,6 @@ describe('useStreamingTerminalEffects — paymentRequired', () => {
   });
 
   it('hands the paywall the streaming id before dropping the bubble', () => {
-    // The feed controller retracts the whole unanswered exchange from this
-    // callback (`retractExchange`), so its update must queue while the
-    // streaming bubble is still in the feed.
     const calls: string[] = [];
     const onPaymentRequired = vi.fn((msgId: string) =>
       calls.push(`pricing:${msgId}`)
@@ -91,6 +90,59 @@ describe('useStreamingTerminalEffects — paymentRequired', () => {
     );
 
     expect(calls).toEqual(['pricing:msg-1', 'drop']);
+  });
+
+  it('opens the paywall but keeps a retried failed card in its slot', () => {
+    const onPaymentRequired = vi.fn();
+    const setMessages = vi.fn();
+    const restoreRetry = vi.fn(() => true);
+    const stream = baseStream({ status: 'paymentRequired' });
+
+    renderHook(() =>
+      useStreamingTerminalEffects({
+        stream,
+        streamingMsgId: 'msg-1',
+        setStreamingMsgId: vi.fn(),
+        setMessages,
+        scrollToBottom: vi.fn(),
+        lastAnalysisIdRef: { current: null },
+        lastErrorRef: { current: null },
+        onPaymentRequired,
+        restoreRetry,
+      })
+    );
+
+    expect(onPaymentRequired).toHaveBeenCalledWith('msg-1');
+    expect(restoreRetry).toHaveBeenCalledWith('msg-1');
+    expect(setMessages).not.toHaveBeenCalled();
+    expect(stream.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('still retracts a fresh submission when the retry hook does not own it', () => {
+    const setMessages = vi.fn();
+
+    renderHook(() =>
+      useStreamingTerminalEffects({
+        stream: baseStream({ status: 'paymentRequired' }),
+        streamingMsgId: 'msg-1',
+        setStreamingMsgId: vi.fn(),
+        setMessages,
+        scrollToBottom: vi.fn(),
+        lastAnalysisIdRef: { current: null },
+        lastErrorRef: { current: null },
+        onPaymentRequired: vi.fn(),
+        restoreRetry: () => false,
+      })
+    );
+
+    const updater = setMessages.mock.calls[0][0] as (
+      prev: ChatMessage[]
+    ) => ChatMessage[];
+    const next = updater([
+      { id: 'msg-1', role: 'assistant', content: '', timestamp: new Date() },
+      { id: 'msg-2', role: 'assistant', content: '', timestamp: new Date() },
+    ] as ChatMessage[]);
+    expect(next.map((m) => m.id)).toEqual(['msg-2']);
   });
 
   it('does nothing when there is no active streaming message', () => {
@@ -116,8 +168,6 @@ describe('useStreamingTerminalEffects — paymentRequired', () => {
 
 describe('useStreamingTerminalEffects — consentRequired', () => {
   it('ends the run without deleting any card, opening the paywall, or toasting', () => {
-    // The run's starter (submit / refine / clarify) takes back what IT added;
-    // deleting by streaming id here would take a clarify's existing cheat card.
     const onPaymentRequired = vi.fn();
     const setStreamingMsgId = vi.fn();
     const setMessages = vi.fn();
@@ -141,5 +191,149 @@ describe('useStreamingTerminalEffects — consentRequired', () => {
     expect(setStreamingMsgId).toHaveBeenCalledWith(null);
     expect(stream.reset).toHaveBeenCalledTimes(1);
     expect(toastError).not.toHaveBeenCalled();
+  });
+});
+
+describe('useStreamingTerminalEffects — staged meal', () => {
+  it("dates the finished card with the server's stamp, not the browser clock", () => {
+    const opened = new Date('2026-11-10T05:46:00.000Z');
+    const card: ChatMessage = {
+      id: 'msg-1',
+      role: 'assistant',
+      content: '',
+      loggedDate: '2026-11-10',
+      timestamp: opened,
+      isStreaming: true,
+    };
+    let messages: ChatMessage[] = [card];
+    const setMessages = vi.fn((update) => {
+      messages = typeof update === 'function' ? update(messages) : update;
+    });
+    const stream = baseStream({
+      status: 'done',
+      result: { mealName: 'banana', items: [], totalMacros: {} } as never,
+      analysisId: 'analysis-1',
+      loggedAt: '2026-11-10T09:06:00.000Z',
+    });
+
+    renderHook(() =>
+      useStreamingTerminalEffects({
+        stream,
+        streamingMsgId: 'msg-1',
+        setStreamingMsgId: vi.fn(),
+        setMessages,
+        scrollToBottom: vi.fn(),
+        lastAnalysisIdRef: { current: null },
+        lastErrorRef: { current: null },
+      })
+    );
+
+    expect(messages[0].analysisId).toBe('analysis-1');
+    expect(messages[0].timestamp.toISOString()).toBe(
+      '2026-11-10T09:06:00.000Z'
+    );
+  });
+});
+
+describe('useStreamingTerminalEffects — a failed attempt', () => {
+  function failWith(
+    overrides: Partial<StreamAnalysisState>,
+    lastErrorRef: { current: string | null } = { current: null }
+  ) {
+    let messages: ChatMessage[] = [
+      {
+        id: 'msg-1',
+        role: 'assistant',
+        content: '',
+        userInput: 'phở bò tái',
+        timestamp: new Date(),
+        isStreaming: true,
+      },
+    ];
+    const setMessages = vi.fn((update) => {
+      messages = typeof update === 'function' ? update(messages) : update;
+    });
+    const onFailed = vi.fn();
+    renderHook(() =>
+      useStreamingTerminalEffects({
+        stream: baseStream({ status: 'error', ...overrides }),
+        streamingMsgId: 'msg-1',
+        setStreamingMsgId: vi.fn(),
+        setMessages,
+        scrollToBottom: vi.fn(),
+        lastAnalysisIdRef: { current: null },
+        lastErrorRef,
+        onFailed,
+      })
+    );
+    return { messages: () => messages, setMessages, onFailed };
+  }
+
+  it('turns the slot into one failed card with no toast and no raw error', () => {
+    const run = failWith({
+      error: 'Analysis stream ended unexpectedly',
+      retryable: true,
+    });
+
+    expect(toastError).not.toHaveBeenCalled();
+    expect(run.onFailed).toHaveBeenCalledWith('msg-1', { retryable: true });
+    const [card] = run.messages();
+    expect(card.isStreaming).toBe(false);
+    expect(card.failure).toEqual({ retryable: true });
+    expect(card.content).toBe('');
+    expect(card.userInput).toBe('phở bò tái');
+  });
+
+  it('carries a non-retryable failure and its localized reason', () => {
+    const run = failWith({
+      error: 'Đã dùng hết 30 lượt hôm nay',
+      retryable: false,
+      reason: 'Đã dùng hết 30 lượt hôm nay',
+    });
+
+    expect(run.messages()[0].failure).toEqual({
+      retryable: false,
+      reason: 'Đã dùng hết 30 lượt hôm nay',
+    });
+  });
+
+  it('settles a repeated identical error instead of leaving a spinner', () => {
+    const lastErrorRef = { current: null as string | null };
+    failWith(
+      { error: 'Failed to process meal', retryable: true },
+      lastErrorRef
+    );
+    expect(lastErrorRef.current).toBe('Failed to process meal');
+
+    const again = failWith(
+      { error: 'Failed to process meal', retryable: true },
+      lastErrorRef
+    );
+    expect(again.onFailed).toHaveBeenCalledWith('msg-1', {
+      retryable: true,
+    });
+    expect(again.messages()[0].isStreaming).toBe(false);
+    expect(again.messages()[0].failure).toEqual({ retryable: true });
+  });
+
+  it('marks a used-up daily allowance as its own non-retryable failure', () => {
+    const run = failWith({
+      error: 'You have used today’s 30 AI meal logs.',
+      retryable: false,
+      reason: 'You have used today’s 30 AI meal logs.',
+      dailyLimit: true,
+    });
+
+    const failure = { retryable: false, dailyLimit: true };
+    expect(run.onFailed).toHaveBeenCalledWith('msg-1', failure);
+    expect(run.messages()[0].failure).toEqual(failure);
+    expect(run.messages()[0].isStreaming).toBe(false);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('settles an error that arrives with no message', () => {
+    const run = failWith({ error: null, retryable: true });
+    expect(run.messages()[0].isStreaming).toBe(false);
+    expect(run.messages()[0].failure).toEqual({ retryable: true });
   });
 });

@@ -1,32 +1,38 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
+import { Loader2, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
-import { SheetCapsuleButton } from '@/components/shared/sheet-capsule-button';
+import { cn } from '@/lib/core/ui/cn';
+import type { LabelOrigin } from '@/lib/domain/nutrition/ocr/schema';
 import {
-  formatSize,
   initialScanAmount,
   resolveScanAmount,
   type ScanAmount,
 } from '@/lib/domain/scan/amount';
 import type { ScanFood } from '@/lib/domain/scan/food';
-import { ScanPanel } from '../panel/panel';
-import { ScanFoodHeader, ScanResultBody } from './body';
-import { ScanOtherNutrients } from './other-nutrients';
+import {
+  SCAN_BARE,
+  SCAN_OUTLINE,
+  SCAN_PRIMARY,
+  ScanBody,
+  ScanFooter,
+  ScanHeader,
+} from '../frame/chrome';
+import { useScanOnPhone } from '../frame/shell';
+import { ScanNoticeLine } from '../panel/notice';
+import { ScanResultBody } from './body';
 
-const TITLE = {
-  barcode: 'barcodeTitle',
-  label: 'labelTitle',
-  manual: 'newFood',
-} as const;
+const LABEL_SUBTITLE: Record<LabelOrigin, string> = {
+  label: 'scan.fromLabel',
+  menu: 'scan.fromMenu',
+  estimate: 'scan.estimated',
+};
 
 /**
- * A scan result over the frozen camera — the Flutter app's `ScanResultPanel`:
- * its title, Edit, the result, and Add meal. "Other nutrients" is a second
- * level of the same panel, the product and macros kept on top. The amount is
- * the dialog's, so it survives an edit.
+ * A scan result, laid out like Edit meal: the food as the title, its brand
+ * (or "From the label") under it, the summary and the amount box, then Scan
+ * again on the left and Edit · Add meal on the right. The amount is the
+ * dialog's, so it survives an edit.
  */
 export function ScanResultPanel({
   food,
@@ -35,6 +41,7 @@ export function ScanResultPanel({
   errorKey,
   onAmount,
   onClose,
+  onScanAgain,
   onEdit,
   onAdd,
 }: {
@@ -44,103 +51,75 @@ export function ScanResultPanel({
   /** A `logging` message key, when the last save failed. */
   errorKey: string | null;
   onAmount: (amount: ScanAmount) => void;
+  /** Closes the dialog. */
   onClose: () => void;
+  /** Back to a live camera. */
+  onScanAgain: () => void;
   onEdit: () => void;
   onAdd: (amount: number) => void;
 }) {
   const t = useTranslations('logging');
-  const [others, setOthers] = useState(false);
+  const phone = useScanOnPhone();
   const amount = chosen ?? initialScanAmount(food);
   const resolved = resolveScanAmount(amount, food);
-  const subtitle = food.source === 'label' ? t('scan.fromLabel') : food.brand;
+  const subtitle =
+    food.source === 'label'
+      ? t(LABEL_SUBTITLE[food.origin ?? 'label'])
+      : food.brand;
 
-  if (others) {
-    const words =
-      amount.portion === 'pack'
-        ? `${amount.packs} ${t('scan.packs', { count: amount.packs })}`
-        : amount.portion === 'serving'
-          ? `${amount.servings} ${t('scan.servings', { count: amount.servings })}`
-          : null;
-    const size =
-      food.unit === 'serving' ? null : formatSize(resolved, food.unit);
-    const inAmount = [words, size].filter(Boolean).join(' · ');
-    return (
-      <ScanPanel
-        level="dense"
-        label={t('scan.otherNutrients')}
-        header={
-          <ResponsiveSheetHeader
-            title={t('scan.otherNutrients')}
-            closeLabel={t('scan.back')}
-            backLabel={t('scan.back')}
-            onClose={() => setOthers(false)}
-            onBack={() => setOthers(false)}
-          />
-        }
-      >
-        <ScanFoodHeader food={food} amount={resolved} subtitle={subtitle} />
-        <ScanOtherNutrients
-          food={food}
-          amount={resolved}
-          caption={t('scan.inAmount', { amount: inAmount })}
-        />
-      </ScanPanel>
-    );
-  }
-
-  const title = t(`scan.${TITLE[food.source]}`);
   return (
-    <ScanPanel
-      level={
-        amount.portion === 'custom' && food.unit === 'ml' ? 'dense' : 'result'
-      }
-      label={title}
-      header={
-        <ResponsiveSheetHeader
-          title={title}
-          closeLabel={t('scan.close')}
-          closeDisabled={saving}
-          onClose={onClose}
-          trailing={
-            <SheetCapsuleButton
-              label={t('scan.edit')}
-              onClick={onEdit}
-              disabled={saving}
-            />
-          }
-        />
-      }
-      dock={
-        <div className="flex flex-col gap-2">
-          {errorKey && (
-            <p
-              role="alert"
-              className="text-center text-[14px] text-kallo-danger"
-            >
-              {t(errorKey)}
-            </p>
-          )}
-          <button
-            type="button"
-            disabled={saving}
-            aria-busy={saving}
-            onClick={() => onAdd(resolved)}
-            className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-kallo-hover font-semibold text-[16px] text-kallo-text transition-colors hover:bg-kallo-border disabled:opacity-70"
-          >
-            {saving && <Loader2 className="size-icon-inline animate-spin" />}
-            {t('scan.addMeal')}
-          </button>
-        </div>
-      }
-    >
-      <ScanResultBody
-        food={food}
-        amount={amount}
+    <>
+      <ScanHeader
+        title={food.name}
         subtitle={subtitle}
-        disabled={saving}
-        onAmount={onAmount}
-        onOtherNutrients={() => setOthers(true)}
+        closeLabel={t('scan.close')}
+        closeDisabled={saving}
+        onClose={onClose}
       />
-    </ScanPanel>
+      <ScanBody>
+        <ScanResultBody
+          food={food}
+          amount={amount}
+          disabled={saving}
+          onAmount={onAmount}
+        />
+      </ScanBody>
+      {errorKey && (
+        <ScanNoticeLine
+          text={t(errorKey)}
+          tone="error"
+          className={cn('shrink-0 pt-3', phone ? 'px-4' : 'px-[22px]')}
+        />
+      )}
+      <ScanFooter>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={onScanAgain}
+          className={`${SCAN_BARE} -ml-3`}
+        >
+          <RotateCcw />
+          {t('scan.scanAgain')}
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={onEdit}
+          className={`${SCAN_OUTLINE} ml-auto`}
+        >
+          {t('scan.edit')}
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          aria-busy={saving}
+          onClick={() => onAdd(resolved)}
+          className={SCAN_PRIMARY}
+        >
+          {saving && <Loader2 className="animate-spin" />}
+          {t('scan.addMeal')}
+        </button>
+      </ScanFooter>
+    </>
   );
 }

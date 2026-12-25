@@ -1,9 +1,8 @@
 /// Pure presentation-time helpers for Circle thread entries and day dividers.
 library;
 
-import 'package:intl/intl.dart';
-
 import '../../../models/social/circle.dart';
+import '../../../shared/regional/regional.dart';
 
 enum ThreadDayLabelKind { today, yesterday, date }
 
@@ -67,7 +66,7 @@ String threadDayKey(DateTime value) {
 ThreadDayLabel threadDayLabel(
   DateTime value, {
   DateTime? now,
-  required String locale,
+  required Regional regional,
 }) {
   final current = (now ?? DateTime.now()).toLocal();
   final localValue = value.toLocal();
@@ -80,11 +79,7 @@ ThreadDayLabel threadDayLabel(
     return const ThreadDayLabel.yesterday();
   }
 
-  final formatter =
-      localValue.year == current.year
-          ? DateFormat.MMMMd(locale)
-          : DateFormat.yMMMMd(locale);
-  return ThreadDayLabel.date(formatter.format(localValue));
+  return ThreadDayLabel.date(regional.day(localValue, now: current));
 }
 
 /// Consecutive runs of entries sharing the day the meal was EATEN, in feed
@@ -107,4 +102,17 @@ List<({DateTime date, List<CircleFeedEntry> entries})> groupEntriesByDay(
     days.last.entries.add(entry);
   }
   return days;
+}
+
+String? loggedDayLabel(
+  String? loggedAt, {
+  DateTime? now,
+  required Regional regional,
+}) {
+  final value = loggedAt == null ? null : DateTime.tryParse(loggedAt);
+  if (value == null) return null;
+  final local = value.toLocal();
+  final current = (now ?? DateTime.now()).toLocal();
+  if (threadDayKey(local) == threadDayKey(current)) return null;
+  return regional.shortDay(local, now: current);
 }

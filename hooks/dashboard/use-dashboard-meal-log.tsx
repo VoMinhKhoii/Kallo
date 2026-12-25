@@ -1,153 +1,205 @@
 'use client';
 
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { toast } from 'sonner';
 import { useStreamAnalysis } from '@/hooks/meals/analysis/use-stream-analysis';
+import { useConfirmMeal } from '@/hooks/meals/mutations/use-confirm-meal';
+import { useDeleteMeal } from '@/hooks/meals/mutations/use-delete-meal';
+import {
+  type ConsentRefusalNotice,
+  useConsentRefusal,
+} from '@/hooks/privacy/use-consent-refusal';
 import { pickLoaderIndex } from '@/lib/core/ui/loaders/registry';
+import { UNDO_WINDOW_MS } from '@/lib/core/ui/undo-toast';
+import {
+  createQuickLog,
+  type QuickLogEvent,
+} from '@/lib/domain/dashboard/quick-log';
 import {
   deriveStreamTicker,
   type StreamTickerFrame,
 } from '@/lib/domain/logging/stream-ticker';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
-import { useDashboardAutoSave } from './use-dashboard-autosave';
 
 export interface DashboardMealStream {
-  /** Analysis or save currently in flight — the bar shows the ticker. */
   isActive: boolean;
-  /** The current ticker frame (loader stays, text flips per frame). */
   ticker: StreamTickerFrame | null;
-  /** Index into STREAM_LOADERS — randomized per run, stable within it. */
   loaderIndex: number;
   error: string | null;
+  consentNotice: ConsentRefusalNotice | null;
   onRetry: () => void;
   onDismiss: () => void;
 }
 
-/**
- * Dashboard-native meal logging: the input bar itself streams the AI analysis
- * (a random SVG loader for the run + a ticker flipping through stages, item
- * names, and resolved macros), then auto-saves (see useDashboardAutoSave). The
- * confirm mutation's optimistic cache write lands the meal in Recent meals and
- * the hero number / ring / macro bars animate on their own.
- */
+interface UndoProps {
+  userId: string;
+  originDate: string;
+  mealId: string;
+  label: string;
+}
+
+function Undo({ userId, originDate, mealId, label }: UndoProps) {
+  const { mutate: removeMeal } = useDeleteMeal(userId, originDate);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        removeMeal({ mealId });
+        toast.dismiss(mealId);
+      }}
+      className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg bg-kallo-btn px-2.5 py-1.5 font-medium text-kallo-btn-ink text-xs transition-colors hover:bg-kallo-btn-hover"
+    >
+      <Undo2 aria-hidden className="h-3.5 w-3.5" />
+      {label}
+    </button>
+  );
+}
+
 export function useDashboardMealLog({
   userId,
   todayDate,
   aiConsent,
+  openPaywall,
 }: {
   userId: string;
   todayDate: string;
-  /** Asked before every analysis; re-asked when the server refuses for consent. */
   aiConsent: AiConsentGate;
+  openPaywall: () => void;
 }) {
   const t = useTranslations('dashboard');
+  const client = useQueryClient();
+  const { mutateAsync: confirm } = useConfirmMeal(userId);
   const stream = useStreamAnalysis({ aiConsent });
-
-  const [submittedText, setSubmittedText] = useState<string | null>(null);
+  const { analyze, reset, status, error, analysisId, result, loggedAt } =
+    stream;
+  const [{ advance, getSnapshot, subscribe }] = useState(createQuickLog);
+  const log = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const [loaderIndex, setLoaderIndex] = useState(0);
-  // Bumped object identity tells the input to restore a dismissed draft.
-  const [restoredDraft, setRestoredDraft] = useState<{ text: string } | null>(
-    null
-  );
-  const submittedAtRef = useRef<Date | null>(null);
-  // Stable id for the current attempt. A retry reuses it so, if the first try
-  // errored client-side AFTER the server persisted its staging row (e.g. the
-  // watchdog fired between the insert and analysis_complete), the retry upserts
-  // that same row instead of orphaning it.
-  const attemptIdRef = useRef<string | null>(null);
+  const [startedAttempt, setStartedAttempt] = useState<string | null>(null);
+  const refusal = useConsentRefusal(aiConsent, `${userId}:${todayDate}`);
+  const { onStart: clearRefusal, onRefused } = refusal;
 
-  const { analyze, reset } = stream;
-
-  // Clearing on a settled save (and on dismiss) resets the attempt so the next
-  // submit mints a fresh id; an ERROR leaves both intact so onRetry reuses them.
-  const clearSubmitted = useCallback(() => {
-    setSubmittedText(null);
-    attemptIdRef.current = null;
-  }, []);
-  const isSaving = useDashboardAutoSave({
-    userId,
-    stream,
-    todayDate,
-    submittedText,
-    submittedAtRef,
-    onSaved: clearSubmitted,
-  });
-
-  const submit = useCallback(
-    (text: string, options?: { retry?: boolean }) => {
-      if (stream.isAnalyzing || isSaving) return;
-      setSubmittedText(text);
-      setRestoredDraft(null);
-      setLoaderIndex(pickLoaderIndex());
-      submittedAtRef.current = new Date();
-      // Fresh submit starts a new attempt; a retry reuses the prior id so it
-      // supersedes any row the first try already persisted rather than orphaning it.
-      if (!options?.retry || !attemptIdRef.current) {
-        attemptIdRef.current = crypto.randomUUID();
+  const run = useCallback(
+    (event: QuickLogEvent) => {
+      const next = advance(log, event);
+      if (!next) return;
+      if (next.phase === 'analyzing') {
+        setLoaderIndex(pickLoaderIndex());
+        setStartedAttempt(null);
+        void analyze(
+          {
+            message: next.draft.text,
+            attemptId: next.draft.attemptId,
+            loggedDate: next.originDate,
+            timezoneOffset: next.sentAt.getTimezoneOffset(),
+            mode: 'precise',
+          },
+          () => {
+            clearRefusal();
+            setStartedAttempt(next.draft.attemptId);
+          }
+        ).then((outcome) => {
+          if (outcome === 'staged' || outcome === 'notStaged') return;
+          if (!advance(next, { type: 'interrupted' })) return;
+          reset();
+          if (outcome === 'paymentRequired') openPaywall();
+          if (outcome === 'consentRefused') onRefused(next.draft.text);
+        });
+        return;
       }
-      void analyze({
-        message: text,
-        loggedDate: todayDate,
-        timezoneOffset: new Date().getTimezoneOffset(),
-        mode: 'precise',
-        attemptId: attemptIdRef.current,
-      }).then((outcome) => {
-        if (outcome !== 'consentDeclined') return;
-        // "Not now" to AI processing: nothing was sent. Hand the text back to
-        // the input, like a dismiss.
-        setRestoredDraft({ text });
-        setSubmittedText(null);
-        attemptIdRef.current = null;
-        reset();
-      });
+
+      reset();
+      if (next.phase !== 'saving') return;
+      const { input } = next;
+      void confirm(input).then(
+        () => {
+          if (!advance(next, { type: 'saved' })) return;
+          toast.success(t('streaming.saved'), {
+            id: input.mealId,
+            duration: UNDO_WINDOW_MS,
+            action: (
+              <QueryClientProvider client={client}>
+                <Undo
+                  userId={userId}
+                  originDate={input.originDate}
+                  mealId={input.mealId}
+                  label={t('streaming.undo')}
+                />
+              </QueryClientProvider>
+            ),
+          });
+        },
+        () =>
+          advance(next, { type: 'failed', message: t('streaming.saveFailed') })
+      );
     },
-    [analyze, isSaving, reset, stream.isAnalyzing, todayDate]
+    [
+      advance,
+      analyze,
+      clearRefusal,
+      client,
+      confirm,
+      log,
+      onRefused,
+      openPaywall,
+      reset,
+      t,
+      userId,
+    ]
   );
 
-  const onRetry = useCallback(() => {
-    if (submittedText) submit(submittedText, { retry: true });
-  }, [submit, submittedText]);
-
-  const onDismiss = useCallback(() => {
-    // Hand the text back to the input so a mistyped meal is one edit away.
-    if (submittedText) setRestoredDraft({ text: submittedText });
-    setSubmittedText(null);
-    attemptIdRef.current = null;
-    reset();
-  }, [reset, submittedText]);
-
-  // --- Ticker --------------------------------------------------------------
-  // The bar shows ONE line that flips as the stream progresses. Saving outranks
-  // everything — it is the only frame the shared derivation cannot see, since
-  // the analysis stream is already finished by then.
-  const ticker = useMemo<StreamTickerFrame | null>(() => {
-    if (isSaving) {
-      return { key: 'saving', kind: 'phase', text: t('saving'), stage: null };
-    }
-    return deriveStreamTicker(stream);
-  }, [isSaving, stream, t]);
-
-  // Step the sidebar back with the dimmed sections while a run is live (the
-  // sidebar lives outside the dashboard tree, so it's flagged via <body>;
-  // see globals.css `body[data-meal-streaming]`).
-  const isActive = stream.isAnalyzing || isSaving;
   useEffect(() => {
-    if (isActive) {
-      document.body.setAttribute('data-meal-streaming', '');
-    } else {
-      document.body.removeAttribute('data-meal-streaming');
+    if (log.phase !== 'analyzing') return;
+    if (analysisId && result) {
+      run({
+        type: 'staged',
+        analysisId,
+        parsedMeal: result,
+        loggedAt,
+        mealId: crypto.randomUUID(),
+      });
+    } else if (status === 'error' && error !== null) {
+      run({ type: 'failed', message: error });
     }
+  }, [analysisId, error, log, loggedAt, result, run, status]);
+
+  const isActive =
+    log.phase === 'saving' ||
+    (log.phase === 'analyzing' && startedAttempt === log.draft.attemptId);
+  useEffect(() => {
+    if (!isActive) return;
+    document.body.setAttribute('data-meal-streaming', '');
     return () => document.body.removeAttribute('data-meal-streaming');
   }, [isActive]);
 
   const streaming: DashboardMealStream = {
     isActive,
-    ticker,
+    ticker:
+      log.phase === 'saving'
+        ? { key: 'saving', kind: 'phase', text: t('saving'), stage: null }
+        : deriveStreamTicker(stream),
     loaderIndex,
-    error: stream.status === 'error' ? stream.error : null,
-    onRetry,
-    onDismiss,
+    error: log.phase === 'failed' ? log.message : null,
+    consentNotice: refusal.notice,
+    onRetry: () => run({ type: 'retried' }),
+    onDismiss: () => run({ type: 'dismissed' }),
   };
 
+  const submit = (text: string) =>
+    run({
+      type: 'submitted',
+      draft: { text, attemptId: crypto.randomUUID() },
+      originDate: todayDate,
+      sentAt: new Date(),
+    });
+  const restoredDraft =
+    log.phase === 'idle'
+      ? (log.restored?.draft ?? null)
+      : log.phase === 'analyzing' && !isActive
+        ? log.draft
+        : null;
   return { submit, streaming, restoredDraft };
 }

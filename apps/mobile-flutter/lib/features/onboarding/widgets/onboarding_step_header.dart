@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -23,6 +24,9 @@ class OnboardingStepHeader extends StatelessWidget {
     this.onBack,
     this.onSkip,
     this.skipLabel,
+    this.locked = false,
+    this.skipBusy = false,
+    this.busyLabel,
     this.gutter = KalloSpacing.sp6,
   });
 
@@ -39,6 +43,9 @@ class OnboardingStepHeader extends StatelessWidget {
   /// Absent on a step that must be answered.
   final VoidCallback? onSkip;
   final String? skipLabel;
+  final bool locked;
+  final bool skipBusy;
+  final String? busyLabel;
 
   /// The CONTENT gutter the progress bar lines up with. The wordmark row does
   /// not use it — it sits at [WordmarkBar.rowInset] and pays the slack back
@@ -60,23 +67,47 @@ class OnboardingStepHeader extends StatelessWidget {
             onSkip == null || skipLabel == null
                 ? null
                 // Slack on both sides of the label: the left buys the skip
-                // target room, the right stands the label off the screen edge
-                // at 16 (4 of inset + 12 of padding).
-                : MetaAction(
-                  label: skipLabel!,
-                  onTap: onSkip,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: KalloSpacing.sp3,
-                  ),
-                ),
+                // target room, the right puts the label's ink on the content
+                // gutter (4 of row inset + 20 of padding = 24), where the bar,
+                // the cards and the button below end. The padding is inside
+                // the target, so the tap area still runs past the ink.
+                : _skip(),
       ),
       const SizedBox(height: KalloSpacing.sp3),
       Padding(padding: EdgeInsets.symmetric(horizontal: gutter), child: _bar()),
     ],
   );
 
+  Widget _skip() {
+    final action = MetaAction(
+      label: skipLabel!,
+      onTap: locked || skipBusy ? null : onSkip,
+      padding: EdgeInsets.only(
+        left: KalloSpacing.sp3,
+        right: gutter - WordmarkBar.rowInset,
+      ),
+    );
+    if (!skipBusy) return action;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: false,
+      label: skipLabel,
+      value: busyLabel,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CupertinoActivityIndicator(radius: 7, color: dashMeta().color),
+          action,
+        ],
+      ),
+    );
+  }
+
   Widget _back(BuildContext context) => Semantics(
     button: true,
+    enabled: !locked,
     label:
         Localizations.of<MaterialLocalizations>(
           context,
@@ -84,7 +115,7 @@ class OnboardingStepHeader extends StatelessWidget {
         )?.backButtonTooltip,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onBack,
+      onTap: locked ? null : onBack,
       child: SizedBox(
         width: KalloIcons.hit,
         height: KalloIcons.hit,

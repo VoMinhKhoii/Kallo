@@ -24,15 +24,14 @@ const RUNS_EVERYTHING = [
 
 // Paths no web job builds, imports or reads: the Flutter app, and prose and
 // agent files unless a unit test lives in their folder (repoFacts()). MDX is
-// not prose (the docs pages import it), and neither is Markdown under .github/
-// (the security review reads its prompt from there).
+// not prose (the docs pages import it).
 const FLUTTER = /^apps\/mobile-flutter\//;
 const PROSE = [
   /^docs\//,
   /^\.claude\//,
   /^\.agents\//,
   /^\.tuturuuu\//,
-  /^(?!\.github\/).*\.md$/,
+  /\.md$/,
 ];
 
 // The migrations job applies supabase/ to a fresh database, lints it, and runs

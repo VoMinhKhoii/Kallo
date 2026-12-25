@@ -7,10 +7,10 @@ import 'package:easy_localization/src/localization.dart';
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:kallo_mobile/features/dashboard/logic/weight_chart_axis.dart';
 import 'package:kallo_mobile/theme/calm_tokens.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 /// [niceYAxis] is a pure, public function that exists to be reasoned about
 /// without a chart on screen — so it has to answer for the empty series on its
@@ -20,8 +20,6 @@ import 'package:kallo_mobile/theme/calm_tokens.dart';
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    // `EasyLocalization` does this for the app; a pure-function test has to.
-    await initializeDateFormatting('en');
     Localization.load(
       const Locale('en'),
       translations: Translations(
@@ -56,13 +54,13 @@ void main() {
         pointCount: 1,
         offsets: const [0],
         dates: const ['2026-08-06'],
-        locale: 'en',
+        regional: Regional.resolve('en'),
         plotWidth: 300,
         style: dashMeta(),
         textScaler: TextScaler.noScaling,
       );
 
-      expect(labels, {0: '6/8'});
+      expect(labels, {0: 'Aug 6'});
     });
 
     test('falls back to "Now" when the server sent no dates', () {
@@ -70,7 +68,7 @@ void main() {
         pointCount: 1,
         offsets: const [0],
         dates: const [],
-        locale: 'en',
+        regional: Regional.resolve('en'),
         plotWidth: 300,
         style: dashMeta(),
         textScaler: TextScaler.noScaling,
@@ -86,7 +84,7 @@ void main() {
         pointCount: 1,
         offsets: const [0],
         dates: const ['2026-08-06'],
-        locale: 'en',
+        regional: Regional.resolve('en'),
         plotWidth: 2,
         style: dashMeta(),
         textScaler: TextScaler.noScaling,
@@ -155,15 +153,15 @@ void main() {
         pointCount: 3,
         offsets: const [0, 11, 22],
         dates: const ['2026-08-28', '2026-09-08', '2026-09-19'],
-        locale: 'en',
-        plotWidth: 300,
+        regional: Regional.resolve('en'),
+        plotWidth: 600,
         style: dashMeta(),
         textScaler: TextScaler.noScaling,
       );
 
       // Keys are days, not indices 0/1/2 — the newest one carries "Now".
       expect(labels.keys, containsAll(const [0, 22]));
-      expect(labels[0], '28/8');
+      expect(labels[0], 'Aug 28');
       expect(labels[22], 'Now');
     });
 
@@ -178,7 +176,7 @@ void main() {
         pointCount: 4,
         offsets: offsets,
         dates: const ['2026-08-28', '2026-08-29', '2026-08-30', '2026-09-19'],
-        locale: 'en',
+        regional: Regional.resolve('en'),
         plotWidth: plotWidth,
         style: dashMeta(),
         textScaler: TextScaler.noScaling,
@@ -200,14 +198,14 @@ void main() {
         pointCount: 2,
         offsets: const [0, 20],
         dates: const ['2026-08-28', '2026-09-17'],
-        locale: 'en',
-        plotWidth: 300,
+        regional: Regional.resolve('en'),
+        plotWidth: 600,
         style: dashMeta(),
         textScaler: TextScaler.noScaling,
       );
 
       // A tick names a date; the dots carry where the readings are.
-      expect(labels[0], '28/8');
+      expect(labels[0], 'Aug 28');
       expect(labels[20], 'Now');
     });
 
@@ -216,7 +214,7 @@ void main() {
         pointCount: 3,
         offsets: const [0, 1, 2],
         dates: const [],
-        locale: 'en',
+        regional: Regional.resolve('en'),
         plotWidth: 300,
         style: dashMeta(),
         textScaler: TextScaler.noScaling,

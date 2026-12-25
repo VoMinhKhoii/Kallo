@@ -118,10 +118,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           view: _view(streaming: true),
-          stream: const StreamAnalysisState(
-            status: StreamStatus.decomposing,
-            isAnalyzing: true,
-          ),
+          stream: const StreamAnalysisState(status: StreamStatus.decomposing),
           streamingRawInput: _raw,
         ),
       );
@@ -182,6 +179,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(discarded, isEmpty, reason: 'the confirm must come first');
 
+    await tester.ensureVisible(
+      find.descendant(
+        of: find.byKey(kKalloConfirmSurface),
+        matching: find.text('Discard'),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byKey(kKalloConfirmSurface),
@@ -202,10 +206,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         view: _view(streaming: true),
-        stream: const StreamAnalysisState(
-          status: StreamStatus.decomposing,
-          isAnalyzing: true,
-        ),
+        stream: const StreamAnalysisState(status: StreamStatus.decomposing),
         streamingRawInput: _raw,
         sentAt: sentAt,
       ),
@@ -236,10 +237,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         view: _view(streaming: true),
-        stream: const StreamAnalysisState(
-          status: StreamStatus.decomposing,
-          isAnalyzing: true,
-        ),
+        stream: const StreamAnalysisState(status: StreamStatus.decomposing),
         streamingRawInput: _raw,
         sentAt: DateTime(2026, 8, 11, 12, 15),
       ),
@@ -258,10 +256,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           view: _view(streaming: true),
-          stream: const StreamAnalysisState(
-            status: StreamStatus.assembling,
-            isAnalyzing: true,
-          ),
+          stream: const StreamAnalysisState(status: StreamStatus.assembling),
           streamingRawInput: _raw,
         ),
       );

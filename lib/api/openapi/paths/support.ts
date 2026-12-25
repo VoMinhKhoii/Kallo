@@ -5,6 +5,7 @@ import {
   type JsonSchema,
   PAYLOAD_TOO_LARGE_ERROR,
   type PathItem,
+  REPORT_ID_CONFLICT_ERROR,
   ref,
   STORAGE_PAUSED_ERROR,
 } from '@/lib/api/openapi/components';
@@ -25,9 +26,9 @@ export const SUPPORT_PATHS: Record<string, PathItem> = {
       operationId: 'submitFeedback',
       summary: 'Send feedback or a bug report',
       description:
-        'Files a report against the running app version. Optionally references a screenshot uploaded first via `uploadFeedbackScreenshot`.',
+        'Files a report against the running app version. Optionally references a screenshot uploaded first via `uploadFeedbackScreenshot`. Send a `reportId` UUID to make a retry safe: repeating the same report with the same `reportId` returns the stored report without filing it again.',
       tags: TAGS,
-      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+      extraErrors: { ...PAYLOAD_TOO_LARGE_ERROR, ...REPORT_ID_CONFLICT_ERROR },
       body: fromZod(submitFeedbackSchema),
       ok: ref('Acknowledgement'),
       okDescription: 'The new report’s `id`.',

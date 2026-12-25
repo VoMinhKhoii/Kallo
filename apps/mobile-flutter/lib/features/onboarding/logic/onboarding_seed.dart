@@ -132,6 +132,7 @@ buildOnboardingAnswers({
         profile?.countryOfResidence ??
         _str(step1, 'countryOfResidence') ??
         deviceCountry,
+    weekStartsOn: profile?.weekStartsOn,
     biologicalSex:
         tryParseBiologicalSex(profile?.biologicalSex) ??
         tryParseBiologicalSex(_str(step2, 'biologicalSex')),

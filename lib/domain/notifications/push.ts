@@ -4,7 +4,7 @@
 // Producers schedule this with next/server's `after()` once their transaction
 // has committed, handing over the recipient ids `notify()` returned. That
 // ordering is the whole design: the in-app row is the durable record, push is
-// a best-effort nudge on top of it. Nothing here may throw — an APNs outage
+// a best-effort nudge on top of it. Nothing here may throw — a push outage
 // must never turn a successful meal share into a 500 — so every path
 // is wrapped and reported to the log instead.
 //
@@ -23,23 +23,22 @@ import { publicProfiles, userProfiles } from '@/lib/infra/db/schema';
 import { getPushSender } from '@/lib/infra/push/sender';
 import type {
   PushMessage,
-  PushSender,
+  PushPlatform,
   PushSenderIdentity,
+  RoutedPushSender,
 } from '@/lib/infra/push/types';
 import {
   assertRateLimit,
   type RateLimitKey,
 } from '@/lib/infra/rate-limit/limiter/limiter';
 import {
+  notificationPreview,
   type PushCopyType,
   type PushCopyValues,
   pushCopy,
   toPushLocale,
 } from './push-copy';
-import { loadIosTokens, recordPushResults } from './push-devices';
-
-/** Longest chat preview that still reads as one glance on a lock screen. */
-const PREVIEW_MAX = 140;
+import { loadPushDevices, recordPushResults } from './push-devices';
 
 export interface NotificationPushPayload {
   type: PushCopyType;
@@ -126,10 +125,11 @@ function conversationIdFor(payload: NotificationPushPayload): string {
 /** One message per registered device, localized per OWNER of that device. */
 async function buildMessages(
   recipientIds: string[],
-  payload: NotificationPushPayload
+  payload: NotificationPushPayload,
+  platforms: readonly PushPlatform[]
 ): Promise<PushMessage[]> {
-  const tokens = await loadIosTokens(recipientIds);
-  if (tokens.length === 0) return [];
+  const devices = await loadPushDevices(recipientIds, platforms);
+  if (devices.length === 0) return [];
 
   const profiles = await db
     .select({
@@ -146,10 +146,10 @@ async function buildMessages(
   const actor = await resolveActor(payload.actor);
   const actorName = actor.name;
   const conversationId = conversationIdFor(payload);
-  return tokens.map((row) => {
+  return devices.map((device) => {
     const { title, body } = pushCopy(
       payload.type,
-      localeByUser.get(row.userId) ?? 'en',
+      localeByUser.get(device.userId) ?? 'en',
       {
         actorName,
         groupName: payload.data?.groupName,
@@ -165,7 +165,8 @@ async function buildMessages(
       ...(actor.tintKey ? { tintKey: actor.tintKey } : {}),
     };
     return {
-      token: row.token,
+      token: device.token,
+      platform: device.platform,
       title,
       body,
       data,
@@ -181,7 +182,7 @@ async function buildMessages(
 let lastPushBudgetLogAt = 0;
 
 /**
- * The actor's share and app-wide APNs fan-out budget. Charged once per
+ * The actor's share and app-wide push fan-out budget. Charged once per
  * fan-out, immediately before `send` and only when there are messages to send,
  * INSIDE the send path: a block means skip sending and return, never
  * throw. The producer's message/notification row is already committed, so a
@@ -219,19 +220,24 @@ async function pushBudgetExhausted(
 /**
  * Deliver one notification to every device of every recipient. Safe to call
  * with an empty recipient list (the common case — most events notify nobody
- * with a phone), and safe to call with no APNs configured (the no-op sender).
+ * with a phone), and safe to call with no transport configured (nothing is sent).
  */
 export async function sendNotificationPush(
   recipientIds: string[],
   payload: NotificationPushPayload,
-  sender?: PushSender
+  sender?: RoutedPushSender
 ): Promise<void> {
   try {
     const unique = [...new Set(recipientIds)];
     if (unique.length === 0) return;
-    const messages = await buildMessages(unique, payload);
-    // Most events notify nobody with a registered device. Returning here BEFORE
-    // charging the budget is the point: the counter is an APNs fan-out budget,
+    // Resolved INSIDE the try, never as a default argument: default arguments
+    // evaluate before the function body, so a malformed
+    // APNS_KEY_P8 would throw past this boundary and reject the
+    // after() task on an already-successful request.
+    const resolved = sender ?? getPushSender();
+    const messages = await buildMessages(unique, payload, resolved.platforms);
+    // Most events notify nobody with a reachable device. Returning here BEFORE
+    // charging the budget is the point: the counter is a push fan-out budget,
     // and every recipient-with-no-token used to spend one unit of it, so the
     // hourly ceiling was reached by traffic that never sent a push. On a block
     // the send is skipped — the row/message is already committed.
@@ -250,11 +256,6 @@ export async function sendNotificationPush(
       })
     )
       return;
-    // Resolved INSIDE the try, never as a default argument: default arguments
-    // evaluate before the function body, so a malformed
-    // APNS_KEY_P8 would throw past this boundary and reject the
-    // after() task on an already-successful request.
-    const resolved = sender ?? getPushSender();
     await recordPushResults(await resolved.send(messages));
   } catch (error) {
     // Push is advisory. The notification row (or, for chat, the message) is
@@ -283,7 +284,7 @@ export async function sendChatMessagePush(
      *  preview of a message sent before they were in the room. */
     recipientIds: string[];
   },
-  sender?: PushSender
+  sender?: RoutedPushSender
 ): Promise<void> {
   // No try/catch of its own: `sendNotificationPush` already swallows every
   // failure below it, and nothing here can throw on the way in.
@@ -292,7 +293,7 @@ export async function sendChatMessagePush(
     {
       type: 'chat.message',
       actor: { id: input.senderId, name: input.senderName },
-      data: { preview: input.preview.slice(0, PREVIEW_MAX) },
+      data: { preview: notificationPreview(input.preview) },
       targetType: 'chat_group',
       targetId: input.groupId,
       // One conversation, one live notice — the newest message replaces the

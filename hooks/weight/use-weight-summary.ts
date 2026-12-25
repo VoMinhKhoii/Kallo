@@ -19,7 +19,6 @@ export function useWeightSummary(
   });
 }
 
-/** The query `useWeightSummary` runs, shared with the nav's intent prefetch. */
 export function weightSummaryQueryOptions(range: WeightRange) {
   const timezoneOffset = new Date().getTimezoneOffset();
 

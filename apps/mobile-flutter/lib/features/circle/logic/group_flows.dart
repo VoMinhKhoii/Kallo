@@ -11,11 +11,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/social/chat_group.dart';
+import '../../../services/billing/feature_lock.dart';
 import '../../../shared/widgets/dialog/kallo_confirm.dart';
 import '../../../shared/widgets/menu/kallo_anchored_menu.dart';
 import '../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../data/chat_group_providers.dart';
+import 'groups/group_picks.dart';
 import '../screens/circle_manage_screen.dart';
 import '../widgets/groups/info/group_info_sheet.dart';
 
@@ -130,16 +132,23 @@ Future<bool> addMembersFlow(
   BuildContext context, {
   required String groupId,
   required List<String> userIds,
-}) => _mutate(
-  context,
-  () => addGroupMembers(
-    ProviderScope.containerOf(context, listen: false),
-    groupId: groupId,
-    memberUserIds: userIds,
-  ),
-  done: 'groups.info.added',
-  failed: 'groups.info.addError',
-);
+  required ValueChanged<PickRejection> onRejected,
+}) async {
+  try {
+    await addGroupMembers(
+      ProviderScope.containerOf(context, listen: false),
+      groupId: groupId,
+      memberUserIds: userIds,
+    );
+  } catch (error) {
+    if (context.mounted && !handledFeatureLock(context, error)) {
+      onRejected(rejectionFor(error, userIds));
+    }
+    return false;
+  }
+  if (context.mounted) showTopToast(context, tr('groups.info.added'));
+  return true;
+}
 
 Future<bool> _mutate(
   BuildContext context,

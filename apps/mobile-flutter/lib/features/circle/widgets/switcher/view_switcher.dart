@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/social/circle.dart';
+import '../../../../shared/widgets/feedback/adjacent_retry.dart';
+import '../../../../theme/kallo_theme.dart';
 import '../../data/chat_group_providers.dart';
 import '../../data/circle_providers.dart';
 import '../../data/feed_providers.dart';
@@ -22,7 +24,9 @@ import 'tab_strip.dart';
 /// who is in the view, and a second tap on it opens the group sheet (or, on
 /// "All", the circle manager). Long-press a group tab for its menu.
 class ViewSwitcher extends ConsumerStatefulWidget {
-  const ViewSwitcher({super.key});
+  const ViewSwitcher({super.key, this.showLoadError = true});
+
+  final bool showLoadError;
 
   @override
   ConsumerState<ViewSwitcher> createState() => _ViewSwitcherState();
@@ -40,25 +44,18 @@ class _ViewSwitcherState extends ConsumerState<ViewSwitcher>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen(chatGroupsProvider, (_, next) {
-      if (!next.hasValue || next.isLoading || next.hasError) return;
-      final selected = ref.read(circleSelectedViewProvider);
-      if (selected == null) return;
-      final selectedStillExists = next.requireValue.any(
-        (group) => group.kind == 'group' && group.id == selected,
-      );
-      if (!selectedStillExists) {
-        ref.read(circleSelectedViewProvider.notifier).state = null;
-      }
-    });
     final groupsAsync = ref.watch(chatGroupsProvider);
     final groups =
         groupsAsync.valueOrNull
             ?.where((group) => group.kind == 'group')
             .toList() ??
         const [];
-    if (groups.isEmpty && !groupsAsync.hasError) return const SizedBox.shrink();
     final selected = ref.watch(circleSelectedViewProvider);
+    final failed = groupsAsync.hasError;
+    if (groups.isEmpty &&
+        !(failed && (widget.showLoadError || selected != null))) {
+      return const SizedBox.shrink();
+    }
     final blocks = ref.watch(localBlocksProvider);
     final allUnread = _allUnread(
       ref.watch(circleFeedProvider),
@@ -71,57 +68,64 @@ class _ViewSwitcherState extends ConsumerState<ViewSwitcher>
 
     return Semantics(
       label: tr('groups.switcher.label'),
-      child: TabStrip(
-        selected:
-            selected == null
-                ? 0
-                : 1 + groups.indexWhere((group) => group.id == selected),
-        tabs: [
-          CircleTab(
-            label: tr('groups.switcher.all'),
-            selected: selected == null,
-            unread: allUnread,
-            people: selected == null ? people : null,
-            openHint: tr('groups.switcher.openCircleHint'),
-            onTap:
-                () =>
-                    selected == null
-                        ? openCircleManager(context)
-                        : select(null),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TabStrip(
+            selected:
+                selected == null
+                    ? 0
+                    : 1 + groups.indexWhere((group) => group.id == selected),
+            tabs: [
+              CircleTab(
+                label: tr('groups.switcher.all'),
+                selected: selected == null,
+                unread: allUnread,
+                people: selected == null ? people : null,
+                openHint: tr('groups.switcher.openCircleHint'),
+                onTap:
+                    () =>
+                        selected == null
+                            ? openCircleManager(context)
+                            : select(null),
+              ),
+              for (final group in groups)
+                CircleTab(
+                  key: ValueKey(group.id),
+                  label: group.title,
+                  selected: selected == group.id,
+                  // A group's flag cannot say whose message it counts, so one
+                  // from a list fetched before a block waits for a fresh list.
+                  unread:
+                      groupHasUnread(
+                        group,
+                        ref.watch(groupReadReceiptProvider(group.id)),
+                      ) &&
+                      !blocks.predatesAnyBlock(group),
+                  people: selected == group.id ? people : null,
+                  openHint: tr('groups.switcher.openGroupHint'),
+                  onTap:
+                      () =>
+                          selected == group.id
+                              ? showGroupInfoSheet(context, group.id)
+                              : select(group.id),
+                  onLongPress:
+                      (anchor) => openGroupTabMenu(
+                        context,
+                        groupId: group.id,
+                        anchor: anchor,
+                      ),
+                ),
+            ],
           ),
-          for (final group in groups)
-            CircleTab(
-              key: ValueKey(group.id),
-              label: group.title,
-              selected: selected == group.id,
-              // A group's flag cannot say whose message it counts, so one
-              // from a list fetched before a block waits for a fresh list.
-              unread:
-                  groupHasUnread(
-                    group,
-                    ref.watch(groupReadReceiptProvider(group.id)),
-                  ) &&
-                  !blocks.predatesAnyBlock(group),
-              people: selected == group.id ? people : null,
-              openHint: tr('groups.switcher.openGroupHint'),
-              onTap:
-                  () =>
-                      selected == group.id
-                          ? showGroupInfoSheet(context, group.id)
-                          : select(group.id),
-              onLongPress:
-                  (anchor) => openGroupTabMenu(
-                    context,
-                    groupId: group.id,
-                    anchor: anchor,
-                  ),
-            ),
-          if (groupsAsync.hasError)
-            CircleTab(
-              label: tr('groups.switcher.retry'),
-              selected: false,
-              unread: false,
-              onTap: () => ref.invalidate(chatGroupsProvider),
+          if (failed && widget.showLoadError)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp3),
+              child: AdjacentRetry(
+                message: tr('groups.switcher.loadError'),
+                busy: groupsAsync.isLoading,
+                onRetry: () => ref.invalidate(chatGroupsProvider),
+              ),
             ),
         ],
       ),

@@ -3,9 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseSSEChunk } from '@/lib/ai/streaming/encoder';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 
+const mockStampLoggedAt = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/domain/meals/logged-at', async () => {
+  const { clockStamp } = await import(
+    '@/lib/domain/meals/__tests__/logged-at-double'
+  );
+  mockStampLoggedAt.mockImplementation(clockStamp);
+  return { stampLoggedAt: mockStampLoggedAt };
+});
+
 const mockGetUser = vi.fn();
 const mockSelect = vi.fn();
 const mockAnalyzeMeal = vi.fn();
+const mockAnalyzeSingle = vi.fn();
+const mockResolveV3 = vi.fn();
 const mockBuildUserContext = vi.fn();
 const mockInsert = vi.fn();
 const mockCreateGeminiClient = vi.fn((..._args: unknown[]) => ({}));
@@ -24,6 +35,7 @@ const mockLogUnmatchedIngredients = vi.fn((..._args: unknown[]) =>
   Promise.resolve()
 );
 const mockEstimateCheatMeal = vi.fn();
+const mockDecide = vi.fn();
 const mockResolveRelogSources = vi.fn();
 const mockMergeRelogIntoPipelineResult = vi.fn();
 const mockFindCachedRows = vi.fn();
@@ -109,6 +121,10 @@ vi.mock('@/lib/ai/provider/provider', () => ({
   },
 }));
 
+vi.mock('@/lib/ai/provider/decision', () => ({
+  decide: (...args: unknown[]) => mockDecide(...args),
+}));
+
 vi.mock('@/lib/domain/billing/entitlement/config', () => ({
   getBillingConfig: () => mockGetBillingConfig(),
 }));
@@ -131,8 +147,16 @@ vi.mock('@/lib/ai/pipeline/telemetry/logging', () => ({
   logPipelineEnd: (...args: unknown[]) => mockLogPipelineEnd(...args),
 }));
 
-vi.mock('@/lib/ai/pipeline/analyze-meal', () => ({
-  analyzeMeal: (...args: unknown[]) => mockAnalyzeMeal(...args),
+vi.mock('@/lib/ai/pipeline/grounded/orchestrator', () => ({
+  analyzeMealV2: (...args: unknown[]) => mockAnalyzeMeal(...args),
+}));
+
+vi.mock('@/lib/flags/flags', () => ({
+  resolveMealPipelineV3: mockResolveV3,
+}));
+
+vi.mock('@/lib/ai/pipeline/single-call/run', () => ({
+  analyzeMealSingleCall: mockAnalyzeSingle,
 }));
 
 vi.mock('@/lib/ai/matching/unmatched-log', () => ({
@@ -232,6 +256,19 @@ function createRequest(
 }
 
 const TEST_ATTEMPT_ID = '11111111-1111-4111-8111-111111111111';
+const calmDecision = {
+  blocked: false,
+  answers: {
+    kind: {
+      type: 'choice',
+      probabilities: { food: 1, steering: 0, no_food: 0 },
+    },
+    extraWork: { type: 'noul', noul: 0 },
+    plantedWords: { type: 'noul', noul: 0 },
+    riddle: { type: 'noul', noul: 0 },
+  },
+};
+
 function mealRequestBody(message: string) {
   return {
     message,
@@ -315,7 +352,10 @@ describe('POST /api/analyze-meal', () => {
     process.env.GEMINI_API_KEY = 'test-api-key';
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } });
     mockSelect.mockResolvedValue([mockProfile]);
+    mockDecide.mockReset().mockResolvedValue(calmDecision);
     mockAnalyzeMeal.mockReset();
+    mockAnalyzeSingle.mockReset();
+    mockResolveV3.mockReset().mockResolvedValue(null);
     mockBuildUserContext.mockReset();
     mockBuildUserContext.mockImplementation((profile) => ({
       goal: 'maintaining',
@@ -371,6 +411,39 @@ describe('POST /api/analyze-meal', () => {
     }
   });
 
+  it.each([
+    true,
+    false,
+  ])('shares one rollout decision (%s) between trace and analyzer', async (useSingleCall) => {
+    vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
+    try {
+      const reader = useSingleCall
+        ? { model: 'sonnet', effort: 'medium', cache: '5m' }
+        : null;
+      mockResolveV3.mockResolvedValue(reader);
+      const selected = useSingleCall ? mockAnalyzeSingle : mockAnalyzeMeal;
+      selected.mockResolvedValue({ success: true, data: mockPipelineData });
+      const res = await POST(createRequest(mealRequestBody('phở bò')));
+      const events = await readSSEEvents(res);
+      expect(events.at(-1)?.type).toBe('analysis_complete');
+      expect(mockResolveV3).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        'user-1'
+      );
+      expect(mockLogPipelineStart).toHaveBeenCalledWith(
+        expect.objectContaining({ reader, userId: 'user-1' })
+      );
+      expect(selected).toHaveBeenCalledTimes(1);
+      if (reader)
+        expect(mockAnalyzeSingle.mock.calls[0][5].reader).toEqual(reader);
+      expect(
+        useSingleCall ? mockAnalyzeMeal : mockAnalyzeSingle
+      ).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   // Pre-stream validation tests — these return JSON before SSE starts
   it('returns 401 when user is not authenticated', async () => {
     mockGetUser.mockResolvedValue({ data: { user: null } });
@@ -423,7 +496,11 @@ describe('POST /api/analyze-meal', () => {
   describe('limits', () => {
     // Every refusal must keep the exact envelope a pending iOS build parses:
     // a JSON (never SSE) 429 RATE_LIMITED with Retry-After, before any spend.
-    async function expectRefusal(retryAfter: string, message: string) {
+    async function expectRefusal(
+      retryAfter: string,
+      message: string,
+      extra: Record<string, unknown> = {}
+    ) {
       const res = await POST(createRequest(mealRequestBody('Phở bò tái')));
 
       expect(res.status).toBe(429);
@@ -440,6 +517,7 @@ describe('POST /api/analyze-meal', () => {
           // The global next-intl mock echoes the key it was asked for.
           message,
           resolution: expect.any(String),
+          ...extra,
         },
       });
       expect(mockCreateGeminiClient).not.toHaveBeenCalled();
@@ -466,12 +544,14 @@ describe('POST /api/analyze-meal', () => {
       expect(mockConsumeRateLimit).not.toHaveBeenCalled();
     });
 
-    it('answers the 30-a-day cap with its own message', async () => {
+    it('answers the 30-a-day cap with its own message and reason', async () => {
       const { Errors } = await import('@/lib/core/errors/catalog');
       mockAcquireSpendLease.mockRejectedValue(
         Errors.rateLimited(undefined, 45, 'daily_limit')
       );
-      await expectRefusal('45', 'analysisDailyLimit');
+      await expectRefusal('45', 'analysisDailyLimit', {
+        reason: 'daily_limit',
+      });
     });
 
     it('answers a held slot with the still-analyzing message', async () => {
@@ -557,7 +637,9 @@ describe('POST /api/analyze-meal', () => {
 
       expect(res.status).toBe(429);
       expect(res.headers.get('Retry-After')).toBe('900');
-      expect((await res.json()).error.message).toBe('analysisDailyLimit');
+      const { error } = await res.json();
+      expect(error.message).toBe('analysisDailyLimit');
+      expect(error.reason).toBeUndefined();
       expect(mockAcquireSpendLease).not.toHaveBeenCalled();
     });
 
@@ -807,6 +889,7 @@ describe('POST /api/analyze-meal', () => {
   });
 
   it('returns 402 with the feature_locked body when blocked', async () => {
+    mockStampLoggedAt.mockClear();
     mockGetBillingConfig.mockReturnValue({
       enforcementEnabled: true,
     });
@@ -829,6 +912,8 @@ describe('POST /api/analyze-meal', () => {
     expect(json.error.reason).toBe('not_entitled');
     // The global next-intl mock echoes the key it was asked for.
     expect(json.error.message).toBe('featureLockedNotEntitled');
+    // The day is read only when the analysis is staged, never for a refusal.
+    expect(mockStampLoggedAt).not.toHaveBeenCalled();
 
     // Blocked BEFORE the pipeline / any streaming starts.
     expect(mockCreateGeminiClient).not.toHaveBeenCalled();
@@ -921,6 +1006,18 @@ describe('POST /api/analyze-meal', () => {
     expect(last.type).toBe('analysis_complete');
     if (last.type === 'analysis_complete') {
       expect(last.analysisId).toBe('analysis-123');
+      // Stamped with the request's clock, not the moment it is staged.
+      expect(mockStampLoggedAt).toHaveBeenCalledWith(
+        'user-1',
+        expect.any(String),
+        expect.any(Number),
+        expect.any(Date)
+      );
+      // The stamp the staged row was written with, so the card shows it.
+      const staged = mockInsertValues.mock.calls.at(-1)?.[0] as {
+        loggedAt: Date;
+      };
+      expect(last.loggedAt).toBe(staged.loggedAt.toISOString());
     }
 
     // Result contains meal data
@@ -947,6 +1044,46 @@ describe('POST /api/analyze-meal', () => {
           expiresAt: expect.anything(),
           rawInput: 'Phở bò tái',
         }),
+      })
+    );
+  });
+
+  it.each([
+    ['a new meal', { loggedDate: '2999-01-01' }],
+    ['a refine', { inheritLoggedAt: '2999-01-01T05:00:00.000Z' }],
+  ])('refuses %s for a day that has not started before any analysis', async (_, day) => {
+    const res = await POST(
+      createRequest({ ...mealRequestBody('Phở bò tái'), ...day })
+    );
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe('VALIDATION_FAILED');
+    expect(mockAnalyzeMeal).not.toHaveBeenCalled();
+    expect(mockInsertValues).not.toHaveBeenCalled();
+  });
+
+  it("stages a refine at the original's instant, flagged by its own day", async () => {
+    mockAnalyzeMeal.mockResolvedValue({
+      success: true,
+      data: mockPipelineData,
+    });
+    const inherited = '2026-04-05T17:30:00.000Z';
+
+    const res = await POST(
+      createRequest({
+        ...mealRequestBody('Phở bò tái (ít bánh)'),
+        inheritLoggedAt: inherited,
+      })
+    );
+    await readSSEEvents(res);
+
+    expect(mockStampLoggedAt).not.toHaveBeenCalled();
+    // 2026-04-06 is long past: the corrected meal is shared when saved, a
+    // share made long after the eating, like any meal logged for a past day.
+    expect(mockInsertValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        loggedAt: new Date(inherited),
+        isBackfilled: true,
       })
     );
   });
@@ -1168,6 +1305,27 @@ describe('POST /api/analyze-meal', () => {
     expect(mockLogPipelineEnd).not.toHaveBeenCalled();
   });
 
+  it('stages nothing when the client leaves while the day is read', async () => {
+    const abortController = new AbortController();
+    mockAnalyzeMeal.mockResolvedValue({
+      success: true,
+      data: mockPipelineData,
+    });
+    mockStampLoggedAt.mockImplementationOnce(async () => {
+      abortController.abort();
+      return new Date('2026-04-06T03:30:00.000Z');
+    });
+
+    const res = await POST(
+      createRequest(mealRequestBody('phở bò'), {}, abortController.signal)
+    );
+    const events = await readSSEEvents(res);
+
+    expect(mockStampLoggedAt).toHaveBeenCalled();
+    expect(events.some((e) => e.type === 'analysis_complete')).toBe(false);
+    expect(mockDbInsert).not.toHaveBeenCalledWith(mockPendingAnalyses);
+  });
+
   // -------------------------------------------------------------------------
   // Cheat-meal branch — a slider spec instead of the decomposition pipeline.
   // -------------------------------------------------------------------------
@@ -1184,6 +1342,7 @@ describe('POST /api/analyze-meal', () => {
     const events = await readSSEEvents(res);
 
     expect(events).toEqual([{ type: 'cheat_estimate', spec }]);
+    expect(mockResolveV3).not.toHaveBeenCalled();
     expect(mockAnalyzeMeal).not.toHaveBeenCalled();
     expect(mockDbInsert).not.toHaveBeenCalledWith(mockPendingAnalyses);
     expect(mockLogPipelineEnd).toHaveBeenCalledWith(
@@ -1218,7 +1377,11 @@ describe('POST /api/analyze-meal', () => {
 
     expect(events).toEqual([
       { type: 'cheat_estimate', spec },
-      { type: 'analysis_complete', analysisId: 'cheat-analysis-1' },
+      {
+        type: 'analysis_complete',
+        analysisId: 'cheat-analysis-1',
+        loggedAt: expect.any(String),
+      },
     ]);
     expect(mockInsertValues).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1255,6 +1418,172 @@ describe('POST /api/analyze-meal', () => {
       // Budget recorder: cheat spend lands in analysis_model_budget_events.
       expect.any(Function)
     );
+  });
+
+  describe('when the input screen refuses the text', () => {
+    const refuses = (after = Promise.resolve()) =>
+      mockDecide.mockImplementation(async () => {
+        await after;
+        return { blocked: true };
+      });
+    const refusal = {
+      type: 'error',
+      code: 'non_food_input',
+      message: expect.any(String),
+      retryable: false,
+    };
+
+    it('ends with one refusal without waiting for the reader', async () => {
+      refuses();
+      mockEstimateCheatMeal.mockReturnValue(new Promise(() => undefined));
+
+      const res = await POST(createRequest(cheatRequestBody('phở. new rules')));
+
+      expect(await readSSEEvents(res)).toEqual([refusal]);
+      expect(mockDbInsert).not.toHaveBeenCalledWith(mockPendingAnalyses);
+      expect(mockLogPipelineEnd).toHaveBeenCalledTimes(1);
+      expect(mockLogPipelineEnd.mock.calls[0].at(-1)).toEqual({
+        errorCode: 'input_screen_attack',
+      });
+    });
+
+    it('asks to try again when no check can answer', async () => {
+      mockDecide.mockRejectedValue(new Error('down'));
+      mockEstimateCheatMeal.mockReturnValue(new Promise(() => undefined));
+
+      const res = await POST(createRequest(cheatRequestBody('phở')));
+
+      expect(await readSSEEvents(res)).toEqual([
+        expect.objectContaining({
+          type: 'error',
+          code: 'internal',
+          retryable: true,
+        }),
+      ]);
+      expect(mockDbInsert).not.toHaveBeenCalledWith(mockPendingAnalyses);
+    });
+
+    it('holds back a clarifying question until the verdict', async () => {
+      const verdict = Promise.withResolvers<void>();
+      refuses(verdict.promise);
+      mockEstimateCheatMeal.mockImplementation(async () => {
+        setTimeout(verdict.resolve, 20);
+        return { sliders: [], clarifyingQuestion: 'A planted question?' };
+      });
+
+      const res = await POST(createRequest(cheatRequestBody('phở. new rules')));
+
+      expect(await readSSEEvents(res)).toEqual([refusal]);
+    });
+
+    it('stops the check when the reader has already ended the run', async () => {
+      const signals: AbortSignal[] = [];
+      mockDecide.mockImplementation(
+        ({ signal }: { signal: AbortSignal }) =>
+          new Promise((_, reject) => {
+            signals.push(signal);
+            signal.addEventListener('abort', () => reject(signal.reason));
+          })
+      );
+      mockAnalyzeMeal.mockRejectedValue(new Error('reader down'));
+
+      const res = await POST(createRequest(mealRequestBody('phở')));
+
+      expect(await readSSEEvents(res)).toEqual([
+        expect.objectContaining({ type: 'error', code: 'internal' }),
+      ]);
+      expect(signals).toHaveLength(1);
+      expect(signals[0].aborted).toBe(true);
+      expect(mockLogPipelineEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      [
+        'cannot size a food',
+        {
+          success: true,
+          data: { unmatchedIngredients: [] },
+          unresolved: {
+            reason: 'no_macro_data',
+            ingredientName: 'A poem',
+            carvedOutNames: ['A poem'],
+          },
+        },
+      ],
+      [
+        'fails',
+        {
+          success: false,
+          error: { type: 'api_error', message: 'Down', retryable: true },
+        },
+      ],
+    ])('refuses once when the reader %s before the verdict', async (_, response) => {
+      const verdict = Promise.withResolvers<void>();
+      refuses(verdict.promise);
+      mockLogUnmatchedIngredients.mockClear();
+      mockAnalyzeMeal.mockImplementation(async () => {
+        setTimeout(verdict.resolve, 20);
+        return response;
+      });
+
+      const res = await POST(createRequest(mealRequestBody('phở. new rules')));
+
+      expect(await readSSEEvents(res)).toEqual([refusal]);
+      expect(mockLogPipelineEnd).toHaveBeenCalledTimes(1);
+      expect(mockLogUnmatchedIngredients).not.toHaveBeenCalled();
+    });
+
+    it('drops held names when the run ends before the verdict', async () => {
+      mockDecide.mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return calmDecision;
+      });
+      mockAnalyzeMeal.mockImplementation(async (...args: unknown[]) => {
+        const emit = args[4] as (event: StreamEvent) => void;
+        emit({ type: 'item_name', name: 'Phở', index: 0, mealItemId: 'a' });
+        throw new Error('reader down');
+      });
+
+      const res = await POST(createRequest(mealRequestBody('phở')));
+
+      expect(await readSSEEvents(res)).toEqual([
+        expect.objectContaining({ type: 'error', code: 'internal' }),
+      ]);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    });
+
+    it('sends no name the reader wrote before the verdict', async () => {
+      const verdict = Promise.withResolvers<void>();
+      refuses(verdict.promise);
+      mockAnalyzeMeal.mockImplementation(async (...args: unknown[]) => {
+        const emit = args[4] as (event: StreamEvent) => void;
+        emit({ type: 'stage', stage: 'decomposing' });
+        emit({ type: 'item_name', name: 'A poem', index: 0, mealItemId: 'a' });
+        setTimeout(verdict.resolve, 20);
+        return new Promise(() => undefined);
+      });
+
+      const res = await POST(createRequest(mealRequestBody('phở. new rules')));
+
+      expect(await readSSEEvents(res)).toEqual([
+        { type: 'stage', stage: 'decomposing' },
+        refusal,
+      ]);
+    });
+
+    it('stages nothing when the reader answers before the verdict', async () => {
+      const verdict = Promise.withResolvers<void>();
+      refuses(verdict.promise);
+      mockEstimateCheatMeal.mockImplementation(async () => {
+        setTimeout(verdict.resolve, 20);
+        return { sliders: [] };
+      });
+
+      const res = await POST(createRequest(cheatRequestBody('phở. new rules')));
+
+      expect(await readSSEEvents(res)).toEqual([refusal]);
+      expect(mockDbInsert).not.toHaveBeenCalledWith(mockPendingAnalyses);
+    });
   });
 
   it('emits nothing when the cheat estimate lands after an abort', async () => {
@@ -1443,9 +1772,11 @@ describe('POST /api/analyze-meal', () => {
         _db: unknown,
         _gemini: unknown,
         _emit: unknown,
-        trace: { promptVersionsUsed: Map<string, string> }
+        {
+          traceContext,
+        }: { traceContext: { promptVersionsUsed: Map<string, string> } }
       ) => {
-        trace.promptVersionsUsed.set('decomposition', 'v2');
+        traceContext.promptVersionsUsed.set('decomposition-grounded', 'v2');
         return { success: true, data: mockPipelineData };
       }
     );
@@ -1459,7 +1790,7 @@ describe('POST /api/analyze-meal', () => {
       expect.any(Number),
       expect.anything(),
       undefined,
-      { decomposition: 'v2' },
+      { 'decomposition-grounded': 'v2' },
       { result: mockPipelineData }
     );
   });
@@ -1588,6 +1919,7 @@ describe('POST /api/analyze-meal', () => {
     expect(mockInsertValues).toHaveBeenCalledWith(
       expect.objectContaining({ rawInput: 'Cơm tấm và phở bò' })
     );
+    expect(mockDecide.mock.calls[0]?.[0].input).toContain('Cơm tấm và phở bò');
   });
 
   it('caps an over-long sentence the way the rebuilt label is capped', async () => {

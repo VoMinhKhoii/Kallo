@@ -1,113 +1,78 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:flutter/cupertino.dart';
 
 import '../../../../models/social/circle.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
-import 'create_group_empty.dart';
-import '../states/circle_error.dart';
-import '../states/friend_list_skeleton.dart';
 import 'friend_pick_row.dart';
+import 'info/group_rows_card.dart';
+import 'info/group_search_field.dart';
 
 class CreateGroupMemberPicker extends StatelessWidget {
   const CreateGroupMemberPicker({
     required this.friends,
     required this.searchController,
     required this.selected,
-    required this.onChanged,
-    required this.onRetry,
-    required this.onAddFriend,
+    required this.onToggle,
     super.key,
   });
 
-  final AsyncValue<List<CircleMember>> friends;
+  final List<CircleMember> friends;
   final TextEditingController searchController;
   final Set<String> selected;
-  final VoidCallback onChanged;
-  final VoidCallback onRetry;
-  final VoidCallback onAddFriend;
+  final ValueChanged<String> onToggle;
 
   @override
-  Widget build(BuildContext context) => friends.when(
-    loading:
-        () => Flexible(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: FriendListSkeleton(semanticsLabel: tr('common.loading')),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              tr('groups.createGroup.membersLabel'),
+              style: kGroupLabel(),
+            ),
           ),
-        ),
-    error:
-        (_, __) => Flexible(
-          child: Center(
-            child: CircleErrorCard(compact: true, onRetry: onRetry),
+          Text(
+            tr(
+              'groups.createGroup.membersCount',
+              namedArgs: {'count': '${selected.length}'},
+            ),
+            style: dashMeta(),
           ),
-        ),
-    data: (members) {
-      final accepted = members.where((friend) => friend.isAccepted).toList();
-      if (accepted.isEmpty) return CreateGroupEmpty(onAddFriend: onAddFriend);
-      final query = searchController.text.trim().toLowerCase();
-      final filtered = accepted.where(
-        (friend) => friend.profile.label.toLowerCase().contains(query),
-      );
-      return Flexible(
-        child: Column(
-          children: [
-            TextField(
-              controller: searchController,
-              onChanged: (_) => onChanged(),
-              decoration: InputDecoration(
-                hintText: tr('groups.createGroup.searchPlaceholder'),
-                prefixIcon: Icon(
-                  LucideIcons.search300,
-                  size: KalloIcons.tertiary,
-                  color: kInkMuted,
+        ],
+      ),
+      const SizedBox(height: KalloSpacing.sp2),
+      GroupSearchField(controller: searchController),
+      const SizedBox(height: KalloSpacing.sp3),
+      ValueListenableBuilder(
+        valueListenable: searchController,
+        builder: (context, value, _) {
+          final query = value.text.trim().toLowerCase();
+          final filtered = friends.where(
+            (friend) => friend.profile.label.toLowerCase().contains(query),
+          );
+          if (filtered.isEmpty) {
+            return Text(
+              tr('groups.createGroup.noMatches'),
+              textAlign: TextAlign.center,
+              style: dashMeta(),
+            );
+          }
+          return GroupRowsCard(
+            rows: [
+              for (final friend in filtered)
+                FriendPickRow(
+                  key: ValueKey(friend.profile.userId),
+                  profile: friend.profile,
+                  selected: selected.contains(friend.profile.userId),
+                  onTap: () => onToggle(friend.profile.userId),
                 ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                tr(
-                  'groups.createGroup.membersCount',
-                  namedArgs: {'count': '${selected.length}'},
-                ),
-                style: dashMeta(),
-              ),
-            ),
-            const SizedBox(height: KalloSpacing.sp1),
-            Expanded(
-              child:
-                  filtered.isEmpty
-                      ? Center(
-                        child: Text(
-                          tr('groups.createGroup.noMatches'),
-                          style: dashMeta(),
-                        ),
-                      )
-                      : ListView(
-                        children: [
-                          for (final friend in filtered)
-                            FriendPickRow(
-                              profile: friend.profile,
-                              selected: selected.contains(
-                                friend.profile.userId,
-                              ),
-                              onTap: () {
-                                final id = friend.profile.userId;
-                                selected.contains(id)
-                                    ? selected.remove(id)
-                                    : selected.add(id);
-                                onChanged();
-                              },
-                            ),
-                        ],
-                      ),
-            ),
-          ],
-        ),
-      );
-    },
+            ],
+          );
+        },
+      ),
+    ],
   );
 }

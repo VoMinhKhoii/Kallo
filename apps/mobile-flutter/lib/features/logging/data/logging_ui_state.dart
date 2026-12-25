@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/auth/session_provider.dart';
+import '../logic/feed/analysis/analysis_attempt.dart';
 import '../logic/relog/mentions.dart';
 import '../widgets/relog/mention_text_controller.dart';
 
@@ -73,4 +74,9 @@ class ComposerDraftHost {
 final expandedMealCardsProvider = StateProvider<Set<String>>((ref) {
   ref.watch(loggingUiOwnerProvider);
   return const <String>{};
+});
+
+final consentKeptNoteProvider = StateProvider<AnalysisAttempt?>((ref) {
+  ref.watch(loggingUiOwnerProvider);
+  return null;
 });

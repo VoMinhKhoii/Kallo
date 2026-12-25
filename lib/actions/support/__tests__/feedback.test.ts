@@ -1,3 +1,5 @@
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
@@ -70,12 +72,21 @@ function stubHourlyCount(count: number) {
   });
 }
 
-function stubInsertReturning(id: string) {
+function stubInsertReturning(id: string | null) {
   const values = vi.fn().mockReturnValue({
-    returning: vi.fn().mockResolvedValue([{ id }]),
+    onConflictDoNothing: vi.fn().mockReturnValue({
+      returning: vi.fn().mockResolvedValue(id ? [{ id }] : []),
+    }),
   });
   mockTxInsert.mockReturnValue({ values });
   return values;
+}
+
+function stubSelects(...results: unknown[][]) {
+  const where = vi.fn();
+  for (const rows of results) where.mockResolvedValueOnce(rows);
+  mockTxSelect.mockReturnValue({ from: vi.fn().mockReturnValue({ where }) });
+  return where;
 }
 
 describe('submitFeedbackAction', () => {
@@ -143,6 +154,111 @@ describe('submitFeedbackAction', () => {
       submitFeedbackAction({ type: 'bug', message: 'x' })
     ).rejects.toMatchObject({ code: 'NOT_AUTHENTICATED', status: 401 });
     expect(mockTxSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe('submitFeedbackAction with a reportId', () => {
+  const reportId = '0b7e1c52-6c1f-4d0e-9a43-0d8f2f5b7c11';
+  const screenshotPath =
+    'user-123/11111111-1111-1111-1111-111111111111.png' as const;
+  const input = {
+    reportId,
+    type: 'bug',
+    message: 'The yearly price is missing.',
+    appVersion: '1.0.6',
+    platform: 'ios',
+    locale: 'vi',
+    route: '/settings',
+    metadata: { os: '26.1', screen: '390x844' },
+  } as const;
+  const stored = {
+    type: 'bug',
+    message: 'The yearly price is missing.',
+    screenshotPath: null,
+    appVersion: '1.0.6',
+    platform: 'ios',
+    locale: 'vi',
+    route: '/settings',
+    metadata: { screen: '390x844', os: '26.1' },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetUser.mockResolvedValue({ data: { user: mockUser }, error: null });
+    mockTxExecute.mockResolvedValue(undefined);
+  });
+
+  it('stores a first attempt under the client id', async () => {
+    stubSelects([], [{ count: 0 }]);
+    const values = stubInsertReturning(reportId);
+
+    await expect(submitFeedbackAction(input)).resolves.toEqual({
+      id: reportId,
+    });
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({ id: reportId, userId: 'user-123' })
+    );
+  });
+
+  it('acknowledges a repeat without a second row or a place in the hourly limit', async () => {
+    const where = stubSelects([stored], [{ count: 10 }]);
+
+    await expect(submitFeedbackAction(input)).resolves.toEqual({
+      id: reportId,
+    });
+    expect(mockTxExecute).toHaveBeenCalledOnce();
+    expect(where).toHaveBeenCalledOnce();
+    expect(mockTxInsert).not.toHaveBeenCalled();
+  });
+
+  it('looks the report up only among the caller’s own rows', async () => {
+    const where = stubSelects([stored]);
+
+    await submitFeedbackAction(input);
+
+    const { params } = new PgDialect().sqlToQuery(
+      where.mock.calls[0][0] as SQL
+    );
+    expect(params).toEqual(expect.arrayContaining([reportId, 'user-123']));
+  });
+
+  it.each([
+    ['topic', { type: 'idea' }],
+    ['message', { message: 'Something else.' }],
+    ['screenshot', { screenshotPath }],
+    ['app version', { appVersion: '1.0.5' }],
+    ['platform', { platform: 'android' }],
+    ['locale', { locale: 'en' }],
+    ['route', { route: '/log' }],
+    ['metadata', { metadata: { os: '26.0' } }],
+  ])('refuses the id for a report with a different %s', async (_field, difference) => {
+    stubSelects([{ ...stored, ...difference }], [{ count: 0 }]);
+
+    await expect(submitFeedbackAction(input)).rejects.toMatchObject({
+      code: 'CONFLICT',
+      status: 409,
+    });
+    expect(mockTxInsert).not.toHaveBeenCalled();
+  });
+
+  it('gives the same refusal when the id belongs to someone else', async () => {
+    stubSelects([], [{ count: 0 }]);
+    stubInsertReturning(null);
+
+    await expect(submitFeedbackAction(input)).rejects.toMatchObject({
+      code: 'CONFLICT',
+      status: 409,
+      userMessage: 'This report id is already in use.',
+    });
+  });
+
+  it('still applies the hourly limit to a new id', async () => {
+    stubSelects([], [{ count: 10 }]);
+
+    await expect(submitFeedbackAction(input)).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+    });
+    expect(mockTxInsert).not.toHaveBeenCalled();
   });
 });
 

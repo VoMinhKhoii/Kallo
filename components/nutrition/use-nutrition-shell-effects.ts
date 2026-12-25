@@ -8,6 +8,7 @@ interface UseNutritionShellEffectsParams {
   clearSelection: () => void;
   isError: boolean;
   error: unknown;
+  refreshFailed: boolean;
   errorToast: string;
 }
 
@@ -21,6 +22,7 @@ export function useNutritionShellEffects({
   clearSelection,
   isError,
   error,
+  refreshFailed,
   errorToast,
 }: UseNutritionShellEffectsParams) {
   const hasShownErrorToast = useRef(false);
@@ -45,6 +47,6 @@ export function useNutritionShellEffects({
     if (hasShownErrorToast.current) return;
     hasShownErrorToast.current = true;
     console.error('[nutrition] overview query failed', error);
-    toast.error(errorToast);
-  }, [isError, error, errorToast]);
+    if (refreshFailed) toast.error(errorToast);
+  }, [isError, error, refreshFailed, errorToast]);
 }

@@ -1,0 +1,211 @@
+{
+  "capturedAt": "2026-11-26T04:15:02.988Z",
+  "modelProfile": "haiku",
+  "variants": [
+    {
+      "key": "trung-pate",
+      "text": "Bánh mì chảo 1 quả trứng ốp la, 1 muỗng pate, 1 ổ bánh mì, ít dưa leo",
+      "ingredients": [
+        {
+          "name": "Bánh mì",
+          "grams": 69,
+          "kcal": 152,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Trứng gà",
+          "grams": 51,
+          "kcal": 86,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Pate",
+          "grams": 17,
+          "kcal": 50,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Dưa leo",
+          "grams": 16,
+          "kcal": 2,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 6,
+          "kcal": 46,
+          "source": "FAO/INFOODS"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh mì chảo",
+          "calories": 336,
+          "protein": 13,
+          "carbs": 35,
+          "fat": 16
+        }
+      ]
+    },
+    {
+      "key": "xiu-mai",
+      "text": "Bánh mì chảo xíu mại: 1 quả trứng ốp la, 2 viên xíu mại sốt cà, 1 muỗng pate, 1 ổ bánh mì",
+      "ingredients": [
+        {
+          "name": "Ổ bánh mì",
+          "grams": 91,
+          "kcal": 213,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Trứng gà",
+          "grams": 50,
+          "kcal": 78,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Xíu mại",
+          "grams": 68,
+          "kcal": 144,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Pate",
+          "grams": 17,
+          "kcal": 52,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 6,
+          "kcal": 48,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh mì chảo xíu mại",
+          "calories": 536,
+          "protein": 26,
+          "carbs": 48,
+          "fat": 27
+        }
+      ]
+    },
+    {
+      "key": "day-du",
+      "text": "Bánh mì chảo đầy đủ: 2 quả trứng ốp la, pate, xúc xích, chả lụa, thịt bò, 1 ổ bánh mì",
+      "ingredients": [
+        {
+          "name": "Bánh mì",
+          "grams": 80,
+          "kcal": 199,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Trứng gà",
+          "grams": 100,
+          "kcal": 191,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Pate",
+          "grams": 20,
+          "kcal": 65,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Xúc xích",
+          "grams": 50,
+          "kcal": 163,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Chả lụa",
+          "grams": 40,
+          "kcal": 54,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Thịt bò",
+          "grams": 80,
+          "kcal": 95,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 5,
+          "kcal": 45,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bánh mì chảo đầy đủ",
+          "calories": 812,
+          "protein": 57,
+          "carbs": 47,
+          "fat": 44
+        }
+      ]
+    },
+    {
+      "key": "bo-ne",
+      "text": "Bò né 1 phần: 100g thịt bò, 1 quả trứng ốp la, pate, 1 cây xúc xích heo, ăn 2 ổ bánh mì",
+      "ingredients": [
+        {
+          "name": "Thịt bò",
+          "grams": 100,
+          "kcal": 132,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Trứng gà",
+          "grams": 42,
+          "kcal": 69,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Pate",
+          "grams": 18,
+          "kcal": 50,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Xúc xích heo",
+          "grams": 44,
+          "kcal": 204,
+          "source": "FAO/INFOODS"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 7,
+          "kcal": 55,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Bánh mì",
+          "grams": 175,
+          "kcal": 381,
+          "source": "FAO/INFOODS"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Bò né",
+          "calories": 510,
+          "protein": 39,
+          "carbs": 3,
+          "fat": 38
+        },
+        {
+          "name": "Bánh mì",
+          "calories": 381,
+          "protein": 12,
+          "carbs": 80,
+          "fat": 1
+        }
+      ]
+    }
+  ]
+}

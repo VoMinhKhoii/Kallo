@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FeatureKey } from '@/lib/domain/billing/entitlement/features';
@@ -81,6 +81,27 @@ describe('MealCardActionBar — copy/split entry point', () => {
 
     await user.click(screen.getByRole('button', { name: 'shareWithFriends' }));
     expect(mocks.requirePremium).toHaveBeenCalledWith('copy_split');
+  });
+
+  it('locks only the tapped Log again until the copy is confirmed', async () => {
+    mocks.locked.mockReturnValue(false);
+    const copy = Promise.withResolvers<void>();
+    const logAgain = vi.fn(() => copy.promise);
+    renderBar(logAgain);
+    renderBar(vi.fn());
+    const [pressed, other] = screen.getAllByRole('button', {
+      name: 'logAgain',
+    });
+    fireEvent.click(pressed);
+    fireEvent.click(pressed);
+    expect(logAgain).toHaveBeenCalledTimes(1);
+    expect(pressed).toBeDisabled();
+    expect(pressed).toHaveAttribute('aria-busy', 'true');
+    expect(other).toBeEnabled();
+    expect(other).toHaveAttribute('aria-busy', 'false');
+    await act(async () => copy.resolve());
+    expect(pressed).toBeEnabled();
+    expect(pressed).toHaveAttribute('aria-busy', 'false');
   });
 
   it('dots "log again" only while relog is locked', () => {

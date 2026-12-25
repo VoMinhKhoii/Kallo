@@ -1,6 +1,6 @@
 import type { ThinkingLevel } from '@google/genai';
 import type { ZodType } from 'zod';
-import type { AppDb } from '@/lib/infra/db/client';
+import type { CacheTtl } from '@/lib/ai/cost/pricing';
 
 export interface StructuredOutputParams<T> {
   schema: ZodType<T>;
@@ -13,16 +13,17 @@ export interface StructuredOutputParams<T> {
   topK?: number;
   thinkingConfig?: { thinkingLevel?: ThinkingLevel };
   abortSignal?: AbortSignal;
+  cacheSystemPrompt?: boolean | CacheTtl;
+  claudeStepTimeoutMs?: number;
   /** Fixes known value slips in a streamed answer before the schema parse. */
   repair?: (raw: unknown) => unknown;
+  effort?: 'low' | 'medium' | 'high';
+  claudeFallbackModel?: string;
 }
 
 export interface GeminiCallTrace {
-  db: AppDb;
-  requestId: string;
   stageLogId: string;
   promptVersionId: string | Promise<string | null>;
-  promptRendered: string;
 }
 
 /** Billable token counts one attempt reported; null where none were sent. */
@@ -32,8 +33,9 @@ export interface AttemptTokens {
   outputTokens: number | null;
   /** Subset of `inputTokens` served from the provider cache (cached rate). */
   cachedTokens: number | null;
-  /** Subset of `inputTokens` written to the cache (Claude only; 2x input). */
+  /** Subset of `inputTokens` written to Claude's cache. */
   cacheWriteTokens: number | null;
+  cacheWriteTtl?: CacheTtl;
   /** Thinking tokens (`thoughtsTokenCount`), billed at the output rate. */
   thoughtTokens: number | null;
 }

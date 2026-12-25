@@ -1,16 +1,22 @@
 'use client';
 
-import { Check, Copy, Link2, Loader2, Pencil, X } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Input } from '@/components/ui/input';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { useMyProfile, useSaveProfile } from '@/hooks/profile/use-profile';
 import { ApiError } from '@/lib/core/errors/client';
+import { cn } from '@/lib/core/ui/cn';
 import {
   HANDLE_MIN_LENGTH,
   validateHandle,
 } from '@/lib/domain/social/identity/handles';
+import { InviteHandleEditor } from './invite-handle-editor';
+import { ShareInviteLink } from './share-invite-link';
+
+interface Draft {
+  handle: string;
+}
 
 /**
  * The signed-in user's shareable invite link. The profile (and its slug) is
@@ -20,42 +26,66 @@ import {
  */
 export function InviteLinkSection() {
   const t = useTranslations('groups.invite');
-  const locale = useLocale();
-  const { data: profile, isLoading } = useMyProfile();
+  const { data: profile, isError, isFetching, refetch } = useMyProfile();
   const saveProfile = useSaveProfile();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const latestDraft = useRef<Draft | null>(null);
+  const [saveFailed, setSaveFailed] = useState<Draft | null>(null);
+  const [taken, setTaken] = useState<ReadonlySet<string>>(() => new Set());
+  const changeDraft = (next: Draft | null) => {
+    latestDraft.current = next;
+    setDraft(next);
+  };
+  if (isError && !failed) setFailed(true);
 
-  if (isLoading || !profile) {
+  if (!profile) {
     return (
-      <div className="h-[76px] rounded-xl bg-kallo-track motion-safe:animate-pulse" />
+      <div
+        className={cn(
+          'flex min-h-[76px] items-center justify-center rounded-xl bg-kallo-track px-4 pt-2.5',
+          !failed && 'motion-safe:animate-pulse'
+        )}
+      >
+        {failed ? (
+          <InlineRetry
+            message={t('loadError')}
+            isRetrying={isFetching}
+            onRetry={() => {
+              if (!isFetching) void refetch({ cancelRefetch: false });
+            }}
+            className="-mb-0.5 font-sans-display leading-5"
+          />
+        ) : null}
+      </div>
     );
   }
 
-  const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  const inviteLink = `${origin}/${locale}/invite/${profile.handle}`;
+  if (!draft) {
+    return (
+      <ShareInviteLink
+        handle={profile.handle}
+        onEdit={() => changeDraft({ handle: profile.handle })}
+      />
+    );
+  }
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(inviteLink);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error(t('linkCopyError'));
-    }
-  };
-
-  const normalized = draft.trim().toLowerCase().replace(/^@+/, '');
+  const normalized = draft.handle.trim().toLowerCase().replace(/^@+/, '');
+  const isTaken = taken.has(normalized);
   const validation =
     normalized.length === 0 ? null : validateHandle(normalized);
   const canSave =
     validation?.valid === true &&
     normalized !== profile.handle &&
+    !isTaken &&
     !saveProfile.isPending;
 
   let issue = '';
-  if (
+  if (isTaken) {
+    issue = t('endTaken');
+  } else if (saveFailed === draft) {
+    issue = t('endError');
+  } else if (
     validation &&
     !validation.valid &&
     normalized.length >= HANDLE_MIN_LENGTH
@@ -66,129 +96,41 @@ export function InviteLinkSection() {
 
   const save = () => {
     if (!canSave) return;
+    const savedDraft = draft;
+    const attempted = normalized;
+    setSaveFailed(null);
     saveProfile.mutate(
-      { handle: normalized },
+      { handle: attempted },
       {
         onSuccess: () => {
-          setEditing(false);
+          const current = latestDraft.current;
+          if (current && current !== savedDraft) return;
+          changeDraft(null);
           toast.success(t('endSaved'));
         },
         onError: (error) => {
-          const code = error instanceof ApiError ? error.code : null;
-          toast.error(code === 'CONFLICT' ? t('endTaken') : t('endError'));
+          if (error instanceof ApiError && error.code === 'CONFLICT') {
+            setTaken((current) => new Set(current).add(attempted));
+            return;
+          }
+          setSaveFailed(savedDraft);
         },
       }
     );
   };
 
-  const startEdit = () => {
-    setDraft(profile.handle);
-    setEditing(true);
-  };
-
   return (
     <div className="space-y-1.5">
-      <p className="flex items-center gap-1.5 px-1 font-medium font-sans-display text-[10px] text-kallo-text-muted uppercase tracking-[0.08em]">
-        <Link2 className="size-icon-small" />
-        {t('yourLink')}
-      </p>
-
-      <div className="flex items-stretch gap-2">
-        {editing ? (
-          <div className="relative flex-1">
-            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-sans-display text-[13px] text-kallo-text-muted">
-              …/invite/
-            </span>
-            <Input
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  save();
-                }
-                if (event.key === 'Escape') setEditing(false);
-              }}
-              aria-label={t('editTitle')}
-              aria-invalid={Boolean(issue)}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              maxLength={20}
-              className="border-kallo-border bg-card pl-[70px] font-sans-display text-[13px] text-kallo-text"
-            />
-          </div>
-        ) : (
-          <Input
-            readOnly
-            value={inviteLink}
-            onFocus={(event) => event.currentTarget.select()}
-            aria-label={t('yourLink')}
-            className="flex-1 border-kallo-border bg-card font-sans-display text-[13px] text-kallo-text"
-          />
-        )}
-
-        {editing ? (
-          <>
-            <button
-              type="button"
-              onClick={save}
-              disabled={!canSave}
-              aria-label={t('save')}
-              className="inline-flex shrink-0 items-center rounded-lg bg-kallo-btn px-3 text-kallo-btn-ink transition-colors hover:bg-kallo-btn/90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {saveProfile.isPending ? (
-                <Loader2 className="size-icon-inline animate-spin" />
-              ) : (
-                <Check className="size-icon-inline" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              aria-label={t('cancel')}
-              className="inline-flex shrink-0 items-center rounded-lg border border-kallo-border bg-card px-3 text-kallo-text-muted transition-colors hover:text-kallo-text"
-            >
-              <X className="size-icon-inline" />
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={startEdit}
-              aria-label={t('editLink')}
-              className="inline-flex shrink-0 items-center rounded-lg border border-kallo-border bg-card px-3 text-kallo-text-muted transition-colors hover:text-kallo-text"
-            >
-              <Pencil className="size-icon-small" />
-            </button>
-            <button
-              type="button"
-              onClick={copy}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-kallo-btn px-4 font-medium font-sans-display text-[13px] text-kallo-btn-ink transition-colors hover:bg-kallo-btn/90"
-            >
-              {copied ? (
-                <>
-                  <Check className="size-icon-small" />
-                  {t('copied')}
-                </>
-              ) : (
-                <>
-                  <Copy className="size-icon-small" />
-                  {t('copy')}
-                </>
-              )}
-            </button>
-          </>
-        )}
-      </div>
-
-      <p
-        aria-live="polite"
-        className={`px-1 font-sans-display text-[11px] ${issue ? 'text-kallo-danger' : 'text-kallo-text-muted'}`}
-      >
-        {editing ? issue || t('editHint') : t('hint')}
-      </p>
+      <p className="font-medium text-kallo-text text-sm">{t('yourLink')}</p>
+      <InviteHandleEditor
+        value={draft.handle}
+        issue={issue}
+        canSave={canSave}
+        saving={saveProfile.isPending}
+        onChange={(handle) => changeDraft({ handle })}
+        onSave={save}
+        onCancel={() => changeDraft(null)}
+      />
     </div>
   );
 }

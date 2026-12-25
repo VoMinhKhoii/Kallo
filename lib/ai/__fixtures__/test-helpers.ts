@@ -166,80 +166,108 @@ export function createSourceAwareMockDb(
   }>,
   options?: { customRouter?: (q: string) => unknown[] | null }
 ): AppDb {
-  return {
-    execute: vi.fn().mockImplementation((query: unknown) => {
-      const q = extractSqlText(query);
-      if (
-        q.includes('ingredient_query_embeddings') ||
-        q.includes('synonym_candidates')
-      ) {
-        return Promise.resolve([]);
-      }
-      // Warm-up: embedding cache loading
-      if (
-        q.includes('vietnamese_food_composition') &&
-        q.includes('source_id') &&
-        q.includes('embedding')
-      ) {
-        return Promise.resolve([]);
-      }
-      // Custom router takes priority over default routing
-      if (options?.customRouter) {
-        const result = options.customRouter(q);
-        if (result !== null) return Promise.resolve(result);
-      }
-      // Single-statement all-sources matching (v2 hybrid retrieval): combine
-      // the per-source routes and tag rows with source_id, the column the
-      // *_all_sources functions add, and the source_code the caller joins on
-      // to re-partition.
-      const withSource = (
-        rows: unknown[] | undefined,
-        sourceId: number,
-        sourceCode: string
-      ) =>
-        (rows ?? []).map((r) => ({
-          source_id: sourceId,
+  const synthesizeCatalogRows = () => {
+    const byId = new Map<string, Record<string, unknown>>();
+    const add = (rows: unknown[] | undefined, sourceCode: string) => {
+      for (const raw of rows ?? []) {
+        const r = raw as Record<string, unknown>;
+        const id = String(r.id ?? '');
+        if (!id || byId.has(id)) continue;
+        byId.set(id, {
+          id,
           source_code: sourceCode,
-          ...(r as object),
-        }));
-      if (q.includes('fuzzy_match_ingredients_all_sources')) {
-        return Promise.resolve([
-          ...withSource(routes.fao_fuzzy, 1, 'FAO_VN_2007'),
-          ...withSource(routes.usda_fuzzy, 2, 'USDA_SR'),
-        ]);
+          state: String(r.state ?? 'raw'),
+          name_en: (r.name_en as string | null) ?? null,
+          name_primary: String(r.name_primary ?? ''),
+          food: String(r.name_en ?? r.name_primary ?? ''),
+          aliases_en: [],
+          names_vi: r.name_primary ? [String(r.name_primary)] : [],
+          part_cut: null,
+          form_processing: null,
+          cooking_method: null,
+          fat_level: null,
+          brand: null,
+          eaten_state: 'ingredient',
+        });
       }
-      if (q.includes('match_ingredients_all_sources')) {
-        return Promise.resolve([
-          ...withSource(routes.fao_vector, 1, 'FAO_VN_2007'),
-          ...withSource(routes.usda_vector, 2, 'USDA_SR'),
-        ]);
-      }
-      // Source-aware vector matching (legacy v1 path)
-      if (q.includes('match_ingredients_by_source') && !q.includes('fuzzy')) {
-        if (q.includes('1')) return Promise.resolve(routes.fao_vector ?? []);
-        if (q.includes('2')) return Promise.resolve(routes.usda_vector ?? []);
-      }
-      // Source-aware fuzzy matching
-      if (q.includes('fuzzy_match_ingredients_by_source')) {
-        if (q.includes('1')) return Promise.resolve(routes.fao_fuzzy ?? []);
-        if (q.includes('2')) return Promise.resolve(routes.usda_fuzzy ?? []);
-      }
-      // Phase-0 exact-match lookup (v2): SELECTs name_primary and probes
-      // name_alt via `unnest`, which the nutrition batch query never does.
-      // Route it separately so it doesn't fall through to the nutrition rows
-      // (which would masquerade as a bogus single-row exact hit). Defaults to
-      // no exact hit so callers exercising the vector/fuzzy arms are unaffected.
-      if (
-        q.includes('vietnamese_food_composition') &&
-        q.includes('unnest(name_alt)')
-      ) {
-        return Promise.resolve(routes.exact ?? []);
-      }
-      // Nutrition batch fetch
-      if (q.includes('vietnamese_food_composition')) {
-        return Promise.resolve(routes.nutrition ?? []);
-      }
+    };
+    add(routes.exact, 'FAO_VN_2007');
+    add(routes.fao_vector, 'FAO_VN_2007');
+    add(routes.fao_fuzzy, 'FAO_VN_2007');
+    add(routes.usda_vector, 'USDA_SR');
+    add(routes.usda_fuzzy, 'USDA_SR');
+    return [...byId.values()];
+  };
+
+  const execute = vi.fn().mockImplementation((query: unknown) => {
+    const q = extractSqlText(query);
+    if (q.includes('to_regclass') && q.includes('food_cards')) {
+      return Promise.resolve([{ present: synthesizeCatalogRows().length > 0 }]);
+    }
+    if (q.includes('JOIN food_cards')) {
+      return Promise.resolve(synthesizeCatalogRows());
+    }
+    if (
+      q.includes('ingredient_query_embeddings') ||
+      q.includes('synonym_candidates')
+    ) {
       return Promise.resolve([]);
-    }),
+    }
+    if (
+      q.includes('vietnamese_food_composition') &&
+      q.includes('source_id') &&
+      q.includes('embedding')
+    ) {
+      return Promise.resolve([]);
+    }
+    if (options?.customRouter) {
+      const result = options.customRouter(q);
+      if (result !== null) return Promise.resolve(result);
+    }
+    const withSource = (
+      rows: unknown[] | undefined,
+      sourceId: number,
+      sourceCode: string
+    ) =>
+      (rows ?? []).map((r) => ({
+        source_id: sourceId,
+        source_code: sourceCode,
+        ...(r as object),
+      }));
+    if (q.includes('fuzzy_match_ingredients_all_sources')) {
+      return Promise.resolve([
+        ...withSource(routes.fao_fuzzy, 1, 'FAO_VN_2007'),
+        ...withSource(routes.usda_fuzzy, 2, 'USDA_SR'),
+      ]);
+    }
+    if (q.includes('match_ingredients_all_sources')) {
+      return Promise.resolve([
+        ...withSource(routes.fao_vector, 1, 'FAO_VN_2007'),
+        ...withSource(routes.usda_vector, 2, 'USDA_SR'),
+      ]);
+    }
+    if (q.includes('match_ingredients_by_source') && !q.includes('fuzzy')) {
+      if (q.includes('1')) return Promise.resolve(routes.fao_vector ?? []);
+      if (q.includes('2')) return Promise.resolve(routes.usda_vector ?? []);
+    }
+    if (q.includes('fuzzy_match_ingredients_by_source')) {
+      if (q.includes('1')) return Promise.resolve(routes.fao_fuzzy ?? []);
+      if (q.includes('2')) return Promise.resolve(routes.usda_fuzzy ?? []);
+    }
+    if (
+      q.includes('vietnamese_food_composition') &&
+      q.includes('unnest(name_alt)')
+    ) {
+      return Promise.resolve(routes.exact ?? []);
+    }
+    if (q.includes('vietnamese_food_composition')) {
+      return Promise.resolve(routes.nutrition ?? []);
+    }
+    return Promise.resolve([]);
+  });
+
+  return {
+    execute,
+    transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn({ execute })),
   } as unknown as AppDb;
 }

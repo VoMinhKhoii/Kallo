@@ -145,7 +145,7 @@ function inHotAuthFunction(node: Node) {
  * a change that removes one must lower the number here in the same PR, so
  * the win is locked in.
  */
-const GET_USER_CALL_CEILING = 15;
+const GET_USER_CALL_CEILING = 14;
 
 describe('latency ratchets', () => {
   it('no query reads through a Server Action (they run one at a time)', () => {

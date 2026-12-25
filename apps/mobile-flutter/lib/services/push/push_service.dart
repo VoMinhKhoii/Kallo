@@ -6,17 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../http/api_client.dart';
 import 'push_channel.dart';
 
-/// Where device tokens are registered / released (Phase 5 of the notification
-/// design). POST is an upsert keyed on the token — the OS hands one token to
-/// whoever signs in next, so re-posting simply reassigns the owner.
-const String kPushTokensPath = '/api/v1/notifications/push-tokens';
-
 /// The shortest gap between two foreground check-ins. The reminder gates read
 /// "opened in the last 45 minutes", so five minutes of slack is plenty and
 /// keeps flipping between apps from posting on every switch.
 const Duration kCheckInInterval = Duration(minutes: 5);
 
-/// Owns the APNs device token for the signed-in session.
+/// Owns the push device token for the signed-in session.
 ///
 /// Contract:
 ///   • [registerForPush] on sign-in AND on app start while signed in — never
@@ -28,7 +23,7 @@ const Duration kCheckInInterval = Duration(minutes: 5);
 ///     prompt appears (docs/NOTIFICATIONS.md → "Reminders", "Permission").
 ///   • [checkIn] on every return to the foreground: re-posts the token, which
 ///     refreshes the server's "last opened" and the device's time zone.
-///   • iOS may rotate the token at any time; every `onToken` re-posts.
+///   • The OS may rotate the token at any time; every `onToken` re-posts.
 ///   • [unregister] on sign-out — must run BEFORE the Supabase session is torn
 ///     down, since the DELETE rides the same Bearer token as every other call.
 ///
@@ -44,7 +39,7 @@ class PushService {
   String? _token;
   bool _listening = false;
 
-  /// Registration is only allowed between sign-in and sign-out. iOS can hand
+  /// Registration is only allowed between sign-in and sign-out. The OS can hand
   /// over a token at any moment, so a POST must be refused (not just delayed)
   /// once sign-out has begun.
   bool _active = false;
@@ -53,10 +48,7 @@ class PushService {
   /// slow POST cannot land after the DELETE and resurrect the token.
   Future<void>? _inflight;
 
-  /// The last token the server actually accepted. The DELETE matches on the
-  /// stored row, so releasing [_token] — which may be a rotation that never
-  /// got posted — would match nothing and strand the real registration.
-  String? _registered;
+  final _tokensToRelease = <String>{};
 
   /// When the server last accepted a registration — [checkIn] spaces its
   /// re-posts by [kCheckInInterval] from this.
@@ -73,7 +65,7 @@ class PushService {
   PushPayload? _bufferedTap;
   void Function(PushPayload payload)? _onTap;
 
-  /// The last device token iOS handed over, or null before registration.
+  /// The last device token the OS handed over, or null before registration.
   @visibleForTesting
   String? get token => _token;
 
@@ -89,7 +81,7 @@ class PushService {
   }
 
   /// Start the session's registration: listen to the native bridge and, if
-  /// notifications are already allowed, register with APNs. Never prompts.
+  /// notifications are already allowed, fetch the token. Never prompts.
   Future<void> registerForPush() async {
     _active = true;
     try {
@@ -165,17 +157,25 @@ class PushService {
     _active = false;
     final pending = _inflight;
     if (pending != null) await pending;
-    final token = _registered;
-    if (token == null) return;
+    final tokens = _tokensToRelease.toList();
+    _tokensToRelease.clear();
+    await Future.wait(tokens.map(_releaseToken));
+  }
+
+  Future<void> _releaseToken(String token) async {
+    try {
+      await _deleteToken(token).timeout(const Duration(seconds: 3));
+    } catch (error) {
+      _tokensToRelease.add(token);
+      debugPrint('[push] token release failed: $error');
+    }
+  }
+
+  Future<void> _deleteToken(String token) async {
     try {
       await _api.delete<dynamic>(kPushTokensPath, {'token': token});
-      // Only what this DELETE released — a re-registration mid-flight may have
-      // already claimed a newer token that is still live on the server.
-      if (_registered == token) _registered = null;
-    } catch (error) {
-      // Left in place so the next sign-out retries it; a lost DELETE otherwise
-      // leaves the signed-out device receiving pushes forever.
-      debugPrint('[push] token release failed: $error');
+    } finally {
+      if (_active && _token == token) unawaited(_postToken(token));
     }
   }
 
@@ -195,7 +195,7 @@ class PushService {
   }
 
   void _handleTokenError(String message) {
-    debugPrint('[push] APNs registration error: $message');
+    debugPrint('[push] registration error: $message');
   }
 
   void _handleTap(PushPayload payload) {
@@ -239,12 +239,13 @@ class PushService {
     if (!_active) return;
     try {
       final timeZone = await _timeZone();
+      _tokensToRelease.add(token);
       await _api.post<dynamic>(kPushTokensPath, {
         'token': token,
-        'platform': 'ios',
+        'platform':
+            defaultTargetPlatform == TargetPlatform.android ? 'android' : 'ios',
         if (timeZone != null) 'timeZone': timeZone,
       });
-      _registered = token;
       _lastPostedAt = DateTime.now();
     } catch (error) {
       debugPrint('[push] token registration failed: $error');

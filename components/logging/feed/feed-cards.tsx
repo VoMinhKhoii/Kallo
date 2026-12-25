@@ -1,15 +1,17 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { useRef } from 'react';
 import { DiscardStagedButton } from '@/components/logging/feed/action-bar/discard-staged-button';
 import { CheatSliderCard } from '@/components/logging/feed/cheat/cheat-slider-card';
+import { FailedAttemptCard } from '@/components/logging/feed/failed-attempt/failed-attempt-card';
 import { MealEntry } from '@/components/logging/feed/meal-entry/meal-entry';
 import {
   type MealAmountEdit,
   PersistedMealCard,
 } from '@/components/logging/feed/persisted/persisted-meal-card';
 import { StreamingMealEntry } from '@/components/logging/feed/streaming/streaming-meal-entry';
+import type { FailedAttemptActions } from '@/hooks/meals/analysis/use-failed-attempt-retry';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import type { CheatSliderLevels } from '@/lib/core/types/cheat';
 import type { ChatMessage, MealQuantityEdit } from '@/lib/core/types/meal';
@@ -18,6 +20,7 @@ interface FeedCardsProps {
   orderedPersistedMeals: PersistedMeal[];
   unconfirmedMessages: ChatMessage[];
   isConfirming: boolean;
+  confirmingAnalysisId?: string | null;
   onDeleteMeal: (mealId: string) => void;
   onLogAgain: (meal: PersistedMeal) => void;
   onUpdateMeal: (mealId: string, changes: MealAmountEdit) => Promise<void>;
@@ -30,6 +33,7 @@ interface FeedCardsProps {
   onConfirmCheatMeal: (message: ChatMessage, levels: CheatSliderLevels) => void;
   onDiscardPending: (message: ChatMessage) => void;
   onCheatClarify: (message: ChatMessage, answer: string) => void;
+  failedAttempt: FailedAttemptActions;
 }
 
 /** The day's card stack: persisted meals, then streaming/unconfirmed cards. */
@@ -37,6 +41,7 @@ export function FeedCards({
   orderedPersistedMeals,
   unconfirmedMessages,
   isConfirming,
+  confirmingAnalysisId,
   onDeleteMeal,
   onLogAgain,
   onUpdateMeal,
@@ -45,6 +50,7 @@ export function FeedCards({
   onConfirmCheatMeal,
   onDiscardPending,
   onCheatClarify,
+  failedAttempt,
 }: FeedCardsProps) {
   // Which messages the user actually watched stream. The reveal has to know:
   // its card closes around rows that are already on screen, while a card
@@ -106,7 +112,14 @@ export function FeedCards({
                     spec={msg.cheatSpec}
                     userInput={msg.userInput}
                     timestamp={msg.timestamp}
-                    isConfirming={isConfirming}
+                    confirmation={
+                      !isConfirming
+                        ? 'idle'
+                        : msg.analysisId &&
+                            msg.analysisId === confirmingAnalysisId
+                          ? 'saving'
+                          : 'locked'
+                    }
                     onConfirm={(levels) => onConfirmCheatMeal(msg, levels)}
                     onClarify={(answer) => onCheatClarify(msg, answer)}
                   />
@@ -133,25 +146,15 @@ export function FeedCards({
               );
             }
 
-            // Error message display
             return (
-              <motion.div
+              <FailedAttemptCard
                 key={msg.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="relative"
-              >
-                <div className="rounded-2xl border border-kallo-danger/30 bg-kallo-danger/10 p-4">
-                  {msg.userInput && (
-                    <p className="mb-2 font-sans-display text-[13px] text-kallo-text-muted">
-                      {msg.userInput}
-                    </p>
-                  )}
-                  <p className="font-sans-display text-kallo-danger text-sm">
-                    {msg.content}
-                  </p>
-                </div>
-              </motion.div>
+                message={msg}
+                canRetry={failedAttempt.canRetry(msg)}
+                busy={failedAttempt.isBusy}
+                onRetry={() => failedAttempt.onRetry(msg)}
+                onDiscard={() => failedAttempt.onDiscard(msg)}
+              />
             );
           })}
         </AnimatePresence>

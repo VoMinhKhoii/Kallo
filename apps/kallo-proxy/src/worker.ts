@@ -2,8 +2,9 @@
  * kallo-proxy — the Cloudflare Worker in front of Cloud Run on `kallo.fit/*`
  * and `*.kallo.fit/*` (`media.kallo.fit` and `admin.kallo.fit` have their own
  * routes). Deployed by hand with wrangler; see `../README.md`. It forwards every request to the Cloud Run origin with the
- * origin-lock secret, and refuses per-IP floods on the anonymous surfaces
- * before they cost a Cloud Run request.
+ * origin-lock secret, refuses per-IP floods on the anonymous surfaces
+ * before they cost a Cloud Run request, and serves crawlers cached copies of
+ * public pages (`crawler-cache.ts`).
  *
  * The flood limit is a breaker, never the real limit: carrier NAT puts many
  * real users behind one address, and Workers rate limits count per Cloudflare
@@ -11,6 +12,9 @@
  * stays the authority. A refusal here answers in the shape each client
  * already parses, so no client needs to know the edge exists.
  */
+
+import { fetchCrawlerCopy, isCrawlerPageRequest } from './crawler-cache';
+import { isScannerPath } from './scanner-path';
 
 /** The Workers Rate Limiting binding (`ratelimits` in wrangler.jsonc). */
 export interface RateLimiter {
@@ -91,9 +95,11 @@ function normalizePath(pathname: string): string {
   return decoded.toLowerCase().replace(/\/{2,}/g, '/');
 }
 
-export function classifySurface(url: URL, method = 'GET'): Surface | null {
-  const path = normalizePath(url.pathname);
-
+export function classifySurface(
+  url: URL,
+  method = 'GET',
+  path = normalizePath(url.pathname)
+): Surface | null {
   if (path.startsWith('/api/supabase-proxy/auth/v1/')) {
     const refresh =
       path === '/api/supabase-proxy/auth/v1/token' &&
@@ -184,9 +190,9 @@ function refusal(dialect: Dialect): Response {
 
 async function floodRefusal(
   request: Request,
-  env: Env
+  env: Env,
+  surface: Surface | null
 ): Promise<Response | null> {
-  const surface = classifySurface(new URL(request.url), request.method);
   if (!surface) return null;
 
   // Always set by Cloudflare on a proxied request. Without one there is
@@ -224,6 +230,7 @@ export async function runReminderTick(env: Env): Promise<void> {
     headers: {
       'X-Origin-Verify': env.ORIGIN_SECRET,
       Authorization: `Bearer ${env.REMINDER_TICK_SECRET}`,
+      'User-Agent': 'kallo-cron/1.0',
     },
   });
   const body = await response.text();
@@ -240,10 +247,18 @@ export default {
   },
 
   async fetch(request: Request, env: Env): Promise<Response> {
-    const refused = await floodRefusal(request, env);
+    const url = new URL(request.url);
+    const path = normalizePath(url.pathname);
+    if (isScannerPath(path)) return new Response('Not Found', { status: 404 });
+
+    const refused = await floodRefusal(
+      request,
+      env,
+      classifySurface(url, request.method, path)
+    );
     if (refused) return refused;
 
-    const url = new URL(request.url);
+    const crawler = isCrawlerPageRequest(request);
     const originalHost = url.hostname;
     url.hostname = env.ORIGIN;
     url.protocol = 'https:';
@@ -252,6 +267,6 @@ export default {
     forwarded.headers.set('X-Origin-Verify', env.ORIGIN_SECRET);
     forwarded.headers.set('X-Forwarded-Host', originalHost);
     forwarded.headers.set('X-Forwarded-Proto', 'https');
-    return fetch(forwarded);
+    return crawler ? fetchCrawlerCopy(forwarded) : fetch(forwarded);
   },
 };

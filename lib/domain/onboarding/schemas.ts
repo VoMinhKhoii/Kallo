@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WEEK_STARTS } from '@/lib/core/regional/regional';
 import { COUNTRY_MAX_LENGTH } from '@/lib/domain/onboarding/constants';
 
 // ---------------------------------------------------------------------------
@@ -131,6 +132,8 @@ export const goalSchema = z
       });
     }
   });
+
+export const weekStartsOnSchema = z.literal([...WEEK_STARTS]).nullable();
 
 export const countrySchema = z.object({
   countryOfOrigin: countryFieldSchema,

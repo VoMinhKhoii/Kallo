@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { switchedFoodPath } from '@/lib/seo/food-pages/slugs';
+import { linkWords } from '../linked-words';
 import { FOOD_PAGE_CHROME } from '../page-copy';
 import {
   FOOD_PAGES,
@@ -51,6 +52,23 @@ describe.each(ALL_SLUGS)('food page %s', (slug) => {
     }
   });
 
+  it('links only dishes its meals name, to other pages in its locale', () => {
+    for (const meal of page.meals) {
+      for (const link of meal.links ?? []) {
+        expect(isFoodSlug(page.locale, link.to), link.to).toBe(true);
+        expect(link.to).not.toBe(slug);
+      }
+      // Every link renders: its words stand whole in the text and overlap no
+      // other link. Order is linkWords' own test; here both sides are sorted.
+      const rendered = linkWords(meal.text, meal.links ?? [])
+        .filter((part) => part.to)
+        .map((part) => `${part.text} → ${part.to}`);
+      expect(rendered.sort(), meal.key).toEqual(
+        (meal.links ?? []).map((link) => `${link.words} → ${link.to}`).sort()
+      );
+    }
+  });
+
   it('sits in one of its own locale’s hub groups', () => {
     expect(Object.keys(FOOD_GROUPS[page.locale])).toContain(page.group);
   });
@@ -59,6 +77,202 @@ describe.each(ALL_SLUGS)('food page %s', (slug) => {
     const other = page.locale === 'vi' ? 'National Institute' : 'Viện';
     expect(sourcesOf(page)).not.toContain(other);
   });
+});
+
+it.each([
+  ['chao-long', 'day-du', 'Cháo lòng', 1],
+  ['rau-muong-xao-toi', 'trung-chien', 'Rau muống xào tỏi', 1],
+  ['rau-muong-xao-toi', 'nhieu-dau', 'Rau muống xào tỏi', 1],
+  ['bun-rieu', 'day-du', 'Bún riêu cua', 1],
+  ['trung-chien', 'hai-qua-ran-hanh', 'Trứng rán hành', 1],
+  ['trung-chien', 'khong-dau', 'Trứng gà chiên', 1],
+  ['banh-khot', 'dia-10-cai', 'Bánh khọt', 10],
+  ['banh-khot', 'chay', 'Bánh khọt chay', 10],
+  ['banh-xeo', 'chay', 'Bánh xèo chay', 1],
+  ['com-tam-suon', 'chi-suon', 'Cơm tấm sườn nướng', 1],
+  ['com-tam-suon', 'nua-com', 'Cơm tấm sườn', 1],
+  ['ca-phe-sua-da', 'quan-coc', 'Cà phê sữa đá', 1],
+  ['ca-phe-sua-da', 'nha-pha', 'Cà phê sữa đá', 1],
+  ['com-chien', 'hai-san', 'Cơm chiên hải sản', 1],
+  ['com-chien', 'duong-chau', 'Cơm chiên Dương Châu', 1],
+  ['suon-xao-chua-ngot', 'com-nha', 'Sườn xào chua ngọt', 5],
+  ['suon-xao-chua-ngot', 'chi-suon', 'Sườn non xào chua ngọt', 6],
+] as const)('quotes calories per portion without sides for %s in %s', (slug, key, name, count) => {
+  const page = FOOD_PAGES[slug];
+  const meal = page.capture.variants.find((variant) => variant.key === key);
+  const dish = meal?.dishes.find((row) => row.name === name);
+  assert.isDefined(dish);
+  const perPortion = Math.round(dish.calories / count);
+  expect(page.answers?.map(({ answer }) => answer)).toContainEqual(
+    expect.stringContaining(`${perPortion} calo`)
+  );
+});
+
+it.each([
+  ['100g sợi hủ tiếu bao nhiêu calo?', 'xao-nha', 'Hủ tiếu khô'],
+  ['100g hủ tiếu luộc bao nhiêu calo?', 'go', 'Hủ tiếu'],
+])('uses the noodle weight from the right preparation for %s', (question, key, name) => {
+  const page = FOOD_PAGES['hu-tieu'];
+  const meal = page.capture.variants.find((variant) => variant.key === key);
+  const noodles = meal?.ingredients.find((row) => row.name === name);
+  assert.isDefined(noodles);
+  const per100g = Math.round((noodles.kcal * 100) / noodles.grams);
+  const answer = page.answers?.find((item) => item.question === question);
+  expect(answer?.answer.split('.')[0]).toContain(`${per100g} calo`);
+});
+
+it('splits the café avocado toast evenly with and without the oil', () => {
+  const page = FOOD_PAGES['avocado-toast'];
+  const cafe = page.capture.variants.find(({ key }) => key === 'cafe');
+  assert.isDefined(cafe);
+  const oil = cafe.ingredients.find(({ name }) => name === 'Olive oil');
+  assert.isDefined(oil);
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('one slice of avocado on toast')
+  )?.answer;
+  const total = mealKcal(cafe);
+  expect(answer).toContain(`${Math.round(total / 2)} kcal`);
+  expect(answer).toContain(`${total} kcal`);
+  expect(answer).toContain(`${oil.kcal} kcal`);
+  expect(answer).toContain(`${Math.round((total - oil.kcal) / 2)} kcal`);
+});
+
+it('counts one teaspoon of oil for the whole pan of three eggs', () => {
+  const page = FOOD_PAGES['trung-chien'];
+  const pair = page.capture.variants.find(({ key }) => key === 'khong-dau');
+  const oil = page.capture.variants
+    .find(({ key }) => key === 'mot-qua')
+    ?.ingredients.find(({ name }) => name === 'Dầu ăn');
+  assert.isDefined(pair);
+  assert.isDefined(oil);
+  const answer = page.answers?.find(
+    ({ question }) => question === '3 quả trứng chiên bao nhiêu calo?'
+  )?.answer;
+  const three = Math.round((mealKcal(pair) * 3) / 2);
+  expect(answer).toContain(`${three} calo`);
+  expect(answer).toContain(`${three + oil.kcal} calo`);
+  expect(answer).toContain(`${mealKcal(pair) * 2} calo`);
+});
+
+it('keeps the yogurt, berries and honey when halving the parfait granola', () => {
+  const page = FOOD_PAGES['greek-yogurt-parfait'];
+  const cup = page.capture.variants.find(({ key }) => key === 'coffee-shop');
+  assert.isDefined(cup);
+  const granola = cup.ingredients.find(({ name }) => name === 'Granola');
+  assert.isDefined(granola);
+  const grams = cup.ingredients.reduce((sum, item) => sum + item.grams, 0);
+  const { protein, carbs, fat } = cup.dishes[0];
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('nutrition facts')
+  )?.answer;
+  expect(answer).toContain(`${grams} g coffee shop parfait`);
+  expect(answer).toContain(`${mealKcal(cup)} kcal`);
+  expect(answer).toContain(
+    `${protein} g of protein, ${carbs} g of carbs and ${fat} g of fat`
+  );
+  expect(answer).toContain(`${granola.grams / 2} g`);
+  expect(answer).toContain(
+    `${Math.round(mealKcal(cup) - granola.kcal / 2)} kcal`
+  );
+});
+
+it('splits the restaurant mac and cheese evenly between two people', () => {
+  const page = FOOD_PAGES['mac-and-cheese'];
+  const bowl = page.capture.variants.find(({ key }) => key === 'restaurant');
+  assert.isDefined(bowl);
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('serving of mac and cheese')
+  )?.answer;
+  expect(answer).toContain(`${Math.round(mealKcal(bowl) / 2)} kcal`);
+  expect(answer).toContain(`${bowl.dishes[0].protein / 2} g of protein`);
+});
+
+it('compares just the beef in the two bún riêu bò bowls', () => {
+  const page = FOOD_PAGES['bun-rieu'];
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('bún riêu bò')
+  )?.answer;
+  const [regular, special] = ['day-du', 'dac-biet'].map((key) => {
+    const bowl = page.capture.variants.find((meal) => meal.key === key);
+    assert.isDefined(bowl);
+    const beef = bowl.ingredients.find(({ name }) => name === 'Bắp bò');
+    assert.isDefined(beef);
+    expect(answer).toContain(`${beef.grams} g bắp bò`);
+    expect(answer).toContain(`${mealKcal(bowl)} calo`);
+    return beef.kcal;
+  });
+  expect(answer).toContain(`${special - regular} calo`);
+});
+
+it('subtracts only half the bread from the egg and pate bánh mì chảo', () => {
+  const page = FOOD_PAGES['banh-mi-chao'];
+  const pan = page.capture.variants.find(({ key }) => key === 'trung-pate');
+  assert.isDefined(pan);
+  const bread = pan.ingredients.find(({ name }) => name === 'Bánh mì');
+  assert.isDefined(bread);
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('1 suất bánh mì chảo')
+  )?.answer;
+  expect(answer).toContain(`${mealKcal(pan)} calo`);
+  expect(answer).toContain(`${mealKcal(pan) - bread.kcal / 2} calo`);
+});
+
+it('compares the same mì Quảng gà bowl with half or all of the cracker', () => {
+  const page = FOOD_PAGES['mi-quang'];
+  const meal = page.capture.variants.find(({ key }) => key === 'ga-ta');
+  assert.isDefined(meal);
+  const [bowl, cracker] = meal.dishes.map((dish) => dish.calories);
+  const answer = page.answers?.find(
+    ({ question }) => question === '1 tô mì Quảng gà bao nhiêu calo?'
+  )?.answer;
+  expect(answer).toContain(`${bowl} calo`);
+  expect(answer).toContain(`${bowl + cracker / 2} calo`);
+  expect(answer).toContain(`${bowl + cracker} calo`);
+});
+
+it('scales the frozen lasagna tray to 100 g and half a tray', () => {
+  const page = FOOD_PAGES.lasagna;
+  const tray = page.capture.variants.find(({ key }) => key === 'frozen');
+  assert.isDefined(tray);
+  const grams = tray.ingredients.reduce((sum, part) => sum + part.grams, 0);
+  const kcal = mealKcal(tray);
+  const answer = page.answers?.find(({ question }) =>
+    question.includes(`${grams} g`)
+  )?.answer;
+  expect(answer).toContain(`${kcal} kcal`);
+  expect(answer).toContain(
+    `${Math.round((kcal * 100) / grams)} kcal per 100 g`
+  );
+  expect(answer).toContain(`${Math.round(kcal / 2)} kcal`);
+});
+
+it('compares the macros of the meal prep and halal cart orders', () => {
+  const page = FOOD_PAGES['chicken-and-rice'];
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('chicken and rice macros')
+  )?.answer;
+  for (const key of ['meal-prep', 'halal-cart']) {
+    const meal = page.capture.variants.find((variant) => variant.key === key);
+    assert.isDefined(meal);
+    const { protein, carbs, fat } = meal.dishes[0];
+    expect(answer).toContain(
+      `${protein} g of protein, ${carbs} g of carbs and ${fat} g of fat`
+    );
+  }
+});
+
+it('keeps the same restaurant curry when comparing tikka masala sides', () => {
+  const page = FOOD_PAGES['chicken-tikka-masala'];
+  const meal = page.capture.variants.find(({ key }) => key === 'restaurant');
+  assert.isDefined(meal);
+  const [curry, rice, naan] = meal.dishes.map((dish) => dish.calories);
+  const takeaway = page.answers?.find(({ question }) =>
+    question.includes('takeaway')
+  )?.answer;
+  expect(takeaway).toContain(`${curry + rice} kcal with rice`);
+  expect(takeaway).toContain(`${curry + naan} kcal with garlic naan`);
+  expect(takeaway).toContain(`${mealKcal(meal)} kcal`);
+  expect(takeaway).toContain(`${Math.round(curry + rice + naan / 2)} kcal`);
 });
 
 /** A capture whose meals total the given kcal, one dish each. */
@@ -209,13 +423,11 @@ describe('the English pages stay as published', () => {
     );
     expect(en.hub.heading).toBe('Calories in everyday meals');
     expect(en.formatDate(new Date('2026-11-01T06:22:00.877Z'))).toBe(
-      'November 1, 2026'
+      'Nov 1, 2026'
     );
-    expect(en.loggedOn('November 1, 2026')).toBe(
-      'Logged in Kallo on November 1, 2026'
-    );
-    expect(en.sourcesBody('November 1, 2026', 'USDA FoodData Central')).toBe(
-      'Each meal above was typed into Kallo once, on November 1, 2026. Kallo split it into ingredients, estimated the grams, and took calories and macros from USDA FoodData Central.'
+    expect(en.loggedOn('Nov 1, 2026')).toBe('Logged in Kallo on Nov 1, 2026');
+    expect(en.sourcesBody('Nov 1, 2026', 'USDA FoodData Central')).toBe(
+      'Each meal above was typed into Kallo once, on Nov 1, 2026. Kallo split it into ingredients, estimated the grams, and took calories and macros from USDA FoodData Central.'
     );
     expect(`${en.browse.before}${en.browse.link(50)}${en.browse.after}`).toBe(
       'Or browse all 50 meals.'

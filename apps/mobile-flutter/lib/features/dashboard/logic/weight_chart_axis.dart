@@ -5,12 +5,13 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/painting.dart';
 
+import '../../../shared/logic/text_fit/axis_label_fit.dart';
 import '../../../theme/text_metrics.dart';
+import '../../../shared/regional/regional.dart';
 
 /// A tight, uniform, round-number Y axis fitted to [values].
 ///
@@ -91,6 +92,36 @@ List<int> weightDayOffsets(List<String> dates, int count) {
   return offsets;
 }
 
+/// How far a reading's dot reaches from its centre: the 4pt dot and half of
+/// its 2pt card-coloured ring (`weight_chart_series.dart`).
+const double kWeightDotReach = 5;
+
+/// How far the newest reading's halo reaches (`TodayDotPainter`).
+const double kWeightTodayReach = 9;
+
+/// The chart's x domain.
+///
+/// One point: centred. The lone spot sits at x = 0, so a 0…1 domain pinned
+/// it (and its tick label) against the plot's left edge with the label's own
+/// width hanging outside; a symmetric −0.5…0.5 puts both in the middle. The
+/// "today" VerticalLine at the last offset (= 0) stays inside it.
+///
+/// Otherwise the first reading (day 0) to [last], widened so the first dot
+/// and, where [endReach] asks for it, the newest one's halo are whole inside
+/// [plotWidth]. The plot clips at its edges, and cut the first dot in half.
+({double min, double max}) weightXDomain({
+  required bool single,
+  required double last,
+  required double plotWidth,
+  required double endReach,
+}) {
+  if (single) return (min: -0.5, max: 0.5);
+  final inner = plotWidth - kWeightDotReach - endReach;
+  if (last <= 0 || inner <= 0) return (min: 0, max: last);
+  final perPoint = last / inner;
+  return (min: -kWeightDotReach * perPoint, max: last + endReach * perPoint);
+}
+
 /// Short numeric x tick labels keyed by DAY OFFSET — e.g. `6/7` … `Now`.
 ///
 /// [dates] are the `YYYY-MM-DD` strings parallel to the plotted weights; when
@@ -103,26 +134,22 @@ List<int> weightDayOffsets(List<String> dates, int count) {
 ///
 /// [domainEnd] is the x value at the plot's RIGHT edge: past the last offset
 /// when the chart draws a forecast tail, the last offset itself otherwise.
+/// [domainStart] is the one at its LEFT edge ([weightXDomain]).
 Map<int, String> weightXTickLabels({
   required int pointCount,
   required List<int> offsets,
   required List<String> dates,
-  required String locale,
+  required Regional regional,
   required double plotWidth,
   required TextStyle style,
   required TextScaler textScaler,
+  double domainStart = 0,
   double? domainEnd,
 }) {
   if (pointCount <= 0) return const {};
 
   final hasDates = dates.length == pointCount;
   final lastIndex = pointCount - 1;
-
-  // Numeric day/month, every locale. `DateFormat.MMMd` renders Vietnamese as
-  // "6 thg 7" — three tokens for one tick, which both reads badly and eats the
-  // width four ticks need. "6/7" is unambiguous at a glance and the same size
-  // in every language.
-  final format = DateFormat('d/M', locale);
 
   final span = offsets[lastIndex];
   final firstDay = hasDates ? _utcDay(dates.first) : null;
@@ -143,7 +170,7 @@ Map<int, String> weightXTickLabels({
       } else if (firstDay == null) {
         if (key == 0) labels[key] = tr('dashboard.start');
       } else {
-        labels[key] = format.format(firstDay.add(Duration(days: key)));
+        labels[key] = regional.axisDay(firstDay.add(Duration(days: key)));
       }
     }
     return labels;
@@ -151,7 +178,7 @@ Map<int, String> weightXTickLabels({
 
   bool fits(Map<int, String> labels) {
     final widest = labels.values
-        .map((label) => _measure(label, style, textScaler))
+        .map((label) => lineTextWidth(label, style, textScaler))
         .reduce(math.max);
     // 6px of breathing room between neighbouring labels.
     return (widest + 6) * labels.length <= plotWidth;
@@ -165,13 +192,15 @@ Map<int, String> weightXTickLabels({
   if (pointCount == 1) {
     final parsed = hasDates ? DateTime.tryParse(dates[0]) : null;
     final labels = {
-      offsets[0]: parsed != null ? format.format(parsed) : tr('dashboard.now'),
+      offsets[0]:
+          parsed != null ? regional.axisDay(parsed) : tr('dashboard.now'),
     };
     return fits(labels) ? labels : const {};
   }
 
   Map<int, String> placed(Map<int, String> labels) => _dropColliding(
     labels,
+    domainStart: domainStart,
     domainEnd: domainEnd ?? span.toDouble(),
     plotWidth: plotWidth,
     style: style,
@@ -188,7 +217,9 @@ Map<int, String> weightXTickLabels({
   for (var wanted = 5; wanted >= 2; wanted--) {
     final labels = labelsFor(wanted);
     if (labels.length < 2) continue;
-    if (fits(labels) || labels.length == 2) return placed(labels);
+    if (!fits(labels) && labels.length > 2) continue;
+    final kept = placed(labels);
+    if (kept.length == labels.length || labels.length == 2) return kept;
   }
   return {span: tr('dashboard.now')};
 }
@@ -207,44 +238,59 @@ Map<int, String> weightXTickLabels({
 /// - a forecast tail extends the x domain past the last reading, packing every
 ///   tick into the left ~80% of the plot.
 /// Seen on device as "16/9Hiện tại".
+///
+/// A date label pulled off its own date keeps [kWeightPulledTickGap] from
+/// its neighbour, and of the two it is the one that goes: the first tick,
+/// pulled in from the plot's left edge, used to stand 7pt from the second.
 Map<int, String> _dropColliding(
   Map<int, String> labels, {
+  required double domainStart,
   required double domainEnd,
   required double plotWidth,
   required TextStyle style,
   required TextScaler textScaler,
 }) {
   final keys = labels.keys.toList()..sort();
+  final domain = domainEnd - domainStart;
   // Centred on its tick unless that overhangs the plot's nearer edge, in which
   // case it is pulled in to [kWeightDateEdgeInset] from that edge — fl_chart's
   // `calcFitInsideOffset`, which the date row's `fitInside` applies.
-  ({double left, double right}) box(int key) {
-    final width = _measure(labels[key]!, style, textScaler);
-    final centre = domainEnd > 0 ? key / domainEnd * plotWidth : 0.0;
+  AxisLabelBox box(int key) {
+    final width = lineTextWidth(labels[key]!, style, textScaler);
+    final centre = domain > 0 ? (key - domainStart) / domain * plotWidth : 0.0;
     var left = centre - width / 2;
+    final centred = left;
     if (centre < plotWidth / 2) {
       if (left < 0) left = kWeightDateEdgeInset;
     } else if (left + width > plotWidth) {
       left = plotWidth - kWeightDateEdgeInset - width;
     }
-    return (left: left, right: left + width);
+    final isNow = key == keys.last;
+    final pulled = left != centred && !isNow;
+    return AxisLabelBox(
+      left: left,
+      right: left + width,
+      gap: pulled ? kWeightPulledTickGap : kWeightAxisGap,
+      yieldRank:
+          isNow
+              ? 0
+              : pulled
+              ? 2
+              : 1,
+    );
   }
 
-  final now = box(keys.last);
-  final kept = <int, String>{};
-  double? keptRight;
-  for (final key in keys.take(keys.length - 1)) {
-    final tick = box(key);
-    final hitsPrevious =
-        keptRight != null && tick.left < keptRight + kWeightAxisGap;
-    final hitsNow = tick.right + kWeightAxisGap > now.left;
-    if (hitsPrevious || hitsNow) continue;
-    kept[key] = labels[key]!;
-    keptRight = tick.right;
-  }
-  kept[keys.last] = labels[keys.last]!;
-  return kept;
+  final kept = clearAxisLabels(keys, box);
+  return {
+    for (final key in keys)
+      if (kept.contains(key)) key: labels[key]!,
+  };
 }
+
+/// The least clear space beside a date label pulled off its own date. Nearer
+/// than this, two dates read as one run of figures and the pulled one seems
+/// to name its neighbour's day.
+const double kWeightPulledTickGap = 24;
 
 /// How far `fitInside` keeps an edge date label from the plot's edge. Passed to
 /// the date row explicitly (fl_chart's own default is also 6) so the collision
@@ -269,28 +315,14 @@ double weightYAxisGutter(
   TextScaler textScaler,
 ) =>
     math.max(
-      _measure(maxLabel, style, textScaler),
-      _measure(minLabel, style, textScaler),
+      lineTextWidth(maxLabel, style, textScaler),
+      lineTextWidth(minLabel, style, textScaler),
     ) +
     kWeightAxisGap;
 
 /// One Y bound, at the precision the domain's [step] warrants.
 String weightBoundLabel(double value, double step) =>
     step >= 1 ? value.toStringAsFixed(0) : value.toStringAsFixed(1);
-
-double _measure(String text, TextStyle style, TextScaler textScaler) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    // `dart:ui`'s TextDirection — easy_localization re-exports intl's
-    // same-named enum, which does not have `ltr`.
-    textDirection: ui.TextDirection.ltr,
-    textScaler: textScaler,
-    maxLines: 1,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width;
-}
 
 /// Floor for the date row: the ticks' lead plus a 12pt line box. It is a FLOOR
 /// only — [weightDateAxisHeight] measures the real one, because this constant

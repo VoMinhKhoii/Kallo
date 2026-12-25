@@ -2,9 +2,7 @@ import WidgetKit
 
 struct TodayEntry: TimelineEntry {
   let date: Date
-  /// The day as it should be shown at `date`; nil before the app has ever
-  /// written one.
-  let day: TodaySnapshot?
+  let day: TodaySnapshot
   /// How tall the dial row may be: the small / medium widget's height on this
   /// phone. The large widget draws the medium's row, so it must not size the
   /// dials from its own, much taller, box.
@@ -20,8 +18,7 @@ struct TodayEntry: TimelineEntry {
 struct TodayTimeline: TimelineProvider {
   func placeholder(in context: Context) -> TodayEntry {
     let now = Date()
-    return TodayEntry(
-      date: now, day: nil, rowHeight: Self.rowHeight(context), theme: WidgetTheme.at(now))
+    return Self.entry(at: now, snapshot: nil, rowHeight: Self.rowHeight(context))
   }
 
   func getSnapshot(in context: Context, completion: @escaping (TodayEntry) -> Void) {
@@ -43,8 +40,10 @@ struct TodayTimeline: TimelineProvider {
 
   static func entry(at date: Date, snapshot: TodaySnapshot?, rowHeight: Double) -> TodayEntry {
     TodayEntry(
-      date: date, day: snapshot?.shown(on: TodaySnapshotStore.dayKey(date)), rowHeight: rowHeight,
-      theme: WidgetTheme.at(date))
+      date: date,
+      day: snapshot?.shown(on: TodaySnapshotStore.dayKey(date))
+        ?? .unavailable(language: Locale.preferredLanguages.first ?? "en"),
+      rowHeight: rowHeight, theme: WidgetTheme.at(date))
   }
 
   private static let rowHeightKey = "today.rowHeight"

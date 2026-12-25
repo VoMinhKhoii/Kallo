@@ -32,7 +32,10 @@ function request(
 }
 
 const upstream = vi.fn(
-  async (_req: Request) => new Response('from origin', { status: 200 })
+  async (
+    _req: Request,
+    _init?: RequestInit & { cf?: Record<string, unknown> }
+  ) => new Response('from origin', { status: 200 })
 );
 
 beforeEach(() => {
@@ -95,6 +98,68 @@ describe('ipKey', () => {
     expect(ipKey('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe('2001:db8:1:2::/64');
     expect(ipKey('2001:db8:1:2:1111::1')).toBe('2001:db8:1:2::/64');
     expect(ipKey('2001:0DB8::1')).toBe('2001:db8:0:0::/64');
+  });
+});
+
+describe('fetch: scanner paths', () => {
+  it.each([
+    '/.env',
+    '/.env.local',
+    '/en/app/.env.production',
+    '/vi/%2E%65nv%2Ebak',
+    '/app%2F.env',
+    '/.git',
+    '/.git/config',
+    '/en//.SVN/entries',
+    '/%2ehg/store',
+    '/.DS_Store',
+    '/credentials.json.bak',
+    '/config/credentials',
+    '/secrets/credentials-old',
+    '/private/credentials.yml',
+    '/internal%2Fcredentials_backup',
+    '/en/bigdump.php?download=1',
+    '/vi/test%2EPHP/',
+    '/wp-admin/install',
+    '/wp-login-old',
+    '/wp-content/plugins',
+    '/en/wp-includes/js',
+    '/xmlrpc.php',
+  ])('returns 404 before any upstream work for %s', async (path) => {
+    const env = makeEnv();
+    const res = await worker.fetch(request(path), env);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe('Not Found');
+    expect(upstream).not.toHaveBeenCalled();
+    expect(env.ANON_FLOOD.limit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    '/en/docs/overview',
+    '/vi/docs/overview?next=/.env',
+    '/%65n/docs/credentials',
+    '/en/.environment',
+    '/vi/.github/actions',
+    '/en/docs/wp-admin-guide',
+    '/en/example.php.txt',
+    '/api/healthz',
+    '/api/v1/groups/invite/wp-login',
+    '/.well-known/apple-app-site-association',
+    '/.well-known/oauth-protected-resource',
+    '/%2Ewell-known/credentials.json',
+    '/robots.txt',
+    '/sitemap.xml',
+    '/llms.txt',
+    '/openapi.json',
+    '/manifest.webmanifest',
+    '/_next/static/chunks/credentials.js',
+    '/_next/image?url=%2Ftest.php',
+    '/data/credentials.csv',
+    '/vi/%ZZ',
+  ])('forwards %s unchanged', async (path) => {
+    const res = await worker.fetch(request(path), makeEnv());
+    expect(await res.text()).toBe('from origin');
+    expect(upstream.mock.calls[0]?.[0].url).toBe(`https://${ORIGIN}${path}`);
   });
 });
 
@@ -201,6 +266,56 @@ describe('fetch', () => {
   });
 });
 
+describe('fetch: crawler copies of public pages', () => {
+  const GPTBOT =
+    'Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)';
+
+  it('fetches a crawler page through the cache, under its own address', async () => {
+    await worker.fetch(
+      request('/vi/calories/mi-goi', { headers: { 'User-Agent': GPTBOT } }),
+      makeEnv()
+    );
+
+    const [req, init] = upstream.mock.calls[0];
+    expect(req.url).toBe(`https://${ORIGIN}/vi/calories/mi-goi?_edge=crawler`);
+    expect(req.headers.get('X-Origin-Verify')).toBe('origin-secret');
+    expect(req.headers.get('X-Forwarded-Host')).toBe('kallo.fit');
+    expect(init?.cf).toEqual({
+      cacheEverything: true,
+      cacheTtlByStatus: { '200-299': 86_400, '300-599': -1 },
+    });
+  });
+
+  it('forwards a browser exactly as before', async () => {
+    await worker.fetch(
+      request('/vi/calories/mi-goi', {
+        headers: { 'User-Agent': 'Mozilla/5.0 Safari/604.1' },
+      }),
+      makeEnv()
+    );
+
+    const [req, init] = upstream.mock.calls[0];
+    expect(req.url).toBe(`https://${ORIGIN}/vi/calories/mi-goi`);
+    expect(init).toBeUndefined();
+  });
+
+  it('takes the cache address out of a redirect', async () => {
+    upstream.mockResolvedValueOnce(
+      new Response(null, {
+        status: 307,
+        headers: { location: '/en/docs/overview?_edge=crawler' },
+      })
+    );
+    const res = await worker.fetch(
+      request('/en/docs', { headers: { 'User-Agent': GPTBOT } }),
+      makeEnv()
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe('/en/docs/overview');
+  });
+});
+
 describe('scheduled: the meal-reminder tick', () => {
   const event = { cron: '*/15 * * * *', scheduledTime: 0 };
 
@@ -220,6 +335,7 @@ describe('scheduled: the meal-reminder tick', () => {
     expect(init.headers).toEqual({
       'X-Origin-Verify': 'origin-secret',
       Authorization: 'Bearer tick-secret',
+      'User-Agent': 'kallo-cron/1.0',
     });
     log.mockRestore();
   });

@@ -16,3 +16,7 @@ export const notificationKeys = {
   /** The unseen count behind the nav badge, polled every 30s. */
   badge: ['notifications', 'badge'] as const,
 };
+
+export const inviteOutcomeKeys = {
+  detail: (inviteId: string) => ['invite-outcomes', inviteId] as const,
+};

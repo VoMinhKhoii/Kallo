@@ -16,15 +16,20 @@ const _narrowestPhoneWidth = 375.0;
 /// reading the call site cannot name the key.
 const _indirectKeys = [
   'auth.code.resent',
+  'auth.code.resendFailed',
   'auth.dialog.appleError',
   'auth.dialog.googleError',
   'auth.errors.network',
   'auth.errors.rateLimited',
   'auth.errors.accountExists',
   'auth.errors.generic',
+  'auth.errors.invalidCode',
+  'auth.errors.tooSoon',
   'auth.errors.captcha',
   'errors.internal',
   'groups.feed.leaveError',
+  'groups.feed.logSuccess',
+  'groups.feed.logSuccessOn',
   'groups.info.added',
   'groups.info.addError',
   'groups.info.renameError',
@@ -36,6 +41,8 @@ const _indirectKeys = [
   'groups.moderation.unblocked',
   'groups.moderation.unblockError',
   'logging.barcode.error.notCached',
+  'logging.failedAttempt.message',
+  'logging.failedAttempt.cannotRetry',
   'paywall.restoreAccountConflict',
   'paywall.restoreError',
   'paywall.restoreNothing',
@@ -55,9 +62,11 @@ const _indirectUndoKeys = ['logging.mealRemoved', 'logging.pendingDiscarded'];
 /// keys listed above; a new file here means a new key to list.
 const _filesWithIndirectToasts = {
   'account_section.dart',
+  'analysis_run.dart',
   'auth_page.dart',
   'email_auth_screen.dart',
   'feature_lock.dart',
+  'feed_entry_actions.dart',
   'group_flows.dart',
   'meal_actions.dart',
   'moderation_flows.dart',
@@ -106,7 +115,7 @@ final _keyPattern = RegExp(r"'([a-zA-Z]+(?:\.[a-zA-Z]+)+)'");
   return (toasts: toasts, keylessFiles: keylessFiles);
 }
 
-String _resolve(Map<String, dynamic> strings, String key) {
+String _resolve(Map<String, dynamic> strings, String key, String locale) {
   Object? node = strings;
   for (final part in key.split('.')) {
     node = (node as Map<String, dynamic>)[part];
@@ -117,7 +126,7 @@ String _resolve(Map<String, dynamic> strings, String key) {
       .replaceAll('{name}', 'Minh Anh')
       .replaceAll('{max}', '10')
       .replaceAll('{count}', '12')
-      .replaceAll('{date}', '')
+      .replaceAll('{date}', locale == 'vi' ? '14/12/2025' : 'Dec 14, 2025')
       .trim();
 }
 
@@ -145,7 +154,7 @@ void main() {
 
       final wrapped = <String>[];
       for (final toast in toasts) {
-        final message = _resolve(strings, toast.key);
+        final message = _resolve(strings, toast.key, locale);
         final actionKey = toast.actionKey;
         await tester.pumpWidget(
           MaterialApp(
@@ -156,7 +165,9 @@ void main() {
                   message: message,
                   variant: TopToastVariant.error,
                   actionLabel:
-                      actionKey == null ? null : _resolve(strings, actionKey),
+                      actionKey == null
+                          ? null
+                          : _resolve(strings, actionKey, locale),
                 ),
               ),
             ),

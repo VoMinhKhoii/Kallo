@@ -93,7 +93,7 @@ export const EXACT_ALIASES: Record<string, ExactAlias> = {
   'carne asada': {
     lang: 'en',
     target:
-      'Thịt bò, phần sườn, bít tết, phần nạc và mỡ tách riêng, đã cắt bỏ phần mỡ (không còn mỡ), đủ mọi loại, đã nấu chín, nướng.',
+      'Thịt bò nạm bụng (flank), bít tết, phần nạc và mỡ, lọc hết mỡ ngoài (0 inch), mọi loại, đã nấu chín, nướng',
   },
 };
 

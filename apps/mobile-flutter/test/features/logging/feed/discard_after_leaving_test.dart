@@ -39,11 +39,10 @@ class _FeedState extends ConsumerState<_Feed> {
       FeedMealActions(
         context: context,
         ref: ref,
-        userId: 'u1',
+        userId: 'me',
         date: '2026-09-22',
         onHoldRemoval: (_) {},
         onReleaseRemoval: (_) {},
-        onRemovalFailed: (_) {},
       ),
     );
     return const SizedBox.shrink();

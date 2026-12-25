@@ -1,6 +1,11 @@
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/lib/domain/meals/logged-at', async () => ({
+  stampLoggedAt: (await import('@/lib/domain/meals/__tests__/logged-at-double'))
+    .clockStamp,
+}));
+
 const gate = vi.hoisted(() => vi.fn().mockResolvedValue({ locked: false }));
 vi.mock('@/lib/domain/billing/feature-gate', () => ({
   checkFeatureGate: gate,
@@ -11,6 +16,7 @@ vi.mock('@/lib/domain/billing/feature-gate', () => ({
 // ---------------------------------------------------------------------------
 
 const { mockUser, mockTxInsert, mockDbSelect, mockTx } = vi.hoisted(() => {
+  const optedIn = [{ autoShareToCircle: true, autoShareUpdatedAt: new Date() }];
   const mockTxInsert = vi.fn();
   const mockDbSelect = vi.fn();
   const mockTx = {
@@ -20,8 +26,8 @@ const { mockUser, mockTxInsert, mockDbSelect, mockTx } = vi.hoisted(() => {
         where: vi.fn().mockReturnValue(
           // Thenable + .for('update') — the share helper locks the row. The owner
           // has opted in to auto-share (the column default is off).
-          Object.assign(Promise.resolve([{ autoShareToCircle: true }]), {
-            for: vi.fn().mockResolvedValue([{ autoShareToCircle: true }]),
+          Object.assign(Promise.resolve(optedIn), {
+            for: vi.fn().mockResolvedValue(optedIn),
           })
         ),
       }),

@@ -48,14 +48,12 @@ describe('useFeedInvalidation.handleBarcodeSuccess', () => {
       await result.current.handleBarcodeSuccess();
     });
 
-    // Cancel BOTH day keys (guards a pre-save in-flight fetch from clobbering).
     expect(cancelQueries).toHaveBeenCalledWith({
       queryKey: ['logging-day', USER_ID, DATE],
     });
     expect(cancelQueries).toHaveBeenCalledWith({
       queryKey: ['daily-meals', DATE],
     });
-    // Invalidate BOTH day keys (dashboard ring no longer lags) + meal-dates.
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: ['logging-day', USER_ID, DATE],
     });
@@ -66,7 +64,6 @@ describe('useFeedInvalidation.handleBarcodeSuccess', () => {
       queryKey: ['meal-dates'],
     });
 
-    // Every cancel precedes every invalidate.
     const lastCancel = order.reduce(
       (last, entry, i) => (entry.startsWith('cancel') ? i : last),
       -1

@@ -1,9 +1,13 @@
 'use client';
 
+import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
-import { ScanPanel } from './panel';
+import { useId } from 'react';
+import { cn } from '@/lib/core/ui/cn';
+import { SCAN_FIELD } from '../editor/field';
+import { SCAN_BARE, SCAN_PRIMARY, ScanFooter } from '../frame/chrome';
+import { useScanOnPhone } from '../frame/shell';
+import { ScanNoticeLine } from './notice';
 
 /** The digits of the longest retail code (GTIN-14); EAN-8 is the shortest. */
 export const MAX_BARCODE_DIGITS = 14;
@@ -17,65 +21,97 @@ export function groupBarcodeDigits(typed: string): string {
 }
 
 /**
- * "Type barcode" — the Flutter app's `TypeBarcodePanel`: a short sheet over
- * the camera, the digits large enough to check against the pack, one
- * full-width Look up that waits for a whole code.
+ * "Type barcode": the camera's footer becomes the field — Log weight's 44px
+ * field, the digits in mono — with Cancel and one Look up that waits for a
+ * whole code. The camera keeps reading meanwhile: a code it catches wins.
  */
-export function TypeBarcodePanel({
-  onBack,
+export function TypeBarcodeFooter({
+  value,
+  pending,
+  error,
+  onValue,
+  onCancel,
   onLookUp,
 }: {
-  onBack: () => void;
+  value: string;
+  pending: boolean;
+  error: string | null;
+  onValue: (value: string) => void;
+  onCancel: () => void;
   onLookUp: (digits: string) => void;
 }) {
   const t = useTranslations('logging.scan');
-  const [value, setValue] = useState('');
+  const phone = useScanOnPhone();
+  const errorId = useId();
   const digits = value.replace(/\D/g, '');
   const ready = digits.length >= MIN_BARCODE_DIGITS;
-  const submit = () => {
-    if (ready) onLookUp(digits);
-  };
+
+  const field = (
+    <input
+      // biome-ignore lint/a11y/noAutofocus: typing is why this field opened.
+      autoFocus
+      aria-label={t('typeBarcode')}
+      aria-invalid={error !== null}
+      aria-describedby={error ? errorId : undefined}
+      inputMode="numeric"
+      autoComplete="off"
+      readOnly={pending}
+      value={value}
+      placeholder={t('digitsPlaceholder')}
+      onChange={(event) => onValue(groupBarcodeDigits(event.target.value))}
+      className={cn(
+        SCAN_FIELD,
+        'font-mono tabular-nums placeholder:text-kallo-text-muted/60',
+        !phone && 'mr-1 w-auto min-w-0 flex-1'
+      )}
+    />
+  );
+  const actions = (
+    <>
+      <button type="button" onClick={onCancel} className={SCAN_BARE}>
+        {t('cancel')}
+      </button>
+      <button
+        type="submit"
+        disabled={!ready}
+        aria-disabled={pending}
+        className={SCAN_PRIMARY}
+      >
+        {pending && <Loader2 className="animate-spin" />}
+        {t('lookUp')}
+      </button>
+    </>
+  );
+  const notice = error && (
+    <ScanNoticeLine id={errorId} text={error} tone="error" />
+  );
 
   return (
-    <ScanPanel
-      level="fit"
-      label={t('typeBarcode')}
-      header={
-        <ResponsiveSheetHeader
-          title={t('typeBarcode')}
-          closeLabel={t('back')}
-          backLabel={t('back')}
-          onClose={onBack}
-          onBack={onBack}
-        />
-      }
-    >
+    <ScanFooter>
       <form
-        className="flex flex-col gap-5 px-4 pt-5 pb-4"
+        className="flex w-full flex-col gap-2"
+        aria-busy={pending}
         onSubmit={(event) => {
           event.preventDefault();
-          submit();
+          if (ready && !pending) onLookUp(digits);
         }}
       >
-        <input
-          // biome-ignore lint/a11y/noAutofocus: the keypad is why this panel opened.
-          autoFocus
-          aria-label={t('typeBarcode')}
-          inputMode="numeric"
-          autoComplete="off"
-          value={value}
-          placeholder={t('digitsPlaceholder')}
-          onChange={(event) => setValue(groupBarcodeDigits(event.target.value))}
-          className="w-full bg-transparent text-center font-semibold text-[32px] text-kallo-text tabular-nums tracking-wide outline-none placeholder:text-kallo-border"
-        />
-        <button
-          type="submit"
-          disabled={!ready}
-          className="flex h-[52px] items-center justify-center rounded-full bg-kallo-hover font-semibold text-[16px] text-kallo-text transition-colors hover:bg-kallo-border disabled:opacity-50"
-        >
-          {t('lookUp')}
-        </button>
+        {phone ? (
+          <>
+            {field}
+            {notice}
+            <div className="flex items-center justify-end gap-1">{actions}</div>
+          </>
+        ) : (
+          <>
+            <div className="flex w-full items-center gap-1">
+              {field}
+              {actions}
+            </div>
+            {notice}
+          </>
+        )}
       </form>
-    </ScanPanel>
+    </ScanFooter>
   );
 }

@@ -39,17 +39,35 @@ Future<void> _pump(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The caption's own paragraph. `.first` because each inline [Icon] is itself
-/// a [RichText] nested inside this one, and tree order puts the outer one first.
-RenderParagraph _paragraph(WidgetTester tester) =>
-    tester.renderObject<RenderParagraph>(
-      find
+/// The caption's lines as they are shown. The arrangements that did not fit
+/// are in the tree but never laid out, and each inline [Icon] is itself a
+/// [RichText] nested inside a line: both are left out.
+List<RenderParagraph> _lines(WidgetTester tester) => [
+  for (final element
+      in find
           .descendant(
             of: find.byType(SourceAttribution),
-            matching: find.byType(RichText),
+            matching: find.byType(Text),
           )
-          .first,
-    );
+          .evaluate())
+    if (_paragraphOf(element) case final paragraph? when paragraph.hasSize)
+      paragraph,
+];
+
+RenderParagraph? _paragraphOf(Element text) {
+  RenderParagraph? found;
+  void visit(Element element) {
+    final render = element.renderObject;
+    if (render is RenderParagraph) {
+      found ??= render;
+    } else {
+      element.visitChildren(visit);
+    }
+  }
+
+  text.visitChildren(visit);
+  return found;
+}
 
 /// The box the paragraph laid out for one span, in paragraph coordinates.
 Rect _boxFor(RenderParagraph paragraph, int start, int end) {
@@ -79,11 +97,14 @@ void main() {
     tester,
   ) async {
     await _pump(tester);
+    // The first arrangement is the whole caption on one line.
     final text = tester.widget<Text>(
-      find.descendant(
-        of: find.byType(SourceAttribution),
-        matching: find.byType(Text),
-      ),
+      find
+          .descendant(
+            of: find.byType(SourceAttribution),
+            matching: find.byType(Text),
+          )
+          .first,
     );
     final spans = (text.textSpan! as TextSpan).children!;
     final icons =
@@ -102,7 +123,7 @@ void main() {
 
   testWidgets('sits the shield on the caption\'s first line', (tester) async {
     await _pump(tester);
-    final paragraph = _paragraph(tester);
+    final paragraph = _lines(tester).first;
     // Span order: shield (1 char), gap (1 char), then the caption from offset 2.
     final shield = _boxFor(paragraph, 0, 1);
     final firstGlyph = _boxFor(paragraph, 2, 3);
@@ -113,6 +134,22 @@ void main() {
           'the icon used to be a Row cell centred on the WHOLE wrapped block, '
           'which floated it off line one',
     );
+  });
+
+  testWidgets('breaks between two sources and drops the dot at the break', (
+    tester,
+  ) async {
+    await _pump(tester);
+    // U+FFFC stands for each inline icon and gap in the plain text.
+    final lines = [
+      for (final line in _lines(tester))
+        line.text.toPlainText().replaceAll('\uFFFC', '').trim(),
+    ];
+    expect(lines, hasLength(2), reason: 'too wide for one line at 320pt');
+    for (final line in lines) {
+      expect(line.startsWith('·') || line.endsWith('·'), isFalse, reason: line);
+    }
+    expect(lines.join(' · '), tr('nutrition.sources.caption'));
   });
 
   testWidgets('keeps the 44pt target and still opens the citations', (

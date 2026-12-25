@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:kallo_mobile/features/circle/logic/circle_spacing.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_thread_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_entry.dart';
 import 'package:kallo_mobile/features/circle/widgets/replies/reply_row.dart';
@@ -129,7 +130,9 @@ void main() {
     expect(find.byType(CircleThreadScreen), findsOneWidget);
   });
 
-  testWidgets('replies line up with the post author\'s avatar', (tester) async {
+  testWidgets('a reply\'s text starts on the post\'s text column', (
+    tester,
+  ) async {
     final api = FakeApiClient(
       (request) =>
           request.path == '/api/v1/groups/friends/feed'
@@ -144,18 +147,21 @@ void main() {
       api: api,
     );
 
-    // A reply's avatar sits directly under the POST AUTHOR's avatar — the
-    // same left edge, so the page is one column of faces. It used to land on
-    // the post's CONTENT rail instead (under the heart glyph), which put the
-    // people answering a post a whole avatar-rail right of the person who made
-    // it and read as a nested sub-thread.
+    // A reply's text starts where the post's text starts, one avatar rail in
+    // from the post author's face, in every window. Its smaller avatar hangs
+    // inside the post author's, so it still reads as an answer to the post
+    // and not as a nested sub-thread.
     final postDisc = find.descendant(
       of: find.byType(FeedEntry),
       matching: find.byType(ProfileAvatarDisc),
     );
     expect(
+      tester.getTopLeft(find.text('Ngon quá!')).dx,
+      tester.getTopLeft(postDisc).dx + kContentRail,
+    );
+    expect(
       tester.getTopLeft(find.byType(ReplyRow).first).dx,
-      tester.getTopLeft(postDisc).dx,
+      greaterThan(tester.getTopLeft(postDisc).dx),
     );
     // And the post's own disc is the larger of the two: one step up (36) over
     // the replies' 28, so the two tiers are told apart by size as well as by

@@ -30,6 +30,7 @@ import '../../../logging/widgets/actions/confirm_day_complete.dart';
 import '../../data/dashboard_providers.dart';
 import '../../data/logging_day.dart';
 import 'awaiting_day_meals.dart';
+import '../../../../shared/regional/regional.dart';
 
 const _notice = 'logging.feedArea.partialDayNotice';
 
@@ -108,12 +109,12 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
     final cell = widget.cell;
     final calories = formatCount((cell.calories ?? 0).round(), locale);
     final isToday = cell.date == widget.args.date;
-    final day = ref.watch(
-      dashboardDayProvider((userId: widget.args.userId, date: cell.date)),
-    );
-    final title = DateFormat.MMMMEEEEd(
-      locale,
-    ).format(DateTime.parse(cell.date));
+    final dayQuery = dashboardDayProvider((
+      userId: widget.args.userId,
+      date: cell.date,
+    ));
+    final day = ref.watch(dayQuery);
+    final title = context.regional.fullDay(DateTime.parse(cell.date));
 
     final meals = day.valueOrNull?.persistedMeals ?? const <PersistedMeal>[];
 
@@ -150,7 +151,10 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
                         ),
                     style: dashMeta(color: kInkMuted),
                   ),
-                  AwaitingDayMealsBody(day: day),
+                  AwaitingDayMealsBody(
+                    day: day,
+                    onRetry: () => ref.invalidate(dayQuery),
+                  ),
                 ],
               ),
             ),

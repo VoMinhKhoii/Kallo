@@ -7,7 +7,7 @@ import '../../../theme/kallo_theme.dart';
 import '../../../theme/kallo_shapes.dart';
 
 /// A top-toast's tone — sets the leading icon + its color.
-enum TopToastVariant { success, error }
+enum TopToastVariant { success, error, pending, info }
 
 /// The toast's visual: a white pill, a status glyph, the message, and an
 /// optional action label. Purely presentational — the entry/exit animation,
@@ -76,11 +76,13 @@ class TopToastPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              variant == TopToastVariant.error
-                  ? LucideIcons.circleAlert300
-                  : LucideIcons.check300,
-              // Status colour rides the icon, never the copy.
-              size: 16,
+              switch (variant) {
+                TopToastVariant.success => LucideIcons.check300,
+                TopToastVariant.error => LucideIcons.circleAlert300,
+                TopToastVariant.pending => LucideIcons.clock300,
+                TopToastVariant.info => LucideIcons.info300,
+              },
+              size: KalloIcons.tertiary,
               color:
                   variant == TopToastVariant.error ? KalloColors.danger : kInk,
             ),
@@ -89,7 +91,12 @@ class TopToastPill extends StatelessWidget {
               child: Text(
                 message,
                 textAlign: _hasAction ? TextAlign.left : TextAlign.center,
-                style: dashBody(),
+                style: dashBody(
+                  color:
+                      variant == TopToastVariant.error
+                          ? KalloColors.danger
+                          : null,
+                ),
               ),
             ),
             if (_hasAction) ...[

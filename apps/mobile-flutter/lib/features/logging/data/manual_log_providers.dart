@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -17,13 +18,15 @@ import '../../../services/push/ask_after_save.dart';
 
 const _uuid = Uuid();
 
+typedef IngredientSearchArgs = ({String userId, String query, String language});
+
 /// Deterministic ingredient search. An empty query returns the user's recent
-/// foods (instant suggestions before typing). Results are cached per query
-/// string for a short while so backspacing through a word doesn't refetch.
+/// foods (instant suggestions before typing). Results are cached per account
+/// and query for a short while so backspacing through a word doesn't refetch.
 final ingredientSearchProvider = FutureProvider.autoDispose.family<
   List<IngredientSearchResult>,
-  String
->((ref, query) async {
+  IngredientSearchArgs
+>((ref, args) async {
   // Mirror the meal-dates staleTime trick: keep entries alive briefly so
   // retyping a just-seen query (and the recents list) resolves instantly.
   final link = ref.keepAlive();
@@ -35,7 +38,7 @@ final ingredientSearchProvider = FutureProvider.autoDispose.family<
   ref.onResume(() => timer?.cancel());
 
   final api = ref.watch(apiClientProvider);
-  final q = query.trim();
+  final q = args.query.trim();
   final path =
       q.isEmpty
           ? '/api/v1/ingredients/search?limit=10'
@@ -44,7 +47,12 @@ final ingredientSearchProvider = FutureProvider.autoDispose.family<
   final results =
       (json['results'] as List<dynamic>? ?? const [])
           .cast<Map<String, dynamic>>()
-          .map(IngredientSearchResult.fromJson)
+          .map(
+            (row) => IngredientSearchResult.fromJson(
+              row,
+              preferEnglish: args.language == 'en',
+            ),
+          )
           .toList();
   return results;
 });
@@ -126,8 +134,7 @@ class ManualLogController extends AutoDisposeNotifier<ManualLogState> {
   }
 
   /// Save the plate as one meal, then run the same cache cascade the
-  /// confirm flow uses (day feed, timeline dots, dashboard bundle). On
-  /// failure the server changed nothing, so no surface is invalidated.
+  /// confirm flow uses (day feed, timeline dots, dashboard bundle).
   ///
   /// [name] is the meal's own name; blank sends none, and the server titles
   /// the meal with its ingredient names joined by " + ".
@@ -141,23 +148,66 @@ class ManualLogController extends AutoDisposeNotifier<ManualLogState> {
 
     final api = ref.read(apiClientProvider);
     final trimmed = name?.trim() ?? '';
+    final payload = <String, dynamic>{
+      if (trimmed.isNotEmpty) 'name': trimmed,
+      'items': [
+        for (final item in items)
+          {
+            'foodCompositionId': item.ingredient.id,
+            'grams': item.grams,
+            if (item.ingredient.displayName != item.ingredient.namePrimary)
+              'label': item.ingredient.displayName,
+          },
+      ],
+      'loggedDate': date,
+    };
+    final key = jsonEncode([
+      userId,
+      [for (final item in items) item.id],
+      payload,
+    ]);
+    if (_attempt?.key != key) _attempt = (key: key, mealId: _uuid.v4());
+    final mealId = _attempt!.mealId;
+
     state = state.copyWith(isSaving: true);
     try {
-      await api.post<Map<String, dynamic>>('/api/v1/meals/manual', {
-        'mealId': _uuid.v4(),
-        if (trimmed.isNotEmpty) 'name': trimmed,
-        'items': [
-          for (final item in items)
-            {'foodCompositionId': item.ingredient.id, 'grams': item.grams},
-        ],
-        'loggedDate': date,
-        'timezoneOffset': timezoneOffsetMinutes(),
-      });
+      try {
+        await api.post<Map<String, dynamic>>('/api/v1/meals/manual', {
+          'mealId': mealId,
+          ...payload,
+          'timezoneOffset': timezoneOffsetMinutes(),
+        });
+      } catch (_) {
+        if (!await _dayHolds(api, mealId: mealId, date: date)) rethrow;
+      }
+      _attempt = null;
       state = const ManualLogState();
       askForNotificationsAfterSave(ref.read);
       invalidateMealSurfaces(ref.invalidate, userId, date);
     } finally {
       if (state.isSaving) state = state.copyWith(isSaving: false);
+    }
+  }
+
+  ({String key, String mealId})? _attempt;
+
+  static const _dayCheckTimeout = Duration(seconds: 10);
+
+  static Future<bool> _dayHolds(
+    ApiClient api, {
+    required String mealId,
+    required String date,
+  }) async {
+    try {
+      final meals = await api
+          .get<List<dynamic>>(
+            '/api/v1/meals?date=${Uri.encodeComponent(date)}'
+            '&tz=${timezoneOffsetMinutes()}',
+          )
+          .timeout(_dayCheckTimeout);
+      return meals.any((meal) => meal is Map && meal['id'] == mealId);
+    } catch (_) {
+      return false;
     }
   }
 }

@@ -44,12 +44,25 @@ function attemptOf(
 describe('createBudgetAttemptRecorder', () => {
   beforeEach(() => mockRecord.mockClear());
 
+  it('uses the five-minute write price for the persisted budget event', () => {
+    const model = 'claude-sonnet-5-5';
+    createBudgetAttemptRecorder({ db, requestId: null, model })(
+      attemptOf({
+        model,
+        inputTokens: 1000,
+        outputTokens: 0,
+        cacheWriteTokens: 1000,
+        cacheWriteTtl: '5m',
+      })
+    );
+    expect(mockRecord.mock.calls[0][0].costUsd).toBeCloseTo(0.0025, 10);
+  });
+
   it('emits exactly one LLM event for each billed Claude/retry/Gemini fallback attempt', () => {
     const emit = vi.spyOn(cloudTrace, 'emit');
     const record = createBudgetAttemptRecorder({
       db,
       requestId: 'synthetic',
-      workKind: 'primary',
       model: 'claude-haiku-5-5',
       stage: 'decomposition',
     });
@@ -103,7 +116,6 @@ describe('createBudgetAttemptRecorder', () => {
     const record = createBudgetAttemptRecorder({
       db,
       requestId: 'r1',
-      workKind: 'primary',
       model: 'fallback-model',
     });
     record(
@@ -134,7 +146,6 @@ describe('createBudgetAttemptRecorder', () => {
     createBudgetAttemptRecorder({
       db,
       requestId: 'r1',
-      workKind: 'primary',
       model: 'claude-haiku-5-5',
     })(
       attemptOf({
@@ -164,7 +175,6 @@ describe('createBudgetAttemptRecorder', () => {
     const record = createBudgetAttemptRecorder({
       db,
       requestId: 'r1',
-      workKind: 'primary',
       model: 'claude-haiku-5-5',
     });
     const failed = attemptOf({
@@ -209,7 +219,6 @@ describe('createBudgetAttemptRecorder', () => {
     createBudgetAttemptRecorder({
       db,
       requestId: null,
-      workKind: 'primary',
       model: 'm',
       route: CHEAT_BUDGET_ROUTE,
     })(attemptOf());
@@ -223,7 +232,6 @@ describe('createBudgetAttemptRecorder', () => {
     createBudgetAttemptRecorder({
       db,
       requestId: null,
-      workKind: 'primary',
       model: 'gemini-3.1-flash-lite',
     })(
       attemptOf({
@@ -242,7 +250,6 @@ describe('createBudgetAttemptRecorder', () => {
     createBudgetAttemptRecorder({
       db,
       requestId: null,
-      workKind: 'primary',
       model: 'm',
     })(attemptOf({ model: 'some-new-model', inputTokens: 900 }));
 
@@ -258,7 +265,6 @@ describe('createBudgetAttemptRecorder', () => {
     createBudgetAttemptRecorder({
       db,
       requestId: null,
-      workKind: 'primary',
       model: 'm',
       providerErrorState,
     })(attemptOf({ error: slip }));
@@ -281,7 +287,6 @@ describe('createBudgetAttemptRecorder', () => {
       expect.objectContaining({
         requestId: 'r2',
         route: CHEAT_BUDGET_ROUTE,
-        workKind: 'primary',
         requestCount: 1,
       })
     );

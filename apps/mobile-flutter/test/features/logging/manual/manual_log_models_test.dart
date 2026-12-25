@@ -41,6 +41,14 @@ void main() {
         'vessel': {'family': 'piece', 'kind': 'poultry'},
       });
       expect(chicken.englishName, 'Skinless chicken breast');
+      expect(chicken.displayName, 'Ức gà');
+      final cola = IngredientSearchResult.fromJson(const {
+        'id': 'usda_14148_raw',
+        'namePrimary': 'Đồ uống có ga, cola, thông thường',
+        'nameEn': null,
+        'displayNameVi': 'Nước ngọt cola',
+      });
+      expect(cola.displayName, 'Nước ngọt cola');
       expect(chicken.stateLabel, 'raw');
       // Pieces open at the everyday medium cut, one of them.
       final piece = chicken.vessel as PieceVessel;

@@ -8,8 +8,9 @@ import '../../../data/label_scan_providers.dart';
 import '../../../logic/scan/food.dart';
 import 'camera/mode_chip.dart';
 import 'editor/editor.dart';
+import 'barcode_panels.dart';
+import 'miss_page.dart';
 import 'panel/state_panel.dart';
-import 'panel/type_barcode.dart';
 import 'panel/page_stack.dart';
 import 'result_page.dart';
 import 'screen.dart';
@@ -41,70 +42,8 @@ ScanSheetPage? buildScanPanel(
   final edited = s.editedFood;
   if (edited != null) return scanResultPage(s, edited, key: 'edited');
   return s.mode == ScanType.barcode
-      ? _barcodePanel(s, barcode)
+      ? barcodeScanPanel(s, barcode)
       : _labelPanel(s, label);
-}
-
-ScanSheetPage _page(String key, Widget child) =>
-    ScanSheetPage(key: ValueKey(key), level: 0, child: child);
-
-ScanSheetPage? _barcodePanel(ScanScreenState s, BarcodeFlowState barcode) {
-  if (s.typing) {
-    return _page(
-      'typing',
-      TypeBarcodePanel(
-        onBack: s.stopTyping,
-        onLookUp: s.lookUpTyped,
-        searching: false,
-      ),
-    );
-  }
-  final product = barcode.product;
-  if (product != null &&
-      (barcode.phase == BarcodeFlowPhase.product ||
-          barcode.phase == BarcodeFlowPhase.saving)) {
-    return scanResultPage(
-      s,
-      ScanFood.fromBarcode(product),
-      key: 'barcode-${product.barcode}',
-    );
-  }
-  if (barcode.phase != BarcodeFlowPhase.scanning || barcode.errorKey == null) {
-    return null;
-  }
-  if (barcode.isNotFound) {
-    return _miss(
-      s,
-      key: 'not-found',
-      kind: SurfaceKind.empty,
-      title: 'logging.scan.notFoundTitle'.tr(),
-      message: 'logging.scan.notFoundBody'.tr(
-        namedArgs: {'code': barcode.lastBarcode ?? ''},
-      ),
-      actions: [
-        ScanStateAction(
-          label: 'logging.scan.scanLabel'.tr(),
-          icon: LucideIcons.scanText300,
-          onTap: s.gated(() => s.switchMode(ScanType.label)),
-        ),
-      ],
-    );
-  }
-  // Anything else (busy, offline, an unreadable code) is worth another try.
-  return _miss(
-    s,
-    key: 'barcode-error',
-    kind: SurfaceKind.error,
-    title: 'logging.scan.lookupFailedTitle'.tr(),
-    message: barcode.errorKey!.tr(),
-    actions: [
-      ScanStateAction(
-        label: 'logging.scan.scanAgain'.tr(),
-        icon: LucideIcons.scanBarcode300,
-        onTap: s.resumeScanning,
-      ),
-    ],
-  );
 }
 
 ScanSheetPage? _labelPanel(ScanScreenState s, LabelScanState label) {
@@ -117,6 +56,27 @@ ScanSheetPage? _labelPanel(ScanScreenState s, LabelScanState label) {
     );
   }
   final error = label.errorKey;
+  if (label.isAiConsentRequired && s.consentStopped) {
+    return scanMissPage(
+      s,
+      key: 'label-consent',
+      kind: SurfaceKind.error,
+      title: 'logging.aiConsent.accessUnconfirmed'.tr(),
+      message: 'logging.aiConsent.photoKept'.tr(),
+      actions: [
+        ScanStateAction(
+          label: 'logging.scan.tryAgain'.tr(),
+          icon: LucideIcons.rotateCcw300,
+          onTap: s.scanLabel,
+        ),
+        ScanStateAction(
+          label: 'logging.scan.retake'.tr(),
+          icon: LucideIcons.camera300,
+          onTap: s.resumeScanning,
+        ),
+      ],
+    );
+  }
   // A camera problem is the camera layer's to say, with the tools still live
   // (Library, Enter manually); the paywall and the consent ask are the
   // screen's to open.
@@ -132,12 +92,16 @@ ScanSheetPage? _labelPanel(ScanScreenState s, LabelScanState label) {
       label.image != null &&
       (error.endsWith('.rateLimited') || error.endsWith('.serverError'));
   final notice = label.isNoLabelDetected;
-  return _miss(
+  return scanMissPage(
     s,
     key: 'label-failed',
     kind: SurfaceKind.error,
-    title: 'logging.scan.labelFailedTitle'.tr(),
-    message: notice ? 'logging.scan.labelFailedBody'.tr() : error.tr(),
+    title:
+        (notice
+                ? 'logging.scan.labelFailedTitle'
+                : 'logging.scan.readFailedTitle')
+            .tr(),
+    message: _labelFailureMessage(error, temporary: temporary, notice: notice),
     actions: [
       if (temporary)
         ScanStateAction(
@@ -160,23 +124,14 @@ ScanSheetPage? _labelPanel(ScanScreenState s, LabelScanState label) {
   );
 }
 
-/// A miss over the camera: what happened, the ways on, and — as on every
-/// miss — back to scanning (the close) or "Enter manually".
-ScanSheetPage _miss(
-  ScanScreenState s, {
-  required String key,
-  required SurfaceKind kind,
-  required String title,
-  required String message,
-  required List<ScanStateAction> actions,
-}) => _page(
-  key,
-  ScanStatePanel(
-    kind: kind,
-    title: title,
-    message: message,
-    actions: actions,
-    onClose: s.resumeScanning,
-    onEnterManually: s.gated(s.enterManually),
-  ),
-);
+String _labelFailureMessage(
+  String error, {
+  required bool temporary,
+  required bool notice,
+}) {
+  if (notice) return 'logging.scan.labelFailedBody'.tr();
+  if (temporary && error.endsWith('.serverError')) {
+    return 'logging.scan.readFailedBody'.tr();
+  }
+  return error.tr();
+}

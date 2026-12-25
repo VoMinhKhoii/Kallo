@@ -13,6 +13,7 @@ import {
   nutritionDayScopeSchema,
   nutritionRangeInputSchema,
   timezoneOffsetSchema,
+  weekStartSchema,
 } from '@/lib/domain/nutrition/schemas';
 
 // Re-export the canonical pure building blocks so clients share one source of
@@ -35,6 +36,7 @@ export const overviewQuerySchema = z.object({
   // Optional day-scope for the averages/series. Absent = legacy (complete days
   // with the safety valve); the mobile client sends 'all' or 'complete'.
   days: nutritionDayScopeSchema.optional(),
+  weekStart: weekStartSchema.optional(),
 });
 
 /**

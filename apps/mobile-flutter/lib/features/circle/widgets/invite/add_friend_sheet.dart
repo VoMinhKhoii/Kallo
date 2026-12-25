@@ -3,19 +3,17 @@ import 'dart:math' as math;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
-import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/circle_providers.dart';
+import '../states/add_friend_profile_error.dart';
 import '../states/add_friend_skeleton.dart';
-import '../states/circle_error.dart';
 import 'circle_list.dart';
 import 'display_name_row.dart';
-import 'invite_link_row.dart';
+import 'link/invite_link_section.dart';
 
 /// Opens the invite surface: your shareable link (with an editable end), your
 /// display name, and your circle. No username search, no requests — people
@@ -85,8 +83,8 @@ class _ProfileSection extends ConsumerWidget {
     return profileAsync.when(
       loading: () => const AddFriendProfileSkeleton(),
       error:
-          (_, __) => CircleErrorCard(
-            compact: true,
+          (_, __) => AddFriendProfileError(
+            busy: profileAsync.isLoading,
             onRetry: () => ref.invalidate(myCircleProfileProvider),
           ),
       data:
@@ -95,15 +93,7 @@ class _ProfileSection extends ConsumerWidget {
             children: [
               DisplayNameRow(profile: profile),
               const _RowSeparator(),
-              InviteLinkRow(profile: profile),
-              const SizedBox(height: KalloSpacing.sp2),
-              Text(tr('groups.invite.description'), style: dashMeta()),
-              const SizedBox(height: KalloSpacing.sp3),
-              KalloButton(
-                title: tr('groups.invite.shareLink'),
-                onPressed:
-                    () => Share.share(inviteLinkFor(context, profile.handle)),
-              ),
+              InviteLinkSection(profile: profile),
             ],
           ),
     );

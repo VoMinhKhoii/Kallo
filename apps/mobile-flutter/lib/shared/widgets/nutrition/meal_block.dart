@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/calm_tokens.dart';
+import '../../../theme/kallo_theme.dart';
 import '../../logic/display_format.dart';
+import '../../logic/text_fit/meal_title_fit.dart';
 import '../../logic/macro_composition.dart';
 import 'composition_bar.dart';
 import 'macro_legend.dart';
@@ -25,6 +27,7 @@ class MealBlock extends StatelessWidget {
     required this.gramLabels,
     this.kcalLabel,
     this.kcalPlacement = MealBlockKcal.titleRight,
+    this.savedCard = false,
     this.titleMaxLines = 2,
     this.titleTrailing,
     this.middle,
@@ -49,6 +52,7 @@ class MealBlock extends StatelessWidget {
   /// "420 kcal" — omit to drop the figure entirely.
   final String? kcalLabel;
   final MealBlockKcal kcalPlacement;
+  final bool savedCard;
 
   final int titleMaxLines;
 
@@ -66,33 +70,84 @@ class MealBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kcal = kcalLabel == null ? null : Text(kcalLabel!, style: dashBody());
+    final kcal =
+        kcalLabel == null
+            ? null
+            : Text(
+              kcalLabel!,
+              style:
+                  savedCard ? dashMeta(color: kInk, tabular: true) : dashBody(),
+            );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Text(
-                capitalizeFirst(title),
-                maxLines: titleMaxLines,
-                overflow: TextOverflow.ellipsis,
-                style: dashBody(),
+        if (kcalPlacement != MealBlockKcal.titleRight || kcal == null)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  capitalizeFirst(title),
+                  maxLines: titleMaxLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: dashBody(),
+                ),
               ),
-            ),
-            if (kcalPlacement == MealBlockKcal.titleRight && kcal != null) ...[
-              const SizedBox(width: 8),
-              kcal,
+              if (titleTrailing != null) titleTrailing!,
             ],
-            if (titleTrailing != null) titleTrailing!,
-          ],
-        ),
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, bounds) {
+                    final stacked = mealTitleNeedsStack(
+                      context,
+                      width: bounds.maxWidth,
+                      title: title,
+                      kcalLabel: kcalLabel,
+                      titleMaxLines: titleMaxLines,
+                    );
+                    final row = Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            capitalizeFirst(title),
+                            maxLines: titleMaxLines,
+                            overflow: TextOverflow.ellipsis,
+                            style: dashBody(),
+                          ),
+                        ),
+                        if (!stacked) ...[const SizedBox(width: 8), kcal],
+                      ],
+                    );
+                    return stacked
+                        ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            row,
+                            const SizedBox(height: 6),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: kcal,
+                            ),
+                          ],
+                        )
+                        : row;
+                  },
+                ),
+              ),
+              if (titleTrailing != null) titleTrailing!,
+            ],
+          ),
         if (middle != null) middle!,
-        const SizedBox(height: 8),
+        SizedBox(height: savedCard ? KalloSpacing.sp3 : KalloSpacing.sp2),
         CompositionBar.compact(segments: segments),
-        const SizedBox(height: 6),
+        SizedBox(height: savedCard ? KalloSpacing.sp2 : 6),
         // ONE spacing rule for every placement: the legend's entries are
         // distributed across the row, so each sits in equal space. The old
         // mix — fixed 14pt gaps clustering the macros at the left, then a
@@ -100,6 +155,7 @@ class MealBlock extends StatelessWidget {
         // differently on a Circle post and on the Log card.
         MacroLegend(
           gramLabels: gramLabels,
+          compact: savedCard,
           leading: kcalPlacement == MealBlockKcal.legendLeading ? kcal : null,
           trailing: kcalPlacement == MealBlockKcal.legendTrailing ? kcal : null,
         ),

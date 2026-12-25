@@ -59,23 +59,24 @@ Dashboard (`_Section`, and the day → "Recent meals" break) and on Nutrition
 (`_group`), which is where the old `majorBreak` (20) lived under another name —
 it is gone, absorbed by this token.
 
-## Icon tiers — Threads-derived (2026-09-01)
+## Icon sizes
 
-| Token | Size | Role |
-|-------|------|------|
-| `KalloIcons.primary` | 24 | navigation / primary utility (pill nav, settings row leading, header) |
-| `KalloIcons.action` | 21 | an action ON a card (Log action row, discard, confirm check) |
-| `KalloIcons.tertiary` | 18 | tertiary inline affordances (collapse chevron, copy/remove minis, disclosure chevrons — moved from 16; **Circle heart/comment/Eat-this**, moved from `action` 2026-09-07) |
+Use three sizes for controls and a separate size for data. Choose the token by role.
 
-The Circle post row moved down a tier on 2026-09-07. `action` is sized for a
-control that carries its card; the heart / comment / Eat-this cluster sits
-under a meal name at the very bottom of a post and reads as its footnotes. At
-21 it out-weighed the meal it belongs to. All three moved together — two
-glyphs at 18 beside a third at 21 reads as a misaligned row, not a quieter one.
+| Token | Size (pt) | Role |
+|-------|-----------|------|
+| `KalloIcons.primary` | 24 | Navigation, header icons and leading icons in settings rows |
+| `KalloIcons.action` | 20 | Primary actions such as send, confirm and discard |
+| `KalloIcons.tertiary` | 18 | Saved meal actions, Circle post actions, disclosure chevrons and inline controls |
+| `KalloIcons.data` | 14 | Macro labels, nutrition dials, trend indicators and badges |
 
-`KalloIcons.hit` stays **44** at every tier — only the glyph shrinks, so tap
-targets are unchanged. Stroke stays 1.5 (the Lucide `300` constants). Non-action
-DATA glyphs (the 14pt macro-legend food icons) are outside the tiers.
+Keep the tap target at 44 pt (`KalloIcons.hit`) for all three control sizes.
+Under saved meals, center the 18 pt glyph (`LoggingIcons.size`) in a 32 pt
+selected or pressed circle (`LoggingIcons.wash`). The entire target responds to taps.
+
+Use Lucide’s 1.5 stroke (`300`) by default. Circle post actions use
+`KalloIcons.optical(icon)` to balance the heart, comment and copy glyphs
+within the secondary control size.
 
 ## Platform — Cupertino wherever it exists (2026-09-07, inverted 2026-09-19)
 

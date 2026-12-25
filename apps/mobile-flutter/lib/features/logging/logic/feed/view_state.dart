@@ -2,8 +2,8 @@ import '../../../../models/logging/streaming.dart';
 import '../../data/logging_keys.dart';
 import '../../data/logging_models.dart';
 import '../../data/stream_analysis_controller.dart';
-import '../format.dart';
 import '../meal_utils.dart' show isLikelyPartialDay;
+import '../rounding/rounded_rows.dart' show sumRounded;
 import 'feed_entries.dart';
 
 /// Everything the day's feed renders off, derived once per frame from the day
@@ -21,6 +21,7 @@ class FeedViewState {
     required this.entries,
     required this.isLoading,
     required this.hasError,
+    this.isRetrying = false,
     this.incompleteTotals = const {},
     required this.isStreaming,
     required this.isRevealing,
@@ -39,6 +40,7 @@ class FeedViewState {
     required LoggingDayData? day,
     required bool dayIsLoading,
     required bool dayHasError,
+    bool dayAccessLost = false,
     required StreamAnalysisState stream,
     required LoggingProfile profile,
     required String date,
@@ -49,14 +51,16 @@ class FeedViewState {
     // confirm/delete keeps the previous data on screen (react-query's
     // keepPreviousData), so saving slots the meal in instead of reloading the
     // whole feed.
-    final isLoading = dayIsLoading && day == null;
+    final keptDay = dayAccessLost ? null : day;
+    final isLoading = dayIsLoading && keptDay == null;
+    final hasError = dayHasError && keptDay == null;
 
     // Swiped-away meals inside the undo window are filtered out here (not
     // removed from the cache), so totals heal immediately and a mid-window
     // refetch cannot resurrect the card. Discarded STAGED cards go through the
     // same set — see `pendingConfirmations` below.
     final persistedMeals =
-        (day?.persistedMeals ?? const <PersistedMeal>[])
+        (keptDay?.persistedMeals ?? const <PersistedMeal>[])
             .where((m) => !pendingRemovalIds.contains(m.id))
             .toList()
           ..sort((a, b) => a.loggedAt.compareTo(b.loggedAt));
@@ -75,7 +79,7 @@ class FeedViewState {
     // ids and pending-analysis ids are both server UUIDs from disjoint tables,
     // so one set can safely hold both.
     final pendingConfirmations =
-        (day?.pendingConfirmations ?? const <PendingMealConfirmation>[])
+        (keptDay?.pendingConfirmations ?? const <PendingMealConfirmation>[])
             .where(
               (p) => p.id != revealedId && !pendingRemovalIds.contains(p.id),
             )
@@ -103,11 +107,7 @@ class FeedViewState {
         stream.analysisId != null &&
         pendingRemovalIds.contains(stream.analysisId);
 
-    final isStreaming =
-        streamIsForThisDay &&
-        stream.status != StreamStatus.idle &&
-        stream.status != StreamStatus.done &&
-        stream.status != StreamStatus.error;
+    final isStreaming = streamIsForThisDay && stream.isAnalyzing;
 
     // The completed-but-not-yet-confirmed answer, held in place as a morph of
     // the streaming card (built from the locally-held stream.result).
@@ -126,24 +126,16 @@ class FeedViewState {
         stream.cheatSpec != null &&
         !revealDiscarded;
 
-    final dailyCalories = round0(
-      persistedMeals.fold<double>(
-        0,
-        (s, m) => s + (m.nutrition.caloriesKcal ?? 0),
-      ),
+    final dailyCalories = sumRounded(
+      persistedMeals.map((m) => m.nutrition.caloriesKcal),
     );
-    final dailyProtein = round0(
-      persistedMeals.fold<double>(0, (s, m) => s + (m.nutrition.proteinG ?? 0)),
+    final dailyProtein = sumRounded(
+      persistedMeals.map((m) => m.nutrition.proteinG),
     );
-    final dailyCarbs = round0(
-      persistedMeals.fold<double>(
-        0,
-        (s, m) => s + (m.nutrition.carbohydrateG ?? 0),
-      ),
+    final dailyCarbs = sumRounded(
+      persistedMeals.map((m) => m.nutrition.carbohydrateG),
     );
-    final dailyFat = round0(
-      persistedMeals.fold<double>(0, (s, m) => s + (m.nutrition.fatG ?? 0)),
-    );
+    final dailyFat = sumRounded(persistedMeals.map((m) => m.nutrition.fatG));
 
     // Saved and staged meals read as ONE list, ordered by when they were
     // logged. Kept apart, confirming a staged meal moved its card out of the
@@ -168,7 +160,7 @@ class FeedViewState {
     final showPartialDayNotice =
         isPastDay &&
         !isLoading &&
-        !dayHasError &&
+        !hasError &&
         // A calorie total missing a meal would read as under-logged.
         !incompleteTotals.contains('calories') &&
         persistedMeals.isNotEmpty &&
@@ -179,7 +171,7 @@ class FeedViewState {
         isLikelyPartialDay(
           dailyCalories.toDouble(),
           profile.calorieTarget,
-          isMarked: day?.markedComplete ?? false,
+          isMarked: keptDay?.markedComplete ?? false,
         );
 
     return FeedViewState(
@@ -188,7 +180,8 @@ class FeedViewState {
       pendingConfirmations: pendingConfirmations,
       entries: entries,
       isLoading: isLoading,
-      hasError: dayHasError,
+      hasError: hasError,
+      isRetrying: hasError && dayIsLoading,
       incompleteTotals: incompleteTotals,
       isStreaming: isStreaming,
       isRevealing: isRevealing,
@@ -222,6 +215,9 @@ class FeedViewState {
   /// First load only — a refetch keeps the previous day on screen.
   final bool isLoading;
   final bool hasError;
+  final bool isRetrying;
+
+  bool get totalsUnavailable => hasError;
 
   /// The daily totals that left out a meal's unknown value — `calories` and
   /// the composition keys. Each is a floor, drawn as "at least".

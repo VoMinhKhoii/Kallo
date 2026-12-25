@@ -22,7 +22,7 @@
       }
     },
     "subtitle": "Kể cho Kallo nghe bạn vừa ăn gì, như khi kể với bạn bè. Kallo tách thành từng nguyên liệu thật rồi tính calo và macro từ dữ liệu đáng tin cậy.",
-    "beta": "Miễn phí trong thời gian thử nghiệm · làm tại Việt Nam, dùng được cho mọi căn bếp",
+    "offer": "Tặng 7 ngày Premium đầu tiên · làm tại Việt Nam, dùng được cho mọi căn bếp",
     "total": "Tổng",
     "toggleDetails": "Mở/đóng chi tiết",
     "meals": {
@@ -57,20 +57,22 @@
         }
       }
     },
-    "useWeb": "Dùng thử trên web",
+    "useWeb": "Bắt đầu trên web",
     "videoLabel": "Một bữa sáng được gõ vào Kallo bằng lời thường rồi tách thành từng món kèm calo",
     "waitlist": {
       "label": "Địa chỉ email",
       "placeholder": "ban@email.com",
-      "submit": "Thông báo khi có bản iOS",
+      "submit": "Đăng ký chờ bản Android",
       "submitting": "Đang gửi…",
       "success": "Kiểm tra hộp thư",
       "successBody": "Chúng tôi vừa gửi bạn một liên kết. Nhấn vào đó để xác nhận — chỉ còn bước đó thôi.",
       "invalidEmail": "Nhập địa chỉ email hợp lệ.",
       "error": "Đã có lỗi xảy ra. Vui lòng thử lại.",
-      "rateLimited": "Bạn thử hơi nhiều lần. Vui lòng đợi một lát rồi thử lại.",
-      "privacy": "Một email để xác nhận, một email khi ứng dụng di động ra mắt. Không gì khác."
+      "rateLimited": "Bạn thử hơi nhiều lần. Vui lòng đợi một lát rồi thử lại."
     }
+  },
+  "download": {
+    "appStore": "Tải trên App Store"
   },
   "understanding": {
     "videoLabel": "Hai lần ghi cùng một bữa sáng đặt cạnh nhau, lần ghi chi tiết có nhiều calo hơn",
@@ -199,7 +201,7 @@
       "payOnce": "Trả một lần thay vì thuê bao",
       "futureUpdates": "Bao gồm mọi bản cập nhật sau này"
     },
-    "betaNote": "Kallo miễn phí trong thời gian thử nghiệm. Mức giá này áp dụng khi kết thúc thử nghiệm, và chúng tôi sẽ báo trước.",
+    "offerNote": "Tài khoản mới được tặng 7 ngày Premium đầu tiên.",
     "period": {
       "monthly": "Hàng tháng",
       "yearly": "Hàng năm"
@@ -215,8 +217,8 @@
     "linkedin": "LinkedIn"
   },
   "waitlistStatus": {
-    "confirmed": "Bạn đã có tên trong danh sách",
-    "already": "Bạn đã có trong danh sách rồi",
+    "confirmed": "Bạn đã có tên trong danh sách chờ Android",
+    "already": "Bạn đã có tên trong danh sách chờ Android rồi",
     "expired": "Liên kết đã hết hạn",
     "invalid": "Liên kết không hợp lệ"
   },

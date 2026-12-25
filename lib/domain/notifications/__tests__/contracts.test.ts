@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deletePushTokenBodySchema,
   markReadBodySchema,
   markSeenBodySchema,
   notificationsListQuerySchema,
@@ -55,9 +56,10 @@ describe('markReadBodySchema', () => {
   });
 });
 
-describe('pushTokenBodySchema', () => {
-  const HEX = 'ab'.repeat(32);
+const HEX = 'ab'.repeat(32);
+const FCM = 'cT9x_Zk-Q2a:APA91bH-example_token.v2';
 
+describe('pushTokenBodySchema', () => {
   it('accepts a hex APNs device token for iOS', () => {
     expect(pushTokenBodySchema.parse({ token: HEX, platform: 'ios' })).toEqual({
       token: HEX,
@@ -66,7 +68,6 @@ describe('pushTokenBodySchema', () => {
   });
 
   it('rejects anything APNs could not address', () => {
-    // Not hex — the FCM-era opaque string shape.
     expect(
       pushTokenBodySchema.safeParse({
         token: 'apns-device-token',
@@ -77,9 +78,40 @@ describe('pushTokenBodySchema', () => {
     expect(
       pushTokenBodySchema.safeParse({ token: 'abc', platform: 'ios' }).success
     ).toBe(false);
-    // The only transport is APNs.
+  });
+
+  it('accepts an FCM registration token for Android, with its time zone', () => {
+    const body = {
+      token: FCM,
+      platform: 'android',
+      timeZone: 'Asia/Ho_Chi_Minh',
+    };
+    expect(pushTokenBodySchema.parse(body)).toEqual(body);
     expect(
-      pushTokenBodySchema.safeParse({ token: HEX, platform: 'android' }).success
-    ).toBe(false);
+      pushTokenBodySchema.parse({ ...body, timeZone: 'Mars/Olympus' })
+    ).toEqual({ token: FCM, platform: 'android' });
+  });
+
+  it.each([
+    ['an FCM token sent as iOS', { token: FCM, platform: 'ios' }],
+    ['an empty Android token', { token: '', platform: 'android' }],
+    ['4097 characters', { token: 'a'.repeat(4097), platform: 'android' }],
+    ['web', { token: FCM, platform: 'web' }],
+    ['no platform', { token: HEX }],
+  ])('rejects %s', (_, body) => {
+    expect(pushTokenBodySchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe('deletePushTokenBodySchema', () => {
+  it.each([HEX, FCM])('accepts either platform’s token: %s', (token) => {
+    expect(deletePushTokenBodySchema.parse({ token })).toEqual({ token });
+  });
+
+  it.each([
+    '',
+    'a'.repeat(4097),
+  ])('rejects an empty or oversized token', (token) => {
+    expect(deletePushTokenBodySchema.safeParse({ token }).success).toBe(false);
   });
 });

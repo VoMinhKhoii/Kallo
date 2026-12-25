@@ -83,14 +83,16 @@
     },
     "addScreenshot": "Thêm ảnh chụp màn hình",
     "removeScreenshot": "Bỏ ảnh chụp màn hình",
-    "screenshotTooLarge": "Ảnh vượt quá 5 MB. Vui lòng chọn ảnh nhỏ hơn.",
+    "screenshotTooLarge": "Chưa đính kèm ảnh. Chọn ảnh tối đa 5 MB.",
+    "uploadError": "Không tải ảnh lên được. Hãy thử lại hoặc bỏ ảnh.",
     "submit": "Gửi góp ý",
-    "submitting": "Đang gửi…",
+    "submitWithoutScreenshot": "Gửi không kèm ảnh",
     "successTitle": "Cảm ơn — chúng tôi đã nhận được",
     "successBody": "Góp ý của bạn đã đến đội ngũ. Chúng tôi đọc từng góp ý một.",
     "sendAnother": "Gửi thêm góp ý",
     "error": "Không thể gửi góp ý. Vui lòng thử lại.",
-    "rateLimitError": "Bạn vừa gửi khá nhiều góp ý. Vui lòng đợi một lát rồi thử lại."
+    "unconfirmedError": "Chưa xác nhận được góp ý đã gửi. Bản nháp vẫn ở đây.",
+    "rateLimitError": "Bạn đã đạt giới hạn góp ý trong một giờ. Hãy thử lại sau."
   },
   "account": {
     "title": "Tài khoản",
@@ -101,9 +103,8 @@
     "linkedDisconnect": "Hủy liên kết",
     "linkedConnectError": "Không thể liên kết tài khoản",
     "linkedDisconnectError": "Không thể hủy liên kết tài khoản",
-    "linkedLoadError": "Không tải được phương thức đăng nhập của bạn.",
+    "linkedLoadError": "Không tải được phương thức đăng nhập.",
     "linkedLoading": "Đang tải phương thức đăng nhập…",
-    "linkedRetry": "Thử lại",
     "exportTitle": "Xuất dữ liệu của tôi",
     "exportDescription": "Tệp JSON gồm tài khoản, hồ sơ, bữa ăn, cân nặng, Vòng kết nối, trò chuyện, thông báo, góp ý, thanh toán và hoạt động trong ứng dụng. Ảnh đã tải lên được liệt kê theo đường dẫn tệp.",
     "exportAction": "Xuất",
@@ -124,7 +125,16 @@
     "deleteConfirmAction": "Xóa tài khoản của tôi",
     "deleting": "Đang xóa tài khoản…",
     "deleteCancel": "Giữ tài khoản",
-    "deleteError": "Không thể xóa tài khoản"
+    "deleteError": "Chưa thể xác nhận việc xóa tài khoản. Hãy kiểm tra tài khoản trước khi thử lại.",
+    "deleteCheckFailed": "Chưa kiểm tra được tài khoản. Hãy thử lại.",
+    "deleteAccountChanged": "Tài khoản đăng nhập đã thay đổi. Hãy tải lại trang rồi thử lại.",
+    "deleteSubscriptionReminder": "Nếu đang đăng ký gói trả phí, bạn cần hủy riêng để tránh bị tính phí."
+  },
+  "weekStart": {
+    "label": "Tuần bắt đầu từ",
+    "day1": "Thứ Hai",
+    "day0": "Chủ Nhật",
+    "day6": "Thứ Bảy"
   },
   "regionalPanel": {
     "searchCountryLabel": "Tìm quốc gia",
@@ -155,17 +165,23 @@
     "namePlaceholder": "Tên của bạn",
     "nameSave": "Lưu tên",
     "nameSaved": "Đã cập nhật tên",
-    "nameError": "Không thể cập nhật tên",
+    "nameError": "Chưa thể lưu tên. Hãy thử lại.",
     "linkWarning": "Đổi tên sẽ đổi liên kết mời — liên kết cũ sẽ không dùng được nữa.",
     "inviteLabel": "Liên kết mời",
     "linkCopy": "Sao chép liên kết mời",
     "linkCopied": "Đã sao chép liên kết",
-    "linkCopyError": "Không sao chép được liên kết"
+    "linkCopyError": "Không sao chép được liên kết",
+    "loadError": "Chưa thể tải hồ sơ."
   },
   "sharing": {
     "autoShareLabel": "Chia sẻ bữa ăn mới với vòng kết nối",
     "autoShareHint": "Tắt cho đến khi bạn tự bật. Khi bật, mỗi bữa ăn mới sẽ được chia sẻ với vòng kết nối ngay lúc bạn lưu. Bạn bè chỉ thấy các bữa được chia sẻ sau khi đã kết nối.",
-    "error": "Không thể cập nhật chia sẻ"
+    "turningOff": "Đang tắt…",
+    "turningOn": "Đang bật…",
+    "offFailed": "Chưa thể tắt. Bữa ăn mới vẫn được chia sẻ.",
+    "onFailed": "Chưa thể bật. Bữa ăn mới chưa được tự động chia sẻ.",
+    "unknown": "Không kiểm tra được cài đặt này. Bữa ăn mới có thể đang được chia sẻ.",
+    "checkAgain": "Kiểm tra lại"
   },
   "reminders": {
     "label": "Nhắc ghi bữa ăn",
@@ -174,7 +190,10 @@
   },
   "aiConsent": {
     "label": "Phân tích bữa ăn bằng AI",
-    "hint": "Gửi bữa ăn bạn nhập, ảnh nhãn bạn quét và từ khoá bạn tìm nguyên liệu đến Google Gemini để ước tính dinh dưỡng. Khi tắt, việc ghi bữa ăn bằng AI và quét nhãn sẽ tạm dừng.",
-    "error": "Không thể cập nhật tùy chọn AI"
+    "hint": "Kallo dùng Claude và Google Gemini để ước tính bữa ăn của bạn. Khi tắt, việc ghi bữa ăn bằng AI và quét nhãn sẽ tạm dừng.",
+    "turningOff": "Đang tắt…",
+    "offFailed": "Không tắt được. Phân tích bữa ăn bằng AI vẫn đang bật.",
+    "unknown": "Không kiểm tra được cài đặt này. Phân tích bữa ăn bằng AI tạm dừng cho đến khi tải xong.",
+    "checkAgain": "Kiểm tra lại"
   }
 }

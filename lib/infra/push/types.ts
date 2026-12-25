@@ -3,14 +3,17 @@
 // ---------------------------------------------------------------------------
 // Everything above this seam (lib/domain/notifications/push.ts) speaks in
 // already-localized title/body plus a flat string map, and knows nothing about
-// APNs, JWTs or HTTP/2. Everything below it is one swappable implementation:
-// the APNs sender in ./apns.ts, the no-op used whenever the signing key is
-// unset, or a vi.fn() double in tests.
+// APNs, FCM or HTTP. Everything below it is one swappable implementation: the
+// APNs and FCM senders, the router that picks between them, or a vi.fn()
+// double in tests.
 //
-// Deliberately not isomorphic with the APNs wire shape: `collapseKey`,
+// Deliberately not isomorphic with either wire shape: `collapseKey`,
 // `badge` and `sender` are intents ("supersede the earlier notice about this
 // thing", "the app icon should read N", "this came from a person — show them"),
 // and the sender decides how to express them.
+
+export const PUSH_PLATFORMS = ['ios', 'android'] as const;
+export type PushPlatform = (typeof PUSH_PLATFORMS)[number];
 
 /** The person a push is from. On iOS it becomes a communication
  *  notification: their avatar in place of the app icon, the app's own icon
@@ -26,8 +29,9 @@ export interface PushSenderIdentity {
 }
 
 export interface PushMessage {
-  /** The APNs device token this goes to. */
+  /** The device token this goes to, as `platform`'s transport issued it. */
   token: string;
+  platform: PushPlatform;
   /** Empty → no title line: iOS heads the notice with the app name alone. */
   title: string;
   body: string;
@@ -59,4 +63,8 @@ export interface PushSendResult {
 
 export interface PushSender {
   send(messages: PushMessage[]): Promise<PushSendResult[]>;
+}
+
+export interface RoutedPushSender extends PushSender {
+  readonly platforms: readonly PushPlatform[];
 }

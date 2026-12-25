@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -9,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { forwardRef, useImperativeHandle } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NUTRITION_KEYS } from '@/lib/ai/types/nutrition-values';
+import { ApiError } from '@/lib/core/errors/client';
 import { FeedArea } from '../feed-area';
 
 // The feed's actions ask the app-wide premium provider, which this test does
@@ -83,6 +85,7 @@ vi.mock('@/components/logging/input/composer/meal-input', () => ({
       clear: vi.fn(),
       focus: vi.fn(),
       setText: vi.fn(),
+      selectMode: mockSelectMode,
     }));
 
     return <div data-testid="meal-input" />;
@@ -90,16 +93,20 @@ vi.mock('@/components/logging/input/composer/meal-input', () => ({
 }));
 
 const {
+  mockAddAnswer,
   mockInvalidateQueries,
   mockMarkDayComplete,
   mockMutate,
+  mockSelectMode,
   mockUseLoggingDay,
   mockUseStreamAnalysis,
   mockUseStreamingTerminalEffects,
 } = vi.hoisted(() => ({
+  mockAddAnswer: { current: () => {} },
   mockInvalidateQueries: vi.fn(),
   mockMarkDayComplete: vi.fn(),
   mockMutate: vi.fn(),
+  mockSelectMode: vi.fn(),
   mockUseLoggingDay: vi.fn(),
   mockUseStreamAnalysis: vi.fn(),
   mockUseStreamingTerminalEffects: vi.fn(),
@@ -269,6 +276,7 @@ describe('FeedArea', () => {
       analyze: vi.fn(),
       cancel: vi.fn(),
       reset: vi.fn(),
+      getRequest: () => null,
     });
   });
 
@@ -510,6 +518,231 @@ describe('FeedArea', () => {
     expect(retryButton).toHaveAttribute('aria-busy', 'true');
   });
 
+  describe('a failed refresh of a day that has meals on screen', () => {
+    function refreshFailed(error: unknown = new Error('offline')) {
+      const refetch = vi.fn();
+      mockUseLoggingDay.mockReturnValue({
+        data: { persistedMeals: [makeMeal(400)], pendingConfirmations: [] },
+        error,
+        errorUpdateCount: 1,
+        isError: true,
+        isFetching: false,
+        isLoading: false,
+        refetch,
+      });
+      return refetch;
+    }
+
+    const renderPastDay = () =>
+      render(
+        <FeedArea
+          selectedDate="2026-05-04"
+          today={TODAY}
+          profile={profile}
+          onSelectDate={vi.fn()}
+        />
+      );
+
+    it('keeps the cards and the totals with no warning, retry or illustration', () => {
+      refreshFailed();
+      renderPastDay();
+
+      expect(screen.getByTestId('persisted-meal-card')).toBeInTheDocument();
+      expect(screen.getByTestId('macro-summary')).toHaveAttribute(
+        'data-calories',
+        '400'
+      );
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByText('refreshError')).toBeNull();
+      expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
+      expect(screen.queryByText('loadErrorTitle')).toBeNull();
+    });
+
+    it('keeps the same cards when a later refresh succeeds', () => {
+      refreshFailed();
+      const view = renderPastDay();
+      const card = screen.getByTestId('persisted-meal-card');
+
+      dayWithMeals([makeMeal(400)]);
+      view.rerender(
+        <FeedArea
+          selectedDate="2026-05-04"
+          today={TODAY}
+          profile={profile}
+          onSelectDate={vi.fn()}
+        />
+      );
+
+      expect(screen.getByTestId('persisted-meal-card')).toBe(card);
+      expect(screen.getByTestId('macro-summary')).toBeInTheDocument();
+    });
+
+    it.each([
+      401, 403,
+    ])('drops the kept day when access is lost (%i)', (status) => {
+      refreshFailed(new ApiError('FORBIDDEN', status, false));
+      renderPastDay();
+
+      expect(screen.queryByTestId('persisted-meal-card')).toBeNull();
+      expect(screen.queryByTestId('macro-summary')).toBeNull();
+      expect(screen.getByRole('alert')).toHaveTextContent('loadErrorTitle');
+    });
+  });
+
+  describe('a day that never loaded with a staged answer on screen', () => {
+    function renderWithAnswer(overrides: Record<string, unknown> = {}) {
+      const refetch = vi.fn();
+      const day = (state: Record<string, unknown>) =>
+        mockUseLoggingDay.mockReturnValue({
+          data: undefined,
+          error: new Error('offline'),
+          errorUpdateCount: 1,
+          isError: true,
+          isFetching: false,
+          isLoading: false,
+          refetch,
+          ...state,
+        });
+      day(overrides);
+      mockUseStreamingTerminalEffects.mockImplementation(
+        ({ setMessages }: { setMessages: (next: unknown) => void }) => {
+          mockAddAnswer.current = () =>
+            setMessages([
+              {
+                id: 'answer',
+                role: 'assistant',
+                content: '',
+                userInput: 'phở bò',
+                loggedDate: '2026-05-05',
+                timestamp: new Date('2026-05-05T08:00:00.000Z'),
+                analysisId: 'analysis-1',
+                parsedMeal: {
+                  mealName: 'phở bò',
+                  items: [],
+                  totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
+                },
+              },
+            ]);
+        }
+      );
+      render(
+        <FeedArea
+          selectedDate="2026-05-05"
+          today={TODAY}
+          profile={profile}
+          onSelectDate={vi.fn()}
+        />
+      );
+      act(() => mockAddAnswer.current());
+      return refetch;
+    }
+
+    it('keeps the card under one compact retry for the day', () => {
+      const refetch = renderWithAnswer();
+      const scrollRegion = screen.getByTestId('meal-card-scroll');
+
+      expect(screen.getByTestId('meal-entry')).toHaveTextContent('phở bò');
+      expect(screen.queryByText('loadErrorTitle')).toBeNull();
+      expect(screen.queryByTestId('macro-summary')).toBeNull();
+      expect(within(scrollRegion).getByRole('status')).toHaveTextContent(
+        'loadError'
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'retry' }));
+      expect(refetch).toHaveBeenCalledWith({ cancelRefetch: false });
+    });
+
+    it('spins the compact retry while the day reloads', () => {
+      renderWithAnswer({ isFetching: true });
+
+      expect(screen.getByTestId('meal-entry')).toBeInTheDocument();
+      expect(
+        screen
+          .getAllByRole('button')
+          .filter((button) => button.getAttribute('aria-busy') === 'true')
+      ).toHaveLength(1);
+    });
+  });
+
+  it('shows a paused first load as a failure, never zeros or an empty day', () => {
+    mockUseLoggingDay.mockReturnValue({
+      data: undefined,
+      error: null,
+      errorUpdateCount: 0,
+      isError: false,
+      isFetching: false,
+      isLoading: false,
+      isPaused: true,
+      refetch: vi.fn(),
+    });
+
+    render(
+      <FeedArea
+        selectedDate="2026-05-05"
+        today={TODAY}
+        profile={profile}
+        onSelectDate={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('loadErrorTitle');
+    expect(screen.queryByTestId('macro-summary')).toBeNull();
+    expect(screen.queryByTestId('logging-day-skeleton')).toBeNull();
+    expect(screen.getByRole('button', { name: /retryDay/i })).toBeEnabled();
+  });
+
+  it('keeps the illustrated day error busy while a first-load retry runs', () => {
+    mockUseLoggingDay.mockReturnValue({
+      data: undefined,
+      error: null,
+      errorUpdateCount: 1,
+      isError: false,
+      isFetching: true,
+      isLoading: true,
+      refetch: vi.fn(),
+    });
+
+    render(
+      <FeedArea
+        selectedDate="2026-05-05"
+        today={TODAY}
+        profile={profile}
+        onSelectDate={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByTestId('logging-day-skeleton')).toBeNull();
+    expect(screen.queryByTestId('macro-summary')).toBeNull();
+    const retryButton = screen.getByRole('button', { name: /retryDay/i });
+    expect(retryButton).toBeDisabled();
+    expect(retryButton).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('retries a failed day without cancelling a fetch already running', () => {
+    const refetch = vi.fn();
+    mockUseLoggingDay.mockReturnValue({
+      data: undefined,
+      error: new Error('offline'),
+      errorUpdateCount: 1,
+      isError: true,
+      isFetching: false,
+      isLoading: false,
+      refetch,
+    });
+
+    render(
+      <FeedArea
+        selectedDate="2026-05-05"
+        today={TODAY}
+        profile={profile}
+        onSelectDate={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /retryDay/i }));
+    expect(refetch).toHaveBeenCalledWith({ cancelRefetch: false });
+  });
+
   it('shows the in-context partial-day notice on a past under-logged day', () => {
     dayWithMeals([makeMeal(400)]); // 400 < 85% of the 2000 target
 
@@ -609,6 +842,67 @@ describe('FeedArea', () => {
     });
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
       queryKey: ['meal-dates'],
+    });
+  });
+
+  describe('when the AI daily limit is reached', () => {
+    function hitDailyLimit() {
+      render(
+        <FeedArea
+          selectedDate={TODAY}
+          today={TODAY}
+          profile={profile}
+          onSelectDate={vi.fn()}
+        />
+      );
+      const config = mockUseStreamingTerminalEffects.mock.calls.at(-1)?.[0];
+      act(() => {
+        config.onFailed('msg-1', { retryable: false, dailyLimit: true });
+      });
+    }
+
+    it('shows one dialog on an otherwise empty day', () => {
+      hitDailyLimit();
+
+      expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+      expect(
+        screen.getByRole('alertdialog', {
+          name: 'failedAttempt.dailyLimit.title',
+        })
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('meal-entry')).not.toBeInTheDocument();
+    });
+
+    it('Keep note closes the dialog without switching to manual', async () => {
+      hitDailyLimit();
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'failedAttempt.dailyLimit.keepNote',
+        })
+      );
+
+      await waitFor(() =>
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      );
+      expect(mockSelectMode).not.toHaveBeenCalled();
+      expect(screen.getByTestId('meal-input')).toBeInTheDocument();
+    });
+
+    it('Enter manually switches the composer to manual in one tap', async () => {
+      hitDailyLimit();
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'failedAttempt.dailyLimit.enterManually',
+        })
+      );
+
+      expect(mockSelectMode).toHaveBeenCalledTimes(1);
+      expect(mockSelectMode).toHaveBeenCalledWith('manual');
+      await waitFor(() =>
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      );
     });
   });
 

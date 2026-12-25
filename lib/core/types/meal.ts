@@ -61,4 +61,11 @@ export interface ChatMessage {
   attemptId?: string;
   /** Cheat-meal slider spec — set on a finalized cheat message. */
   cheatSpec?: import('./cheat').CheatSliderSpec;
+  failure?: AnalysisFailure;
+}
+
+export interface AnalysisFailure {
+  retryable: boolean;
+  reason?: string;
+  dailyLimit?: boolean;
 }

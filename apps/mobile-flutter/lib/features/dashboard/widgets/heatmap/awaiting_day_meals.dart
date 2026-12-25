@@ -4,17 +4,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/logic/display_format.dart';
 import '../../../../shared/logic/macro_composition.dart';
+import '../../../../shared/widgets/feedback/adjacent_retry.dart';
 import '../../../../shared/widgets/nutrition/meal_block.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../../logging/logic/format.dart';
+import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 import '../../data/logging_day.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// The meals area of the awaiting-day sheet: a spinner while the day loads,
-/// a quiet line if it fails, then [AwaitingDayMeals].
+/// a retry if it fails, then [AwaitingDayMeals].
 class AwaitingDayMealsBody extends StatelessWidget {
-  const AwaitingDayMealsBody({super.key, required this.day});
+  const AwaitingDayMealsBody({
+    super.key,
+    required this.day,
+    required this.onRetry,
+  });
   final AsyncValue<LoggingDayData> day;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +35,14 @@ class AwaitingDayMealsBody extends StatelessWidget {
           ),
       error:
           (_, __) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp4),
-            child: Text(
-              tr('dashboard.adherenceHeatmap.dayDialog.loadError'),
-              style: dashMeta(color: kInkMuted),
+            padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp1_5),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AdjacentRetry(
+                message: tr('dashboard.adherenceHeatmap.dayDialog.loadError'),
+                busy: day.isLoading,
+                onRetry: onRetry,
+              ),
             ),
           ),
       data: (d) => AwaitingDayMeals(meals: d.persistedMeals),
@@ -59,9 +71,9 @@ class AwaitingDayMeals extends StatelessWidget {
         for (final meal in meals.reversed) ...[
           const SizedBox(height: KalloSpacing.sp3),
           _TimeDivider(
-            time: DateFormat.jm(
-              locale,
-            ).format(DateTime.parse(meal.loggedAt).toLocal()),
+            time: context.regional.time(
+              DateTime.parse(meal.loggedAt).toLocal(),
+            ),
           ),
           const SizedBox(height: KalloSpacing.sp3),
           _mealBlock(meal.rawInput, meal.nutrition, locale),
@@ -82,7 +94,7 @@ class AwaitingDayTotal extends StatelessWidget {
   /// Summed over the meals that measured it; null when none did.
   static double? _sum(Iterable<double?> values) {
     final known = values.whereType<double>();
-    return known.isEmpty ? null : known.fold<double>(0, (a, b) => a + b);
+    return known.isEmpty ? null : sumRounded(known).toDouble();
   }
 
   @override
@@ -90,10 +102,7 @@ class AwaitingDayTotal extends StatelessWidget {
     if (meals.isEmpty) return const SizedBox.shrink();
     final nutrition = meals.map((m) => m.nutrition);
     final total = MealNutrition(
-      caloriesKcal: nutrition.fold<double>(
-        0,
-        (a, n) => a + (n.caloriesKcal ?? 0),
-      ),
+      caloriesKcal: sumRounded(nutrition.map((n) => n.caloriesKcal)).toDouble(),
       proteinG: _sum(nutrition.map((n) => n.proteinG)),
       carbohydrateG: _sum(nutrition.map((n) => n.carbohydrateG)),
       fatG: _sum(nutrition.map((n) => n.fatG)),

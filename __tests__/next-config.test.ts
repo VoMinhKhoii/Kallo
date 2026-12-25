@@ -53,4 +53,10 @@ describe('next.config', () => {
 
     expect(config.poweredByHeader).toBe(false);
   });
+
+  it('leaves Next upgrades to their own PR, so no reminder stops an agent', async () => {
+    const { default: config } = await import('@/next.config');
+
+    expect(config.experimental?.agentUpgrade).toBe(false);
+  });
 });

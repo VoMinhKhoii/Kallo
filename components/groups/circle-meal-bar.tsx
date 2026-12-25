@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { InlineMealTrigger } from '@/components/dashboard/today/meal-trigger';
 import { useAiConsent } from '@/components/privacy/ai-consent-provider';
 import { useDashboardDateRefresh } from '@/hooks/dashboard/use-dashboard-date-refresh';
@@ -16,20 +17,22 @@ import { useMyProfile } from '@/hooks/profile/use-profile';
 export function CircleMealBar() {
   const queryClient = useQueryClient();
   const todayDate = useDashboardDateRefresh(queryClient);
-  const { data: profile } = useMyProfile();
+  const { data: profile, isFetched } = useMyProfile();
   const { gate: aiConsent } = useAiConsent();
+  const { openPaywall } = usePremiumGuard();
   const { submit, streaming, restoredDraft } = useDashboardMealLog({
     userId: profile?.userId ?? '',
     todayDate,
     aiConsent,
+    openPaywall,
   });
 
-  // Hold the bar until we have the real userId so a submit can never target an
-  // empty user; all hooks above still run unconditionally.
-  if (!profile) return null;
+  // Inert until we have the real userId so a submit can never target an empty
+  // user; all hooks above still run unconditionally.
+  if (!profile && isFetched) return null;
 
   return (
-    <div className="mb-3 shrink-0">
+    <div className="mb-3 shrink-0" inert={!profile}>
       <InlineMealTrigger
         onSubmitMeal={submit}
         streaming={streaming}

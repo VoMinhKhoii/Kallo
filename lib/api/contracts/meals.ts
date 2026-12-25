@@ -9,6 +9,7 @@
  *   - `export type` re-exports of the actions' return types (erased at runtime).
  */
 import { z } from 'zod';
+import { stripInvisible } from '@/lib/core/text/strip-invisible';
 import {
   composerPickRefSchema,
   displayTextSchema,
@@ -137,7 +138,13 @@ export const saveManualMealSchema = z.object({
   // The meal's own name ("Cơm gà"), saved as its raw input and as the one dish
   // its ingredients sit under. Absent → the ingredient names joined with " + ",
   // one dish per ingredient.
-  name: z.string().trim().min(1).max(MANUAL_NAME_MAX).optional(),
+  name: z
+    .string()
+    .overwrite(stripInvisible)
+    .trim()
+    .min(1)
+    .max(MANUAL_NAME_MAX)
+    .optional(),
   items: z
     .array(
       z.object({
@@ -145,7 +152,13 @@ export const saveManualMealSchema = z.object({
         grams: z.number().positive().finite().max(MANUAL_ITEM_GRAMS_MAX),
         // The user's raw typed text, saved as the ingredient label. Falls back
         // to the composition's name server-side when absent.
-        label: z.string().trim().min(1).max(MANUAL_NAME_MAX).optional(),
+        label: z
+          .string()
+          .overwrite(stripInvisible)
+          .trim()
+          .min(1)
+          .max(MANUAL_NAME_MAX)
+          .optional(),
       })
     )
     .min(1)

@@ -1,8 +1,8 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../models/logging/cheat.dart';
 import '../../../../models/logging/meal.dart';
+import '../../../../models/logging/streaming.dart';
 import '../../data/stream_analysis_controller.dart';
 import '../../logic/feed/view_state.dart';
 import '../../logic/logging_spacing.dart';
@@ -14,6 +14,7 @@ import '../turn/meal_time_divider.dart';
 import '../streaming/streaming_entry.dart';
 import '../turn/user_message_bubble.dart';
 import '../terminal/failed_attempt_card.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// The live tail of the feed, below every card the day already holds: the
 /// streaming turn, the revealed (confirmable) answer, and the failed attempt.
@@ -86,10 +87,7 @@ class FeedFooter extends StatelessWidget {
     // Formatted once: the divider prints it, and the bubble's long-press menu
     // wears the same string as its header.
     final sentAt = this.sentAt;
-    final sentLabel =
-        sentAt == null
-            ? null
-            : DateFormat.jm(context.locale.toString()).format(sentAt);
+    final sentLabel = sentAt == null ? null : context.regional.time(sentAt);
     // The footer's cards carry no margins of their own, so the stack spaces
     // them at the same block gap the card list uses above.
     return Column(
@@ -167,7 +165,9 @@ class FeedFooter extends StatelessWidget {
         if (hasFailed)
           FailedAttemptCard(
             rawInput: failedText!,
+            rateLimitMessage: stream.rateLimitMessage,
             retryable: failedRetryable,
+            dailyLimit: stream.refusal == PreStreamRefusal.dailyLimit,
             onRetry: onRetry,
             onDiscard: onDiscardFailed,
           ),

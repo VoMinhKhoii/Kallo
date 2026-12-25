@@ -1,3 +1,4 @@
+import type { MealReader } from '@/lib/ai/pipeline/config/single-call-flag';
 import type {
   GeminiClient,
   GeminiProviderConfig,
@@ -7,22 +8,30 @@ import type { PipelineResult } from '@/lib/ai/types/result';
 import type { UserContext } from '@/lib/ai/types/user-context';
 import type { CheatIntensity } from '@/lib/core/types/cheat';
 import type { ComposerPickRef } from '@/lib/domain/logging/relog/relog';
+import type { LoggedAtStamp } from '@/lib/domain/meals/logged-at';
 import type { db as appDb } from '@/lib/infra/db/client';
 
 /** Everything the stream needs that the pre-stream phase already resolved. */
 export interface AnalysisStreamContext {
   /** Aborted when the client hangs up. */
   signal: AbortSignal;
+  screened: Promise<void>;
   db: typeof appDb;
   /** Parent trace row, already inserted so child spans can FK against it. */
   requestId: string;
   userId: string;
   message: string;
   userContext: UserContext;
-  loggedAt: Date;
+  /**
+   * The staged meal's `loggedAt` and `isBackfilled`, resolved right before the
+   * row is written so a past day's latest meal is read then, not before the
+   * pipeline ran.
+   */
+  resolveLoggedAt: () => Promise<LoggedAtStamp>;
   attemptId?: string;
   geminiConfig: GeminiProviderConfig;
   mode: 'precise' | 'cheat';
+  reader: MealReader | null;
   cheatType?: string;
   clarifyAnswer?: string;
   cheatIntensity?: CheatIntensity;
@@ -47,6 +56,8 @@ export interface AnalysisStreamContext {
     userId: string
   ) => Promise<{ result: PipelineResult; pickNames: string[] }>;
 }
+
+export type AnalysisStreamInput = Omit<AnalysisStreamContext, 'screened'>;
 
 /** One in-flight submission: the request context plus this run's own state. */
 export interface StreamRun {

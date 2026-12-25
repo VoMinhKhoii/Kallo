@@ -49,9 +49,9 @@ export function ScanAmountInput({
         onBlur={() => {
           if (!(Number.parseInt(text, 10) > 0)) setText(String(amount));
         }}
-        className="bg-transparent text-right text-[16px] text-kallo-text tabular-nums outline-none"
+        className="bg-transparent text-right text-base text-kallo-text tabular-nums outline-none md:text-sm"
       />
-      <span className="text-[14px] text-kallo-text-muted">{unit}</span>
+      <span className="text-kallo-text-muted text-sm">{unit}</span>
     </label>
   );
 }

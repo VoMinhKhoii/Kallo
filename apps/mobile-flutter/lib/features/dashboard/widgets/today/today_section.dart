@@ -10,19 +10,20 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../models/http/access_loss.dart';
 import '../../data/dashboard_providers.dart';
 import '../../data/logging_day.dart';
-import '../../../../shared/logic/display_format.dart';
+import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/typography/section_header_row.dart';
 import '../../logic/dashboard_spacing.dart';
 import '../../logic/meal_order.dart';
 import '../states/card_skeletons.dart';
+import '../states/dash_skeleton_header.dart';
 import '../states/section_state.dart';
 import 'dock_targets.dart';
 import 'fade_in_down.dart';
-import '../../../../shared/widgets/gauge/calorie_dial.dart';
-import '../../../../shared/widgets/gauge/macro_dial_row.dart';
+import 'today_dials.dart';
 import 'today_first_run.dart';
 import 'today_meal_list.dart';
 
@@ -58,10 +59,11 @@ class TodaySection extends ConsumerWidget {
     // of the dashboard); any other day fetches its own slice so browsing never
     // refetches the 90d heatmap + profile + weight bundle.
     final provider =
-        isToday ? loggingDayProvider(args) : dashboardDayProvider(args);
+        isToday ? shownDayProvider(args) : dashboardDayProvider(args);
     final async = ref.watch(provider);
     return async.when(
-      // A weigh-in invalidates the bundle, so loggingDayProvider goes
+      skipError: !isAccessLoss(async.error),
+      // A weigh-in invalidates the bundle, so shownDayProvider goes
       // isReloading and .when would flash the whole Today card back to its
       // skeleton — skipLoadingOnReload only defaults true on refresh.
       skipLoadingOnReload: true,
@@ -74,7 +76,10 @@ class TodaySection extends ConsumerWidget {
           (_, __) => SectionState(
             message: tr('dashboard.todayLoadError'),
             actionLabel: tr('dashboard.retry'),
-            onAction: () => ref.invalidate(provider),
+            onAction:
+                () => ref.invalidate(
+                  isToday ? dashboardBundleProvider(args) : provider,
+                ),
           ),
       data: (day) => _Dock(day: day, targets: targets, dateLabel: dateLabel),
     );
@@ -96,17 +101,7 @@ class _Dock extends StatelessWidget {
   Widget build(BuildContext context) {
     final meals = mealsNewestFirst(day.persistedMeals);
 
-    var totalCalories = 0.0;
-    var totalProtein = 0.0;
-    var totalCarbs = 0.0;
-    var totalFat = 0.0;
-    for (final m in meals) {
-      totalCalories += m.nutrition.caloriesKcal ?? 0;
-      totalProtein += m.nutrition.proteinG ?? 0;
-      totalCarbs += m.nutrition.carbohydrateG ?? 0;
-      totalFat += m.nutrition.fatG ?? 0;
-    }
-    final calories = round0(totalCalories);
+    final calories = sumRounded(meals.map((m) => m.nutrition.caloriesKcal));
 
     return FadeInDown(
       child: Column(
@@ -124,28 +119,18 @@ class _Dock extends StatelessWidget {
             child: SectionHeaderRow(title: dateLabel),
           ),
 
-          // (a) The calorie dial, straight on the canvas. No card: the arc
-          // draws its own shape, and a border around a round mark only fenced
-          // it in.
-          CalorieDial(
-            logged: calories.toDouble(),
-            target: targets.calorieTarget,
-            goal: targets.goal,
-          ),
-
-          const SizedBox(height: DashboardSpacing.block),
-
-          // (b) The three macros, the same dial a third of the size.
-          MacroDialRow(
+          // (a) The calorie dial, straight on the canvas, and (b) the three
+          // macros, the same dial a third of the size. No card: the arc draws
+          // its own shape, and a border around a round mark only fenced it in.
+          TodayDials(
+            calories: calories,
+            targets: targets,
             current: {
-              'protein': round0(totalProtein),
-              'carbohydrate': round0(totalCarbs),
-              'fat': round0(totalFat),
-            },
-            target: {
-              'protein': targets.proteinTargetG.round(),
-              'carbohydrate': targets.carbsTargetG.round(),
-              'fat': targets.fatTargetG.round(),
+              'protein': sumRounded(meals.map((m) => m.nutrition.proteinG)),
+              'carbohydrate': sumRounded(
+                meals.map((m) => m.nutrition.carbohydrateG),
+              ),
+              'fat': sumRounded(meals.map((m) => m.nutrition.fatG)),
             },
           ),
 

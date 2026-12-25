@@ -10,11 +10,6 @@ interface ShareMealInput {
   visibility: 'private' | 'circle';
 }
 
-/**
- * Toggle a saved meal's circle visibility (post-save, per-meal opt-in).
- * Invalidates the circle feed so the wall reflects the change, and the day
- * meals so each card seeds its share toggle from fresh server state.
- */
 export function useShareMeal() {
   const queryClient = useQueryClient();
   return useMutation({

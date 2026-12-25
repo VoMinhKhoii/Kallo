@@ -2,18 +2,24 @@
 
 import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
+import { NutritionSummary } from '@/components/shared/nutrition/nutrition-summary';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
-import { formatLocalizedNumber } from '@/lib/core/text/format-number';
+import { useKeyedAction } from '@/hooks/ui/use-async-action';
+import { capitalizeFirst } from '@/lib/core/text/capitalize';
 import {
   type MealEditDraft,
-  SERVING_STEP,
   stepWhole,
   sumTotals,
 } from '@/lib/domain/meals/meal-edit/meal-edit-draft';
+import { roundToTotal } from '@/lib/domain/meals/rounded-rows';
+import {
+  canStepServingMultiplier,
+  formatServingTimes,
+} from '@/lib/domain/meals/serving-ladder';
 import { MealEditDish } from './meal-edit-dish';
 import { MealEditStepperRow } from './meal-edit-stepper-row';
-import { MealEditSummary } from './meal-edit-summary';
 
 interface MealEditDialogProps {
   open: boolean;
@@ -26,7 +32,6 @@ interface MealEditDialogProps {
   openOnDish?: string;
   /** "Save" for a saved meal, "Done" for an unsaved one. */
   commitLabel: string;
-  /** Resolves to close; throws to stay open for a retry (the caller toasts). */
   onCommit: (draft: MealEditDraft) => Promise<void> | void;
 }
 
@@ -39,14 +44,14 @@ export function MealEditDialog(props: MealEditDialogProps) {
   const t = useTranslations('logging.mealEdit');
   // A save in flight holds the dialog: Escape, the backdrop, the × or a
   // drag-down would throw the edits away if the request then failed.
-  const [saving, setSaving] = useState(false);
+  const { isLocked: saving, run } = useKeyedAction<'save'>();
   return (
     <ResponsiveModal
       open={props.open}
       onOpenChange={props.onOpenChange}
       dismissible={!saving}
       title={t('title')}
-      subtitle={props.subtitle}
+      subtitle={props.subtitle && capitalizeFirst(props.subtitle)}
       dialogClassName="sm:max-w-[440px]"
       bodyClassName="px-4 pt-1 pb-[max(env(safe-area-inset-bottom),1rem)] md:px-[22px] md:pt-3 md:pb-[18px]"
     >
@@ -56,7 +61,12 @@ export function MealEditDialog(props: MealEditDialogProps) {
           key="body"
           {...props}
           saving={saving}
-          setSaving={setSaving}
+          onCommit={async (draft) => {
+            await run('save', async () => {
+              await props.onCommit(draft);
+              props.onOpenChange(false);
+            });
+          }}
         />
       )}
     </ResponsiveModal>
@@ -70,60 +80,75 @@ function MealEditBody({
   commitLabel,
   onCommit,
   saving,
-  setSaving,
 }: MealEditDialogProps & {
   saving: boolean;
-  setSaving: (saving: boolean) => void;
 }) {
   const t = useTranslations('logging.mealEdit');
   const locale = useLocale();
-  const [draft, setDraft] = useState(initial);
+  const [draft, updateDraft] = useState(initial);
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const errorId = useId();
+  const setDraft = (next: MealEditDraft) => {
+    setUnconfirmed(false);
+    updateDraft(next);
+  };
+  const totals = sumTotals(draft.dishes);
+  const dishKcal = roundToTotal(
+    draft.dishes.map((dish) => sumTotals([dish]).kcal),
+    totals.kcal
+  );
 
   const commit = async () => {
-    setSaving(true);
+    setUnconfirmed(false);
     try {
       await onCommit(draft);
-      setSaving(false);
-      onOpenChange(false);
     } catch {
-      setSaving(false);
+      setUnconfirmed(true);
     }
   };
 
   return (
-    <div className="font-sans-display">
-      <fieldset disabled={saving} className="min-w-0">
-        <MealEditSummary totals={sumTotals(draft.dishes)} />
-        <div className="mt-4 rounded-xl border border-kallo-border/60 bg-card px-3.5">
-          <MealEditStepperRow
-            label={t('wholeMeal')}
-            value={`${formatLocalizedNumber(draft.whole, locale)}×`}
-            minusLabel={t('lessWhole')}
-            plusLabel={t('moreWhole')}
-            onMinus={
-              draft.whole <= SERVING_STEP
-                ? undefined
-                : () => setDraft(stepWhole(draft, -1))
-            }
-            onPlus={() => setDraft(stepWhole(draft, 1))}
-          />
-        </div>
-        {draft.dishes.map((dish) => (
-          <MealEditDish
-            key={dish.key}
-            draft={draft}
-            dish={dish}
-            openedOn={openOnDish === dish.key}
-            onDraft={setDraft}
-          />
-        ))}
-      </fieldset>
-      <div className="mt-5 flex items-center justify-end gap-2">
+    <div data-meal-editor className="flex min-h-0 flex-col font-sans-display">
+      <div className="min-h-0 overflow-y-auto overscroll-contain">
+        <fieldset disabled={saving} className="min-w-0">
+          <NutritionSummary totals={totals} />
+          <div className="mt-4 rounded-xl border border-kallo-border/60 bg-card px-3.5">
+            <MealEditStepperRow
+              label={t('wholeMeal')}
+              value={formatServingTimes(draft.whole, locale)}
+              minusLabel={t('lessWhole')}
+              plusLabel={t('moreWhole')}
+              onMinus={
+                canStepServingMultiplier(draft.whole, -1)
+                  ? () => setDraft(stepWhole(draft, -1))
+                  : undefined
+              }
+              onPlus={() => setDraft(stepWhole(draft, 1))}
+            />
+          </div>
+          {draft.dishes.map((dish, i) => (
+            <MealEditDish
+              key={dish.key}
+              draft={draft}
+              dish={dish}
+              kcal={dishKcal[i]}
+              openedOn={openOnDish === dish.key}
+              onDraft={setDraft}
+            />
+          ))}
+        </fieldset>
+      </div>
+      {unconfirmed && (
+        <p role="alert" id={errorId} className={`mt-3 ${dialogShell.error}`}>
+          {t('saveUnconfirmed')}
+        </p>
+      )}
+      <div className="mt-3 flex shrink-0 items-center justify-end gap-2 md:mt-5">
         <button
           type="button"
           onClick={() => onOpenChange(false)}
           disabled={saving}
-          className="rounded-lg px-3 py-2 text-kallo-text-muted text-sm transition-colors hover:bg-kallo-hover/50 hover:text-kallo-text disabled:opacity-60"
+          className={dialogShell.quietAction}
         >
           {t('cancel')}
         </button>
@@ -132,7 +157,8 @@ function MealEditBody({
           onClick={commit}
           disabled={saving}
           aria-busy={saving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-kallo-btn px-4 py-2 font-medium text-kallo-btn-ink text-sm transition-colors hover:bg-kallo-btn-hover disabled:opacity-60"
+          aria-describedby={unconfirmed ? errorId : undefined}
+          className={dialogShell.primaryAction}
         >
           {saving && <Loader2 className="size-icon-small animate-spin" />}
           {saving ? t('saving') : commitLabel}

@@ -20,6 +20,7 @@ import {
   cookingHabitsSchema,
   countrySchema,
   goalEnumSchema,
+  weekStartsOnSchema,
 } from '@/lib/domain/onboarding/schemas';
 
 /**
@@ -62,8 +63,8 @@ export type OnboardingScreenInput = z.infer<typeof onboardingScreenSchema>;
  * not enforce "aggression required for cutting/bulking", so adding either here
  * would reject payloads the web accepts. (Unknown keys like a stray
  * `deficitOverride` are stripped by Zod, so onboarding-shaped payloads are
- * still accepted.) `preferredLocale` is optional — the action defaults it to
- * 'en' when absent.
+ * still accepted.) `preferredLocale` is optional — when absent the stored
+ * language is kept.
  */
 export const profileSettingsSchema = z.object({
   // body metrics (lib/onboarding/schemas.ts → bodyMetricsSchema)
@@ -86,6 +87,7 @@ export const profileSettingsSchema = z.object({
   countryOfOrigin: countrySchema.shape.countryOfOrigin,
   countryOfResidence: countrySchema.shape.countryOfResidence,
   preferredLocale: z.string().trim().min(2).max(10).optional(),
+  weekStartsOn: weekStartsOnSchema.optional(),
   // cooking habits (lib/onboarding/schemas.ts → cookingHabitsSchema)
   oilUsage: cookingHabitsSchema.shape.oilUsage,
   defaultRicePortion: cookingHabitsSchema.shape.defaultRicePortion,
@@ -100,7 +102,10 @@ export const onboardingStepSchema = z.discriminatedUnion('step', [
   z.object({
     step: z.literal(1),
     data: countrySchema
-      .extend({ preferredLocale: profileSettingsSchema.shape.preferredLocale })
+      .extend({
+        preferredLocale: profileSettingsSchema.shape.preferredLocale,
+        weekStartsOn: profileSettingsSchema.shape.weekStartsOn,
+      })
       .partial(),
   }),
   z.object({

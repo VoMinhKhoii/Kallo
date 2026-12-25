@@ -53,8 +53,9 @@ describe('page read fetchers', () => {
           range: 'auto',
           timezoneOffset: -420,
           days: 'complete',
+          weekStart: 0,
         }),
-      '/api/v1/nutrition/overview?range=auto&days=complete&tz=-420',
+      '/api/v1/nutrition/overview?range=auto&days=complete&weekStart=0&tz=-420',
     ],
     [
       () =>
@@ -62,11 +63,36 @@ describe('page read fetchers', () => {
           range: '30d',
           timezoneOffset: null,
           days: 'all',
+          weekStart: 1,
         }),
-      '/api/v1/nutrition/overview?range=30d&days=all',
+      '/api/v1/nutrition/overview?range=30d&days=all&weekStart=1',
     ],
   ])('%#: requests the matching GET route', async (call, url) => {
     await call();
     expect(request).toHaveBeenCalledWith(url);
+  });
+
+  it('forwards the manual save no-store fetch options intact', async () => {
+    const controller = new AbortController();
+    const init: RequestInit = {
+      cache: 'no-store',
+      signal: controller.signal,
+    };
+
+    await client.fetchMealsByDate(
+      { date: '2026-10-27', timezoneOffset: -420 },
+      init
+    );
+
+    expect(request).toHaveBeenCalledWith(
+      '/api/v1/meals?date=2026-10-27&tz=-420',
+      init
+    );
+    const [, forwarded] = request.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(forwarded.cache).toBe('no-store');
+    expect(forwarded.signal).toBe(controller.signal);
   });
 });

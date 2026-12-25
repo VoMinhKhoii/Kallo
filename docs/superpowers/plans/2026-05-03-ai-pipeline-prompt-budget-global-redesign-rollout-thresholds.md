@@ -13,7 +13,7 @@ metrics, and a decision owner.
 
 | Reference | Source |
 | --- | --- |
-| Current prompt/schema budget | `docs/superpowers/plans/2026-05-03-ai-pipeline-prompt-budget-baseline.md` |
+| Current prompt/schema budget | the 2026-05-03 prompt budget baseline (deleted with the shipped plans; in git history). Later decisions: `docs/AI_COST.md`, "Prompt budget decisions" |
 | Admin comparison surface | `/admin/requests/[id]` LLM call and stage metadata |
 | Shadow comparison path | Existing pipeline shadow-run/admin replay infrastructure |
 | Latency benchmark harness | `docs/superpowers/plans/2026-05-08-ai-pipeline-latency-regression.md` and `scripts/benchmark-ai-pipeline-latency.ts` |

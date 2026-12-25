@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ensureSigningKeys,
   preloadSigningKeys,
   REFRESH_AFTER_MS,
   RETRY_AFTER_FAILURE_MS,
@@ -34,6 +35,30 @@ afterEach(() => {
 });
 
 describe('signingKeys', () => {
+  it('recovers a boot timeout before a visitor needs the keys', async () => {
+    fetchMock
+      .mockRejectedValueOnce(new DOMException('slow boot', 'TimeoutError'))
+      .mockResolvedValueOnce(jwksResponse([KEY_A]));
+    await preloadSigningKeys();
+    expect(signingKeys()).toEqual({ keys: [KEY_A] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shares one bounded boot retry without extending the first request', async () => {
+    const timeout = new DOMException('slow boot', 'TimeoutError');
+    const retry = Promise.withResolvers<Response>();
+    fetchMock.mockRejectedValueOnce(timeout).mockReturnValueOnce(retry.promise);
+    const boot = preloadSigningKeys();
+    const first = ensureSigningKeys();
+    expect(await first).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const joined = ensureSigningKeys();
+    retry.reject(timeout);
+    await boot;
+    expect(await joined).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('hands out the keys loaded at boot, without fetching again', async () => {
     fetchMock.mockResolvedValue(jwksResponse([KEY_A]));
     await preloadSigningKeys(0);
@@ -44,23 +69,6 @@ describe('signingKeys', () => {
     expect(fetchMock.mock.calls[0][0]).toBe(
       'https://ref.supabase.co/auth/v1/.well-known/jwks.json'
     );
-  });
-
-  it('never makes a request wait: with nothing held it answers at once and loads behind', async () => {
-    let answer!: (response: Response) => void;
-    fetchMock.mockReturnValue(
-      new Promise<Response>((resolve) => {
-        answer = resolve;
-      })
-    );
-
-    // Signed-out page views go through here too, so nothing may block them.
-    expect(signingKeys(0)).toBeUndefined();
-    expect(signingKeys(0)).toBeUndefined();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    answer(jwksResponse([KEY_A]));
-    await vi.waitFor(() => expect(signingKeys(1)).toEqual({ keys: [KEY_A] }));
   });
 
   it('refreshes stale keys in the background while serving the old ones', async () => {
@@ -87,22 +95,23 @@ describe('signingKeys', () => {
     expect(signingKeys(REFRESH_AFTER_MS + 2)).toEqual({ keys: [KEY_A] });
   });
 
-  it('waits before trying again after a failed load, so an outage is not hit per request', async () => {
-    fetchMock.mockResolvedValue(new Response('down', { status: 503 }));
-    await preloadSigningKeys(0);
-
-    expect(signingKeys(1)).toBeUndefined();
-    expect(signingKeys(RETRY_AFTER_FAILURE_MS - 1)).toBeUndefined();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-
+  it('backs off after a failed refresh while serving held keys', async () => {
     fetchMock.mockResolvedValueOnce(jwksResponse([KEY_A]));
-    signingKeys(RETRY_AFTER_FAILURE_MS + 1);
-    await vi.waitFor(() =>
-      expect(signingKeys(RETRY_AFTER_FAILURE_MS + 2)).toEqual({
-        keys: [KEY_A],
-      })
-    );
+    await preloadSigningKeys(0);
+    const stale = REFRESH_AFTER_MS + 1;
+    fetchMock.mockResolvedValueOnce(new Response('down', { status: 503 }));
+    await preloadSigningKeys(stale);
+    expect(signingKeys(stale + RETRY_AFTER_FAILURE_MS - 1)).toEqual({
+      keys: [KEY_A],
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    fetchMock.mockResolvedValueOnce(jwksResponse([KEY_B]));
+    await preloadSigningKeys(stale + RETRY_AFTER_FAILURE_MS);
+    expect(signingKeys(stale + RETRY_AFTER_FAILURE_MS)).toEqual({
+      keys: [KEY_B],
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it('shares the keys between separately bundled copies of this module', async () => {
@@ -117,7 +126,10 @@ describe('signingKeys', () => {
     );
     expect(routeCopy).not.toBe(bootCopy);
 
-    await bootCopy.preloadSigningKeys(0);
+    const boot = bootCopy.preloadSigningKeys();
+    const route = routeCopy.ensureSigningKeys();
+    await boot;
+    expect(await route).toEqual({ keys: [KEY_A] });
 
     expect(routeCopy.signingKeys(1)).toEqual({ keys: [KEY_A] });
     expect(fetchMock).toHaveBeenCalledTimes(1);

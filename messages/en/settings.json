@@ -83,14 +83,16 @@
     },
     "addScreenshot": "Add a screenshot",
     "removeScreenshot": "Remove screenshot",
-    "screenshotTooLarge": "That image is over 5 MB. Please pick a smaller one.",
+    "screenshotTooLarge": "Screenshot not attached. Choose an image up to 5 MB.",
+    "uploadError": "Couldn’t upload the screenshot. Try again or remove it.",
     "submit": "Send feedback",
-    "submitting": "Sending…",
+    "submitWithoutScreenshot": "Send without screenshot",
     "successTitle": "Thanks — we got it",
     "successBody": "Your feedback is with the team. We read every one.",
     "sendAnother": "Send more feedback",
     "error": "Couldn't send your feedback. Please try again.",
-    "rateLimitError": "You've sent a lot of feedback just now. Please wait a little while and try again."
+    "unconfirmedError": "Couldn’t confirm delivery. Your draft is still here.",
+    "rateLimitError": "You’ve reached the hourly feedback limit. Try again later."
   },
   "account": {
     "title": "Account",
@@ -101,9 +103,8 @@
     "linkedDisconnect": "Disconnect",
     "linkedConnectError": "Couldn't connect that account",
     "linkedDisconnectError": "Couldn't disconnect that account",
-    "linkedLoadError": "Could not load your sign-in methods.",
+    "linkedLoadError": "Couldn’t load sign-in methods.",
     "linkedLoading": "Loading sign-in methods…",
-    "linkedRetry": "Try again",
     "exportTitle": "Export my data",
     "exportDescription": "A JSON file of your account, profile, meals, weights, Circle, chats, notifications, feedback, billing and app activity. Uploaded photos are listed by file path.",
     "exportAction": "Export",
@@ -124,7 +125,16 @@
     "deleteConfirmAction": "Delete my account",
     "deleting": "Deleting your account…",
     "deleteCancel": "Keep my account",
-    "deleteError": "Could not delete your account"
+    "deleteError": "Couldn’t confirm deletion. Check your account before trying again.",
+    "deleteCheckFailed": "Couldn’t check your account. Try again.",
+    "deleteAccountChanged": "Your signed-in account changed. Refresh the page and try again.",
+    "deleteSubscriptionReminder": "If you have a subscription, cancel it separately to stop future charges."
+  },
+  "weekStart": {
+    "label": "Week starts on",
+    "day1": "Monday",
+    "day0": "Sunday",
+    "day6": "Saturday"
   },
   "regionalPanel": {
     "searchCountryLabel": "Search country",
@@ -155,17 +165,23 @@
     "namePlaceholder": "Your name",
     "nameSave": "Save name",
     "nameSaved": "Name updated",
-    "nameError": "Couldn't update your name",
+    "nameError": "Couldn’t save your name. Try again.",
     "linkWarning": "Changing your name updates your invite link — old links stop working.",
     "inviteLabel": "Invite link",
     "linkCopy": "Copy invite link",
     "linkCopied": "Link copied",
-    "linkCopyError": "Couldn't copy the link"
+    "linkCopyError": "Couldn't copy the link",
+    "loadError": "Couldn’t load your profile."
   },
   "sharing": {
     "autoShareLabel": "Share new meals with your circle",
     "autoShareHint": "Off unless you turn it on. When on, each new meal is shared with your circle as you save it. Friends only see meals shared after you connected.",
-    "error": "Couldn't update sharing"
+    "turningOff": "Turning off…",
+    "turningOn": "Turning on…",
+    "offFailed": "Couldn’t turn it off. New meals are still shared.",
+    "onFailed": "Couldn’t turn it on. New meals aren’t shared automatically.",
+    "unknown": "Couldn’t check this setting. New meals may be shared.",
+    "checkAgain": "Check again"
   },
   "reminders": {
     "label": "Meal reminders",
@@ -174,7 +190,10 @@
   },
   "aiConsent": {
     "label": "AI meal analysis",
-    "hint": "Sends the meals you type, the label photos you scan and your ingredient searches to Google Gemini to estimate nutrition. While off, AI logging and label scanning stay paused.",
-    "error": "Couldn't update your AI choice"
+    "hint": "Kallo uses Claude and Google Gemini to estimate your meals. While off, AI logging and label scanning stay paused.",
+    "turningOff": "Turning off…",
+    "offFailed": "Couldn’t turn it off. AI meal analysis is still on.",
+    "unknown": "Couldn’t check this setting. AI meal analysis is paused until it loads.",
+    "checkAgain": "Check again"
   }
 }

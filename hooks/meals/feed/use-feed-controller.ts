@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { useDailyLimitNotice } from '@/hooks/meals/analysis/use-daily-limit-notice';
+import { useFailedAttemptRetry } from '@/hooks/meals/analysis/use-failed-attempt-retry';
 import { useStreamAnalysis } from '@/hooks/meals/analysis/use-stream-analysis';
 import { useStreamingScroll } from '@/hooks/meals/analysis/use-streaming-scroll';
 import { useStreamingTerminalEffects } from '@/hooks/meals/analysis/use-streaming-terminal-effects';
@@ -24,20 +26,16 @@ import { useMarkDayComplete } from '@/hooks/meals/mutations/use-mark-day-complet
 import { useSaveManualMeal } from '@/hooks/meals/mutations/use-save-manual-meal';
 import { useRecentCheatOccasions } from '@/hooks/meals/queries/use-recent-cheat-occasions';
 import { useRelogComposer } from '@/hooks/meals/relog/use-relog-composer';
+import { useConsentRefusal } from '@/hooks/privacy/use-consent-refusal';
 import { useSubmitGuard } from '@/hooks/ui/use-submit-guard';
 import type { CheatIntensity } from '@/lib/core/types/cheat';
-import type { ChatMessage } from '@/lib/core/types/meal';
+import type { AnalysisFailure, ChatMessage } from '@/lib/core/types/meal';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 import { retractExchange } from '@/lib/domain/logging/retract-exchange';
 import type { LoggingProfile } from '@/lib/domain/logging/types';
 import { isLikelyPartialDay } from '@/lib/domain/nutrition/pattern/completeness';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
 
-/**
- * Controller for the logging feed: owns the message list, streaming refs,
- * input mode, and the composition of every feed hook, so FeedArea itself is
- * render-only. Returned fields map 1:1 onto FeedArea's view regions.
- */
 export function useFeedController(args: {
   selectedDate: string;
   today: string;
@@ -46,13 +44,7 @@ export function useFeedController(args: {
   isDateNavigationPending: boolean;
   onInitialMealApplied: (() => void) | undefined;
   onPaymentRequired: (() => void) | undefined;
-  /** Asked before every analysis; re-asked when the server refuses for consent. */
   aiConsent: AiConsentGate;
-  /**
-   * The SERVER's answer to "does this day hold anything?", read before the page
-   * was sent. Undefined when it could not answer — no timezone cookie yet, or
-   * the lookup failed.
-   */
   initiallyHasEntries: boolean | undefined;
 }) {
   const {
@@ -73,34 +65,38 @@ export function useFeedController(args: {
   const stream = useStreamAnalysis({ aiConsent });
   const { guard } = useSubmitGuard();
 
-  // Persistence actions on a saved meal card (remove-with-undo, edit amounts,
-  // log again, and the silent supersede used by NL-refine).
-  const { handleDeleteMeal, handleUpdateMeal, handleLogAgain, replaceOldMeal } =
-    useMealCardActions({ userId: profile.userId, selectedDate });
+  const {
+    handleDeleteMeal,
+    handleUpdateMeal,
+    handleLogAgain,
+    replaceOldMeal,
+    hiddenMealIds,
+  } = useMealCardActions({ userId: profile.userId, selectedDate });
   const { hiddenAnalysisIds, handleDiscardPending } = useDiscardPending({
     userId: profile.userId,
     selectedDate,
     setMessages,
   });
   const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
-  // Session-scoped dismissal for the "yesterday under-logged" prompt. The feed
-  // stays mounted across date navigation, so this survives clicking through to
-  // yesterday and back; a hard reload re-arms the once-daily nudge.
   const [yesterdayPromptDismissed, setYesterdayPromptDismissed] =
     useState(false);
 
-  // Input mode: normal / manual / cheat. Free users start on Manual.
   const [loggingMode, setLoggingMode] = useLoggingMode();
-  // Indulgence magnitude (like an AI "thinking" level) — scales the estimate.
   const [cheatIntensity, setCheatIntensity] =
     useState<CheatIntensity>('medium');
   const isCheat = loggingMode === 'cheat';
   const recentCheatOccasions = useRecentCheatOccasions(profile.userId, isCheat);
 
-  const day = useFeedDay({ profile, selectedDate, isDateNavigationPending });
+  const day = useFeedDay({
+    profile,
+    selectedDate,
+    isDateNavigationPending,
+    hiddenMealIds,
+  });
 
-  // Mutations
-  const confirmMeal = useConfirmMeal(profile.userId);
+  const confirmMeal = useConfirmMeal(profile.userId, (analysisId) => {
+    setMessages((prev) => prev.filter((m) => m.analysisId !== analysisId));
+  });
   const saveManualMeal = useSaveManualMeal(profile.userId);
 
   const scrollToBottom = useCallback(() => {
@@ -117,40 +113,34 @@ export function useFeedController(args: {
   const lastAnalysisIdRef = useRef<string | null>(null);
   const lastErrorRef = useRef<string | null>(null);
 
-  const confirmHandlers = useConfirmHandlers({
+  const analysis = {
     stream,
     selectedDate,
+    setMessages,
+    setStreamingMsgId,
+    lastAnalysisIdRef,
+    lastErrorRef,
+  };
+
+  const confirmHandlers = useConfirmHandlers({
+    ...analysis,
     confirmMeal,
     replaceOldMeal,
-    setMessages,
-    setStreamingMsgId,
-    lastAnalysisIdRef,
-    lastErrorRef,
     scrollToBottom,
   });
 
-  const clarifyHandlers = useClarifyHandlers({
-    stream,
-    selectedDate,
-    cheatIntensity,
-    setMessages,
-    setStreamingMsgId,
-    lastAnalysisIdRef,
-    lastErrorRef,
-  });
+  const consentRefusal = useConsentRefusal(
+    aiConsent,
+    `${profile.userId}:${selectedDate}`
+  );
 
   const { handleSubmit } = useFeedSubmit({
-    stream,
-    selectedDate,
-    inputRef,
-    setMessages,
-    setStreamingMsgId,
+    ...analysis,
     scrollToBottom,
     guard,
-    lastAnalysisIdRef,
-    lastErrorRef,
     isCheat,
     cheatIntensity,
+    consentRefusal,
   });
 
   useMealPrefill({
@@ -170,10 +160,6 @@ export function useFeedController(args: {
     isSaving: saveManualMeal.isPending,
   });
 
-  // The `/` relog picker + its staged list. Normal mode only — manual and cheat
-  // own the composer's slots themselves. Submit is unified: text-only meals go
-  // through the AI path, pure picks stage a deterministic review card, and a
-  // mix of the two analyzes the text alone with the picks merged server-side.
   const relog = useRelogComposer({
     userId: profile.userId,
     selectedDate,
@@ -184,6 +170,12 @@ export function useFeedController(args: {
     handleSubmit,
   });
 
+  const clarifyHandlers = useClarifyHandlers({
+    ...analysis,
+    cheatIntensity,
+    startSubmission: relog.startSubmission,
+  });
+
   const { handleAnalysisComplete, handleBarcodeSuccess } = useFeedInvalidation({
     userId: profile.userId,
     selectedDate,
@@ -191,30 +183,35 @@ export function useFeedController(args: {
     streamingMsgId,
   });
 
-  // The paywall is a page, not a dialog over the feed, and the composer was
-  // cleared on submit. So the unanswered exchange leaves the feed and its
-  // words go back into the composer — whose draft storage keeps them while
-  // the user is on pricing.
-  const handlePaymentRequired = useCallback(
-    (msgId: string) => {
-      const { text } = retractExchange(messages, msgId);
-      setMessages((prev) => retractExchange(prev, msgId).messages);
-      if (text) inputRef.current?.setText(text, text.length);
-      onPaymentRequired?.();
-    },
-    [messages, onPaymentRequired]
+  const { rememberFailed, restoreRetry, failedAttempt } = useFailedAttemptRetry(
+    {
+      ...analysis,
+      guard,
+    }
   );
 
-  useStreamingTerminalEffects({
-    stream,
-    streamingMsgId,
-    setStreamingMsgId,
+  const { onDailyLimit, notice: dailyLimit } = useDailyLimitNotice({
+    getRequest: stream.getRequest,
+    selectedDate,
     setMessages,
+    placeNote: relog.placeNote,
+    enterManually: () => inputRef.current?.selectMode('manual'),
+    focusComposer: () => inputRef.current?.focus(),
+  });
+
+  const handleFailed = (msgId: string, failure: AnalysisFailure) => {
+    if (failure.dailyLimit) onDailyLimit(msgId);
+    else rememberFailed(msgId, failure);
+  };
+
+  useStreamingTerminalEffects({
+    ...analysis,
+    streamingMsgId,
     scrollToBottom,
-    lastAnalysisIdRef,
-    lastErrorRef,
     onAnalysisComplete: handleAnalysisComplete,
-    onPaymentRequired: handlePaymentRequired,
+    onPaymentRequired,
+    onFailed: handleFailed,
+    restoreRetry,
   });
 
   const { pendingMessages, displayMessages, unconfirmedMessages } =
@@ -229,13 +226,14 @@ export function useFeedController(args: {
 
   useStreamingScroll({ stream, scrollToBottom });
 
-  const handleCancel = useCallback(() => {
+  const handleCancel = () => {
     stream.cancel();
-    if (streamingMsgId) {
-      setMessages((prev) => prev.filter((m) => m.id !== streamingMsgId));
+    if (streamingMsgId && !restoreRetry(streamingMsgId)) {
+      relog.cancelSubmit();
+      setMessages((prev) => retractExchange(prev, streamingMsgId).messages);
     }
     setStreamingMsgId(null);
-  }, [stream, streamingMsgId]);
+  };
 
   const hasPendingMessages = pendingMessages.length > 0;
   const hasStreamingMessages = displayMessages.some(
@@ -244,31 +242,12 @@ export function useFeedController(args: {
   const hasPersistedMeals = day.persistedMeals.length > 0;
   const hasContent =
     hasPersistedMeals || hasPendingMessages || hasStreamingMessages;
-  // ChatGPT-style: before anything is logged the composer sits centered with
-  // the prompt; once there's content it animates down to the bottom while the
-  // cards animate in. Not mode-based — purely content-driven.
-  // What we currently believe this day holds. While the query is in flight that
-  // is whatever the server worked out before the page was sent; once it answers,
-  // the answer itself. Undefined means the server had nothing to offer — no
-  // timezone cookie on a first visit — and the old assumption stands.
-  //
-  // ONE belief, read by everything that depends on it. Expressed twice it was
-  // two ternaries in opposite polarity (`!== false` against `=== false`) that a
-  // reader had to reconcile to see they were the same question.
   const expectEntries = day.isDayLoading
     ? (initiallyHasEntries ?? true)
     : hasContent;
   const isEmptyComposer =
     !expectEntries && !stream.isAnalyzing && !day.isDayError;
 
-  // The composer's layout spring is for the user LOGGING something — the bar
-  // gliding down to the bottom as their first meal card takes the space. It is
-  // NOT for data arriving: while the day query is in flight the composer is
-  // docked at the bottom, and an empty day resolving moves it to the centre, so
-  // every cold load of an empty day ended with the bar visibly flying up the
-  // screen. Held off until the query has answered once; the reposition that
-  // answer causes then happens in the same frame as the skeleton clearing,
-  // which reads as the page loading rather than as the bar travelling.
   const animateComposerLayout = useSettledOnce(day.isDayLoading);
 
   const isToday = selectedDate === today;
@@ -278,7 +257,6 @@ export function useFeedController(args: {
     isPastDay &&
     !day.isDayLoading &&
     !day.isDayError &&
-    // A calorie total missing a meal would read as under-logged when it is not.
     !day.incompleteTotals.calories &&
     hasPersistedMeals &&
     !hasPendingMessages &&
@@ -302,12 +280,14 @@ export function useFeedController(args: {
     handleDiscardPending,
     handleUpdateMeal,
     handleLogAgain,
-    handleSubmit,
     handleManualSubmit,
     handleManualSheetSave,
     relog,
     handleBarcodeSuccess,
     handleCancel,
+    failedAttempt,
+    dailyLimit,
+    consentNotice: consentRefusal.notice,
     loggingMode,
     setLoggingMode,
     cheatIntensity,

@@ -73,7 +73,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(KalloWordmark), findsOneWidget);
-    expect(find.text('Log meals the way you say them'), findsOneWidget);
+    expect(find.text('Log meals\nthe way you say them'), findsOneWidget);
 
     // The ten clay dishes ring the device: six behind it, four in front.
     expect(find.byType(DishScatter), findsNWidgets(2));
@@ -102,7 +102,7 @@ void main() {
   void expectTitleOnTheBandsEdge(WidgetTester tester) {
     final preview = tester.getRect(find.byKey(StartScreen.previewKey));
     final double scale = preview.width / 206;
-    final title = tester.getRect(find.text('Log meals the way you say them'));
+    final title = tester.getRect(find.text('Log meals\nthe way you say them'));
     final cta = tester.getRect(find.byType(KalloButton));
 
     expect(scale, lessThanOrEqualTo(1.35 + 0.001));
@@ -132,14 +132,15 @@ void main() {
     // block, rather than leaving a hand's width of dead canvas under the
     // promise — which is the same statement as this: the only gap between the
     // promise and the CTA is the design's own 24.
-    final title = tester.getRect(find.text('Log meals the way you say them'));
+    final title = tester.getRect(find.text('Log meals\nthe way you say them'));
     final cta = tester.getRect(find.byType(KalloButton));
     expect(cta.top - title.bottom, closeTo(24, 0.5));
 
     // The wordmark is the top-centre header: a 44pt row 8pt under the safe
-    // area, the 34pt mark centred in it.
+    // area, the 34pt mark centred in it. With no top system inset, the host
+    // adds the same 12pt clearance as the other full-bleed narrative screens.
     final wordmark = tester.getRect(find.byType(KalloWordmark));
-    expect(wordmark.top, closeTo(8 + (44 - 34) / 2, 0.5));
+    expect(wordmark.top, closeTo(12 + 8 + (44 - 34) / 2, 0.5));
     expect(wordmark.center.dx, closeTo(390 / 2, 0.5));
   });
 

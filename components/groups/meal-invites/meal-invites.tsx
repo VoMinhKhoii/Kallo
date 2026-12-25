@@ -2,7 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { InviteDeck } from '@/components/groups/meal-invites/invite-deck';
+import { useCircleOutage } from '@/components/groups/outage/circle-outage-provider';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
+import { useQueryRetry } from '@/hooks/recovery/use-query-retry';
 import { useMealShareInvites } from '@/hooks/social/sharing/use-meal-share-invites';
+import { keptQueryData } from '@/lib/core/errors/kept-query-data';
 
 /**
  * The Circle inbox: pending copy/split offers addressed to me. Renders nothing
@@ -16,37 +20,31 @@ import { useMealShareInvites } from '@/hooks/social/sharing/use-meal-share-invit
  */
 export function MealInvites() {
   const t = useTranslations('groups.invites');
-  const {
-    data: invites = [],
-    isError,
-    isFetching,
-    refetch,
-  } = useMealShareInvites();
+  const query = useMealShareInvites();
+  const invites = keptQueryData(query).data ?? [];
+  const { failed, retrying, retry } = useQueryRetry(query);
+  const { quiet } = useCircleOutage();
 
   // Distinguish a failed fetch from "no invites" — silence here would hide
   // meals a friend actually sent. A quiet retry line, never a heavy card.
-  if (isError) {
-    return (
-      <section>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-          className="font-sans-display text-[12px] text-kallo-text-muted underline-offset-2 transition-colors hover:text-kallo-text hover:underline disabled:opacity-60"
-        >
-          {t('loadError')}
-        </button>
-      </section>
-    );
-  }
+  const failure =
+    failed && !quiet ? (
+      <InlineRetry
+        layout="adjacent"
+        className="text-center"
+        isRetrying={retrying}
+        message={t('loadError')}
+        onRetry={retry}
+      />
+    ) : null;
 
   if (invites.length === 0) {
-    return null;
+    return failure && <section>{failure}</section>;
   }
 
   return (
-    <section className="space-y-3">
-      <h2 className="font-medium font-sans-display text-[11px] text-kallo-text-muted uppercase tracking-[0.08em]">
+    <section className="space-y-3 font-sans">
+      <h2 className="text-kallo-text-muted text-sm leading-[1.3]">
         {t('title')}
         {invites.length > 1 && (
           // The leading space is a real `{' '}`, not the newline above it —
@@ -62,6 +60,7 @@ export function MealInvites() {
         )}
       </h2>
       <InviteDeck invites={invites} />
+      {failure}
     </section>
   );
 }

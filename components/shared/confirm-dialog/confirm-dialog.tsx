@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
-import type { MouseEvent, ReactNode } from 'react';
+import type { MouseEvent, ReactNode, RefObject } from 'react';
 import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
 import {
   AlertDialog,
@@ -18,6 +18,7 @@ import { cn } from '@/lib/core/ui/cn';
 interface ConfirmDialogProps {
   /** The control that opens it. Omit when `open` is driven by the caller. */
   trigger?: ReactNode;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   title: string;
@@ -41,6 +42,7 @@ interface ConfirmDialogProps {
    * settles.
    */
   onConfirm: (event: MouseEvent<HTMLButtonElement>) => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /**
@@ -51,6 +53,7 @@ interface ConfirmDialogProps {
  */
 export function ConfirmDialog({
   trigger,
+  returnFocusRef,
   open,
   onOpenChange,
   title,
@@ -61,6 +64,7 @@ export function ConfirmDialog({
   pending = false,
   confirmDisabled = false,
   onConfirm,
+  onCloseAutoFocus,
   children,
 }: ConfirmDialogProps) {
   return (
@@ -69,9 +73,18 @@ export function ConfirmDialog({
         <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       ) : null}
       <AlertDialogContent
-        className={cn(dialogShell.card, 'gap-5 p-[22px] sm:max-w-md')}
+        className={cn(
+          dialogShell.card,
+          'wrap-anywhere max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto p-[22px] has-[>fieldset]:grid-rows-[auto_1fr_auto] sm:max-w-md'
+        )}
         onEscapeKeyDown={(event) => {
           if (pending) event.preventDefault();
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (event.defaultPrevented || !returnFocusRef?.current) return;
+          event.preventDefault();
+          returnFocusRef.current.focus();
         }}
       >
         <AlertDialogHeader>
@@ -104,7 +117,7 @@ export function ConfirmDialog({
             <Button
               disabled={pending || confirmDisabled}
               className={cn(
-                'rounded-xl font-sans-display',
+                'h-auto min-h-9 shrink whitespace-normal rounded-xl py-1.5 font-sans-display',
                 tone === 'destructive' &&
                   'bg-kallo-error-fill text-white hover:bg-kallo-error-fill/90'
               )}

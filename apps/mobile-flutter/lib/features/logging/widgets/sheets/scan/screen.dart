@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../models/logging/scan_outcome.dart';
 import '../../../../../services/billing/feature_lock.dart';
-import '../../../../privacy/logic/ai_consent_gate.dart';
 import '../../../data/barcode_providers.dart';
 import '../../../data/label_scan_providers.dart';
 import '../../../logic/relog/scan_purpose.dart';
@@ -15,6 +14,7 @@ import 'camera/loading_overlay.dart';
 import 'camera/mode_chip.dart';
 import 'camera/switch_veil.dart';
 import 'panel/sheet.dart';
+import 'camera_handover.dart';
 import 'result_actions.dart';
 import 'screen_actions.dart';
 import 'panels.dart';
@@ -59,23 +59,27 @@ class ScanScreen extends ConsumerStatefulWidget {
 }
 
 class ScanScreenState extends ConsumerState<ScanScreen>
-    with WidgetsBindingObserver, ScanResultActions, ScanScreenActions {
+    with
+        WidgetsBindingObserver,
+        ScanResultActions,
+        ScanCameraHandover,
+        ScanScreenActions {
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    barcodeCamera.ensure();
+    // Queued, not started here: it waits for a scan screen just closed.
+    resumeCamera();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) =>
-      labelCamera.handleLifecycle(state);
+      onAppLifecycle(state);
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    barcodeCamera.release();
-    labelCamera.dispose();
+    releaseCameras();
     super.dispose();
   }
 
@@ -88,10 +92,7 @@ class ScanScreenState extends ConsumerState<ScanScreen>
         openPaywall(context);
       }
       if (next.isAiConsentRequired && !(prev?.isAiConsentRequired ?? false)) {
-        reaskAiConsent(context, ref).then((ok) {
-          if (!mounted) return;
-          ok ? scanLabel() : labelNotifier.retake();
-        });
+        onLabelConsentRefused();
       }
     });
   }
@@ -106,11 +107,17 @@ class ScanScreenState extends ConsumerState<ScanScreen>
     final panel = buildScanPanel(this, barcode, label);
     final busy =
         (mode == ScanType.barcode &&
+            !typing &&
             barcode.phase == BarcodeFlowPhase.searching) ||
         (mode == ScanType.label && label.phase == LabelScanPhase.scanning);
     final live = panel == null && !busy;
     return PopScope(
-      canPop: !saving,
+      // With a sheet up, Android's back steps back inside it, not off the
+      // screen with what was scanned.
+      canPop: !saving && panel == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && panel != null) stepBack();
+      },
       child: Scaffold(
         backgroundColor: Colors.black,
         resizeToAvoidBottomInset: false,
@@ -119,8 +126,7 @@ class ScanScreenState extends ConsumerState<ScanScreen>
           children: [
             if (cameraMode == ScanType.barcode)
               BarcodeCameraLayer(
-                controller:
-                    barcodeCamera.isRunning ? barcodeCamera.ensure() : null,
+                controller: barcodeCamera.controller,
                 frozen: frozen,
                 onDetect: onDetect,
               )
@@ -129,6 +135,7 @@ class ScanScreenState extends ConsumerState<ScanScreen>
                 controller: labelCamera.controller,
                 photoPath: label.image?.path,
                 problem: label.cameraProblemKey?.tr(),
+                cameraDown: labelCamera.openFailed.value,
               ),
             ScanCameraVeil(shown: veiled, onCovered: swapCamera),
             if (busy)
@@ -147,6 +154,7 @@ class ScanScreenState extends ConsumerState<ScanScreen>
                 onClose: () => Navigator.of(context).maybePop(),
                 onLight: toggleTorch,
                 lightOn: torch,
+                cameraDown: labelCameraDown,
                 onTypeBarcode: startTyping,
                 onLibrary: pickFromLibrary,
                 onShutter: shoot,

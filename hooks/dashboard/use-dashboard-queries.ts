@@ -1,16 +1,20 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef } from 'react';
-import { toast } from 'sonner';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
 import { useDailyMeals } from '@/hooks/meals/queries/use-daily-meals';
+import { useKeptRead } from '@/hooks/recovery/use-kept-read';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { useWeightSummary } from '@/hooks/weight/use-weight-summary';
+import { keepReadablePrevious } from '@/lib/core/errors/kept-query-data';
 import type {
   DashboardProfile,
+  HeatmapData,
   HeatmapRange,
   TimeRange,
 } from '@/lib/core/types/dashboard';
 import { fetchCalorieAdherenceHeatmap } from '@/lib/domain/dashboard/dashboard-client';
+import { startHeatmapWeeksOn } from '@/lib/domain/dashboard/heatmap-weeks';
 import {
   buildTodayNutritionData,
   mapPersistedMealsToMealEntries,
@@ -22,7 +26,6 @@ interface UseDashboardQueriesInput {
   weightRange: TimeRange;
   heatmapRange: HeatmapRange;
   hasMeasuredHeatmap: boolean;
-  heatmapLoadErrorMessage: string;
 }
 
 export function useDashboardQueries({
@@ -31,11 +34,8 @@ export function useDashboardQueries({
   weightRange,
   heatmapRange,
   hasMeasuredHeatmap,
-  heatmapLoadErrorMessage,
 }: UseDashboardQueriesInput) {
-  const heatmapErrorShown = useRef(false);
-  // Not gated on the progress card's layout: the range is fixed, so the read
-  // starts with the page instead of a render later.
+  const { weekStart } = useRegional();
   const weightSummaryQuery = useWeightSummary(weightRange);
   const heatmapQuery = useQuery({
     queryKey: ['dashboard', 'heatmapData', heatmapRange],
@@ -47,27 +47,27 @@ export function useDashboardQueries({
         timezoneOffset,
       });
     },
+    select: useCallback(
+      (data: HeatmapData) => startHeatmapWeeksOn(data, weekStart),
+      [weekStart]
+    ),
     enabled: hasMeasuredHeatmap,
     staleTime: 60_000,
-    // The range follows the card's width a week at a time, so a resize asks
-    // for a new span; keep the last grid up rather than flashing a skeleton.
-    placeholderData: keepPreviousData,
+    placeholderData: keepReadablePrevious,
   });
   const dailyMealsQuery = useDailyMeals(todayDate);
-  const persistedMeals = dailyMealsQuery.data ?? [];
-
-  useEffect(() => {
-    if (!heatmapQuery.isError) {
-      heatmapErrorShown.current = false;
-      return;
-    }
-
-    if (heatmapErrorShown.current) return;
-
-    heatmapErrorShown.current = true;
-    console.error('[dashboard] heatmap query failed', heatmapQuery.error);
-    toast.error(heatmapLoadErrorMessage);
-  }, [heatmapLoadErrorMessage, heatmapQuery.error, heatmapQuery.isError]);
+  const today = useKeptRead(dailyMealsQuery, todayDate);
+  const weight = useKeptRead(weightSummaryQuery, weightRange);
+  const heatmap = useKeptRead(heatmapQuery, heatmapRange);
+  const reads = [today, weight, heatmap];
+  const unavailable = {
+    failed: reads.every((read) => read.failed),
+    retrying: reads.some((read) => read.retrying),
+    retry: () => {
+      for (const read of reads) read.retry();
+    },
+  };
+  const persistedMeals = today.data ?? [];
 
   const todayMeals = useMemo(
     () => mapPersistedMealsToMealEntries(persistedMeals),
@@ -78,12 +78,22 @@ export function useDashboardQueries({
     [persistedMeals, profile]
   );
 
+  const refresh = () =>
+    Promise.allSettled([
+      dailyMealsQuery.refetch({ cancelRefetch: false }),
+      weightSummaryQuery.refetch({ cancelRefetch: false }),
+      ...(hasMeasuredHeatmap
+        ? [heatmapQuery.refetch({ cancelRefetch: false })]
+        : []),
+    ]);
+
   return {
-    dailyMealsQuery,
-    heatmapQuery,
+    today,
+    weight,
+    heatmap,
     todayMeals,
     todayNutrition,
-    weightSummary: weightSummaryQuery.data,
-    weightSummaryQuery,
+    unavailable,
+    refresh,
   };
 }

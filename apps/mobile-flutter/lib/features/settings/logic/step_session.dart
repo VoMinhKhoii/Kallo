@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../../models/profile/onboarding.dart';
+import '../../../shared/regional/regional.dart';
 import '../../onboarding/data/profile_row.dart';
 import '../../onboarding/logic/onboarding_answers.dart';
 import '../../onboarding/logic/onboarding_seed.dart';
@@ -96,11 +97,9 @@ class StepSession extends ChangeNotifier {
   /// answer wins, the phone fills only what was never answered.
   ///
   /// [activeLocale] is the language the app is running in. It wins over the
-  /// stored one for what the page SHOWS — on a new device, or after local
-  /// storage is cleared, the two differ, and a picker showing the stored
-  /// language selected would make its row a dead tap (already "picked") while
-  /// the app speaks the other. The stored value stays the baseline, so the
-  /// mismatch opens the page with "Lưu" ready to store the language in use.
+  /// stored one for what the page SHOWS: while the two differ, a picker
+  /// showing the stored language selected would make its row a dead tap
+  /// (already "picked") while the app speaks the other.
   factory StepSession.fromProfile(
     SettingsStep step,
     ProfileRow? profile, {
@@ -137,7 +136,7 @@ class StepSession extends ChangeNotifier {
     SettingsStep.aboutYou => _stepTwo(),
     SettingsStep.goal => _bodyStored ? _stepTwo() : null,
     SettingsStep.cooking => answers.stepThreePayload,
-    SettingsStep.region => answers.stepOnePayload,
+    SettingsStep.region => _region(),
   };
 
   /// The fields this page posts. The body page carries the targets too when
@@ -181,11 +180,23 @@ class StepSession extends ChangeNotifier {
     'defaultProteinPortion',
     'brothConsumption',
   ];
+  // The language is stored by `LanguagePicker` the moment it is picked.
   static const _regionKeys = [
     'countryOfOrigin',
     'countryOfResidence',
-    'preferredLocale',
+    'weekStartsOn',
   ];
+
+  Map<String, dynamic> _region() {
+    final all = {
+      ...answers.stepOnePayload,
+      'weekStartsOn': weekStartOverride(
+        answers.countryOfResidence,
+        answers.weekStartsOn,
+      ),
+    };
+    return {for (final key in _keys) key: all[key]};
+  }
 
   Map<String, dynamic>? _stepTwo() {
     final all = answers.stepTwoValues?.toJson();
@@ -214,6 +225,9 @@ class StepSession extends ChangeNotifier {
   /// must stay dirty (and the save dock up) until that edit is saved too.
   void markSaved(Map<String, dynamic> posted) {
     _saved = _canon(posted);
+    if (step == SettingsStep.region && !dirty) {
+      answers.weekStartsOn = posted['weekStartsOn'] as int?;
+    }
     notifyListeners();
   }
 

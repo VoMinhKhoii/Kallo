@@ -78,9 +78,8 @@ describe('groupsFor', () => {
   });
 
   it('runs the web jobs for prose a web job reads', () => {
-    // The docs pages import MDX; the security review reads its prompt.
+    // The docs pages import MDX.
     expect(groups(['content/docs/en/overview.mdx']).web).toBe(true);
-    expect(groups(['.github/security-review/audit-prompt.md']).web).toBe(true);
   });
 
   it('runs the web jobs for a file no rule knows', () => {

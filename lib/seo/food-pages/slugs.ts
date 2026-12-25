@@ -86,6 +86,11 @@ const VI_FOOD_SLUGS = [
   'ga-rang-gung',
   'com-chien',
   'mi-goi',
+  'banh-gio',
+  'banh-khot',
+  'banh-mi-chao',
+  'suon-xao-chua-ngot',
+  'trung-chien',
 ] as const;
 
 export const FOOD_SLUGS = { en: EN_FOOD_SLUGS, vi: VI_FOOD_SLUGS } as const;

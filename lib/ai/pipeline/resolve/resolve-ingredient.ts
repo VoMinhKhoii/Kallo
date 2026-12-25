@@ -1,22 +1,3 @@
-/**
- * One ingredient's trip from Call-2 verdict to a shippable v1 row.
- *
- * The decision chain, in order, is the whole of this module:
- *   1. verdict      — did Call 2 accept a candidate, reject them all, or drop
- *                     the ingredient entirely?
- *   2. mass         — grossG + refusePct, or a server portion anchor that
- *                     overrides Call 2 outright.
- *   3. macro source — a DB row, Call 2's triples, or nothing real at all.
- *   4. plausibility — telemetry on whether the resolved numbers make sense.
- *   5. shape        — the v1 ingredient plus the matched / unmatched / raw
- *                     macro rows the legacy assembly expects.
- *
- * Every branch returns; nothing is mutated. `resolve.ts` owns the walk and the
- * accumulators, so this stays a pure function of one ingredient's inputs and
- * the id-independent half of the output can be assembled before
- * `ensureIdsOnDecomposition` has run.
- */
-
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
 import type {
   DecomposedDishV2,
@@ -29,7 +10,7 @@ import type {
   MatchedIngredient,
   UnmatchedIngredient,
 } from '@/lib/ai/types/matching';
-import type { RawNutritionAdjustment } from './macro-resolution';
+import type { RawIngredientMacros } from './macro-resolution';
 import {
   resolveMacroSource,
   scaleGroundedMacros,
@@ -43,12 +24,9 @@ import { classifyIngredientPlausibility } from './plausibility/plausibility';
 import { resolveGroundedMass } from './refuse-mass';
 import {
   buildNullNutrition,
+  buildResolvedIngredient,
   classifyVerdict,
-  v2IngredientToV1,
 } from './verdicts';
-
-type RawIngredientMacros =
-  RawNutritionAdjustment['mealItems'][number]['ingredients'][number];
 
 /**
  * How the no-data carve-out disposed of an ingredient. `explicit_zero` is
@@ -62,17 +40,12 @@ export type CarveOutDisposition =
       entry: Omit<CarvedOutIngredient, 'activeIngredientCount'>;
     };
 
-/**
- * Everything one ingredient contributes to `V2BridgeOutput`, minus the
- * run-scoped ids that only exist after `ensureIdsOnDecomposition`.
- */
 export interface IngredientResolution {
   /** Verdict trail entry. Always produced, carved out or not. */
   verdict: VerdictPerIngredient;
   /** Plausibility trail entry, awaiting its `ingredientId`. */
   plausibility: Omit<PlausibilityPerIngredient, 'ingredientId'>;
-  /** The v1-shape ingredient. Always produced so streamed ids stay valid. */
-  v1Ingredient: DecomposedIngredient;
+  ingredient: DecomposedIngredient;
   /** Set when the row carried no usable macro source and was withheld. */
   carveOut: CarveOutDisposition | null;
   /** DB-anchored match data, awaiting its `ingredientId`. */
@@ -216,7 +189,12 @@ export function resolveIngredient(args: {
     );
     return {
       ...base,
-      v1Ingredient: v2IngredientToV1(ing, cookingMethodForIng, 0, undefined),
+      ingredient: buildResolvedIngredient(
+        ing,
+        cookingMethodForIng,
+        0,
+        undefined
+      ),
       carveOut:
         macroSource.reason === 'explicit_zero'
           ? { kind: 'explicit_zero' }
@@ -251,9 +229,13 @@ export function resolveIngredient(args: {
     // (computeDbScalingGrams's cooked-state path returns input grams).
     const weightBasis: 'raw' | undefined =
       dbState === 'raw' || dbState === 'unknown' ? 'raw' : undefined;
+    const matchedNameEn =
+      acceptedCandidate.info.matchedNameEn ??
+      acceptedCandidate.prompt?.nameEn ??
+      undefined;
     return {
       ...base,
-      v1Ingredient: v2IngredientToV1(
+      ingredient: buildResolvedIngredient(
         ing,
         cookingMethodForIng,
         grams,
@@ -265,6 +247,10 @@ export function resolveIngredient(args: {
         foodCompositionId: acceptedCandidate.info.foodCompositionId,
         foodGroupEn: acceptedCandidate.info.foodGroupEn,
         matchedName: acceptedCandidate.info.matchedName,
+        ...(matchedNameEn ? { matchedNameEn } : {}),
+        ...(acceptedCandidate.info.rowCookingMethod
+          ? { rowCookingMethod: acceptedCandidate.info.rowCookingMethod }
+          : {}),
         similarity: acceptedCandidate.info.similarity,
         confidence: acceptedCandidate.info.confidence,
         dbState: dbState,
@@ -280,7 +266,12 @@ export function resolveIngredient(args: {
   // Unmatched OR rejected but resolvable: Call 2 macros flow through.
   return {
     ...base,
-    v1Ingredient: v2IngredientToV1(ing, cookingMethodForIng, grams, undefined),
+    ingredient: buildResolvedIngredient(
+      ing,
+      cookingMethodForIng,
+      grams,
+      undefined
+    ),
     carveOut: null,
     matched: null,
     unmatched: {

@@ -127,13 +127,16 @@ Future<void> _expectReachable(
   expect(action, findsOneWidget);
   await tester.ensureVisible(action);
   await tester.pumpAndSettle();
+  expect(tester.getRect(action).top, greaterThanOrEqualTo(0));
+  // A ruler can be taller than a below-fold sheet. Reach both ends by scroll.
+  await Scrollable.ensureVisible(tester.element(action), alignment: 1);
+  await tester.pumpAndSettle();
   final rect = tester.getRect(action);
   expect(
     rect.bottom,
     lessThanOrEqualTo(size.height),
     reason: 'action clipped below the viewport on ${size.width}x${size.height}',
   );
-  expect(rect.top, greaterThanOrEqualTo(0));
 }
 
 void main() {
@@ -244,13 +247,12 @@ void main() {
           tester,
           (c) => () => showMealModeSheet(c, current: MealLogMode.normal),
         );
-        // The last row is the one the 9/16 cap used to eat. Barcode is gated
-        // behind `isBarcodeLoggingSupported`, which is false under the test
-        // binding, so Manual is the deepest row this harness can assert on —
-        // in production the sheet is one row taller than what's covered here.
+        // The last row is the one the 9/16 cap used to eat. The test binding
+        // runs as Android, where Scan product is offered, so it is the
+        // deepest row — the same sheet a phone shows.
         await _expectReachable(
           tester,
-          find.text('logging.modeSelector.manual'.tr()),
+          find.text('logging.modeSelector.barcode'.tr()),
           entry.value,
         );
       });

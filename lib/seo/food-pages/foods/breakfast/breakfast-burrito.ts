@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'cafe',
     breakdownLead:
       'In the cafe burrito, three eggs and the tortilla are half of it. The hash browns and the cheddar add another 281 kcal between them.',
+    answers: [
+      {
+        question: 'What are the nutrition facts for a breakfast burrito?',
+        answer:
+          'The café breakfast burrito with bacon and hash browns has about 802 kcal, 34 g of protein, 59 g of carbs and 48 g of fat. The homemade burrito with egg whites and turkey bacon has 391 kcal, 28 g of protein, 19 g of carbs and 22 g of fat. That smaller wrap still gives you as much protein as the 640 kcal sausage burrito.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “breakfast burrito, two eggs, no potatoes, a bit of cheese”, and Kallo works out the rest.',
   },

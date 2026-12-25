@@ -1,26 +1,28 @@
+import '../../../../shared/widgets/panes/pane_insets.dart';
+import '../../../../shared/widgets/panes/pane_slot.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../models/logging/cheat.dart';
 import '../../../../models/logging/meal.dart';
-import '../../../../theme/kallo_theme.dart';
 import '../../data/logging_models.dart';
 import '../../logic/feed/feed_entries.dart';
 import '../../logic/feed/view_state.dart';
 import '../../logic/logging_spacing.dart';
-import '../terminal/logging_day_error_state.dart';
 import 'feed_meal_card.dart';
 import 'feed_scroll_pin.dart';
 import 'feed_tail_room.dart';
+import 'placeholder/feed_day_error_view.dart';
+import 'placeholder/feed_day_retry_row.dart';
 import 'placeholder/feed_no_meals_view.dart';
 import 'staged_meal_card.dart';
 import '../../../../shared/widgets/feedback/kallo_refresh.dart';
 
-/// The scrollable day: every meal card — saved and staged alike, in the order
-/// they were logged — with the live [footer] as the last item, plus the day's
+/// Saved and staged meal cards in logged order, with the live [footer], plus
 /// error / empty / first-load branches.
 class FeedList extends StatelessWidget {
   const FeedList({
     super.key,
+    this.header,
     required this.view,
     required this.dockHeight,
     required this.scrollController,
@@ -38,6 +40,7 @@ class FeedList extends StatelessWidget {
   });
 
   final FeedViewState view;
+  final Widget? header;
 
   /// A confirm is in flight — every staged card's controls go inert.
   final bool confirmPending;
@@ -88,12 +91,12 @@ class FeedList extends StatelessWidget {
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final reserve = dockHeight + keyboardInset;
 
-    // Day fetch error → red alert card with retry (LoggingDayErrorState).
     if (view.hasError && !hasCards) {
-      return Padding(
-        // Centre the alert in the space the dock leaves, not behind it.
-        padding: EdgeInsets.only(bottom: reserve),
-        child: LoggingDayErrorState(onRetry: onRetryDay),
+      return FeedDayErrorView(
+        header: header,
+        reserve: reserve,
+        busy: view.isRetrying,
+        onRetry: onRetryDay,
       );
     }
 
@@ -106,6 +109,7 @@ class FeedList extends StatelessWidget {
       // Split, not summed: the empty state eases dock-height steps and must
       // not ease the keyboard's own frame-by-frame ramp a second time.
       return FeedNoMealsView(
+        header: header,
         view: view,
         dockHeight: dockHeight,
         keyboardInset: keyboardInset,
@@ -124,17 +128,21 @@ class FeedList extends StatelessWidget {
           (context, tailRoom) => KalloRefreshableScroll(
             controller: scrollController,
             onRefresh: onRefresh,
-            // Log is a pushed route, not a shell branch: no floating nav
-            // reports itself here, and the composer dock the feed scrolls
-            // under already measures its own safe-area inset.
             slivers:
                 (_) => [
+                  if (header != null) SliverToBoxAdapter(child: header),
+                  if (view.hasError)
+                    SliverToBoxAdapter(
+                      child: FeedDayRetryRow(
+                        busy: view.isRetrying,
+                        onRetry: onRetryDay,
+                      ),
+                    ),
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      KalloSpacing.sp3,
-                      0,
-                      KalloSpacing.sp3,
-                      reserve,
+                    padding: paneInsets(
+                      context,
+                      slot: PaneSlot.near,
+                      bottom: reserve,
                     ),
                     sliver: SliverList(
                       delegate: SliverChildBuilderDelegate(

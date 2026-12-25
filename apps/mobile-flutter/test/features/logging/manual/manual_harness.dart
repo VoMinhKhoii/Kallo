@@ -102,6 +102,18 @@ const mystery = {
   'per100g': {'caloriesKcal': null, 'proteinG': 4.1},
 };
 
+const cola = {
+  'id': 'usda_14148_raw',
+  'namePrimary': 'Đồ uống có ga, cola, thông thường',
+  'nameEn': 'Carbonated beverage, cola, contains caffeine',
+  'state': 'raw',
+  'displayNameEn': 'Regular cola',
+  'displayNameVi': 'Nước ngọt cola',
+  'stateLabel': null,
+  'vessel': {'family': 'cup', 'dishClass': 'drink'},
+  'per100g': {'caloriesKcal': 37, 'carbohydrateG': 9.6},
+};
+
 /// A name long enough to wrap on any phone.
 const longName = {
   'id': 'fct-long',
@@ -162,12 +174,14 @@ class FakeManualApi extends ApiClient {
     this.failSaves = 0,
     this.saveGate,
     this.searchDelay = Duration.zero,
+    this.failSearches = 0,
   });
 
   final List<Map<String, Object?>> recents;
   int failSaves;
   Completer<void>? saveGate;
   final Duration searchDelay;
+  int failSearches;
   final List<String> queries = [];
   final List<String> gets = [];
   final List<(String, Object?)> posts = [];
@@ -180,6 +194,10 @@ class FakeManualApi extends ApiClient {
       queries.add(q);
       if (searchDelay > Duration.zero) await Future.delayed(searchDelay);
       if (q.contains('boom')) throw Exception('search failed');
+      if (failSearches > 0) {
+        failSearches--;
+        throw Exception('search failed');
+      }
       final results =
           q.isEmpty
               ? recents
@@ -187,6 +205,8 @@ class FakeManualApi extends ApiClient {
               ? [chickenRaw, chickenStewed]
               : q.contains('lá mơ')
               ? [mystery]
+              : q.contains('cola')
+              ? [cola]
               : q.contains('bánh mì')
               ? [longName]
               : q.contains('food')
@@ -195,6 +215,7 @@ class FakeManualApi extends ApiClient {
       return {'results': results} as T;
     }
     if (path.startsWith('/api/v1/meals/dates')) return <dynamic>[] as T;
+    if (path.startsWith('/api/v1/meals?')) return <dynamic>[] as T;
     return <String, dynamic>{} as T;
   }
 

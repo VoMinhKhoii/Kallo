@@ -83,7 +83,7 @@ class _RoundButton extends StatelessWidget {
           decoration: BoxDecoration(color: kTrack, shape: BoxShape.circle),
           child: Icon(
             icon,
-            size: 16,
+            size: KalloIcons.tertiary,
             color: onTap == null ? KalloColors.textMuted : kInk,
           ),
         ),

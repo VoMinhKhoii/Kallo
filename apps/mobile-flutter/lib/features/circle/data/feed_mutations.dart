@@ -12,6 +12,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../services/auth/session_provider.dart';
 import '../../../services/http/api_client.dart';
 import '../../../models/social/circle.dart';
 import '../../dashboard/data/dashboard_cache.dart';
@@ -20,6 +21,7 @@ import '../../dashboard/data/dashboard_providers.dart'
         dashboardBundleProvider,
         dashboardDayProvider,
         localTimezoneOffsetMinutes;
+import '../../logging/data/days/day_list_provider.dart';
 import '../../logging/data/logging_keys.dart' show todayDateString;
 import '../../logging/data/logging_providers.dart'
     show loggingDayProvider, mealDatesProvider;
@@ -45,7 +47,7 @@ class _ReactionSnapshot {
 /// heart from the thread page of a group post, with the tab still on the
 /// friends feed (a cold deep link, any entry point that is not the tab), would
 /// splice into no feed at all and the reply the user just wrote would vanish.
-List<String?> _aliveFeedScopes(WidgetRef ref, {required String? from}) {
+List<String?> _aliveFeedScopes(ProviderContainer ref, {required String? from}) {
   final selected = ref.read(circleSelectedViewProvider);
   final groupIds =
       ref.read(chatGroupsProvider).valueOrNull?.map((group) => group.id) ??
@@ -56,15 +58,19 @@ List<String?> _aliveFeedScopes(WidgetRef ref, {required String? from}) {
       .toList(growable: false);
 }
 
-Set<String?> _scopeUnion(WidgetRef ref, Iterable<String?> originalScopes) => {
-  ...originalScopes,
-  ..._aliveFeedScopes(ref, from: null),
-};
+Set<String?> _scopeUnion(
+  ProviderContainer ref,
+  Iterable<String?> originalScopes,
+) => {...originalScopes, ..._aliveFeedScopes(ref, from: null)};
 
-SharedMealFeedNotifier _notifier(WidgetRef ref, String? scope) =>
+SharedMealFeedNotifier _notifier(ProviderContainer ref, String? scope) =>
     ref.read(sharedMealFeedProvider(scope).notifier);
 
-_ReactionSnapshot? _reactionSnapshot(WidgetRef ref, String? scope, String id) {
+_ReactionSnapshot? _reactionSnapshot(
+  ProviderContainer ref,
+  String? scope,
+  String id,
+) {
   final entries = ref.read(sharedMealFeedProvider(scope)).valueOrNull?.entries;
   final entry = findShareEntry(entries, id);
   if (entry == null) return null;
@@ -75,10 +81,11 @@ _ReactionSnapshot? _reactionSnapshot(WidgetRef ref, String? scope, String id) {
 }
 
 Future<void> toggleShareReaction(
-  WidgetRef ref,
+  ProviderContainer ref,
   String shareId, {
   String? scope,
 }) async {
+  final userId = ref.read(signedInUserIdProvider);
   final scopes = _aliveFeedScopes(ref, from: scope);
   final snapshots = <String?, _ReactionSnapshot?>{
     for (final scope in scopes) scope: _reactionSnapshot(ref, scope, shareId),
@@ -94,6 +101,7 @@ Future<void> toggleShareReaction(
           'shareId': shareId,
         })
         .timeout(_mutationTimeout);
+    if (ref.read(signedInUserIdProvider) != userId) return;
     final mine = json['reacted'] as bool;
     final count = (json['count'] as num).toInt();
     for (final scope in _scopeUnion(ref, scopes)) {
@@ -108,6 +116,7 @@ Future<void> toggleShareReaction(
     // state the page is already showing.
     ref.invalidate(sharedMealEntryProvider(shareId));
   } catch (_) {
+    if (ref.read(signedInUserIdProvider) != userId) return;
     for (final scope in _scopeUnion(ref, scopes)) {
       if (!ref.exists(sharedMealFeedProvider(scope))) continue;
       final snapshot = snapshots[scope];
@@ -122,21 +131,23 @@ Future<void> toggleShareReaction(
 }
 
 Future<void> createShareReply(
-  WidgetRef ref, {
+  ProviderContainer ref, {
   required String shareId,
   required String body,
+  String? replyId,
   String? scope,
 }) async {
   final scopes = _aliveFeedScopes(ref, from: scope);
-  final replyId = const Uuid().v4();
+  final userId = ref.read(signedInUserIdProvider);
   final json = await ref
       .read(apiClientProvider)
       .post<Map<String, dynamic>>('/api/v1/groups/shares/reply', {
         'shareId': shareId,
-        'replyId': replyId,
+        'replyId': replyId ?? const Uuid().v4(),
         'body': body,
       })
       .timeout(_mutationTimeout);
+  if (ref.read(signedInUserIdProvider) != userId) return;
   final reply = ShareReply.fromJson(json);
   for (final scope in scopes) {
     if (!ref.exists(sharedMealFeedProvider(scope))) continue;
@@ -148,8 +159,8 @@ Future<void> createShareReply(
   ref.invalidate(sharedMealEntryProvider(shareId));
 }
 
-Future<void> logSharedMeal(WidgetRef ref, String shareId) async {
-  await ref
+Future<String?> logSharedMeal(ProviderContainer ref, String shareId) async {
+  final json = await ref
       .read(apiClientProvider)
       .post<Map<String, dynamic>>('/api/v1/groups/shares/log', {
         'shareId': shareId,
@@ -167,9 +178,13 @@ Future<void> logSharedMeal(WidgetRef ref, String shareId) async {
   // reads empty, so the toast says "logged" and the meal is nowhere the user
   // thinks to look.
   ref.invalidate(mealDatesProvider);
+  // And the two-pane Log's month calendar, whose ring for that day grew.
+  ref.invalidate(loggingDayListProvider);
   // The dashboard reads its ring off a separate bundle/day cache, so heal it
   // too or the Today + week-strip ring keep the pre-log total.
   DashboardCache.forgetAll();
   ref.invalidate(dashboardBundleProvider);
   ref.invalidate(dashboardDayProvider);
+  final meal = json['meal'];
+  return meal is Map ? meal['loggedAt'] as String? : null;
 }

@@ -25,6 +25,7 @@ class ScanCameraControls extends StatelessWidget {
     required this.onLibrary,
     required this.onShutter,
     required this.onEnterManually,
+    this.cameraDown = false,
   });
 
   final ScanType mode;
@@ -37,6 +38,7 @@ class ScanCameraControls extends StatelessWidget {
   final VoidCallback onLibrary;
   final VoidCallback onShutter;
   final VoidCallback onEnterManually;
+  final bool cameraDown;
 
   @override
   Widget build(BuildContext context) {
@@ -75,12 +77,13 @@ class ScanCameraControls extends StatelessWidget {
                 onTap: onClose,
               ),
               const Spacer(),
-              ScanGlassButton(
-                icon: LucideIcons.flashlight300,
-                label: 'logging.scan.light'.tr(),
-                onTap: onLight,
-                active: lightOn,
-              ),
+              if (!cameraDown)
+                ScanGlassButton(
+                  icon: LucideIcons.flashlight300,
+                  label: 'logging.scan.light'.tr(),
+                  onTap: onLight,
+                  active: lightOn,
+                ),
             ],
           ),
         ),
@@ -109,7 +112,7 @@ class ScanCameraControls extends StatelessWidget {
                       label: 'logging.scan.library'.tr(),
                       onTap: onLibrary,
                     ),
-                  if (mode == ScanType.label)
+                  if (mode == ScanType.label && !cameraDown)
                     _Shutter(onTap: onShutter)
                   else
                     const SizedBox(width: 74),

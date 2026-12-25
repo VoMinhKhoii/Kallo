@@ -2,8 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/widgets/surface/scroll_separator.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
+import '../../../../models/http/access_loss.dart';
 import '../../../../models/logging/relog.dart';
 import '../../data/logging_models.dart';
 import '../../data/logging_providers.dart';
@@ -11,6 +11,7 @@ import '../../data/logging_ui_state.dart';
 import '../../data/stream_analysis_controller.dart';
 import '../../logic/composer/feed_sheets.dart';
 import '../../logic/feed/analysis/analysis_actions.dart';
+import '../../logic/feed/analysis/analysis_attempt.dart';
 import '../../logic/feed/analysis/analysis_run.dart';
 import '../../logic/feed/cheat_actions.dart';
 import '../../logic/feed/confirm_actions.dart';
@@ -20,6 +21,7 @@ import '../../logic/feed/view_state.dart';
 import '../../logic/meal_log_mode.dart';
 import '../../logic/relog/composer_submit.dart';
 import '../../logic/relog/relog_picker_controller.dart';
+import '../composer/consent_kept_note.dart';
 import '../composer/feed_composer.dart';
 import '../composer/meal_input.dart';
 import '../relog/mention_text_controller.dart';
@@ -27,16 +29,24 @@ import 'feed_footer.dart';
 import 'feed_list.dart';
 import 'feed_scroll_pin.dart';
 import 'summary/macro_summary.dart';
+import 'feed_panes.dart';
 
 /// The day's meal feed: macro summary header, the scrollable card list, the
 /// pending/streaming footer, and the natural-language meal input.
 ///
-/// Ported 1:1 from web `components/logging/feed/feed-area.tsx`.
+/// Feed actions follow web `components/logging/feed/feed-area.tsx`; FeedPanes
+/// owns the window-specific summary placement and composer frame.
 class FeedArea extends ConsumerStatefulWidget {
-  const FeedArea({super.key, required this.profile, required this.date});
+  const FeedArea({
+    super.key,
+    required this.profile,
+    required this.date,
+    this.panes,
+  });
 
   final LoggingProfile profile;
   final String date;
+  final FeedPaneParts? panes;
 
   @override
   ConsumerState<FeedArea> createState() => _FeedAreaState();
@@ -56,12 +66,10 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
     onChanged: _rebuild,
   );
 
-  /// The analysis on screen: what is in flight, what failed, and what has been
-  /// revealed but not yet confirmed.
   late final FeedAnalysisRun _analysis = FeedAnalysisRun(
+    ref: ref,
+    day: () => _dayArgs,
     composer: _textController,
-    input: _inputController,
-    onChanged: _rebuild,
     onScrollToAnswer: () => _pin.pinToBottom(widget.date),
   );
 
@@ -153,18 +161,21 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
     if (!mounted) return;
     final meal = _handoff.take(ref);
     if (meal == null) return;
-    _analysis.startPlain(
-      context,
-      ref,
-      userId: widget.profile.userId,
-      date: widget.date,
-      text: meal,
-    );
+    _analysis.startParked(meal);
   }
 
   /// An action failed: surface it as the composer's inline error line.
   void _showActionError() =>
       _rebuild(() => _errorText = 'errors.internal'.tr());
+
+  Widget? _consentNote(AnalysisAttempt? kept) =>
+      kept == null || kept.request.loggedDate != widget.date
+          ? null
+          : ConsentKeptNote(
+            attempt: kept,
+            composer: _textController,
+            onReview: _analysis.reviewConsent,
+          );
 
   @override
   Widget build(BuildContext context) {
@@ -172,13 +183,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
 
     _draft.followOwner(ref);
 
-    listenToAnalysisStream(
-      ref,
-      onRevealed:
-          () =>
-              _analysis.reveal(ref, userId: profile.userId, date: widget.date),
-      onFailed: (failure) => _analysis.fail(context, ref, failure),
-    );
+    _analysis.listen();
 
     _handoff.claim(
       ref,
@@ -190,6 +195,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
     final mode = ref.watch(mealLogModeProvider);
     final cheatIntensity = ref.watch(cheatIntensityProvider);
     final stream = ref.watch(streamAnalysisProvider);
+    final failedText = stream.failedTextOn(widget.date);
     final dayAsync = ref.watch(loggingDayProvider(_dayArgs));
     final confirmPending = ref.watch(confirmMealProvider(profile.userId));
 
@@ -197,11 +203,12 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       day: dayAsync.valueOrNull,
       dayIsLoading: dayAsync.isLoading,
       dayHasError: dayAsync.hasError,
+      dayAccessLost: dayAsync.hasError && isAccessLoss(dayAsync.error),
       stream: stream,
       profile: profile,
       date: widget.date,
       pendingRemovalIds: _pendingRemovalIds,
-      hasFailedAttempt: _analysis.failedText != null,
+      hasFailedAttempt: failedText != null,
     );
 
     final confirmActions = FeedConfirmActions(
@@ -210,7 +217,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       userId: profile.userId,
       date: widget.date,
       onError: _showActionError,
-      onRevealSaved: () => _analysis.revealSaved(ref),
+      onRevealSaved: () => _analysis.clear(stream.revealed),
     );
 
     final mealActions = FeedMealActions(
@@ -220,10 +227,6 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       date: widget.date,
       onHoldRemoval: (id) => _rebuild(() => _pendingRemovalIds.add(id)),
       onReleaseRemoval: (id) => _rebuild(() => _pendingRemovalIds.remove(id)),
-      onRemovalFailed: (id) {
-        _pendingRemovalIds.remove(id);
-        _showActionError();
-      },
     );
 
     final cheatActions = FeedCheatActions(
@@ -231,7 +234,6 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       ref: ref,
       userId: profile.userId,
       date: widget.date,
-      run: _analysis,
       input: _inputController,
       isStaging: () => _stagingRepeat,
       onStagingChange: (staging) => _rebuild(() => _stagingRepeat = staging),
@@ -252,82 +254,69 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
     final footer = FeedFooter(
       view: view,
       stream: stream,
-      streamingRawInput: _analysis.inFlightLabel,
-      loaderIndex: _analysis.loaderIndex,
-      sentAt: _analysis.sentAt,
+      streamingRawInput: stream.inFlight?.shownLabel,
+      loaderIndex: stream.attempt?.loaderIndex ?? 0,
+      sentAt: stream.attempt?.sentAt,
       confirmPending: confirmPending,
       onConfirmReveal: confirmActions.confirmReveal,
       onConfirmCheatReveal: confirmActions.confirmCheatReveal,
-      onClarifyCheat: cheatActions.clarify,
-      revealRawInput: _analysis.revealRawInput,
-      failedText: _analysis.failedText,
-      failedRetryable: _analysis.failedRetryable,
-      onRetry:
-          () => _analysis.retry(
-            context,
-            ref,
-            userId: profile.userId,
-            date: widget.date,
-          ),
-      onDiscardFailed: _analysis.discardFailed,
+      onClarifyCheat: _analysis.restartClarify,
+      revealRawInput: stream.revealed?.shownLabel,
+      failedText: failedText,
+      failedRetryable: stream.retryable,
+      onRetry: _analysis.retry,
+      onDiscardFailed: () => _analysis.clear(stream.failed),
       onDiscardReveal: mealActions.discardStaged,
     );
 
-    // The hairline anchors under the macro summary, not under the date strip
-    // above it: the summary does not scroll, so a rule any higher would claim
-    // content had passed beneath it when it had not.
-    return ScrollSeparator(
-      header: MacroSummary(view: view, profile: profile),
-
-      // Filled, not bottom-anchored: the dock must be BOUNDED by this Stack or
-      // the `/` picker grows past its top and is clipped. See [FeedComposer].
-      overlay: Positioned.fill(
-        child: FeedComposer(
-          view: view,
-          calorieTarget: profile.calorieTarget,
-          errorText: _errorText,
-          mode: mode,
-          cheatIntensity: cheatIntensity,
-          userId: profile.userId,
-          stagingRepeat: _stagingRepeat,
-          onRepeatCheat: cheatActions.repeat,
-          controller: _inputController,
-          textController: _textController,
-          onSync: _onComposerSync,
-          relogQuery: _picker.query,
-          onSelectRelog: _selectRelogCandidate,
-          onDismissRelog: _picker.dismiss,
-          onSubmit: _submitComposer,
-          onCancel: () => ref.read(streamAnalysisProvider.notifier).cancel(),
-          analyzing: stream.isAnalyzing,
-          onModePressed: sheets.openMode,
-          onBarcodePressed: sheets.openBarcodeFromComposer,
-          noticeDismissed: _noticeDismissedFor == widget.date,
-          onDismissNotice:
-              () => _rebuild(() => _noticeDismissedFor = widget.date),
-          onHeightChanged: (height) => _rebuild(() => _dockHeight = height),
-        ),
-      ),
-      // The card list. The composer floats over its bottom edge as an
-      // `overlay`, NOT as a child — it owns a multiline field whose own
-      // vertical Scrollable would otherwise reach the hairline listener as a
-      // depth-0 sibling and raise the rule while the feed sat at the top.
-      child: FeedList(
+    return FeedPanes(
+      parts: widget.panes,
+      paneSummary: MacroSummary(view: view, profile: profile, pane: true),
+      compactSummary: MacroSummary(view: view, profile: profile),
+      overlay: FeedComposer(
         view: view,
-        dockHeight: _dockHeight,
-        scrollController: _scrollController,
-        pin: _pin,
-        footer: footer,
-        confirmPending: confirmPending,
-        onRefresh: mealActions.refreshDay,
-        onRetryDay: () => ref.invalidate(loggingDayProvider(_dayArgs)),
-        onRemoveMeal: mealActions.remove,
-        onDiscardPending: mealActions.discardPending,
-        onUpdateMeal: mealActions.update,
-        onLogAgain: mealActions.logAgain,
-        onConfirm: confirmActions.confirmPending,
-        onConfirmCheat: confirmActions.confirmCheatPending,
+        calorieTarget: profile.calorieTarget,
+        errorText: _errorText,
+        consentNote: _consentNote(ref.watch(consentKeptNoteProvider)),
+        mode: mode,
+        cheatIntensity: cheatIntensity,
+        userId: profile.userId,
+        stagingRepeat: _stagingRepeat,
+        onRepeatCheat: cheatActions.repeat,
+        controller: _inputController,
+        textController: _textController,
+        onSync: _onComposerSync,
+        relogQuery: _picker.query,
+        onSelectRelog: _selectRelogCandidate,
+        onDismissRelog: _picker.dismiss,
+        onSubmit: _submitComposer,
+        onCancel: () => _analysis.cancel(stream.inFlight),
+        analyzing: stream.isAnalyzing,
+        onModePressed: sheets.openMode,
+        onBarcodePressed: sheets.openBarcodeFromComposer,
+        noticeDismissed: _noticeDismissedFor == widget.date,
+        onDismissNotice:
+            () => _rebuild(() => _noticeDismissedFor = widget.date),
+        onHeightChanged: (height) => _rebuild(() => _dockHeight = height),
       ),
+      feed:
+          (header) => FeedList(
+            header: header,
+            view: view,
+            dockHeight: _dockHeight,
+            scrollController: _scrollController,
+            pin: _pin,
+            footer: footer,
+            confirmPending: confirmPending,
+            onRefresh: mealActions.refreshDay,
+            onRetryDay: () => ref.invalidate(loggingDayProvider(_dayArgs)),
+            onRemoveMeal: mealActions.remove,
+            onDiscardPending: mealActions.discardPending,
+            onUpdateMeal: mealActions.update,
+            onLogAgain: mealActions.logAgain,
+            onConfirm: confirmActions.confirmPending,
+            onConfirmCheat: confirmActions.confirmCheatPending,
+          ),
     );
   }
 }

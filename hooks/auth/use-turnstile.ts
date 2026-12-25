@@ -9,30 +9,21 @@ import {
 } from 'react';
 import {
   loadTurnstile,
+  resetTurnstileLoader,
   TURNSTILE_ACTION,
+  TURNSTILE_ANSWER_DEADLINE_MS,
   type TurnstileApi,
 } from '@/lib/infra/security/turnstile-script';
 
 export interface TurnstileState {
-  /** Where the widget renders. Invisible unless Cloudflare needs a click. */
   containerRef: RefObject<HTMLDivElement | null>;
-  /** The current token, or null while pending / when not configured. */
   token: string | null;
-  /** False when no site key is configured (local dev): send without one. */
   required: boolean;
-  /** The script was blocked or the check errored. */
   failed: boolean;
-  /** Cloudflare is showing its checkbox, so the slot takes up room. */
   interactive: boolean;
-  /** Spend the current token and start on a fresh one. */
   reset: () => void;
 }
 
-/**
- * One Turnstile widget for one form. Tokens are single-use and live 300 s;
- * the widget refreshes an expired one by itself, and `reset` is called after
- * every send so the next send has its own.
- */
 export function useTurnstile(
   siteKey: string | null,
   language: string
@@ -43,7 +34,9 @@ export function useTurnstile(
   const [token, setToken] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [interactive, setInteractive] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loadAttempt loads the script again after a failed load, it is not read
   useEffect(() => {
     if (!siteKey) return;
     let cancelled = false;
@@ -68,7 +61,10 @@ export function useTurnstile(
             setToken(null);
             setFailed(true);
           },
-          'before-interactive-callback': () => setInteractive(true),
+          'before-interactive-callback': () => {
+            setFailed(false);
+            setInteractive(true);
+          },
           'after-interactive-callback': () => setInteractive(false),
         });
       })
@@ -81,12 +77,27 @@ export function useTurnstile(
       cancelled = true;
       if (widgetRef.current) apiRef.current?.remove(widgetRef.current);
       widgetRef.current = null;
+      setInteractive(false);
     };
-  }, [siteKey, language]);
+  }, [siteKey, language, loadAttempt]);
+
+  const waiting = siteKey !== null && !token && !failed && !interactive;
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setTimeout(() => setFailed(true), TURNSTILE_ANSWER_DEADLINE_MS);
+    return () => clearTimeout(id);
+  }, [waiting]);
 
   const reset = useCallback(() => {
     setToken(null);
-    if (widgetRef.current) apiRef.current?.reset(widgetRef.current);
+    setFailed(false);
+    setInteractive(false);
+    if (widgetRef.current) {
+      apiRef.current?.reset(widgetRef.current);
+      return;
+    }
+    resetTurnstileLoader();
+    setLoadAttempt((attempt) => attempt + 1);
   }, []);
 
   return {

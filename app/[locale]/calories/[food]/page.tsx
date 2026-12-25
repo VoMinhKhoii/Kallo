@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { Fragment } from 'react';
 import { AuthProvider } from '@/components/auth/auth-provider';
 import { LazyAuthDialog } from '@/components/auth/lazy-auth-dialog';
 import { ClientAuthRequestConfig } from '@/components/auth/request-config/client-auth-request-config';
@@ -151,10 +152,18 @@ export default async function FoodPageRoute({ params }: FoodPageProps) {
               <MealExample
                 key={meal.key}
                 label={meal.label}
+                links={meal.links}
                 variant={variant}
               />
             ) : null;
           })}
+
+          {page.answers?.map(({ question, answer }) => (
+            <Fragment key={question}>
+              <DocsH2>{question}</DocsH2>
+              <DocsParagraph>{answer}</DocsParagraph>
+            </Fragment>
+          ))}
 
           <DocsH2>{chrome.movesHeading}</DocsH2>
           <DocsParagraph>{page.breakdownLead}</DocsParagraph>

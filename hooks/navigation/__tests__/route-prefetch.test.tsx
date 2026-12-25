@@ -10,8 +10,6 @@ const meals = vi.hoisted(() => ({
 const dashboard = vi.hoisted(() => ({
   fetchWeightSummary: vi.fn(async () => ({})),
 }));
-// The overview's query options call its fetcher inside the same module, so
-// the request is observed one layer down.
 const http = vi.hoisted(() => ({ request: vi.fn(async () => ({})) }));
 
 vi.mock('@/lib/domain/meals/meals-client', () => meals);
@@ -113,7 +111,6 @@ describe('nav intent prefetch', () => {
     }
     await Promise.resolve();
 
-    // Only the signed-in render's dashboard hover fetched.
     expect(meals.fetchMealsByDate).toHaveBeenCalledTimes(1);
     expect(meals.fetchLoggingDay).not.toHaveBeenCalled();
   });

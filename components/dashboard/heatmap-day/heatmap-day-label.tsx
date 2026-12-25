@@ -1,9 +1,10 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { heatmapTierFor } from '@/components/dashboard/progress/heatmap-colors';
 import { TooltipContent } from '@/components/ui/tooltip';
-import { dayKeyToUtcDate } from '@/lib/core/date/day-key';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatDay } from '@/lib/core/regional/regional';
 import type { HeatmapCell } from '@/lib/core/types/dashboard';
 
 export interface HeatmapDayLabel {
@@ -16,7 +17,7 @@ export interface HeatmapDayLabel {
 /** What a heatmap day says about itself: its date and kcal, then its status. */
 export function useHeatmapDayLabel() {
   const t = useTranslations('dashboard.adherenceHeatmap');
-  const locale = useLocale();
+  const regional = useRegional();
 
   const statusOf = (cell: HeatmapCell) => {
     if (cell.status === 'future') return t('future');
@@ -29,12 +30,7 @@ export function useHeatmapDayLabel() {
   };
 
   return (cell: HeatmapCell): HeatmapDayLabel => {
-    const day = dayKeyToUtcDate(cell.date).toLocaleDateString(locale, {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      timeZone: 'UTC',
-    });
+    const day = formatDay(regional, cell.date);
     const heading =
       cell.calories === null
         ? day

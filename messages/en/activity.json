@@ -3,6 +3,7 @@
   "someone": "Someone",
   "loading": "Loading activity",
   "loadingMore": "Loading older activity",
+  "loadMoreError": "Couldn’t load older activity.",
   "mobileButton": "Activity",
   "sections": {
     "new": "New",

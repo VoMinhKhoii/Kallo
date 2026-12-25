@@ -7,6 +7,7 @@ import {
   ManualFoodRow,
   useStateWord,
 } from '@/components/logging/input/manual/manual-food-row';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
 import { SheetCapsuleButton } from '@/components/shared/sheet-capsule-button';
 import { useIngredientSearch } from '@/hooks/meals/queries/use-ingredient-search';
@@ -19,6 +20,7 @@ import {
 import {
   formatKcal,
   type IngredientSearchResult,
+  ingredientName,
 } from '@/lib/domain/logging/manual-logging';
 
 /**
@@ -48,7 +50,8 @@ export function ManualSearchPage({
 }) {
   const t = useTranslations('logging.manualLogging');
   const stateWord = useStateWord();
-  const { data, isFetching, isError } = useIngredientSearch(query, true);
+  const { data, shownQuery, isFetching, isError, isAnswered, retry } =
+    useIngredientSearch(query, true);
   const trimmed = query.trim();
   const results = data ?? [];
 
@@ -102,15 +105,22 @@ export function ManualSearchPage({
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
         <div className="mx-1 mt-4 mb-2 flex items-baseline justify-between gap-3 text-[14px] text-kallo-text-muted">
           <span className="truncate">
-            {trimmed ? t('resultsFor', { query: trimmed }) : t('recent')}
+            {shownQuery ? t('resultsFor', { query: shownQuery }) : t('recent')}
           </span>
           <span className="shrink-0">{t('per100g')}</span>
         </div>
-        {isError ? (
-          message(t('searchError'))
-        ) : results.length === 0 ? (
+        {isError && (
+          <InlineRetry
+            message={trimmed ? t('searchError') : t('recentsError')}
+            onRetry={retry}
+            isRetrying={isFetching}
+            className="py-4"
+          />
+        )}
+        {results.length === 0 ? (
+          !isError &&
           message(
-            isFetching
+            isFetching || !isAnswered
               ? t('searching')
               : trimmed
                 ? t('noResults')
@@ -129,7 +139,7 @@ export function ManualSearchPage({
                   className={index > 0 ? 'border-kallo-border border-t' : ''}
                 >
                   <ManualFoodRow
-                    name={food.namePrimary}
+                    name={ingredientName(food)}
                     subtitle={
                       inMeal
                         ? mealSubtitle(food, stateWord, inMeal)
@@ -138,7 +148,7 @@ export function ManualSearchPage({
                     kcal={formatKcal(food.per100g.caloriesKcal)}
                     added={item !== null}
                     addedLabel={t('added')}
-                    label={[food.namePrimary, inMeal]
+                    label={[ingredientName(food), inMeal]
                       .filter(Boolean)
                       .join(', ')}
                     onClick={() => onPick(food)}

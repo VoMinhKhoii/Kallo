@@ -274,7 +274,11 @@ Notes the table cannot hold:
   an action, the server returns HTTP **409** with `code: "CIRCLE_LIMIT_REACHED"`
   rather than 402. A 402 would pop the paywall in front of the wrong person —
   the actor cannot buy their way past someone else's full circle. Denials that
-  are genuinely the actor's own stay 402 `feature_locked`.
+  are genuinely the actor's own stay 402 `feature_locked`. When creating a
+  group or adding members hits a selected friend's group cap, the envelope
+  also carries `memberId`: the ID of that friend, taken from the IDs the
+  caller sent. Friend-cap denials carry no `memberId`, and clients fall back
+  to the message when it is missing.
 
 Routes that spend no gated capability — `cheat-occasions`, `barcode/*`,
 `ingredients/search`, and the read side of the relog/cheat pickers — remain
@@ -285,16 +289,30 @@ is false, free users do not see paywalls/upgrade upsells and both web and mobile
 purchase boundaries refuse to load offerings. Disable purchases first during
 rollback, independently of access enforcement.
 
-On **mobile**, a paywall reached anyway with the switch off (a deep link, a
-gated action) renders its ordinary face — header, guide, plan toggle, Free ↔ Pro
-table — with the buy button **disabled** and no error copy, no retry and no
-empty state (2026-09-10). A closed store is not a failure the user can act on,
-and replacing the page with an error hid the pitch and offered a retry for
-something a retry cannot fix. The close glyph and "Stay on Free" are present on
-every non-premium face, so the screen is never a trap. The same treatment covers
-a missing RevenueCat key and an unreadable entitlement; only the mid-purchase
-phases (`verifying`, `activationPending`) still speak, because money is actually
-in flight.
+### Checkout recovery
+
+If a deep link or gated action opens the mobile paywall with commerce switched
+off or the RevenueCat key missing, the plan comparison stays visible with
+purchasing disabled. There is no retry for a closed store.
+
+On signed-in web and mobile, Monthly and Yearly stay selectable during a plan
+check and after a price lookup fails. A dash replaces the missing price. The
+purchase button stays visible and disabled. Try again retries the account or
+offer lookup and keeps the selected period. Only a purchase starts checkout.
+
+| Store response | What the customer sees | What the action does |
+| --- | --- | --- |
+| The result is unknown | Purchase unconfirmed | Check plan reconciles the account. A successful Free result reopens plan selection. |
+| The provider reports a pending payment | Payment pending | Check again reconciles the account. Free leaves the payment pending. |
+| The store confirms the purchase before access is active | Activating Premium | Kallo first checks for activation. Check again checks the account if activation takes longer. |
+
+Each status keeps its explanation visible during a check. A failed check
+preserves the status. Only paid Premium from the server confirms activation.
+Closing the screen and returning to the same account restores the recorded
+outcome when local storage is available. An unresolved outcome can persist
+for seven days. Automatic recovery on launch or resume has a separate limit
+of three attempts within 24 hours. A checkout start marker alone never
+establishes that a payment was made.
 
 **The face itself (2026-09-10).** `PaywallScreen` is the `StartAurora` sweep,
 the wordmark header, then `PaywallPurchaseFace`: the guide bun saying what the

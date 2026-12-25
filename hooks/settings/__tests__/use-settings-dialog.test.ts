@@ -3,8 +3,6 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsDialog, useSettingsLink } from '../use-settings-dialog';
 
-// The real hook reads Next's search params; here they mirror the location,
-// which is what Next syncs them to after a native pushState/replaceState.
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
@@ -75,8 +73,6 @@ describe('useSettingsDialog', () => {
     const back = vi.spyOn(window.history, 'back');
     const { result, rerender } = renderHook(() => useSettingsDialog());
     act(() => result.current.open('preferences'));
-    // A language switch inside the dialog: the router replaces the entry
-    // with its own state, at the new locale's URL.
     act(() =>
       window.history.replaceState(
         { __NA: true },

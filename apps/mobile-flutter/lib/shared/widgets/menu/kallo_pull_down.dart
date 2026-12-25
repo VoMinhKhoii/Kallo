@@ -111,7 +111,7 @@ class KalloPullDown<T> extends StatelessWidget {
                     const SizedBox(width: KalloSpacing.sp1),
                     Icon(
                       LucideIcons.chevronsUpDown300,
-                      size: 16,
+                      size: KalloIcons.tertiary,
                       color: KalloColors.textMuted,
                     ),
                   ],

@@ -65,6 +65,43 @@ describe('attachCardDisplay', () => {
     });
   });
 
+  it('names a translated row by its card and a Vietnamese table row by itself', async () => {
+    execute.mockResolvedValueOnce([
+      {
+        id: 'usda_14148_raw',
+        name_primary: 'Đồ uống có ga, cola, thông thường',
+        source_id: 2,
+        type_en: 'Beverages',
+        food: 'cola, regular',
+        names_vi: ['pepsi', 'nước ngọt cola'],
+        cooking_method: null,
+        brand: null,
+      },
+      {
+        id: 'fao_vn_2007_14004_raw',
+        name_primary: 'Coca cola',
+        source_id: '1',
+        type_en: 'Beverages',
+        food: 'cola soft drink',
+        names_vi: ['coca cola'],
+        cooking_method: null,
+        brand: null,
+      },
+    ]);
+
+    const [cola, fao] = await attachCardDisplay([
+      result('usda_14148_raw', 'Đồ uống có ga, cola, thông thường'),
+      result('fao_vn_2007_14004_raw', 'Coca cola'),
+    ]);
+
+    expect(JSON.stringify(execute.mock.calls[0][0])).toContain('c.names_vi');
+    expect(cola).toMatchObject({
+      displayNameVi: 'Nước ngọt cola',
+      displayNameEn: 'Regular cola',
+    });
+    expect(fao.displayNameVi).toBeNull();
+  });
+
   it('leaves a row without a card on its own names', async () => {
     execute.mockResolvedValueOnce([
       {

@@ -22,6 +22,9 @@ const { createServerClient, execute, signOut } = vi.hoisted(() => ({
 }));
 
 vi.mock('@supabase/ssr', () => ({ createServerClient }));
+vi.mock('@/lib/infra/auth/signing-keys/signing-keys', () => ({
+  signingKeys: () => ({ keys: [] }),
+}));
 vi.mock('@/lib/infra/db/client', () => ({ db: { execute } }));
 
 vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co');
@@ -83,6 +86,7 @@ describe('signed-out visitor', () => {
 
   it.each([
     '/en/dashboard',
+    '/en/logging',
     '/vi/logging',
     '/en/circle/friends',
     '/en/activity',
@@ -200,8 +204,12 @@ describe('signed-out visitor', () => {
 describe('signed-in visitor', () => {
   beforeEach(() => session({ id: 'user-1' }));
 
-  it('reaches an app surface', async () => {
-    expect(await location('/en/dashboard')).toBeNull();
+  it.each([
+    '/en/dashboard',
+    '/en/logging',
+    '/vi/logging',
+  ])('reaches %s without a redirect', async (path) => {
+    expect(await location(path)).toBeNull();
   });
 
   it('is sent from the landing page to logging, keeping the query', async () => {

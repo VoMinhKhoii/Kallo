@@ -28,6 +28,7 @@ class KalloSurfaceState extends StatelessWidget {
     this.subtitle,
     this.action,
     this.compact = false,
+    this.illustrationHeight,
     this.minHeight,
     this.now,
   });
@@ -49,6 +50,7 @@ class KalloSurfaceState extends StatelessWidget {
   /// In-card sizing: 64pt art and half the gaps, for a state that sits inside
   /// a section rather than owning the screen.
   final bool compact;
+  final double? illustrationHeight;
 
   /// The block it centres itself inside. Its OWN space — not the whole page,
   /// which would drift with however much happens to sit above and below it.
@@ -80,7 +82,7 @@ class KalloSurfaceState extends StatelessWidget {
               SurfaceIllustration(
                 area: area,
                 kind: kind,
-                height: compact ? 64 : 120,
+                height: illustrationHeight ?? (compact ? 64 : 120),
                 now: now,
               ),
               SizedBox(height: compact ? 16 : 24),

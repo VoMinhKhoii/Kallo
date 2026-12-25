@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
-import 'package:kallo_mobile/features/nutrition/logic/format_date.dart';
+import 'package:kallo_mobile/features/nutrition/logic/bucket_tick_labels.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 /// `count` consecutive bucket start dates stepping `stepDays` from `start`.
 /// Built in UTC: `add(Duration(days:))` moves fixed 24-hour spans, so a local
@@ -19,18 +19,13 @@ List<String> _dates(String start, int count, int stepDays) {
 }
 
 void main() {
-  setUpAll(() async {
-    await initializeDateFormatting('en');
-    await initializeDateFormatting('vi');
-  });
-
   group('buildBucketTickLabels', () {
     test('labels every column on the 7-day axis', () {
       // 2026-05-04 is a Monday.
       final labels = buildBucketTickLabels(
         _dates('2026-05-04', 7, 1),
         'day',
-        'en',
+        Regional.resolve('en'),
       );
       expect(labels, ['M', 'T', 'W', 'T', 'F', 'S', 'S']);
     });
@@ -39,9 +34,9 @@ void main() {
       final labels = buildBucketTickLabels(
         _dates('2026-05-04', 5, 7),
         'week',
-        'en',
+        Regional.resolve('en'),
       );
-      expect(labels, ['4/5', '11/5', '18/5', '25/5', '1/6']);
+      expect(labels, ['May 4', 'May 11', 'May 18', 'May 25', 'Jun 1']);
     });
 
     test('anchors the 90-day axis at month boundaries', () {
@@ -49,7 +44,7 @@ void main() {
       final labels = buildBucketTickLabels(
         _dates('2026-02-02', 13, 7),
         'week',
-        'en',
+        Regional.resolve('en'),
       );
       expect(labels.length, 13);
       expect(labels.where((l) => l.isNotEmpty).toList(), ['Feb', 'Mar', 'Apr']);
@@ -63,19 +58,19 @@ void main() {
       final labels = buildBucketTickLabels(
         _dates('2026-02-02', 13, 7),
         'week',
-        'vi',
+        Regional.resolve('vi'),
       );
       expect(labels.where((l) => l.isNotEmpty), ['Th2', 'Th3', 'Th4']);
     });
 
     test('keeps the Vietnamese weekday scheme on the short day axis', () {
-      // 2026-05-03 is a Sunday → "CN"; 2026-05-04 is a Monday → "2".
+      // 2026-05-03 is a Sunday → "CN"; 2026-05-04 is a Monday → "T2".
       final labels = buildBucketTickLabels(
         _dates('2026-05-03', 2, 1),
         'day',
-        'vi',
+        Regional.resolve('vi'),
       );
-      expect(labels, ['CN', '2']);
+      expect(labels, ['CN', 'T2']);
     });
   });
 }

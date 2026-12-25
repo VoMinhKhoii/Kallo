@@ -22,6 +22,7 @@ vi.mock('@/lib/infra/db/client', () => ({
 }));
 
 import {
+  getOnboardingProfile,
   saveOnboardingScreen,
   saveProfileSettings,
 } from '@/lib/domain/onboarding/actions';
@@ -54,6 +55,24 @@ describe('profile write validation', () => {
     vi.clearAllMocks();
     getRequestUser.mockResolvedValue({ id: 'test-user' });
     select.mockResolvedValue([{ onboardingStep: 0 }]);
+  });
+
+  it.each([
+    [false, null, false, false, true],
+    [true, null, false, false, true],
+    [true, null, true, false, false],
+    [false, null, true, false, false],
+    [true, new Date(), false, true, false],
+    [false, new Date(), false, false, false],
+  ] as const)('resolves sharing with enabled=%s, decision=%s, saved meals=%s', async (enabled, at, hasMeals, autoShareToCircle, shouldAskAutoShare) => {
+    select.mockResolvedValue([
+      { autoShareToCircle: enabled, autoShareUpdatedAt: at, hasMeals },
+    ]);
+    expect(await getOnboardingProfile()).toEqual({
+      autoShareToCircle,
+      autoShareUpdatedAt: at,
+      shouldAskAutoShare,
+    });
   });
 
   it.each([
@@ -136,6 +155,32 @@ describe('profile write validation', () => {
     expect(set).toHaveBeenLastCalledWith(
       expect.objectContaining({ countryOfOrigin: 'x'.repeat(100) })
     );
+  });
+
+  it('keeps the stored language when a profile save does not send one', async () => {
+    const { preferredLocale: _omitted, ...withoutLocale } = profile;
+    await saveProfileSettings(withoutLocale);
+    expect(set).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ preferredLocale: expect.anything() })
+    );
+    await saveProfileSettings({ ...profile, preferredLocale: 'vi' });
+    expect(set).toHaveBeenLastCalledWith(
+      expect.objectContaining({ preferredLocale: 'vi' })
+    );
+  });
+
+  it('stores a chosen week start, clears it with null and keeps it when absent', async () => {
+    await saveProfileSettings({ ...profile, weekStartsOn: 0 });
+    expect(set).toHaveBeenLastCalledWith(
+      expect.objectContaining({ weekStartsOn: 0 })
+    );
+    await saveProfileSettings(profile);
+    expect(set.mock.lastCall?.[0]).not.toHaveProperty('weekStartsOn');
+    await saveOnboardingScreen(1, { weekStartsOn: null }, { advance: false });
+    expect(set).toHaveBeenLastCalledWith({ weekStartsOn: null });
+    await expect(
+      saveOnboardingScreen(1, { weekStartsOn: 3 })
+    ).rejects.toThrow();
   });
 
   it('accepts web/Flutter full steps, Settings subsets and empty Skip', async () => {

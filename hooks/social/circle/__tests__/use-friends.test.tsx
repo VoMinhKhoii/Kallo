@@ -20,7 +20,6 @@ import {
   useRemoveFriend,
 } from '@/hooks/social/circle/use-friends';
 
-/** Render a friend mutation hook; `keys()` lists every query it invalidated. */
 function renderMutation(
   useFriendMutation: () => { mutateAsync: (id: string) => Promise<unknown> }
 ) {
@@ -70,7 +69,6 @@ describe('useBlockFriend', () => {
         ['share-thread'],
         ['chat-groups'],
         ['notifications'],
-        // Its latestSharedAt may be the blocked person's share.
         ['friends-feed-read-marker'],
       ])
     );

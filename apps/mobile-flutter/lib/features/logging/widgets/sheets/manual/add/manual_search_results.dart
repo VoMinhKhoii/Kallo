@@ -5,9 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../../models/nutrition/ingredient.dart';
 import '../../../../../../shared/widgets/list/grouped_list_card.dart';
 import '../../../../../../theme/calm_tokens.dart';
-import '../../../../../../theme/kallo_colors.dart';
 import '../../../../../../theme/kallo_theme.dart';
 import '../../../../logic/manual/manual_display.dart';
+import '../../../../../../shared/widgets/feedback/inline_retry.dart';
 import '../manual_food_row.dart';
 import '../manual_subtitle.dart';
 
@@ -20,10 +20,12 @@ import '../manual_subtitle.dart';
 class ManualSearchResults extends StatelessWidget {
   const ManualSearchResults({
     super.key,
+    this.inFlow = false,
     required this.query,
     required this.resultsAsync,
     required this.itemFor,
     required this.onPick,
+    required this.onRetry,
   });
 
   final String query;
@@ -32,42 +34,55 @@ class ManualSearchResults extends StatelessWidget {
   /// The meal's item for a food id, when that food is already in it.
   final ManualLogItem? Function(String ingredientId) itemFor;
   final ValueChanged<IngredientSearchResult> onPick;
+  final VoidCallback onRetry;
+  final bool inFlow;
 
   @override
   Widget build(BuildContext context) {
     final recents = query.isEmpty;
-    return ListView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewPaddingOf(context).bottom + KalloSpacing.sp4,
-      ),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: Text(
-                  recents
-                      ? 'logging.manualLogging.recent'.tr()
-                      : 'logging.manualLogging.resultsFor'.tr(
-                        namedArgs: {'query': query},
-                      ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: kGroupLabel(),
-                ),
+    final children = <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                recents
+                    ? 'logging.manualLogging.recent'.tr()
+                    : 'logging.manualLogging.resultsFor'.tr(
+                      namedArgs: {'query': query},
+                    ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: kGroupLabel(),
               ),
-              const SizedBox(width: KalloSpacing.sp3),
-              Text('logging.manualLogging.per100g'.tr(), style: kGroupLabel()),
-            ],
+            ),
+            const SizedBox(width: KalloSpacing.sp3),
+            Text('logging.manualLogging.per100g'.tr(), style: kGroupLabel()),
+          ],
+        ),
+      ),
+      if (resultsAsync.hasError) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp4),
+          child: InlineRetry(
+            message:
+                (recents
+                        ? 'logging.manualLogging.recentsError'
+                        : 'logging.manualLogging.searchError')
+                    .tr(),
+            busy: resultsAsync.isLoading,
+            onRetry: onRetry,
           ),
         ),
+        if (resultsAsync.valueOrNull case final rows? when rows.isNotEmpty)
+          _list(rows),
+      ] else
         resultsAsync.when(
           loading: () => _message('logging.manualLogging.searching'.tr()),
-          error: (_, __) => _message('errors.internal'.tr(), error: true),
+          error: (_, _) => const SizedBox.shrink(),
           data: (results) {
             if (results.isEmpty) {
               return _message(
@@ -77,15 +92,26 @@ class ManualSearchResults extends StatelessWidget {
                     .tr(),
               );
             }
-            return GroupedListCard(
-              separatorInset: 0,
-              children: [for (final result in results) _row(result)],
-            );
+            return _list(results);
           },
         ),
-      ],
+    ];
+    final padding = EdgeInsets.only(
+      bottom: MediaQuery.viewPaddingOf(context).bottom + KalloSpacing.sp4,
     );
+    return inFlow
+        ? Padding(padding: padding, child: Column(children: children))
+        : ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: padding,
+          children: children,
+        );
   }
+
+  Widget _list(List<IngredientSearchResult> results) => GroupedListCard(
+    separatorInset: 0,
+    children: [for (final result in results) _row(result)],
+  );
 
   Widget _row(IngredientSearchResult result) {
     final item = itemFor(result.id);
@@ -97,7 +123,7 @@ class ManualSearchResults extends StatelessWidget {
             );
     return ManualFoodRow(
       key: ValueKey(result.id),
-      name: result.namePrimary,
+      name: result.displayName,
       subtitle:
           inMeal == null
               ? searchSubtitle(result, manualStateWord)
@@ -106,8 +132,8 @@ class ManualSearchResults extends StatelessWidget {
       added: item != null,
       addedLabel: 'logging.manualLogging.added'.tr(),
       semanticLabel: [
-        result.namePrimary,
-        if (result.englishName != null) result.englishName!,
+        result.displayName,
+        if (result.secondaryName != null) result.secondaryName!,
         '${formatKcal(result.per100g.caloriesKcal)} kcal / 100 g',
         if (inMeal != null) inMeal,
       ].join(', '),
@@ -115,12 +141,8 @@ class ManualSearchResults extends StatelessWidget {
     );
   }
 
-  Widget _message(String text, {bool error = false}) => Padding(
+  Widget _message(String text) => Padding(
     padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp6),
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: dashMeta(color: error ? KalloColors.danger : kInkMuted),
-    ),
+    child: Text(text, textAlign: TextAlign.center, style: dashMeta()),
   );
 }

@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { NUTRITION_LABEL_OCR_DEADLINE_MS } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
+import { NUTRITION_PHOTO_DEADLINE_MS } from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 import { REVENUECAT_TIMEOUT_MS } from '@/lib/domain/billing/revenuecat/client';
 import { DB_CONNECT_TIMEOUT_DEFAULT_S } from '@/lib/infra/db/client';
 import { rateLimitPolicies } from '../policies';
@@ -44,7 +44,7 @@ describe('slot lifetimes', () => {
       ANALYZE_MEAL_MAX_DURATION_S
     );
     expect(labelOcr.concurrency.ttlSeconds).toBeGreaterThan(
-      NUTRITION_LABEL_OCR_DEADLINE_MS / 1000 + DB_CONNECT_TIMEOUT_DEFAULT_S
+      NUTRITION_PHOTO_DEADLINE_MS / 1000 + DB_CONNECT_TIMEOUT_DEFAULT_S
     );
     // Millisecond queries; the bound is the wait for a pooled connection.
     expect(relogCandidates.concurrency.ttlSeconds).toBeGreaterThan(

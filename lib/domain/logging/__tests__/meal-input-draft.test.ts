@@ -34,6 +34,18 @@ const entry = {
 beforeEach(() => localStorage.clear());
 
 describe('account-owned composer drafts', () => {
+  it('moves an existing account draft to the first opened day only', () => {
+    writeDraft('private text', 'A');
+    writeStagedDraft([entry], 'A');
+    expect(readDraft('B', '2026-05-04')).toBe('');
+    expect(readDraft('A', '2026-05-04')).toBe('private text');
+    expect(readStagedDraft('A', '2026-05-04')).toEqual([entry]);
+    expect(readDraft('A', '2026-05-05')).toBe('');
+    expect(readStagedDraft('A', '2026-05-05')).toEqual([]);
+    expect(readDraft('A')).toBe('');
+    expect(readStagedDraft('A')).toEqual([]);
+  });
+
   it('restores each draft only for its owner', () => {
     writeDraft('private text', 'A');
     writeManualRowsDraft([row], 'A');

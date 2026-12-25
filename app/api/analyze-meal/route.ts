@@ -10,6 +10,7 @@ import type { StreamEvent } from '@/lib/ai/streaming/types';
 import { withDeadline } from '@/lib/core/async/with-deadline';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { serializeError } from '@/lib/core/errors/serialize';
+import { resolveMealPipelineV3 } from '@/lib/flags/flags';
 import { db } from '@/lib/infra/db/client';
 import { getAiConsentError } from './_lib/ai-consent-access';
 import { acquireAnalysisGuard } from './_lib/analysis-guard';
@@ -58,7 +59,7 @@ async function startAnalysis(
     userId,
     message,
     locale,
-    loggedAt,
+    resolveLoggedAt,
     mode,
     cheatType,
     clarifyAnswer,
@@ -100,6 +101,9 @@ async function startAnalysis(
   const releaseGuard = createGuardRelease(guard.release);
   pending.release = releaseGuard;
 
+  const reader =
+    mode === 'precise' ? await resolveMealPipelineV3(db, userId) : null;
+
   // Awaited so child trace inserts have a parent row to FK against
   const requestId = await logPipelineStart({
     userId,
@@ -107,6 +111,7 @@ async function startAnalysis(
     userContext,
     db,
     entryMode: mode,
+    reader,
   });
 
   // From here the stream owns the guard and releases it when it closes.
@@ -136,10 +141,11 @@ async function startAnalysis(
               userId,
               message,
               userContext,
-              loggedAt,
+              resolveLoggedAt,
               attemptId,
               geminiConfig: providerConfig.config,
               mode,
+              reader,
               cheatType,
               clarifyAnswer,
               cheatIntensity,

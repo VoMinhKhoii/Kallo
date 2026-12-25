@@ -1,12 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/logic/legal_links.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
+import '../../../../theme/kallo_theme.dart';
 import '../../data/paywall_controller.dart';
 import '../../logic/paywall_result.dart';
 
@@ -24,6 +25,8 @@ import '../../logic/paywall_result.dart';
 /// instead of two, the same way iOS system sheets set their legal links.
 class PaywallConsent extends ConsumerStatefulWidget {
   const PaywallConsent({super.key});
+
+  static const restoringKey = ValueKey('paywall-consent-restoring');
 
   @override
   ConsumerState<PaywallConsent> createState() => _PaywallConsentState();
@@ -64,11 +67,11 @@ class _PaywallConsentState extends ConsumerState<PaywallConsent> {
   Widget build(BuildContext context) {
     // Watched here rather than passed down: nothing else on the band cares
     // about the purchase phase.
-    final phase = ref.watch(
-      paywallControllerProvider.select((state) => state.phase),
+    final pending = ref.watch(
+      paywallControllerProvider.select((state) => state.pendingAction),
     );
-    final busy =
-        phase == PaywallPhase.purchasing || phase == PaywallPhase.verifying;
+    final busy = pending != null;
+    final restoring = pending == PaywallAction.restore;
     // 11, one step under the caption tier: this is the fine print, and at 12
     // the Vietnamese sentence takes a third line off the table above it.
     final base = dashCaption().copyWith(fontSize: 11, height: 1.35);
@@ -78,18 +81,27 @@ class _PaywallConsentState extends ConsumerState<PaywallConsent> {
       decorationColor: kInk,
     );
     return Text.rich(
-      TextSpan(style: base, children: _spans(link, busy: busy)),
+      TextSpan(
+        style: base,
+        children: _spans(link, busy: busy, restoring: restoring),
+      ),
       textAlign: TextAlign.center,
     );
   }
 
-  List<InlineSpan> _spans(TextStyle link, {required bool busy}) {
+  List<InlineSpan> _spans(
+    TextStyle link, {
+    required bool busy,
+    required bool restoring,
+  }) {
     final sentence = tr('paywall.consent');
     final spans = <InlineSpan>[];
     var start = 0;
     for (final match in _slot.allMatches(sentence)) {
       spans.add(TextSpan(text: sentence.substring(start, match.start)));
-      spans.add(_link(_Slot.values.byName(match.group(1)!), link, busy: busy));
+      final slot = _Slot.values.byName(match.group(1)!);
+      spans.add(_link(slot, link, busy: busy));
+      if (slot == _Slot.restore && restoring) spans.add(_restoringMark());
       start = match.end;
     }
     spans.add(TextSpan(text: sentence.substring(start)));
@@ -116,6 +128,25 @@ class _PaywallConsentState extends ConsumerState<PaywallConsent> {
           recognizer: _privacy,
         ),
       };
+
+  WidgetSpan _restoringMark() => const WidgetSpan(
+    alignment: PlaceholderAlignment.middle,
+    child: SizedBox(
+      width: 0,
+      height: 12,
+      child: OverflowBox(
+        maxWidth: 20,
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: EdgeInsets.only(left: KalloSpacing.sp1),
+          child: CupertinoActivityIndicator(
+            key: PaywallConsent.restoringKey,
+            radius: 6,
+          ),
+        ),
+      ),
+    ),
+  );
 
   Future<void> _onRestore() async {
     HapticFeedback.lightImpact();

@@ -3,8 +3,6 @@
 /// lives in `logging_keys.dart` so the local YYYY-MM-DD format has one source.
 library;
 
-import 'package:intl/intl.dart';
-
 import '../data/logging_keys.dart';
 
 /// A 7-day strip of YYYY-MM-DD date strings.
@@ -24,19 +22,14 @@ DateTime dateStringToDate(String dateStr) {
 /// Convert a [DateTime] to YYYY-MM-DD using local time.
 String dateToDateString(DateTime date) => todayDateString(date);
 
+int weekdayIndex(DateTime date, int weekStart) =>
+    (date.weekday - weekStart) % 7;
+
 /// Shift a YYYY-MM-DD string by [days] (can be negative).
 String addDays(String dateStr, int days) {
   final date = dateStringToDate(dateStr);
   final shifted = DateTime(date.year, date.month, date.day + days);
   return dateToDateString(shifted);
-}
-
-/// Compact chip label: weekday + month/day. Example: `Sun - May 3`.
-String formatTimelineDayLabel(String dateStr, String locale) {
-  final date = dateStringToDate(dateStr);
-  final weekday = DateFormat('EEE', locale).format(date);
-  final day = DateFormat('MMM d', locale).format(date);
-  return '$weekday - $day';
 }
 
 /// Build a 7-day strip with [anchor] at index 3 (the visual center), so tapping

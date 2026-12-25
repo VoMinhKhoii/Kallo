@@ -135,7 +135,7 @@ cap height and advance width before touching a single number.
 A screen picks **at most three sizes**. The logging feed is the reference
 implementation: Value 16 for the one figure per card, Body 16 for content, Meta
 14 for everything quiet — with the serif quote as the single editorial moment.
-Anything outside those three needs a comment saying why.
+Anything outside those three needs an ADR (`docs/adr/`) saying why.
 
 Do NOT mix `KalloTextVariant` with `dash*` on the same screen. `KalloText` does
 `base.merge(style)`, so a `dash*` override silently beats the variant's size and
@@ -159,7 +159,7 @@ The palette is a **neutral canvas / ink / hairline** system (the old cream /
 espresso / biscotti trio is retired). Interaction washes stay **warm** (with one
 carve-out for the press wash, below), and the
 tan accent survives only on **non-text** moments — ring/chart strokes, the streak
-Flame, focus/press rings, and the one deliberate italic-accent phrase. Tan never
+Flame, press rings, and the one deliberate italic-accent phrase. Tan never
 colours running text or ordinary icons; former gold text/marks become ink or
 muted. Tan selection washes become the warm hover wash + ink + semibold, and
 surface-tinted cards that would read grey on the canvas become solid white.
@@ -228,8 +228,8 @@ simply doesn't register. Warm for selected, ink for pressed-on-page.
 
 **Three palettes, one set of names (2026-10-22).** Every hex above is the
 LIGHT palette. `KalloColors` and the `k*` aliases are getters onto
-`KalloPalette.current` — light, Dark (the Graphite design) or Aurora — picked
-in Settings → Appearance; System follows the phone between light and Dark. So
+`KalloPalette.current`: light on a light phone, Aurora on a dark one (no
+setting since 2026-11-25; Dark, the Graphite design, is no longer painted). So
 a token never sits in a `const` expression and is never cached in a
 `static final` or top-level `final`: either keeps the palette that was current
 when it was first read. Make such a declaration a getter, and a colour default
@@ -300,16 +300,15 @@ accessibility without the press affordance growing with it.
 | Token | Size | Role |
 |-------|------|------|
 | `KalloIcons.primary` | **24** | navigation + primary utility — pill-nav glyphs, settings row leading icons, header icons. The glyph that carries a row or a screen. (`KalloIcons.size` is an alias.) |
-| `KalloIcons.action` | **21** | an action ON a card — the Log meal-card action row, discard, the confirm-circle check. At 24 these clusters out-weighed the meal they belonged to. (The Circle post's row is NOT here: it sits on `tertiary`, and has since the Threads pass.) |
-| `KalloIcons.tertiary` | **18** | small inline affordances — collapse chevron, copy/remove minis, quiet suffix actions, and **disclosure chevrons** (moved 16 → 18 so the tier has one size, not two neighbouring ones). |
+| `KalloIcons.action` | **20** | Primary actions including send, confirm and discard. |
+| `KalloIcons.tertiary` | **18** | Action rows below saved meals and Circle posts, disclosure chevrons and small inline controls. |
 
-`LoggingIcons.size` is now an alias of `tertiary` and `LoggingIcons.action` of
-`action` — the logging surface's compact divergence stands, but it names the
-app's tiers instead of private numbers.
+Under saved meals, use `LoggingIcons.size` for the 18 pt glyph and
+`LoggingIcons.wash` for the 32 pt selected or pressed circle. Keep the
+44 pt tap target. Web uses the same dimensions with `size-icon-action`,
+`size-8` and `size-11`.
 
-**Non-action DATA glyphs are outside the tiers.** The 14pt macro-legend food
-icons are content, not controls; they stay 14 (the legend text beside them sits
-on Caption 12, so 14 still reads as the larger of the pair).
+**Data glyphs use `KalloIcons.data` (14 pt).** Use this size for the macro legend, trend indicators and badges. The shared scale and web token names are in the Iconography section of `README.md`.
 
 **A tier is an optical size, not a number.** Three glyphs at the same point size
 do not necessarily read as one size: `message-circle` and `copy` are convex and
@@ -387,10 +386,15 @@ Lucide stays the glyph set for everything else.
 
 ### Status colour
 
-Errors stay red on the **affordance**, not the copy: the alert icon and the
-terracotta action button carry the signal while the message itself reads in
-`kInkMuted`. A whole card of red text reads as an alarm for something the user
-can usually just retry.
+For a compact row that fails to load, `AdjacentRetry` in
+`shared/widgets/feedback/adjacent_retry.dart` pairs a short red message with
+an underlined ink action 8pt away. On the dark Relog band both are white.
+The action wraps as a unit and the whole row is one accessible button with
+a minimum 44pt target. `ListRow.status` places it below a settings title.
+Use the stacked `InlineRetry` for a dedicated retry area.
+
+Keep longer explanations in muted ink. A short inline error can carry the
+red signal next to the control it describes.
 
 ## Motion — one named set, and one deliberate fork from web
 
@@ -474,7 +478,7 @@ won by default and nobody had to say why. The measurement that settled it: 387
 of 598 Dart files import `material.dart`, seven import `cupertino.dart`.
 
 So it is now the other way round. **Cupertino wins by default. A widget the app
-owns survives only where its own doc comment names a specific defect in the
+owns survives only where an ADR in `docs/adr/` names it and a specific defect in the
 Cupertino equivalent — a measured number, a reproduced bug, or a system rule it
 breaks — and names the trigger that retires the exception.** "We already have
 one", "ours is themed to the app" and "it works today" are not defects. An
@@ -712,7 +716,9 @@ Reach for these before writing a local variant:
 
 ### The pill nav (replaces the drawer, 2026-08-31)
 
-`lib/shell/nav/pill_nav_bar.dart`: a floating 358×72 white capsule (radius 36,
+`lib/shell/nav/pill_nav_bottom.dart` (the capsule itself is `pill_nav_capsule.dart`;
+where iOS keeps its controls in a side column, as on iPhone Duo, `pill_nav_column.dart`
+stands the same five targets up in a 56pt-wide capsule there): a floating 358×72 white capsule (radius 36,
 `kNavShadows` — the nav is TRUE elevation), four tabs as 24pt stroke glyphs
 alone (ink when active, muted idle — icon-only since 2026-09-02, the tab name
 lives in `Semantics`; `kNavShowsLabels` restores 10pt regular labels), Nutrition's
@@ -727,7 +733,9 @@ over that area. Ink clears AA on both stops (13.2:1 / 11.7:1), so the glyph
 stays on the two-colour system. Today/Nutrition/Circle switch shell
 branches; **Log pushes the feed full-screen** (a root `MaterialPage` — the
 composer owns that screen's bottom edge; a back chevron in the timeline picker
-returns to the previous tab). The bar slides away while the keyboard is up.
+returns to the previous tab). The bar slides away while the keyboard is up
+and while you scroll down. It returns on an upward flick, at the end of the page
+(its slot must never show empty) and on every tab change.
 Settings pushes from the dashboard avatar (`profile_avatar_button.dart`),
 which carries the onboarding pulse-dot; the invite badge moved to the Circle
 tab. This is a sanctioned divergence from the web mobile drawer.
@@ -783,12 +791,26 @@ field painting its own box *inside* your container — the nested-card look. Set
 `border`, `enabledBorder`, `focusedBorder`, `disabledBorder` **and**
 `filled: false`, plus `contentPadding` (the theme's is 16/12).
 
+**Text field focus follows the platform.** iOS never changes a field's border
+on focus; the caret is the only sign. Android's Material fields do mark focus
+with the border. So on iOS our border stays the resting hairline, and on
+Android the 1px hairline turns ink at 30%. Neither gets thicker or turns tan:
+a 2px tan ring on a 52pt pill looked heavy (owner, 2026-12-09). Use
+`KalloFieldFocus.border(resting)` from
+`apps/mobile-flutter/lib/theme/kallo_theme.dart` for any field that draws its
+own border.
+
 **Narrow weekday names are not one character.** Vietnamese renders `T2`…`T7`,
 `CN`. A fixed 16px gutter wrapped them into a column of stacked letters.
 Measure the widest label; don't assume.
 
-**`DateFormat.MMMd` is three tokens in Vietnamese** — "6 thg 7". On a dense
-axis use numeric `d/M`: same width in every language.
+**Dates and times come from `context.regional`**
+(`apps/mobile-flutter/lib/shared/regional/regional.dart`, web
+`lib/core/regional/regional.ts`). Pick a named format: `day`, `shortDay`,
+`axisDay`, `datedDay`, `range`, `month`, `time`. English writes the month in
+words, Vietnamese writes `9/12`, and the country sets the order and the clock.
+A mock shows the same: `Wed, Dec 9` in the US, `Wed, 9 Dec` elsewhere,
+`Thứ 4, 9/12` in Vietnamese.
 
 **Server strings are not localized.** The heatmap's month names were built with
 a hardcoded `en-US`, so Vietnamese users read "May / Jun / Jul". Send a number,
