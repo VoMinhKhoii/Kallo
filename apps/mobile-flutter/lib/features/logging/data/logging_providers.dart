@@ -264,7 +264,9 @@ void invalidateMealSurfaces(
   invalidate(mealDatesProvider(userId));
   invalidate(loggingDayListProvider(userId));
   invalidate(recentCheatOccasionsProvider(userId));
-  invalidate(dash.dashboardBundleProvider((userId: userId, date: date)));
+  for (final day in {date, todayDateString()}) {
+    invalidate(dash.dashboardBundleProvider((userId: userId, date: day)));
+  }
   // A meal written before the dashboard first opened this session must not be
   // hidden behind the copy saved for a fast launch.
   DashboardCache.forget(userId);

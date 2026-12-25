@@ -54,11 +54,8 @@ class ProgressPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final inner = width - ProgressMetrics.cardPadding * 2;
     final weights = history.weightPage(span);
-    final axis = kgAxisFor([
-      for (final weighIn in weights.points.isEmpty ? <WeighIn>[] : weights.line)
-        weighIn.kg,
-    ], fallback: weights.before?.kg ?? history.anchorKg);
-    final gutter = _gutter(context, axis);
+    final axis = weights.axis(history.anchorKg);
+    final gutter = progressGutter(context, axis);
     final grid =
         view == ProgressView.month
             ? null
@@ -135,18 +132,16 @@ class ProgressPage extends StatelessWidget {
       ],
     );
   }
-
-  double _gutter(BuildContext context, KgAxis axis) => progressGutter(context, [
-    (axis.low + axis.rows * axis.step).toStringAsFixed(0),
-    axis.low.toStringAsFixed(0),
-  ]);
 }
 
-double progressGutter(BuildContext context, [List<String> kg = const []]) {
+double progressGutter(BuildContext context, KgAxis axis) {
   final style = paintedTextStyle(context, dashMeta());
   final scaler = MediaQuery.textScalerOf(context);
   final widest = [
-    for (final text in [...kg, ...weekdayInitials(context.regional)])
+    for (final text in [
+      for (final kg in [axis.low, axis.high]) kg.toStringAsFixed(0),
+      ...weekdayInitials(context.regional),
+    ])
       lineTextWidth(text, style, scaler),
   ].reduce(math.max);
   return math.max(ProgressMetrics.minGutter, widest + 6);

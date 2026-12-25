@@ -55,7 +55,10 @@ class ProgressPager extends StatelessWidget {
           ? ProgressMetrics.monthHeight
           : SquareGrid(
             width: width - ProgressMetrics.cardPadding * 2,
-            gutter: progressGutter(context),
+            gutter: progressGutter(
+              context,
+              history.weightPage(spans.first).axis(history.anchorKg),
+            ),
             span: spans.first,
             weekStart: context.regional.weekStart,
           ).height;

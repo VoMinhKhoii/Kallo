@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../theme/kallo_motion.dart';
+import '../../../../models/http/access_loss.dart';
 import '../../../../models/profile/weight.dart';
 import '../../data/dashboard_providers.dart';
 import '../../data/weight_history_provider.dart';
@@ -102,6 +103,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
       if (page >= 0 && page != _page) _pager.jumpToPage(page);
     }
 
+    if (walks) bringUp(days.first.date);
     showAwaitingDaySheet(
       context,
       args: widget.args,
@@ -119,7 +121,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
       todayDate: args.date,
       heatmap: ref.watch(heatmapProvider(args)).valueOrNull,
       recentWeights: ref.watch(weightSummaryProvider(args)).valueOrNull,
-      olderWeights: older.valueOrNull,
+      olderWeights: isAccessLoss(older.error) ? null : older.valueOrNull,
     );
     final spans = history.spans(_view);
     final page = _page.clamp(0, spans.length - 1);
@@ -170,7 +172,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
     final thisMonth =
         _view == ProgressView.month && span.contains(history.today);
     if (thisMonth && history.weightPage(span).points.isNotEmpty) {
-      return failed ? WeightLoad.ready : WeightLoad.settling;
+      return WeightLoad.settling;
     }
     return failed ? WeightLoad.failed : WeightLoad.loading;
   }

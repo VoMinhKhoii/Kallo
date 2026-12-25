@@ -74,12 +74,6 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
 
   HeatmapCell get _cell => widget.cells[_index];
 
-  @override
-  void initState() {
-    super.initState();
-    widget.onDay?.call(_cell);
-  }
-
   Future<void> _confirm() async {
     final confirmed = await confirmDayComplete(
       context,
@@ -107,6 +101,9 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
       setState(() => _pending = false);
       return;
     }
+    // A swipe-away still animating leaves this state mounted with its route
+    // already popped; popping again would take the screen beneath with it.
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
     if (_index + 1 < widget.cells.length) {
       setState(() {
         _index++;
@@ -116,11 +113,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
       return;
     }
     widget.onDone?.call();
-    // A swipe-away still animating leaves this state mounted with its route
-    // already popped; popping again would take the screen beneath with it.
-    if (ModalRoute.of(context)?.isCurrent ?? false) {
-      Navigator.of(context).pop();
-    }
+    Navigator.of(context).pop();
   }
 
   /// Parks the day for the logging screen to claim, then opens it — the

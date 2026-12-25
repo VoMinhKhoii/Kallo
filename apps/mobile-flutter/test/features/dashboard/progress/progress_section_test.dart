@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/features/dashboard/data/weight_history_provider.dart';
 import 'package:kallo_mobile/features/dashboard/logic/progress/square_grid.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/days/day_squares.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/days/progress_legend.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/page/progress_page.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/weight/weight_card.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/weight/weight_plot.dart';
+import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/profile/weight.dart';
 import 'package:kallo_mobile/theme/kallo_colors.dart';
 
@@ -186,6 +189,37 @@ void main() {
     expect(find.text('Dec 2026'), findsOneWidget);
   });
 
+  testWidgets('the row opens from an earlier month', (tester) async {
+    await pumpProgress(tester);
+    await tester.tap(find.bySemanticsLabel('Previous month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2 days to confirm'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Sunday, December 13'), findsOneWidget);
+    expect(find.text('Dec 2026'), findsOneWidget);
+  });
+
+  testWidgets('a mark that lands as the sheet leaves turns no page', (
+    tester,
+  ) async {
+    final api = MarkingApi()..gate = Completer<void>();
+    await pumpProgress(tester, api: api);
+    await tester.tap(find.text('2 days to confirm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("That's everything I ate"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("That's everything I ate").last);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump(const Duration(milliseconds: 50));
+    api.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(api.marked, ['2026-12-13']);
+    expect(find.text("That's everything I ate"), findsNothing);
+    expect(find.text('Dec 2026'), findsOneWidget);
+  });
+
   testWidgets('a swipe that starts on a waiting day never opens its sheet', (
     tester,
   ) async {
@@ -302,6 +336,40 @@ void main() {
     expect(find.text('1.6 kg'), findsOneWidget);
   });
 
+  testWidgets('a failed read never guesses the change', (tester) async {
+    await pumpProgress(
+      tester,
+      weights: const [
+        (date: '2026-12-05', kg: 69),
+        (date: '2026-12-20', kg: 68),
+      ],
+      history: () async => throw StateError('offline'),
+    );
+    expect(find.text('68.0'), findsOneWidget);
+    expect(find.textContaining(' kg'), findsNothing);
+  });
+
+  testWidgets('weights kept from before access was lost are not shown', (
+    tester,
+  ) async {
+    var reads = 0;
+    await pumpProgress(
+      tester,
+      history: () async {
+        if (reads++ == 0) return weightsOf(noisyWeights, recent: false);
+        throw ApiError('FORBIDDEN', 403, false, 'no access');
+      },
+    );
+    await openNinetyDays(tester);
+    expect(find.text('68.3'), findsOneWidget);
+    ProviderScope.containerOf(
+      tester.element(find.byType(WeightCard)),
+    ).invalidate(weightHistoryProvider);
+    await tester.pumpAndSettle();
+    expect(find.text('68.3'), findsNothing);
+    expect(find.textContaining('weight trend did not load'), findsOneWidget);
+  });
+
   testWidgets('weights that did not load say so and retry alone', (
     tester,
   ) async {
@@ -365,6 +433,7 @@ void main() {
         textScale: scale,
         locale: Locale(locale),
         heatmap: heatmapOf(messyWeeks),
+        weights: [for (final w in noisyWeights) (date: w.date, kg: w.kg + 60)],
       );
       await tester.tap(find.text('5'));
       await tester.pumpAndSettle();

@@ -86,10 +86,19 @@ class WeightPage {
 
   List<WeighIn> get line => [if (before != null) before!, ...points];
 
+  KgAxis axis(double anchorKg) => kgAxisFor([
+    if (points.isNotEmpty)
+      for (final weighIn in line) weighIn.kg,
+  ], fallback: before?.kg ?? anchorKg);
+
   WeighIn? on(DateTime day) => points.where((w) => w.date == day).firstOrNull;
 }
 
 typedef KgAxis = ({double low, double step, int rows});
+
+extension KgAxisRange on KgAxis {
+  double get high => low + rows * step;
+}
 
 KgAxis kgAxisFor(List<double> values, {required double fallback}) {
   final shown = values.isEmpty ? [fallback - 1, fallback + 1] : values;

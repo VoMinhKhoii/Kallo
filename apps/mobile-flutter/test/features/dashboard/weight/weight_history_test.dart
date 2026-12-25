@@ -83,6 +83,15 @@ void main() {
     expect(read(second).valueOrNull!.weights, [72]);
   });
 
+  test('losing access deletes the saved weights', () async {
+    final first = launch(_Api(72));
+    await until(() => read(first).hasValue && saved().existsSync());
+    final refused = _Api(0)
+      ..error = ApiError('NOT_AUTHENTICATED', 401, false, 'out');
+    final second = launch(refused);
+    await until(() => read(second).hasError && !saved().existsSync());
+  });
+
   test('signing out deletes the saved weights with the saved day', () async {
     final container = launch(_Api(72));
     await until(() => read(container).hasValue && saved().existsSync());
