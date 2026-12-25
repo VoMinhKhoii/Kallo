@@ -6,7 +6,7 @@ import 'weight_trend.dart';
 
 typedef ProgressArchive = ({HeatmapData heatmap, WeightSummaryData weights});
 
-const int _baselineDays = 31;
+const int kBaselineDays = 31;
 
 class ProgressHistory {
   ProgressHistory({
@@ -15,6 +15,7 @@ class ProgressHistory {
     required WeightSummaryData? recentWeights,
     required this.olderWeights,
     this.archive,
+    this.archiveFailed = false,
   }) : today = utcDay(todayDate),
        goal = recentWeights?.goalDirection ?? WeightGoalDirection.flat,
        anchorKg = recentWeights?.weightPlaceholder ?? 65,
@@ -40,6 +41,7 @@ class ProgressHistory {
   final double anchorKg;
   final WeightSummaryData? olderWeights;
   final ProgressArchive? archive;
+  final bool archiveFailed;
   final List<WeighIn> weighIns;
   final Map<DateTime, ProgressDay> _days = {};
 
@@ -53,9 +55,6 @@ class ProgressHistory {
 
   late final DateTime _ninetyFrom = shiftDay(today, 1 - kProgressDays);
 
-  late final DateTime _covered =
-      archive == null ? _ninetyFrom : shiftDay(today, 1 - kArchiveDays);
-
   late final DateTime? _firstRecord = _findFirstRecord();
 
   DateTime? _findFirstRecord() {
@@ -67,42 +66,48 @@ class ProgressHistory {
     return dates.isEmpty ? null : dates.reduce((a, b) => a.isBefore(b) ? a : b);
   }
 
-  bool get _mayReachFurther =>
-      archive == null &&
-      (_firstRecord?.isBefore(shiftDay(_ninetyFrom, _baselineDays)) ?? false);
-
   List<DaySpan> spans(ProgressView view) {
-    final loaded = progressSpans(
-      view,
-      today: today,
-      firstRecord: _firstRecord,
-      covered: _covered,
-    );
-    return [...loaded, if (_mayReachFurther) spanBefore(view, loaded.last)];
+    final loaded = _loadedSpans(view);
+    final pending = pendingSpan(view);
+    return [...loaded, if (pending != null) pending];
   }
 
-  bool covers(DaySpan span) => !span.first.isBefore(_covered);
+  DaySpan? pendingSpan(ProgressView view) {
+    if (archive != null) return null;
+    final next = spanBefore(view, _loadedSpans(view).last);
+    final runsToTheEdge =
+        _firstRecord?.isBefore(shiftDay(_ninetyFrom, kBaselineDays)) ?? false;
+    final waits = runsToTheEdge && next.first.isBefore(_ninetyFrom);
+    return waits || archiveFailed ? next : null;
+  }
+
+  List<DaySpan> _loadedSpans(ProgressView view) => progressSpans(
+    view,
+    today: today,
+    firstRecord: _firstRecord,
+    covered: archive == null ? _ninetyFrom : shiftDay(today, 1 - kArchiveDays),
+  );
 
   int count(DaySpan span, DayMark mark) =>
       span.days.where((date) => _days[date]?.mark == mark).length;
 
+  DateTime _lineFrom(ProgressView view, DaySpan span) =>
+      view == ProgressView.month
+          ? shiftDay(span.first, -kBaselineDays)
+          : span.first;
+
   WeightPage weightPage(ProgressView view, DaySpan span) => WeightPage(
-    weighIns:
-        view == ProgressView.month
-            ? weighIns
-            : weighIns.where((w) => !w.date.isBefore(span.first)).toList(),
+    weighIns: weighIns,
     span: span,
     goal: goal,
+    lineFrom: _lineFrom(view, span),
   );
 
   bool recentCovers(DaySpan span) =>
       !span.first.isBefore(shiftDay(today, 1 - kRecentWeightDays));
 
-  bool knowsStartOf(ProgressView view, DaySpan span) {
-    if (archive != null) return true;
-    if (view == ProgressView.ninetyDays) return olderWeights != null;
-    if (weighIns.any((w) => w.date.isBefore(span.first))) return true;
-    return olderWeights != null &&
-        !span.first.isBefore(shiftDay(_ninetyFrom, _baselineDays));
-  }
+  bool knowsStartOf(ProgressView view, DaySpan span) =>
+      archive != null ||
+      weightPage(view, span).before != null ||
+      olderWeights != null && !_lineFrom(view, span).isBefore(_ninetyFrom);
 }

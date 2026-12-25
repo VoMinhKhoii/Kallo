@@ -50,7 +50,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
     super.didUpdateWidget(old);
     if (old.args == widget.args) return;
     _selection = kNothingSelected;
-    _wantsArchive = false;
+    _wantsArchive = _view == ProgressView.ninetyDays || _page > 0;
     _settle?.cancel();
     _settle = null;
   }
@@ -139,6 +139,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
       recentWeights: ref.watch(weightSummaryProvider(args)).valueOrNull,
       olderWeights: isAccessLoss(older.error) ? null : older.valueOrNull,
       archive: isAccessLoss(archive?.error) ? null : archive?.valueOrNull,
+      archiveFailed: archive?.hasError ?? false,
     );
     if (history.spans(ProgressView.month).length == 1) {
       final busy = ref.watch(

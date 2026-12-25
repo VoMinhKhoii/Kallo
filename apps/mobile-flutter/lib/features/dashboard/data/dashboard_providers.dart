@@ -24,6 +24,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/auth/session_provider.dart';
+import '../../../shared/logic/display_format.dart' show todayDateString;
+import '../../logging/logic/timeline_utils.dart' show addDays;
+import '../logic/progress/day_span.dart' show kProgressDays;
 import '../../../services/http/api_client.dart';
 import '../../circle/data/circle_providers.dart'
     show refreshInvitesAfterRelease;
@@ -313,6 +316,11 @@ final weightSummaryProvider =
     FutureProvider.family<WeightSummaryData, DashboardArgs>(
       (ref, args) => _shown(ref, args, (bundle) => bundle.weightSummary),
     );
+
+final olderDaysProvider = Provider<Object>((ref) => Object());
+
+bool isOlderThanHome(String date) =>
+    date.compareTo(addDays(todayDateString(), 1 - kProgressDays)) < 0;
 
 final heatmapProvider = FutureProvider.family<HeatmapData, DashboardArgs>(
   (ref, args) => _shown(ref, args, (bundle) => bundle.heatmap),

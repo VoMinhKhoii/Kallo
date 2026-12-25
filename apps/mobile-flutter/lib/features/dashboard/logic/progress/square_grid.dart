@@ -12,6 +12,7 @@ class SquareGrid {
 
   static const double gap = 3;
   static const int columns = 14;
+  static const double minGutter = 27;
 
   final double width;
   final double gutter;
@@ -21,19 +22,27 @@ class SquareGrid {
 
   double get step => (width - gutter + gap) / columns;
   double get side => step - gap;
-  double get height => 7 * step - gap;
+  static double rowStepFor(double width) => (width - minGutter + gap) / columns;
+
+  double get rowStep => rowStepFor(width);
+  double get height => 7 * rowStep - gap;
 
   double get left =>
       gutter + (columns - 1 - daysFrom(_firstWeek, span.last) ~/ 7) * step;
 
   Rect rectOf(DateTime day) {
     final slot = daysFrom(_firstWeek, day);
-    return Rect.fromLTWH(left + slot ~/ 7 * step, slot % 7 * step, side, side);
+    return Rect.fromLTWH(
+      left + slot ~/ 7 * step,
+      slot % 7 * rowStep,
+      side,
+      side,
+    );
   }
 
   DateTime? dayAt(Offset point) {
     final column = ((point.dx - left + gap / 2) / step).floor();
-    final row = ((point.dy + gap / 2) / step).floor();
+    final row = ((point.dy + gap / 2) / rowStep).floor();
     if (column < 0 || row < 0 || row > 6) return null;
     final day = shiftDay(_firstWeek, column * 7 + row);
     return span.contains(day) ? day : null;

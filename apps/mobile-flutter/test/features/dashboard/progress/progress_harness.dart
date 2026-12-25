@@ -68,6 +68,7 @@ Future<void> pumpProgress(
   Future<WeightSummaryData> Function()? history,
   Future<ProgressArchive> Function()? archive,
   ApiClient? api,
+  String date = progressToday,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -130,9 +131,9 @@ Future<void> pumpProgress(
                   backgroundColor: kPage,
                   body: ListView(
                     padding: const EdgeInsets.all(12),
-                    children: const [
-                      ProgressSection(args: progressArgs),
-                      SizedBox(height: 400),
+                    children: [
+                      ProgressSection(args: (userId: 'u1', date: date)),
+                      const SizedBox(height: 400),
                     ],
                   ),
                 ),

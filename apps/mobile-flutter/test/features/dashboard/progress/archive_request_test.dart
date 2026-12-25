@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/features/dashboard/data/dashboard_providers.dart';
 import 'package:kallo_mobile/features/dashboard/data/progress_archive_provider.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
@@ -60,4 +61,17 @@ void main() {
     );
     expect(api.paths, hasLength(2));
   });
+
+  test(
+    'a new calorie goal or a shared meal reads the older days again',
+    () async {
+      final api = _Api();
+      final container = open(api);
+      container.listen(progressArchiveProvider(_args), (_, __) {});
+      await container.read(progressArchiveProvider(_args).future);
+      container.invalidate(olderDaysProvider);
+      await container.read(progressArchiveProvider(_args).future);
+      expect(api.paths, hasLength(4));
+    },
+  );
 }

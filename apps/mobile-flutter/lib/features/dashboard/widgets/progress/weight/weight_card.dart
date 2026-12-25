@@ -93,7 +93,7 @@ class WeightCard extends StatelessWidget {
     final shown =
         picked != null
             ? page.on(picked)
-            : page.points.lastOrNull ?? (isLatest ? page.before : null);
+            : page.points.lastOrNull ?? (isLatest ? page.lastKnown : null);
     return shown?.kg.toStringAsFixed(1) ?? ProgressHero.noFigure;
   }
 }

@@ -149,21 +149,11 @@ double progressGutter(BuildContext context, List<KgAxis> axes) {
     })
       lineTextWidth(text, style, scaler),
   ].reduce(math.max);
-  return math.max(ProgressMetrics.minGutter, widest + 6);
+  return math.max(SquareGrid.minGutter, widest + 6);
 }
 
-double progressBodyHeight(
-  BuildContext context,
-  ProgressView view,
-  DaySpan span,
-  double width,
-  double gutter,
-) =>
+double progressBodyHeight(ProgressView view, double width) =>
     view == ProgressView.month
         ? ProgressMetrics.monthHeight
-        : SquareGrid(
-          width: width - ProgressMetrics.cardPadding * 2,
-          gutter: gutter,
-          span: span,
-          weekStart: context.regional.weekStart,
-        ).height;
+        : 7 * SquareGrid.rowStepFor(width - ProgressMetrics.cardPadding * 2) -
+            SquareGrid.gap;

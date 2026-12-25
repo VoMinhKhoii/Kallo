@@ -13,6 +13,7 @@ import 'dashboard_providers.dart';
 final progressArchiveProvider =
     FutureProvider.family<ProgressArchive, DashboardArgs>((ref, args) {
       requireSignedInAs(ref, args.userId);
+      ref.watch(olderDaysProvider);
       final api = ref.watch(apiClientProvider);
       final tz = ref.watch(timezoneOffsetReaderProvider)();
       final load = DashboardLoad(ref);

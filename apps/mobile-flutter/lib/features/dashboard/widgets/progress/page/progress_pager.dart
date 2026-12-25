@@ -39,18 +39,13 @@ class ProgressPager extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final width = constraints.maxWidth;
+      final pending = history.pendingSpan(view);
       final gutter = progressGutter(context, [
         for (final span in spans)
-          if (history.covers(span))
+          if (span != pending)
             history.weightPage(view, span).axis(history.anchorKg),
       ]);
-      final body = progressBodyHeight(
-        context,
-        view,
-        spans.first,
-        width,
-        gutter,
-      );
+      final body = progressBodyHeight(view, width);
       return AnimatedContainer(
         duration:
             MediaQuery.disableAnimationsOf(context)
@@ -62,13 +57,13 @@ class ProgressPager extends StatelessWidget {
         ).page(body: body, waiting: history.waiting.isNotEmpty),
         child: OverflowBox(
           maxWidth: width + _gap,
-          child: _pages(width, gutter, body),
+          child: _pages(width, gutter, body, pending),
         ),
       );
     },
   );
 
-  Widget _pages(double width, double gutter, double body) =>
+  Widget _pages(double width, double gutter, double body, DaySpan? pending) =>
       NotificationListener<ScrollEndNotification>(
         onNotification: (_) {
           onSettled();
@@ -87,7 +82,7 @@ class ProgressPager extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   clipBehavior: Clip.none,
                   child:
-                      history.covers(spans[index])
+                      spans[index] != pending
                           ? pageBuilder(spans[index], width, gutter)
                           : ProgressPendingPage(
                             body: body,

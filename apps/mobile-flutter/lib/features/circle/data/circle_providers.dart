@@ -20,7 +20,8 @@ import '../../dashboard/data/dashboard_providers.dart'
     show
         dashboardBundleProvider,
         dashboardDayProvider,
-        localTimezoneOffsetMinutes;
+        localTimezoneOffsetMinutes,
+        olderDaysProvider;
 import '../../logging/data/days/day_list_provider.dart';
 import '../../logging/data/logging_providers.dart' show loggingDayProvider;
 import '../../../models/http/api_error.dart';
@@ -355,6 +356,7 @@ Future<void> shareMealWithFriends(
   // it too or the Today card + week-strip ring keep the pre-split total.
   DashboardCache.forgetAll();
   container.invalidate(dashboardBundleProvider);
+  container.invalidate(olderDaysProvider);
   container.invalidate(dashboardDayProvider);
   container.invalidate(circleFeedProvider);
 }

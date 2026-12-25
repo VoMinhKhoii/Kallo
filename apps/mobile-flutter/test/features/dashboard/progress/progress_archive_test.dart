@@ -200,4 +200,45 @@ void main() {
     expect(find.text('Wednesday, August 5'), findsOneWidget);
     expect(find.text("That's everything I ate"), findsOneWidget);
   });
+
+  testWidgets('a returning person can retry when their older months failed', (
+    tester,
+  ) async {
+    var reads = 0;
+    await pumpProgress(
+      tester,
+      heatmap: _lately,
+      weights: const [],
+      archive: () async {
+        if (reads++ == 0) throw StateError('offline');
+        return archiveFrom('2026-05-02');
+      },
+    );
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(_earlierMonth);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProgressPendingPage), findsNothing);
+    expect(find.text('Nov 2026'), findsOneWidget);
+    await _tapTimes(tester, _earlierMonth, 6);
+    expect(find.text('May 2026'), findsOneWidget);
+  });
+
+  testWidgets('midnight on an old page never strands it on a skeleton', (
+    tester,
+  ) async {
+    Future<void> on(String date) => pumpProgress(
+      tester,
+      date: date,
+      archive: () async => archiveFrom('2026-01-01'),
+    );
+    await on(progressToday);
+    await _tapTimes(tester, _earlierMonth, 4);
+    expect(find.text('Aug 2026'), findsOneWidget);
+    await on('2026-12-24');
+    expect(find.text('Sep 2026'), findsOneWidget);
+    expect(find.byType(ProgressPendingPage), findsNothing);
+  });
 }

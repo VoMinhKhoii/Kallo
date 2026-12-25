@@ -20,7 +20,8 @@ import '../../dashboard/data/dashboard_providers.dart'
     show
         dashboardBundleProvider,
         dashboardDayProvider,
-        localTimezoneOffsetMinutes;
+        localTimezoneOffsetMinutes,
+        olderDaysProvider;
 import '../../logging/data/days/day_list_provider.dart';
 import '../../logging/data/logging_keys.dart' show todayDateString;
 import '../../logging/data/logging_providers.dart'
@@ -184,6 +185,7 @@ Future<String?> logSharedMeal(ProviderContainer ref, String shareId) async {
   // too or the Today + week-strip ring keep the pre-log total.
   DashboardCache.forgetAll();
   ref.invalidate(dashboardBundleProvider);
+  ref.invalidate(olderDaysProvider);
   ref.invalidate(dashboardDayProvider);
   final meal = json['meal'];
   return meal is Map ? meal['loggedAt'] as String? : null;

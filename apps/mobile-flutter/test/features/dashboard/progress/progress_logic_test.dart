@@ -139,7 +139,10 @@ void main() {
     test('offers one page more only where the records run to the edge', () {
       final running = build(weeks: tidyWeeks);
       expect(monthsOf(running), [12, 11, 10, 9]);
-      expect(running.covers(running.spans(ProgressView.month).last), isFalse);
+      expect(
+        running.pendingSpan(ProgressView.month),
+        DaySpan.monthOf(_day(9, 1)),
+      );
       expect(running.spans(ProgressView.ninetyDays), hasLength(2));
 
       final recent = build(weeks: lately);
@@ -153,7 +156,7 @@ void main() {
         archive: archiveFrom('2026-06-20'),
       );
       expect(monthsOf(history), [12, 11, 10, 9, 8, 7, 6]);
-      expect(history.spans(ProgressView.month).every(history.covers), isTrue);
+      expect(history.pendingSpan(ProgressView.month), isNull);
     });
 
     test('finds the months of someone back after a long break', () {
@@ -203,6 +206,68 @@ void main() {
         archive: archiveFrom('2026-01-01'),
       );
       expect(load(loaded, 10), WeightLoad.ready);
+    });
+
+    test('keeps a change the same once older weigh-ins arrive', () {
+      const weights = [
+        (date: '2026-12-05', kg: 75.0),
+        (date: '2026-12-20', kg: 76.0),
+      ];
+      final december = DaySpan.monthOf(_day(12, 1));
+      for (final archive in [null, archiveFrom('2026-01-01', startKg: 90)]) {
+        final history = build(
+          weeks: tidyWeeks,
+          weights: weights,
+          archive:
+              archive == null
+                  ? null
+                  : (
+                    heatmap: archive.heatmap,
+                    weights: weightsOf(const [
+                      (date: '2026-09-20', kg: 80.0),
+                      (date: '2026-12-05', kg: 75.0),
+                      (date: '2026-12-20', kg: 76.0),
+                    ], recent: false),
+                  ),
+        );
+        expect(
+          history.knowsStartOf(ProgressView.month, december),
+          isTrue,
+          reason: '$archive',
+        );
+        final page = history.weightPage(ProgressView.month, december);
+        expect(page.change!.kg, 1);
+        expect(page.change!.direction, TrendDirection.up);
+      }
+    });
+
+    test('never offers an empty month Home did load', () {
+      ProgressHistory startedOn(String first, String today) => ProgressHistory(
+        todayDate: today,
+        heatmap: HeatmapData(
+          cells: [
+            [_cell(HeatmapCellStatus.logged, ratio: 1, date: first)],
+          ],
+          monthHeaders: const [],
+        ),
+        recentWeights: null,
+        olderWeights: null,
+      );
+      final history = startedOn('2026-03-02', '2026-05-01');
+      expect(monthsOf(history), [5, 4, 3]);
+      expect(history.pendingSpan(ProgressView.month), isNull);
+    });
+
+    test('offers the next page to retry from when the older days failed', () {
+      final failed = ProgressHistory(
+        todayDate: progressToday,
+        heatmap: heatmapOf(lately),
+        recentWeights: null,
+        olderWeights: null,
+        archiveFailed: true,
+      );
+      expect(monthsOf(failed), [12, 11]);
+      expect(failed.spans(ProgressView.ninetyDays), hasLength(2));
     });
 
     test('measures 90 days inside the 90 days, loaded or not', () {
@@ -291,6 +356,7 @@ void main() {
         ],
         span: DaySpan.monthOf(_day(12, 1)),
         goal: WeightGoalDirection.down,
+        lineFrom: _day(10, 31),
       );
       expect(page.before!.kg, 70);
       expect(page.change!.kg, 1);
@@ -302,6 +368,7 @@ void main() {
         weighIns: lone,
         span: DaySpan.monthOf(_day(month, 1)),
         goal: WeightGoalDirection.down,
+        lineFrom: _day(month, 1),
       );
       expect(page(12).change, isNull);
       expect(page(11).change, isNull);
@@ -383,6 +450,18 @@ void main() {
         });
       }
     }
+
+    test('keep one height however wide the labels beside them are', () {
+      double height(double gutter) =>
+          SquareGrid(
+            width: 346,
+            gutter: gutter,
+            span: DaySpan(_day(9, 25), _day(12, 23)),
+            weekStart: 0,
+          ).height;
+      expect(height(27), 158);
+      expect(height(44), 158);
+    });
 
     test('answer nothing outside their days', () {
       final grid = SquareGrid(
