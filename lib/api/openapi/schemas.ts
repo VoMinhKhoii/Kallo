@@ -111,7 +111,7 @@ export const SCHEMAS: Record<string, JsonSchema> = {
       'Weight over a range, plus the trend the clients render. `weights` and `weightDates` are parallel arrays of the same length and order.',
     required: ['range', 'weights', 'weightDates', 'currentWeight'],
     properties: {
-      range: { type: 'string', enum: ['30d', '90d'] },
+      range: { type: 'string', description: 'The range asked for.' },
       weights: {
         type: 'array',
         items: { type: 'number' },

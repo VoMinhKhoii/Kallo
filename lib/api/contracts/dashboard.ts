@@ -14,11 +14,6 @@ import type { HeatmapData } from '@/lib/core/types/dashboard';
 import { heatmapRangeSchema } from '@/lib/core/validation/dashboard';
 import { timezoneOffsetSchema } from '@/lib/core/validation/primitives';
 
-/**
- * Query schema for `GET /api/v1/dashboard/heatmap`. The heatmap range is
- * `'year'` or the last N days (`'30d'`, `'90d'`, `'140d'`…), wider than the
- * weight-summary range, which is `'30d' | '90d'` only.
- */
 export const heatmapQuerySchema = z.object({
   range: heatmapRangeSchema,
   timezoneOffset: timezoneOffsetSchema,
