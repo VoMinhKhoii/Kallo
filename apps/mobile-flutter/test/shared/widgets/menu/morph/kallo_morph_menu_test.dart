@@ -1,4 +1,4 @@
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -351,6 +351,39 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('page'), findsNothing);
+  });
+
+  testWidgets('Back lets go of a row the finger is still holding', (
+    tester,
+  ) async {
+    final log = await pump(tester);
+    await toggle(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Low')),
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(log.picked, isEmpty);
+    expect(find.text('One').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a right click picks nothing', (tester) async {
+    final log = await pump(tester);
+    await toggle(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text('Two'),
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(log.picked, isEmpty);
+    expect(_surface, findsOneWidget);
   });
 
   testWidgets('Reduce Motion only fades', (tester) async {

@@ -9,6 +9,7 @@ class KalloMorphMenuRow {
     this.description,
     this.icon,
     this.badge,
+    this.badgeLabel,
     this.checked,
     this.then = MorphMenuThen.close,
   });
@@ -17,6 +18,7 @@ class KalloMorphMenuRow {
   final String? description;
   final IconData? icon;
   final Widget? badge;
+  final String? badgeLabel;
   final bool? checked;
   final MorphMenuThen then;
   final VoidCallback onPick;

@@ -13,6 +13,7 @@ class MorphMenuPageView extends StatelessWidget {
   const MorphMenuPageView({
     super.key,
     required this.page,
+    required this.active,
     required this.entryKey,
     required this.onPick,
     this.onBack,
@@ -20,6 +21,7 @@ class MorphMenuPageView extends StatelessWidget {
   });
 
   final KalloMorphMenuPage page;
+  final bool active;
   final Key entryKey;
   final ValueChanged<KalloMorphMenuRow> onPick;
   final VoidCallback? onBack;
@@ -32,6 +34,7 @@ class MorphMenuPageView extends StatelessWidget {
       constraints: BoxConstraints(minWidth: minWidth),
       child: IntrinsicWidth(
         child: SlidePickList(
+          active: active,
           items: [
             if (page.title case final title?) ...[
               SlidePickItem(
@@ -77,7 +80,10 @@ class _Row extends StatelessWidget {
       button: true,
       checked: row.checked,
       inMutuallyExclusiveGroup: row.checked == null ? null : true,
-      label: row.label,
+      label:
+          row.badgeLabel == null
+              ? row.label
+              : '${row.label}, ${row.badgeLabel}',
       hint: row.description,
       onTap: onPick,
       excludeSemantics: true,

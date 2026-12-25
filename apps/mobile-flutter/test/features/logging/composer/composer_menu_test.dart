@@ -336,6 +336,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PremiumChip), findsNWidgets(2));
     expect(_inRow('Manual', find.byType(PremiumChip)), findsNothing);
+    expect(find.bySemanticsLabel('Instant, Premium'), findsOneWidget);
+    expect(find.bySemanticsLabel('Manual'), findsOneWidget);
 
     for (final label in ['Instant', 'Cheat meal']) {
       await tester.tap(find.text(label));

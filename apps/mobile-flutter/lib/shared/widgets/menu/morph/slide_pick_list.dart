@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,9 +14,10 @@ class SlidePickItem {
 }
 
 class SlidePickList extends StatefulWidget {
-  const SlidePickList({super.key, required this.items});
+  const SlidePickList({super.key, required this.items, required this.active});
 
   final List<SlidePickItem> items;
+  final bool active;
 
   @override
   State<SlidePickList> createState() => _SlidePickListState();
@@ -36,6 +38,12 @@ class _SlidePickListState extends State<SlidePickList>
   int? _hot;
 
   Rect get _highlight => Rect.lerp(_from, _to, _slide.value)!;
+
+  @override
+  void didUpdateWidget(SlidePickList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.active) _cancel();
+  }
 
   @override
   void dispose() {
@@ -130,7 +138,7 @@ class _SlidePickListState extends State<SlidePickList>
     key: _listKey,
     behavior: HitTestBehavior.opaque,
     onPointerDown: (event) {
-      if (_pointer != null) return;
+      if (_pointer != null || event.buttons != kPrimaryButton) return;
       _pointer = event.pointer;
       _follow(event.position);
     },

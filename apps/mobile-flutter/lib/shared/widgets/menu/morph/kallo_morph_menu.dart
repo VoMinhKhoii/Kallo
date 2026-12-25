@@ -143,6 +143,7 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
                 onDismiss: _close,
                 root: MorphMenuPageView(
                   page: widget.root,
+                  active: _open && !_nested,
                   entryKey: _rootEntry,
                   onPick: _pick,
                 ),
@@ -151,6 +152,7 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
                         ? null
                         : MorphMenuPageView(
                           page: nested,
+                          active: _open && _nested,
                           entryKey: _nestedEntry,
                           minWidth: _nestedMinWidth,
                           onPick: _pick,

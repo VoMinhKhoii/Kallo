@@ -60,6 +60,7 @@ class ComposerMenu extends StatelessWidget {
       description: mealModeDescription(mode),
       icon: mealModeIcon(mode),
       badge: locked ? const PremiumChip() : null,
+      badgeLabel: locked ? 'paywall.premiumChip'.tr() : null,
       checked: persistent ? mode == modes.mode : null,
       then:
           locked
