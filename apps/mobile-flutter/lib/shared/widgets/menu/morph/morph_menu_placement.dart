@@ -142,7 +142,7 @@ class MorphMenuPlacement {
             ? to - high
             : 0.0;
     final dx =
-        grown.width > room.width
+        grown.width > room.width + 0.01
             ? 0.0
             : fit(grown.left, grown.right, room.left, room.right);
     final taken = heldGap + menuHeight;
