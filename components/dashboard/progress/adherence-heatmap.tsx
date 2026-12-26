@@ -100,7 +100,9 @@ export function AdherenceHeatmap({
               const paint = isAwaiting
                 ? HEATMAP_CELL_PAINTS.awaiting
                 : isLogged || isUnconfirmed
-                  ? heatmapTierPaint(heatmapTierFor(cell.consumedRatio))
+                  ? heatmapTierPaint(
+                      heatmapTierFor(ratio ?? cell.consumedRatio)
+                    )
                   : HEATMAP_CELL_PAINTS.empty;
               const isMuted =
                 cell?.status === 'future' || cell?.status === 'outside';
