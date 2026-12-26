@@ -203,13 +203,13 @@ The launch engine sends the welcome + lucky number email, the prize email and th
 
 ## Content-report alerts
 
-`POST /api/v1/reports` stores the report, then — after the response, via
-`after()` — emails every `ADMIN_EMAILS` address with
-`lib/infra/email/templates/content-report.ts` (English only; it goes to the
-team). `lib/actions/moderation/report-alert.ts` never throws: a send failure
-or an empty `ADMIN_EMAILS` is logged, and the report stays in
-`content_reports` with status `open` for triage. A repeat report of the same
-target by the same person does not alert again.
+`POST /api/v1/reports` stores the report, then emails every `ADMIN_EMAILS`
+address with `lib/infra/email/templates/content-report.ts` (English only; it
+goes to the team) before it answers. Work after the response can be cut off, and
+a repeat report sends no second alert. `lib/actions/moderation/report-alert.ts`
+never throws: a send failure or an empty `ADMIN_EMAILS` is logged, and the
+report stays in `content_reports` with status `open` for triage. A repeat report
+of the same target by the same person does not alert again.
 
 ## Local development
 
