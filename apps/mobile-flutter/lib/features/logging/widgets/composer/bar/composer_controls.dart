@@ -1,5 +1,3 @@
-import 'dart:ui' show lerpDouble;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -28,10 +26,6 @@ class ComposerControls extends StatelessWidget {
     required this.onCancel,
   });
 
-  static const double _nameSlide = 10;
-  static const double _plusFrom = 0.6;
-  static const double _tappableFrom = 0.5;
-
   final ComposerModes modes;
   final KalloMorphMenuHandle menu;
   final bool grown;
@@ -54,20 +48,7 @@ class ComposerControls extends StatelessWidget {
             right: KalloIcons.hit * (modes.onCamera == null ? 1 : 2),
             child: ModeSplitArrival(
               split: split,
-              builder:
-                  (_, shown, child) => IgnorePointer(
-                    ignoring: !split || shown < _tappableFrom,
-                    child: ExcludeSemantics(
-                      excluding: !split,
-                      child: Opacity(
-                        opacity: shown,
-                        child: Transform.translate(
-                          offset: Offset(-_nameSlide * (1 - shown), 0),
-                          child: child,
-                        ),
-                      ),
-                    ),
-                  ),
+              fromLeft: 10,
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: ComposerModeLabel(modes: modes, menu: menu),
@@ -82,18 +63,15 @@ class ComposerControls extends StatelessWidget {
             onTap: menu.toggle,
             child: ModeSplitArrival(
               split: split,
-              builder:
-                  (_, shown, child) => Opacity(
-                    opacity: shown,
-                    child: Transform.scale(
-                      scale: lerpDouble(_plusFrom, 1, shown),
-                      child: child,
-                    ),
-                  ),
+              fromScale: Reveal.hiddenScale,
               child: _glyph(LucideIcons.plus300),
             ),
           ),
-          ComposerModeIcon(mode: modes.mode, split: split),
+          Positioned(
+            left: ComposerModeIcon.inCircle,
+            top: ComposerModeIcon.inCircle,
+            child: ComposerModeIcon(mode: modes.mode, split: split),
+          ),
           if (modes.onCamera case final onCamera?)
             Positioned(
               right: 0,

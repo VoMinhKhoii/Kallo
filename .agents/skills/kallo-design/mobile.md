@@ -434,7 +434,7 @@ the segmented control's critically damped spring. `AnimationController.springTo`
 restarts it from the current value and speed, and `SpringValue`
 (`shared/widgets/motion/`) runs it for a widget that only has a target. The
 composer's growth and its + menu use both. `wait` holds the start back and
-`over` runs the same curve in less time than its usual 400 ms.
+`KalloSpring.settlingIn` is the same curve in less time than its usual 400 ms.
 
 **Name the role, not the number.** A call site asking for `press` survives 150
 becoming 140; one spelling `Duration(milliseconds: 150)` does not, and a reviewer

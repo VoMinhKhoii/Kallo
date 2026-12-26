@@ -10,6 +10,8 @@ import '../../../logic/meal_log_mode.dart';
 class ComposerModeLabel extends StatefulWidget {
   const ComposerModeLabel({super.key, required this.modes, required this.menu});
 
+  static const double gap = KalloSpacing.sp1_5;
+
   final ComposerModes modes;
   final KalloMorphMenuHandle menu;
 
@@ -18,8 +20,6 @@ class ComposerModeLabel extends StatefulWidget {
 }
 
 class _ComposerModeLabelState extends State<ComposerModeLabel> {
-  static const double _gap = KalloSpacing.sp1_5;
-
   final _button = GlobalKey();
 
   void _open() => widget.menu.toggle(from: _button);
@@ -40,8 +40,8 @@ class _ComposerModeLabelState extends State<ComposerModeLabel> {
         child: Container(
           height: KalloIcons.hit,
           padding: const EdgeInsets.only(
-            left: _gap + KalloIcons.action + _gap,
-            right: _gap,
+            left: ComposerModeLabel.gap * 2 + KalloIcons.action,
+            right: ComposerModeLabel.gap,
           ),
           child: LayoutBuilder(
             builder:

@@ -106,10 +106,10 @@ abstract final class KalloSpring {
     damping: 44.8799,
   );
 
-  static const Duration settles = Duration(milliseconds: 400);
+  static const Duration _settles = Duration(milliseconds: 400);
 
-  static SpringDescription _within(Duration over) {
-    final pace = settles.inMicroseconds / over.inMicroseconds;
+  static SpringDescription settlingIn(Duration time) {
+    final pace = _settles.inMicroseconds / time.inMicroseconds;
     return SpringDescription(
       mass: control.mass,
       stiffness: control.stiffness * pace * pace,
@@ -119,7 +119,8 @@ abstract final class KalloSpring {
 }
 
 class _Waiting extends Simulation {
-  _Waiting(this._wait, this._then);
+  _Waiting(Duration wait, this._then)
+    : _wait = wait.inMicroseconds / Duration.microsecondsPerSecond;
 
   final double _wait;
   final Simulation _then;
@@ -141,7 +142,7 @@ extension SpringTo on AnimationController {
     double target, {
     bool still = false,
     Duration wait = Duration.zero,
-    Duration over = KalloSpring.settles,
+    SpringDescription spring = KalloSpring.control,
     Tolerance tolerance = Tolerance.defaultTolerance,
   }) {
     if (still) {
@@ -149,21 +150,14 @@ extension SpringTo on AnimationController {
       return TickerFuture.complete();
     }
     final waits = wait > Duration.zero;
-    final spring = SpringSimulation(
-      KalloSpring._within(over),
+    final motion = SpringSimulation(
+      spring,
       value,
       target,
       waits ? 0 : velocity,
       snapToEnd: true,
       tolerance: tolerance,
     );
-    return animateWith(
-      waits
-          ? _Waiting(
-            wait.inMicroseconds / Duration.microsecondsPerSecond,
-            spring,
-          )
-          : spring,
-    );
+    return animateWith(waits ? _Waiting(wait, motion) : motion);
   }
 }
