@@ -20,6 +20,7 @@ import '../../../shared/widgets/list/list_row.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../theme/kallo_theme.dart';
 import '../data/linked_identities.dart';
+import '../logic/share_origin.dart';
 import '../widgets/list/settings_group.dart';
 import 'account_delete_screen.dart';
 import '../widgets/chrome/settings_navigator.dart';
@@ -187,17 +188,24 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     );
   }
 
-  Future<void> _export() async {
+  Future<void> _export(BuildContext row) async {
     if (_exporting) return;
+    final origin = shareOrigin(row);
+    final session = ref.read(currentSessionReaderProvider);
+    final userId = session()?.user.id;
     setState(() => _exporting = true);
     try {
       final data = await ref.read(apiClientProvider).exportMyData();
+      if (session()?.user.id != userId) return;
       final pretty = const JsonEncoder.withIndent('  ').convert(data);
       final dir = await getTemporaryDirectory();
       final stamp = DateTime.now().toIso8601String().split('T').first;
       final file = File('${dir.path}/kallo-data-$stamp.json');
       await file.writeAsString(pretty);
-      await Share.shareXFiles([XFile(file.path)]);
+      if (session()?.user.id != userId) return;
+      await Share.shareXFiles([
+        XFile(file.path),
+      ], sharePositionOrigin: origin());
     } catch (error) {
       if (mounted) {
         final key =
@@ -260,11 +268,14 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     }
 
     rows.add(
-      ListRow(
-        icon: LucideIcons.download300,
-        label: tr('settings.account.exportTitle'),
-        busy: _exporting,
-        onTap: _export,
+      Builder(
+        builder:
+            (row) => ListRow(
+              icon: LucideIcons.download300,
+              label: tr('settings.account.exportTitle'),
+              busy: _exporting,
+              onTap: () => _export(row),
+            ),
       ),
     );
     rows.add(
