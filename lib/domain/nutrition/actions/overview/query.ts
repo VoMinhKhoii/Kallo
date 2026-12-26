@@ -51,6 +51,14 @@ export interface OverviewMealItemRow {
   vitaminKMcg: number | null;
 }
 
+function itemOrMeal(
+  column: 'caloriesKcal' | 'proteinG' | 'carbohydrateG' | 'fatG' | 'fiberG'
+) {
+  return sql<
+    number | null
+  >`(case when ${mealItems.id} is null then ${meals[column]} else ${mealItems[column]} end)::float8`;
+}
+
 function getLocalDateSql(timezoneOffset: number | null) {
   return localDateSqlExpression(meals.loggedAt, timezoneOffset);
 }
@@ -84,11 +92,11 @@ export async function countLoggedDaysLast30(
   const [row] = await db
     .select({ count: sql<number>`count(distinct ${localDate})::int` })
     .from(meals)
-    .innerJoin(mealItems, eq(mealItems.mealId, meals.id))
+    .leftJoin(mealItems, eq(mealItems.mealId, meals.id))
     .where(
       and(
         eq(meals.userId, args.userId),
-        gt(mealItems.caloriesKcal, 0),
+        gt(itemOrMeal('caloriesKcal'), 0),
         gte(meals.loggedAt, args.startAt),
         lt(meals.loggedAt, args.exclusiveEndAt),
         gte(localDate, args.startDate),
@@ -121,10 +129,10 @@ export async function fetchDailyCalorieTotals(
   const rows = await db
     .select({
       date: localDate,
-      calories: sql<number>`sum(coalesce(${mealItems.caloriesKcal}, 0))::float8`,
+      calories: sql<number>`sum(coalesce(${itemOrMeal('caloriesKcal')}, 0))`,
     })
     .from(meals)
-    .innerJoin(mealItems, eq(mealItems.mealId, meals.id))
+    .leftJoin(mealItems, eq(mealItems.mealId, meals.id))
     .where(where)
     .groupBy(localDate);
 
@@ -147,11 +155,11 @@ export async function fetchOverviewRows(
       // result type is a string at runtime. Cast to float8 in SQL so the
       // downstream `+` arithmetic in groupDailyValues / sumRows is numeric,
       // not string concatenation.
-      calories: sql<number>`(coalesce(${mealItems.caloriesKcal}, 0))::float8`,
-      proteinG: mealItems.proteinG,
-      carbohydrateG: mealItems.carbohydrateG,
-      fatG: mealItems.fatG,
-      fiberG: mealItems.fiberG,
+      calories: sql<number>`coalesce(${itemOrMeal('caloriesKcal')}, 0)`,
+      proteinG: itemOrMeal('proteinG'),
+      carbohydrateG: itemOrMeal('carbohydrateG'),
+      fatG: itemOrMeal('fatG'),
+      fiberG: itemOrMeal('fiberG'),
       sourceCode: ingredientSources.code,
       typeEn: vietnameseFoodComposition.typeEn,
       typeVn: vietnameseFoodComposition.typeVn,
@@ -178,7 +186,7 @@ export async function fetchOverviewRows(
       vitaminKMcg: mealItems.vitaminKMcg,
     })
     .from(meals)
-    .innerJoin(mealItems, eq(mealItems.mealId, meals.id))
+    .leftJoin(mealItems, eq(mealItems.mealId, meals.id))
     .leftJoin(
       vietnameseFoodComposition,
       eq(mealItems.foodCompositionId, vietnameseFoodComposition.id)
