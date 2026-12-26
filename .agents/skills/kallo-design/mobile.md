@@ -888,8 +888,8 @@ days on target, and a swipe anywhere on the cards moves both as one page.
   shown in 90 days. "2 days to confirm" does too, and tapping it walks through
   those two days. With none to confirm the row is not there.
 - Skip only takes a day out of "days to confirm". The day stays Under, and
-  tapping it opens the same sheet without Skip. A screen reader says "Under,
-  800 kcal, Skipped".
+  tapping it opens the same sheet. Skip there only closes it. A screen reader
+  says "Under, 800 kcal, Skipped".
 - Every height comes from `ProgressMetrics`, so tapping a day, a slow request or
   a failed one moves nothing. Once a page with the confirm row has been shown,
   the section keeps that height, so turning to a month without the row does not

@@ -57,7 +57,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
   HeatmapCell get _cell => widget.cells[_index];
 
   Future<void> _ask() async {
-    final answer = await askFullyLogged(context, _cell);
+    final answer = await askFullyLogged(context);
     if (answer == null || !mounted) return;
     answer == DayAnswer.skip ? _skip() : await _confirm();
   }
@@ -65,7 +65,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
   void _skip() {
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
     HapticFeedback.lightImpact();
-    widget.onSkip(_cell);
+    if (!_cell.skipped) widget.onSkip(_cell);
     _next();
   }
 
@@ -158,7 +158,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
                   AwaitingDayHeader(
                     title: title,
                     pending: _pending,
-                    onSkip: cell.skipped ? null : _skip,
+                    onSkip: _skip,
                   ),
                   Flexible(
                     child: AwaitingDayDetails(

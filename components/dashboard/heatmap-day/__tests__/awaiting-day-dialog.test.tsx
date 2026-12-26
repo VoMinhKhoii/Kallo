@@ -254,7 +254,7 @@ describe('AwaitingDayDialog', () => {
     expect(mocks.markDayComplete).not.toHaveBeenCalled();
   });
 
-  it('lets a skipped day be confirmed or added to, with no Skip', async () => {
+  it('opens a skipped day the same way, and Skip only closes it', async () => {
     const { onOpenChange } = renderDialog({ isSkipped: true });
     await screen.findByText('Phở bò');
     expect(
@@ -262,18 +262,16 @@ describe('AwaitingDayDialog', () => {
     ).toBeInTheDocument();
     const everything = screen.getByRole('button', { name: 'confirmAccept' });
 
+    await userEvent.click(screen.getByRole('button', { name: 'skip' }));
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+
     await userEvent.click(everything);
     const ask = await screen.findByRole('alertdialog');
-    expect(within(ask).getByText('confirmBody')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'skip', hidden: true })
-    ).not.toBeInTheDocument();
-    await userEvent.click(
-      within(ask).getByRole('button', { name: 'confirmCancel' })
-    );
+    expect(within(ask).getByText('askNote')).toBeInTheDocument();
+    await userEvent.click(within(ask).getByRole('button', { name: 'skip' }));
     await waitFor(() => expect(ask).not.toBeInTheDocument());
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
     expect(mocks.skipDay).not.toHaveBeenCalled();
-    expect(onOpenChange).not.toHaveBeenCalled();
 
     await userEvent.click(everything);
     await userEvent.click(
@@ -281,7 +279,7 @@ describe('AwaitingDayDialog', () => {
         name: 'confirmAccept',
       })
     );
-    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledTimes(3));
     expect(mocks.markDayComplete).toHaveBeenCalledTimes(1);
   });
 

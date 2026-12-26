@@ -73,7 +73,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a skipped day still opens, and can still be confirmed', (
+  testWidgets('a skipped day opens the same sheet, and Skip only closes it', (
     tester,
   ) async {
     final api = MarkingApi();
@@ -86,16 +86,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sunday, December 13'), findsOneWidget);
     expect(find.text('Add a missed meal'), findsOneWidget);
-    expect(find.text('Skip'), findsNothing);
+    await _tapSkip(tester);
+    expect(find.text(_everything), findsNothing);
 
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(_everything));
     await tester.pumpAndSettle();
-    expect(find.text('Skip'), findsNothing);
-    await tester.tap(find.text('Not now'));
+    await tester.tap(find.text('Skip').last);
     await tester.pumpAndSettle();
+    expect(find.text(_everything), findsNothing);
+    expect(api.skipped, ['2026-12-13']);
     expect(api.marked, isEmpty);
-    expect(find.text('Sunday, December 13'), findsOneWidget);
 
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(_everything));
     await tester.pumpAndSettle();
     await tester.tap(find.text(_everything).last);

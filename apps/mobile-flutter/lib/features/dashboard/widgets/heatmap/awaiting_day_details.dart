@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/logic/display_format.dart';
 import '../../../../theme/calm_tokens.dart';
+import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 import '../../data/logging_day.dart';
 import 'awaiting_day_meals.dart';
 
@@ -19,6 +20,12 @@ class AwaitingDayDetails extends StatelessWidget {
   final AsyncValue<LoggingDayData> day;
   final VoidCallback onRetry;
 
+  int get _calories {
+    final meals = day.valueOrNull?.persistedMeals ?? const <PersistedMeal>[];
+    if (meals.isEmpty) return (calories ?? 0).round();
+    return sumRounded(meals.map((meal) => meal.nutrition.caloriesKcal));
+  }
+
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     physics: const ClampingScrollPhysics(),
@@ -27,12 +34,7 @@ class AwaitingDayDetails extends StatelessWidget {
       children: [
         Text(
           'logging.feedArea.partialDayNotice.confirmBody'.tr(
-            namedArgs: {
-              'calories': formatCount(
-                (calories ?? 0).round(),
-                localeOf(context),
-              ),
-            },
+            namedArgs: {'calories': formatCount(_calories, localeOf(context))},
           ),
           style: dashMeta(color: kInkMuted),
         ),
