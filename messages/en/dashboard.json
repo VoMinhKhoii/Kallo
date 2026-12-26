@@ -60,6 +60,7 @@
   "adherenceHeatmap": {
     "notLogged": "Not logged",
     "partial": "Awaiting confirmation",
+    "skipped": "Skipped",
     "cheatDay": "Cheat day",
     "future": "Future day",
     "outside": "Outside selected range",
@@ -74,7 +75,10 @@
       "addMissed": "Add a missed meal",
       "total": "Total",
       "todayNote": "You can confirm today once it's over.",
-      "loadError": "Couldn’t load this day’s meals."
+      "loadError": "Couldn’t load this day’s meals.",
+      "skip": "Skip",
+      "askNote": "This can’t be undone. Skip leaves the day out of your trends.",
+      "skipError": "Couldn’t skip this day"
     }
   },
   "caloriesLogged": "Kcal eaten",

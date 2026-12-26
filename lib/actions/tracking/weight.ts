@@ -10,6 +10,7 @@ import {
 import { MS_PER_DAY } from '@/lib/core/date/ms';
 import { Errors } from '@/lib/core/errors/catalog';
 import type { WeightRange, WeightSummaryData } from '@/lib/core/types/weight';
+import { dayRangeSchema } from '@/lib/core/validation/dashboard';
 import {
   dateStringSchema,
   timezoneOffsetSchema,
@@ -21,7 +22,7 @@ import { db } from '@/lib/infra/db/client';
 import { bodyWeightLog, userProfiles } from '@/lib/infra/db/schema';
 
 const weightRangeSchema = z.object({
-  range: z.enum(['30d', '90d']),
+  range: dayRangeSchema,
   timezoneOffset: timezoneOffsetSchema,
 });
 
@@ -51,6 +52,8 @@ function toNumber(value: string | number | null | undefined): number | null {
   const parsed = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
+
+const WEEKS_PER_30_DAYS = 4.3;
 
 function getWeeklyRate(goal: string | null): number {
   if (goal === 'bulking') return 0.25;
@@ -159,7 +162,7 @@ export async function loadWeightSummaryAction(input: {
   const { user, profile } = await requireAuthAndProfile();
 
   const todayDate = toLocalDayKey(new Date(), parsed.timezoneOffset);
-  const rangeDays = parsed.range === '30d' ? 30 : 90;
+  const rangeDays = Number.parseInt(parsed.range, 10);
   const startDate = shiftDate(todayDate, -(rangeDays - 1));
 
   const rows = await db
@@ -212,7 +215,7 @@ export async function loadWeightSummaryAction(input: {
       ? daysBetween(firstRangeRow.loggedDate, lastRangeRow.loggedDate)
       : null;
   const weeklyRate = getWeeklyRate(profile.goal);
-  const weeks = parsed.range === '30d' ? 4.3 : 12.9;
+  const weeks = (rangeDays * WEEKS_PER_30_DAYS) / 30;
   const expectedEndWeight = periodStartWeight + weeklyRate * weeks;
   const goalDirection =
     profile.goal === 'bulking'

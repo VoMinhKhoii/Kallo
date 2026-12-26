@@ -94,21 +94,22 @@ export function AdherenceHeatmap({
               const ratio = cell?.ratio ?? null;
               const isLogged = cell?.status === 'logged' && ratio !== null;
               const isCheat = isLogged && Boolean(cell?.hasCheatMeal);
-              const isPartial = cell?.status === 'partial';
+              const isAwaiting = cell?.status === 'partial' && !cell.skipped;
               // Classify only; the APPEARANCE of each kind lives in
               // heatmap-colors.ts, where the legend reads the same records.
               const paint = isCheat
                 ? HEATMAP_CELL_PAINTS.cheat
                 : isLogged
                   ? heatmapTierPaint(heatmapTierFor(ratio))
-                  : isPartial
+                  : isAwaiting
                     ? HEATMAP_CELL_PAINTS.awaiting
                     : HEATMAP_CELL_PAINTS.empty;
               const isMuted =
                 cell?.status === 'future' || cell?.status === 'outside';
-              const isFocusable = (isLogged || isPartial) && !isMuted;
+              const isFocusable =
+                (isLogged || cell?.status === 'partial') && !isMuted;
               const label = cell ? labelOf(cell) : null;
-              const opensDialog = isPartial && !isMuted;
+              const opensDialog = isAwaiting && !isMuted;
 
               return (
                 <Tooltip key={`${di}-${wi}`}>

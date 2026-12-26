@@ -124,6 +124,8 @@ export const markDayCompleteSchema = z.object({
   timezoneOffset: timezoneOffsetSchema,
 });
 
+export const skipDaySchema = markDayCompleteSchema;
+
 /**
  * Request body for `POST /api/v1/meals/manual` → `saveManualMealAction`.
  *
