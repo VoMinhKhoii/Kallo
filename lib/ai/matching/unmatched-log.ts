@@ -12,13 +12,13 @@ export async function logUnmatchedIngredients(
   items: UnmatchedIngredient[],
   mealId: string | null,
   db: PostgresJsDatabase<any>,
-  userId?: string
+  userId: string
 ): Promise<void> {
   await Promise.all(
     items.map((item) =>
       db.execute(
         sql`INSERT INTO unmatched_ingredients (query_text, meal_context, meal_id, user_id)
-            VALUES (${item.ingredientName}, ${item.mealContext}, ${mealId}, ${userId ?? null})`
+            VALUES (${item.ingredientName}, ${item.mealContext}, ${mealId}, ${userId})`
       )
     )
   );

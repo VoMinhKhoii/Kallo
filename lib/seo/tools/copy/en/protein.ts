@@ -4,11 +4,11 @@ import { SOURCES } from '../sources';
 export const protein: ToolCopy = {
   name: 'Protein calculator',
   blurb: 'How many grams of protein a day, from your weight and goal.',
-  metaTitle: 'Protein Calculator: How Much Protein Per Day?',
+  metaTitle: 'Protein calculator – grams per day and per meal',
   description:
-    'How much protein you need a day for health, building muscle or losing fat, from the research ranges (ISSN, Morton 2018). Free, no sign-up.',
+    'Enter your weight and goal to estimate daily protein. See how many grams you get per meal if you divide it evenly across two, three, four or five meals.',
   title: 'Protein calculator',
-  lead: 'How much protein you need depends mostly on how much you weigh and what you are training for. Pick your goal and the calculator gives the range the research supports, in grams a day.',
+  lead: 'Choose your goal and enter your weight to estimate your daily protein. Change the number of meals to see how much goes on each plate if you split it evenly.',
   sections: [
     {
       heading: 'The ranges, and where they come from',
@@ -19,8 +19,9 @@ export const protein: ToolCopy = {
       ],
     },
     {
-      heading: 'A worked example',
+      heading: 'How much protein per meal?',
       paragraphs: [
+        'For a daily target of 120 g, three equal meals give you 40 g each. Four meals give you 30 g each. You can also eat less at breakfast and make up the difference later.',
         'At 70 kg: 56 g a day for general health, 98 to 140 g if you train (about 113 g at 1.6 g/kg). At 70 kg and 25% body fat, cutting, your lean mass is 52.5 kg, so 121 to 163 g.',
       ],
     },

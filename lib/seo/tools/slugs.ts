@@ -19,7 +19,13 @@ export type ToolSlug = (typeof TOOL_SLUGS)[number];
  * sees, for their sitemap date. Bump it with such a change, never on a deploy
  * alone.
  */
-export const TOOL_PAGES_REVISED = '2026-11-05';
+export const TOOL_PAGES_REVISED: Record<ToolSlug, string> = {
+  'tdee-calculator': '2026-11-05',
+  'calorie-deficit-calculator': '2026-11-05',
+  'macro-calculator': '2026-11-05',
+  'protein-calculator': '2026-12-25',
+  'bmi-calculator': '2026-11-05',
+};
 
 /** The locale-relative folder every tool page sits under. */
 export const TOOLS_PREFIX = '/tools';

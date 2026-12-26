@@ -1,4 +1,4 @@
-export type WeightRange = '30d' | '90d';
+export type WeightRange = `${number}d`;
 
 export type WeightGoalDirection = 'up' | 'down' | 'flat';
 

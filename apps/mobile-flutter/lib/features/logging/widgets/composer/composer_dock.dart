@@ -1,11 +1,14 @@
+import 'dart:math' as math;
+
 import '../../../../shared/widgets/panes/pane_insets.dart';
 import '../../../../shared/widgets/panes/pane_slot.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../shared/widgets/surface/measured_height.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
-import '../../logic/logging_spacing.dart';
+import 'bar/composer_field.dart';
 
 /// The composer's floating dock: the feed FLOWS UNDER it. The list runs the
 /// full height of the tab and its cards pass behind the dock as you scroll,
@@ -59,6 +62,7 @@ class ComposerDock extends StatelessWidget {
     // continuous expression (the same shape as `LoggingSpacing.quickLogGap`):
     // never double-counted, and no step where the two cross.
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomGap = math.max(bottomInset, KalloSpacing.sp2);
 
     // Rebuilding the dock is NOT the only way it changes height: the composer
     // grows a line under the user's thumb via its own setState, which never
@@ -72,55 +76,64 @@ class ComposerDock extends StatelessWidget {
       // its reserve itself, in the same frame.
       child: MeasuredHeight(
         onChanged: onHeightChanged,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // The fade band. Full-bleed (no horizontal inset) so the wall the
-            // feed used to hit disappears across the whole width. It replaces
-            // the dock's old top padding, so the composer keeps its breathing
-            // room and the measured height stays comparable.
-            SizedBox(
-              height: ComposerDock.scrimHeight,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    // KalloColors.surface at 0 / 35 / 85 / 100% alpha. Eased,
-                    // not linear: a straight alpha ramp still reads as a
-                    // visible seam where it meets transparency. All four stops
-                    // come from the token — the first three used to restate
-                    // the hex, so moving the canvas left the ramp fading
-                    // toward the *old* colour, i.e. the seam it exists to
-                    // remove.
-                    colors: [
-                      KalloColors.surface0,
-                      KalloColors.surface35,
-                      KalloColors.surface85,
-                      KalloColors.surface,
-                    ],
-                    stops: [0, 0.45, 0.8, 1],
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final spare =
+                box.maxHeight -
+                ComposerField.lineHeight(context) -
+                KalloIcons.hit -
+                bottomGap;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // The fade band. Full-bleed (no horizontal inset) so the wall the
+                // feed used to hit disappears across the whole width. It replaces
+                // the dock's old top padding, so the composer keeps its breathing
+                // room and the measured height stays comparable.
+                SizedBox(
+                  height: math.min(scrimHeight, math.max(0, spare)),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        // KalloColors.surface at 0 / 35 / 85 / 100% alpha. Eased,
+                        // not linear: a straight alpha ramp still reads as a
+                        // visible seam where it meets transparency. All four stops
+                        // come from the token — the first three used to restate
+                        // the hex, so moving the canvas left the ramp fading
+                        // toward the *old* colour, i.e. the seam it exists to
+                        // remove.
+                        colors: [
+                          KalloColors.surface0,
+                          KalloColors.surface35,
+                          KalloColors.surface85,
+                          KalloColors.surface,
+                        ],
+                        stops: [0, 0.45, 0.8, 1],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            // The opaque base — everything from the composer card down is a
-            // solid surface, including the home-indicator inset. Flexible so a
-            // BOUNDED dock shrinks what it holds (the `/` picker yields first)
-            // rather than overflowing the Stack it is aligned in.
-            Flexible(
-              child: Container(
-                color: KalloColors.surface,
-                padding: paneInsets(
-                  context,
-                  slot: PaneSlot.near,
-                  bottom: bottomInset + LoggingSpacing.block,
+                // The opaque base — everything from the composer card down is a
+                // solid surface, including the home-indicator inset. Flexible so a
+                // BOUNDED dock shrinks what it holds (the `/` picker yields first)
+                // rather than overflowing the Stack it is aligned in.
+                Flexible(
+                  child: Container(
+                    color: KalloColors.surface,
+                    padding: paneInsets(
+                      context,
+                      slot: PaneSlot.near,
+                      bottom: bottomGap,
+                    ),
+                    child: child,
+                  ),
                 ),
-                child: child,
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );

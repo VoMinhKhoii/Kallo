@@ -228,7 +228,7 @@ void main() {
     expect(find.byType(QuickLogSheet), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'phở bò');
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('logging.submit'.tr()));
     await tester.pumpAndSettle();
 

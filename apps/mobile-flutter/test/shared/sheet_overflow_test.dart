@@ -4,12 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:kallo_mobile/features/logging/logic/meal_log_mode.dart';
 import 'package:kallo_mobile/features/logging/logic/meal_edit/meal_edit_sources.dart';
 import 'package:kallo_mobile/features/logging/widgets/meal_edit/meal_edit_sheet.dart';
 import 'package:kallo_mobile/features/logging/widgets/portion/ruler/portion_ruler_control.dart';
 import 'package:kallo_mobile/models/logging/meal.dart';
-import 'package:kallo_mobile/features/logging/widgets/sheets/meal_mode_sheet.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/nutrients/source_attribution.dart';
 import 'package:kallo_mobile/models/nutrition/vessel.dart';
 import 'package:kallo_mobile/services/billing/entitlements_provider.dart';
@@ -237,22 +235,6 @@ void main() {
         await _expectReachable(
           tester,
           find.text('nutrition.targetSources.nasem'.tr()),
-          entry.value,
-        );
-      });
-
-      testWidgets('meal mode sheet, $where', (tester) async {
-        _sizeTo(tester, entry.value, scale);
-        await _openSheet(
-          tester,
-          (c) => () => showMealModeSheet(c, current: MealLogMode.normal),
-        );
-        // The last row is the one the 9/16 cap used to eat. The test binding
-        // runs as Android, where Scan product is offered, so it is the
-        // deepest row — the same sheet a phone shows.
-        await _expectReachable(
-          tester,
-          find.text('logging.modeSelector.barcode'.tr()),
           entry.value,
         );
       });

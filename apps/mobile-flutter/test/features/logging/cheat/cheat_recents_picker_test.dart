@@ -15,6 +15,7 @@ import 'package:kallo_mobile/services/billing/feature_lock.dart';
 
 import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
+import '../composer/composer_modes_fixture.dart';
 
 const _userId = 'u1';
 
@@ -155,6 +156,7 @@ void main() {
             child: SizedBox(
               height: height,
               child: MealInput(
+                modes: testModes(),
                 controller: input,
                 onSubmit: (_) {},
                 textController: text,

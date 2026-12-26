@@ -21,6 +21,7 @@ import { db } from '@/lib/infra/db/client';
 import {
   bodyWeightLog,
   dayCompletionMarks,
+  daySkips,
   meals,
 } from '@/lib/infra/db/schema';
 import { loadWeightSummaryAction } from './weight';
@@ -95,19 +96,31 @@ export async function loadCalorieAdherenceHeatmap(input: {
     .groupBy(localDateExpr)
     .orderBy(asc(localDateExpr));
 
-  // Days the user attested are stored as local date strings already, so they
+  // Days the user attested or skipped are stored as local date strings already, so they
   // compare directly against the grouped `localDateExpr` keys above — no
   // timezone maths on the read path.
-  const marks = await db
-    .select({ localDate: dayCompletionMarks.localDate })
-    .from(dayCompletionMarks)
-    .where(
-      and(
-        eq(dayCompletionMarks.userId, user.id),
-        gte(dayCompletionMarks.localDate, startKey),
-        lt(dayCompletionMarks.localDate, nextEndKey)
-      )
-    );
+  const [marks, skips] = await Promise.all([
+    db
+      .select({ localDate: dayCompletionMarks.localDate })
+      .from(dayCompletionMarks)
+      .where(
+        and(
+          eq(dayCompletionMarks.userId, user.id),
+          gte(dayCompletionMarks.localDate, startKey),
+          lt(dayCompletionMarks.localDate, nextEndKey)
+        )
+      ),
+    db
+      .select({ localDate: daySkips.localDate })
+      .from(daySkips)
+      .where(
+        and(
+          eq(daySkips.userId, user.id),
+          gte(daySkips.localDate, startKey),
+          lt(daySkips.localDate, nextEndKey)
+        )
+      ),
+  ]);
 
   return buildCalorieAdherenceHeatmapData({
     range: parsed.range,
@@ -119,6 +132,7 @@ export async function loadCalorieAdherenceHeatmap(input: {
     calorieTarget: profile.calorieTarget,
     timezoneOffset: parsed.timezoneOffset,
     markedDates: new Set(marks.map((mark) => mark.localDate)),
+    skippedDates: new Set(skips.map((skip) => skip.localDate)),
     now,
   });
 }

@@ -174,7 +174,7 @@ surface-tinted cards that would read grey on the canvas become solid white.
 | `kInkMuted` | `#7A7870` | everything secondary — labels, units, captions, dates (lightened from `#6E6D66`, 2026-09-02) |
 
 `KalloColors` mirrors these plus `textSoft #3D3D3A` (long body), `hover #F0EAE0`
-(warm select wash — also the in-app primary button fill `btnPrimarySoft`; the tab bar's `+` left that tier for `KalloGradients.brandSweep` on 2026-09-10), the accent `#C9A87C`, umber `#695E4E` (toggles/progress only — no longer a button fill),
+(warm select wash — also the in-app primary button fill `btnPrimarySoft`; the tab bar's `+` left that tier for `KalloGradients.brandSweep` on 2026-09-10), the accent `#C9A87C`, umber `#695E4E` (toggles, progress and, since 2026-12-25, the composer's send button in Light; no other button),
 `success`, and macro colours.
 
 **Red means "this destroys something", not "your numbers are off."** Those were
@@ -248,6 +248,12 @@ Aurora's apricot/lilac glow; anything opaque painted in the canvas colour on
 top of it (a sticky header, an edge fade) shows as a slab there. Ink on the
 fixed bright fills (the sweep, the paywall gold) is `onBrand`, never `text`.
 
+**The composer's send and stop button is the one primary outside
+`PrimaryFill`** (owner, 2026-12-25). `SendFill`
+(`logging/widgets/composer/bar/`) paints it umber `btn` with a white
+glyph in Light, `accent` gold with `onBrand` in Dark, and the brand sweep with
+`onBrand` in Aurora. Save, Share and the other primaries stay on `PrimaryFill`.
+
 ## Spacing — one 12px rhythm
 
 `12px` (`KalloSpacing.sp3`) between **all** major stacked components:
@@ -257,12 +263,12 @@ opens or closes on text (`LoggingSpacing.card`): the first and last lines each
 carry ~4px of line-height slack above and below their glyphs, so a flat 16 reads
 top-heavy. Equal *optically*, not geometrically — that is the one that matters.
 
-The composer goes further (`LoggingSpacing.composer`, 4 sides / 10 top / 4
-bottom — only the edge above running text keeps its room): it stacks two more
-insets of its own — the field's min-height centring its single line, and the send
-button's 44pt tap target wrapping a 32pt visual. Count every inset in the stack
-before setting the outermost one; a control-dense card needs less than a
-text-only one to land in the same place. Within-card gaps (e.g. meal rows) are tighter and deliberate;
+The composer card has no inset of its own. It is the 52pt field shape
+(`KalloRadii.input`) at rest and grows a second row on focus or while it holds
+text (96pt with one line). The +, camera and send are 36pt discs in 44pt
+targets, 4 in from the card's edge. The text sits `sp3_5` from the top and
+`sp5` from the sides, which puts a 20pt cursor about 16 below the edge. There
+is no focus ring or glow (owner, 2026-12-25). Within-card gaps (e.g. meal rows) are tighter and deliberate;
 the 12px rule governs the *between-component* rhythm.
 
 This is the default for every surface. The logging feed's dense-8 exemption
@@ -420,6 +426,12 @@ at 150, 15 at 200 — which is a system that existed but was never written down.
 | `undoWindow` | 5s | the grace period on anything destructive |
 | `stagger` | 50 | between staggered siblings |
 
+**One spring for a control that moves under a finger:** `KalloSpring.control`,
+the segmented control's critically damped spring. `AnimationController.springTo`
+restarts it from the current value and speed, and `SpringValue`
+(`shared/widgets/motion/`) runs it for a widget that only has a target. The
+composer's growth and its + menu use both.
+
 **Name the role, not the number.** A call site asking for `press` survives 150
 becoming 140; one spelling `Duration(milliseconds: 150)` does not, and a reviewer
 can't tell it from a typo.
@@ -505,6 +517,7 @@ so there is nothing to prefer over it.
 | `Slider` | `CupertinoSlider` | **1 site** (`cheat_slider_card.dart`; Settings' `AggressionSlider` retired 2026-09-24 — the goal page uses onboarding's pace ruler). No `SliderTheme` — the 4pt track and 9pt thumb are not expressible |
 | `Scaffold` | `CupertinoPageScaffold` | 8 sites. `tab_scaffold.dart` stays on `Scaffold`: `extendBody` + the `MediaQuery.padding.bottom` rewrite that lets the pill nav overlap content has no Cupertino analogue |
 | long-press menu | `KalloHoldMenu` (over `showKalloAnchoredMenu`) | **exception** — cites `_kOpenScale = 1.15`, `_previewLongPressTimeout = 800ms` and the `easeOutBack` open, boundary 3 |
+| a menu that opens out of a button and keeps the keyboard | `KalloMorphMenu` (`shared/widgets/menu/morph/`) | **exception**, [ADR 0047](../../../docs/adr/0047-the-composer-menu-is-an-overlay-in-the-shared-menu-family.md): a menu route takes focus, so the keyboard drops |
 | `SnackBar` | `TopToast` | not an exception — Cupertino ships no toast |
 | a pushed page's inline title bar | `CupertinoNavigationBar`, via `InlineNavBar` (`shared/widgets/chrome/`) | ✅ done 2026-09-24 — the SDK bar owns the layout; the app sets type, ink and a clear, borderless, unblurred background. **Exception inside it: the back button.** `CupertinoNavigationBarBackButton` draws its chevron from the `CupertinoIcons` font, which the app does not ship (no `cupertino_icons` dependency), so it rendered a missing-glyph box; the leading slot is a `CupertinoButton` with the Lucide chevron and the SDK's 12-character "Back" rule. Retire if `cupertino_icons` is ever bundled |
 | `ClampingScrollPhysics` on a PAGE | `BouncingScrollPhysics` (the iOS rubber-band) | sheets clamp on purpose — a bounce fights the drag-to-dismiss |
@@ -657,6 +670,21 @@ back into backlog: only a cited defect keeps a hand-rolled widget now.
 If a screen ever "feels big" again, the leading is still the first lever — two
 numbers in `calm_tokens.dart` that move every screen at once.
 
+## Two-column screens (iPhone Duo, wide windows)
+
+Owner rulings, 2026-11-16 to 2026-11-18:
+
+- **One centre line.** Both halves sit on the same height, and a title stays with
+  the control it introduces. An action pinned to a corner beside content at
+  another height reads as two unrelated screens. Pin one to the bottom only when
+  it must not move between steps (onboarding's Continue).
+- **The signed-out flow keeps one left panel:** the device and the dishes, from
+  `/start` through the paywall. The wordmark belongs in the near column.
+- **What sells is visible without scrolling, in every pose.** Tighten gaps and
+  rows first; dropping a subtitle is acceptable to keep every action on screen.
+- Judge each pose as its own finished screen: equal gaps and a centred group,
+  beyond "nothing overflows".
+
 ## Shared widgets the system now owns
 
 Reach for these before writing a local variant:
@@ -708,6 +736,13 @@ Reach for these before writing a local variant:
 - **`shared/widgets/quiet_action_button.dart`** — the warm-wash pill for
   "commit what I just typed". NOT the umber `KalloButton`, which is reserved for
   the one primary action per surface; a form's own submit is not that one.
+- **`shared/widgets/menu/morph/kallo_morph_menu.dart`**: the menu that grows
+  out of a button, with an optional second page it turns into (the composer's
+  +, owner's ruling of 2026-12-25). `ListRow` rows, `kSheetRadius` corners,
+  `KalloColors.sheet`, `kCardShadows`, no border and no scrim. The press
+  highlight slides between rows with the finger and letting go picks the row.
+  This is the only menu that works that way; the Circle and hold menus keep
+  the per-row press wash.
 - **`logging/widgets/macros/macro_trio.dart`** — P/C/F + kcal as fixed columns. Packed
   left-to-right, the columns drift with the digits and a card of ingredients
   reads ragged.

@@ -88,8 +88,7 @@ class InlineNavBar extends StatelessWidget {
 
   /// Parent titles longer than this read "Back" — the SDK's own threshold
   /// (`_BackLabel` in `cupertino/nav_bar.dart`). Our parents are not all
-  /// short nouns: the log-mode sheet's is the question "How do you want to
-  /// log?", and ellipsising it would name nothing.
+  /// short nouns, and ellipsising a long one would name nothing.
   static const int _maxParentLength = 12;
 
   Widget _backButton(BuildContext context) {

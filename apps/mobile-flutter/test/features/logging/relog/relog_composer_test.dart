@@ -11,15 +11,15 @@ import 'package:kallo_mobile/features/logging/logic/relog/slash_picker_state.dar
 import 'package:kallo_mobile/features/logging/logic/relog/slash_token.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/feed_composer.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
-import 'package:kallo_mobile/features/logging/widgets/composer/meal_input_controls.dart';
+import 'package:kallo_mobile/features/logging/widgets/composer/bar/action_button.dart';
 import 'package:kallo_mobile/features/logging/widgets/relog/mention_text_controller.dart';
 import 'package:kallo_mobile/features/logging/widgets/picker/picker_option.dart';
 import 'package:kallo_mobile/features/logging/widgets/relog/relog_picker_popup.dart';
-import 'package:kallo_mobile/models/logging/cheat.dart';
 import 'package:kallo_mobile/models/logging/relog.dart';
 import 'package:kallo_mobile/theme/kallo_colors.dart';
 
 import '../../../l10n_test_loader.dart';
+import '../composer/composer_modes_fixture.dart';
 
 class _FakeApiClient extends ApiClient {
   @override
@@ -133,8 +133,7 @@ FeedComposer _composerFor({
   view: _view,
   calorieTarget: 2000,
   errorText: null,
-  mode: mode,
-  cheatIntensity: CheatIntensity.medium,
+  modes: testModes(mode: mode),
   userId: 'user-1',
   stagingRepeat: false,
   onRepeatCheat: (_) {},
@@ -142,8 +141,6 @@ FeedComposer _composerFor({
   onSubmit: (_) {},
   onCancel: () {},
   analyzing: false,
-  onModePressed: () {},
-  onBarcodePressed: () {},
   onHeightChanged: (_) {},
   onDismissNotice: () {},
   noticeDismissed: true,
@@ -245,6 +242,7 @@ void main() {
       _wrap(
         MealInput(
           controller: inputController,
+          modes: testModes(),
           textController: textController,
           onSubmit: (_) {},
           onSync: () => picker = picker.sync(textController.activeToken),
