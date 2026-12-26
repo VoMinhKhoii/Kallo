@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import type { UseFormReturn } from 'react-hook-form';
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
-import { AGGRESSION_KCAL_PER_KG } from '@/lib/domain/onboarding/constants';
 import type { Goal } from '@/lib/domain/onboarding/types';
 import type { Screen1FormData } from './constants';
 
@@ -12,10 +11,12 @@ export function AggressionSlider({
   form,
   reportChange,
   goal,
+  kcalPerDay,
 }: {
   form: UseFormReturn<Screen1FormData>;
   reportChange: () => void;
   goal: Goal;
+  kcalPerDay: number;
 }) {
   const t = useTranslations('onboarding');
   return (
@@ -80,8 +81,7 @@ export function AggressionSlider({
                 <div className="mt-3 rounded-lg bg-kallo-track px-3 py-2 text-center text-[12px] text-kallo-stone">
                   Translates to a{' '}
                   <span className="font-medium text-kallo-text">
-                    ~{Math.round(aggressionKg * AGGRESSION_KCAL_PER_KG)}{' '}
-                    kcal/day
+                    ~{kcalPerDay} kcal/day
                   </span>{' '}
                   {goal === 'cutting' ? 'deficit' : 'surplus'}.
                 </div>

@@ -102,6 +102,72 @@ void main() {
     });
   });
 
+  group('the pace readout is what the target really takes off', () {
+    OnboardingAnswers cut({
+      BiologicalSex sex = BiologicalSex.female,
+      double weight = 50,
+      int height = 155,
+      int age = 30,
+      ActivityLevel activity = ActivityLevel.moderate,
+      Goal goal = Goal.cutting,
+    }) => testAnswers(
+      sex: sex,
+      weight: weight,
+      height: height,
+      age: age,
+      activity: activity,
+      goal: goal,
+      aggression: 0.8,
+    );
+
+    test('the full pace when the target is above the minimum', () {
+      final answers = cut(sex: BiologicalSex.male, weight: 70, height: 175);
+
+      expect(answers.targets!.calories, greaterThan(1500));
+      expect(answers.paceKcal, 880);
+    });
+
+    test('only what is left above the minimum at the floor', () {
+      final answers = cut();
+
+      expect(answers.tdeeKcal, 1795);
+      expect(answers.targets!.calories, 1200);
+      expect(answers.paceKcal, 595);
+    });
+
+    test('nothing when maintenance is already below the minimum', () {
+      final answers = cut(
+        weight: 40,
+        height: 145,
+        age: 60,
+        activity: ActivityLevel.sedentary,
+      );
+
+      expect(answers.tdeeKcal, lessThan(1200));
+      expect(answers.targets!.calories, answers.tdeeKcal);
+      expect(answers.paceKcal, 0);
+    });
+
+    test('never a deficit when the 500 backstop sits above maintenance', () {
+      final answers = cut(
+        weight: 30,
+        height: 100,
+        age: 100,
+        activity: ActivityLevel.sedentary,
+      );
+
+      expect(answers.targets!.calories, greaterThan(answers.tdeeKcal!));
+      expect(answers.paceKcal, 0);
+    });
+
+    test('the plain pace while the body is still blank', () {
+      final answers = cut()..weightKg = null;
+
+      expect(answers.targets, isNull);
+      expect(answers.paceKcal, 880);
+    });
+  });
+
   group('aggression', () {
     test('maintaining stores none — web parity with `Aggression | null`', () {
       final answers = testAnswers(goal: Goal.maintaining, aggression: 0.7);

@@ -105,7 +105,15 @@ export function GoalTuning({
       </div>
 
       {goal !== 'maintaining' && (
-        <AggressionSlider form={form} reportChange={reportChange} goal={goal} />
+        <AggressionSlider
+          form={form}
+          reportChange={reportChange}
+          goal={goal}
+          kcalPerDay={Math.max(
+            goal === 'cutting' ? tdee - targetCalories : targetCalories - tdee,
+            0
+          )}
+        />
       )}
 
       {targetCalories > 0 && (
