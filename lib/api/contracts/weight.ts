@@ -7,17 +7,14 @@
  * is re-exported from the pure `@/lib/core/types/weight` module.
  */
 import { z } from 'zod';
+import { dayRangeSchema } from '@/lib/core/validation/dashboard';
 import { timezoneOffsetSchema } from '@/lib/core/validation/primitives';
 
 /** Body schema for `POST /api/v1/weight` (re-export of the shared validator). */
 export { weightLogSchema } from '@/lib/core/validation/weight';
 
-/**
- * Query schema for `GET /api/v1/weight/summary`. The weight-summary range is
- * `'30d' | '90d'` ONLY (no `'year'`, unlike the dashboard heatmap range).
- */
 export const weightSummaryQuerySchema = z.object({
-  range: z.enum(['30d', '90d']),
+  range: dayRangeSchema,
   timezoneOffset: timezoneOffsetSchema,
 });
 

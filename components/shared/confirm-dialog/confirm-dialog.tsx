@@ -25,6 +25,7 @@ interface ConfirmDialogProps {
   description: string;
   confirmLabel: string;
   cancelLabel: string;
+  onDecline?: () => void;
   /** `destructive` fills the action in error red — for a step that deletes. */
   tone?: 'default' | 'destructive';
   /**
@@ -60,6 +61,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel,
+  onDecline,
   tone = 'default',
   pending = false,
   confirmDisabled = false,
@@ -72,62 +74,74 @@ export function ConfirmDialog({
       {trigger ? (
         <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       ) : null}
-      <AlertDialogContent
-        className={cn(
-          dialogShell.card,
-          'wrap-anywhere max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto p-[22px] has-[>fieldset]:grid-rows-[auto_1fr_auto] sm:max-w-md'
-        )}
-        onEscapeKeyDown={(event) => {
-          if (pending) event.preventDefault();
-        }}
-        onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
-          if (event.defaultPrevented || !returnFocusRef?.current) return;
-          event.preventDefault();
-          returnFocusRef.current.focus();
+      <div
+        role="presentation"
+        className="contents"
+        onClick={(event) => {
+          if (!onDecline || pending || !(event.target instanceof Element))
+            return;
+          if (event.target.matches('[data-slot=alert-dialog-overlay]'))
+            onOpenChange?.(false);
         }}
       >
-        <AlertDialogHeader>
-          <AlertDialogTitle className={dialogShell.title}>
-            {title}
-          </AlertDialogTitle>
-          <AlertDialogDescription
-            className={cn(dialogShell.description, 'leading-relaxed')}
-          >
-            {description}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {children}
-        <AlertDialogFooter>
-          {/* The Radix parts wrap OUR Button, not the other way round. The
-              kit's AlertDialogAction/Cancel put Button outside a Slot, which
-              joins class strings without merging them — so `bg-primary` and
-              `bg-kallo-error` both landed and CSS order picked umber. Here
-              the overrides go through Button's own `cn` and the last wins. */}
-          <AlertDialogPrimitive.Cancel asChild>
-            <Button
-              variant="ghost"
-              disabled={pending}
-              className="rounded-xl font-sans-display hover:bg-kallo-hover hover:text-kallo-text dark:hover:bg-kallo-hover"
+        <AlertDialogContent
+          className={cn(
+            dialogShell.card,
+            'wrap-anywhere max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto p-[22px] has-[>fieldset]:grid-rows-[auto_1fr_auto] sm:max-w-md'
+          )}
+          onEscapeKeyDown={(event) => {
+            if (pending) event.preventDefault();
+          }}
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+            if (event.defaultPrevented || !returnFocusRef?.current) return;
+            event.preventDefault();
+            returnFocusRef.current.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className={dialogShell.title}>
+              {title}
+            </AlertDialogTitle>
+            <AlertDialogDescription
+              className={cn(dialogShell.description, 'leading-relaxed')}
             >
-              {cancelLabel}
-            </Button>
-          </AlertDialogPrimitive.Cancel>
-          <AlertDialogPrimitive.Action asChild>
-            <Button
-              disabled={pending || confirmDisabled}
-              className={cn(
-                'h-auto min-h-9 shrink whitespace-normal rounded-xl py-1.5 font-sans-display',
-                tone === 'destructive' &&
-                  'bg-kallo-error-fill text-white hover:bg-kallo-error-fill/90'
-              )}
-              onClick={onConfirm}
-            >
-              {confirmLabel}
-            </Button>
-          </AlertDialogPrimitive.Action>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+              {description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {children}
+          <AlertDialogFooter>
+            {/* The Radix parts wrap OUR Button, not the other way round. The
+                kit's AlertDialogAction/Cancel put Button outside a Slot, which
+                joins class strings without merging them — so `bg-primary` and
+                `bg-kallo-error` both landed and CSS order picked umber. Here
+                the overrides go through Button's own `cn` and the last wins. */}
+            <AlertDialogPrimitive.Cancel asChild>
+              <Button
+                variant="ghost"
+                disabled={pending}
+                onClick={onDecline}
+                className="rounded-xl font-sans-display hover:bg-kallo-hover hover:text-kallo-text dark:hover:bg-kallo-hover"
+              >
+                {cancelLabel}
+              </Button>
+            </AlertDialogPrimitive.Cancel>
+            <AlertDialogPrimitive.Action asChild>
+              <Button
+                disabled={pending || confirmDisabled}
+                className={cn(
+                  'h-auto min-h-9 shrink whitespace-normal rounded-xl py-1.5 font-sans-display',
+                  tone === 'destructive' &&
+                    'bg-kallo-error-fill text-white hover:bg-kallo-error-fill/90'
+                )}
+                onClick={onConfirm}
+              >
+                {confirmLabel}
+              </Button>
+            </AlertDialogPrimitive.Action>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </div>
     </AlertDialog>
   );
 }

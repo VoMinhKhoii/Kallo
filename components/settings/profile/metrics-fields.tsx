@@ -2,12 +2,13 @@
 
 import { useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
-import { FIELD_CLASS } from '@/components/settings/chrome/controls';
 import { CustomSelect } from '@/components/settings/chrome/custom-select';
 import { FieldSection } from '@/components/settings/chrome/field-section';
-import { SettingsRow } from '@/components/settings/chrome/group';
-import { OptionStrip } from '@/components/settings/chrome/option-strip';
-import { DecimalInput } from '@/components/shared/decimal-input';
+import {
+  OptionStrip,
+  SettingsRow,
+} from '@/components/shared/form-controls/form-controls';
+import { MetricInput } from '@/components/shared/metric-input';
 import {
   FormControl,
   FormField,
@@ -22,8 +23,6 @@ const ACTIVITY_LEVELS = [
   'moderate',
   'very_active',
 ] as const;
-
-const inputClass = `${FIELD_CLASS} pr-10 tabular-nums`;
 
 /** Wide controls sit beside the label on a wide page, under it on a phone. */
 const wideControl = 'w-full @lg:w-64';
@@ -55,29 +54,18 @@ function NumberField({
         <FormItem>
           <SettingsRow label={label}>
             <div className="flex flex-col items-end gap-1">
-              <div className="relative w-28">
-                <FormControl>
-                  <DecimalInput
-                    integer={integer}
-                    inputMode={integer ? 'numeric' : 'decimal'}
-                    aria-label={label}
-                    placeholder={placeholder}
-                    name={field.name}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    onBlur={field.onBlur}
-                    className={inputClass}
-                  />
-                </FormControl>
-                {unit && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[13px] text-kallo-text-muted"
-                  >
-                    {unit}
-                  </span>
-                )}
-              </div>
+              <FormControl>
+                <MetricInput
+                  integer={integer}
+                  unit={unit}
+                  aria-label={label}
+                  placeholder={placeholder}
+                  name={field.name}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  onBlur={field.onBlur}
+                />
+              </FormControl>
               <FormMessage />
             </div>
           </SettingsRow>
