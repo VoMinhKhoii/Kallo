@@ -218,6 +218,7 @@ export function buildCalorieAdherenceHeatmapData({
     }
 
     const isSkipped =
+      key !== endKey &&
       skippedDates?.has(key) === true &&
       isLikelyPartialDay(calories, calorieTarget, markedDates?.has(key));
     const isPartial = isSkipped || partialDates.has(key);

@@ -140,6 +140,25 @@ describe('buildCalorieAdherenceHeatmap', () => {
     expect(on('2026-04-21')).toMatchObject({ status: 'logged', ratio: 0.45 });
   });
 
+  it('never calls today skipped, even after a flight west', () => {
+    const today = buildCalorieAdherenceHeatmapData({
+      range: '30d',
+      timezoneOffset: 0,
+      calorieTarget: 2000,
+      now: new Date('2026-04-23T12:00:00.000Z'),
+      dailyCalories: [
+        { date: '2026-04-22', calories: 2000 },
+        { date: '2026-04-23', calories: 900 },
+      ],
+      skippedDates: new Set(['2026-04-23']),
+    })
+      .cells.flat()
+      .find((cell) => cell.date === '2026-04-23');
+
+    expect(today).toMatchObject({ status: 'partial' });
+    expect(today).not.toHaveProperty('skipped');
+  });
+
   it('flags a cheat day on its logged cell so the UI can decorate it', () => {
     const data = buildCalorieAdherenceHeatmapData({
       range: '30d',
