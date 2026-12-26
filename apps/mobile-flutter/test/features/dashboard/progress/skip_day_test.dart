@@ -151,6 +151,21 @@ void main() {
     expect(find.text('Sunday, November 22'), findsOneWidget);
   });
 
+  testWidgets('a second press held past the lock skips nothing', (
+    tester,
+  ) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    await _openRow(tester);
+    await tester.tap(_skip);
+    final press = await tester.startGesture(tester.getCenter(_skip));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await press.up();
+    await tester.pumpAndSettle();
+    expect(api.skipped, ['2026-12-13']);
+  });
+
   testWidgets('a second press that starts in time still skips one day', (
     tester,
   ) async {

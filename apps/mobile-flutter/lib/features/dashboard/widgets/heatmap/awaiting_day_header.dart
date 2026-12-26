@@ -55,6 +55,7 @@ class _AwaitingDayHeaderState extends State<AwaitingDayHeader> {
     trailing: IgnorePointer(
       ignoring: _justSkipped != null,
       child: SheetCapsuleButton(
+        key: ValueKey(widget.title),
         label: tr('dashboard.adherenceHeatmap.dayDialog.skip'),
         onTap: widget.pending ? null : _skip,
       ),
