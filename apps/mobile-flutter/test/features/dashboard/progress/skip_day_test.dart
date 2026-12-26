@@ -28,8 +28,10 @@ final _threeMeals = [
 
 final _skip = find.widgetWithText(SheetCapsuleButton, 'Skip');
 
-Future<void> _openRow(WidgetTester tester, [String row = '2 days']) async {
-  await tester.tap(find.text('$row to confirm'));
+Future<void> _openRow(WidgetTester tester) async {
+  await tester.tap(find.text('90 days'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('2 days to confirm'));
   await tester.pumpAndSettle();
 }
 
@@ -44,43 +46,68 @@ void main() {
   testWidgets('Skip walks to the next day, then closes', (tester) async {
     final api = MarkingApi();
     await pumpProgress(tester, api: api);
-    expect(find.text('19'), findsWidgets);
     await _openRow(tester);
 
     await _tapSkip(tester);
     expect(find.text('Sunday, November 22'), findsOneWidget);
-    expect(find.text('Nov 2026'), findsOneWidget);
     await _tapSkip(tester);
 
     expect(api.skipped, ['2026-12-13', '2026-11-22']);
     expect(api.marked, isEmpty);
     expect(find.text(_everything), findsNothing);
     expect(find.textContaining('to confirm'), findsNothing);
-    expect(find.text('Dec 2026'), findsOneWidget);
-    expect(find.text('days on target'), findsOneWidget);
-    expect(find.text('19'), findsWidgets);
   });
 
-  testWidgets('a skipped day says so, and a tap reads its numbers', (
-    tester,
-  ) async {
+  testWidgets('a skipped day stays Under and leaves the row', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpProgress(tester, api: MarkingApi());
     await tester.tap(find.text('13'));
     await tester.pumpAndSettle();
     await _tapSkip(tester);
 
-    expect(find.text('1 day to confirm'), findsOneWidget);
+    expect(find.textContaining('to confirm'), findsNothing);
     expect(
-      find.bySemanticsLabel('Sunday, December 13, 800 kcal, Skipped'),
+      find.bySemanticsLabel('Sunday, December 13, Under, 800 kcal, Skipped'),
       findsOneWidget,
     );
+    semantics.dispose();
+  });
+
+  testWidgets('a skipped day opens the same sheet, and Skip only closes it', (
+    tester,
+  ) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
     await tester.tap(find.text('13'));
     await tester.pumpAndSettle();
+    await _tapSkip(tester);
+
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sunday, December 13'), findsOneWidget);
+    expect(find.text('Add a missed meal'), findsOneWidget);
+    await _tapSkip(tester);
     expect(find.text(_everything), findsNothing);
-    expect(find.text('Sunday, December 13'), findsNWidgets(2));
-    expect(find.text('800'), findsOneWidget);
-    semantics.dispose();
+
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_everything));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip').last);
+    await tester.pumpAndSettle();
+    expect(find.text(_everything), findsNothing);
+    expect(api.skipped.toSet(), {'2026-12-13'});
+    expect(api.marked, isEmpty);
+    expect(find.textContaining('to confirm'), findsNothing);
+
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_everything));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_everything).last);
+    await tester.pumpAndSettle();
+    expect(api.marked, ['2026-12-13']);
+    expect(find.text(_everything), findsNothing);
   });
 
   testWidgets('the day is skipped before the server answers', (tester) async {
@@ -107,13 +134,13 @@ void main() {
     await tester.tap(find.text('13'));
     await tester.pumpAndSettle();
     await _tapSkip(tester);
-    expect(find.text('1 day to confirm'), findsOneWidget);
+    expect(find.textContaining('to confirm'), findsNothing);
 
     api.gate!.complete();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text(_error), findsOneWidget);
-    expect(find.text('2 days to confirm'), findsOneWidget);
+    expect(find.text('1 day to confirm'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 3));
 
     api
@@ -122,8 +149,23 @@ void main() {
     await tester.tap(find.text('13'));
     await tester.pumpAndSettle();
     await _tapSkip(tester);
-    expect(find.text('1 day to confirm'), findsOneWidget);
+    expect(find.textContaining('to confirm'), findsNothing);
     expect(find.text(_error), findsNothing);
+  });
+
+  testWidgets('a repeat skip that fails keeps the first one', (tester) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await _tapSkip(tester);
+
+    api.refusal = ApiError('NOT_FOUND', 404, false, 'no such route');
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await _tapSkip(tester);
+    expect(find.textContaining('to confirm'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 
   testWidgets('a double tap skips one day, not two', (tester) async {
@@ -288,6 +330,8 @@ void main() {
         textScale: 1.3,
         api: MarkingApi(),
       );
+      await tester.tap(find.textContaining('90'));
+      await tester.pumpAndSettle();
       await tester.tap(find.textContaining(RegExp('to confirm|chờ xác nhận')));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(SheetCapsuleButton, skip));

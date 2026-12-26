@@ -171,7 +171,7 @@ connection.
 A past day under 85% of the calorie target stays out of the averages until the person answers for it. Each answer has its own table, with one row per person and local date:
 
 - `day_completion_marks`: "That's everything I ate". Every reader counts the day at its logged calories.
-- `day_skips`: Skip. The day stays out and is no longer asked about. Only the heatmap, the morning reminder and the account export read it.
+- `day_skips`: Skip. The day stays out of the averages and is no longer asked about. It still shows as an under day and can be confirmed later. Only the heatmap, the morning reminder and the account export read it.
 
 If a day has both rows, the confirmation wins. Never record a skip in `day_completion_marks` ([ADR 0047](adr/0047-a-skipped-day-has-its-own-table.md)).
 

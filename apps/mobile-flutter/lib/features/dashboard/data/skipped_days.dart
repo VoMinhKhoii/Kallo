@@ -14,6 +14,7 @@ Future<bool> skipDay(
   required String date,
 }) async {
   final skipped = scope.read(skippedDaysProvider(args.userId).notifier);
+  final before = scope.read(skippedDaysProvider(args.userId));
   skipped.update((days) => {...days, date});
   try {
     await scope.read(apiClientProvider).post<Map<String, dynamic>>(
@@ -24,7 +25,9 @@ Future<bool> skipDay(
       },
     );
   } catch (_) {
-    skipped.update((days) => {...days}..remove(date));
+    if (!before.contains(date)) {
+      skipped.update((days) => {...days}..remove(date));
+    }
     return false;
   }
   DashboardCache.forget(args.userId);

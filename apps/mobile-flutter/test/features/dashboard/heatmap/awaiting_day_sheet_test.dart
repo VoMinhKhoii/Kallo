@@ -233,6 +233,22 @@ void main() {
     expect(find.text("That's everything I ate"), findsOneWidget);
   });
 
+  testWidgets('the note names the same kcal as the Total', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        meals: [
+          _meal('m2', 'B', '2026-10-20T12:00:00Z', 450.5, protein: 1, fat: 1),
+          _meal('m1', 'A', '2026-10-20T01:00:00Z', 449.5, protein: 1, fat: 1),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tapWaitingDay(tester);
+
+    expect(find.text('901 kcal'), findsOneWidget);
+    expect(find.textContaining('at the 901 kcal'), findsOneWidget);
+  });
+
   testWidgets('on a long day the total and the confirm stay on screen', (
     tester,
   ) async {

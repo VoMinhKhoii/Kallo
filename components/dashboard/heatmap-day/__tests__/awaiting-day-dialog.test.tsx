@@ -19,6 +19,11 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
+vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
+  useTranslations: () => (key: string, params?: { calories: number }) =>
+    params ? `${key} ${params.calories}` : key,
+}));
 vi.mock('@/hooks/ui/use-mobile', () => ({ useIsMobile: () => false }));
 vi.mock('@/lib/domain/meals/meals-client', () => ({
   fetchMealsByDate: mocks.fetchMealsByDate,
@@ -154,6 +159,19 @@ describe('AwaitingDayDialog', () => {
     // measured carbs: a dash, not a confident zero.
     expect(total).toHaveTextContent('totalP: 35gC: —F: 14g900 kcal');
     expect(document.body).not.toHaveTextContent('20.4g');
+  });
+
+  it('names the same kcal in the note as in the total', async () => {
+    const grams = { protein: 1, fat: 1 };
+    mocks.fetchMealsByDate.mockResolvedValue([
+      meal('m2', 'b', '2026-10-20T12:00:00.000Z', 450.5, grams),
+      meal('m1', 'a', '2026-10-20T01:00:00.000Z', 449.5, grams),
+    ]);
+    renderDialog();
+
+    expect(screen.getByText('confirmBody 900')).toBeInTheDocument();
+    expect(await screen.findByText('901 kcal')).toBeInTheDocument();
+    expect(screen.getByText('confirmBody 901')).toBeInTheDocument();
   });
 
   it('asks before marking the day, then marks it and closes', async () => {

@@ -10,6 +10,8 @@ A cheat meal is saved with its calories and macros on the `meals` row and no `me
 ## Decision
 
 - A cheat meal counts in every average and every day total at its own calories. Nothing sets a day aside because it holds one.
+- The dashboard draws a day by its calories alone, on the phone and on the web. A cheat meal gives it no colour or label of its own.
+- The heatmap response still carries `hasCheatMeal`, because installed apps read it.
 - The overview's reads left join `meal_items`. A meal without items contributes one row with the calories, protein, carbs, fat and fiber of the meal itself. A meal with items is still read from its items.
 - The test for "has no items" is the item's id, not a missing value. An item with no protein figure must not take the whole meal's protein.
 

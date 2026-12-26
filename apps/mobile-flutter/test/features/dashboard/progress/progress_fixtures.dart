@@ -74,7 +74,6 @@ HeatmapData heatmapOf(List<String> weeks) {
               : code == 'p'
               ? 800
               : (ratio * 1961 / 10).round() * 10,
-      hasCheatMeal: code == 'c',
       status: switch (code) {
         ' ' => HeatmapCellStatus.outside,
         '.' => HeatmapCellStatus.future,

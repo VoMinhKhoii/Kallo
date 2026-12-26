@@ -28,7 +28,7 @@ export interface HeatmapCell {
   /** Kcal logged that day. Null when nothing was logged. */
   calories: number | null;
   status: HeatmapCellStatus;
-  /** A cheat meal was logged this day — rendered with a calm, distinct mark. */
+  /** A cheat meal was logged this day. Only installed apps still read it. */
   hasCheatMeal?: boolean;
   skipped?: true;
 }

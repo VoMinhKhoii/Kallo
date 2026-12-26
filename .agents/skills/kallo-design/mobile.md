@@ -884,12 +884,16 @@ days on target, and a swipe anywhere on the cards moves both as one page.
   90-day pages at most. The year loads when they first go back; until then the
   page past the loaded days is a skeleton, and a failed one offers a retry. A
   month that is not loaded never reads as "not logged".
-- "2 days to confirm" counts the last 90 days, so it does not jump when older
-  months load.
-- A skipped day looks like a day with nothing logged and counts as neither Under
-  nor on target. Tapping it reads its kcal, and a screen reader says "Skipped".
+- Every number counts the days on screen: the month shown in Month, the 90 days
+  shown in 90 days. "2 days to confirm" does too, and tapping it walks through
+  those two days. With none to confirm the row is not there.
+- Skip only takes a day out of "days to confirm". The day stays Under, and
+  tapping it opens the same sheet. Skip there only closes it. A screen reader
+  says "Under, 800 kcal, Skipped".
 - Every height comes from `ProgressMetrics`, so tapping a day, a slow request or
-  a failed one moves nothing.
+  a failed one moves nothing. Once a page with the confirm row has been shown,
+  the section keeps that height, so turning to a month without the row does not
+  move the page.
 
 ### Row content vs card content
 
