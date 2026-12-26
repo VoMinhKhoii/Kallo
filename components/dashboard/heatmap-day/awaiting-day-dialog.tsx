@@ -27,6 +27,7 @@ interface AwaitingDayDialogProps {
   calories: number;
   /** Today is still accruing meals, so it can be reviewed but not confirmed. */
   isToday: boolean;
+  isSkipped: boolean;
 }
 
 /**
@@ -43,6 +44,7 @@ export function AwaitingDayDialog({
   date,
   calories,
   isToday,
+  isSkipped,
 }: AwaitingDayDialogProps) {
   const t = useTranslations('dashboard.adherenceHeatmap.dayDialog');
   const tNotice = useTranslations('logging.feedArea.partialDayNotice');
@@ -80,7 +82,7 @@ export function AwaitingDayDialog({
       dismissible={!isSaving}
       title={title}
       headerAction={
-        isToday ? undefined : (
+        isToday || isSkipped ? undefined : (
           <SheetCapsuleButton
             label={t('skip')}
             onClick={skip}
@@ -128,10 +130,14 @@ export function AwaitingDayDialog({
                 </Button>
               }
               title={tNotice('confirmTitle')}
-              description={t('askNote')}
+              description={
+                isSkipped
+                  ? tNotice('confirmBody', { calories: roundedCalories })
+                  : t('askNote')
+              }
               confirmLabel={tNotice('confirmAccept')}
-              cancelLabel={t('skip')}
-              onDecline={skip}
+              cancelLabel={isSkipped ? tNotice('confirmCancel') : t('skip')}
+              onDecline={isSkipped ? undefined : skip}
               onConfirm={confirm}
             />
           )}

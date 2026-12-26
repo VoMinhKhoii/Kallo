@@ -61,7 +61,7 @@ function meal(
   };
 }
 
-function renderDialog(isToday = false) {
+function renderDialog({ isToday = false, isSkipped = false } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -78,6 +78,7 @@ function renderDialog(isToday = false) {
       date={DATE}
       calories={900}
       isToday={isToday}
+      isSkipped={isSkipped}
     />,
     { wrapper }
   );
@@ -101,6 +102,7 @@ function OpenedFromCell() {
         date={DATE}
         calories={900}
         isToday={false}
+        isSkipped={false}
       />
     </>
   );
@@ -252,6 +254,37 @@ describe('AwaitingDayDialog', () => {
     expect(mocks.markDayComplete).not.toHaveBeenCalled();
   });
 
+  it('lets a skipped day be confirmed or added to, with no Skip', async () => {
+    const { onOpenChange } = renderDialog({ isSkipped: true });
+    await screen.findByText('Phở bò');
+    expect(
+      screen.getByRole('button', { name: 'addMissed' })
+    ).toBeInTheDocument();
+    const everything = screen.getByRole('button', { name: 'confirmAccept' });
+
+    await userEvent.click(everything);
+    const ask = await screen.findByRole('alertdialog');
+    expect(within(ask).getByText('confirmBody')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'skip', hidden: true })
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      within(ask).getByRole('button', { name: 'confirmCancel' })
+    );
+    await waitFor(() => expect(ask).not.toBeInTheDocument());
+    expect(mocks.skipDay).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    await userEvent.click(everything);
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'confirmAccept',
+      })
+    );
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(mocks.markDayComplete).toHaveBeenCalledTimes(1);
+  });
+
   it('gives focus back to the cell it opened from on close', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -281,7 +314,7 @@ describe('AwaitingDayDialog', () => {
   });
 
   it('lets today be reviewed but not confirmed', async () => {
-    renderDialog(true);
+    renderDialog({ isToday: true });
     await screen.findByText('Phở bò');
 
     expect(screen.getByText('todayNote')).toBeInTheDocument();
