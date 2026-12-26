@@ -18,6 +18,7 @@ import {
   circleEvents,
   coachAssignments,
   dayCompletionMarks,
+  daySkips,
   entitlementGrants,
   friendRemovals,
   friendships,
@@ -123,6 +124,7 @@ export const EXPORT_SCHEMAS: Record<string, JsonSchema> = {
       dayCompletionMarks: list(
         object(columns(dayCompletionMarks, ['id', 'localDate', 'createdAt']))
       ),
+      daySkips: list(object(columns(daySkips, ['localDate', 'createdAt']))),
       labelScans: list(
         object(
           columns(nutritionLabelImages, [

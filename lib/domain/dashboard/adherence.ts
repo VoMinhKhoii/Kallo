@@ -30,6 +30,7 @@ interface BuildCalorieAdherenceHeatmapInput {
   timezoneOffset: number;
   /** Local dates the user attested were fully logged ("Mình ăn đủ rồi"). */
   markedDates?: ReadonlySet<string>;
+  skippedDates?: ReadonlySet<string>;
   now?: Date;
 }
 
@@ -129,6 +130,7 @@ export function buildCalorieAdherenceHeatmapData({
   calorieTarget,
   timezoneOffset,
   markedDates,
+  skippedDates,
   now = new Date(),
 }: BuildCalorieAdherenceHeatmapInput): HeatmapData {
   const endKey = getLocalDateKey(now, timezoneOffset);
@@ -220,6 +222,7 @@ export function buildCalorieAdherenceHeatmapData({
       calories,
       status: isPartial ? 'partial' : 'logged',
       hasCheatMeal: cheatByDate.get(key) ?? false,
+      ...(isPartial && skippedDates?.has(key) && { skipped: true }),
     };
   }
 

@@ -3,6 +3,7 @@ import type { AppDb } from '@/lib/infra/db/client';
 import {
   bodyWeightLog,
   dayCompletionMarks,
+  daySkips,
   mealItems,
   meals,
   nutritionLabelImages,
@@ -12,8 +13,8 @@ type MealItemRow = typeof mealItems.$inferSelect;
 
 /**
  * The food diary: every meal with its items, the weight log, the days the
- * user marked as fully logged, and the nutrition-label scans whose photo was
- * kept — what the scanner read (or why it failed) and what the user saved.
+ * user marked as fully logged or skipped, and the nutrition-label scans whose
+ * photo was kept: what the scanner read (or why it failed) and what they saved.
  * A scan's photo is listed under `files` by the builder, not inlined.
  *
  * Items are read with a join on the owning meal rather than `IN (mealIds)`, so
@@ -47,6 +48,10 @@ export async function loadMealsExport(
     })
     .from(dayCompletionMarks)
     .where(eq(dayCompletionMarks.userId, userId));
+  const daySkipRows = await db
+    .select({ localDate: daySkips.localDate, createdAt: daySkips.createdAt })
+    .from(daySkips)
+    .where(eq(daySkips.userId, userId));
   const labelScanRows = await db
     .select({
       id: nutritionLabelImages.id,
@@ -80,6 +85,7 @@ export async function loadMealsExport(
     })),
     weights: weightRows,
     dayCompletionMarks: dayMarkRows,
+    daySkips: daySkipRows,
     labelScans: labelScanRows,
   };
 }

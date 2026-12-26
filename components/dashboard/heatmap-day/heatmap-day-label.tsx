@@ -22,7 +22,8 @@ export function useHeatmapDayLabel() {
   const statusOf = (cell: HeatmapCell) => {
     if (cell.status === 'future') return t('future');
     if (cell.status === 'outside') return t('outside');
-    if (cell.status === 'partial') return t('partial');
+    if (cell.status === 'partial')
+      return t(cell.skipped ? 'skipped' : 'partial');
     if (cell.status !== 'logged' || cell.ratio === null) return t('notLogged');
 
     if (cell.hasCheatMeal) return t('cheatDay');
