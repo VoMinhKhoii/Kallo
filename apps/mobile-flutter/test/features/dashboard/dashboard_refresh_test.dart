@@ -12,6 +12,7 @@ import 'package:kallo_mobile/models/social/circle.dart';
 import 'package:kallo_mobile/shared/widgets/brand/kallo_wordmark.dart';
 import 'package:kallo_mobile/shell/header/profile_avatar_button.dart';
 import 'package:kallo_mobile/features/dashboard/data/dashboard_providers.dart';
+import 'package:kallo_mobile/features/dashboard/data/weight_history_provider.dart';
 import 'package:kallo_mobile/features/dashboard/screens/dashboard_screen.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/kallo_refresh.dart';
@@ -20,9 +21,9 @@ import 'package:kallo_mobile/features/dashboard/widgets/chrome/week_strip.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/today/today_first_run.dart';
 import 'package:kallo_mobile/features/logging/logic/timeline_utils.dart'
     show addDays;
-import 'package:kallo_mobile/features/dashboard/widgets/heatmap/heatmap_grid_painter.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/progress/days/month_calendar.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/states/card_skeletons.dart';
-import 'package:kallo_mobile/features/dashboard/widgets/weight/weight_chart.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/progress/weight/weight_card.dart';
 import 'package:kallo_mobile/shared/logic/display_format.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/skeleton.dart';
 
@@ -85,6 +86,9 @@ void main() {
     overrides: [
       currentSessionProvider.overrideWithValue(_session),
       dashboardBundleProvider.overrideWith((ref, args) => load()),
+      weightHistoryProvider.overrideWith(
+        (ref, args) => DashboardBundle.fromJson(_bundleJson()).weightSummary,
+      ),
       // The header avatar reads the circle profile. Left un-overridden it
       // would reach the real HTTP client; a future that never completes keeps
       // it in its loading state for the whole test. Written as an async body
@@ -291,7 +295,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(WeightChart), findsOneWidget, reason: 'loaded first');
+    expect(find.byType(WeightCard), findsOneWidget, reason: 'loaded first');
 
     // The same instance the screen watches: it keys the bundle on the signed-in
     // user and today's local date.
@@ -309,7 +313,7 @@ void main() {
 
     expect(loads, 2, reason: 'the invalidate started a refetch that is stuck');
     expect(
-      find.byType(WeightChart),
+      find.byType(WeightCard),
       findsOneWidget,
       reason: 'the drawn page survives the reload',
     );
@@ -324,14 +328,9 @@ void main() {
       reason: 'no card may shimmer over data it already has',
     );
     expect(
-      find.byWidgetPredicate(
-        (w) =>
-            w is CustomPaint &&
-            w.painter is HeatmapGridPainter &&
-            (w.painter as HeatmapGridPainter).data == null,
-      ),
-      findsNothing,
-      reason: 'the heatmap keeps its cells instead of redrawing them empty',
+      find.byType(MonthCalendar),
+      findsOneWidget,
+      reason: 'the calendar keeps its days instead of redrawing them empty',
     );
 
     gate.complete(DashboardBundle.fromJson(_bundleJson()));

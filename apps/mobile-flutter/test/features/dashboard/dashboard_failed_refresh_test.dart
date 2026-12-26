@@ -10,11 +10,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
 import 'package:kallo_mobile/features/dashboard/data/dashboard_providers.dart';
+import 'package:kallo_mobile/features/dashboard/data/weight_history_provider.dart';
 import 'package:kallo_mobile/features/dashboard/screens/dashboard_screen.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/chrome/week_strip.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/states/section_state.dart';
-import 'package:kallo_mobile/features/dashboard/widgets/weight/weight_chart.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/progress/weight/weight_card.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/shared/widgets/surface/kallo_button.dart';
 
@@ -73,6 +74,10 @@ void main() {
         overrides: [
           currentSessionProvider.overrideWithValue(_session),
           dashboardBundleProvider.overrideWith((ref, args) => load()),
+          weightHistoryProvider.overrideWith(
+            (ref, args) =>
+                DashboardBundle.fromJson(_bundleJson()).weightSummary,
+          ),
           myCircleProfileProvider.overrideWith(
             (ref) async => await Completer<CircleProfile>().future,
           ),
@@ -129,9 +134,8 @@ void main() {
     expect(loads, 2);
     expect(tester.takeException(), isNull);
     expect(find.byType(WeekStrip), findsOneWidget);
-    expect(find.byType(WeightChart), findsOneWidget);
+    expect(find.byType(WeightCard), findsOneWidget);
     expect(find.byType(SectionState), findsNothing);
-    expect(find.text(tr('dashboard.heatmapLoadError')), findsNothing);
   });
 
   testWidgets('a pull that finds access lost drops the dashboard', (
@@ -154,7 +158,7 @@ void main() {
     await pullDown(tester);
     await tester.pumpAndSettle();
 
-    expect(find.byType(WeightChart), findsNothing);
+    expect(find.byType(WeightCard), findsNothing);
     expect(find.byType(SectionState), findsOneWidget);
   });
 
@@ -188,6 +192,6 @@ void main() {
     gate.complete(loaded());
     await tester.pumpAndSettle();
     expect(find.byType(SectionState), findsNothing);
-    expect(find.byType(WeightChart), findsOneWidget);
+    expect(find.byType(WeightCard), findsOneWidget);
   });
 }

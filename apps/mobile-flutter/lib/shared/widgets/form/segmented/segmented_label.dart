@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 
 /// One segment's words in a [SegmentedStrip], with what a finger does to
@@ -15,7 +14,7 @@ import '../../../../theme/kallo_theme.dart';
 class SegmentedLabel extends StatelessWidget {
   const SegmentedLabel({
     required this.label,
-    required this.color,
+    required this.style,
     required this.selected,
     required this.pressed,
     required this.scale,
@@ -29,7 +28,7 @@ class SegmentedLabel extends StatelessWidget {
   final String label;
   final IconData? icon;
   final Widget? badge;
-  final Color color;
+  final TextStyle style;
   final bool selected, pressed;
   final double scale;
   final Alignment anchor;
@@ -60,18 +59,10 @@ class SegmentedLabel extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: _inlineGlyph, color: color),
+                  Icon(icon, size: _inlineGlyph, color: style.color),
                   const SizedBox(width: KalloSpacing.sp1 + 2),
                 ],
-                Text(
-                  label,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: dashBody(
-                    color: color,
-                    weight: selected ? FontWeight.w500 : FontWeight.w400,
-                  ),
-                ),
+                Text(label, maxLines: 1, softWrap: false, style: style),
                 if (badge != null) ...[
                   const SizedBox(width: KalloSpacing.sp2),
                   badge!,

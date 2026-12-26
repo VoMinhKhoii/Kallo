@@ -283,7 +283,10 @@ void main() {
         .widgetList<ListRow>(find.byType(ListRow))
         .where((row) => row.selected);
     expect(selected.single.label, 'Body metrics');
-    expect(find.byIcon(LucideIcons.chevronLeft300), findsOneWidget);
+    expect(
+      find.byIcon(LucideIcons.chevronLeft300).hitTestable(),
+      findsOneWidget,
+    );
     final field = find.byType(EditableText).first;
     await tester.enterText(field, '70');
     await settlePose(tester);
@@ -292,7 +295,13 @@ void main() {
       resize(tester, pose);
       await settlePose(tester);
       expect(tester.state(find.byType(SettingsStepPage)), same(step));
-      expect(find.text('70'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SettingsStepPage),
+          matching: find.text('70'),
+        ),
+        findsOneWidget,
+      );
       expect(tester.widget<SaveDock>(find.byType(SaveDock)).visible, isTrue);
     }
     await dispose();

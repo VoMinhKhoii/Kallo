@@ -411,7 +411,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `features/circle/data/foreground_poll/` | Refresh the Circle wall while the app is active and cancel polling when the reader closes. | ok |
 | `features/circle/data/page_reads/` | Coordinate page retries across Circle groups, invites and posts. | ok |
 | `features/circle/data/read_state/` | apply server read receipts conservatively and coalesce group-list reconciliation | ok |
-| `features/dashboard/widgets/` | `today/` `weight/` `heatmap/` `chrome/` `states/` | ok |
+| `features/dashboard/widgets/` | `today/` `progress/` (the Month / 90 days section: `page/` `weight/` `days/`) `weight/` (the weigh-in form) `heatmap/` (the confirm sheet) `chrome/` `states/` | ok |
 | `features/onboarding/widgets/states/` | `SetupSaveError` shows that local answers are safe and offers a retry after a failed save | ok |
 | `features/feedback/logic/` | `FeedbackSender` reuses an uploaded screenshot and the report ID for an unchanged retry. `FeedbackProblem` distinguishes file selection, upload, delivery and limit errors. | ok |
 | `features/nutrition/widgets/` | `summary/` `charts/` `nutrients/` `scope/` `states/` | ok |

@@ -19,5 +19,6 @@ void refreshProfileReaders(Ref ref) {
   if (userId != null) DashboardCache.forget(userId);
   ref.invalidate(profileProvider);
   ref.invalidate(dashboardBundleProvider);
+  ref.invalidate(olderDaysProvider);
   ref.invalidate(loggingProfileProvider);
 }
