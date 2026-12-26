@@ -100,6 +100,8 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   agree. A refused skip takes the day back out and says so with a toast on Home,
   because the sheet has usually closed by then. For 300 ms after a skip a second
   tap does nothing, so a double tap never skips the next day too.
+  The sheet never gets shorter between days, so Skip stays under the finger
+  while the next day loads.
   The initial Dashboard read has a 15-second deadline. With no usable data
   the page keeps its header and navigation and offers one retry. On launch,
   a saved Dashboard can supply all sections for the same account, local date

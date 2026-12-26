@@ -15,9 +15,8 @@ import '../../data/dashboard_providers.dart';
 import '../../data/logging_day.dart';
 import 'ask_fully_logged.dart';
 import 'awaiting_day_actions.dart';
+import 'awaiting_day_details.dart';
 import 'awaiting_day_header.dart';
-import 'awaiting_day_meals.dart';
-import 'awaiting_day_note.dart';
 import '../../../../shared/regional/regional.dart';
 
 Future<void> showAwaitingDaySheet(
@@ -65,6 +64,8 @@ class _AwaitingDaySheet extends ConsumerStatefulWidget {
 class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
   bool _pending = false;
   int _index = 0;
+  final _content = GlobalKey();
+  double _tallest = 0;
 
   HeatmapCell get _cell => widget.cells[_index];
 
@@ -108,7 +109,9 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
 
   void _next() {
     if (_index + 1 < widget.cells.length) {
+      final height = _content.currentContext?.size?.height ?? 0;
       setState(() {
+        _tallest = math.max(_tallest, height);
         _index++;
         _pending = false;
       });
@@ -154,35 +157,43 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
           KalloSpacing.sp4,
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AwaitingDayHeader(title: title, pending: _pending, onSkip: _skip),
-          Flexible(
-            child: SingleChildScrollView(
-              key: ValueKey(cell.date),
-              physics: const ClampingScrollPhysics(),
+      child: ConstrainedBox(
+        key: _content,
+        constraints: BoxConstraints(minHeight: _tallest),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AwaitingDayNote(calories: cell.calories),
-                  AwaitingDayMealsBody(
-                    day: day,
-                    onRetry: () => ref.invalidate(dayQuery),
+                  AwaitingDayHeader(
+                    title: title,
+                    pending: _pending,
+                    onSkip: _skip,
+                  ),
+                  Flexible(
+                    child: AwaitingDayDetails(
+                      key: ValueKey(cell.date),
+                      calories: cell.calories,
+                      day: day,
+                      onRetry: () => ref.invalidate(dayQuery),
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-          AwaitingDayTotal(meals: meals),
-          const SizedBox(height: KalloSpacing.sp4),
-          AwaitingDayActions(
-            pending: _pending,
-            onConfirm: _ask,
-            onAddMissed: _addMissed,
-          ),
-        ],
+            AwaitingDayActions(
+              meals: meals,
+              pending: _pending,
+              onConfirm: _ask,
+              onAddMissed: _addMissed,
+            ),
+          ],
+        ),
       ),
     );
   }

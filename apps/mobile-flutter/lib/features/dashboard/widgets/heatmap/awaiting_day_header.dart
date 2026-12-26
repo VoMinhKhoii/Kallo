@@ -34,6 +34,7 @@ class _AwaitingDayHeaderState extends State<AwaitingDayHeader> {
   }
 
   void _skip() {
+    if (_justSkipped != null) return;
     setState(
       () =>
           _justSkipped = Timer(

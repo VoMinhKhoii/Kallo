@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/features/dashboard/data/logging_day.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/sheet_capsule_button.dart';
 
@@ -9,6 +10,21 @@ import 'progress_harness.dart';
 
 const _everything = "That's everything I ate";
 const _error = 'Couldn’t skip this day';
+
+final _threeMeals = [
+  for (var i = 0; i < 3; i++)
+    PersistedMeal(
+      id: 'm$i',
+      rawInput: 'Meal $i',
+      loggedAt: '2026-12-13T0$i:00:00Z',
+      nutrition: const MealNutrition(
+        caloriesKcal: 260,
+        proteinG: 10,
+        carbohydrateG: 30,
+        fatG: 10,
+      ),
+    ),
+];
 
 final _skip = find.widgetWithText(SheetCapsuleButton, 'Skip');
 
@@ -122,6 +138,19 @@ void main() {
     expect(find.text('Sunday, November 22'), findsOneWidget);
   });
 
+  testWidgets('a second tap that beats the next frame skips nothing', (
+    tester,
+  ) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    await _openRow(tester);
+    await tester.tap(_skip);
+    await tester.tap(_skip);
+    await tester.pumpAndSettle();
+    expect(api.skipped, ['2026-12-13']);
+    expect(find.text('Sunday, November 22'), findsOneWidget);
+  });
+
   testWidgets('a second press that starts in time still skips one day', (
     tester,
   ) async {
@@ -137,6 +166,34 @@ void main() {
     expect(api.skipped, ['2026-12-13']);
     await _tapSkip(tester);
     expect(api.skipped, ['2026-12-13', '2026-11-22']);
+  });
+
+  testWidgets('the sheet never shrinks under a double tap', (tester) async {
+    final api = MarkingApi();
+    final slow = Completer<LoggingDayData>();
+    addTearDown(() => slow.complete(const LoggingDayData(persistedMeals: [])));
+    await pumpProgress(
+      tester,
+      api: api,
+      day:
+          (date) =>
+              date == '2026-12-13'
+                  ? Future.value(LoggingDayData(persistedMeals: _threeMeals))
+                  : slow.future,
+    );
+    await _openRow(tester);
+    final skip = tester.getCenter(_skip);
+    final confirm = tester.getCenter(find.text(_everything));
+
+    await tester.tapAt(skip);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tapAt(skip);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Sunday, November 22'), findsOneWidget);
+    expect(tester.getCenter(_skip), skip);
+    expect(tester.getCenter(find.text(_everything)), confirm);
+    expect(api.skipped, ['2026-12-13']);
   });
 
   testWidgets('Skip still works when Home went away behind the sheet', (

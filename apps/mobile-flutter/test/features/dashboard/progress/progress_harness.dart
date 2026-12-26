@@ -74,6 +74,7 @@ Future<void> pumpProgress(
   ApiClient? api,
   String date = progressToday,
   bool homeGone = false,
+  Future<LoggingDayData> Function(String date)? day,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -106,7 +107,9 @@ Future<void> pumpProgress(
           (ref, args) => Future.error(StateError('no bundle in this test')),
         ),
         dashboardDayProvider.overrideWith(
-          (ref, args) async => const LoggingDayData(persistedMeals: []),
+          (ref, args) =>
+              day?.call(args.date) ??
+              Future.value(const LoggingDayData(persistedMeals: [])),
         ),
       ],
       child: EasyLocalization(
