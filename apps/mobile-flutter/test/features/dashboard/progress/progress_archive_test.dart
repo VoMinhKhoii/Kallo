@@ -221,17 +221,43 @@ void main() {
     expect(find.text('Nov 2026'), findsOneWidget);
   });
 
-  testWidgets('older waiting days leave the row alone and still open', (
-    tester,
-  ) async {
+  testWidgets('an older month asks about its own days', (tester) async {
     await pumpProgress(tester, archive: () async => archiveFrom('2026-01-01'));
     await _tapTimes(tester, _earlierMonth, 4);
     expect(find.text('Aug 2026'), findsOneWidget);
-    expect(find.text('2 days to confirm'), findsOneWidget);
+    expect(find.textContaining('to confirm'), findsOneWidget);
     await tester.tap(find.text('5'));
     await tester.pumpAndSettle();
     expect(find.text('Wednesday, August 5'), findsOneWidget);
     expect(find.text("That's everything I ate"), findsOneWidget);
+  });
+
+  testWidgets('leaving an old month that asks never shortens the page', (
+    tester,
+  ) async {
+    await pumpProgress(
+      tester,
+      heatmap: _lately,
+      weights: const [],
+      archive: () async => archiveFrom('2026-05-02'),
+    );
+    double height() => tester.getSize(find.byType(PageView)).height;
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    final short = height();
+    await _tapTimes(tester, _earlierMonth, 4);
+    expect(find.text('Aug 2026'), findsOneWidget);
+    expect(find.text('1 day to confirm'), findsOneWidget);
+    final tall = height();
+    expect(tall, greaterThan(short));
+
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.bySemanticsLabel('Next month'));
+      await _pumpAWhile(tester);
+    }
+    expect(find.text('Dec 2026'), findsOneWidget);
+    expect(find.textContaining('to confirm'), findsNothing);
+    expect(height(), tall);
   });
 
   testWidgets('a returning person can retry when their older months failed', (

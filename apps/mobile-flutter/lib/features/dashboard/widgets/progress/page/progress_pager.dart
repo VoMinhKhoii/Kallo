@@ -28,6 +28,7 @@ class ProgressPager extends StatelessWidget {
     required this.history,
     required this.view,
     required this.spans,
+    required this.roomToAsk,
     required this.onPageChanged,
     required this.onSettled,
     required this.earlierFailed,
@@ -39,6 +40,7 @@ class ProgressPager extends StatelessWidget {
   final ProgressHistory history;
   final ProgressView view;
   final List<DaySpan> spans;
+  final bool roomToAsk;
   final ValueChanged<int> onPageChanged;
   final VoidCallback onSettled;
   final bool earlierFailed;
@@ -68,7 +70,7 @@ class ProgressPager extends StatelessWidget {
         curve: _ease,
         height: ProgressMetrics.of(
           context,
-        ).page(body: body, waiting: history.waiting.isNotEmpty),
+        ).page(body: body, waiting: roomToAsk),
         child: OverflowBox(
           maxWidth: width + _gap,
           child: _pages(width, gutter, body, pending),
@@ -100,7 +102,7 @@ class ProgressPager extends StatelessWidget {
                           ? pageBuilder(spans[index], width, gutter)
                           : ProgressPendingPage(
                             body: body,
-                            waiting: history.waiting.isNotEmpty,
+                            waiting: roomToAsk,
                             failed: earlierFailed,
                             onRetry: onRetryEarlier,
                           ),

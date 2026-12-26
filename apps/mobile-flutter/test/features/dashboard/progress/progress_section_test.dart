@@ -209,27 +209,37 @@ void main() {
   testWidgets('the row walks through every waiting day', (tester) async {
     final api = MarkingApi();
     await pumpProgress(tester, api: api);
+    await openNinetyDays(tester);
     await tester.tap(find.text('2 days to confirm'));
     await tester.pumpAndSettle();
     expect(find.text('Sunday, December 13'), findsOneWidget);
     await confirmDay(tester);
     expect(find.text('Sunday, November 22'), findsOneWidget);
-    expect(find.text('Nov 2026'), findsOneWidget);
     await confirmDay(tester);
     expect(find.text("That's everything I ate"), findsNothing);
     expect(api.marked, ['2026-12-13', '2026-11-22']);
-    expect(find.text('Dec 2026'), findsOneWidget);
   });
 
-  testWidgets('the row opens from an earlier month', (tester) async {
+  testWidgets('each month asks about its own days, at one page height', (
+    tester,
+  ) async {
     await pumpProgress(tester);
+    final height = tester.getSize(find.byType(PageView)).height;
+    expect(find.text('1 day to confirm'), findsOneWidget);
+
     await tester.tap(find.bySemanticsLabel('Previous month'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('2 days to confirm'));
+    await tester.tap(find.text('1 day to confirm'));
     await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('Sunday, December 13'), findsOneWidget);
-    expect(find.text('Dec 2026'), findsOneWidget);
+    expect(find.text('Sunday, November 22'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Previous month'));
+    await tester.pumpAndSettle();
+    expect(find.text('Oct 2026'), findsOneWidget);
+    expect(find.textContaining('to confirm'), findsNothing);
+    expect(tester.getSize(find.byType(PageView)).height, height);
   });
 
   testWidgets('a mark that lands as the sheet leaves turns no page', (
@@ -237,7 +247,7 @@ void main() {
   ) async {
     final api = MarkingApi()..gate = Completer<void>();
     await pumpProgress(tester, api: api);
-    await tester.tap(find.text('2 days to confirm'));
+    await tester.tap(find.text('1 day to confirm'));
     await tester.pumpAndSettle();
     await tester.tap(find.text("That's everything I ate"));
     await tester.pumpAndSettle();

@@ -36,6 +36,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
   ProgressSelection _selection = kNothingSelected;
   int _selectionPage = 0;
   bool _wantsArchive = false;
+  bool _roomToAsk = false;
   Timer? _settle;
 
   static const Duration _settleTime = Duration(milliseconds: 1500);
@@ -101,15 +102,9 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
     setState(() => _selection = kNothingSelected);
   }
 
-  void _confirm(List<ProgressDay> days, List<DaySpan> spans) {
+  void _confirm(List<ProgressDay> days) {
     setState(() => _selection = kNothingSelected);
-    confirmDays(
-      context,
-      args: widget.args,
-      days: days,
-      spans: spans,
-      pager: _pager,
-    );
+    confirmDays(context, args: widget.args, days: days);
   }
 
   void _goBack() => _wantsArchive = true;
@@ -145,6 +140,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
     }
     final spans = history.spans(_view);
     final page = _page;
+    _roomToAsk = _roomToAsk || history.waitingIn(spans[page]).isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,6 +158,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
           history: history,
           view: _view,
           spans: spans,
+          roomToAsk: _roomToAsk,
           onPageChanged: _turned,
           onSettled: _settled,
           earlierFailed:
@@ -182,7 +179,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
                 ),
                 selection: _selection,
                 onSelect: _select,
-                onConfirm: (days) => _confirm(days, spans),
+                onConfirm: _confirm,
                 onRetryWeight:
                     () => ref.invalidate(weightHistoryProvider(args)),
               ),

@@ -18,7 +18,7 @@ class AwaitingDayHeader extends StatefulWidget {
 
   final String title;
   final bool pending;
-  final VoidCallback onSkip;
+  final VoidCallback? onSkip;
 
   @override
   State<AwaitingDayHeader> createState() => _AwaitingDayHeaderState();
@@ -49,7 +49,7 @@ class _AwaitingDayHeaderState extends State<AwaitingDayHeader> {
   void _skip() {
     if (_dayTurned != null) return;
     setState(_lock);
-    widget.onSkip();
+    widget.onSkip?.call();
   }
 
   @override
@@ -59,13 +59,16 @@ class _AwaitingDayHeaderState extends State<AwaitingDayHeader> {
       child: Text(widget.title, maxLines: 1, style: kSheetTitle()),
     ),
     closeEnabled: !widget.pending,
-    trailing: IgnorePointer(
-      ignoring: _dayTurned != null,
-      child: SheetCapsuleButton(
-        key: ValueKey(widget.title),
-        label: tr('dashboard.adherenceHeatmap.dayDialog.skip'),
-        onTap: widget.pending ? null : _skip,
-      ),
-    ),
+    trailing:
+        widget.onSkip == null
+            ? null
+            : IgnorePointer(
+              ignoring: _dayTurned != null,
+              child: SheetCapsuleButton(
+                key: ValueKey(widget.title),
+                label: tr('dashboard.adherenceHeatmap.dayDialog.skip'),
+                onTap: widget.pending ? null : _skip,
+              ),
+            ),
   );
 }

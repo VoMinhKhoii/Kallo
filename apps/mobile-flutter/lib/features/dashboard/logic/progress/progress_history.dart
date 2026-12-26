@@ -51,11 +51,10 @@ class ProgressHistory {
 
   ProgressDay? operator [](DateTime date) => _days[date];
 
-  late final List<ProgressDay> waiting =
-      _days.values
-          .where((day) => day.waiting && !day.date.isBefore(_ninetyFrom))
-          .toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
+  List<ProgressDay> waitingIn(DaySpan span) => [
+    for (final date in span.days.toList().reversed)
+      if (_days[date] case final day? when day.waiting) day,
+  ];
 
   late final DateTime _ninetyFrom = shiftDay(today, 1 - kProgressDays);
 
