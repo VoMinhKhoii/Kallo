@@ -1,6 +1,5 @@
 import { RateLimitUnavailableError } from '@/lib/core/errors/app-error';
 import { Errors } from '@/lib/core/errors/catalog';
-import { reportError } from '@/lib/infra/telemetry/monitoring/report-error';
 import { RateLimitPolicyMisuseError, unavailableReason } from '../consume';
 import { recordRateLimitEvent } from '../events';
 import { consumeDegraded, type KeyContext, prefilter } from '../fail-mode';
@@ -20,6 +19,11 @@ import {
   type LeaseStore,
 } from './lease-sql';
 import { createLease, type RateLimitLease, toMicroUsd } from './release';
+import {
+  alertBrakeTripped,
+  resetSpendAlertsForTests,
+  warnOnSpendLevel,
+} from './spend-alerts';
 import {
   AI_SPEND_DAILY_LIMIT_USD,
   aiSpendEstimatesUsd,
@@ -86,7 +90,6 @@ const RELEASE_DB_TIMEOUT_MS = 2000;
 const BRAKE_KEY = { keyKind: 'global', keyHash: 'ai-spend' } as const;
 
 let cachedStore: LeaseStore | undefined;
-let alertedDay: string | undefined;
 
 function getStore(): LeaseStore {
   cachedStore ??= createSqlLeaseStore();
@@ -97,29 +100,10 @@ function utcDay(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
 
-/** Drops the cached store and the once-a-day alert latch. Tests only. */
+/** Drops the cached store and the once-a-day alert latches. Tests only. */
 export function resetSpendLeaseForTests() {
   cachedStore = undefined;
-  alertedDay = undefined;
-}
-
-/**
- * Tell the owner, once per UTC day per instance. Each day gets its own
- * Sentry fingerprint, so every trip opens a NEW issue and fires the project's
- * new-issue alert, instead of folding into last month's resolved one.
- */
-function alertBrakeTripped(day: string) {
-  if (alertedDay === day) return;
-  alertedDay = day;
-
-  const error = new Error(
-    `AI spend brake tripped: $${AI_SPEND_DAILY_LIMIT_USD} reached on ${day} (UTC). Every AI call is refused until the next UTC day.`
-  );
-  error.name = 'AiSpendBrakeTripped';
-  console.error(`[ai-spend-brake] ${error.message}`);
-  reportError(error, '[ai-spend-brake]', {
-    fingerprint: ['ai-spend-brake', day],
-  });
+  resetSpendAlertsForTests();
 }
 
 /** The policy's key, hashed — or the reason there is none. */
@@ -326,11 +310,16 @@ async function acquireLease(request: LeaseRequest): Promise<RateLimitLease> {
     );
   }
 
+  const spendDay = row.spend_day ?? utcDay(now);
+  if (row.spent_micro_usd != null) {
+    warnOnSpendLevel(spendDay, row.spent_micro_usd);
+  }
+
   return lease(
     resolved && row.slot_expires_at
       ? { keyHash: resolved.keyHash, expiresAt: row.slot_expires_at }
       : null,
-    row.spend_day ?? utcDay(now)
+    spendDay
   );
 }
 

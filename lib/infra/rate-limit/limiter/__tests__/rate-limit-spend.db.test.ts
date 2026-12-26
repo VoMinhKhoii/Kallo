@@ -592,6 +592,33 @@ describe('the SQL lease store', () => {
     });
     expect((await counterOf(keyHash))?.slot_count).toBe(0);
   });
+
+  it("reports the day's spend from before the reservation", async () => {
+    const store = createSqlLeaseStore({
+      $client: sql,
+    } as unknown as Parameters<typeof createSqlLeaseStore>[0]);
+    const now = new Date(`${freshDay()}T10:00:00Z`);
+    const reserve = () =>
+      store.consume({
+        keyKind: 'global',
+        keyHash: null,
+        route,
+        limits: null,
+        slot: null,
+        spendMicroUsd: 400,
+        spendLimitMicroUsd: 1000,
+        now,
+        timeoutMs: 5000,
+      });
+
+    expect((await reserve()).spent_micro_usd).toBeNull();
+    expect((await reserve()).spent_micro_usd).toBe(400);
+    expect(await reserve()).toMatchObject({
+      allowed: false,
+      reason: 'budget',
+      spent_micro_usd: null,
+    });
+  });
 });
 
 describe('rate_limit_consume / rate_limit_release — grants', () => {

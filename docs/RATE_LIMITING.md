@@ -518,17 +518,19 @@ and caps what one instance can push at the limiter.
 
 ## The AI spend brake
 
-A **$10 per UTC day** ceiling on what the whole app spends on AI, across every
-paid path. A normal day costs well under $1 (about $0.005 a meal), so it only
-trips on an attack or a bug; when it does, every AI call is refused until the
-next UTC day and the owner is alerted. Code: `lib/infra/rate-limit/limiter/lease/`
+A **$50 per UTC day** ceiling on what the whole app spends on AI, across every
+paid path. The owner set it for launch on 2026-12-24; it was $10. A meal costs
+about $0.010 on the single call and $0.005 on the grounded pipeline, so $50 is
+roughly 4,900 to 10,000 meals. A busy day can reach it, not only an attack or a
+bug; when it does, every AI call is refused until the next UTC day. The owner is
+warned at 50% and 80% and alerted when it trips. Code: `lib/infra/rate-limit/limiter/lease/`
 (`acquireSpendLease`, limits in `spend-limits.ts`) and `lib/ai/cost/ai-spend.ts`
 (`createAiSpend`). SQL: the 11-argument `rate_limit_consume`,
 `rate_limit_release`, table `ai_spend_days` (`docs/DATABASE.md`).
 
 **Reserve, run metered, settle.** Before a call, `rate_limit_consume` books the
 kind's estimate against the day's spend, refusing if the booking would cross
-$10. The work then runs inside an `AsyncLocalStorage` meter
+the limit. The work then runs inside an `AsyncLocalStorage` meter
 (`lib/ai/cost/spend-meter.ts`) that the provider layer feeds on **every** model
 attempt — Gemini streaming and non-streaming, Claude, retries, Claude's Gemini
 fallback — so no pipeline stage can spend money the brake does not see. When the
@@ -582,6 +584,16 @@ the fingerprint `['ai-spend-brake', <day>]` — a new Sentry issue per day, so
 the project's new-issue alert fires every time, not once ever. Every refusal is
 also a `rate_limit_events` row (`route = 'ai:spend:<kind>'`, `reason =
 'budget'`), and `ai_spend_days.first_blocked_at` records the first one.
+
+**The warnings.** `warnOnSpendLevel` (`lease/spend-alerts.ts`) sends the same
+kind of report, named `AiSpendWarning`, once the day's spend reaches 50% and
+again at 80% (`aiSpendWarningPercents`). The fingerprint is
+`['ai-spend-warning', <day>, <percent>]`, so each level is one new Sentry issue
+a day. The spend is what the consume statement saw before its own reservation:
+the subquery reads the statement's snapshot, so a warning can come one
+reservation late. It includes the estimates of calls still running. A new
+instance reports only the highest level already passed. App Review spend is
+counted but never triggers a warning itself.
 
 ```sql
 -- Today's spend, and whether the brake has tripped.

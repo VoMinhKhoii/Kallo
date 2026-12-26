@@ -21,7 +21,7 @@
  * `acquireRateLimit` / `withRateLimit` are for a policy with a one-at-a-time
  * slot (`concurrency`): the lease they hand back frees it. `acquireSpendLease`
  * is the app-wide AI spend brake: it reserves a call's estimated cost against
- * the day's $10 before the call and settles the real cost after, optionally
+ * the day's limit before the call and settles the real cost after, optionally
  * taking a policy's windows and slot in the same call (`lease/`).
  */
 

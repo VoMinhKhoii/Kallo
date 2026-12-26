@@ -1,19 +1,12 @@
-/**
- * The app-wide AI spend brake. DATA ONLY, and no env overrides — the same
- * rule as `policies.ts`: a ceiling an environment variable can move is one
- * nobody can reason about from the code.
- *
- * $10 a UTC day across every paid AI call. A normal day costs well under $1
- * (about $0.005 a meal), so this only ever trips on an attack or a bug — and
- * when it does, every AI call is refused until the next UTC day.
- */
-export const AI_SPEND_DAILY_LIMIT_USD = 10;
+export const AI_SPEND_DAILY_LIMIT_USD = 50;
+
+export const aiSpendWarningPercents = [80, 50] as const;
 
 /**
  * What a call reserves before it runs, swapped for its real cost when it
  * ends. Sized so a call almost never costs more than it reserved: a meal is
- * about $0.005 on average, and $0.03 covers a big one with rescue runs and
- * split Call 2s. A call that dies before settling keeps its estimate counted.
+ * about $0.005 to $0.010 on average, and $0.03 covers a big one with rescue
+ * runs. A call that dies before settling keeps its estimate counted.
  */
 export const aiSpendEstimatesUsd = {
   /** `/api/analyze-meal`, cheat mode included; dish rescue runs inside it. */

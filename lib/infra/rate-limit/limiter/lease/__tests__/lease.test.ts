@@ -33,6 +33,7 @@ function fakeStore(
     retry_after_seconds: number | null;
     spend_day: string | null;
     slot_expires_at: string | null;
+    spent_micro_usd: number | null;
   }> = {}
 ) {
   const store = {
@@ -61,7 +62,7 @@ beforeEach(() => {
 });
 
 describe('acquireSpendLease', () => {
-  it('reserves the estimate against $10, in micro-USD', async () => {
+  it('reserves the estimate against $50, in micro-USD', async () => {
     const store = fakeStore();
     await acquireSpendLease('meal', { store, now, recordEvent });
 
@@ -72,7 +73,7 @@ describe('acquireSpendLease', () => {
       limits: null,
       slot: null,
       spendMicroUsd: 30_000,
-      spendLimitMicroUsd: 10_000_000,
+      spendLimitMicroUsd: 50_000_000,
       now,
       timeoutMs: 2000,
     });
@@ -188,6 +189,40 @@ describe('acquireSpendLease', () => {
     expect(reportError.mock.calls[1][2]).toEqual({
       fingerprint: ['ai-spend-brake', '2026-10-26'],
     });
+  });
+
+  it.each([
+    [24_999_999, []],
+    [25_000_000, ['50']],
+    [39_999_999, ['50']],
+    [40_000_000, ['80']],
+  ])('with %i micro-USD spent, warns at %j', async (spent, levels) => {
+    const store = fakeStore({ spent_micro_usd: spent });
+    await acquireSpendLease('meal', { store, now, recordEvent });
+
+    expect(
+      reportError.mock.calls.map(([, , options]) => options.fingerprint)
+    ).toEqual(levels.map((level) => ['ai-spend-warning', '2026-10-25', level]));
+  });
+
+  it('warns once per level a UTC day while the spend climbs', async () => {
+    const spend = async (spent_micro_usd: number, spend_day: string) => {
+      const store = fakeStore({ spent_micro_usd, spend_day });
+      await acquireSpendLease('meal', { store, now, recordEvent });
+    };
+    await spend(26_000_000, '2026-10-25');
+    await spend(30_000_000, '2026-10-25');
+    await spend(41_000_000, '2026-10-25');
+    await spend(39_000_000, '2026-10-25');
+    await spend(27_000_000, '2026-10-26');
+
+    expect(
+      reportError.mock.calls.map(([, , options]) => options.fingerprint)
+    ).toEqual([
+      ['ai-spend-warning', '2026-10-25', '50'],
+      ['ai-spend-warning', '2026-10-25', '80'],
+      ['ai-spend-warning', '2026-10-26', '50'],
+    ]);
   });
 
   it('fails closed with a 503 when the brake cannot be read', async () => {
@@ -393,7 +428,7 @@ describe('acquireSpendLease with a rate limit', () => {
       limits: { perDay: 30 },
       slot: { limit: 1, ttlSeconds: 90 },
       spendMicroUsd: 30_000,
-      spendLimitMicroUsd: 10_000_000,
+      spendLimitMicroUsd: 50_000_000,
     });
     expect(store.release).toHaveBeenCalledOnce();
     expect(store.release.mock.calls[0][0]).toMatchObject({
