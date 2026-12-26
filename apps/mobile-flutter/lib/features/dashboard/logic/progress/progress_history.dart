@@ -16,6 +16,7 @@ class ProgressHistory {
     required this.olderWeights,
     this.archive,
     this.archiveFailed = false,
+    Set<String> skipped = const {},
   }) : today = utcDay(todayDate),
        goal = recentWeights?.goalDirection ?? WeightGoalDirection.flat,
        anchorKg = recentWeights?.weightPlaceholder ?? 65,
@@ -30,7 +31,10 @@ class ProgressHistory {
             cell.status == HeatmapCellStatus.future) {
           continue;
         }
-        final day = ProgressDay(cell, today: today);
+        final day = ProgressDay(
+          skipped.contains(cell.date) ? cell.copyWith(skipped: true) : cell,
+          today: today,
+        );
         _days[day.date] = day;
       }
     }

@@ -871,6 +871,8 @@ days on target, and a swipe anywhere on the cards moves both as one page.
   month that is not loaded never reads as "not logged".
 - "2 days to confirm" counts the last 90 days, so it does not jump when older
   months load.
+- A skipped day looks like a day with nothing logged and counts as neither Under
+  nor on target. Tapping it reads its kcal, and a screen reader says "Skipped".
 - Every height comes from `ProgressMetrics`, so tapping a day, a slow request or
   a failed one moves nothing.
 

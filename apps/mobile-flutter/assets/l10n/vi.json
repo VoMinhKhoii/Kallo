@@ -1080,10 +1080,14 @@
     },
     "adherenceHeatmap": {
       "notLogged": "Chưa ghi nhận",
+      "skipped": "Đã bỏ qua",
       "dayDialog": {
         "addMissed": "Thêm bữa còn thiếu",
         "total": "Tổng",
-        "loadError": "Chưa tải được bữa ăn của ngày này."
+        "loadError": "Chưa tải được bữa ăn của ngày này.",
+        "skip": "Bỏ qua",
+        "askNote": "Không hoàn tác được. Bỏ qua thì ngày này không được tính.",
+        "skipError": "Chưa bỏ qua được ngày này"
       }
     },
     "caloriesLogged": "Kcal đã ghi",

@@ -1081,10 +1081,14 @@
     },
     "adherenceHeatmap": {
       "notLogged": "Not logged",
+      "skipped": "Skipped",
       "dayDialog": {
         "addMissed": "Add a missed meal",
         "total": "Total",
-        "loadError": "Couldn’t load this day’s meals."
+        "loadError": "Couldn’t load this day’s meals.",
+        "skip": "Skip",
+        "askNote": "This can’t be undone. Skip leaves the day out of your trends.",
+        "skipError": "Couldn’t skip this day"
       }
     },
     "caloriesLogged": "Kcal eaten",

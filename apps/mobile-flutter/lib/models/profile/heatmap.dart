@@ -26,6 +26,7 @@ class HeatmapCell {
   /// Day had a cheat meal — rendered neutrally (neither hit nor miss) and
   /// excluded from the adherence rate, matching the web heatmap.
   final bool hasCheatMeal;
+  final bool skipped;
 
   const HeatmapCell({
     required this.date,
@@ -34,6 +35,7 @@ class HeatmapCell {
     this.calories,
     required this.status,
     this.hasCheatMeal = false,
+    this.skipped = false,
   });
 
   factory HeatmapCell.fromJson(Map<String, dynamic> json) => HeatmapCell(
@@ -43,6 +45,7 @@ class HeatmapCell {
     calories: (json['calories'] as num?)?.toDouble(),
     status: HeatmapCellStatus.values.byName(json['status'] as String),
     hasCheatMeal: json['hasCheatMeal'] as bool? ?? false,
+    skipped: json['skipped'] as bool? ?? false,
   );
 
   Map<String, dynamic> toJson() => {
@@ -52,6 +55,7 @@ class HeatmapCell {
     'calories': calories,
     'status': status.name,
     'hasCheatMeal': hasCheatMeal,
+    if (skipped) 'skipped': true,
   };
 
   HeatmapCell copyWith({
@@ -61,6 +65,7 @@ class HeatmapCell {
     double? Function()? calories,
     HeatmapCellStatus? status,
     bool? hasCheatMeal,
+    bool? skipped,
   }) => HeatmapCell(
     date: date ?? this.date,
     ratio: ratio != null ? ratio() : this.ratio,
@@ -68,6 +73,7 @@ class HeatmapCell {
     calories: calories != null ? calories() : this.calories,
     status: status ?? this.status,
     hasCheatMeal: hasCheatMeal ?? this.hasCheatMeal,
+    skipped: skipped ?? this.skipped,
   );
 }
 
