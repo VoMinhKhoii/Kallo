@@ -73,7 +73,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a skipped day still opens, and can still be confirmed', (
+  testWidgets('a skipped day opens the same sheet, and Skip only closes it', (
     tester,
   ) async {
     final api = MarkingApi();
@@ -86,16 +86,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sunday, December 13'), findsOneWidget);
     expect(find.text('Add a missed meal'), findsOneWidget);
-    expect(find.text('Skip'), findsNothing);
+    await _tapSkip(tester);
+    expect(find.text(_everything), findsNothing);
 
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(_everything));
     await tester.pumpAndSettle();
-    expect(find.text('Skip'), findsNothing);
-    await tester.tap(find.text('Not now'));
+    await tester.tap(find.text('Skip').last);
     await tester.pumpAndSettle();
+    expect(find.text(_everything), findsNothing);
+    expect(api.skipped.toSet(), {'2026-12-13'});
     expect(api.marked, isEmpty);
-    expect(find.text('Sunday, December 13'), findsOneWidget);
+    expect(find.textContaining('to confirm'), findsNothing);
 
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(_everything));
     await tester.pumpAndSettle();
     await tester.tap(find.text(_everything).last);
@@ -145,6 +151,21 @@ void main() {
     await _tapSkip(tester);
     expect(find.textContaining('to confirm'), findsNothing);
     expect(find.text(_error), findsNothing);
+  });
+
+  testWidgets('a repeat skip that fails keeps the first one', (tester) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await _tapSkip(tester);
+
+    api.refusal = ApiError('NOT_FOUND', 404, false, 'no such route');
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await _tapSkip(tester);
+    expect(find.textContaining('to confirm'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 
   testWidgets('a double tap skips one day, not two', (tester) async {

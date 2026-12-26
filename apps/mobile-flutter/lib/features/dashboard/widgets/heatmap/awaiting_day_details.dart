@@ -19,6 +19,12 @@ class AwaitingDayDetails extends StatelessWidget {
   final AsyncValue<LoggingDayData> day;
   final VoidCallback onRetry;
 
+  int get _calories {
+    final meals = day.valueOrNull?.persistedMeals ?? const <PersistedMeal>[];
+    if (meals.isEmpty) return (calories ?? 0).round();
+    return shownCalories(meals);
+  }
+
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     physics: const ClampingScrollPhysics(),
@@ -27,12 +33,7 @@ class AwaitingDayDetails extends StatelessWidget {
       children: [
         Text(
           'logging.feedArea.partialDayNotice.confirmBody'.tr(
-            namedArgs: {
-              'calories': formatCount(
-                (calories ?? 0).round(),
-                localeOf(context),
-              ),
-            },
+            namedArgs: {'calories': formatCount(_calories, localeOf(context))},
           ),
           style: dashMeta(color: kInkMuted),
         ),

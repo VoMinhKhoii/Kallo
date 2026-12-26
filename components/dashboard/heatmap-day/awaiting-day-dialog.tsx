@@ -9,9 +9,11 @@ import { SheetCapsuleButton } from '@/components/shared/sheet-capsule-button';
 import { Button } from '@/components/ui/button';
 import { useMarkDayComplete } from '@/hooks/meals/mutations/use-mark-day-complete';
 import { useSkipDay } from '@/hooks/meals/mutations/use-skip-day';
+import { useDailyMeals } from '@/hooks/meals/queries/use-daily-meals';
 import { useRegional } from '@/hooks/regional/use-regional';
 import { useRouter } from '@/i18n/navigation';
 import { formatFullDay } from '@/lib/core/regional/regional';
+import { displayedDayTotals } from '@/lib/domain/meals/rounded-rows';
 import { AwaitingDayMeals } from './awaiting-day-meals';
 import { AwaitingDayTotal } from './awaiting-day-total';
 
@@ -27,7 +29,16 @@ interface AwaitingDayDialogProps {
   calories: number;
   /** Today is still accruing meals, so it can be reviewed but not confirmed. */
   isToday: boolean;
-  isSkipped: boolean;
+}
+
+function CountedNote({ date, calories }: { date: string; calories: number }) {
+  const t = useTranslations('logging.feedArea.partialDayNotice');
+  const { data: meals } = useDailyMeals(date);
+  return t('confirmBody', {
+    calories: meals?.length
+      ? displayedDayTotals(meals).calories
+      : Math.round(calories),
+  });
 }
 
 /**
@@ -44,7 +55,6 @@ export function AwaitingDayDialog({
   date,
   calories,
   isToday,
-  isSkipped,
 }: AwaitingDayDialogProps) {
   const t = useTranslations('dashboard.adherenceHeatmap.dayDialog');
   const tNotice = useTranslations('logging.feedArea.partialDayNotice');
@@ -55,7 +65,6 @@ export function AwaitingDayDialog({
   const skipDay = useSkipDay(date);
   const [asking, setAsking] = useState(false);
   const isSaving = markDay.isPending || skipDay.isPending;
-  const roundedCalories = Math.round(calories);
 
   const title = formatFullDay(regional, date);
 
@@ -82,7 +91,7 @@ export function AwaitingDayDialog({
       dismissible={!isSaving}
       title={title}
       headerAction={
-        isToday || isSkipped ? undefined : (
+        isToday ? undefined : (
           <SheetCapsuleButton
             label={t('skip')}
             onClick={skip}
@@ -94,9 +103,11 @@ export function AwaitingDayDialog({
       bodyClassName="px-4 md:px-[22px]"
     >
       <p className="pt-2 text-[13px] text-kallo-text-muted leading-relaxed">
-        {isToday
-          ? t('todayNote')
-          : tNotice('confirmBody', { calories: roundedCalories })}
+        {isToday ? (
+          t('todayNote')
+        ) : (
+          <CountedNote date={date} calories={calories} />
+        )}
       </p>
 
       <AwaitingDayMeals date={date} />
@@ -130,14 +141,10 @@ export function AwaitingDayDialog({
                 </Button>
               }
               title={tNotice('confirmTitle')}
-              description={
-                isSkipped
-                  ? tNotice('confirmBody', { calories: roundedCalories })
-                  : t('askNote')
-              }
+              description={t('askNote')}
               confirmLabel={tNotice('confirmAccept')}
-              cancelLabel={isSkipped ? tNotice('confirmCancel') : t('skip')}
-              onDecline={isSkipped ? undefined : skip}
+              cancelLabel={t('skip')}
+              onDecline={skip}
               onConfirm={confirm}
             />
           )}

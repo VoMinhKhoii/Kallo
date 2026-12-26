@@ -84,6 +84,9 @@ class AwaitingDayMeals extends StatelessWidget {
   }
 }
 
+int shownCalories(List<PersistedMeal> meals) =>
+    sumRounded(meals.map((meal) => meal.nutrition.caloriesKcal));
+
 /// The day's total, pinned above the confirm, on one line the way the logging
 /// card's Total row reads: "Total", then P · C · F, then the kcal. Twin of web
 /// `awaiting-day-total.tsx`. Draws nothing until there are meals to sum.
@@ -102,7 +105,7 @@ class AwaitingDayTotal extends StatelessWidget {
     if (meals.isEmpty) return const SizedBox.shrink();
     final nutrition = meals.map((m) => m.nutrition);
     final total = MealNutrition(
-      caloriesKcal: sumRounded(nutrition.map((n) => n.caloriesKcal)).toDouble(),
+      caloriesKcal: shownCalories(meals).toDouble(),
       proteinG: _sum(nutrition.map((n) => n.proteinG)),
       carbohydrateG: _sum(nutrition.map((n) => n.carbohydrateG)),
       fatG: _sum(nutrition.map((n) => n.fatG)),

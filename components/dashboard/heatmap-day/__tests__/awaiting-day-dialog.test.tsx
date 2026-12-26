@@ -19,6 +19,11 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
+vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
+  useTranslations: () => (key: string, params?: { calories: number }) =>
+    params ? `${key} ${params.calories}` : key,
+}));
 vi.mock('@/hooks/ui/use-mobile', () => ({ useIsMobile: () => false }));
 vi.mock('@/lib/domain/meals/meals-client', () => ({
   fetchMealsByDate: mocks.fetchMealsByDate,
@@ -61,7 +66,7 @@ function meal(
   };
 }
 
-function renderDialog({ isToday = false, isSkipped = false } = {}) {
+function renderDialog(isToday = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -78,7 +83,6 @@ function renderDialog({ isToday = false, isSkipped = false } = {}) {
       date={DATE}
       calories={900}
       isToday={isToday}
-      isSkipped={isSkipped}
     />,
     { wrapper }
   );
@@ -102,7 +106,6 @@ function OpenedFromCell() {
         date={DATE}
         calories={900}
         isToday={false}
-        isSkipped={false}
       />
     </>
   );
@@ -156,6 +159,19 @@ describe('AwaitingDayDialog', () => {
     // measured carbs: a dash, not a confident zero.
     expect(total).toHaveTextContent('totalP: 35gC: —F: 14g900 kcal');
     expect(document.body).not.toHaveTextContent('20.4g');
+  });
+
+  it('names the same kcal in the note as in the total', async () => {
+    const grams = { protein: 1, fat: 1 };
+    mocks.fetchMealsByDate.mockResolvedValue([
+      meal('m2', 'b', '2026-10-20T12:00:00.000Z', 450.5, grams),
+      meal('m1', 'a', '2026-10-20T01:00:00.000Z', 449.5, grams),
+    ]);
+    renderDialog();
+
+    expect(screen.getByText('confirmBody 900')).toBeInTheDocument();
+    expect(await screen.findByText('901 kcal')).toBeInTheDocument();
+    expect(screen.getByText('confirmBody 901')).toBeInTheDocument();
   });
 
   it('asks before marking the day, then marks it and closes', async () => {
@@ -254,37 +270,6 @@ describe('AwaitingDayDialog', () => {
     expect(mocks.markDayComplete).not.toHaveBeenCalled();
   });
 
-  it('lets a skipped day be confirmed or added to, with no Skip', async () => {
-    const { onOpenChange } = renderDialog({ isSkipped: true });
-    await screen.findByText('Phở bò');
-    expect(
-      screen.getByRole('button', { name: 'addMissed' })
-    ).toBeInTheDocument();
-    const everything = screen.getByRole('button', { name: 'confirmAccept' });
-
-    await userEvent.click(everything);
-    const ask = await screen.findByRole('alertdialog');
-    expect(within(ask).getByText('confirmBody')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'skip', hidden: true })
-    ).not.toBeInTheDocument();
-    await userEvent.click(
-      within(ask).getByRole('button', { name: 'confirmCancel' })
-    );
-    await waitFor(() => expect(ask).not.toBeInTheDocument());
-    expect(mocks.skipDay).not.toHaveBeenCalled();
-    expect(onOpenChange).not.toHaveBeenCalled();
-
-    await userEvent.click(everything);
-    await userEvent.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'confirmAccept',
-      })
-    );
-    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(mocks.markDayComplete).toHaveBeenCalledTimes(1);
-  });
-
   it('gives focus back to the cell it opened from on close', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -314,7 +299,7 @@ describe('AwaitingDayDialog', () => {
   });
 
   it('lets today be reviewed but not confirmed', async () => {
-    renderDialog({ isToday: true });
+    renderDialog(true);
     await screen.findByText('Phở bò');
 
     expect(screen.getByText('todayNote')).toBeInTheDocument();
