@@ -204,9 +204,10 @@ old value (`bandSurface` is pinned to `#6E6D66`, 5.2:1) rather than following.
 `danger` is a **text** colour (row labels, error copy, the danger button), so it
 clears WCAG AA for normal text at **4.8:1** on the canvas. The obvious reds do
 not: iOS system red `#FF3B30` is 3.1:1 and Tailwind red-600 `#DC2626` is 4.27:1.
-Check any replacement against `kPage`, not against white. The heatmap keeps
-its own five-stop scale; `heatmapFar` shares the terracotta by coincidence, not
-by reference.
+Check any replacement against `kPage`, not against white. Home's Progress
+section keeps its own colours: `heatmapOnTarget`, `heatmapUnder` and
+`heatmapFar` for the days, `trendGood` and `trendBad` for the weight change.
+`heatmapFar` shares the terracotta by coincidence, not by reference.
 
 No third "disabled" tier. The old `kInkSecondary` (taupe) / `kInkDisabled`
 (stone) constants have been **deleted** — every surface is on `kInk` + `kInkMuted`.
@@ -517,7 +518,7 @@ so there is nothing to prefer over it.
 | `AlertDialog` / `showDialog` | `showKalloConfirm` (a Cupertino alert route) | ✅ done |
 | `Switch` / `Switch.adaptive` | `CupertinoSwitch` | **migrating 2026-09-19.** Retires the `trackColor` workaround `Switch.adaptive` needed, since `_SwitchThemeAdaptation.adapt()` discards the ambient theme on iOS |
 | `TextField` | `CupertinoTextField` (`CupertinoSearchTextField` for a search row) | **18 sites.** The decoration currently comes from `inputDecorationTheme`; it is a flat map and re-expresses as one `BoxDecoration` |
-| a segmented control | `CupertinoSlidingSegmentedControl` | `SegmentedStrip` — **exception**: a **pill** track and thumb, which is the iOS 26 shape (42pt track, thumb 2pt inside it with a 0.5pt rim, every label ink, the selected one 500 — measured off the Claude iOS app's switch, 2026-10-14). Motion and touch are the system control's, taken from the SDK control's measured constants: a critically damped spring that starts on the tap, the held thumb shrinking to 95% and draggable, a pressed segment fading to 20%; Flutter's Cupertino control still draws the iOS 13–18 rounded rectangle (private `_kCornerRadius` 9 / `_kThumbRadius` 7, no shape parameter — cited in `segmented_strip.dart`; retire when the SDK draws the capsule). An `OptionStripItem.icon` draws inline before its label (feedback's bug / sprout / lightbulb). The `.onboarding`/`.settings` hint skins retired 2026-09-24 with their last callers: a choice that needs a hint is an `OptionRow` with a subline |
+| a segmented control | `CupertinoSlidingSegmentedControl` | `SegmentedStrip` — **exception**: a **pill** track and thumb, which is the iOS 26 shape (42pt track, thumb 2pt inside it with a 0.5pt rim, every label ink, the selected one 500 — measured off the Claude iOS app's switch, 2026-10-14). Motion and touch are the system control's, taken from the SDK control's measured constants: a critically damped spring that starts on the tap, the held thumb shrinking to 95% and draggable, a pressed segment fading to 20%; Flutter's Cupertino control still draws the iOS 13–18 rounded rectangle (private `_kCornerRadius` 9 / `_kThumbRadius` 7, no shape parameter — cited in `segmented_strip.dart`; retire when the SDK draws the capsule). An `OptionStripItem.icon` draws inline before its label (feedback's bug / sprout / lightbulb). The `.onboarding`/`.settings` hint skins retired 2026-09-24 with their last callers: a choice that needs a hint is an `OptionRow` with a subline. `SegmentedStripTone.compact` is the 32pt version for a section's title row (Home's Month / 90 days): 14pt labels, sized to its words, and no heavier label on the selected segment |
 | `Slider` | `CupertinoSlider` | **1 site** (`cheat_slider_card.dart`; Settings' `AggressionSlider` retired 2026-09-24 — the goal page uses onboarding's pace ruler). No `SliderTheme` — the 4pt track and 9pt thumb are not expressible |
 | `Scaffold` | `CupertinoPageScaffold` | 8 sites. `tab_scaffold.dart` stays on `Scaffold`: `extendBody` + the `MediaQuery.padding.bottom` rewrite that lets the pill nav overlap content has no Cupertino analogue |
 | long-press menu | `KalloHoldMenu` (the held form of `KalloMorphMenu`) | **exception** — cites `_kOpenScale = 1.15`, `_previewLongPressTimeout = 800ms` and the `easeOutBack` open, boundary 3 |
@@ -858,19 +859,34 @@ A mock shows the same: `Wed, Dec 9` in the US, `Wed, 9 Dec` elsewhere,
 a hardcoded `en-US`, so Vietnamese users read "May / Jun / Jul". Send a number,
 format it client-side.
 
-**Vendored twins drift.** `dashboard/logic/heatmap_colors.dart` and
-`components/dashboard/progress/heatmap-colors.ts` are byte-identical copies.
-Edit both.
+**Under and "to confirm" look the same on Home.** A low day the person has not
+confirmed and one they have are both a pale green circle. The "2 days to
+confirm" row does the asking, tapping a waiting day opens its sheet, and the
+screen reader label ends in "needs confirming". Web still draws the older
+heatmap (`components/dashboard/progress/heatmap-colors.ts`).
 
-**A legend is a key, not a measure.** Sizing the adherence legend's segments to
-their real band widths gave the two warm tiers half the bar, reading as "most
-of your days are bad" before a cell was drawn. Five equal segments.
+### Home's Progress section
 
-**Adherence bands are asymmetric** (`HeatmapBands`): under-target runs
-20/30/40/50 against over-target's 10/20/35/50. Most under-target days are
-under-*logged*, not under-eaten — a forgotten snack is indistinguishable from a
-deficit — so punishing both directions equally painted ordinary days as
-failure.
+`lib/features/dashboard/widgets/progress/`, settled with the owner on
+2026-12-24. One Month / 90 days switch and one date drive two cards, weight and
+days on target, and a swipe anywhere on the cards moves both as one page.
+
+- **Month** joins days on target into green pills with round ends. Under is a
+  pale green circle, Over a 6pt red dot under the number, today a solid ink
+  circle. **90 days** draws squares with 3pt gaps, 20pt at a 402pt window, and a
+  5pt grey dot for a day with nothing logged.
+- Calories alone decide a day's mark. A cheat meal changes nothing: 1,352 kcal
+  with one in it is still Under. Today is never counted and never waits.
+- The weight change is coloured by the goal, icon and text both. Under 0.25 kg
+  it is a grey flat arrow. When maintaining, within 0.5 kg is green.
+- Paging goes back to the first thing the person logged, 12 months or four
+  90-day pages at most. The year loads when they first go back; until then the
+  page past the loaded days is a skeleton, and a failed one offers a retry. A
+  month that is not loaded never reads as "not logged".
+- "2 days to confirm" counts the last 90 days, so it does not jump when older
+  months load.
+- Every height comes from `ProgressMetrics`, so tapping a day, a slow request or
+  a failed one moves nothing.
 
 ### Row content vs card content
 

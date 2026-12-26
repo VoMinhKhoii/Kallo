@@ -24,6 +24,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/auth/session_provider.dart';
+import '../../../shared/logic/display_format.dart' show todayDateString;
+import '../logic/progress/day_span.dart' show kProgressDays, shiftDay, utcDay;
 import '../../../services/http/api_client.dart';
 import '../../circle/data/circle_providers.dart'
     show refreshInvitesAfterRelease;
@@ -309,47 +311,20 @@ final dashboardDayProvider =
       });
     });
 
-/// `useWeightSummary('30d')` → the 30-day weight summary slice. The mobile
-/// chart is fixed at 30d (the section header shows the passive "30 days"
-/// label), so this reads `bundle.weightSummary` directly.
 final weightSummaryProvider =
     FutureProvider.family<WeightSummaryData, DashboardArgs>(
       (ref, args) => _shown(ref, args, (bundle) => bundle.weightSummary),
     );
 
-/// The range the heatmap card resolved to for the width it was given.
-///
-/// Set by the card after layout, because only the card knows how wide it is.
-/// Defaults to the 90-day window — what every phone width resolves to — so the
-/// first paint uses the range already in the bundle and no second request is
-/// made on the device most users are holding.
-final heatmapRangeProvider = StateProvider<HeatmapRange>(
-  (ref) => HeatmapRange.d90,
-);
+final olderDaysProvider = Provider<Object>((ref) => Object());
 
-/// `useHeatmap(range)` → the adherence heatmap slice.
-///
-/// The bundle always carries the 90-day window, so that case costs nothing. A
-/// wider layout (a tablet) resolves to the year and pays one extra request for
-/// it — keyed on the RESOLVED RANGE, not on the raw width, so rotating or
-/// resizing within a range cannot thrash the cache.
-final heatmapProvider = FutureProvider.family<HeatmapData, DashboardArgs>((
-  ref,
-  args,
-) {
-  requireSignedInAs(ref, args.userId);
-  final range = ref.watch(heatmapRangeProvider);
-  if (range == HeatmapRange.d90) {
-    return _shown(ref, args, (bundle) => bundle.heatmap);
-  }
-  final tz = localTimezoneOffsetMinutes();
-  return ref
-      .watch(apiClientProvider)
-      .get<Map<String, dynamic>>(
-        '/api/v1/dashboard/heatmap?range=${range.value}&tz=$tz',
-      )
-      .then(HeatmapData.fromJson);
-});
+bool isOlderThanHome(String date) => utcDay(
+  date,
+).isBefore(shiftDay(utcDay(todayDateString()), 1 - kProgressDays));
+
+final heatmapProvider = FutureProvider.family<HeatmapData, DashboardArgs>(
+  (ref, args) => _shown(ref, args, (bundle) => bundle.heatmap),
+);
 
 /// `useLogWeight()` → logs (upserts) a day's weight via `POST /api/v1/weight`,
 /// then invalidates the bundle (and thus every section that reads off it) so

@@ -31,16 +31,18 @@ class _MemoryDashboardCache extends DashboardCache {
   Future<Map<String, dynamic>?> takeOnce(
     String userId,
     String date,
-    int tz,
-  ) async => null;
+    int tz, {
+    DashboardCacheSlot slot = DashboardCacheSlot.bundle,
+  }) async => null;
 
   @override
   Future<void> save(
     String userId,
     String date,
     int tz,
-    Map<String, dynamic> bundle,
-  ) async {}
+    Map<String, dynamic> bundle, {
+    DashboardCacheSlot slot = DashboardCacheSlot.bundle,
+  }) async {}
 }
 
 /// What stands between the production provider graph and the network: a fake
