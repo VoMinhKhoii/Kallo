@@ -105,12 +105,17 @@ function expectOneRecovery() {
   expect(screen.getByRole('navigation')).toBeInTheDocument();
 }
 
-async function pressWithBothDown() {
+async function renderBothDown() {
   reads.day.mockRejectedValueOnce(offline());
   reads.dates.mockRejectedValueOnce(offline());
   renderShell();
+  await screen.findByRole('button', { name: 'retryDay' });
   await settle(() => undefined);
   expectOneRecovery();
+}
+
+async function pressWithBothDown() {
+  await renderBothDown();
   expect(reads.day).toHaveBeenCalledTimes(1);
   expect(reads.dates).toHaveBeenCalledTimes(1);
 
@@ -208,11 +213,7 @@ it('joins the two failures only once the second read has failed too', async () =
 });
 
 it('still opens another day while both reads are down', async () => {
-  reads.day.mockRejectedValueOnce(offline());
-  reads.dates.mockRejectedValueOnce(offline());
-  renderShell();
-  await settle(() => undefined);
-  expectOneRecovery();
+  await renderBothDown();
 
   reads.day.mockResolvedValueOnce(EMPTY_DAY);
   await userEvent.click(screen.getByLabelText('selectDate'));
@@ -233,6 +234,7 @@ it('offers one recovery when both first reads are paused offline', async () => {
   reads.day.mockResolvedValue(EMPTY_DAY);
   reads.dates.mockResolvedValue(DATES);
   renderShell();
+  await screen.findByRole('button', { name: 'retryDay' });
   await settle(() => undefined);
   expectOneRecovery();
   expect(
