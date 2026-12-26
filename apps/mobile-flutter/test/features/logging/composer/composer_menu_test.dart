@@ -356,63 +356,51 @@ void main() {
     expect(ran, isEmpty);
   });
 
-  for (final typing in [false, true]) {
-    testWidgets('the mode opens the same menu as the +, out of itself, '
-        '${typing ? 'typing' : 'at rest'}', (tester) async {
-      usePhone(tester);
-      final controller = MealInputController();
-      await tester.pumpWidget(
-        composerApp(_input(testModes(), controller: controller)),
-      );
+  testWidgets('the mode opens the same menu as the +, out of itself', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final controller = MealInputController();
+    await tester.pumpWidget(
+      composerApp(_input(testModes(), controller: controller)),
+    );
+    await tester.pumpAndSettle();
+    controller.focus();
+    await tester.pumpAndSettle();
+    final label = find.byType(ComposerModeLabel);
+    final surface = find.byType(KalloMenuSurface);
+    Offset mouth(Rect small, Rect whole) {
+      final scale = small.width / whole.width;
+      return (small.topLeft - whole.topLeft * scale) / (1 - scale);
+    }
+
+    Future<(Rect, Offset, Offset)> cycle(Finder button) async {
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
+      final opening = tester.getRect(surface);
       await tester.pumpAndSettle();
-      if (typing) controller.focus();
+      final whole = tester.getRect(surface);
+      await tester.tapAt(const Offset(390, 100));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 48));
+      final closing = tester.getRect(surface);
       await tester.pumpAndSettle();
-      final label = find.byType(ComposerModeLabel);
-      final surface = find.byType(KalloMenuSurface);
-      double shown() =>
-          tester
-              .widget<AnimatedOpacity>(
-                find
-                    .ancestor(of: label, matching: find.byType(AnimatedOpacity))
-                    .first,
-              )
-              .opacity;
+      expect(surface, findsNothing);
+      return (whole, mouth(opening, whole), mouth(closing, whole));
+    }
 
-      Offset mouth(Rect small, Rect whole) {
-        final scale = small.width / whole.width;
-        return (small.topLeft - whole.topLeft * scale) / (1 - scale);
-      }
-
-      Future<(Rect, Offset, Offset)> cycle(Finder button) async {
-        await tester.tap(button);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 32));
-        final opening = tester.getRect(surface);
-        await tester.pumpAndSettle();
-        final whole = tester.getRect(surface);
-        expect(shown(), 0);
-        await tester.tapAt(const Offset(390, 100));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 48));
-        final closing = tester.getRect(surface);
-        await tester.pumpAndSettle();
-        expect(surface, findsNothing);
-        expect(shown(), 1);
-        return (whole, mouth(opening, whole), mouth(closing, whole));
-      }
-
-      final name = tester.getCenter(label);
-      final plus = tester.getCenter(plusButton);
-      final (fromName, nameOut, nameIn) = await cycle(label);
-      final (fromPlus, plusOut, plusIn) = await cycle(plusButton);
-      expect(fromName, fromPlus);
-      expect(nameOut, offsetMoreOrLessEquals(name, epsilon: 1));
-      expect(nameIn, offsetMoreOrLessEquals(name, epsilon: 1));
-      expect(plusOut, offsetMoreOrLessEquals(plus, epsilon: 1));
-      expect(plusIn, offsetMoreOrLessEquals(plus, epsilon: 1));
-      expect(_fieldFocused(tester), typing);
-    });
-  }
+    final name = tester.getCenter(label);
+    final plus = tester.getCenter(plusButton);
+    final (fromName, nameOut, nameIn) = await cycle(label);
+    final (fromPlus, plusOut, plusIn) = await cycle(plusButton);
+    expect(fromName, fromPlus);
+    expect(nameOut, offsetMoreOrLessEquals(name, epsilon: 1));
+    expect(nameIn, offsetMoreOrLessEquals(name, epsilon: 1));
+    expect(plusOut, offsetMoreOrLessEquals(plus, epsilon: 1));
+    expect(plusIn, offsetMoreOrLessEquals(plus, epsilon: 1));
+    expect(_fieldFocused(tester), isTrue);
+  });
 
   testWidgets('screen reader focus returns to the button that was tapped', (
     tester,
@@ -436,7 +424,12 @@ void main() {
         null,
       ),
     );
-    await tester.pumpWidget(composerApp(_input(testModes())));
+    final controller = MealInputController();
+    await tester.pumpWidget(
+      composerApp(_input(testModes(), controller: controller)),
+    );
+    await tester.pumpAndSettle();
+    controller.focus();
     await tester.pumpAndSettle();
     for (final button in [find.bySemanticsLabel('Instant'), plusButton]) {
       await tester.tap(button);
