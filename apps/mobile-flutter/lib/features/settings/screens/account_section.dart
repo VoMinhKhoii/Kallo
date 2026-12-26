@@ -190,18 +190,22 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
 
   Future<void> _export(BuildContext row) async {
     if (_exporting) return;
+    final origin = shareOrigin(row);
+    final session = ref.read(currentSessionReaderProvider);
+    final userId = session()?.user.id;
     setState(() => _exporting = true);
     try {
       final data = await ref.read(apiClientProvider).exportMyData();
+      if (session()?.user.id != userId) return;
       final pretty = const JsonEncoder.withIndent('  ').convert(data);
       final dir = await getTemporaryDirectory();
       final stamp = DateTime.now().toIso8601String().split('T').first;
       final file = File('${dir.path}/kallo-data-$stamp.json');
       await file.writeAsString(pretty);
-      if (!row.mounted) return;
+      if (session()?.user.id != userId) return;
       await Share.shareXFiles([
         XFile(file.path),
-      ], sharePositionOrigin: shareOrigin(row));
+      ], sharePositionOrigin: origin());
     } catch (error) {
       if (mounted) {
         final key =

@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 
-Rect shareOrigin(BuildContext context) {
+Rect Function() shareOrigin(BuildContext context) {
   final box = context.findRenderObject()! as RenderBox;
   final view = View.of(context);
-  final window = Offset.zero & view.physicalSize / view.devicePixelRatio;
-  final row = box.localToGlobal(Offset.zero) & box.size;
-  return row.overlaps(window) ? row.intersect(window) : window;
+  final tapped = box.localToGlobal(Offset.zero) & box.size;
+  return () {
+    final window = Offset.zero & view.physicalSize / view.devicePixelRatio;
+    return tapped.overlaps(window) ? tapped.intersect(window) : window;
+  };
 }

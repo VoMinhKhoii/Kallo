@@ -44,6 +44,18 @@ class _ExportClient extends ApiClient {
   }
 }
 
+Session _sessionOf(String userId) => Session(
+  accessToken: 'token',
+  tokenType: 'bearer',
+  user: User(
+    id: userId,
+    appMetadata: const {},
+    userMetadata: const {},
+    aud: 'authenticated',
+    createdAt: '2026-01-01T00:00:00Z',
+  ),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpL10nBinding();
@@ -87,11 +99,14 @@ void main() {
   group('the data export', () {
     late Completer<void> reply;
     late List<MethodCall> shared;
+    late String? signedIn;
+    late Directory folder;
 
     setUp(() {
       reply = Completer<void>();
       shared = [];
-      final folder = Directory.systemTemp.createTempSync('kallo-export');
+      signedIn = 'viewer';
+      folder = Directory.systemTemp.createTempSync('kallo-export');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       const paths = MethodChannel('plugins.flutter.io/path_provider');
@@ -128,6 +143,9 @@ void main() {
         overrides: [
           authControllerProvider.overrideWithValue(_OfflineAuthController()),
           signedInUserIdProvider.overrideWithValue('viewer'),
+          currentSessionReaderProvider.overrideWithValue(
+            () => signedIn == null ? null : _sessionOf(signedIn!),
+          ),
           apiClientProvider.overrideWithValue(_ExportClient(reply.future)),
         ],
       );
@@ -183,11 +201,24 @@ void main() {
       expect(sentOrigin(), const Rect.fromLTWH(0, 0, 844, 390));
     });
 
-    testWidgets('shares nothing once the page is gone', (tester) async {
+    testWidgets('still shares after the row scrolls out of the list', (
+      tester,
+    ) async {
       await tapExport(tester);
+      final tapped = tester.getRect(row);
       await tester.pumpWidget(const SizedBox());
       await answer(tester);
-      expect(shared, isEmpty);
+      expect(sentOrigin(), tapped);
     });
+
+    for (final next in [null, 'someone-else']) {
+      testWidgets('shares nothing once $next is signed in', (tester) async {
+        await tapExport(tester);
+        signedIn = next;
+        await answer(tester);
+        expect(shared, isEmpty);
+        expect(folder.listSync(), isEmpty);
+      });
+    }
   });
 }
