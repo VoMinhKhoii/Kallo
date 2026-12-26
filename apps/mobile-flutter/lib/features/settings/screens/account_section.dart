@@ -32,6 +32,14 @@ const String _kLinkRedirect = 'nham://auth-callback';
 void _showErrorToast(BuildContext context, String message) =>
     showTopToast(context, message, variant: TopToastVariant.error);
 
+Rect _visibleRect(BuildContext context) {
+  final box = context.findRenderObject()! as RenderBox;
+  final view = View.of(context);
+  return (box.localToGlobal(Offset.zero) & box.size).intersect(
+    Offset.zero & view.physicalSize / view.devicePixelRatio,
+  );
+}
+
 /// Account section of the settings list: linked sign-in methods, export data,
 /// and permanent account deletion. Account deletion is an App Store requirement
 /// whenever the app offers account creation.
@@ -187,8 +195,9 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     );
   }
 
-  Future<void> _export() async {
+  Future<void> _export(BuildContext row) async {
     if (_exporting) return;
+    final origin = _visibleRect(row);
     setState(() => _exporting = true);
     try {
       final data = await ref.read(apiClientProvider).exportMyData();
@@ -197,7 +206,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
       final stamp = DateTime.now().toIso8601String().split('T').first;
       final file = File('${dir.path}/kallo-data-$stamp.json');
       await file.writeAsString(pretty);
-      await Share.shareXFiles([XFile(file.path)]);
+      await Share.shareXFiles([XFile(file.path)], sharePositionOrigin: origin);
     } catch (error) {
       if (mounted) {
         final key =
@@ -260,11 +269,14 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     }
 
     rows.add(
-      ListRow(
-        icon: LucideIcons.download300,
-        label: tr('settings.account.exportTitle'),
-        busy: _exporting,
-        onTap: _export,
+      Builder(
+        builder:
+            (row) => ListRow(
+              icon: LucideIcons.download300,
+              label: tr('settings.account.exportTitle'),
+              busy: _exporting,
+              onTap: () => _export(row),
+            ),
       ),
     );
     rows.add(
