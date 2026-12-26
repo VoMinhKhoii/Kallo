@@ -45,12 +45,16 @@ Future<void> initializeProgressTests() async {
 
 class MarkingApi extends ApiClient {
   final List<Object?> marked = [];
+  final List<Object?> skipped = [];
   Completer<void>? gate;
+  Object? refusal;
 
   @override
   Future<T> post<T>(String path, [Object? body]) async {
-    marked.add((body! as Map)['date']);
+    final days = path.endsWith('/skip') ? skipped : marked;
+    days.add((body! as Map)['date']);
     await gate?.future;
+    if (refusal case final error?) throw error;
     return <String, dynamic>{'success': true} as T;
   }
 }
@@ -69,6 +73,8 @@ Future<void> pumpProgress(
   Future<ProgressArchive> Function()? archive,
   ApiClient? api,
   String date = progressToday,
+  bool homeGone = false,
+  Future<LoggingDayData> Function(String date)? day,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -101,7 +107,9 @@ Future<void> pumpProgress(
           (ref, args) => Future.error(StateError('no bundle in this test')),
         ),
         dashboardDayProvider.overrideWith(
-          (ref, args) async => const LoggingDayData(persistedMeals: []),
+          (ref, args) =>
+              day?.call(args.date) ??
+              Future.value(const LoggingDayData(persistedMeals: [])),
         ),
       ],
       child: EasyLocalization(
@@ -132,7 +140,8 @@ Future<void> pumpProgress(
                   body: ListView(
                     padding: const EdgeInsets.all(12),
                     children: [
-                      ProgressSection(args: (userId: 'u1', date: date)),
+                      if (!homeGone)
+                        ProgressSection(args: (userId: 'u1', date: date)),
                       const SizedBox(height: 400),
                     ],
                   ),

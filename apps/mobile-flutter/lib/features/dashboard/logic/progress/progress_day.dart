@@ -37,13 +37,17 @@ class ProgressDay {
 
   bool get isToday => date == today;
 
-  DayMark? get mark => isToday ? null : _mark;
+  bool get _unsettled => cell.status == HeatmapCellStatus.partial && !isToday;
+
+  bool get skipped => _unsettled && cell.skipped;
+
+  DayMark? get mark => isToday || skipped ? null : _mark;
 
   bool get logged =>
       cell.status == HeatmapCellStatus.logged ||
       cell.status == HeatmapCellStatus.partial;
 
-  bool get waiting => cell.status == HeatmapCellStatus.partial && !isToday;
+  bool get waiting => _unsettled && !cell.skipped;
 
   bool get readable => logged && cell.calories != null;
 }

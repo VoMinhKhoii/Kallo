@@ -30,11 +30,13 @@ HeatmapCell _cell(
 ProgressHistory _history({
   WeightSummaryData? older,
   List<({String date, double kg})> weights = const [],
+  Set<String> skipped = const {},
 }) => ProgressHistory(
   todayDate: progressToday,
   heatmap: heatmapOf(tidyWeeks),
   recentWeights: weightsOf(weights, recent: true),
   olderWeights: older,
+  skipped: skipped,
 );
 
 void main() {
@@ -338,7 +340,47 @@ void main() {
     );
     expect(today.mark, isNull);
     expect(today.waiting, isFalse);
+    final skipped = ProgressDay(
+      _cell(
+        HeatmapCellStatus.partial,
+        date: progressToday,
+      ).copyWith(skipped: true),
+      today: utcDay(progressToday),
+    );
+    expect(skipped.skipped, isFalse);
     expect(today.readable, isTrue);
+  });
+
+  test('a skipped day stops waiting and counts as nothing', () {
+    final before = _history();
+    final after = _history(skipped: {'2026-12-13', '2026-12-12'});
+    final skipped = after[_day(12, 13)]!;
+    expect(skipped.skipped, isTrue);
+    expect(skipped.waiting, isFalse);
+    expect(skipped.mark, isNull);
+    expect(skipped.readable, isTrue);
+    expect([for (final day in after.waiting) day.date], [_day(11, 22)]);
+
+    expect(after[_day(12, 12)]!.skipped, isFalse);
+    expect(after[_day(12, 12)]!.mark, DayMark.under);
+
+    final december = DaySpan.monthOf(_day(12, 1));
+    expect(
+      after.count(december, DayMark.onTarget),
+      before.count(december, DayMark.onTarget),
+    );
+    expect(after.count(december, DayMark.under), 1);
+  });
+
+  test('a skip the server knows survives being saved and read back', () {
+    final json =
+        _cell(HeatmapCellStatus.partial).copyWith(skipped: true).toJson();
+    final cell = HeatmapCell.fromJson(json);
+    expect(ProgressDay(cell, today: utcDay(progressToday)).skipped, isTrue);
+
+    final open = HeatmapCell.fromJson(json..remove('skipped'));
+    expect(open.skipped, isFalse);
+    expect(ProgressDay(open, today: utcDay(progressToday)).waiting, isTrue);
   });
 
   test('waiting days come newest first and count as Under', () {

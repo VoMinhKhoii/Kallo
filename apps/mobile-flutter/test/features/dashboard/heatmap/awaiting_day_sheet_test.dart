@@ -318,7 +318,7 @@ void main() {
     expect(heatmapBuilds, reads);
   });
 
-  testWidgets('cancelling the ask marks nothing', (tester) async {
+  testWidgets('a tap outside the ask goes back to the day', (tester) async {
     final api = _SlowApi();
     await tester.pumpWidget(_app(api: api));
     await tester.pumpAndSettle();
@@ -326,7 +326,8 @@ void main() {
 
     await tester.tap(find.text("That's everything I ate"));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Not now'));
+    expect(find.text('Not now'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
     expect(api.posts, isEmpty);
