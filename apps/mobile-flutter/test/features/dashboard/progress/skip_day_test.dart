@@ -122,6 +122,36 @@ void main() {
     expect(find.text('Sunday, November 22'), findsOneWidget);
   });
 
+  testWidgets('a second press that starts in time still skips one day', (
+    tester,
+  ) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    await _openRow(tester);
+    await tester.tap(_skip);
+    await tester.pump(const Duration(milliseconds: 240));
+    final press = await tester.startGesture(tester.getCenter(_skip));
+    await tester.pump(const Duration(milliseconds: 90));
+    await press.up();
+    await tester.pumpAndSettle();
+    expect(api.skipped, ['2026-12-13']);
+    await _tapSkip(tester);
+    expect(api.skipped, ['2026-12-13', '2026-11-22']);
+  });
+
+  testWidgets('Skip still works when Home went away behind the sheet', (
+    tester,
+  ) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    await _openRow(tester);
+    await pumpProgress(tester, api: api, homeGone: true);
+    await _tapSkip(tester);
+    expect(tester.takeException(), isNull);
+    expect(api.skipped, ['2026-12-13']);
+    expect(find.text('Sunday, November 22'), findsOneWidget);
+  });
+
   testWidgets('the ask offers Skip, and a tap outside goes back', (
     tester,
   ) async {

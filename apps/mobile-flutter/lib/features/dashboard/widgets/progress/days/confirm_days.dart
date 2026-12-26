@@ -16,6 +16,7 @@ void confirmDays(
   required List<DaySpan> spans,
   required PageController pager,
 }) {
+  final scope = ProviderScope.containerOf(context, listen: false);
   final walks = days.length > 1;
   void bringUp(DateTime day) {
     if (!pager.hasClients) return;
@@ -24,7 +25,6 @@ void confirmDays(
   }
 
   Future<void> skip(String date) async {
-    final scope = ProviderScope.containerOf(context, listen: false);
     if (await skipDay(scope, args: args, date: date) || !context.mounted) {
       return;
     }

@@ -73,6 +73,7 @@ Future<void> pumpProgress(
   Future<ProgressArchive> Function()? archive,
   ApiClient? api,
   String date = progressToday,
+  bool homeGone = false,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -136,7 +137,8 @@ Future<void> pumpProgress(
                   body: ListView(
                     padding: const EdgeInsets.all(12),
                     children: [
-                      ProgressSection(args: (userId: 'u1', date: date)),
+                      if (!homeGone)
+                        ProgressSection(args: (userId: 'u1', date: date)),
                       const SizedBox(height: 400),
                     ],
                   ),

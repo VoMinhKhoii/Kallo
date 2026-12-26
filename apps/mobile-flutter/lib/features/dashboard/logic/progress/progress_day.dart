@@ -29,17 +29,19 @@ DayMark? markOf(HeatmapCell cell) {
 class ProgressDay {
   ProgressDay(this.cell, {required this.today, bool skipped = false})
     : date = utcDay(cell.date),
-      skipped =
+      _skipped =
           cell.status == HeatmapCellStatus.partial && (cell.skipped || skipped),
       _mark = markOf(cell);
 
   final HeatmapCell cell;
   final DateTime today;
   final DateTime date;
-  final bool skipped;
+  final bool _skipped;
   final DayMark? _mark;
 
   bool get isToday => date == today;
+
+  bool get skipped => _skipped && !isToday;
 
   DayMark? get mark => isToday || skipped ? null : _mark;
 

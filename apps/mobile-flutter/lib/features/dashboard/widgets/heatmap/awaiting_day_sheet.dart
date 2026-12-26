@@ -1,7 +1,5 @@
-import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,15 +64,8 @@ class _AwaitingDaySheet extends ConsumerStatefulWidget {
 class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
   bool _pending = false;
   int _index = 0;
-  Timer? _turned;
 
   HeatmapCell get _cell => widget.cells[_index];
-
-  @override
-  void dispose() {
-    _turned?.cancel();
-    super.dispose();
-  }
 
   Future<void> _ask() async {
     final answer = await askFullyLogged(context);
@@ -83,11 +74,9 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
   }
 
   void _skip() {
-    if (_turned?.isActive ?? false) return;
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
     HapticFeedback.lightImpact();
     widget.onSkip(_cell);
-    _turned = Timer(kDoubleTapTimeout, () {});
     _next();
   }
 
