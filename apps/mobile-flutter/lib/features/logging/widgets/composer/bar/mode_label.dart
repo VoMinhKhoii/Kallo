@@ -3,45 +3,17 @@ import 'package:flutter/widgets.dart';
 import '../../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../../shared/widgets/typography/painted_text_style.dart';
 import '../../../../../theme/calm_tokens.dart';
-import '../../../../../theme/kallo_colors.dart';
 import '../../../../../theme/kallo_theme.dart';
 import '../../../logic/composer/composer_modes.dart';
 import '../../../logic/meal_log_mode.dart';
 
 class ComposerModeLabel extends StatefulWidget {
-  const ComposerModeLabel({
-    super.key,
-    required this.modes,
-    required this.menu,
-    required this.maxWidth,
-    required this.levelShown,
-  });
+  const ComposerModeLabel({super.key, required this.modes, required this.menu});
 
-  static const EdgeInsets _padding = EdgeInsets.only(
-    left: KalloSpacing.sp2,
-    right: KalloSpacing.sp1_5,
-  );
-  static const double _iconGap = KalloSpacing.sp1_5;
+  static const double gap = KalloSpacing.sp1_5;
 
   final ComposerModes modes;
   final KalloMorphMenuHandle menu;
-  final double maxWidth;
-  final double levelShown;
-
-  static double widthOf(BuildContext context, ComposerModes modes) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: mealModeLabel(modes.mode),
-        style: paintedTextStyle(context, dashBody()),
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return _padding.horizontal + KalloIcons.action + _iconGap + width;
-  }
 
   @override
   State<ComposerModeLabel> createState() => _ComposerModeLabelState();
@@ -54,62 +26,62 @@ class _ComposerModeLabelState extends State<ComposerModeLabel> {
 
   @override
   Widget build(BuildContext context) {
-    final ComposerModeLabel(:modes, :maxWidth, :levelShown) = widget;
+    final modes = widget.modes;
     return Semantics(
       key: _button,
       button: true,
-      expanded: false,
+      expanded: widget.menu.isOpen,
       label: modes.spoken,
       excludeSemantics: true,
       onTap: _open,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _open,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth),
-          child: SizedBox(
-            height: KalloIcons.hit,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: ComposerModeLabel._padding,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      mealModeIcon(modes.mode),
-                      size: KalloIcons.action,
-                      color: KalloColors.text,
-                    ),
-                    const SizedBox(width: ComposerModeLabel._iconGap),
-                    Text(
-                      mealModeLabel(modes.mode),
-                      style: dashBody(),
-                      maxLines: 1,
-                    ),
-                    if (modes.cheatOn && levelShown > 0)
-                      ClipRect(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          widthFactor: levelShown,
-                          child: Opacity(
-                            opacity: levelShown,
-                            child: Text(
-                              ' ${cheatIntensityLabel(modes.intensity)}',
-                              style: dashBody(color: kInkMuted),
-                              maxLines: 1,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+        child: Container(
+          height: KalloIcons.hit,
+          padding: const EdgeInsets.only(
+            left: ComposerModeLabel.gap * 2 + KalloIcons.action,
+            right: ComposerModeLabel.gap,
+          ),
+          child: LayoutBuilder(
+            builder:
+                (context, box) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text.rich(
+                    _nameWithin(context, box.maxWidth),
+                    maxLines: 1,
+                  ),
                 ),
-              ),
-            ),
           ),
         ),
       ),
     );
+  }
+
+  TextSpan _nameWithin(BuildContext context, double room) {
+    final modes = widget.modes;
+    TextSpan painted(String text, TextStyle style) =>
+        TextSpan(text: text, style: paintedTextStyle(context, style));
+    final name = painted(mealModeLabel(modes.mode), dashBody());
+    if (!modes.cheatOn) return name;
+    final withLevel = TextSpan(
+      children: [
+        name,
+        painted(
+          ' ${cheatIntensityLabel(modes.intensity)}',
+          dashBody(color: kInkMuted),
+        ),
+      ],
+    );
+    final painter = TextPainter(
+      text: withLevel,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width <= room ? withLevel : name;
   }
 }

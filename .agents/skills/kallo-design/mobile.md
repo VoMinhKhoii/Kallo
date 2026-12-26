@@ -267,7 +267,11 @@ top-heavy. Equal *optically*, not geometrically — that is the one that matters
 The composer card has no inset of its own. It is the 52pt field shape
 (`KalloRadii.input`) at rest and grows a second row on focus or while it holds
 text (96pt with one line). The +, camera and send are 36pt discs in 44pt
-targets, 4 in from the card's edge. The text sits `sp3_5` from the top and
+targets, 4 in from the card's edge. At rest the first disc shows the mode's own
+icon, a lightning or a pizza, with no name and no +. As the field grows that
+same icon slides 38pt out to sit beside its name and a + fades into the disc
+(owner, 2026-12-26). In a narrow row the cheat level goes first, then the name
+shrinks. The text sits `sp3_5` from the top and
 `sp5` from the sides, which puts a 20pt cursor about 16 below the edge. There
 is no focus ring or glow (owner, 2026-12-25). Within-card gaps (e.g. meal rows) are tighter and deliberate;
 the 12px rule governs the *between-component* rhythm.
@@ -431,7 +435,8 @@ at 150, 15 at 200 — which is a system that existed but was never written down.
 the segmented control's critically damped spring. `AnimationController.springTo`
 restarts it from the current value and speed, and `SpringValue`
 (`shared/widgets/motion/`) runs it for a widget that only has a target. The
-composer's growth and its + menu use both.
+composer's growth and its + menu use both. `wait` holds the start back and
+`KalloSpring.settlingIn` is the same curve in less time than its usual 400 ms.
 
 **Name the role, not the number.** A call site asking for `press` survives 150
 becoming 140; one spelling `Duration(milliseconds: 150)` does not, and a reviewer
