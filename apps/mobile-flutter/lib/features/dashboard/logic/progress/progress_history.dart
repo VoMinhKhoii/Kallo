@@ -32,9 +32,8 @@ class ProgressHistory {
           continue;
         }
         final day = ProgressDay(
-          cell,
+          skipped.contains(cell.date) ? cell.copyWith(skipped: true) : cell,
           today: today,
-          skipped: skipped.contains(cell.date),
         );
         _days[day.date] = day;
       }

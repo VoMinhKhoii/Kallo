@@ -17,6 +17,7 @@ import 'ask_fully_logged.dart';
 import 'awaiting_day_actions.dart';
 import 'awaiting_day_header.dart';
 import 'awaiting_day_meals.dart';
+import 'awaiting_day_note.dart';
 import '../../../../shared/regional/regional.dart';
 
 Future<void> showAwaitingDaySheet(

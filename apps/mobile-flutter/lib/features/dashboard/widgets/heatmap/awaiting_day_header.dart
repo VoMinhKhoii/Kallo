@@ -4,7 +4,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/widgets.dart';
 
-import '../../../../shared/logic/display_format.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../shared/widgets/sheet/sheet_capsule_button.dart';
 import '../../../../theme/calm_tokens.dart';
@@ -59,21 +58,5 @@ class _AwaitingDayHeaderState extends State<AwaitingDayHeader> {
         onTap: widget.pending ? null : _skip,
       ),
     ),
-  );
-}
-
-class AwaitingDayNote extends StatelessWidget {
-  const AwaitingDayNote({super.key, required this.calories});
-
-  final double? calories;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    'logging.feedArea.partialDayNotice.confirmBody'.tr(
-      namedArgs: {
-        'calories': formatCount((calories ?? 0).round(), localeOf(context)),
-      },
-    ),
-    style: dashMeta(color: kInkMuted),
   );
 }

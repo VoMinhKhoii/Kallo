@@ -27,21 +27,20 @@ DayMark? markOf(HeatmapCell cell) {
 }
 
 class ProgressDay {
-  ProgressDay(this.cell, {required this.today, bool skipped = false})
+  ProgressDay(this.cell, {required this.today})
     : date = utcDay(cell.date),
-      _skipped =
-          cell.status == HeatmapCellStatus.partial && (cell.skipped || skipped),
       _mark = markOf(cell);
 
   final HeatmapCell cell;
   final DateTime today;
   final DateTime date;
-  final bool _skipped;
   final DayMark? _mark;
 
   bool get isToday => date == today;
 
-  bool get skipped => _skipped && !isToday;
+  bool get _unsettled => cell.status == HeatmapCellStatus.partial && !isToday;
+
+  bool get skipped => _unsettled && cell.skipped;
 
   DayMark? get mark => isToday || skipped ? null : _mark;
 
@@ -49,8 +48,7 @@ class ProgressDay {
       cell.status == HeatmapCellStatus.logged ||
       cell.status == HeatmapCellStatus.partial;
 
-  bool get waiting =>
-      cell.status == HeatmapCellStatus.partial && !isToday && !skipped;
+  bool get waiting => _unsettled && !cell.skipped;
 
   bool get readable => logged && cell.calories != null;
 }

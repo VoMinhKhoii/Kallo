@@ -331,9 +331,11 @@ void main() {
     expect(today.mark, isNull);
     expect(today.waiting, isFalse);
     final skipped = ProgressDay(
-      _cell(HeatmapCellStatus.partial, date: progressToday),
+      _cell(
+        HeatmapCellStatus.partial,
+        date: progressToday,
+      ).copyWith(skipped: true),
       today: utcDay(progressToday),
-      skipped: true,
     );
     expect(skipped.skipped, isFalse);
     expect(today.readable, isTrue);
