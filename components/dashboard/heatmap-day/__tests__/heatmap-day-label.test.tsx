@@ -33,10 +33,35 @@ describe('useHeatmapDayLabel', () => {
     });
   });
 
+  it('names a skipped day by its calories, then says it was skipped', () => {
+    expect(
+      labelOf({
+        ...BASE,
+        status: 'partial',
+        consumedRatio: 0.45,
+        calories: 900,
+        skipped: true,
+      })
+    ).toEqual({ heading: 'Tue, Oct 20 · kcal', status: 'light, skipped' });
+  });
+
   it('names a logged day by its tier, with no percentage', () => {
     expect(
       labelOf({ ...BASE, status: 'logged', ratio: 0.43, calories: 828 })
     ).toEqual({ heading: 'Tue, Oct 20 · kcal', status: 'light' });
+  });
+
+  it('says nothing about a cheat meal', () => {
+    expect(
+      labelOf({
+        ...BASE,
+        status: 'logged',
+        ratio: 1.3,
+        consumedRatio: 1.3,
+        calories: 2600,
+        hasCheatMeal: true,
+      }).status
+    ).toBe('overTarget');
   });
 
   it('shows only the date on a day with nothing logged', () => {

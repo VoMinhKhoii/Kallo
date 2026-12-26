@@ -17,7 +17,6 @@ DateTime _day(int month, int day, [int year = 2026]) =>
 HeatmapCell _cell(
   HeatmapCellStatus status, {
   double? ratio,
-  bool cheat = false,
   String date = '2026-12-10',
 }) => HeatmapCell(
   date: date,
@@ -25,7 +24,6 @@ HeatmapCell _cell(
   consumedRatio: ratio,
   calories: 900,
   status: status,
-  hasCheatMeal: cheat,
 );
 
 ProgressHistory _history({
@@ -176,16 +174,21 @@ void main() {
       expect(history[_day(8, 6)]!.mark, DayMark.onTarget);
     });
 
-    test('counts only the last 90 days as waiting', () {
+    test('each page asks about its own days, however old', () {
       final history = build(
         weeks: tidyWeeks,
         archive: archiveFrom('2026-01-01'),
       );
-      expect(history[_day(8, 5)]!.waiting, isTrue);
-      expect(
-        [for (final day in history.waiting) day.date],
-        [_day(12, 13), _day(11, 22)],
-      );
+      List<DateTime> asked(DaySpan span) => [
+        for (final day in history.waitingIn(span)) day.date,
+      ];
+      expect(asked(DaySpan.monthOf(_day(12, 1))), [_day(12, 13)]);
+      expect(asked(DaySpan.monthOf(_day(10, 1))), isEmpty);
+      expect(asked(DaySpan.monthOf(_day(8, 1))), contains(_day(8, 5)));
+      expect(asked(DaySpan(_day(9, 25), _day(12, 23))), [
+        _day(12, 13),
+        _day(11, 22),
+      ]);
     });
 
     test('says no change for a month whose start may be missing', () {
@@ -308,11 +311,8 @@ void main() {
   });
 
   test('a day reads as the person sees it', () {
-    DayMark? of(
-      HeatmapCellStatus status, {
-      double? ratio,
-      bool cheat = false,
-    }) => markOf(_cell(status, ratio: ratio, cheat: cheat));
+    DayMark? of(HeatmapCellStatus status, {double? ratio}) =>
+        markOf(_cell(status, ratio: ratio));
     const logged = HeatmapCellStatus.logged;
     expect(of(logged, ratio: 0.849), DayMark.under);
     expect(of(logged, ratio: 0.85), DayMark.onTarget);
@@ -323,15 +323,11 @@ void main() {
     expect(of(logged), isNull);
   });
 
-  test('a cheat meal leaves the day to its calories', () {
-    DayMark? of(HeatmapCellStatus status, {double? ratio}) =>
-        markOf(_cell(status, ratio: ratio, cheat: true));
-    const logged = HeatmapCellStatus.logged;
-    expect(of(HeatmapCellStatus.partial), DayMark.under);
-    expect(of(logged, ratio: 0.6), DayMark.under);
-    expect(of(logged, ratio: 1), DayMark.onTarget);
-    expect(of(logged, ratio: 1.3), DayMark.over);
-    expect(of(logged), isNull);
+  test('a server that still sends the cheat flag changes nothing', () {
+    final json =
+        _cell(HeatmapCellStatus.logged, ratio: 1).toJson()
+          ..['hasCheatMeal'] = true;
+    expect(markOf(HeatmapCell.fromJson(json)), DayMark.onTarget);
   });
 
   test('today is neither counted nor waiting', () {
@@ -352,25 +348,23 @@ void main() {
     expect(today.readable, isTrue);
   });
 
-  test('a skipped day stops waiting and counts as nothing', () {
+  test('a skipped day stops waiting and stays Under', () {
     final before = _history();
     final after = _history(skipped: {'2026-12-13', '2026-12-12'});
     final skipped = after[_day(12, 13)]!;
     expect(skipped.skipped, isTrue);
     expect(skipped.waiting, isFalse);
-    expect(skipped.mark, isNull);
-    expect(skipped.readable, isTrue);
-    expect([for (final day in after.waiting) day.date], [_day(11, 22)]);
+    expect(skipped.unconfirmed, isTrue);
+    expect(skipped.mark, DayMark.under);
 
     expect(after[_day(12, 12)]!.skipped, isFalse);
     expect(after[_day(12, 12)]!.mark, DayMark.under);
 
     final december = DaySpan.monthOf(_day(12, 1));
-    expect(
-      after.count(december, DayMark.onTarget),
-      before.count(december, DayMark.onTarget),
-    );
-    expect(after.count(december, DayMark.under), 1);
+    expect(after.waitingIn(december), isEmpty);
+    for (final mark in DayMark.values) {
+      expect(after.count(december, mark), before.count(december, mark));
+    }
   });
 
   test('a skip the server knows survives being saved and read back', () {
@@ -387,7 +381,10 @@ void main() {
   test('waiting days come newest first and count as Under', () {
     final history = _history();
     expect(
-      [for (final day in history.waiting) day.date],
+      [
+        for (final day in history.waitingIn(DaySpan(_day(9, 25), _day(12, 23))))
+          day.date,
+      ],
       [_day(12, 13), _day(11, 22)],
     );
     final december = DaySpan.monthOf(_day(12, 1));

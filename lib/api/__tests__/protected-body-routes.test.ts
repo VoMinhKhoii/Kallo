@@ -48,6 +48,7 @@ vi.mock('@/lib/actions/meals/relog/relog-items', () =>
 vi.mock('@/lib/actions/meals/day/mark-day-complete', () =>
   stub('markDayCompleteAction')
 );
+vi.mock('@/lib/actions/meals/day/skip-day', () => stub('skipDayAction'));
 vi.mock('@/lib/actions/tracking/weight', () => stub('logWeightAction'));
 vi.mock('@/lib/domain/nutrition/actions/candidates', () =>
   stub('getFoodSourceCandidates')
@@ -155,6 +156,12 @@ const routes: [
     'POST',
     'profile',
     () => import('@/app/api/v1/logging/day/complete/route'),
+  ],
+  [
+    'logging/day/skip',
+    'POST',
+    'profile',
+    () => import('@/app/api/v1/logging/day/skip/route'),
   ],
   ['weight', 'POST', 'profile', () => import('@/app/api/v1/weight/route')],
   [

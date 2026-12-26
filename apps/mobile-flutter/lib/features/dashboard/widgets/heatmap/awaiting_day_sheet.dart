@@ -24,20 +24,11 @@ Future<void> showAwaitingDaySheet(
   required DashboardArgs args,
   required List<HeatmapCell> cells,
   required ValueChanged<HeatmapCell> onSkip,
-  ValueChanged<HeatmapCell>? onDay,
-  VoidCallback? onDone,
 }) {
   HapticFeedback.lightImpact();
   return showNhamSheet<void>(
     context,
-    builder:
-        (_) => _AwaitingDaySheet(
-          args: args,
-          cells: cells,
-          onSkip: onSkip,
-          onDay: onDay,
-          onDone: onDone,
-        ),
+    builder: (_) => _AwaitingDaySheet(args: args, cells: cells, onSkip: onSkip),
   );
 }
 
@@ -46,16 +37,12 @@ class _AwaitingDaySheet extends ConsumerStatefulWidget {
     required this.args,
     required this.cells,
     required this.onSkip,
-    required this.onDay,
-    required this.onDone,
   });
 
   /// The dashboard's own args — today's date, which keys the heatmap.
   final DashboardArgs args;
   final List<HeatmapCell> cells;
   final ValueChanged<HeatmapCell> onSkip;
-  final ValueChanged<HeatmapCell>? onDay;
-  final VoidCallback? onDone;
 
   @override
   ConsumerState<_AwaitingDaySheet> createState() => _AwaitingDaySheetState();
@@ -70,7 +57,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
   HeatmapCell get _cell => widget.cells[_index];
 
   Future<void> _ask() async {
-    final answer = await askFullyLogged(context);
+    final answer = await askFullyLogged(context, _cell);
     if (answer == null || !mounted) return;
     answer == DayAnswer.skip ? _skip() : await _confirm();
   }
@@ -115,10 +102,8 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
         _index++;
         _pending = false;
       });
-      widget.onDay?.call(_cell);
       return;
     }
-    widget.onDone?.call();
     Navigator.of(context).pop();
   }
 
@@ -173,7 +158,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
                   AwaitingDayHeader(
                     title: title,
                     pending: _pending,
-                    onSkip: _skip,
+                    onSkip: cell.skipped ? null : _skip,
                   ),
                   Flexible(
                     child: AwaitingDayDetails(

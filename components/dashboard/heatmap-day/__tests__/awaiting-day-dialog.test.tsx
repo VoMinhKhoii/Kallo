@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   fetchMealsByDate: vi.fn(),
   markDayComplete: vi.fn(),
+  skipDay: vi.fn(),
+  toastError: vi.fn(),
   push: vi.fn(),
 }));
 
@@ -18,10 +26,15 @@ vi.mock('@/lib/domain/meals/meals-client', () => ({
 vi.mock('@/lib/actions/meals/day/mark-day-complete', () => ({
   markDayCompleteAction: mocks.markDayComplete,
 }));
+vi.mock('@/lib/actions/meals/day/skip-day', () => ({
+  skipDayAction: mocks.skipDay,
+}));
 vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ push: mocks.push }),
 }));
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('sonner', () => ({
+  toast: { error: mocks.toastError, success: vi.fn() },
+}));
 
 import { AwaitingDayDialog } from '../awaiting-day-dialog';
 
@@ -48,7 +61,7 @@ function meal(
   };
 }
 
-function renderDialog(isToday = false) {
+function renderDialog({ isToday = false, isSkipped = false } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -65,6 +78,7 @@ function renderDialog(isToday = false) {
       date={DATE}
       calories={900}
       isToday={isToday}
+      isSkipped={isSkipped}
     />,
     { wrapper }
   );
@@ -88,6 +102,7 @@ function OpenedFromCell() {
         date={DATE}
         calories={900}
         isToday={false}
+        isSkipped={false}
       />
     </>
   );
@@ -116,6 +131,7 @@ describe('AwaitingDayDialog', () => {
       success: true,
       markedComplete: true,
     });
+    mocks.skipDay.mockResolvedValue({ success: true });
   });
 
   it('titles the dialog with the day and lists its meals in eating order', async () => {
@@ -166,25 +182,107 @@ describe('AwaitingDayDialog', () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 
-  it('cancelling the ask marks nothing', async () => {
-    renderDialog();
+  it('skips the day in one tap, with no question', async () => {
+    const { onOpenChange } = renderDialog();
+
+    await userEvent.click(screen.getByRole('button', { name: 'skip' }));
+
+    expect(mocks.skipDay).toHaveBeenCalledWith({
+      date: DATE,
+      timezoneOffset: new Date().getTimezoneOffset(),
+    });
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(mocks.markDayComplete).not.toHaveBeenCalled();
+  });
+
+  it('keeps the day open and says so when the skip fails', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.skipDay.mockRejectedValue(new Error('offline'));
+    const { onOpenChange } = renderDialog();
+
+    await userEvent.click(screen.getByRole('button', { name: 'skip' }));
+
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith('skipError')
+    );
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'skip' })).toBeEnabled();
+    logged.mockRestore();
+  });
+
+  it('goes back to the day on a press outside the ask', async () => {
+    const { onOpenChange } = renderDialog();
+    await screen.findByText('Phở bò');
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'confirmAccept' })
+    );
+    await screen.findByRole('alertdialog');
+    fireEvent.click(
+      document.querySelector('[data-slot=alert-dialog-overlay]') as Element
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    );
+    expect(mocks.skipDay).not.toHaveBeenCalled();
+    expect(mocks.markDayComplete).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'confirmAccept' })
+      ).toHaveFocus()
+    );
+  });
+
+  it('offers Skip in place of Cancel in the ask', async () => {
+    const { onOpenChange } = renderDialog();
     await screen.findByText('Phở bò');
 
     await userEvent.click(
       screen.getByRole('button', { name: 'confirmAccept' })
     );
     const ask = await screen.findByRole('alertdialog');
+    expect(within(ask).getByText('askNote')).toBeInTheDocument();
+    expect(
+      within(ask).queryByRole('button', { name: 'confirmCancel' })
+    ).not.toBeInTheDocument();
+    await userEvent.click(within(ask).getByRole('button', { name: 'skip' }));
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(mocks.skipDay).toHaveBeenCalledTimes(1);
+    expect(mocks.markDayComplete).not.toHaveBeenCalled();
+  });
+
+  it('lets a skipped day be confirmed or added to, with no Skip', async () => {
+    const { onOpenChange } = renderDialog({ isSkipped: true });
+    await screen.findByText('Phở bò');
+    expect(
+      screen.getByRole('button', { name: 'addMissed' })
+    ).toBeInTheDocument();
+    const everything = screen.getByRole('button', { name: 'confirmAccept' });
+
+    await userEvent.click(everything);
+    const ask = await screen.findByRole('alertdialog');
+    expect(within(ask).getByText('confirmBody')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'skip', hidden: true })
+    ).not.toBeInTheDocument();
     await userEvent.click(
       within(ask).getByRole('button', { name: 'confirmCancel' })
     );
+    await waitFor(() => expect(ask).not.toBeInTheDocument());
+    expect(mocks.skipDay).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
 
-    expect(mocks.markDayComplete).not.toHaveBeenCalled();
-    // Back on the button that asked, not dropped on the page.
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'confirmAccept' })
-      ).toHaveFocus()
+    await userEvent.click(everything);
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'confirmAccept',
+      })
     );
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(mocks.markDayComplete).toHaveBeenCalledTimes(1);
   });
 
   it('gives focus back to the cell it opened from on close', async () => {
@@ -216,12 +314,15 @@ describe('AwaitingDayDialog', () => {
   });
 
   it('lets today be reviewed but not confirmed', async () => {
-    renderDialog(true);
+    renderDialog({ isToday: true });
     await screen.findByText('Phở bò');
 
     expect(screen.getByText('todayNote')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'confirmAccept' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'skip' })
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'addMissed' })

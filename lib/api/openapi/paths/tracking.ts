@@ -1,5 +1,8 @@
 import { heatmapQuerySchema } from '@/lib/api/contracts/dashboard';
-import { weightLogSchema } from '@/lib/api/contracts/weight';
+import {
+  weightLogSchema,
+  weightSummaryQuerySchema,
+} from '@/lib/api/contracts/weight';
 import {
   authed,
   dateParam,
@@ -86,8 +89,8 @@ export const TRACKING_PATHS: Record<string, PathItem> = {
           in: 'query',
           required: true,
           description:
-            'Window. Note this is narrower than the heatmap range — no `year`.',
-          schema: { type: 'string', enum: ['30d', '90d'] },
+            'The last N days ending today, 1 to 371, as `30d` or `371d`. No `year`, unlike the heatmap.',
+          schema: fromZod(weightSummaryQuerySchema.shape.range),
         },
         tzParam,
       ],

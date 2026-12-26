@@ -54,7 +54,7 @@ export function AdherenceHeatmap({
   const t = useTranslations('dashboard.adherenceHeatmap');
   const regional = useRegional();
   const labelOf = useHeatmapDayLabel();
-  // The open awaiting day. Kept after close so the dialog's exit animation
+  // The open under-logged day. Kept after close so the dialog's exit animation
   // still has its content.
   const [awaitingCell, setAwaitingCell] = useState<HeatmapCell | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -93,22 +93,22 @@ export function AdherenceHeatmap({
               const cell = dayRow[wi];
               const ratio = cell?.ratio ?? null;
               const isLogged = cell?.status === 'logged' && ratio !== null;
-              const isCheat = isLogged && Boolean(cell?.hasCheatMeal);
-              const isPartial = cell?.status === 'partial';
+              const isUnconfirmed = cell?.status === 'partial';
+              const isAwaiting = isUnconfirmed && !cell.skipped;
               // Classify only; the APPEARANCE of each kind lives in
               // heatmap-colors.ts, where the legend reads the same records.
-              const paint = isCheat
-                ? HEATMAP_CELL_PAINTS.cheat
-                : isLogged
-                  ? heatmapTierPaint(heatmapTierFor(ratio))
-                  : isPartial
-                    ? HEATMAP_CELL_PAINTS.awaiting
-                    : HEATMAP_CELL_PAINTS.empty;
+              const paint = isAwaiting
+                ? HEATMAP_CELL_PAINTS.awaiting
+                : isLogged || isUnconfirmed
+                  ? heatmapTierPaint(
+                      heatmapTierFor(ratio ?? cell.consumedRatio)
+                    )
+                  : HEATMAP_CELL_PAINTS.empty;
               const isMuted =
                 cell?.status === 'future' || cell?.status === 'outside';
-              const isFocusable = (isLogged || isPartial) && !isMuted;
+              const isFocusable = (isLogged || isUnconfirmed) && !isMuted;
               const label = cell ? labelOf(cell) : null;
-              const opensDialog = isPartial && !isMuted;
+              const opensDialog = isUnconfirmed && !isMuted;
 
               return (
                 <Tooltip key={`${di}-${wi}`}>
@@ -158,7 +158,6 @@ export function AdherenceHeatmap({
                         gridRow: di + 2,
                         gridColumn: wi + 2,
                         backgroundColor: paint.backgroundColor,
-                        backgroundImage: paint.backgroundImage,
                       }}
                     ></motion.button>
                   </TooltipTrigger>
@@ -180,6 +179,7 @@ export function AdherenceHeatmap({
           date={awaitingCell.date}
           calories={awaitingCell.calories ?? 0}
           isToday={awaitingCell.date === todayDate}
+          isSkipped={awaitingCell.skipped === true}
         />
       ) : null}
     </TooltipProvider>

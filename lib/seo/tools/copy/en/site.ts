@@ -71,6 +71,8 @@ export const ui: ToolUi = {
   carbs: 'Carbs',
   fat: 'Fat',
   gramsPerDay: 'g a day',
+  mealsPerDay: 'Meals per day',
+  proteinPerMeal: 'Per meal, split evenly',
   goal: 'Goal',
   proteinGoals: {
     health: 'General health',

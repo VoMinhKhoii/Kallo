@@ -56,11 +56,11 @@ class DaysCard extends StatelessWidget {
   }
 
   void _open(ProgressDay day) =>
-      day.waiting ? onConfirm([day]) : onPick(day.date);
+      day.unconfirmed ? onConfirm([day]) : onPick(day.date);
 
   @override
   Widget build(BuildContext context) {
-    final waiting = history.waiting;
+    final waiting = history.waitingIn(span);
     return KalloCard(
       padding: const EdgeInsets.fromLTRB(
         ProgressMetrics.cardPadding,

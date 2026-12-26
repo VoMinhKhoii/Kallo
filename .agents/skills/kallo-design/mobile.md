@@ -674,6 +674,21 @@ back into backlog: only a cited defect keeps a hand-rolled widget now.
 If a screen ever "feels big" again, the leading is still the first lever — two
 numbers in `calm_tokens.dart` that move every screen at once.
 
+## Two-column screens (iPhone Duo, wide windows)
+
+Owner rulings, 2026-11-16 to 2026-11-18:
+
+- **One centre line.** Both halves sit on the same height, and a title stays with
+  the control it introduces. An action pinned to a corner beside content at
+  another height reads as two unrelated screens. Pin one to the bottom only when
+  it must not move between steps (onboarding's Continue).
+- **The signed-out flow keeps one left panel:** the device and the dishes, from
+  `/start` through the paywall. The wordmark belongs in the near column.
+- **What sells is visible without scrolling, in every pose.** Tighten gaps and
+  rows first; dropping a subtitle is acceptable to keep every action on screen.
+- Judge each pose as its own finished screen: equal gaps and a centred group,
+  beyond "nothing overflows".
+
 ## Shared widgets the system now owns
 
 Reach for these before writing a local variant:
@@ -869,12 +884,16 @@ days on target, and a swipe anywhere on the cards moves both as one page.
   90-day pages at most. The year loads when they first go back; until then the
   page past the loaded days is a skeleton, and a failed one offers a retry. A
   month that is not loaded never reads as "not logged".
-- "2 days to confirm" counts the last 90 days, so it does not jump when older
-  months load.
-- A skipped day looks like a day with nothing logged and counts as neither Under
-  nor on target. Tapping it reads its kcal, and a screen reader says "Skipped".
+- Every number counts the days on screen: the month shown in Month, the 90 days
+  shown in 90 days. "2 days to confirm" does too, and tapping it walks through
+  those two days. With none to confirm the row is not there.
+- Skip only takes a day out of "days to confirm". The day stays Under, and
+  tapping it opens the same sheet without Skip. A screen reader says "Under,
+  800 kcal, Skipped".
 - Every height comes from `ProgressMetrics`, so tapping a day, a slow request or
-  a failed one moves nothing.
+  a failed one moves nothing. Once a page with the confirm row has been shown,
+  the section keeps that height, so turning to a month without the row does not
+  move the page.
 
 ### Row content vs card content
 

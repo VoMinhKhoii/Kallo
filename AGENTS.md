@@ -68,7 +68,7 @@ Write none, in any language ([ADR 0001](docs/adr/0001-no-code-comments.md)). A d
 - **OG images** render through Satori, not a browser: an element with two or more children needs `display: 'flex'`, and colors are literal hex from `lib/seo/og/palette.ts`.
 - **Visited pages stay mounted.** Clear a sent, saved or error state with `useResetOnReveal` (`hooks/ui/`).
 - **Prerender mistakes** show up only in `next build`, which CI runs. Tests and `tsc` miss them.
-- **Shell:** a foreground `sleep` is blocked, so wait with your harness's PR watch, or in the background. Quote globs and use absolute paths. Send test output to a file once and grep it. Run one heavy job at a time (full suite, simulator build).
+- **Shell:** a foreground `sleep` is blocked, so wait with your harness's PR watch, or in the background. Quote globs and use absolute paths. Send test output to a file once and grep it. Run one heavy job at a time (full suite, `next build`, simulator build): on a Mac, start it as `lockf -k /tmp/kallo-heavy.lockf <command>`, which waits for other sessions' heavy jobs.
 - **Screenshots** fill the context faster than anything else. Capture the element at 1280px or less, and shrink it before reading (`sips -Z 1000 in.png --out out.png`).
 
 ## Code Review Rules

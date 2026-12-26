@@ -10,7 +10,7 @@ import type { HeatmapCell } from '@/lib/core/types/dashboard';
 export interface HeatmapDayLabel {
   /** "Tue, Oct 20 · 1,240 kcal" — kcal only when something was logged. */
   heading: string;
-  /** "On target", "Cheat day", "Awaiting confirmation" — a name, no %. */
+  /** "On target", "Light day, Skipped", "Awaiting confirmation" — a name, no %. */
   status: string;
 }
 
@@ -22,10 +22,12 @@ export function useHeatmapDayLabel() {
   const statusOf = (cell: HeatmapCell) => {
     if (cell.status === 'future') return t('future');
     if (cell.status === 'outside') return t('outside');
-    if (cell.status === 'partial') return t('partial');
+    if (cell.status === 'partial')
+      return cell.skipped
+        ? `${t(heatmapTierFor(cell.consumedRatio))}, ${t('skipped')}`
+        : t('partial');
     if (cell.status !== 'logged' || cell.ratio === null) return t('notLogged');
 
-    if (cell.hasCheatMeal) return t('cheatDay');
     return t(heatmapTierFor(cell.ratio));
   };
 
