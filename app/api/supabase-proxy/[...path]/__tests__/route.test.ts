@@ -128,6 +128,54 @@ describe('supabase-proxy route', () => {
     expect(res.headers.get('content-length')).not.toBe('999');
   });
 
+  it.each(['verify', 'token?grant_type=refresh_token'])(
+    'tells the app an email account starts when its code is entered (%s)',
+    async (path) => {
+      const session = {
+        access_token: 'jwt',
+        refresh_token: 'next',
+        user: {
+          id: 'u1',
+          created_at: '2027-01-10T08:00:00.123456Z',
+          email_confirmed_at: '2027-01-10T08:09:30.654321Z',
+          last_sign_in_at: '2027-01-10T08:09:30.654999Z',
+          identities: [{ created_at: '2027-01-10T08:00:00.123456Z' }],
+        },
+      };
+      fetchMock.mockResolvedValueOnce(
+        upstreamResponse(JSON.stringify(session), { status: 200 })
+      );
+
+      const { req, params } = makeRequest(`auth/v1/${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{"refresh_token":"abc"}',
+      });
+      const res = await POST(req, params);
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        ...session,
+        user: { ...session.user, created_at: '2027-01-10T08:09:30.654321Z' },
+      });
+    }
+  );
+
+  it('passes a refused code through as the Auth server wrote it', async () => {
+    const refusal = '{"code":403,  "error_code":"otp_expired"}';
+    fetchMock.mockResolvedValueOnce(upstreamResponse(refusal, { status: 403 }));
+
+    const { req, params } = makeRequest('auth/v1/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"email":"a@b.com","token":"000000","type":"email"}',
+    });
+    const res = await POST(req, params);
+
+    expect(res.status).toBe(403);
+    expect(await res.text()).toBe(refusal);
+  });
+
   it('sends no body for GET requests', async () => {
     fetchMock.mockResolvedValueOnce(
       upstreamResponse('{"name":"GoTrue"}', { status: 200 })
