@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { HeatmapCell } from '@/lib/core/types/dashboard';
 
 vi.mock('@/components/dashboard/heatmap-day/awaiting-day-dialog', () => ({
-  AwaitingDayDialog: (props: { date: string; isSkipped: boolean }) => (
-    <p>{`dialog ${props.date}${props.isSkipped ? ' skipped' : ''}`}</p>
+  AwaitingDayDialog: (props: { date: string }) => (
+    <p>{`dialog ${props.date}`}</p>
   ),
 }));
 
@@ -46,7 +46,7 @@ describe('AdherenceHeatmap', () => {
     expect(cell).not.toHaveClass(ring);
     expect(cell).toHaveStyle({ ...heatmapTierPaint('light') });
     await userEvent.click(cell);
-    expect(screen.getByText('dialog 2026-10-20 skipped')).toBeInTheDocument();
+    expect(screen.getByText('dialog 2026-10-20')).toBeInTheDocument();
 
     const open = screen.getByRole('button', { name: /Oct 19.*partial/ });
     expect(open).toHaveClass(ring);

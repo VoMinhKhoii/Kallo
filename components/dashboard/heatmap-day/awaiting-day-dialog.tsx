@@ -29,7 +29,6 @@ interface AwaitingDayDialogProps {
   calories: number;
   /** Today is still accruing meals, so it can be reviewed but not confirmed. */
   isToday: boolean;
-  isSkipped: boolean;
 }
 
 function CountedNote({ date, calories }: { date: string; calories: number }) {
@@ -56,7 +55,6 @@ export function AwaitingDayDialog({
   date,
   calories,
   isToday,
-  isSkipped,
 }: AwaitingDayDialogProps) {
   const t = useTranslations('dashboard.adherenceHeatmap.dayDialog');
   const tNotice = useTranslations('logging.feedArea.partialDayNotice');
@@ -82,11 +80,8 @@ export function AwaitingDayDialog({
       },
     });
 
-  const skip = () => {
-    const close = () => onOpenChange(false);
-    if (isSkipped) return close();
-    skipDay.mutate(undefined, { onSuccess: close });
-  };
+  const skip = () =>
+    skipDay.mutate(undefined, { onSuccess: () => onOpenChange(false) });
 
   return (
     <ResponsiveModal

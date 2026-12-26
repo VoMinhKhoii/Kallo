@@ -179,7 +179,6 @@ export function AdherenceHeatmap({
           date={awaitingCell.date}
           calories={awaitingCell.calories ?? 0}
           isToday={awaitingCell.date === todayDate}
-          isSkipped={awaitingCell.skipped === true}
         />
       ) : null}
     </TooltipProvider>

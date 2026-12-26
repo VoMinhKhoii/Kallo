@@ -65,7 +65,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
   void _skip() {
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
     HapticFeedback.lightImpact();
-    if (!_cell.skipped) widget.onSkip(_cell);
+    widget.onSkip(_cell);
     _next();
   }
 

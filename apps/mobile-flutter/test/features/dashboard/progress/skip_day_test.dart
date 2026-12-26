@@ -96,8 +96,9 @@ void main() {
     await tester.tap(find.text('Skip').last);
     await tester.pumpAndSettle();
     expect(find.text(_everything), findsNothing);
-    expect(api.skipped, ['2026-12-13']);
+    expect(api.skipped.toSet(), {'2026-12-13'});
     expect(api.marked, isEmpty);
+    expect(find.textContaining('to confirm'), findsNothing);
 
     await tester.tap(find.text('13'));
     await tester.pumpAndSettle();
