@@ -153,6 +153,21 @@ void main() {
     expect(find.text(_error), findsNothing);
   });
 
+  testWidgets('a repeat skip that fails keeps the first one', (tester) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await _tapSkip(tester);
+
+    api.refusal = ApiError('NOT_FOUND', 404, false, 'no such route');
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await _tapSkip(tester);
+    expect(find.textContaining('to confirm'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
   testWidgets('a double tap skips one day, not two', (tester) async {
     final api = MarkingApi();
     await pumpProgress(tester, api: api);
