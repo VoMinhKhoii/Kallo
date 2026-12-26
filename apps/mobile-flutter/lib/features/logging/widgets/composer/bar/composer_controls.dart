@@ -30,6 +30,7 @@ class ComposerControls extends StatelessWidget {
 
   static const double _nameSlide = 10;
   static const double _plusFrom = 0.6;
+  static const double _tappableFrom = 0.5;
 
   final ComposerModes modes;
   final KalloMorphMenuHandle menu;
@@ -55,7 +56,7 @@ class ComposerControls extends StatelessWidget {
               split: split,
               builder:
                   (_, shown, child) => IgnorePointer(
-                    ignoring: !split || shown == 0,
+                    ignoring: !split || shown < _tappableFrom,
                     child: ExcludeSemantics(
                       excluding: !split,
                       child: Opacity(

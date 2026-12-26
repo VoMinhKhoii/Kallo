@@ -61,22 +61,21 @@ class _ComposerModeLabelState extends State<ComposerModeLabel> {
 
   TextSpan _nameWithin(BuildContext context, double room) {
     final modes = widget.modes;
-    final name = TextSpan(text: mealModeLabel(modes.mode), style: dashBody());
+    TextSpan painted(String text, TextStyle style) =>
+        TextSpan(text: text, style: paintedTextStyle(context, style));
+    final name = painted(mealModeLabel(modes.mode), dashBody());
     if (!modes.cheatOn) return name;
     final withLevel = TextSpan(
       children: [
         name,
-        TextSpan(
-          text: ' ${cheatIntensityLabel(modes.intensity)}',
-          style: dashBody(color: kInkMuted),
+        painted(
+          ' ${cheatIntensityLabel(modes.intensity)}',
+          dashBody(color: kInkMuted),
         ),
       ],
     );
     final painter = TextPainter(
-      text: TextSpan(
-        text: withLevel.toPlainText(),
-        style: paintedTextStyle(context, dashBody()),
-      ),
+      text: withLevel,
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,

@@ -312,6 +312,44 @@ void main() {
     expect(_card(tester).height, 96);
   });
 
+  testWidgets('a name too faint to see never takes a tap', (tester) async {
+    final controller = await pump(tester);
+    controller.focus();
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 180));
+    final label = find.byType(ComposerModeLabel);
+    expect(_faded(tester, label), inExclusiveRange(0, 0.01));
+    controller.focus();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.tapAt(tester.getCenter(label));
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloMenuSurface), findsNothing);
+  });
+
+  testWidgets('Bold Text makes the name and the level bold', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(boldText: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final controller = await pump(tester, mode: MealLogMode.cheat);
+    controller.focus();
+    await tester.pumpAndSettle();
+    final weights = <FontWeight?>[];
+    tester
+        .renderObject<RenderParagraph>(find.text('Cheat meal Medium'))
+        .text
+        .visitChildren((span) {
+          if (span is TextSpan && span.text != null) {
+            weights.add(span.style?.fontWeight);
+          }
+          return true;
+        });
+    expect(weights, [FontWeight.bold, FontWeight.bold]);
+  });
+
   testWidgets('the mode hides while a meal is analyzed', (tester) async {
     final controller = await pump(tester, analyzing: true, onCancel: () {});
     controller.setText('a flat white');
