@@ -45,12 +45,16 @@ Future<void> initializeProgressTests() async {
 
 class MarkingApi extends ApiClient {
   final List<Object?> marked = [];
+  final List<Object?> skipped = [];
   Completer<void>? gate;
+  Object? refusal;
 
   @override
   Future<T> post<T>(String path, [Object? body]) async {
-    marked.add((body! as Map)['date']);
+    final days = path.endsWith('/skip') ? skipped : marked;
+    days.add((body! as Map)['date']);
     await gate?.future;
+    if (refusal case final error?) throw error;
     return <String, dynamic>{'success': true} as T;
   }
 }

@@ -1,24 +1,23 @@
+import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../models/profile/heatmap.dart';
-import '../../../../shared/logic/display_format.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
-import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
-import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../../../shell/nav/nav_actions.dart' show openLogging;
 import '../../../logging/data/handoff_slots.dart';
 import '../../../logging/data/mutations/day_completion_mutation.dart';
-import '../../../logging/widgets/actions/confirm_day_complete.dart';
 import '../../data/dashboard_providers.dart';
 import '../../data/logging_day.dart';
+import 'ask_fully_logged.dart';
 import 'awaiting_day_actions.dart';
+import 'awaiting_day_header.dart';
 import 'awaiting_day_meals.dart';
 import '../../../../shared/regional/regional.dart';
 
@@ -26,6 +25,7 @@ Future<void> showAwaitingDaySheet(
   BuildContext context, {
   required DashboardArgs args,
   required List<HeatmapCell> cells,
+  required ValueChanged<HeatmapCell> onSkip,
   ValueChanged<HeatmapCell>? onDay,
   VoidCallback? onDone,
 }) {
@@ -36,6 +36,7 @@ Future<void> showAwaitingDaySheet(
         (_) => _AwaitingDaySheet(
           args: args,
           cells: cells,
+          onSkip: onSkip,
           onDay: onDay,
           onDone: onDone,
         ),
@@ -46,6 +47,7 @@ class _AwaitingDaySheet extends ConsumerStatefulWidget {
   const _AwaitingDaySheet({
     required this.args,
     required this.cells,
+    required this.onSkip,
     required this.onDay,
     required this.onDone,
   });
@@ -53,6 +55,7 @@ class _AwaitingDaySheet extends ConsumerStatefulWidget {
   /// The dashboard's own args — today's date, which keys the heatmap.
   final DashboardArgs args;
   final List<HeatmapCell> cells;
+  final ValueChanged<HeatmapCell> onSkip;
   final ValueChanged<HeatmapCell>? onDay;
   final VoidCallback? onDone;
 
@@ -63,15 +66,32 @@ class _AwaitingDaySheet extends ConsumerStatefulWidget {
 class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
   bool _pending = false;
   int _index = 0;
+  Timer? _turned;
 
   HeatmapCell get _cell => widget.cells[_index];
 
+  @override
+  void dispose() {
+    _turned?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _ask() async {
+    final answer = await askFullyLogged(context);
+    if (answer == null || !mounted) return;
+    answer == DayAnswer.skip ? _skip() : await _confirm();
+  }
+
+  void _skip() {
+    if (_turned?.isActive ?? false) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    HapticFeedback.lightImpact();
+    widget.onSkip(_cell);
+    _turned = Timer(kDoubleTapTimeout, () {});
+    _next();
+  }
+
   Future<void> _confirm() async {
-    final confirmed = await confirmDayComplete(
-      context,
-      calories: (_cell.calories ?? 0).round(),
-    );
-    if (!confirmed || !mounted) return;
     setState(() => _pending = true);
     // Captured before the await: the user can swipe the sheet away while the
     // request is in flight, and the heatmap must still refresh after.
@@ -93,6 +113,10 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
     // A swipe-away still animating leaves this state mounted with its route
     // already popped; popping again would take the screen beneath with it.
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    _next();
+  }
+
+  void _next() {
     if (_index + 1 < widget.cells.length) {
       setState(() {
         _index++;
@@ -116,9 +140,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final locale = localeOf(context);
     final cell = _cell;
-    final calories = formatCount((cell.calories ?? 0).round(), locale);
     final dayQuery = dashboardDayProvider((
       userId: widget.args.userId,
       date: cell.date,
@@ -146,7 +168,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          KalloSheetHeader(title: title, closeEnabled: !_pending),
+          AwaitingDayHeader(title: title, pending: _pending, onSkip: _skip),
           Flexible(
             child: SingleChildScrollView(
               key: ValueKey(cell.date),
@@ -154,12 +176,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'logging.feedArea.partialDayNotice.confirmBody'.tr(
-                      namedArgs: {'calories': calories},
-                    ),
-                    style: dashMeta(color: kInkMuted),
-                  ),
+                  AwaitingDayNote(calories: cell.calories),
                   AwaitingDayMealsBody(
                     day: day,
                     onRetry: () => ref.invalidate(dayQuery),
@@ -172,7 +189,7 @@ class _AwaitingDaySheetState extends ConsumerState<_AwaitingDaySheet> {
           const SizedBox(height: KalloSpacing.sp4),
           AwaitingDayActions(
             pending: _pending,
-            onConfirm: _confirm,
+            onConfirm: _ask,
             onAddMissed: _addMissed,
           ),
         ],

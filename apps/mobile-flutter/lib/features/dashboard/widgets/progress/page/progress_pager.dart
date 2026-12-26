@@ -7,6 +7,20 @@ import 'progress_metrics.dart';
 import 'progress_page.dart';
 import 'progress_pending_page.dart';
 
+extension TurnPage on PageController {
+  void turnTo(BuildContext context, int page) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      jumpToPage(page);
+      return;
+    }
+    animateToPage(
+      page,
+      duration: KalloMotion.scrollTo,
+      curve: KalloEase.decelerate,
+    );
+  }
+}
+
 class ProgressPager extends StatelessWidget {
   const ProgressPager({
     super.key,

@@ -1,0 +1,185 @@
+import 'dart:async';
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/models/http/api_error.dart';
+import 'package:kallo_mobile/shared/widgets/sheet/sheet_capsule_button.dart';
+
+import 'progress_harness.dart';
+
+const _everything = "That's everything I ate";
+const _error = 'Couldn’t skip this day';
+
+final _skip = find.widgetWithText(SheetCapsuleButton, 'Skip');
+
+Future<void> _openRow(WidgetTester tester, [String row = '2 days']) async {
+  await tester.tap(find.text('$row to confirm'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapSkip(WidgetTester tester) async {
+  await tester.tap(_skip);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(initializeProgressTests);
+
+  testWidgets('Skip walks to the next day, then closes', (tester) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    expect(find.text('19'), findsWidgets);
+    await _openRow(tester);
+
+    await _tapSkip(tester);
+    expect(find.text('Sunday, November 22'), findsOneWidget);
+    expect(find.text('Nov 2026'), findsOneWidget);
+    await _tapSkip(tester);
+
+    expect(api.skipped, ['2026-12-13', '2026-11-22']);
+    expect(api.marked, isEmpty);
+    expect(find.text(_everything), findsNothing);
+    expect(find.textContaining('to confirm'), findsNothing);
+    expect(find.text('Dec 2026'), findsOneWidget);
+    expect(find.text('days on target'), findsOneWidget);
+    expect(find.text('19'), findsWidgets);
+  });
+
+  testWidgets('a skipped day says so, and a tap reads its numbers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpProgress(tester, api: MarkingApi());
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await _tapSkip(tester);
+
+    expect(find.text('1 day to confirm'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Sunday, December 13, 800 kcal, Skipped'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    expect(find.text(_everything), findsNothing);
+    expect(find.text('Sunday, December 13'), findsNWidgets(2));
+    expect(find.text('800'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('the day is skipped before the server answers', (tester) async {
+    final api = MarkingApi()..gate = Completer<void>();
+    await pumpProgress(tester, api: api);
+    await _openRow(tester);
+    await _tapSkip(tester);
+    await _tapSkip(tester);
+    expect(find.text(_everything), findsNothing);
+    expect(find.textContaining('to confirm'), findsNothing);
+    api.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('to confirm'), findsNothing);
+  });
+
+  testWidgets('a skip that fails puts the day back and says so', (
+    tester,
+  ) async {
+    final api =
+        MarkingApi()
+          ..gate = Completer<void>()
+          ..refusal = ApiError('NOT_FOUND', 404, false, 'no such route');
+    await pumpProgress(tester, api: api);
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await _tapSkip(tester);
+    expect(find.text('1 day to confirm'), findsOneWidget);
+
+    api.gate!.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(_error), findsOneWidget);
+    expect(find.text('2 days to confirm'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    api
+      ..gate = null
+      ..refusal = null;
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    await _tapSkip(tester);
+    expect(find.text('1 day to confirm'), findsOneWidget);
+    expect(find.text(_error), findsNothing);
+  });
+
+  testWidgets('a double tap skips one day, not two', (tester) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    await _openRow(tester);
+    await tester.tap(_skip);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tap(_skip);
+    await tester.pumpAndSettle();
+    expect(api.skipped, ['2026-12-13']);
+    expect(find.text('Sunday, November 22'), findsOneWidget);
+  });
+
+  testWidgets('the ask offers Skip, and a tap outside goes back', (
+    tester,
+  ) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    await _openRow(tester);
+
+    Future<void> ask() async {
+      await tester.tap(find.text(_everything));
+      await tester.pumpAndSettle();
+    }
+
+    await ask();
+    expect(
+      find.text(
+        'This can’t be undone. Skip leaves the day out of your trends.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Not now'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Sunday, December 13'), findsOneWidget);
+    expect([...api.skipped, ...api.marked], isEmpty);
+
+    await ask();
+    await tester.tap(find.text('Skip').last);
+    await tester.pumpAndSettle();
+    expect(api.skipped, ['2026-12-13']);
+    expect(api.marked, isEmpty);
+    expect(find.text('Sunday, November 22'), findsOneWidget);
+  });
+
+  for (final (locale, title, skip) in [
+    (const Locale('en'), 'Sunday, November 22', 'Skip'),
+    (const Locale('vi'), 'Chủ Nhật, 22 tháng 11', 'Bỏ qua'),
+  ]) {
+    testWidgets('the whole date fits beside $skip at the largest text', (
+      tester,
+    ) async {
+      await pumpProgress(
+        tester,
+        size: const Size(360, 720),
+        locale: locale,
+        textScale: 1.3,
+        api: MarkingApi(),
+      );
+      await tester.tap(find.textContaining(RegExp('to confirm|chờ xác nhận')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(SheetCapsuleButton, skip));
+      await tester.pumpAndSettle();
+      final text = tester.renderObject<RenderParagraph>(find.text(title));
+      expect(text.didExceedMaxLines, isFalse);
+      expect(
+        tester.getRect(find.text(title)).right,
+        lessThan(tester.getRect(find.text(skip)).left),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

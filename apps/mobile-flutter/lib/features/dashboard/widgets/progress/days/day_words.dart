@@ -13,6 +13,7 @@ String spokenDay(DateTime date, ProgressDay? day, Regional regional) {
     if (mark != null) tr('$words.marks.${mark.name}'),
     if (day != null && day.readable)
       fmtKcal(day.cell.calories, locale: regional.language),
+    if (day != null && day.skipped) tr('dashboard.adherenceHeatmap.skipped'),
     if (day != null && !day.logged) tr('dashboard.adherenceHeatmap.notLogged'),
     if (day != null && day.waiting) tr('$words.needsConfirming'),
   ].join(', ');

@@ -92,6 +92,14 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   `/api/v1/dashboard/heatmap?range=371d` and `/api/v1/weight/summary?range=371d`,
   once per session and never as part of opening Home. Only the pages that need
   an answer wait for it.
+  Skip on a day waiting to be confirmed shows at once, unlike confirming, which
+  waits for the server. `skippedDaysProvider`
+  (`apps/mobile-flutter/lib/features/dashboard/data/skipped_days.dart`) holds
+  the days skipped this session and `ProgressHistory` lays them over every
+  answer, so the 90 days, the older months and a refetch already under way all
+  agree. A refused skip takes the day back out and says so with a toast on Home,
+  because the sheet has usually closed by then. For 300 ms after a skip a second
+  tap does nothing, so a double tap never skips the next day too.
   The initial Dashboard read has a 15-second deadline. With no usable data
   the page keeps its header and navigation and offers one retry. On launch,
   a saved Dashboard can supply all sections for the same account, local date
@@ -416,6 +424,8 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   the destructive one filled `KalloColors.danger`. There is no default affirmative: every call
   passes explicit `confirmLabel`/`cancelLabel` verbs — Remove/Keep, Discard/Keep, Sign out/Stay
   signed in, Leave group/Stay — so both options name what they do (user decision 2026-09-03).
+  When the second button is an answer of its own (Skip on a day to confirm), use
+  `showKalloChoice`: it returns null for a tap outside or Back, and false for that button.
 - **Sheets:** `showNhamSheet` (`shared/widgets/sheet/kallo_sheet.dart`) + `KalloSheetSurface` +
   `KalloSheetHeader` (`kallo_sheet_header.dart`). `isScrollControlled` defaults to **true** —
   Material's default caps a sheet at 9/16 of the screen and clips the rest, which pushed

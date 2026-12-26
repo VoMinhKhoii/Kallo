@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../theme/kallo_motion.dart';
 import '../../../../models/http/access_loss.dart';
 import '../../data/dashboard_providers.dart';
 import '../../data/progress_archive_provider.dart';
+import '../../data/skipped_days.dart';
 import '../../data/weight_history_provider.dart';
 import '../../logic/progress/day_span.dart';
 import '../../logic/progress/progress_day.dart';
@@ -76,15 +76,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
 
   void _turnTo(int page) {
     setState(() => _selection = kNothingSelected);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _pager.jumpToPage(page);
-      return;
-    }
-    _pager.animateToPage(
-      page,
-      duration: KalloMotion.scrollTo,
-      curve: KalloEase.decelerate,
-    );
+    _pager.turnTo(context, page);
   }
 
   void _select(ProgressSelection next) {
@@ -140,6 +132,7 @@ class _ProgressSectionState extends ConsumerState<ProgressSection> {
       olderWeights: isAccessLoss(older.error) ? null : older.valueOrNull,
       archive: isAccessLoss(archive?.error) ? null : archive?.valueOrNull,
       archiveFailed: archive?.hasError ?? false,
+      skipped: ref.watch(skippedDaysProvider(args.userId)),
     );
     if (history.spans(ProgressView.month).length == 1) {
       final busy = ref.watch(
