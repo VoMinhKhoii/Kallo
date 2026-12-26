@@ -669,6 +669,21 @@ back into backlog: only a cited defect keeps a hand-rolled widget now.
 If a screen ever "feels big" again, the leading is still the first lever — two
 numbers in `calm_tokens.dart` that move every screen at once.
 
+## Two-column screens (iPhone Duo, wide windows)
+
+Owner rulings, 2026-11-16 to 2026-11-18:
+
+- **One centre line.** Both halves sit on the same height, and a title stays with
+  the control it introduces. An action pinned to a corner beside content at
+  another height reads as two unrelated screens. Pin one to the bottom only when
+  it must not move between steps (onboarding's Continue).
+- **The signed-out flow keeps one left panel:** the device and the dishes, from
+  `/start` through the paywall. The wordmark belongs in the near column.
+- **What sells is visible without scrolling, in every pose.** Tighten gaps and
+  rows first; dropping a subtitle is acceptable to keep every action on screen.
+- Judge each pose as its own finished screen: equal gaps and a centred group,
+  beyond "nothing overflows".
+
 ## Shared widgets the system now owns
 
 Reach for these before writing a local variant:

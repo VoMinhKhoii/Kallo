@@ -12,7 +12,10 @@ import type {
   HeatmapMonthHeader,
   HeatmapRange,
 } from '@/lib/core/types/dashboard';
-import { classifyDayCompleteness } from '@/lib/domain/nutrition/pattern/completeness';
+import {
+  classifyDayCompleteness,
+  isLikelyPartialDay,
+} from '@/lib/domain/nutrition/pattern/completeness';
 
 const ENGLISH = resolveRegional('en');
 
@@ -30,6 +33,7 @@ interface BuildCalorieAdherenceHeatmapInput {
   timezoneOffset: number;
   /** Local dates the user attested were fully logged ("Mình ăn đủ rồi"). */
   markedDates?: ReadonlySet<string>;
+  skippedDates?: ReadonlySet<string>;
   now?: Date;
 }
 
@@ -129,6 +133,7 @@ export function buildCalorieAdherenceHeatmapData({
   calorieTarget,
   timezoneOffset,
   markedDates,
+  skippedDates,
   now = new Date(),
 }: BuildCalorieAdherenceHeatmapInput): HeatmapData {
   const endKey = getLocalDateKey(now, timezoneOffset);
@@ -212,7 +217,11 @@ export function buildCalorieAdherenceHeatmapData({
       continue;
     }
 
-    const isPartial = partialDates.has(key);
+    const isSkipped =
+      key !== endKey &&
+      skippedDates?.has(key) === true &&
+      isLikelyPartialDay(calories, calorieTarget, markedDates?.has(key));
+    const isPartial = isSkipped || partialDates.has(key);
     cells[dayIndex][weekIndex] = {
       date: key,
       ratio: isPartial ? null : calories / calorieTarget,
@@ -220,6 +229,7 @@ export function buildCalorieAdherenceHeatmapData({
       calories,
       status: isPartial ? 'partial' : 'logged',
       hasCheatMeal: cheatByDate.get(key) ?? false,
+      ...(isSkipped && { skipped: true }),
     };
   }
 

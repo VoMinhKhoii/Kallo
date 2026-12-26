@@ -5,12 +5,8 @@
 // browser runs actions one at a time). Same functions as the mobile routes.
 
 import { request } from '@/lib/api/client-fetch';
-import type {
-  HeatmapData,
-  HeatmapRange,
-  WeightRange,
-} from '@/lib/core/types/dashboard';
-import type { WeightSummaryData } from '@/lib/core/types/weight';
+import type { HeatmapData, HeatmapRange } from '@/lib/core/types/dashboard';
+import type { WeightRange, WeightSummaryData } from '@/lib/core/types/weight';
 
 export function fetchCalorieAdherenceHeatmap(input: {
   range: HeatmapRange;

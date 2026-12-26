@@ -35,6 +35,12 @@ describe('Cloud Run prod workflow', () => {
     expect(flags).not.toContain('--cpu-throttling');
   });
 
+  it('tells the service which commit it runs', () => {
+    expect(readWorkflow('cloud-run-prod.yml')).toMatch(
+      /--update-env-vars=\^\|\^GIT_COMMIT_SHA=\$\{\{ env\.DEPLOY_SHA \}\}\|/
+    );
+  });
+
   it('deploys only via manual dispatch, scoped to main', () => {
     const workflow = readWorkflow('cloud-run-prod.yml');
 
