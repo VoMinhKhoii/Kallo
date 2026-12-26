@@ -75,7 +75,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(last.hitTestable(), findsOneWidget);
 
-          for (final again in [true, false]) {
+          for (final again in [keyboard, false]) {
             await tester.tapAt(Offset(menu.right + 4, card.top - 2));
             await tester.pumpAndSettle();
             expect(_menu, findsNothing);

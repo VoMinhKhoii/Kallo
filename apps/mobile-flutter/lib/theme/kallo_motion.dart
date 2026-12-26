@@ -12,6 +12,8 @@
 /// from a typed one.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/animation.dart';
 import 'package:flutter/physics.dart';
 
@@ -103,27 +105,59 @@ abstract final class KalloSpring {
     stiffness: 503.551,
     damping: 44.8799,
   );
+
+  static const Duration _settles = Duration(milliseconds: 400);
+
+  static SpringDescription settlingIn(Duration time) {
+    final pace = _settles.inMicroseconds / time.inMicroseconds;
+    return SpringDescription(
+      mass: control.mass,
+      stiffness: control.stiffness * pace * pace,
+      damping: control.damping * pace,
+    );
+  }
+}
+
+class _Waiting extends Simulation {
+  _Waiting(Duration wait, this._then)
+    : _wait = wait.inMicroseconds / Duration.microsecondsPerSecond;
+
+  final double _wait;
+  final Simulation _then;
+
+  double _since(double time) => math.max(0, time - _wait);
+
+  @override
+  double x(double time) => _then.x(_since(time));
+
+  @override
+  double dx(double time) => time < _wait ? 0 : _then.dx(_since(time));
+
+  @override
+  bool isDone(double time) => time >= _wait && _then.isDone(_since(time));
 }
 
 extension SpringTo on AnimationController {
   TickerFuture springTo(
     double target, {
     bool still = false,
+    Duration wait = Duration.zero,
+    SpringDescription spring = KalloSpring.control,
     Tolerance tolerance = Tolerance.defaultTolerance,
   }) {
     if (still) {
       value = target;
       return TickerFuture.complete();
     }
-    return animateWith(
-      SpringSimulation(
-        KalloSpring.control,
-        value,
-        target,
-        velocity,
-        snapToEnd: true,
-        tolerance: tolerance,
-      ),
+    final waits = wait > Duration.zero;
+    final motion = SpringSimulation(
+      spring,
+      value,
+      target,
+      waits ? 0 : velocity,
+      snapToEnd: true,
+      tolerance: tolerance,
     );
+    return animateWith(waits ? _Waiting(wait, motion) : motion);
   }
 }

@@ -8,8 +8,8 @@ import '../../../../../theme/kallo_theme.dart';
 import '../../../logic/composer/composer_modes.dart';
 import '../../../logic/meal_log_mode.dart';
 import 'action_button.dart';
-import 'bar_layout.dart';
 import 'mode_label.dart';
+import 'mode_split.dart';
 import 'reveal.dart';
 import 'round_button.dart';
 
@@ -18,8 +18,8 @@ class ComposerControls extends StatelessWidget {
     super.key,
     required this.modes,
     required this.menu,
-    required this.layout,
     required this.grown,
+    required this.growth,
     required this.analyzing,
     required this.canSubmit,
     required this.onSubmit,
@@ -28,8 +28,8 @@ class ComposerControls extends StatelessWidget {
 
   final ComposerModes modes;
   final KalloMorphMenuHandle menu;
-  final ComposerBarLayout layout;
   final bool grown;
+  final double growth;
   final bool analyzing;
   final bool canSubmit;
   final VoidCallback onSubmit;
@@ -38,44 +38,45 @@ class ComposerControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stops = analyzing && !canSubmit && onCancel != null;
+    final split = grown && !analyzing;
     return SizedBox(
       height: KalloIcons.hit,
       child: Stack(
         children: [
+          Positioned(
+            left: KalloIcons.hit,
+            right: KalloIcons.hit * (modes.onCamera == null ? 1 : 2),
+            child: ModeSplitArrival(
+              split: split,
+              fromLeft: 10,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ComposerModeLabel(modes: modes, menu: menu),
+              ),
+            ),
+          ),
           ComposerRoundButton(
             key: menu.triggerKey,
             label: 'logging.modeSelector.title'.tr(),
             value: modes.spoken,
             expanded: menu.isOpen,
             onTap: menu.toggle,
-            child: _glyph(LucideIcons.plus300),
+            child: ModeSplitArrival(
+              split: split,
+              fromScale: Reveal.hiddenScale,
+              child: _glyph(LucideIcons.plus300),
+            ),
           ),
           Positioned(
-            right: layout.labelRight,
-            child: Transform.translate(
-              offset: Offset(layout.buttonShift, 0),
-              child: IgnorePointer(
-                ignoring: layout.labelOpacity == 0,
-                child: Opacity(
-                  opacity: layout.labelOpacity,
-                  child: Reveal(
-                    shown: !analyzing && !menu.isOpen,
-                    child: ComposerModeLabel(
-                      modes: modes,
-                      menu: menu,
-                      maxWidth: layout.labelMaxWidth,
-                      levelShown: layout.levelShown,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            left: ComposerModeIcon.inCircle,
+            top: ComposerModeIcon.inCircle,
+            child: ComposerModeIcon(mode: modes.mode, split: split),
           ),
           if (modes.onCamera case final onCamera?)
             Positioned(
               right: 0,
               child: Transform.translate(
-                offset: Offset(layout.buttonShift, 0),
+                offset: Offset(-KalloIcons.hit * growth, 0),
                 child: Reveal(
                   shown: !analyzing,
                   child: ComposerRoundButton(

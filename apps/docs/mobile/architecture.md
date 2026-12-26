@@ -114,11 +114,12 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   typed rather than with the resolved names appended. Tinting comes from
   `MentionTextEditingController.buildTextSpan`, not the web's mirror-element overlay.
   The modes live in one menu (`ComposerMenu`, on the shared `KalloMorphMenu`), in the feed and
-  in Home's quick-log sheet. It opens out of the composer's + or out of the mode's name, which
-  always shows beside the camera (`ComposerModeLabel`; `ComposerBarLayout` keeps the hint and
-  the typed text clear of it). Opening the menu leaves the
-  keyboard as it was. Its Scan row still logs in one shot — the camera button composes, every
-  other entry point saves.
+  in Home's quick-log sheet. It opens out of the composer's round button or, while the field is
+  grown, out of the mode's name beside it (`ComposerModeLabel`). At rest the round button shows
+  the mode's icon. Growing the field splits it in two: the icon slides out to the name and a +
+  takes its place (`bar/mode_split.dart`). Opening the menu leaves the keyboard as it was.
+  Its Scan row still logs in one shot — the camera button composes, every other entry point
+  saves.
   The analysis stream owns one `AnalysisAttempt` with the request and the editable
   draft, including its picks. Retry and consent replay the original request on its
   original day. Cancel stops the stream immediately and returns the draft to an

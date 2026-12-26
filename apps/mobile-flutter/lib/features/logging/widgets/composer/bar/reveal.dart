@@ -6,7 +6,7 @@ import '../../../../../theme/kallo_motion.dart';
 class Reveal extends StatelessWidget {
   const Reveal({super.key, required this.shown, required this.child});
 
-  static const double _hiddenScale = 0.6;
+  static const double hiddenScale = 0.6;
 
   final bool shown;
   final Widget child;
@@ -21,7 +21,7 @@ class Reveal extends StatelessWidget {
         alwaysIncludeSemantics: true,
         duration: KalloMotion.press,
         child: SpringValue(
-          target: shown ? 1 : _hiddenScale,
+          target: shown ? 1 : hiddenScale,
           builder:
               (_, scale, child) => Transform.scale(scale: scale, child: child),
           child: child,
