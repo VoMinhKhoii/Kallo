@@ -13,6 +13,7 @@
 library;
 
 import 'package:flutter/animation.dart';
+import 'package:flutter/physics.dart';
 
 abstract final class KalloMotion {
   // ── Durations ─────────────────────────────────────────────────────────
@@ -94,4 +95,30 @@ abstract final class KalloEase {
   /// The app's long decelerating tail, already spelled inline at the feed's
   /// scroll-to and the week pager.
   static const Curve decelerate = Cubic(0.16, 1, 0.3, 1);
+}
+
+abstract final class KalloSpring {
+  static const SpringDescription control = SpringDescription(
+    mass: 1,
+    stiffness: 503.551,
+    damping: 44.8799,
+  );
+}
+
+extension SpringTo on AnimationController {
+  void springTo(double target, {bool still = false}) {
+    if (still) {
+      value = target;
+      return;
+    }
+    animateWith(
+      SpringSimulation(
+        KalloSpring.control,
+        value,
+        target,
+        velocity,
+        snapToEnd: true,
+      ),
+    );
+  }
 }

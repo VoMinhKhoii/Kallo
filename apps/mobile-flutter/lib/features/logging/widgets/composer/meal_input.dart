@@ -1,14 +1,15 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../theme/calm_tokens.dart';
-import '../../../../theme/kallo_colors.dart';
-import '../../../../theme/kallo_motion.dart';
+import '../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
+import '../../../../shared/widgets/motion/spring_value.dart';
 import '../../../../theme/kallo_theme.dart';
+import '../../logic/composer/composer_modes.dart';
 import '../../logic/logging_spacing.dart';
 import 'composer_card_surface.dart';
-import 'composer_action_row.dart';
+import 'composer_menu.dart';
+import 'bar/composer_controls.dart';
+import 'bar/composer_field.dart';
 import '../relog/mention_text_controller.dart';
 import '../timeline/hidden_while_keyboard_up.dart';
 
@@ -25,19 +26,14 @@ class MealInputController {
 }
 
 /// Natural-language meal composer: a growing multiline input + submit/stop.
-/// Ported 1:1 from web `components/logging/input/composer/meal-input.tsx`.
 class MealInput extends StatefulWidget {
   const MealInput({
     super.key,
     required this.controller,
     required this.onSubmit,
+    required this.modes,
     this.onCancel,
-    this.onModePressed,
-    this.onBarcodePressed,
-    this.modeLabel,
-    this.modeDetail,
-    this.modeIcon,
-    this.hintText,
+    this.onMenuOpenChanged,
     this.notice,
     this.analyzing = false,
     this.textController,
@@ -53,24 +49,8 @@ class MealInput extends StatefulWidget {
   /// a new meal can be typed mid-analysis (requestId-supersede handles it).
   final bool analyzing;
 
-  /// Opens the mode selector (Normal / Cheat meal / Manual). Rendered as an
-  /// icon + label on the input bar's second line.
-  final VoidCallback? onModePressed;
-
-  /// One-tap barcode scanning next to the mode control — frequent enough to
-  /// skip the mode-sheet detour.
-  final VoidCallback? onBarcodePressed;
-
-  /// Label + icon of the currently selected mode, shown on the mode control.
-  final String? modeLabel;
-  final IconData? modeIcon;
-
-  /// The muted qualifier trailing [modeLabel] — cheat's intensity. Null for
-  /// modes that carry none, which then render as the bare mode name.
-  final String? modeDetail;
-
-  /// Placeholder override — cheat mode swaps in the occasion-flavored hint.
-  final String? hintText;
+  final ComposerModes modes;
+  final ValueChanged<bool>? onMenuOpenChanged;
 
   /// An optional band across the TOP of the card, inside its border — the
   /// under-logged-day note, so message and remedy read as one object. It
@@ -95,14 +75,7 @@ class MealInput extends StatefulWidget {
   State<MealInput> createState() => _MealInputState();
 }
 
-class _MealInputState extends State<MealInput>
-    with SingleTickerProviderStateMixin {
-  /// One line, growing to about eight before the field scrolls itself.
-  static const _fieldBox = BoxConstraints(minHeight: 24, maxHeight: 200);
-
-  /// Body — typed at the size it will be read back at in the feed.
-  static TextStyle get _fieldText => dashBody();
-
+class _MealInputState extends State<MealInput> {
   /// Owned only when the caller didn't supply one — disposing a borrowed
   /// controller would break the feed the moment the composer rebuilt.
   /// INVARIANT: a caller supplies [MealInput.textController] for this widget's
@@ -119,20 +92,13 @@ class _MealInputState extends State<MealInput>
 
   final FocusNode _focusNode = FocusNode();
 
-  // Border + shadow crossfade on focus — `emphasis` is the token for exactly
-  // this ("a control changing shape: a field taking focus").
-  late final AnimationController _focus = AnimationController(
-    vsync: this,
-    duration: KalloMotion.emphasis,
-  );
-
   @override
   void initState() {
     super.initState();
     widget.controller._state = this;
     _ownsController = widget.textController == null;
     _controller.addListener(_onChanged);
-    _focusNode.addListener(_onFocusChange);
+    _focusNode.addListener(_rebuild);
   }
 
   @override
@@ -156,7 +122,6 @@ class _MealInputState extends State<MealInput>
     _controller.removeListener(_onChanged);
     if (_ownsController) _ownedController.dispose();
     _focusNode.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
@@ -166,11 +131,10 @@ class _MealInputState extends State<MealInput>
   void _onChanged() {
     _controller.syncMentions();
     widget.onSync?.call();
-    setState(() {});
+    _rebuild();
   }
 
-  void _onFocusChange() =>
-      _focusNode.hasFocus ? _focus.forward() : _focus.reverse();
+  void _rebuild() => setState(() {});
 
   void _setText(String text) => _controller.setTextAndSync(text);
 
@@ -178,6 +142,8 @@ class _MealInputState extends State<MealInput>
   /// submission is already non-empty text — there is nothing submittable that
   /// lives outside the field.
   bool get _canSubmit => _controller.text.trim().isNotEmpty;
+
+  bool get _grown => _focusNode.hasFocus || _controller.text.isNotEmpty;
 
   void _submit() {
     if (!_canSubmit) return;
@@ -208,22 +174,35 @@ class _MealInputState extends State<MealInput>
               Flexible(child: widget.popupSlot ?? const SizedBox.shrink()),
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: box.maxHeight),
-                child: _buildCard(context),
+                child: ComposerMenu(
+                  modes: widget.modes,
+                  onOpenChanged: widget.onMenuOpenChanged,
+                  builder: _buildCard,
+                ),
               ),
             ],
           ),
     );
   }
 
-  Widget _buildCard(BuildContext context) {
-    return ComposerCardSurface(
-      focus: _focus,
-      child: Column(
+  Widget _buildCard(BuildContext context, KalloMorphMenuHandle menu) {
+    return TextFieldTapRegion(
+      child: ComposerCardSurface(
+        child: SpringValue(
+          target: _grown ? 1 : 0,
+          builder:
+              (_, spring, _) =>
+                  _buildRows(menu, growth: spring.clamp(0.0, 1.0)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRows(KalloMorphMenuHandle menu, {required double growth}) =>
+      Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Inset within the card so its border shows all round; it steps aside
-          // while the keyboard is up (see [HiddenWhileKeyboardUp]).
           if (widget.notice != null)
             HiddenWhileKeyboardUp(
               child: Padding(
@@ -231,63 +210,42 @@ class _MealInputState extends State<MealInput>
                 child: widget.notice!,
               ),
             ),
-          // The FIELD is what gives when the card is squeezed: notice and
-          // action row stay inflexible, so the row is the LAST thing to go.
           Flexible(
-            child: Padding(
-              padding: LoggingSpacing.composer,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Line 1 — the composer field, full width. Flexible: the
-                  // multiline TextField already scrolls itself past _fieldBox's
-                  // max, so a tighter budget only makes it scroll sooner.
-                  Flexible(
-                    child: ConstrainedBox(
-                      constraints: _fieldBox,
-                      child: TextField(
+            child: Stack(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: ComposerField(
                         controller: _controller,
                         focusNode: _focusNode,
-                        maxLines: null,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        style: _fieldText,
-                        cursorColor: KalloColors.accent,
-                        decoration: InputDecoration(
-                          isCollapsed: true,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          disabledBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.fromLTRB(0, 8, 0, 6),
-                          hintText:
-                              widget.hintText ??
-                              'logging.composerPlaceholder'.tr(),
-                          hintStyle: _fieldText.copyWith(color: kInkMuted),
-                        ),
+                        growth: growth,
+                        cheat: widget.modes.cheatOn,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: KalloSpacing.sp0_5),
-                  // Line 2 — mode, scan, send.
-                  ComposerActionRow(
+                    SizedBox(height: KalloIcons.hit * growth),
+                  ],
+                ),
+                Positioned(
+                  left: KalloSpacing.sp1,
+                  right: KalloSpacing.sp1,
+                  bottom: KalloSpacing.sp1,
+                  child: ComposerControls(
+                    modes: widget.modes,
+                    menu: menu,
+                    grown: _grown,
+                    growth: growth,
                     analyzing: widget.analyzing,
                     canSubmit: _canSubmit,
-                    modeIcon: widget.modeIcon,
-                    modeLabel: widget.modeLabel,
-                    modeDetail: widget.modeDetail,
-                    onModePressed: widget.onModePressed,
-                    onBarcodePressed: widget.onBarcodePressed,
-                    onCancel: widget.onCancel,
                     onSubmit: _submit,
+                    onCancel: widget.onCancel,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
-      ),
-    );
-  }
+      );
 }

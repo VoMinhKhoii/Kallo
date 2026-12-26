@@ -111,14 +111,11 @@ export function TypographySection() {
           </div>
           <div>
             <p className="font-serif text-h1 tabular-nums">
-              1,860{' '}
-              <span className="text-h4 text-kallo-text-muted">
-                – 2,040 kcal
-              </span>
+              1,950 <span className="text-h4 text-kallo-text-muted">kcal</span>
             </p>
             <DsMeta>
-              Numbers — Lora, tabular-nums, shown as bounded ranges, never fake
-              single-decimal precision
+              Numbers — Lora, tabular-nums, one whole number, never a range or a
+              decimal
             </DsMeta>
           </div>
           <div>

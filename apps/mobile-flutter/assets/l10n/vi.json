@@ -1110,13 +1110,12 @@
     "composerPlaceholder": "Thêm món ăn…",
     "modeSelector": {
       "title": "Bạn muốn ghi thế nào?",
-      "button": "Chế độ",
       "normal": "Tính ngay",
       "normalDesc": "Mô tả bữa ăn bằng lời của bạn",
       "cheat": "Bữa xả",
-      "cheatDesc": "Ghi nhanh bữa xả, không cần phân tích",
+      "cheatDesc": "Ước tính nhanh cho một bữa ăn lớn",
       "manual": "Thủ công",
-      "manualDesc": "Tìm món, nhập gram chính xác",
+      "manualDesc": "Chọn nguyên liệu và khối lượng",
       "barcode": "Quét sản phẩm",
       "barcodeDesc": "Quét mã vạch hoặc bảng dinh dưỡng"
     },
@@ -1125,9 +1124,7 @@
       "title": "Ghi nhận bữa ăn"
     },
     "cheatIntensity": {
-      "title": "Mức độ",
       "label": "Bạn đã ăn nhiều cỡ nào?",
-      "helper": "Điều chỉnh mức ước tính theo lượng bạn đã ăn.",
       "light": "Nhẹ",
       "medium": "Vừa",
       "heavy": "Nhiều"

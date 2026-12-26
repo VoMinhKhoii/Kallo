@@ -33,7 +33,6 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 - *"Log a few meals and your weekly pattern will start to take shape here, gently."*
 - *"A quiet stretch. Keep logging to sharpen the pattern."*
 - *"Useful uncertainty, not fake certainty."*
-- *"Bounded estimates so you can make better decisions without pretending the data is perfect."*
 
 **Person.** Second person, intimate. *"What did you eat?"* not *"Log a meal"*. *"Your estimates are using default settings"* not *"Settings incomplete"*. The product talks **to you**, not **about itself**.
 
@@ -51,7 +50,7 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 - The trust line: *"3 logged days · 84% avg confidence · 30 days view"* — em-dot separator (`·`, not `|` or `•`), units never abbreviated to fake precision.
 - Adherence labels are diverging and qualitative: `On target`, `Slightly over`, `Slightly under`, `Over`, `Under`, `Far over`, `Far under` — never a raw percentage on its own.
 
-**Tone for AI output.** Confidence is *labelled*, not hidden. Estimates come with a range (`760–845 kcal`), and the upper bound is highlighted when the user's goal is cutting. The product never claims to know exact calories.
+**Tone for AI output.** Confidence is *labelled*, not hidden. A meal shows one whole number (`780 kcal`), already leaning toward the bound that suits the user's goal; the bounds stay internal, and copy never says Kallo shows a range. The product never claims to know exact calories.
 
 **Emoji.** **None.** Not in copy, not in chip labels, not in empty states. The only "icons" in running text are lucide-react glyphs and section dots.
 
@@ -68,7 +67,7 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 - **Be Vietnam Pro** (sans-serif) — every button, every label, every paragraph below 18px, every uppercase eyebrow, every tabular macro number. Weights used: 400 / 500 / 600 / 700. (It replaced DM Sans as the primary UI sans web-wide — near-identical geometry with full Vietnamese diacritic coverage; DM Sans survives only as a legacy fallback in old mocks.)
 - Numbers are always **tabular** (`font-variant-numeric: tabular-nums`) so totals don't jitter.
 
-**Color.** A near-neutral gray-white canvas (`#fcfcfc`, `--kallo-surface`) carrying **neutral ink**. Text in the app is a two-step neutral pair: primary ink `#141413` (`--kallo-text` — names, values, titles, active labels) and muted ink `#6E6D66` (`--kallo-text-muted` — metadata, timestamps, idle labels, placeholders). Muted never gets lighter — fog-class values like `#B0AEA5` are retired for contrast. Hairlines, dividers, and letter-discs are `#E8E6DC` (`--kallo-border`). The umber CTA `--kallo-btn` is **punctuation, not paint**: exactly one primary action per surface, never two in the same viewport; every secondary action is border-only or plain text. Tan `#c9a87c` survives in the Lora-italic accent clause and focus rings only — unread dots and ambient indicators are neutral `#141413`. (Espresso `#2c2416` / taupe `#8b7355` linger in legacy marketing surfaces; new work uses the neutral pair.) Macros have one set of pigments, used app-wide: `--kallo-macro-protein` (rose), `--kallo-macro-carbs` (apricot) and `--kallo-macro-fat` (gold). The older tan, taupe and gray trio is retired. Status colors are deliberately warm: success is a leafy sage (`#7ca368`), danger is terracotta (`#d37b69`) — and danger ink appears only inside confirmation dialogs, never on the triggering row. **No pure red, no pure green, no electric blue, no purple gradients** — with one owner-approved exception (2026-10-14): the filled delete action in a confirm dialog is conventional error red `--kallo-error` (`#dc2626`), rendered only by `components/shared/confirm-dialog`. A web dialog's send or save failure is a second exception: one line in `--kallo-error` from `dialogShell.error` (`components/shared/dialog-shell`), on the content's left edge, under what failed and above the action row, announced with `role="alert"`. Field errors stay under their own input.
+**Color.** A near-neutral gray-white canvas (`#fcfcfc`, `--kallo-surface`) carrying **neutral ink**. Text in the app is a two-step neutral pair: primary ink `#141413` (`--kallo-text` — names, values, titles, active labels) and muted ink `#6E6D66` (`--kallo-text-muted` — metadata, timestamps, idle labels, placeholders). Muted never gets lighter — fog-class values like `#B0AEA5` are retired for contrast. Hairlines, dividers, and letter-discs are `#E8E6DC` (`--kallo-border`). The umber CTA `--kallo-btn` is **punctuation, not paint**: exactly one primary action per surface, never two in the same viewport; every secondary action is border-only or plain text. Tan `#c9a87c` survives in the Lora-italic accent clause and focus rings only — unread dots and ambient indicators are neutral `#141413`. (Espresso `#2c2416` / taupe `#8b7355` linger in legacy marketing surfaces; new work uses the neutral pair.) Macros have one set of pigments, used app-wide: `--kallo-macro-protein` (rose), `--kallo-macro-carbs` (apricot) and `--kallo-macro-fat` (gold). The older tan, taupe and gray trio is retired. Status colors are deliberately warm: success is a leafy sage (`#7ca368`), danger is terracotta (`#d37b69`) — and danger ink appears only inside confirmation dialogs, never on the triggering row. **No pure red, no pure green, no electric blue, no purple gradients** — with one owner-approved exception (2026-10-14): the filled delete action in a confirm dialog is conventional error red `--kallo-error-fill` (`#dc2626`), rendered only by `components/shared/confirm-dialog`. A web dialog's send or save failure is a second exception: one line in `--kallo-error` from `dialogShell.error` (`components/shared/dialog-shell`), on the content's left edge, under what failed and above the action row, announced with `role="alert"`. Field errors stay under their own input.
 
 **Spacing.** A 4-px base scale (0.25rem multiples). Density skews **generous** — cards have 16–20px of internal padding, sections have 24–32px gaps. The dashboard breathes.
 
@@ -326,7 +325,7 @@ When you add a feature that doesn't exist yet (Workouts, Sleep, Mood, Reminders,
 
 3. **Pick the right scale of reuse.**
    - **Token-level** (always reuse): `--kallo-*` colors, the type families, radii, shadows, the icon allowance, the eight Hard Rules.
-   - **Pattern-level** (reuse when applicable): trust-line separator (` · `), Lora-italic verdict, eyebrow-when-needed, bounded numbers, hairline borders over shadows.
+   - **Pattern-level** (reuse when applicable): trust-line separator (` · `), Lora-italic verdict, eyebrow-when-needed, whole-number estimates, hairline borders over shadows.
    - **Component-level** (avoid blind reuse): the meal-input box, the timeline rail, the persisted-meal-card. These are *meal-shaped*. If your feature isn't a meal, build the equivalent component fresh in the same tokens.
 
 4. **Borrow analogies, not implementations.** A "Today's session" dashboard widget should *recall* TodayDock (eyebrow + big tabular figure + one accent ring + a short subline) without being its sibling component. A weekly volume view should *recall* AdherenceHeatmap (5-step warm scale, ResizeObserver sizing, mono "85% on track" stat) without literally importing it.
@@ -337,7 +336,7 @@ When you add a feature that doesn't exist yet (Workouts, Sleep, Mood, Reminders,
 
 7. **Write the empty state and verdict in the canonical voice.** The area's illustration + Lora question + Be Vietnam Pro subline (+ suggestion chips where the surface has them) for the empty state, composed through `SurfaceState`. Lora-italic accent (tan for highlight, terracotta for attention) for the verdict — one per screen, not six.
 
-8. **Bound your numbers.** Estimated values get a range (`est. 1RM 88–94 kg`). Real measurements get the right precision (`68.5 kg`, `12 reps`, `1h 12m`). Robot dates get rewritten to human form (see card 22).
+8. **Right precision.** Calories are one whole number, never a range (see _Tone for AI output_). Real measurements get the right precision (`68.5 kg`, `12 reps`, `1h 12m`). Robot dates get rewritten to human form (see card 22).
 
 **Worked example: Workouts.** Cards 23–26 walk it through.
 - **Card 25** is the venture — a full page mocked up as a *session canvas* on the stone (`--kallo-track`) background instead of cream, with a thin week-strip at the top and exercise blocks anchored by a small line-art sketch. Different mental model from meal logging, different "room" within the same house. Sets are rendered in a clean four-column grid (**Set / Weight / Reps / RPE**) with the unit pinned to the right of each cell — `kg`, `reps`, `/10`.
@@ -346,7 +345,7 @@ When you add a feature that doesn't exist yet (Workouts, Sleep, Mood, Reminders,
 
 **New patterns this added to the design system:**
 - **Line-art exercise sketches** — single-stroke (1.5–2px) umber-on-tan-tinted-disc, ~32–44px size, notebook drawing aesthetic. Use this shape for any "things-that-need-a-picture" beyond the icon allowance (exercises now, future possibilities: food categories, recipe steps, body parts).
-- **The 4-column set/value/value/value grid** — column headers in 9px uppercase eyebrow style, mono numerals in cells, units (`kg`, `reps`, `/10`) pinned to the right of each value as small DM Sans stone-gray. Works in both view and input mode.
+- **The 4-column set/value/value/value grid** — column headers in 9px uppercase eyebrow style, tabular numerals in cells (the app font, never mono), units (`kg`, `reps`, `/10`) pinned to the right of each value as small DM Sans stone-gray. Works in both view and input mode.
 - **Monogram-in-tinted-disc chips** — a 18–28px Lora-monogram disc on a tinted background, for categorizing things beyond the three-color limit (muscle groups, ingredient types, anything taxonomic).
 
 The same recipe extends to any new feature. If you're not sure where to start, mock up one screen in the *wrong* way (the way a generic fitness/sleep/mood app would do it), then translate it surface-by-surface back into Kallo voice using the rules above.

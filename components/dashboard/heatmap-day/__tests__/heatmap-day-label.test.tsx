@@ -33,6 +33,12 @@ describe('useHeatmapDayLabel', () => {
     });
   });
 
+  it('says a skipped day is skipped, not waiting', () => {
+    expect(
+      labelOf({ ...BASE, status: 'partial', calories: 1240, skipped: true })
+    ).toEqual({ heading: 'Tue, Oct 20 · kcal', status: 'skipped' });
+  });
+
   it('names a logged day by its tier, with no percentage', () => {
     expect(
       labelOf({ ...BASE, status: 'logged', ratio: 0.43, calories: 828 })

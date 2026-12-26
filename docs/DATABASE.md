@@ -166,6 +166,15 @@ the plan; today there are a handful of users.
 Neither table has client grants; both are read and written only on the owner
 connection.
 
+### Under-logged days: confirmed or skipped
+
+A past day under 85% of the calorie target stays out of the averages until the person answers for it. Each answer has its own table, with one row per person and local date:
+
+- `day_completion_marks`: "That's everything I ate". Every reader counts the day at its logged calories.
+- `day_skips`: Skip. The day stays out and is no longer asked about. Only the heatmap, the morning reminder and the account export read it.
+
+If a day has both rows, the confirmation wins. Never record a skip in `day_completion_marks` ([ADR 0047](adr/0047-a-skipped-day-has-its-own-table.md)).
+
 ### Retiring `friendships.status = 'blocked'` (follow-up, not yet written)
 
 Blocks moved to `user_blocks` in `20260925125100`. Prod migrations apply before the new Cloud Run revision is promoted, so the previous revision keeps serving for a while and still blocks by writing the pair's `friendships` row as `'blocked'`. Two things cover that window:

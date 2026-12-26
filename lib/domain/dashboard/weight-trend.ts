@@ -24,11 +24,6 @@ export interface WeightTrendSummary {
   canProject: boolean;
 }
 
-const RANGE_DAYS: Record<WeightRange, number> = {
-  '30d': 30,
-  '90d': 90,
-};
-
 function isMovingWithGoal(
   actualWeeklyRate: number,
   expectedWeeklyRate: number,
@@ -45,7 +40,7 @@ export function buildWeightTrendSummary({
   range,
   elapsedDays,
 }: BuildWeightTrendSummaryInput): WeightTrendSummary {
-  const rangeDays = RANGE_DAYS[range];
+  const rangeDays = Number.parseInt(range, 10);
   const startWeight = weights[0] ?? periodStartWeight;
   const currentWeight = weights[weights.length - 1] ?? startWeight;
   const expectedWeeklyRate =

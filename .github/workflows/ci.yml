@@ -28,6 +28,7 @@ jobs:
       migrations: ${{ steps.affected.outputs.migrations }}
       image: ${{ steps.affected.outputs.image }}
       deps: ${{ steps.affected.outputs.deps }}
+      flutter: ${{ steps.affected.outputs.flutter }}
     steps:
       # Full history so the PR's merge base is here; blobless, so that costs
       # commits and trees, not old file contents.
@@ -292,6 +293,12 @@ jobs:
           DATABASE_URL: postgresql://postgres.pooler-dev:postgres@127.0.0.1:54329/postgres
         run: bun run test -- .db.test.ts
 
+  flutter:
+    name: Flutter
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.flutter == 'true'
+    uses: ./.github/workflows/flutter-ci.yml
+
   # Only when a dependency manifest or an action version changes: otherwise
   # there is nothing to review, and a skipped job costs no GitHub job lag.
   dependency-review:
@@ -412,6 +419,7 @@ jobs:
       - test-shard
       - build
       - migrations
+      - flutter
       - dependency-review
       - container-build
       - container-publish

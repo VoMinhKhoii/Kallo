@@ -16,6 +16,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
 
+import '../../../shell/window/window_layout.dart';
+import '../../../shell/window/window_regions.dart';
 import '../../../theme/kallo_theme.dart';
 import 'kallo_menu_card.dart' show kKalloMenuWidth;
 
@@ -24,6 +26,20 @@ import 'kallo_menu_card.dart' show kKalloMenuWidth;
 /// is above the item, which is the corner it grows out of.
 typedef AnchoredMenuPlacement =
     ({Rect item, double top, double left, bool flipped});
+
+Rect menuPane(WindowLayout layout, Offset anchor) {
+  final pane = WindowRegions(layout).paneFor(anchor.dx);
+  if (!layout.foldAcross) return pane;
+  final fold = layout.size.height / 2;
+  return anchor.dy < fold
+      ? Rect.fromLTRB(pane.left, 0, pane.right, fold - kFoldGutter / 2)
+      : Rect.fromLTRB(
+        pane.left,
+        fold + kFoldGutter / 2,
+        pane.right,
+        pane.bottom,
+      );
+}
 
 /// Places a card [menuHeight] tall beside [anchor] (a rect in the [overlay]'s
 /// coordinates), sharing its [leading] or trailing edge. [lift] null leaves

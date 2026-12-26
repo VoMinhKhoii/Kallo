@@ -60,6 +60,7 @@
   "adherenceHeatmap": {
     "notLogged": "Chưa ghi nhận",
     "partial": "Chờ xác nhận",
+    "skipped": "Đã bỏ qua",
     "cheatDay": "Ngày xả",
     "future": "Ngày trong tương lai",
     "outside": "Ngoài khoảng đang xem",
@@ -74,7 +75,10 @@
       "addMissed": "Thêm bữa còn thiếu",
       "total": "Tổng",
       "todayNote": "Bạn có thể xác nhận hôm nay khi ngày kết thúc.",
-      "loadError": "Chưa tải được bữa ăn của ngày này."
+      "loadError": "Chưa tải được bữa ăn của ngày này.",
+      "skip": "Bỏ qua",
+      "askNote": "Không hoàn tác được. Bỏ qua thì ngày này không được tính.",
+      "skipError": "Chưa bỏ qua được ngày này"
     }
   },
   "caloriesLogged": "Kcal đã ghi",
