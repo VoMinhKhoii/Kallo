@@ -9,6 +9,7 @@ import '../../../logic/composer/composer_modes.dart';
 import '../../../logic/meal_log_mode.dart';
 import 'action_button.dart';
 import 'mode_label.dart';
+import 'mode_split.dart';
 import 'reveal.dart';
 import 'round_button.dart';
 
@@ -37,42 +38,39 @@ class ComposerControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stops = analyzing && !canSubmit && onCancel != null;
-    final cheatAtRest = modes.cheatOn && !grown;
+    final split = grown && !analyzing;
     return SizedBox(
       height: KalloIcons.hit,
       child: Stack(
         children: [
           Positioned(
-            left: KalloIcons.hit + KalloSpacing.sp1_5,
-            right: KalloIcons.hit * 2 + KalloSpacing.sp2,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Reveal(
-                shown: modes.cheatOn && grown,
-                child: ComposerModeLabel(modes: modes, onTap: menu.toggle),
+            left: KalloIcons.hit,
+            right: KalloIcons.hit * (modes.onCamera == null ? 1 : 2),
+            child: ModeSplitArrival(
+              split: split,
+              fromLeft: 10,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ComposerModeLabel(modes: modes, menu: menu),
               ),
             ),
           ),
           ComposerRoundButton(
             key: menu.triggerKey,
             label: 'logging.modeSelector.title'.tr(),
-            value:
-                modes.cheatOn
-                    ? '${mealModeLabel(modes.mode)} '
-                        '${cheatIntensityLabel(modes.intensity)}'
-                    : mealModeLabel(modes.mode),
+            value: modes.spoken,
             expanded: menu.isOpen,
             onTap: menu.toggle,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Reveal(shown: !cheatAtRest, child: _glyph(LucideIcons.plus300)),
-                Reveal(
-                  shown: cheatAtRest,
-                  child: _glyph(mealModeIcon(MealLogMode.cheat)),
-                ),
-              ],
+            child: ModeSplitArrival(
+              split: split,
+              fromScale: Reveal.hiddenScale,
+              child: _glyph(LucideIcons.plus300),
             ),
+          ),
+          Positioned(
+            left: ComposerModeIcon.inCircle,
+            top: ComposerModeIcon.inCircle,
+            child: ComposerModeIcon(mode: modes.mode, split: split),
           ),
           if (modes.onCamera case final onCamera?)
             Positioned(

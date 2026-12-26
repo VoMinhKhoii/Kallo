@@ -7,10 +7,14 @@ class SpringValue extends StatefulWidget {
     super.key,
     required this.target,
     required this.builder,
+    this.wait = Duration.zero,
+    this.spring = KalloSpring.control,
     this.child,
   });
 
   final double target;
+  final Duration wait;
+  final SpringDescription spring;
   final ValueWidgetBuilder<double> builder;
   final Widget? child;
 
@@ -32,6 +36,8 @@ class _SpringValueState extends State<SpringValue>
     _spring.springTo(
       widget.target,
       still: MediaQuery.disableAnimationsOf(context),
+      wait: widget.wait,
+      spring: widget.spring,
     );
   }
 

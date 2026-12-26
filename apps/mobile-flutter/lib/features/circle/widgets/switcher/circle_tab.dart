@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_motion.dart';
@@ -25,7 +26,7 @@ class CircleTab extends StatefulWidget {
     required this.selected,
     required this.unread,
     required this.onTap,
-    this.onLongPress,
+    this.loadMenu,
     this.people,
     this.semanticsLabel,
     this.openHint,
@@ -40,9 +41,7 @@ class CircleTab extends StatefulWidget {
 
   final VoidCallback onTap;
 
-  /// Called with the tab's rect in the root overlay; null for "All". The tab
-  /// stays pressed until the returned future (the menu) completes.
-  final Future<void> Function(Rect anchor)? onLongPress;
+  final Future<KalloMorphMenuPage?> Function()? loadMenu;
 
   /// Who the view holds; given to the open tab only.
   final TabPeople? people;
@@ -63,36 +62,34 @@ class _CircleTabState extends State<CircleTab> {
   /// at exactly the moment the menu was about to open.
   bool _pointerDown = false;
 
-  /// The long-press menu is loading or open; the tab stays washed under it.
-  bool _menuOpen = false;
-
-  bool get _pressed => _pointerDown || _menuOpen;
+  bool _loadingMenu = false;
 
   void _pointer(bool down) {
     if (_pointerDown != down) setState(() => _pointerDown = down);
   }
 
-  Future<void> _longPress(Future<void> Function(Rect) onLongPress) async {
-    final box = context.findRenderObject() as RenderBox?;
-    final overlay =
-        Overlay.of(context, rootOverlay: true).context.findRenderObject()
-            as RenderBox?;
-    if (box == null || overlay == null || _menuOpen) return;
-    setState(() => _menuOpen = true);
-    try {
-      await onLongPress(
-        box.localToGlobal(Offset.zero, ancestor: overlay) & box.size,
-      );
-    } finally {
-      if (mounted) setState(() => _menuOpen = false);
-    }
+  Future<void> _openMenu(
+    Future<KalloMorphMenuPage?> Function() load,
+    KalloMorphMenuHandle menu,
+  ) async {
+    if (_loadingMenu) return;
+    setState(() => _loadingMenu = true);
+    final page = await load();
+    if (!mounted) return;
+    setState(() => _loadingMenu = false);
+    if (page == null || !TickerMode.valuesOf(context).enabled) return;
+    HapticFeedback.lightImpact();
+    menu.toggle(page: page);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => KalloMorphMenu(builder: _buildTab);
+
+  Widget _buildTab(BuildContext context, KalloMorphMenuHandle menu) {
     final selected = widget.selected;
-    final longPress = switch (widget.onLongPress) {
-      final onLongPress? => () => _longPress(onLongPress),
+    final pressed = _pointerDown || _loadingMenu || menu.isOpen;
+    final longPress = switch (widget.loadMenu) {
+      final load? => () => _openMenu(load, menu),
       null => null,
     };
     void tap() {
@@ -102,6 +99,7 @@ class _CircleTabState extends State<CircleTab> {
 
     final wash = selected ? KalloColors.hover : KalloColors.pressWash;
     return Semantics(
+      key: menu.triggerKey,
       button: true,
       selected: selected,
       label: widget.semanticsLabel ?? widget.label,
@@ -123,7 +121,7 @@ class _CircleTabState extends State<CircleTab> {
             fit: StackFit.expand,
             children: [
               AnimatedScale(
-                scale: _pressed ? 0.97 : 1,
+                scale: pressed ? 0.97 : 1,
                 duration: KalloMotion.press,
                 curve: KalloEase.press,
                 child: AnimatedContainer(
@@ -142,7 +140,7 @@ class _CircleTabState extends State<CircleTab> {
                   ),
                   alignment: Alignment.bottomCenter,
                   decoration: BoxDecoration(
-                    color: _pressed ? wash : wash.withValues(alpha: 0),
+                    color: pressed ? wash : wash.withValues(alpha: 0),
                     borderRadius: BorderRadius.circular(KalloRadii.xl),
                   ),
                   child: Column(

@@ -13,7 +13,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../models/social/chat_group.dart';
 import '../../../services/billing/feature_lock.dart';
 import '../../../shared/widgets/dialog/kallo_confirm.dart';
-import '../../../shared/widgets/menu/kallo_anchored_menu.dart';
+import '../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../data/chat_group_providers.dart';
@@ -47,17 +47,10 @@ Future<void> openCircleManager(BuildContext context) => Navigator.of(
   ),
 );
 
-enum _TabAction { view, add, rename }
-
-/// The long-press menu on a group tab: the app's anchored menu hanging off
-/// the tab, which stays where it is (no lifted copy, no blur — the page stays
-/// sharp, as for a pull-down). It offers only what the viewer may do, so the
-/// detail is loaded first: rename is the owner's.
-Future<void> openGroupTabMenu(
-  BuildContext context, {
-  required String groupId,
-  required Rect anchor,
-}) async {
+Future<KalloMorphMenuPage?> groupTabMenu(
+  BuildContext context,
+  String groupId,
+) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final provider = chatGroupDetailProvider(groupId);
   final ChatGroupDetail group;
@@ -72,43 +65,33 @@ Future<void> openGroupTabMenu(
         variant: TopToastVariant.error,
       );
     }
-    return;
+    return null;
   }
-  if (!context.mounted) return;
-  final action = await showKalloAnchoredMenu<_TabAction>(
-    context,
-    anchor: anchor,
-    edge: KalloMenuEdge.leading,
-    backdrop: false,
-    actions: [
-      KalloMenuAction(
-        label: tr('groups.switcher.viewGroup'),
-        icon: LucideIcons.users300,
-        value: _TabAction.view,
-      ),
-      KalloMenuAction(
-        label: tr('groups.info.addMembers'),
-        icon: LucideIcons.userPlus300,
-        value: _TabAction.add,
-      ),
-      if (group.myRole == 'owner')
-        KalloMenuAction(
-          label: tr('groups.info.renameLabel'),
-          icon: LucideIcons.pencil300,
-          value: _TabAction.rename,
-        ),
-    ],
-  );
-  if (action == null || !context.mounted) return;
-  await showGroupInfoSheet(
+  void open(GroupSheetLevel level) => showGroupInfoSheet(
     context,
     groupId,
-    initial: switch (action) {
-      _TabAction.view => GroupSheetLevel.info,
-      _TabAction.add => GroupSheetLevel.add,
-      _TabAction.rename => GroupSheetLevel.rename,
-    },
+    initial: level,
     initialName: group.name ?? '',
+  );
+  return KalloMorphMenuPage(
+    rows: [
+      KalloMorphMenuRow(
+        label: tr('groups.switcher.viewGroup'),
+        icon: LucideIcons.users300,
+        onPick: () => open(GroupSheetLevel.info),
+      ),
+      KalloMorphMenuRow(
+        label: tr('groups.info.addMembers'),
+        icon: LucideIcons.userPlus300,
+        onPick: () => open(GroupSheetLevel.add),
+      ),
+      if (group.myRole == 'owner')
+        KalloMorphMenuRow(
+          label: tr('groups.info.renameLabel'),
+          icon: LucideIcons.pencil300,
+          onPick: () => open(GroupSheetLevel.rename),
+        ),
+    ],
   );
 }
 

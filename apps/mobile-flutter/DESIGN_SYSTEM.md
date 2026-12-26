@@ -108,7 +108,7 @@ Three boundaries, spelled out with the full table in `mobile.md`:
   translucency" outranks `CupertinoPopupSurface`'s default. This licenses
   overriding a widget's paint, not declining the widget.
 - **A widget the app owns needs a cited defect.** Three qualify today, each
-  re-verified on Flutter 3.44.1: `showKalloAnchoredMenu` (`CupertinoContextMenu`
+  re-verified on Flutter 3.44.1: `KalloMorphMenu` (`CupertinoContextMenu`
   relocates and scales the pressed widget 1.15x, and holds 800ms),
   `KalloAlertSurface` (`CupertinoPopupSurface` is translucent) and
   `KalloConfirmActions` (side-by-side actions make two short Vietnamese verbs

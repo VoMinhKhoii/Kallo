@@ -113,10 +113,13 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   its own sentence as `displayText`, so the saved meal is labelled in the order it was
   typed rather than with the resolved names appended. Tinting comes from
   `MentionTextEditingController.buildTextSpan`, not the web's mirror-element overlay.
-  The modes live in the menu that opens out of the composer's + (`ComposerMenu`, on the
-  shared `KalloMorphMenu`), in the feed and in Home's quick-log sheet. Opening it leaves the
-  keyboard as it was. Its Scan row still logs in one shot — the camera button composes, every
-  other entry point saves.
+  The modes live in one menu (`ComposerMenu`, on the shared `KalloMorphMenu`), in the feed and
+  in Home's quick-log sheet. It opens out of the composer's round button or, while the field is
+  grown, out of the mode's name beside it (`ComposerModeLabel`). At rest the round button shows
+  the mode's icon. Growing the field splits it in two: the icon slides out to the name and a +
+  takes its place (`bar/mode_split.dart`). Opening the menu leaves the keyboard as it was.
+  Its Scan row still logs in one shot — the camera button composes, every other entry point
+  saves.
   The analysis stream owns one `AnalysisAttempt` with the request and the editable
   draft, including its picks. Retry and consent replay the original request on its
   original day. Cancel stops the stream immediately and returns the draft to an
@@ -159,14 +162,10 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   sheet ends that draft's lifetime.
 
   Any sent message can be **held for Copy / Edit** (`widgets/turn/user_message_bubble.dart`,
-  an iOS `CupertinoContextMenu`). Edit is the path back to your own words: it parks the
+  on the shared `KalloHoldMenu`). Edit is the path back to your own words: it parks the
   message in `composerRefillProvider` and the dock refills the field from there
   (`logic/composer/composer_refill.dart`) — deliberately NOT a re-run, so the sentence can
-  be fixed first. A draft it displaces comes back from the toast's Undo. The lifted
-  preview is hand-built (`widgets/turn/sent_bubble.dart`, via
-  `CupertinoContextMenu.builder`): the default one clips the child to a flat 12 radius and
-  re-lays it out against the screen, which cost the bubble its tightened corner and
-  re-flowed a wrapped meal into one long line.
+  be fixed first. A draft it displaces comes back from the toast's Undo.
   Manual logging (`widgets/sheets/manual/` + `logic/manual/`), plate first: the meal
   sheet (optional name — blank saves as the ingredient names joined with " + " —, a
   `MacroRing` from `shared/widgets/gauge/`, the plate's rows, Save) stacks an add sheet
@@ -178,7 +177,7 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   `components/logging/input/manual/sheet/`.
   Meal editing (`logic/meal_edit/` + `widgets/meal_edit/` + `widgets/actions/
   meal_hold_menu.dart`): press and hold any meal card — saved or staged — for the
-  context menu. Tap anywhere on a saved meal card with details to show or hide
+  same menu. Tap anywhere on a saved meal card with details to show or hide
   the breakdown below the title divider. Saved meals keep macros and calories on one line when possible,
   hiding all three icons before wrapping the values. Saved cheat meals add a
   thin tan outline and an approximate calorie total. The time stands alone.

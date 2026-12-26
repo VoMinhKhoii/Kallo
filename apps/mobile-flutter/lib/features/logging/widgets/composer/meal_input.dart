@@ -222,7 +222,7 @@ class _MealInputState extends State<MealInput> {
                         controller: _controller,
                         focusNode: _focusNode,
                         growth: growth,
-                        cheat: widget.modes.cheatOn,
+                        cheat: widget.modes.cheatOn && _grown,
                       ),
                     ),
                     SizedBox(height: KalloIcons.hit * growth),

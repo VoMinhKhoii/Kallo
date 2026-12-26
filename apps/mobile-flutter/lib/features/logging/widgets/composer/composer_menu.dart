@@ -24,6 +24,7 @@ class ComposerMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => KalloMorphMenu(
     label: 'logging.modeSelector.title'.tr(),
+    covers: true,
     onOpenChanged: onOpenChanged,
     root: KalloMorphMenuPage(
       rows: [
@@ -46,6 +47,7 @@ class ComposerMenu extends StatelessWidget {
     ),
     nested: KalloMorphMenuPage(
       title: 'logging.cheatIntensity.label'.tr(),
+      minWidth: 268,
       rows: [
         for (final level in CheatIntensity.values)
           _gated(

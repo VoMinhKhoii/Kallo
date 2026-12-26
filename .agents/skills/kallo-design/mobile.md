@@ -266,7 +266,11 @@ top-heavy. Equal *optically*, not geometrically — that is the one that matters
 The composer card has no inset of its own. It is the 52pt field shape
 (`KalloRadii.input`) at rest and grows a second row on focus or while it holds
 text (96pt with one line). The +, camera and send are 36pt discs in 44pt
-targets, 4 in from the card's edge. The text sits `sp3_5` from the top and
+targets, 4 in from the card's edge. At rest the first disc shows the mode's own
+icon, a lightning or a pizza, with no name and no +. As the field grows that
+same icon slides 38pt out to sit beside its name and a + fades into the disc
+(owner, 2026-12-26). In a narrow row the cheat level goes first, then the name
+shrinks. The text sits `sp3_5` from the top and
 `sp5` from the sides, which puts a 20pt cursor about 16 below the edge. There
 is no focus ring or glow (owner, 2026-12-25). Within-card gaps (e.g. meal rows) are tighter and deliberate;
 the 12px rule governs the *between-component* rhythm.
@@ -430,7 +434,8 @@ at 150, 15 at 200 — which is a system that existed but was never written down.
 the segmented control's critically damped spring. `AnimationController.springTo`
 restarts it from the current value and speed, and `SpringValue`
 (`shared/widgets/motion/`) runs it for a widget that only has a target. The
-composer's growth and its + menu use both.
+composer's growth and its + menu use both. `wait` holds the start back and
+`KalloSpring.settlingIn` is the same curve in less time than its usual 400 ms.
 
 **Name the role, not the number.** A call site asking for `press` survives 150
 becoming 140; one spelling `Duration(milliseconds: 150)` does not, and a reviewer
@@ -499,7 +504,7 @@ exception with no citation is a bug, and the next person to touch the file
 deletes the wrapper.
 
 Three survive that test today, each re-verified against Flutter 3.44.1:
-`showKalloAnchoredMenu`, `KalloAlertSurface` and `KalloConfirmActions` (see
+`KalloMorphMenu`, `KalloAlertSurface` and `KalloConfirmActions` (see
 boundary 3). `TopToast` is not an exception at all — Cupertino ships no toast,
 so there is nothing to prefer over it.
 
@@ -516,8 +521,8 @@ so there is nothing to prefer over it.
 | a segmented control | `CupertinoSlidingSegmentedControl` | `SegmentedStrip` — **exception**: a **pill** track and thumb, which is the iOS 26 shape (42pt track, thumb 2pt inside it with a 0.5pt rim, every label ink, the selected one 500 — measured off the Claude iOS app's switch, 2026-10-14). Motion and touch are the system control's, taken from the SDK control's measured constants: a critically damped spring that starts on the tap, the held thumb shrinking to 95% and draggable, a pressed segment fading to 20%; Flutter's Cupertino control still draws the iOS 13–18 rounded rectangle (private `_kCornerRadius` 9 / `_kThumbRadius` 7, no shape parameter — cited in `segmented_strip.dart`; retire when the SDK draws the capsule). An `OptionStripItem.icon` draws inline before its label (feedback's bug / sprout / lightbulb). The `.onboarding`/`.settings` hint skins retired 2026-09-24 with their last callers: a choice that needs a hint is an `OptionRow` with a subline. `SegmentedStripTone.compact` is the 32pt version for a section's title row (Home's Month / 90 days): 14pt labels, sized to its words, and no heavier label on the selected segment |
 | `Slider` | `CupertinoSlider` | **1 site** (`cheat_slider_card.dart`; Settings' `AggressionSlider` retired 2026-09-24 — the goal page uses onboarding's pace ruler). No `SliderTheme` — the 4pt track and 9pt thumb are not expressible |
 | `Scaffold` | `CupertinoPageScaffold` | 8 sites. `tab_scaffold.dart` stays on `Scaffold`: `extendBody` + the `MediaQuery.padding.bottom` rewrite that lets the pill nav overlap content has no Cupertino analogue |
-| long-press menu | `KalloHoldMenu` (over `showKalloAnchoredMenu`) | **exception** — cites `_kOpenScale = 1.15`, `_previewLongPressTimeout = 800ms` and the `easeOutBack` open, boundary 3 |
-| a menu that opens out of a button and keeps the keyboard | `KalloMorphMenu` (`shared/widgets/menu/morph/`) | **exception**, [ADR 0047](../../../docs/adr/0047-the-composer-menu-is-an-overlay-in-the-shared-menu-family.md): a menu route takes focus, so the keyboard drops |
+| long-press menu | `KalloHoldMenu` (the held form of `KalloMorphMenu`) | **exception** — cites `_kOpenScale = 1.15`, `_previewLongPressTimeout = 800ms` and the `easeOutBack` open, boundary 3 |
+| any menu that opens out of a button | `KalloMorphMenu` (`shared/widgets/menu/morph/`) | **exception**, [ADR 0047](../../../docs/adr/0047-every-menu-is-one-overlay-that-grows-out-of-its-button.md): a `ModalRoute` takes focus, so the keyboard drops |
 | `SnackBar` | `TopToast` | not an exception — Cupertino ships no toast |
 | a pushed page's inline title bar | `CupertinoNavigationBar`, via `InlineNavBar` (`shared/widgets/chrome/`) | ✅ done 2026-09-24 — the SDK bar owns the layout; the app sets type, ink and a clear, borderless, unblurred background. **Exception inside it: the back button.** `CupertinoNavigationBarBackButton` draws its chevron from the `CupertinoIcons` font, which the app does not ship (no `cupertino_icons` dependency), so it rendered a missing-glyph box; the leading slot is a `CupertinoButton` with the Lucide chevron and the SDK's 12-character "Back" rule. Retire if `cupertino_icons` is ever bundled |
 | `ClampingScrollPhysics` on a PAGE | `BouncingScrollPhysics` (the iOS rubber-band) | sheets clamp on purpose — a bounce fights the drag-to-dismiss |
@@ -577,24 +582,22 @@ boundaries, each of which has already cost a bug when crossed:
    failure in the Cupertino equivalent, with the trigger that retires the
    exception. Three qualify, all re-verified on Flutter 3.44.1:
 
-   - **`showKalloAnchoredMenu`** over `CupertinoContextMenu`.
+   - **`KalloMorphMenu`** over `CupertinoContextMenu`.
      `_kOpenScale = 1.15` and `_previewLongPressTimeout = 800ms`
      (`src/cupertino/context_menu.dart:23,41`): the context menu RELOCATES the
      pressed widget into a preview slot of its own and scales it, so a sent
      message slid out from under the finger holding it, and it dresses the
      action rows in system chrome rather than Be Vietnam Pro. Cost the most to
-     learn (2026-09-08). Since 2026-11-05 the meal cards hold the same menu
-     (`KalloHoldMenu`), because the context menu's 800ms wait and its
-     `easeOutBack` open (the card sprang past its size and back) read as
-     slow and bouncy beside the message's 500ms. One hold for both: nothing
-     moves while the finger waits; at 500ms the haptic lands and the item
-     lifts 1.05x in place as the card arrives, on the menu's 200ms curve. An
+     learn (2026-09-08). `KalloHoldMenu` is the press-and-hold form of the one
+     menu, for a sent message, a meal, and someone else's post or reply.
+     Nothing moves while the finger waits; at 500ms the haptic lands, the page
+     blurs and dims, and the item lifts 1.05x in place on the menu's spring. An
      item that would not show whole (under the gauges or the composer, or
      taller than the screen) moves or shrinks just enough
-     (`anchored_menu_geometry.dart`). *Retire when `CupertinoContextMenu` can
+     (`morph_menu_placement.dart`). *Retire when `CupertinoContextMenu` can
      present in place and its timings are public.* Guarded by
      `test/features/logging/user_message_bubble_test.dart` and
-     `test/shared/widgets/menu/anchored_menu_layer_test.dart`.
+     `test/shared/widgets/menu/morph/`.
    - **`KalloAlertSurface`** over `CupertinoPopupSurface`. Translucent by
      default; "solid surfaces, no stacked translucency" is a system rule.
      *Retire if that rule changes, not if the SDK does.*
@@ -736,13 +739,17 @@ Reach for these before writing a local variant:
 - **`shared/widgets/quiet_action_button.dart`** — the warm-wash pill for
   "commit what I just typed". NOT the umber `KalloButton`, which is reserved for
   the one primary action per surface; a form's own submit is not that one.
-- **`shared/widgets/menu/morph/kallo_morph_menu.dart`**: the menu that grows
-  out of a button, with an optional second page it turns into (the composer's
-  +, owner's ruling of 2026-12-25). `ListRow` rows, `kSheetRadius` corners,
-  `KalloColors.sheet`, `kCardShadows`, no border and no scrim. The press
-  highlight slides between rows with the finger and letting go picks the row.
-  This is the only menu that works that way; the Circle and hold menus keep
-  the per-row press wash.
+- **`shared/widgets/menu/morph/kallo_morph_menu.dart`**: the app's only menu
+  (owner, 2026-12-25). It grows out of the button that opened it, below or
+  above, from the left or the right edge, and stays inside its pane and clear
+  of the keyboard. `ListRow` rows with the icon on the left and the tick on the
+  right, `kSheetRadius` corners, `KalloColors.sheet`, `kCardShadows`, no border.
+  The press highlight slides between rows with the finger and letting go picks
+  the row. A page can carry a header line, row details, badges and a red row,
+  and can turn into a second page. Three forms: `ComposerMenu` covers the
+  composer (`covers`), `KalloPullDown` shows a value and opens a list of
+  values, and `KalloHoldMenu` lifts the held item over a dimmed page. A new
+  dropdown wraps its button in `KalloMorphMenu`; never build another menu card.
 - **`logging/widgets/macros/macro_trio.dart`** — P/C/F + kcal as fixed columns. Packed
   left-to-right, the columns drift with the digits and a card of ingredients
   reads ragged.

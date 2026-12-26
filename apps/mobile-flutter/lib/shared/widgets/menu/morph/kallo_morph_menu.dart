@@ -5,35 +5,32 @@ import 'morph_menu_layer.dart';
 import 'morph_menu_motion.dart';
 import 'morph_menu_page.dart';
 import 'morph_menu_page_view.dart';
+import 'morph_menu_placement.dart';
+import 'morph_menu_route.dart';
 
 export 'morph_menu_page.dart';
-
-class KalloMorphMenuHandle {
-  const KalloMorphMenuHandle({
-    required this.triggerKey,
-    required this.isOpen,
-    required this.toggle,
-  });
-
-  final Key triggerKey;
-  final bool isOpen;
-  final VoidCallback toggle;
-}
+export 'morph_menu_placement.dart' show MorphMenuEdge;
 
 class KalloMorphMenu extends StatefulWidget {
   const KalloMorphMenu({
     super.key,
-    required this.label,
-    required this.root,
+    this.label,
+    this.root,
     required this.builder,
     this.nested,
     this.onOpenChanged,
+    this.covers = false,
+    this.edge,
+    this.held,
   });
 
-  final String label;
-  final KalloMorphMenuPage root;
+  final String? label;
+  final KalloMorphMenuPage? root;
   final KalloMorphMenuPage? nested;
   final ValueChanged<bool>? onOpenChanged;
+  final bool covers;
+  final MorphMenuEdge? edge;
+  final MorphMenuHeld? held;
   final Widget Function(BuildContext context, KalloMorphMenuHandle menu)
   builder;
 
@@ -41,57 +38,91 @@ class KalloMorphMenu extends StatefulWidget {
   State<KalloMorphMenu> createState() => _KalloMorphMenuState();
 }
 
-class _KalloMorphMenuState extends State<KalloMorphMenu>
-    with TickerProviderStateMixin {
-  static const double _nestedMinWidth = 268;
-
-  final _portal = OverlayPortalController();
+class _KalloMorphMenuState extends State<KalloMorphMenu> {
   final _triggerKey = GlobalKey();
   final _rootEntry = GlobalKey();
   final _nestedEntry = GlobalKey();
-  late final _motion = MorphMenuMotion(this);
+  late GlobalKey _tapped = _triggerKey;
+  MorphMenuMotion? _motion;
+  MorphMenuRoute? _route;
+  KalloMorphMenuPage? _page;
+
   bool get _still => MediaQuery.disableAnimationsOf(context);
+  bool get _isOpen => _motion?.isOpen ?? false;
+  NavigatorState get _navigator => Navigator.of(context, rootNavigator: true);
+
+  @override
+  void didUpdateWidget(KalloMorphMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_route != null) _redrawNextFrame();
+  }
 
   @override
   void dispose() {
-    _motion.dispose();
+    _route?.drop();
+    _route = null;
+    _motion?.dispose();
     super.dispose();
   }
 
-  void _toggle() => _motion.isOpen ? _close() : _show();
+  void _redrawNextFrame() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => _route?.redraw());
 
-  void _show() {
+  void _toggle({KalloMorphMenuPage? page, GlobalKey? from}) =>
+      _isOpen ? _navigator.pop() : _show(page, from ?? _triggerKey);
+
+  void _show(KalloMorphMenuPage? page, GlobalKey from) {
+    final motion = _motion ??= MorphMenuMotion(_navigator);
+    _route?.finish();
+    _page = page;
+    _tapped = from;
     setState(
-      () => _motion.open(still: _still, onShown: () => _moveFocus(_rootEntry)),
+      () => motion.open(still: _still, onShown: () => _moveFocus(_rootEntry)),
     );
-    _portal.show();
+    late final MorphMenuRoute route;
+    route = MorphMenuRoute(
+      builder: _buildLayer,
+      inner: () => motion.showsNested,
+      onLeaveInner: () => _turn(false),
+      onClosing: _close,
+      onGone: () => _forget(route),
+    );
+    _route = route;
+    _navigator.push(route);
     widget.onOpenChanged?.call(true);
   }
 
-  void _close() {
-    if (!_motion.isOpen) return;
-    setState(() => _motion.close(still: _still, onClosed: _portal.hide));
+  void _close(VoidCallback done) {
+    setState(
+      () => _motion!.close(
+        still: _still,
+        settles: widget.held != null,
+        onClosed: done,
+      ),
+    );
+    _route?.redraw();
     widget.onOpenChanged?.call(false);
-    _moveFocus(_triggerKey);
+    _moveFocus(_tapped);
+  }
+
+  void _forget(MorphMenuRoute route) {
+    if (_route != route) return;
+    _route = null;
+    if (!_isOpen) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _route != null) return;
+      setState(_motion!.reset);
+      widget.onOpenChanged?.call(false);
+    });
   }
 
   void _turn(bool nested) {
-    setState(
-      () => _motion.turnTo(
-        nested: nested,
-        still: _still,
-        onShown: () => _moveFocus(nested ? _nestedEntry : _rootEntry),
-      ),
+    _motion!.turnTo(
+      nested: nested,
+      still: _still,
+      onShown: () => _moveFocus(nested ? _nestedEntry : _rootEntry),
     );
-  }
-
-  Offset get _mouth {
-    final trigger =
-        _triggerKey.currentContext!.findRenderObject()! as RenderBox;
-    return trigger.localToGlobal(
-      trigger.size.center(Offset.zero),
-      ancestor: context.findRenderObject(),
-    );
+    _route?.redraw();
   }
 
   void _moveFocus(GlobalKey target) {
@@ -104,69 +135,65 @@ class _KalloMorphMenuState extends State<KalloMorphMenu>
   }
 
   void _pick(KalloMorphMenuRow row) {
-    if (!_motion.isOpen) return;
-    if (row.then == MorphMenuThen.close) _close();
+    if (!_isOpen) return;
+    if (row.then == MorphMenuThen.close) _toggle();
     row.onPick?.call();
     if (row.then == MorphMenuThen.next) _turn(true);
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildLayer(BuildContext overlay) {
+    if (!mounted) return const SizedBox.shrink();
+    final motion = _motion!;
+    final measured = MorphMenuRoute.measure(context);
+    final held = widget.held;
+    final anchor = held?.inset.inflateRect(measured) ?? measured;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          _route != null &&
+          MorphMenuRoute.measure(context) != measured) {
+        _route!.redraw();
+      }
+    });
     final nested = widget.nested;
-    return PopScope(
-      canPop: !_motion.isOpen,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        _motion.showsNested ? _turn(false) : _close();
-      },
-      child: BlockSemantics(
-        blocking: _motion.isOpen,
-        child: OverlayPortal.overlayChildLayoutBuilder(
-          controller: _portal,
-          overlayChildBuilder:
-              (context, info) => MorphMenuLayer(
-                label: widget.label,
-                anchor:
-                    MatrixUtils.transformPoint(
-                      info.childPaintTransform,
-                      Offset.zero,
-                    ) &
-                    info.childSize,
-                overlaySize: info.overlaySize,
-                mouth: _mouth,
-                motion: _motion,
-                onDismiss: _close,
-                root: MorphMenuPageView(
-                  page: widget.root,
-                  active: _motion.isOpen && !_motion.showsNested,
-                  entryKey: _rootEntry,
-                  onPick: _pick,
-                ),
-                nested:
-                    nested == null
-                        ? null
-                        : MorphMenuPageView(
-                          page: nested,
-                          active: _motion.isOpen && _motion.showsNested,
-                          entryKey: _nestedEntry,
-                          minWidth: _nestedMinWidth,
-                          onPick: _pick,
-                          onBack: () => _turn(false),
-                        ),
-              ),
-          child: ExcludeSemantics(
-            excluding: _motion.isOpen,
-            child: widget.builder(
-              context,
-              KalloMorphMenuHandle(
-                triggerKey: _triggerKey,
-                isOpen: _motion.isOpen,
-                toggle: _toggle,
-              ),
-            ),
-          ),
-        ),
+    return MorphMenuLayer(
+      label: widget.label,
+      placement: MorphMenuPlacement(
+        anchor: anchor,
+        trigger: MorphMenuRoute.measure(_tapped.currentContext!).center,
+        room: menuRoom(overlay, anchor.center),
+        covers: widget.covers,
+        lifts: held != null,
+        edge: widget.edge,
       ),
+      motion: motion,
+      onDismiss: _toggle,
+      held: held?.child,
+      root: MorphMenuPageView(
+        page: _page ?? widget.root!,
+        active: motion.isOpen && !motion.showsNested,
+        entryKey: _rootEntry,
+        onPick: _pick,
+      ),
+      nested:
+          nested == null
+              ? null
+              : MorphMenuPageView(
+                page: nested,
+                active: motion.isOpen && motion.showsNested,
+                entryKey: _nestedEntry,
+                onPick: _pick,
+                onBack: () => _turn(false),
+              ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(
+    context,
+    KalloMorphMenuHandle(
+      triggerKey: _triggerKey,
+      isOpen: _isOpen,
+      toggle: _toggle,
+    ),
+  );
 }

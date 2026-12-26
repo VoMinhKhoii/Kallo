@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/widgets/turn/user_message_bubble.dart';
-import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_card.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
 import 'package:kallo_mobile/theme/kallo_typography.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:kallo_mobile/theme/calm_tokens.dart';
@@ -245,7 +245,7 @@ void main() {
       // `CupertinoContextMenu` (2026-09-08); the framework's own blur went
       // with it, so the menu paints its own.
       expect(find.byType(BackdropFilter), findsWidgets);
-      expect(find.byType(KalloMenuActionRow), findsNWidgets(2));
+      expect(find.byType(KalloMenuSurface), findsOneWidget);
     });
 
     testWidgets('the bubble lifts in place, about its right edge', (
@@ -356,7 +356,7 @@ void main() {
       // Right edges flush: the card reads as an extension of the message it
       // hangs off, the way ChatGPT's does, rather than as a panel centred on
       // nothing in particular.
-      final card = tester.getRect(find.byType(KalloMenuCard));
+      final card = tester.getRect(find.byType(KalloMenuSurface));
       expect(card.right, closeTo(bubble.right, 0.5));
       expect(card.top, greaterThan(bubble.bottom));
     });
@@ -371,7 +371,7 @@ void main() {
       // so the open card says WHICH message it is acting on.
       expect(
         find.descendant(
-          of: find.byType(KalloMenuCard),
+          of: find.byType(KalloMenuSurface),
           matching: find.text('1:04 AM'),
         ),
         findsOneWidget,
@@ -434,7 +434,7 @@ void main() {
           tester
               .widgetList<Icon>(
                 find.descendant(
-                  of: find.byType(KalloMenuActionRow),
+                  of: find.byType(KalloMenuSurface),
                   matching: find.byType(Icon),
                 ),
               )

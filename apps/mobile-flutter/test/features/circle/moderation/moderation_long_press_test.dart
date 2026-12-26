@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_entry.dart';
 import 'package:kallo_mobile/features/circle/widgets/replies/reply_row.dart';
+import 'package:kallo_mobile/features/circle/widgets/thread/thread_body.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
 import 'package:kallo_mobile/shared/widgets/surface/kallo_pressable.dart';
 
@@ -160,5 +161,53 @@ void main() {
       'targetId': 'r9',
       'reason': 'other',
     });
+  });
+
+  testWidgets('an open menu stays on its reply when older ones drop off', (
+    tester,
+  ) async {
+    final backend = api();
+    final controller = ScrollController();
+    final dock = ValueNotifier<double>(0);
+    final thread = ValueNotifier(['r1', 'r2']);
+    addTearDown(controller.dispose);
+    addTearDown(dock.dispose);
+    addTearDown(thread.dispose);
+    await pumpCircleScreen(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: thread,
+        builder:
+            (_, ids, _) => ThreadBody(
+              entry: CircleFeedEntry.fromJson(
+                entryJson(
+                  's2',
+                  replies: [
+                    for (final id in ids) {...replyJson(id), 'isSelf': false},
+                  ],
+                ),
+              ),
+              scope: null,
+              controller: controller,
+              onReply: () {},
+              onRefresh: () async {},
+              dockHeight: dock,
+            ),
+      ),
+      api: backend,
+      expand: true,
+      size: const Size(390, 844),
+    );
+    await tester.longPress(find.byKey(const ValueKey('r2')));
+    await tester.pumpAndSettle();
+    thread.value = ['r2', 'r3'];
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Report reply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Spam'));
+    await tester.pumpAndSettle();
+    final report = backend.requests.singleWhere((r) => r.method == 'POST');
+    expect((report.body! as Map)['targetId'], 'r2');
   });
 }

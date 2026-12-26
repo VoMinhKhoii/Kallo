@@ -109,12 +109,7 @@ class _ViewSwitcherState extends ConsumerState<ViewSwitcher>
                           selected == group.id
                               ? showGroupInfoSheet(context, group.id)
                               : select(group.id),
-                  onLongPress:
-                      (anchor) => openGroupTabMenu(
-                        context,
-                        groupId: group.id,
-                        anchor: anchor,
-                      ),
+                  loadMenu: () => groupTabMenu(context, group.id),
                 ),
             ],
           ),

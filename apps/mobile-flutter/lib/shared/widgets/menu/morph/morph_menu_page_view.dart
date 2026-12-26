@@ -5,7 +5,7 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../list/list_row.dart';
-import '../kallo_menu_card.dart';
+import '../kallo_menu_surface.dart';
 import 'morph_menu_page.dart';
 import 'slide_pick_list.dart';
 
@@ -17,7 +17,6 @@ class MorphMenuPageView extends StatelessWidget {
     required this.entryKey,
     required this.onPick,
     this.onBack,
-    this.minWidth = 0,
   });
 
   final KalloMorphMenuPage page;
@@ -25,13 +24,12 @@ class MorphMenuPageView extends StatelessWidget {
   final Key entryKey;
   final ValueChanged<KalloMorphMenuRow> onPick;
   final VoidCallback? onBack;
-  final double minWidth;
 
   @override
   Widget build(BuildContext context) {
     final entry = page.rows.indexWhere((row) => row.checked ?? false);
     return ConstrainedBox(
-      constraints: BoxConstraints(minWidth: minWidth),
+      constraints: BoxConstraints(minWidth: page.minWidth),
       child: IntrinsicWidth(
         child: SlidePickList(
           active: active,
@@ -41,15 +39,11 @@ class MorphMenuPageView extends StatelessWidget {
                 onPick: onBack,
                 child: _BackRow(title: title, onBack: onBack),
               ),
-              const SlidePickItem(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: KalloSpacing.sp1_5,
-                    horizontal: KalloSpacing.sp5,
-                  ),
-                  child: KalloMenuHairline(),
-                ),
-              ),
+              const SlidePickItem(child: _Rule()),
+            ],
+            if (page.header case final header?) ...[
+              SlidePickItem(child: _Header(text: header)),
+              const SlidePickItem(child: _Rule()),
             ],
             for (final (i, row) in page.rows.indexed)
               SlidePickItem(
@@ -67,6 +61,36 @@ class MorphMenuPageView extends StatelessWidget {
   }
 }
 
+class _Rule extends StatelessWidget {
+  const _Rule();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(
+      vertical: KalloSpacing.sp1_5,
+      horizontal: KalloSpacing.sp5,
+    ),
+    child: KalloMenuHairline(),
+  );
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      KalloSpacing.sp5,
+      KalloSpacing.sp2_5,
+      KalloSpacing.sp5,
+      KalloSpacing.sp1_5,
+    ),
+    child: Text(text, style: dashMeta()),
+  );
+}
+
 class _Row extends StatelessWidget {
   const _Row({super.key, required this.row, required this.onPick});
 
@@ -80,10 +104,11 @@ class _Row extends StatelessWidget {
       button: true,
       checked: row.checked,
       inMutuallyExclusiveGroup: row.checked == null ? null : true,
-      label:
-          row.badgeLabel == null
-              ? row.label
-              : '${row.label}, ${row.badgeLabel}',
+      label: [
+        row.label,
+        if (row.detail case final detail?) detail,
+        if (row.badgeLabel case final badge?) badge,
+      ].join(', '),
       hint: row.description,
       onTap: onPick,
       excludeSemantics: true,
@@ -91,13 +116,16 @@ class _Row extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp5),
         child: ListRow(
           icon: row.icon,
+          danger: row.destructive,
           label: row.label,
           subline: row.description,
           labelTrailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (row.detail case final detail?)
+                Text(detail, style: dashMeta()),
               if (row.badge case final badge?) badge,
-              if (row.badge != null && checked)
+              if (checked && (row.badge != null || row.detail != null))
                 const SizedBox(width: KalloSpacing.sp2),
               if (checked)
                 Icon(
@@ -110,7 +138,9 @@ class _Row extends StatelessWidget {
                   LucideIcons.chevronRight300,
                   size: KalloIcons.tertiary,
                   color: kInkMuted,
-                ),
+                )
+              else if (row.detail != null && row.checked != null)
+                const SizedBox(width: KalloIcons.action + KalloSpacing.sp2),
             ],
           ),
         ),
