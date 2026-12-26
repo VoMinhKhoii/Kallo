@@ -7,6 +7,7 @@ class ListRowText extends StatelessWidget {
   const ListRowText({
     super.key,
     this.label,
+    this.labelTrailing,
     this.subline,
     this.sublineColor,
     this.status,
@@ -15,6 +16,7 @@ class ListRowText extends StatelessWidget {
   });
 
   final String? label;
+  final Widget? labelTrailing;
   final String? subline;
   final Color? sublineColor;
   final Widget? status;
@@ -26,6 +28,15 @@ class ListRowText extends StatelessWidget {
     final label = this.label;
     final subline = this.subline;
     final status = this.status;
+    final title =
+        label == null
+            ? null
+            : Text(
+              label,
+              style: dashBody(color: ink).copyWith(
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            );
     return Padding(
       padding: EdgeInsets.only(
         top: label == null ? 0 : KalloSpacing.sp2,
@@ -35,13 +46,16 @@ class ListRowText extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (label != null)
-            Text(
-              label,
-              style: dashBody(color: ink).copyWith(
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
+          if (title != null && labelTrailing != null)
+            Row(
+              children: [
+                Expanded(child: title),
+                const SizedBox(width: KalloSpacing.sp2),
+                labelTrailing!,
+              ],
+            )
+          else if (title != null)
+            title,
           if (status != null)
             status
           else if (subline != null) ...[

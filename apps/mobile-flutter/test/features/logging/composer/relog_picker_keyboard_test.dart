@@ -4,16 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/logging/logic/feed/view_state.dart';
-import 'package:kallo_mobile/features/logging/logic/meal_log_mode.dart';
-import 'package:kallo_mobile/features/logging/widgets/composer/composer_action_row.dart';
+import 'package:kallo_mobile/features/logging/widgets/composer/bar/composer_controls.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/feed_composer.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
 import 'package:kallo_mobile/features/logging/widgets/relog/mention_text_controller.dart';
 import 'package:kallo_mobile/features/logging/widgets/relog/relog_picker_popup.dart';
-import 'package:kallo_mobile/models/logging/cheat.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 
 import '../../../l10n_test_loader.dart';
+import 'composer_modes_fixture.dart';
 
 /// The `/` picker must not cost the user their keyboard, must not grow out the
 /// top of the feed's Stack when it opens under one, and must not push the
@@ -124,8 +123,7 @@ FeedComposer _composer({
   view: _view,
   calorieTarget: 2000,
   errorText: null,
-  mode: MealLogMode.normal,
-  cheatIntensity: CheatIntensity.medium,
+  modes: testModes(),
   userId: 'user-1',
   stagingRepeat: false,
   onRepeatCheat: (_) {},
@@ -133,8 +131,6 @@ FeedComposer _composer({
   onSubmit: (_) {},
   onCancel: () {},
   analyzing: false,
-  onModePressed: () {},
-  onBarcodePressed: () {},
   onHeightChanged: (_) {},
   onDismissNotice: () {},
   noticeDismissed: true,
@@ -377,7 +373,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     final stack = tester.getRect(find.byKey(const ValueKey(stackKey)));
-    final row = tester.getRect(find.byType(ComposerActionRow));
+    final row = tester.getRect(find.byType(ComposerControls));
     expect(
       row.bottom,
       lessThanOrEqualTo(stack.bottom),

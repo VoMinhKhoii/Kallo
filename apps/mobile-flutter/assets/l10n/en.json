@@ -1091,13 +1091,12 @@
     "composerPlaceholder": "Add a meal…",
     "modeSelector": {
       "title": "How do you want to log?",
-      "button": "Mode",
       "normal": "Instant",
       "normalDesc": "Describe a meal in your own words",
       "cheat": "Cheat meal",
-      "cheatDesc": "Log a treat without the breakdown",
+      "cheatDesc": "Get a quick estimate for a big meal",
       "manual": "Manual",
-      "manualDesc": "Search foods, enter exact grams",
+      "manualDesc": "Pick ingredients and their amounts",
       "barcode": "Scan product",
       "barcodeDesc": "Scan a barcode or a nutrition label"
     },
@@ -1106,9 +1105,7 @@
       "title": "Log a meal"
     },
     "cheatIntensity": {
-      "title": "Intensity",
       "label": "How much did you eat?",
-      "helper": "Scales the estimate to how big the treat was.",
       "light": "Light",
       "medium": "Medium",
       "heavy": "Heavy"

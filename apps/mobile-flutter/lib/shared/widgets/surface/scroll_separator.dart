@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -32,6 +33,7 @@ class ScrollSeparator extends StatefulWidget {
     this.threshold = 1,
     this.overlayHairline = false,
     this.showHairline = true,
+    this.hairlineMuted,
   });
 
   /// The pinned header the hairline sits under.
@@ -60,6 +62,7 @@ class ScrollSeparator extends StatefulWidget {
   /// Split panes share the header's baseline, so the rule overlays the scroll.
   final bool overlayHairline;
   final bool showHairline;
+  final ValueListenable<bool>? hairlineMuted;
 
   @override
   State<ScrollSeparator> createState() => _ScrollSeparatorState();
@@ -91,6 +94,22 @@ class _ScrollSeparatorState extends State<ScrollSeparator> {
     return false; // never swallow it — other listeners still want it
   }
 
+  Widget _hairline({Curve curve = Curves.linear}) {
+    final muted = widget.hairlineMuted;
+    Widget line(bool hidden) => AnimatedOpacity(
+      opacity: _scrolled && !hidden ? 1 : 0,
+      duration: const Duration(milliseconds: 150),
+      curve: curve,
+      child: SizedBox(height: 1, child: ColoredBox(color: kHairline)),
+    );
+    return muted == null
+        ? line(false)
+        : ValueListenableBuilder(
+          valueListenable: muted,
+          builder: (_, hidden, _) => line(hidden),
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -98,12 +117,7 @@ class _ScrollSeparatorState extends State<ScrollSeparator> {
       children: [
         widget.header,
         if (widget.showHairline && !widget.overlayHairline)
-          AnimatedOpacity(
-            opacity: _scrolled ? 1 : 0,
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOut,
-            child: SizedBox(height: 1, child: ColoredBox(color: kHairline)),
-          ),
+          _hairline(curve: Curves.easeOut),
         Expanded(
           child: Stack(
             children: [
@@ -119,16 +133,7 @@ class _ScrollSeparatorState extends State<ScrollSeparator> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: IgnorePointer(
-                    child: AnimatedOpacity(
-                      opacity: _scrolled ? 1 : 0,
-                      duration: const Duration(milliseconds: 150),
-                      child: SizedBox(
-                        height: 1,
-                        child: ColoredBox(color: kHairline),
-                      ),
-                    ),
-                  ),
+                  child: IgnorePointer(child: _hairline()),
                 ),
             ],
           ),

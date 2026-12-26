@@ -9,6 +9,7 @@ import '../../data/logging_models.dart';
 import '../../data/logging_providers.dart';
 import '../../data/logging_ui_state.dart';
 import '../../data/stream_analysis_controller.dart';
+import '../../logic/composer/composer_modes.dart';
 import '../../logic/composer/feed_sheets.dart';
 import '../../logic/feed/analysis/analysis_actions.dart';
 import '../../logic/feed/analysis/analysis_attempt.dart';
@@ -91,6 +92,8 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
   /// does it once per request and then lets go.
   final FeedScrollPinHandle _pin = FeedScrollPinHandle();
 
+  final ValueNotifier<bool> _menuOpen = ValueNotifier(false);
+
   /// Inline error for a failed confirm (saving a meal) — not analysis errors,
   /// which surface as the failed-attempt card.
   String? _errorText;
@@ -128,6 +131,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
   void dispose() {
     _picker.dispose();
     _draft.dispose();
+    _menuOpen.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -193,7 +197,6 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
     );
 
     final mode = ref.watch(mealLogModeProvider);
-    final cheatIntensity = ref.watch(cheatIntensityProvider);
     final stream = ref.watch(streamAnalysisProvider);
     final failedText = stream.failedTextOn(widget.date);
     final dayAsync = ref.watch(loggingDayProvider(_dayArgs));
@@ -234,7 +237,6 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       ref: ref,
       userId: profile.userId,
       date: widget.date,
-      input: _inputController,
       isStaging: () => _stagingRepeat,
       onStagingChange: (staging) => _rebuild(() => _stagingRepeat = staging),
       onStaged: () => _pin.pinToBottom(widget.date),
@@ -245,7 +247,6 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
       userId: profile.userId,
       date: widget.date,
       mode: mode,
-      onPersistentMode: cheatActions.setMode,
       focusComposer: _inputController.focus,
       composer: _textController,
       onLogged: () => _pin.pinToBottom(widget.date),
@@ -271,6 +272,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
 
     return FeedPanes(
       parts: widget.panes,
+      hairlineMuted: _menuOpen,
       paneSummary: MacroSummary(view: view, profile: profile, pane: true),
       compactSummary: MacroSummary(view: view, profile: profile),
       overlay: FeedComposer(
@@ -278,8 +280,12 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
         calorieTarget: profile.calorieTarget,
         errorText: _errorText,
         consentNote: _consentNote(ref.watch(consentKeptNoteProvider)),
-        mode: mode,
-        cheatIntensity: cheatIntensity,
+        modes: watchComposerModes(
+          ref,
+          onManual: sheets.openManual,
+          onScan: sheets.openBarcode,
+          onCamera: sheets.openBarcodeFromComposer,
+        ),
         userId: profile.userId,
         stagingRepeat: _stagingRepeat,
         onRepeatCheat: cheatActions.repeat,
@@ -292,8 +298,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
         onSubmit: _submitComposer,
         onCancel: () => _analysis.cancel(stream.inFlight),
         analyzing: stream.isAnalyzing,
-        onModePressed: sheets.openMode,
-        onBarcodePressed: sheets.openBarcodeFromComposer,
+        onMenuOpenChanged: (open) => _menuOpen.value = open,
         noticeDismissed: _noticeDismissedFor == widget.date,
         onDismissNotice:
             () => _rebuild(() => _noticeDismissedFor = widget.date),

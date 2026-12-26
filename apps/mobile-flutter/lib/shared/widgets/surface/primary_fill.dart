@@ -4,8 +4,8 @@ import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_gradients.dart';
 import '../../../theme/kallo_palette.dart';
 
-/// The in-app primary fill — Save, Share, Retry, Send — defined once for every
-/// button that wears it.
+/// The in-app primary fill — Save, Share, Retry — defined once for every button
+/// that wears it. The meal composer's send has its own (`SendFill`).
 ///
 /// Light and Dark paint the warm [KalloColors.btnPrimarySoft] wash under an
 /// ink label. Aurora paints the brand sweep ([KalloGradients.brandSweep])

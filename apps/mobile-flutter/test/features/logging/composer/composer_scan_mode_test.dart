@@ -84,7 +84,6 @@ void main() {
       userId: 'user-1',
       date: '2026-09-09',
       mode: mode,
-      onPersistentMode: (_) {},
       focusComposer: () {},
       composer: composer,
       onLogged: () {},
