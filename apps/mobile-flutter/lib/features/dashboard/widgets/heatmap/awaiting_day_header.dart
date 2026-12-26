@@ -25,23 +25,30 @@ class AwaitingDayHeader extends StatefulWidget {
 }
 
 class _AwaitingDayHeaderState extends State<AwaitingDayHeader> {
-  Timer? _justSkipped;
+  Timer? _dayTurned;
+
+  @override
+  void didUpdateWidget(AwaitingDayHeader old) {
+    super.didUpdateWidget(old);
+    if (old.title != widget.title && _dayTurned == null) _lock();
+  }
 
   @override
   void dispose() {
-    _justSkipped?.cancel();
+    _dayTurned?.cancel();
     super.dispose();
   }
 
-  void _skip() {
-    if (_justSkipped != null) return;
-    setState(
-      () =>
-          _justSkipped = Timer(
-            kDoubleTapTimeout,
-            () => setState(() => _justSkipped = null),
-          ),
+  void _lock() {
+    _dayTurned = Timer(
+      kDoubleTapTimeout,
+      () => setState(() => _dayTurned = null),
     );
+  }
+
+  void _skip() {
+    if (_dayTurned != null) return;
+    setState(_lock);
     widget.onSkip();
   }
 
@@ -53,7 +60,7 @@ class _AwaitingDayHeaderState extends State<AwaitingDayHeader> {
     ),
     closeEnabled: !widget.pending,
     trailing: IgnorePointer(
-      ignoring: _justSkipped != null,
+      ignoring: _dayTurned != null,
       child: SheetCapsuleButton(
         key: ValueKey(widget.title),
         label: tr('dashboard.adherenceHeatmap.dayDialog.skip'),

@@ -151,6 +151,23 @@ void main() {
     expect(find.text('Sunday, November 22'), findsOneWidget);
   });
 
+  testWidgets('a double tap on the Skip in the ask skips one day', (
+    tester,
+  ) async {
+    final api = MarkingApi();
+    await pumpProgress(tester, api: api);
+    await _openRow(tester);
+    await tester.tap(find.text(_everything));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip').last);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tapAt(tester.getCenter(_skip));
+    await tester.pumpAndSettle();
+    expect(api.skipped, ['2026-12-13']);
+    await _tapSkip(tester);
+    expect(api.skipped, ['2026-12-13', '2026-11-22']);
+  });
+
   testWidgets('a second press held past the lock skips nothing', (
     tester,
   ) async {
