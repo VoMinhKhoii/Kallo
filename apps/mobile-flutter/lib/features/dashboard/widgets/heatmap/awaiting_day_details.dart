@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/logic/display_format.dart';
 import '../../../../theme/calm_tokens.dart';
-import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 import '../../data/logging_day.dart';
 import 'awaiting_day_meals.dart';
 
@@ -23,7 +22,7 @@ class AwaitingDayDetails extends StatelessWidget {
   int get _calories {
     final meals = day.valueOrNull?.persistedMeals ?? const <PersistedMeal>[];
     if (meals.isEmpty) return (calories ?? 0).round();
-    return sumRounded(meals.map((meal) => meal.nutrition.caloriesKcal));
+    return shownCalories(meals);
   }
 
   @override
