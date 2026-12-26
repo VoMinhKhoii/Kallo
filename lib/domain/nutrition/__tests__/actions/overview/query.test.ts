@@ -22,8 +22,8 @@ const args = {
   timezoneOffset: -420,
 };
 
-const own = (column: string) =>
-  `case when "meal_items"."id" is null then "meals"."${column}" else "meal_items"."${column}" end`;
+const itemOrMeal = (column: string) =>
+  `(case when "meal_items"."id" is null then "meals"."${column}" else "meal_items"."${column}" end)::float8`;
 
 describe('overview reads', () => {
   beforeEach(() => {
@@ -43,7 +43,7 @@ describe('overview reads', () => {
       const statement = query.mock.calls[0][0] as string;
       expect(statement).toContain('left join "meal_items"');
       expect(statement).not.toContain('inner join "meal_items"');
-      expect(statement).toContain(own('calories_kcal'));
+      expect(statement).toContain(itemOrMeal('calories_kcal'));
     }
   );
 
@@ -52,7 +52,7 @@ describe('overview reads', () => {
 
     const statement = query.mock.calls[0][0] as string;
     for (const macro of ['protein_g', 'carbohydrate_g', 'fat_g', 'fiber_g']) {
-      expect(statement).toContain(own(macro));
+      expect(statement).toContain(itemOrMeal(macro));
     }
   });
 });

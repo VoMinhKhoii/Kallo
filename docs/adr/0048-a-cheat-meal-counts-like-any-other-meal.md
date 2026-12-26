@@ -1,7 +1,7 @@
 # 0048. A cheat meal counts like any other meal
 
 Status: Accepted (2026-12-26)
-Code: `lib/domain/nutrition/actions/overview/query.ts` (`ownNutrition`)
+Code: `lib/domain/nutrition/actions/overview/query.ts` (`itemOrMeal`)
 
 ## Context
 

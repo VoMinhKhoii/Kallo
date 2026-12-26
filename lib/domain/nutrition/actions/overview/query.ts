@@ -51,22 +51,12 @@ export interface OverviewMealItemRow {
   vitaminKMcg: number | null;
 }
 
-const NUTRITION = {
-  caloriesKcal: ownNutrition('caloriesKcal'),
-  proteinG: ownNutrition('proteinG'),
-  carbohydrateG: ownNutrition('carbohydrateG'),
-  fatG: ownNutrition('fatG'),
-  fiberG: ownNutrition('fiberG'),
-};
-
-function ownNutrition(
+function itemOrMeal(
   column: 'caloriesKcal' | 'proteinG' | 'carbohydrateG' | 'fatG' | 'fiberG'
 ) {
   return sql<
     number | null
-  >`case when ${mealItems.id} is null then ${meals[column]} else ${mealItems[column]} end`.mapWith(
-    mealItems[column]
-  );
+  >`(case when ${mealItems.id} is null then ${meals[column]} else ${mealItems[column]} end)::float8`;
 }
 
 function getLocalDateSql(timezoneOffset: number | null) {
@@ -106,7 +96,7 @@ export async function countLoggedDaysLast30(
     .where(
       and(
         eq(meals.userId, args.userId),
-        gt(NUTRITION.caloriesKcal, 0),
+        gt(itemOrMeal('caloriesKcal'), 0),
         gte(meals.loggedAt, args.startAt),
         lt(meals.loggedAt, args.exclusiveEndAt),
         gte(localDate, args.startDate),
@@ -139,7 +129,7 @@ export async function fetchDailyCalorieTotals(
   const rows = await db
     .select({
       date: localDate,
-      calories: sql<number>`sum(coalesce(${NUTRITION.caloriesKcal}, 0))::float8`,
+      calories: sql<number>`sum(coalesce(${itemOrMeal('caloriesKcal')}, 0))`,
     })
     .from(meals)
     .leftJoin(mealItems, eq(mealItems.mealId, meals.id))
@@ -165,11 +155,11 @@ export async function fetchOverviewRows(
       // result type is a string at runtime. Cast to float8 in SQL so the
       // downstream `+` arithmetic in groupDailyValues / sumRows is numeric,
       // not string concatenation.
-      calories: sql<number>`(coalesce(${NUTRITION.caloriesKcal}, 0))::float8`,
-      proteinG: NUTRITION.proteinG,
-      carbohydrateG: NUTRITION.carbohydrateG,
-      fatG: NUTRITION.fatG,
-      fiberG: NUTRITION.fiberG,
+      calories: sql<number>`coalesce(${itemOrMeal('caloriesKcal')}, 0)`,
+      proteinG: itemOrMeal('proteinG'),
+      carbohydrateG: itemOrMeal('carbohydrateG'),
+      fatG: itemOrMeal('fatG'),
+      fiberG: itemOrMeal('fiberG'),
       sourceCode: ingredientSources.code,
       typeEn: vietnameseFoodComposition.typeEn,
       typeVn: vietnameseFoodComposition.typeVn,
