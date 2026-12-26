@@ -12,7 +12,10 @@ import type {
   HeatmapMonthHeader,
   HeatmapRange,
 } from '@/lib/core/types/dashboard';
-import { classifyDayCompleteness } from '@/lib/domain/nutrition/pattern/completeness';
+import {
+  classifyDayCompleteness,
+  isLikelyPartialDay,
+} from '@/lib/domain/nutrition/pattern/completeness';
 
 const ENGLISH = resolveRegional('en');
 
@@ -214,7 +217,10 @@ export function buildCalorieAdherenceHeatmapData({
       continue;
     }
 
-    const isPartial = partialDates.has(key);
+    const isSkipped =
+      skippedDates?.has(key) === true &&
+      isLikelyPartialDay(calories, calorieTarget, markedDates?.has(key));
+    const isPartial = isSkipped || partialDates.has(key);
     cells[dayIndex][weekIndex] = {
       date: key,
       ratio: isPartial ? null : calories / calorieTarget,
@@ -222,7 +228,7 @@ export function buildCalorieAdherenceHeatmapData({
       calories,
       status: isPartial ? 'partial' : 'logged',
       hasCheatMeal: cheatByDate.get(key) ?? false,
-      ...(isPartial && skippedDates?.has(key) && { skipped: true }),
+      ...(isSkipped && { skipped: true }),
     };
   }
 

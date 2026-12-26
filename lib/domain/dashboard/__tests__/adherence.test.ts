@@ -118,6 +118,28 @@ describe('buildCalorieAdherenceHeatmap', () => {
     }
   });
 
+  it('keeps a skipped day skipped when no other day in the range is complete', () => {
+    const cells = buildCalorieAdherenceHeatmapData({
+      range: '30d',
+      timezoneOffset: 0,
+      calorieTarget: 2000,
+      now: new Date('2026-04-23T12:00:00.000Z'),
+      dailyCalories: [
+        { date: '2026-04-20', calories: 900 },
+        { date: '2026-04-21', calories: 900 },
+      ],
+      skippedDates: new Set(['2026-04-20']),
+    }).cells.flat();
+    const on = (date: string) => cells.find((cell) => cell.date === date);
+
+    expect(on('2026-04-20')).toMatchObject({
+      status: 'partial',
+      ratio: null,
+      skipped: true,
+    });
+    expect(on('2026-04-21')).toMatchObject({ status: 'logged', ratio: 0.45 });
+  });
+
   it('flags a cheat day on its logged cell so the UI can decorate it', () => {
     const data = buildCalorieAdherenceHeatmapData({
       range: '30d',

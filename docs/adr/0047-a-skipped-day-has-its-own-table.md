@@ -15,7 +15,7 @@ Installed apps read a heatmap cell's `status` against a fixed list. A new value 
 
 - Skips live in `day_skips`, one row per person and local date. Only the server reads or writes it: RLS is on, there are no policies, and client roles have no grants.
 - `skipDay` takes past days only, unlike `closeDay`, which also accepts today.
-- A skipped day keeps `status: 'partial'` in the heatmap response, and its cell gains `skipped: true`. The flag is added only while the day is still partial.
+- A skipped day keeps `status: 'partial'` in the heatmap response, and its cell gains `skipped: true`. The flag is added only while the day itself is under 85% of the target and not confirmed. The heatmap grades every day when none in its range is complete, and a skipped day is the exception: it stays `partial` whatever the other days hold.
 - Neither answer deletes the other's row. Confirming a skipped day, or logging enough for it to count, takes the day out of `partial`, and the skip stops showing.
 - Morning reminders read both tables, so a skipped yesterday is settled like a confirmed one.
 - The logging page still shows its under-logged notice on a skipped day. It is the way back: opening that day is how someone confirms it later.

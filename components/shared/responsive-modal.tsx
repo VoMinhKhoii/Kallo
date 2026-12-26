@@ -132,6 +132,7 @@ export function ResponsiveModal({
         className={cn(
           'flex max-h-[min(90dvh,44rem)] flex-col gap-0 p-0',
           dialogShell.card,
+          headerAction && '[&>[data-slot=dialog-close]]:top-[30px]',
           dialogClassName
         )}
       >
