@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:kallo_mobile/features/nutrition/logic/bucket_detail.dart';
-import 'package:kallo_mobile/features/nutrition/logic/overview_selection.dart';
+import 'package:kallo_mobile/features/nutrition/logic/overview/bucket_detail.dart';
+import 'package:kallo_mobile/features/nutrition/logic/overview/overview_selection.dart';
 import 'package:kallo_mobile/models/nutrition/nutrition.dart';
 import 'package:kallo_mobile/shared/regional/regional.dart';
 
@@ -159,7 +159,8 @@ void main() {
     expect(view.macros.every((m) => m.consistencyPct == null), isTrue);
     expect(view.vitamins.single.averagePerDay, 80);
     expect(view.minerals.single.averagePerDay, 90);
-    expect(view.dateSpan, _us.shortDay(DateTime(2026, 8, 11)));
+    expect(view.dateSpan, _us.fullDay(DateTime(2026, 8, 11)));
+    expect(view.oneDay, isTrue);
   });
 
   test('a column with nothing logged in it stays on the range', () {

@@ -128,7 +128,6 @@
     "title": "Dinh dưỡng",
     "subtitle": "Nhìn lại xu hướng macro và vi chất dài hạn.",
     "loading": "Đang tải tổng quan dinh dưỡng…",
-    "cardTitle": "Trung bình",
     "range": {
       "label": "Khoảng thời gian dinh dưỡng",
       "7d": "7 ngày",
@@ -550,18 +549,11 @@
     "rhythm": {
       "eyebrow": "Nhịp ăn mỗi ngày",
       "calories": "kcal",
-      "loggedDays": "Tất cả",
-      "completeDays": "Ngày đủ bữa",
-      "completeDaysHint": "Chỉ tính những ngày ghi được từ 85% mục tiêu calo. Những ngày còn lại được tính trong “{allLabel}”.",
       "avgPerLoggedDay": "trung bình mỗi ngày ghi nhận",
       "avgPerCompleteDay": "trung bình mỗi ngày đủ bữa",
-      "avgValue": "TB {value}",
       "days": "ngày",
-      "noCompleteDays": "Chưa có ngày nào ghi đủ — hãy tiếp tục ghi, hoặc chạm Tất cả.",
       "compositionLabel": "{macro} {pct}%",
       "macroCompositionAria": "Tỷ lệ macro",
-      "diffUp": "tăng so với kỳ trước",
-      "diffDown": "giảm so với kỳ trước",
       "consistency": {
         "steady": "ổn định",
         "rhythmic": "đều đặn",
@@ -605,6 +597,28 @@
       "title": "Trang giấy còn để trống",
       "description": "Ghi vài bữa ăn và xu hướng tuần của bạn sẽ dần hiện ra ở đây, nhẹ nhàng thôi.",
       "logMeal": "Ghi bữa ăn"
+    },
+    "chart": {
+      "average": "Calo trung bình",
+      "day": "Calo"
+    },
+    "change": {
+      "up": "Nhiều hơn kỳ trước {amount}",
+      "down": "Ít hơn kỳ trước {amount}",
+      "flat": "Chênh kỳ trước {amount}",
+      "good": "gần mục tiêu hơn",
+      "bad": "xa mục tiêu hơn"
+    },
+    "days": {
+      "menu": "Tính những ngày nào",
+      "complete": "Ngày đủ bữa",
+      "all": "Mọi ngày đã ghi",
+      "counted": {
+        "other": "Đã tính {counted}/{total} ngày"
+      },
+      "completeNote": "Ngày đạt từ 85% mục tiêu calo trở lên",
+      "allNote": "Gồm cả ngày ghi chưa đủ",
+      "noneNote": "Chưa ngày nào đạt 85% mục tiêu calo. Chọn “{allLabel}” để xem."
     }
   },
   "onboarding": {

@@ -181,6 +181,7 @@ class MacroTrendChart extends StatelessWidget {
                       ),
                       todayIndex: todayIndex,
                       selectedIndex: selectedIndex,
+                      textScaler: textScaler,
                     ),
                   ),
                   barGroups: groups,

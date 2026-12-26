@@ -22,6 +22,7 @@ import 'package:kallo_mobile/features/logging/screens/logging_screen.dart';
 import 'package:kallo_mobile/features/logging/widgets/meal_edit/meal_edit_sheet.dart';
 import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_card_content.dart';
 import 'package:kallo_mobile/features/nutrition/screens/nutrition_screen.dart';
+import 'package:kallo_mobile/features/nutrition/widgets/scope/range_menu.dart';
 import 'package:kallo_mobile/features/onboarding/providers/first_run_finish.dart';
 import 'package:kallo_mobile/features/onboarding/screens/onboarding_screen.dart';
 import 'package:kallo_mobile/features/onboarding/screens/save_plan_screen.dart';
@@ -175,12 +176,7 @@ final _surfaces = <Surface>[
     '/nutrition',
     NutritionScreen,
     measure: (m) {
-      m.values['range font sizes'] = [
-        for (final label in ['7 days', '30 days', '90 days'])
-          MediaQuery.textScalerOf(m.tester.element(find.text(label))).scale(16),
-      ];
-      m.rect('30 days', find.text('30 days'));
-      m.rect('90 days', find.text('90 days'));
+      m.rect('range', find.byType(NutritionRangeMenu));
       m.rect('axis 1500', find.text('1500'));
     },
   ),

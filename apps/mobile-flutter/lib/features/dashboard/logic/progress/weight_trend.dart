@@ -1,4 +1,5 @@
 import '../../../../models/profile/weight.dart';
+import '../../../../models/trend.dart';
 import 'day_span.dart';
 
 const int kRecentWeightDays = 30;
@@ -29,10 +30,6 @@ List<WeighIn> joinWeighIns({
     ...weighInsOf(recent),
   ];
 }
-
-enum TrendTone { good, bad, neutral }
-
-enum TrendDirection { up, down, flat }
 
 class WeightChange {
   const WeightChange._(this.kg, this.direction, this.tone);

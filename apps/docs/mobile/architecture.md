@@ -227,7 +227,13 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   then by the vessel count, matching the web `containerAnchorG` helper. The server
   chooses the country bowl band's low or high endpoint when a small or large size
   was typed; the client uses that supplied base unchanged.
-- **nutrition** — editorial overview, 7/30/90 toggle, macro composition, nutrient rows. Both clients send `range: 'auto'` and the SERVER picks the opening window (`lib/domain/nutrition/pattern/summary.ts`) — it is `7d` for everyone since 2026-09-10, where it used to promote heavy loggers to `30d`.
+- **nutrition** — the title stays pinned; under it, in the page, the chart's name and the
+  7/30/90 day menu (`NutritionRangeMenu`), which stay when a range fails to load. The card
+  shows the average, its change against the period before (`CalorieChange`: green when it
+  moved toward the calorie target, red when it moved away, grey under 50 kcal or with no
+  target), the macro chart and the days it counts (`CountedDaysRow`). `daysInRange` stops at
+  today and starts when the account did, because the 7-day range is a calendar week that can
+  run past today. Web keeps its switch and its "All" link. Both clients send `range: 'auto'` and the SERVER picks the opening window (`lib/domain/nutrition/pattern/summary.ts`) — it is `7d` for everyone since 2026-09-10, where it used to promote heavy loggers to `30d`.
   A failed refresh keeps the matching overview and shows one short toast.
   With no usable overview, the illustrated retry sits directly on the page.
 - **privacy** — the two first-meal dialogs, both on the alert card in

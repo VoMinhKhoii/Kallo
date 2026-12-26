@@ -30,7 +30,7 @@ class NutrientRow extends StatelessWidget {
 
   final String label;
 
-  /// The figure as it reads on the row — "125 / 138 g avg", "78.5 / 70 mg".
+  /// The figure as it reads on the row — "125 / 138 g", "78.5 / 70 mg".
   final String value;
 
   /// 0..100+, or null when the nutrient has no target (the bar stays empty).

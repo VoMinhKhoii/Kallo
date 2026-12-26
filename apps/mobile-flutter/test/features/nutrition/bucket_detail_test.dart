@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:kallo_mobile/features/nutrition/logic/bucket_detail.dart';
+import 'package:kallo_mobile/features/nutrition/logic/overview/bucket_detail.dart';
 import 'package:kallo_mobile/models/nutrition/nutrition.dart';
 
 NutrientDaySeries _series(
