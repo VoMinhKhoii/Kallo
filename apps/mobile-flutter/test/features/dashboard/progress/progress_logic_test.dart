@@ -317,9 +317,19 @@ void main() {
     expect(of(logged, ratio: 0.85), DayMark.onTarget);
     expect(of(logged, ratio: 1.15), DayMark.onTarget);
     expect(of(logged, ratio: 1.151), DayMark.over);
-    expect(of(logged, ratio: 1, cheat: true), DayMark.over);
     expect(of(HeatmapCellStatus.partial), DayMark.under);
     expect(of(HeatmapCellStatus.unlogged), isNull);
+    expect(of(logged), isNull);
+  });
+
+  test('a cheat meal leaves the day to its calories', () {
+    DayMark? of(HeatmapCellStatus status, {double? ratio}) =>
+        markOf(_cell(status, ratio: ratio, cheat: true));
+    const logged = HeatmapCellStatus.logged;
+    expect(of(HeatmapCellStatus.partial), DayMark.under);
+    expect(of(logged, ratio: 0.6), DayMark.under);
+    expect(of(logged, ratio: 1), DayMark.onTarget);
+    expect(of(logged, ratio: 1.3), DayMark.over);
     expect(of(logged), isNull);
   });
 

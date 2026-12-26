@@ -833,8 +833,8 @@ days on target, and a swipe anywhere on the cards moves both as one page.
   pale green circle, Over a 6pt red dot under the number, today a solid ink
   circle. **90 days** draws squares with 3pt gaps, 20pt at a 402pt window, and a
   5pt grey dot for a day with nothing logged.
-- A cheat day counts as Over here and nowhere else. Today is never counted and
-  never waits.
+- Calories alone decide a day's mark. A cheat meal changes nothing: 1,352 kcal
+  with one in it is still Under. Today is never counted and never waits.
 - The weight change is coloured by the goal, icon and text both. Under 0.25 kg
   it is a grey flat arrow. When maintaining, within 0.5 kg is green.
 - Paging goes back to the first thing the person logged, 12 months or four

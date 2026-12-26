@@ -16,9 +16,8 @@ DayMark? markOf(HeatmapCell cell) {
     case HeatmapCellStatus.unlogged:
       return null;
     case HeatmapCellStatus.partial:
-      return cell.hasCheatMeal ? DayMark.over : DayMark.under;
+      return DayMark.under;
     case HeatmapCellStatus.logged:
-      if (cell.hasCheatMeal) return DayMark.over;
       final ratio = cell.ratio;
       if (ratio == null) return null;
       if (ratio > TargetBand.high) return DayMark.over;
