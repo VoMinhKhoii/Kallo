@@ -33,8 +33,15 @@ class _OfflineAuthController extends AuthController {
 }
 
 class _ExportClient extends ApiClient {
+  _ExportClient(this.reply);
+
+  final Future<void> reply;
+
   @override
-  Future<Map<String, dynamic>> exportMyData() async => {'formatVersion': 1};
+  Future<Map<String, dynamic>> exportMyData() async {
+    await reply;
+    return {'formatVersion': 1};
+  }
 }
 
 void main() {
@@ -77,31 +84,42 @@ void main() {
     expect(tester.widget<ListRow>(row).icon, LucideIcons.keyRound300);
   });
 
-  for (final scrolledUnderTheEdge in [false, true]) {
-    testWidgets('the data export anchors system sharing to the visible row, '
-        'partly off screen: $scrolledUnderTheEdge', (tester) async {
+  group('the data export', () {
+    late Completer<void> reply;
+    late List<MethodCall> shared;
+
+    setUp(() {
+      reply = Completer<void>();
+      shared = [];
       final folder = Directory.systemTemp.createTempSync('kallo-export');
-      addTearDown(() => folder.deleteSync(recursive: true));
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       const paths = MethodChannel('plugins.flutter.io/path_provider');
       const share = MethodChannel('dev.fluttercommunity.plus/share');
-      MethodCall? sent;
       messenger.setMockMethodCallHandler(paths, (_) async => folder.path);
       messenger.setMockMethodCallHandler(share, (call) async {
-        sent = call;
+        shared.add(call);
         return '';
       });
       addTearDown(() {
         messenger.setMockMethodCallHandler(paths, null);
         messenger.setMockMethodCallHandler(share, null);
+        folder.deleteSync(recursive: true);
       });
+    });
+
+    final row = find.ancestor(
+      of: find.text('Export my data'),
+      matching: find.byType(ListRow),
+    );
+
+    Future<void> tapExport(WidgetTester tester, {double above = 0}) async {
       await pumpSettingsPage(
         tester,
         Scaffold(
           body: SingleChildScrollView(
             child: Padding(
-              padding: EdgeInsets.only(top: scrolledUnderTheEdge ? 730 : 0),
+              padding: EdgeInsets.only(top: above),
               child: const AccountSection(),
             ),
           ),
@@ -110,33 +128,66 @@ void main() {
         overrides: [
           authControllerProvider.overrideWithValue(_OfflineAuthController()),
           signedInUserIdProvider.overrideWithValue('viewer'),
-          apiClientProvider.overrideWithValue(_ExportClient()),
+          apiClientProvider.overrideWithValue(_ExportClient(reply.future)),
         ],
       );
-      final row = tester.getRect(
-        find.ancestor(
-          of: find.text('Export my data'),
-          matching: find.byType(ListRow),
-        ),
-      );
-      expect(row.bottom > 844, scrolledUnderTheEdge);
+      await tester.tapAt(tester.getRect(row).topCenter + const Offset(0, 10));
+      await tester.pump();
+    }
 
-      await tester.runAsync(() async {
-        await tester.tapAt(Offset(row.center.dx, row.top + 10));
-        while (sent == null) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-      });
+    Future<void> answer(WidgetTester tester) async {
+      reply.complete();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+      }
       await tester.pumpAndSettle();
+    }
 
-      final origin = sent!.arguments as Map<Object?, Object?>;
-      expect(origin['originX'], row.left);
-      expect(origin['originY'], row.top);
-      expect(origin['originWidth'], row.width);
+    Rect sentOrigin() {
+      final sent = shared.single.arguments as Map<Object?, Object?>;
+      return Rect.fromLTWH(
+        sent['originX']! as double,
+        sent['originY']! as double,
+        sent['originWidth']! as double,
+        sent['originHeight']! as double,
+      );
+    }
+
+    testWidgets('anchors system sharing to its row', (tester) async {
+      await tapExport(tester);
+      await answer(tester);
+      expect(sentOrigin(), tester.getRect(row));
+    });
+
+    testWidgets('keeps the anchor inside the window', (tester) async {
+      await tapExport(tester, above: 730);
+      await answer(tester);
+      final visible = tester.getRect(row);
+      expect(visible.bottom, greaterThan(844));
       expect(
-        origin['originHeight'],
-        (scrolledUnderTheEdge ? 844 : row.bottom) - row.top,
+        sentOrigin(),
+        Rect.fromLTRB(visible.left, visible.top, visible.right, 844),
       );
     });
-  }
+
+    testWidgets('anchors to the window when a rotation hides the row', (
+      tester,
+    ) async {
+      await tapExport(tester, above: 730);
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pump();
+      await answer(tester);
+      expect(sentOrigin(), const Rect.fromLTWH(0, 0, 844, 390));
+    });
+
+    testWidgets('shares nothing once the page is gone', (tester) async {
+      await tapExport(tester);
+      await tester.pumpWidget(const SizedBox());
+      await answer(tester);
+      expect(shared, isEmpty);
+    });
+  });
 }

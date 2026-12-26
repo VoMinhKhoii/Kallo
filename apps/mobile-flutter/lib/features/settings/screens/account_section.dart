@@ -20,6 +20,7 @@ import '../../../shared/widgets/list/list_row.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../theme/kallo_theme.dart';
 import '../data/linked_identities.dart';
+import '../logic/share_origin.dart';
 import '../widgets/list/settings_group.dart';
 import 'account_delete_screen.dart';
 import '../widgets/chrome/settings_navigator.dart';
@@ -31,14 +32,6 @@ const String _kLinkRedirect = 'nham://auth-callback';
 /// File-private helper: show a top-anchored error toast.
 void _showErrorToast(BuildContext context, String message) =>
     showTopToast(context, message, variant: TopToastVariant.error);
-
-Rect _visibleRect(BuildContext context) {
-  final box = context.findRenderObject()! as RenderBox;
-  final view = View.of(context);
-  return (box.localToGlobal(Offset.zero) & box.size).intersect(
-    Offset.zero & view.physicalSize / view.devicePixelRatio,
-  );
-}
 
 /// Account section of the settings list: linked sign-in methods, export data,
 /// and permanent account deletion. Account deletion is an App Store requirement
@@ -197,7 +190,6 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
 
   Future<void> _export(BuildContext row) async {
     if (_exporting) return;
-    final origin = _visibleRect(row);
     setState(() => _exporting = true);
     try {
       final data = await ref.read(apiClientProvider).exportMyData();
@@ -206,7 +198,10 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
       final stamp = DateTime.now().toIso8601String().split('T').first;
       final file = File('${dir.path}/kallo-data-$stamp.json');
       await file.writeAsString(pretty);
-      await Share.shareXFiles([XFile(file.path)], sharePositionOrigin: origin);
+      if (!row.mounted) return;
+      await Share.shareXFiles([
+        XFile(file.path),
+      ], sharePositionOrigin: shareOrigin(row));
     } catch (error) {
       if (mounted) {
         final key =
