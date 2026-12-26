@@ -30,6 +30,7 @@ export interface HeatmapCell {
   status: HeatmapCellStatus;
   /** A cheat meal was logged this day — rendered with a calm, distinct mark. */
   hasCheatMeal?: boolean;
+  skipped?: true;
 }
 
 export interface HeatmapMonthHeader {
