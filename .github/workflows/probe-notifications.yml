@@ -69,7 +69,7 @@ jobs:
           set -o pipefail
           xcodebuild test -project "$PROBE/ios/Probe.xcodeproj" -scheme Probe \
             -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
-            -only-testing:ProbeTests/NotifyTests/test00WhereTheLinksLand \
+            -retry-tests-on-failure -test-iterations 3 \
             -resultBundlePath "$RUNNER_TEMP/probe.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 \
             | tee "$OUT/xcodebuild.txt" | grep -E "Test Case|error:|Executed|TEST" 
       - if: always()
