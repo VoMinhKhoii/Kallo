@@ -86,7 +86,11 @@ class Node:
 
 def screen():
     for _ in range(4):
-        sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+        try:
+            sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml", timeout=40)
+        except subprocess.TimeoutExpired:
+            sh("pkill uiautomator")
+            continue
         raw = sh("cat /sdcard/ui.xml")
         start = raw.find("<?xml")
         if start >= 0:
@@ -195,6 +199,27 @@ def the_switch():
     raise AssertionError("no switch")
 
 
+def flip(node):
+    left, top, right, bottom = node.box
+    density = int(re.findall(r"(\d+)", sh("wm density"))[-1]) / 160
+    x = right - int(28 * density) if right - left > 120 * density else (left + right) // 2
+    print("    switch box", node.box, "tap", x, (top + bottom) // 2, flush=True)
+    sh(f"input tap {x} {(top + bottom) // 2}")
+    time.sleep(0.8)
+
+
+def phone_switch(blocked):
+    uid = re.search(r"userId=(\d+)|uid=(\d+)", sh(f"dumpsys package {PKG}"))
+    uid = uid.group(1) or uid.group(2)
+    sh("am force-stop com.android.settings")
+    sh(f"am start -a android.settings.APP_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE {PKG} --es app_package {PKG} --ei app_uid {uid}")
+    toggle = need(lambda n: n.pkg == "com.android.settings" and n.at.get("checkable") == "true", "the phone's switch", 20)
+    checked_means_blocked = SDK < 26
+    if (toggle.at.get("checked") == "true") != (blocked == checked_means_blocked):
+        tap(toggle)
+    time.sleep(1)
+
+
 def reads(on, seconds=15):
     end = time.time() + seconds
     while time.time() < end:
@@ -204,7 +229,9 @@ def reads(on, seconds=15):
     raise AssertionError(f"the switch does not read {on}")
 
 
-def push(name):
+def push(name, alone=True):
+    if alone:
+        sh(f"cmd statusbar collapse; am force-stop {PKG}")
     p = PUSHES[name]
     import datetime
     day = datetime.date.today() - datetime.timedelta(days=1 if name == "yesterday" else 0)
@@ -212,6 +239,7 @@ def push(name):
               "n_body": p["body"]["vi" if VI else "en"], "n_category": p["category"], "n_tag": "probe-" + name,
               "google.message_id": f"probe{time.time()}"}
     flags = " ".join(f"--es {k} {shlex.quote(v)}" for k, v in extras.items())
+    time.sleep(1)
     return sh(f"am broadcast -f 0x10000020 -a com.google.android.c2dm.intent.RECEIVE -n {PKG}/com.google.firebase.iid.FirebaseInstanceIdReceiver {flags}")
 
 
@@ -286,17 +314,13 @@ def deny_then_switch_opens_settings():
         answer(False)
     else:
         no_offer(6)
-        sh(f"cmd appops set {PKG} POST_NOTIFICATION ignore || appops set {PKG} POST_NOTIFICATION ignore")
+        phone_switch(blocked=True)
+        shot("05-phone-blocked-by-hand")
     open_app("/settings")
     node = the_switch()
-    if not ASKS:
-        blocked = node.at.get("checked") != "true"
-        host("/note", {"line": f"host api{SDK} appops blocked={blocked}"})
-        if not blocked:
-            return "skipped: this Android version ignores the test's way of blocking"
     reads(False)
     shot("05-switch-off")
-    tap(node)
+    flip(node)
     need(lambda n: n.pkg == "com.android.settings", "the phone's settings", 25)
     time.sleep(2)
     shot("06-phone-settings")
@@ -305,10 +329,10 @@ def deny_then_switch_opens_settings():
         if toggle.at.get("checked") != "true":
             tap(toggle)
     else:
-        sh(f"appops set {PKG} POST_NOTIFICATION allow")
+        phone_switch(blocked=False)
     time.sleep(1)
     shot("07-phone-settings-allowed")
-    sh("input keyevent BACK")
+    sh("input keyevent BACK" if SDK >= 26 else f"am start -n {PKG}/.MainActivity")
     need(lambda n: n.pkg == PKG, "Kallo again", 20)
     the_switch()
     reads(True)
@@ -336,7 +360,7 @@ def switch_asks_when_never_asked():
     open_app("/settings")
     node = the_switch()
     reads(False)
-    tap(node)
+    flip(node)
     answer(True)
     reads(True)
     registered()
@@ -392,7 +416,7 @@ def allow_everything():
 def reminder_buttons():
     allow_everything()
     sh("input keyevent HOME")
-    host("/note", {"line": "host push " + push("yesterday").strip()[-160:]})
+    host("/note", {"line": "host push " + push("yesterday", alone=False).strip()[-160:]})
     add = shade_button(ADD)
     shot("11-yesterday-buttons")
     print("    button boxes", add.says(ADD), add.box)
@@ -421,7 +445,7 @@ def buttons_after_kill():
     time.sleep(2)
     sh(f"am kill {PKG}")
     time.sleep(1)
-    push("yesterday")
+    push("yesterday", alone=False)
     if SDK >= 29:
         shade_button(ADD)
         tap(need(lambda n: n.says(ALL), ALL, 5))

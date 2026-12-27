@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -55,6 +56,14 @@ def act(path):
                            "category": push["category"]},
                    "type": push["type"], "date": push_day(parts[1]), "actionToken": "probe-token"}
         return simctl("push", UDID, BUNDLE, "-", input=json.dumps(payload))
+    if parts[0] == "asked-apple":
+        seen = subprocess.run(["xcrun", "simctl", "spawn", UDID, "log", "show", "--last", "2m", "--style", "compact", "--info", "--debug",
+                               "--predicate", f'eventMessage CONTAINS "{BUNDLE}" OR process == "Runner"'],
+                              capture_output=True, text=True, timeout=110).stdout.splitlines()
+        hits = [l for l in seen if re.search(r"remote ?notif|device token|requestToken|request token|aps-env|apsd|registerForRemote|push token", l, re.I)]
+        with open(os.path.join(OUT, "apple.log"), "a", encoding="utf-8") as f:
+            f.write("\n".join(hits[-60:]) + "\n----\n")
+        return ("ASKED " if hits else "NOTHING ") + str(len(hits))
     if parts[0] == "shot":
         return simctl("io", UDID, "screenshot", os.path.join(OUT, parts[1] + ".png"))
     return None

@@ -105,7 +105,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 24, locale: vi }
+          - { api: 24, locale: vi, profile: Nexus 5X, ram: 2048M }
+          - { api: 26, locale: vi, profile: Nexus 5X, ram: 2048M }
           - { api: 29, locale: vi }
           - { api: 31, locale: en }
           - { api: 33, locale: vi }
@@ -137,8 +138,9 @@ jobs:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
-          ram-size: 4096M
+          profile: ${{ matrix.profile || 'pixel_6' }}
+          ram-size: ${{ matrix.ram || '4096M' }}
+          emulator-boot-timeout: 900
           disk-size: 6G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: python3 "$PROBE/android.py" 2>&1 | tee "$OUT/result.txt"; grep -q "^FAIL .*(try 2)" "$OUT/result.txt" && exit 1 || true

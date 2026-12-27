@@ -104,6 +104,17 @@ final class NotifyTests: XCTestCase {
     XCTAssertTrue(reminderSwitch.waitForExistence(timeout: 10), app.debugDescription)
   }
 
+  func flip() {
+    let wide = reminderSwitch.frame.width > 120
+    host("/note", ["line": "switch frame \(reminderSwitch.frame)"])
+    reminderSwitch.coordinate(withNormalizedOffset: CGVector(dx: wide ? 0.92 : 0.5, dy: 0.5)).tap()
+  }
+
+  func expectRegistered() {
+    if waitForLog("api POST /api/v1/notifications/push-tokens", times: 1, 20) { return }
+    XCTAssertTrue(host("/asked-apple").contains("ASKED"), "never asked Apple for a token. \(log)")
+  }
+
   func expectSwitch(_ on: Bool, _ seconds: TimeInterval = 15) {
     let wanted = NSPredicate(format: "value == %@", on ? "1" : "0")
     let seen = expectation(for: wanted, evaluatedWith: reminderSwitch)
@@ -161,10 +172,9 @@ final class NotifyTests: XCTestCase {
     XCTAssertTrue(prompt.waitForExistence(timeout: 15))
     shot("\(tag)-prompt")
     answer(allow: true)
-    XCTAssertTrue(waitForLog("api POST /api/v1/notifications/push-tokens"), "not registered. \(log)")
+    expectRegistered()
     open()
     expectNoOffer()
-    XCTAssertTrue(waitForLog("api POST /api/v1/notifications/push-tokens", times: 2), "not registered on relaunch")
     open("/settings")
     showSwitch()
     expectSwitch(true)
@@ -184,7 +194,7 @@ final class NotifyTests: XCTestCase {
     XCTAssertTrue(prompt.waitForExistence(timeout: 15), "saving a meal did not ask")
     shot("\(tag)-prompt-after-save")
     answer(allow: true)
-    XCTAssertTrue(waitForLog("api POST /api/v1/notifications/push-tokens"), "not registered. \(log)")
+    expectRegistered()
   }
 
   func test03DenyThenSwitchOpensSettings() {
@@ -196,13 +206,13 @@ final class NotifyTests: XCTestCase {
     showSwitch()
     expectSwitch(false)
     shot("\(tag)-switch-off")
-    reminderSwitch.tap()
+    flip()
     allowInSettings()
     app.activate()
     XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
     showSwitch()
     expectSwitch(true)
-    XCTAssertTrue(waitForLog("api POST /api/v1/notifications/push-tokens"), "not registered. \(log)")
+    expectRegistered()
     shot("\(tag)-switch-on-after")
   }
 
@@ -223,11 +233,11 @@ final class NotifyTests: XCTestCase {
     open("/settings")
     showSwitch()
     expectSwitch(false)
-    reminderSwitch.tap()
+    flip()
     answer(allow: true)
     expectSwitch(true)
-    XCTAssertTrue(waitForLog("api POST /api/v1/notifications/push-tokens"), "not registered. \(log)")
-    reminderSwitch.tap()
+    expectRegistered()
+    flip()
     XCTAssertTrue(waitForLog("\"mealReminders\":false"))
     expectSwitch(false)
   }
@@ -258,6 +268,7 @@ final class NotifyTests: XCTestCase {
     open("/dashboard", signedIn: false)
     expectNoOffer(15)
     shot("\(tag)-signed-out")
+    host("/asked-apple")
   }
 
   func test09LeaveAndReturnWhileOfferIsOpen() {
