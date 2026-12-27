@@ -125,6 +125,8 @@ final class NotifyTests: XCTestCase {
 
   func allowInSettings() {
     XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 20), "Settings never opened")
+    Thread.sleep(forTimeInterval: 3)
+    shot("\(tag)-landed-on")
     let row = settings.descendants(matching: .any)
       .matching(NSPredicate(format: "label BEGINSWITH 'Notifications'")).firstMatch
     if !settings.switches["Allow Notifications"].waitForExistence(timeout: 5) {

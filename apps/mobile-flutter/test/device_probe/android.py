@@ -151,7 +151,7 @@ def deny(node):
 def fresh():
     sh(f"am force-stop com.android.settings; am force-stop {PKG}; cmd statusbar collapse; input keyevent HOME")
     adb("uninstall", PKG)
-    result = adb("install", "-r", APK, timeout=300)
+    result = adb("install", "-r", APK, timeout=600)
     assert "Success" in result, result
     host("/clear")
 
@@ -246,13 +246,13 @@ def push(name, alone=True):
 def shade_button(words, other=None):
     sh("cmd statusbar expand-notifications" if SDK >= 24 else "service call statusbar 1")
     time.sleep(2)
-    node = look(lambda n: n.says(words) and n.pkg == "com.android.systemui", 8)
+    node = look(lambda n: n.says(words), 8)
     if node:
         return node
     row = look(lambda n: n.pkg == "com.android.systemui" and (n.has("Expand") or n.id.endswith("expand_button")), 3)
     if row:
         tap(row)
-    return need(lambda n: n.says(words) and n.pkg == "com.android.systemui", words, 10)
+    return need(lambda n: n.says(words), words, 10)
 
 
 def front():

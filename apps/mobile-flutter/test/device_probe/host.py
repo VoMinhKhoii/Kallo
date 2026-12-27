@@ -14,6 +14,7 @@ BUNDLE = "com.khoivo.nham"
 LOCALE = os.environ.get("PROBE_LOCALE", "en")
 config = {"locale": LOCALE, "route": "/dashboard", "signedIn": True}
 lines = []
+began = {"at": ""}
 lock = threading.Lock()
 WORDS = json.load(open(os.path.join(os.path.dirname(__file__), "pushes.json"), encoding="utf-8"))
 
@@ -37,6 +38,7 @@ def act(path):
         simctl("terminate", UDID, BUNDLE)
         done = simctl("uninstall", UDID, BUNDLE) + simctl("install", UDID, APP)
         time.sleep(5)
+        began["at"] = time.strftime("%Y-%m-%d %H:%M:%S")
         return done
     if parts[0] == "clear":
         config.update({"route": "/dashboard", "signedIn": True})
@@ -57,7 +59,7 @@ def act(path):
                    "type": push["type"], "date": push_day(parts[1]), "actionToken": "probe-token"}
         return simctl("push", UDID, BUNDLE, "-", input=json.dumps(payload))
     if parts[0] == "asked-apple":
-        seen = subprocess.run(["xcrun", "simctl", "spawn", UDID, "log", "show", "--last", "2m", "--style", "compact", "--info", "--debug",
+        seen = subprocess.run(["xcrun", "simctl", "spawn", UDID, "log", "show", "--start", began["at"], "--style", "compact", "--info", "--debug",
                                "--predicate", f'eventMessage CONTAINS "{BUNDLE}" OR process == "Runner"'],
                               capture_output=True, text=True, timeout=110).stdout.splitlines()
         hits = [l for l in seen if re.search(r"Request per-app token|request from .* to generate token for info .*Topic com\.khoivo\.nham ", l)]
