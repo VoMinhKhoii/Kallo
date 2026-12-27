@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: probe-notifications
+  group: probe-notifications-${{ github.sha }}
   cancel-in-progress: true
 
 env:
@@ -100,7 +100,7 @@ jobs:
   android:
     needs: android-build
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:

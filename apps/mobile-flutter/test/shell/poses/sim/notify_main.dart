@@ -78,7 +78,11 @@ Future<void> main() async {
     final path = Uri.parse(request.path).path;
     if (request.method == 'GET') {
       if (path == '/api/v1/onboarding/profile') {
-        return {...fixtures.profile, 'mealRemindersEnabled': reminders};
+        return {
+          ...fixtures.profile,
+          'autoShareToCircle': false,
+          'mealRemindersEnabled': reminders,
+        };
       }
       return fixed.handler(request);
     }

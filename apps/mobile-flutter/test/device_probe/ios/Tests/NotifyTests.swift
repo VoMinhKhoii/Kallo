@@ -268,7 +268,7 @@ final class NotifyTests: XCTestCase {
     open("/dashboard", signedIn: false)
     expectNoOffer(15)
     shot("\(tag)-signed-out")
-    host("/asked-apple")
+    XCTAssertTrue(host("/asked-apple").contains("NOTHING"), "asked Apple for a token while signed out")
   }
 
   func test09LeaveAndReturnWhileOfferIsOpen() {

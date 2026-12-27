@@ -275,6 +275,7 @@ def turn_on_allow():
     shot("01-offer")
     press(TURN_ON)
     need(prompt, "the phone's prompt")
+    host("/note", {"line": "prompt up at " + sh("date +%H:%M:%S.%N").strip()})
     shot("02-prompt")
     answer(True)
     registered()
@@ -500,6 +501,7 @@ def main():
         for attempt in (1, 2):
             try:
                 fresh()
+                sh("logcat -c")
                 note = check() or "pass"
                 print(f"{'PASS' if note == 'pass' else 'SKIP'} {check.__name__} (try {attempt}) {note}", flush=True)
                 break
@@ -508,7 +510,7 @@ def main():
                 traceback.print_exc()
                 shot(f"FAIL-{check.__name__}-{attempt}")
                 with open(os.path.join(OUT, f"api{SDK}-FAIL-{check.__name__}-{attempt}.txt"), "w") as f:
-                    f.write(log() + "\n" + sh("logcat -d -t 400"))
+                    f.write(log() + "\n" + sh("logcat -d -b all | grep -E 'GrantPermission|PermissionController|permissioncontroller|wm_|am_|fit.kallo|flutter|KalloPush|onfiguration' | tail -n 900"))
                 if attempt == 2:
                     failed += 1
     sys.exit(1 if failed else 0)

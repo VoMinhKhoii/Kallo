@@ -60,7 +60,7 @@ def act(path):
         seen = subprocess.run(["xcrun", "simctl", "spawn", UDID, "log", "show", "--last", "2m", "--style", "compact", "--info", "--debug",
                                "--predicate", f'eventMessage CONTAINS "{BUNDLE}" OR process == "Runner"'],
                               capture_output=True, text=True, timeout=110).stdout.splitlines()
-        hits = [l for l in seen if re.search(r"remote ?notif|device token|requestToken|request token|aps-env|apsd|registerForRemote|push token", l, re.I)]
+        hits = [l for l in seen if re.search(r"Request per-app token|request from .* to generate token for info .*Topic com\.khoivo\.nham ", l)]
         with open(os.path.join(OUT, "apple.log"), "a", encoding="utf-8") as f:
             f.write("\n".join(hits[-60:]) + "\n----\n")
         return ("ASKED " if hits else "NOTHING ") + str(len(hits))
