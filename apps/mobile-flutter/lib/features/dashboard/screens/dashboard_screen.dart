@@ -19,6 +19,7 @@ import '../widgets/today/dock_targets.dart';
 import 'dashboard_content.dart';
 import '../widgets/chrome/dashboard_frame.dart';
 import '../widgets/chrome/dashboard_header.dart';
+import '../widgets/chrome/notification_offer.dart';
 import '../widgets/states/dashboard_failure.dart';
 import '../widgets/states/dashboard_refresh_notice.dart';
 import '../widgets/states/profile_pending_home.dart';
@@ -99,12 +100,14 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
         child: switch (view.bundle) {
-          final data? => DashboardContent(
-            args: args,
-            todayDate: todayDate,
-            targets: _targetsFor(data),
-            isFirstRun: _isFirstRun(data),
-            onRefresh: refresh,
+          final data? => NotificationOffer(
+            child: DashboardContent(
+              args: args,
+              todayDate: todayDate,
+              targets: _targetsFor(data),
+              isFirstRun: _isFirstRun(data),
+              onRefresh: refresh,
+            ),
           ),
           null when view.error != null => DashboardFailure(
             busy: view.busy,
