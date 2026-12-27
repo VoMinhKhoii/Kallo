@@ -5,6 +5,7 @@ import {
 } from '@/app/api/supabase-proxy/_lib/canonical-auth-path';
 import { payloadTooLargeResponse } from '@/app/api/supabase-proxy/_lib/gotrue-error';
 import { guardAuthRequest } from '@/app/api/supabase-proxy/_lib/guard-auth-request';
+import { withAccountStart } from '@/app/api/supabase-proxy/_lib/session-reply';
 import { rewriteUpstreamLocation } from '@/app/api/supabase-proxy/_lib/upstream-location';
 import { PayloadTooLargeError } from '@/lib/core/errors/app-error';
 import { readBoundedBody } from '@/lib/infra/http/bounded-body';
@@ -65,6 +66,8 @@ const RESPONSE_HEADERS = [
 ];
 
 const BODYLESS_METHODS = new Set(['GET', 'HEAD', 'DELETE', 'OPTIONS']);
+
+const SESSION_PATHS = new Set(['token', 'verify']);
 
 /** One generic refusal for every path outside the forwarded surface. */
 function notFound(): Response {
@@ -129,9 +132,10 @@ async function proxy(
 
   // Classify, refuse what cannot be keyed, and consume the budgets. Anything
   // but `null` is a refusal already spoken in GoTrue's dialect.
+  const path = upstreamUrl.pathname.slice(AUTH_PATH_PREFIX.length);
   const refusal = await guardAuthRequest(req, {
     method: req.method,
-    path: upstreamUrl.pathname.slice(AUTH_PATH_PREFIX.length),
+    path,
     grantType: upstreamUrl.searchParams.get('grant_type'),
     body,
   });
@@ -144,6 +148,7 @@ async function proxy(
   }
 
   let upstream: Response;
+  let replyBody: BodyInit | null;
   try {
     // Share an in-flight /token?grant_type=refresh_token call with the server
     // and middleware clients so a waking browser tab and its API requests do
@@ -158,6 +163,10 @@ async function proxy(
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       cache: 'no-store',
     });
+    replyBody =
+      req.method === 'POST' && upstream.ok && SESSION_PATHS.has(path)
+        ? withAccountStart(await upstream.text())
+        : upstream.body;
   } catch (error) {
     console.error('[supabase-proxy] upstream fetch failed', error);
     // 502 is retryable for supabase clients, so apps surface their normal
@@ -196,7 +205,7 @@ async function proxy(
     }
   }
 
-  return new Response(upstream.body, {
+  return new Response(replyBody, {
     status: upstream.status,
     headers: responseHeaders,
   });

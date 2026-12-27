@@ -106,11 +106,14 @@ setup when the change detector says the database is unaffected. The final
 Pushes to main always run the full check.
 
 After checking timestamp order against the base branch, CI starts a fresh
-local Supabase database while Bun installs dependencies and Docker prefetches
-the pooler and schema images. Supabase pulls any missing images itself. Both
-the install and database startup must succeed before CI lints the schema,
-checks the rate limiter functions and runs the database suites through the
-transaction pooler. CI replays the migrations and seed on every such run.
+local Supabase database while Bun installs dependencies. Both the install and
+database startup must succeed before CI lints the schema, checks the rate
+limiter functions and runs the database suites through the transaction pooler.
+CI replays the migrations and seed on every such run.
+
+The job sets `SUPABASE_USE_SLIM_IMAGES` to keep the download small. Slim images
+exist only for the versions a CLI release ships with, so CI runs that release's
+Postgres 17 and not production's exact minor version.
 
 **Migration ordering matters**: Drizzle migrations that add columns must be timestamped BEFORE manual migrations that reference those columns (e.g., `search_text` column must exist before the trgm migration creates a GIN index on it).
 
@@ -162,6 +165,15 @@ the plan; today there are a handful of users.
 
 Neither table has client grants; both are read and written only on the owner
 connection.
+
+### Under-logged days: confirmed or skipped
+
+A past day under 85% of the calorie target stays out of the averages until the person answers for it. Each answer has its own table, with one row per person and local date:
+
+- `day_completion_marks`: "That's everything I ate". Every reader counts the day at its logged calories.
+- `day_skips`: Skip. The day stays out of the averages and is no longer asked about. It still shows as an under day and can be confirmed later. Only the heatmap, the morning reminder and the account export read it.
+
+If a day has both rows, the confirmation wins. Never record a skip in `day_completion_marks` ([ADR 0047](adr/0047-a-skipped-day-has-its-own-table.md)).
 
 ### Retiring `friendships.status = 'blocked'` (follow-up, not yet written)
 
@@ -307,7 +319,7 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 
 | Command | Description |
 |---------|-------------|
-| `bun run test` | Run all tests via Vitest |
+| `bun run test` | Run all unit tests |
 | `bun run test:watch` | Run tests in watch mode |
 | `bun --env-file=.env.local run test -- lib/infra/db/__tests__/` | Run DB-level search tests (requires remote DB) |
 
@@ -317,6 +329,18 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 |---------|-------------|
 | `bun card-index:local` | Build a local card search artifact dry-run with local embedding cache |
 | `bun --env-file=.env.local scripts/data/food-cards/sync-cards.ts` | Sync `data/food-cards/cards.jsonl` into `food_cards` |
+
+### Query health
+
+`scripts/bench/query-health.sql` shows which tables are read row by row and which statements read the most for the rows they return or change, from Postgres's own counters. It only reads. Run it with `psql` against the target project.
+
+| Part | What it lists | What to look for |
+|------|---------------|------------------|
+| 1 | When the counters were last reset | Totals cover everything since then, so a query that was fixed or retired can still rank. An empty date means never. |
+| 2 | The 20 tables that sequential scans (reads that use no index) read the most rows from | `rows_per_seq_scan` close to `live_rows` on a large table: some query reads the whole table. Check its plan with `EXPLAIN`. The read may be meant, or an index may be missing. |
+| 3 | The 20 statements that read the most 8 kB blocks | Many `blocks_per_call` for few `rows_per_call`, which counts rows returned or, for a write, rows changed. `role` tells the app's queries (`postgres`) from Supabase's own, such as `pgbouncer`. |
+
+Queries show `$1` where their values were. Migrations, `VACUUM` and other commands appear as they were written, and a one-off among them can take a row in part 3. `pg_stat_statements` lives in the `extensions` schema, so the script names it in full.
 
 ## Seeding Reference Data
 

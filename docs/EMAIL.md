@@ -1,10 +1,11 @@
 # Email
 
 Every email the app sends is composed by code in this repo and goes out
-through **Cloudflare Email Sending** (beta, Workers Paid plan), or through
-Resend or Amazon SES when Cloudflare is over quota or down ("Providers and
-fallback"). The admin console can replace the text of any automatic email
-("Editable templates"); no provider dashboard templates anything.
+through **Amazon SES**, or through Cloudflare Email Sending (beta, Workers Paid
+plan) or Resend when SES is over quota, down or refuses our account
+("Providers and fallback"). The admin console can replace the text of any
+automatic email ("Editable templates"); no provider dashboard templates
+anything.
 
 ## Layout
 
@@ -41,7 +42,7 @@ the default. The optional `{{greeting}}` variable includes punctuation. Blank
 names and email addresses produce “Hi,” or “Chào bạn,”. Waitlist emails use
 the signup language and a generic greeting. Admin alerts stay in English.
 
-## The provider
+## Cloudflare
 
 `client.ts` POSTs to
 `https://api.cloudflare.com/client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/email/sending/send`
@@ -68,22 +69,22 @@ does about it:
 
 Limits (account-wide, shared with SMTP): 3,000 emails a month are included in
 Workers Paid, then $0.35 per 1,000; a daily quota that starts low and grows
-with reputation (dashboard → Email Sending; raise it with Cloudflare's limit
-increase form); 50 recipients and 5 MiB per message. Quota is not reported in
-the API response, so watch the dashboard. Read it with
-`GET /accounts/<id>/email/sending/limits`; it was 200 a day on 2026-12-06, and
-a raise to 5,000 a day was requested through the form that day.
+with reputation (raise it in the dashboard → Manage account → Limits →
+Daily sending quota → Request); 50 recipients and 5 MiB per message. Quota is
+not reported in the API response, so watch the dashboard. Read it with
+`GET /accounts/<id>/email/sending/limits`; it was 200 a day on 2026-12-24, and
+a raise to 10,000 a day was requested that day.
 
-### Providers and fallback
+## Providers and fallback
 
 `providers.ts` is the registry: each provider is one client file
 (`client.ts` for Cloudflare, `resend-client.ts`, `ses-client.ts`) plus one
 entry with an id, a label, a `configured()` check and a `post()` that returns
 the shared `ProviderSendResponse`. `sendEmail` tries the configured providers
 in `EMAIL_PROVIDER_ORDER` (comma-separated ids, default
-`cloudflare,resend,ses`) and moves to the next one when a provider answers
-429, 408 or 5xx or cannot be reached, with whatever is left of the 4 s
-deadline. A request rejected as invalid and an address that bounced are not
+`ses,cloudflare,resend`) and moves to the next one when a provider answers
+401, 403, 408, 429 or 5xx or cannot be reached, with whatever is left of the
+4 s deadline. So a closed account or a revoked key falls back too. A request rejected as invalid and an address that bounced are not
 resent. To add a provider: write its client returning `ProviderSendResponse`
 (map its quota and throttling errors to status 429), add it to
 `EMAIL_PROVIDERS`, and add its id to the order.
@@ -94,9 +95,10 @@ Signature Version 4, so there is no SDK. It reads `SES_ACCESS_KEY_ID`,
 SES's throttling, quota and paused-sending errors to 429. The keys belong to
 the IAM user `kallo-ses-sender` (AWS account 678117253939), which may only send
 from `@mail.kallo.fit`. `mail.kallo.fit` is verified in SES with Easy DKIM
-(three `*._domainkey.mail` CNAMEs). Production access was requested on
-2026-12-07; until AWS approves it, SES only delivers to verified addresses and
-its simulator. A $5 monthly AWS budget alerts founder@kallo.fit.
+(three `*._domainkey.mail` CNAMEs). Production access was approved on
+2026-12-07, and the limit was 50,000 emails a day at 14 a second on
+2026-12-24. SES costs $0.10 per 1,000 emails. The AWS account has been on the
+paid plan since 2026-12-24. A $5 monthly AWS budget alerts founder@kallo.fit.
 
 Resend sends from the same `mail.kallo.fit` address: its DKIM
 (`resend._domainkey.mail`) and return-path (`send.mail`) records are still in
@@ -108,7 +110,7 @@ Cloudflare Email Sending is for transactional email only. Marketing sends,
 such as a launch announcement to the waitlist, are campaigns in the admin
 console's Email tab (admin.kallo.fit), which sends them through Resend.
 
-### Editable templates
+## Editable templates
 
 Every automatic email carries a template key (`templates/ref.ts`, catalog in
 `templates/catalog.ts`). On each 15-minute tick the app writes its built-in

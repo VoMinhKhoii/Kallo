@@ -7,7 +7,7 @@ import type {
 } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
 import type { RunState } from '@/lib/ai/pipeline/grounded/run-state';
 import type { PortionResolution } from '@/lib/ai/portion/types';
-import { type RescuePart, rescueMealText, startDishRescue } from '../rescue';
+import { rescueMealText, type RescuePart, startDishRescue } from '../rescue';
 import type { SubMealDeps } from '../sub-meal';
 
 const { subMealMock } = vi.hoisted(() => ({ subMealMock: vi.fn() }));

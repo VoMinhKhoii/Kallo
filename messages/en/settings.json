@@ -130,6 +130,12 @@
     "deleteAccountChanged": "Your signed-in account changed. Refresh the page and try again.",
     "deleteSubscriptionReminder": "If you have a subscription, cancel it separately to stop future charges."
   },
+  "weekStart": {
+    "label": "Week starts on",
+    "day1": "Monday",
+    "day0": "Sunday",
+    "day6": "Saturday"
+  },
   "regionalPanel": {
     "searchCountryLabel": "Search country",
     "clearLabel": "Clear selection"

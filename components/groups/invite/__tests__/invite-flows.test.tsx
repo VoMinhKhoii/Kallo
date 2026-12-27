@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
@@ -89,55 +90,55 @@ it.each([
   expect(mutate).toHaveBeenCalledTimes(2);
 });
 
-it.each([
-  'done',
-  'blockName',
-])('reports the selected profile, then offers %s', async (choice) => {
-  const user = userEvent.setup();
-  renderWithFriends(<CircleList />);
-  const button = screen.getAllByRole('button', { name: 'more' })[1];
-  const open = async () => {
-    await user.click(button);
-    await user.click(await screen.findByRole('menuitem', { name: 'report' }));
-    return within(await screen.findByRole('alertdialog'));
-  };
-  const first = await open();
-  expect(first.getAllByRole('radio')).toHaveLength(7);
-  await user.click(first.getByRole('radio', { name: 'reasons.spam' }));
-  await user.click(first.getByRole('button', { name: 'cancel' }));
-  await waitFor(() => expect(button).toHaveFocus());
-  expect(postJson).not.toHaveBeenCalled();
-
-  const dialog = await open();
-  const send = dialog.getByRole('button', { name: 'send' });
-  expect(send).toBeDisabled();
-  await user.click(dialog.getByRole('radio', { name: 'reasons.self_harm' }));
-  postJson
-    .mockRejectedValueOnce(new Error('Offline'))
-    .mockResolvedValueOnce({ id: 'report-id' });
-  fireEvent.click(send);
-  fireEvent.click(send);
-  await waitFor(() => expect(send).toBeEnabled());
-  expect(postJson).toHaveBeenCalledTimes(1);
-  expect(postJson).toHaveBeenCalledWith('/api/v1/reports', {
-    targetKind: 'profile',
-    targetId: 'id-Linh',
-    reason: 'self_harm',
-  });
-  await user.click(send);
-  const next = await screen.findByRole('button', { name: choice });
-  expect(postJson).toHaveBeenCalledTimes(2);
-  expect(block).not.toHaveBeenCalled();
-  await user.click(next);
-  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-  if (choice === 'done') {
-    expect(block).not.toHaveBeenCalled();
+it.each(['done', 'blockName'])(
+  'reports the selected profile, then offers %s',
+  async (choice) => {
+    const user = userEvent.setup();
+    renderWithFriends(<CircleList />);
+    const button = screen.getAllByRole('button', { name: 'more' })[1];
+    const open = async () => {
+      await user.click(button);
+      await user.click(await screen.findByRole('menuitem', { name: 'report' }));
+      return within(await screen.findByRole('alertdialog'));
+    };
+    const first = await open();
+    expect(first.getAllByRole('radio')).toHaveLength(7);
+    await user.click(first.getByRole('radio', { name: 'reasons.spam' }));
+    await user.click(first.getByRole('button', { name: 'cancel' }));
     await waitFor(() => expect(button).toHaveFocus());
-  } else {
-    expect(block).toHaveBeenCalledWith('id-Linh');
+    expect(postJson).not.toHaveBeenCalled();
+
+    const dialog = await open();
+    const send = dialog.getByRole('button', { name: 'send' });
+    expect(send).toBeDisabled();
+    await user.click(dialog.getByRole('radio', { name: 'reasons.self_harm' }));
+    postJson
+      .mockRejectedValueOnce(new Error('Offline'))
+      .mockResolvedValueOnce({ id: 'report-id' });
+    fireEvent.click(send);
+    fireEvent.click(send);
+    await waitFor(() => expect(send).toBeEnabled());
+    expect(postJson).toHaveBeenCalledTimes(1);
+    expect(postJson).toHaveBeenCalledWith('/api/v1/reports', {
+      targetKind: 'profile',
+      targetId: 'id-Linh',
+      reason: 'self_harm',
+    });
+    await user.click(send);
+    const next = await screen.findByRole('button', { name: choice });
+    expect(postJson).toHaveBeenCalledTimes(2);
+    expect(block).not.toHaveBeenCalled();
+    await user.click(next);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    if (choice === 'done') {
+      expect(block).not.toHaveBeenCalled();
+      await waitFor(() => expect(button).toHaveFocus());
+    } else {
+      expect(block).toHaveBeenCalledWith('id-Linh');
+    }
+    expect(remove).not.toHaveBeenCalled();
   }
-  expect(remove).not.toHaveBeenCalled();
-});
+);
 
 it('shares the localized link and does not copy on dismissal', async () => {
   const share = vi

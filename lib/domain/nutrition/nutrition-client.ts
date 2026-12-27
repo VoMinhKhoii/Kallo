@@ -6,6 +6,7 @@
 
 import { queryOptions } from '@tanstack/react-query';
 import { request } from '@/lib/api/client-fetch';
+import type { WeekStart } from '@/lib/core/regional/regional';
 import { nutritionKeys } from '@/lib/domain/nutrition/query-keys';
 import type {
   NutritionDayScope,
@@ -17,8 +18,13 @@ export function fetchNutritionOverview(input: {
   range: NutritionRangeInput;
   timezoneOffset: number | null;
   days: NutritionDayScope;
+  weekStart: WeekStart;
 }): Promise<NutritionOverview> {
-  const params = new URLSearchParams({ range: input.range, days: input.days });
+  const params = new URLSearchParams({
+    range: input.range,
+    days: input.days,
+    weekStart: String(input.weekStart),
+  });
   if (input.timezoneOffset !== null) {
     params.set('tz', String(input.timezoneOffset));
   }
@@ -30,12 +36,23 @@ export function fetchNutritionOverview(input: {
 export function nutritionOverviewQueryOptions(
   range: NutritionRangeInput,
   dayScope: NutritionDayScope,
-  timezoneOffset: number | null
+  timezoneOffset: number | null,
+  weekStart: WeekStart
 ) {
   return queryOptions({
-    queryKey: nutritionKeys.overview(range, dayScope, timezoneOffset ?? 'utc'),
+    queryKey: nutritionKeys.overview(
+      range,
+      dayScope,
+      timezoneOffset ?? 'utc',
+      weekStart
+    ),
     queryFn: () =>
-      fetchNutritionOverview({ range, timezoneOffset, days: dayScope }),
+      fetchNutritionOverview({
+        range,
+        timezoneOffset,
+        days: dayScope,
+        weekStart,
+      }),
     // 5 minutes — overview is computed from the user's logged meals which
     // change at most once per logging action; a longer staleTime avoids
     // refetching on every focus/visibility change.

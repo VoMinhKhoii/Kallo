@@ -79,8 +79,9 @@ class _SaveTrackingCache extends DashboardCache {
     String userId,
     String date,
     int tz,
-    Map<String, dynamic> bundle,
-  ) => lastSave = super.save(userId, date, tz, bundle);
+    Map<String, dynamic> bundle, {
+    DashboardCacheSlot slot = DashboardCacheSlot.bundle,
+  }) => lastSave = super.save(userId, date, tz, bundle);
 
   Future<void>? lastClear;
 

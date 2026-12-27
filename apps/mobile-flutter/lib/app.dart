@@ -21,6 +21,7 @@ import 'shell/kallo_app_theme.dart';
 import 'shell/launch/app_link.dart';
 import 'shell/launch/launch_curtain.dart';
 import 'shell/launch/route_settled.dart';
+import 'shell/regional/regional_country_scope.dart';
 import 'shell/window/column_slack.dart';
 import 'theme/theme_controller.dart';
 import 'features/notifications/logic/reminder_categories.dart';
@@ -134,16 +135,21 @@ class _NhamAppState extends ConsumerState<KalloApp>
             builder:
                 (context, child) => MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 1.3,
-                  child: ColumnSlack(
-                    // Below the localizations, so the widget's copy resolves
-                    // to words rather than keys; writes the day for the
-                    // home-screen widget and routes its tap.
-                    child: TodayWidgetSync(
-                      // Below the localizations, so the reminder buttons are
-                      // registered with real titles (see
-                      // [ReminderCategories]).
-                      child: ReminderCategories(
-                        child: LaunchCurtain(ready: launchReady, child: child!),
+                  child: RegionalCountryScope(
+                    child: ColumnSlack(
+                      // Below the localizations, so the widget's copy resolves
+                      // to words rather than keys; writes the day for the
+                      // home-screen widget and routes its tap.
+                      child: TodayWidgetSync(
+                        // Below the localizations, so the reminder buttons are
+                        // registered with real titles (see
+                        // [ReminderCategories]).
+                        child: ReminderCategories(
+                          child: LaunchCurtain(
+                            ready: launchReady,
+                            child: child!,
+                          ),
+                        ),
                       ),
                     ),
                   ),

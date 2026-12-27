@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -305,19 +306,22 @@ describe('Circle feed older-page failure', () => {
   it.each([
     ['forbidden', new ApiError('FORBIDDEN', 403, false)],
     ['not found', new ApiError('NOT_FOUND', 404, false)],
-  ])('hides loaded rows behind the full error when access is lost (%s)', async (_, error) => {
-    const { client } = await loadFirstPageThenFailOlder(error);
+  ])(
+    'hides loaded rows behind the full error when access is lost (%s)',
+    async (_, error) => {
+      const { client } = await loadFirstPageThenFailOlder(error);
 
-    expect(screen.getByTestId('circle-error')).toBeInTheDocument();
-    expect(screen.queryByText('newest')).not.toBeInTheDocument();
+      expect(screen.getByTestId('circle-error')).toBeInTheDocument();
+      expect(screen.queryByText('newest')).not.toBeInTheDocument();
 
-    client.setQueryData(friendsThreadFeedKeys.all, (data: unknown) => data);
-    await settle();
-    expect(client.getQueryData(friendsThreadFeedKeys.all)).toBeUndefined();
+      client.setQueryData(friendsThreadFeedKeys.all, (data: unknown) => data);
+      await settle();
+      expect(client.getQueryData(friendsThreadFeedKeys.all)).toBeUndefined();
 
-    expect(screen.getByTestId('circle-error')).toBeInTheDocument();
-    expect(screen.queryByText('newest')).not.toBeInTheDocument();
-  });
+      expect(screen.getByTestId('circle-error')).toBeInTheDocument();
+      expect(screen.queryByText('newest')).not.toBeInTheDocument();
+    }
+  );
 });
 
 describe('Circle feed reopened after a refusal', () => {
@@ -339,43 +343,46 @@ describe('Circle feed reopened after a refusal', () => {
     [401, 'older page'],
     [403, 'older page'],
     [404, 'older page'],
-  ])('keeps the posts gone through outages after a %s on a %s', async (status, via) => {
-    fetchFeedMock
-      .mockResolvedValueOnce(firstPage())
-      .mockRejectedValueOnce(new ApiError('DENIED', status, false));
-    const { client, unmount } = renderFeed();
-    await screen.findByText('newest');
-    if (via === 'refresh') await refresh(client);
-    else {
-      intersect();
-      await settle();
-    }
-    expect(client.getQueryData(friendsThreadFeedKeys.all)).toBeUndefined();
-    unmount();
+  ])(
+    'keeps the posts gone through outages after a %s on a %s',
+    async (status, via) => {
+      fetchFeedMock
+        .mockResolvedValueOnce(firstPage())
+        .mockRejectedValueOnce(new ApiError('DENIED', status, false));
+      const { client, unmount } = renderFeed();
+      await screen.findByText('newest');
+      if (via === 'refresh') await refresh(client);
+      else {
+        intersect();
+        await settle();
+      }
+      expect(client.getQueryData(friendsThreadFeedKeys.all)).toBeUndefined();
+      unmount();
 
-    for (const fetches of [3, 4]) {
-      fetchFeedMock.mockRejectedValueOnce(outage());
-      const reopened = renderFeed(client);
-      expect(screen.getByTestId('circle-error')).toBeInTheDocument();
-      expect(screen.queryByText('newest')).not.toBeInTheDocument();
-      await settle();
-      intersect();
-      await settle();
-      expect(screen.getByTestId('circle-error')).toBeInTheDocument();
-      expect(screen.queryByText('newest')).not.toBeInTheDocument();
-      expect(fetchFeedMock).toHaveBeenCalledTimes(fetches);
-      reopened.unmount();
-    }
+      for (const fetches of [3, 4]) {
+        fetchFeedMock.mockRejectedValueOnce(outage());
+        const reopened = renderFeed(client);
+        expect(screen.getByTestId('circle-error')).toBeInTheDocument();
+        expect(screen.queryByText('newest')).not.toBeInTheDocument();
+        await settle();
+        intersect();
+        await settle();
+        expect(screen.getByTestId('circle-error')).toBeInTheDocument();
+        expect(screen.queryByText('newest')).not.toBeInTheDocument();
+        expect(fetchFeedMock).toHaveBeenCalledTimes(fetches);
+        reopened.unmount();
+      }
 
-    fetchFeedMock.mockResolvedValueOnce(
-      page([entry('fresh', '2026-12-14T09:00:00.000Z')], null)
-    );
-    renderFeed(client);
-    expect(await screen.findByText('fresh')).toBeInTheDocument();
-    expect(fetchFeedMock).toHaveBeenLastCalledWith(undefined);
-    expect(screen.queryByText('newest')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('circle-error')).not.toBeInTheDocument();
-  });
+      fetchFeedMock.mockResolvedValueOnce(
+        page([entry('fresh', '2026-12-14T09:00:00.000Z')], null)
+      );
+      renderFeed(client);
+      expect(await screen.findByText('fresh')).toBeInTheDocument();
+      expect(fetchFeedMock).toHaveBeenLastCalledWith(undefined);
+      expect(screen.queryByText('newest')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('circle-error')).not.toBeInTheDocument();
+    }
+  );
 
   it('drops the posts when the refusal lands after leaving', async () => {
     let refuse: (error: Error) => void = () => {};

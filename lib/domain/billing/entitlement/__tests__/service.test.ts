@@ -264,33 +264,33 @@ describe('getEntitlementState — grants', () => {
       billingEnvironment: 'sandbox' as const,
       expectedStore: 'play_store',
     },
-  ])('reads only $billingEnvironment grants when environments share a database', async ({
-    billingEnvironment,
-    expectedStore,
-  }) => {
-    const production = makeGrant({
-      environment: 'production',
-      externalRef: 'same-provider-reference',
-      store: 'app_store',
-    });
-    const sandbox = makeGrant({
-      environment: 'sandbox',
-      externalRef: 'same-provider-reference',
-      store: 'play_store',
-    });
+  ])(
+    'reads only $billingEnvironment grants when environments share a database',
+    async ({ billingEnvironment, expectedStore }) => {
+      const production = makeGrant({
+        environment: 'production',
+        externalRef: 'same-provider-reference',
+        store: 'app_store',
+      });
+      const sandbox = makeGrant({
+        environment: 'sandbox',
+        externalRef: 'same-provider-reference',
+        store: 'play_store',
+      });
 
-    const state = await getEntitlementState(
-      { userId },
-      {
-        db: makeDb([production, sandbox]),
-        now,
-        billingEnvironment,
-      }
-    );
+      const state = await getEntitlementState(
+        { userId },
+        {
+          db: makeDb([production, sandbox]),
+          now,
+          billingEnvironment,
+        }
+      );
 
-    expect(state.tier).toBe('premium');
-    expect(state.store).toBe(expectedStore);
-  });
+      expect(state.tier).toBe('premium');
+      expect(state.store).toBe(expectedStore);
+    }
+  );
 
   it('active monthly grant → premium, entitled with expiresAt/willRenew', async () => {
     const grant = makeGrant({
@@ -421,20 +421,21 @@ describe('getEntitlementState — grants', () => {
   it.each([
     { expiresAt: new Date('2026-09-01T00:00:00.000Z') },
     { expiresAt: null },
-  ])('does not activate a future grant with expiresAt=$expiresAt', async ({
-    expiresAt,
-  }) => {
-    const grant = makeGrant({
-      startsAt: new Date('2026-08-11T00:00:00.000Z'),
-      expiresAt,
-    });
-    const state = await getEntitlementState(
-      { userId },
-      { db: makeDb([grant]), now }
-    );
+  ])(
+    'does not activate a future grant with expiresAt=$expiresAt',
+    async ({ expiresAt }) => {
+      const grant = makeGrant({
+        startsAt: new Date('2026-08-11T00:00:00.000Z'),
+        expiresAt,
+      });
+      const state = await getEntitlementState(
+        { userId },
+        { db: makeDb([grant]), now }
+      );
 
-    expect(state.tier).toBe('free');
-  });
+      expect(state.tier).toBe('free');
+    }
+  );
 
   it('lifetime beats monthly (winning grant selection)', async () => {
     const monthly = makeGrant({

@@ -65,5 +65,4 @@ supabase/.temp
 supabase/config.toml
 
 # Vitest
-vitest.config.ts
 vitest.setup.ts

@@ -6,7 +6,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import {
   type PointerEvent,
   useCallback,
@@ -18,13 +18,11 @@ import {
 import { createPortal } from 'react-dom';
 import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatDay } from '@/lib/core/regional/regional';
 import { cn } from '@/lib/core/ui/cn';
 import { TimelineStripDay } from './timeline-strip-day';
-import {
-  addDays,
-  buildCenteredStripFromAnchor,
-  formatTimelineDayLabel,
-} from './timeline-utils';
+import { addDays, buildCenteredStripFromAnchor } from './timeline-utils';
 import { useMobileHeaderSlot } from './use-mobile-header-slot';
 
 const SWIPE_THRESHOLD_PX = 40;
@@ -53,7 +51,7 @@ export function MobileTimelinePicker({
   onSelectDate,
 }: MobileTimelinePickerProps) {
   const t = useTranslations('logging.timelineSidebar');
-  const locale = useLocale();
+  const regional = useRegional();
   const [mode, setMode] = useState<'chip' | 'strip'>('chip');
   const wrapperRef = useRef<HTMLDivElement>(null);
   const pointerStartXRef = useRef<number | null>(null);
@@ -106,7 +104,7 @@ export function MobileTimelinePicker({
 
   const mealDates = useMemo(() => new Set(dates), [dates]);
   const hasMeal = mealDates.has(selectedDate);
-  const formattedDate = formatTimelineDayLabel(selectedDate, locale);
+  const formattedDate = formatDay(regional, selectedDate);
   const dayCellLabels = useMemo(
     () => ({
       hasMeal: t('hasMealIndicator'),
@@ -344,7 +342,6 @@ export function MobileTimelinePicker({
                                 selectedDate={selectedDate}
                                 hasMeal={mealDates.has(date)}
                                 isVisible={isVisibleWeek}
-                                locale={locale}
                                 labels={dayCellLabels}
                                 onSelect={handleSelectDay}
                               />

@@ -62,11 +62,29 @@ Future<bool> showKalloConfirm(
   required String cancelLabel,
   String? description,
   bool destructive = false,
-}) async {
+}) async =>
+    await showKalloChoice(
+      context,
+      title: title,
+      confirmLabel: confirmLabel,
+      otherLabel: cancelLabel,
+      description: description,
+      destructive: destructive,
+    ) ??
+    false;
+
+Future<bool?> showKalloChoice(
+  BuildContext context, {
+  required String title,
+  required String confirmLabel,
+  required String otherLabel,
+  String? description,
+  bool destructive = false,
+}) {
   // The cue that a decision is being asked for. The two Cupertino sheets this
   // replaced already fired it; now every confirm does.
   HapticFeedback.lightImpact();
-  final confirmed = await showGeneralDialog<bool>(
+  return showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
     barrierLabel: CupertinoLocalizations.of(context).modalBarrierDismissLabel,
@@ -77,7 +95,7 @@ Future<bool> showKalloConfirm(
           title: title,
           description: description,
           confirmLabel: confirmLabel,
-          cancelLabel: cancelLabel,
+          cancelLabel: otherLabel,
           destructive: destructive,
         ),
     // Explicit, because a raw dialog route does NOT read
@@ -90,5 +108,4 @@ Future<bool> showKalloConfirm(
     // from under it.
     useRootNavigator: true,
   );
-  return confirmed ?? false;
 }

@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { AppDb } from '@/lib/infra/db/client';
 import { billingProviderSyncs, entitlementGrants } from '@/lib/infra/db/schema';
 import {
-  reconcileRevenueCatGrantSnapshots,
   reconcileRevenueCatGrants,
+  reconcileRevenueCatGrantSnapshots,
 } from '../reconciliation';
 
 const userId = '11111111-1111-1111-1111-111111111111';
@@ -78,8 +78,7 @@ function makeCustomerQuarantineDb(state: CustomerQuarantineState): AppDb {
             };
           }
           const incomingOwnershipEventAt = values.ownershipEventAt as
-            | Date
-            | undefined;
+            Date | undefined;
           if (incomingOwnershipEventAt) {
             const incomingEventId = values.ownershipEventId as string;
             const incomingPriority = values.ownershipEventPriority as number;

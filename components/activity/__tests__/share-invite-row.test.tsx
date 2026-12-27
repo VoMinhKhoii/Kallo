@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -106,21 +107,21 @@ describe('ShareInviteRow', () => {
     state.pending = '';
   });
 
-  it.each([
-    'accept',
-    'dismiss',
-  ])('only %s indicates progress while both lock', (action) => {
-    state.pending = action;
-    renderRow(item());
-    for (const name of ['accept', 'dismiss']) {
-      const button = screen.getByRole('button', { name: `invite.${name}` });
-      expect(button).toBeDisabled();
-      expect(button).toHaveAttribute('aria-busy', String(name === action));
-      expect(Boolean(button.querySelector('.animate-spin'))).toBe(
-        name === action
-      );
+  it.each(['accept', 'dismiss'])(
+    'only %s indicates progress while both lock',
+    (action) => {
+      state.pending = action;
+      renderRow(item());
+      for (const name of ['accept', 'dismiss']) {
+        const button = screen.getByRole('button', { name: `invite.${name}` });
+        expect(button).toBeDisabled();
+        expect(button).toHaveAttribute('aria-busy', String(name === action));
+        expect(Boolean(button.querySelector('.animate-spin'))).toBe(
+          name === action
+        );
+      }
     }
-  });
+  );
 
   it('retires only the unavailable invite without marking the row read', async () => {
     const { client } = renderRow(item());
@@ -213,18 +214,21 @@ describe('ShareInviteRow', () => {
   it.each([
     ['invite.accept', () => acceptMock],
     ['invite.dismiss', () => dismissMock],
-  ])('marks the notification read after %s succeeds', async (label, getMock) => {
-    const user = userEvent.setup();
-    renderRow(item());
+  ])(
+    'marks the notification read after %s succeeds',
+    async (label, getMock) => {
+      const user = userEvent.setup();
+      renderRow(item());
 
-    await respond(user, label);
-    getMock().mock.calls[0][1].onSuccess();
+      await respond(user, label);
+      getMock().mock.calls[0][1].onSuccess();
 
-    expect(markReadMock).toHaveBeenCalledWith(
-      ['n1'],
-      expect.objectContaining({ onSettled: expect.any(Function) })
-    );
-  });
+      expect(markReadMock).toHaveBeenCalledWith(
+        ['n1'],
+        expect.objectContaining({ onSettled: expect.any(Function) })
+      );
+    }
+  );
 
   it('asks before acting, and backing out sends nothing', async () => {
     const user = userEvent.setup();

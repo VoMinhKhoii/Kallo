@@ -39,8 +39,8 @@ import {
 } from './item-macros';
 import {
   chunkedPhaseBudgetMs,
-  type RunCallTwoResult,
   runCallTwo,
+  type RunCallTwoResult,
 } from './modes';
 import {
   applySelection,

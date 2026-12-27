@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,9 +17,8 @@ vi.mock('@/lib/domain/meals/meals-client', () => meals);
 vi.mock('@/lib/domain/dashboard/dashboard-client', () => dashboard);
 vi.mock('@/lib/api/client-fetch', () => http);
 
-const { RoutePrefetchProvider, useNavIntent } = await import(
-  '@/hooks/navigation/route-prefetch'
-);
+const { RoutePrefetchProvider, useNavIntent } =
+  await import('@/hooks/navigation/route-prefetch');
 
 function NavLink({ href }: { href: string }) {
   return (

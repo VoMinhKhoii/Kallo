@@ -67,6 +67,10 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
     exported: 'dayCompletionMarks',
     excludedColumns: { user_id: OWN_ID },
   },
+  day_skips: {
+    exported: 'daySkips',
+    excludedColumns: { user_id: OWN_ID },
+  },
   nutrition_label_images: {
     exported: 'labelScans',
     excludedColumns: {

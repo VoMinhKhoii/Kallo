@@ -3,6 +3,7 @@ import { and, eq, gt, gte, inArray, lt, max, sql } from 'drizzle-orm';
 import { db } from '@/lib/infra/db/client';
 import {
   dayCompletionMarks,
+  daySkips,
   mealReminders,
   meals,
   publicProfiles,
@@ -151,7 +152,7 @@ export interface DayMark {
   createdAt: Date;
 }
 
-/** The closed-day marks among these users and dates, with when each was made. */
+/** The closed or skipped days among these users and dates, with when each was. */
 export async function loadDayMarks(
   userIds: string[],
   dates: string[]
@@ -169,6 +170,21 @@ export async function loadDayMarks(
         inArray(dayCompletionMarks.userId, userIds),
         inArray(dayCompletionMarks.localDate, dates)
       )
+    )
+    .unionAll(
+      db
+        .select({
+          userId: daySkips.userId,
+          localDate: daySkips.localDate,
+          createdAt: daySkips.createdAt,
+        })
+        .from(daySkips)
+        .where(
+          and(
+            inArray(daySkips.userId, userIds),
+            inArray(daySkips.localDate, dates)
+          )
+        )
     );
 }
 

@@ -278,9 +278,9 @@
     "normal": "Instant",
     "normalDescription": "Break a meal into ingredients for a precise estimate",
     "manual": "Manual",
-    "manualDescription": "Search foods and enter exact grams",
+    "manualDescription": "Pick ingredients and their amounts",
     "cheat": "Cheat meal",
-    "cheatDescription": "Hard-to-count occasions — set a few sliders instead"
+    "cheatDescription": "Get a quick estimate for a big meal"
   },
   "modePicker": {
     "ariaLabel": "Logging mode"

@@ -89,7 +89,7 @@ vi.mock('@/lib/domain/social/shares/share-visibility', () => ({
 
 import { logSharedMealAction } from '@/lib/actions/meal-sharing/log-shared';
 import { FeatureLockedError } from '@/lib/core/errors/app-error';
-import { mealItems, mealShares, meals } from '@/lib/infra/db/schema';
+import { mealItems, meals, mealShares } from '@/lib/infra/db/schema';
 
 const SHARE_ID = 'b1ffcd00-ad1c-4ff9-8c7e-7ccace491b22';
 const SOURCE_MEAL_ID = 'c2aade11-be2d-4aa0-8d8f-8ddbdf502c33';
@@ -214,40 +214,40 @@ describe('logSharedMealAction', () => {
     mockCanViewShare.mockResolvedValue(true);
   });
 
-  it.each([
-    false,
-    true,
-  ])('stores copy nutrients and scopes the response (locked=%s)', async (locked) => {
-    micronutrientGate.mockResolvedValueOnce({ locked });
-    queueSource([sourceMeal({ sodiumMg: 120 })]);
-    queueItems([{ ...sourceItem(), sodiumMg: 120 }]);
-    const captured = captureCopies();
+  it.each([false, true])(
+    'stores copy nutrients and scopes the response (locked=%s)',
+    async (locked) => {
+      micronutrientGate.mockResolvedValueOnce({ locked });
+      queueSource([sourceMeal({ sodiumMg: 120 })]);
+      queueItems([{ ...sourceItem(), sodiumMg: 120 }]);
+      const captured = captureCopies();
 
-    const result = await log(1);
+      const result = await log(1);
 
-    expect(captured.meal).toMatchObject({
-      userId: mockUser.id,
-      caloriesKcal: 600,
-      alcoholG: 10,
-      portionFactor: 0.5,
-    });
-    expect(captured.items?.[0]).toMatchObject({
-      mealId: NEW_MEAL_ID,
-      estimatedGrams: 400,
-      caloriesKcal: 600,
-    });
-    expect(result.meal.portionFactor).toBe(0.5);
-    expect(captured.meal?.sodiumMg).toBe(120);
-    expect(captured.items?.[0].sodiumMg).toBe(120);
-    expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 120);
-    expect(result.meal.mealItemGroups[0].nutrition.sodiumMg).toBe(
-      locked ? null : 120
-    );
-    expect(
-      result.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
-    ).toBe(locked ? null : 120);
-    expect(micronutrientGate).toHaveBeenCalledTimes(1);
-  });
+      expect(captured.meal).toMatchObject({
+        userId: mockUser.id,
+        caloriesKcal: 600,
+        alcoholG: 10,
+        portionFactor: 0.5,
+      });
+      expect(captured.items?.[0]).toMatchObject({
+        mealId: NEW_MEAL_ID,
+        estimatedGrams: 400,
+        caloriesKcal: 600,
+      });
+      expect(result.meal.portionFactor).toBe(0.5);
+      expect(captured.meal?.sodiumMg).toBe(120);
+      expect(captured.items?.[0].sodiumMg).toBe(120);
+      expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 120);
+      expect(result.meal.mealItemGroups[0].nutrition.sodiumMg).toBe(
+        locked ? null : 120
+      );
+      expect(
+        result.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
+      ).toBe(locked ? null : 120);
+      expect(micronutrientGate).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('stamps the copy with the source meal, not the moment I tapped', async () => {
     // `log()` sends loggedDate 2026-07-17, a week after the source was eaten,

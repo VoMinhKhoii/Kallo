@@ -36,8 +36,7 @@ export interface RevenueCatWebhookReconcileInput {
  * whether that message is retryable or permanent.
  */
 export type RevenueCatWebhookOutcome =
-  | { kind: 'processed' }
-  | { kind: 'skipped'; reason: string };
+  { kind: 'processed' } | { kind: 'skipped'; reason: string };
 
 interface BranchInput extends RevenueCatWebhookReconcileInput {
   authoritativeEventAt: Date;

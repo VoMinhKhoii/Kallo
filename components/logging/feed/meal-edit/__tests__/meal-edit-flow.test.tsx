@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
@@ -100,20 +101,25 @@ describe('editing a saved meal on web', () => {
     ['chicken burrito bowl', 'Chicken burrito bowl'],
     ['đậu hũ', 'Đậu hũ'],
     ['iPro shake', 'iPro shake'],
-  ])('formats %s in the editor without changing the saved name', async (name, title) => {
-    const user = userEvent.setup();
-    const original = {
-      ...meal,
-      rawInput: name,
-      mealItemGroups: [{ ...meal.mealItemGroups[0], name }],
-    };
-    renderCard({ meal: original, onUpdate: vi.fn() });
-    const dialog = await openEditFromMenu(user);
-    expect(within(dialog).getByRole('heading', { name: title })).toBeVisible();
-    expect(within(dialog).getAllByText(title)).toHaveLength(2);
-    expect(original.rawInput).toBe(name);
-    expect(original.mealItemGroups[0].name).toBe(name);
-  });
+  ])(
+    'formats %s in the editor without changing the saved name',
+    async (name, title) => {
+      const user = userEvent.setup();
+      const original = {
+        ...meal,
+        rawInput: name,
+        mealItemGroups: [{ ...meal.mealItemGroups[0], name }],
+      };
+      renderCard({ meal: original, onUpdate: vi.fn() });
+      const dialog = await openEditFromMenu(user);
+      expect(
+        within(dialog).getByRole('heading', { name: title })
+      ).toBeVisible();
+      expect(within(dialog).getAllByText(title)).toHaveLength(2);
+      expect(original.rawInput).toBe(name);
+      expect(original.mealItemGroups[0].name).toBe(name);
+    }
+  );
 
   it('moves Edit and Remove off the row and into the card menus', async () => {
     renderCard({ onUpdate: vi.fn(), onDelete: vi.fn() });

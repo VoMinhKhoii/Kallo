@@ -7,9 +7,13 @@ struct WidgetFormat {
   static let noValue = "—"
 
   let locale: Locale
+  private let isVietnamese: Bool
+  private let monthFirst: Bool
 
-  init(_ identifier: String) {
+  init(_ identifier: String, monthFirst: Bool) {
     locale = Locale(identifier: identifier)
+    isVietnamese = identifier.hasPrefix("vi")
+    self.monthFirst = monthFirst
   }
 
   /// Locale grouping, as the app's `formatCount` (en "1,932", vi "1.932").
@@ -21,11 +25,17 @@ struct WidgetFormat {
     return formatter.string(from: NSNumber(value: n)) ?? String(n)
   }
 
-  /// The app's day header pattern, `DateFormat('EEE, MMM d', locale)`
-  /// (`dashboard_screen.dart`): "Wed, Nov 4".
-  func dateHeader(_ date: Date) -> String { formatted(date, "EEE, MMM d") }
+  func dateHeader(_ date: Date) -> String {
+    guard isVietnamese else {
+      return formatted(date, monthFirst ? "EEE, MMM d" : "EEE, d MMM")
+    }
+    let weekday = Calendar.gregorian.component(.weekday, from: date)
+    return "\(weekday == 1 ? "CN" : "Thứ \(weekday)"), \(shortDateHeader(date))"
+  }
 
-  func shortDateHeader(_ date: Date) -> String { formatted(date, "MMM d") }
+  func shortDateHeader(_ date: Date) -> String {
+    formatted(date, isVietnamese ? "d/M" : monthFirst ? "MMM d" : "d MMM")
+  }
 
   private func formatted(_ date: Date, _ pattern: String) -> String {
     let formatter = DateFormatter()
@@ -62,7 +72,7 @@ struct CalorieWording: Equatable {
     let copy = day.copy
     let dash = WidgetFormat.noValue
     let unit = Self.unit(day, long: long)
-    let target = WidgetFormat(day.locale).count(day.target.kcal)
+    let target = day.format.count(day.target.kcal)
     if !day.hasTotals {
       return CalorieWording(
         figure: dash, unit: unit,
@@ -89,7 +99,7 @@ struct CalorieWording: Equatable {
     fitsDetail: (String) -> Bool
   ) -> CalorieWording {
     let copy = day.copy
-    let format = WidgetFormat(day.locale)
+    let format = day.format
     let atLeast = day.floors.contains("kcal")
     let eatenText = (atLeast ? "≥" : "") + format.count(day.eaten.kcal)
     let left = day.target.kcal - day.eaten.kcal

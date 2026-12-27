@@ -138,9 +138,9 @@ import {
   INVITER,
   inviterProfile,
   inviterRow,
-  SLUG,
   schema,
   selectRows,
+  SLUG,
   txSelect,
 } from './circle-doubles';
 
@@ -249,8 +249,7 @@ describe('acceptInvite', () => {
       directUserHigh: INVITER,
     });
     const members = inserts.find((v) => Array.isArray(v)) as
-      | { groupId: string; userId: string }[]
-      | undefined;
+      { groupId: string; userId: string }[] | undefined;
     expect(members?.map((m) => m.userId).sort()).toEqual(
       [ACTOR, INVITER].sort()
     );
@@ -477,28 +476,31 @@ describe('acceptInvite', () => {
       'the inviter removing the actor',
       () => mockDbCount.mockResolvedValueOnce(0).mockResolvedValueOnce(1),
     ],
-  ])('answers a pair blocked by %s exactly like an unknown slug, before any write', async (_case, arm) => {
-    mockDbSelect.mockReturnValueOnce(selectRows([inviterRow]));
-    arm();
-    const blocked = await acceptInvite(ACTOR, { slug: SLUG }).catch((e) => e);
+  ])(
+    'answers a pair blocked by %s exactly like an unknown slug, before any write',
+    async (_case, arm) => {
+      mockDbSelect.mockReturnValueOnce(selectRows([inviterRow]));
+      arm();
+      const blocked = await acceptInvite(ACTOR, { slug: SLUG }).catch((e) => e);
 
-    mockDbSelect.mockReturnValueOnce(selectRows([]));
-    const unknown = await acceptInvite(ACTOR, { slug: SLUG }).catch((e) => e);
+      mockDbSelect.mockReturnValueOnce(selectRows([]));
+      const unknown = await acceptInvite(ACTOR, { slug: SLUG }).catch((e) => e);
 
-    expect(blocked).toMatchObject({ code: 'NOT_FOUND', status: 404 });
-    expect({
-      code: blocked.code,
-      status: blocked.status,
-      message: blocked.message,
-    }).toEqual({
-      code: unknown.code,
-      status: unknown.status,
-      message: unknown.message,
-    });
-    expect(mockGetOrCreateMyProfile).not.toHaveBeenCalled();
-    expect(mockTxExecute).not.toHaveBeenCalled();
-    expect(mockTxInsert).not.toHaveBeenCalled();
-  });
+      expect(blocked).toMatchObject({ code: 'NOT_FOUND', status: 404 });
+      expect({
+        code: blocked.code,
+        status: blocked.status,
+        message: blocked.message,
+      }).toEqual({
+        code: unknown.code,
+        status: unknown.status,
+        message: unknown.message,
+      });
+      expect(mockGetOrCreateMyProfile).not.toHaveBeenCalled();
+      expect(mockTxExecute).not.toHaveBeenCalled();
+      expect(mockTxInsert).not.toHaveBeenCalled();
+    }
+  );
 
   it('refuses a block committed after the pre-check, under the pair lock', async () => {
     mockDbSelect.mockReturnValueOnce(selectRows([inviterRow]));

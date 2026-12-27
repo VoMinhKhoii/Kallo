@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntitlementsResponse } from '@/lib/domain/billing/entitlements-client';
@@ -46,7 +48,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('freePlan')).toBeInTheDocument();
     expect(screen.queryByText(/trial/i)).toBeNull();
@@ -63,7 +65,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('freePlan')).toBeInTheDocument();
     expect(screen.getByText('purchasesUnavailable')).toBeInTheDocument();
@@ -82,7 +84,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('premiumPlan')).toBeInTheDocument();
     // Each row opens the Paddle portal, where the card, receipts and
@@ -111,7 +113,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('billing.paymentAppStore')).toBeInTheDocument();
     expect(screen.queryByText('billing.invoicesTitle')).not.toBeInTheDocument();
@@ -130,26 +132,25 @@ describe('SubscriptionSettings', () => {
     },
     { source: 'promo', hasActiveSubscription: true, title: 'promoExpiryTitle' },
     { source: 'revenuecat', hasActiveSubscription: true, title: 'expiryTitle' },
-  ])('ending-soon copy for $source (subscription: $hasActiveSubscription)', ({
-    source,
-    hasActiveSubscription,
-    title,
-  }) => {
-    mocks.useEntitlements.mockReturnValue({
-      data: entitlements({
-        tier: 'premium',
-        source,
-        hasActiveSubscription,
-        willRenew: false,
-        expiresAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
-      }),
-      isPending: false,
-      isError: false,
-    });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+  ])(
+    'ending-soon copy for $source (subscription: $hasActiveSubscription)',
+    ({ source, hasActiveSubscription, title }) => {
+      mocks.useEntitlements.mockReturnValue({
+        data: entitlements({
+          tier: 'premium',
+          source,
+          hasActiveSubscription,
+          willRenew: false,
+          expiresAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+        }),
+        isPending: false,
+        isError: false,
+      });
+      render(<SubscriptionSettings userId="user-1" />);
 
-    expect(screen.getByText(title)).toBeInTheDocument();
-  });
+      expect(screen.getByText(title)).toBeInTheDocument();
+    }
+  );
 
   it('offers Upgrade beside complimentary Premium while purchases are open', () => {
     mocks.useEntitlements.mockReturnValue({
@@ -162,7 +163,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('premiumPlan')).toBeInTheDocument();
     expect(
@@ -179,7 +180,7 @@ describe('SubscriptionSettings', () => {
       isFetching: false,
       refetch,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByRole('status')).toHaveTextContent('loadError');
     expect(screen.queryByText('loading')).toBeNull();
@@ -201,7 +202,7 @@ describe('SubscriptionSettings', () => {
       isFetching: true,
       refetch,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     const retry = screen.getByRole('button', { name: 'retry' });
     expect(retry).toBeDisabled();
@@ -218,9 +219,7 @@ describe('SubscriptionSettings', () => {
       isFetching: false,
       refetch: vi.fn(),
     });
-    const { rerender } = render(
-      <SubscriptionSettings userId="user-1" locale="en" />
-    );
+    const { rerender } = render(<SubscriptionSettings userId="user-1" />);
     mocks.useEntitlements.mockReturnValue({
       data: entitlements({ tier: 'premium', willRenew: true }),
       isPending: false,
@@ -228,7 +227,7 @@ describe('SubscriptionSettings', () => {
       isFetching: false,
       refetch: vi.fn(),
     });
-    rerender(<SubscriptionSettings userId="user-1" locale="en" />);
+    rerender(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('premiumPlan')).toBeInTheDocument();
     expect(screen.queryByText('loadError')).toBeNull();
@@ -242,7 +241,7 @@ describe('SubscriptionSettings', () => {
       isFetching: false,
       refetch: vi.fn(),
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.getByText('premiumPlan')).toBeInTheDocument();
     expect(screen.queryByText('loadError')).toBeNull();
@@ -261,7 +260,7 @@ describe('SubscriptionSettings', () => {
       isPending: false,
       isError: false,
     });
-    render(<SubscriptionSettings userId="user-1" locale="en" />);
+    render(<SubscriptionSettings userId="user-1" />);
 
     expect(screen.queryByRole('link', { name: 'upgradeCta' })).toBeNull();
   });

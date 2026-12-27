@@ -12,6 +12,7 @@ import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../paywall/logic/store_subscriptions.dart';
 import '../list/settings_group.dart';
 import '../../../../shared/widgets/list/list_row.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// Current plan state, store-management access, and purchase restoration.
 ///
@@ -104,9 +105,7 @@ class _SubscriptionSectionState extends ConsumerState<SubscriptionSection> {
           namedArgs: {'date': ''},
         ).trim();
       }
-      final formatted = DateFormat.yMMMd(
-        context.locale.languageCode,
-      ).format(date);
+      final formatted = context.regional.datedDay(date.toLocal());
       return tr(
         value.willRenew
             ? 'settings.subscription.statusPremium'

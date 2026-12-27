@@ -54,12 +54,11 @@ A Next.js app at the root, with two satellites:
 | `docs/` | Engineering docs — database, billing, email, deploy, data provenance |
 
 Stack: Next.js 16 · React 19 · Drizzle ORM over Supabase Postgres · TanStack
-Query · next-intl · Tailwind v4 · Biome · Vitest.
+Query · next-intl · Tailwind v4 · Bun.
 
 ## Running it locally
 
-You need [Bun](https://bun.sh). Running Vitest also requires Node.js 22.12
-or newer. A Supabase project plus a Gemini API key are required for anything
+You need [Bun](https://bun.sh) 1.5 or newer, and Node.js 22.12 or newer. A Supabase project plus a Gemini API key are required for anything
 that touches the pipeline.
 
 ```bash
@@ -75,9 +74,10 @@ matching to return nothing.
 Common tasks:
 
 ```bash
-bun run test            # Vitest
-bunx biome check --write <path>   # lint and format; scope it to what you touched
-bunx tsc --noEmit       # types
+bun run test            # unit tests
+bun fmt <path>          # format; scope it to what you touched
+bun lint                # lint
+bun check               # types
 bun run check:structure # size, folder, test-placement, barrel and layout gate, enforced in CI
 bun run check:conventions # import, route config, migration, library and doc-path rules, enforced in CI
 bun run gates             # every fast CI gate your diff needs, on the committed HEAD

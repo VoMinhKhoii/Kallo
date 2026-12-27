@@ -1,12 +1,3 @@
-/// Dashboard-specific skeleton compositions — the Today and Weight card
-/// placeholders, built from the shared skeleton primitives.
-///
-/// These mirror the real dashboard cards so the loading→loaded swap is calm.
-/// The shared primitives ([SkeletonPulse], [SkeletonBar], [SkeletonCircle],
-/// [SkeletonCard]) live in `shared/widgets/feedback/skeleton.dart`; only
-/// the dashboard-shaped layouts live here.
-library;
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -17,6 +8,7 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/dashboard_spacing.dart';
 import '../../logic/today_dial_layout.dart';
+import '../progress/page/progress_skeleton.dart';
 import 'dash_skeleton_header.dart';
 import 'dashboard_pane_skeleton.dart';
 import 'today_row_skeleton.dart';
@@ -67,23 +59,6 @@ List<Widget> todayMealSkeletonChildren() => const [
   SkeletonBar(widthFactor: 0.55, height: 13, radius: 4),
 ];
 
-/// Inner placeholder rows for the Weight card — hero + stat, input field,
-/// chart band.
-List<Widget> weightCardSkeletonChildren() => const [
-  Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SkeletonBar(width: 110, height: 34, radius: 8),
-      SkeletonBar(width: 56, height: 22, radius: 6),
-    ],
-  ),
-  SizedBox(height: DashboardSpacing.section),
-  SkeletonBar(height: 52, radius: 14),
-  SizedBox(height: DashboardSpacing.section),
-  SkeletonBar(height: 96, radius: 10),
-];
-
 /// The Today card placeholder (header + card), under one pulse. Where Today
 /// draws its dials in one row, the placeholder takes that row's shape too.
 class TodayCardSkeleton extends StatelessWidget {
@@ -115,17 +90,6 @@ class TodayCardSkeleton extends StatelessWidget {
   );
 }
 
-/// The Weight card placeholder (header + card), under one pulse.
-class WeightCardSkeleton extends StatelessWidget {
-  const WeightCardSkeleton({super.key});
-  @override
-  Widget build(BuildContext context) =>
-      SkeletonCard(children: weightCardSkeletonChildren());
-}
-
-/// The full-page loading skeleton — a week-strip row, the Today card, and the
-/// two lower section cards, all under one shimmer sweep. Mirrors the loaded
-/// page's scroll and padding so the swap to real data doesn't jump.
 class DashboardSkeleton extends StatelessWidget {
   const DashboardSkeleton({super.key, required this.onRefresh});
 
@@ -166,16 +130,8 @@ class DashboardSkeleton extends StatelessWidget {
                   // Section 1 — Today.
                   DashSkeletonHeader(),
                   TodayCardSkeleton(),
-                  SizedBox(height: DashboardSpacing.block),
-                  // Section 2 — Progress.
-                  DashSkeletonHeader(),
-                  WeightCardSkeleton(),
-                  SizedBox(height: DashboardSpacing.block),
-                  // Section 3 — Consistency.
-                  DashSkeletonHeader(),
-                  SkeletonCard(
-                    children: [SkeletonBar(height: 120, radius: 10)],
-                  ),
+                  SizedBox(height: DashboardSpacing.sectionBreak),
+                  ProgressSkeleton(),
                 ]),
               ),
             ),
