@@ -40,7 +40,7 @@ function cleanLine(line) {
 
 export function failedLines(log) {
   const lines = log.split('\n').map(cleanLine).filter(Boolean);
-  const tests = lines.filter((line) => /^(?:❌|FAIL\b)/.test(line));
+  const tests = lines.filter((line) => /^(?:❌|FAIL\b|\(fail\))/.test(line));
   if (tests.length > 0) return [...new Set(tests)].slice(0, MAX_LINES);
   const at = lines.findIndex((line) => line.startsWith('##[error]'));
   if (at === -1) return [];

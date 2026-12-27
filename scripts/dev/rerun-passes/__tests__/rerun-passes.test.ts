@@ -92,6 +92,20 @@ describe('failedLines', () => {
     ]);
   });
 
+  it('reads the failing Bun test, not the error above it', () => {
+    const log = [
+      '2026-12-27T08:00:00.0000000Z error: expect(received).toBe(expected)',
+      '2026-12-27T08:00:00.0000001Z Expected: 3',
+      '2026-12-27T08:00:00.0000002Z (fail) dashboard cache > keeps the saved copy [1.37ms]',
+      '2026-12-27T08:00:00.0000003Z Ran 2 tests across 2 files. [221.00ms]',
+      '2026-12-27T08:00:00.0000004Z error: script "test" exited with code 1',
+      '2026-12-27T08:00:00.0000005Z ##[error]Process completed with exit code 1.',
+    ].join('\n');
+    expect(failedLines(log)).toEqual([
+      '(fail) dashboard cache > keeps the saved copy [1.37ms]',
+    ]);
+  });
+
   it('falls back to the two lines above a bare exit code', () => {
     const log = [
       '2026-12-22T04:22:10.0000000Z Starting containers',
