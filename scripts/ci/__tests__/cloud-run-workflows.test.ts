@@ -35,6 +35,12 @@ describe('Cloud Run prod workflow', () => {
     expect(flags).not.toContain('--cpu-throttling');
   });
 
+  it('tells the service which commit it runs', () => {
+    expect(readWorkflow('cloud-run-prod.yml')).toMatch(
+      /--update-env-vars=\^\|\^GIT_COMMIT_SHA=\$\{\{ env\.DEPLOY_SHA \}\}\|/
+    );
+  });
+
   it('deploys only via manual dispatch, scoped to main', () => {
     const workflow = readWorkflow('cloud-run-prod.yml');
 
@@ -197,9 +203,8 @@ describe('Cloud Run prod workflow', () => {
     // The route answers 200 by STARTUP_HOLD_MS whatever the build does; the
     // probe must outlast that, or a broken build would kill containers.
     it('gives the probe longer than the hold', async () => {
-      const { STARTUP_HOLD_MS } = await import(
-        '@/lib/ai/matching/cards/search-index/search-index'
-      );
+      const { STARTUP_HOLD_MS } =
+        await import('@/lib/ai/matching/cards/search-index/search-index');
       const budgetSeconds = 40 * 1; // failureThreshold × periodSeconds
       expect(budgetSeconds * 1000).toBeGreaterThan(STARTUP_HOLD_MS + 10_000);
     });

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -30,9 +31,8 @@ vi.mock('next-intl', () => ({
     children,
 }));
 
-const { buildMealDateIndex } = await import(
-  '@/lib/domain/logging/meal-date-index'
-);
+const { buildMealDateIndex } =
+  await import('@/lib/domain/logging/meal-date-index');
 const { TimelineCalendar } = await import('../timeline-calendar');
 
 describe('TimelineCalendar', () => {

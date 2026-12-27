@@ -8,10 +8,10 @@ import {
   fromZod,
   type JsonSchema,
   OBJECTIONABLE_CONTENT_ERROR,
-  PAYLOAD_TOO_LARGE_ERROR,
   type Parameter,
   type PathItem,
   pathParam,
+  PAYLOAD_TOO_LARGE_ERROR,
   ref,
 } from '@/lib/api/openapi/components';
 import { timezoneOffsetSchema } from '@/lib/core/validation/primitives';

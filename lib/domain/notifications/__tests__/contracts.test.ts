@@ -108,10 +108,12 @@ describe('deletePushTokenBodySchema', () => {
     expect(deletePushTokenBodySchema.parse({ token })).toEqual({ token });
   });
 
-  it.each([
-    '',
-    'a'.repeat(4097),
-  ])('rejects an empty or oversized token', (token) => {
-    expect(deletePushTokenBodySchema.safeParse({ token }).success).toBe(false);
-  });
+  it.each(['', 'a'.repeat(4097)])(
+    'rejects an empty or oversized token',
+    (token) => {
+      expect(deletePushTokenBodySchema.safeParse({ token }).success).toBe(
+        false
+      );
+    }
+  );
 });

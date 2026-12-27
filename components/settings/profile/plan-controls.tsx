@@ -3,9 +3,11 @@
 import { ArrowDown, ArrowUp, Equal, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
-import { OptionStrip } from '@/components/settings/chrome/option-strip';
-import { PlanRow } from '@/components/settings/chrome/plan-row';
 import { StepSlider } from '@/components/settings/chrome/step-slider';
+import {
+  OptionStrip,
+  PlanRow,
+} from '@/components/shared/form-controls/form-controls';
 import { FormControl, FormField } from '@/components/ui/form';
 import { useLiveTargets } from '@/hooks/profile/use-live-targets';
 import { CARB_SPLIT_RATIOS } from '@/lib/domain/onboarding/constants';

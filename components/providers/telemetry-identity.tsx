@@ -49,9 +49,9 @@ export function TelemetryIdentity() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `pathname` is the trigger — one pageview per route change.
   useEffect(() => {
     if (identitySettled) trackPageview();
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- `pathname` is the trigger: one pageview per route change
   }, [identitySettled, pathname]);
 
   return null;

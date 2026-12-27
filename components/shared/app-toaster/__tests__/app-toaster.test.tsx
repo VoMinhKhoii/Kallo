@@ -31,20 +31,18 @@ describe('AppToaster', () => {
     mocks.toaster.mockClear();
     matches = false;
     listeners = [];
-    window.matchMedia = vi.fn(
-      (query: string): MediaQueryList => ({
-        matches,
-        media: query,
-        onchange: null,
-        addEventListener: (_: string, fn: EventListener) => {
-          listeners.push(fn);
-        },
-        removeEventListener: vi.fn(),
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        dispatchEvent: () => false,
-      })
-    );
+    window.matchMedia = vi.fn((query: string): MediaQueryList => ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: (_: string, fn: EventListener) => {
+        listeners.push(fn);
+      },
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: () => false,
+    }));
   });
 
   afterEach(() => {
@@ -81,16 +79,16 @@ describe('AppToaster', () => {
   it.each([
     { width: 320, touchLayout: true, position: 'top-center' },
     { width: 1280, touchLayout: false, position: 'bottom-right' },
-  ])('keeps stacked toasts expanded so every action stays reachable at $width px', ({
-    touchLayout,
-    position,
-  }) => {
-    matches = touchLayout;
-    render(<AppToaster />);
+  ])(
+    'keeps stacked toasts expanded so every action stays reachable at $width px',
+    ({ touchLayout, position }) => {
+      matches = touchLayout;
+      render(<AppToaster />);
 
-    expect(lastProps().position).toBe(position);
-    expect(lastProps().expand).toBe(true);
-  });
+      expect(lastProps().position).toBe(position);
+      expect(lastProps().expand).toBe(true);
+    }
+  );
 
   it('moves with the viewport', () => {
     render(<AppToaster />);

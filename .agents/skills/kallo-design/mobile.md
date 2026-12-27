@@ -174,7 +174,7 @@ surface-tinted cards that would read grey on the canvas become solid white.
 | `kInkMuted` | `#7A7870` | everything secondary — labels, units, captions, dates (lightened from `#6E6D66`, 2026-09-02) |
 
 `KalloColors` mirrors these plus `textSoft #3D3D3A` (long body), `hover #F0EAE0`
-(warm select wash — also the in-app primary button fill `btnPrimarySoft`; the tab bar's `+` left that tier for `KalloGradients.brandSweep` on 2026-09-10), the accent `#C9A87C`, umber `#695E4E` (toggles/progress only — no longer a button fill),
+(warm select wash — also the in-app primary button fill `btnPrimarySoft`; the tab bar's `+` left that tier for `KalloGradients.brandSweep` on 2026-09-10), the accent `#C9A87C`, umber `#695E4E` (toggles, progress and, since 2026-12-25, the composer's send button in Light; no other button),
 `success`, and macro colours.
 
 **Red means "this destroys something", not "your numbers are off."** Those were
@@ -204,9 +204,11 @@ old value (`bandSurface` is pinned to `#6E6D66`, 5.2:1) rather than following.
 `danger` is a **text** colour (row labels, error copy, the danger button), so it
 clears WCAG AA for normal text at **4.8:1** on the canvas. The obvious reds do
 not: iOS system red `#FF3B30` is 3.1:1 and Tailwind red-600 `#DC2626` is 4.27:1.
-Check any replacement against `kPage`, not against white. The heatmap keeps
-its own five-stop scale; `heatmapFar` shares the terracotta by coincidence, not
-by reference.
+Check any replacement against `kPage`, not against white. Home's Progress
+section keeps its own colours: `heatmapOnTarget`, `heatmapUnder` and
+`heatmapFar` for the days, `trendGood` and `trendBad` for the weight change and
+Nutrition's calorie change, both drawn by `TrendBadge`.
+`heatmapFar` shares the terracotta by coincidence, not by reference.
 
 No third "disabled" tier. The old `kInkSecondary` (taupe) / `kInkDisabled`
 (stone) constants have been **deleted** — every surface is on `kInk` + `kInkMuted`.
@@ -247,6 +249,12 @@ Aurora's apricot/lilac glow; anything opaque painted in the canvas colour on
 top of it (a sticky header, an edge fade) shows as a slab there. Ink on the
 fixed bright fills (the sweep, the paywall gold) is `onBrand`, never `text`.
 
+**The composer's send and stop button is the one primary outside
+`PrimaryFill`** (owner, 2026-12-25). `SendFill`
+(`logging/widgets/composer/bar/`) paints it umber `btn` with a white
+glyph in Light, `accent` gold with `onBrand` in Dark, and the brand sweep with
+`onBrand` in Aurora. Save, Share and the other primaries stay on `PrimaryFill`.
+
 ## Spacing — one 12px rhythm
 
 `12px` (`KalloSpacing.sp3`) between **all** major stacked components:
@@ -256,12 +264,16 @@ opens or closes on text (`LoggingSpacing.card`): the first and last lines each
 carry ~4px of line-height slack above and below their glyphs, so a flat 16 reads
 top-heavy. Equal *optically*, not geometrically — that is the one that matters.
 
-The composer goes further (`LoggingSpacing.composer`, 4 sides / 10 top / 4
-bottom — only the edge above running text keeps its room): it stacks two more
-insets of its own — the field's min-height centring its single line, and the send
-button's 44pt tap target wrapping a 32pt visual. Count every inset in the stack
-before setting the outermost one; a control-dense card needs less than a
-text-only one to land in the same place. Within-card gaps (e.g. meal rows) are tighter and deliberate;
+The composer card has no inset of its own. It is the 52pt field shape
+(`KalloRadii.input`) at rest and grows a second row on focus or while it holds
+text (96pt with one line). The +, camera and send are 36pt discs in 44pt
+targets, 4 in from the card's edge. At rest the first disc shows the mode's own
+icon, a lightning or a pizza, with no name and no +. As the field grows that
+same icon slides 38pt out to sit beside its name and a + fades into the disc
+(owner, 2026-12-26). In a narrow row the cheat level goes first, then the name
+shrinks. The text sits `sp3_5` from the top and
+`sp5` from the sides, which puts a 20pt cursor about 16 below the edge. There
+is no focus ring or glow (owner, 2026-12-25). Within-card gaps (e.g. meal rows) are tighter and deliberate;
 the 12px rule governs the *between-component* rhythm.
 
 This is the default for every surface. The logging feed's dense-8 exemption
@@ -419,6 +431,13 @@ at 150, 15 at 200 — which is a system that existed but was never written down.
 | `undoWindow` | 5s | the grace period on anything destructive |
 | `stagger` | 50 | between staggered siblings |
 
+**One spring for a control that moves under a finger:** `KalloSpring.control`,
+the segmented control's critically damped spring. `AnimationController.springTo`
+restarts it from the current value and speed, and `SpringValue`
+(`shared/widgets/motion/`) runs it for a widget that only has a target. The
+composer's growth and its + menu use both. `wait` holds the start back and
+`KalloSpring.settlingIn` is the same curve in less time than its usual 400 ms.
+
 **Name the role, not the number.** A call site asking for `press` survives 150
 becoming 140; one spelling `Duration(milliseconds: 150)` does not, and a reviewer
 can't tell it from a typo.
@@ -486,7 +505,7 @@ exception with no citation is a bug, and the next person to touch the file
 deletes the wrapper.
 
 Three survive that test today, each re-verified against Flutter 3.44.1:
-`showKalloAnchoredMenu`, `KalloAlertSurface` and `KalloConfirmActions` (see
+`KalloMorphMenu`, `KalloAlertSurface` and `KalloConfirmActions` (see
 boundary 3). `TopToast` is not an exception at all — Cupertino ships no toast,
 so there is nothing to prefer over it.
 
@@ -500,10 +519,11 @@ so there is nothing to prefer over it.
 | `AlertDialog` / `showDialog` | `showKalloConfirm` (a Cupertino alert route) | ✅ done |
 | `Switch` / `Switch.adaptive` | `CupertinoSwitch` | **migrating 2026-09-19.** Retires the `trackColor` workaround `Switch.adaptive` needed, since `_SwitchThemeAdaptation.adapt()` discards the ambient theme on iOS |
 | `TextField` | `CupertinoTextField` (`CupertinoSearchTextField` for a search row) | **18 sites.** The decoration currently comes from `inputDecorationTheme`; it is a flat map and re-expresses as one `BoxDecoration` |
-| a segmented control | `CupertinoSlidingSegmentedControl` | `SegmentedStrip` — **exception**: a **pill** track and thumb, which is the iOS 26 shape (42pt track, thumb 2pt inside it with a 0.5pt rim, every label ink, the selected one 500 — measured off the Claude iOS app's switch, 2026-10-14). Motion and touch are the system control's, taken from the SDK control's measured constants: a critically damped spring that starts on the tap, the held thumb shrinking to 95% and draggable, a pressed segment fading to 20%; Flutter's Cupertino control still draws the iOS 13–18 rounded rectangle (private `_kCornerRadius` 9 / `_kThumbRadius` 7, no shape parameter — cited in `segmented_strip.dart`; retire when the SDK draws the capsule). An `OptionStripItem.icon` draws inline before its label (feedback's bug / sprout / lightbulb). The `.onboarding`/`.settings` hint skins retired 2026-09-24 with their last callers: a choice that needs a hint is an `OptionRow` with a subline |
+| a segmented control | `CupertinoSlidingSegmentedControl` | `SegmentedStrip` — **exception**: a **pill** track and thumb, which is the iOS 26 shape (42pt track, thumb 2pt inside it with a 0.5pt rim, every label ink, the selected one 500 — measured off the Claude iOS app's switch, 2026-10-14). Motion and touch are the system control's, taken from the SDK control's measured constants: a critically damped spring that starts on the tap, the held thumb shrinking to 95% and draggable, a pressed segment fading to 20%; Flutter's Cupertino control still draws the iOS 13–18 rounded rectangle (private `_kCornerRadius` 9 / `_kThumbRadius` 7, no shape parameter — cited in `segmented_strip.dart`; retire when the SDK draws the capsule). An `OptionStripItem.icon` draws inline before its label (feedback's bug / sprout / lightbulb). The `.onboarding`/`.settings` hint skins retired 2026-09-24 with their last callers: a choice that needs a hint is an `OptionRow` with a subline. `SegmentedStripTone.compact` is the 32pt version for a section's title row (Home's Month / 90 days): 14pt labels, sized to its words, and no heavier label on the selected segment |
 | `Slider` | `CupertinoSlider` | **1 site** (`cheat_slider_card.dart`; Settings' `AggressionSlider` retired 2026-09-24 — the goal page uses onboarding's pace ruler). No `SliderTheme` — the 4pt track and 9pt thumb are not expressible |
 | `Scaffold` | `CupertinoPageScaffold` | 8 sites. `tab_scaffold.dart` stays on `Scaffold`: `extendBody` + the `MediaQuery.padding.bottom` rewrite that lets the pill nav overlap content has no Cupertino analogue |
-| long-press menu | `KalloHoldMenu` (over `showKalloAnchoredMenu`) | **exception** — cites `_kOpenScale = 1.15`, `_previewLongPressTimeout = 800ms` and the `easeOutBack` open, boundary 3 |
+| long-press menu | `KalloHoldMenu` (the held form of `KalloMorphMenu`) | **exception** — cites `_kOpenScale = 1.15`, `_previewLongPressTimeout = 800ms` and the `easeOutBack` open, boundary 3 |
+| any menu that opens out of a button | `KalloMorphMenu` (`shared/widgets/menu/morph/`) | **exception**, [ADR 0047](../../../docs/adr/0047-every-menu-is-one-overlay-that-grows-out-of-its-button.md): a `ModalRoute` takes focus, so the keyboard drops |
 | `SnackBar` | `TopToast` | not an exception — Cupertino ships no toast |
 | a pushed page's inline title bar | `CupertinoNavigationBar`, via `InlineNavBar` (`shared/widgets/chrome/`) | ✅ done 2026-09-24 — the SDK bar owns the layout; the app sets type, ink and a clear, borderless, unblurred background. **Exception inside it: the back button.** `CupertinoNavigationBarBackButton` draws its chevron from the `CupertinoIcons` font, which the app does not ship (no `cupertino_icons` dependency), so it rendered a missing-glyph box; the leading slot is a `CupertinoButton` with the Lucide chevron and the SDK's 12-character "Back" rule. Retire if `cupertino_icons` is ever bundled |
 | `ClampingScrollPhysics` on a PAGE | `BouncingScrollPhysics` (the iOS rubber-band) | sheets clamp on purpose — a bounce fights the drag-to-dismiss |
@@ -563,24 +583,22 @@ boundaries, each of which has already cost a bug when crossed:
    failure in the Cupertino equivalent, with the trigger that retires the
    exception. Three qualify, all re-verified on Flutter 3.44.1:
 
-   - **`showKalloAnchoredMenu`** over `CupertinoContextMenu`.
+   - **`KalloMorphMenu`** over `CupertinoContextMenu`.
      `_kOpenScale = 1.15` and `_previewLongPressTimeout = 800ms`
      (`src/cupertino/context_menu.dart:23,41`): the context menu RELOCATES the
      pressed widget into a preview slot of its own and scales it, so a sent
      message slid out from under the finger holding it, and it dresses the
      action rows in system chrome rather than Be Vietnam Pro. Cost the most to
-     learn (2026-09-08). Since 2026-11-05 the meal cards hold the same menu
-     (`KalloHoldMenu`), because the context menu's 800ms wait and its
-     `easeOutBack` open (the card sprang past its size and back) read as
-     slow and bouncy beside the message's 500ms. One hold for both: nothing
-     moves while the finger waits; at 500ms the haptic lands and the item
-     lifts 1.05x in place as the card arrives, on the menu's 200ms curve. An
+     learn (2026-09-08). `KalloHoldMenu` is the press-and-hold form of the one
+     menu, for a sent message, a meal, and someone else's post or reply.
+     Nothing moves while the finger waits; at 500ms the haptic lands, the page
+     blurs and dims, and the item lifts 1.05x in place on the menu's spring. An
      item that would not show whole (under the gauges or the composer, or
      taller than the screen) moves or shrinks just enough
-     (`anchored_menu_geometry.dart`). *Retire when `CupertinoContextMenu` can
+     (`morph_menu_placement.dart`). *Retire when `CupertinoContextMenu` can
      present in place and its timings are public.* Guarded by
      `test/features/logging/user_message_bubble_test.dart` and
-     `test/shared/widgets/menu/anchored_menu_layer_test.dart`.
+     `test/shared/widgets/menu/morph/`.
    - **`KalloAlertSurface`** over `CupertinoPopupSurface`. Translucent by
      default; "solid surfaces, no stacked translucency" is a system rule.
      *Retire if that rule changes, not if the SDK does.*
@@ -656,6 +674,21 @@ back into backlog: only a cited defect keeps a hand-rolled widget now.
 If a screen ever "feels big" again, the leading is still the first lever — two
 numbers in `calm_tokens.dart` that move every screen at once.
 
+## Two-column screens (iPhone Duo, wide windows)
+
+Owner rulings, 2026-11-16 to 2026-11-18:
+
+- **One centre line.** Both halves sit on the same height, and a title stays with
+  the control it introduces. An action pinned to a corner beside content at
+  another height reads as two unrelated screens. Pin one to the bottom only when
+  it must not move between steps (onboarding's Continue).
+- **The signed-out flow keeps one left panel:** the device and the dishes, from
+  `/start` through the paywall. The wordmark belongs in the near column.
+- **What sells is visible without scrolling, in every pose.** Tighten gaps and
+  rows first; dropping a subtitle is acceptable to keep every action on screen.
+- Judge each pose as its own finished screen: equal gaps and a centred group,
+  beyond "nothing overflows".
+
 ## Shared widgets the system now owns
 
 Reach for these before writing a local variant:
@@ -707,6 +740,17 @@ Reach for these before writing a local variant:
 - **`shared/widgets/quiet_action_button.dart`** — the warm-wash pill for
   "commit what I just typed". NOT the umber `KalloButton`, which is reserved for
   the one primary action per surface; a form's own submit is not that one.
+- **`shared/widgets/menu/morph/kallo_morph_menu.dart`**: the app's only menu
+  (owner, 2026-12-25). It grows out of the button that opened it, below or
+  above, from the left or the right edge, and stays inside its pane and clear
+  of the keyboard. `ListRow` rows with the icon on the left and the tick on the
+  right, `kSheetRadius` corners, `KalloColors.sheet`, `kCardShadows`, no border.
+  The press highlight slides between rows with the finger and letting go picks
+  the row. A page can carry a header line, row details, badges and a red row,
+  and can turn into a second page. Three forms: `ComposerMenu` covers the
+  composer (`covers`), `KalloPullDown` shows a value and opens a list of
+  values, and `KalloHoldMenu` lifts the held item over a dimmed page. A new
+  dropdown wraps its button in `KalloMorphMenu`; never build another menu card.
 - **`logging/widgets/macros/macro_trio.dart`** — P/C/F + kcal as fixed columns. Packed
   left-to-right, the columns drift with the digits and a card of ingredients
   reads ragged.
@@ -816,19 +860,40 @@ A mock shows the same: `Wed, Dec 9` in the US, `Wed, 9 Dec` elsewhere,
 a hardcoded `en-US`, so Vietnamese users read "May / Jun / Jul". Send a number,
 format it client-side.
 
-**Vendored twins drift.** `dashboard/logic/heatmap_colors.dart` and
-`components/dashboard/progress/heatmap-colors.ts` are byte-identical copies.
-Edit both.
+**Under and "to confirm" look the same on Home.** A low day the person has not
+confirmed and one they have are both a pale green circle. The "2 days to
+confirm" row does the asking, tapping a waiting day opens its sheet, and the
+screen reader label ends in "needs confirming". Web still draws the older
+heatmap (`components/dashboard/progress/heatmap-colors.ts`).
 
-**A legend is a key, not a measure.** Sizing the adherence legend's segments to
-their real band widths gave the two warm tiers half the bar, reading as "most
-of your days are bad" before a cell was drawn. Five equal segments.
+### Home's Progress section
 
-**Adherence bands are asymmetric** (`HeatmapBands`): under-target runs
-20/30/40/50 against over-target's 10/20/35/50. Most under-target days are
-under-*logged*, not under-eaten — a forgotten snack is indistinguishable from a
-deficit — so punishing both directions equally painted ordinary days as
-failure.
+`lib/features/dashboard/widgets/progress/`, settled with the owner on
+2026-12-24. One Month / 90 days switch and one date drive two cards, weight and
+days on target, and a swipe anywhere on the cards moves both as one page.
+
+- **Month** joins days on target into green pills with round ends. Under is a
+  pale green circle, Over a 6pt red dot under the number, today a solid ink
+  circle. **90 days** draws squares with 3pt gaps, 20pt at a 402pt window, and a
+  5pt grey dot for a day with nothing logged.
+- Calories alone decide a day's mark. A cheat meal changes nothing: 1,352 kcal
+  with one in it is still Under. Today is never counted and never waits.
+- The weight change is coloured by the goal, icon and text both. Under 0.25 kg
+  it is a grey flat arrow. When maintaining, within 0.5 kg is green.
+- Paging goes back to the first thing the person logged, 12 months or four
+  90-day pages at most. The year loads when they first go back; until then the
+  page past the loaded days is a skeleton, and a failed one offers a retry. A
+  month that is not loaded never reads as "not logged".
+- Every number counts the days on screen: the month shown in Month, the 90 days
+  shown in 90 days. "2 days to confirm" does too, and tapping it walks through
+  those two days. With none to confirm the row is not there.
+- Skip only takes a day out of "days to confirm". The day stays Under, and
+  tapping it opens the same sheet. Skip there only closes it. A screen reader
+  says "Under, 800 kcal, Skipped".
+- Every height comes from `ProgressMetrics`, so tapping a day, a slow request or
+  a failed one moves nothing. Once a page with the confirm row has been shown,
+  the section keeps that height, so turning to a month without the row does not
+  move the page.
 
 ### Row content vs card content
 

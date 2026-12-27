@@ -98,16 +98,16 @@ describe('getPushSender routing', () => {
   it.each([
     { broken: apnsSend, surviving: [PIXEL] },
     { broken: fcmSend, surviving: [IPHONE, IPAD] },
-  ])('keeps the other transport’s results when one rejects', async ({
-    broken,
-    surviving,
-  }) => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    configure({ apns: true, fcm: true });
-    broken.mockRejectedValue(new Error('transport is down'));
+  ])(
+    'keeps the other transport’s results when one rejects',
+    async ({ broken, surviving }) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      configure({ apns: true, fcm: true });
+      broken.mockRejectedValue(new Error('transport is down'));
 
-    await expect(getPushSender().send(MIXED)).resolves.toEqual(
-      surviving.map(accepted)
-    );
-  });
+      await expect(getPushSender().send(MIXED)).resolves.toEqual(
+        surviving.map(accepted)
+      );
+    }
+  );
 });

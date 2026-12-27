@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kallo_mobile/features/logging/widgets/composer/composer_action_row.dart';
-import 'package:kallo_mobile/features/logging/widgets/composer/meal_input_controls.dart';
+import 'package:kallo_mobile/features/logging/widgets/composer/bar/action_button.dart';
 import 'package:kallo_mobile/theme/kallo_theme.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../l10n_test_loader.dart';
 
@@ -27,28 +25,13 @@ void main() {
   testWidgets('send and stop keep the same target when the glyph changes', (
     tester,
   ) async {
-    for (final (analyzing, glyph, size) in [
-      (false, LucideIcons.arrowUp400, 20.0),
-      (true, LucideIcons.square300, 14.0),
-    ]) {
+    for (final stops in [false, true]) {
       await tester.pumpWidget(
         MaterialApp(
-          home: Center(
-            child: ComposerActionRow(
-              analyzing: analyzing,
-              canSubmit: !analyzing,
-              modeIcon: null,
-              modeLabel: null,
-              modeDetail: null,
-              onModePressed: null,
-              onBarcodePressed: null,
-              onCancel: () {},
-              onSubmit: () {},
-            ),
-          ),
+          home: Center(child: ComposerActionButton(stops: stops, onTap: () {})),
         ),
       );
-      expect(tester.getSize(find.byIcon(glyph)), Size.square(size));
+      await tester.pumpAndSettle();
       expect(
         tester.getSize(find.byType(ComposerActionButton)),
         const Size.square(44),

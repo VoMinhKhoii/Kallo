@@ -261,18 +261,16 @@ export async function matchCardCandidates(
     const candidates = eligible
       .filter((p) => allowed.has(p.info))
       .slice(0, CARD_K)
-      .map(
-        (p, rank): V2MatchCandidate => ({
-          info: p.info,
-          nutrition: null,
-          inediblePct: null,
-          prompt: {
-            name: cardLabel(p.row),
-            nameEn: p.row.nameEn || null,
-            score: 1 - rank * 0.01,
-          },
-        })
-      );
+      .map((p, rank): V2MatchCandidate => ({
+        info: p.info,
+        nutrition: null,
+        inediblePct: null,
+        prompt: {
+          name: cardLabel(p.row),
+          nameEn: p.row.nameEn || null,
+          score: 1 - rank * 0.01,
+        },
+      }));
     return { ingredientIndex: i, candidates, retrieval };
   });
   if (remaining() <= 0) return MATCH_EXPIRED;

@@ -106,11 +106,14 @@ setup when the change detector says the database is unaffected. The final
 Pushes to main always run the full check.
 
 After checking timestamp order against the base branch, CI starts a fresh
-local Supabase database while Bun installs dependencies and Docker prefetches
-the pooler and schema images. Supabase pulls any missing images itself. Both
-the install and database startup must succeed before CI lints the schema,
-checks the rate limiter functions and runs the database suites through the
-transaction pooler. CI replays the migrations and seed on every such run.
+local Supabase database while Bun installs dependencies. Both the install and
+database startup must succeed before CI lints the schema, checks the rate
+limiter functions and runs the database suites through the transaction pooler.
+CI replays the migrations and seed on every such run.
+
+The job sets `SUPABASE_USE_SLIM_IMAGES` to keep the download small. Slim images
+exist only for the versions a CLI release ships with, so CI runs that release's
+Postgres 17 and not production's exact minor version.
 
 **Migration ordering matters**: Drizzle migrations that add columns must be timestamped BEFORE manual migrations that reference those columns (e.g., `search_text` column must exist before the trgm migration creates a GIN index on it).
 
@@ -162,6 +165,15 @@ the plan; today there are a handful of users.
 
 Neither table has client grants; both are read and written only on the owner
 connection.
+
+### Under-logged days: confirmed or skipped
+
+A past day under 85% of the calorie target stays out of the averages until the person answers for it. Each answer has its own table, with one row per person and local date:
+
+- `day_completion_marks`: "That's everything I ate". Every reader counts the day at its logged calories.
+- `day_skips`: Skip. The day stays out of the averages and is no longer asked about. It still shows as an under day and can be confirmed later. Only the heatmap, the morning reminder and the account export read it.
+
+If a day has both rows, the confirmation wins. Never record a skip in `day_completion_marks` ([ADR 0047](adr/0047-a-skipped-day-has-its-own-table.md)).
 
 ### Retiring `friendships.status = 'blocked'` (follow-up, not yet written)
 
@@ -307,7 +319,7 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 
 | Command | Description |
 |---------|-------------|
-| `bun run test` | Run all tests via Vitest |
+| `bun run test` | Run all unit tests |
 | `bun run test:watch` | Run tests in watch mode |
 | `bun --env-file=.env.local run test -- lib/infra/db/__tests__/` | Run DB-level search tests (requires remote DB) |
 

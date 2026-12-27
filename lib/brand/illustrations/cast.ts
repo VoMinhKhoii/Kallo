@@ -1,12 +1,7 @@
 import type { Illustration } from '@/lib/brand/illustrations/illustration';
 
 export type SurfaceKind =
-  | 'error'
-  | 'empty'
-  | 'emptyAlt'
-  | 'notFound'
-  | 'offline'
-  | 'locked';
+  'error' | 'empty' | 'emptyAlt' | 'notFound' | 'offline' | 'locked';
 
 /**
  * One animal per area, pose per state. `empty` is the fallback pose every

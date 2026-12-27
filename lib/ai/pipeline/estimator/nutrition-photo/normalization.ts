@@ -16,8 +16,8 @@ import {
 } from '@/lib/domain/nutrition/ocr/printed-units';
 import {
   macroCardScanSchema,
-  type NutritionValues,
   nutritionLabelScanSchema,
+  type NutritionValues,
   OCR_NUTRIENT_KEYS,
   type ParsedNutritionLabel,
 } from '@/lib/domain/nutrition/ocr/schema';

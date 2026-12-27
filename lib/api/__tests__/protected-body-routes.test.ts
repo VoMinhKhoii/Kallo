@@ -48,6 +48,7 @@ vi.mock('@/lib/actions/meals/relog/relog-items', () =>
 vi.mock('@/lib/actions/meals/day/mark-day-complete', () =>
   stub('markDayCompleteAction')
 );
+vi.mock('@/lib/actions/meals/day/skip-day', () => stub('skipDayAction'));
 vi.mock('@/lib/actions/tracking/weight', () => stub('logWeightAction'));
 vi.mock('@/lib/domain/nutrition/actions/candidates', () =>
   stub('getFoodSourceCandidates')
@@ -156,6 +157,12 @@ const routes: [
     'profile',
     () => import('@/app/api/v1/logging/day/complete/route'),
   ],
+  [
+    'logging/day/skip',
+    'POST',
+    'profile',
+    () => import('@/app/api/v1/logging/day/skip/route'),
+  ],
   ['weight', 'POST', 'profile', () => import('@/app/api/v1/weight/route')],
   [
     'nutrition/candidates',
@@ -244,16 +251,19 @@ describe.each(routes)('%s (%s)', (_route, method, guard, load) => {
   it.each([
     ['malformed', '{"broken'],
     ['valid', '{}'],
-  ])('answers an anonymous caller 401 without reading a %s body', async (_kind, body) => {
-    rejectAuth();
-    const req = makeRequest(method, body);
+  ])(
+    'answers an anonymous caller 401 without reading a %s body',
+    async (_kind, body) => {
+      rejectAuth();
+      const req = makeRequest(method, body);
 
-    const res = await call(load, method, req);
+      const res = await call(load, method, req);
 
-    expect(res.status).toBe(401);
-    expect(req.bodyUsed).toBe(false);
-    expect(action).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(401);
+      expect(req.bodyUsed).toBe(false);
+      expect(action).not.toHaveBeenCalled();
+    }
+  );
 
   it('answers malformed JSON from a signed-in caller with a 400', async () => {
     const res = await call(load, method, makeRequest(method, '{"broken'));

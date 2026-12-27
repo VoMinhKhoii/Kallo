@@ -2,17 +2,17 @@ import { getTranslations } from 'next-intl/server';
 import { ALTERNATIVES_CHROME } from '@/lib/seo/alternatives/chrome';
 import { ALTERNATIVE_PAGES } from '@/lib/seo/alternatives/pages';
 import {
+  alternativePath,
   ALTERNATIVES_LOCALE,
   type AlternativeSlug,
-  alternativePath,
 } from '@/lib/seo/alternatives/slugs';
 import type { Source } from '@/lib/seo/alternatives/types';
 import { COMPARE_CHROME } from '@/lib/seo/compare/chrome';
 import { COMPARE_PAGES, compareSlugFor } from '@/lib/seo/compare/pages';
 import {
   COMPARE_LOCALE,
-  type CompareSlug,
   comparePath,
+  type CompareSlug,
 } from '@/lib/seo/compare/slugs';
 import { mealData } from '@/lib/seo/meal-data/facts';
 import { MEAL_DATA_PATH } from '@/lib/seo/meal-data/path';

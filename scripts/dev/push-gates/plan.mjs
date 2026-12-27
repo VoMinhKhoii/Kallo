@@ -56,20 +56,13 @@ export function gatesFor(changed) {
     },
   ];
   if (web.length > 0)
-    gates.push({
-      name: 'biome',
-      cmd: 'bunx',
+    gates.push(
+      { name: 'format', cmd: 'bun', args: ['fmt', '--check'] },
       // Warnings never fail CI, so only errors are worth showing the agent.
-      args: [
-        '@biomejs/biome',
-        'ci',
-        '--colors=off',
-        '--diagnostic-level=error',
-        '.',
-      ],
-    });
+      { name: 'lint', cmd: 'bun', args: ['lint', '--quiet'] }
+    );
   if (web.some((f) => !PROSE.test(f))) {
-    gates.push({ name: 'tsc', cmd: 'bunx', args: ['tsc', '--noEmit'] });
+    gates.push({ name: 'types', cmd: 'bun', args: ['check'] });
   }
   if (files.some((f) => f.startsWith('supabase/migrations/'))) {
     gates.push({

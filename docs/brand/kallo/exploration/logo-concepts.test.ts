@@ -36,41 +36,43 @@ describe('Kallo logo exploration contracts', () => {
     ]);
   });
 
-  it.each(
-    conceptFiles
-  )('%s is portable, accessible vector geometry', (file) => {
-    const svg = readFileSync(join(conceptsDirectory, file), 'utf8');
+  it.each(conceptFiles)(
+    '%s is portable, accessible vector geometry',
+    (file) => {
+      const svg = readFileSync(join(conceptsDirectory, file), 'utf8');
 
-    expect(svg).toContain('viewBox="0 0 100 100"');
-    expect(svg).toContain('currentColor');
-    expect(svg).toContain('<title');
-    expect(svg).toContain('<desc');
-    expect(svg).toContain('role="img"');
-    expect(svg).not.toMatch(/<text\b/i);
-    expect(svg).not.toMatch(
-      /<(?:filter|image|linearGradient|radialGradient)\b/i
-    );
-    expect(svg).not.toMatch(/#[\da-f]{3,8}\b/i);
-  });
-
-  it.each(
-    conceptFiles
-  )('%s renders with transparency at every required size', async (file) => {
-    const source = join(conceptsDirectory, file);
-
-    for (const size of renderSizes) {
-      const { data, info } = await sharp(source)
-        .resize(size, size)
-        .png()
-        .toBuffer({ resolveWithObject: true });
-      const metadata = await sharp(data).metadata();
-
-      expect(info.width).toBe(size);
-      expect(info.height).toBe(size);
-      expect(info.channels).toBe(4);
-      expect(metadata.hasAlpha).toBe(true);
+      expect(svg).toContain('viewBox="0 0 100 100"');
+      expect(svg).toContain('currentColor');
+      expect(svg).toContain('<title');
+      expect(svg).toContain('<desc');
+      expect(svg).toContain('role="img"');
+      expect(svg).not.toMatch(/<text\b/i);
+      expect(svg).not.toMatch(
+        /<(?:filter|image|linearGradient|radialGradient)\b/i
+      );
+      expect(svg).not.toMatch(/#[\da-f]{3,8}\b/i);
     }
-  });
+  );
+
+  it.each(conceptFiles)(
+    '%s renders with transparency at every required size',
+    async (file) => {
+      const source = join(conceptsDirectory, file);
+
+      for (const size of renderSizes) {
+        const { data, info } = await sharp(source)
+          .resize(size, size)
+          .png()
+          .toBuffer({ resolveWithObject: true });
+        const metadata = await sharp(data).metadata();
+
+        expect(info.width).toBe(size);
+        expect(info.height).toBe(size);
+        expect(info.channels).toBe(4);
+        expect(metadata.hasAlpha).toBe(true);
+      }
+    }
+  );
 
   it('references every concept from the accessible comparison board', () => {
     const board = readFileSync(

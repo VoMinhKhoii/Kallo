@@ -77,7 +77,7 @@ export default function DesignSystemPage() {
             Hard rules: sentence case everywhere · no emoji, Lucide only · Lora
             is never bold (dialog and landing titles excepted) · no pure red or
             green (a confirm's delete button excepted) · preserve Vietnamese
-            diacritics · bounded estimates, never fake precision. Full guide:
+            diacritics · one whole number per meal, never a range. Full guide:
             .agents/skills/kallo-design/README.md
           </p>
         </footer>

@@ -4,9 +4,9 @@ import {
   fromZod,
   type JsonSchema,
   MEAL_ID_CONFLICT_ERROR,
-  PAYLOAD_TOO_LARGE_ERROR,
   type Parameter,
   type PathItem,
+  PAYLOAD_TOO_LARGE_ERROR,
   ref,
 } from '@/lib/api/openapi/components';
 

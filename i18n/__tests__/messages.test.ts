@@ -51,23 +51,24 @@ describe('the split message catalogue', () => {
     }
   });
 
-  it.each(
-    locales
-  )('merges %s back into one message object at request time', async (locale) => {
-    // The only check that exercises the loader itself. next-intl resolves
-    // keys at RENDER time, so a broken merge type-checks, builds, and then
-    // paints raw key paths across the app — this catches it in CI instead.
-    // loadMessages rather than request.ts's getRequestConfig: vitest.setup
-    // stubs next-intl wholesale, so the config wrapper cannot run here — the
-    // merge is the half that has to, which is why it lives in its own module.
-    const messages = await loadMessages(locale);
+  it.each(locales)(
+    'merges %s back into one message object at request time',
+    async (locale) => {
+      // The only check that exercises the loader itself. next-intl resolves
+      // keys at RENDER time, so a broken merge type-checks, builds, and then
+      // paints raw key paths across the app — this catches it in CI instead.
+      // loadMessages rather than request.ts's getRequestConfig: vitest.setup
+      // stubs next-intl wholesale, so the config wrapper cannot run here — the
+      // merge is the half that has to, which is why it lives in its own module.
+      const messages = await loadMessages(locale);
 
-    const expected = Object.fromEntries(
-      namespaces.map((ns) => [ns, read(locale, ns)])
-    );
-    expect(messages).toEqual(expected);
-    expect(Object.keys(messages)).toEqual([...namespaces]);
-  });
+      const expected = Object.fromEntries(
+        namespaces.map((ns) => [ns, read(locale, ns)])
+      );
+      expect(messages).toEqual(expected);
+      expect(Object.keys(messages)).toEqual([...namespaces]);
+    }
+  );
 
   it('keeps en and vi on the same key set', () => {
     // The drift guard. A 1800-line single file hid a one-key difference

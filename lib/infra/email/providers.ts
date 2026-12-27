@@ -1,7 +1,7 @@
 import {
   type OutboundEmail,
-  type ProviderSendResponse,
   postEmail,
+  type ProviderSendResponse,
 } from './client';
 import { postResendEmail } from './resend-client';
 import { postSesEmail, sesCredentials } from './ses-client';

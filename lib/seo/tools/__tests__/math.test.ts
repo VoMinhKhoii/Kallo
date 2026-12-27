@@ -8,6 +8,7 @@ import {
   kgToLb,
   lbToKg,
   normalWeightRange,
+  proteinPerMeal,
   proteinRange,
   valid,
 } from '@/lib/seo/tools/math';
@@ -161,6 +162,22 @@ describe('valid', () => {
     expect(valid(undefined, 'age')).toBeNull();
     expect(valid(12, 'age')).toBeNull();
     expect(valid(70, 'bodyFatPct')).toBeNull();
+  });
+});
+
+describe('proteinPerMeal', () => {
+  it('splits the displayed daily grams without changing the daily range', () => {
+    const daily = proteinRange({ weightKg: 70, goal: 'muscle' });
+    expect(proteinPerMeal(daily, 3)).toEqual({ lowG: 32.7, highG: 46.7 });
+    expect(proteinPerMeal(daily, 4)).toEqual({ lowG: 24.5, highG: 35 });
+    expect(daily).toMatchObject({ lowG: 98, highG: 140 });
+  });
+
+  it('keeps a single target and splits the lean-mass estimate too', () => {
+    const single = proteinRange({ weightKg: 55, goal: 'health' });
+    expect(proteinPerMeal(single, 2)).toEqual({ lowG: 22, highG: 22 });
+    const cut = proteinRange({ weightKg: 70, goal: 'cut', bodyFatPct: 20 });
+    expect(proteinPerMeal(cut, 5)).toEqual({ lowG: 25.8, highG: 34.8 });
   });
 });
 

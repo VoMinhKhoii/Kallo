@@ -1,0 +1,52 @@
+diff --git a/cjs/src/connection.js b/cjs/src/connection.js
+index 07f6716702ac888215c86ad6e0071aaf55ae519c..1b99a40d942775e7c248facccf49ab79231ce774 100644
+--- a/cjs/src/connection.js
++++ b/cjs/src/connection.js
+@@ -170,11 +170,13 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+         : (query = q, query.active = true)
+ 
+       build(q)
+-      return write(toBuffer(q))
++      const ready = write(toBuffer(q))
+         && !q.describeFirst
+         && !q.cursorFn
+         && sent.length < max_pipeline
+-        && (!q.options.onexecute || q.options.onexecute(connection))
++      if (q.options.onexecute)
++        return q.options.onexecute(connection), false
++      return ready
+     } catch (error) {
+       sent.length === 0 && write(Sync)
+       errored(error)
+diff --git a/src/connection.js b/src/connection.js
+index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..e2a47f8aa9c789e1eb9d72d99d30a0076210a493 100644
+--- a/src/connection.js
++++ b/src/connection.js
+@@ -170,11 +170,13 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+         : (query = q, query.active = true)
+ 
+       build(q)
+-      return write(toBuffer(q))
++      const ready = write(toBuffer(q))
+         && !q.describeFirst
+         && !q.cursorFn
+         && sent.length < max_pipeline
+-        && (!q.options.onexecute || q.options.onexecute(connection))
++      if (q.options.onexecute)
++        return q.options.onexecute(connection), false
++      return ready
+     } catch (error) {
+       sent.length === 0 && write(Sync)
+       errored(error)
+diff --git a/types/index.d.ts b/types/index.d.ts
+index 13c3432f761e2c2ee5b7dc1bdafe93e49f993dc7..bf86ac84bee0c00f54fa8d71fb1a2e954ef9bee5 100644
+--- a/types/index.d.ts
++++ b/types/index.d.ts
+@@ -121,6 +121,7 @@ interface BaseOptions<T extends Record<string, postgres.PostgresType>> {
+   onclose: (connId: number) => void;
+   backoff: boolean | ((attemptNum: number) => number);
+   max_lifetime: number | null;
++  max_pipeline: number;
+   keep_alive: number | null;
+ }
+ 

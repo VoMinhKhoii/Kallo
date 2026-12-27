@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/config';
 import { Link } from '@/i18n/navigation';
 import { TOOL_COPY } from '@/lib/seo/tools/content';
-import { type ToolSlug, toolPath } from '@/lib/seo/tools/slugs';
+import { toolPath, type ToolSlug } from '@/lib/seo/tools/slugs';
 
 /** Calculator pages as a list of links with a one-line blurb each. */
 export function ToolLinkList({

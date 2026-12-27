@@ -2,9 +2,9 @@ import { waitlistSignupSchema } from '@/lib/api/contracts/waitlist';
 import {
   fromZod,
   open,
-  PAYLOAD_TOO_LARGE_ERROR,
   type PathItem,
   pathParam,
+  PAYLOAD_TOO_LARGE_ERROR,
   ref,
 } from '@/lib/api/openapi/components';
 

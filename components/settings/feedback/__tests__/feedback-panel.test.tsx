@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeedbackPanel } from '../feedback-panel';
@@ -110,22 +111,25 @@ describe('a screenshot that will not upload', () => {
     ['the service is down', failure(503, 'STORAGE_PAUSED')],
     ['the connection drops', dropped],
     ['uploads are limited', failure(429, 'RATE_LIMITED')],
-  ])('blames the upload when %s and retries it on Send', async (_why, answer) => {
-    uploads = [answer];
+  ])(
+    'blames the upload when %s and retries it on Send',
+    async (_why, answer) => {
+      uploads = [answer];
 
-    await press('submit');
+      await press('submit');
 
-    expect(screen.getByRole('alert')).toHaveTextContent('uploadError');
-    expect(screen.getByText('plan.png')).toBeInTheDocument();
-    expect(textbox()).toHaveValue('The yearly price is missing.');
-    expect(sent).toHaveLength(0);
+      expect(screen.getByRole('alert')).toHaveTextContent('uploadError');
+      expect(screen.getByText('plan.png')).toBeInTheDocument();
+      expect(textbox()).toHaveValue('The yearly price is missing.');
+      expect(sent).toHaveLength(0);
 
-    await press('submit');
+      await press('submit');
 
-    expect(uploaded).toBe(2);
-    expect(sent).toHaveLength(1);
-    expect(screen.getByText('successTitle')).toBeInTheDocument();
-  });
+      expect(uploaded).toBe(2);
+      expect(sent).toHaveLength(1);
+      expect(screen.getByText('successTitle')).toBeInTheDocument();
+    }
+  );
 
   it('clears the error when the screenshot is removed', async () => {
     uploads = [dropped];

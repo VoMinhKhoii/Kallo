@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next';
+import { hasLocale, NextIntlClientProvider } from 'next-intl';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { Be_Vietnam_Pro, Lora } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { locale as localeParam } from 'next/root-params';
-import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import { getMessages, getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { ServiceWorkerRegister } from '@/components/app/shell/service-worker-register';
 import { QueryProvider } from '@/components/providers/query-provider';

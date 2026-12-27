@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 import { KalloMark } from '@/components/brand/kallo-mark';
 import { KalloWordmark } from '@/components/brand/kallo-wordmark';
 import { cn } from '@/lib/core/ui/cn';
-import styles from './sidebar/sidebar.module.css';
 import { SidebarTooltip } from './sidebar-tooltip';
+import styles from './sidebar/sidebar.module.css';
 
 interface SidebarBrandHeaderProps {
   collapsed: boolean;

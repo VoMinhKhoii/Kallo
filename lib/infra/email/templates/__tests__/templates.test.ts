@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type AuthLinkKind,
   authLinkEmail,
+  type AuthLinkKind,
 } from '@/lib/infra/email/templates/auth-link';
 import { authOtpEmail } from '@/lib/infra/email/templates/auth-otp';
 import { contentReportEmail } from '@/lib/infra/email/templates/content-report';
@@ -123,11 +123,14 @@ describe('waitlist emails', () => {
     expect(message.html).not.toContain('apps.apple.com');
   });
 
-  it.each(
-    LOCALES
-  )('tells %s confirm readers the waitlist is for Android', (locale) => {
-    expect(waitlistConfirmEmail(locale, confirmUrl).text).toContain('Android');
-  });
+  it.each(LOCALES)(
+    'tells %s confirm readers the waitlist is for Android',
+    (locale) => {
+      expect(waitlistConfirmEmail(locale, confirmUrl).text).toContain(
+        'Android'
+      );
+    }
+  );
 
   it('uses different subjects for confirm and welcome', () => {
     expect(waitlistConfirmEmail('en', confirmUrl).subject).not.toBe(

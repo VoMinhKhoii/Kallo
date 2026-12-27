@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
@@ -573,8 +574,10 @@ describe('ScanDialog — a typed code', () => {
   });
 
   it('one lookup while one is in flight, and Cancel drops its answer', async () => {
-    let answer: (value: { success: true; data: ParsedBarcodeProduct }) => void =
-      () => {};
+    let answer: (value: {
+      success: true;
+      data: ParsedBarcodeProduct;
+    }) => void = () => {};
     vi.mocked(searchBarcodeAction).mockReturnValueOnce(
       new Promise((resolve) => {
         answer = resolve;
@@ -948,34 +951,37 @@ describe('ScanDialog — nutrition label', () => {
   it.each([
     ['menu', 'From the menu'],
     ['estimate', 'Estimated: no readable table'],
-  ] as const)('a %s read says where its numbers came from', async (origin, subtitle) => {
-    h.scanLabel.mockResolvedValueOnce({
-      origin,
-      basis: 'per_100ml',
-      confidence: 'low',
-      labelEvidence: 'Cola Zero 330 ml',
-      productName: 'Cola Zero',
-      servingSize: { value: 330, unit: 'ml' },
-      servingSizeDescription: null,
-      servingsPerContainer: null,
-      per100ml: {
-        calories: 0.3,
-        proteinGrams: 0,
-        carbsGrams: 0,
-        fatGrams: 0,
-      },
-    });
-    const { user } = open();
-    await user.click(screen.getByRole('tab', { name: /Nutrition/ }));
-    await user.upload(
-      document.querySelector('input[type="file"]') as HTMLInputElement,
-      photo
-    );
+  ] as const)(
+    'a %s read says where its numbers came from',
+    async (origin, subtitle) => {
+      h.scanLabel.mockResolvedValueOnce({
+        origin,
+        basis: 'per_100ml',
+        confidence: 'low',
+        labelEvidence: 'Cola Zero 330 ml',
+        productName: 'Cola Zero',
+        servingSize: { value: 330, unit: 'ml' },
+        servingSizeDescription: null,
+        servingsPerContainer: null,
+        per100ml: {
+          calories: 0.3,
+          proteinGrams: 0,
+          carbsGrams: 0,
+          fatGrams: 0,
+        },
+      });
+      const { user } = open();
+      await user.click(screen.getByRole('tab', { name: /Nutrition/ }));
+      await user.upload(
+        document.querySelector('input[type="file"]') as HTMLInputElement,
+        photo
+      );
 
-    expect(await screen.findByText('Cola Zero')).toBeVisible();
-    expect(screen.getByText(subtitle)).toBeVisible();
-    expect(screen.queryByText('From the label')).toBeNull();
-  });
+      expect(await screen.findByText('Cola Zero')).toBeVisible();
+      expect(screen.getByText(subtitle)).toBeVisible();
+      expect(screen.queryByText('From the label')).toBeNull();
+    }
+  );
 
   async function pickPhoto(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole('tab', { name: /Nutrition/ }));

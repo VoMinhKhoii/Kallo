@@ -37,8 +37,7 @@ const BLOCKED_CODES: unknown[] = [
 
 export type DecisionAnswers = Record<string, z.infer<typeof answerSchema>>;
 export type Decision =
-  | { blocked: true }
-  | { blocked: false; answers: DecisionAnswers };
+  { blocked: true } | { blocked: false; answers: DecisionAnswers };
 
 let auth: GoogleAuth | undefined;
 

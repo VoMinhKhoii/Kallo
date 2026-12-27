@@ -66,6 +66,7 @@ const EXPECTED_SCOPE: Record<string, string> = {
   'meal_items ⋈ meals': '"meals"."user_id" = $1',
   body_weight_log: '"body_weight_log"."user_id" = $1',
   day_completion_marks: '"day_completion_marks"."user_id" = $1',
+  day_skips: '"day_skips"."user_id" = $1',
   nutrition_label_images: '"nutrition_label_images"."user_id" = $1',
   'friendships ⋈ public_profiles':
     '(("friendships"."user_low" = $1 or "friendships"."user_high" = $2) and "friendships"."status" <> $3)',
@@ -131,6 +132,7 @@ describe('buildDataExport — contents', () => {
         'billingGrants',
         'circleProfile',
         'dayCompletionMarks',
+        'daySkips',
         'labelScans',
         'social',
         'chat',

@@ -7,8 +7,8 @@ import { ALTERNATIVES_CHROME } from '@/lib/seo/alternatives/chrome';
 import { ALTERNATIVE_PAGES } from '@/lib/seo/alternatives/pages';
 import {
   ALTERNATIVE_SLUGS,
-  ALTERNATIVES_LOCALE,
   alternativePath,
+  ALTERNATIVES_LOCALE,
 } from '@/lib/seo/alternatives/slugs';
 import { COMPARE_PAGES } from '@/lib/seo/compare/pages';
 import { COMPARE_SLUGS, comparePath } from '@/lib/seo/compare/slugs';

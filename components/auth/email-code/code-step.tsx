@@ -78,7 +78,7 @@ export function CodeStep() {
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={EMAIL_CODE_MAX_LENGTH}
-          // biome-ignore lint/a11y/noAutofocus: the code field is this step's only task, reached by the user's own "Send code".
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- the code field is this step's only task, reached by the user's own "Send code".
           autoFocus
           aria-invalid={error?.rejectsCode ? true : undefined}
           aria-describedby={messageId}

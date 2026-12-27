@@ -736,6 +736,13 @@
       "when": 1798106032701,
       "tag": "20261224095352_week_starts_on",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1798256863273,
+      "tag": "20261226034743_add_day_skips",
+      "breakpoints": true
     }
   ]
 }

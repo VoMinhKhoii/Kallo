@@ -16,47 +16,55 @@ describe('launch email profile preferences', () => {
     expect(timeLeft('vi', end.toISOString(), at(5.5))).toBe('5 giờ');
   });
 
-  it.each(
-    LAUNCH_EMAIL_KINDS
-  )('renders $name for each recipient independently', async ({ claim }) => {
-    const base = {
-      lucky_number: 89,
-      ends_at: '2026-12-20T12:00:00Z',
-      missions_open: true,
-      time_zone: 'Asia/Ho_Chi_Minh',
-      kind: 'log_meals',
-      email: 'a@example.test',
-    };
-    const recipients = [
-      { ...base, locale: 'vi', display_name: '  An  & <Mai> ' },
-      { ...base, locale: 'en', display_name: 'Minh Khôi' },
-      { ...base, locale: 'vi', display_name: '  ' },
-      { ...base, locale: null, display_name: 'id@privaterelay.appleid.com' },
-    ];
-    execute.mockResolvedValueOnce(recipients);
-    const results = await claim(4, new Date());
-    const greetings = ['Chào An & <Mai>,', 'Hi Minh Khôi,', 'Chào bạn,', 'Hi,'];
-    expect(results).toHaveLength(4);
-    for (const [i, { message }] of results.entries()) {
-      const locale = recipients[i].locale ?? 'en';
-      expect(message.template?.locale).toBe(locale);
-      expect(message.html).toContain(`<html lang="${locale}">`);
-      const link = message.html.match(
-        /<a class="fallback" href="([^"]+)"/
-      )?.[1];
-      expect(link).toMatch(
-        new RegExp(`^https://kallo[.]fit/${locale}/(logging|dashboard|circle)$`)
-      );
-      expect(message.text).toContain(link);
-      expect(message.text).toContain(
-        locale === 'vi' ? 'Đội ngũ Kallo' : 'The Kallo team'
-      );
-      expect(message.template?.vars.greeting).toBe(greetings[i]);
-      expect(message.text).toContain(greetings[i]);
-      expect(message.html).not.toMatch(/<Mai>|privaterelay|Hi there|Hi ,/);
+  it.each(LAUNCH_EMAIL_KINDS)(
+    'renders $name for each recipient independently',
+    async ({ claim }) => {
+      const base = {
+        lucky_number: 89,
+        ends_at: '2026-12-20T12:00:00Z',
+        missions_open: true,
+        time_zone: 'Asia/Ho_Chi_Minh',
+        kind: 'log_meals',
+        email: 'a@example.test',
+      };
+      const recipients = [
+        { ...base, locale: 'vi', display_name: '  An  & <Mai> ' },
+        { ...base, locale: 'en', display_name: 'Minh Khôi' },
+        { ...base, locale: 'vi', display_name: '  ' },
+        { ...base, locale: null, display_name: 'id@privaterelay.appleid.com' },
+      ];
+      execute.mockResolvedValueOnce(recipients);
+      const results = await claim(4, new Date());
+      const greetings = [
+        'Chào An & <Mai>,',
+        'Hi Minh Khôi,',
+        'Chào bạn,',
+        'Hi,',
+      ];
+      expect(results).toHaveLength(4);
+      for (const [i, { message }] of results.entries()) {
+        const locale = recipients[i].locale ?? 'en';
+        expect(message.template?.locale).toBe(locale);
+        expect(message.html).toContain(`<html lang="${locale}">`);
+        const link = message.html.match(
+          /<a class="fallback" href="([^"]+)"/
+        )?.[1];
+        expect(link).toMatch(
+          new RegExp(
+            `^https://kallo[.]fit/${locale}/(logging|dashboard|circle)$`
+          )
+        );
+        expect(message.text).toContain(link);
+        expect(message.text).toContain(
+          locale === 'vi' ? 'Đội ngũ Kallo' : 'The Kallo team'
+        );
+        expect(message.template?.vars.greeting).toBe(greetings[i]);
+        expect(message.text).toContain(greetings[i]);
+        expect(message.html).not.toMatch(/<Mai>|privaterelay|Hi there|Hi ,/);
+      }
+      expect(results[0].message.html).toContain('Chào An &amp; &lt;Mai&gt;,');
     }
-    expect(results[0].message.html).toContain('Chào An &amp; &lt;Mai&gt;,');
-  });
+  );
 
   it('fills each email from the claimed row', async () => {
     const now = new Date('2026-12-20T07:00:00Z');

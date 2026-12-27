@@ -5,9 +5,8 @@ vi.mock('@/lib/infra/telemetry/monitoring/report-error', () => ({
   reportError,
 }));
 
-const { RateLimitedError, RateLimitUnavailableError } = await import(
-  '@/lib/core/errors/app-error'
-);
+const { RateLimitedError, RateLimitUnavailableError } =
+  await import('@/lib/core/errors/app-error');
 const { Errors } = await import('@/lib/core/errors/catalog');
 const {
   acquireRateLimit,
@@ -79,15 +78,16 @@ describe('acquireSpendLease', () => {
     });
   });
 
-  it.each([
-    ['labelOcr', 20_000],
-  ] as const)('reserves %s at its own estimate', async (kind, micro) => {
-    const store = fakeStore();
-    await acquireSpendLease(kind, { store, now, recordEvent });
-    expect(store.consume.mock.calls[0][0]).toMatchObject({
-      spendMicroUsd: micro,
-    });
-  });
+  it.each([['labelOcr', 20_000]] as const)(
+    'reserves %s at its own estimate',
+    async (kind, micro) => {
+      const store = fakeStore();
+      await acquireSpendLease(kind, { store, now, recordEvent });
+      expect(store.consume.mock.calls[0][0]).toMatchObject({
+        spendMicroUsd: micro,
+      });
+    }
+  );
 
   it('settles the real cost minus the estimate, on the reservation day', async () => {
     const store = fakeStore({ spend_day: '2026-10-24' });
