@@ -218,6 +218,36 @@ final class NotifyTests: XCTestCase {
     shot("\(tag)-switch-on-after")
   }
 
+  func test00WhereTheLinksLand() {
+    continueAfterFailure = true
+    open()
+    expectOffer()
+    find(turnOn).tap()
+    answer(allow: false)
+    for (name, link) in [("general", "app-settings:"), ("notifications", "app-settings:notifications")] {
+      for start in ["cold", "warm", "warm-on-kallo"] {
+        if start == "cold" { settings.terminate() }
+        if start != "cold" {
+          settings.activate()
+          Thread.sleep(forTimeInterval: 3)
+        }
+        host("/config", ["link": link])
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(waitForLog("link \(link) opened", 60))
+        Thread.sleep(forTimeInterval: 8)
+        shot("00-\(name)-\(start)")
+        let front = settings.state == .runningForeground
+        let bars = settings.navigationBars.allElementsBoundByIndex.map { $0.identifier }.joined(separator: ",")
+        let row = settings.descendants(matching: .any)
+          .matching(NSPredicate(format: "label BEGINSWITH 'Notifications'")).firstMatch.exists
+        host("/note", ["line": "LANDED \(name) \(start) front=\(front) bars=\(bars) notificationsRow=\(row) toggle=\(settings.switches["Allow Notifications"].exists)"])
+      }
+    }
+    host("/config", ["link": NSNull()])
+    host("/crashes")
+  }
+
   func test04OfferWaitsBehindLog() {
     open("/logging")
     XCTAssertTrue(find(logAgain).waitForExistence(timeout: 40), "Log never opened")

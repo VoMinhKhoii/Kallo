@@ -8,6 +8,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kallo_mobile/app.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:kallo_mobile/router.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/env/env.dart';
@@ -118,6 +119,14 @@ Future<void> main() async {
 
   router.routerDelegate.addListener(openRoute);
   unawaited(_note('launch $route $locale signedIn=$signedIn'));
+
+  final link = config['link'] as String?;
+  if (link != null) {
+    Timer(const Duration(seconds: 6), () async {
+      final opened = await launchUrl(Uri.parse(link));
+      await _note('link $link opened=$opened');
+    });
+  }
 
   runApp(
     UncontrolledProviderScope(

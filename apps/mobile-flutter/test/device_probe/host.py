@@ -32,7 +32,7 @@ def data_dir():
 def act(path):
     parts = path.strip("/").split("/")
     if parts[0] == "reset":
-        config.update({"route": "/dashboard", "signedIn": True})
+        config.update({"route": "/dashboard", "signedIn": True, "link": None})
         with lock:
             lines.clear()
         simctl("terminate", UDID, BUNDLE)
@@ -41,7 +41,7 @@ def act(path):
         began["at"] = time.strftime("%Y-%m-%d %H:%M:%S")
         return done
     if parts[0] == "clear":
-        config.update({"route": "/dashboard", "signedIn": True})
+        config.update({"route": "/dashboard", "signedIn": True, "link": None})
         with lock:
             lines.clear()
         return "ok"
@@ -66,6 +66,9 @@ def act(path):
         with open(os.path.join(OUT, "apple.log"), "a", encoding="utf-8") as f:
             f.write("\n".join(hits[-60:]) + "\n----\n")
         return ("ASKED " if hits else "NOTHING ") + str(len(hits))
+    if parts[0] == "crashes":
+        home = os.path.expanduser("~/Library/Logs/DiagnosticReports")
+        return " ".join(sorted(f for f in os.listdir(home) if f.startswith("Preferences"))) if os.path.isdir(home) else "none"
     if parts[0] == "shot":
         return simctl("io", UDID, "screenshot", os.path.join(OUT, parts[1] + ".png"))
     return None
