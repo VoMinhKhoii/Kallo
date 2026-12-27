@@ -28,17 +28,13 @@ class NutritionSkeleton extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (slot != PaneSlot.near) ...[
-              // Section header + its meta.
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  SkeletonBar(width: 88, height: 17, radius: 9999),
-                  SkeletonBar(width: 140, height: 12, radius: 9999),
-                ],
-              ),
-              const SizedBox(height: _gap),
-              // Calorie card: hero + scope switch, date span, chart.
               const _Card(
+                padding: EdgeInsets.fromLTRB(
+                  KalloSpacing.sp4,
+                  KalloSpacing.sp3,
+                  KalloSpacing.sp4,
+                  0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -47,19 +43,47 @@ class NutritionSkeleton extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SkeletonBar(width: 128, height: 40, radius: 9999),
-                        SkeletonBar(width: 72, height: 12, radius: 9999),
+                        SkeletonBar(width: 88, height: 16, radius: 9999),
                       ],
                     ),
-                    SizedBox(height: 8),
-                    SkeletonBar(width: 112, height: 12, radius: 9999),
+                    SizedBox(height: KalloSpacing.sp1),
+                    SizedBox(
+                      height: 17.5,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SkeletonBar(
+                          width: 112,
+                          height: 12,
+                          radius: 9999,
+                        ),
+                      ),
+                    ),
                     SizedBox(height: _gap),
-                    SkeletonBar(height: 140, radius: 12),
+                    SkeletonBar(height: 170, radius: 12),
+                    SizedBox(height: _gap + 1),
+                    SizedBox(
+                      height: 64,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: KalloSpacing.sp2,
+                        children: [
+                          SkeletonBar(width: 152, height: 14, radius: 9999),
+                          SkeletonBar(width: 232, height: 12, radius: 9999),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: _gap),
               // Macro rows.
-              _Card(child: _rows(3, leadingGlyph: true)),
+              _Card(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: KalloSpacing.sp4,
+                ),
+                child: _rows(3, leadingGlyph: true, height: 52),
+              ),
             ],
             if (slot != PaneSlot.far) ...[
               if (slot != PaneSlot.near) const SizedBox(height: _gap),
@@ -79,13 +103,13 @@ class NutritionSkeleton extends StatelessWidget {
     );
   }
 
-  /// A card of 56pt data rows: name + figure on one line, bar under them.
-  Widget _rows(int count, {required bool leadingGlyph}) {
+  /// A card of data rows: name + figure on one line, bar under them.
+  Widget _rows(int count, {required bool leadingGlyph, double height = 56}) {
     return Column(
       children: [
         for (var i = 0; i < count; i++)
           SizedBox(
-            height: 56,
+            height: height,
             child: Row(
               children: [
                 if (leadingGlyph) ...[
@@ -118,17 +142,21 @@ class NutritionSkeleton extends StatelessWidget {
 
 /// The page's card shell — white, radius 22, no border and no shadow.
 class _Card extends StatelessWidget {
-  const _Card({required this.child});
+  const _Card({
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: KalloSpacing.sp4,
+      vertical: KalloSpacing.sp3,
+    ),
+  });
 
   final Widget child;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: KalloSpacing.sp4,
-        vertical: KalloSpacing.sp3,
-      ),
+      padding: padding,
       decoration: BoxDecoration(
         color: kCardSurface,
         borderRadius: BorderRadius.circular(kCardRadius),

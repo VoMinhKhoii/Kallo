@@ -344,6 +344,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `settings/` | `dialog/` (the settings dialog: desktop rail, phone sheet, page switch) and `chrome/` (the rows every page renders into) plus one folder per panel — `account/` `appearance/` `feedback/` `identity/` `privacy/` `profile/` `reminders/` `sharing/` | ok |
 | `seo/food-page/` | public food pages and their read-only meal examples, including dish rows and rounded totals | ok |
 | `shared/` | cross-feature UI atoms | split |
+| `shared/form-controls/` | Settings and the public protein calculator use the same rows, option strips and field styles. The calculator divides the daily target across two to five meals. | ok |
 | `shared/app-toaster/` | places notifications inside the top safe area on phones and tablets and at the bottom right on desktop | ok |
 | `shared/pull-refresh/` | progress indicator shared by Dashboard and Logging during pull-to-refresh | ok |
 | `shared/surface-state/` | the one shape every empty, error, 404 and offline surface takes — illustration → title → subtitle → one action, plus its retry button | ok |
@@ -410,7 +411,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `features/circle/data/foreground_poll/` | Refresh the Circle wall while the app is active and cancel polling when the reader closes. | ok |
 | `features/circle/data/page_reads/` | Coordinate page retries across Circle groups, invites and posts. | ok |
 | `features/circle/data/read_state/` | apply server read receipts conservatively and coalesce group-list reconciliation | ok |
-| `features/dashboard/widgets/` | `today/` `weight/` `heatmap/` `chrome/` `states/` | ok |
+| `features/dashboard/widgets/` | `today/` `progress/` (the Month / 90 days section: `page/` `weight/` `days/`) `weight/` (the weigh-in form) `heatmap/` (the confirm sheet) `chrome/` `states/` | ok |
 | `features/onboarding/widgets/states/` | `SetupSaveError` shows that local answers are safe and offers a retry after a failed save | ok |
 | `features/feedback/logic/` | `FeedbackSender` reuses an uploaded screenshot and the report ID for an unchanged retry. `FeedbackProblem` distinguishes file selection, upload, delivery and limit errors. | ok |
 | `features/nutrition/widgets/` | `summary/` `charts/` `nutrients/` `scope/` `states/` | ok |

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../shared/widgets/panes/pane_insets.dart';
@@ -33,11 +34,13 @@ class FeedPanes extends StatefulWidget {
     required this.overlay,
     required this.compactSummary,
     required this.paneSummary,
+    required this.hairlineMuted,
     this.parts,
   });
   final Widget Function(Widget? header) feed;
   final Widget overlay;
   final Widget compactSummary;
+  final ValueListenable<bool> hairlineMuted;
 
   /// The gauge row for the near pane: no side inset of its own, the pane's.
   final Widget paneSummary;
@@ -85,6 +88,7 @@ class _FeedPanesState extends State<FeedPanes> {
     // that summary when it had not; each arrangement anchors to its scroll.
     final near = ScrollSeparator(
       key: _nearKey,
+      hairlineMuted: widget.hairlineMuted,
       header:
           pinned
               ? paneHeader!

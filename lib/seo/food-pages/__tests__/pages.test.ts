@@ -144,6 +144,16 @@ it('splits the café avocado toast evenly with and without the oil', () => {
   expect(answer).toContain(`${Math.round((total - oil.kcal) / 2)} kcal`);
 });
 
+it('counts the rice meals compared in the thịt kho trứng title', () => {
+  const page = FOOD_PAGES['thit-kho-trung'];
+  const meals = page.capture.variants.filter(({ ingredients }) =>
+    ingredients.some(({ name }) => /^Cơm( |$)/u.test(name))
+  );
+  expect(page.metaTitle(kcalSpan(page.capture, 'vi'))).toBe(
+    `Cơm thịt kho trứng bao nhiêu calo? So sánh ${meals.length} khẩu phần`
+  );
+});
+
 it('counts one teaspoon of oil for the whole pan of three eggs', () => {
   const page = FOOD_PAGES['trung-chien'];
   const pair = page.capture.variants.find(({ key }) => key === 'khong-dau');

@@ -53,40 +53,6 @@ function assertOverviewHasNoTrendArrays(overview: NutritionOverview): void {
 }
 
 /**
- * Both calorie averages for the equal-length window immediately before
- * [period] — what the card's up/down figure is measured against.
- *
- * A second query, deliberately: the delta compares like with like, and the
- * only way to know the previous window is to read it. It reads a per-day
- * calorie aggregate rather than the full item rows — the same index and
- * predicate as the main fetch, one column and a fraction of the rows — and is
- * scored by the same `buildCalorieAverages` the current window uses.
- */
-async function fetchPreviousCalorieAverages({
-  userId,
-  period,
-  timezoneOffset,
-  calorieTarget,
-}: {
-  userId: string;
-  period: { startDate: string; endDate: string };
-  timezoneOffset: number | null;
-  calorieTarget: number | null;
-}) {
-  const previous = getPreviousPeriod(period);
-  const bounds = getUtcBounds(previous, timezoneOffset);
-  const dayTotals = await fetchDailyCalorieTotals({
-    userId,
-    startDate: previous.startDate,
-    endDate: previous.endDate,
-    startAt: bounds.startAt,
-    exclusiveEndAt: bounds.exclusiveEndAt,
-    timezoneOffset,
-  });
-  return buildCalorieAverages(dayTotals, calorieTarget);
-}
-
-/**
  * Read a resolved range's window — its rows, the window before it, and the
  * pending last-30 count — and map the DTO.
  *
@@ -120,9 +86,11 @@ async function buildOverview({
     weekStart,
   });
   const bounds = getUtcBounds(period, timezoneOffset);
+  const previous = getPreviousPeriod(period);
+  const previousBounds = getUtcBounds(previous, timezoneOffset);
   const calorieTarget = nullableNumber(profile.calorieTarget);
 
-  const [rows, previousCalorieAverages, dayCount, marks] = await Promise.all([
+  const [rows, previousDayTotals, dayCount, marks] = await Promise.all([
     fetchOverviewRows({
       userId,
       startDate: period.startDate,
@@ -131,17 +99,20 @@ async function buildOverview({
       exclusiveEndAt: bounds.exclusiveEndAt,
       timezoneOffset,
     }),
-    fetchPreviousCalorieAverages({
+    fetchDailyCalorieTotals({
       userId,
-      period,
+      startDate: previous.startDate,
+      endDate: previous.endDate,
+      startAt: previousBounds.startAt,
+      exclusiveEndAt: previousBounds.exclusiveEndAt,
       timezoneOffset,
-      calorieTarget,
     }),
     loggedDaysLast30,
     // Days the user attested were fully logged. Stored as local date strings,
     // so they compare directly against the rows' `localDate` keys.
-    fetchDayCompletionMarks(userId, period.startDate, period.endDate),
+    fetchDayCompletionMarks(userId, previous.startDate, period.endDate),
   ]);
+  const markedDates = new Set(marks);
 
   const overview = mapOverviewRowsToDto({
     rows,
@@ -151,8 +122,12 @@ async function buildOverview({
     loggedDaysLast30: dayCount,
     period,
     dayScope,
-    previousCalorieAverages,
-    markedDates: new Set(marks),
+    previousCalorieAverages: buildCalorieAverages(
+      previousDayTotals,
+      calorieTarget,
+      markedDates
+    ),
+    markedDates,
   });
 
   assertOverviewHasNoTrendArrays(overview);

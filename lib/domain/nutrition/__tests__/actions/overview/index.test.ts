@@ -127,8 +127,6 @@ describe('getNutritionOverview', () => {
     mockCountLoggedDaysLast30.mockResolvedValue(14);
     mockFetchOverviewRows.mockResolvedValue(threeDayRows);
     mockFetchDailyCalorieTotals.mockResolvedValue([]);
-    // No attested days by default; the override is exercised in the
-    // completeness unit tests, which own that behaviour.
     mockFetchDayCompletionMarks.mockResolvedValue([]);
   });
 
@@ -175,6 +173,30 @@ describe('getNutritionOverview', () => {
       all: { averagePerDay: 1400, days: 3 },
       complete: { averagePerDay: 1900, days: 2 },
     });
+  });
+
+  it('counts days marked complete by hand in the previous window too', async () => {
+    mockFetchDailyCalorieTotals.mockResolvedValue([
+      { date: '2026-04-13', calories: 2000 },
+      { date: '2026-04-15', calories: 400 },
+      { date: '2026-04-16', calories: 300 },
+    ]);
+    const marks = ['2026-04-15', '2026-04-24'];
+    mockFetchDayCompletionMarks.mockImplementation(
+      async (_userId: string, startDate: string, endDate: string) =>
+        marks.filter((date) => date >= startDate && date <= endDate)
+    );
+
+    const overview = await getNutritionOverview({
+      range: '7d',
+      timezoneOffset: null,
+    });
+
+    expect(overview.previousCalorieAverages).toEqual({
+      all: { averagePerDay: 900, days: 3 },
+      complete: { averagePerDay: 1200, days: 2 },
+    });
+    expect(mockFetchDayCompletionMarks).toHaveBeenCalledTimes(1);
   });
 
   it('returns ready 7d overview and sodium caveat from FAO condiment missing sodium', async () => {

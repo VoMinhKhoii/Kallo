@@ -55,8 +55,9 @@ class _Cache extends DashboardCache {
   Future<Map<String, dynamic>?> takeOnce(
     String userId,
     String date,
-    int tz,
-  ) async {
+    int tz, {
+    DashboardCacheSlot slot = DashboardCacheSlot.bundle,
+  }) async {
     final bundle = saved;
     saved = null;
     return bundle;
@@ -67,8 +68,9 @@ class _Cache extends DashboardCache {
     String userId,
     String date,
     int tz,
-    Map<String, dynamic> bundle,
-  ) async {}
+    Map<String, dynamic> bundle, {
+    DashboardCacheSlot slot = DashboardCacheSlot.bundle,
+  }) async {}
 }
 
 class _Api extends ApiClient {

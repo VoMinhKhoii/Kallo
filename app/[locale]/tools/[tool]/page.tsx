@@ -18,6 +18,7 @@ import { JsonLd } from '@/components/seo/json-ld';
 import { ToolCalculator } from '@/components/seo/tools/tool-calculator';
 import { ToolLinkList } from '@/components/seo/tools/tool-link-list';
 import { isLocale, locales } from '@/i18n/config';
+import { cn } from '@/lib/core/ui/cn';
 import { alternateLanguages } from '@/lib/seo/alternates';
 import { FOOD_PAGE_CHROME } from '@/lib/seo/food-pages/page-copy';
 import { FOOD_PAGE_PREFIX, FOOD_SLUGS } from '@/lib/seo/food-pages/slugs';
@@ -86,6 +87,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
   if (!isLocale(locale) || !isToolSlug(tool)) notFound();
   const copy = TOOL_COPY[locale][tool];
   const hub = HUB_COPY[locale];
+  const hasTargetCard = tool === 'protein-calculator';
   const browse = FOOD_PAGE_CHROME[locale].browse;
   const t = await getTranslations({ locale, namespace: 'landing.header' });
 
@@ -101,22 +103,38 @@ export default async function ToolPage({ params }: ToolPageProps) {
           hubPath: `/${locale}${TOOLS_PREFIX}`,
         })}
       />
-      <article className="mx-auto w-full min-w-0 max-w-[40rem] py-10">
-        <div className="mt-3 text-center">
-          <h1 className="text-balance font-bold font-serif text-h1 text-kallo-text">
-            {copy.title}
-          </h1>
-        </div>
-
-        <hr className="mt-8 border-kallo-text border-t" />
-
-        <div className="mt-10">
-          <DocsParagraph>{copy.lead}</DocsParagraph>
-
-          <section className="mt-8">
-            <ToolCalculator locale={locale} slug={tool} ui={TOOL_UI[locale]} />
-          </section>
-
+      <article
+        className={cn(
+          'mx-auto w-full min-w-0 py-10',
+          hasTargetCard ? 'max-w-4xl' : 'max-w-[40rem]'
+        )}
+      >
+        {hasTargetCard ? (
+          <header>
+            <h1 className="font-serif text-h3 text-kallo-text sm:text-h2">
+              {copy.title}
+            </h1>
+            <p className="mt-2 max-w-prose text-kallo-text-muted text-sm leading-relaxed">
+              {copy.lead}
+            </p>
+          </header>
+        ) : (
+          <>
+            <div className="mt-3 text-center">
+              <h1 className="text-balance font-bold font-serif text-h1 text-kallo-text">
+                {copy.title}
+              </h1>
+            </div>
+            <hr className="mt-8 border-kallo-text border-t" />
+            <div className="mt-10">
+              <DocsParagraph>{copy.lead}</DocsParagraph>
+            </div>
+          </>
+        )}
+        <section className={hasTargetCard ? 'mt-6' : 'mt-8'}>
+          <ToolCalculator locale={locale} slug={tool} ui={TOOL_UI[locale]} />
+        </section>
+        <div className="max-w-[40rem]">
           {copy.sections.map((section) => (
             <section key={section.heading}>
               <DocsH2>{section.heading}</DocsH2>

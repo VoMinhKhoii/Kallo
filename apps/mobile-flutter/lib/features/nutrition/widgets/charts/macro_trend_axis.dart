@@ -53,11 +53,12 @@ AxisTitles bucketAxisTitles({
   required List<String> labels,
   required int todayIndex,
   required int? selectedIndex,
+  required TextScaler textScaler,
 }) {
   return AxisTitles(
     sideTitles: SideTitles(
       showTitles: true,
-      reservedSize: 22,
+      reservedSize: textScaler.scale(22),
       interval: 1,
       getTitlesWidget: (value, meta) {
         final i = value.round();
