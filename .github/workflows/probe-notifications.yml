@@ -1,0 +1,140 @@
+name: Probe notifications on devices
+
+on:
+  push:
+    branches: ['probe/notification-devices']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-notifications
+  cancel-in-progress: true
+
+env:
+  PROBE: ${{ github.workspace }}/apps/mobile-flutter/test/device_probe
+  TARGET: test/shell/poses/sim/notify_main.dart
+
+jobs:
+  ios-build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.47.9, channel: stable, cache: true }
+      - working-directory: apps/mobile-flutter
+        run: |
+          set -o pipefail
+          flutter pub get --enforce-lockfile
+          flutter build ios --simulator --debug -t "$TARGET" --dart-define=API_BASE_URL=http://127.0.0.1:8765 2>&1 | tail -40
+          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app "$RUNNER_TEMP/Runner.app.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: ios-app, path: '${{ runner.temp }}/Runner.app.zip', retention-days: 3 }
+
+  ios:
+    needs: ios-build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: xcode-27, os: '27', phone: 'iPhone 18 Pro', locale: vi }
+          - { runner: xcode-27, os: '27', phone: 'iPhone 17e', locale: en }
+          - { runner: macos-26, os: '26', phone: 'iPhone 17', locale: vi }
+          - { runner: macos-15, os: '18', phone: 'iPhone SE (3rd generation)', locale: vi }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    env:
+      PROBE_LOCALE: ${{ matrix.locale }}
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: ios-app, path: '${{ runner.temp }}' }
+      - name: Boot the simulator
+        run: |
+          mkdir -p "$OUT"
+          ditto -x -k "$RUNNER_TEMP/Runner.app.zip" "$RUNNER_TEMP/app"
+          UDID=$(xcrun simctl list -j | python3 "$PROBE/pick_sim.py" '${{ matrix.os }}' '${{ matrix.phone }}')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          echo "APP=$RUNNER_TEMP/app/Runner.app" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b | tail -3
+          xcrun simctl list devices | grep "$UDID"
+      - name: Run
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen > "$OUT/brew.txt" 2>&1
+          (cd "$PROBE/ios" && xcodegen generate)
+          nohup python3 "$PROBE/host.py" > "$OUT/host.txt" 2>&1 &
+          set -o pipefail
+          xcodebuild test -project "$PROBE/ios/Probe.xcodeproj" -scheme Probe \
+            -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2 \
+            -resultBundlePath "$RUNNER_TEMP/probe.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee "$OUT/xcodebuild.txt" | grep -E "Test Case|error:|Executed|TEST" 
+      - if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/probe.xcresult" --output-path "$OUT/attachments" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'ios-${{ matrix.os }}-${{ matrix.locale }}', path: out, retention-days: 5 }
+
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.47.9, channel: stable, cache: true }
+      - working-directory: apps/mobile-flutter
+        run: |
+          set -o pipefail
+          KALLO_FIREBASE_ANDROID_API_KEY="AIza$(printf 'x%.0s' $(seq 35))"
+          export KALLO_FIREBASE_ANDROID_API_KEY
+          flutter pub get --enforce-lockfile
+          flutter build apk --debug --target-platform android-x64 -t "$TARGET" --dart-define=API_BASE_URL=http://127.0.0.1:8765 2>&1 | tail -30
+      - uses: actions/upload-artifact@v4
+        with: { name: android-app, path: apps/mobile-flutter/build/app/outputs/flutter-apk/app-debug.apk, retention-days: 3 }
+
+  android:
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 24, locale: vi }
+          - { api: 29, locale: vi }
+          - { api: 31, locale: en }
+          - { api: 33, locale: vi }
+          - { api: 34, locale: en }
+          - { api: 35, locale: vi }
+          - { api: 36, locale: vi }
+    env:
+      PROBE_LOCALE: ${{ matrix.locale }}
+      OUT: ${{ github.workspace }}/out
+      APK: ${{ github.workspace }}/apk/app-debug.apk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: android-app, path: apk }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          mkdir -p "$OUT"
+          nohup python3 "$PROBE/host.py" > "$OUT/host.txt" 2>&1 &
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 "$PROBE/android.py" 2>&1 | tee "$OUT/result.txt"; grep -q "^FAIL .*(try 2)" "$OUT/result.txt" && exit 1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'android-${{ matrix.api }}', path: out, retention-days: 5 }

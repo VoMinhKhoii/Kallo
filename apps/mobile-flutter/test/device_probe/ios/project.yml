@@ -1,0 +1,33 @@
+name: Probe
+options:
+  bundleIdPrefix: fit.kallo.probe
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  ProbeHost:
+    type: application
+    platform: iOS
+    sources: [Host]
+    info:
+      path: Host/Info.plist
+      properties:
+        UILaunchScreen: {}
+  ProbeTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: ProbeHost
+    info:
+      path: Tests/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+schemes:
+  Probe:
+    build:
+      targets:
+        ProbeHost: all
+        ProbeTests: [test]
+    test:
+      targets: [ProbeTests]

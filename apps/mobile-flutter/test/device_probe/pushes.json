@@ -1,0 +1,26 @@
+{
+  "yesterday": {
+    "type": "reminder.yesterday",
+    "category": "REMINDER_YESTERDAY",
+    "body": {
+      "en": "Morning! Any meals from yesterday you'd like to add? 🤔",
+      "vi": "Điểm danh! Hôm qua có quên ghi lại bữa ăn nào hong đó 🤔"
+    }
+  },
+  "log": {
+    "type": "reminder.checkpoint",
+    "category": "REMINDER_LOG",
+    "body": {
+      "en": "Morning, sunshine ☀️ What was for breakfast today?",
+      "vi": "Bình minh ơi dậy chưa ☀️! Ghi lại buổi sáng hôm nay thôi nào"
+    }
+  },
+  "evening": {
+    "type": "reminder.checkpoint",
+    "category": "REMINDER_EVENING",
+    "body": {
+      "en": "Shall we wrap up today together? Add any little bites we missed 🌙",
+      "vi": "Chốt sổ hôm nay nè! Ghi nốt mấy món còn thiếu nha 🌙."
+    }
+  }
+}
