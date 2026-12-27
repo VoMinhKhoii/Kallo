@@ -116,7 +116,7 @@ class Host(BaseHTTPRequestHandler):
         with lock:
             lines.append(line)
         with open(os.path.join(OUT, "host.log"), "a", encoding="utf-8") as log:
-            log.write(line + "\n")
+            log.write(time.strftime('%H:%M:%S ') + line + "\n")
         return self.reply({"line": line})
 
 

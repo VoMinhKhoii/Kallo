@@ -38,10 +38,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: xcode-27, os: '27', phone: 'iPhone 18 Pro', locale: vi }
-          - { runner: xcode-27, os: '27', phone: 'iPhone 17e', locale: en }
-          - { runner: macos-26, os: '26', phone: 'iPhone 17', locale: vi }
           - { runner: macos-15, os: '18', phone: 'iPhone SE (3rd generation)', locale: vi }
+          - { runner: macos-15, os: '18', phone: 'iPhone 16', locale: en }
+          - { runner: macos-26, os: '26', phone: 'iPhone 17', locale: vi }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     env:
@@ -69,7 +68,7 @@ jobs:
           set -o pipefail
           xcodebuild test -project "$PROBE/ios/Probe.xcodeproj" -scheme Probe \
             -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
-            -retry-tests-on-failure -test-iterations 3 \
+            -only-testing:ProbeTests/NotifyTests/test20CloseAfterKill -test-iterations 8 \
             -resultBundlePath "$RUNNER_TEMP/probe.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 \
             | tee "$OUT/xcodebuild.txt" | grep -E "Test Case|error:|Executed|TEST" 
       - if: always()

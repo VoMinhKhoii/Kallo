@@ -392,6 +392,16 @@ final class NotifyTests: XCTestCase {
     shot("\(tag)-cold-opened-yesterday")
   }
 
+  func test20CloseAfterKill() {
+    allowed()
+    app.terminate()
+    let add = banner("yesterday", addYesterday)
+    XCTAssertTrue(add.exists, springboard.debugDescription)
+    springboard.buttons[thatWasAll].tap()
+    host("/note", ["line": "TAPPED"])
+    XCTAssertTrue(waitForLog("native POST /api/v1/reminders/close-day", 120), "the day was not closed. \(log)")
+  }
+
   func test12OtherButtons() {
     allowed()
     XCUIDevice.shared.press(.home)
