@@ -66,6 +66,17 @@ def act(path):
         with open(os.path.join(OUT, "apple.log"), "a", encoding="utf-8") as f:
             f.write("\n".join(hits[-60:]) + "\n----\n")
         return ("ASKED " if hits else "NOTHING ") + str(len(hits))
+    if parts[0] == "tap-log":
+        seen = subprocess.run(["xcrun", "simctl", "spawn", UDID, "log", "show", "--start", began["tap"], "--style", "compact", "--info", "--debug",
+                               "--predicate", f'process == "Runner" OR eventMessage CONTAINS "{BUNDLE}"'],
+                              capture_output=True, text=True, timeout=140).stdout
+        name = f"tap-{began['tap'].replace(':', '').replace(' ', '-')}-{parts[1]}.log"
+        with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
+            f.write(seen)
+        return name
+    if parts[0] == "tapping":
+        began["tap"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        return "ok"
     if parts[0] == "crashes":
         home = os.path.expanduser("~/Library/Logs/DiagnosticReports")
         return " ".join(sorted(f for f in os.listdir(home) if f.startswith("Preferences"))) if os.path.isdir(home) else "none"

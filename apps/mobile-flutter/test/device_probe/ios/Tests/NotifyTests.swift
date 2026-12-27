@@ -397,9 +397,12 @@ final class NotifyTests: XCTestCase {
     app.terminate()
     let add = banner("yesterday", addYesterday)
     XCTAssertTrue(add.exists, springboard.debugDescription)
+    host("/tapping")
     springboard.buttons[thatWasAll].tap()
     host("/note", ["line": "TAPPED"])
-    XCTAssertTrue(waitForLog("native POST /api/v1/reminders/close-day", 120), "the day was not closed. \(log)")
+    let closed = waitForLog("native POST /api/v1/reminders/close-day", 45)
+    host("/tap-log/\(closed ? "closed" : "LOST")")
+    XCTAssertTrue(closed, "the day was not closed. \(log)")
   }
 
   func test12OtherButtons() {
