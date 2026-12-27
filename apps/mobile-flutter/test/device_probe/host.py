@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 UDID = os.environ.get("UDID", "")
@@ -33,7 +34,9 @@ def act(path):
         with lock:
             lines.clear()
         simctl("terminate", UDID, BUNDLE)
-        return simctl("uninstall", UDID, BUNDLE) + simctl("install", UDID, APP)
+        done = simctl("uninstall", UDID, BUNDLE) + simctl("install", UDID, APP)
+        time.sleep(5)
+        return done
     if parts[0] == "clear":
         config.update({"route": "/dashboard", "signedIn": True})
         with lock:

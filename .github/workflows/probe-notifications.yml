@@ -125,6 +125,13 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           mkdir -p "$OUT"
           nohup python3 "$PROBE/host.py" > "$OUT/host.txt" 2>&1 &
+      - name: Fetch the system image
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          for n in 1 2 3 4; do
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "system-images;android-${{ matrix.api }};google_apis;x86_64" > /dev/null && break
+            sleep 15
+          done
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

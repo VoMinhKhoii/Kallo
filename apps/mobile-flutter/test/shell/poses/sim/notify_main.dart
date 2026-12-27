@@ -36,7 +36,9 @@ Future<String> _host(String method, String path, [Object? body]) async {
     );
     if (body != null) {
       request.headers.contentType = ContentType.json;
-      request.add(utf8.encode(jsonEncode(body)));
+      final bytes = utf8.encode(jsonEncode(body));
+      request.contentLength = bytes.length;
+      request.add(bytes);
     }
     final response = await request.close();
     return await response.transform(utf8.decoder).join();
