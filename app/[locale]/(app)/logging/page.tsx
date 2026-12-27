@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
 import { TimezoneCookie } from '@/components/app/timezone-cookie';
 import { LoggingShell } from '@/components/logging/logging-shell';
 import { dayHasEntries } from '@/lib/actions/meals/day/day-has-entries';

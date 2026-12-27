@@ -309,68 +309,71 @@ describe('resolveGroundedMeal — duplicate meal-item names', () => {
     ['m8', 'm5', ['m8', 'm5']],
     ['m1', 'm1', ['m1', 'm2']],
     ['invalid', 'm7', ['m1', 'm7']],
-  ] as const)('preserves unique streamed IDs for duplicate dishes (%s, %s)', (first, second, expected) => {
-    const out = resolveGroundedMeal({
-      v2: twoBowlsOfRice(),
-      matches: riceMatches().reverse(),
-      grounded: twoBowlsGrounded(),
-      mealContext: '1 chén cơm + 1 chén cơm',
-      preMintedMealItemIds: new Map([
-        ['cơm trắng::1', first],
-        ['cơm trắng::2', second],
-      ]),
-    });
-    const items = out.decomposition.mealItems;
-    expect(items.map((item) => item.mealItemId)).toEqual(expected);
-    expect(
-      items.flatMap((item) => item.ingredients.map((ing) => ing.ingredientId))
-    ).toEqual(['i1', 'i2']);
-    expect(out.plausibility.map((p) => p.ingredientId)).toEqual(['i1', 'i2']);
-    expect(out.matched.map((match) => match.ingredientId)).toEqual([
-      'i1',
-      'i2',
-    ]);
-  });
-
-  it.each([
-    true,
-    false,
-  ])('keeps the eaten rice after a zero serving with the same name (separate dishes %s)', (separate) => {
-    const v2 = twoBowlsOfRice();
-    const grounded = twoBowlsGrounded();
-    if (!separate) {
-      v2.mealItems[0].ingredients.push(...v2.mealItems.pop()!.ingredients);
-      grounded.mealItems[0].ingredients.push(
-        ...grounded.mealItems.pop()!.ingredients
-      );
+  ] as const)(
+    'preserves unique streamed IDs for duplicate dishes (%s, %s)',
+    (first, second, expected) => {
+      const out = resolveGroundedMeal({
+        v2: twoBowlsOfRice(),
+        matches: riceMatches().reverse(),
+        grounded: twoBowlsGrounded(),
+        mealContext: '1 chén cơm + 1 chén cơm',
+        preMintedMealItemIds: new Map([
+          ['cơm trắng::1', first],
+          ['cơm trắng::2', second],
+        ]),
+      });
+      const items = out.decomposition.mealItems;
+      expect(items.map((item) => item.mealItemId)).toEqual(expected);
+      expect(
+        items.flatMap((item) => item.ingredients.map((ing) => ing.ingredientId))
+      ).toEqual(['i1', 'i2']);
+      expect(out.plausibility.map((p) => p.ingredientId)).toEqual(['i1', 'i2']);
+      expect(out.matched.map((match) => match.ingredientId)).toEqual([
+        'i1',
+        'i2',
+      ]);
     }
-    const out = resolveGroundedMeal({
-      v2,
-      matches: riceMatches(),
-      grounded,
-      mealContext: '0 chén cơm + 1 chén cơm',
-      portionResolutions: [
-        {
-          grams: null,
-          massBasis: null,
-          provenance: 'unresolved',
-          confidence: 'none',
-          unresolvedReason: 'explicit_zero',
-          note: 'zero',
-        },
-      ],
-    });
-    const result = reconcileNutritionIds(
-      out.rawNutrition,
-      out.decomposition,
-      out.matched
-    );
-    expect(result.mealItems).toHaveLength(1);
-    expect(result.mealItems[0].mealItemId).toBe(separate ? 'm2' : 'm1');
-    expect(result.mealItems[0].ingredients.map((i) => i.ingredientId)).toEqual([
-      'i2',
-    ]);
-  });
+  );
+
+  it.each([true, false])(
+    'keeps the eaten rice after a zero serving with the same name (separate dishes %s)',
+    (separate) => {
+      const v2 = twoBowlsOfRice();
+      const grounded = twoBowlsGrounded();
+      if (!separate) {
+        v2.mealItems[0].ingredients.push(...v2.mealItems.pop()!.ingredients);
+        grounded.mealItems[0].ingredients.push(
+          ...grounded.mealItems.pop()!.ingredients
+        );
+      }
+      const out = resolveGroundedMeal({
+        v2,
+        matches: riceMatches(),
+        grounded,
+        mealContext: '0 chén cơm + 1 chén cơm',
+        portionResolutions: [
+          {
+            grams: null,
+            massBasis: null,
+            provenance: 'unresolved',
+            confidence: 'none',
+            unresolvedReason: 'explicit_zero',
+            note: 'zero',
+          },
+        ],
+      });
+      const result = reconcileNutritionIds(
+        out.rawNutrition,
+        out.decomposition,
+        out.matched
+      );
+      expect(result.mealItems).toHaveLength(1);
+      expect(result.mealItems[0].mealItemId).toBe(separate ? 'm2' : 'm1');
+      expect(
+        result.mealItems[0].ingredients.map((i) => i.ingredientId)
+      ).toEqual(['i2']);
+    }
+  );
 
   it('carves out neither bowl of rice', () => {
     const out = resolveGroundedMeal({

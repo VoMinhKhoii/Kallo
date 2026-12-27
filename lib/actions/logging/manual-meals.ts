@@ -43,7 +43,9 @@ const compositionSelection = {
   ...(Object.fromEntries(
     NUTRITION_KEYS.map((key) => [key, vietnameseFoodComposition[key]])
   ) as {
-    [K in (typeof NUTRITION_KEYS)[number]]: (typeof vietnameseFoodComposition)[K];
+    [
+      K in (typeof NUTRITION_KEYS)[number]
+    ]: (typeof vietnameseFoodComposition)[K];
   }),
 };
 

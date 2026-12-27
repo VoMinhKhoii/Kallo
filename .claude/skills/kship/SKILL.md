@@ -114,8 +114,8 @@ gh pr create --draft --base main --label "risk:<tier>" --title "<conventional ti
 
 ## Phase 6: CI and review loop
 
-**6a. CI.** Run `gh pr checks <pr> --watch` in the background. Still pending after 20 minutes: tell
-the user.
+**6a. CI.** Wait with your harness's PR watch if it has one (`watch_pull_request` in T3 Code), otherwise
+with `gh pr checks <pr> --watch` in the background. Still pending after 20 minutes: tell the user.
 
 **6b. Failures.** Read `gh run view <run-id> --log-failed` and fix the cause. Rerun a flaky job once;
 a second failure is real. If `main` fails the same way, stop and tell the user; don't fix `main`
@@ -129,7 +129,8 @@ finding. When two ask for opposite things, pick one and say why on the other.
 
 **6e. Done when** all checks pass, the last round on the current `HEAD` found nothing we fix (or the
 user accepted an open dispute), the evidence still matches `HEAD`, and `pr-review.sh threads` prints
-nothing except such a dispute. Any push starts again at 6a.
+nothing except such a dispute. `node scripts/dev/pr-images/pr-images.mjs <pr>` must not warn about a
+missing or outdated screenshot. Any push starts again at 6a.
 
 ## Phase 7: Hand off
 

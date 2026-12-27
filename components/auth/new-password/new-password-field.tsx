@@ -10,8 +10,10 @@ import {
   passwordRequirements,
 } from '@/lib/core/validation/password';
 
-interface NewPasswordFieldProps
-  extends Omit<ComponentProps<typeof FormInput>, 'type' | 'error'> {
+interface NewPasswordFieldProps extends Omit<
+  ComponentProps<typeof FormInput>,
+  'type' | 'error'
+> {
   /** The field's current value (from `watch`), for the live requirement list. */
   current: string;
   /** `errors.password?.message` — a `PasswordIssue` code from the schema. */

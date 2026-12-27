@@ -55,7 +55,7 @@ subsets. The composer and its mention overlay use the same Be Vietnam Pro
 sans token to keep their text aligned. Code and numeric monospace use the
 device's built-in monospace stack, with no additional font download.
 
-Next.js 16.4 with **Cache Components** and **Partial Prefetching** on (`next.config.ts`), which
+Next.js 16.5 with **Cache Components** and **Partial Prefetching** on (`next.config.ts`), which
 together give Instant Navigations. The rules the build enforces, and the choices made here:
 
 - **First paint on a slow connection.** No `next/font` face is preloaded (`app/[locale]/layout.tsx`),
@@ -184,6 +184,7 @@ another domain module is a smell worth a second look.
 | `async/` | bounding a slow operation: deadline, timeout, bounded concurrency |
 | `date/` | local-day and timezone math — the only place it may live, including `time-of-day.ts`, the morning→late-night buckets the empty-day prompt and the surface-state illustrations both read |
 | `errors/` | the error taxonomy and its two edges: HTTP response, browser parse |
+| `regional/` | how a day, a range and a time are written for a language and a country ([ADR 0044](adr/0044-dates-and-times-come-from-one-regional-module.md)); `regions.json` is generated from CLDR |
 | `text/` | string shaping for display and input parsing |
 | `theme/` | the colour themes (light, Graphite `dark`, `aurora`), the four Settings choices, the localStorage key and the per-theme browser-chrome colour; `theme-store.ts` (the stored choice, no in-memory copy) and `paint-theme.ts` (self-contained, also serialised into the before-paint script). The tokens live in `app/globals.css`; `components/providers/theme/` applies them to the app's pages only — the landing page too (it has a theme switch in its header) — docs and legal pages stay light |
 | `types/` | cross-cutting DTOs |
@@ -198,15 +199,15 @@ another domain module is a smell worth a second look.
 | `auth/` | session/profile guard, redirect and next-param safety, and the email-code request + its error copy (`email-code.ts`). `signing-keys/` shares one JWKS fetch across boot and signed-in requests per process. Boot retries a timeout once in the background when the cache is empty. Only requests with a token wait for an in-flight load or initiate a new one after failure. If that fetch fails, auth-js can fetch independently. Held keys refresh in the background with a 30-second retry delay. |
 | `crypto/` | dependency-free primitives on `node:crypto`: the ES256 JWT signer Apple's APNs and Sign in with Apple both need (`es256-jwt.ts`), and `secret-box.ts` — versioned AES-256-GCM for credentials held at rest |
 | `db/` | Drizzle schema and client |
-| `email/` | transactional send through the provider registry (Cloudflare, Resend, Amazon SES), the templates, and the admin-editable overrides (`docs/EMAIL.md`) |
+| `email/` | transactional send through the provider registry (Amazon SES, Cloudflare, Resend), the templates, and the admin-editable overrides (`docs/EMAIL.md`) |
 | `platform/` | runtime environment detection from the user agent |
-| `push/` | the native-push transport: the `PushSender` seam, the dependency-free APNs HTTP/2 sender, and the no-op used when the `APNS_*` vars are unset |
+| `push/` | the native-push transport: the `PushSender` seam, the dependency-free APNs HTTP/2 sender (iOS) and FCM sender (Android), and the router that drops messages for a platform whose vars are unset |
 | `route-template/` | the app's route tree as data (`app-route-patterns.ts`, checked against `app/` by a test) and `routeTemplate`, which redacts a URL path by segment position — shared by CSP reports and telemetry |
 | `rate-limit/` | the one rate limiter (`limiter/`: policies, keys, Postgres consume, failMode; `limiter/lease/`: one-at-a-time slots and the app-wide AI spend brake's reserve/settle) plus `ocr-guard.ts`, which orders OCR's per-user slot, global budget and brake |
 | `security/` | webhook signatures, the enforced CSP + violation-report parsing, request IP, and Cloudflare Turnstile (`turnstile.ts`: the server-side siteverify + rollout mode; `turnstile-script.ts`: the browser widget loader) |
 | `storage/` | object storage on Cloudflare R2 (`object-storage.ts`: put / list / delete / prefix purge / presigned read over the S3 API; `r2-client.ts` holds the credentials and bucket naming; `usage-cap.ts` is the hard cap at 95% of the R2 free tier) — `docs/STORAGE.md` |
 | `telemetry/` | what leaves the app about how it behaves (`docs/MONITORING.md`): `telemetry-url.ts` (every outgoing URL → origin + route template), `analytics/` (PostHog: EU init, the typed event list, `track`/identify/reset) and `monitoring/` (Sentry: options shared by browser, Node and Edge, the payload scrubbers, `reportError`) |
-| `supabase/` | client factories (browser, server, admin, middleware), `cookie-options.ts`, the one definition of the session cookie's name, `Secure`, `SameSite` and `Max-Age` that all three session clients share, `shared-refresh.ts`, the `fetch` shared by server clients, middleware and `/api/supabase-proxy` that sends one refresh per refresh token + API key however many requests carry it, and `browser-session.ts`, which refreshes an expired browser cookie once before a waking tab fires parallel `/api/v1/*` requests |
+| `supabase/` | client factories (browser, server, admin, middleware), `cookie-options.ts`, the one definition of the session cookie's name, `Secure`, `SameSite` and `Max-Age` that all three session clients share, `shared-refresh.ts`, the `fetch` shared by server clients, middleware and `/api/supabase-proxy` that sends one refresh per refresh token + API key however many requests carry it, `browser-session.ts`, which refreshes an expired browser cookie once before a waking tab fires parallel `/api/v1/*` requests, and `account-start.ts`, the time an account counts as new from (ADR 0048) |
 | `uploads/` | image and avatar file handling |
 
 ### `lib/domain/` — the product's nouns
@@ -225,7 +226,7 @@ another domain module is a smell worth a second look.
 | `launch/` | the marketing launch engine run by the 15-minute tick: lucky numbers, the two Premium missions, the prize, and their emails (`store.ts` reads and writes, `outbox.ts` claims and renders emails, `tick.ts` runs one pass) — `docs/LAUNCH.md` |
 | `logging/` | meal logging and relog, plus the contracts its UI and hooks share: `types.ts`, `meal-input-handle.ts`, `stream-ticker.ts`; `manual-logging.ts` / `manual-display.ts` — manual logging's rows, totals, default meal title, and what its sheets print and compute (subtitle, vessel default, gram steps); `drafts/` owns account-scoped browser persistence and the account-exit write barrier |
 | `meals/` | dish quantity edits and the macro rescaling they imply, `rounded-rows.ts` (whole-number dish rows that add up to the shown total, largest remainder first, and day totals that add up the rounded meal figures; Dart twin in the Flutter `logic/rounding/`), plus `meal-edit/` (the meal edit dialog's model: servings, amount and whole-meal steps per dish, and the saved/unsaved payloads it produces; Dart twin in the Flutter `logic/meal_edit/`), `save/` (the optimistic-meal builders and the cache choreography a save runs through) and `query-keys.ts`, the cache addresses that write side shares with `hooks/meals/` |
-| `notifications/` | the activity layer's shared vocabulary: `types.ts`, `group-keys.ts` (the aggregation identities), `notify.ts` (the single write path producers call inside their tx), the isomorphic `contracts.ts`, the after-commit push fan-out (`push.ts` + its server-side `push-copy.ts` templates, `push-devices.ts`, the one owner of `push_tokens` rows: registration, iOS token reads, booking APNs results), plus `client.ts` and `query-keys.ts` |
+| `notifications/` | the activity layer's shared vocabulary: `types.ts`, `group-keys.ts` (the aggregation identities), `notify.ts` (the single write path producers call inside their tx), the isomorphic `contracts.ts`, the after-commit push fan-out (`push.ts` + its server-side `push-copy.ts` templates, `push-devices.ts`, the one owner of `push_tokens` rows: registration, device reads, booking send results), plus `client.ts` and `query-keys.ts` |
 | `notifications/invite-outcomes/` | Tracks the newest offer visible when an invite is answered. Older Activity rows stay settled through a stale refresh and a later offer with the same invite ID stays actionable. |
 | `reminders/` | meal reminders, the pushes Kallo sends on its own: `schedule.ts` (the four checkpoints, each one record: line, copy, iOS category, close button), `facts.ts` (who is due on their own clock, loads bucketed per user into gate facts), `gates.ts` (pure should-it-fire), `load.ts` (every batched read + the send claim), `tick.ts` (the 15-minute orchestration), `send.ts`, `copy.ts`, the lock-screen close-day token (`action-token.ts`, `close-day.ts`) and `contracts.ts` (docs/NOTIFICATIONS.md → "Reminders") |
 | `nutrition/` | nutrition overview, catalog, pattern analysis, plus the OCR label contracts (`ocr/schema.ts`, `ocr/camera-types.ts`) its UI and hooks share, and `label-images/` — keeping each scanned label photo with its scan outcome (private `nutrition-labels` R2 bucket + `nutrition_label_images`) |
@@ -244,7 +245,7 @@ another domain module is a smell worth a second look.
 | `actions/` | Server Actions, grouped by the surface they serve |
 | `actions/meals/persisted-meal-loader/` | builds the saved meals for a day and recovers a caller's confirmed meal after a lost response |
 | `api/` | route-handler plumbing: auth guard, respond, query parse, client fetch |
-| `app-links/` | builds and paths claimed by the mobile apps in the Apple and Android association documents. Invites open Circle. Flutter handles the English and Vietnamese logger links in `apps/mobile-flutter/lib/features/logging/logic/links/` |
+| `app-links/` | builds and paths claimed by the mobile apps in the Apple and Android association documents, and the App Store listing URL. Invites open Circle. Flutter routes English and Vietnamese links to Today, Log, and Circle in `apps/mobile-flutter/lib/shell/launch/app_link.dart` |
 | `admin/` | the admin plane's logic — see its own section below |
 | `brand/` · `i18n/` | small single-concern modules; `brand/` holds the vector wordmark paths plus `illustrations/` — the generated Koboyo surface-state cast and its `cast.ts` picker |
 | `sidebar/` | the rail's cookie persistence, its vocabulary, and `state-machine.ts` — the pure 3-state FSM `useSidebarState` binds to |
@@ -273,7 +274,7 @@ SHA-256(`key:userId`), read unsigned big-endian modulo 100, select buckets below
 | `matching/` | `match-ingredients.ts` returns card candidates or empty lists when matching is unavailable. `cards/` owns card retrieval and `cards/search-index/` runs vector searches in a worker. `retrieve/` supports offline measurement. `candidate.ts`, `rank/` and `alias/` hold candidate types, ranking and aliases. | ok |
 | `streaming/` | SSE event encoding and parsing, plus the browser side of the stream: `client-state.ts` (the state an analysis streams into, folded frame by frame) and `pre-stream-refusal.ts` (402 paywall / `ai_consent_required` / error, read from the body code — never a bare 403) | ok |
 | `language/` | language detect + guard | ok |
-| `pipeline/` | `contracts/ config/ single-call/ grounded/ estimator/ resolve/ assemble/ stream/ telemetry/` | ok |
+| `pipeline/` | `contracts/ config/ input-screen/ single-call/ grounded/ estimator/ resolve/ assemble/ stream/ telemetry/` | ok |
 | `pipeline/estimator/` | provider-agnostic Call-2 seam | **reference shape** |
 | `pipeline/estimator/nutrition-photo/` | the Nutrition photo reader: one call reads a nutrition table, a menu card, or a pack with no table (estimated and marked, ADR 0037); runs `claude-sonnet-5-5` through `createPipelineLlm` with Vertex Claude → `gemini-3.1-flash-lite` (`MINIMAL`) fallback | ok |
 | `pipeline/estimator/label-ocr/` | printed nutrition-table tokens → app units, used by `nutrition-photo/` | ok |
@@ -291,6 +292,7 @@ SHA-256(`key:userId`), read unsigned big-endian modulo 100, select buckets below
 | `pipeline/grounded/text-checks/typed-facts.ts` | on the finished meal: sets a dish to the calories the user typed for it and marks the parts whose amount the user typed, so the plain-read hold leaves them | ok |
 | `pipeline/assemble/result-scale.ts` | arithmetic on a finished meal: scale a part's nutrients and carry the change into its dish and the meal totals (typed calories, the plain-read hold) | ok |
 | `pipeline/precise-analysis.ts` | a typed meal as the app shows it: the single call by default, or (switch off) the pipeline with the plain read beside it, held near the read; the precise branch and the offline captures (SEO food pages, landing) all call it | ok |
+| `pipeline/input-screen/` | asks Google's decision model whether a typed text is an attack or holds no food (ADR 0043); runs beside the reader, with Haiku as its backup | ok |
 | `pipeline/single-call/` | one Opus call reads a typed meal (ADR 0040): `run.ts` (the one entry, `analyzeMealSingleCall`), `prompt.ts` and `schema.ts` (what is asked and answered), `typed-amount.ts` (reads the typed-amount string), `shape.ts` (answer → Call 1's shape, text checks, typed-weight locks), `rows.ts` (three-tier per-part row pricing), `assemble.ts` (the `PipelineResult`), `stream.ts` (dish events and streamed matching), `run-record.ts` (the run row) | ok |
 | `pipeline/single-call/identity/` | parallel Haiku identity checks on a fixed five-verdict schema; `identity-check.ts` filters and pre-ranks up to eight card candidates, `prompt.ts` formats the measured identity prompt | ok |
 | `pipeline/stream/` | the analyze-meal SSE state machine: cheat vs precise outcome, gates, staging | ok |
@@ -342,6 +344,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `settings/` | `dialog/` (the settings dialog: desktop rail, phone sheet, page switch) and `chrome/` (the rows every page renders into) plus one folder per panel — `account/` `appearance/` `feedback/` `identity/` `privacy/` `profile/` `reminders/` `sharing/` | ok |
 | `seo/food-page/` | public food pages and their read-only meal examples, including dish rows and rounded totals | ok |
 | `shared/` | cross-feature UI atoms | split |
+| `shared/form-controls/` | Settings and the public protein calculator use the same rows, option strips and field styles. The calculator divides the daily target across two to five meals. | ok |
 | `shared/app-toaster/` | places notifications inside the top safe area on phones and tablets and at the bottom right on desktop | ok |
 | `shared/pull-refresh/` | progress indicator shared by Dashboard and Logging during pull-to-refresh | ok |
 | `shared/surface-state/` | the one shape every empty, error, 404 and offline surface takes — illustration → title → subtitle → one action, plus its retry button | ok |
@@ -394,6 +397,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `models/` | DTOs mirrored from the web contracts, grouped by domain: `nutrition/` `logging/` `social/` `profile/` | ok |
 | `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `push/` · `env/` | ok |
 | `shared/widgets/` | cross-feature widget primitives, one folder per primitive, no loose file at its root: `avatar/` `badges/` `brand/` `chrome/` `dialog/` `feedback/` (skeleton, empty, refresh, announced error note, inline retry, progress) `form/` `gauge/` `icons/` `list/` `mascot/` `menu/` `motion/` `nutrition/` `panes/` (the two-pane and bounded-column frames) `sheet/` `surface/` (the screen frame, the card/button, the scroll hairline) `toast/` `typography/` | ok |
+| `shared/regional/` | how a day, a range and a time are written, the twin of `lib/core/regional/`; `regions.dart` is generated | ok |
 | `shared/logic/` | shared calculations and formatting, plus `keyed_action_lock.dart` for mutually exclusive actions with individual progress | ok |
 | `shared/data/` | static tables more than one feature reads — `countries.dart` | ok |
 | `shell/` | app scaffold and navigation: `header/` (the in-flow app bar and its slots), `nav/` (the floating pill tab bar, its Add sheet, and `swipe_back/`, the app-wide full-width back gesture installed through the theme), `launch/` (the launch intro curtain over the whole app, which plays once per process and lifts when the router has settled), `window/` (what the window's size and insets ask of the layout: control column, two panes, the fold), plus the routed surfaces the shell itself owns (`tab_scaffold.dart`, `route_error_screen.dart`, `splash_screen.dart`) | ok |
@@ -407,7 +411,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `features/circle/data/foreground_poll/` | Refresh the Circle wall while the app is active and cancel polling when the reader closes. | ok |
 | `features/circle/data/page_reads/` | Coordinate page retries across Circle groups, invites and posts. | ok |
 | `features/circle/data/read_state/` | apply server read receipts conservatively and coalesce group-list reconciliation | ok |
-| `features/dashboard/widgets/` | `today/` `weight/` `heatmap/` `chrome/` `states/` | ok |
+| `features/dashboard/widgets/` | `today/` `progress/` (the Month / 90 days section: `page/` `weight/` `days/`) `weight/` (the weigh-in form) `heatmap/` (the confirm sheet) `chrome/` `states/` | ok |
 | `features/onboarding/widgets/states/` | `SetupSaveError` shows that local answers are safe and offers a retry after a failed save | ok |
 | `features/feedback/logic/` | `FeedbackSender` reuses an uploaded screenshot and the report ID for an unchanged retry. `FeedbackProblem` distinguishes file selection, upload, delivery and limit errors. | ok |
 | `features/nutrition/widgets/` | `summary/` `charts/` `nutrients/` `scope/` `states/` | ok |
@@ -451,14 +455,13 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 |---|---|---|
 | `scripts/_lib/` | helpers shared by the scripts themselves | ok |
 | `scripts/assets/` | brand and PWA asset generation, and the Koboyo illustration generator | ok |
-| `scripts/bench/` | latency harness plus KPI and baseline SQL rollups | ok |
+| `scripts/bench/` | cost, KPI and baseline SQL rollups | ok |
 | `scripts/ci/` | CI gates, including `check-structure/` (the structure gate: sizes, folders, test placement, barrels and folder layout), `check-comments/` (the comment ratchet) and `check-conventions/` (the convention ratchet: import, route config, migration and library rules) | ok |
 | `scripts/cloud-run/` | Cloud Run deploy and smoke checks | ok |
 | `scripts/data/` | one-off data pipelines: `usda/`, `vtn_fct/`, `translate-usda-vietnamese/`; `food-cards/` (card seed SQL and sync, and `search-artifact/`, the deploy-time builder of the card search artifact) | ok |
 | `scripts/db/` | backfills and coverage probes run against a live database | ok |
 | `scripts/dev/` | local developer conveniences | ok |
 | `scripts/enrich/` | NIN food enrichment ingestion | ok |
-| `scripts/eval/` | pipeline eval harness; `eval/local/` holds throwaway probes and the gitignored `*.local.ts` experiments | ok |
 | `scripts/ops/` | scheduled and manual production operations | ok |
 | `scripts/seo/` | search-engine notifications: the IndexNow submitter (its key file is in `public/`) | ok |
 | `supabase/migrations/` | append-only SQL ledger — flat by CLI contract (§7) | exempt |
@@ -487,7 +490,7 @@ Context and decision, all active. A new decision a future editor would otherwise
 ## Enforcement
 
 `bun check:structure` checks file size (400 hard / 200 component, 100–200 target), folder size
-(≤10 direct source files), test placement (`__tests__/`), barrel files and folder layout (a file
+(≤10 direct source files), test placement (`__tests__/`, and no dot folder, which `bun test` skips), barrel files and folder layout (a file
 named like its sibling folder, a subfolder in `supabase/migrations`, and the Flutter rules: no
 `lib/data/`, `controls/` or `panels/`, no loose file at a feature's root, no export-only file, no
 layer folder under `test/features/<feature>/`). Size and folder rules are ratcheted against

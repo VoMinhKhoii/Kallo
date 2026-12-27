@@ -18,48 +18,73 @@
 
 import { CLAUDE_FALLBACK_MODEL } from '@/lib/ai/pipeline/config/model-profile';
 import { isNonFoodError } from '@/lib/ai/pipeline/contracts/failure';
+import {
+  INPUT_SCREEN_MODEL,
+  InputRefusedError,
+  isInputScreenEnabled,
+  screenText,
+} from '@/lib/ai/pipeline/input-screen/input-screen';
+import { createBudgetAttemptRecorder } from '@/lib/ai/pipeline/telemetry/budget';
 import { logPipelineEnd } from '@/lib/ai/pipeline/telemetry/logging';
-import { createPipelineLlm } from '@/lib/ai/provider/provider';
+import {
+  createPipelineLlm,
+  type GeminiClient,
+} from '@/lib/ai/provider/provider';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { reportError } from '@/lib/infra/telemetry/monitoring/report-error';
 import { runCheatBranch } from './cheat-branch';
 import { runPreciseBranch } from './precise-branch';
 import { toStreamErrorEvent } from './stream-errors';
-import type { AnalysisStreamContext } from './types';
+import type { AnalysisStreamInput } from './types';
 
 export async function runAnalysisStream({
   emit,
   ctx,
 }: {
   emit: (event: StreamEvent) => void;
-  ctx: AnalysisStreamContext;
+  ctx: AnalysisStreamInput;
 }): Promise<void> {
   const startTime = Date.now();
   const promptVersionsUsed = new Map<string, string>();
+  const over = new AbortController();
+  const signal = AbortSignal.any([ctx.signal, over.signal]);
 
   try {
     if (ctx.signal.aborted) {
       return;
     }
 
+    const gemini = createPipelineLlm(ctx.geminiConfig, {
+      fallbackModel: CLAUDE_FALLBACK_MODEL,
+    });
+    const screened = screenInput({ ...ctx, signal }, gemini);
     const run = {
-      emit,
-      ctx,
-      gemini: createPipelineLlm(ctx.geminiConfig, {
-        fallbackModel: CLAUDE_FALLBACK_MODEL,
+      emit: holdPreviews(screened, (event) => {
+        if (!signal.aborted) emit(event);
       }),
+      ctx: { ...ctx, signal, screened },
+      gemini,
       startTime,
       promptVersionsUsed,
     };
 
-    await (ctx.mode === 'cheat' ? runCheatBranch(run) : runPreciseBranch(run));
+    const branch =
+      ctx.mode === 'cheat' ? runCheatBranch(run) : runPreciseBranch(run);
+    await Promise.race([branch, screened.then(() => branch)]);
   } catch (error) {
-    console.error('[analyze-meal] Stream error:', safeError(error));
+    const refused = error instanceof InputRefusedError;
+    if (refused) {
+      const { verdict } = error;
+      console.warn('[input-screen] refused', {
+        requestId: ctx.requestId,
+        verdict,
+      });
+    } else console.error('[analyze-meal] Stream error:', safeError(error));
     // A non-food submission is the pipeline working, not failing — and its
     // message names the user's ingredient. Everything else is reported
     // with its message redacted: this code handles meal text.
-    if (!isNonFoodError(error)) {
+    if (!refused && !isNonFoodError(error)) {
       reportError(error, '[analyze-meal]', { redactMessage: true });
     }
     const pvu =
@@ -73,9 +98,55 @@ export async function runAnalysisStream({
       ctx.db,
       error instanceof Error ? error.message : 'unknown',
       pvu,
-      { errorCode: toStreamErrorEvent(error).code }
+      { errorCode: refused ? error.message : toStreamErrorEvent(error).code }
     );
 
     emit(toStreamErrorEvent(error));
+  } finally {
+    over.abort();
   }
+}
+
+function holdPreviews(
+  screened: Promise<void>,
+  emit: (event: StreamEvent) => void
+): (event: StreamEvent) => void {
+  let held: StreamEvent[] | null = [];
+  screened.then(
+    () => {
+      const waiting = held ?? [];
+      held = null;
+      waiting.forEach(emit);
+    },
+    () => undefined
+  );
+  return (event) => {
+    const isPreview =
+      event.type === 'item_name' || event.type === 'item_macros';
+    if (held && isPreview) held.push(event);
+    else emit(event);
+  };
+}
+
+async function screenInput(
+  ctx: AnalysisStreamInput,
+  gemini: GeminiClient
+): Promise<void> {
+  if (!isInputScreenEnabled()) return;
+  const verdict = await screenText({
+    config: ctx.geminiConfig,
+    client: gemini,
+    text: [ctx.message, ctx.cheatType, ctx.clarifyAnswer, ctx.displayText]
+      .filter(Boolean)
+      .join('\n'),
+    signal: ctx.signal,
+    onAttemptComplete: createBudgetAttemptRecorder({
+      db: ctx.db,
+      requestId: ctx.requestId,
+      model: INPUT_SCREEN_MODEL,
+      stage: 'input_screen',
+    }),
+  });
+  if (verdict === 'let_in' || ctx.signal.aborted) return;
+  throw new InputRefusedError(verdict);
 }

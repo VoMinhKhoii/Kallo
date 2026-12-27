@@ -5,9 +5,7 @@ export type MealSlot = 'breakfast' | 'brunch' | 'lunch' | 'dinner' | 'snack';
 
 export type ExpectedIngredientState = 'raw' | 'cooked';
 export type ExpectedIngredientStateSource =
-  | 'explicit'
-  | 'method_lookup'
-  | 'unknown';
+  'explicit' | 'method_lookup' | 'unknown';
 
 export type AmbiguityFlag =
   | 'multiple_dish_interpretations'

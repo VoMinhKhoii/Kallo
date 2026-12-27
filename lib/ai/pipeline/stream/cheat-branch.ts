@@ -36,6 +36,7 @@ export async function runCheatBranch({
     })
   );
 
+  await ctx.screened;
   if (ctx.signal.aborted) {
     return;
   }

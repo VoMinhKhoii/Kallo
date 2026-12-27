@@ -30,7 +30,8 @@ lib/
     billing/             RevenueCat purchases + entitlement state
     analytics/           PostHog wrapper (no-op until keys set)
     monitoring/          Sentry
-    push/                push notifications
+    push/                push notifications: one method channel to native code, which
+                         registers and draws them (APNs on iOS, FCM on Android)
     env/                 compile-time config (String.fromEnvironment / --dart-define)
   models/              DTOs grouped by domain: http/ nutrition/ logging/ social/ profile/
   features/            one folder per surface (see below)
@@ -83,7 +84,24 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   dialog can also close. Required setup keeps the retry available in place.
   If saving local answers fails on `/welcome`, the setup animation gives way
   to a single retry. The answers stay on the device until all steps save.
-- **dashboard** — calorie-remaining ring, macro bars, adherence heatmap, weight chart, recent meals.
+- **dashboard** — calorie-remaining ring, macro bars, recent meals, and Progress
+  (weight and days on target, by month or 90 days).
+  The bundle carries 30 days of weigh-ins and 90 days of calories. The older
+  weigh-ins come from `/api/v1/weight/summary?range=90d`, saved on the device
+  beside the bundle. Going back past 90 days reads
+  `/api/v1/dashboard/heatmap?range=371d` and `/api/v1/weight/summary?range=371d`,
+  once per session and never as part of opening Home. Only the pages that need
+  an answer wait for it.
+  Skip on a day waiting to be confirmed shows at once, unlike confirming, which
+  waits for the server. `skippedDaysProvider`
+  (`apps/mobile-flutter/lib/features/dashboard/data/skipped_days.dart`) holds
+  the days skipped this session and `ProgressHistory` lays them over every
+  answer, so the 90 days, the older months and a refetch already under way all
+  agree. A refused skip takes the day back out and says so with a toast on Home,
+  because the sheet has usually closed by then. For 300 ms after a skip a second
+  tap does nothing, so a double tap never skips the next day too.
+  The sheet never gets shorter between days, so Skip stays under the finger
+  while the next day loads.
   The initial Dashboard read has a 15-second deadline. With no usable data
   the page keeps its header and navigation and offers one retry. On launch,
   a saved Dashboard can supply all sections for the same account, local date
@@ -91,11 +109,11 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   header reloads the whole Dashboard. A 401 or 403 discards the saved data.
   A late response from a superseded load cannot replace a newer result.
 - **logging** — date timeline, calorie ring, streaming meal analysis (SSE), meal input/cards.
-  Composer modes: normal (AI), cheat meal (AI slider estimate — intensity strip, clarify
+  Composer modes: normal (AI), cheat meal (AI slider estimate — a "How much did you eat?" step, clarify
   fallback, and a "log it again" list via `/api/v1/meals/cheat-*` on the `/` picker's
   grey band (`widgets/picker/`), filtered on the device by what you type), manual, barcode.
   Instant mode also carries **picks**: typing `/` opens a picker of dishes and meals you
-  have logged before (`/api/v1/meals/relog/candidates`), and the composer's own scan icon
+  have logged before (`/api/v1/meals/relog/candidates`), and the composer's own camera button
   opens the barcode sheet in PICK mode, which hands the product back instead of logging
   it. Either becomes tinted text inside the field plus a staged reference. Picks alone
   stage a deterministic review card (`/api/v1/meals/relog/stage`, no AI); picks alongside
@@ -105,8 +123,13 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   its own sentence as `displayText`, so the saved meal is labelled in the order it was
   typed rather than with the resolved names appended. Tinting comes from
   `MentionTextEditingController.buildTextSpan`, not the web's mirror-element overlay.
-  The mode sheet's Scan row still logs in one shot — the composer icon composes, every
-  other entry point saves.
+  The modes live in one menu (`ComposerMenu`, on the shared `KalloMorphMenu`), in the feed and
+  in Home's quick-log sheet. It opens out of the composer's round button or, while the field is
+  grown, out of the mode's name beside it (`ComposerModeLabel`). At rest the round button shows
+  the mode's icon. Growing the field splits it in two: the icon slides out to the name and a +
+  takes its place (`bar/mode_split.dart`). Opening the menu leaves the keyboard as it was.
+  Its Scan row still logs in one shot — the camera button composes, every other entry point
+  saves.
   The analysis stream owns one `AnalysisAttempt` with the request and the editable
   draft, including its picks. Retry and consent replay the original request on its
   original day. Cancel stops the stream immediately and returns the draft to an
@@ -149,14 +172,10 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   sheet ends that draft's lifetime.
 
   Any sent message can be **held for Copy / Edit** (`widgets/turn/user_message_bubble.dart`,
-  an iOS `CupertinoContextMenu`). Edit is the path back to your own words: it parks the
+  on the shared `KalloHoldMenu`). Edit is the path back to your own words: it parks the
   message in `composerRefillProvider` and the dock refills the field from there
   (`logic/composer/composer_refill.dart`) — deliberately NOT a re-run, so the sentence can
-  be fixed first. A draft it displaces comes back from the toast's Undo. The lifted
-  preview is hand-built (`widgets/turn/sent_bubble.dart`, via
-  `CupertinoContextMenu.builder`): the default one clips the child to a flat 12 radius and
-  re-lays it out against the screen, which cost the bubble its tightened corner and
-  re-flowed a wrapped meal into one long line.
+  be fixed first. A draft it displaces comes back from the toast's Undo.
   Manual logging (`widgets/sheets/manual/` + `logic/manual/`), plate first: the meal
   sheet (optional name — blank saves as the ingredient names joined with " + " —, a
   `MacroRing` from `shared/widgets/gauge/`, the plate's rows, Save) stacks an add sheet
@@ -168,7 +187,7 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   `components/logging/input/manual/sheet/`.
   Meal editing (`logic/meal_edit/` + `widgets/meal_edit/` + `widgets/actions/
   meal_hold_menu.dart`): press and hold any meal card — saved or staged — for the
-  context menu. Tap anywhere on a saved meal card with details to show or hide
+  same menu. Tap anywhere on a saved meal card with details to show or hide
   the breakdown below the title divider. Saved meals keep macros and calories on one line when possible,
   hiding all three icons before wrapping the values. Saved cheat meals add a
   thin tan outline and an approximate calorie total. The time stands alone.
@@ -208,7 +227,13 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   then by the vessel count, matching the web `containerAnchorG` helper. The server
   chooses the country bowl band's low or high endpoint when a small or large size
   was typed; the client uses that supplied base unchanged.
-- **nutrition** — editorial overview, 7/30/90 toggle, macro composition, nutrient rows. Both clients send `range: 'auto'` and the SERVER picks the opening window (`lib/domain/nutrition/pattern/summary.ts`) — it is `7d` for everyone since 2026-09-10, where it used to promote heavy loggers to `30d`.
+- **nutrition** — the title stays pinned; under it, in the page, the chart's name and the
+  7/30/90 day menu (`NutritionRangeMenu`), which stay when a range fails to load. The card
+  shows the average, its change against the period before (`CalorieChange`: green when it
+  moved toward the calorie target, red when it moved away, grey under 50 kcal or with no
+  target), the macro chart and the days it counts (`CountedDaysRow`). `daysInRange` stops at
+  today and starts when the account did, because the 7-day range is a calendar week that can
+  run past today. Web keeps its switch and its "All" link. Both clients send `range: 'auto'` and the SERVER picks the opening window (`lib/domain/nutrition/pattern/summary.ts`) — it is `7d` for everyone since 2026-09-10, where it used to promote heavy loggers to `30d`.
   A failed refresh keeps the matching overview and shows one short toast.
   With no usable overview, the illustrated retry sits directly on the page.
 - **privacy** — the two first-meal dialogs, both on the alert card in
@@ -355,7 +380,7 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
     The 40pt strip over the fold stays empty, so the panes are unequal: 0 to 455.5 and
     495.5 to 875 on a 951pt window. Today and Nutrition put the day on the far side
     and the task beside the column. Log puts its days on the far side: the back
-    chevron, one week of calorie rings, Monday first, drawn as the web calendar draws them
+    chevron, one week of calorie rings, starting on the person's week start (`Regional.weekStart`), drawn as the web calendar draws them
     (ink while short, green from 85% of the target, bare for the future) and paged a week
     at a time over the 90-day heatmap, then that week's seven days as rows, each with its
     macros and calories on one line. The rows share the height left under the rings, so
@@ -408,6 +433,8 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   the destructive one filled `KalloColors.danger`. There is no default affirmative: every call
   passes explicit `confirmLabel`/`cancelLabel` verbs — Remove/Keep, Discard/Keep, Sign out/Stay
   signed in, Leave group/Stay — so both options name what they do (user decision 2026-09-03).
+  When the second button is an answer of its own (Skip on a day to confirm), use
+  `showKalloChoice`: it returns null for a tap outside or Back, and false for that button.
 - **Sheets:** `showNhamSheet` (`shared/widgets/sheet/kallo_sheet.dart`) + `KalloSheetSurface` +
   `KalloSheetHeader` (`kallo_sheet_header.dart`). `isScrollControlled` defaults to **true** —
   Material's default caps a sheet at 9/16 of the screen and clips the rest, which pushed

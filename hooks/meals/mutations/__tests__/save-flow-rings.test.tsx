@@ -31,9 +31,9 @@ import {
   nutritionWith,
   parsedMeal,
   renderWith,
+  server,
   SERVER_CALORIES,
   Surfaces,
-  server,
 } from './save-flow-harness';
 
 beforeEach(() => {

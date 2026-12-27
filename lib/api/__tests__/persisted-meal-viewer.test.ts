@@ -34,9 +34,8 @@ vi.mock('@/lib/infra/db/client', () => {
   };
 });
 vi.mock('@/lib/domain/meals/logged-at', async () => {
-  const { clockStamp } = await import(
-    '@/lib/domain/meals/__tests__/logged-at-double'
-  );
+  const { clockStamp } =
+    await import('@/lib/domain/meals/__tests__/logged-at-double');
   return { stampLoggedAt: clockStamp };
 });
 vi.mock('@/lib/infra/auth/session', () => ({
@@ -348,110 +347,108 @@ const cases = [
 ];
 
 describe('committed mutation responses when entitlement reads fail', () => {
-  it.each(
-    cases.filter(({ shape, name }) => !shape && name !== 'meals/manual')
-  )('$name returns the successful save with nutrients hidden', async ({
-    call,
-    factor = 1,
-  }) => {
-    mocks.gate.mockRejectedValue(new Error('entitlement unavailable'));
-    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
-    try {
-      const response = await call();
-      const body = await response.json();
-      expect(response.status).toBe(200);
-      expect(body.meal.nutrition.caloriesKcal).toBe(10 * factor);
-      expect(body.meal.nutrition.fiberG).toBeNull();
-      expect(body.meal.nutrition.sodiumMg).toBeNull();
-      expect(body.meal.mealItemGroups[0].nutrition.sodiumMg).toBeNull();
-      expect(
-        body.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
-      ).toBeNull();
-      expect(writes.length).toBeGreaterThan(0);
-      for (const write of writes) {
-        for (const row of Array.isArray(write.values)
-          ? write.values
-          : [write.values]) {
-          if (row.sodiumMg !== undefined)
-            expect(row.sodiumMg).toBe(10 * factor);
+  it.each(cases.filter(({ shape, name }) => !shape && name !== 'meals/manual'))(
+    '$name returns the successful save with nutrients hidden',
+    async ({ call, factor = 1 }) => {
+      mocks.gate.mockRejectedValue(new Error('entitlement unavailable'));
+      const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        const response = await call();
+        const body = await response.json();
+        expect(response.status).toBe(200);
+        expect(body.meal.nutrition.caloriesKcal).toBe(10 * factor);
+        expect(body.meal.nutrition.fiberG).toBeNull();
+        expect(body.meal.nutrition.sodiumMg).toBeNull();
+        expect(body.meal.mealItemGroups[0].nutrition.sodiumMg).toBeNull();
+        expect(
+          body.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
+        ).toBeNull();
+        expect(writes.length).toBeGreaterThan(0);
+        for (const write of writes) {
+          for (const row of Array.isArray(write.values)
+            ? write.values
+            : [write.values]) {
+            if (row.sodiumMg !== undefined)
+              expect(row.sodiumMg).toBe(10 * factor);
+          }
         }
+        expect(mocks.gate).toHaveBeenCalledTimes(1);
+      } finally {
+        errorLog.mockRestore();
       }
-      expect(mocks.gate).toHaveBeenCalledTimes(1);
-    } finally {
-      errorLog.mockRestore();
     }
-  });
+  );
 });
 
-describe.each([
-  false,
-  true,
-])('persisted meal REST responses (locked=%s)', (locked) => {
-  it.each(
-    cases
-  )('$name scopes every nutrient level, keeping writes complete', async ({
-    call,
-    shape,
-    factor = 1,
-  }) => {
-    mocks.gate.mockResolvedValue({ locked });
-    const response = await call();
-    const body = await response.json();
-    expect(response.status, JSON.stringify(body)).toBe(200);
-    const meal: PersistedMeal =
-      shape === 'list'
-        ? body[0]
-        : shape === 'day'
-          ? body.persistedMeals[0]
-          : shape === 'dashboard'
-            ? body.day.persistedMeals[0]
-            : body.meal;
-    for (const values of [
-      meal.nutrition,
-      meal.mealItemGroups[0].nutrition,
-      meal.mealItemGroups[0].ingredients[0].nutrition,
-    ]) {
-      for (const key of NUTRITION_KEYS) {
-        const macro = [
-          'caloriesKcal',
-          'proteinG',
-          'carbohydrateG',
-          'fatG',
-        ].includes(key);
-        expect(values[key], key).toBe(locked && !macro ? null : 10 * factor);
+describe.each([false, true])(
+  'persisted meal REST responses (locked=%s)',
+  (locked) => {
+    it.each(cases)(
+      '$name scopes every nutrient level, keeping writes complete',
+      async ({ call, shape, factor = 1 }) => {
+        mocks.gate.mockResolvedValue({ locked });
+        const response = await call();
+        const body = await response.json();
+        expect(response.status, JSON.stringify(body)).toBe(200);
+        const meal: PersistedMeal =
+          shape === 'list'
+            ? body[0]
+            : shape === 'day'
+              ? body.persistedMeals[0]
+              : shape === 'dashboard'
+                ? body.day.persistedMeals[0]
+                : body.meal;
+        for (const values of [
+          meal.nutrition,
+          meal.mealItemGroups[0].nutrition,
+          meal.mealItemGroups[0].ingredients[0].nutrition,
+        ]) {
+          for (const key of NUTRITION_KEYS) {
+            const macro = [
+              'caloriesKcal',
+              'proteinG',
+              'carbohydrateG',
+              'fatG',
+            ].includes(key);
+            expect(values[key], key).toBe(
+              locked && !macro ? null : 10 * factor
+            );
+          }
+        }
+        expect(mocks.gate).toHaveBeenCalledExactlyOnceWith(
+          { userId: 'viewer' },
+          'micronutrients'
+        );
+        for (const write of writes) {
+          for (const row of Array.isArray(write.values)
+            ? write.values
+            : [write.values]) {
+            if (row.sodiumMg !== undefined)
+              expect(row.sodiumMg).toBe(10 * factor);
+            if (row.fiberG !== undefined) expect(row.fiberG).toBe(10 * factor);
+          }
+        }
+        const staged =
+          shape === 'day'
+            ? body.pendingConfirmations
+            : shape === 'dashboard'
+              ? body.day.pendingConfirmations
+              : [];
+        for (const card of staged) {
+          expect(Object.keys(card.parsedMeal.totalMacros).sort()).toEqual([
+            'calories',
+            'carbs',
+            'fat',
+            'protein',
+          ]);
+          expect(Object.keys(card.parsedMeal.items[0].macros).sort()).toEqual([
+            'calories',
+            'carbs',
+            'fat',
+            'protein',
+          ]);
+        }
       }
-    }
-    expect(mocks.gate).toHaveBeenCalledExactlyOnceWith(
-      { userId: 'viewer' },
-      'micronutrients'
     );
-    for (const write of writes) {
-      for (const row of Array.isArray(write.values)
-        ? write.values
-        : [write.values]) {
-        if (row.sodiumMg !== undefined) expect(row.sodiumMg).toBe(10 * factor);
-        if (row.fiberG !== undefined) expect(row.fiberG).toBe(10 * factor);
-      }
-    }
-    const staged =
-      shape === 'day'
-        ? body.pendingConfirmations
-        : shape === 'dashboard'
-          ? body.day.pendingConfirmations
-          : [];
-    for (const card of staged) {
-      expect(Object.keys(card.parsedMeal.totalMacros).sort()).toEqual([
-        'calories',
-        'carbs',
-        'fat',
-        'protein',
-      ]);
-      expect(Object.keys(card.parsedMeal.items[0].macros).sort()).toEqual([
-        'calories',
-        'carbs',
-        'fat',
-        'protein',
-      ]);
-    }
-  });
-});
+  }
+);

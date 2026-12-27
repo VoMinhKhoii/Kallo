@@ -109,6 +109,7 @@ function installHttp2() {
 function message(overrides: Partial<PushMessage> = {}): PushMessage {
   return {
     token: 'device-token-1',
+    platform: 'ios',
     title: 'Kallo',
     body: 'Mai reacted to your meal',
     data: { type: 'share.reaction' },

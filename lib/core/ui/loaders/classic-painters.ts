@@ -9,8 +9,8 @@
 
 import {
   ellipse,
-  type LoaderSpec,
   loaderPhase,
+  type LoaderSpec,
   roundRect,
   sampleLinear,
   withAlpha,

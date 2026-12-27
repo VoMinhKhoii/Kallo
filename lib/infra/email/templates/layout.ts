@@ -50,7 +50,7 @@ export function escapeHtml(value: string): string {
 
 export function button(label: string, url: string): string {
   return `<table ${table} width="100%"><tr><td align="center" style="padding:8px 0 26px">
-<table ${table}><tr><td class="cta" style="background-color:#695e4e;border-radius:30px">
+<table ${table}><tr><td class="cta" style="background-color:#141413;border-radius:12px">
 <a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 26px;font:600 16px/22px ${font};text-decoration:none;color:#ffffff">${escapeHtml(label)}</a>
 </td></tr></table></td></tr></table>`;
 }

@@ -9,8 +9,8 @@ import {
   buildMentionSegments,
   insertMention,
   type MentionSegment,
-  type RelogMention,
   reconcileMentions,
+  type RelogMention,
   stripMentions,
 } from '@/lib/domain/logging/relog/mentions';
 import {

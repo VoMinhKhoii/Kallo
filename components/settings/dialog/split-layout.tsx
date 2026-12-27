@@ -29,9 +29,9 @@ export function SplitLayout({
 
   // A new page starts at its top. Not a remount: that would replay the save
   // bar's entrance on every page switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on page change by design
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- runs on page change by design
   }, [current]);
 
   return (

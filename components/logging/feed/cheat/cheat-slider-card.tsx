@@ -9,12 +9,13 @@ import {
   Wheat,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
 import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
-import { formatTime } from '@/lib/core/date/format-time';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatTime } from '@/lib/core/regional/regional';
 import type {
   CheatSlider,
   CheatSliderLevels,
@@ -56,7 +57,7 @@ export function CheatSliderCard({
   onClarify,
 }: CheatSliderCardProps) {
   const t = useTranslations('logging.cheatSliders');
-  const locale = useLocale();
+  const regional = useRegional();
   const [levels, setLevels] = useState<CheatSliderLevels>(() =>
     defaultLevels(spec)
   );
@@ -66,7 +67,7 @@ export function CheatSliderCard({
     [spec, levels]
   );
 
-  const timeLabel = formatTime(timestamp, locale);
+  const timeLabel = formatTime(regional, timestamp);
 
   // Vague-input fallback: a single clarifying question instead of sliders.
   if (spec.clarifyingQuestion) {

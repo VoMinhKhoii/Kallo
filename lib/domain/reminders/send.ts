@@ -2,10 +2,11 @@ import 'server-only';
 import { safeError } from '@/lib/core/errors/safe-error';
 import { toPushLocale } from '@/lib/domain/notifications/push-copy';
 import {
-  loadIosTokens,
+  loadPushDevices,
+  type PushDevice,
   recordPushResults,
 } from '@/lib/domain/notifications/push-devices';
-import type { PushMessage, PushSender } from '@/lib/infra/push/types';
+import type { PushMessage, RoutedPushSender } from '@/lib/infra/push/types';
 import { signCloseDayToken } from './action-token';
 import { reminderCopy } from './copy';
 import type { DueReminder } from './facts';
@@ -15,12 +16,12 @@ export interface OutgoingReminder {
   due: DueReminder;
 }
 
-/** HTTP/2 streams per batch — well under APNs' concurrent-stream ceiling. */
+/** Parallel requests per batch — well under APNs' concurrent-stream ceiling. */
 const SEND_CHUNK = 100;
 
 function messagesFor(
   { due }: OutgoingReminder,
-  tokens: string[],
+  devices: PushDevice[],
   actionSecret: string,
   now: Date
 ): PushMessage[] {
@@ -46,8 +47,9 @@ function messagesFor(
       now,
     });
   }
-  return tokens.map((token) => ({
+  return devices.map(({ token, platform }) => ({
     token,
+    platform,
     title: '',
     body,
     data,
@@ -65,18 +67,19 @@ function messagesFor(
  */
 export async function sendReminders(
   reminders: OutgoingReminder[],
-  sender: PushSender,
+  sender: RoutedPushSender,
   actionSecret: string,
   now: Date
 ): Promise<number> {
   if (reminders.length === 0) return 0;
   try {
-    const tokens = await loadIosTokens(
-      reminders.map((r) => r.due.candidate.userId)
+    const devices = await loadPushDevices(
+      reminders.map((r) => r.due.candidate.userId),
+      sender.platforms
     );
-    const byUser = new Map<string, string[]>();
-    for (const row of tokens) {
-      byUser.set(row.userId, [...(byUser.get(row.userId) ?? []), row.token]);
+    const byUser = new Map<string, PushDevice[]>();
+    for (const device of devices) {
+      byUser.set(device.userId, [...(byUser.get(device.userId) ?? []), device]);
     }
     const messages = reminders.flatMap((reminder) =>
       messagesFor(

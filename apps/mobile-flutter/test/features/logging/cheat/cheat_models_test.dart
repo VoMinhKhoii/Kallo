@@ -5,7 +5,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/data/logging_models.dart';
 import 'package:kallo_mobile/models/logging/cheat.dart';
-import 'package:kallo_mobile/models/profile/dashboard.dart';
 import 'package:kallo_mobile/models/logging/streaming.dart';
 
 Map<String, dynamic> specJson({bool clarify = false}) => {
@@ -124,27 +123,6 @@ void main() {
       expect(spec.clarifyingQuestion, isNotNull);
       expect(spec.clarifyingQuestion!.prompt, 'Tiệc kiểu gì?');
       expect(spec.clarifyingQuestion!.options, ['BBQ', 'Lẩu']);
-    });
-  });
-
-  group('HeatmapCell', () {
-    test('parses hasCheatMeal and defaults it to false', () {
-      final cheat = HeatmapCell.fromJson({
-        'date': '2026-07-09',
-        'ratio': null,
-        'consumedRatio': 1.4,
-        'status': 'logged',
-        'hasCheatMeal': true,
-      });
-      expect(cheat.hasCheatMeal, isTrue);
-
-      final plain = HeatmapCell.fromJson({
-        'date': '2026-07-08',
-        'ratio': 0.9,
-        'consumedRatio': 0.9,
-        'status': 'logged',
-      });
-      expect(plain.hasCheatMeal, isFalse);
     });
   });
 

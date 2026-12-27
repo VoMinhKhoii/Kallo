@@ -11,9 +11,8 @@ const select = vi.fn(() => {
 });
 vi.mock('@/lib/infra/db/client', () => ({ db: { select, execute } }));
 
-const { placeAfterLatest, stampLoggedAt } = await import(
-  '@/lib/domain/meals/logged-at'
-);
+const { placeAfterLatest, stampLoggedAt } =
+  await import('@/lib/domain/meals/logged-at');
 
 // UTC+7 (Vietnam): timezoneOffset is getTimezoneOffset(), so -420.
 const VN = -420;

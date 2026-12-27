@@ -1,16 +1,20 @@
 'use client';
 
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
+import { useRegional } from '@/hooks/regional/use-regional';
+import {
+  formatDay,
+  formatMonth,
+  formatRange,
+} from '@/lib/core/regional/regional';
 import type { MealDateIndex } from '@/lib/domain/logging/meal-date-index';
 import { TimelineCalendar } from './calendar/timeline-calendar';
 import { TimelineDayRow } from './timeline-day-row';
 import { buildTimelineTree } from './timeline-tree';
 import {
-  formatTimelineDayLabel,
-  formatWeekDateRange,
   getSelectedMonthKey,
   getSelectedWeekKey,
   getWeekDateRange,
@@ -50,7 +54,7 @@ export function TimelineSidebar({
   onSelectDate,
 }: TimelineSidebarProps) {
   const t = useTranslations('logging.timelineSidebar');
-  const locale = useLocale();
+  const regional = useRegional();
 
   const months = useMemo(
     () =>
@@ -58,8 +62,9 @@ export function TimelineSidebar({
         dates: mealDates.dates,
         today,
         selectedDate,
+        weekStart: regional.weekStart,
       }),
-    [mealDates, selectedDate, today]
+    [mealDates, selectedDate, today, regional.weekStart]
   );
 
   const selectedMonth = useMemo(
@@ -68,8 +73,8 @@ export function TimelineSidebar({
   );
 
   const selectedWeekKey = useMemo(
-    () => getSelectedWeekKey(selectedDate),
-    [selectedDate]
+    () => getSelectedWeekKey(selectedDate, regional.weekStart),
+    [selectedDate, regional.weekStart]
   );
 
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(
@@ -177,7 +182,7 @@ export function TimelineSidebar({
                 className="group ml-3 flex w-[calc(100%-0.75rem)] min-w-0 items-center gap-2 text-kallo-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2"
               >
                 <span className="min-w-0 flex-1 truncate text-left font-medium font-sans-display text-[10px] uppercase tracking-[0.04em] group-hover:font-bold">
-                  {month.month}/{month.year}
+                  {formatMonth(regional, new Date(month.year, month.month - 1))}
                 </span>
                 {isMonthExpanded ? (
                   <ChevronUp className="size-icon-action" aria-hidden="true" />
@@ -202,10 +207,12 @@ export function TimelineSidebar({
                       year: month.year,
                       month: month.month,
                       weekNumber: week.weekNumber,
+                      weekStart: regional.weekStart,
                     });
-                    const weekRangeLabel = formatWeekDateRange(
-                      weekRange,
-                      locale
+                    const weekRangeLabel = formatRange(
+                      regional,
+                      weekRange.start,
+                      weekRange.end
                     );
 
                     return (
@@ -251,7 +258,7 @@ export function TimelineSidebar({
                                 <TimelineDayRow
                                   key={date}
                                   date={date}
-                                  label={formatTimelineDayLabel(date, locale)}
+                                  label={formatDay(regional, date)}
                                   isFirst={index === 0}
                                   isLast={index === week.days.length - 1}
                                   isActive={date === selectedDate}

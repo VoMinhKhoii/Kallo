@@ -20,6 +20,7 @@ export const MYFITNESSPAL_ALTERNATIVES: AlternativePage = {
   description:
     'Seven MyFitnessPal alternatives, what each one gives you free (barcode scanner included or not), and the US price, checked on the vendors’ own pages.',
   title: 'Apps like MyFitnessPal in 2026: 7 alternatives, free and paid',
+  footerTitle: 'Apps like MyFitnessPal',
   publishedOn: '2026-11-11',
   checkedOn: '2026-11-11',
   answer:

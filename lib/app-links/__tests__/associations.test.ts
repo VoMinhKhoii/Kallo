@@ -3,13 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   androidAssetLinks,
+  APP_DESTINATION_PATHS,
   appleAppSiteAssociation,
   INVITE_PATH_PREFIXES,
-  LOGGING_PATHS,
 } from '@/lib/app-links/associations';
 
 describe('appleAppSiteAssociation', () => {
-  it('claims only invites with slugs and the two exact logger paths', () => {
+  it('claims only invites with slugs and the six exact email destinations', () => {
     expect(appleAppSiteAssociation.applinks.details).toEqual([
       {
         appIDs: ['ZNG57U88R5.com.khoivo.nham'],
@@ -19,6 +19,10 @@ describe('appleAppSiteAssociation', () => {
           { '/': '/invite/?*' },
           { '/': '/en/logging' },
           { '/': '/vi/logging' },
+          { '/': '/en/dashboard' },
+          { '/': '/vi/dashboard' },
+          { '/': '/en/circle' },
+          { '/': '/vi/circle' },
         ],
       },
     ]);
@@ -44,7 +48,7 @@ describe('androidAssetLinks', () => {
 });
 
 describe('Android App Links', () => {
-  it('verifies exact logging paths and keeps prefixes exclusive to invites', () => {
+  it('verifies exact app destinations and keeps prefixes exclusive to invites', () => {
     const manifest = readFileSync(
       join(
         process.cwd(),
@@ -59,7 +63,7 @@ describe('Android App Links', () => {
     expect(filter?.match(/android:path\w*="[^"]+"/g)?.sort()).toEqual(
       [
         ...INVITE_PATH_PREFIXES.map((path) => `android:pathPrefix="${path}"`),
-        ...LOGGING_PATHS.map((path) => `android:path="${path}"`),
+        ...APP_DESTINATION_PATHS.map((path) => `android:path="${path}"`),
       ].sort()
     );
   });

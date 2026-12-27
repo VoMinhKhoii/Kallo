@@ -61,6 +61,14 @@ export function zonedClock(instant: Date, timeZone: string): ZonedClock {
   return { date, minuteOfDay: p.hour * 60 + p.minute };
 }
 
+export function zoneName(instant: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    timeZoneName: 'short',
+  }).formatToParts(instant);
+  return parts.find((part) => part.type === 'timeZoneName')?.value ?? timeZone;
+}
+
 /** The zone's offset from UTC at `instant`, in ms (east positive). */
 function offsetMs(instant: Date, timeZone: string): number {
   const p = parts(instant, timeZone);

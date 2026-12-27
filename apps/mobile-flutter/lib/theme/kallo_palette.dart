@@ -74,6 +74,13 @@ class KalloPalette {
     required this.heatmapModerate,
     required this.heatmapFar,
     required this.heatmapBarMiss,
+    required this.heatmapUnder,
+    required this.heatmapEmpty,
+    required this.heatmapFaint,
+    required this.weightLine,
+    required this.plotGrid,
+    required this.trendGood,
+    required this.trendBad,
     required this.inputBorder,
     required this.textWarm,
     required this.textHelp,
@@ -171,6 +178,8 @@ class KalloPalette {
   final Color successBorder, danger, onDanger, offTarget, offTarget70;
   final Color heatmapOnTarget, heatmapClose, heatmapSlight, heatmapModerate;
   final Color heatmapFar, heatmapBarMiss;
+  final Color heatmapUnder, heatmapEmpty, heatmapFaint;
+  final Color weightLine, plotGrid, trendGood, trendBad;
   final Color inputBorder, inputBorder40, textWarm, textHelp, textSelected;
   final Color cream, cream95, cardCream, selectedCard, selectedSegment;
   final Color btnDarkHover, btnDarkHover2;

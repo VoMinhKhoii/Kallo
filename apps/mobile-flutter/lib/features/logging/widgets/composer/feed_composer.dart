@@ -1,16 +1,15 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../models/logging/cheat.dart';
+import '../../../../models/logging/cheat.dart' show RecentCheatOccasion;
 import '../../../../models/logging/relog.dart' show RelogCandidate;
 import '../../../../theme/calm_tokens.dart';
+import '../../logic/composer/composer_modes.dart';
 import '../../logic/composer/composer_refill.dart';
 import '../../logic/feed/view_state.dart';
 import '../../logic/logging_spacing.dart';
 import '../../logic/feed/day_actions.dart';
 import '../../logic/meal_log_mode.dart';
-import '../cheat/cheat_intensity_group.dart';
 import '../cheat/cheat_recents_picker.dart';
 import 'composer_dock.dart';
 import 'meal_input.dart';
@@ -32,8 +31,7 @@ class FeedComposer extends ConsumerWidget {
     required this.calorieTarget,
     required this.errorText,
     this.consentNote,
-    required this.mode,
-    required this.cheatIntensity,
+    required this.modes,
     required this.userId,
     required this.stagingRepeat,
     required this.onRepeatCheat,
@@ -41,8 +39,7 @@ class FeedComposer extends ConsumerWidget {
     required this.onSubmit,
     required this.onCancel,
     required this.analyzing,
-    required this.onModePressed,
-    required this.onBarcodePressed,
+    this.onMenuOpenChanged,
     required this.onHeightChanged,
     required this.onDismissNotice,
     required this.noticeDismissed,
@@ -60,11 +57,7 @@ class FeedComposer extends ConsumerWidget {
   /// which surface as the failed-attempt card.
   final String? errorText;
   final Widget? consentNote;
-  final MealLogMode mode;
-
-  /// Read-only here: the mode sheet owns the writing. It rides the mode pill so
-  /// the magnitude the next send will use is legible without opening anything.
-  final CheatIntensity cheatIntensity;
+  final ComposerModes modes;
   final String userId;
 
   /// True while a "log it again" occasion is being re-staged server-side.
@@ -74,8 +67,7 @@ class FeedComposer extends ConsumerWidget {
   final ValueChanged<String> onSubmit;
   final VoidCallback onCancel;
   final bool analyzing;
-  final VoidCallback onModePressed;
-  final VoidCallback onBarcodePressed;
+  final ValueChanged<bool>? onMenuOpenChanged;
   final ValueChanged<double> onHeightChanged;
 
   /// Dismisses the under-logged note for the day on screen.
@@ -125,7 +117,7 @@ class FeedComposer extends ConsumerWidget {
   }
 
   Widget _buildDock(BuildContext context, WidgetRef ref) {
-    final isNormal = mode == MealLogMode.normal;
+    final isNormal = modes.mode == MealLogMode.normal;
     final input = MealInput(
       controller: controller,
       textController: textController,
@@ -143,7 +135,7 @@ class FeedComposer extends ConsumerWidget {
                 onSelect: onSelectRelog,
                 onDismiss: onDismissRelog,
               )
-              : mode == MealLogMode.cheat
+              : modes.cheatOn
               ? CheatRecentsPicker(
                 userId: userId,
                 text: textController,
@@ -162,19 +154,8 @@ class FeedComposer extends ConsumerWidget {
                 onMarkComplete: () => confirmAndMarkDay(context, view, userId),
               )
               : null,
-      modeLabel: mealModeLabel(mode),
-      // Only cheat carries a qualifier; every other mode is its name alone.
-      modeDetail:
-          mode == MealLogMode.cheat
-              ? cheatIntensityLabel(cheatIntensity)
-              : null,
-      modeIcon: mealModeIcon(mode),
-      hintText:
-          mode == MealLogMode.cheat ? 'logging.cheatPlaceholder'.tr() : null,
-      onModePressed: onModePressed,
-      // Null hides the icon entirely. Gated on the shared
-      // `isBarcodeLoggingSupported` — the mode sheet's source of truth too.
-      onBarcodePressed: isBarcodeLoggingSupported ? onBarcodePressed : null,
+      modes: modes,
+      onMenuOpenChanged: onMenuOpenChanged,
     );
     return Column(
       // Min: the dock is bounded now, and `max` would stretch it full height.

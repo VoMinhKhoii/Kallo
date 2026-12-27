@@ -201,6 +201,52 @@ framed picture is a crop of the desktop: the job sets the desktop to 1920x1080, 
 Device Hub in full screen and zooms in first, which draws the device about 900 points
 wide.
 
+## Push notifications on Android
+
+iOS talks to APNs directly. Android has no background push of its own, so the app uses
+Firebase Cloud Messaging through one library, `firebase-messaging`. There is no
+`google-services.json`: `android/app/build.gradle.kts` writes the same four string resources
+when `KALLO_FIREBASE_ANDROID_API_KEY` is set at build time. Without the key the app still
+builds and runs, push is off, and the notification prompt never shows.
+
+The key is in the Firebase console: project `cal-487315` → Project settings → the Android app
+`fit.kallo.app`. Set it before the build:
+
+```bash
+export KALLO_FIREBASE_ANDROID_API_KEY=…
+flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:3000 …
+```
+
+The emulator image needs Google Play services (`google_apis`). The app gets a token once it is
+signed in and notifications are allowed; the prompt comes after the first saved meal. Read the device's token from a debug build with
+`adb shell run-as fit.kallo.app cat shared_prefs/com.google.android.gms.appid.xml`, then send it
+an FCM HTTP v1 message in the shape `docs/NOTIFICATIONS.md` describes. A swiped-away app still
+gets pushes. A force-stopped one gets none until it is opened again, so don't test "app killed"
+with `am force-stop`.
+
+The code is in `android/app/src/main/kotlin/fit/kallo/app/push/`, and
+`test/android/push_wiring_test.dart` holds it to the Dart and iOS sides. Six things there look
+removable and are not:
+
+- **The app draws every notice.** Messages carry only `data`, so `PushMessagingService` runs
+  even when the app is closed, and can add the avatar and the buttons.
+- **The prompt marker is a file in `noBackupFilesDir`.** Android would show the permission
+  prompt a second time after a "no". The marker stops that, and it stays out of backups so a
+  restored phone is asked once for itself.
+- **`MainActivity.onCreate` drops the tap when it has saved state.** Android recreates the
+  activity with the intent that first started it. Without this, opening Kallo from recents
+  would jump to an old notification again. `PushTap.take` covers the other case, a relaunch
+  from the recents list.
+- **A person's notice publishes a shortcut, then withdraws it.** Android 11 and later show the
+  sender's avatar on a collapsed notice only when it belongs to a conversation shortcut. Left
+  published, the shortcut would list that person in the launcher's long-press menu.
+- **Every notice sets a group.** Android bundles four or more ungrouped notices, and a tap on
+  that bundle opens Today and clears them all, whichever line was tapped.
+- **"That was everything" is left off on Android 7 to 9.** The button calls `kallo.fit` from native
+  code, `kallo.fit` accepts only TLS 1.3, and Android's own HTTP client has that from Android 10
+  on. The app itself is fine there, because Dart brings its own TLS. Seen on an Android 8.1
+  emulator: the request ended in `TLSV1_ALERT_PROTOCOL_VERSION`.
+
 ## Gotchas
 
 ### Gotcha: blank white/black screen on the simulator

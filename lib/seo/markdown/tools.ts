@@ -10,9 +10,9 @@ import { HUB_COPY, TOOL_COPY } from '@/lib/seo/tools/content';
 import { exampleMealPages } from '@/lib/seo/tools/example-meals';
 import {
   TOOL_SLUGS,
+  toolPath,
   TOOLS_PREFIX,
   type ToolSlug,
-  toolPath,
 } from '@/lib/seo/tools/slugs';
 import { bullets, link, linkedSentence, pageUrl, paragraphs } from './blocks';
 import { foodPageLinks } from './food';

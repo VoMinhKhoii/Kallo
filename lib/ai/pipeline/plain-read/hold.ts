@@ -44,11 +44,7 @@ export const HOLD_BAND = 0.1;
 export const MAX_HOLD_FACTOR = 5;
 
 export type HoldOutcome =
-  | 'held'
-  | 'within_band'
-  | 'no_read'
-  | 'typed_parts'
-  | 'no_calories';
+  'held' | 'within_band' | 'no_read' | 'typed_parts' | 'no_calories';
 
 export interface HoldResult {
   result: PipelineResult;
@@ -262,6 +258,7 @@ function scaleFreeParts(
   gramsF: number
 ): PipelineResult {
   return result.mealItems.reduce((held, mi, index) => {
+    // eslint-disable-next-line oxc/no-accumulating-spread -- one copy per ingredient of a single dish
     let item = mi;
     for (const ing of mi.ingredients) {
       if (ing.typedAmount) continue;

@@ -11,7 +11,7 @@ import 'push_channel.dart';
 /// keeps flipping between apps from posting on every switch.
 const Duration kCheckInInterval = Duration(minutes: 5);
 
-/// Owns the APNs device token for the signed-in session.
+/// Owns the push device token for the signed-in session.
 ///
 /// Contract:
 ///   • [registerForPush] on sign-in AND on app start while signed in — never
@@ -23,7 +23,7 @@ const Duration kCheckInInterval = Duration(minutes: 5);
 ///     prompt appears (docs/NOTIFICATIONS.md → "Reminders", "Permission").
 ///   • [checkIn] on every return to the foreground: re-posts the token, which
 ///     refreshes the server's "last opened" and the device's time zone.
-///   • iOS may rotate the token at any time; every `onToken` re-posts.
+///   • The OS may rotate the token at any time; every `onToken` re-posts.
 ///   • [unregister] on sign-out — must run BEFORE the Supabase session is torn
 ///     down, since the DELETE rides the same Bearer token as every other call.
 ///
@@ -39,7 +39,7 @@ class PushService {
   String? _token;
   bool _listening = false;
 
-  /// Registration is only allowed between sign-in and sign-out. iOS can hand
+  /// Registration is only allowed between sign-in and sign-out. The OS can hand
   /// over a token at any moment, so a POST must be refused (not just delayed)
   /// once sign-out has begun.
   bool _active = false;
@@ -65,7 +65,7 @@ class PushService {
   PushPayload? _bufferedTap;
   void Function(PushPayload payload)? _onTap;
 
-  /// The last device token iOS handed over, or null before registration.
+  /// The last device token the OS handed over, or null before registration.
   @visibleForTesting
   String? get token => _token;
 
@@ -81,7 +81,7 @@ class PushService {
   }
 
   /// Start the session's registration: listen to the native bridge and, if
-  /// notifications are already allowed, register with APNs. Never prompts.
+  /// notifications are already allowed, fetch the token. Never prompts.
   Future<void> registerForPush() async {
     _active = true;
     try {
@@ -195,7 +195,7 @@ class PushService {
   }
 
   void _handleTokenError(String message) {
-    debugPrint('[push] APNs registration error: $message');
+    debugPrint('[push] registration error: $message');
   }
 
   void _handleTap(PushPayload payload) {
@@ -242,7 +242,8 @@ class PushService {
       _tokensToRelease.add(token);
       await _api.post<dynamic>(kPushTokensPath, {
         'token': token,
-        'platform': 'ios',
+        'platform':
+            defaultTargetPlatform == TargetPlatform.android ? 'android' : 'ios',
         if (timeZone != null) 'timeZone': timeZone,
       });
       _lastPostedAt = DateTime.now();

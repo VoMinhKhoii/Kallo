@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'restaurant',
     breakdownLead:
       'In the restaurant bowl, the pasta is nearly half of it. The cheddar sauce adds 261 kcal and the breadcrumb topping only 39.',
+    answers: [
+      {
+        question: 'How many calories are in a serving of mac and cheese?',
+        answer:
+          'Half the large restaurant bowl in this example comes to about 357 kcal. The whole bowl is 713 kcal, including 261 kcal from the cheddar sauce. If you split the bowl evenly, you also get about 12 g of protein each.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “mac and cheese, about a cup, made with skim milk”, and Kallo works out the rest.',
   },

@@ -44,6 +44,18 @@ This repo deploys a single production service via `cloud-run-prod.yml`:
      server logs any pause of 50 ms or more as `gc-pause`
      (`lib/infra/telemetry/monitoring/gc-pauses.ts`); the workflow comment has
      the measurements.
+   - A `/api/v1/dashboard` request still running after 10 s logs one
+     `request-stalled` line (`lib/infra/telemetry/monitoring/request-stall.ts`).
+     It names the loaders still waiting and every database query in flight for
+     5 s or more, `BEGIN`, `COMMIT` and `ROLLBACK` included (the client patches
+     postgres.js's query `handle` once, in `lib/infra/db/in-flight-queries.ts`).
+     For each query it says whether it came through the pool's queue or is
+     tied to one connection (a transaction, or a new connection's setup),
+     whether postgres.js put it on a connection, whether it is first in line
+     there, and that connection's pid (behind the Supavisor pooler, the pooler
+     connection's, not a Postgres backend's). This line showed that the app
+     dashboard calls that hung for the full 60 s in December 2026 were waiting
+     on queries the pooler never answered. ADR 0045 has the cause and the fix.
 
 ### SEO crawl check
 
@@ -102,6 +114,45 @@ TestFlight and App Store builds use production APNs. Local Debug builds require
 an independently configured sandbox key and `APNS_PRODUCTION=false`; do not use
 the production-only key for local sandbox delivery. Apple capability and signing
 profile requirements are in [mobile releasing](../apps/docs/mobile/releasing.md#push-notifications-apns--what-ci-cannot-do-for-you).
+
+## Android push notifications (optional until configured)
+
+Android pushes go through Firebase Cloud Messaging (`lib/infra/push/fcm.ts`,
+[ADR 0042](adr/0042-android-push-uses-fcm-without-the-firebase-sdks.md)). There
+is no key to store: the app sends with the runtime service account's own token.
+The deploy passes the GitHub repository variable `FCM_PROJECT_ID` through; while
+it is unset, Android push is off and iOS is unaffected.
+
+Two owner steps turn it on. First, let the runtime service account send. The
+narrowest predefined role with the permission,
+`roles/firebasecloudmessaging.admin`, also manages topic subscriptions, so
+create a role with that one permission:
+
+```bash
+gcloud iam roles create kalloPushSender --project=cal-487315 \
+  --title="Kallo push sender" --stage=GA \
+  --permissions=cloudmessaging.messages.create
+gcloud projects add-iam-policy-binding cal-487315 \
+  --member="serviceAccount:$GCP_RUNTIME_SERVICE_ACCOUNT" \
+  --role="projects/cal-487315/roles/kalloPushSender" --condition=None
+```
+
+Then set the variable and deploy:
+
+```bash
+gh variable set FCM_PROJECT_ID --body cal-487315
+```
+
+Do this before an Android build with the Firebase key reaches people: phones
+register as soon as they have such a build, and until the variable is set their
+pushes are dropped.
+
+Use the project the Android app is registered in. With any other project FCM
+answers `SENDER_ID_MISMATCH` and nothing is delivered. `FCM send failed (403)
+PERMISSION_DENIED` in the logs means the role is missing. Neither deletes a
+registration.
+
+To turn Android push off, `gh variable delete FCM_PROJECT_ID` and deploy.
 
 ## Meal reminders (optional until configured)
 

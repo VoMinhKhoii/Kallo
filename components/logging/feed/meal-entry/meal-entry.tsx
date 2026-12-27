@@ -17,7 +17,8 @@ import { MealEntryDetails } from '@/components/logging/feed/meal-entry/meal-entr
 import { repointVesselTo } from '@/components/logging/feed/meal-entry/portion/portion-anchors';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
-import { formatTime } from '@/lib/core/date/format-time';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatTime } from '@/lib/core/regional/regional';
 import type {
   ChatMessage,
   MealItem,
@@ -58,6 +59,7 @@ export function MealEntry({
   const tFeed = useTranslations('logging.feedArea');
   const tCommon = useTranslations('common');
   const locale = useLocale();
+  const regional = useRegional();
   const [confirmed, setConfirmed] = useState(false);
   const [items, setItems] = useState<MealItem[]>(
     message.parsedMeal?.items ?? []
@@ -81,8 +83,6 @@ export function MealEntry({
 
   const openEditor = (dish?: string) => setEditing({ dish });
 
-  // Unsaved: the card's own menus carry Edit and Discard, and every dish row is
-  // a way into the edit dialog. Nothing sits under the save button.
   const menuItems: MealCardMenuItem[] = confirmed
     ? []
     : [
@@ -112,7 +112,7 @@ export function MealEntry({
       className="relative"
     >
       <TurnHeader
-        timeLabel={formatTime(message.timestamp, locale)}
+        timeLabel={formatTime(regional, message.timestamp)}
         message={message.userInput}
       />
 

@@ -128,7 +128,6 @@
     "title": "Nutrition",
     "subtitle": "Review long-term macro and micronutrient patterns.",
     "loading": "Loading nutrition overview…",
-    "cardTitle": "Average",
     "range": {
       "label": "Nutrition range",
       "7d": "7 days",
@@ -151,7 +150,7 @@
       "refresh": "Don't have these?"
     },
     "sources": {
-      "caption": "Targets from WHO/FAO · Vietnam RDA · NASEM\u00a0DRI",
+      "caption": "Targets from WHO/FAO · Vietnam RDA · NASEM DRI",
       "title": "Where targets come from",
       "intro": "Daily targets are drawn from internationally recognized reference intakes, matched to your profile (age, sex, and region).",
       "whoFao": "WHO/FAO — Vitamin and Mineral Requirements in Human Nutrition, 2nd ed. (2004)",
@@ -550,18 +549,11 @@
     "rhythm": {
       "eyebrow": "The shape of your days",
       "calories": "kcal",
-      "loggedDays": "All",
-      "completeDays": "Complete days",
-      "completeDaysHint": "Only days logging at least 85% of your calorie target are counted here. The rest are counted in “{allLabel}”.",
       "avgPerLoggedDay": "avg per logged day",
       "avgPerCompleteDay": "avg per complete day",
-      "avgValue": "{value} avg",
       "days": "days",
-      "noCompleteDays": "No fully-logged days yet — keep logging, or tap All.",
       "compositionLabel": "{macro} {pct}%",
       "macroCompositionAria": "Macro composition",
-      "diffUp": "up from the period before",
-      "diffDown": "down from the period before",
       "consistency": {
         "steady": "steady",
         "rhythmic": "rhythmic",
@@ -605,6 +597,29 @@
       "title": "A blank page, for now",
       "description": "Log a few meals and your weekly pattern will start to take shape here, gently.",
       "logMeal": "Log a meal"
+    },
+    "chart": {
+      "average": "Average calories",
+      "day": "Calories"
+    },
+    "change": {
+      "up": "{amount} more than the period before",
+      "down": "{amount} less than the period before",
+      "flat": "{amount} difference from the period before",
+      "good": "closer to your target",
+      "bad": "further from your target"
+    },
+    "days": {
+      "menu": "Which days count",
+      "complete": "Complete days",
+      "all": "All logged days",
+      "counted": {
+        "one": "{counted} of {total} day counted",
+        "other": "{counted} of {total} days counted"
+      },
+      "completeNote": "Days with at least 85% of your calorie target",
+      "allNote": "Includes days you logged in part",
+      "noneNote": "No day reached 85% of your calorie target. Choose “{allLabel}” to see them."
     }
   },
   "onboarding": {
@@ -978,7 +993,6 @@
     "recentMeals": "Recent meals",
     "viewAll": "View all",
     "progress": "Progress",
-    "consistency": "Consistency",
     "weeklyAverage": "Weekly average",
     "target": "Target",
     "weekOf": "Week of",
@@ -990,19 +1004,13 @@
     "todayLoadError": "Today's meals did not load, please try again.",
     "sectionErrorTitle": "This didn’t load.",
     "progressLoadError": "The weight trend did not load, please try again.",
-    "heatmapLoadError": "The consistency section did not load, please try again.",
     "loadingWeightTrend": "Loading weight trend…",
-    "now": "Now",
     "goal": "Goal",
-    "start": "Start",
     "projected": "Projected",
     "insufficientWeightData": "First entry in — log again tomorrow to draw your trend.",
     "noWeightData": "Log your first weight to start tracking your trend.",
     "offTrack": "Off track",
     "mealsLogged": "{count} logged",
-    "ranges": {
-      "thirtyDays": "30 days"
-    },
     "units": {
       "kg": "kg"
     },
@@ -1028,29 +1036,59 @@
       "netChange": "Net change",
       "steady": "Steady"
     },
-    "adherenceHeatmap": {
-      "onTrack": "{percent}% on track · {window}",
-      "notLogged": "Not logged",
-      "partial": "Awaiting confirmation",
-      "future": "Future day",
-      "outside": "Outside selected range",
-      "onTarget": "On target",
-      "noData": "No data",
-      "cheatDay": "Cheat day",
-      "overTarget": "Over target",
-      "nearlyFull": "Nearly full",
-      "light": "Light day",
-      "veryLight": "Very light day",
-      "window": {
-        "d30": "30 days",
-        "d90": "90 days",
-        "year": "1 year"
+    "progressView": {
+      "views": {
+        "month": "Month",
+        "ninetyDays": "90 days"
       },
+      "earlier": {
+        "month": "Previous month",
+        "ninetyDays": "Previous 90 days"
+      },
+      "later": {
+        "month": "Next month",
+        "ninetyDays": "Next 90 days"
+      },
+      "marks": {
+        "onTarget": "On target",
+        "under": "Under",
+        "over": "Over"
+      },
+      "counts": {
+        "onTarget": {
+          "one": "day on target",
+          "other": "days on target"
+        },
+        "under": {
+          "one": "day under target",
+          "other": "days under target"
+        },
+        "over": {
+          "one": "day over target",
+          "other": "days over target"
+        }
+      },
+      "toConfirm": {
+        "one": "{} day to confirm",
+        "other": "{} days to confirm"
+      },
+      "needsConfirming": "needs confirming",
+      "weight": {
+        "up": "Up {amount}",
+        "down": "Down {amount}",
+        "flat": "Steady, {amount}"
+      }
+    },
+    "adherenceHeatmap": {
+      "notLogged": "Not logged",
+      "skipped": "Skipped",
       "dayDialog": {
         "addMissed": "Add a missed meal",
         "total": "Total",
-        "todayNote": "You can confirm today once it's over.",
-        "loadError": "Couldn’t load this day’s meals."
+        "loadError": "Couldn’t load this day’s meals.",
+        "skip": "Skip",
+        "askNote": "This can’t be undone. Skip leaves the day out of your trends.",
+        "skipError": "Couldn’t skip this day"
       }
     },
     "caloriesLogged": "Kcal eaten",
@@ -1091,13 +1129,12 @@
     "composerPlaceholder": "Add a meal…",
     "modeSelector": {
       "title": "How do you want to log?",
-      "button": "Mode",
       "normal": "Instant",
       "normalDesc": "Describe a meal in your own words",
       "cheat": "Cheat meal",
-      "cheatDesc": "Log a treat without the breakdown",
+      "cheatDesc": "Get a quick estimate for a big meal",
       "manual": "Manual",
-      "manualDesc": "Search foods, enter exact grams",
+      "manualDesc": "Pick ingredients and their amounts",
       "barcode": "Scan product",
       "barcodeDesc": "Scan a barcode or a nutrition label"
     },
@@ -1106,9 +1143,7 @@
       "title": "Log a meal"
     },
     "cheatIntensity": {
-      "title": "Intensity",
       "label": "How much did you eat?",
-      "helper": "Scales the estimate to how big the treat was.",
       "light": "Light",
       "medium": "Medium",
       "heavy": "Heavy"
@@ -1337,7 +1372,6 @@
       "editDish": "Edit {name}"
     },
     "days": {
-      "dayFormat": "EEE d",
       "kcal": "{kcal} kcal",
       "nothingLogged": "Nothing logged",
       "previousWeek": "Previous week",
@@ -1900,6 +1934,12 @@
     }
   },
   "settings": {
+    "weekStart": {
+      "label": "Week starts on",
+      "day1": "Monday",
+      "day0": "Sunday",
+      "day6": "Saturday"
+    },
     "title": "Settings",
     "account": {
       "title": "Account",

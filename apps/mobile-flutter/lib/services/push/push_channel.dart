@@ -1,19 +1,19 @@
 import 'package:flutter/services.dart';
 
-/// The one channel to the native APNs bridge (`ios/Runner/AppDelegate.swift`).
+/// The one channel to native push (iOS `AppDelegate.swift`, `PushPlugin.kt`).
 ///
 /// Kept as a constant so tests can mock it through the test binding without an
 /// injection seam, the way the rest of the app mocks platform channels.
 const MethodChannel kPushMethodChannel = MethodChannel('com.khoivo.nham/push');
 
 /// A notification payload as it crosses the channel: the APNs `userInfo`, whose
-/// values may be nested one level under `data`.
+/// values may be nested one level under `data`, or the FCM `data` map.
 typedef PushPayload = Map<String, dynamic>;
 
 /// Thin typed wrapper over [kPushMethodChannel].
 ///
-/// No third-party push SDK is involved: iOS asks for authorization, hands back
-/// the raw APNs device token as lowercase hex, and forwards taps. Everything
+/// The native side asks for authorization, hands back the device token (APNs hex
+/// on iOS, an FCM token on Android) and forwards taps. Everything
 /// above this class deals in Dart types only.
 class PushChannel {
   const PushChannel([this.channel = kPushMethodChannel]);
@@ -45,16 +45,16 @@ class PushChannel {
     });
   }
 
-  /// Request alert/badge/sound authorization and, on grant, register with APNs.
+  /// Request alert/badge/sound authorization and, on grant, fetch the token.
   /// The token itself arrives later through `onToken`. Shows the system prompt
-  /// only while the user has never answered it; after that iOS returns the
+  /// only while the user has never answered it; after that the OS returns the
   /// stored answer silently.
   Future<bool> requestPermission() async {
     final granted = await channel.invokeMethod<bool>('registerForPush');
     return granted ?? false;
   }
 
-  /// Register with APNs only if notifications are ALREADY allowed. Never shows
+  /// Fetch the token only if notifications are ALREADY allowed. Never shows
   /// the prompt — that waits for the first logged meal.
   Future<bool> registerIfAuthorized() async {
     final allowed = await channel.invokeMethod<bool>('registerIfAuthorized');

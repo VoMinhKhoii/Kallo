@@ -7,8 +7,8 @@ import { alternateLanguages } from '@/lib/seo/alternates';
 import { ALTERNATIVE_PAGES } from '@/lib/seo/alternatives/pages';
 import {
   ALTERNATIVE_SLUGS,
-  ALTERNATIVES_LOCALE,
   alternativePath,
+  ALTERNATIVES_LOCALE,
 } from '@/lib/seo/alternatives/slugs';
 import { COMPARE_PAGES } from '@/lib/seo/compare/pages';
 import {
@@ -32,8 +32,8 @@ import { SITE_URL } from '@/lib/seo/site';
 import {
   TOOL_PAGES_REVISED,
   TOOL_SLUGS,
-  TOOLS_PREFIX,
   toolPath,
+  TOOLS_PREFIX,
 } from '@/lib/seo/tools/slugs';
 
 // Only the publicly crawlable, unauthenticated surfaces belong here. Everything
@@ -103,10 +103,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
       alternates: { languages: alternateLanguages(TOOLS_PREFIX) },
     });
-    for (const path of TOOL_SLUGS.map(toolPath)) {
+    for (const slug of TOOL_SLUGS) {
+      const path = toolPath(slug);
       entries.push({
         url: `${SITE_URL}/${locale}${path}`,
-        lastModified: new Date(`${TOOL_PAGES_REVISED}T00:00:00Z`),
+        lastModified: new Date(`${TOOL_PAGES_REVISED[slug]}T00:00:00Z`),
         changeFrequency: 'monthly',
         priority: 0.7,
         alternates: { languages: alternateLanguages(path) },

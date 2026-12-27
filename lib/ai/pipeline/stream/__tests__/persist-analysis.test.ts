@@ -13,9 +13,8 @@ const insert = vi.fn(() => ({
 }));
 vi.mock('@/lib/infra/db/client', () => ({ db: { insert } }));
 
-const { PERSIST_DEADLINE_MS, stampAndStage } = await import(
-  '@/lib/ai/pipeline/stream/persist-analysis'
-);
+const { PERSIST_DEADLINE_MS, stampAndStage } =
+  await import('@/lib/ai/pipeline/stream/persist-analysis');
 
 const values = {
   userId: 'u1',

@@ -8,30 +8,26 @@ import {
 } from '@/lib/core/validation/primitives';
 
 describe('dateStringSchema', () => {
-  it.each([
-    '2026-04-24',
-    '2024-02-29',
-    '2026-12-31',
-  ])('accepts the real calendar date %s', (value) => {
-    expect(dateStringSchema.safeParse(value).success).toBe(true);
-  });
+  it.each(['2026-04-24', '2024-02-29', '2026-12-31'])(
+    'accepts the real calendar date %s',
+    (value) => {
+      expect(dateStringSchema.safeParse(value).success).toBe(true);
+    }
+  );
 
-  it.each([
-    '2026-02-30',
-    '2026-13-01',
-    '2025-02-29',
-  ])('rejects the impossible date %s', (value) => {
-    expect(dateStringSchema.safeParse(value).success).toBe(false);
-  });
+  it.each(['2026-02-30', '2026-13-01', '2025-02-29'])(
+    'rejects the impossible date %s',
+    (value) => {
+      expect(dateStringSchema.safeParse(value).success).toBe(false);
+    }
+  );
 
-  it.each([
-    '24-04-2026',
-    '2026-4-24',
-    '2026-04-24T00:00:00Z',
-    '',
-  ])('rejects the misshapen date %s', (value) => {
-    expect(dateStringSchema.safeParse(value).success).toBe(false);
-  });
+  it.each(['24-04-2026', '2026-4-24', '2026-04-24T00:00:00Z', ''])(
+    'rejects the misshapen date %s',
+    (value) => {
+      expect(dateStringSchema.safeParse(value).success).toBe(false);
+    }
+  );
 
   it('exposes the calendar check on its own', () => {
     expect(isValidCalendarDateString('2026-04-24')).toBe(true);
@@ -66,13 +62,12 @@ describe('uuidSchema', () => {
     }
   });
 
-  it.each([
-    '',
-    'not-a-uuid',
-    '11111111-1111-4111-8111',
-  ])('rejects %s', (value) => {
-    expect(uuidSchema.safeParse(value).success).toBe(false);
-  });
+  it.each(['', 'not-a-uuid', '11111111-1111-4111-8111'])(
+    'rejects %s',
+    (value) => {
+      expect(uuidSchema.safeParse(value).success).toBe(false);
+    }
+  );
 });
 
 describe('beforeCursorSchema', () => {

@@ -15,18 +15,18 @@ describe('deferredUndo', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
-  it.each([
-    'onDismiss',
-    'onAutoClose',
-  ] as const)('%s commits once and a late tap cannot restore', (event) => {
-    const commit = vi.fn();
-    const restore = vi.fn();
-    const toast = deferredUndo('Undo', commit, restore);
-    toast[event]();
-    toast.onDismiss();
-    toast.onAutoClose();
-    toast.action.onClick();
-    expect(commit).toHaveBeenCalledOnce();
-    expect(restore).not.toHaveBeenCalled();
-  });
+  it.each(['onDismiss', 'onAutoClose'] as const)(
+    '%s commits once and a late tap cannot restore',
+    (event) => {
+      const commit = vi.fn();
+      const restore = vi.fn();
+      const toast = deferredUndo('Undo', commit, restore);
+      toast[event]();
+      toast.onDismiss();
+      toast.onAutoClose();
+      toast.action.onClick();
+      expect(commit).toHaveBeenCalledOnce();
+      expect(restore).not.toHaveBeenCalled();
+    }
+  );
 });

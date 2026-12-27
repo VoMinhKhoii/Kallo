@@ -1,5 +1,3 @@
-import { FIGURE_MIN_PX } from '@/lib/core/ui/gauge-figure-size';
-
 /**
  * How the day's four marks — the calorie dial and the three macro dials — fill
  * the room a surface gives them.
@@ -94,7 +92,7 @@ export function gaugeStripSizes(
 /**
  * The wrapped form: the calorie mark on its own line, the three macros sharing
  * the one below. Only reached when `gaugeStripSizes().wraps` — a phone-width
- * card, where four marks on one line cannot each hold a {@link FIGURE_MIN_PX}
+ * card, where four marks on one line cannot each hold a `FIGURE_MIN_PX`
  * figure.
  */
 export function gaugeStackedSizes(

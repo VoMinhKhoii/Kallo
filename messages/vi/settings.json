@@ -130,6 +130,12 @@
     "deleteAccountChanged": "Tài khoản đăng nhập đã thay đổi. Hãy tải lại trang rồi thử lại.",
     "deleteSubscriptionReminder": "Nếu đang đăng ký gói trả phí, bạn cần hủy riêng để tránh bị tính phí."
   },
+  "weekStart": {
+    "label": "Tuần bắt đầu từ",
+    "day1": "Thứ Hai",
+    "day0": "Chủ Nhật",
+    "day6": "Thứ Bảy"
+  },
   "regionalPanel": {
     "searchCountryLabel": "Tìm quốc gia",
     "clearLabel": "Xóa lựa chọn"

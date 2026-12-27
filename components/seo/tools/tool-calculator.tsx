@@ -1,6 +1,8 @@
 'use client';
 
 import type { Locale } from '@/i18n/config';
+import { toUtcDayKey } from '@/lib/core/date/day-key';
+import { formatDatedDay, resolveRegional } from '@/lib/core/regional/regional';
 import type { ToolSlug } from '@/lib/seo/tools/slugs';
 import type { ToolUi } from '@/lib/seo/tools/types';
 import { BmiCalculator } from './bmi-calculator';
@@ -66,12 +68,7 @@ export function ToolCalculator({
       maximumFractionDigits: digits,
     });
   const formatDate = (d: Date) =>
-    d.toLocaleDateString(tag, {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
+    formatDatedDay(resolveRegional(locale), toUtcDayKey(d));
   const allowImperial = locale === 'en';
   const example = EXAMPLE[locale];
 

@@ -5,12 +5,14 @@ import { createContext, type ReactNode, useCallback, useContext } from 'react';
 import { mealDatesQueryOptions } from '@/hooks/meals/queries/meal-dates-query';
 import { dailyMealsQueryOptions } from '@/hooks/meals/queries/use-daily-meals';
 import { loggingDayQueryOptions } from '@/hooks/meals/queries/use-logging-day';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { weightSummaryQueryOptions } from '@/hooks/weight/use-weight-summary';
 import { getTodayDateString } from '@/lib/domain/dashboard/today';
 import { nutritionOverviewQueryOptions } from '@/lib/domain/nutrition/nutrition-client';
 
 function useRoutePrefetch(userId: string | undefined) {
   const queryClient = useQueryClient();
+  const { weekStart } = useRegional();
 
   return useCallback(
     (href: string) => {
@@ -35,13 +37,14 @@ function useRoutePrefetch(userId: string | undefined) {
             nutritionOverviewQueryOptions(
               'auto',
               'complete',
-              new Date().getTimezoneOffset()
+              new Date().getTimezoneOffset(),
+              weekStart
             )
           );
           break;
       }
     },
-    [queryClient, userId]
+    [queryClient, userId, weekStart]
   );
 }
 

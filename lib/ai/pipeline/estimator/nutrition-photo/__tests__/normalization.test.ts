@@ -65,9 +65,9 @@ function core(label: ParsedNutritionLabel) {
 const read = (raw: RawNutritionPhoto, allowEstimate = true) =>
   normalizeNutritionPhoto(raw, { allowEstimate });
 
-const noLabel = expect.objectContaining<Partial<NutritionLabelOcrError>>({
+const noLabel = expect.objectContaining({
   code: 'no_label_detected',
-});
+} satisfies Partial<NutritionLabelOcrError>);
 
 describe('normalizeNutritionPhoto', () => {
   it('keeps the schema within Claude structured-output limits', () => {

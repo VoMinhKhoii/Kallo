@@ -11,6 +11,7 @@ import '../../../../theme/kallo_theme.dart';
 import '../../../logging/logic/format.dart';
 import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 import '../../data/logging_day.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// The meals area of the awaiting-day sheet: a spinner while the day loads,
 /// a retry if it fails, then [AwaitingDayMeals].
@@ -70,9 +71,9 @@ class AwaitingDayMeals extends StatelessWidget {
         for (final meal in meals.reversed) ...[
           const SizedBox(height: KalloSpacing.sp3),
           _TimeDivider(
-            time: DateFormat.jm(
-              locale,
-            ).format(DateTime.parse(meal.loggedAt).toLocal()),
+            time: context.regional.time(
+              DateTime.parse(meal.loggedAt).toLocal(),
+            ),
           ),
           const SizedBox(height: KalloSpacing.sp3),
           _mealBlock(meal.rawInput, meal.nutrition, locale),
@@ -82,6 +83,9 @@ class AwaitingDayMeals extends StatelessWidget {
     );
   }
 }
+
+int shownCalories(List<PersistedMeal> meals) =>
+    sumRounded(meals.map((meal) => meal.nutrition.caloriesKcal));
 
 /// The day's total, pinned above the confirm, on one line the way the logging
 /// card's Total row reads: "Total", then P · C · F, then the kcal. Twin of web
@@ -101,7 +105,7 @@ class AwaitingDayTotal extends StatelessWidget {
     if (meals.isEmpty) return const SizedBox.shrink();
     final nutrition = meals.map((m) => m.nutrition);
     final total = MealNutrition(
-      caloriesKcal: sumRounded(nutrition.map((n) => n.caloriesKcal)).toDouble(),
+      caloriesKcal: shownCalories(meals).toDouble(),
       proteinG: _sum(nutrition.map((n) => n.proteinG)),
       carbohydrateG: _sum(nutrition.map((n) => n.carbohydrateG)),
       fatG: _sum(nutrition.map((n) => n.fatG)),

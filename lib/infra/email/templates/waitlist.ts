@@ -31,7 +31,7 @@ const CONFIRM: Record<EmailLocale, ConfirmCopy> = {
   en: {
     subject: 'Confirm your spot on the Kallo waitlist',
     heading: 'One tap to join',
-    body: 'Confirm this address and we’ll let you know the moment Kallo opens up. That’s the only email you’ll get from us until then.',
+    body: 'Confirm this address and we’ll let you know the moment Kallo for Android is ready. That’s the only email you’ll get from us until then.',
     cta: 'Confirm my email',
     note: 'This link expires in 7 days. If you didn’t sign up, ignore this email and nothing happens.',
     fallback: 'Button not working? Paste this into your browser:',
@@ -39,7 +39,7 @@ const CONFIRM: Record<EmailLocale, ConfirmCopy> = {
   vi: {
     subject: 'Xác nhận chỗ của bạn trong danh sách chờ Kallo',
     heading: 'Một chạm để tham gia',
-    body: 'Xác nhận địa chỉ này và chúng tôi sẽ báo ngay khi Kallo mở cửa. Đó là email duy nhất bạn nhận từ chúng tôi cho tới lúc đó.',
+    body: 'Xác nhận địa chỉ này và chúng tôi sẽ báo ngay khi Kallo cho Android sẵn sàng. Đó là email duy nhất bạn nhận từ chúng tôi cho tới lúc đó.',
     cta: 'Xác nhận email',
     note: 'Liên kết hết hạn sau 7 ngày. Nếu bạn không đăng ký, hãy bỏ qua email này.',
     fallback: 'Nút không hoạt động? Dán liên kết này vào trình duyệt:',
@@ -58,15 +58,15 @@ const WELCOME: Record<EmailLocale, WelcomeCopy> = {
   en: {
     subject: 'You’re on the Kallo waitlist',
     heading: 'You’re on the list',
-    body: 'Thanks for confirming. Kallo is a text-first macros analyst, aiming for better precision and more reliable results. We’ll email you when your spot opens.',
-    cta: 'See what we’re building',
+    body: 'Thanks for confirming. Kallo is a text-first macros analyst, aiming for better precision and more reliable results. We’ll email you when the Android app is ready. Until then, Kallo works in your browser.',
+    cta: 'Open Kallo',
     note: 'To leave the waitlist, contact our support team below.',
   },
   vi: {
     subject: 'Bạn đã có tên trong danh sách chờ Kallo',
     heading: 'Bạn đã có tên trong danh sách',
-    body: 'Cảm ơn bạn đã xác nhận. Kallo là công cụ phân tích macro ưu tiên văn bản, hướng tới độ chính xác cao hơn và kết quả đáng tin cậy hơn. Chúng tôi sẽ báo khi tới lượt bạn.',
-    cta: 'Xem chúng tôi đang làm gì',
+    body: 'Cảm ơn bạn đã xác nhận. Kallo là công cụ phân tích macro ưu tiên văn bản, hướng tới độ chính xác cao hơn và kết quả đáng tin cậy hơn. Chúng tôi sẽ báo khi ứng dụng Android sẵn sàng. Trong lúc chờ, bạn có thể dùng Kallo ngay trên trình duyệt.',
+    cta: 'Mở Kallo',
     note: 'Nếu muốn rời danh sách chờ, bạn có thể liên hệ với đội ngũ hỗ trợ bên dưới.',
   },
 };
@@ -111,7 +111,7 @@ export function waitlistConfirmEmail(
 /** Sent once, immediately after the confirm link is followed. */
 export function waitlistWelcomeEmail(locale: EmailLocale): EmailMessage {
   const copy = WELCOME[locale];
-  const url = `${SITE_URL}/${locale}`;
+  const url = `${SITE_URL}/${locale}/dashboard`;
 
   const html = renderLayout(
     locale,

@@ -4,12 +4,10 @@ const request = vi.hoisted(() => vi.fn(async () => []));
 vi.mock('@/lib/api/client-fetch', () => ({ request }));
 
 const client = await import('@/lib/domain/meals/meals-client');
-const { fetchNutritionOverview } = await import(
-  '@/lib/domain/nutrition/nutrition-client'
-);
-const { fetchCalorieAdherenceHeatmap, fetchWeightSummary } = await import(
-  '@/lib/domain/dashboard/dashboard-client'
-);
+const { fetchNutritionOverview } =
+  await import('@/lib/domain/nutrition/nutrition-client');
+const { fetchCalorieAdherenceHeatmap, fetchWeightSummary } =
+  await import('@/lib/domain/dashboard/dashboard-client');
 
 beforeEach(() => request.mockClear());
 
@@ -53,8 +51,9 @@ describe('page read fetchers', () => {
           range: 'auto',
           timezoneOffset: -420,
           days: 'complete',
+          weekStart: 0,
         }),
-      '/api/v1/nutrition/overview?range=auto&days=complete&tz=-420',
+      '/api/v1/nutrition/overview?range=auto&days=complete&weekStart=0&tz=-420',
     ],
     [
       () =>
@@ -62,8 +61,9 @@ describe('page read fetchers', () => {
           range: '30d',
           timezoneOffset: null,
           days: 'all',
+          weekStart: 1,
         }),
-      '/api/v1/nutrition/overview?range=30d&days=all',
+      '/api/v1/nutrition/overview?range=30d&days=all&weekStart=1',
     ],
   ])('%#: requests the matching GET route', async (call, url) => {
     await call();
