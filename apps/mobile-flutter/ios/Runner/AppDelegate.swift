@@ -79,7 +79,9 @@ private let kReminderClosedDaysKey = "kallo.reminders.closedDays"
       case "getPermission":
         self?.readPermission(result: result)
       case "openSettings":
-        Self.openNotificationSettings()
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+          UIApplication.shared.open(url)
+        }
         result(nil)
       case "getTimeZone":
         result(TimeZone.current.identifier)
@@ -118,18 +120,6 @@ private let kReminderClosedDaysKey = "kallo.reminders.closedDays"
           result(granted)
         }
       }
-  }
-
-  private static func openNotificationSettings() {
-    let page: String
-    if #available(iOS 16.0, *) {
-      page = UIApplication.openNotificationSettingsURLString
-    } else {
-      page = UIApplication.openSettingsURLString
-    }
-    if let url = URL(string: page) {
-      UIApplication.shared.open(url)
-    }
   }
 
   private func readPermission(result: @escaping FlutterResult) {
