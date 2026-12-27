@@ -48,13 +48,13 @@ export interface ReminderFacts {
   /** False when one of its meals has no calorie figure: the total is then
    *  only a floor, and a floor cannot say the day is behind, nor be quoted. */
   dayCaloriesKnown: boolean;
-  /** Whether that day is closed ("That's everything I ate", or a reminder's
-   *  "That was everything"). */
+  /** Whether that day is settled: closed ("That's everything I ate", or a
+   *  reminder's "That was everything") or skipped. */
   dayClosed: boolean;
   /** When the user last logged a meal (its creation, not its meal time). */
   lastMealAt: Date | null;
-  /** When the user last closed today or yesterday (in the app or from a
-   *  reminder's lock-screen button, which leaves no other trace). */
+  /** When the user last closed or skipped today or yesterday (in the app or
+   *  from a reminder's lock-screen button, which leaves no other trace). */
   lastClosedAt: Date | null;
   /** When the app last checked in from any of the user's devices. */
   lastOpenedAt: Date | null;

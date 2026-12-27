@@ -13,7 +13,8 @@ import 'package:kallo_mobile/features/dashboard/widgets/states/today_row_skeleto
 import 'package:kallo_mobile/features/dashboard/widgets/today/today_dials.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:kallo_mobile/shared/widgets/gauge/rounded_gauge_arc.dart';
-import 'package:kallo_mobile/features/dashboard/widgets/weight/weight_chart.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/progress/progress_section.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/progress/weight/weight_card.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/chrome/week_strip.dart';
 import 'package:kallo_mobile/shared/widgets/brand/kallo_wordmark.dart';
 import 'package:kallo_mobile/shell/header/profile_avatar_button.dart';
@@ -177,7 +178,7 @@ void main() {
       '/dashboard',
     );
     final day = tester.getRect(find.byType(DayPager));
-    final weight = tester.getRect(find.byType(WeightChart));
+    final weight = tester.getRect(find.byType(WeightCard));
     expect(day.left, 495.5);
     expect(day.right, 939);
     expect(weight.left, 88);
@@ -192,7 +193,7 @@ void main() {
     (tester) async {
       final dispose = await bootPose(tester, innerLandscape, '/dashboard');
       final day = tester.getRect(find.byType(DayPager));
-      final weight = tester.getRect(find.byType(WeightChart));
+      final weight = tester.getRect(find.byType(WeightCard));
       expect(day.left, 12);
       expect(day.right, 455.5);
       expect(weight.left, 495.5);
@@ -309,7 +310,7 @@ void main() {
       // Progress comes up under the header row, or as far up as the content
       // below it allows: on the outer display the two cards are shorter than
       // the viewport, so the scroll stops at its end with Progress on screen.
-      final progressTop = tester.getTopLeft(find.text('Progress')).dy;
+      final progressTop = tester.getTopLeft(find.byType(ProgressSection)).dy;
       expect(
         (progressTop - 61).abs() < 0.01 ||
             far().pixels == far().maxScrollExtent,

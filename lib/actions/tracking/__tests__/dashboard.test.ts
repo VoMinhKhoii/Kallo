@@ -66,8 +66,8 @@ describe('loadCalorieAdherenceHeatmap', () => {
   });
 
   it('loads meal rows and builds the heatmap snapshot', async () => {
-    // Two selects in order: the grouped meal totals, then the day-completion
-    // marks (which awaits at `where`, with no groupBy/orderBy).
+    // Three selects in order: the grouped meal totals, then the marks and the
+    // skips (which await at `where`, with no groupBy/orderBy).
     mockDbSelect
       .mockReturnValueOnce({
         from: vi.fn().mockReturnValue({
@@ -85,6 +85,11 @@ describe('loadCalorieAdherenceHeatmap', () => {
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockResolvedValue([{ localDate: '2026-04-30' }]),
         }),
+      })
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue([{ localDate: '2026-04-29' }]),
+        }),
       });
 
     const heatmap = await loadCalorieAdherenceHeatmap({
@@ -101,12 +106,13 @@ describe('loadCalorieAdherenceHeatmap', () => {
     expect(mockBuildCalorieAdherenceHeatmapData).toHaveBeenCalledWith(
       expect.objectContaining({
         markedDates: new Set(['2026-04-30']),
+        skippedDates: new Set(['2026-04-29']),
       })
     );
-    // Two flat queries for the whole grid — the meal totals and the marks.
+    // Flat queries for the whole grid: the meal totals, the marks, the skips.
     // The guard is against a per-day or per-week fan-out, not against the
     // count itself; bump it deliberately, never to make a red test green.
-    expect(mockDbSelect).toHaveBeenCalledTimes(2);
+    expect(mockDbSelect).toHaveBeenCalledTimes(3);
     expect(mockBuildCalorieAdherenceHeatmapData).toHaveBeenCalledWith(
       expect.objectContaining({
         range: '30d',

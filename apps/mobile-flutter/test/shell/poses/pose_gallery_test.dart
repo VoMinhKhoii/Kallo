@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/auth/screens/email_auth_screen.dart';
 import 'package:kallo_mobile/features/auth/screens/sign_in_screen.dart';
 import 'package:kallo_mobile/features/auth/screens/sign_up_screen.dart';
+import 'package:kallo_mobile/features/circle/widgets/feed/feed_entry.dart';
+import 'package:kallo_mobile/features/circle/widgets/invite/circle_add_menu.dart';
 import 'package:kallo_mobile/features/circle/screens/connect_screen.dart';
 import 'package:kallo_mobile/features/auth/widgets/auth_submit_button.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
@@ -20,6 +22,7 @@ import 'package:kallo_mobile/features/logging/screens/logging_screen.dart';
 import 'package:kallo_mobile/features/logging/widgets/meal_edit/meal_edit_sheet.dart';
 import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_card_content.dart';
 import 'package:kallo_mobile/features/nutrition/screens/nutrition_screen.dart';
+import 'package:kallo_mobile/features/nutrition/widgets/scope/range_menu.dart';
 import 'package:kallo_mobile/features/onboarding/providers/first_run_finish.dart';
 import 'package:kallo_mobile/features/onboarding/screens/onboarding_screen.dart';
 import 'package:kallo_mobile/features/onboarding/screens/save_plan_screen.dart';
@@ -35,8 +38,8 @@ import 'package:kallo_mobile/shared/widgets/dialog/kallo_alert_surface.dart';
 import 'package:kallo_mobile/shared/widgets/dialog/kallo_confirm.dart';
 import 'package:kallo_mobile/shared/widgets/gauge/gauge_dial.dart';
 import 'package:kallo_mobile/shared/widgets/list/grouped_list_card.dart';
-import 'package:kallo_mobile/shared/widgets/menu/anchored_menu_layer.dart';
-import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_card.dart';
+import 'package:kallo_mobile/shared/widgets/menu/morph/morph_menu_layer.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/shared/widgets/toast/top_toast.dart';
 import 'package:kallo_mobile/shared/widgets/toast/top_toast_pill.dart';
@@ -173,12 +176,7 @@ final _surfaces = <Surface>[
     '/nutrition',
     NutritionScreen,
     measure: (m) {
-      m.values['range font sizes'] = [
-        for (final label in ['7 days', '30 days', '90 days'])
-          MediaQuery.textScalerOf(m.tester.element(find.text(label))).scale(16),
-      ];
-      m.rect('30 days', find.text('30 days'));
-      m.rect('90 days', find.text('90 days'));
+      m.rect('range', find.byType(NutritionRangeMenu));
       m.rect('axis 1500', find.text('1500'));
     },
   ),
@@ -274,11 +272,35 @@ final _surfaces = <Surface>[
   Surface(
     'menu',
     '/logging',
-    AnchoredMenuLayer,
+    MorphMenuLayer,
     scroll: false,
     poses: _overlayPoses,
     open: _holdFirstMeal,
-    measure: (m) => m.rect('menu', find.byType(KalloMenuCard)),
+    measure: (m) => m.rect('menu', find.byType(KalloMenuSurface)),
+  ),
+  Surface(
+    'circle-add',
+    '/circle',
+    MorphMenuLayer,
+    scroll: false,
+    poses: _overlayPoses,
+    open: (tester) async {
+      await tester.tap(find.byType(CircleAddMenu));
+      await tester.pumpAndSettle();
+    },
+    measure: (m) => m.rect('menu', find.byType(KalloMenuSurface)),
+  ),
+  Surface(
+    'circle-hold',
+    '/circle',
+    MorphMenuLayer,
+    scroll: false,
+    poses: _overlayPoses,
+    open: (tester) async {
+      await tester.longPress(find.byType(FeedEntry).first);
+      await tester.pumpAndSettle();
+    },
+    measure: (m) => m.rect('menu', find.byType(KalloMenuSurface)),
   ),
   Surface(
     'thread',

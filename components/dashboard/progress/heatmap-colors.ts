@@ -88,10 +88,9 @@ export function heatmapLegendSwatches(): string[] {
 /**
  * Where a cell's adherence `ratio` lands (1.0 == exactly on target).
  *
- * The three sub-`gate` steps are reachable ONLY for a day the user attested:
- * the server nulls `ratio` on an unattested day under the gate, so it never
- * arrives here. A pale green cell therefore always means "the user confirmed
- * they ate this little", never "we are guessing".
+ * The three sub-`gate` steps are reachable only for a day the user answered
+ * for: one they attested, or one they skipped. A day still waiting for an
+ * answer paints `awaiting` instead.
  */
 export function heatmapTierFor(ratio: number | null): HeatmapTier {
   if (ratio === null) return 'noData';
@@ -125,42 +124,22 @@ export const HEATMAP_CELL_RADIUS_CLASS = 'rounded-[3px]';
 
 export interface HeatmapCellPaint {
   backgroundColor: string;
-  /** Set only for the cheat day — the grid's one gradient. */
-  backgroundImage?: string;
   /** Tailwind ring classes; set only for the one actionable cell. */
   ringClass?: string;
-}
-
-/** The aurora wash, pre-composited onto the cheat base. See HEATMAP_CELL_PAINTS. */
-function auroraOver(hue: string): string {
-  return `color-mix(in srgb, var(${hue}) 92%, var(--kallo-cheat-fill))`;
 }
 
 /**
  * What each kind of cell is painted with — the single definition the grid cell
  * AND the legend swatch both read.
  *
- * This exists because sharing the COLOURS was not enough. The cheat swatch once
- * drew a flat fill inside an accent ring while the cell drew a ringless wash;
- * the web legend omitted both the cheat and the awaiting cell entirely. Each
- * surface assembled its own recipe from the parts, so what drifts is the
- * assembly — and the assembly is what has to be shared.
- *
- * The cheat wash is PRE-COMPOSITED via `color-mix` rather than layered as a
- * translucent `backgroundImage` over `backgroundColor`. Blending at a fixed
- * alpha is affine in the colour, so the result is identical, and mixing into
- * `--kallo-cheat-fill` keeps dark mode's darker base behaving as before. It
- * also derives from the brand tokens the way the Flutter twin does, instead of
- * baking the two hues in as literals.
+ * This exists because sharing the COLOURS was not enough. Each surface once
+ * assembled its own recipe from the parts, so what drifts is the assembly —
+ * and the assembly is what has to be shared.
  */
 export const HEATMAP_CELL_PAINTS: Record<
-  'cheat' | 'awaiting' | 'empty',
+  'awaiting' | 'empty',
   HeatmapCellPaint
 > = {
-  cheat: {
-    backgroundColor: 'var(--kallo-cheat-fill)',
-    backgroundImage: `linear-gradient(180deg, ${auroraOver('--kallo-brand-apricot')}, ${auroraOver('--kallo-brand-lilac')})`,
-  },
   awaiting: {
     backgroundColor: heatmapScaleAt(HEATMAP_RAMP.awaiting),
     ringClass: 'border border-kallo-text-muted',

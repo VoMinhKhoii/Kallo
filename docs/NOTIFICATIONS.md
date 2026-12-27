@@ -443,7 +443,7 @@ Everything above starts with a person doing something. Reminders start with a cl
 
 | Local time | Fires when | Type | Main line (EN) | iOS category → buttons |
 |---|---|---|---|---|
-| 08:00 | yesterday has ≥1 meal, is not closed, ended under `PARTIAL_DAY_FRACTION` (85%) of target | `reminder.yesterday` | "Morning! Any meals from yesterday you'd like to add? 🤔" | `REMINDER_YESTERDAY` → Add to yesterday (opens logging on yesterday) · That was everything (closes yesterday, no UI) |
+| 08:00 | yesterday has ≥1 meal, is neither closed nor skipped, ended under `PARTIAL_DAY_FRACTION` (85%) of target | `reminder.yesterday` | "Morning! Any meals from yesterday you'd like to add? 🤔" | `REMINDER_YESTERDAY` → Add to yesterday (opens logging on yesterday) · That was everything (closes yesterday, no UI) |
 | 10:00 | today under 1/4 | `reminder.checkpoint` | "Morning, sunshine ☀️ What was for breakfast today?" | `REMINDER_LOG` → Log a meal |
 | 15:00 | today under 2/4 | `reminder.checkpoint` | "Hey, how was lunch? Tell Kallo what was on the menu 🍊" | `REMINDER_LOG` → Log a meal |
 | 21:00 | today under 3/4 | `reminder.checkpoint` | "Shall we wrap up today together? Add any little bites we missed 🌙" | `REMINDER_EVENING` → Log more · That was everything (closes today, no UI) |
@@ -455,7 +455,7 @@ Copy lives in `messages/{en,vi}/activity.json` → `reminder.*`, chosen server-s
 In order; each failing gate skips the checkpoint for the day, except the last, which waits:
 
 1. Reminders on (`user_profiles.meal_reminders_enabled`, default true; Settings on web and iOS, `PUT /api/v1/profile/reminders`) — applied by the candidate query, with "has a target", "has a time zone" and "has a device on a platform push is configured for".
-2. The day the reminder is about is still open (no `day_completion_marks` row) → else `closed`.
+2. The day the reminder is about is still open (no `day_completion_marks` or `day_skips` row) → else `closed`.
 3. Behind the checkpoint's line (table above) → else `on_pace`; an empty yesterday → `empty_day`; a day holding a meal with no calorie figure → `unknown_total` (its total is a floor: it can neither say the day is behind nor be quoted — the same guard as the in-app "may be under-logged" notice).
 4. Today checkpoints only: no meal created in the last 3 h → else `recent_meal`. (The 08:00 question is about yesterday; a breakfast just logged does not answer it.)
 5. Kallo not opened in the last 45 min → else `recently_opened`.
@@ -490,7 +490,7 @@ Someone who walks away gets four reminders over a week, then silence. Opening th
 1. `loadCandidates` — `push_tokens` (the platforms the sender can reach, so nobody's reminder is claimed when it could not be sent) ⋈ `user_profiles` by primary key, grouped per user: switch on, target > 0, time zone set, newest `last_seen_at` / `last_pushed_at`. Driven from the small token table, never a scan of every account.
 2. In JS, per user: the wall clock in their IANA zone (`lib/core/date/zoned.ts`, DST-safe), the checkpoint whose 90-minute window it is inside, today's local date, the date the reminder is about and that day's UTC bounds.
 3. `loadDecided` — today's `meal_reminders` rows; a decided checkpoint is dropped, and the `sent` ones feed gates 6 and 7.
-4. `loadRecentMeals` (rides `meals_user_logged_at_idx`, ~2 days per user) and `loadClosedDays` (`day_completion_marks` unique index), in parallel.
+4. `loadRecentMeals` (rides `meals_user_logged_at_idx`, ~2 days per user) and `loadDayMarks` (`day_completion_marks` and `day_skips` in one statement, each on its `(user_id, local_date)` index), in parallel.
 5. Decide, then `claimReminders`: one multi-row `INSERT … ON CONFLICT DO NOTHING RETURNING`. The primary key `(user_id, local_date, checkpoint_hour)` is the lock — only claims this tick won are sent, so overlapping ticks never double-push. Claimed before sending: a crash in between loses one reminder rather than sending two.
 6. `sendReminders` — every iOS and Android token of the winners, 100 messages per batch, then `recordPushResults`. Not charged to the push fan-out budgets: reminders are server-initiated and bounded at four per user per day by the claim.
 
@@ -520,6 +520,8 @@ Tap / "Add to yesterday" / "Log a meal" / "Log more" open the app on the Today l
 ### Closing a day
 
 Closing reuses the existing "Mình ăn đủ rồi" mark: one `day_completion_marks` row per day, one-way, `closeDay` in `lib/domain/meals/day-completion.ts` shared by `POST /api/v1/logging/day/complete` and the reminder button. **Today may now be closed** (a day that has not started may not; an empty day still may not), but only from the 21:00 reminder's "That was everything": the app's screens add no new UI and keep offering "That's everything I ate" for under-logged past days only. A mark on today means the progress views grade today at its real calories instead of setting it aside as partial — the attestation's whole point — and stops that day's reminders; meals logged after closing still count.
+
+Skip on the dashboard's day dialog also settles a day, without counting it. It writes to `day_skips` through `POST /api/v1/logging/day/skip`, for past days only ([ADR 0047](adr/0047-a-skipped-day-has-its-own-table.md)).
 
 ### Data
 

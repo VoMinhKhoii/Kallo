@@ -606,6 +606,20 @@ export const dayCompletionMarks = pgTable(
   ]
 );
 
+export const daySkips = pgTable(
+  'day_skips',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    localDate: date('local_date').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.localDate] })]
+);
+
 // ---------------------------------------------------------------------------
 // Meal reminders (lib/domain/reminders/)
 //

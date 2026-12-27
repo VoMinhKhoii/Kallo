@@ -10,8 +10,7 @@ import 'composer_actions.dart';
 
 /// The sheets the feed composer can open over itself.
 ///
-/// All three open OVER the feed: there is no sheet of ours in the way, so the
-/// mode sheet's own dismissal is the only thing to wait on. The dashboard's
+/// Both open OVER the feed: there is no sheet of ours in the way. The dashboard's
 /// quick-log sheet cannot do this — a sheet must not stack on a sheet, so it
 /// closes itself and hands the launch back to the surface underneath.
 class FeedSheets {
@@ -20,7 +19,6 @@ class FeedSheets {
     required this.userId,
     required this.date,
     required this.mode,
-    required this.onPersistentMode,
     required this.focusComposer,
     required this.composer,
     required this.onLogged,
@@ -30,11 +28,7 @@ class FeedSheets {
   final String userId;
   final String date;
 
-  /// The persistent mode the chooser opens on.
   final MealLogMode mode;
-
-  /// Normal / Cheat — the chooser's two persistent outcomes.
-  final ValueChanged<MealLogMode> onPersistentMode;
 
   /// Put the caret back in the composer. Two callers: a scan that gave up on
   /// the product hands the user the keyboard instead, and a scan that DID come
@@ -49,18 +43,10 @@ class FeedSheets {
   /// sheet the user simply closed — a cancel must move nothing.
   final VoidCallback onLogged;
 
-  Future<void> openMode() => chooseLogMode(
-    context,
-    current: mode,
-    onPersistentMode: onPersistentMode,
-    onManual: openManual,
-    onBarcode: openBarcode,
-  );
-
   Future<void> openManual() =>
       showManualLogSheet(context, userId: userId, date: date);
 
-  /// The mode chooser's Scan row: one shot, saved on the spot.
+  /// The + menu's Scan row: one shot, saved on the spot.
   Future<void> openBarcode() async {
     final outcome = await openScanSheet(
       context,

@@ -55,7 +55,7 @@ class PartialDayNotice extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: KalloColors.bandSurface,
-        borderRadius: BorderRadius.circular(KalloRadii.containerLg),
+        borderRadius: BorderRadius.circular(KalloRadii.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

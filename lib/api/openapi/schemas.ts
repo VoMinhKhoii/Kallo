@@ -178,6 +178,11 @@ export const SCHEMAS: Record<string, JsonSchema> = {
                 enum: ['logged', 'partial', 'unlogged', 'future', 'outside'],
               },
               hasCheatMeal: { type: 'boolean' },
+              skipped: {
+                type: 'boolean',
+                description:
+                  'True on a partial day the user skipped: do not ask about it.',
+              },
             },
           },
         },

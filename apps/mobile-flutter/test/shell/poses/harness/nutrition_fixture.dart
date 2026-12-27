@@ -57,7 +57,7 @@ Map<String, dynamic> nutritionFixture(PoseFixtures f) {
       'complete': {'averagePerDay': 2210.0, 'days': 6},
     },
     'macros': [
-      for (final m in metrics.skip(1))
+      for (final m in metrics)
         {
           'key': m.$1,
           'labelKey': m.$2,
