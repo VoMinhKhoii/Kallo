@@ -8,6 +8,7 @@ import 'voice_recorder.dart';
 enum VoiceStep {
   checking,
   intro,
+  asking,
   waiting,
   recording,
   preparing,
@@ -85,7 +86,7 @@ class VoiceSession extends ChangeNotifier {
     _audio = null;
     share = false;
     draft = null;
-    _set(VoiceStep.waiting);
+    _set(VoiceStep.asking);
     try {
       final allowed = await consent();
       if (!checkCurrent()) return;
@@ -93,6 +94,7 @@ class VoiceSession extends ChangeNotifier {
         _set(VoiceStep.intro);
         return;
       }
+      _set(VoiceStep.waiting);
       final recorder = _recorder = createRecorder();
       await recorder.start(
         isCurrent: checkCurrent,

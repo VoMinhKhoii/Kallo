@@ -18,6 +18,7 @@ import { startRecording } from './recording';
 
 type Phase =
   | 'intro'
+  | 'asking'
   | 'waiting'
   | 'recording'
   | 'preparing'
@@ -142,13 +143,14 @@ export function useVoiceSession(
     setShared(false);
     setDraft('');
     original.current = audio.current = '';
-    setPhase('waiting');
+    setPhase('asking');
     try {
-      if (!(await gate.ensure())) {
+      if (!(await gate.ensure()) || document.hidden) {
         if (!signal.aborted) cancel();
         return;
       }
       if (signal.aborted) return;
+      setPhase('waiting');
       const finish = await startRecording(signal, async (result) => {
         stop.current = null;
         setPhase('preparing');
@@ -220,7 +222,7 @@ export function useVoiceSession(
     stop,
     transcribe,
     used,
-    checking: phase !== 'changed' && access.isPending,
+    checking: phase === 'asking' || (phase !== 'changed' && access.isPending),
     problem:
       phase === 'changed' || phase === 'paid'
         ? phase

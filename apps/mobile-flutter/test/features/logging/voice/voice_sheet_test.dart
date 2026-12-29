@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/logic/voice/voice_recorder.dart';
 import 'package:kallo_mobile/features/logging/widgets/sheets/quick_log_sheet.dart';
 import 'package:kallo_mobile/features/logging/widgets/voice/voice_sheet.dart';
+import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
+import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/billing/entitlements_provider.dart';
@@ -21,13 +23,23 @@ import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
 import 'voice_fakes.dart';
 
-class _BillingApi extends Fake implements ApiClient {
+class _AccountApi extends Fake implements ApiClient {
   final snapshot = Completer<Map<String, dynamic>>();
+  final consent = Completer<void>();
 
   @override
   Future<T> get<T>(String path) async {
     expect(path, '/api/v1/account/entitlements');
     return (await snapshot.future) as T;
+  }
+
+  @override
+  Future<T> put<T>(String path, [Object? body]) async {
+    expect(path, '/api/v1/profile/ai-consent');
+    expect(body, {'consented': true});
+    await consent.future;
+    return {'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String()}
+        as T;
   }
 }
 
@@ -35,7 +47,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late FakeVoiceApi api;
   late FakeMic mic;
-  late _BillingApi billing;
+  late _AccountApi account;
 
   setUpAll(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -52,10 +64,12 @@ void main() {
     WidgetTester tester, {
     String language = 'en',
     bool paid = true,
+    bool ask = false,
   }) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     api = FakeVoiceApi()..paid = paid;
-    billing = _BillingApi();
-    if (paid) billing.snapshot.complete({'purchasesEnabled': false});
+    account = _AccountApi();
+    if (paid) account.snapshot.complete({'purchasesEnabled': false});
     mic = FakeMic();
     final locale = Locale(language);
     tester.view.devicePixelRatio = 1;
@@ -66,8 +80,16 @@ void main() {
         overrides: [
           signedInUserIdProvider.overrideWithValue('sample'),
           entitlementsUserIdProvider.overrideWithValue('sample'),
-          apiClientProvider.overrideWithValue(billing),
-          aiConsentProvider.overrideWithValue(true),
+          apiClientProvider.overrideWithValue(account),
+          if (ask) ...[
+            currentSessionProvider.overrideWith((ref) => null),
+            profileProvider.overrideWith(
+              (ref) async => const ProfileRow({
+                'aiProcessingConsentedAt': '2026-09-25T12:10:00Z',
+              }),
+            ),
+          ] else
+            aiConsentProvider.overrideWithValue(true),
           mealVoiceApiProvider.overrideWithValue(api),
           voiceRecorderFactoryProvider.overrideWithValue(
             () => VoiceRecorder(mic),
@@ -175,6 +197,66 @@ void main() {
     }
     await tester.pump();
   }
+
+  Future<void> showConsent(WidgetTester tester) async {
+    await launch(tester, ask: true);
+    await tester.tap(find.text('logging.voice.start'.tr()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.textContaining('logging.aiConsent.privacyLink'.tr()),
+      findsOneWidget,
+    );
+    expect(mic.requests, 0);
+  }
+
+  testWidgets('reading the privacy policy keeps the voice sheet until Allow', (
+    tester,
+  ) async {
+    await showConsent(tester);
+    await switchApps(tester);
+    expect(mic.requests, 0);
+    mic.permission.complete(true);
+    account.consent.complete();
+    await tester.tap(find.text('logging.aiConsent.continue'.tr()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(VoiceSheet), findsOneWidget);
+    expect(find.text('logging.voice.stop'.tr()), findsOneWidget);
+    expect(mic.requests, 1);
+    await press(tester, 'cancel');
+    expect(find.text('Coffee'), findsOneWidget);
+    expect(api.calls, isEmpty);
+  });
+
+  testWidgets('saving consent while away never starts recording', (
+    tester,
+  ) async {
+    await showConsent(tester);
+    await tester.tap(find.text('logging.aiConsent.continue'.tr()));
+    await tester.pump();
+    await switchApps(tester, onPaused: () => account.consent.complete());
+    await tester.pumpAndSettle();
+    expect(mic.requests, 0);
+    expect(find.byType(VoiceSheet), findsNothing);
+    expect(api.calls, isEmpty);
+  });
+
+  testWidgets('leaving during microphone permission cancels startup', (
+    tester,
+  ) async {
+    await launch(tester);
+    await tester.tap(find.text('logging.voice.start'.tr()));
+    await tester.pump();
+    expect(mic.requests, 1);
+    await switchApps(tester);
+    mic.permission.complete(true);
+    await tester.pumpAndSettle();
+    expect(mic.disposed, isTrue);
+    expect(mic.config, isNull);
+    expect(find.byType(VoiceSheet), findsNothing);
+    expect(api.calls, isEmpty);
+  });
 
   testWidgets('switching apps while finishing a clip keeps it unsent', (
     tester,
@@ -295,7 +377,7 @@ void main() {
       final plans = find.text('logging.voice.plans'.tr());
       expect(find.text('logging.voice.error.paid'.tr()), findsOneWidget);
       expect(plans, findsNothing);
-      billing.snapshot.complete({
+      account.snapshot.complete({
         'tier': 'premium',
         'complimentary': true,
         'purchasesEnabled': enabled,

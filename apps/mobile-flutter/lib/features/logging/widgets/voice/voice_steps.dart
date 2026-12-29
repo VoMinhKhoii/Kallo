@@ -36,7 +36,8 @@ class VoiceSteps extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final step = session.step;
+    final step =
+        session.step == VoiceStep.asking ? VoiceStep.checking : session.step;
     final changed = session.problem == VoiceProblem.changed;
     final offerPlans =
         session.problem == VoiceProblem.paid &&

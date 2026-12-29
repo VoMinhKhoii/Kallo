@@ -275,6 +275,52 @@ function switchTabs() {
   }
 }
 
+it('keeps the session while reading the consent policy in another tab', async () => {
+  const consent = Promise.withResolvers<boolean>();
+  calls.consent.mockReturnValueOnce(consent.promise);
+  mount();
+  await press('start');
+  switchTabs();
+  expect(calls.start).not.toHaveBeenCalled();
+  expect(calls.track).not.toHaveBeenCalledWith('voice_meal', {
+    stage: 'cancelled',
+  });
+  await act(async () => consent.resolve(true));
+  expect(screen.getByRole('button', { name: 'stop' })).toBeVisible();
+  expect(calls.start).toHaveBeenCalledOnce();
+  await press('cancel');
+  expect(screen.getByRole('textbox')).toHaveValue('coffee');
+  expect(calls.send).toHaveBeenCalledOnce();
+});
+
+it('never requests a microphone if consent completes in a hidden tab', async () => {
+  const consent = Promise.withResolvers<boolean>();
+  calls.consent.mockReturnValueOnce(consent.promise);
+  mount();
+  await press('start');
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  try {
+    await act(async () => consent.resolve(true));
+    expect(calls.start).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  } finally {
+    hidden.mockRestore();
+  }
+});
+
+it('aborts microphone startup when switching tabs after consent', async () => {
+  const permission = Promise.withResolvers<() => void>();
+  calls.start.mockReturnValueOnce(permission.promise);
+  mount();
+  await press('start');
+  const [signal] = calls.start.mock.calls[0];
+  switchTabs();
+  expect(signal.aborted).toBe(true);
+  await act(async () => permission.resolve(vi.fn()));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(calls.send).toHaveBeenCalledOnce();
+});
+
 it('stops a live microphone when switching tabs', async () => {
   mount();
   await press('start');

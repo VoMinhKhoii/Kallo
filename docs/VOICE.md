@@ -14,6 +14,9 @@ Keep this review step even for short clips.
    for microphone permission. The separate AI permission is still required.
    The apps ask again for AI permission given before the updated disclosure
    on December 29, 2026, following [ADR 0038](adr/0038-ask-again-when-the-consent-is-older-than-its-text.md).
+   Opening the privacy policy keeps the consent step open. Only request the
+   microphone if consent finishes in the foreground. Leaving during microphone
+   startup cancels the attempt.
 2. Record only in the foreground, in memory. Capture stops at 20 seconds. Send
    mono 16 kHz little-endian signed 16-bit PCM, Base64 encoded. Cancel before
    submitting to discard it locally. Switching apps during capture releases

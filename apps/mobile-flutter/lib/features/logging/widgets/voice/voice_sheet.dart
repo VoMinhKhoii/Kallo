@@ -95,6 +95,13 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
     setState(() {});
   }
 
+  Future<bool> _consent() async {
+    final allowed = await ensureAiConsent(context, ref);
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != AppLifecycleState.resumed) _close();
+    return allowed && !closed;
+  }
+
   void _close([String? text]) {
     if (!mounted || closed) return;
     closed = true;
@@ -110,18 +117,17 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final keepOnSwitch =
-        session.step == VoiceStep.preparing ||
-        session.step == VoiceStep.ready ||
-        session.step == VoiceStep.sending ||
-        session.step == VoiceStep.review ||
-        session.step == VoiceStep.failed;
-    if (keepOnSwitch && state != AppLifecycleState.detached) return;
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached ||
-        state == AppLifecycleState.hidden ||
-        (state == AppLifecycleState.inactive &&
-            session.step == VoiceStep.recording)) {
+    final step = session.step;
+    final hidden =
+        state == AppLifecycleState.paused || state == AppLifecycleState.hidden;
+    final cancelOnHide =
+        step == VoiceStep.checking ||
+        step == VoiceStep.intro ||
+        step == VoiceStep.waiting ||
+        step == VoiceStep.recording;
+    if (state == AppLifecycleState.detached ||
+        (hidden && cancelOnHide) ||
+        (state == AppLifecycleState.inactive && step == VoiceStep.recording)) {
       _close();
     }
   }
@@ -172,8 +178,7 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
                 session: session,
                 editor: editor,
                 previous: widget.previous,
-                record:
-                    () => session.start(() => ensureAiConsent(context, ref)),
+                record: () => session.start(_consent),
                 onUse: () {
                   if (session.checkCurrent()) _close(editor.text.trim());
                 },
