@@ -60,7 +60,7 @@ function candidates(d: V2PipelineDiagnostics) {
       const portion = d.portionResolutions[flat++];
       const selected = verdict?.selectedCandidateIdx;
       const choice = selected == null ? undefined : rows[selected]?.info;
-      const source = portion?.provenance ?? 'model';
+      const source = portion?.provenance ?? 'not reported';
       const estimate = verdict?.grounded;
       const amount = portion?.grams
         ? `${portion.grams.mid} g (${source})`

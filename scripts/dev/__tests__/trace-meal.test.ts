@@ -131,9 +131,14 @@ describe('trace-meal', () => {
     expect(trace.totalKcal).toBe(264);
   });
 
-  it('uses final single-call rows even without verdicts and separates unknown from zero', async () => {
-    await traceMeals([meal], out, async ({ onDiagnostics }) => {
+  it('keeps single-call rows without guessing a source for typed weights or missing kcal', async () => {
+    const typed = { ...meal, text: '120 g đùi gà nướng' };
+    await traceMeals([typed], out, async ({ onDiagnostics }) => {
       const diagnostics = matches();
+      diagnostics.decomposition.mealItems[0].ingredients[0].explicitMass = {
+        grams: 120,
+        basis: 'unknown',
+      };
       const row = diagnostics.matchResults[0].candidates[0];
       row.info.matchedName = 'A|B';
       row.nutrition = null;
@@ -143,6 +148,7 @@ describe('trace-meal', () => {
     const summary = read('summary.md');
     expect(summary).toContain('Total: 0 kcal');
     expect(summary).toContain('120 | 0 | fc-thigh');
+    expect(summary).toContain('| not reported | see final rows |');
     expect(summary).toContain('A\\|B (fc-thigh, ?)');
   });
 

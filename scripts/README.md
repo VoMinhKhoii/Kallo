@@ -40,6 +40,7 @@ Each JSON file records the meal, default US or Vietnamese profile, response,
 hold and diagnostics. In `summary.md`, compare the final grams and calories
 with the candidate rows. The grounded reader also reports the portion source
 and gross grams before inedible parts are removed and the hold is applied.
+The single-call reader leaves the portion source as `not reported`.
 A question mark means missing nutrition. Failed and unresolved meals still get
 traces and cause a nonzero exit. Use a new directory to keep an earlier run.
 
