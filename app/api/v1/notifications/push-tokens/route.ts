@@ -6,32 +6,20 @@ import {
   deletePushTokenBodySchema,
   pushTokenBodySchema,
 } from '@/lib/domain/notifications/contracts';
+import { registerDevice } from '@/lib/domain/notifications/push-devices';
 import { db } from '@/lib/infra/db/client';
 import { pushTokens } from '@/lib/infra/db/schema';
 
 /**
- * Register (or refresh) this device. The APNs token is unique across the
- * table because the OS hands the same string to whoever signs in on that
- * handset next: the conflict update REASSIGNS the row to the caller rather
- * than leaving a stale owner receiving the new user's notifications.
- * Idempotent, so the client can post on every launch and token refresh.
+ * Register (or refresh) this device — `registerDevice` owns the upsert, the
+ * ten-device prune and the reported time zone. Idempotent, so the client posts
+ * on every launch, token refresh and return to the foreground.
  */
 export async function POST(request: NextRequest) {
   try {
     const userId = await requireUserId();
     const body = pushTokenBodySchema.parse(await readJsonBody(request));
-    await db
-      .insert(pushTokens)
-      .values({ userId, token: body.token, platform: body.platform })
-      .onConflictDoUpdate({
-        target: pushTokens.token,
-        set: {
-          userId,
-          platform: body.platform,
-          // The liveness signal the 270-day retention reap reads.
-          lastSeenAt: new Date(),
-        },
-      });
+    await registerDevice(userId, body);
     return NextResponse.json({ registered: true });
   } catch (error) {
     return handleRouteError(error);

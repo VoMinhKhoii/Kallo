@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { labelFor } from '@/components/groups/invite/profile-identity';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
+import { CIRCLE_CAST } from '@/lib/brand/illustrations/casts/circle';
 import { formatElapsed } from '@/lib/core/date/format-elapsed';
 import type { ShareReply } from '@/lib/domain/social/shares/replies';
 
@@ -36,7 +37,7 @@ export function ShareReplies({ replies }: { replies: ShareReply[] }) {
     return (
       <div className="flex flex-1" role="status">
         <SurfaceState
-          area="circle"
+          cast={CIRCLE_CAST}
           className="flex-1"
           compact
           kind="empty"
@@ -48,16 +49,11 @@ export function ShareReplies({ replies }: { replies: ShareReply[] }) {
   }
 
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-4 pl-2">
       {replies.map((reply) => {
         const name = reply.isSelf ? tWall('you') : labelFor(reply.author);
         return (
           <li key={reply.id} className="flex gap-3">
-            {/* size-7 (28), a step under the post author's size-9 (36): the
-                two were the same disc, so a reply read as another post. The
-                LEFT EDGES still line up — both rows are `flex gap-3` from the
-                same container edge — which is what makes the page one column
-                of faces. Mirrors mobile's 36/28 pair. */}
             <ProfileAvatar
               avatarUrl={reply.author.avatarUrl}
               className="size-7"
@@ -76,7 +72,7 @@ export function ShareReplies({ replies }: { replies: ShareReply[] }) {
                   {formatElapsed(reply.createdAt, locale)}
                 </span>
               </div>
-              <p className="max-w-full break-words font-medium font-sans-display text-[15px] text-kallo-text leading-[1.45]">
+              <p className="max-w-full whitespace-pre-wrap break-words font-medium font-sans-display text-[15px] text-kallo-text leading-[1.45]">
                 {reply.body}
               </p>
             </div>

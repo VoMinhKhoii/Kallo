@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requireAuthAndProfile = vi.fn();
 const validateNutritionLabelImage = vi.fn();
-const scanNutritionLabelWithGemini = vi.fn();
+const scanNutritionPhoto = vi.fn();
 const withOcrGuard = vi.fn();
 const chargeGlobal = vi.fn();
 const assertFeatureAccess = vi.fn();
@@ -28,9 +28,9 @@ vi.mock('@/lib/infra/storage/object-storage', () => ({
 vi.mock('@/lib/infra/db/client', () => ({
   db: { insert: () => ({ values: insertValues }) },
 }));
-vi.mock('@/lib/ai/pipeline/estimator/label-ocr/label-ocr', () => ({
-  scanNutritionLabelWithGemini,
-  NUTRITION_LABEL_OCR_MODEL: 'test-ocr-model',
+vi.mock('@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo', () => ({
+  scanNutritionPhoto,
+  NUTRITION_PHOTO_MODEL: 'claude-sonnet-5-5',
 }));
 
 // The OCR spend guard is exercised in its own unit test; here it is a
@@ -47,13 +47,13 @@ vi.mock('@/lib/domain/nutrition/ocr/image', async (importActual) => {
   return {
     NutritionOcrImageError: actual.NutritionOcrImageError,
     detectOcrImageMime: actual.detectOcrImageMime,
+    prepareOcrImageForModel: actual.prepareOcrImageForModel,
     validateNutritionLabelImage,
   };
 });
 
-const { NutritionOcrImageError } = await import(
-  '@/lib/domain/nutrition/ocr/image'
-);
+const { NutritionOcrImageError } =
+  await import('@/lib/domain/nutrition/ocr/image');
 const { POST } = await import('@/app/api/v1/nutrition-label/scan/route');
 
 /** A real `Request`, because the route now reads its body through
@@ -98,7 +98,7 @@ const parsedLabel = {
 beforeEach(() => {
   requireAuthAndProfile.mockReset();
   validateNutritionLabelImage.mockReset();
-  scanNutritionLabelWithGemini.mockReset();
+  scanNutritionPhoto.mockReset();
   withOcrGuard.mockReset();
   // Default: run the guarded work directly with a no-op `chargeGlobal`,
   // exactly as a passing guard would. `chargeGlobal` is a spy so the cases
@@ -116,7 +116,7 @@ beforeEach(() => {
     profile: { aiProcessingConsentedAt: new Date('2026-01-02T00:00:00Z') },
   });
   validateNutritionLabelImage.mockResolvedValue(undefined);
-  scanNutritionLabelWithGemini.mockResolvedValue(parsedLabel);
+  scanNutritionPhoto.mockResolvedValue(parsedLabel);
   assertFeatureAccess.mockReset();
   assertFeatureAccess.mockResolvedValue(undefined);
   upload.mockReset();
@@ -139,7 +139,7 @@ afterEach(settleAfter);
 /** The model answers only once the photo is stored, as the real call (seconds,
  *  against a storage PUT's milliseconds) does. */
 function geminiAfterUpload(outcome: () => unknown) {
-  scanNutritionLabelWithGemini.mockImplementationOnce(async () => {
+  scanNutritionPhoto.mockImplementationOnce(async () => {
     await vi.waitFor(() => expect(upload).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 0));
     return outcome();
@@ -164,7 +164,18 @@ describe('POST /api/v1/nutrition-label/scan', () => {
     expect(validateNutritionLabelImage).toHaveBeenCalledWith(
       expect.objectContaining(validBody)
     );
-    expect(scanNutritionLabelWithGemini).toHaveBeenCalledWith(validBody);
+    expect(scanNutritionPhoto).toHaveBeenCalledWith(
+      expect.objectContaining({ mimeType: 'image/jpeg', allowEstimate: false })
+    );
+  });
+
+  it('passes allowEstimate through only when the client sends it', async () => {
+    const res = await POST(makeRequest({ ...validBody, allowEstimate: true }));
+
+    expect(res.status).toBe(200);
+    expect(scanNutritionPhoto).toHaveBeenCalledWith(
+      expect.objectContaining({ allowEstimate: true })
+    );
   });
 
   it('rejects an unauthenticated request with 401 before touching the image', async () => {
@@ -189,7 +200,7 @@ describe('POST /api/v1/nutrition-label/scan', () => {
     expect(json.error.code).toBe('ai_consent_required');
     expect(json.error.retryable).toBe(false);
     expect(withOcrGuard).not.toHaveBeenCalled();
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
+    expect(scanNutritionPhoto).not.toHaveBeenCalled();
   });
 
   it('rejects an unsupported mime type with 400 VALIDATION_FAILED', async () => {
@@ -200,7 +211,7 @@ describe('POST /api/v1/nutrition-label/scan', () => {
     expect(res.status).toBe(400);
     const { error } = await res.json();
     expect(error.code).toBe('VALIDATION_FAILED');
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
+    expect(scanNutritionPhoto).not.toHaveBeenCalled();
   });
 
   it('rejects malformed base64 with 400 before decoding it', async () => {
@@ -228,7 +239,7 @@ describe('POST /api/v1/nutrition-label/scan', () => {
   });
 
   it('maps a photo with no printed table to a 422 OCR_NO_LABEL_DETECTED envelope', async () => {
-    scanNutritionLabelWithGemini.mockRejectedValueOnce(
+    scanNutritionPhoto.mockRejectedValueOnce(
       Object.assign(new Error('no label'), { code: 'no_label_detected' })
     );
 
@@ -242,7 +253,7 @@ describe('POST /api/v1/nutrition-label/scan', () => {
   });
 
   it('maps a provider 429 to a retryable 429 carrying Retry-After', async () => {
-    scanNutritionLabelWithGemini.mockRejectedValueOnce(
+    scanNutritionPhoto.mockRejectedValueOnce(
       Object.assign(new Error('busy'), { status: 429 })
     );
 
@@ -260,7 +271,7 @@ describe('POST /api/v1/nutrition-label/scan', () => {
   });
 
   it("preserves the provider's own retry hint when it sent one", async () => {
-    scanNutritionLabelWithGemini.mockRejectedValueOnce(
+    scanNutritionPhoto.mockRejectedValueOnce(
       Object.assign(new Error('busy'), { status: 429, retryDelay: '12s' })
     );
 
@@ -269,7 +280,7 @@ describe('POST /api/v1/nutrition-label/scan', () => {
   });
 
   it('falls through to a generic 500 for an unclassified provider fault', async () => {
-    scanNutritionLabelWithGemini.mockRejectedValueOnce(new Error('boom'));
+    scanNutritionPhoto.mockRejectedValueOnce(new Error('boom'));
 
     const res = await POST(makeRequest(validBody));
     expect(res.status).toBe(500);
@@ -283,7 +294,7 @@ describe('POST /api/v1/nutrition-label/scan', () => {
     chargeGlobal.mockImplementation(async () => {
       order.push('charge');
     });
-    scanNutritionLabelWithGemini.mockImplementation(async () => {
+    scanNutritionPhoto.mockImplementation(async () => {
       order.push('gemini');
       return parsedLabel;
     });
@@ -331,7 +342,7 @@ describe('POST /api/v1/nutrition-label/scan', () => {
     // Passed through UNTOUCHED — the limiter's own `RATE_LIMITED`, not the
     // provider-shaped `OCR_RATE_LIMITED` (which would have dropped Retry-After).
     expect(error).toMatchObject({ code: 'RATE_LIMITED', status: 429 });
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
+    expect(scanNutritionPhoto).not.toHaveBeenCalled();
   });
 
   it('passes a fail-closed limiter outage through as 503 + Retry-After', async () => {
@@ -411,25 +422,28 @@ describe('POST /api/v1/nutrition-label/scan — keeping the scan', () => {
       'timeout',
     ],
     ['provider fault', () => new Error('boom'), 'server_error'],
-  ])('%s: records a failed scan; the reply is identical with storage up or down', async (_name, makeError, code) => {
-    scanNutritionLabelWithGemini.mockRejectedValueOnce(makeError());
-    const kept = await observe(await POST(makeRequest(validBody)));
-    await settleAfter();
-    expect(insertValues).toHaveBeenCalledTimes(1);
-    const [row] = insertValues.mock.calls[0];
-    expect(row).toMatchObject({
-      userId: 'user-123',
-      status: 'failed',
-      result: null,
-      errorCode: code,
-    });
-    expect(row.storagePath).toBe(`user-123/${row.id}.jpg`);
+  ])(
+    '%s: records a failed scan; the reply is identical with storage up or down',
+    async (_name, makeError, code) => {
+      scanNutritionPhoto.mockRejectedValueOnce(makeError());
+      const kept = await observe(await POST(makeRequest(validBody)));
+      await settleAfter();
+      expect(insertValues).toHaveBeenCalledTimes(1);
+      const [row] = insertValues.mock.calls[0];
+      expect(row).toMatchObject({
+        userId: 'user-123',
+        status: 'failed',
+        result: null,
+        errorCode: code,
+      });
+      expect(row.storagePath).toBe(`user-123/${row.id}.jpg`);
 
-    upload.mockRejectedValue(new Error('down'));
-    scanNutritionLabelWithGemini.mockRejectedValueOnce(makeError());
-    const notKept = await observe(await POST(makeRequest(validBody)));
-    expect(notKept).toEqual(kept);
-  });
+      upload.mockRejectedValue(new Error('down'));
+      scanNutritionPhoto.mockRejectedValueOnce(makeError());
+      const notKept = await observe(await POST(makeRequest(validBody)));
+      expect(notKept).toEqual(kept);
+    }
+  );
 
   it.each([
     [
@@ -480,14 +494,34 @@ describe('POST /api/v1/nutrition-label/scan — keeping the scan', () => {
       },
       validBody,
     ],
-  ])('%s: rejected before the model call, so nothing is kept', async (_name, arrange, body) => {
-    await arrange();
+  ])(
+    '%s: rejected before the model call, so nothing is kept',
+    async (_name, arrange, body) => {
+      await arrange();
 
-    const res = await POST(makeRequest(body));
-    expect(res.status).toBeGreaterThanOrEqual(400);
+      const res = await POST(makeRequest(body));
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      await settleAfter();
+      expect(scanNutritionPhoto).not.toHaveBeenCalled();
+      expect(upload).not.toHaveBeenCalled();
+      expect(insertValues).not.toHaveBeenCalled();
+    }
+  );
+
+  it('records the model that answered, including a fallback', async () => {
+    scanNutritionPhoto.mockImplementationOnce(async (opts) => {
+      opts.onModelResolved?.('gemini-3.1-flash-lite');
+      return parsedLabel;
+    });
+
+    const res = await POST(makeRequest(validBody));
+    expect(res.status).toBe(200);
     await settleAfter();
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
-    expect(upload).not.toHaveBeenCalled();
-    expect(insertValues).not.toHaveBeenCalled();
+    expect(insertValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'succeeded',
+        model: 'gemini-3.1-flash-lite',
+      })
+    );
   });
 });

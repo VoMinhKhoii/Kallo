@@ -158,12 +158,23 @@ class AuthController {
     return _auth.verifyOTP(email: email, token: code, type: OtpType.email);
   }
 
+  /// Password sign-in, kept only for the App Review demo account: a reviewer
+  /// cannot read the code mailed to it. See [isAppReviewEmail].
+  Future<AuthResponse> signInWithPassword({
+    required String email,
+    required String password,
+  }) {
+    return _auth.signInWithPassword(email: email, password: password);
+  }
+
   /// Sign out, clearing the persisted session. Mirrors the RN `signOut` helper.
   Future<void> signOut() => _auth.signOut();
 
   /// The current user's linked identities (google / apple / email). Powers the
   /// "Sign-in methods" section in Settings → Account.
   Future<List<UserIdentity>> getUserIdentities() => _auth.getUserIdentities();
+
+  Future<String?> fetchAccountId() async => (await _auth.getUser()).user?.id;
 
   /// Link an additional OAuth provider to the signed-in user. Uses the OAuth
   /// browser flow (there is no id-token link API) and returns through the

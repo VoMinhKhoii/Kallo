@@ -1,0 +1,160 @@
+{
+  "capturedAt": "2026-12-28T03:08:45.065Z",
+  "modelProfile": "haiku",
+  "variants": [
+    {
+      "key": "mi-xao",
+      "text": "1 gói mì trộn Indomie Mi Goreng 80g nguyên gói, ăn thêm 1 quả trứng ốp la",
+      "ingredients": [
+        {
+          "name": "Mì trộn Indomie Mi Goreng",
+          "grams": 80,
+          "kcal": 353,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Trứng gà",
+          "grams": 48,
+          "kcal": 71,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Dầu ăn",
+          "grams": 5,
+          "kcal": 44,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Indomie Mi Goreng",
+          "calories": 352.5,
+          "protein": 8.2,
+          "carbs": 48.2,
+          "fat": 14.1
+        },
+        {
+          "name": "Trứng ốp la",
+          "calories": 115.5,
+          "protein": 5.975054395333575,
+          "carbs": 0.3425190417707144,
+          "fat": 10.025522916842537
+        }
+      ]
+    },
+    {
+      "key": "hai-trung",
+      "text": "1 gói Hảo Hảo tôm chua cay 75g, đập thêm 2 quả trứng gà, ăn cả mì lẫn nước",
+      "ingredients": [
+        {
+          "name": "Mì ăn liền",
+          "grams": 68,
+          "kcal": 298,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Gia vị tôm chua cay",
+          "grams": 7,
+          "kcal": 25,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Trứng gà",
+          "grams": 91,
+          "kcal": 141,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Mì Hảo Hảo tôm chua cay",
+          "calories": 323.35265060240965,
+          "protein": 7.674487951807229,
+          "carbs": 44.927530120481926,
+          "fat": 12.549397590361444
+        },
+        {
+          "name": "Trứng gà đập thêm",
+          "calories": 140.90909090909093,
+          "protein": 12.729840713519735,
+          "carbs": 0.7297360918578191,
+          "fat": 9.674531520842299
+        }
+      ]
+    },
+    {
+      "key": "bo-gia-vi",
+      "text": "Một vắt mì ăn liền cân khô 65g, luộc với 100g cải thìa, bỏ hết các gói gia vị và dầu, ăn cái bỏ nước",
+      "ingredients": [
+        {
+          "name": "Mì ăn liền",
+          "grams": 65,
+          "kcal": 286,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Cải thìa",
+          "grams": 100,
+          "kcal": 28,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Mì ăn liền luộc với cải thìa",
+          "calories": 313.64,
+          "protein": 8.17,
+          "carbs": 44.14,
+          "fat": 11.6
+        }
+      ]
+    },
+    {
+      "key": "hai-goi",
+      "text": "Hai vắt mì ăn liền cân khô tổng cộng 130g, luộc với 100g cải thìa và một quả trứng gà, không dùng gói gia vị hay dầu",
+      "ingredients": [
+        {
+          "name": "Mì ăn liền",
+          "grams": 130,
+          "kcal": 572,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Cải thìa",
+          "grams": 100,
+          "kcal": 15,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Trứng gà",
+          "grams": 45,
+          "kcal": 72,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Mì ăn liền luộc",
+          "calories": 572.309,
+          "protein": 13.221,
+          "carbs": 78.338,
+          "fat": 22.897000000000002
+        },
+        {
+          "name": "Cải thìa luộc",
+          "calories": 14.624511278195488,
+          "protein": 1.56,
+          "carbs": 1.78,
+          "fat": 0.1405012531328321
+        },
+        {
+          "name": "Trứng gà luộc",
+          "calories": 72.086,
+          "protein": 5.5981000000000005,
+          "carbs": 0.49840000000000007,
+          "fat": 5.3
+        }
+      ]
+    }
+  ]
+}

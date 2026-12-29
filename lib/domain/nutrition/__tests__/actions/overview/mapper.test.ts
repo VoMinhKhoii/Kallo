@@ -100,6 +100,29 @@ describe('mapOverviewRowsToDto', () => {
     expect(calcium?.confidence).toBe(25);
   });
 
+  it('counts a day that holds only a cheat meal, which has no vitamins', () => {
+    const overview = mapRows([
+      row({ localDate: '2026-04-24', calories: 2000, proteinG: 100 }),
+      row({
+        localDate: '2026-04-25',
+        calories: 1800,
+        proteinG: 60,
+        calciumMg: null,
+      }),
+    ]);
+    const protein = overview.macros.find((macro) => macro.key === 'protein');
+    const calcium = overview.micronutrients.find(
+      (card) => card.nutrient === 'calciumMg'
+    );
+
+    expect(overview.calorieAverages.complete).toEqual({
+      averagePerDay: 1900,
+      days: 2,
+    });
+    expect(protein?.averagePerDay).toBe(80);
+    expect(calcium?.confidence).toBe(52.6);
+  });
+
   it('adds sodium source breakdown and caveat for FAO condiment rows missing sodium', () => {
     const overview = mapRows([
       row({

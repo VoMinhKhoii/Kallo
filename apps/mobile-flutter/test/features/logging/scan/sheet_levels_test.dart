@@ -4,6 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/widgets/sheets/scan/editor/editor.dart';
 import 'package:kallo_mobile/features/logging/widgets/sheets/scan/panel/sheet.dart';
 
+import 'package:kallo_mobile/features/logging/logic/scan/amount.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_pull_down.dart';
+
 import 'harness.dart';
 
 /// Going a level in or out of the scan sheet — the other nutrients, the
@@ -78,6 +82,45 @@ void main() {
     await h.tapLabel('Back');
     expect(find.text('Add meal'), findsOneWidget);
     expect(sheetTop(tester), resultTop);
+  });
+
+  testWidgets("Android's system back steps out one level at a time", (
+    tester,
+  ) async {
+    final h = await atProduct(tester);
+    await tester.tap(find.text('Other nutrients'));
+    await tester.pumpAndSettle();
+
+    // The system back (Android's button or gesture) goes through the route's
+    // pop, which used to close the whole screen with the product on it.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Add meal'), findsOneWidget, reason: 'back to result');
+    expect(h.closed, isFalse);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(h.cameraIsLive, isTrue, reason: 'the result closes to scanning');
+    expect(h.closed, isFalse);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(h.closed, isTrue, reason: 'only a bare camera leaves the screen');
+  });
+
+  testWidgets("Android's back closes an open portion menu, not the result", (
+    tester,
+  ) async {
+    final h = await atProduct(tester);
+    await tester.tap(find.byType(KalloPullDown<ScanPortion>));
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloMenuSurface), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloMenuSurface), findsNothing);
+    expect(find.text('Add meal'), findsOneWidget);
+    expect(h.cameraIsLive, isFalse);
   });
 
   testWidgets('back pops from the left', (tester) async {

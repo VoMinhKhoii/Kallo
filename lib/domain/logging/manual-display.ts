@@ -11,8 +11,8 @@ import {
   type IngredientMacrosPer100g,
   type IngredientSearchResult,
   type IngredientVesselHint,
-  MANUAL_ITEM_GRAMS_MAX,
   macrosAt,
+  MANUAL_ITEM_GRAMS_MAX,
   sumMacros,
 } from '@/lib/domain/logging/manual-logging';
 
@@ -23,10 +23,15 @@ export interface ManualSubtitle {
   rest: string | null;
 }
 
-/** The English name to show: the card's clean one, else the table's. */
 export function englishName(result: IngredientSearchResult): string | null {
   const name = result.displayNameEn ?? result.nameEn;
   return name?.trim() ? name : null;
+}
+
+export function secondaryName(result: IngredientSearchResult): string | null {
+  return result.preferEnglish && result.displayNameEn?.trim()
+    ? result.displayNameVi?.trim() || result.namePrimary
+    : englishName(result);
 }
 
 /** The state word (translated by `stateWord`) or the brand — never the
@@ -44,7 +49,7 @@ export function searchSubtitle(
   result: IngredientSearchResult,
   stateWord: (state: 'raw' | 'cooked') => string
 ): ManualSubtitle {
-  return { lead: manualLead(result, stateWord), rest: englishName(result) };
+  return { lead: manualLead(result, stateWord), rest: secondaryName(result) };
 }
 
 /** "Raw · 150 g" for a food already in the meal; `suffix` carries the grams. */
@@ -64,7 +69,7 @@ export function formatGrams(grams: number): string {
 /**
  * The search's vessel hint at its everyday tier: one medium cut; a regular cup
  * or a medium plate; a small bowl (a chén) of rice or beans, a medium bowl of
- * soup — a medium bowl of rice is ~390 g, twice what a chén holds.
+ * soup — a medium bowl of rice is ~410 g, over twice what a chén holds.
  */
 export function vesselFromHint(
   hint: IngredientVesselHint | null | undefined

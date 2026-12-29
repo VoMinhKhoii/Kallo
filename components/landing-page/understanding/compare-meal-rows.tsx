@@ -72,7 +72,7 @@ export function CompareMealRows({
                     key={key}
                     className={
                       marked
-                        ? `inline-flex items-center gap-0.5 font-bold ${HIGHLIGHT_MARK}`
+                        ? `inline-flex items-center gap-0.5 font-semibold ${HIGHLIGHT_MARK}`
                         : undefined
                     }
                   >
@@ -105,7 +105,7 @@ export function CompareMealRows({
                 );
               })}
             </div>
-            <span className="font-bold text-kallo-text tabular-nums">
+            <span className="font-semibold text-kallo-text tabular-nums">
               {formatCaloriesValue(item.calories)}
             </span>
           </div>

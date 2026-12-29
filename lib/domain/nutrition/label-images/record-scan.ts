@@ -4,9 +4,11 @@
  * through `label-images.ts`. Neither write ever rejects: keeping a scan is
  * best-effort, so every failure is logged and swallowed here.
  */
+
 import sharp from 'sharp';
-import { NUTRITION_LABEL_OCR_MODEL } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
+import { NUTRITION_PHOTO_MODEL } from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 import { AppError } from '@/lib/core/errors/app-error';
+import { safeError } from '@/lib/core/errors/safe-error';
 import {
   labelImagePath,
   NUTRITION_LABEL_BUCKET,
@@ -26,6 +28,7 @@ export interface LabelImageInput {
   /** Already validated by `validateNutritionLabelImage`. */
   imageBase64: string;
   mimeType: OcrImageMimeType;
+  model?: string | (() => string);
 }
 
 /** The object actually written to the bucket: the re-encoded photo. */
@@ -105,7 +108,10 @@ export async function uploadLabelImage(
       byteSize: bytes.byteLength,
     };
   } catch (error) {
-    console.error('[label-images] Uploading the scanned label failed:', error);
+    console.error(
+      '[label-images] Uploading the scanned label failed:',
+      safeError(error)
+    );
     return null;
   }
 }
@@ -123,7 +129,7 @@ async function removeOrphanedImage(stored: StoredLabelImage): Promise<void> {
     console.error(
       '[label-images] Removing a label photo without a row failed:',
       stored.storagePath,
-      error
+      safeError(error)
     );
   }
 }
@@ -134,7 +140,8 @@ async function removeOrphanedImage(stored: StoredLabelImage): Promise<void> {
  */
 export async function insertScanRow(
   stored: StoredLabelImage,
-  outcome: ScanOutcome
+  outcome: ScanOutcome,
+  model: string = NUTRITION_PHOTO_MODEL
 ): Promise<boolean> {
   try {
     await db.insert(nutritionLabelImages).values({
@@ -146,12 +153,15 @@ export async function insertScanRow(
       status: outcome.status,
       result: outcome.status === 'succeeded' ? outcome.result : null,
       errorCode: outcome.status === 'failed' ? outcome.errorCode : null,
-      model: NUTRITION_LABEL_OCR_MODEL,
+      model,
       latencyMs: outcome.latencyMs,
     });
     return true;
   } catch (error) {
-    console.error('[label-images] Recording the scanned label failed:', error);
+    console.error(
+      '[label-images] Recording the scanned label failed:',
+      safeError(error)
+    );
     await removeOrphanedImage(stored);
     return false;
   }

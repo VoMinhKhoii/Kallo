@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/widgets/toast/top_toast.dart';
+import '../../../../theme/kallo_motion.dart';
 import '../../widgets/composer/meal_input.dart';
 import '../../widgets/relog/mention_text_controller.dart';
 import '../../data/handoff_slots.dart';
@@ -66,7 +67,7 @@ Future<void> _refill(
     context,
     'logging.draftReplaced'.tr(),
     actionLabel: 'logging.undo'.tr(),
-    duration: const Duration(seconds: 5),
+    duration: KalloMotion.undoWindow,
     onAction: () {
       // The toast lives in the root overlay and outlives this screen; the
       // controller does not. Restoring onto a disposed one throws.

@@ -1,0 +1,1646 @@
+{
+  "now": "2026-12-10",
+  "cases": [
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "Wednesday, December 9"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-12-09"],
+      "expected": "Wednesday, December 9"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-09"],
+      "expected": "Wednesday, December 9"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-12-09"],
+      "expected": "Wednesday, December 9"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-09"],
+      "expected": "Wednesday, 9 December"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "Wednesday, 9 December"
+    },
+    {
+      "format": "fullDay",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "Thứ Tư, 9 tháng 12"
+    },
+    {
+      "format": "fullDay",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "Thứ Tư, 9 tháng 12"
+    },
+    {
+      "format": "fullDay",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-09"],
+      "expected": "Thứ Tư, 9 tháng 12"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": "United States",
+      "args": ["2025-12-07"],
+      "expected": "Sunday, December 7, 2025"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2025-12-07"],
+      "expected": "Sunday, December 7, 2025"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": null,
+      "args": ["2025-12-07"],
+      "expected": "Sunday, December 7, 2025"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2025-12-07"],
+      "expected": "Sunday, December 7, 2025"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2025-12-07"],
+      "expected": "Sunday, 7 December 2025"
+    },
+    {
+      "format": "fullDay",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2025-12-07"],
+      "expected": "Sunday, 7 December 2025"
+    },
+    {
+      "format": "fullDay",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2025-12-07"],
+      "expected": "Chủ Nhật, 7 tháng 12, 2025"
+    },
+    {
+      "format": "fullDay",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2025-12-07"],
+      "expected": "Chủ Nhật, 7 tháng 12, 2025"
+    },
+    {
+      "format": "fullDay",
+      "language": "vi",
+      "country": null,
+      "args": ["2025-12-07"],
+      "expected": "Chủ Nhật, 7 tháng 12, 2025"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "Wed, Dec 9"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-12-09"],
+      "expected": "Wed, Dec 9"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-09"],
+      "expected": "Wed, Dec 9"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-12-09"],
+      "expected": "Wed, Dec 9"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-09"],
+      "expected": "Wed, 9 Dec"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "Wed, 9 Dec"
+    },
+    {
+      "format": "day",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "Thứ 4, 9/12"
+    },
+    {
+      "format": "day",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "Thứ 4, 9/12"
+    },
+    {
+      "format": "day",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-09"],
+      "expected": "Thứ 4, 9/12"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "United States",
+      "args": ["2025-12-07"],
+      "expected": "Sun, Dec 7, 2025"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2025-12-07"],
+      "expected": "Sun, Dec 7, 2025"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": null,
+      "args": ["2025-12-07"],
+      "expected": "Sun, Dec 7, 2025"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2025-12-07"],
+      "expected": "Sun, Dec 7, 2025"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2025-12-07"],
+      "expected": "Sun, 7 Dec 2025"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2025-12-07"],
+      "expected": "Sun, 7 Dec 2025"
+    },
+    {
+      "format": "day",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2025-12-07"],
+      "expected": "CN, 7/12/2025"
+    },
+    {
+      "format": "day",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2025-12-07"],
+      "expected": "CN, 7/12/2025"
+    },
+    {
+      "format": "day",
+      "language": "vi",
+      "country": null,
+      "args": ["2025-12-07"],
+      "expected": "CN, 7/12/2025"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-05-03"],
+      "expected": "May 3"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-05-03"],
+      "expected": "May 3"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": null,
+      "args": ["2026-05-03"],
+      "expected": "May 3"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-05-03"],
+      "expected": "May 3"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-05-03"],
+      "expected": "3 May"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-05-03"],
+      "expected": "3 May"
+    },
+    {
+      "format": "shortDay",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-05-03"],
+      "expected": "3/5"
+    },
+    {
+      "format": "shortDay",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-05-03"],
+      "expected": "3/5"
+    },
+    {
+      "format": "shortDay",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-05-03"],
+      "expected": "3/5"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": "United States",
+      "args": ["2025-05-03"],
+      "expected": "May 3, 2025"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2025-05-03"],
+      "expected": "May 3, 2025"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": null,
+      "args": ["2025-05-03"],
+      "expected": "May 3, 2025"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2025-05-03"],
+      "expected": "May 3, 2025"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2025-05-03"],
+      "expected": "3 May 2025"
+    },
+    {
+      "format": "shortDay",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2025-05-03"],
+      "expected": "3 May 2025"
+    },
+    {
+      "format": "shortDay",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2025-05-03"],
+      "expected": "3/5/2025"
+    },
+    {
+      "format": "shortDay",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2025-05-03"],
+      "expected": "3/5/2025"
+    },
+    {
+      "format": "shortDay",
+      "language": "vi",
+      "country": null,
+      "args": ["2025-05-03"],
+      "expected": "3/5/2025"
+    },
+    {
+      "format": "axisDay",
+      "language": "en",
+      "country": "United States",
+      "args": ["2025-12-31"],
+      "expected": "Dec 31"
+    },
+    {
+      "format": "axisDay",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2025-12-31"],
+      "expected": "Dec 31"
+    },
+    {
+      "format": "axisDay",
+      "language": "en",
+      "country": null,
+      "args": ["2025-12-31"],
+      "expected": "Dec 31"
+    },
+    {
+      "format": "axisDay",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2025-12-31"],
+      "expected": "Dec 31"
+    },
+    {
+      "format": "axisDay",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2025-12-31"],
+      "expected": "31 Dec"
+    },
+    {
+      "format": "axisDay",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2025-12-31"],
+      "expected": "31 Dec"
+    },
+    {
+      "format": "axisDay",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2025-12-31"],
+      "expected": "31/12"
+    },
+    {
+      "format": "axisDay",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2025-12-31"],
+      "expected": "31/12"
+    },
+    {
+      "format": "axisDay",
+      "language": "vi",
+      "country": null,
+      "args": ["2025-12-31"],
+      "expected": "31/12"
+    },
+    {
+      "format": "datedDay",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "Dec 9, 2026"
+    },
+    {
+      "format": "datedDay",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-12-09"],
+      "expected": "Dec 9, 2026"
+    },
+    {
+      "format": "datedDay",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-09"],
+      "expected": "Dec 9, 2026"
+    },
+    {
+      "format": "datedDay",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-12-09"],
+      "expected": "Dec 9, 2026"
+    },
+    {
+      "format": "datedDay",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-09"],
+      "expected": "9 Dec 2026"
+    },
+    {
+      "format": "datedDay",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "9 Dec 2026"
+    },
+    {
+      "format": "datedDay",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "9/12/2026"
+    },
+    {
+      "format": "datedDay",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "9/12/2026"
+    },
+    {
+      "format": "datedDay",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-09"],
+      "expected": "9/12/2026"
+    },
+    {
+      "format": "month",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "month",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-12-09"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "month",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-09"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "month",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-12-09"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "month",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-09"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "month",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "month",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "12/2026"
+    },
+    {
+      "format": "month",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "12/2026"
+    },
+    {
+      "format": "month",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-09"],
+      "expected": "12/2026"
+    },
+    {
+      "format": "monthName",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-09-01"],
+      "expected": "Sep"
+    },
+    {
+      "format": "monthName",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-09-01"],
+      "expected": "Sep"
+    },
+    {
+      "format": "monthName",
+      "language": "en",
+      "country": null,
+      "args": ["2026-09-01"],
+      "expected": "Sep"
+    },
+    {
+      "format": "monthName",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-09-01"],
+      "expected": "Sep"
+    },
+    {
+      "format": "monthName",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-09-01"],
+      "expected": "Sep"
+    },
+    {
+      "format": "monthName",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-09-01"],
+      "expected": "Sep"
+    },
+    {
+      "format": "monthName",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-09-01"],
+      "expected": "Th9"
+    },
+    {
+      "format": "monthName",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-09-01"],
+      "expected": "Th9"
+    },
+    {
+      "format": "monthName",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-09-01"],
+      "expected": "Th9"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "12/2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "12/2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "12/2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-11-30", "2026-12-06"],
+      "expected": "Nov – Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-11-30", "2026-12-06"],
+      "expected": "Nov – Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": null,
+      "args": ["2026-11-30", "2026-12-06"],
+      "expected": "Nov – Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-11-30", "2026-12-06"],
+      "expected": "Nov – Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-11-30", "2026-12-06"],
+      "expected": "Nov – Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-11-30", "2026-12-06"],
+      "expected": "Nov – Dec 2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-11-30", "2026-12-06"],
+      "expected": "11 – 12/2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-11-30", "2026-12-06"],
+      "expected": "11 – 12/2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-11-30", "2026-12-06"],
+      "expected": "11 – 12/2026"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-28", "2027-01-03"],
+      "expected": "Dec 2026 – Jan 2027"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-12-28", "2027-01-03"],
+      "expected": "Dec 2026 – Jan 2027"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-28", "2027-01-03"],
+      "expected": "Dec 2026 – Jan 2027"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-12-28", "2027-01-03"],
+      "expected": "Dec 2026 – Jan 2027"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-28", "2027-01-03"],
+      "expected": "Dec 2026 – Jan 2027"
+    },
+    {
+      "format": "monthSpan",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-28", "2027-01-03"],
+      "expected": "Dec 2026 – Jan 2027"
+    },
+    {
+      "format": "monthSpan",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-28", "2027-01-03"],
+      "expected": "12/2026 – 1/2027"
+    },
+    {
+      "format": "monthSpan",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-28", "2027-01-03"],
+      "expected": "12/2026 – 1/2027"
+    },
+    {
+      "format": "monthSpan",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-28", "2027-01-03"],
+      "expected": "12/2026 – 1/2027"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "Dec 6 – 12"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "Dec 6 – 12"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "Dec 6 – 12"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "Dec 6 – 12"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "6 – 12 Dec"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "6 – 12 Dec"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "6/12 – 12/12"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "6/12 – 12/12"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-06", "2026-12-12"],
+      "expected": "6/12 – 12/12"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-11-29", "2026-12-05"],
+      "expected": "Nov 29 – Dec 5"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-11-29", "2026-12-05"],
+      "expected": "Nov 29 – Dec 5"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": null,
+      "args": ["2026-11-29", "2026-12-05"],
+      "expected": "Nov 29 – Dec 5"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-11-29", "2026-12-05"],
+      "expected": "Nov 29 – Dec 5"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-11-29", "2026-12-05"],
+      "expected": "29 Nov – 5 Dec"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-11-29", "2026-12-05"],
+      "expected": "29 Nov – 5 Dec"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-11-29", "2026-12-05"],
+      "expected": "29/11 – 5/12"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-11-29", "2026-12-05"],
+      "expected": "29/11 – 5/12"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-11-29", "2026-12-05"],
+      "expected": "29/11 – 5/12"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United States",
+      "args": ["2025-12-07", "2025-12-13"],
+      "expected": "Dec 7 – 13, 2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2025-12-07", "2025-12-13"],
+      "expected": "Dec 7 – 13, 2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": null,
+      "args": ["2025-12-07", "2025-12-13"],
+      "expected": "Dec 7 – 13, 2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2025-12-07", "2025-12-13"],
+      "expected": "Dec 7 – 13, 2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2025-12-07", "2025-12-13"],
+      "expected": "7 – 13 Dec 2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2025-12-07", "2025-12-13"],
+      "expected": "7 – 13 Dec 2025"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2025-12-07", "2025-12-13"],
+      "expected": "7/12 – 13/12/2025"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2025-12-07", "2025-12-13"],
+      "expected": "7/12 – 13/12/2025"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": null,
+      "args": ["2025-12-07", "2025-12-13"],
+      "expected": "7/12 – 13/12/2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United States",
+      "args": ["2025-11-30", "2025-12-06"],
+      "expected": "Nov 30 – Dec 6, 2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2025-11-30", "2025-12-06"],
+      "expected": "Nov 30 – Dec 6, 2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": null,
+      "args": ["2025-11-30", "2025-12-06"],
+      "expected": "Nov 30 – Dec 6, 2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2025-11-30", "2025-12-06"],
+      "expected": "Nov 30 – Dec 6, 2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2025-11-30", "2025-12-06"],
+      "expected": "30 Nov – 6 Dec 2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2025-11-30", "2025-12-06"],
+      "expected": "30 Nov – 6 Dec 2025"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2025-11-30", "2025-12-06"],
+      "expected": "30/11 – 6/12/2025"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2025-11-30", "2025-12-06"],
+      "expected": "30/11 – 6/12/2025"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": null,
+      "args": ["2025-11-30", "2025-12-06"],
+      "expected": "30/11 – 6/12/2025"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United States",
+      "args": ["2025-12-28", "2026-01-03"],
+      "expected": "Dec 28, 2025 – Jan 3, 2026"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2025-12-28", "2026-01-03"],
+      "expected": "Dec 28, 2025 – Jan 3, 2026"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": null,
+      "args": ["2025-12-28", "2026-01-03"],
+      "expected": "Dec 28, 2025 – Jan 3, 2026"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2025-12-28", "2026-01-03"],
+      "expected": "Dec 28, 2025 – Jan 3, 2026"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2025-12-28", "2026-01-03"],
+      "expected": "28 Dec 2025 – 3 Jan 2026"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2025-12-28", "2026-01-03"],
+      "expected": "28 Dec 2025 – 3 Jan 2026"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2025-12-28", "2026-01-03"],
+      "expected": "28/12/2025 – 3/1/2026"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2025-12-28", "2026-01-03"],
+      "expected": "28/12/2025 – 3/1/2026"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": null,
+      "args": ["2025-12-28", "2026-01-03"],
+      "expected": "28/12/2025 – 3/1/2026"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-09", "2026-12-09"],
+      "expected": "Dec 9"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-12-09", "2026-12-09"],
+      "expected": "Dec 9"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-09", "2026-12-09"],
+      "expected": "Dec 9"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-12-09", "2026-12-09"],
+      "expected": "Dec 9"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-09", "2026-12-09"],
+      "expected": "9 Dec"
+    },
+    {
+      "format": "range",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-09", "2026-12-09"],
+      "expected": "9 Dec"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-09", "2026-12-09"],
+      "expected": "9/12"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-09", "2026-12-09"],
+      "expected": "9/12"
+    },
+    {
+      "format": "range",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-09", "2026-12-09"],
+      "expected": "9/12"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-13"],
+      "expected": "Sun"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-12-13"],
+      "expected": "Sun"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-13"],
+      "expected": "Sun"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-12-13"],
+      "expected": "Sun"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-13"],
+      "expected": "Sun"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-13"],
+      "expected": "Sun"
+    },
+    {
+      "format": "weekday",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-13"],
+      "expected": "CN"
+    },
+    {
+      "format": "weekday",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-13"],
+      "expected": "CN"
+    },
+    {
+      "format": "weekday",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-13"],
+      "expected": "CN"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "Wed"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": "Canada",
+      "args": ["2026-12-09"],
+      "expected": "Wed"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-09"],
+      "expected": "Wed"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": "Atlantis",
+      "args": ["2026-12-09"],
+      "expected": "Wed"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-09"],
+      "expected": "Wed"
+    },
+    {
+      "format": "weekday",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "Wed"
+    },
+    {
+      "format": "weekday",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "T4"
+    },
+    {
+      "format": "weekday",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "T4"
+    },
+    {
+      "format": "weekday",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-09"],
+      "expected": "T4"
+    },
+    {
+      "format": "weekdayInitial",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-09"],
+      "expected": "W"
+    },
+    {
+      "format": "weekdayInitial",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-09"],
+      "expected": "W"
+    },
+    {
+      "format": "weekdayInitial",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-09"],
+      "expected": "T4"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "8:05 PM"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "Australia",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "8:05 PM"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "8:05 PM"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "20:05"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "20:05"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "20:05"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "20:05"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "8:05 CH"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-09T00:30:00"],
+      "expected": "12:30 AM"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "Australia",
+      "args": ["2026-12-09T00:30:00"],
+      "expected": "12:30 AM"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-09T00:30:00"],
+      "expected": "12:30 AM"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-09T00:30:00"],
+      "expected": "00:30"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-09T00:30:00"],
+      "expected": "00:30"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-09T00:30:00"],
+      "expected": "00:30"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-09T00:30:00"],
+      "expected": "00:30"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-09T00:30:00"],
+      "expected": "12:30 SA"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "United States",
+      "args": ["2026-12-09T12:00:00"],
+      "expected": "12:00 PM"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "Australia",
+      "args": ["2026-12-09T12:00:00"],
+      "expected": "12:00 PM"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": null,
+      "args": ["2026-12-09T12:00:00"],
+      "expected": "12:00 PM"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": ["2026-12-09T12:00:00"],
+      "expected": "12:00"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "Vietnam",
+      "args": ["2026-12-09T12:00:00"],
+      "expected": "12:00"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": ["2026-12-09T12:00:00"],
+      "expected": "12:00"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": null,
+      "args": ["2026-12-09T12:00:00"],
+      "expected": "12:00"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": "United States",
+      "args": ["2026-12-09T12:00:00"],
+      "expected": "12:00 CH"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "US",
+      "args": ["2026-12-09"],
+      "expected": "Wed, Dec 9"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "US",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "8:05 PM"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "GB",
+      "args": ["2026-12-09"],
+      "expected": "Wed, 9 Dec"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "GB",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "20:05"
+    },
+    {
+      "format": "day",
+      "language": "en",
+      "country": "VN",
+      "args": ["2026-12-09"],
+      "expected": "Wed, 9 Dec"
+    },
+    {
+      "format": "time",
+      "language": "en",
+      "country": "VN",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "20:05"
+    },
+    {
+      "format": "day",
+      "language": "vi",
+      "country": "VN",
+      "args": ["2026-12-09"],
+      "expected": "Thứ 4, 9/12"
+    },
+    {
+      "format": "time",
+      "language": "vi",
+      "country": "VN",
+      "args": ["2026-12-09T20:05:00"],
+      "expected": "20:05"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "United States",
+      "args": [],
+      "expected": "0"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "US",
+      "args": [],
+      "expected": "0"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "United Kingdom",
+      "args": [],
+      "expected": "1"
+    },
+    {
+      "format": "weekStart",
+      "language": "vi",
+      "country": "Vietnam",
+      "args": [],
+      "expected": "1"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "Egypt",
+      "args": [],
+      "expected": "6"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": null,
+      "args": [],
+      "expected": "1"
+    },
+    {
+      "format": "weekStart",
+      "language": "vi",
+      "country": null,
+      "args": [],
+      "expected": "1"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "United States",
+      "weekStartsOn": 1,
+      "args": [],
+      "expected": "1"
+    },
+    {
+      "format": "weekStart",
+      "language": "vi",
+      "country": "Vietnam",
+      "weekStartsOn": 0,
+      "args": [],
+      "expected": "0"
+    },
+    {
+      "format": "weekStart",
+      "language": "en",
+      "country": "United States",
+      "weekStartsOn": 3,
+      "args": [],
+      "expected": "0"
+    }
+  ]
+}

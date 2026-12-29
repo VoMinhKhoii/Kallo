@@ -47,7 +47,7 @@ delegated. Always gated here:
 - schema / migration *design* (before the file exists); new server surface
 - auth flows, data export/deletion semantics, sharing/privacy defaults, billing
 - UX paradigm changes on canonical surfaces (dashboard, logging, onboarding)
-- new dependencies (and `bun add`, never a hand-edited `package.json`)
+- new dependencies
 
 ## 4. One decision table, recommendation first
 

@@ -212,11 +212,10 @@ async function main() {
     writeFileSync(path.join(WEB_OUT, `${area.animal}.ts`), webModule(records));
   }
 
-  execFileSync(
-    'bunx',
-    ['@biomejs/biome', 'check', '--write', 'lib/brand/illustrations'],
-    { cwd: REPO_ROOT, stdio: 'inherit' }
-  );
+  execFileSync('bun', ['fmt', 'lib/brand/illustrations'], {
+    cwd: REPO_ROOT,
+    stdio: 'inherit',
+  });
 
   const width = Math.max(...rows.map((row) => row.slug.length));
   console.log(

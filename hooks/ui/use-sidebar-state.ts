@@ -27,52 +27,20 @@ export type {
   SidebarState,
 } from '@/lib/sidebar/types';
 
-/**
- * React binding for the sidebar's 3-state FSM.
- *
- * The transition table itself — states, gestures, delays — is
- * `lib/sidebar/state-machine.ts`. This hook only supplies the environment the
- * machine consults (two media queries), commits the state it returns, and
- * carries out the two effects a transition can ask for: a cookie write and a
- * delayed peek.
- *
- * Persistence: only the *resting* state ('closed' | 'open') is persisted,
- * plus the expandMode. 'peeked' is ephemeral by definition. Storage is
- * cookies, not localStorage — so the server can read them and render the
- * correct first paint with no flash. See `lib/sidebar/cookies.ts`.
- *
- * Hydration: server passes `initialState` and `initialExpandMode` from
- * cookies. The hook starts there and never needs a "pre-hydration null"
- * guard. The `hydrated` flag is still exposed for consumers that want to
- * suppress motion on the very first paint.
- */
-
 export interface UseSidebarStateOptions {
-  /** SSR-provided initial resting state (read from cookie in app layout). */
   initialState?: SidebarRestingState;
-  /** SSR-provided initial expand mode. */
   initialExpandMode?: SidebarExpandMode;
 }
 
 export interface UseSidebarStateResult {
-  /** Raw FSM state — primarily for tests and advanced consumers. */
   state: SidebarState;
-  /** True when the rail's resting state is 'closed' (i.e., user has it
-   *  pinned closed, regardless of any active peek). */
   pinnedCollapsed: boolean;
-  /** True iff state === 'peeked'. */
   peeking: boolean;
-  /** True iff the rail should render in its narrow form. */
   effectiveCollapsed: boolean;
-  /** True after the first client paint. */
   hydrated: boolean;
-  /** Persisted gesture preference. */
   expandMode: SidebarExpandMode;
-  /** Switch expand mode (persisted). Resolves to a coherent state per FSM. */
   setExpandMode: (next: SidebarExpandMode) => void;
-  /** Toggle pinned: closed/peeked → open ; open → closed. */
   togglePinned: () => void;
-  /** Set pinned state explicitly. */
   setPinnedCollapsed: (next: boolean) => void;
   onPointerEnter: () => void;
   onPointerLeave: () => void;
@@ -95,10 +63,6 @@ export function useSidebarState(
 ): UseSidebarStateResult {
   const { initialState = 'open', initialExpandMode = 'click' } = options;
 
-  // Lazy initializers read the client cookie synchronously on first render
-  // when SSR didn't provide a value (e.g., when used outside a server-
-  // wrapped layout). This avoids the flash that a post-mount read would
-  // cause. On the server, document is undefined and we use the prop default.
   const [state, setState] = useState<SidebarState>(
     () =>
       parseSidebarState(readSidebarCookie(SIDEBAR_STATE_COOKIE)) ?? initialState
@@ -122,7 +86,6 @@ export function useSidebarState(
     }
   }, []);
 
-  /** Run one event through the machine and carry out what it asks for. */
   const dispatch = useCallback(
     (event: SidebarEvent) => {
       const env: SidebarEnv = {
@@ -130,7 +93,6 @@ export function useSidebarState(
         finePointer: prefersFinePointer(),
         reducedMotion: prefersReducedMotion(),
       };
-      // A rejected event must not even cancel a pending peek.
       if (!acceptsSidebarEvent(event, env)) return;
       clearPeekTimer();
       setState((prev) => {
@@ -157,8 +119,6 @@ export function useSidebarState(
   );
   const setExpandMode = useCallback(
     (next: SidebarExpandMode) => {
-      // Mode is not FSM state: commit it before the machine resolves the
-      // sidebar state it implies (the event carries the new mode along).
       setExpandModeState(next);
       writeSidebarCookie(SIDEBAR_EXPAND_MODE_COOKIE, next);
       dispatch({ type: 'setExpandMode', mode: next });
@@ -182,8 +142,6 @@ export function useSidebarState(
     [dispatch]
   );
 
-  // ─── Keyboard shortcut ───────────────────────────────────────────────────
-
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'b' && e.key !== 'B') return;
@@ -206,10 +164,7 @@ export function useSidebarState(
 
   useEffect(() => () => clearPeekTimer(), [clearPeekTimer]);
 
-  // ─── Derived projections ─────────────────────────────────────────────────
-
   const peeking = state === 'peeked';
-  // pinnedCollapsed describes the *resting* state — peeked counts as closed.
   const pinnedCollapsed = state !== 'open';
   const effectiveCollapsed = state === 'closed';
 

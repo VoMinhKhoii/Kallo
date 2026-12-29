@@ -3,8 +3,8 @@ import { Errors } from '@/lib/core/errors/catalog';
 import { db as appDb } from '@/lib/infra/db/client';
 import type {
   RateLimitConsumeInput,
-  RateLimitConsumeRow,
   RateLimitConsumer,
+  RateLimitConsumeRow,
 } from './types';
 
 const DEFAULT_LIMITER_DB_TIMEOUT_MS = 400;

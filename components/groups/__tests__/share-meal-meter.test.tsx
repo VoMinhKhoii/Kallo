@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ShareMealMeter } from '@/components/groups/share-meal/meter';
@@ -10,7 +11,6 @@ const seats = [
 function renderMeter(split: boolean, onRemove = vi.fn()) {
   render(
     <ShareMealMeter
-      emptyLabel="empty"
       evenlyLabel="evenly"
       onChange={vi.fn()}
       onRemove={onRemove}

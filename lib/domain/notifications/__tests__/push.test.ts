@@ -13,13 +13,16 @@ vi.mock('server-only', () => ({}));
 // key-echoing double would make every asserted body a key.
 vi.unmock('next-intl');
 
-const { mockSelect, mockDelete, mockAssertRateLimit } = vi.hoisted(() => ({
-  mockSelect: vi.fn(),
-  mockDelete: vi.fn(),
-  mockAssertRateLimit: vi.fn(),
-}));
+const { mockSelect, mockDelete, mockUpdate, mockAssertRateLimit } = vi.hoisted(
+  () => ({
+    mockSelect: vi.fn(),
+    mockDelete: vi.fn(),
+    mockUpdate: vi.fn(),
+    mockAssertRateLimit: vi.fn(),
+  })
+);
 vi.mock('@/lib/infra/db/client', () => ({
-  db: { select: mockSelect, delete: mockDelete },
+  db: { select: mockSelect, delete: mockDelete, update: mockUpdate },
 }));
 // The global fan-out budget (`pushGlobalHourly`) admits by default here; one
 // case rejects it to prove the fan-out is SKIPPED (not blocked, never thrown).
@@ -42,10 +45,11 @@ import {
 // referencing it here keeps these assertions about WHICH locale reached WHICH
 // device, with no second copy of the sentences to drift.
 import { pushCopy } from '@/lib/domain/notifications/push-copy';
+import { HOSTILE_AVATAR_URLS } from '@/lib/domain/social/identity/__tests__/hostile-avatar-urls';
 import type {
   PushMessage,
-  PushSender,
   PushSendResult,
+  RoutedPushSender,
 } from '@/lib/infra/push/types';
 
 const OWNER = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
@@ -55,40 +59,17 @@ const GROUP = 'c2aade11-be2d-4aa0-8d8f-8ddbdf502c33';
 /** Every select in this module is `.select().from().where()`, except the actor
  *  profile lookup which adds `.limit()`; one queue serves both. A queue that
  *  runs dry answers `[]`, which is an actor with no profile row. */
-/** Every WHERE clause handed to a queued select, in call order. */
-const selectWheres: unknown[] = [];
-
 function queueSelects(...rowSets: unknown[][]) {
   const queue = [...rowSets];
-  selectWheres.length = 0;
   mockSelect.mockImplementation(() => {
     const rows = queue.shift() ?? [];
     const query = {
       from: vi.fn(() => query),
-      where: vi.fn((clause: unknown) => {
-        selectWheres.push(clause);
-        return Object.assign(Promise.resolve(rows), query);
-      }),
+      where: vi.fn(() => Object.assign(Promise.resolve(rows), query)),
       limit: vi.fn(() => Promise.resolve(rows)),
     };
     return query;
   });
-}
-
-/** Column names and bound values reachable inside a Drizzle SQL clause. */
-function clauseAtoms(clause: unknown, out: string[] = []): string[] {
-  if (!clause || typeof clause !== 'object') return out;
-  const node = clause as {
-    queryChunks?: unknown[];
-    name?: string;
-    value?: unknown;
-  };
-  if (typeof node.name === 'string') out.push(`col:${node.name}`);
-  if ('value' in node && typeof node.value === 'string') {
-    out.push(`val:${node.value}`);
-  }
-  for (const chunk of node.queryChunks ?? []) clauseAtoms(chunk, out);
-  return out;
 }
 
 function capturingDelete() {
@@ -104,7 +85,8 @@ function capturingDelete() {
 
 function fakeSender(results: (messages: PushMessage[]) => PushSendResult[]) {
   const sent: PushMessage[][] = [];
-  const sender: PushSender = {
+  const sender: RoutedPushSender = {
+    platforms: ['ios', 'android'],
     send: vi.fn(async (messages: PushMessage[]) => {
       sent.push(messages);
       return results(messages);
@@ -123,8 +105,12 @@ const allOk = (messages: PushMessage[]) =>
 describe('sendNotificationPush', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAssertRateLimit.mockReset();
     mockDelete.mockImplementation(() => ({
       where: vi.fn().mockResolvedValue(undefined),
+    }));
+    mockUpdate.mockImplementation(() => ({
+      set: vi.fn(() => ({ where: vi.fn().mockResolvedValue(undefined) })),
     }));
   });
 
@@ -162,9 +148,9 @@ describe('sendNotificationPush', () => {
   it('builds one message per device in that device owner’s locale', async () => {
     queueSelects(
       [
-        { userId: OWNER, token: 'owner-phone' },
-        { userId: OWNER, token: 'owner-tablet' },
-        { userId: FRIEND, token: 'friend-phone' },
+        { userId: OWNER, token: 'owner-phone', platform: 'ios' },
+        { userId: OWNER, token: 'owner-tablet', platform: 'ios' },
+        { userId: FRIEND, token: 'friend-phone', platform: 'ios' },
       ],
       [
         { userId: OWNER, preferredLocale: 'vi' },
@@ -195,7 +181,7 @@ describe('sendNotificationPush', () => {
 
   it('falls back to English when the profile carries no locale', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: null }]
     );
     const { sender, sent } = fakeSender(allOk);
@@ -213,7 +199,7 @@ describe('sendNotificationPush', () => {
 
   it('resolves the actor name from the profile when none was passed', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: 'en' }],
       [{ displayName: null, handle: 'mai' }]
     );
@@ -232,7 +218,7 @@ describe('sendNotificationPush', () => {
 
   it('sends the flat string data payload and the group key as collapse key', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: 'en' }]
     );
     const { sender, sent } = fakeSender(allOk);
@@ -253,6 +239,7 @@ describe('sendNotificationPush', () => {
 
     expect(sent[0][0]).toEqual({
       token: 'owner-phone',
+      platform: 'ios',
       title: 'Mai',
       body: pushCopy('group.added', 'en', {
         actorName: 'Mai',
@@ -274,7 +261,7 @@ describe('sendNotificationPush', () => {
   // flat all-strings map, so it must survive as a string next to `type`.
   it('carries the share id through as objectType/objectId', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: 'en' }]
     );
     const { sender, sent } = fakeSender(allOk);
@@ -300,7 +287,7 @@ describe('sendNotificationPush', () => {
 
   it('names the actor as the sender, with their uploaded photo first', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: 'en' }],
       [
         {
@@ -332,8 +319,8 @@ describe('sendNotificationPush', () => {
   it('falls back to the OAuth picture, and never hands the device http', async () => {
     queueSelects(
       [
-        { userId: OWNER, token: 'owner-phone' },
-        { userId: FRIEND, token: 'friend-phone' },
+        { userId: OWNER, token: 'owner-phone', platform: 'ios' },
+        { userId: FRIEND, token: 'friend-phone', platform: 'ios' },
       ],
       [],
       [
@@ -356,7 +343,7 @@ describe('sendNotificationPush', () => {
     );
 
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [],
       [
         {
@@ -381,9 +368,40 @@ describe('sendNotificationPush', () => {
     });
   });
 
+  it.each(Object.entries(HOSTILE_AVATAR_URLS))(
+    'never hands the device a stored picture with %s',
+    async (_, url) => {
+      queueSelects(
+        [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
+        [],
+        [
+          {
+            displayName: 'Mai',
+            handle: 'mai',
+            avatarPath: null,
+            avatarUrl: url,
+          },
+        ]
+      );
+      const { sender, sent } = fakeSender(allOk);
+
+      await sendNotificationPush(
+        [OWNER],
+        { type: 'share.reply', actor: { id: FRIEND } },
+        sender
+      );
+
+      expect(sent[0][0].sender).toEqual({
+        id: FRIEND,
+        name: 'Mai',
+        tintKey: 'mai',
+      });
+    }
+  );
+
   it('keeps a producer-supplied name over the profile’s', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [],
       [{ displayName: 'Old name', handle: 'mai', avatarPath: null }]
     );
@@ -400,7 +418,7 @@ describe('sendNotificationPush', () => {
 
   it('emits no object keys for an event that has no object', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: 'en' }]
     );
     const { sender, sent } = fakeSender(allOk);
@@ -417,8 +435,8 @@ describe('sendNotificationPush', () => {
   it('deletes exactly the registrations the sender says are dead', async () => {
     queueSelects(
       [
-        { userId: OWNER, token: 'live' },
-        { userId: OWNER, token: 'dead' },
+        { userId: OWNER, token: 'live', platform: 'ios' },
+        { userId: OWNER, token: 'dead', platform: 'ios' },
       ],
       [{ userId: OWNER, preferredLocale: 'en' }]
     );
@@ -443,7 +461,7 @@ describe('sendNotificationPush', () => {
 
   it('does not touch the table when every token survived', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'live' }],
+      [{ userId: OWNER, token: 'live', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: 'en' }]
     );
     const { sender } = fakeSender(allOk);
@@ -457,13 +475,47 @@ describe('sendNotificationPush', () => {
     expect(mockDelete).not.toHaveBeenCalled();
   });
 
+  it('stamps last_pushed_at on the devices APNs accepted, for the reminder spacing gate', async () => {
+    queueSelects(
+      [
+        { userId: OWNER, token: 'live', platform: 'ios' },
+        { userId: OWNER, token: 'failed', platform: 'ios' },
+      ],
+      [{ userId: OWNER, preferredLocale: 'en' }]
+    );
+    const sets: unknown[] = [];
+    mockUpdate.mockImplementation(() => ({
+      set: vi.fn((values: unknown) => {
+        sets.push(values);
+        return { where: vi.fn().mockResolvedValue(undefined) };
+      }),
+    }));
+    const { sender } = fakeSender((messages) =>
+      messages.map((message) => ({
+        token: message.token,
+        ok: message.token === 'live',
+        shouldPrune: false,
+      }))
+    );
+
+    await sendNotificationPush(
+      [OWNER],
+      { type: 'share.reply', actor: { id: FRIEND } },
+      sender
+    );
+
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(sets).toEqual([{ lastPushedAt: expect.any(Date) }]);
+  });
+
   it('swallows a sender failure — push must never fail the request', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: 'en' }]
     );
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const sender: PushSender = {
+    const sender: RoutedPushSender = {
+      platforms: ['ios', 'android'],
       send: vi.fn().mockRejectedValue(new Error('APNs is down')),
     };
 
@@ -483,7 +535,7 @@ describe('sendNotificationPush', () => {
   // the after() task instead of being swallowed here.
   it('survives a malformed APNs signing key with no sender passed', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: 'en' }]
     );
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -503,32 +555,39 @@ describe('sendNotificationPush', () => {
     errors.mockRestore();
   });
 
-  it('loads only iOS registrations — the DB CHECK still admits other platforms', async () => {
+  it('messages iOS and Android devices with their platform', async () => {
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [
+        { userId: OWNER, token: 'owner-iphone', platform: 'ios' },
+        { userId: OWNER, token: 'owner-pixel', platform: 'android' },
+      ],
       [{ userId: OWNER, preferredLocale: 'en' }]
     );
+    const { sender, sent } = fakeSender(allOk);
 
     await sendNotificationPush(
       [OWNER],
       { type: 'share.reaction', actor: { id: FRIEND } },
-      { send: async () => [] }
+      sender
     );
 
-    const atoms = clauseAtoms(selectWheres[0]);
-    expect(atoms).toContain('col:platform');
-    expect(atoms).toContain('val:ios');
+    expect(sent[0].map(({ token, platform }) => ({ token, platform }))).toEqual(
+      [
+        { token: 'owner-iphone', platform: 'ios' },
+        { token: 'owner-pixel', platform: 'android' },
+      ]
+    );
   });
 
   it('skips the fan-out when the global push budget is exhausted', async () => {
     const { Errors } = await import('@/lib/core/errors/catalog');
     // A block, not an outage: `pushGlobalHourly` is degraded, so only a real
     // over-budget verdict throws `RateLimitedError`.
-    mockAssertRateLimit.mockRejectedValueOnce(
-      Errors.rateLimited(undefined, 60)
-    );
+    mockAssertRateLimit
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(Errors.rateLimited(undefined, 60));
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: 'en' }]
     );
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -546,8 +605,42 @@ describe('sendNotificationPush', () => {
     // the send — so it counts real pushes. The row is already committed, so a
     // block drops the push and returns; it never touches the sender and never
     // throws.
-    expect(mockAssertRateLimit).toHaveBeenCalledOnce();
+    expect(mockAssertRateLimit.mock.calls).toEqual([
+      ['pushActorHourly', { kind: 'user', value: FRIEND }],
+      ['pushGlobalHourly', { kind: 'global', value: 'push' }],
+    ]);
     expect(sender.send).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('skips an exhausted actor before the shared budget while another actor sends', async () => {
+    const { Errors } = await import('@/lib/core/errors/catalog');
+    mockAssertRateLimit.mockImplementation(async (policy, key) => {
+      if (policy === 'pushActorHourly' && key.value === FRIEND) {
+        throw Errors.rateLimited(undefined, 60);
+      }
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { sender, sent } = fakeSender(allOk);
+    for (const actor of [FRIEND, GROUP]) {
+      queueSelects(
+        [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
+        []
+      );
+      await expect(
+        sendNotificationPush(
+          [OWNER],
+          { type: 'share.reaction', actor: { id: actor } },
+          sender
+        )
+      ).resolves.toBeUndefined();
+    }
+    expect(mockAssertRateLimit.mock.calls).toEqual([
+      ['pushActorHourly', { kind: 'user', value: FRIEND }],
+      ['pushActorHourly', { kind: 'user', value: GROUP }],
+      ['pushGlobalHourly', { kind: 'global', value: 'push' }],
+    ]);
+    expect(sent).toHaveLength(1);
     warn.mockRestore();
   });
 
@@ -579,8 +672,8 @@ describe('sendChatMessagePush', () => {
   it('fans out to the audience the producer captured, titled by the sender', async () => {
     queueSelects(
       [
-        { userId: OWNER, token: 'owner-phone' },
-        { userId: FRIEND, token: 'friend-phone' },
+        { userId: OWNER, token: 'owner-phone', platform: 'ios' },
+        { userId: FRIEND, token: 'friend-phone', platform: 'ios' },
       ],
       [
         { userId: OWNER, preferredLocale: 'vi' },
@@ -616,9 +709,10 @@ describe('sendChatMessagePush', () => {
     });
   });
 
-  it('truncates a long message to a lock-screen-sized preview', async () => {
+  it('omits an emoji crossing the lock-screen preview limit', async () => {
+    const expected = 'a'.repeat(139);
     queueSelects(
-      [{ userId: OWNER, token: 'owner-phone' }],
+      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
       [{ userId: OWNER, preferredLocale: 'en' }],
       [{ displayName: 'Mai', handle: 'mai' }]
     );
@@ -628,13 +722,13 @@ describe('sendChatMessagePush', () => {
       {
         groupId: GROUP,
         senderId: FRIEND,
-        preview: 'a'.repeat(500),
+        preview: `${expected}🍜`,
         recipientIds: [OWNER],
       },
       sender
     );
 
-    expect(sent[0][0].body).toHaveLength(140);
+    expect(sent[0][0].body).toBe(expected);
   });
 
   // The audience is fixed at write time, so an empty list means the sender was

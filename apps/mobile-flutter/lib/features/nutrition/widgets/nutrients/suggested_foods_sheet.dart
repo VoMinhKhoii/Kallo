@@ -15,8 +15,6 @@ import '../../providers/candidates_response.dart';
 import '../../providers/food_candidates_provider.dart';
 import '../states/suggested_foods_skeleton.dart';
 
-/// The under-target nutrients from an overview, most in-need first — the input
-/// to the suggested-foods CTA (confidence ≥ 40 · < 90% of target).
 List<NutrientCardData> suggestedFoodNutrients(NutritionOverview overview) {
   final all = [...overview.micronutrients, ...overview.moreNutrients];
   final eligible =
@@ -26,9 +24,6 @@ List<NutrientCardData> suggestedFoodNutrients(NutritionOverview overview) {
   return eligible.take(5).toList();
 }
 
-/// The single nutrition CTA: which nutrients you're short on, by how much, and
-/// foods that close the gap. Tap a food to keep it; "Don't have these?" swaps
-/// the rest for other options from the same pool (no refetch).
 Future<void> showSuggestedFoodsSheet(
   BuildContext context, {
   required List<NutrientCardData> nutrients,
@@ -107,7 +102,6 @@ class _NutrientGapState extends ConsumerState<_NutrientGap> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Which nutrient + by how much you're short.
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
@@ -132,13 +126,16 @@ class _NutrientGapState extends ConsumerState<_NutrientGap> {
                 tr('nutrition.candidates.error'),
                 style: dashMeta(color: kInkMuted),
               ),
-          data: (response) => _foods(response, vi),
+          data:
+              (response) => LayoutBuilder(
+                builder: (_, bounds) => _foods(response, vi, bounds.maxWidth),
+              ),
         ),
       ],
     );
   }
 
-  Widget _foods(CandidatesResponse response, bool vi) {
+  Widget _foods(CandidatesResponse response, bool vi, double width) {
     final pool = response.foods;
     if (pool.isEmpty) {
       return Text(
@@ -170,6 +167,7 @@ class _NutrientGapState extends ConsumerState<_NutrientGap> {
           children: [
             for (final f in visible)
               _FoodChip(
+                maxWidth: width * 0.62,
                 label: vi ? f.name : f.nameEn,
                 reserved: _reserved.contains(f.id),
                 onTap: () {
@@ -200,18 +198,16 @@ class _FoodChip extends StatelessWidget {
     required this.label,
     required this.reserved,
     required this.onTap,
+    required this.maxWidth,
   });
 
   final String label;
   final bool reserved;
   final VoidCallback onTap;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
-    // A long food name can be wider than the row; Wrap can't break inside a
-    // child, so cap the chip and let the label ellipsize.
-    final maxWidth = MediaQuery.of(context).size.width * 0.62;
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -230,7 +226,11 @@ class _FoodChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (reserved) ...[
-              Icon(LucideIcons.check300, size: 13, color: KalloColors.text),
+              Icon(
+                LucideIcons.check300,
+                size: KalloIcons.data,
+                color: KalloColors.text,
+              ),
               const SizedBox(width: 4),
             ],
             Flexible(
@@ -263,7 +263,11 @@ class _RefreshButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.refreshCw300, size: 13, color: kInkMuted),
+            Icon(
+              LucideIcons.refreshCw300,
+              size: KalloIcons.data,
+              color: kInkMuted,
+            ),
             const SizedBox(width: 5),
             Text(
               tr('nutrition.suggestedFoods.refresh'),

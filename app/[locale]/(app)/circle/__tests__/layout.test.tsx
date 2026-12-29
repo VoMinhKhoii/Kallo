@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 
 // Only `generateMetadata` is under test; the layout's chrome is client UI.
@@ -10,7 +11,7 @@ vi.mock('@/components/groups/circle-meal-bar', () => ({
 vi.mock('@/components/groups/meal-invites/meal-invites', () => ({
   MealInvites: () => null,
 }));
-vi.mock('@/components/groups/view-switcher', () => ({
+vi.mock('@/components/groups/navigation/view-switcher', () => ({
   ViewSwitcher: () => null,
 }));
 

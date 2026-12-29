@@ -10,6 +10,20 @@ export const spendPolicies = {
   // ---------------------------------------------------------------------
 
   /**
+   * Full account exports share one budget across web and mobile. The slot
+   * outlives all 28 sequential reads at their 15 s statement deadline, even
+   * if work continues after the HTTP request ends. No AI spend is reserved.
+   * Fail closed so a limiter outage cannot turn off the bulk-read bound.
+   */
+  accountExport: {
+    route: 'account:export',
+    limits: { perDay: 5 },
+    concurrency: { limit: 1, ttlSeconds: 600, retryAfterSeconds: 5 },
+    keyKinds: ['user'],
+    failMode: 'closed',
+  },
+
+  /**
    * Meal analysis (`/api/analyze-meal`), typed meals and cheat mode alike:
    * 30 a UTC day per person, one at a time. No minute or hour window: a
    * person logging a day's meals in one sitting is normal, and the slot
@@ -52,7 +66,7 @@ export const spendPolicies = {
    * before the upload is read, and that read has a size cap but no deadline,
    * so a slow mobile upload is bounded only by Cloud Run's 60 s request
    * timeout. The provider call after it aborts at 20 s
-   * (`NUTRITION_LABEL_OCR_DEADLINE_MS`).
+   * (`NUTRITION_PHOTO_DEADLINE_MS`).
    */
   labelOcr: {
     route: 'ocr:scan',
@@ -122,17 +136,6 @@ export const spendPolicies = {
   // ---------------------------------------------------------------------
 
   /**
-   * Legacy shadow candidate runs, app-wide: a sampled comparison nobody
-   * waits on. A refusal, or a limiter that cannot answer, skips the run.
-   */
-  shadowDaily: {
-    route: 'shadow:global:day',
-    limits: { perDay: 100 },
-    keyKinds: ['global'],
-    failMode: 'closed',
-  },
-
-  /**
    * The only FAIL-CLOSED policy in the table. Every OCR call spends Gemini
    * quota, so if the limiter cannot answer, admitting the request means
    * spending money with no ceiling — 503 is cheaper than an uncapped bill.
@@ -151,8 +154,16 @@ export const spendPolicies = {
     failMode: 'closed',
   },
 
+  /** Actor's share, charged before the shared push fan-out backstop. */
+  pushActorHourly: {
+    route: 'push:actor:hour',
+    limits: { perHour: 600 },
+    keyKinds: ['user'],
+    failMode: 'degraded',
+  },
+
   /**
-   * APNs fan-out backstop. Degraded on purpose: this guard runs INSIDE the send
+   * Push fan-out backstop. Degraded on purpose: this guard runs INSIDE the send
    * path, and failing it closed would turn a limiter outage into a failure to
    * save the user's message. The worst case is a skipped push.
    */

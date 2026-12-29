@@ -57,14 +57,13 @@ describe('PUT /api/v1/profile/ai-consent', () => {
     expect(await res.json()).toEqual({ aiProcessingConsentedAt: null });
   });
 
-  it.each([
-    [{}],
-    [{ consented: 'yes' }],
-    [{ autoShareToCircle: true }],
-  ])('answers 400 for %j without writing', async (body) => {
-    const res = await PUT(put(body));
+  it.each([[{}], [{ consented: 'yes' }], [{ autoShareToCircle: true }]])(
+    'answers 400 for %j without writing',
+    async (body) => {
+      const res = await PUT(put(body));
 
-    expect(res.status).toBe(400);
-    expect(setAiProcessingConsent).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(400);
+      expect(setAiProcessingConsent).not.toHaveBeenCalled();
+    }
+  );
 });

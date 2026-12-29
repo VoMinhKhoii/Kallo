@@ -15,7 +15,12 @@ export interface StreamAnalysisState {
   /** Cheat-meal slider spec (when mode='cheat'); replaces `result`. */
   cheatSpec: CheatSliderSpec | null;
   analysisId: string | null;
+  /** The staged meal's server stamp, from `analysis_complete`. */
+  loggedAt: string | null;
   error: string | null;
+  retryable: boolean;
+  reason: string | null;
+  dailyLimit: boolean;
   isAnalyzing: boolean;
 }
 
@@ -24,9 +29,15 @@ export interface StreamAnalysisState {
  * before it: `staged` — an `analysis_complete` arrived, the card is confirmable;
  * `consentDeclined` — the user said "Not now" to AI processing, so NOTHING was
  * sent and whatever the caller added optimistically is its own to take back;
- * `notStaged` — any other end (error, clarify, cancel, superseded).
+ * `paymentRequired` — a pre-stream 402; `aborted` — cancelled before a result; `notStaged` — any other end.
  */
-export type AnalyzeOutcome = 'staged' | 'consentDeclined' | 'notStaged';
+export type AnalyzeOutcome =
+  | 'staged'
+  | 'consentDeclined'
+  | 'consentRefused'
+  | 'paymentRequired'
+  | 'aborted'
+  | 'notStaged';
 
 export const INITIAL_STREAM_STATE: StreamAnalysisState = {
   status: 'idle',
@@ -35,7 +46,11 @@ export const INITIAL_STREAM_STATE: StreamAnalysisState = {
   result: null,
   cheatSpec: null,
   analysisId: null,
+  loggedAt: null,
   error: null,
+  retryable: false,
+  reason: null,
+  dailyLimit: false,
   isAnalyzing: false,
 };
 
@@ -98,6 +113,7 @@ export function applyStreamEvent(
         ...prev,
         status: 'done',
         analysisId: event.analysisId,
+        loggedAt: event.loggedAt ?? null,
         isAnalyzing: false,
       };
 
@@ -106,6 +122,9 @@ export function applyStreamEvent(
         ...prev,
         status: 'error',
         error: event.message,
+        retryable: event.retryable,
+        reason: null,
+        dailyLimit: false,
         isAnalyzing: false,
       };
 

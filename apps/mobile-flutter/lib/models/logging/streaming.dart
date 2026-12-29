@@ -187,6 +187,10 @@ enum PreStreamRefusal {
   /// The body code is `ai_consent_required` — ask for AI-processing consent.
   consentRequired,
 
+  dailyLimit,
+
+  rateLimited,
+
   /// Anything else, a bare 403 included.
   error,
 }
@@ -196,9 +200,18 @@ enum PreStreamRefusal {
 /// reading those as "ask for consent" opens the sheet on a refusal consent
 /// cannot fix — and re-opens it on every retry. The 402 stays keyed on the
 /// status, as it always was.
-PreStreamRefusal classifyPreStreamRefusal(int? status, String code) {
+PreStreamRefusal classifyPreStreamRefusal(
+  int? status,
+  String code, [
+  String? reason,
+]) {
   if (status == 402) return PreStreamRefusal.paymentRequired;
   if (code == 'ai_consent_required') return PreStreamRefusal.consentRequired;
+  if (status == 429 && code == 'RATE_LIMITED') {
+    return reason == 'daily_limit'
+        ? PreStreamRefusal.dailyLimit
+        : PreStreamRefusal.rateLimited;
+  }
   return PreStreamRefusal.error;
 }
 
@@ -211,11 +224,14 @@ class StreamErrorEvent extends StreamEvent {
   /// HTTP status when this error came from a non-2xx SSE response.
   final int? status;
 
+  final String? reason;
+
   const StreamErrorEvent({
     required this.code,
     required this.message,
     required this.retryable,
     this.status,
+    this.reason,
   });
 
   factory StreamErrorEvent.fromJson(Map<String, dynamic> json) =>
@@ -224,11 +240,13 @@ class StreamErrorEvent extends StreamEvent {
         message: json['message'] as String,
         retryable: json['retryable'] as bool,
         status: json['status'] is int ? json['status'] as int : null,
+        reason: json['reason'] is String ? json['reason'] as String : null,
       );
 
   /// How the endpoint refused before its stream opened — see
   /// [classifyPreStreamRefusal].
-  PreStreamRefusal get refusal => classifyPreStreamRefusal(status, code);
+  PreStreamRefusal get refusal =>
+      classifyPreStreamRefusal(status, code, reason);
 
   bool get isPaymentRequired => refusal == PreStreamRefusal.paymentRequired;
 
@@ -242,6 +260,7 @@ class StreamErrorEvent extends StreamEvent {
     'message': message,
     'retryable': retryable,
     if (status != null) 'status': status,
+    if (reason != null) 'reason': reason,
   };
 
   @override

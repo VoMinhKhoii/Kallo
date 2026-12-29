@@ -1,14 +1,17 @@
 import { logBarcodeMealSchema } from '@/lib/api/contracts/barcode';
-import { markDayCompleteSchema } from '@/lib/api/contracts/meals';
+import {
+  markDayCompleteSchema,
+  skipDaySchema,
+} from '@/lib/api/contracts/meals';
 import {
   authed,
   dateParam,
   fromZod,
   limitParam,
   MEAL_ID_CONFLICT_ERROR,
-  PAYLOAD_TOO_LARGE_ERROR,
   type Parameter,
   type PathItem,
+  PAYLOAD_TOO_LARGE_ERROR,
   ref,
   tzParam,
 } from '@/lib/api/openapi/components';
@@ -42,9 +45,22 @@ export const LOGGING_PATHS: Record<string, PathItem> = {
       operationId: 'markDayComplete',
       summary: 'Attest that a day is fully logged',
       description:
-        "Marks a past day as everything the user actually ate, so it rejoins trends at its real logged calories instead of being held out as under-logged. One-way: there is no un-marking, and re-sending the same day is a no-op rather than an error. Rejects a day that has not finished in the user's timezone, and a day with no meals.",
+        "Marks a day — a past one, or today — as everything the user actually ate, so it rejoins trends at its real logged calories instead of being held out as under-logged, and that day's meal reminders stop. One-way: there is no un-marking, and re-sending the same day is a no-op rather than an error. Rejects a day that has not started in the user's timezone, and a day with no meals.",
       tags: TAGS,
       body: fromZod(markDayCompleteSchema),
+      ok: ref('Acknowledgement'),
+      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+    }),
+  },
+
+  '/api/v1/logging/day/skip': {
+    post: authed({
+      operationId: 'skipDay',
+      summary: 'Stop asking about an under-logged day',
+      description:
+        "Records that the user does not want to finish a past day. The day stays out of every average, as an unconfirmed day does, and is no longer asked about: the heatmap answers it with `skipped: true` and the next morning's reminder leaves it alone. Marking the day complete, or logging enough for it to count, wins over the skip. Re-sending the same day is a no-op. Rejects a day that is not over in the user's timezone, and a day with no meals.",
+      tags: TAGS,
+      body: fromZod(skipDaySchema),
       ok: ref('Acknowledgement'),
       extraErrors: PAYLOAD_TOO_LARGE_ERROR,
     }),

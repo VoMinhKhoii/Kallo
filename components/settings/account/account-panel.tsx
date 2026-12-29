@@ -26,8 +26,14 @@ export function AccountPanel({
   email: string | null;
 }) {
   const t = useTranslations('settings.account');
-  const { signOutPending, deletePending, handleSignOut, handleDelete } =
-    useAccountActions(userId);
+  const {
+    signOutPending,
+    deletePending,
+    deleteProblem,
+    clearDeleteProblem,
+    handleSignOut,
+    handleDelete,
+  } = useAccountActions(userId);
   const { data: entitlements } = useEntitlements(userId);
 
   return (
@@ -47,7 +53,7 @@ export function AccountPanel({
           <RowButton
             pending={signOutPending}
             onClick={handleSignOut}
-            icon={<LogOut className="h-3.5 w-3.5" />}
+            icon={<LogOut className="size-icon-small" />}
           >
             {t('signOutAction')}
           </RowButton>
@@ -58,6 +64,8 @@ export function AccountPanel({
         onDelete={handleDelete}
         deleting={deletePending}
         managementUrl={entitlements?.managementUrl ?? null}
+        problem={deleteProblem}
+        onDismissProblem={clearDeleteProblem}
       />
     </div>
   );

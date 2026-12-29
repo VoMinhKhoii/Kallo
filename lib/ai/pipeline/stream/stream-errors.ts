@@ -1,3 +1,5 @@
+import { nonFoodResponse } from '@/lib/ai/pipeline/contracts/failure';
+import { InputRefusedError } from '@/lib/ai/pipeline/input-screen/input-screen';
 import type { StreamErrorEvent } from '@/lib/ai/streaming/types';
 import { isAppError } from '@/lib/core/errors/app-error';
 
@@ -19,6 +21,11 @@ export function toStreamErrorEvent(error: unknown): StreamErrorEvent {
     };
   }
 
+  if (error instanceof InputRefusedError && error.verdict !== 'unchecked') {
+    const { type, message, retryable } = nonFoodResponse().error;
+    return { type: 'error', code: type, message, retryable };
+  }
+
   const errorMessage =
     error instanceof Error ? error.message : 'Failed to process meal';
   const isRateLimit = errorMessage.includes('429');
@@ -27,7 +34,7 @@ export function toStreamErrorEvent(error: unknown): StreamErrorEvent {
     type: 'error',
     code: isRateLimit ? 'rate_limit' : 'internal',
     message: isRateLimit
-      ? 'Rate limited — please wait a moment and try again'
+      ? 'The service is busy right now'
       : 'Failed to process meal',
     retryable: !isRateLimit,
   };

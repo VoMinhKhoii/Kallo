@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import { confirmAndSaveMealAction } from '@/lib/actions/meals/confirm-and-save';
 import { relogCandidatesKeys } from '@/lib/domain/meals/query-keys';
 import {
@@ -15,8 +16,12 @@ import {
 } from '@/lib/domain/meals/save/save-choreography';
 import { track } from '@/lib/infra/telemetry/analytics/track';
 
-export function useConfirmMeal(userId: string) {
+export function useConfirmMeal(
+  userId: string,
+  removeDraft?: (analysisId: string) => void
+) {
   const queryClient = useQueryClient();
+  const sharingChoice = useSharingChoice();
 
   return useMutation({
     mutationFn: ({
@@ -27,8 +32,10 @@ export function useConfirmMeal(userId: string) {
       cheat: _cheat,
       ...input
     }: ConfirmMealVariables) => confirmAndSaveMealAction(input),
-    onMutate: (variables) =>
-      applyOptimisticMeal(
+    onMutate: async (variables) => {
+      await sharingChoice.ensure();
+      removeDraft?.(variables.analysisId);
+      return applyOptimisticMeal(
         queryClient,
         userId,
         variables.originDate,
@@ -41,7 +48,8 @@ export function useConfirmMeal(userId: string) {
           variables.cheat
         ),
         variables.analysisId
-      ),
+      );
+    },
     onSuccess: (data, variables, context) => {
       track('meal_logged', {
         method: 'ai',
@@ -60,9 +68,6 @@ export function useConfirmMeal(userId: string) {
     onError: (error, _vars, context) =>
       rollbackOptimisticMeal(queryClient, error, context),
     onSettled: (_data, error, variables) =>
-      // Extra keys: the "log it again" cheat chips (so a newly-saved cheat
-      // occasion appears) and the relog picker candidates (a confirmed meal —
-      // including a confirmed relog — gains an occurrence and re-ranks).
       settleMealSave(queryClient, userId, variables.originDate, error, [
         ['recent-cheat-occasions'],
         relogCandidatesKeys.all,

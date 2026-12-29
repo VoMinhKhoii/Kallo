@@ -7,14 +7,16 @@ import '../../../../shared/widgets/feedback/kallo_refresh.dart';
 import '../../../../shared/widgets/feedback/kallo_surface_state.dart';
 import '../../../../shared/widgets/feedback/sliver_centered_state.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
-import '../../../../theme/calm_tokens.dart';
+import '../../../../shared/widgets/panes/pane_insets.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/feed_providers.dart';
 import '../../data/feed_time.dart';
 import '../../data/local_blocks.dart';
 import '../states/circle_error.dart';
 import '../states/circle_skeleton.dart';
+import '../states/group_gone.dart';
 import 'feed_day_group.dart';
+import 'older_meals_footer.dart';
 
 class ThreadFeed extends ConsumerWidget {
   const ThreadFeed({
@@ -24,6 +26,8 @@ class ThreadFeed extends ConsumerWidget {
     required this.onRetry,
     required this.onAddFriend,
     this.scope,
+    this.onLeaveGone,
+    this.isRetrying = false,
     this.emptyTitleKey = 'groups.page.friendsEmptyTitle',
     this.emptyDescriptionKey = 'groups.page.friendsNoMealToday',
     this.emptyNamedArgs = const {},
@@ -43,10 +47,12 @@ class ThreadFeed extends ConsumerWidget {
   /// iOS control is a sliver, not a wrapper.
   final Future<void> Function() onRefresh;
   final VoidCallback onRetry;
+  final bool isRetrying;
   final VoidCallback onAddFriend;
   final String? scope;
+  final VoidCallback? onLeaveGone;
   final String emptyTitleKey;
-  final String emptyDescriptionKey;
+  final String? emptyDescriptionKey;
   final Map<String, String> emptyNamedArgs;
 
   /// Which capybara stands on the empty wall: the friends scope gets the
@@ -57,6 +63,9 @@ class ThreadFeed extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (onLeaveGone case final onBack?) {
+      return _stateScroll(context, GroupGone(onBack: onBack));
+    }
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.metrics.axis == Axis.vertical &&
@@ -67,17 +76,19 @@ class ThreadFeed extends ConsumerWidget {
         return false;
       },
       child: feed.when(
-        // The skeleton is top-anchored on purpose: it previews where the
-        // first post's card lands, so it sits exactly where that card will —
-        // which is why it goes down the CONTENT path and not the state one.
         loading:
-            () => _contentScroll([
+            () => _contentScroll(context, [
               const SizedBox(height: KalloSpacing.sp3),
               const CircleWallSkeleton(),
             ]),
         error:
             (_, __) => _stateScroll(
-              CircleErrorCard(onRetry: onRetry, isRetrying: feed.isLoading),
+              context,
+              CircleErrorCard(
+                fitPage: true,
+                onRetry: onRetry,
+                isRetrying: isRetrying || feed.isLoading,
+              ),
             ),
         data:
             (state) =>
@@ -89,8 +100,8 @@ class ThreadFeed extends ConsumerWidget {
   /// The page's own inset. The side inset is the app-wide 12 on every sliver
   /// under the header; only the BOTTOM differs, and which sliver pays it is
   /// the whole distinction between the two helpers below.
-  static EdgeInsets _pad(double top, double bottom) =>
-      EdgeInsets.fromLTRB(KalloSpacing.sp3, top, KalloSpacing.sp3, bottom);
+  static EdgeInsets _pad(BuildContext context, double top, double bottom) =>
+      paneInsets(context, top: top, bottom: bottom);
 
   /// The header's own sliver: full width, [KalloSpacing.sp1_5] under the
   /// page title.
@@ -106,17 +117,18 @@ class ThreadFeed extends ConsumerWidget {
   /// the floating pill nav — without it the last post's action row sits under
   /// the bar. The inset is the bar's measured height, which the shell reports
   /// as the body's bottom padding.
-  Widget _contentScroll(List<Widget> children) => KalloRefreshableScroll(
-    onRefresh: onRefresh,
-    slivers:
-        (bottomInset) => [
-          _headerSliver,
-          SliverPadding(
-            padding: _pad(0, bottomInset),
-            sliver: SliverList(delegate: SliverChildListDelegate(children)),
-          ),
-        ],
-  );
+  Widget _contentScroll(BuildContext context, List<Widget> children) =>
+      KalloRefreshableScroll(
+        onRefresh: onRefresh,
+        slivers:
+            (bottomInset) => [
+              _headerSliver,
+              SliverPadding(
+                padding: _pad(context, 0, bottomInset),
+                sliver: SliverList(delegate: SliverChildListDelegate(children)),
+              ),
+            ],
+      );
 
   /// The same scroll view holding a SURFACE STATE — empty, failed — instead of
   /// feed content: the header stays at the top, and [state] takes the whole
@@ -127,17 +139,18 @@ class ThreadFeed extends ConsumerWidget {
   /// The header sliver therefore pays NO bottom inset; the inset is paid inside
   /// the fill sliver instead, since a trailing spacer below a sliver that
   /// already fills the viewport lands below the fold and pushes nothing.
-  Widget _stateScroll(Widget state) => KalloRefreshableScroll(
-    onRefresh: onRefresh,
-    slivers:
-        (bottomInset) => [
-          _headerSliver,
-          SliverCenteredState(
-            padding: _pad(KalloSpacing.sp3, bottomInset),
-            child: state,
-          ),
-        ],
-  );
+  Widget _stateScroll(BuildContext context, Widget state) =>
+      KalloRefreshableScroll(
+        onRefresh: onRefresh,
+        slivers:
+            (bottomInset) => [
+              _headerSliver,
+              SliverCenteredState(
+                padding: _pad(context, KalloSpacing.sp3, bottomInset),
+                child: state,
+              ),
+            ],
+      );
 
   Widget _dataList(
     BuildContext context,
@@ -152,7 +165,7 @@ class ThreadFeed extends ConsumerWidget {
           withoutBlockedReplies(blocks, entry),
     ];
     if (entries.isEmpty) {
-      return _stateScroll(_empty());
+      return _stateScroll(context, _empty());
     }
     final children = <Widget>[];
     for (final day in groupEntriesByDay(entries)) {
@@ -161,29 +174,19 @@ class ThreadFeed extends ConsumerWidget {
         FeedDayGroup(date: day.date, entries: day.entries, scope: scope),
       );
     }
-    if (state.isLoadingMore) {
+    if (state.isLoadingMore || state.loadMoreFailed) {
       children.add(
-        Padding(
-          padding: const EdgeInsets.all(KalloSpacing.sp2),
-          child: Text(
-            tr('groups.wall.loadingMore'),
-            textAlign: TextAlign.center,
-            style: dashMeta(),
-          ),
-        ),
+        OlderMealsFooter(scope: scope, loading: state.isLoadingMore),
       );
     }
-    return _contentScroll(children);
+    return _contentScroll(context, children);
   }
 
-  /// Nothing on the wall yet. "Add a friend" wears the black `cta` — the tier
-  /// every surface state gives its one action, the one sanctioned use of it
-  /// outside auth and the paywall.
   Widget _empty() => KalloSurfaceState(
     area: SurfaceArea.circle,
     kind: emptyPose,
     title: tr(emptyTitleKey, namedArgs: emptyNamedArgs),
-    subtitle: tr(emptyDescriptionKey, namedArgs: emptyNamedArgs),
+    subtitle: emptyDescriptionKey?.tr(namedArgs: emptyNamedArgs),
     action:
         showAddFriend
             ? KalloButton(

@@ -1,7 +1,7 @@
 'use client';
 
-import type { UseQueryResult } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import type { KeptRead } from '@/hooks/recovery/use-kept-read';
 import type {
   DashboardProfile,
   HeatmapData,
@@ -14,7 +14,7 @@ import { HeatmapSkeleton } from './progress/progress-section-skeleton';
 interface ConsistencyBodyProps {
   /** False until the card has a width to pick its range from. */
   isMeasured: boolean;
-  query: UseQueryResult<HeatmapData>;
+  heatmap: KeptRead<HeatmapData>;
   range: HeatmapRange;
   profile: DashboardProfile;
   todayDate: string;
@@ -23,30 +23,31 @@ interface ConsistencyBodyProps {
 /** The Consistency card's contents: skeleton, error, or the heatmap. */
 export function ConsistencyBody({
   isMeasured,
-  query,
+  heatmap,
   range,
   profile,
   todayDate,
 }: ConsistencyBodyProps) {
   const t = useTranslations('dashboard');
 
-  if (!isMeasured || query.isPending) return <HeatmapSkeleton range={range} />;
-  if (query.isError) {
+  if (!isMeasured) return <HeatmapSkeleton range={range} />;
+  if (heatmap.failed) {
     return (
       <DashboardSectionState
         bare
         message={t('heatmapLoadError')}
         actionLabel={t('retry')}
-        onAction={() => void query.refetch()}
+        isBusy={heatmap.retrying}
+        onAction={heatmap.retry}
         variant="error"
       />
     );
   }
-  if (!query.data) return <HeatmapSkeleton range={range} />;
+  if (!heatmap.data) return <HeatmapSkeleton range={range} />;
 
   return (
     <AdherenceHeatmap
-      data={query.data}
+      data={heatmap.data}
       range={range}
       userId={profile.userId}
       todayDate={todayDate}

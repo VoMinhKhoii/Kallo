@@ -7,15 +7,20 @@
  *
  * `null` means "not ready": the tables are missing or empty, or a card string
  * is not embedded yet (between a migration and its backfill), so a half-built
- * index never serves. The caller then uses the legacy matcher. A not-ready
+ * index never serves. A not-ready
  * answer is re-checked after a minute, so a fresh backfill is picked up
  * without a restart.
  */
+
 import { sql } from 'drizzle-orm';
-import { sourceBucket } from '@/lib/ai/matching/match-constants';
+import {
+  type EatenState,
+  normalizeEatenState,
+  sourceBucket,
+} from '@/lib/ai/matching/match-constants';
 import type { MatchSource } from '@/lib/ai/types/matching';
+import { safeError } from '@/lib/core/errors/safe-error';
 import type { AppDb } from '@/lib/infra/db/client';
-import { type Bm25Index, buildBm25Index } from './bm25-index';
 import { CATALOG_ROWS_SQL, type CatalogQueryRow } from './catalog-sql';
 import { conceptKey } from './concept-key';
 import { buildLexicalIndex, type LexicalIndex } from './lexical-index';
@@ -27,13 +32,20 @@ export interface CatalogRow {
   nameEn: string;
   namePrimary: string;
   concept: string;
-  card: { food: string; namesVi: string[]; facets: string[] } | null;
+  card: {
+    food: string;
+    namesVi: string[];
+    facets: string[];
+    eatenState: EatenState;
+    cookingMethod?: string | null;
+  } | null;
+  /** Every name of the row: row names, card food, EN aliases, VI names. */
+  names: readonly string[];
 }
 
 export interface CardCatalog {
   rows: Map<string, CatalogRow>;
   lexical: LexicalIndex;
-  bm25En: Bm25Index;
 }
 
 const NOT_READY_RETRY_MS = 60_000;
@@ -74,10 +86,7 @@ export function getCardCatalog(db: AppDb): Promise<CardCatalog | null> {
     at: Date.now(),
     ready: false,
     catalog: loadCatalog(db).catch((err) => {
-      console.error(
-        '[card-matching] catalog load failed; using legacy matcher:',
-        err
-      );
+      console.error('[card-matching] catalog load failed:', safeError(err));
       return null;
     }),
   };
@@ -88,11 +97,6 @@ export function getCardCatalog(db: AppDb): Promise<CardCatalog | null> {
   return entry.catalog;
 }
 
-/**
- * Re-read a ready catalog in the background; the loaded one serves until the
- * read finishes. A read that finds the cards mid-backfill hands back to the
- * legacy matcher (not ready) instead of mixing two card generations.
- */
 function refresh(db: AppDb): void {
   state.refreshing = true;
   const at = Date.now();
@@ -107,7 +111,7 @@ function refresh(db: AppDb): void {
     .catch((err) => {
       console.error(
         '[card-matching] catalog refresh failed; keeping the loaded catalog:',
-        err
+        safeError(err)
       );
       // Retry after the not-ready interval, not a full refresh interval.
       if (state.cache)
@@ -116,11 +120,6 @@ function refresh(db: AppDb): void {
     .finally(() => {
       state.refreshing = false;
     });
-}
-
-/** True once the catalog has loaded in this process (sync, no I/O). */
-export function isCardCatalogReady(): boolean {
-  return state.cache?.ready ?? false;
 }
 
 /** Visible for testing. */
@@ -162,55 +161,43 @@ export function buildCardCatalog(
               r.fat_level,
               r.brand,
             ].filter(present),
+            eatenState: normalizeEatenState(r.eaten_state),
+            cookingMethod: present(r.cooking_method) ? r.cooking_method : null,
           }
         : null,
     };
+    const rowNames = new Set(
+      [
+        base.nameEn,
+        base.namePrimary,
+        base.card?.food,
+        ...(r.aliases_en ?? []),
+        ...(base.card?.namesVi ?? []),
+      ].filter(present)
+    );
     rows.set(r.id, {
       ...base,
+      names: [...rowNames],
       concept: conceptKey({ ...base, sourceCode: r.source_code }),
     });
-    names.set(
-      r.id,
-      new Set(
-        [
-          base.nameEn,
-          base.namePrimary,
-          base.card?.food,
-          ...(r.aliases_en ?? []),
-          ...(base.card?.namesVi ?? []),
-        ].filter(present)
-      )
-    );
+    names.set(r.id, rowNames);
   }
   return {
     rows,
     lexical: buildLexicalIndex(names),
-    bm25En: buildBm25Index(
-      [...rows.values()].map((r) => ({ id: r.id, text: r.nameEn }))
-    ),
   };
 }
 
 async function loadCatalog(db: AppDb): Promise<CardCatalog | null> {
   const t0 = Date.now();
-  // Readiness and rows from one snapshot: a card migration committing between
-  // two separate reads could load cards whose vectors are still NULL and mark
-  // the catalog ready anyway.
   const result = await db.transaction(
     async (tx) => {
-      // Its own statement: Postgres resolves table names when it parses a
-      // statement, so on a database without the card tables a combined query
-      // would fail instead of answering "not ready".
       const [table] = await tx.execute<{ present: boolean }>(sql`
-        SELECT to_regclass('public.food_card_texts') IS NOT NULL AS present
+        SELECT to_regclass('public.food_cards') IS NOT NULL AS present
       `);
       if (!table?.present) return null;
-      const [state] = await tx.execute<{ ready: boolean }>(sql`
-        SELECT EXISTS (SELECT 1 FROM food_card_text_rows)
-          AND NOT EXISTS (SELECT 1 FROM food_card_texts WHERE embedding IS NULL) AS ready
-      `);
-      if (!state?.ready) return null;
-      return tx.execute<CatalogQueryRow>(sql.raw(CATALOG_ROWS_SQL));
+      const rows = await tx.execute<CatalogQueryRow>(sql.raw(CATALOG_ROWS_SQL));
+      return rows.length > 0 ? rows : null;
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' }
   );

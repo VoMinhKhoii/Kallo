@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { releaseInvite } from '@/lib/actions/meal-sharing/invite-lifecycle';
 import { isAbandoned } from '@/lib/actions/meals/day/abandoned';
+import { safeError } from '@/lib/core/errors/safe-error';
 import { db } from '@/lib/infra/db/client';
 import { pendingAnalyses } from '@/lib/infra/db/schema';
 
@@ -53,6 +54,17 @@ export async function reapAbandonedPendingAnalyses(
   userId: string
 ): Promise<ReapOutcome> {
   try {
+    // Almost every day load has nothing to reap. One plain read answers that in
+    // a single round trip; the transaction costs three (BEGIN, DELETE, COMMIT)
+    // and runs on every logging and dashboard load. A row that turns abandoned
+    // between this read and the next load is simply reaped next time.
+    const abandoned = await db
+      .select({ id: pendingAnalyses.id })
+      .from(pendingAnalyses)
+      .where(and(eq(pendingAnalyses.userId, userId), isAbandoned()))
+      .limit(1);
+    if (abandoned.length === 0) return NOTHING_REAPED;
+
     return await db.transaction(async (tx) => {
       const reaped = await tx
         .delete(pendingAnalyses)
@@ -76,8 +88,7 @@ export async function reapAbandonedPendingAnalyses(
     console.error(
       '[loadLoggingDay] failed to reap abandoned pending analyses',
       {
-        userId,
-        error,
+        error: safeError(error),
       }
     );
     return NOTHING_REAPED;

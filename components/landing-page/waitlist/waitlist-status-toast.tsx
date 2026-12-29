@@ -1,13 +1,13 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import {
   WAITLIST_STATUSES,
   type WaitlistStatus,
-} from '@/lib/api/contracts/waitlist';
+} from '@/lib/domain/waitlist/status';
 
 const HANDLED = new Set<string>(WAITLIST_STATUSES);
 
@@ -15,7 +15,7 @@ const HANDLED = new Set<string>(WAITLIST_STATUSES);
  * Surfaces the outcome of the waitlist confirm link, which redirects to
  * `/{locale}/?waitlist=<status>`.
  *
- * Mirrors `OAuthErrorToast`: fire once, then strip the param via
+ * Mirrors `AuthErrorToast`: fire once, then strip the param via
  * `history.replaceState` (preserving Next's routing state) so a refresh does
  * not replay the toast.
  */

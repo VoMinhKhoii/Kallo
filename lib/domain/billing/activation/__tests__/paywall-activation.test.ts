@@ -16,7 +16,7 @@ vi.mock('@/lib/domain/billing/entitlements-client', async (importOriginal) => ({
   reconcileEntitlements: (...args: unknown[]) => reconcileEntitlements(...args),
 }));
 
-const { pollUntilPremium } = await import('../paywall-activation');
+const { checkPlan, pollUntilPremium } = await import('../paywall-activation');
 
 function snapshot(tier: 'free' | 'premium'): EntitlementsResponse {
   return {
@@ -197,5 +197,59 @@ describe('paywall activation polling', () => {
     expect(queryClient.getQueryData(['entitlements', 'user-a'])).toEqual(
       snapshot('premium')
     );
+  });
+});
+
+describe('checkPlan', () => {
+  beforeEach(() => {
+    fetchEntitlements.mockReset();
+    reconcileEntitlements.mockReset();
+  });
+
+  it('asks the provider once and caches what it says', async () => {
+    const queryClient = new QueryClient();
+    reconcileEntitlements.mockResolvedValue(snapshot('free'));
+
+    await expect(checkPlan(queryClient, 'user-a', () => true)).resolves.toBe(
+      'free'
+    );
+    expect(reconcileEntitlements).toHaveBeenCalledTimes(1);
+    expect(fetchEntitlements).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(['entitlements', 'user-a'])).toEqual(
+      snapshot('free')
+    );
+  });
+
+  it('reads paid Premium as premium, complimentary as free', async () => {
+    reconcileEntitlements.mockResolvedValueOnce(snapshot('premium'));
+    await expect(
+      checkPlan(new QueryClient(), 'user-a', () => true)
+    ).resolves.toBe('premium');
+
+    reconcileEntitlements.mockResolvedValueOnce({
+      ...snapshot('premium'),
+      complimentary: true,
+    });
+    await expect(
+      checkPlan(new QueryClient(), 'user-a', () => true)
+    ).resolves.toBe('free');
+  });
+
+  it('reports a failed read as failed, never as Free', async () => {
+    reconcileEntitlements.mockRejectedValue(new Error('rate limited'));
+    await expect(
+      checkPlan(new QueryClient(), 'user-a', () => true)
+    ).resolves.toBe('failed');
+  });
+
+  it('drops an answer for a superseded check', async () => {
+    const queryClient = new QueryClient();
+    reconcileEntitlements.mockResolvedValue(snapshot('free'));
+    await expect(checkPlan(queryClient, 'user-a', () => false)).resolves.toBe(
+      'failed'
+    );
+    expect(
+      queryClient.getQueryData(['entitlements', 'user-a'])
+    ).toBeUndefined();
   });
 });

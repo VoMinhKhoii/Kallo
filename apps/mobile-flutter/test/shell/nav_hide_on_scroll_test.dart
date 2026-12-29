@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
-import 'package:kallo_mobile/shell/nav/pill_nav_bar.dart';
+import 'package:kallo_mobile/shell/nav/pill_nav_bottom.dart';
 import 'package:kallo_mobile/shell/tab_scaffold.dart';
 
 import '../l10n_test_loader.dart';
@@ -24,6 +24,9 @@ Widget _scroller(double height, Key key) => ListView(
   children: [SizedBox(height: height, child: const Text('body'))],
 );
 
+final _longHeight = ValueNotifier<double>(2000);
+final _shortHeight = ValueNotifier<double>(550);
+
 GoRouter _router() => GoRouter(
   initialLocation: '/dashboard',
   routes: [
@@ -34,7 +37,13 @@ GoRouter _router() => GoRouter(
           routes: [
             GoRoute(
               path: '/dashboard',
-              builder: (_, _) => _scroller(2000, const ValueKey('long')),
+              builder:
+                  (_, _) => ValueListenableBuilder(
+                    valueListenable: _longHeight,
+                    builder:
+                        (_, height, _) =>
+                            _scroller(height, const ValueKey('long')),
+                  ),
             ),
           ],
         ),
@@ -42,7 +51,13 @@ GoRouter _router() => GoRouter(
           routes: [
             GoRoute(
               path: '/nutrition',
-              builder: (_, _) => _scroller(550, const ValueKey('short')),
+              builder:
+                  (_, _) => ValueListenableBuilder(
+                    valueListenable: _shortHeight,
+                    builder:
+                        (_, height, _) =>
+                            _scroller(height, const ValueKey('short')),
+                  ),
             ),
           ],
         ),
@@ -93,12 +108,12 @@ void main() {
     return router;
   }
 
-  /// The pill's own rect. `PillNavBar` is the bottomNavigationBar SLOT, whose
+  /// The pill's own rect. `PillNavBottom` is the bottomNavigationBar SLOT, whose
   /// height never changes; the capsule inside it is what travels.
   Rect pill(WidgetTester tester) => tester.getRect(
     find
         .descendant(
-          of: find.byType(PillNavBar),
+          of: find.byType(PillNavBottom),
           matching: find.byType(Container),
         )
         .first,
@@ -109,7 +124,7 @@ void main() {
   ) async {
     await pump(tester);
     final screen = tester.getSize(find.byType(MaterialApp)).height;
-    final slotHeight = tester.getSize(find.byType(PillNavBar)).height;
+    final slotHeight = tester.getSize(find.byType(PillNavBottom)).height;
     expect(pill(tester).bottom, lessThanOrEqualTo(screen));
 
     // Drag up = read down the page.
@@ -124,7 +139,7 @@ void main() {
       reason: 'the capsule must be translated fully off the bottom edge',
     );
     expect(
-      tester.getSize(find.byType(PillNavBar)).height,
+      tester.getSize(find.byType(PillNavBottom)).height,
       slotHeight,
       reason:
           'hiding must translate the bar, never resize the nav slot — '
@@ -137,6 +152,91 @@ void main() {
     await tester.pumpAndSettle();
     expect(pill(tester).bottom, lessThanOrEqualTo(screen));
     expect(pill(tester).top, lessThan(screen));
+  });
+
+  testWidgets('reaching the end of a long page brings the bar back', (
+    tester,
+  ) async {
+    await pump(tester);
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+    final long = find.byKey(const ValueKey('long'));
+
+    await tester.drag(long, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThanOrEqualTo(screen));
+
+    await tester.drag(long, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    final position =
+        tester
+            .state<ScrollableState>(
+              find.descendant(of: long, matching: find.byType(Scrollable)),
+            )
+            .position;
+    expect(position.extentAfter, 0);
+    expect(pill(tester).bottom, lessThanOrEqualTo(screen));
+  });
+
+  testWidgets('a page that gets shorter under a hidden bar brings it back', (
+    tester,
+  ) async {
+    addTearDown(() => _longHeight.value = 2000);
+    await pump(tester);
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+
+    await tester.drag(
+      find.byKey(const ValueKey('long')),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThanOrEqualTo(screen));
+
+    _longHeight.value = 950;
+    await tester.pumpAndSettle();
+    expect(pill(tester).bottom, lessThanOrEqualTo(screen));
+  });
+
+  testWidgets('a link that opens another tab brings the bar back', (
+    tester,
+  ) async {
+    final router = await pump(tester);
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+    router.go('/nutrition');
+    await tester.pumpAndSettle();
+    router.go('/dashboard');
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey('long')),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThanOrEqualTo(screen));
+
+    router.go('/nutrition');
+    await tester.pumpAndSettle();
+    expect(pill(tester).bottom, lessThanOrEqualTo(screen));
+  });
+
+  testWidgets('a tab in the background leaves the hidden bar alone', (
+    tester,
+  ) async {
+    addTearDown(() => _shortHeight.value = 550);
+    final router = await pump(tester);
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+    router.go('/nutrition');
+    await tester.pumpAndSettle();
+    router.go('/dashboard');
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey('long')),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThanOrEqualTo(screen));
+
+    _shortHeight.value = 600;
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThanOrEqualTo(screen));
   });
 
   testWidgets('a page barely taller than the viewport never hides the bar', (

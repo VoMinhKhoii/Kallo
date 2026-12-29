@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../models/logging/meal.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../logic/logging_spacing.dart';
+import '../../logic/rounding/rounded_rows.dart';
 import '../macros/macro_trio.dart';
 import 'meal_entry_header.dart';
 import 'meal_entry_item_row.dart';
@@ -36,14 +37,15 @@ class MealEntryBody extends StatelessWidget {
   /// Only the reveal's opening frame counts the totals up from zero.
   final bool countUp;
 
-  /// Opens the edit sheet on [item]; [size] drops its Size row open.
-  final void Function(MealItem item, {bool size}) onOpen;
+  /// Opens the edit sheet scrolled to [item].
+  final void Function(MealItem item) onOpen;
 
   static Divider get _hairline =>
       Divider(height: 1, thickness: 1, color: KalloColors.borderFaint);
 
   @override
   Widget build(BuildContext context) {
+    final shown = roundMacroRows([for (final i in items) i.macros], totals);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -54,17 +56,17 @@ class MealEntryBody extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: LoggingSpacing.section),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // The stagger lives inside the row — see MealEntryItemRow.
               for (final (index, item) in items.indexed)
                 MealEntryItemRow(
                   key: ValueKey(item.id),
-                  item: item,
+                  item: item.copyWith(macros: shown[index]),
                   index: index,
                   revealing: revealing,
                   animateIn: animateIn,
                   onOpen: () => onOpen(item),
-                  onOpenSize: () => onOpen(item, size: true),
                 ),
             ],
           ),

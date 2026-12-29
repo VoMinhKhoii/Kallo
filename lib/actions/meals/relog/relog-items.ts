@@ -11,17 +11,18 @@ import {
 } from '@/lib/actions/logging/persisted-meal';
 import { resolveRelogSources } from '@/lib/actions/meals/relog/resolve-sources';
 import type { ConfirmMealResponse } from '@/lib/actions/meals/types';
+import { scopeMealResponseForViewer } from '@/lib/actions/meals/viewer-scope/viewer-scope';
 import { sumDisplayedNutrition } from '@/lib/ai/pipeline/assemble/goal-adjustment';
 import {
   type RelogItemsInput,
   relogItemsSchema,
 } from '@/lib/api/contracts/meals';
-import { getUtcInstantForLocalDate } from '@/lib/core/date/local-day';
 import { assertFeatureAccess } from '@/lib/domain/billing/feature-gate';
 import {
   buildRelogRawInput,
   weakestConfidence,
 } from '@/lib/domain/logging/relog/relog';
+import { stampLoggedAt } from '@/lib/domain/meals/logged-at';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
 import { mealItems, meals } from '@/lib/infra/db/schema';
@@ -71,7 +72,8 @@ export async function relogMealItemsAction(
     'relogWrite',
     { kind: 'user', value: user.id },
     async () => {
-      const loggedAt = getUtcInstantForLocalDate(
+      const { loggedAt, isBackfilled } = await stampLoggedAt(
+        user.id,
         parsed.loggedDate,
         parsed.timezoneOffset
       );
@@ -79,7 +81,7 @@ export async function relogMealItemsAction(
       // rather than being copied — same as duplicate/manual.
       const mealSlot = inferMealSlot(loggedAt);
 
-      return await db.transaction(async (tx) => {
+      const response = db.transaction(async (tx) => {
         // Lock the sources (FOR UPDATE) so a concurrent delete can't land between
         // this read and the copy below (mirrors duplicateMealAction).
         const { dishes, sourceConfidences } = await resolveRelogSources(
@@ -123,6 +125,7 @@ export async function relogMealItemsAction(
               mealSlot,
               confidenceOverall,
               loggedAt,
+              isBackfilled,
               entryMode: 'precise',
               alcoholG,
               portionFactor: 1,
@@ -184,6 +187,7 @@ export async function relogMealItemsAction(
           }),
         };
       });
+      return scopeMealResponseForViewer(user.id, response);
     }
   );
 }

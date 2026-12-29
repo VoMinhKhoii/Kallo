@@ -23,25 +23,17 @@ function toStreamingPhase(status: string): StreamingPhase {
   }
 }
 
-/**
- * Derives what the feed renders: the selected day's local messages with live
- * streaming state overlaid, plus server-pending confirmations that don't have
- * a live in-session twin (rendering the twin would remount the card and reset
- * in-progress slider levels / quantity edits mid-edit).
- */
 export function useFeedMessages(args: {
   messages: ChatMessage[];
   selectedDate: string;
   streamingMsgId: string | null;
   stream: ReturnType<typeof useStreamAnalysis>;
   pendingConfirmations: PendingMealConfirmation[];
-  /** Cards discarded but still inside their undo window. */
   hiddenAnalysisIds: ReadonlySet<string>;
 }) {
   const { messages, selectedDate, streamingMsgId, stream, hiddenAnalysisIds } =
     args;
 
-  // Derive display messages: overlay live streaming state onto the active message.
   const displayMessages = useMemo(() => {
     const selectedMessages = messages.filter(
       (message) =>
@@ -75,12 +67,6 @@ export function useFeedMessages(args: {
     stream.completedItems,
   ]);
 
-  // Analyses that still have a live, in-session card. We render those from the
-  // local streamed message — it holds the user's in-progress slider levels /
-  // quantity edits in component state. Rendering the server-pending twin instead
-  // (after a background refetch lands `pendingConfirmations`) would mount a
-  // different React element and reset that state mid-edit, so we suppress the
-  // twin until the local card is gone (confirmed/dismissed).
   const localAnalysisIds = useMemo(
     () =>
       new Set(

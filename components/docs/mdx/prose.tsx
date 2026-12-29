@@ -92,7 +92,9 @@ export function DocsLink({
       rel={isExternal ? 'noreferrer' : undefined}
       target={isExternal ? '_blank' : undefined}
       {...props}
-    />
+    >
+      {props.children}
+    </a>
   );
 }
 

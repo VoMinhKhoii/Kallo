@@ -10,11 +10,7 @@ import {
 /** The closed set of nav destinations. Naming them as a union lets the badge
  *  hook be keyed by real ids instead of any string. */
 export type NavItemId =
-  | 'dashboard'
-  | 'nutrition'
-  | 'logging'
-  | 'groups'
-  | 'activity';
+  'dashboard' | 'nutrition' | 'logging' | 'groups' | 'activity';
 
 export interface NavItemConfig {
   id: NavItemId;

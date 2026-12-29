@@ -68,12 +68,13 @@ class DashboardCache {
   Future<Map<String, dynamic>?> takeOnce(
     String userId,
     String date,
-    int tz,
-  ) async {
+    int tz, {
+    DashboardCacheSlot slot = DashboardCacheSlot.bundle,
+  }) async {
     if (_forgetAll || _forgotten.contains(userId)) return null;
-    if (!_served.add('$userId|$date|$tz')) return null;
+    if (!_served.add('$userId|$date|$tz|${slot.name}')) return null;
     try {
-      final file = await _file(userId);
+      final file = await _file(userId, slot);
       if (!await file.exists()) return null;
       final saved = jsonDecode(await file.readAsString());
       if (saved is! Map<String, dynamic>) return null;
@@ -90,9 +91,10 @@ class DashboardCache {
     String userId,
     String date,
     int tz,
-    Map<String, dynamic> bundle,
-  ) => _inOrder(userId, () async {
-    final file = await _file(userId);
+    Map<String, dynamic> bundle, {
+    DashboardCacheSlot slot = DashboardCacheSlot.bundle,
+  }) => _inOrder(userId, () async {
+    final file = await _file(userId, slot);
     await file.parent.create(recursive: true);
     await file.writeAsString(
       jsonEncode({'date': date, 'tz': tz, 'bundle': bundle}),
@@ -102,17 +104,28 @@ class DashboardCache {
   /// Deletes [userId]'s saved bundle (signed out, or another account in),
   /// after any save already under way.
   Future<void> clear(String userId) => _inOrder(userId, () async {
-    final file = await _file(userId);
-    if (await file.exists()) await file.delete();
+    for (final slot in DashboardCacheSlot.values) {
+      final file = await _file(userId, slot);
+      if (await file.exists()) await file.delete();
+    }
   });
 
-  Future<File> _file(String userId) async {
+  Future<File> _file(String userId, DashboardCacheSlot slot) async {
     final dir = await _directory();
     // The id is a UUID from our auth server; keep the name to safe characters
     // anyway.
     final name = userId.replaceAll(RegExp(r'[^A-Za-z0-9-]'), '_');
-    return File('${dir.path}/dashboard-cache/$name.json');
+    return File('${dir.path}/dashboard-cache/$name${slot.suffix}.json');
   }
+}
+
+enum DashboardCacheSlot {
+  bundle(''),
+  weightHistory('.weight-history');
+
+  const DashboardCacheSlot(this.suffix);
+
+  final String suffix;
 }
 
 final dashboardCacheProvider = Provider<DashboardCache>(

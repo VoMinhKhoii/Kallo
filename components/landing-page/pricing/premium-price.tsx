@@ -41,7 +41,7 @@ export function PremiumPrice({
     : t(`${base}.fineprint${suffix(period)}NoIntro`, { price: display.billed });
 
   return (
-    <div className="mt-8">
+    <div className="mt-8 pb-8">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-2">
         <p
           className="font-bold font-sans-display text-4xl text-kallo-text tabular-nums"

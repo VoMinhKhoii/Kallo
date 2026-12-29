@@ -19,7 +19,7 @@ reviews:
       - "chore(main): release"
       - "chore: release"
   path_instructions:
-    - path: "lib/db/**"
+    - path: "lib/infra/db/**"
       instructions: >
         Review database queries and schema changes carefully.
         This project uses Drizzle ORM with Supabase (Postgres).

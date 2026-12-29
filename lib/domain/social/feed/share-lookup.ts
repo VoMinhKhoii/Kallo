@@ -36,13 +36,13 @@
 
 import { and, eq, sql } from 'drizzle-orm';
 import {
-  type SharedMealRow,
   sharedMealColumns,
+  type SharedMealRow,
 } from '@/lib/domain/social/feed/meal-feed';
 import { shareAccessSql } from '@/lib/domain/social/shares/share-visibility';
 import type { AppDb, AppTransaction } from '@/lib/infra/db/client';
 import { db as defaultDb } from '@/lib/infra/db/client';
-import { mealShares, meals, publicProfiles } from '@/lib/infra/db/schema';
+import { meals, mealShares, publicProfiles } from '@/lib/infra/db/schema';
 
 type Db = AppDb | AppTransaction;
 

@@ -2,19 +2,82 @@
 
 This repo deploys a single production service via `cloud-run-prod.yml`:
 
-- **Production service** (`kallo-prod`): Deployed manually (`workflow_dispatch` from `main`) for a `main` SHA with a green CI run; applies pending migrations behind a GCS lease, then blue-green promotes after a smoke check
+- **Production service** (`kallo-prod`): Deployed manually (`workflow_dispatch` from `main`) for a `main` SHA with a green CI run; applies pending migrations behind a GCS lease, then blue-green promotes after a smoke check and an SEO crawl check
 - Artifact Registry: One immutable image per `main` commit SHA (built + pushed by CI; PRs build but do not push), pruned by a cleanup policy — see [Image retention](#image-retention)
 - Authentication: GitHub Actions via Workload Identity Federation (WIF)
 
 ## Deployment Model
 
-1. A pull request runs CI, including a `docker build` (not pushed).
+1. CI builds a local image for same-repository pull requests that touch image
+   inputs, then smoke-tests the card worker. Both PR and main builds use
+   Docker's default builder. The build stage inherits the installed dependencies
+   directly. Only the standalone output and worker dependencies enter the runtime image.
 2. After review and verification, merge to `main`; its CI run pushes
-   `nham:<sha>`.
+   `kallo:<sha>`, built with `NEXT_DEPLOYMENT_ID=<sha>` so every static asset
+   URL carries `?dpl=<sha>` (`deploymentId` in `next.config.ts`). Two builds
+   never share an asset URL, so a 404 Cloudflare cached for one build (Next
+   marks a missing `/_next/static` file `s-maxage=31536000`) cannot reach
+   another.
 3. Dispatch `cloud-run-prod.yml` from `main` (optionally with a `sha`).
 4. The prod job acquires its GCS lease, tags the image `prod-<sha>`
    (exempting it from cleanup), applies pending migrations, deploys a
-   no-traffic candidate, smoke-tests it, and only then promotes traffic.
+   no-traffic candidate, smoke-tests it, crawl-checks it (below), warms its
+   API routes and landing images, and only then promotes traffic.
+   - The warm-up step requests the reads the phone app and the web shell open
+     with. It sends no session, so each answers 401 without touching the
+     database. Next loads a route's code on its first request, so without this
+     the first app launch on a new instance took 550–1000 ms per call (40–200 ms
+     once warm). It is best-effort and never fails the deploy.
+   - A second best-effort step resizes the landing page's comparison paintings
+     (`public/landing/meals/compare-*.webp`) at Next's default device widths.
+     Cloudflare does not cache `/_next/image`, and a new instance resizes each
+     image on first request (120–860 ms on one vCPU, delaying the visitor's
+     other requests). Warm, a resized copy is served in about 5 ms. Because
+     Next keeps these copies on the instance's own disk, an instance Cloud Run
+     starts later begins cold again.
+   - The instance itself opens its database pool and loads the token-signing
+     keys at boot (`instrumentation.ts`).
+   - The revision runs with `NODE_OPTIONS=--max-semi-space-size=64`: a 64 MiB V8
+     semi-space, so a young generation of up to ~192 MiB (three semi-spaces)
+     instead of ~48 MiB. With the default 16 MiB, a full garbage collection ran
+     every 30–60 s and paused every request in flight for 80–460 ms. The
+     server logs any pause of 50 ms or more as `gc-pause`
+     (`lib/infra/telemetry/monitoring/gc-pauses.ts`); the workflow comment has
+     the measurements.
+   - A `/api/v1/dashboard` request still running after 10 s logs one
+     `request-stalled` line (`lib/infra/telemetry/monitoring/request-stall.ts`).
+     It names the loaders still waiting and every database query in flight for
+     5 s or more, `BEGIN`, `COMMIT` and `ROLLBACK` included (the client patches
+     postgres.js's query `handle` once, in `lib/infra/db/in-flight-queries.ts`).
+     For each query it says whether it came through the pool's queue or is
+     tied to one connection (a transaction, or a new connection's setup),
+     whether postgres.js put it on a connection, whether it is first in line
+     there, and that connection's pid (behind the Supavisor pooler, the pooler
+     connection's, not a Postgres backend's). This line showed that the app
+     dashboard calls that hung for the full 60 s in December 2026 were waiting
+     on queries the pooler never answered. ADR 0045 has the cause and the fix.
+
+### SEO crawl check
+
+`scripts/seo/crawl-check.ts` reads the site the way a crawler that runs no
+JavaScript does. It fails when a sitemap page stops answering 200 without a
+redirect, loses its self canonical, its single `<title>` or its meta
+description, turns noindex (meta tag or `X-Robots-Tag`), loses its `<main>`,
+or puts its `<h1>` after the footer (the article streamed hidden, as on
+2026-11-07). It also fails when robots.txt blocks the site or stops naming the
+sitemap, when a made-up food page stops answering 404, and, with `--live`,
+when a page the live sitemap lists now answers 404 or 410 (retire a page with
+a redirect).
+
+- **CI** (`Build` job): after `next build`, starts `.next/standalone/server.js`
+  on port 3000 and runs the check with `--live https://kallo.fit`.
+- **Prod** (`Crawl check the candidate (SEO)` step, after the smoke check): runs
+  it on the candidate URL, sending the origin secret as `X-Origin-Verify`. A
+  failure leaves the candidate without traffic, like a failed smoke check. A
+  redeploy of a commit from before the script skips the step.
+- **Locally**: `bun scripts/seo/crawl-check.ts https://kallo.fit` (or a local
+  build's URL; add `--live https://kallo.fit` to compare sitemaps). It prints a
+  `PROBLEM` line for each failure and exits 1.
 
 There is no staging, internal, or preview deployment.
 Sandbox billing tests run locally (or through an explicitly approved temporary
@@ -51,6 +114,74 @@ TestFlight and App Store builds use production APNs. Local Debug builds require
 an independently configured sandbox key and `APNS_PRODUCTION=false`; do not use
 the production-only key for local sandbox delivery. Apple capability and signing
 profile requirements are in [mobile releasing](../apps/docs/mobile/releasing.md#push-notifications-apns--what-ci-cannot-do-for-you).
+
+## Android push notifications (optional until configured)
+
+Android pushes go through Firebase Cloud Messaging (`lib/infra/push/fcm.ts`,
+[ADR 0042](adr/0042-android-push-uses-fcm-without-the-firebase-sdks.md)). There
+is no key to store: the app sends with the runtime service account's own token.
+The deploy passes the GitHub repository variable `FCM_PROJECT_ID` through; while
+it is unset, Android push is off and iOS is unaffected.
+
+Two owner steps turn it on. First, let the runtime service account send. The
+narrowest predefined role with the permission,
+`roles/firebasecloudmessaging.admin`, also manages topic subscriptions, so
+create a role with that one permission:
+
+```bash
+gcloud iam roles create kalloPushSender --project=cal-487315 \
+  --title="Kallo push sender" --stage=GA \
+  --permissions=cloudmessaging.messages.create
+gcloud projects add-iam-policy-binding cal-487315 \
+  --member="serviceAccount:$GCP_RUNTIME_SERVICE_ACCOUNT" \
+  --role="projects/cal-487315/roles/kalloPushSender" --condition=None
+```
+
+Then set the variable and deploy:
+
+```bash
+gh variable set FCM_PROJECT_ID --body cal-487315
+```
+
+Do this before an Android build with the Firebase key reaches people: phones
+register as soon as they have such a build, and until the variable is set their
+pushes are dropped.
+
+Use the project the Android app is registered in. With any other project FCM
+answers `SENDER_ID_MISMATCH` and nothing is delivered. `FCM send failed (403)
+PERMISSION_DENIED` in the logs means the role is missing. Neither deletes a
+registration.
+
+To turn Android push off, `gh variable delete FCM_PROJECT_ID` and deploy.
+
+## Meal reminders (optional until configured)
+
+The reminder scheduler (`docs/NOTIFICATIONS.md` → "Reminders") needs two
+secrets, mounted as a pair by the "Detect the optional meal-reminder secrets"
+step of `cloud-run-prod.yml`; a deploy with only one of them fails on purpose:
+
+- `kallo-prod-reminder-tick-secret` → `REMINDER_TICK_SECRET`: the bearer
+  `POST /api/v1/reminders/tick` requires. The same value is set on the
+  `kallo-proxy` Worker (`apps/kallo-proxy/README.md` → "Reminder cron"), whose
+  cron trigger calls the route every 15 minutes.
+- `kallo-prod-reminder-action-secret` → `REMINDER_ACTION_SECRET`: the HMAC key
+  for the signed token a reminder's lock-screen "That was all" button
+  posts to `POST /api/v1/reminders/close-day`. Server-only; never
+  give it to the Worker. Rotating it voids the buttons on reminders already
+  delivered (at most 36 hours' worth).
+
+```bash
+ openssl rand -base64 32 | tr -d '\n' | gcloud secrets create \
+  kallo-prod-reminder-tick-secret --data-file=-
+ openssl rand -base64 32 | tr -d '\n' | gcloud secrets create \
+  kallo-prod-reminder-action-secret --data-file=-
+# Grant roles/secretmanager.secretAccessor on both to the runtime and the
+# deployer service accounts, like every other kallo-prod-* secret.
+```
+
+Without them the tick route answers 503 and no reminder is sent; nothing
+else changes. The reminders also need the `20261104044856_add_meal_reminders`
+and `20261104044900_meal_reminders_retention` migrations applied first.
 
 ## Sign in with Apple token revocation (optional until configured)
 
@@ -101,11 +232,10 @@ under it (`v1:` prefix) and would stop opening, so deletion jobs holding them
 would fail until the old key is restored, and park as `dead` after 10 hours. The Sign in with Apple
 `.p8` can be rotated freely (a fresh client secret is minted per call).
 
-**Limitation — web-linked Apple identities.** The web app has no Sign in with
-Apple button; an Apple identity linked on the web goes through Supabase's OAuth
-flow, which keeps Apple's tokens inside Supabase Auth, out of Kallo's reach.
-Only identities signed in natively on iOS (the only Apple sign-in surface we
-ship) are revoked on deletion.
+**Limitation — Apple identities signed in on the web.** Sign in with Apple on
+the web goes through Supabase's OAuth flow, which keeps Apple's tokens inside
+Supabase Auth, out of Kallo's reach. Only identities signed in natively on iOS
+are revoked on deletion.
 
 ## Required Google Cloud resources
 
@@ -133,6 +263,11 @@ Create or confirm these resources:
   - `kallo-prod-revenuecat-webhook-secret`
   - `kallo-prod-cloudflare-email-api-token` (`CLOUDFLARE_EMAIL_API_TOKEN`; the
     account id comes from the `R2_ACCOUNT_ID` variable as `CLOUDFLARE_ACCOUNT_ID`)
+  - `kallo-prod-resend-api-key` (`RESEND_API_KEY`, send-only; the fallback when
+    Cloudflare refuses an email, see `docs/EMAIL.md`)
+  - `kallo-prod-ses-access-key-id` and `kallo-prod-ses-secret-access-key`
+    (`SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`; the send-only IAM user for
+    the Amazon SES fallback)
   - `kallo-prod-send-email-hook-secret`
   - `kallo-prod-apns-key-p8`
   - optional: `kallo-prod-apple-signin-key-p8` and
@@ -140,6 +275,9 @@ Create or confirm these resources:
     (see "Sign in with Apple token revocation")
   - only for the Haiku trial: `kallo-prod-anthropic-api-key` (see "Meal
     pipeline model")
+  - optional: `kallo-prod-reminder-tick-secret` and
+    `kallo-prod-reminder-action-secret` — mounted only when both exist (see
+    "Meal reminders")
   - optional: `kallo-prod-turnstile-secret-key` (`TURNSTILE_SECRET_KEY`) —
     mounted only when it exists, and then the `TURNSTILE_SITE_KEY` repo
     variable must be set too. `TURNSTILE_MODE` (repo variable, unset =
@@ -147,31 +285,33 @@ Create or confirm these resources:
     "Cloudflare Turnstile"
 
 The prod workflow creates `kallo-prod` on first deploy, so the service itself
-does not need to be pre-created. All required secrets must exist before merge;
-otherwise the automatic prod deploy stops during pre-deploy validation.
+does not need to be pre-created. All required secrets must exist before the
+deploy is started (it is manual, `workflow_dispatch`); otherwise it stops during
+pre-deploy validation.
 
 ## Card search artifact
 
-Each prod deploy builds the card search artifact after the card-embedding
-backfill (`scripts/data/food-cards/search-artifact/`): the card catalog rows,
-every card string's vector, and an HNSW index over them, so matching can search
-in the container instead of in Supabase. The builder fingerprints the card data
-in Postgres (one small row back) and reuses the published build when the data,
+Each prod deploy builds the card search artifact (`scripts/data/food-cards/search-artifact/`): the card catalog rows,
+every card string's vector, and an HNSW index over them, so matching and manual ingredient search run
+in the container instead of in Supabase. The builder fingerprints `food_cards` and the matchable
+`vietnamese_food_composition` rows in Postgres (one small row back) and reuses the published build when the data,
 the format, the search parameters and the builder's own code are unchanged;
-otherwise it reads a consistent snapshot (~90 MB), builds the index on one
-thread (the same data always gives the same bytes), and runs a parity gate
-before uploading anything: on ~30 fixed sample queries the index must match an
-exact search (recall@30 ≥ 0.97 on average, ≥ 0.8 for 90% of samples), and every row
-`match_food_card_texts` returns must have a string whose similarity, computed
-by the artifact's search code, equals the database's within 1e-4. Every query
-runs in an explicit READ ONLY transaction.
+otherwise it derives every card string from `food_cards` + `vietnamese_food_composition`, loads existing
+embeddings from the bucket's embedding store (`f1/by-key/embeddings.json`, seeding from legacy
+`food_card_texts` on the first run), embeds any new strings via Vertex (`gemini-embedding-001`),
+builds the index on one thread (the same data always gives the same bytes), and runs a self-contained
+parity gate before uploading anything: on 30 sampled queries (15 self queries + 15 pair blends) the index must
+match exact search (recall@30 ≥ 0.97 on average, ≥ 0.8 for 90% of samples), every self query must retrieve
+all rows linked to that string at similarity ≥ 0.999, and every hit's score must match `stringSimilarity`
+within 1e-4. Every Postgres query runs in an explicit READ ONLY transaction.
 
-Layout, all immutable (created with `ifGenerationMatch=0`):
+Layout, all immutable (created with `ifGenerationMatch=0`), except the two pointers under `f1/by-key/`:
 
 - `gs://kallo-prod-card-search/f1/<buildId>/{catalog.json,texts.f16,text-rows.json,index.usearch,manifest.json}`
+- `gs://kallo-prod-card-search/f1/embeddings/<sha256>/{texts.json,vectors.f16}` — durable card-string embedding cache
+- `gs://kallo-prod-card-search/f1/by-key/embeddings.json` — pointer to the latest embedding cache snapshot
 - `gs://kallo-prod-card-search/f1/by-key/<key>.json` — which build serves a
-  given (data fingerprint, spec) key; the only objects ever overwritten, and
-  only by `--force`
+  given (data fingerprint, spec) key; overwritten only by `--force`
 
 The step prints `CARD_INDEX_URI=gs://kallo-prod-card-search/f1/<buildId>`,
 exports it to the job, records it in the deploy record, and passes it to the
@@ -181,19 +321,26 @@ an older revision can always load the build it was deployed with.
 At runtime (`lib/ai/matching/cards/search-index/`) each container loads its
 pinned build once, at boot: the catalog on the main thread, the vectors and
 HNSW index in a worker thread, which self-tests the build before serving.
-Matching then searches in the container; while the build loads, after a
-failure, or with no build pinned, it uses the database path
-(`match_food_card_texts`). `/api/healthz` reports one word for it,
+Matching and manual ingredient search then run in the container; while the build loads, after a
+failure, or with no build pinned, retrieval degrades to the in-memory lexical card index
+without querying Postgres vector tables. `/api/healthz` reports one word for it,
 `"cardIndex":"disabled|loading|ready|failed"`, without changing its status
 code. The deploy's smoke check requires a healthy `ready` answer within 60 s
-(polling through `failed`, which the app retries 2, 4 and 8 s later) when the
-checked-out commit has the runtime, a build was pinned, and the kill switch is
-not set; otherwise it smokes as before.
+(polling through `failed`: the app retries a failed load up to three times, on
+the first request at least 2, 4 and 8 s after each failure, so the smoke check's
+own polls start them) when the checked-out commit has the runtime, a build was
+pinned, and the kill switch is not set; otherwise it smokes as before.
 
-A new container loads the build **before it takes traffic**. Cloud Run gives a
-starting container full CPU (plus the startup boost) and a serving one CPU only
-while a request is in flight; measured 2026-10-15 on a throwaway service, a
-load at that throttled CPU timed out every attempt and gave up, while the same
+Requests trigger retries so idle containers that may soon scale down do
+no extra work. Under request-based billing, timer retries on idle containers
+exhausted all three attempts within minutes after crawler bursts on 2026-11-03
+and 2026-11-05. A failure is a log line; only running out of retries goes to Sentry,
+because only then does the container stay on lexical-only matching for the rest of its
+life.
+
+A new container loads the build **before it takes traffic** so early requests
+can use the index. On 2026-10-15 on a throwaway service with request-based
+billing, a load at throttled idle CPU timed out every attempt, while the same
 load at startup took ~7.5 s (inferred from the timings: a new container's first
 metadata-server token takes ~3 s; then the catalog and the vectors load one after the other).
 So the deploy sets an HTTP startup probe on
@@ -229,14 +376,14 @@ containers are unaffected, and a scale-out mostly is too: requests keep going
 to the running container (80 at a time) until the new one is ready, so only
 a container already at its limit makes them wait for the new one. Holding containers in startup a few
 seconds longer bills that startup CPU. If a deploy's candidate hits the 15 s
-hold without loading, it then loads at throttled CPU while the smoke check
+hold without loading, it continues loading with CPU allocated while the smoke check
 polls, and the smoke check can fail the deploy: that is the intended hold on a
 build that does not load, not a flake to retry around.
 
 - **Rollback.** Moving traffic back to an older revision keeps that
   revision's build. Redeploying an older commit rebuilds from today's database
   if that commit has the builder; a commit without it gets `CARD_INDEX_URI=`
-  (empty: the database path).
+  (empty).
 - **Card data changed outside a deploy** (`translate-usda`, `sync-cards.ts`,
   NIN scripts, SQL by hand): running containers keep their pinned build, so a
   new or renamed food is not searchable until a deploy rebuilds it (nutrition
@@ -244,7 +391,7 @@ build that does not load, not a flake to retry around.
   meal). `card-index-refresh.yml` closes the gap: nightly at 02:00 Vietnam
   time, and when `translate-usda.yml` finishes, it runs the serving commit's
   builder against today's data and, when the build differs from the one the
-  serving revision is pinned to (or card strings await embeddings), dispatches
+  serving revision is pinned to, dispatches
   the prod deploy of that same commit, never main's tip; the deploy waits for
   approval like any other. That deploy carries `expected_serving_sha`: after
   approval, under the lease, it stops before changing anything unless that
@@ -255,11 +402,12 @@ build that does not load, not a flake to retry around.
   script reported a held lease as acquired. The refresh skips while a prod deploy is open, while traffic is
   split, and when the kill switch is on. Run it by hand after a data edit:
   `gh workflow run card-index-refresh.yml --ref main`.
-- **Kill switch.** `CARD_INDEX_ENABLED=false` sends every search back to the
-  database. `--update-env-vars` merges, so it stays set across deploys until
-  removed. A service update creates a revision from the service template,
-  which after a failed smoke is the unpromoted candidate, so check where
-  traffic is first:
+- **Kill switch.** `CARD_INDEX_ENABLED=false` disables the vector search worker
+  and puts every meal and manual search on in-memory lexical-only matching (no
+  Postgres vector fallback). `--update-env-vars` merges, so it stays set across
+  deploys until removed. A service update creates a revision from the service
+  template, which after a failed smoke is the unpromoted candidate, so check
+  where traffic is first:
 
   ```bash
   gcloud run services describe kallo-prod --region=asia-southeast1 \
@@ -273,11 +421,8 @@ build that does not load, not a flake to retry around.
 
   To turn it back on: `--remove-env-vars=CARD_INDEX_ENABLED`.
 
-  On the database path, each matching call has 9 s in all (the vector search
-  8 s, nutrition a 1 s reserve) and a cold container's catalog load now counts
-  inside it, so with the kill switch on a cold container matches more meals on
-  the word arms alone than before; before, the same wait could run past the
-  10 s stage deadline and fail the meal instead.
+  Use it only as a last resort when the native vector worker itself is crashing
+  or hanging, because disabling it drops semantic vector recall until re-enabled.
 - **A hung worker.** A search gets at most 2 s; the worker is replaced after
   three searches in a row that had the full 2 s and still got no answer, spread
   over at least 2 s (one stall that times out several searches at once is not
@@ -331,19 +476,44 @@ owner's gcloud login):
 ```bash
 # Build and gate without uploading:
 DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifact.ts --dry-run --out /tmp/card-artifact
-# Publish, replacing the build for the current key. Required after
-# re-embedding card strings under unchanged ids, which the fingerprint only
-# samples:
+# Publish, replacing the build for the current key (reuses cached vectors from
+# f1/by-key/embeddings.json; changing EMBEDDING_MODEL in spec.ts automatically
+# discards the old-model cache and re-embeds all strings):
 DATABASE_URL=... bun scripts/data/food-cards/search-artifact/build-search-artifact.ts --bucket kallo-prod-card-search --force
 ```
+
+## Single-call meal analysis
+
+The `meal_pipeline_v3` row in `public.feature_flags` selects typed meals for the single-call pipeline (`lib/ai/pipeline/single-call/`, ADR 0040). The seed enrolls 50% of user buckets. Changes in the admin `/rollouts` page take up to 30 seconds to reach each instance. The remaining users run the grounded pipeline.
+
+The same row holds `reader_config`. Founders can choose the first Claude 5.5 model (Opus, Sonnet or Haiku), effort (low or medium) and prompt caching (off, five minutes or one hour). Null or invalid settings use Opus, low effort and one hour. Each request keeps its selection through retries. Offline captures use the anonymous rollout decision, so they use v3 at 100% and v2 during a partial rollout. The full prompt, named output fields and Haiku identity checks stay fixed. Apply the additive migration before serving the new reader.
+
+`SINGLE_CALL_PIPELINE_ENABLED=false` bypasses the database and forces the grounded pipeline. If the table or row is absent or the query fails, the environment alone decides (single call by default). The deploy mounts the Anthropic key whenever the repository variable is not `false`. A missing or unreadable key then fails the deploy before it starts.
+
+Provider failures try the selected model on Vertex AI after the Claude API. Only Opus also falls back to Sonnet 5.5 before the stable Gemini fallback.
+
+To turn it off, `gh variable set SINGLE_CALL_PIPELINE_ENABLED --body false` and deploy. For an immediate rollback without a deploy, `gcloud run services update <service> --update-env-vars SINGLE_CALL_PIPELINE_ENABLED=false`; the next deploy keeps whatever the repository variable says. With it off, meals run the grounded pipeline, the plain read and the hold described below.
 
 ## Meal pipeline model
 
 The repository variable `PIPELINE_MODEL_PROFILE` picks the models both meal
 analysis calls run on (`lib/ai/pipeline/config/model-profile.ts`). Unset
 deploys `stable` (Gemini flash-lite). `haiku` runs both calls on Claude Haiku
-5.5; any failed Claude call re-runs on the stable Gemini model, so an Anthropic
-outage degrades to today's pipeline instead of failing meals.
+5.5 through a per-call waterfall, so an Anthropic outage or an empty credit
+balance degrades instead of failing meals:
+
+1. Haiku on the Claude API (`ANTHROPIC_API_KEY`).
+2. Haiku on Vertex AI, when the app runs with `AI_PROVIDER=vertex`. It signs in
+   as the Cloud Run identity and bills to the Google Cloud project at Google's
+   rate. Only API failures reach it; a bad answer goes straight to step 3.
+   The model answers on the `global` endpoint only, and it needs quota: the
+   project's `global_online_prediction_requests_per_base_model` limit for base
+   model `anthropic-claude-haiku` starts at none (a call returns 429), so ask
+   for an increase under IAM & Admin > Quotas (requests, input tokens and
+   output tokens per minute). Until then step 3 takes over. Requests filed
+   through the Cloud Quotas API on 2026-11-07 were denied within seconds, even
+   at 20 a minute, so check Model Garden access or go through Google support.
+3. The stable Gemini model.
 
 To start the trial:
 
@@ -353,8 +523,15 @@ To start the trial:
 2. `gh variable set PIPELINE_MODEL_PROFILE --body haiku`, then deploy.
 
 To stop it, `gh variable delete PIPELINE_MODEL_PROFILE` and deploy. The secret is
-mounted only while the variable is `haiku`; with `haiku` set and the secret
-missing or unreadable, the deploy fails before it starts.
+mounted while the variable is `haiku` or the single-call analysis is on (see
+above); with either and the secret missing or unreadable, the deploy fails before
+it starts.
+
+Nutrition photo scans (`lib/ai/pipeline/estimator/nutrition-photo/`) use the
+same three-step waterfall with `claude-sonnet-5-5` (Sonnet on the Claude API →
+Vertex Sonnet → `gemini-3.1-flash-lite` at `MINIMAL` thinking). Scans use the
+same key mounted under either condition above. Without it, scans fall
+through to Gemini without failing.
 
 ## Recommended naming
 
@@ -362,7 +539,7 @@ Use names close to these so the guide and workflows stay easy to map:
 
 | Resource | Suggested name |
 | --- | --- |
-| Artifact Registry repo | `nham` |
+| Artifact Registry repo | `kallo` |
 | Workload Identity Pool | `github-actions` |
 | Workload Identity Provider | `github` |
 | Deployer service account | `github-deployer` |
@@ -391,15 +568,15 @@ Set these once in your shell before running the setup commands below:
 ```bash
 export GCP_PROJECT_ID="your-project-id"
 export GCP_PROJECT_NUMBER="your-project-number"
-# The Artifact Registry repo lives in Bangkok; kallo-prod overrides this with
-# asia-southeast1 (Singapore) in cloud-run-prod.yml and pulls cross-region.
-export GCP_REGION="asia-southeast3"
-export GCP_ARTIFACT_REPO="nham"
+# Singapore, next to the Supabase database. The Artifact Registry repo and
+# kallo-prod both live here (moved from Bangkok, asia-southeast3, 2026-11-05).
+export GCP_REGION="asia-southeast1"
+export GCP_ARTIFACT_REPO="kallo"
 export GCP_WIF_POOL_ID="github-actions"
 export GCP_WIF_PROVIDER_ID="github"
 export GCP_DEPLOYER_SA_ID="github-deployer"
 export GCP_RUNTIME_SA_ID="cloud-run-runtime"
-export GITHUB_REPOSITORY="VoMinhKhoii/Nham"
+export GITHUB_REPOSITORY="VoMinhKhoii/Kallo"
 ```
 
 ## 1. Create Artifact Registry
@@ -435,6 +612,11 @@ gcloud artifacts repositories set-cleanup-policies "$GCP_ARTIFACT_REPO" \
   --no-dry-run   # --dry-run logs would-be deletions (needs AR Data Write audit logs)
 ```
 
+`--no-dry-run` is required: a repo left in dry-run deletes nothing. The Bangkok
+repo sat in dry-run from 2026-09 to 2026-11 and grew to 36 GB / 1,178 images.
+Check with `gcloud artifacts repositories describe "$GCP_ARTIFACT_REPO"
+--location="$GCP_REGION" --format='value(cleanupPolicyDryRun)'` (empty = live).
+
 ## 2. Create service accounts
 
 ```bash
@@ -459,8 +641,8 @@ export GCP_RUNTIME_SERVICE_ACCOUNT="$GCP_RUNTIME_SA_ID@$GCP_PROJECT_ID.iam.gserv
 The deployer must be able to push images, create/update/delete Cloud Run
 services, attach the runtime service account, access Secret Manager for
 pre-deploy validation and database reset operations, and call Vertex AI — the
-"Backfill food embeddings" deploy step runs `scripts/db/backfill_embeddings.ts`
-with `AI_PROVIDER=vertex` under the deployer's own ADC.
+"Build card search artifact" deploy step embeds new card strings via Vertex AI
+(`AI_PROVIDER=vertex`) under the deployer's own ADC.
 
 ```bash
 gcloud projects add-iam-policy-binding "$GCP_PROJECT_ID" \
@@ -657,7 +839,7 @@ That means:
 
 ### Production service: `kallo-prod`
 
-- CPU: `1`
+- CPU: `2` (`--cpu=2`), instance-based billing (`--no-cpu-throttling`)
 - Memory: `2Gi`
 - Concurrency: `80`
 - Timeout: `60`
@@ -679,12 +861,33 @@ That means:
 - Plain runtime env includes the production billing boundary, RevenueCat app
   allowlist/project/public web key, and the explicit dark-launch controls.
 
-**Post-response work (`after()`) is best-effort here.** The service runs with
-CPU throttling (request-based billing: the workflow does not pass
-`--no-cpu-throttling`) and `--min-instances=0`. Cloud Run only guarantees CPU
-while a request is in flight, so work scheduled with Next's `after()` may run
-slowly once the response is sent, and is lost if the instance scales down
-first. Today that covers the push fan-out (`lib/domain/notifications/`
+**CPU and cost.** Concurrent image resizes on one vCPU delayed static and RSC
+requests by up to 1.38 s in December 2026. A second vCPU lets native encodes
+and index workers run alongside Node. Keep concurrency at 80 until a load test
+shows whether earlier scale-out justifies additional cold starts. Lowering
+concurrency alone would still leave GC and signing-key refreshes throttled
+between requests.
+
+[Instance-based billing](https://cloud.google.com/run/docs/configuring/billing-settings)
+keeps CPU allocated between requests. With `--min-instances=0` the service
+can still scale to zero, but [billing](https://cloud.google.com/run/pricing)
+covers both vCPUs and memory from startup to termination, with a one-minute
+minimum per instance. Idle time can last up to 15 minutes after the last
+request. Cloud Run can also shut down an idle instance sooner.
+
+Even with no user traffic, the `kallo-proxy` Worker calls
+`POST /api/v1/reminders/tick` every 15 minutes when the Worker has
+`REMINDER_TICK_SECRET` set (see [Meal reminders](#meal-reminders-optional-until-configured)).
+Those 96 scheduled requests per day can make billing nearly continuous if
+instances stay idle for the full window. Check billable time during quiet
+hours before counting on savings from scale-to-zero.
+
+After rollout compare billable instance time and spend, burst latency,
+`gc-pause` durations and signing-key timeouts against the previous revision.
+To restore request-based billing, explicitly deploy with `--cpu-throttling`.
+
+**Post-response work (`after()`) is best-effort here.** Even with CPU available,
+scale-down can interrupt work after the response. Today that covers the push fan-out (`lib/domain/notifications/`
 `with-notifications.ts` and `push.ts`), the late row write of a kept
 nutrition-label scan, and the scan's link to its meal from
 `/api/v1/nutrition-label/log` (`lib/domain/nutrition/label-images/`). All of
@@ -692,8 +895,7 @@ it is acceptable to lose: the notification row is already committed, and a
 lost label-scan write only costs eval data (a late write cut off between the
 upload and the row can leave a photo with no row, under the owner's prefix
 where account deletion still purges it). Anything that must not be lost
-belongs before the response or in an outbox, not in `after()`. This is a known
-trade-off; the deploy flags are deliberately unchanged.
+belongs before the response or in an outbox, not in `after()`.
 
 ### Vertex AI provider
 
@@ -720,8 +922,8 @@ Prerequisites the Cloud Run service account needs **before** flipping
    model-availability skew across our STABLE models (`gemini-3.1-flash-lite`,
    `gemini-2.5-flash-lite`, `gemini-embedding-001`). For the record, Cloud Run
    itself runs **prod in `asia-southeast1` (Singapore)**, co-located with the
-   Supabase database, while the Artifact Registry is in `asia-southeast3`
-   (Bangkok, Thailand) — see `docs/PROD_DOMAIN_SETUP.md`.
+   Supabase database, and so is the Artifact Registry — see
+   `docs/PROD_DOMAIN_SETUP.md`.
 4. `GOOGLE_CLOUD_EMBEDDING_LOCATION=asia-southeast1` (optional; defaults to
    `GOOGLE_CLOUD_LOCATION`). Query embeddings (`gemini-embedding-001`) use their
    own client on this location. Measured 2026-10-08: 0.27–0.49 s per warm call
@@ -738,7 +940,7 @@ fallback works without re-issuing the secret.
 | Workflow | Purpose |
 | --- | --- |
 | `CI` | Validate the repo and build the image on every PR; on `main`, push the SHA-tagged image |
-| `Cloud Run Prod` | Manual prod deploy: lease, migrations, no-traffic candidate, smoke check, promote |
+| `Cloud Run Prod` | Manual prod deploy: lease, migrations, no-traffic candidate, smoke check, SEO crawl check, promote |
 | `Card Index Refresh` | Nightly: redeploy the serving commit when the card data has moved past its search index |
 | `Translate USDA rows` | Manual USDA translation backfill into the prod DB, holding the deploy lease |
 | `Account deletion retry` | Retry account deletions that failed part-way |
@@ -748,7 +950,7 @@ fallback works without re-issuing the secret.
 Find the image digest for a known commit SHA:
 
 ```bash
-export IMAGE_TAG="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/$GCP_ARTIFACT_REPO/nham:<commit-sha>"
+export IMAGE_TAG="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/$GCP_ARTIFACT_REPO/kallo:<commit-sha>"
 gcloud artifacts docker images describe "$IMAGE_TAG" \
   --format='value(image_summary.digest)'
 ```
@@ -761,7 +963,11 @@ gcloud run services describe kallo-prod \
   --format='table(status.traffic.revisionName,status.traffic.percent)'
 ```
 
-List revisions for rollback selection:
+### Meal analyzer rollback
+
+The precise meal analyzer runs the grounded pipeline on every revision that includes this change. If a deployment regresses analysis, restore traffic to the last known good revision of the affected service. Verify the traffic split and a new analysis trace. The Claude → Vertex Claude → Gemini fallback remains per provider call and does not restart meal analysis. Keep the existing provider configuration when rolling back an application regression.
+
+List production revisions for rollback selection
 
 ```bash
 gcloud run revisions list \
@@ -779,17 +985,21 @@ Run these after setup:
    and confirm:
    - the workflow acquires the deploy lease
    - pending migrations apply and `assert-migrations-applied` passes
-   - the no-traffic candidate passes the smoke check before traffic moves
+   - the no-traffic candidate passes the smoke check and the SEO crawl check
+     before traffic moves
    - `https://kallo.fit/api/healthz` returns the expected health JSON
 
 ## Structured pipeline trace capture
 
-`TRACE_LOG_ENABLED` defaults to **on**. It controls additional stdout capture,
-independently of `PIPELINE_TRACE_ENABLED` (the existing Postgres payload writer).
-Dual capture preserves admin detail, replay and ingredient views. Set
-`TRACE_LOG_ENABLED=false` to stop stdout details while keeping Postgres writes
-and request summary updates. No Cloud Logging API call or credential is needed
-by the writer; Cloud Run collects its single-line structured stdout JSON.
+`TRACE_LOG_ENABLED` defaults to **on**. It controls both stdout trace emission
+and the Cloudflare D1 copy (`kallo-trace-ingest`). `PIPELINE_TRACE_ENABLED`
+only registers `prompt_versions` rows for trace correlation; legacy Postgres
+writes to `pipeline_stage_logs` and `pipeline_llm_calls` are retired. Do **not**
+set `TRACE_LOG_ENABLED=false` expecting a Postgres fallback — turning it off
+drops all stage and LLM detail (only `pipeline_requests` summaries and
+`analysis_model_budget_events` remain). No Cloud Logging API call or credential
+is needed by the writer; Cloud Run collects its single-line structured stdout
+JSON.
 
 Entries have `severity=INFO`, `message=kallo_trace_v1` and
 `jsonPayload.kind=kallo_trace_v1`. Event types are `request`, `stage`, `llm` and
@@ -806,9 +1016,12 @@ concatenate, then JSON-parse. All parts share `seq` and `type`. Boundaries
 preserve Unicode surrogate pairs. Total serialized output is capped at
 2,000,000 bytes per request; `truncated=true` marks bounded traversal or a
 missing payload after that cap. Serialization and writes are synchronous and
-bounded, never awaited. Synchronous failures and stdout backpressure drop
-capture; there is no drain wait, remote retry or delivery guarantee. Downstream
-readers must accept incomplete traces and fall back to retained Postgres data.
+bounded, never awaited. A blocked or failed stdout write stops only the stdout
+copy for that request. The D1 sender continues receiving redacted events within
+the same byte limits. The request's `trace_logged` flag still describes stdout
+capture alone. Neither destination waits for the other or retries. Downstream
+readers (admin.kallo.fit) read Cloudflare D1 first and fall back to Cloud
+Logging for incomplete captures.
 
 Payload filtering drops user IDs, user-context objects, email/image/credential
 fields, email-like text, URLs and data URLs. Images and signed URLs never belong
@@ -816,20 +1029,22 @@ in trace logs. Raw meal text and model answers remain sensitive operator data.
 JSON response strings receive the same bounded recursive key filtering as
 structured payloads. Malformed responses containing sensitive key-value text
 are redacted in full; oversized response strings are omitted before parsing.
-The deployment operator must provision a **dedicated seven-day Logging bucket**,
-a sink filtered on `jsonPayload.kind="kallo_trace_v1"`, an exclusion with that
-same filter on `_Default`, and restricted sink-writer/reader IAM. Verify both
-routing and retention before relying on the seven-day policy. This code does
-not create or verify those resources and emits even when they are absent.
+The deployment operator must provision a **dedicated Logging bucket**
+(`kallo-traces`, global, kept 3,650 days since 2026-11-27), a sink filtered on
+`jsonPayload.kind="kallo_trace_v1"`, an exclusion with that same filter on
+`_Default`, and restricted sink-writer/reader IAM. Verify both routing and
+retention before relying on them. This code does not create or verify those
+resources and emits even when they are absent.
 Account deletion cascades the Postgres request row; Logging entries have no
 user ID and expire under the bucket policy, without per-entry deletion.
 
 ### Copy to Cloudflare D1
 
-Every line written to stdout is also sent to the `kallo-trace-ingest` Worker
+Each serialized trace line goes independently to the `kallo-trace-ingest` Worker
 (kallo-aws-analytics repo, `trace-ingest/`), which keeps it in the
-`kallo-traces` D1 database for admin.kallo.fit: traces 14 days, flattened
-ingredient decisions 30 days. Same lines, same redaction, no user ID. It is on
+`kallo-traces` D1 database for admin.kallo.fit, with no scheduled deletion (owner,
+2026-11-27). The privacy policy states this retention, sections 5 and 7, so change
+both together. Same lines, same redaction, no user ID. It is on
 when both `TRACE_INGEST_URL` (repo variable, the Worker's `/v1/events` URL) and
 `TRACE_INGEST_SECRET` (Secret Manager `kallo-prod-trace-ingest-secret`, the
 same value as the Worker's `wrangler secret`) are set; the prod workflow mounts
@@ -840,9 +1055,8 @@ The sender (`lib/ai/pipeline/telemetry/cloud-trace/ingest-sink.ts`) never
 blocks or fails an analysis: it queues, keeps one POST per request in flight
 with later lines batched behind it, bounds each POST at 3 s, and on any failure
 logs `[trace-ingest] dropped trace <id>` once and drops the rest of that trace.
-No retries. In prod, CPU is throttled once a response ends, so lines still
-queued then (usually only the `final` event) can stall until the next request
-or be lost. The dashboard then falls back to the stdout copy, and the final
+No retries. Scale-down can still drop queued lines (usually only the `final`
+event). The dashboard then falls back to the stdout copy, and the final
 status lives in `pipeline_requests` anyway.
 
 Nutrition reads no longer start a full-table warm automatically. A cold
@@ -851,6 +1065,36 @@ repeat IDs need no nutrition query. New candidate sets still cost a scoped
 query. Inedible and fresh-candidate reads keep their existing behavior. Validate
 production query counts/bytes and cold-start latency after rollout; synthetic
 query-delay tests do not estimate cross-region latency.
+
+### Circle feed latency
+
+`GET /api/v1/chat-groups/[groupId]/feed` includes a `Server-Timing` header and
+emits one structured `circle_feed_timing_v1` log with `status` and `stagesMs`:
+`auth`, `access`, `marker`, `page`, `enrichment` (batched hearts/replies), and
+`read` (the read-marker write). Pagination omits `marker`/`read`; an empty
+first page omits `read`. Failed requests retain completed/failed stage timings.
+These durations include database connection/pool waits; they do not measure
+the phone's network, rendering, proxy work, or container startup before the
+handler runs. Logs contain no user/group/share ids, tokens or meal content.
+`access` and `marker` now overlap (the marker's query independently enforces
+viewer visibility); both complete before `page`. Do not sum these stages as
+wall-clock latency. The initial switcher no longer fetches the ambient
+today-only wall: its existing 30-second read-marker poll already supplies the
+newest friend share time. No database schema or pool-size change is required;
+production still uses the configured larger transaction-pooler pool, while
+the default local pool is two connections. This optimization has only been
+exercised locally, not on production.
+
+Read them with the same deployment project used above:
+
+```bash
+gcloud logging read \
+  'resource.type="cloud_run_revision" AND resource.labels.service_name="kallo-prod" AND jsonPayload.kind="circle_feed_timing_v1"' \
+  --project="${GCP_PROJECT_ID}" --freshness=24h --limit=100 --format=json
+```
+
+Use these stage timings to locate a slow uncached feed before changing SQL or
+instance scaling; the mobile cache does not make the server's first read faster.
 
 ## 12. Known boundaries of the current setup
 

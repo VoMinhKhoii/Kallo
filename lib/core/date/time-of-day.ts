@@ -8,11 +8,7 @@
  */
 
 export type TimeOfDayBucket =
-  | 'morning'
-  | 'lunch'
-  | 'afternoon'
-  | 'evening'
-  | 'lateNight';
+  'morning' | 'lunch' | 'afternoon' | 'evening' | 'lateNight';
 
 /**
  * Which bucket `hour` (0–23) falls in. Late night is the wrap-around case:

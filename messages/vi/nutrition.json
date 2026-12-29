@@ -355,8 +355,8 @@
     "vitaminH": "Biotin"
   },
   "errors": {
-    "overview": "Hãy làm mới trang hoặc thử lại sau khi ghi thêm một bữa ăn.",
-    "overviewToast": "Không tải được tổng quan dinh dưỡng.",
+    "overview": "Hãy thử tải lại khoảng thời gian này.",
+    "refreshError": "Chưa thể cập nhật tổng quan này.",
     "retry": "Tải lại tổng quan",
     "candidatesError": "Chưa tải được gợi ý món ăn ngay lúc này.",
     "overviewTitle": "Tổng quan chưa tải được."

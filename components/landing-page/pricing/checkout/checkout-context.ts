@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, use } from 'react';
+import type { PaywallStatusKind } from '@/components/billing/activation/paywall-status';
 import type {
   FreeCtaState,
   PremiumCtaState,
@@ -12,9 +13,14 @@ import type {
 
 /** Shown in place of the cards once a checkout has completed. */
 interface CheckoutStatus {
-  activationPending: boolean;
-  checkingActivation: boolean;
+  kind: PaywallStatusKind;
+  checking: boolean;
   onAction: () => void;
+}
+
+interface LookupRetry {
+  retry: () => void;
+  retrying: boolean;
 }
 
 /**
@@ -32,6 +38,7 @@ export interface PricingCheckout {
   buy: (period: BillingPeriod) => void;
   status: CheckoutStatus | null;
   live: LivePrices;
+  lookup: LookupRetry | null;
 }
 
 /**
@@ -53,6 +60,7 @@ const SIGNED_OUT: PricingCheckout = {
   buy: () => {},
   status: null,
   live: { source: 'paddle' },
+  lookup: null,
 };
 
 export const PricingCheckoutContext =

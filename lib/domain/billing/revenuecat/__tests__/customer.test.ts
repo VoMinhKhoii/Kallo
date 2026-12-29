@@ -25,19 +25,20 @@ describe('deleteRevenueCatCustomer', () => {
     );
   });
 
-  it.each([
-    200, 202, 404,
-  ])('treats HTTP %s as an idempotent success', async (status) => {
-    await expect(
-      deleteRevenueCatCustomer(CUSTOMER_ID, {
-        apiKey: 'sk_test-secret',
-        projectId: PROJECT_ID,
-        fetch: vi.fn(
-          async () => new Response(null, { status })
-        ) as typeof fetch,
-      })
-    ).resolves.toBeUndefined();
-  });
+  it.each([200, 202, 404])(
+    'treats HTTP %s as an idempotent success',
+    async (status) => {
+      await expect(
+        deleteRevenueCatCustomer(CUSTOMER_ID, {
+          apiKey: 'sk_test-secret',
+          projectId: PROJECT_ID,
+          fetch: vi.fn(
+            async () => new Response(null, { status })
+          ) as typeof fetch,
+        })
+      ).resolves.toBeUndefined();
+    }
+  );
 
   it('surfaces provider failures so local deletion can stop safely', async () => {
     await expect(

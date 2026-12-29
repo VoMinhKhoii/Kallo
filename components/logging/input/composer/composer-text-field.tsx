@@ -54,11 +54,6 @@ export function ComposerTextField({
           mirrorRef={mirrorRef}
         />
       )}
-      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the combobox
-          aria-* below are gated on the same `isPopupOpen` as role="combobox",
-          which the rule cannot see statically. The invalid pairing (combobox
-          aria on a plain textarea) never actually renders. This is the
-          standard ARIA "mention" pattern: a combobox in a free-text field. */}
       <textarea
         ref={textareaRef}
         id="meal-input"
@@ -90,7 +85,7 @@ export function ComposerTextField({
           isPopupOpen ? popupActiveDescendantId : undefined
         }
         className={cn(
-          'relative w-full resize-none bg-transparent py-1.5 font-[var(--font-dm-sans)] font-normal text-sm leading-5 placeholder:text-kallo-text-muted/40 focus:outline-none disabled:opacity-50',
+          'relative w-full resize-none bg-transparent py-1.5 font-normal font-sans text-sm leading-5 placeholder:text-kallo-text-muted/40 focus:outline-none disabled:opacity-50',
           // Hand the glyphs to the mirror, but keep the real caret and the
           // selection highlight on the textarea itself.
           hasMentions

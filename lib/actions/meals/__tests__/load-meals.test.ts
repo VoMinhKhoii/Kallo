@@ -1,10 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// ---------------------------------------------------------------------------
-// Mocks — the day reads run on the `db` singleton only.
-// ---------------------------------------------------------------------------
+const gate = vi.hoisted(() => vi.fn().mockResolvedValue({ locked: false }));
+vi.mock('@/lib/domain/billing/feature-gate', () => ({
+  checkFeatureGate: gate,
+}));
 
-const { mockDbSelect } = vi.hoisted(() => ({ mockDbSelect: vi.fn() }));
+const { mockDbSelect, mockTransaction, mockTxSelect } = vi.hoisted(() => {
+  const mockDbSelect = vi.fn();
+  const mockTxSelect = vi.fn(() => mockDbSelect());
+  const mockTransaction = vi.fn(
+    (run: (tx: { select: typeof mockTxSelect }) => Promise<unknown>) =>
+      run({ select: mockTxSelect })
+  );
+  return { mockDbSelect, mockTransaction, mockTxSelect };
+});
 
 vi.mock('@/lib/infra/auth/session', async () => {
   const { MOCK_USER, MOCK_PROFILE } = await import('./meal-doubles');
@@ -17,7 +26,7 @@ vi.mock('@/lib/infra/auth/session', async () => {
 
 vi.mock('@/lib/infra/db/client', () => ({
   db: {
-    transaction: vi.fn(),
+    transaction: mockTransaction,
     select: mockDbSelect,
     delete: vi.fn(),
     selectDistinctOn: vi.fn(),
@@ -55,94 +64,123 @@ import {
   UUID_MEAL,
 } from './meal-doubles';
 
+const GATE_CASES = [
+  ['unlocked', () => gate.mockResolvedValueOnce({ locked: false }), false],
+  ['locked', () => gate.mockResolvedValueOnce({ locked: true }), true],
+  [
+    'gate failure hides micros',
+    () => {
+      vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+      gate.mockRejectedValueOnce(new Error('entitlements unavailable'));
+    },
+    true,
+  ],
+] as const;
+
 describe('loadMealsByDate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('returns flat persisted nutrition for meals, groups, and ingredients', async () => {
-    mockDbSelect
-      .mockReturnValueOnce({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            orderBy: vi.fn().mockResolvedValue([
+  it.each(GATE_CASES)(
+    'scopes meals, groups, and ingredients (%s)',
+    async (_, arrangeGate, locked) => {
+      arrangeGate();
+      mockDbSelect
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              orderBy: vi.fn().mockResolvedValue([
+                {
+                  id: UUID_MEAL,
+                  rawInput: 'Phở bò',
+                  mealSlot: 'lunch',
+                  confidenceOverall: 'high',
+                  loggedAt: new Date('2026-04-06T12:00:00.000Z'),
+                  caloriesKcal: 830,
+                  proteinG: 34,
+                  carbohydrateG: 125,
+                  fatG: 18,
+                  sodiumMg: 240,
+                },
+              ]),
+            }),
+          }),
+        })
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue([
               {
-                id: UUID_MEAL,
-                rawInput: 'Phở bò',
-                mealSlot: 'lunch',
-                confidenceOverall: 'high',
-                loggedAt: new Date('2026-04-06T12:00:00.000Z'),
-                caloriesKcal: 830,
-                proteinG: 34,
+                id: UUID_1,
+                mealId: UUID_MEAL,
+                ingredientName: 'Bánh phở',
+                mealItemName: 'Phở bò',
+                mealItemOrder: 0,
+                foodCompositionId: 'fc-1',
+                estimatedGrams: 400,
+                userFacingUnit: '1 tô',
+                cookingMethod: 'luộc',
+                matchConfidence: 0.9,
+                caloriesKcal: 620,
+                proteinG: 9,
                 carbohydrateG: 125,
-                fatG: 18,
+                fatG: 5,
                 sodiumMg: 240,
+              },
+              {
+                id: UUID_2,
+                mealId: UUID_MEAL,
+                ingredientName: 'Thịt bò',
+                mealItemName: 'Phở bò',
+                mealItemOrder: 0,
+                foodCompositionId: 'fc-2',
+                estimatedGrams: 100,
+                userFacingUnit: null,
+                cookingMethod: 'luộc',
+                matchConfidence: 0.85,
+                caloriesKcal: 210,
+                proteinG: 25,
+                carbohydrateG: null,
+                fatG: 13,
+                sodiumMg: null,
               },
             ]),
           }),
-        }),
-      })
-      .mockReturnValueOnce({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockResolvedValue([
-            {
-              id: UUID_1,
-              mealId: UUID_MEAL,
-              ingredientName: 'Bánh phở',
-              mealItemName: 'Phở bò',
-              mealItemOrder: 0,
-              foodCompositionId: 'fc-1',
-              estimatedGrams: 400,
-              userFacingUnit: '1 tô',
-              cookingMethod: 'luộc',
-              matchConfidence: 0.9,
-              caloriesKcal: 620,
-              proteinG: 9,
-              carbohydrateG: 125,
-              fatG: 5,
-              sodiumMg: 240,
-            },
-            {
-              id: UUID_2,
-              mealId: UUID_MEAL,
-              ingredientName: 'Thịt bò',
-              mealItemName: 'Phở bò',
-              mealItemOrder: 0,
-              foodCompositionId: 'fc-2',
-              estimatedGrams: 100,
-              userFacingUnit: null,
-              cookingMethod: 'luộc',
-              matchConfidence: 0.85,
-              caloriesKcal: 210,
-              proteinG: 25,
-              carbohydrateG: null,
-              fatG: 13,
-              sodiumMg: null,
-            },
-          ]),
-        }),
-      })
-      // Third select: the per-meal share lookup. No share for this meal.
-      .mockReturnValueOnce({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockResolvedValue([]),
-        }),
+        })
+        // Third select: the per-meal share lookup. No share for this meal.
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue([]),
+          }),
+        });
+
+      const meals = await loadMealsByDate({
+        date: '2026-04-06',
+        timezoneOffset: 0,
       });
 
-    const meals = await loadMealsByDate({
-      date: '2026-04-06',
-      timezoneOffset: 0,
-    });
-
-    expect(meals).toHaveLength(1);
-    expect(meals[0]?.nutrition.caloriesKcal).toBe(830);
-    expect(meals[0]?.nutrition.proteinG).toBe(34);
-    expect(meals[0]?.mealItemGroups[0]?.nutrition.caloriesKcal).toBe(830);
-    expect(meals[0]?.mealItemGroups[0]?.nutrition.sodiumMg).toBe(240);
-    expect(
-      meals[0]?.mealItemGroups[0]?.ingredients[0]?.nutrition.proteinG
-    ).toBe(9);
-  });
+      expect(mockTransaction).toHaveBeenCalledWith(expect.any(Function), {
+        isolationLevel: 'repeatable read',
+        accessMode: 'read only',
+      });
+      expect(mockTxSelect).toHaveBeenCalledTimes(3);
+      expect(meals).toHaveLength(1);
+      expect(meals[0]?.nutrition.caloriesKcal).toBe(830);
+      expect(meals[0]?.nutrition.proteinG).toBe(34);
+      expect(meals[0]?.mealItemGroups[0]?.nutrition.caloriesKcal).toBe(830);
+      expect(meals[0]?.mealItemGroups[0]?.nutrition.sodiumMg).toBe(
+        locked ? null : 240
+      );
+      expect(meals[0]?.nutrition.sodiumMg).toBe(locked ? null : 240);
+      expect(
+        meals[0]?.mealItemGroups[0]?.ingredients[0]?.nutrition.sodiumMg
+      ).toBe(locked ? null : 240);
+      expect(gate).toHaveBeenCalledTimes(1);
+      expect(
+        meals[0]?.mealItemGroups[0]?.ingredients[0]?.nutrition.proteinG
+      ).toBe(9);
+    }
+  );
 });
 
 describe('loadPendingAnalysesByDate', () => {
@@ -401,6 +439,20 @@ describe('loadLoggingDay', () => {
     });
 
     expect(day.pendingConfirmations.map((p) => p.id)).toEqual([UUID_2]);
+  });
+
+  it('still returns the day when the micronutrient gate fails', async () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    gate.mockRejectedValueOnce(new Error('entitlements unavailable'));
+    queueDay([pendingRow(UUID_1)]);
+
+    const day = await loadLoggingDay({
+      date: '2026-04-06',
+      timezoneOffset: -420,
+    });
+
+    expect(day.persistedMeals).toEqual([]);
+    expect(day.pendingConfirmations.map((p) => p.id)).toEqual([UUID_1]);
   });
 
   it('keeps every card when the sweep reaped nothing', async () => {

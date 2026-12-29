@@ -1,6 +1,17 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/* Not the web app, so their class-like strings must not become CSS, which ships
+   inside every page's HTML (`experimental.inlineCss`). */
+@source not "../apps";
+@source not "../docs";
+@source not "../data";
+@source not "../scripts";
+@source not "../supabase";
+@source not "../e2e";
+@source not "../.agents";
+@source not "../.claude";
 
 /* Both dark themes (Graphite `.dark` and `.aurora`) turn on the `dark:`
    variant — see lib/core/theme/themes.ts. */
@@ -32,7 +43,9 @@
      diacritics), matching the mobile app's single-typeface calm system.
      Replaces Geist/DM Sans as the primary UI face. */
   --font-sans: var(--font-vi-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
   --font-serif: var(--font-lora), Georgia, serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -74,7 +87,7 @@
      Metrics calibrated to Anthropic's display ramp (64/48/36/28/22 with
      1.05→1.3 leading and per-size negative tracking), expressed in the
      Kallo faces: display + headings render in Lora via `font-serif`,
-     always weight 400 (never bold; dialog titles are the one medium-500 exception). Each size carries its line-height /
+     always weight 400 (never bold; dialog and landing page titles are medium 500). Each size carries its line-height /
      tracking / weight, so `text-h2` is the complete role. */
   --text-display: clamp(2rem, 5vw, 4rem); /* 32→64px, hero only */
   --text-display--line-height: 1.05;
@@ -124,6 +137,12 @@
   --spacing-card-lg: 2rem;
   --spacing-section: 2rem;
   --spacing-band: 6rem;
+  --spacing-icon-touch: 1.5rem;
+  --spacing-icon-primary: 1.25rem;
+  --spacing-icon-action: 1.125rem;
+  --spacing-icon-small: 0.875rem;
+  --spacing-icon-inline: var(--spacing-icon-action);
+  --spacing-icon-micro: var(--spacing-icon-small);
   /* ---------- Warm elevation — espresso-tinted, minimal ----------
      Anthropic's minimal-shadow philosophy: depth comes from surface
      color-blocking and hairline borders, shadows only confirm it. All
@@ -158,6 +177,7 @@
   --color-kallo-gold-edge: var(--kallo-gold-edge);
   --color-kallo-gold-wash: var(--kallo-gold-wash);
   --color-kallo-ink-fixed: var(--kallo-ink-fixed);
+  --color-kallo-night-field: var(--kallo-night-field);
   --color-kallo-segment: var(--kallo-segment);
   --color-kallo-thumb: var(--kallo-thumb);
   --color-kallo-premium-fill: var(--kallo-premium-fill);
@@ -168,10 +188,10 @@
   --color-kallo-border: var(--kallo-border);
   --color-kallo-hover: var(--kallo-hover);
   --color-kallo-track: var(--kallo-track);
+  --color-kallo-seat-recipient: var(--kallo-seat-recipient);
   --color-kallo-stone: var(--kallo-stone);
   --color-kallo-btn: var(--kallo-btn);
   --color-kallo-btn-ink: var(--kallo-btn-ink);
-  --color-kallo-umber-text: var(--kallo-umber-text);
   --color-kallo-bubble: var(--kallo-bubble);
   --color-kallo-bubble-ink: var(--kallo-bubble-ink);
   --color-kallo-mention: var(--kallo-mention);
@@ -200,7 +220,6 @@
   --color-kallo-heatmap-slight: var(--kallo-heatmap-slight);
   --color-kallo-heatmap-moderate: var(--kallo-heatmap-moderate);
   --color-kallo-heatmap-far: var(--kallo-heatmap-far);
-  --color-kallo-cheat-fill: var(--kallo-cheat-fill);
   /* Bar visualization tokens */
   --color-kallo-bar-miss: var(--kallo-bar-miss);
 }
@@ -248,8 +267,8 @@
      hairline #e8e6dc) promoted from components/groups/* to the global
      tokens; the canvas is a near-neutral gray-white so white cards and the
      sidebar visibly separate from it. Hover/selected washes and tracks stay
-     warm beige — text is neutral, interaction states are not. Tan stays for
-     italic-accent, focus rings, and chart/ring strokes — never running text. */
+     warm beige — text is neutral, interaction states are not. Text is only
+     ink or muted ink; tan stays for focus rings and chart/ring strokes. */
   --kallo-surface: #fcfcfc;
   --kallo-text: #141413;
   --kallo-text-muted: #6e6d66;
@@ -274,6 +293,7 @@
   /* Ink that stays ink in every theme, for labels on surfaces that do not
      change with it: the gold Upgrade fill, the camera's lit torch disc. */
   --kallo-ink-fixed: #141413;
+  --kallo-night-field: #332925;
   /* The segmented period switch's track, and the thumb on any segmented
      control (white here, the warm selection fill in the dark themes). */
   --kallo-segment: #edece7;
@@ -292,13 +312,9 @@
   --kallo-stone: #a8a29e;
   --kallo-btn: #695e4e;
   --kallo-btn-hover: #5a5043;
-  /* The label on a `bg-kallo-btn` fill. White on umber here; cream on the
-     Graphite fill; ink on Aurora's light gradient, where white would vanish. */
+  /* The label on a `bg-kallo-btn` fill. White on umber here; ink on Graphite's
+     cream fill and on Aurora's light gradient, where white would vanish. */
   --kallo-btn-ink: #ffffff;
-  /* The umber as running text or a glyph (the analysis ticker, a link, an
-     outline button). The dark themes swap it for a tone that reads on the
-     page, since their button fill is too dark to be text. */
-  --kallo-umber-text: #695e4e;
   /* The user's sent meal in the logging thread. */
   --kallo-bubble: #695e4e;
   --kallo-bubble-ink: #fcfcfc;
@@ -345,12 +361,7 @@
   --kallo-heatmap-slight: #d4c9ad;
   --kallo-heatmap-moderate: #e09c84;
   --kallo-heatmap-far: #d37b69;
-  /* Cheat-day base — the opaque ground the aurora wash is mixed into */
-  --kallo-cheat-fill: #f3e6d2;
-  /* Onboarding aurora, the cheat cell's two hues. Same in both themes: the
-     wash is what carries the theme, via --kallo-cheat-fill. Declared so
-     HEATMAP_CHEAT derives its gradient from the brand the way its Flutter
-     twin does, instead of baking these hexes in. */
+  /* The brand's two hues, the same in both themes. */
   --kallo-brand-apricot: #ffd2b0;
   --kallo-brand-lilac: #dcc4ff;
   /* Bar visualization token */
@@ -359,6 +370,7 @@
   --kallo-glow: none;
   /* The portion battery's own seat (components/groups/share-meal). */
   --kallo-seat-self: #141413;
+  --kallo-seat-recipient: #12b76a;
 }
 
 /* ---------- Dark themes ----------
@@ -416,23 +428,23 @@
   --kallo-accent-hover: #d4b88c;
   --kallo-gold-wash: #2a2410;
   --kallo-segment: #1f1f1d;
-  --kallo-thumb: #3d352b;
+  --kallo-thumb: #3a3a37;
   --kallo-premium-fill: #16213a;
   --kallo-premium-edge: #3b5a9a;
   --kallo-premium-ink: #9db8f5;
   --kallo-premium-dot: #6c93f0;
   --kallo-border: #2c2b28;
-  /* Selection, the sent-message bubble and hover washes: a warm fill bright
-     enough to find at a glance (owner, 2026-10-22). The primary button is the
-     same family one step brighter, so the action still reads first. */
-  --kallo-hover: #3d352b;
+  /* Selection, the sent-message bubble and hover washes: a neutral grey fill
+     bright enough to find at a glance. The primary button is the inverse —
+     cream fill, ink label — so the action reads first (owner, 2026-11-03:
+     no brown fills on Graphite; the page stays as it is). */
+  --kallo-hover: #31312e;
   --kallo-track: #2a2a27;
   --kallo-stone: #8a8580;
-  --kallo-btn: #524636;
-  --kallo-btn-hover: #5e513f;
-  --kallo-btn-ink: #f2f1ec;
-  --kallo-umber-text: #c9a87c;
-  --kallo-bubble: #3d352b;
+  --kallo-btn: var(--kallo-ink);
+  --kallo-btn-hover: var(--kallo-ink-hover);
+  --kallo-btn-ink: #141413;
+  --kallo-bubble: #31312e;
   --kallo-bubble-ink: #f2f1ec;
   --kallo-mention: #6fa8f0;
   /* Macros lifted a step so they hold their hue on near-black. */
@@ -454,8 +466,6 @@
   --kallo-heatmap-slight: #5a5344;
   --kallo-heatmap-moderate: #b9786a;
   --kallo-heatmap-far: #c9735f;
-  /* Cheat-day base — the opaque ground the aurora wash is mixed into */
-  --kallo-cheat-fill: #3a3140;
   /* Bar visualization token */
   --kallo-bar-miss: #4a4336;
   /* No glow on Graphite; Aurora sets one. */
@@ -484,7 +494,6 @@
   --kallo-btn: #ecc9c3;
   --kallo-btn-hover: #f2d6cf;
   --kallo-btn-ink: #141413;
-  --kallo-umber-text: #e7c4b2;
   --kallo-bubble: #2c272d;
   --kallo-bubble-ink: #f4f0ec;
   --kallo-chart-muted: #3b353c;
@@ -511,10 +520,10 @@
    borrows the button colour (the vessel-tape needle) stays flat. The `md:`
    form covers buttons that only fill from tablet width up. */
 .aurora
-:is(button, a, [role="button"]):not(:disabled, [aria-disabled="true"]):is(
-  [data-slot="button"].bg-primary,
-  .bg-kallo-btn
-) {
+  :is(button, a, [role='button']):not(:disabled, [aria-disabled='true']):is(
+    [data-slot='button'].bg-primary,
+    .bg-kallo-btn
+  ) {
   background-image: linear-gradient(
     135deg,
     var(--kallo-brand-apricot),
@@ -524,18 +533,18 @@
 /* The sweep sits above the hover background colour, so hover lifts the
    sweep itself instead. */
 .aurora
-:is(button, a, [role="button"]):not(:disabled, [aria-disabled="true"]):is(
-  [data-slot="button"].bg-primary,
-  .bg-kallo-btn,
-  .md\:bg-kallo-btn
-):hover {
+  :is(button, a, [role='button']):not(:disabled, [aria-disabled='true']):is(
+    [data-slot='button'].bg-primary,
+    .bg-kallo-btn,
+    .md\:bg-kallo-btn
+  ):hover {
   filter: brightness(1.06);
 }
 @media (width >= 48rem) {
   .aurora
-    :is(button, a, [role="button"]):not(
+    :is(button, a, [role='button']):not(
       :disabled,
-      [aria-disabled="true"]
+      [aria-disabled='true']
     ).md\:bg-kallo-btn {
     background-image: linear-gradient(
       135deg,
@@ -560,29 +569,48 @@
      component's own cursor utility still wins (utilities outrank base).
      `data-disabled` comes two ways: present-and-empty (Radix) or
      "true"/"false" (cmdk), so only those two values count as disabled. */
-  button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]),
-  [role="tab"]:not([data-disabled=""]):not([data-disabled="true"]),
-  [role="slider"]:not([aria-disabled="true"]):not([data-disabled=""]):not(
-      [data-disabled="true"]
-    ),
-  [data-slot="slider"]:not([data-disabled=""]):not([data-disabled="true"]),
-  summary,
-  label[for],
-  select:not(:disabled),
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled),
-  input[type="range"]:not(:disabled) {
+  :is(
+    button,
+    [role='button'],
+    [role='tab'],
+    [role='slider'],
+    [data-slot='slider'],
+    summary,
+    label[for],
+    select,
+    input[type='button'],
+    input[type='submit'],
+    input[type='reset'],
+    input[type='image'],
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='range']
+  ):not(
+    :disabled,
+    [aria-disabled='true'],
+    [data-disabled=''],
+    [data-disabled='true']
+  ),
+  input[type='file']:enabled:not([aria-disabled='true'])::file-selector-button {
     cursor: pointer;
   }
 }
 
 /* The shadcn kit stamps `cursor-default` on menu items and list options, and
    components/ui is CLI-managed. Unlayered, so it outranks that utility. */
-[role="menuitem"]:not([data-disabled=""]):not([data-disabled="true"]),
-[role="menuitemradio"]:not([data-disabled=""]):not([data-disabled="true"]),
-[role="menuitemcheckbox"]:not([data-disabled=""]):not([data-disabled="true"]),
-[role="option"]:not([data-disabled=""]):not([data-disabled="true"]) {
+:is(
+  [role='menuitem'],
+  [role='menuitemradio'],
+  [role='menuitemcheckbox'],
+  [role='option'],
+  [data-slot='select-scroll-up-button'],
+  [data-slot='select-scroll-down-button']
+):not(
+  :disabled,
+  [aria-disabled='true'],
+  [data-disabled=''],
+  [data-disabled='true']
+) {
   cursor: pointer;
 }
 
@@ -619,6 +647,62 @@
       animation: none;
     }
   }
+
+  /* The public pages' entrance and scroll reveals, in CSS so they play from
+     the server-rendered HTML. Driven from JS (motion's `initial`), the server
+     sent the landing hero at opacity 0 and it stayed invisible until every
+     script had loaded and run: about 9 s on Fast 3G. Each one keeps the
+     curve, distance, duration and reduced-motion behaviour it had in motion. */
+
+  /* The hero's staggered rise on first paint. `--rise-step` sets the order
+     (90 ms apart). Reduced motion gets the hero with no animation. */
+  @keyframes kallo-rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+      filter: blur(6px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .animate-rise {
+      animation: kallo-rise 0.85s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+      animation-delay: calc(var(--rise-step, 0) * 90ms);
+    }
+  }
+
+  /* The landing header's drop-in, on the curve motion played it with
+     (measured frame by frame: ease-out). It runs under reduced motion too, as
+     it always has: the header never read the setting. */
+  @keyframes kallo-header-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+  }
+  .animate-header-drop {
+    animation: kallo-header-drop 0.6s ease-out backwards;
+  }
+
+  /* Fade-up for blocks marked `data-reveal`. Visible in the HTML: a block in
+     view on first paint (or with no JS) plays it straight away, and
+     `useScrollReveal` sets `pending` on blocks still below the fold, then
+     `shown` once one is 80px into the viewport, which plays it again (motion's
+     `whileInView`, once). Reduced motion: no animation, never hidden. */
+  @keyframes kallo-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(var(--reveal-y, 24px));
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal] {
+      animation: kallo-reveal 0.7s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+    }
+    [data-reveal='pending'] {
+      animation: none;
+      opacity: 0;
+    }
+  }
 }
 
 /* Eyebrow — the 10px uppercase section label. The one place UPPERCASE
@@ -633,12 +717,12 @@
 }
 
 /* Italic accent — the signature headline treatment: the second clause of
-   a Lora headline in italic, light (300), tan. Inherits size from the
+   a Lora headline in italic, light (300), muted ink. Inherits size from the
    parent heading. */
 @utility italic-accent {
   font-style: italic;
   font-weight: 300;
-  color: var(--kallo-accent);
+  color: var(--kallo-text-muted);
 }
 
 /* Minimum touch target (Anthropic spec: 40×40px). On coarse pointers,
@@ -646,11 +730,11 @@
    axis — visual size is unchanged, so compact (h-8/h-9) buttons stay
    compact. */
 @media (pointer: coarse) {
-  [data-slot="button"] {
+  [data-slot='button'] {
     position: relative;
   }
-  [data-slot="button"]::after {
-    content: "";
+  [data-slot='button']::after {
+    content: '';
     position: absolute;
     top: 50%;
     left: 50%;
@@ -665,9 +749,9 @@
    viewports so desktop sizing (md:text-sm) is preserved. Kept unlayered so
    it overrides Tailwind utilities like `text-sm`. */
 @media screen and (max-width: 767px) {
-  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not(
-      [type="color"]
-    ):not([type="file"]),
+  input:not([type='range']):not([type='checkbox']):not([type='radio']):not(
+      [type='color']
+    ):not([type='file']),
   textarea,
   select {
     font-size: 16px;
@@ -705,27 +789,41 @@ body[data-meal-streaming] [data-app-sidebar] {
   pointer-events: none;
 }
 
-/* [TRIAL — icon weight] Lucide ships a default 2px stroke, which reads heavy
-   next to our 14px calm type and is inconsistent with the mobile app (which
-   uses the thin weight-300 glyphs). Render every Lucide glyph at 1.5px to match
-   the Claude/Threads/Linear look. Inline `stroke-width="2"` is a presentation
-   attribute, so this stylesheet rule wins without touching any call site.
-   Delete this block to revert. */
+/* Icon line weight: ONE drawn line, the sidebar's, at every icon size.
+   Lucide's stroke is in its 24-unit viewBox, so a fixed `stroke-width: 1.5`
+   drew 1.25px at the 20px sidebar but 0.94px on the 15px Circle actions and
+   0.88px on 14px glyphs — small icons went faint beside big ones. Threads
+   keeps one line across sizes. `non-scaling-stroke` measures the width in
+   screen pixels instead, so 1.25px is 1.25px on every glyph. Inline
+   `stroke-width` / `strokeWidth` is a presentation attribute; this rule wins
+   without touching any call site. */
 svg.lucide {
-  stroke-width: 1.5;
+  stroke-width: 1.25px;
+}
+svg.lucide * {
+  vector-effect: non-scaling-stroke;
 }
 
-/* Toasts float above the mobile tab bar (its 64px pill plus 6px/8px insets)
-   wherever the bar is on screen: through 767.98px, matching its `md:hidden`.
-   Sonner's own `mobileOffset` only applies at 600px and below. This selector
-   outranks Sonner's `[data-sonner-toaster][data-y-position=bottom]` on
-   specificity, so it wins whatever order the two stylesheets load in. Scoped
-   to pages that render the bar; public pages keep the default offset. */
-@media (max-width: 767.98px) {
-  body:has([data-mobile-tab-bar])
-    [data-sonner-toaster][data-y-position="bottom"] {
-    bottom: calc(max(env(safe-area-inset-bottom), 0.5rem) + 5rem);
+body:has(:where(#meal-input)) {
+  --kallo-toast-bottom: 6.5rem;
+}
+
+body:has([data-onboarding-wizard]) {
+  --kallo-toast-bottom: 24px;
+}
+
+body:has([data-scan-dialog]) {
+  --kallo-toast-bottom: 24px;
+}
+
+@media (max-height: 600px) {
+  [data-vaul-drawer-direction='bottom']:has([data-meal-editor]) {
+    max-height: min(95dvh, 100dvh - env(safe-area-inset-top));
   }
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type='error'] {
+  color: var(--kallo-error);
 }
 
 /* Aurora's glow, lit behind the whole app shell from its top corners. Every

@@ -34,13 +34,14 @@ import {
   renameMyProfile,
   upsertPublicProfile,
 } from '@/lib/actions/groups/profile';
+import { HOSTILE_AVATAR_URLS } from '@/lib/domain/social/identity/__tests__/hostile-avatar-urls';
 import {
   ACTOR,
   INVITER,
   inviterProfile,
   inviterRow,
-  SLUG,
   selectRows,
+  SLUG,
 } from './circle-doubles';
 
 // ---------------------------------------------------------------------------
@@ -66,6 +67,17 @@ describe('getProfileBySlug', () => {
     mockDbSelect.mockReturnValueOnce(selectRows([]));
     expect(await getProfileBySlug(SLUG)).toBeNull();
   });
+
+  // The anonymous invite preview shows this to anyone holding the link.
+  it.each(Object.entries(HOSTILE_AVATAR_URLS))(
+    'drops a stored OAuth picture with %s',
+    async (_, url) => {
+      mockDbSelect.mockReturnValueOnce(
+        selectRows([{ ...inviterRow, avatarUrl: url }])
+      );
+      expect(await getProfileBySlug(SLUG)).toEqual(inviterProfile);
+    }
+  );
 });
 
 // ---------------------------------------------------------------------------

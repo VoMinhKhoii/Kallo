@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/config';
 import { Link } from '@/i18n/navigation';
 import { TOOL_COPY } from '@/lib/seo/tools/content';
-import { type ToolSlug, toolPath } from '@/lib/seo/tools/slugs';
+import { toolPath, type ToolSlug } from '@/lib/seo/tools/slugs';
 
 /** Calculator pages as a list of links with a one-line blurb each. */
 export function ToolLinkList({
@@ -18,7 +18,7 @@ export function ToolLinkList({
         return (
           <li key={slug}>
             <Link
-              className="block py-3 font-sans-display text-base text-kallo-text transition-colors hover:text-kallo-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
+              className="block py-3 font-sans-display text-base text-kallo-text transition-colors hover:text-kallo-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
               href={toolPath(slug)}
             >
               <span>{copy.name}</span>

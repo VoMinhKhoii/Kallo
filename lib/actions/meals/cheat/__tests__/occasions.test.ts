@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/lib/domain/meals/logged-at', async () => ({
+  stampLoggedAt: (await import('@/lib/domain/meals/__tests__/logged-at-double'))
+    .clockStamp,
+}));
+
 // ---------------------------------------------------------------------------
 // Mocks — both cheat actions run straight off the db singleton (no transaction).
 // ---------------------------------------------------------------------------
@@ -13,9 +18,8 @@ const { mockDbSelect, mockDbInsert, assertFeatureAccess } = vi.hoisted(() => ({
 vi.mock('@/lib/domain/billing/feature-gate', () => ({ assertFeatureAccess }));
 
 vi.mock('@/lib/infra/auth/session', async () => {
-  const { MOCK_USER, MOCK_PROFILE } = await import(
-    '@/lib/actions/meals/__tests__/meal-doubles'
-  );
+  const { MOCK_USER, MOCK_PROFILE } =
+    await import('@/lib/actions/meals/__tests__/meal-doubles');
   return {
     requireAuthAndProfile: vi
       .fn()

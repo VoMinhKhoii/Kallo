@@ -109,6 +109,7 @@ function installHttp2() {
 function message(overrides: Partial<PushMessage> = {}): PushMessage {
   return {
     token: 'device-token-1',
+    platform: 'ios',
     title: 'Kallo',
     body: 'Mai reacted to your meal',
     data: { type: 'share.reaction' },
@@ -317,6 +318,22 @@ describe('createApnsSender', () => {
     const payload = JSON.parse(requests[0].body);
     expect(payload.sender).toEqual({ id: 'friend-1', name: 'Mai' });
     expect(payload.aps['mutable-content']).toBe(1);
+  });
+
+  it('sends a title-less alert with its action category', async () => {
+    await createApnsSender(CONFIG).send([
+      message({
+        title: '',
+        body: 'What have you had so far today?',
+        category: 'REMINDER_LOG',
+      }),
+    ]);
+
+    expect(JSON.parse(requests[0].body).aps).toEqual({
+      alert: { body: 'What have you had so far today?' },
+      sound: 'default',
+      category: 'REMINDER_LOG',
+    });
   });
 
   it('includes the badge only when one was asked for', async () => {

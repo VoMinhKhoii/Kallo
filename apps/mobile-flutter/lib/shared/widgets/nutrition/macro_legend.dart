@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/calm_tokens.dart';
+import '../../../theme/kallo_theme.dart';
 import '../../logic/macro_composition.dart';
+import '../../logic/text_fit/macro_legend_fit.dart';
 
 /// The row under a calorie-share bar: a 14px food glyph and a Caption gram
 /// label per macro, spread across the full width. Optional [leading] /
@@ -17,6 +19,7 @@ class MacroLegend extends StatelessWidget {
     this.leading,
     this.trailing,
     this.columns = false,
+    this.compact = false,
   });
 
   /// Gram label per macro key, in [kCompositionKeys] order where present —
@@ -24,6 +27,7 @@ class MacroLegend extends StatelessWidget {
   final Map<String, String> gramLabels;
   final Widget? leading;
   final Widget? trailing;
+  final bool compact;
 
   /// Three equal columns, each figure centred in its own — the meal edit
   /// sheet's legend (the owner's ruling: the space either side of every figure
@@ -33,10 +37,6 @@ class MacroLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries = [
-      for (final key in kCompositionKeys)
-        if (gramLabels[key] != null) _entry(key, gramLabels[key]!),
-    ];
     // Macros alone (the meal edit sheet): three equal columns, each figure
     // centred in its own, so the space either side of every figure is the
     // same and their positions never move with the numbers (the owner's
@@ -58,26 +58,74 @@ class MacroLegend extends StatelessWidget {
         ],
       );
     }
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        if (leading != null) leading!,
-        ...entries,
-        if (trailing != null) trailing!,
-      ],
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final spacing = compact ? KalloSpacing.sp2 : KalloSpacing.sp3;
+        final width = macroLegendWidth(
+          context,
+          gramLabels: gramLabels,
+          leading: leading,
+          trailing: trailing,
+          spacing: spacing,
+        );
+        final fits = width <= bounds.maxWidth;
+        final entries = [
+          for (final key in kCompositionKeys)
+            if (gramLabels[key] case final label?)
+              _entry(key, label, showIcon: !compact || fits),
+        ];
+        final children = <Widget>[
+          if (leading != null) leading!,
+          ...entries,
+          if (trailing != null) trailing!,
+        ];
+        if (compact) {
+          return Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: spacing,
+            runSpacing: 6,
+            children: children,
+          );
+        }
+        if (!fits && (leading != null || trailing != null)) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (leading != null)
+                Align(alignment: Alignment.centerLeft, child: leading!),
+              if (trailing != null)
+                Align(alignment: Alignment.centerRight, child: trailing!),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: entries,
+              ),
+            ],
+          );
+        }
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: children,
+        );
+      },
     );
   }
 
-  Widget _entry(String key, String label) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(kMacroIcons[key], size: 14, color: kCompositionColors[key]),
-      const SizedBox(width: 4),
-      // Caption, not Meta. This legend is three icon+figure pairs and a kcal
-      // total on ONE line: at Meta it measured ~253pt of legend plus a ~70pt
-      // kcal, which does not fit a 320pt phone's card. The tier exists for
-      // exactly this — a compact component the secondary size visibly breaks.
-      Text(label, style: dashCaption()),
-    ],
-  );
+  Widget _entry(String key, String label, {bool showIcon = true}) {
+    final text = Text(label, style: dashCaption());
+    if (!showIcon) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          kMacroIcons[key],
+          size: KalloIcons.data,
+          color: kCompositionColors[key],
+        ),
+        const SizedBox(width: KalloSpacing.sp1),
+        text,
+      ],
+    );
+  }
 }

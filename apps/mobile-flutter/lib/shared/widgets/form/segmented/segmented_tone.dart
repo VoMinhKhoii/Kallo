@@ -13,6 +13,8 @@ enum SegmentedStripTone {
     labelInset: 0,
   ),
 
+  compact(rim: Color(0x00000000), thumbShadow: true, labelInset: 6, height: 32),
+
   /// Over a live picture (the scan camera's mode switch): the [kGlass] of the
   /// controls around it under a lighter thumb, white words — sized to its
   /// labels and centred, a chip rather than a full-width bar.
@@ -26,18 +28,19 @@ enum SegmentedStripTone {
     required this.rim,
     required this.thumbShadow,
     required this.labelInset,
+    this.height = 42,
   });
 
   // [track], [thumb] and [label] are getters, not constructor fields: an enum
   // value is a constant, and the standard tone's colours come from the
   // runtime palette.
   Color get track => switch (this) {
-    standard => KalloColors.track,
+    standard || compact => KalloColors.track,
     overPhoto => kGlass,
   };
 
   Color get thumb => switch (this) {
-    standard => KalloColors.thumb,
+    standard || compact => KalloColors.thumb,
     overPhoto => const Color(0x38FFFFFF),
   };
 
@@ -48,14 +51,24 @@ enum SegmentedStripTone {
   /// Every label's colour. The selection is the thumb plus a heavier label,
   /// as on iOS — not a muted colour for the segments beside it.
   Color get label => switch (this) {
-    standard => kInk,
+    standard || compact => kInk,
     overPhoto => const Color(0xFFFFFFFF),
   };
+
+  TextStyle labelStyle({required bool selected}) =>
+      this == compact
+          ? dashMeta(color: label)
+          : dashBody(
+            color: label,
+            weight: selected ? FontWeight.w500 : FontWeight.w400,
+          );
 
   final bool thumbShadow;
 
   /// Room either side of a label, for a strip sized to its words.
   final double labelInset;
+
+  final double height;
 
   bool get hugsLabels => labelInset > 0;
 }

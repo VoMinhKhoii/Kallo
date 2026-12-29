@@ -14,10 +14,6 @@ function addDays(dateStr: string, days: number): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-/**
- * Prefetch adjacent dates (yesterday + tomorrow) when selectedDate changes.
- * Uses requestIdleCallback to avoid blocking UI.
- */
 export function usePrefetchDates(selectedDate: string) {
   const queryClient = useQueryClient();
 
@@ -39,7 +35,6 @@ export function usePrefetchDates(selectedDate: string) {
       const id = requestIdleCallback(prefetch);
       return () => cancelIdleCallback(id);
     }
-    // Fallback for environments without requestIdleCallback
     const timeout = setTimeout(prefetch, 100);
     return () => clearTimeout(timeout);
   }, [selectedDate, queryClient]);

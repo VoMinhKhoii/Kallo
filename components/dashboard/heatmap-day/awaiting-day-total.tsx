@@ -5,19 +5,15 @@ import { useDailyMeals } from '@/hooks/meals/queries/use-daily-meals';
 import { formatLocalizedNumber } from '@/lib/core/text/format-number';
 import type { MealEntry } from '@/lib/core/types/dashboard';
 import { mapPersistedMealsToMealEntries } from '@/lib/domain/dashboard/today';
+import { sumOfRounded } from '@/lib/domain/meals/rounded-rows';
 
-/** "35.7g", summed over the meals that measured it; a dash when none did. */
 function sumGrams(
   meals: MealEntry[],
   pick: (meal: MealEntry) => number | null,
   locale: string
 ) {
-  const known = meals.map(pick).filter((g): g is number => g != null);
-  if (known.length === 0) return '—';
-  return `${formatLocalizedNumber(
-    known.reduce((a, b) => a + b, 0),
-    locale
-  )}g`;
+  const grams = sumOfRounded(meals.map(pick));
+  return grams == null ? '—' : `${formatLocalizedNumber(grams, locale)}g`;
 }
 
 /**
@@ -32,7 +28,7 @@ export function AwaitingDayTotal({ date }: { date: string }) {
   if (!data || data.length === 0) return null;
 
   const meals = mapPersistedMealsToMealEntries(data);
-  const calories = Math.round(meals.reduce((sum, m) => sum + m.calories, 0));
+  const calories = meals.reduce((sum, m) => sum + m.calories, 0);
 
   return (
     <div

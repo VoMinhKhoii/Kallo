@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { NotificationItem } from '@/lib/domain/notifications/contracts';
@@ -81,9 +82,13 @@ describe('bucketNotifications', () => {
 
 describe('ActivitySections', () => {
   const feedProps = {
-    hasNextPage: false,
-    isFetchingNextPage: false,
-    fetchNextPage: vi.fn(),
+    older: {
+      status: 'idle' as const,
+      canAutoLoad: false,
+      isFeedError: false,
+      loadOlder: vi.fn(),
+      retry: vi.fn(),
+    },
   };
 
   it('keeps a row in New after the server marks it seen mid-visit', () => {
