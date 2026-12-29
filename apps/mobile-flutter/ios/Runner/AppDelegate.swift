@@ -76,6 +76,13 @@ private let kReminderClosedDaysKey = "kallo.reminders.closedDays"
         self?.requestAuthorization(result: result)
       case "registerIfAuthorized":
         self?.registerIfAuthorized(result: result)
+      case "getPermission":
+        self?.readPermission(result: result)
+      case "openSettings":
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+          UIApplication.shared.open(url)
+        }
+        result(nil)
       case "getTimeZone":
         result(TimeZone.current.identifier)
       case "setReminderCategories":
@@ -115,8 +122,23 @@ private let kReminderClosedDaysKey = "kallo.reminders.closedDays"
       }
   }
 
+  private func readPermission(result: @escaping FlutterResult) {
+    UNUserNotificationCenter.current().getNotificationSettings { settings in
+      DispatchQueue.main.async {
+        switch settings.authorizationStatus {
+        case .notDetermined:
+          result("canAsk")
+        case .denied:
+          result("blocked")
+        default:
+          result("granted")
+        }
+      }
+    }
+  }
+
   /// The app-start path: registers a device that already said yes, and never
-  /// shows the permission prompt — that waits for the first logged meal.
+  /// shows the permission prompt.
   private func registerIfAuthorized(result: @escaping FlutterResult) {
     UNUserNotificationCenter.current().getNotificationSettings { settings in
       DispatchQueue.main.async {
@@ -170,7 +192,7 @@ private let kReminderClosedDaysKey = "kallo.reminders.closedDays"
     UNUserNotificationCenter.current().setNotificationCategories(categories)
   }
 
-  /// "That was everything": post the signed token the push
+  /// "That was all": post the signed token the push
   /// carried. No session — refreshing the user's Supabase session from native
   /// code would rotate its refresh token out from under the app. Kept alive
   /// with a background task, and the system's completion handler is called

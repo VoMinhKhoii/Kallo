@@ -1,0 +1,65 @@
+name: Android release build check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile-flutter/android/**'
+      - 'apps/mobile-flutter/pubspec.yaml'
+      - 'apps/mobile-flutter/pubspec.lock'
+      - 'apps/mobile-flutter/test/android/barcode_release.sh'
+      - '.github/workflows/android-release-build-check.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/mobile-flutter/android/**'
+      - 'apps/mobile-flutter/pubspec.yaml'
+      - 'apps/mobile-flutter/pubspec.lock'
+      - 'apps/mobile-flutter/test/android/barcode_release.sh'
+      - '.github/workflows/android-release-build-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/mobile-flutter
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile-flutter/android/**/*.gradle.kts
+            apps/mobile-flutter/android/gradle/wrapper/gradle-wrapper.properties
+            apps/mobile-flutter/pubspec.lock
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build release APK (debug-signed)
+        run: flutter build apk --release
+
+      - name: Check the barcode scanner survived R8
+        run: bash test/android/barcode_release.sh build/app/outputs/flutter-apk/app-release.apk

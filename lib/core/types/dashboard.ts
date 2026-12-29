@@ -10,11 +10,7 @@ export type TimeRange = WeightRange;
  */
 export type HeatmapRange = 'year' | `${number}d`;
 export type HeatmapCellStatus =
-  | 'logged'
-  | 'partial'
-  | 'unlogged'
-  | 'future'
-  | 'outside';
+  'logged' | 'partial' | 'unlogged' | 'future' | 'outside';
 
 export interface HeatmapCell {
   date: string;
@@ -32,12 +28,13 @@ export interface HeatmapCell {
   /** Kcal logged that day. Null when nothing was logged. */
   calories: number | null;
   status: HeatmapCellStatus;
-  /** A cheat meal was logged this day — rendered with a calm, distinct mark. */
+  /** A cheat meal was logged this day. Only installed apps still read it. */
   hasCheatMeal?: boolean;
+  skipped?: true;
 }
 
 export interface HeatmapMonthHeader {
-  /** English short name. Web renders this; mobile localizes from monthIndex. */
+  /** English short name, read only by installed apps that predate monthIndex. */
   month: string;
   /** 1-12. Lets a client format the month in its own locale. */
   monthIndex: number;

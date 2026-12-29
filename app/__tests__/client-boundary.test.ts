@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   directive,
   parseSource,
-  ROOT,
   resolveAlias,
+  ROOT,
   sourceFiles,
 } from '@/lib/__test-utils__/source';
 

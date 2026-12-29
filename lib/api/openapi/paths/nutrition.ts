@@ -10,9 +10,9 @@ import {
   fromZod,
   MEAL_ID_CONFLICT_ERROR,
   optionalTzParam,
-  PAYLOAD_TOO_LARGE_ERROR,
   type PathItem,
   pathParam,
+  PAYLOAD_TOO_LARGE_ERROR,
   RATE_LIMITER_UNAVAILABLE_ERROR,
   ref,
   STORAGE_PAUSED_ERROR,
@@ -46,6 +46,14 @@ export const NUTRITION_PATHS: Record<string, PathItem> = {
           description:
             'Which days count toward the averages. `complete` uses only fully logged days; `all` uses every day in the range.',
           schema: { type: 'string', enum: ['all', 'complete'] },
+        },
+        {
+          name: 'weekStart',
+          in: 'query',
+          required: false,
+          description:
+            'First day of the `7d` week: 0 Sunday, 1 Monday, 6 Saturday. Monday when absent.',
+          schema: { type: 'integer', enum: [0, 1, 6] },
         },
       ],
       ok: ref('NutritionOverview'),

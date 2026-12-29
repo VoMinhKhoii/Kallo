@@ -1,16 +1,18 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import { toLocalDayKey } from '@/lib/core/date/day-key';
+import { formatShortDay } from '@/lib/core/regional/regional';
 import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
 import { logSharedMeal } from '@/lib/domain/social/circle-client';
 
 export function useLogSharedMeal() {
   const t = useTranslations('groups.feed');
-  const locale = useLocale();
+  const regional = useRegional();
   const queryClient = useQueryClient();
   const sharingChoice = useSharingChoice();
   return useMutation({
@@ -37,14 +39,7 @@ export function useLogSharedMeal() {
       if (logged.toDateString() === today.toDateString()) {
         toast.success(t('logSuccess'));
       } else {
-        const date = logged.toLocaleDateString(locale, {
-          month: 'short',
-          day: 'numeric',
-          year:
-            logged.getFullYear() === today.getFullYear()
-              ? undefined
-              : 'numeric',
-        });
+        const date = formatShortDay(regional, logged);
         toast.success(t('logSuccessOn', { date }));
       }
     },

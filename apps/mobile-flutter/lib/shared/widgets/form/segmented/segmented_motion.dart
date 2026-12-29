@@ -1,6 +1,8 @@
 import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../../theme/kallo_motion.dart';
+
 /// The two springs behind a [SegmentedStrip]'s thumb: where it is, and how
 /// big it is.
 ///
@@ -34,13 +36,7 @@ class SegmentedMotion extends StatefulWidget {
 
   static const double heldScale = 0.95;
 
-  static const SpringDescription spring = SpringDescription(
-    mass: 1,
-    stiffness: 503.551,
-    damping: 44.8799,
-  );
-
-  /// Long enough for [spring] to come to rest — UIKit's fixed 0.412s.
+  /// Long enough for [KalloSpring.control] to come to rest — UIKit's fixed 0.412s.
   static const Duration settle = Duration(milliseconds: 412);
 
   @override
@@ -79,7 +75,7 @@ class _SegmentedMotionState extends State<SegmentedMotion>
 
   void _run(AnimationController c) {
     c.value = 0;
-    c.animateWith(SpringSimulation(SegmentedMotion.spring, 0, 1, 0));
+    c.animateWith(SpringSimulation(KalloSpring.control, 0, 1, 0));
   }
 
   double get _position => _from + (_to - _from) * _slide.value;

@@ -1,176 +1,158 @@
 {
-  "capturedAt": "2026-11-02T17:29:05.915Z",
+  "capturedAt": "2026-12-28T03:08:45.065Z",
   "modelProfile": "haiku",
   "variants": [
     {
-      "key": "hai-trung",
-      "text": "1 gói Hảo Hảo tôm chua cay, đập thêm 2 quả trứng, bỏ nửa gói dầu",
+      "key": "mi-xao",
+      "text": "1 gói mì trộn Indomie Mi Goreng 80g nguyên gói, ăn thêm 1 quả trứng ốp la",
       "ingredients": [
         {
-          "name": "Mì Hảo Hảo tôm chua cay",
+          "name": "Mì trộn Indomie Mi Goreng",
           "grams": 80,
-          "kcal": 352,
+          "kcal": 353,
           "source": "USDA FoodData Central"
         },
         {
           "name": "Trứng gà",
-          "grams": 100,
-          "kcal": 139,
+          "grams": 48,
+          "kcal": 71,
           "source": "USDA FoodData Central"
         },
         {
-          "name": "Gói dầu",
-          "grams": 3,
-          "kcal": 24,
+          "name": "Dầu ăn",
+          "grams": 5,
+          "kcal": 44,
           "source": "USDA FoodData Central"
         }
       ],
       "dishes": [
         {
-          "name": "Mì Hảo Hảo tôm chua cay với trứng",
-          "calories": 515,
-          "protein": 21,
-          "carbs": 49,
-          "fat": 26
+          "name": "Indomie Mi Goreng",
+          "calories": 352.5,
+          "protein": 8.2,
+          "carbs": 48.2,
+          "fat": 14.1
+        },
+        {
+          "name": "Trứng ốp la",
+          "calories": 115.5,
+          "protein": 5.975054395333575,
+          "carbs": 0.3425190417707144,
+          "fat": 10.025522916842537
+        }
+      ]
+    },
+    {
+      "key": "hai-trung",
+      "text": "1 gói Hảo Hảo tôm chua cay 75g, đập thêm 2 quả trứng gà, ăn cả mì lẫn nước",
+      "ingredients": [
+        {
+          "name": "Mì ăn liền",
+          "grams": 68,
+          "kcal": 298,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Gia vị tôm chua cay",
+          "grams": 7,
+          "kcal": 25,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Trứng gà",
+          "grams": 91,
+          "kcal": 141,
+          "source": "USDA FoodData Central"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Mì Hảo Hảo tôm chua cay",
+          "calories": 323.35265060240965,
+          "protein": 7.674487951807229,
+          "carbs": 44.927530120481926,
+          "fat": 12.549397590361444
+        },
+        {
+          "name": "Trứng gà đập thêm",
+          "calories": 140.90909090909093,
+          "protein": 12.729840713519735,
+          "carbs": 0.7297360918578191,
+          "fat": 9.674531520842299
+        }
+      ]
+    },
+    {
+      "key": "bo-gia-vi",
+      "text": "Một vắt mì ăn liền cân khô 65g, luộc với 100g cải thìa, bỏ hết các gói gia vị và dầu, ăn cái bỏ nước",
+      "ingredients": [
+        {
+          "name": "Mì ăn liền",
+          "grams": 65,
+          "kcal": 286,
+          "source": "USDA FoodData Central"
+        },
+        {
+          "name": "Cải thìa",
+          "grams": 100,
+          "kcal": 28,
+          "source": "Viện Dinh dưỡng Quốc gia"
+        }
+      ],
+      "dishes": [
+        {
+          "name": "Mì ăn liền luộc với cải thìa",
+          "calories": 313.64,
+          "protein": 8.17,
+          "carbs": 44.14,
+          "fat": 11.6
         }
       ]
     },
     {
       "key": "hai-goi",
-      "text": "Nấu 2 gói mì Hảo Hảo tôm chua cay (mỗi gói 75g), đập 1 trứng với nắm rau muống, ăn hết mì bỏ nước",
+      "text": "Hai vắt mì ăn liền cân khô tổng cộng 130g, luộc với 100g cải thìa và một quả trứng gà, không dùng gói gia vị hay dầu",
       "ingredients": [
         {
-          "name": "Mì Hảo Hảo tôm chua cay",
-          "grams": 150,
-          "kcal": 661,
+          "name": "Mì ăn liền",
+          "grams": 130,
+          "kcal": 572,
           "source": "USDA FoodData Central"
         },
         {
-          "name": "Trứng gà",
-          "grams": 49,
-          "kcal": 71,
-          "source": "USDA FoodData Central"
-        },
-        {
-          "name": "Rau muống",
-          "grams": 90,
-          "kcal": 23,
-          "source": "FAO/INFOODS"
-        }
-      ],
-      "dishes": [
-        {
-          "name": "Mì Hảo Hảo tôm chua cay",
-          "calories": 661,
-          "protein": 15,
-          "carbs": 91,
-          "fat": 26
-        },
-        {
-          "name": "Trứng gà chín",
-          "calories": 71,
-          "protein": 6,
-          "carbs": 1,
-          "fat": 5
-        },
-        {
-          "name": "Rau muống",
-          "calories": 23,
-          "protein": 3,
-          "carbs": 2,
-          "fat": 0
-        }
-      ]
-    },
-    {
-      "key": "xuc-xich",
-      "text": "1 gói mì Hảo Hảo nấu với 2 cây xúc xích rán, bỏ gói dầu",
-      "ingredients": [
-        {
-          "name": "Mì Hảo Hảo",
-          "grams": 80,
-          "kcal": 352,
-          "source": "USDA FoodData Central"
-        },
-        {
-          "name": "Gói gia vị",
-          "grams": 10,
-          "kcal": 44,
-          "source": "USDA FoodData Central"
-        },
-        {
-          "name": "Xúc xích",
+          "name": "Cải thìa",
           "grams": 100,
-          "kcal": 345,
-          "source": "USDA FoodData Central"
-        },
-        {
-          "name": "Dầu ăn",
-          "grams": 5,
           "kcal": 15,
           "source": "USDA FoodData Central"
-        }
-      ],
-      "dishes": [
-        {
-          "name": "Mì Hảo Hảo nấu nước",
-          "calories": 396,
-          "protein": 9,
-          "carbs": 54,
-          "fat": 16
-        },
-        {
-          "name": "Xúc xích rán",
-          "calories": 360,
-          "protein": 19,
-          "carbs": 1,
-          "fat": 31
-        }
-      ]
-    },
-    {
-      "key": "mi-xao",
-      "text": "1 gói mì Indomie xào khô, trộn đủ gói dầu và gói sốt, thêm 1 quả trứng ốp la",
-      "ingredients": [
-        {
-          "name": "Mì Indomie",
-          "grams": 85,
-          "kcal": 394,
-          "source": "Viện Dinh dưỡng Quốc gia"
-        },
-        {
-          "name": "Dầu ăn",
-          "grams": 5,
-          "kcal": 45,
-          "source": "USDA FoodData Central"
-        },
-        {
-          "name": "Gói sốt",
-          "grams": 10,
-          "kcal": 34,
-          "source": "USDA FoodData Central"
         },
         {
           "name": "Trứng gà",
-          "grams": 44,
-          "kcal": 92,
+          "grams": 45,
+          "kcal": 72,
           "source": "USDA FoodData Central"
         }
       ],
       "dishes": [
         {
-          "name": "Mì Indomie xào khô",
-          "calories": 473,
-          "protein": 7,
-          "carbs": 66,
-          "fat": 20
+          "name": "Mì ăn liền luộc",
+          "calories": 572.309,
+          "protein": 13.221,
+          "carbs": 78.338,
+          "fat": 22.897000000000002
         },
         {
-          "name": "Trứng ốp la",
-          "calories": 92,
-          "protein": 6,
-          "carbs": 0,
-          "fat": 7
+          "name": "Cải thìa luộc",
+          "calories": 14.624511278195488,
+          "protein": 1.56,
+          "carbs": 1.78,
+          "fat": 0.1405012531328321
+        },
+        {
+          "name": "Trứng gà luộc",
+          "calories": 72.086,
+          "protein": 5.5981000000000005,
+          "carbs": 0.49840000000000007,
+          "fat": 5.3
         }
       ]
     }

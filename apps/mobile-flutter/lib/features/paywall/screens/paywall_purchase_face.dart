@@ -23,6 +23,7 @@ import '../widgets/pitch/paywall_pitch.dart';
 import '../widgets/plans/paywall_buy_band.dart';
 import '../widgets/plans/plan_price_notice.dart';
 import '../widgets/plans/plan_toggle.dart';
+import '../../../shared/regional/regional.dart';
 
 /// The face a free or lapsed user sees: the bun's one line, the title, the
 /// monthly/yearly toggle, the Free ↔ Pro table, and the pinned buy band.
@@ -93,7 +94,7 @@ class _PaywallPurchaseFaceState extends ConsumerState<PaywallPurchaseFace> {
       packages: widget.state.packages,
       yearlyPicked: _yearly,
       trialEligibleProductIds: widget.state.trialEligibleProductIds,
-      locale: context.locale.toString(),
+      regional: context.regional,
       now: ref.read(paywallClockProvider)(),
       pricesPending: checking || failed,
     );
@@ -173,7 +174,7 @@ class _PaywallPurchaseFaceState extends ConsumerState<PaywallPurchaseFace> {
     if (days <= 0) return null;
     return PaywallWelcome(
       days: days,
-      until: DateFormat.MMMd(context.locale.toString()).format(until.toLocal()),
+      until: context.regional.shortDay(until.toLocal(), now: now),
     );
   }
 

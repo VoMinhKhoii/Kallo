@@ -79,8 +79,9 @@ class _SaveTrackingCache extends DashboardCache {
     String userId,
     String date,
     int tz,
-    Map<String, dynamic> bundle,
-  ) => lastSave = super.save(userId, date, tz, bundle);
+    Map<String, dynamic> bundle, {
+    DashboardCacheSlot slot = DashboardCacheSlot.bundle,
+  }) => lastSave = super.save(userId, date, tz, bundle);
 
   Future<void>? lastClear;
 
@@ -236,6 +237,12 @@ void main() {
   test('the saved day is served once per session', () async {
     await cache.save(_userId, _date, tz, _bundleJson(70));
     expect(await cache.takeOnce(_userId, _date, tz), isNotNull);
+    expect(await cache.takeOnce(_userId, _date, tz), isNull);
+  });
+
+  test('clear removes the account\'s saved day', () async {
+    await cache.save(_userId, _date, tz, _bundleJson(70));
+    await cache.clear(_userId);
     expect(await cache.takeOnce(_userId, _date, tz), isNull);
   });
 

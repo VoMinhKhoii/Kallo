@@ -6,8 +6,8 @@ import { db } from '@/lib/infra/db/client';
 import { userProfiles } from '@/lib/infra/db/schema';
 import type { EmailMessage } from '@/lib/infra/email/send';
 import {
-  type AuthLinkKind,
   authLinkEmail,
+  type AuthLinkKind,
 } from '@/lib/infra/email/templates/auth-link';
 import { authOtpEmail } from '@/lib/infra/email/templates/auth-otp';
 import type { EmailLocale } from '@/lib/infra/email/templates/layout';

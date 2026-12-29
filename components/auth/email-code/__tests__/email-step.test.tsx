@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -165,17 +166,20 @@ describe('EmailStep', () => {
       { code: 'unexpected_failure', status: 500 },
       'errors.generic',
     ],
-  ])('maps %s to its own line and stays on the email step', async (_n, error, copy) => {
-    signInWithOtp.mockResolvedValue({
-      data: {},
-      error: { message: 'x', ...error },
-    });
-    render(<EmailStep />);
-    await submit();
+  ])(
+    'maps %s to its own line and stays on the email step',
+    async (_n, error, copy) => {
+      signInWithOtp.mockResolvedValue({
+        data: {},
+        error: { message: 'x', ...error },
+      });
+      render(<EmailStep />);
+      await submit();
 
-    await waitFor(() => expect(screen.getByText(copy)).toBeInTheDocument());
-    expect(showCode).not.toHaveBeenCalled();
-  });
+      await waitFor(() => expect(screen.getByText(copy)).toBeInTheDocument());
+      expect(showCode).not.toHaveBeenCalled();
+    }
+  );
 
   it('announces a send failure left-aligned above "Send code" and ties it to the button', async () => {
     signInWithOtp.mockResolvedValue({

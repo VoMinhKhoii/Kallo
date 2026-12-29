@@ -29,8 +29,8 @@ import type { UserContext } from '@/lib/ai/types/user-context';
 import { FOODS } from '@/lib/seo/food-pages/food-registry';
 import {
   type FoodLocale,
-  type FoodPageKey,
   foodLocaleOf,
+  type FoodPageKey,
   foodPageKey,
 } from '@/lib/seo/food-pages/slugs';
 import type {

@@ -7,8 +7,8 @@ import { Drawer as VaulDrawer } from 'vaul';
 import { DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import {
   initialManualGrams,
-  type ManualSheetItem,
   manualPeek,
+  type ManualSheetItem,
 } from '@/lib/domain/logging/manual-display';
 import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging';
 import { ManualFoodPage } from './manual-food-page';

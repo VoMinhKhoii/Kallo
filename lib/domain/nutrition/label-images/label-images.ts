@@ -38,8 +38,8 @@ import {
 import {
   insertScanRow,
   type LabelImageInput,
-  type ScanOutcome,
   scanFailureCode,
+  type ScanOutcome,
   uploadLabelImage,
 } from '@/lib/domain/nutrition/label-images/record-scan';
 import {

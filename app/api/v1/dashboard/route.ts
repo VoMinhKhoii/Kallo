@@ -10,6 +10,7 @@ import {
 import { parseTzParam } from '@/lib/api/query';
 import { handleRouteError } from '@/lib/api/respond';
 import { getOnboardingProfile } from '@/lib/domain/onboarding/actions';
+import { awaitWatched } from '@/lib/infra/telemetry/monitoring/request-stall';
 
 /**
  * Aggregate dashboard endpoint. Collapses the mobile dashboard's four-way
@@ -30,14 +31,18 @@ export async function GET(req: NextRequest) {
       parseTzParam(searchParams.get('tz'))
     );
 
-    const [profile, day, weightSummary, heatmap] = await Promise.all([
-      getOnboardingProfile(),
-      loadLoggingDay({ date, timezoneOffset }),
-      loadWeightSummaryAction({ range: '30d', timezoneOffset }),
-      loadCalorieAdherenceHeatmap({ range: '90d', timezoneOffset }),
-    ]);
-
-    const bundle: DashboardBundle = { profile, day, weightSummary, heatmap };
+    const bundle: DashboardBundle = await awaitWatched(
+      'GET /api/v1/dashboard',
+      {
+        profile: getOnboardingProfile(),
+        day: loadLoggingDay({ date, timezoneOffset }),
+        weightSummary: loadWeightSummaryAction({
+          range: '30d',
+          timezoneOffset,
+        }),
+        heatmap: loadCalorieAdherenceHeatmap({ range: '90d', timezoneOffset }),
+      }
+    );
     return Response.json(bundle);
   } catch (error) {
     return handleRouteError(error);

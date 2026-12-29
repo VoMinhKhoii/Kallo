@@ -49,4 +49,12 @@ void main() {
       isNull,
     );
   });
+
+  test('nothing when the macros already hold more than the calories', () {
+    expect(
+      fillMissingMacro({...without('fatGrams'), 'calories': 100}),
+      isNull,
+      reason: '40 + 120 > 100: fat would be negative',
+    );
+  });
 }

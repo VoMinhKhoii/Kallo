@@ -18,7 +18,7 @@ import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
 import 'package:kallo_mobile/features/logging/widgets/feed/summary/macro_summary.dart';
 import 'package:kallo_mobile/shared/widgets/gauge/rounded_gauge_arc.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/summary/day_summary.dart';
-import 'package:kallo_mobile/features/nutrition/widgets/scope/range_selector.dart';
+import 'package:kallo_mobile/features/nutrition/widgets/scope/range_menu.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/kallo_refresh.dart';
 import 'harness/pose_harness.dart';
 import 'harness/poses.dart';
@@ -119,12 +119,12 @@ void main() {
     final input = tester.getRect(find.byType(MealInput));
     expect(input.left, 495.5);
     expect(input.right, 863);
-    expect(input.bottom, 623);
+    expect(input.bottom, 635);
     expect(tester.getRect(find.byType(LogWeekHeader)).top, 28);
     tester.view.viewInsets = const FakeViewPadding(bottom: 440);
     tester.view.padding = const FakeViewPadding(right: 168);
     await tester.pump();
-    expect(tester.getRect(find.byType(MealInput)).bottom, 437);
+    expect(tester.getRect(find.byType(MealInput)).bottom, 441);
     tester.view.viewInsets = const FakeViewPadding();
     for (final pose in [outerPortrait, innerLandscape, pipPinned]) {
       resize(tester, pose);
@@ -174,10 +174,13 @@ void main() {
     'Nutrition aligns sections and preserves chart selection and pane offsets',
     (tester) async {
       final dispose = await bootPose(tester, innerLandscape, '/nutrition');
-      expect(tester.getRect(find.byType(NutritionRangeSelector)).right, 863);
+      expect(
+        tester.getRect(find.byType(NutritionRangeMenu)).right,
+        tester.getRect(find.byType(DaySummary)).right,
+      );
       expect(
         tester.getRect(find.text('Vitamins')).top,
-        tester.getRect(find.text('Calories').first).top,
+        tester.getRect(find.text('Average calories')).top,
       );
       final summary = tester.widget<DaySummary>(find.byType(DaySummary));
       final thursday = summary.daySeries.series.first.buckets.indexWhere(

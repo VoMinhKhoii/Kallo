@@ -2,12 +2,7 @@ import { type AppDb, db as appDb } from '@/lib/infra/db/client';
 import { analysisModelBudgetEvents } from '@/lib/infra/db/schema';
 
 export type AnalysisModelProviderErrorCategory =
-  | 'rate_limit'
-  | 'quota'
-  | 'server_error'
-  | 'timeout'
-  | 'network'
-  | 'unknown';
+  'rate_limit' | 'quota' | 'server_error' | 'timeout' | 'network' | 'unknown';
 
 export interface RecordAnalysisModelBudgetEventInput {
   db?: AppDb;

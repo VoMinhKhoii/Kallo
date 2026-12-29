@@ -80,34 +80,6 @@ abstract final class LoggingSpacing {
     KalloSpacing.sp3,
   );
 
-  /// The composer card's inset — ASYMMETRIC, because only one side of the card
-  /// opens on text (Log artboard).
-  ///
-  /// Left is the full card gutter (16), so the placeholder, the typed sentence
-  /// and the mode mark under it all start on the same line a meal card's text
-  /// does. Right comes in to 8, where the send button's 44pt tap target already
-  /// carries 6 of its own around a 32pt visual — at 16 the circle floated a
-  /// quarter-inch off the edge.
-  ///
-  /// Top is 0 and bottom 4, and that is what makes the two ends read equal.
-  /// Measured down from the card's top edge: 0 + the field's own 8pt
-  /// `contentPadding.top` = 8 to the text. Measured up from the bottom edge: 4
-  /// + the (44 − 32) / 2 = 6 the send target carries under its circle = 10. The
-  /// 2pt of difference is covered by the half-leading `dashBody` hangs above
-  /// its glyphs — (16 × 1.45 − 16) / 2 ≈ 3.6 since the leading moved on
-  /// 2026-09-07, 2.4 before it — so 8 and 10 land optically level; bottom 6
-  /// (→ 12) sat visibly low.
-  ///
-  /// Count every inset in the stack before setting the outermost one; a
-  /// control-dense card needs less than a text-only one to land in the same
-  /// place.
-  static const EdgeInsets composer = EdgeInsets.fromLTRB(
-    KalloSpacing.sp4, // 16 — the text gutter
-    0, // the field carries its own top padding
-    KalloSpacing.sp2, // 8 — the send target carries the rest
-    KalloSpacing.sp1, // 4 — + the send target's own 6 = 10
-  );
-
   /// The under-logged-day note's inset inside the composer card: 4 on top and
   /// both sides, none below, where the field's own padding takes over.
   static const EdgeInsets composerNotice = EdgeInsets.fromLTRB(

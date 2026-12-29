@@ -4,7 +4,9 @@ Read this before changing anything under `lib/ai/`. The root `AGENTS.md` still a
 
 ## The run, in order
 
-The route resolves `meal_pipeline_v3` once via `lib/flags/flags.ts` and shares the result with telemetry and `pipeline/precise-analysis.ts`. Enrolled users get **the single call** (`pipeline/single-call/`, [ADR 0040](../../docs/adr/0040-one-opus-call-reads-the-meal.md)): one Opus call returns dishes, each part’s grams and macros, and adjustment marks; the answer is put in Call 1’s shape and held to the text by the same text checks. Up to eight candidates per part are filtered and ranked for parallel Haiku identity checks on one fixed five-verdict schema. An accepted row that agrees on calories and all three macros prices the part; an accepted row outside the band supplies micronutrients and alcohol only, without a source link; no accepted row leaves the model’s macros and null micronutrients. See ADR 0040 for the measured three-tier revision. Steps 1 to 7 below are the grounded pipeline, which runs when the switch is off.
+Every typed text, cheat meals included, is screened beside the reader (`pipeline/input-screen/`): Gemini Decision 2, a model that returns probabilities and writes no text, scores whether it attacks the software or holds no food, and a high score on either ends the run as "not a meal". When it fails, Haiku answers instead, and when both fail the meal is refused with "try again". Nothing is staged before the verdict. New prompts take typed text only through `wrapUserMealTextAsData`, in the user message, never in the system prompt (the cheat estimator still has to move). [ADR 0043](../../docs/adr/0043-typed-text-is-screened-and-never-trusted.md) holds the red-team results; run the red-team eval ("AI evals" on the team's Google Drive) after a prompt change.
+
+The route resolves `meal_pipeline_v3` once through `lib/flags/flags.ts`. Enrolled users get the single call (`pipeline/single-call/`): one call to the configured reader (Opus by default) reads the whole meal, then Haiku checks which food rows really match. [ADR 0040](../../docs/adr/0040-one-opus-call-reads-the-meal.md) holds the pricing tiers and the measurements. Everyone else gets the grounded pipeline, steps 1 to 7:
 
 1. `runPreciseAnalysis` in `pipeline/precise-analysis.ts` starts the plain read and calls `analyzeMealV2` in `pipeline/grounded/orchestrator.ts` directly. Provider fallback happens within a call in `provider/claude/routing.ts`. To roll back the analyzer, restore the previous Cloud Run revision (`docs/GOOGLE_CLOUD_RUN.md`).
 2. **Call 1** decomposes the meal text into items and ingredients, with no grams. `pipeline/grounded/text-checks/` then holds its answer to the text: a weight, a calorie figure or a count stays only when the user typed it.
@@ -32,6 +34,7 @@ The route resolves `meal_pipeline_v3` once via `lib/flags/flags.ts` and shares t
 - `SINGLE_CALL_PIPELINE_ENABLED=false` turns the single call off and sends typed meals through the grounded pipeline, the plain read and the hold. Otherwise the rollout controls enrollment. Offline captures and missing or unreadable settings use the environment default (on). The single call needs `ANTHROPIC_API_KEY`.
 
 - `PIPELINE_MODEL_PROFILE=haiku`: both calls run on Claude Haiku 5.5, falling back per call to Haiku on Vertex, then Gemini (`createPipelineLlm` in `provider/provider.ts`; setup in `docs/GOOGLE_CLOUD_RUN.md`). Gemini is the default.
+- `INPUT_SCREEN_ENABLED=false` turns the input screen off.
 - `CANDIDATE_SELECTOR_ENABLED=false` turns the selector off.
 - `DISH_RESCUE_ENABLED=false` turns the dish rescue off.
 

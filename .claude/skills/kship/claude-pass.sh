@@ -3,7 +3,7 @@
 #
 #   claude-pass.sh <model> <checkout> <sha> <out-file> <prompt-file>...
 #
-# <model> is claude-opus-5-5 for the bug review (claude/review.md, which runs the
+# <model> is claude-opus-5-6 for the bug review (claude/review.md, which runs the
 # code-review plugin's agents itself) or claude-fable-5-2 for the structure review and the
 # regression check. The prompt files are joined in order. Claude reviews a throwaway
 # worktree of <sha> in plan mode with read tools only, and a macOS sandbox refuses writes to

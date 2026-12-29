@@ -11,8 +11,8 @@ import { cn } from '@/lib/core/ui/cn';
 import { searchSubtitle } from '@/lib/domain/logging/manual-display';
 import {
   formatKcal,
-  type IngredientSearchResult,
   ingredientName,
+  type IngredientSearchResult,
 } from '@/lib/domain/logging/manual-logging';
 
 interface IngredientSearchPanelProps {

@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { PRIMARY_BUTTON } from '@/components/settings/chrome/controls';
-import { OptionStrip } from '@/components/settings/chrome/option-strip';
 import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
+import { OptionStrip } from '@/components/shared/form-controls/form-controls';
 import { FEEDBACK_TYPES } from '@/lib/api/contracts/feedback';
 import { cn } from '@/lib/core/ui/cn';
 import {

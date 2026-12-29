@@ -4,10 +4,7 @@ import type { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type CameraStatus =
-  | 'initializing'
-  | 'scanning'
-  | 'permission-denied'
-  | 'error';
+  'initializing' | 'scanning' | 'permission-denied' | 'error';
 
 export interface CameraDevice {
   id: string;
@@ -138,9 +135,8 @@ export function useBarcodeCameraScanner({
     const startScanner = async () => {
       try {
         setCameraStatus('initializing');
-        const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import(
-          'html5-qrcode'
-        );
+        const { Html5Qrcode, Html5QrcodeSupportedFormats } =
+          await import('html5-qrcode');
         if (!isMounted) return;
 
         let devices: CameraDevice[] = [];

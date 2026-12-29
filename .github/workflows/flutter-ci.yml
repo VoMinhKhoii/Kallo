@@ -1,19 +1,15 @@
 name: Flutter CI
 
-# Static analysis + tests for the Flutter app. Runs only when the mobile app (or
-# this workflow) changes, so web-only PRs don't pay for a Flutter toolchain spin-up.
-# iOS release builds live in ios-testflight.yml; this is the per-PR quality gate.
+# Static analysis + tests for the Flutter app. On a pull request ci.yml calls this
+# when the mobile app (or this workflow) changes, so `CI passed` waits for it and
+# web-only PRs don't pay for it. iOS release builds live in ios-testflight.yml.
 on:
   push:
     branches: [main]
     paths:
       - 'apps/mobile-flutter/**'
       - '.github/workflows/flutter-ci.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'apps/mobile-flutter/**'
-      - '.github/workflows/flutter-ci.yml'
+  workflow_call:
 
 permissions:
   contents: read

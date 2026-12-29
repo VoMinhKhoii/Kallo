@@ -1,7 +1,7 @@
 import type {
   RateLimitConsumeInput,
-  RateLimitConsumeRow,
   RateLimitConsumer,
+  RateLimitConsumeRow,
 } from '../types';
 
 /**

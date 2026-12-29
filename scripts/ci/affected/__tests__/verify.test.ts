@@ -31,12 +31,14 @@ const EVERYTHING = {
   migrations: 'true',
   image: 'true',
   deps: 'true',
+  flutter: 'true',
 };
 const NOTHING = {
   web: 'false',
   migrations: 'false',
   image: 'false',
   deps: 'false',
+  flutter: 'false',
 };
 
 describe('problems', () => {
@@ -133,6 +135,24 @@ describe('problems', () => {
     expect(problems(run({ ...web, image: 'true' }, skipped), PR)).toEqual([
       'container-build: skipped',
     ]);
+  });
+
+  it('blocks a PR on its Flutter jobs, and no push', () => {
+    const others = { 'container-publish': 'skipped' };
+    for (const result of ['failure', 'cancelled', 'skipped']) {
+      expect(
+        problems(run(EVERYTHING, { ...others, flutter: result }), PR)
+      ).toEqual([`flutter: ${result}`]);
+    }
+    const web = run({ ...EVERYTHING, flutter: 'false' }, others);
+    web.flutter = { result: 'skipped' };
+    expect(problems(web, PR)).toEqual([]);
+    expect(
+      problems(
+        run(EVERYTHING, { 'container-build': 'skipped', flutter: 'skipped' }),
+        PUSH
+      )
+    ).toEqual([]);
   });
 
   it('expects no PR image build on a fork, and no publish on a PR', () => {

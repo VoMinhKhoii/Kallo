@@ -17,7 +17,7 @@ import { Errors } from '@/lib/core/errors/catalog';
 import { setMealShareVisibilitySchema } from '@/lib/core/validation/social';
 import { assertShareableMealText } from '@/lib/domain/social/shares/shareable-meal';
 import { db as defaultDb } from '@/lib/infra/db/client';
-import { mealShares, meals } from '@/lib/infra/db/schema';
+import { meals, mealShares } from '@/lib/infra/db/schema';
 
 type Db = typeof defaultDb;
 

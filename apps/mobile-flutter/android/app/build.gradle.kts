@@ -16,6 +16,7 @@ val keystoreProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 val hasUploadKey = keystoreProperties.getProperty("storeFile") != null
+val firebaseApiKey = System.getenv("KALLO_FIREBASE_ANDROID_API_KEY").orEmpty()
 
 android {
     namespace = "fit.kallo.app"
@@ -35,6 +36,16 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        if (firebaseApiKey.isNotEmpty()) {
+            resValue("string", "google_api_key", firebaseApiKey)
+            resValue("string", "google_app_id", "1:714321235532:android:33492dc2ae8700d0176ee9")
+            resValue("string", "gcm_defaultSenderId", "714321235532")
+            resValue("string", "project_id", "cal-487315")
+        }
+    }
+
+    buildFeatures {
+        resValues = true
     }
 
     signingConfigs {
@@ -63,4 +74,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
 }

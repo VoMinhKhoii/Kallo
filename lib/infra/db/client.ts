@@ -2,6 +2,7 @@ import { instrumentPostgresJsSql } from '@sentry/core';
 import type { ExtractTablesWithRelations } from 'drizzle-orm';
 import { drizzle, type PostgresJsTransaction } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
+import { trackInFlightQueries } from './in-flight-queries';
 import * as schema from './schema';
 
 /**
@@ -77,8 +78,10 @@ function getClient() {
           DB_CONNECT_TIMEOUT_DEFAULT_S,
         // Prepared statements are unsupported in PgBouncer transaction mode.
         prepare: false,
+        max_pipeline: 0,
       })
     );
+    trackInFlightQueries(state.client);
   }
   return state.client;
 }

@@ -2,9 +2,10 @@
 name: grill-your-own-work
 description: |
   Adversarial closer — invoke AFTER work is "complete and verified" and BEFORE saying
-  done, /kship, or opening a PR, on any diff spanning 2+ files or platforms; also when
-  asked to "grill", "audit", "self grill" or "adversarially review" anyone's work.
-  Fresh gates, mandate-vs-reality, the design as well as the diff, suspicion-driven
+  done, /kship, or opening a PR, on a diff that touches a high-risk path
+  (`docs/REVIEW_TIERS.md`) or spans web and Flutter; also when asked to "grill", "audit", "self grill" or
+  "adversarially review" anyone's work.
+  Gates, mandate-vs-reality, the design as well as the diff, suspicion-driven
   probes, REPORT-ONLY reviewers, a graded verdict.
 allowed-tools:
   - Bash
@@ -23,12 +24,13 @@ Run it on your own finished work exactly as you would on someone else's. On reco
 found nine migrations that existed in no repo (`5182cdc4` L5953), a "decorative" DB gate
 that silently skipped and a P1 letting one account burn the global OCR budget
 (`4b54de9b` L616, L1527). Where it was skipped, "Done" was followed by a P0, a P1 and a
-browser infinite loop found by others (`82d805ca` L1117→L1291→L1456). Judge size by
-`git diff --stat`, never by your edit count.
+browser infinite loop found by others (`82d805ca` L1117→L1291→L1456). Judge the risk
+by the paths you changed, uncommitted ones included: `node scripts/dev/risk-tier/risk-tier.mjs`
+sees commits only.
 
-## 1. Fresh gates first — before re-reading the diff
-Run the verify-before-done §1 gate list now, from the right root. Build-phase results
-are stale. Add any cheap invariant you can script on the spot (locale-key parity,
+## 1. Gates first — before re-reading the diff
+Run the verify-before-done §1 gate list now, `bun gates` included, unless an earlier
+pass still stands by that section's rule. Add any cheap invariant you can script on the spot (locale-key parity,
 `schema_migrations` vs `supabase/migrations/` files).
 
 ## 2. Mandate vs reality
@@ -65,7 +67,7 @@ and blurred what it had and hadn't reviewed (`5182cdc4` L5770).
 
 ## 7. Self-verify the headline before reporting it
 Reproduce your worst finding yourself. Re-verify reviewer and fix-agent claims — grep
-for what they say they removed, run what they say passes; prove a regression test by
+for what they say they removed, run what they say passes unless you have read output that still stands (verify-before-done §1); prove a regression test by
 reintroducing the bug (`56cfd62e` L2322). Reject findings that don't hold
 (`f6072383` L545).
 
@@ -77,7 +79,7 @@ designs prescribed for the tricky ones, then re-run §1.
 ---
 
 **Status:** §1, 2, 4–8 VALIDATED 2-0 (blind A/B, 2026-07-05, under the 0.1.0 wording —
-`_evidence/validation/results.md`). Condensed 2026-09-20; §3 and the size trigger are
-round-2, transcript-derived, NOT blind-validated.
+`_evidence/validation/results.md`). Condensed 2026-09-20; §3 is round-2,
+transcript-derived, and the risk trigger and §1's reuse of a pass date from 2026-12-22; none is blind-validated.
 Evidence: `_evidence/findings.md` §D2, `_evidence/findings-r2.md` §4.
 Drift re-check: `grep -c 'REPORT ONLY' .claude/skills/grill-your-own-work/SKILL.md`

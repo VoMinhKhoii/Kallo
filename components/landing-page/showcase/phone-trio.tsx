@@ -1,7 +1,7 @@
 'use client';
 
-import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
+import Image from 'next/image';
 import { type CSSProperties, useRef } from 'react';
 import { useScrollFrame } from '@/hooks/landing/use-scroll-frame';
 import { appScreen } from '../media/media';

@@ -1,9 +1,8 @@
 // Guards the Android home-screen widget's wiring and its copies of the app's
 // numbers.
 //
-// CI builds no Android on a pull request, so nothing compiles
-// android/.../todaywidget/ before a Play upload. Every piece here fails
-// SILENTLY: a wrong prefs file or key shows an empty widget, a drifted palette
+// CI compiles android/.../todaywidget/ when android/ changes, but every piece
+// here fails SILENTLY: a wrong prefs file or key shows an empty widget, a drifted palette
 // or dial constant draws a dial the app does not, a renamed JSON key reads as
 // nothing, a renamed provider class leaves the widget stale forever. The
 // contract is pinned here instead, against the sources the Kotlin ports (the
@@ -17,6 +16,7 @@ import 'package:kallo_mobile/features/logging/data/logging_models.dart';
 import 'package:kallo_mobile/features/today_widget/data/today_widget_store.dart';
 import 'package:kallo_mobile/features/today_widget/logic/today_widget_link.dart';
 import 'package:kallo_mobile/features/today_widget/logic/today_widget_snapshot.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
@@ -211,8 +211,7 @@ void main() {
     final renderer = read('$widgetDir/TodayWidgetRenderer.kt');
     expect(renderer, contains('inner - stampPaint.width(stamp) - STAMP_GAP'));
     expect(renderer, contains('datePaint.width(short) <= room'));
-    expect(renderer, contains('day.format.numericDateHeader(now)'));
-    expect(renderer, contains('ellipsized(numeric, room)'));
+    expect(renderer, contains('ellipsized(short, room)'));
   });
 
   test('the smallest calorie arc leaves room for the short unit', () {
@@ -230,7 +229,7 @@ void main() {
     };
     final snapshot = todayWidgetSnapshot(
       date: '2026-11-04',
-      locale: 'en',
+      regional: Regional.resolve('en'),
       profile: const LoggingProfile(
         userId: 'u',
         calorieTarget: 1,
@@ -248,7 +247,11 @@ void main() {
       ...['time', 'text', 'kcal'],
     });
     expect(
-      todayWidgetSignedOut(date: 'd', locale: 'en', tr: (k) => k).keys.toSet(),
+      todayWidgetSignedOut(
+        date: 'd',
+        regional: Regional.resolve('en'),
+        tr: (k) => k,
+      ).keys.toSet(),
       snapshot.keys.toSet(),
     );
     expect(

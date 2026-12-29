@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'day-du',
     breakdownLead:
       'Trong chảo bánh mì đầy đủ, ổ bánh mì 80 g là 199 calo và 2 quả trứng ốp la 191. Xúc xích, pate, chả lụa và thịt bò cộng lại thêm 377. Một trứng ốp la với pate và một ổ bánh mì là 336.',
+    answers: [
+      {
+        question: '1 suất bánh mì chảo bao nhiêu calo?',
+        answer:
+          'Một suất bánh mì chảo có một trứng ốp la, pate, dưa leo và một ổ bánh mì nhỏ khoảng 336 calo. Riêng ổ bánh mì 69 g đã chiếm 152 calo. Nếu bạn ăn hết phần trong chảo và chỉ ăn nửa ổ bánh mì thì cả bữa khoảng 260 calo.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “bánh mì chảo 2 trứng, pate, thêm 1 cây xúc xích”, Kallo lo phần còn lại.',
   },

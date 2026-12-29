@@ -192,22 +192,22 @@ describe('useFailedAttemptRetry', () => {
     expect(result.current.failedAttempt.canRetry(failed)).toBe(true);
   });
 
-  it.each([
-    'paymentRequired',
-    'aborted',
-  ] as const)('puts the failed card back in its slot when the retry ends %s', async (outcome) => {
-    const { result, analyze } = setup({ outcomes: [outcome] });
-    act(() => result.current.rememberFailed('msg-1', { retryable: true }));
+  it.each(['paymentRequired', 'aborted'] as const)(
+    'puts the failed card back in its slot when the retry ends %s',
+    async (outcome) => {
+      const { result, analyze } = setup({ outcomes: [outcome] });
+      act(() => result.current.rememberFailed('msg-1', { retryable: true }));
 
-    await act(async () => {
-      result.current.failedAttempt.onRetry(failed);
-    });
+      await act(async () => {
+        result.current.failedAttempt.onRetry(failed);
+      });
 
-    expect(result.current.messages).toEqual([asked, failed, newer]);
-    expect(result.current.messages[1]).toBe(failed);
-    expect(result.current.failedAttempt.canRetry(failed)).toBe(true);
-    expect(analyze).toHaveBeenCalledTimes(1);
-  });
+      expect(result.current.messages).toEqual([asked, failed, newer]);
+      expect(result.current.messages[1]).toBe(failed);
+      expect(result.current.failedAttempt.canRetry(failed)).toBe(true);
+      expect(analyze).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('restores the retried slot for a gate seen mid-run, before or after the run settles', async () => {
     let settle: (outcome: AnalyzeOutcome) => void = () => {};

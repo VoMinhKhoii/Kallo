@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, renderHook } from '@testing-library/react';
 import { Activity, type ReactElement, type ReactNode } from 'react';
@@ -191,23 +192,23 @@ describe('useDashboardMealLog', () => {
     expect(fake.confirm).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    'locked',
-    'declined',
-  ])('restores the draft when %s', async (reason) => {
-    if (reason === 'locked') {
-      request.mockResolvedValueOnce(new Response(null, { status: 402 }));
-    } else {
-      ensure.mockResolvedValueOnce(false);
+  it.each(['locked', 'declined'])(
+    'restores the draft when %s',
+    async (reason) => {
+      if (reason === 'locked') {
+        request.mockResolvedValueOnce(new Response(null, { status: 402 }));
+      } else {
+        ensure.mockResolvedValueOnce(false);
+      }
+      const { result, submit } = renderMealLog();
+      await submit();
+      expect(openPaywall).toHaveBeenCalledTimes(reason === 'locked' ? 1 : 0);
+      expect(result.current.restoredDraft?.text).toBe(TEXT);
+      expect(result.current.streaming.error).toBeNull();
+      expect(result.current.streaming.isActive).toBe(false);
+      expect(fake.confirm).not.toHaveBeenCalled();
     }
-    const { result, submit } = renderMealLog();
-    await submit();
-    expect(openPaywall).toHaveBeenCalledTimes(reason === 'locked' ? 1 : 0);
-    expect(result.current.restoredDraft?.text).toBe(TEXT);
-    expect(result.current.streaming.error).toBeNull();
-    expect(result.current.streaming.isActive).toBe(false);
-    expect(fake.confirm).not.toHaveBeenCalled();
-  });
+  );
 
   it('restores an interrupted analysis and reuses its attempt only for unchanged text', async () => {
     request.mockImplementation(

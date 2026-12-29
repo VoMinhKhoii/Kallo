@@ -119,32 +119,32 @@ beforeEach(() => {
 });
 
 describe('analyzeMealSingleCall', () => {
-  it.each([
-    'sonnet',
-    'haiku',
-  ] as const)('configures only the full %s reader', async (name) => {
-    const { calls, client } = model(MEAL);
-    await analyzeMealSingleCall(
-      'pizza and coke',
-      user(),
-      {} as AppDb,
-      client,
-      undefined,
-      {
-        reader: { model: name, effort: 'medium', cache: 'off' },
-      }
-    );
-    expect(calls[0].params).toMatchObject({
-      model: `claude-${name}-5-5`,
-      effort: 'medium',
-      cacheSystemPrompt: false,
-    });
-    expect(calls[0].params.claudeFallbackModel).toBeUndefined();
-    expect(client.generateStructuredOutput).toHaveBeenCalledWith(
-      expect.objectContaining({ model: 'claude-haiku-5-5' }),
-      expect.anything()
-    );
-  });
+  it.each(['sonnet', 'haiku'] as const)(
+    'configures only the full %s reader',
+    async (name) => {
+      const { calls, client } = model(MEAL);
+      await analyzeMealSingleCall(
+        'pizza and coke',
+        user(),
+        {} as AppDb,
+        client,
+        undefined,
+        {
+          reader: { model: name, effort: 'medium', cache: 'off' },
+        }
+      );
+      expect(calls[0].params).toMatchObject({
+        model: `claude-${name}-5-5`,
+        effort: 'medium',
+        cacheSystemPrompt: false,
+      });
+      expect(calls[0].params.claudeFallbackModel).toBeUndefined();
+      expect(client.generateStructuredOutput).toHaveBeenCalledWith(
+        expect.objectContaining({ model: 'claude-haiku-5-5' }),
+        expect.anything()
+      );
+    }
+  );
 
   it('asks Opus at low effort with Sonnet as the fallback', async () => {
     const { calls, client } = model(MEAL);

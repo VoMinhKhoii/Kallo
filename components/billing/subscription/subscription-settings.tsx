@@ -1,8 +1,8 @@
 'use client';
 
 import { Loader2, Sprout } from 'lucide-react';
-import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEntitlements } from '@/hooks/billing/use-entitlements';
 import { pricingHref } from '@/lib/domain/billing/pricing/pricing-href';
 import { ExpiryReminderBanner } from './expiry-reminder-banner';
@@ -27,13 +27,7 @@ function daysUntil(iso: string | null): number {
  *  - premium/app→ "manage in App Store / Google Play" deep link
  *  - lifetime   → no expiry, no management
  */
-export function SubscriptionSettings({
-  userId,
-  locale,
-}: {
-  userId: string;
-  locale: string;
-}) {
+export function SubscriptionSettings({ userId }: { userId: string }) {
   const t = useTranslations('billing.settings');
   const tPremium = useTranslations('billing.premium');
   const tLanding = useTranslations('landing.pricing');
@@ -101,7 +95,6 @@ export function SubscriptionSettings({
       {data.tier === 'premium' ? (
         <PremiumState
           data={data}
-          locale={locale}
           t={t}
           upgradeHref={
             data.complimentary && data.purchasesEnabled ? backHref : null

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -35,9 +36,8 @@ vi.mock('@/lib/domain/billing/web-purchases', () => ({
   getOfferings: (...args: unknown[]) => getOfferings(...args),
 }));
 
-const { usePaywallOfferings } = await import(
-  '@/hooks/billing/use-paywall-offerings'
-);
+const { usePaywallOfferings } =
+  await import('@/hooks/billing/use-paywall-offerings');
 
 function snapshot(tier: 'free' | 'premium'): EntitlementsResponse {
   return {

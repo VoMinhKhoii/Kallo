@@ -126,7 +126,7 @@ String _resolve(Map<String, dynamic> strings, String key, String locale) {
       .replaceAll('{name}', 'Minh Anh')
       .replaceAll('{max}', '10')
       .replaceAll('{count}', '12')
-      .replaceAll('{date}', locale == 'vi' ? '14 thg 12, 2025' : 'Dec 14, 2025')
+      .replaceAll('{date}', locale == 'vi' ? '14/12/2025' : 'Dec 14, 2025')
       .trim();
 }
 

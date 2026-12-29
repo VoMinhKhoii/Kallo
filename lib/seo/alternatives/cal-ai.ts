@@ -30,6 +30,7 @@ export const CAL_AI_ALTERNATIVES: AlternativePage = {
   description:
     'Seven Cal AI alternatives with photo, voice or typed logging, what each one gives you free, and the US price, checked on the vendors’ own pages.',
   title: 'Cal AI alternatives in 2026: 7 apps, free and paid',
+  footerTitle: 'Cal AI alternatives',
   publishedOn: '2026-11-11',
   checkedOn: '2026-11-11',
   answer:

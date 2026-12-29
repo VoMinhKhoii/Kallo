@@ -8,7 +8,6 @@
     "**/*.test.ts",
     "**/*.test.tsx",
     "lib/__test-utils__/**",
-    "vitest.config.ts",
     "vitest.setup.ts"
   ]
 }

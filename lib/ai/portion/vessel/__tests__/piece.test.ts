@@ -174,27 +174,30 @@ describe('resolvePieceVessel', () => {
     ['thịt gà', 'chicken', 'poultry'],
     ['thịt bò', 'beef', 'meat'],
     ['thịt vịt', 'duck', 'poultry'],
-  ] as const)('refines the coarse FAO meat group for %s', (rawName, canonicalName, kind) => {
-    expect(
-      resolvePieceVessel(
-        item([
-          {
-            name: rawName,
-            grams: 150,
-            foodGroupEn: 'Meat and meat products',
-          },
-        ]),
-        dish([
-          {
-            rawName,
-            canonicalName,
-            count: 1,
-            unitToken: 'miếng',
-          },
-        ])
-      )
-    ).toMatchObject({ kind });
-  });
+  ] as const)(
+    'refines the coarse FAO meat group for %s',
+    (rawName, canonicalName, kind) => {
+      expect(
+        resolvePieceVessel(
+          item([
+            {
+              name: rawName,
+              grams: 150,
+              foodGroupEn: 'Meat and meat products',
+            },
+          ]),
+          dish([
+            {
+              rawName,
+              canonicalName,
+              count: 1,
+              unitToken: 'miếng',
+            },
+          ])
+        )
+      ).toMatchObject({ kind });
+    }
+  );
 
   it('vetoes processed sausage even when the name matches the meat lexicon', () => {
     expect(
@@ -307,14 +310,17 @@ describe('resolvePieceVessel', () => {
   it.each([
     ['Salmon fillet', 'Salmon', 'fish'],
     ['Steak', 'Beef steak', 'meat'],
-  ] as const)('recovers a trailing high-variance cut unit from %s', (rawName, canonicalName, kind) => {
-    expect(
-      resolvePieceVessel(
-        item([{ name: rawName, grams: 250 }]),
-        dish([{ rawName, canonicalName, count: 1 }])
-      )
-    ).toMatchObject({ family: 'piece', tier: 4, count: 1, kind });
-  });
+  ] as const)(
+    'recovers a trailing high-variance cut unit from %s',
+    (rawName, canonicalName, kind) => {
+      expect(
+        resolvePieceVessel(
+          item([{ name: rawName, grams: 250 }]),
+          dish([{ rawName, canonicalName, count: 1 }])
+        )
+      ).toMatchObject({ family: 'piece', tier: 4, count: 1, kind });
+    }
+  );
 
   it.each([
     ['Beef burger', 'Beef burger'],

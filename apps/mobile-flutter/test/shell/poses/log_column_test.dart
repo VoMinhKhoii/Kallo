@@ -257,7 +257,7 @@ void main() {
       apiOverride: api,
     );
     final today = tester.widget<LogDaysPane>(find.byType(LogDaysPane)).today;
-    final week = thisWeekDays(today);
+    final week = thisWeekDays(today, 1);
     // This week, plus yesterday when today is Monday: the under-logged
     // note reads it in one column too. Each day once.
     final yesterday = DateTime.parse(
@@ -301,8 +301,8 @@ void main() {
     }
     await done;
     // Each day of this week once: a meal logged elsewhere reaches its row.
-    expect(api.dates.toSet(), thisWeekDays(today).toSet());
-    expect(api.dates, hasLength(thisWeekDays(today).length));
+    expect(api.dates.toSet(), thisWeekDays(today, 1).toSet());
+    expect(api.dates, hasLength(thisWeekDays(today, 1).length));
     expect(api.peak, lessThanOrEqualTo(2));
     expect(tester.takeException(), isNull);
     await dispose();
@@ -348,7 +348,7 @@ void main() {
   ) async {
     final dispose = await bootPose(tester, innerLandscape, '/logging');
     final pane = tester.widget<LogDaysPane>(find.byType(LogDaysPane));
-    final week = weekDates(weekOf(pane.today));
+    final week = weekDates(weekOf(pane.today, 1));
     String shown() => tester.widget<FeedArea>(find.byType(FeedArea)).date;
     // Seven rows, Monday first, under seven rings.
     final rows = tester.widgetList<LogDayRow>(find.byType(LogDayRow)).toList();
@@ -383,7 +383,7 @@ void main() {
   testWidgets('the chevrons page a week at a time', (tester) async {
     final dispose = await bootPose(tester, innerLandscape, '/logging');
     final pane = tester.widget<LogDaysPane>(find.byType(LogDaysPane));
-    final week = weekOf(pane.today);
+    final week = weekOf(pane.today, 1);
     List<String> rows() => [
       for (final row in tester.widgetList<LogDayRow>(find.byType(LogDayRow)))
         row.date,

@@ -56,11 +56,13 @@ export function isParseError(error: unknown): boolean {
   );
 }
 
+type FailedResponse = Extract<PipelineResponse, { success: false }>;
+
 export function makeErrorResponse(
   type: PipelineErrorType,
   message: string,
   retryable: boolean
-): PipelineResponse {
+): FailedResponse {
   return { success: false, error: { type, message, retryable } };
 }
 
@@ -84,6 +86,6 @@ export function handleError(error: unknown): PipelineResponse {
   return makeErrorResponse('api_error', 'Couldn’t analyze your meal', true);
 }
 
-export function nonFoodResponse(): PipelineResponse {
+export function nonFoodResponse(): FailedResponse {
   return makeErrorResponse('non_food_input', NON_FOOD_MESSAGE, false);
 }

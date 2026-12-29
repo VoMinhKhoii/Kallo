@@ -111,8 +111,10 @@ export interface ParsedBarcodeProduct {
  * Server-internal: it carries the provider's own photo URL, which clients
  * never see, and micronutrients no viewer gate has touched yet.
  */
-export interface BarcodeProductRecord
-  extends Omit<ParsedBarcodeProduct, 'imageUrl' | 'micronutrients'> {
+export interface BarcodeProductRecord extends Omit<
+  ParsedBarcodeProduct,
+  'imageUrl' | 'micronutrients'
+> {
   micronutrients: BarcodeMicronutrients;
   sourceImageUrl: string | null;
   /**

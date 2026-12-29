@@ -17,8 +17,8 @@ import {
 } from '@/lib/domain/onboarding/progress';
 import { readStepOneLocaleDraft } from '@/lib/domain/onboarding/steps/step-one-locale-draft';
 import { DesktopSidebar } from '../navigation/desktop-sidebar';
-import { MobileTabBar } from '../navigation/mobile/mobile-tab-bar';
 import { MobileHeader } from '../navigation/mobile-header';
+import { MobileTabBar } from '../navigation/mobile/mobile-tab-bar';
 import type { UserMenuUser } from '../navigation/user-menu';
 
 type ProfileRow = NonNullable<Awaited<ReturnType<typeof getOnboardingProfile>>>;
@@ -73,11 +73,6 @@ export function AppShell({
   const onboardingOpen = showOnboarding || shouldAutoOpenFromDraft;
 
   const handleClose = () => {
-    setShowOnboarding(false);
-    setDraftAutoOpenDismissed(true);
-  };
-
-  const handleComplete = () => {
     setShowOnboarding(false);
     setDraftAutoOpenDismissed(true);
     router.refresh();
@@ -179,7 +174,7 @@ export function AppShell({
             initialStep={hasStepOneLocaleDraft ? 1 : resumeStep}
             initialProfile={initialProfile}
             onClose={handleClose}
-            onComplete={handleComplete}
+            onComplete={handleClose}
           />
         )}
       </div>

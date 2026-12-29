@@ -28,7 +28,7 @@ class LogWeekDays extends ConsumerStatefulWidget {
   /// and counts against [inFlight] while it runs.
   final String selectedDate;
 
-  /// The week on show, Monday first. Its days up to [today] are loaded,
+  /// The week on show, in order. Its days up to [today] are loaded,
   /// newest first.
   final List<String> week;
 

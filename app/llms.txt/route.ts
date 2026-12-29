@@ -1,5 +1,5 @@
-import { cacheLife } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
+import { cacheLife } from 'next/cache';
 import { defaultLocale } from '@/i18n/config';
 import { loadFrontmatter } from '@/lib/domain/docs/loader';
 import { DOCS_SECTIONS } from '@/lib/domain/docs/navigation';
