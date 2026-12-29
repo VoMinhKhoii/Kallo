@@ -1,5 +1,8 @@
 import { VOICE_SAMPLE_RATE, VOICE_SECONDS } from '@/lib/api/contracts/meals';
-import { VoiceError } from '@/lib/domain/privacy/voice-client';
+import {
+  VoiceError,
+  withVoiceDeadline,
+} from '@/lib/domain/privacy/voice-client';
 
 export function encodePcm(audio: AudioBuffer): string {
   const frames = Math.min(audio.length, VOICE_SAMPLE_RATE * VOICE_SECONDS);
@@ -45,9 +48,8 @@ async function decode(chunks: Blob[], type: string, signal: AbortSignal) {
 function readRecording(
   recorder: MediaRecorder,
   chunks: Blob[],
-  signal: AbortSignal
+  deadline: AbortSignal
 ) {
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
   let interrupt: () => void;
   const result = new Promise<string>((resolve, reject) => {
     interrupt = () => reject(new VoiceError('recording'));
@@ -97,7 +99,11 @@ export async function startRecording(
       signal.removeEventListener('abort', cancel);
       try {
         if (!signal.aborted && !interrupted && recorder.state !== 'inactive') {
-          onFinish(readRecording(recorder, chunks, signal));
+          onFinish(
+            withVoiceDeadline(signal, 8000, (deadline) =>
+              readRecording(recorder, chunks, deadline)
+            )
+          );
           return;
         }
         recorder.ondataavailable = recorder.onstop = recorder.onerror = null;

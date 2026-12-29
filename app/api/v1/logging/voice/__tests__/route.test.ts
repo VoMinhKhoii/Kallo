@@ -203,6 +203,14 @@ describe('Premium meal dictation', () => {
     expect(completeVoiceReview).not.toHaveBeenCalled();
   });
 
+  it('leaves the current account untouched if the deletion request lost its body', async () => {
+    const res = await DELETE(
+      new Request('http://localhost/api/v1/logging/voice', { method: 'DELETE' })
+    );
+    expect(res.status).toBe(400);
+    expect(deleteVoiceReview).not.toHaveBeenCalled();
+  });
+
   it('allows deletion after downgrade and consent withdrawal, only by the owner', async () => {
     auth(17, false);
     expect((await DELETE(request({ userId: other }, 'DELETE'))).status).toBe(

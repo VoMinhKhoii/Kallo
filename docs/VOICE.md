@@ -38,9 +38,18 @@ Keep this review step even for short clips.
    Corrections, negations, number words, brand names and accents stay intact.
    Normalize Unicode and whitespace and only explicit unit spellings adjacent
    to digits. An empty or incomplete response cannot enter the draft.
-5. The account owner can use `DELETE` without paid access or AI consent. A
-   submitted meal follows ordinary meal logging and diagnostic retention. Do
-   not send the original audio or the unedited transcript to meal diagnostics.
+5. The account owner can use `DELETE` without paid access or AI consent. Both
+   clients send the `userId` from the confirmation in the JSON body. The server
+   rejects an empty body or an account mismatch so a stale tab cannot delete
+   another account's recording after a sign-in change.
+
+The web client uses an abort controller and a timer for each operation so
+recording works in browsers without `AbortSignal.any` or `AbortSignal.timeout`.
+It allows 10 seconds to check access, 8 seconds to finish decoding a stopped
+recording, 30 seconds for transcription and 15 seconds to delete a sample.
+
+A submitted meal follows ordinary meal logging and diagnostic retention. Do
+not send the original audio or the unedited transcript to meal diagnostics.
 
 ## Privacy and operations
 

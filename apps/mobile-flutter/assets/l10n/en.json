@@ -1168,8 +1168,8 @@
       "sampleHint": "Remove any recording and transcript you shared for accuracy review. Your meals stay in your log.",
       "remove": "Delete voice sample",
       "confirm": "Delete your voice sample?",
-      "removed": "Any shared voice sample has been deleted.",
-      "removeFailed": "Couldn’t delete your voice sample. Please try again."
+      "removed": "Voice sample cleared.",
+      "removeFailed": "Couldn’t delete the voice sample."
     },
     "title": "What did you eat?",
     "placeholder": "Describe your meal…",

@@ -16,34 +16,54 @@ export class VoiceError extends Error {
   }
 }
 
-async function send(
+export async function withVoiceDeadline<T>(
+  parent: AbortSignal | undefined,
+  ms: number,
+  work: (signal: AbortSignal) => Promise<T>
+) {
+  parent?.throwIfAborted();
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  parent?.addEventListener('abort', abort, { once: true });
+  const timer = setTimeout(abort, ms);
+  try {
+    return await work(controller.signal);
+  } finally {
+    clearTimeout(timer);
+    parent?.removeEventListener('abort', abort);
+  }
+}
+
+function send(
   method: 'GET' | 'POST' | 'DELETE',
-  signal?: AbortSignal,
+  parent?: AbortSignal,
   body?: unknown
 ) {
-  await ensureFreshBrowserSession(signal);
-  const response = await fetch('/api/v1/logging/voice', {
-    method,
-    signal,
-    cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
+  const ms = { GET: 10000, POST: 30000, DELETE: 15000 }[method];
+  return withVoiceDeadline(parent, ms, async (signal) => {
+    await ensureFreshBrowserSession(signal);
+    const response = await fetch('/api/v1/logging/voice', {
+      method,
+      signal,
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!response.ok) {
+      const reasons: Record<number, VoiceProblem> = {
+        402: 'paid',
+        403: 'consent',
+        422: 'noSpeech',
+        429: 'limit',
+      };
+      throw new VoiceError(reasons[response.status] ?? 'network');
+    }
+    return response.json() as Promise<unknown>;
   });
-  if (!response.ok) {
-    const reasons: Record<number, VoiceProblem> = {
-      402: 'paid',
-      403: 'consent',
-      422: 'noSpeech',
-      429: 'limit',
-    };
-    throw new VoiceError(reasons[response.status] ?? 'network');
-  }
-  return response;
 }
 
 export async function voiceEligibility(userId: string, signal: AbortSignal) {
-  const response = await send('GET', signal);
-  const access = voiceAccess.parse(await response.json());
+  const access = voiceAccess.parse(await send('GET', signal));
   if (access.userId !== userId) throw new VoiceError('network');
   return access;
 }
@@ -62,9 +82,9 @@ export async function submitVoice(
     reviewEpoch,
     consent: VOICE_CONSENT,
   });
-  return voiceResult.parse(await response.json());
+  return voiceResult.parse(response);
 }
 
 export async function removeVoiceSample(userId: string) {
-  await send('DELETE', AbortSignal.timeout(15000), { userId });
+  await send('DELETE', undefined, { userId });
 }

@@ -1168,7 +1168,7 @@
       "remove": "Xóa mẫu ghi âm",
       "confirm": "Xóa mẫu ghi âm của bạn?",
       "removed": "Đã xóa mẫu ghi âm nếu có.",
-      "removeFailed": "Chưa xóa được mẫu ghi âm. Vui lòng thử lại."
+      "removeFailed": "Chưa xóa được mẫu ghi âm."
     },
     "title": "Bạn đã ăn gì?",
     "placeholder": "Mô tả bữa ăn…",

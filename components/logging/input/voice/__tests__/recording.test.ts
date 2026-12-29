@@ -101,6 +101,7 @@ describe('browser meal capture', () => {
 
   it('stops once at the time limit and waits for the last chunk', async () => {
     vi.useFakeTimers();
+    vi.stubGlobal('AbortSignal', class {});
     const finish = vi.fn<(clip: Promise<string>) => void>();
     const stop = await startRecording(new AbortController().signal, finish);
     const recorder = Recorder.current;
@@ -116,6 +117,22 @@ describe('browser meal capture', () => {
     const clip = await finish.mock.calls[0][0];
     expect(Buffer.from(clip, 'base64').length).toBe(32000);
     expect(decode).toHaveBeenCalledOnce();
+  });
+
+  it('discards an unresponsive recorder after eight seconds without cancelling the session', async () => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const finish = vi.fn<(clip: Promise<string>) => void>();
+    const stop = await startRecording(controller.signal, finish);
+    stop();
+    vi.advanceTimersByTime(7999);
+    expect(Recorder.current.onstop).not.toBeNull();
+    vi.advanceTimersByTime(1);
+    await expect(finish.mock.calls[0][0]).rejects.toThrow('recording');
+    expect(Recorder.current.onstop).toBeNull();
+    expect(Recorder.current.ondataavailable).toBeNull();
+    expect(controller.signal.aborted).toBe(false);
+    expect(mic.stop).toHaveBeenCalledOnce();
   });
 
   it('rejects an in-progress stop if the dialog closes before data arrives', async () => {

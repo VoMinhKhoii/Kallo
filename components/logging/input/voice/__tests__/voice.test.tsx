@@ -130,6 +130,7 @@ it('keeps the draft and microphone untouched when AI consent is declined', async
 it.each([false, true])(
   'appends only edited text and never auto-submits, sharing %s',
   async (share) => {
+    vi.stubGlobal('AbortSignal', class {});
     mount();
     await press('start');
     await press('stop');

@@ -43,10 +43,7 @@ export function useVoiceSession(
     queryKey: ['voice-access', userId],
     queryFn: async ({ signal }) => {
       try {
-        return await voiceEligibility(
-          userId,
-          AbortSignal.any([signal, AbortSignal.timeout(10000)])
-        );
+        return await voiceEligibility(userId, signal);
       } catch (error) {
         if (!signal.aborted) {
           track('voice_meal', {
@@ -191,7 +188,7 @@ export function useVoiceSession(
         pcm,
         share && canShare,
         access.data.reviewEpoch,
-        AbortSignal.any([signal, AbortSignal.timeout(30000)])
+        signal
       );
       if (signal.aborted) return;
       busy.current = false;
