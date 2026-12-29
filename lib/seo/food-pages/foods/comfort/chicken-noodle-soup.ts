@@ -25,6 +25,7 @@ export const food: FoodContent = {
     },
   ],
   copy: {
+    publishedAt: '2026-11-01T06:25:24.020Z',
     name: 'Chicken noodle soup',
     title: 'How many calories are in chicken noodle soup?',
     metaTitle: (span) =>

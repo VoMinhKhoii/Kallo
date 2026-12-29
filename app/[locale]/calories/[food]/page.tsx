@@ -117,6 +117,7 @@ export default async function FoodPageRoute({ params }: FoodPageProps) {
           hubPath: `/${page.locale}${FOOD_PAGE_PREFIX}`,
           name: page.name,
           capturedAt: page.capture.capturedAt,
+          publishedAt: page.publishedAt,
         })}
       />
       <article className="mx-auto w-full min-w-0 max-w-[40rem] py-10">

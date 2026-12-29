@@ -61,6 +61,7 @@ export type FoodGroup = FoodGroupOf<FoodLocale>;
 
 /** The words around the numbers. Sentences that quote the span take it in. */
 export interface FoodPageCopy {
+  publishedAt?: string;
   /** The food as a link names it: "Chicken burrito". */
   name: string;
   title: string;
