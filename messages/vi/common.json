@@ -26,7 +26,7 @@
   "notSignedIn": "Chưa đăng nhập.",
   "aiConsent": {
     "title": "Ước tính calo bằng AI?",
-    "body": "Kallo gửi mô tả món ăn, ảnh nhãn dinh dưỡng và từ khóa tìm kiếm đến Claude và Google Gemini.",
+    "body": "Kallo dùng Claude và Google Gemini để xử lý mô tả bữa ăn, ảnh nhãn và từ khóa tìm món. Khi bạn chọn Chuyển thành chữ, chỉ Google nhận bản ghi âm.",
     "shared": "Kallo không gửi kèm thông tin cá nhân như tên hay email của bạn.",
     "privacyLink": "Tìm hiểu thêm",
     "continue": "Cho phép",

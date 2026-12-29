@@ -2,10 +2,16 @@ import { logBarcodeMealSchema } from '@/lib/api/contracts/barcode';
 import {
   markDayCompleteSchema,
   skipDaySchema,
+  voiceAccess,
+  voiceOwner,
+  voiceRequest,
+  voiceResult,
 } from '@/lib/api/contracts/meals';
 import {
+  AI_CONSENT_REQUIRED_ERROR,
   authed,
   dateParam,
+  errorResponse,
   fromZod,
   limitParam,
   MEAL_ID_CONFLICT_ERROR,
@@ -28,6 +34,48 @@ const codeParam: Parameter = {
 
 /** The day view, and the two non-AI ways of getting food into it. */
 export const LOGGING_PATHS: Record<string, PathItem> = {
+  '/api/v1/logging/voice': {
+    get: authed({
+      operationId: 'getVoiceAccess',
+      summary:
+        'Check paid voice access before asking for microphone permission',
+      description:
+        'Returns the current account, whether to offer an optional recording review, and the reviewEpoch to echo unchanged when submitting this clip. Free and complimentary-only accounts receive 402.',
+      tags: TAGS,
+      ok: fromZod(voiceAccess),
+    }),
+    post: authed({
+      operationId: 'transcribeMeal',
+      summary: 'Turn a short recording into editable meal text',
+      description:
+        'Premium only. Requires AI consent and express permission for this recording to go to Google Vertex AI in the US. Share for review only if an adult separately opts in to replace their previous sample. This only returns a draft. Review it before submitting for analysis.',
+      tags: TAGS,
+      body: fromZod(voiceRequest),
+      bodyDescription:
+        'The current account ID, disclosure version, reviewEpoch from the access check, review choice and 0.5 to 20 seconds of base64 signed little-endian 16-bit mono PCM at 16 kHz.',
+      ok: fromZod(voiceResult),
+      okDescription:
+        'Reviewable text and whether an optional recording was saved for review.',
+      extraErrors: {
+        ...AI_CONSENT_REQUIRED_ERROR,
+        ...PAYLOAD_TOO_LARGE_ERROR,
+        '422': errorResponse('No speech detected (VOICE_NO_SPEECH).'),
+        '503': errorResponse(
+          'The spend guard or transcription service is unavailable.'
+        ),
+      },
+    }),
+    delete: authed({
+      operationId: 'deleteVoiceReview',
+      summary: 'Remove the optional voice sample',
+      description:
+        'Deletes the signed-in user’s shared recording and transcript, including pending review requests. Available on every plan.',
+      tags: TAGS,
+      body: fromZod(voiceOwner),
+      ok: ref('Acknowledgement'),
+      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+    }),
+  },
   '/api/v1/logging/day': {
     get: authed({
       operationId: 'getLoggingDay',

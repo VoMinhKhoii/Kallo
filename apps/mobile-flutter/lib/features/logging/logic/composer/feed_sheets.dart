@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/logging/scan_outcome.dart';
+import '../../widgets/composer/meal_input.dart';
 import '../../widgets/relog/mention_text_controller.dart';
+import '../../widgets/voice/voice_sheet.dart';
 import '../../widgets/sheets/manual/manual_log_sheet.dart';
 import '../meal_log_mode.dart';
 import '../relog/scan_purpose.dart';
 import '../relog/scanned_pick.dart';
 import 'composer_actions.dart';
+import 'composer_modes.dart';
 
 /// The sheets the feed composer can open over itself.
 ///
@@ -42,6 +46,24 @@ class FeedSheets {
   /// A sheet WROTE a meal: bring it into view, as a send does. Not fired for a
   /// sheet the user simply closed — a cancel must move nothing.
   final VoidCallback onLogged;
+
+  ComposerModes watchModes(
+    WidgetRef ref,
+    MealInputController input,
+    String Function() currentDate,
+  ) => watchComposerModes(
+    ref,
+    onManual: openManual,
+    onScan: openBarcode,
+    onCamera: openBarcodeFromComposer,
+    onVoice:
+        () => showVoiceInput(
+          context,
+          ref,
+          input,
+          current: () => currentDate() == date,
+        ),
+  );
 
   Future<void> openManual() =>
       showManualLogSheet(context, userId: userId, date: date);

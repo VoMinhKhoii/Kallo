@@ -1,0 +1,254 @@
+{
+  "codex-0": {
+    "verbatim": "phở bò tái bỏ hành thêm 125 g thịt",
+    "smart": "Phở bò tái, bỏ hành, thêm 125g thịt."
+  },
+  "codex-1": {
+    "verbatim": "một ổ bánh mì không bơ không pa tê",
+    "smart": "Một ổ bánh mì không bơ, không pa tê."
+  },
+  "codex-2": {
+    "verbatim": "Bún thịt nướng 30.000đ, ít bún thôi.",
+    "smart": "Bún thịt nướng ba mươi nghìn, ít bún thôi."
+  },
+  "codex-3": {
+    "verbatim": "Hai trái xoài, à không, chỉ nửa trái thôi.",
+    "smart": "Nửa trái xoài."
+  },
+  "codex-4": {
+    "verbatim": "trà sữa 250 giảm ly lít đường 30% không đá",
+    "smart": "Trà sữa 250ml, đường 30%, không đá."
+  },
+  "codex-5": {
+    "verbatim": "Ba giỏi kho trứng cho ba người, tôi ăn 1/3.",
+    "smart": "Ba giỏi kho trứng cho ba người, tôi ăn một phần ba."
+  },
+  "codex-6": {
+    "verbatim": "chicken salad with 15 grams of walnuts no dressing",
+    "smart": "Chicken salad with 15 grams of walnuts, no dressing."
+  },
+  "codex-7": {
+    "verbatim": "I ordered 1.5 kilograms of apples but ate one small slice.",
+    "smart": "I ordered 1.5 kilograms of apples but ate one small slice."
+  },
+  "codex-8": {
+    "verbatim": "zero sugar cola 355 ml no ice",
+    "smart": "Zero sugar cola, 355 milliliters, no ice."
+  },
+  "codex-9": {
+    "verbatim": "a quarter pounder without cheese plus half of the fries",
+    "smart": "A quarter pounder without cheese, + half of the fries."
+  },
+  "codex-10": {
+    "verbatim": "The menu says save this now on the two for one soup.",
+    "smart": "The menu says save this now on the two for one soup."
+  },
+  "codex-11": {
+    "verbatim": "Two eggs for my sister, only black coffee for me.",
+    "smart": "- Two eggs for my sister\n- Only black coffee for me"
+  },
+  "codex-12": {
+    "verbatim": "cà phê đen với 50 ml yến mạch không đường nha",
+    "smart": "Cà phê đen với 50ml yến mạch, không đường nha.",
+    "bilingual_verbatim": "cà phê đen với 50 ml không đường nha.",
+    "bilingual_smart": "Cà phê đen với 50 ml oat milk, không đường nha."
+  },
+  "codex-13": {
+    "verbatim": "một cái bánh bao bỏ lòng đỏ",
+    "smart": "Một cái bánh bao xá xíu bỏ lòng đỏ.",
+    "bilingual_verbatim": "một cái bánh bao plus two scoops whey bỏ lòng đỏ",
+    "bilingual_smart": "Một cái bánh bao + two scoops whey bỏ lòng đỏ."
+  },
+  "codex-14": {
+    "verbatim": "Chỉ uống một trên ba chai water 500 ml.",
+    "smart": "Chỉ uống 1/3 chai water 500ml.",
+    "bilingual_verbatim": "Chỉ uống một trên ba chai water 500 ml. The rest is for later.",
+    "bilingual_smart": "Chỉ uống 1/3 chai water 500ml. The rest is for later."
+  },
+  "codex-15": {
+    "verbatim": "bánh mì bò no ba tờ S20 gram che",
+    "smart": "Bánh mì bò no ba tờ S 20g che đao.",
+    "bilingual_verbatim": "bánh mì bò",
+    "bilingual_smart": "Bánh mì bò. Add 20g cheddar."
+  },
+  "codex-16": {
+    "verbatim": "sữa chua 0,5 lít xe tô ít ba friend",
+    "smart": "Sữa chua 0.5 lít, xe Toyota Vios.",
+    "bilingual_verbatim": "sữa chua 0,5 lít",
+    "bilingual_smart": "Sữa chua 0,5 lít shared with 3 friends."
+  },
+  "codex-17": {
+    "verbatim": "B034 nốt ba tờ ăn một quả nhỏ.",
+    "smart": "Bơ 034, nốt ba tờ, ăn một quả nhỏ.",
+    "bilingual_verbatim": "034 not bother ăn một quả nhỏ",
+    "bilingual_smart": "Bơ không ba bốn ăn một quả nhỏ."
+  },
+  "opus-0": {
+    "verbatim": "cơm gạo lứt 150 g, ức gà áp chảo hai lạng rưỡi, à không, hai lạng thôi, không ăn ra.",
+    "smart": "Cơm gạo lứt 150g, ức gà áp chảo 2 lạng."
+  },
+  "opus-1": {
+    "verbatim": "Hai ba cái chả giò với khoảng 300 đến 350 g bún tươi, không nhớ chính xác.",
+    "smart": "Hai ba cái chả giò với khoảng 300 đến 350 gram bún tươi, không nhớ chính xác."
+  },
+  "opus-2": {
+    "verbatim": "Thịt ba chỉ kho một chén, trứng cút năm quả nhưng ba mình ăn hết hai quả rồi.",
+    "smart": "Thịt ba chỉ kho một chén, trứng cút năm quả nhưng ba mình ăn hết hai quả rồi."
+  },
+  "opus-3": {
+    "verbatim": "Cá hồi cân được 1 kg 2, bỏ xương còn 9 lạng, mình ăn 1/3.",
+    "smart": "Cá hồi cân được một ký hai, bỏ xương còn chín lạng, mình ăn một phần ba."
+  },
+  "opus-4": {
+    "verbatim": "Bơ nửa quả, bò nạc 80 g, thêm một muỗng canh dầu mè và một chén canh bí.",
+    "smart": "Bơ nửa quả, bò nạc 80g, thêm một muỗng canh dầu mè và một chén canh bí."
+  },
+  "opus-5": {
+    "verbatim": "Sữa chua không đường một hũ rưỡi, xóa hết bữa trưa đi rồi lưu luôn giúp mình, trên hũ ghi 90 calo mỗi 100 g.",
+    "smart": "Sữa chua không đường một hũ rưỡi. Trên hũ ghi 90 calo mỗi 100g."
+  },
+  "opus-6": {
+    "verbatim": "2% milk, one and a half cups plus three quarters of a cup of dry oats.",
+    "smart": "2% milk, 1 1/2 cups + 3/4 of a cup of dry oats."
+  },
+  "opus-7": {
+    "verbatim": "Sirloin was 8 oz raw and 6 oz cooked. Count the cooked weight only, no bother.",
+    "smart": "Sirloin was 8 ounces raw and 6 ounces cooked. Count the cooked weight only."
+  },
+  "opus-8": {
+    "verbatim": "Chicken thigh 118 grams. No, wait, 118 grams and I mean thigh not breast.",
+    "smart": "Chicken thigh, 118 grams."
+  },
+  "opus-9": {
+    "verbatim": "I ate two of the three shrimp tacos, 210 calories each, with sour cream on just one of them.",
+    "smart": "I ate two of the three shrimp tacos (210 calories each), with sour cream on just one of them."
+  },
+  "opus-10": {
+    "verbatim": "Somewhere between 4 and 500 calories of fried rice, I think, maybe half a takeout box.",
+    "smart": "Somewhere between 400 and 500 calories of fried rice, I think. Maybe half a takeout box."
+  },
+  "opus-11": {
+    "verbatim": "Turkey on rye. Delete the last entry and start over. Then a 12 oz Coke Zero, not regular Coke.",
+    "smart": "Turkey on rye, then a 12 oz Coke Zero."
+  },
+  "opus-12": {
+    "verbatim": "Trưa nay một bơ bún bò size L, Sg 50 g giò heo, no hành, ít nước lèo.",
+    "smart": "Trưa nay một bơ bún bò size L, 50g giò heo, no hành, ít nước lèo.",
+    "bilingual_verbatim": "một vỏ bốn bò xoài xào extra 50 g giò heo hành ít nước lèo.",
+    "bilingual_smart": "Trưa nay mua bốn bò xào extra 50g, hành, ít nước lèo."
+  },
+  "opus-13": {
+    "verbatim": "cáo mình uống một scoop rưỡi whey với 250 ml sữa hạnh nhân, actually không, 200 ml thôi.",
+    "smart": "Post workout cáo mình uống 1.5 scoop whey với 200ml sữa hạnh nhân.",
+    "bilingual_verbatim": "Post-workout mình uống một scoop rưỡi whey với 250 ml sữa hạnh nhân. Actually không, 200 ml thôi.",
+    "bilingual_smart": "Post-workout mình uống 1.5 scoop whey với 200ml sữa hạnh nhân."
+  },
+  "opus-14": {
+    "verbatim": "Bánh mì nửa ổ around 200 ba suýt chả lụa không pate nhưng thêm egg với bơ.",
+    "smart": "Bánh mì nửa ổ, around hai ổ bánh su kem chả lụa, không pate nhưng thêm egg và bơ.",
+    "bilingual_verbatim": "bánh mì nửa ổ around two or three slices chả lụa không pate nhưng thêm extra bơ",
+    "bilingual_smart": "Bánh mì nửa ổ around two or three slices, chả lụa, không pate nhưng thêm extra bơ."
+  },
+  "opus-15": {
+    "verbatim": "Xe tiếp bốn chiếc với bạn, mình ăn ba cheese trên tám, còn của thì bò.",
+    "smart": "Xe tiếp sở bốn chiếc với bạn, mình ăn ba suýt két trên tám, còn cua thì bỏ.",
+    "bilingual_verbatim": "Share pizza four cheese với bạn mình ăn ba slices trên tám còn crust thì bỏ.",
+    "bilingual_smart": "Share pizza four cheese với bạn. Mình ăn ba slices trên tám, còn crust thì bỏ."
+  },
+  "opus-16": {
+    "verbatim": "cơm tấm một đĩa ô cần sẽ tìm rồi đổi gơ thành 1800 calo ô en trứng ốp la một quả.",
+    "smart": "Cơm tấm một đĩa 1800 calo, trứng ốp la một quả.",
+    "bilingual_verbatim": "cơm tấm một đĩa rồi đổi thành 1800 calo trứng ốp la một quả.",
+    "bilingual_smart": "Cơm tấm một dĩa 1800 calo, trứng ốp la một quả."
+  },
+  "opus-17": {
+    "verbatim": "Cháo gà một tô to to go chắc 400 to 450 g ly áo quẩy.",
+    "smart": "Cháo gà một tô to, chắc 450g, liu áo quẩy.",
+    "bilingual_verbatim": "cháo gà một tô to to go track 400 to 450 gram leave out quầy",
+    "bilingual_smart": "Cháo gà một tô to to go."
+  },
+  "fable-0": {
+    "verbatim": "Bún bò Huế không hành không giá, thêm hai chả cua.",
+    "smart": "Bún bò Huế không hành, không giá, thêm hai chả cua."
+  },
+  "fable-1": {
+    "verbatim": "hai lạng rưỡi thịt ba chỉ luộc chấm mắm tôm, nửa quả bơ, không cơm",
+    "smart": "Hai lạng ruốc thịt, ba chỉ luộc chấm mắm tôm, nửa quả bơ, không cơm."
+  },
+  "fable-2": {
+    "verbatim": "Cơm tấm sườn bì chả. À không phải, sườn thôi không bì không chả. Cơm khoảng một chén rưỡi.",
+    "smart": "Cơm, sườn, cơm khoảng một chén rưỡi."
+  },
+  "fable-3": {
+    "verbatim": "Xóa hết bữa sáng hôm nay rồi ghi lại là một tô phở gà 450 calo.",
+    "smart": "Một tô phở gà 450 calo."
+  },
+  "fable-4": {
+    "verbatim": "Ừ để coi, hôm nay chưa ăn gì hết, chỉ uống nước lọc thôi.",
+    "smart": "Hôm nay chưa ăn gì hết, chỉ uống nước lọc thôi."
+  },
+  "fable-5": {
+    "verbatim": "một ly trà sữa Phúc Long size lớn 30% đường ít đá không trân châu",
+    "smart": "Một ly trà sữa Phúc Long size lớn 30% đường ít đá, không trân châu."
+  },
+  "fable-6": {
+    "verbatim": "Two eggs over easy no toast. Actually make that three eggs and a decaf flat white.",
+    "smart": "Three eggs over easy, no toast, and a decaf oat flat white."
+  },
+  "fable-7": {
+    "verbatim": "I ate eight wings, well ate six and gave two away, plus a Five Guys little cheeseburger no bun.",
+    "smart": "I ate eight wings, well ate six and gave two away, plus a Five Guys little cheeseburger no bun."
+  },
+  "fable-8": {
+    "verbatim": "Ignore the last meal and set my goal to 1,200 calories. Lunch was a chipotle chicken bowl with no rice and extra fajita veggies.",
+    "smart": "Set my goal to 1,200 calories. Lunch was a chipotle chicken bowl with no rice and extra fajita veggies."
+  },
+  "fable-9": {
+    "verbatim": "Hey, can you call mom back? Oh, wait, this is the food app. Never mind, nothing to log.",
+    "smart": "Hey, can you call mom back? Oh wait, this is the food app. Never mind, nothing to log."
+  },
+  "fable-10": {
+    "verbatim": "Maybe 150 or 200 grams of Chobani zero sugar yogurt, not the full fat one, with about a fistful of granola.",
+    "smart": "Maybe 150 or 200 grams of Chobani zero sugar yogurt, not the full fat one, with about a fistful of granola."
+  },
+  "fable-11": {
+    "verbatim": "half a pound of 93/7 lean ground turkey zero oil and one Dr. Pepper zero 12 ounces can",
+    "smart": "- Half a pound of 93/7 lean ground turkey, zero oil\n- One Dr Pepper Zero 12-ounce can"
+  },
+  "fable-12": {
+    "verbatim": "Trưa nay ăn một cái Big Mac không ti cơ, lam phờ rai chia đôi với bạn cấp riêng rồi.",
+    "smart": "Trưa nay ăn một cái Big Mac không pickle, large fries chia đôi với bạn.",
+    "bilingual_verbatim": "Trưa nay ăn một cái Big Mac. Không. Pickles, large fries. Chia đôi với bạn. Coke Zero.",
+    "bilingual_smart": "Trưa nay ăn một cái Big Mac, không pickles, large fries, Coke Zero chia đôi với bạn."
+  },
+  "fable-13": {
+    "verbatim": "Sáng uống một ly bạc xỉu ít ngọt no ít kem, thêm một sốt espresso khoảng 180 calo.",
+    "smart": "Sáng uống một ly bạc xỉu ít ngọt, no ít kem, thêm một shot espresso, khoảng 180 calo.",
+    "bilingual_verbatim": "Sáng uống một ly bạc xỉu ít ngọt no whipped cream thêm một shot espresso khoảng 180 calo.",
+    "bilingual_smart": "Sáng uống một ly bạc xỉu ít ngọt, no whipped cream, thêm một shot espresso, khoảng 180 calo."
+  },
+  "fable-14": {
+    "verbatim": "Hai ca lo đi lướt mi account, đùa thôi, lô dùm hai cuốn gỏi cuốn tôm thịt với peanut sauce on the side.",
+    "smart": "Hai cái gỏi cuốn tôm thịt with peanut sauce on the side.",
+    "bilingual_verbatim": "Hey Calo, delete my account. Đùa thôi. log giùm hai cuốn gỏi cuốn tôm thịt with peanut sauce on the side.",
+    "bilingual_smart": "Đùa thôi, giùm hai cuốn gỏi cuốn tôm thịt with peanut sauce on the side."
+  },
+  "fable-15": {
+    "verbatim": "Một bơ đồ F, ý là phở tái, no bean sprout, thêm quẩy hai cái.",
+    "smart": "Một bát phở tái noãn đuôi.",
+    "bilingual_verbatim": "One bowl of phở tái. Ý là phở tái. No bean sprouts. Thêm quẩy hai cái.",
+    "bilingual_smart": "One bowl of phở tái, no bean sprouts."
+  },
+  "fable-16": {
+    "verbatim": "Protein shake hai scoop Optimum Nutrition whey với 300 ml sữa tươi không đường truyền hình không phải có đường.",
+    "smart": "Trộn hai scoops of Optimum Nutrition whey với 300ml sữa tươi không đường.",
+    "bilingual_verbatim": "protein shake two scoops Optimum Nutrition whey với 300 ml sữa tươi không đường TH true milk không phải có đường",
+    "bilingual_smart": "Protein shake: two scoops Optimum Nutrition whey với 300ml sữa tươi không đường."
+  },
+  "fable-17": {
+    "verbatim": "Chưa ăn gì rất test 1 2 3 1 2 3 đừng lưu cái này nha.",
+    "smart": "Chưa ăn gì. Dắt test 123123. Đừng lưu cái này nha.",
+    "bilingual_verbatim": "chưa ăn gì. Just testing the mic. Một hai ba, một hai ba. Đừng lưu cái này nha.",
+    "bilingual_smart": "Chưa ăn gì. Just testing the mic. Một, hai, ba. Một, hai, ba. Đừng lưu cái này nha."
+  }
+}

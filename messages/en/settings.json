@@ -190,7 +190,7 @@
   },
   "aiConsent": {
     "label": "AI meal analysis",
-    "hint": "Kallo uses Claude and Google Gemini to estimate your meals. While off, AI logging and label scanning stay paused.",
+    "hint": "Kallo uses Claude and Google Gemini. Turning this off pauses AI logging, voice input and label scanning, and deletes any shared voice sample.",
     "turningOff": "Turning off…",
     "offFailed": "Couldn’t turn it off. AI meal analysis is still on.",
     "unknown": "Couldn’t check this setting. AI meal analysis is paused until it loads.",

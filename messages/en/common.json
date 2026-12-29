@@ -26,7 +26,7 @@
   "notSignedIn": "Not signed in.",
   "aiConsent": {
     "title": "Estimate calories with AI?",
-    "body": "Kallo sends your meal descriptions, label photos and food searches to Claude and Google Gemini.",
+    "body": "Kallo uses Claude and Google Gemini for meal descriptions, label photos and food searches. Only Google receives audio when you choose Transcribe.",
     "shared": "Your name and email aren’t included.",
     "privacyLink": "Learn more",
     "continue": "Allow",

@@ -1,0 +1,121 @@
+# Meal dictation
+
+The microphone adds editable text to the existing meal composer on web, iOS and
+Android. It starts no analysis, saves no meal and runs no commands. The user
+chooses **Transcribe**, reviews the result, chooses **Add to draft**, then sends
+the usual draft. A speech error in an amount or a negation can change a meal.
+Keep this review step even for short clips.
+
+## Access and data flow
+
+1. `GET /api/v1/logging/voice` checks paid Premium on the server, including when
+   standard enforcement is disabled. A complimentary grant is insufficient. The
+   client checks account identity and explains Google processing before asking
+   for microphone permission. The separate AI permission is still required.
+2. Record only in the foreground, in memory. Capture stops at 20 seconds. Send
+   mono 16 kHz little-endian signed 16-bit PCM, Base64 encoded. Cancel before
+   submitting to discard it locally. Once submitted, closing the UI cannot
+   guarantee recall from the processor.
+3. `POST` rechecks the subscription and AI consent before reading the bounded
+   body. It checks the session against the submitted user ID, requires the
+   disclosure version and an explicit boolean, checks length and rejects near
+   silence. It rechecks AI consent after upload. A review copy requires the
+   original `reviewEpoch` from the access check so a delayed upload cannot undo
+   deletion. The server adds a WAV header. See [limits](RATE_LIMITING.md).
+4. The Singapore backend uses application default credentials and
+   `GOOGLE_CLOUD_PROJECT` with [Gemini Transcribe 1](https://docs.cloud.google.com/gemini/platform/models/gemini/transcribe-1)
+   on the Vertex AI US multi-region, using `vi-VN`, `en-US` and `VERBATIM`. One
+   request, 15 s deadline, no provider fallback, no second model. No client API
+   keys, uploaded files, profile fields, meal history or prompt with instructions.
+   Corrections, negations, number words, brand names and accents stay intact.
+   Normalize Unicode and whitespace and only explicit unit spellings adjacent
+   to digits. An empty or incomplete response cannot enter the draft.
+5. The account owner can use `DELETE` without paid access or AI consent. A
+   submitted meal follows ordinary meal logging and diagnostic retention. Do
+   not send the original audio or the unedited transcript to meal diagnostics.
+
+## Privacy and operations
+
+Kallo does not persist a recording by default. Google has its own
+[retention terms](https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention)
+including possible abuse monitoring. Do not promise zero provider retention.
+
+Adults can opt in per clip to let the team check transcription accuracy. Never
+preselect or carry the checkbox over. Only the latest opted-in sample is retained
+with its initial text, expiry, consent version and timestamp. Starting a new
+shared transcription replaces the old sample even if the new call fails. A
+reservation holds no audio while Google transcribes. The pool has 40 places
+including reservations. If the pool is full or storage fails, return
+the text and tell the user it was not saved. The [database lifecycle](DATABASE.md)
+covers revocation, expiry and deletion. Review only current, completed samples
+in the protected environment. Do not download them into development, use them
+for training, or put them into fixtures, logs, support tickets or PRs.
+
+Before release, check the hourly reaper in `cron.job_run_details`, the service
+identity's Vertex access, US processing disclosures and the store declarations
+for [iOS](../apps/docs/mobile/releasing.md) and
+[Android](../apps/docs/mobile/releasing-android.md). Make a synthetic paid smoke
+request with sharing off, then with adult opt-in. Verify the export contains just
+the latter and that removing it returns an empty `voiceSamples` array. Exercise a
+free account, permission denial, consent withdrawal and account change.
+
+## Measuring performance
+
+Use the `voice_meal` events in [monitoring](MONITORING.md). Break down by
+platform and app version. Count `opened → recording → captured → submitted →
+received → used` and inspect `failed` reasons and `cancelled`. Compare p50 and p95
+of `elapsed_ms` on `received` (upload through response) with `providerMs` on
+successful Cloud Run `voice_transcription` events (Vertex call including auth).
+Keep failure and cancellation rates alongside percentiles. Group server results
+by clip duration to check whether long clips drive the tail. Do not collect
+dictation content to calculate these metrics.
+
+For an aggregate view in Logs Explorer, filter on
+`resource.type="cloud_run_revision" AND jsonPayload.event="voice_transcription"`.
+For a local summary of recent samples with no content or identifiers:
+
+```sh
+gcloud logging read 'resource.type="cloud_run_revision" AND jsonPayload.event="voice_transcription"' \
+  --freshness=24h --limit=10000 --format='json(jsonPayload.outcome,jsonPayload.providerMs)' |
+jq 'group_by(.jsonPayload.outcome) | map({
+  outcome: .[0].jsonPayload.outcome,
+  count: length,
+  latency: (map(.jsonPayload.providerMs) | sort |
+    {p50: .[(length * 0.50 | ceil) - 1], p95: .[(length * 0.95 | ceil) - 1]})
+})'
+```
+
+The fraction edited among `used` events is a proxy. It misses edits after
+insertion, includes preference edits and excludes discarded drafts. Device
+locale is not a reliable record of spoken language. Inspect only separately
+consented clips to assess dropped ingredients, quantities and negations.
+
+## Replaying the selection test
+
+`bun test --isolate lib/ai/transcription` replays synthetic fixtures offline.
+Codex, Opus and Fable each contributed 18 distinct meal challenges, six per
+language group. Each fold selects the lower word edit count on the other two
+authors' 36 prompts and tests it on the unseen 18. Variants of a prompt never
+cross folds. Transcription used 144 paid Vertex requests on 2026-12-29, two
+modes over 54 synthetic utterances plus alternate renderings of the 18 mixed
+prompts. No customer audio was used.
+
+The primary set uses Linh for Vietnamese and Samantha for English, switching
+synthetic voices at language boundaries for mixed speech. The stress set reads
+mixed speech entirely with Linh. Both use the same monolingual clips. Score
+lowercase NFC words, ignoring punctuation and retaining accents. Do not map
+digits to spoken words. Each evaluation contains 820 reference words.
+
+| Word error rate | Verbatim | Smart |
+| --- | ---: | ---: |
+| English | 10.0% | 21.5% |
+| Vietnamese | 11.7% | 32.6% |
+| Mixed, switched voices | 21.7% | 34.3% |
+| Mixed, one voice | 39.4% | 50.2% |
+| All, switched voices | 14.5% | 29.4% |
+| All, one voice | 20.5% | 34.8% |
+
+All three folds selected Verbatim in both evaluations. Formatting preserved all
+72 selected strings. These tests compare transcription settings on synthetic
+speech. They cannot establish accuracy for real accents, background noise or
+nutrient estimates. Re-evaluate mode changes on new held-out examples.

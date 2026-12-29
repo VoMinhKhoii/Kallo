@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, sql } from 'drizzle-orm';
 import type { AppDb } from '@/lib/infra/db/client';
-import { userFeedback } from '@/lib/infra/db/schema';
+import { userFeedback, voiceReviewSamples } from '@/lib/infra/db/schema';
 
 /**
  * Feedback the user sent from the app (bug reports, ingredient requests,
@@ -30,5 +30,22 @@ export async function loadSupportExport(
     .from(userFeedback)
     .where(eq(userFeedback.userId, userId));
 
-  return { feedback: feedbackRows };
+  const voiceSamples = await db
+    .select({
+      consentVersion: voiceReviewSamples.consentVersion,
+      consentedAt: voiceReviewSamples.consentedAt,
+      expiresAt: voiceReviewSamples.expiresAt,
+      wavBase64: voiceReviewSamples.wavBase64,
+      transcript: voiceReviewSamples.transcript,
+    })
+    .from(voiceReviewSamples)
+    .where(
+      and(
+        eq(voiceReviewSamples.userId, userId),
+        isNotNull(voiceReviewSamples.wavBase64),
+        gt(voiceReviewSamples.expiresAt, sql`now()`)
+      )
+    );
+
+  return { feedback: feedbackRows, voiceSamples };
 }

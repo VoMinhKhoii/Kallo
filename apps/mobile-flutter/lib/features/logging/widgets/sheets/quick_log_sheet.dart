@@ -13,6 +13,7 @@ import '../../logic/composer/composer_modes.dart';
 import '../../logic/logging_spacing.dart';
 import '../../logic/meal_log_mode.dart';
 import '../composer/meal_input.dart';
+import '../voice/voice_sheet.dart';
 import '../../data/handoff_slots.dart';
 
 /// Type a meal here, land on the logging feed with it already being analyzed.
@@ -126,6 +127,7 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
                 onManual: () => _handOffOneShot(MealLogMode.manual),
                 onScan: () => _handOffOneShot(MealLogMode.barcode),
                 onCamera: () => _handOffOneShot(MealLogMode.barcode),
+                onVoice: () => showVoiceInput(context, ref, _controller),
               ),
             ),
           ),

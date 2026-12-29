@@ -56,6 +56,14 @@ export const spendPolicies = {
     failMode: 'closed',
   },
 
+  voice: {
+    route: 'meal:voice',
+    limits: { perMinute: 5, perDay: 30 },
+    concurrency: { limit: 1, ttlSeconds: 90, retryAfterSeconds: 5 },
+    keyKinds: ['user'],
+    failMode: 'closed',
+  },
+
   /**
    * Nutrition-label OCR, per user. The slot is held from before the upload is
    * decoded, so one account cannot fan out parallel `sharp` decodes on a small

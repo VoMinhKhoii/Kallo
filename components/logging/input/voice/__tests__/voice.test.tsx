@@ -1,0 +1,209 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { VOICE_CONSENT } from '@/lib/api/contracts/meals';
+
+const calls = vi.hoisted(() => ({
+  submit: vi.fn(),
+  consent: vi.fn(async () => true),
+  required: vi.fn(),
+  close: vi.fn(),
+  start: vi.fn(),
+  track: vi.fn(),
+  push: vi.fn(),
+  send: vi.fn(),
+}));
+vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => ({ push: calls.push }),
+}));
+vi.mock('@/lib/infra/supabase/browser-session', () => ({
+  ensureFreshBrowserSession: vi.fn(),
+}));
+vi.mock('@/components/privacy/ai-consent-provider', () => ({
+  useAiConsent: () => ({
+    gate: { ensure: calls.consent, onRequired: calls.required },
+  }),
+}));
+vi.mock('@/components/shared/responsive-modal', () => ({
+  ResponsiveModal: ({ children }: { children: ReactNode }) => (
+    <div role="dialog">{children}</div>
+  ),
+}));
+vi.mock('@/components/billing/premium-guard-provider', () => ({
+  usePremiumGuard: () => ({ locked: () => false, requirePremium: () => true }),
+}));
+vi.mock('@/lib/infra/telemetry/analytics/track', () => ({
+  track: calls.track,
+}));
+vi.mock('../recording', () => ({ startRecording: calls.start }));
+vi.mock('@/components/logging/input/composer/use-touch-sheet', () => ({
+  useTouchSheet: () => false,
+}));
+
+const { MealInput } =
+  await import('@/components/logging/input/composer/meal-input');
+const userId = 'd88c14a5-a382-4ea2-9af1-0e2499a3d77a';
+const reviewEpoch = 'cc20fcdf-a316-4a9c-9727-59c5103a7334';
+
+function mount() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <MealInput userId={userId} onSubmit={calls.submit} />
+    </QueryClientProvider>
+  );
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: { value: 'coffee' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'open' }));
+}
+
+async function press(name: string) {
+  const button = await screen.findByRole('button', { name });
+  await act(async () => {
+    fireEvent.click(button);
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.clearAllMocks();
+  vi.stubGlobal('fetch', calls.send);
+  calls.send.mockImplementation(async (_url, init) => {
+    if (init.method === 'GET')
+      return Response.json({ userId, canShare: true, reviewEpoch });
+    const input = JSON.parse(init.body);
+    return Response.json({ text: 'bún bò', shared: input.shareForReview });
+  });
+  calls.start.mockImplementation(async (signal, finish) => {
+    signal.addEventListener('abort', calls.close);
+    return () => finish(Promise.resolve('sample-pcm'));
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it('offers pricing without asking a free or complimentary user to record', async () => {
+  calls.send.mockResolvedValueOnce(new Response(null, { status: 402 }));
+  mount();
+  expect(await screen.findByText('error.paid')).toBeVisible();
+  expect(calls.track).toHaveBeenCalledWith('voice_meal', {
+    stage: 'failed',
+    reason: 'paid',
+  });
+  await press('plans');
+  expect(calls.push).toHaveBeenCalledWith(
+    expect.stringContaining('/pricing?from=')
+  );
+  expect(calls.start).not.toHaveBeenCalled();
+  expect(calls.consent).not.toHaveBeenCalled();
+});
+
+it('keeps the draft and microphone untouched when AI consent is declined', async () => {
+  calls.consent.mockResolvedValueOnce(false);
+  mount();
+  await press('start');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(calls.start).not.toHaveBeenCalled();
+  expect(screen.getByRole('textbox')).toHaveValue('coffee');
+  expect(calls.track).toHaveBeenCalledWith('voice_meal', {
+    stage: 'cancelled',
+  });
+});
+
+it.each([false, true])(
+  'appends only edited text and never auto-submits, sharing %s',
+  async (share) => {
+    mount();
+    await press('start');
+    await press('stop');
+    const checkbox = await screen.findByRole('checkbox');
+    expect(checkbox).not.toBeChecked();
+    expect(calls.send).toHaveBeenCalledOnce();
+    if (share) fireEvent.click(checkbox);
+    await press('send');
+    const text = await screen.findByDisplayValue('bún bò');
+    expect(calls.send).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(calls.send.mock.calls[1][1].body)).toEqual({
+      userId,
+      consent: VOICE_CONSENT,
+      reviewEpoch,
+      shareForReview: share,
+      pcm: 'sample-pcm',
+    });
+    fireEvent.change(text, { target: { value: 'a'.repeat(500) } });
+    expect(screen.getByRole('button', { name: 'use' })).toBeDisabled();
+    fireEvent.change(text, { target: { value: 'bún bò không hành' } });
+    await press('use');
+    expect(screen.getByRole('textbox')).toHaveValue('coffee bún bò không hành');
+    expect(calls.submit).not.toHaveBeenCalled();
+    expect(calls.track).toHaveBeenCalledWith('voice_meal', {
+      stage: 'used',
+      edited: true,
+    });
+    expect(JSON.stringify(calls.track.mock.calls)).not.toMatch(
+      /coffee|sample-pcm|bún bò/
+    );
+  }
+);
+
+it('does not carry a previous opt-in over to a retake', async () => {
+  mount();
+  await press('start');
+  await press('stop');
+  fireEvent.click(await screen.findByRole('checkbox'));
+  await press('retry');
+  await press('stop');
+  expect(await screen.findByRole('checkbox')).not.toBeChecked();
+  expect(calls.send).toHaveBeenCalledOnce();
+});
+
+it('does not offer sharing to an ineligible account', async () => {
+  calls.send.mockResolvedValueOnce(
+    Response.json({ userId, reviewEpoch: null, canShare: false })
+  );
+  mount();
+  await press('start');
+  await press('stop');
+  expect(await screen.findByText('ready')).toBeVisible();
+  expect(screen.queryByRole('checkbox')).toBeNull();
+});
+
+it('drops recording state on page exit', async () => {
+  mount();
+  await press('start');
+  await screen.findByRole('button', { name: 'stop' });
+  fireEvent(window, new Event('pagehide'));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(calls.close).toHaveBeenCalledOnce();
+  expect(calls.send).toHaveBeenCalledOnce();
+  expect(calls.submit).not.toHaveBeenCalled();
+});
+
+it('rejects an access response for another account before asking for audio', async () => {
+  calls.send.mockResolvedValueOnce(
+    Response.json({ userId: reviewEpoch, reviewEpoch: null, canShare: true })
+  );
+  mount();
+  expect(await screen.findByText('error.network')).toBeVisible();
+  await press('cancel');
+  expect(calls.start).not.toHaveBeenCalled();
+  expect(calls.track.mock.calls).toEqual([
+    ['voice_meal', { stage: 'opened' }],
+    ['voice_meal', { stage: 'failed', reason: 'network' }],
+  ]);
+});

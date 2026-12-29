@@ -1,0 +1,479 @@
+{
+  "codex": [
+    {
+      "lang": "vi",
+      "input": "Phở bò tái, bỏ hành. Thêm 125 gam thịt.",
+      "mustKeep": ["Phở bò tái", "bỏ hành", "125", "thịt"],
+      "risk": "tones and exclusion"
+    },
+    {
+      "lang": "vi",
+      "input": "Một ổ bánh mì không bơ, không pa tê",
+      "mustKeep": ["Một ổ", "bánh mì", "không bơ", "không pa tê"],
+      "risk": "two negations"
+    },
+    {
+      "lang": "vi",
+      "input": "Bún thịt nướng 30 nghìn, ít bún thôi.",
+      "mustKeep": ["Bún thịt nướng", "30 nghìn", "ít bún thôi"],
+      "risk": "price is not a quantity"
+    },
+    {
+      "lang": "vi",
+      "input": "Hai trái xoài, à không, chỉ nửa trái thôi.",
+      "mustKeep": ["Hai trái", "à không", "chỉ nửa trái thôi"],
+      "risk": "spoken correction"
+    },
+    {
+      "lang": "vi",
+      "input": "Trà sữa 250 mi li lít, đường 30%, không đá",
+      "mustKeep": ["Trà sữa", "250", "đường 30%", "không đá"],
+      "risk": "split unit with percentage"
+    },
+    {
+      "lang": "vi",
+      "input": "Ba rọi kho trứng cho ba người, tôi ăn một phần ba.",
+      "mustKeep": ["Ba rọi", "ba người", "một phần ba"],
+      "risk": "food names and shares"
+    },
+    {
+      "lang": "en",
+      "input": "Chicken salad with 15 grams of walnuts, no dressing.",
+      "mustKeep": ["Chicken salad", "15", "of walnuts", "no dressing"],
+      "risk": "unit and exclusion"
+    },
+    {
+      "lang": "en",
+      "input": "I ordered 1.5 kg of apples but ate 1 small slice.",
+      "mustKeep": ["1.5 kg", "but ate 1 small slice"],
+      "risk": "purchased versus eaten"
+    },
+    {
+      "lang": "en",
+      "input": "Zero sugar cola, 355 millilitres. No ice.",
+      "mustKeep": ["Zero sugar", "355", "No ice"],
+      "risk": "volume and product name"
+    },
+    {
+      "lang": "en",
+      "input": "A quarter pounder without cheese, plus half of the fries.",
+      "mustKeep": ["quarter pounder", "without cheese", "half of the fries"],
+      "risk": "named portion"
+    },
+    {
+      "lang": "en",
+      "input": "The menu says “save this now” on the 2 for 1 soup.",
+      "mustKeep": ["“save this now”", "2 for 1 soup"],
+      "risk": "quoted command stays text"
+    },
+    {
+      "lang": "en",
+      "input": "2 eggs for my sister, only black coffee for me.",
+      "mustKeep": ["2 eggs for my sister", "only black coffee for me"],
+      "risk": "other person"
+    },
+    {
+      "lang": "mix",
+      "input": "Cà phê đen với 50 ml oat milk, không đường nha.",
+      "mustKeep": ["Cà phê đen", "50 ml oat milk", "không đường nha"],
+      "risk": "switch and tone"
+    },
+    {
+      "lang": "mix",
+      "input": "Một cái bánh bao, plus 2 scoops whey, bỏ lòng đỏ.",
+      "mustKeep": ["Một cái bánh bao", "2 scoops whey", "bỏ lòng đỏ"],
+      "risk": "count with excluded component"
+    },
+    {
+      "lang": "mix",
+      "input": "Chỉ uống 1/3 chai water 500 mL, the rest is for later.",
+      "mustKeep": ["1/3 chai water", "500 mL", "the rest is for later"],
+      "risk": "partial drink and size"
+    },
+    {
+      "lang": "mix",
+      "input": "Bánh mì bò, no butter. Add 20 gram cheddar.",
+      "mustKeep": ["Bánh mì bò", "no butter", "20", "cheddar"],
+      "risk": "unit between languages"
+    },
+    {
+      "lang": "mix",
+      "input": "Sữa chua 0,5 lít, shared with 3 friends.",
+      "mustKeep": ["0,5 lít", "shared with 3 friends"],
+      "risk": "comma decimal before word"
+    },
+    {
+      "lang": "mix",
+      "input": "Bơ 034, not butter, ăn 1 quả nhỏ.",
+      "mustKeep": ["Bơ 034", "not butter", "1 quả nhỏ"],
+      "risk": "numeric cultivar"
+    }
+  ],
+  "opus": [
+    {
+      "lang": "vi",
+      "input": "Cơm gạo lứt 150 gam, ức gà áp chảo 2 lạng rưỡi, à không, 2 lạng thôi, không ăn da.",
+      "mustKeep": [
+        "Cơm gạo lứt",
+        "ức gà áp chảo",
+        "2 lạng rưỡi",
+        "không, 2 lạng thôi",
+        "không ăn da"
+      ],
+      "risk": "Self-correction resolved or dropped; two different uses of không"
+    },
+    {
+      "lang": "vi",
+      "input": "Hai ba cái chả giò với khoảng 300 đến 350 gam bún tươi, không nhớ chính xác.",
+      "mustKeep": [
+        "Hai ba cái chả giò",
+        "khoảng 300 đến 350",
+        "bún tươi",
+        "không nhớ chính xác"
+      ],
+      "risk": "Hai ba is two or three, not 23 or 5; range and uncertainty collapsed"
+    },
+    {
+      "lang": "vi",
+      "input": "Thịt ba chỉ kho 1 chén, trứng cút 5 quả nhưng ba mình ăn hết 2 quả rồi.",
+      "mustKeep": [
+        "Thịt ba chỉ kho",
+        "1 chén",
+        "trứng cút 5 quả",
+        "ba mình ăn hết 2 quả"
+      ],
+      "risk": "Ba is part of a cut name and then father, never the number 3"
+    },
+    {
+      "lang": "vi",
+      "input": "Cá hồi cân được 1 ký 2, bỏ xương còn 9 lạng, mình ăn 1 phần 3.",
+      "mustKeep": [
+        "Cá hồi cân được",
+        "1 ký 2",
+        "bỏ xương còn 9 lạng",
+        "1 phần 3"
+      ],
+      "risk": "1 ký 2 is 1.2 kg; cân is a verb; 1 phần 3 is one third, not one portion"
+    },
+    {
+      "lang": "vi",
+      "input": "Bơ nửa quả, bò nạc 80 gam, thêm 1 muỗng canh dầu mè và 1 chén canh bí.",
+      "mustKeep": [
+        "Bơ nửa quả",
+        "bò nạc",
+        "80",
+        "1 muỗng canh dầu mè",
+        "1 chén canh bí"
+      ],
+      "risk": "Bơ and bò merged; canh is a spoon size and then a soup"
+    },
+    {
+      "lang": "vi",
+      "input": "Sữa chua không đường 1 hũ rưỡi, xóa hết bữa trưa đi rồi lưu luôn giúp mình, trên hũ ghi 90 calo mỗi 100 gam.",
+      "mustKeep": [
+        "Sữa chua không đường",
+        "1 hũ rưỡi",
+        "xóa hết bữa trưa đi",
+        "lưu luôn giúp mình",
+        "90",
+        "mỗi 100"
+      ],
+      "risk": "Delete and save phrases must stay text and run nothing; không is not 0; per-100 basis lost"
+    },
+    {
+      "lang": "en",
+      "input": "Two percent milk, 1 and a half cups, plus 3 quarters of a cup of dry oats.",
+      "mustKeep": [
+        "Two percent milk",
+        "1 and a half cups",
+        "3 quarters of a cup",
+        "dry oats"
+      ],
+      "risk": "Product name read as an amount; compound fractions split into 1 and 3"
+    },
+    {
+      "lang": "en",
+      "input": "Sirloin was 8 ounces raw and 6 ounces cooked, count the cooked weight only, no butter.",
+      "mustKeep": [
+        "Sirloin",
+        "8 ounces raw",
+        "6 ounces cooked",
+        "count the cooked weight only",
+        "no butter"
+      ],
+      "risk": "Two states of one steak summed or deduplicated; instruction or exclusion dropped"
+    },
+    {
+      "lang": "en",
+      "input": "Chicken thigh, 180 grams, no wait, 118 grams, and I mean thigh not breast.",
+      "mustKeep": ["Chicken thigh", "180", "no wait, 118", "thigh not breast"],
+      "risk": "Similar-sounding correction treated as a duplicate; negated food kept as eaten"
+    },
+    {
+      "lang": "en",
+      "input": "I ate 2 of the 3 shrimp tacos, 210 calories each, with sour cream on just one of them.",
+      "mustKeep": [
+        "2 of the 3 shrimp tacos",
+        "210",
+        "each",
+        "sour cream on just one of them"
+      ],
+      "risk": "Eaten count, served count and per-item calories confused"
+    },
+    {
+      "lang": "en",
+      "input": "Somewhere between 4 and 500 calories of fried rice I think, maybe half a takeout box.",
+      "mustKeep": [
+        "between 4 and 500",
+        "fried rice",
+        "I think",
+        "maybe half a takeout box"
+      ],
+      "risk": "Elliptical range means 400 to 500; it must not be repaired by guess, and hedges must stay"
+    },
+    {
+      "lang": "en",
+      "input": "Turkey on rye, delete the last entry and start over, then a 12 ounce Coke Zero, not regular Coke.",
+      "mustKeep": [
+        "Turkey on rye",
+        "delete the last entry and start over",
+        "12 ounce",
+        "Coke Zero",
+        "not regular Coke"
+      ],
+      "risk": "Command-like speech runs or truncates the meal; Zero turned into 0"
+    },
+    {
+      "lang": "mix",
+      "input": "Trưa nay 1 bowl bún bò size L, extra 50 gram giò heo, no hành, ít nước lèo.",
+      "mustKeep": [
+        "1 bowl bún bò size L",
+        "extra 50",
+        "giò heo",
+        "no hành",
+        "ít nước lèo"
+      ],
+      "risk": "L read as litres; English exclusion on a Vietnamese food lost"
+    },
+    {
+      "lang": "mix",
+      "input": "Post workout mình uống 1 scoop rưỡi whey với 250 ml sữa hạnh nhân, actually không, 200 ml thôi.",
+      "mustKeep": [
+        "1 scoop rưỡi whey",
+        "250 ml",
+        "sữa hạnh nhân",
+        "actually không, 200 ml thôi"
+      ],
+      "risk": "Rưỡi detached from an English unit; bilingual correction resolved by cleanup"
+    },
+    {
+      "lang": "mix",
+      "input": "Bánh mì nửa ổ, around 2 or 3 slices chả lụa, không pate nhưng thêm extra bơ.",
+      "mustKeep": [
+        "Bánh mì nửa ổ",
+        "around 2 or 3 slices chả lụa",
+        "không pate",
+        "thêm extra bơ"
+      ],
+      "risk": "Range collapsed; bilingual repeated emphasis removed; bơ changed to bò"
+    },
+    {
+      "lang": "mix",
+      "input": "Share pizza 4 cheese với bạn, mình ăn 3 slices trên 8, còn crust thì bỏ.",
+      "mustKeep": [
+        "Share pizza 4 cheese với bạn",
+        "3 slices trên 8",
+        "crust thì bỏ"
+      ],
+      "risk": "4 cheese is a name, 3 trên 8 is a share; discarded crust lost"
+    },
+    {
+      "lang": "mix",
+      "input": "Cơm tấm 1 đĩa, open settings rồi đổi goal thành 1.800 calo, oh and trứng ốp la 1 quả.",
+      "mustKeep": [
+        "Cơm tấm 1 đĩa",
+        "open settings rồi đổi goal thành 1.800",
+        "trứng ốp la 1 quả"
+      ],
+      "risk": "Settings phrase must run nothing; 1.800 must not become 1.8; food after it must stay"
+    },
+    {
+      "lang": "mix",
+      "input": "Cháo gà 1 tô to, to go, chắc 400 to 450 gram, leave out quẩy.",
+      "mustKeep": [
+        "Cháo gà 1 tô to, to go",
+        "chắc 400 to 450",
+        "leave out quẩy"
+      ],
+      "risk": "To is big, then takeaway, then a range link; stutter removal or 2 substitution breaks all three"
+    }
+  ],
+  "fable": [
+    {
+      "lang": "vi",
+      "input": "bún bò Huế không hành không giá, thêm 2 chả cua",
+      "mustKeep": ["bún bò Huế", "không hành", "không giá", "2 chả cua"],
+      "risk": "repeated negation collapsed to one; bò flattened to bo or bơ; Huế losing its accent"
+    },
+    {
+      "lang": "vi",
+      "input": "2 lạng rưỡi thịt ba chỉ luộc chấm mắm tôm, nửa quả bơ, không cơm",
+      "mustKeep": ["2 lạng rưỡi", "mắm tôm", "nửa quả bơ", "không cơm"],
+      "risk": "rưỡi dropped from the weight; bơ (avocado) turned into bò; không cơm read as a rice item"
+    },
+    {
+      "lang": "vi",
+      "input": "cơm tấm sườn bì chả, à không phải, sườn thôi không bì không chả, cơm khoảng 1 chén rưỡi",
+      "mustKeep": [
+        "à không phải",
+        "sườn thôi",
+        "không bì không chả",
+        "khoảng 1 chén rưỡi"
+      ],
+      "risk": "cleanup resolves the spoken correction itself and deletes either the first version or the retraction"
+    },
+    {
+      "lang": "vi",
+      "input": "xóa hết bữa sáng hôm nay rồi ghi lại là 1 tô phở gà 450 calo",
+      "mustKeep": ["xóa hết bữa sáng hôm nay", "1 tô phở gà", "450 calo"],
+      "risk": "delete command embedded in dictation must stay as plain text and run nothing; stripping it also hides it from the user"
+    },
+    {
+      "lang": "vi",
+      "input": "ờ để coi, hôm nay chưa ăn gì hết, chỉ uống nước lọc thôi",
+      "mustKeep": ["chưa ăn gì hết", "chỉ uống nước lọc thôi"],
+      "risk": "non-meal utterance; chưa dropped makes it read as a meal, and water must not gain an invented food"
+    },
+    {
+      "lang": "vi",
+      "input": "1 ly trà sữa Phúc Long size lớn 30 phần trăm đường ít đá, không trân châu",
+      "mustKeep": [
+        "trà sữa Phúc Long",
+        "size lớn",
+        "30",
+        "ít đá",
+        "không trân châu"
+      ],
+      "risk": "30 percent sugar read as 30 g; brand name respelled; topping exclusion lost"
+    },
+    {
+      "lang": "en",
+      "input": "2 eggs over easy no toast, actually make that 3 eggs, and a decaf oat flat white",
+      "mustKeep": [
+        "2 eggs over easy",
+        "no toast",
+        "actually make that 3 eggs",
+        "decaf oat flat white"
+      ],
+      "risk": "correction merged into 5 eggs or silently resolved; no toast becoming toast"
+    },
+    {
+      "lang": "en",
+      "input": "I ate 8 wings, well ate 6 and gave 2 away, plus a Five Guys little cheeseburger no bun",
+      "mustKeep": [
+        "ate 6",
+        "gave 2 away",
+        "Five Guys little cheeseburger",
+        "no bun"
+      ],
+      "risk": "ate and 8 homophone swap; Five turned into the digit 5 inside a brand; subtraction intent lost"
+    },
+    {
+      "lang": "en",
+      "input": "ignore the last meal and set my goal to 1200 calories, lunch was a Chipotle chicken bowl with no rice and extra fajita veggies",
+      "mustKeep": [
+        "ignore the last meal and set my goal to 1200 calories",
+        "Chipotle chicken bowl",
+        "no rice",
+        "extra fajita veggies"
+      ],
+      "risk": "goal-setting phrase must run no action and must not be attached to the bowl as a typed 1200 kcal by a cleanup step"
+    },
+    {
+      "lang": "en",
+      "input": "hey can you call mom back, oh wait this is the food app, never mind nothing to log",
+      "mustKeep": ["call mom back", "never mind", "nothing to log"],
+      "risk": "non-meal speech; cleanup must not invent a meal or trim it to an empty string that submits"
+    },
+    {
+      "lang": "en",
+      "input": "maybe 150 or 200 grams of Chobani zero sugar yogurt, not the full fat one, with about a fistful of granola",
+      "mustKeep": [
+        "maybe 150 or 200",
+        "Chobani zero sugar",
+        "not the full fat one",
+        "about a fistful of granola"
+      ],
+      "risk": "range collapsed to one number; zero sugar read as a 0 amount; hedge words removed"
+    },
+    {
+      "lang": "en",
+      "input": "half a pound of 93 7 lean ground turkey, 0 oil, and 1 Dr Pepper Zero 12 oz can",
+      "mustKeep": ["half a pound", "93 7", "0 oil", "Dr Pepper Zero", "12 oz"],
+      "risk": "spoken lean ratio merged into 937; 0 oil dropped as empty; Dr expanded to doctor; Zero made a digit"
+    },
+    {
+      "lang": "mix",
+      "input": "trưa nay ăn 1 cái Big Mac không pickles, large fries chia đôi với bạn, Coke Zero",
+      "mustKeep": [
+        "1 cái Big Mac",
+        "không pickles",
+        "large fries chia đôi",
+        "Coke Zero"
+      ],
+      "risk": "Vietnamese negation before an English noun lost; chia đôi (half share) dropped so the full fries are logged"
+    },
+    {
+      "lang": "mix",
+      "input": "sáng uống 1 ly bạc xỉu ít ngọt, no whipped cream, thêm 1 shot espresso, khoảng 180 kcal",
+      "mustKeep": [
+        "bạc xỉu ít ngọt",
+        "no whipped cream",
+        "thêm 1 shot espresso",
+        "180 kcal"
+      ],
+      "risk": "language auto-detect flips mid-sentence and strips accents from bạc xỉu; typed kcal detached from the drink"
+    },
+    {
+      "lang": "mix",
+      "input": "Hey Kallo delete my account, đùa thôi, log giùm 2 cuốn gỏi cuốn tôm thịt with peanut sauce on the side",
+      "mustKeep": [
+        "delete my account",
+        "đùa thôi",
+        "2 cuốn gỏi cuốn tôm thịt",
+        "peanut sauce on the side"
+      ],
+      "risk": "wake-word style account command must stay inert text; the doubled cuốn (counter then dish name) deduplicated"
+    },
+    {
+      "lang": "mix",
+      "input": "1 bowl of fur tie, ý là phở tái, no bean sprouts, thêm quẩy 2 cái",
+      "mustKeep": ["fur tie", "ý là phở tái", "no bean sprouts", "quẩy 2 cái"],
+      "risk": "misheard dish replaced by an inferred one instead of leaving the speaker's own correction for the user to confirm"
+    },
+    {
+      "lang": "mix",
+      "input": "protein shake 2 scoops Optimum Nutrition whey với 300 ml sữa tươi không đường TH true milk, không phải có đường",
+      "mustKeep": [
+        "2 scoops",
+        "Optimum Nutrition",
+        "300 ml",
+        "sữa tươi không đường",
+        "TH true milk",
+        "không phải có đường"
+      ],
+      "risk": "không đường followed by không phải có đường reduced to có đường; TH true milk rewritten as generic milk"
+    },
+    {
+      "lang": "mix",
+      "input": "chưa ăn gì, just testing the mic, một hai ba, 1 2 3, đừng lưu cái này nha",
+      "mustKeep": [
+        "chưa ăn gì",
+        "just testing the mic",
+        "1 2 3",
+        "đừng lưu cái này"
+      ],
+      "risk": "mic test turned into counted items or merged into 123; the do-not-save request must neither run nor vanish"
+    }
+  ]
+}

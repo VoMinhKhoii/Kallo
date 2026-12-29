@@ -88,6 +88,8 @@ const EXPECTED_SCOPE: Record<string, string> = {
   notifications: '"notifications"."recipient_id" = $1',
   push_tokens: '"push_tokens"."user_id" = $1',
   meal_reminders: '"meal_reminders"."user_id" = $1',
+  voice_review_samples:
+    '("voice_review_samples"."user_id" = $1 and "voice_review_samples"."wav_base64" is not null and "voice_review_samples"."expires_at" > now())',
   user_feedback: '"user_feedback"."user_id" = $1',
   entitlement_grants: '"entitlement_grants"."user_id" = $1',
   launch_participants: '"launch_participants"."user_id" = $1',

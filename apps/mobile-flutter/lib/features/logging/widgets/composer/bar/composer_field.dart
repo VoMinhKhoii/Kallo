@@ -13,6 +13,7 @@ class ComposerField extends StatelessWidget {
     required this.focusNode,
     required this.growth,
     required this.cheat,
+    this.extraControl = false,
   });
 
   static const double restHeight = 52;
@@ -25,6 +26,7 @@ class ComposerField extends StatelessWidget {
   final FocusNode focusNode;
   final double growth;
   final bool cheat;
+  final bool extraControl;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +58,11 @@ class ComposerField extends StatelessWidget {
             contentPadding: EdgeInsets.fromLTRB(
               KalloSpacing.sp5,
               KalloSpacing.sp3_5,
-              KalloSpacing.sp5 + (controller.text.isEmpty ? resting * 2 : 0),
+              KalloSpacing.sp5 +
+                  (controller.text.isEmpty
+                      ? resting * 2 +
+                          (extraControl ? KalloIcons.hit * (1 - growth) : 0)
+                      : 0),
               KalloSpacing.sp3_5,
             ),
             hintText:

@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { isComposingKey } from '@/lib/core/ui/input-composition';
+import { MEAL_TEXT_MAX_LENGTH } from '@/lib/core/validation/meal';
 import {
   createEmptyRow,
   hasCompleteRow,
@@ -143,6 +144,17 @@ export function useMealInputState(
     return () => clearTimeout(timer);
   }, [isManual, manualRows, userId]);
 
+  const insertVoiceText = (words: string) => {
+    const el = textareaRef.current;
+    if (!el || disabled || isManual) return false;
+    const sentence = el.value.trimEnd();
+    const next = sentence ? sentence + ' ' + words : words;
+    if (next.trim().length > MEAL_TEXT_MAX_LENGTH) return false;
+    updateText(next, next.length);
+    onTextareaSync?.();
+    return true;
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const el = e.currentTarget;
     autoResize(el);
@@ -220,6 +232,7 @@ export function useMealInputState(
     manualName,
     setManualName,
     canSubmit,
+    insertVoiceText,
     handleChange,
     handleKeyDown,
     handleRowChange,

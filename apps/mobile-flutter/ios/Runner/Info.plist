@@ -63,6 +63,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Kallo records your spoken meal description when you tap Start recording. Tap Transcribe to turn it into editable text with Google Gemini.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Kallo uses the camera to scan product barcodes and to photograph nutrition labels so you can log packaged foods.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

@@ -39,13 +39,15 @@ class ComposerControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final stops = analyzing && !canSubmit && onCancel != null;
     final split = grown && !analyzing;
+    final camera = modes.onCamera == null ? 0 : 1;
+    final voice = modes.onVoice == null ? 0 : 1;
     return SizedBox(
       height: KalloIcons.hit,
       child: Stack(
         children: [
           Positioned(
             left: KalloIcons.hit,
-            right: KalloIcons.hit * (modes.onCamera == null ? 1 : 2),
+            right: KalloIcons.hit * (1 + camera + voice),
             child: ModeSplitArrival(
               split: split,
               fromLeft: 10,
@@ -72,6 +74,18 @@ class ComposerControls extends StatelessWidget {
             top: ComposerModeIcon.inCircle,
             child: ComposerModeIcon(mode: modes.mode, split: split),
           ),
+          if (modes.onVoice case final onVoice?)
+            Positioned(
+              right: KalloIcons.hit * (camera + growth),
+              child: Reveal(
+                shown: !analyzing,
+                child: ComposerRoundButton(
+                  label: 'logging.voice.open'.tr(),
+                  onTap: onVoice,
+                  child: _glyph(LucideIcons.mic300),
+                ),
+              ),
+            ),
           if (modes.onCamera case final onCamera?)
             Positioned(
               right: 0,

@@ -382,6 +382,31 @@ Data-curation migrations that change food names or cards are picked up automatic
 - Each text in a batch counts as a separate request.
 - The backfill script uses 35s delay between batches of 50 to stay under limits.
 
+## Voice samples for accuracy review
+
+`voice_review_samples` has one row per user profile, with RLS enabled, no
+anonymous or authenticated privileges and no client policy. The server inserts
+a reservation only on an adult's explicit opt-in while holding the profile row
+lock and checking AI consent. The access check supplies the profile's
+`voice_review_epoch`. Deletion and consent or age changes that disallow sharing
+rotate it under the same lock. Older uploads cannot reserve a new row. A
+result fills only the matching, unexpired reservation. Deleting the sample, withdrawing AI consent, losing age eligibility
+or deleting the profile prevents a pending transcription from recreating it.
+The account export excludes pending and expired rows.
+
+**Storage on the 500 MB plan.** The pool holds at most 40 reservations or
+samples. At 853,392 bytes per Base64 WAV and at most 8,000 bytes of text,
+40 full rows contain up to 34.5 MB of payload, plus indexes, TOAST and row
+overhead. A transaction advisory lock serializes the capacity check and insert.
+A full pool still permits replacing one's own sample. Other users receive
+their text and an explanation that the sample could not be saved.
+
+Samples expire after 167 hours. `reap-voice-review-samples-hourly` runs at
+minute 14 to remove expired rows and unfinished reservations older than five
+minutes. Alert on failed jobs or rows older than seven days. Run
+`public.reap_voice_review_samples()` as the service role for a missed sweep.
+Review [the voice data flow](VOICE.md) before changing the jobs or access path.
+
 ## Nutrition-label scans (private bucket)
 
 Every label photo the scanner sends to the vision model is kept, with what the

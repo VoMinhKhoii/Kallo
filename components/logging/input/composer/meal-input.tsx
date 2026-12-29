@@ -11,6 +11,7 @@ import { useMealInputState } from '@/components/logging/input/composer/use-meal-
 import { useTouchSheet } from '@/components/logging/input/composer/use-touch-sheet';
 import { ManualLoggingControls } from '@/components/logging/input/manual/manual-logging-controls';
 import { ManualSheetLauncher } from '@/components/logging/input/manual/sheet/manual-sheet-launcher';
+import { Voice } from '@/components/logging/input/voice/voice';
 import { AiConsentRefusedNote } from '@/components/privacy/ai-consent-refused-note';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 import type { InputMode } from '@/lib/domain/logging/types';
@@ -62,6 +63,7 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
       manualName,
       setManualName,
       canSubmit,
+      insertVoiceText,
       handleChange,
       handleKeyDown,
       handleRowChange,
@@ -121,6 +123,14 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
                 popupListboxId={popupListboxId}
                 popupActiveDescendantId={popupActiveDescendantId}
               />
+              {!disabled && userId && (
+                <Voice
+                  key={JSON.stringify([userId, selectedDate, mode])}
+                  userId={userId}
+                  currentText={text}
+                  onInsert={insertVoiceText}
+                />
+              )}
               {selectedDate && onBarcodeSuccess && (
                 <ComposerBarcode
                   selectedDate={selectedDate}
