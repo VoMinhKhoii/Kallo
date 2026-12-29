@@ -21,6 +21,7 @@ const calls = vi.hoisted(() => ({
   track: vi.fn(),
   push: vi.fn(),
   send: vi.fn(),
+  entitlements: vi.fn(),
 }));
 vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ push: calls.push }),
@@ -82,7 +83,11 @@ beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
   vi.stubGlobal('fetch', calls.send);
-  calls.send.mockImplementation(async (_url, init) => {
+  calls.entitlements.mockResolvedValue(
+    Response.json({ userId, purchasesEnabled: true, enforcementEnabled: false })
+  );
+  calls.send.mockImplementation(async (url, init) => {
+    if (url === '/api/v1/account/entitlements') return calls.entitlements();
     if (init.method === 'GET')
       return Response.json({ userId, canShare: true, reviewEpoch });
     const input = JSON.parse(init.body);
@@ -114,6 +119,53 @@ it('offers pricing without asking a free or complimentary user to record', async
   expect(calls.start).not.toHaveBeenCalled();
   expect(calls.consent).not.toHaveBeenCalled();
 });
+
+it.each([false, true])(
+  'hides plans while purchases are unknown or off, complimentary %s',
+  async (complimentary) => {
+    const billing = Promise.withResolvers<Response>();
+    calls.entitlements.mockReturnValue(billing.promise);
+    calls.send.mockResolvedValueOnce(new Response(null, { status: 402 }));
+    mount();
+    expect(await screen.findByText('error.paid')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'plans' })).toBeNull();
+    await act(async () => {
+      billing.resolve(
+        Response.json({ userId, complimentary, purchasesEnabled: false })
+      );
+    });
+    expect(screen.queryByRole('button', { name: 'plans' })).toBeNull();
+    expect(calls.consent).not.toHaveBeenCalled();
+    expect(calls.start).not.toHaveBeenCalled();
+    await press('cancel');
+    expect(calls.push).not.toHaveBeenCalled();
+  }
+);
+
+it.each([false, true])(
+  'keeps an expired subscription in the composer after upload, purchases %s',
+  async (purchasesEnabled) => {
+    calls.entitlements.mockResolvedValue(
+      Response.json({ userId, purchasesEnabled })
+    );
+    mount();
+    await press('start');
+    await press('stop');
+    calls.send.mockResolvedValueOnce(new Response(null, { status: 402 }));
+    await press('send');
+    expect(calls.push).not.toHaveBeenCalled();
+    expect(await screen.findByText('error.paid')).toBeVisible();
+    if (purchasesEnabled) await press('plans');
+    else {
+      expect(screen.queryByRole('button', { name: 'plans' })).toBeNull();
+      await press('cancel');
+    }
+    expect(calls.push).toHaveBeenCalledTimes(purchasesEnabled ? 1 : 0);
+    expect(screen.getByRole('textbox')).toHaveValue('coffee');
+    expect(calls.submit).not.toHaveBeenCalled();
+    expect(calls.close).toHaveBeenCalledOnce();
+  }
+);
 
 it('keeps the draft and microphone untouched when AI consent is declined', async () => {
   calls.consent.mockResolvedValueOnce(false);

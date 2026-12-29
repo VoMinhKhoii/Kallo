@@ -191,6 +191,9 @@ cannot lock anyone out through a database failure.
 Voice input requires paid Premium even when the standard gate is off.
 `GET` and `POST /api/v1/logging/voice` resolve the server entitlement and reject
 free and complimentary-only accounts with 402 before audio capture or processing.
+Both clients keep the user in the composer on a 402. They offer **View plans**
+only when the account's entitlement response confirms `purchasesEnabled`.
+Opening pricing requires an explicit tap, including after a mid-recording downgrade.
 `DELETE` remains available after downgrade or AI consent withdrawal. See
 [Meal dictation](VOICE.md).
 

@@ -13,16 +13,29 @@ import 'package:kallo_mobile/features/logging/widgets/sheets/quick_log_sheet.dar
 import 'package:kallo_mobile/features/logging/widgets/voice/voice_sheet.dart';
 import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
+import 'package:kallo_mobile/services/billing/entitlements_provider.dart';
+import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/services/voice/meal_voice_api.dart';
 
 import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
 import 'voice_fakes.dart';
 
+class _BillingApi extends Fake implements ApiClient {
+  final snapshot = Completer<Map<String, dynamic>>();
+
+  @override
+  Future<T> get<T>(String path) async {
+    expect(path, '/api/v1/account/entitlements');
+    return (await snapshot.future) as T;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late FakeVoiceApi api;
   late FakeMic mic;
+  late _BillingApi billing;
 
   setUpAll(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -41,6 +54,8 @@ void main() {
     bool paid = true,
   }) async {
     api = FakeVoiceApi()..paid = paid;
+    billing = _BillingApi();
+    if (paid) billing.snapshot.complete({'purchasesEnabled': false});
     mic = FakeMic();
     final locale = Locale(language);
     tester.view.devicePixelRatio = 1;
@@ -50,6 +65,8 @@ void main() {
       ProviderScope(
         overrides: [
           signedInUserIdProvider.overrideWithValue('sample'),
+          entitlementsUserIdProvider.overrideWithValue('sample'),
+          apiClientProvider.overrideWithValue(billing),
           aiConsentProvider.overrideWithValue(true),
           mealVoiceApiProvider.overrideWithValue(api),
           voiceRecorderFactoryProvider.overrideWithValue(
@@ -270,14 +287,38 @@ void main() {
     expect(find.byType(VoiceSheet), findsNothing);
   });
 
-  testWidgets('a free account sees a paid explanation before recording', (
+  for (final enabled in [false, true]) {
+    testWidgets('offers plans on voice denial only with purchases $enabled', (
+      tester,
+    ) async {
+      await launch(tester, paid: false);
+      final plans = find.text('logging.voice.plans'.tr());
+      expect(find.text('logging.voice.error.paid'.tr()), findsOneWidget);
+      expect(plans, findsNothing);
+      billing.snapshot.complete({
+        'tier': 'premium',
+        'complimentary': true,
+        'purchasesEnabled': enabled,
+      });
+      await tester.pumpAndSettle();
+      expect(plans, enabled ? findsOneWidget : findsNothing);
+      expect(mic.requests, 0);
+      await press(tester, 'cancel');
+      expect(api.calls, isEmpty);
+    });
+  }
+
+  testWidgets('a downgrade during upload respects disabled purchases', (
     tester,
   ) async {
-    await launch(tester, paid: false);
+    await startSending(tester);
+    api.response.completeError(VoiceProblem.paid);
+    await tester.pumpAndSettle();
     expect(find.text('logging.voice.error.paid'.tr()), findsOneWidget);
-    expect(mic.requests, 0);
+    expect(find.text('logging.voice.plans'.tr()), findsNothing);
     await press(tester, 'cancel');
-    expect(api.calls, isEmpty);
+    expect(find.text('Coffee'), findsOneWidget);
+    expect(api.calls, hasLength(1));
   });
 
   testWidgets('backgrounding stops the microphone without sending audio', (

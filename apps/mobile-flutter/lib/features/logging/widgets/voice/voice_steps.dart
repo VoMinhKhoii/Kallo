@@ -1,7 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../services/billing/entitlements_provider.dart';
 import '../../../../services/voice/meal_voice_api.dart';
 import '../../../../shared/widgets/surface/kallo_button.dart';
 import '../../../../theme/calm_tokens.dart';
@@ -10,7 +12,7 @@ import '../../../../theme/kallo_theme.dart';
 import '../../logic/voice/voice_session.dart';
 import 'recording_timer.dart';
 
-class VoiceSteps extends StatelessWidget {
+class VoiceSteps extends ConsumerWidget {
   const VoiceSteps({
     super.key,
     required this.session,
@@ -33,9 +35,17 @@ class VoiceSteps extends StatelessWidget {
   String _label(String key) => tr('logging.voice.$key');
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final step = session.step;
     final changed = session.problem == VoiceProblem.changed;
+    final offerPlans =
+        session.problem == VoiceProblem.paid &&
+        ref
+                .watch(entitlementsProvider(session.userId))
+                .asData
+                ?.value
+                .purchasesEnabled ==
+            true;
     final again = step == VoiceStep.ready || step == VoiceStep.review;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,7 +176,7 @@ class VoiceSteps extends StatelessWidget {
           ),
         if (step == VoiceStep.ready)
           KalloButton(title: _label('send'), onPressed: session.transcribe),
-        if (session.problem == VoiceProblem.paid)
+        if (offerPlans)
           KalloButton(title: _label('plans'), onPressed: onUpgrade),
         CupertinoButton(
           padding: EdgeInsets.zero,

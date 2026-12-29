@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { type RefObject, useCallback, useRef, useState } from 'react';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { Button } from '@/components/ui/button';
+import { useEntitlements } from '@/hooks/billing/use-entitlements';
 import { useResetOnReveal } from '@/hooks/ui/use-reset-on-reveal';
 import { MEAL_TEXT_MAX_LENGTH } from '@/lib/core/validation/meal';
 import { track } from '@/lib/infra/telemetry/analytics/track';
@@ -69,6 +70,11 @@ function VoiceDialog({
     if (!over && draft.trim() && onInsert(draft.trim())) voice.used();
   };
   const { checking, problem } = voice;
+  const billing = useEntitlements(problem === 'paid' ? userId : null);
+  const offerPlans =
+    problem === 'paid' &&
+    billing.isSuccess &&
+    billing.data.purchasesEnabled === true;
   const pending =
     phase === 'waiting' || phase === 'preparing' || phase === 'sending';
   const retry = phase === 'ready' || phase === 'review';
@@ -148,7 +154,7 @@ function VoiceDialog({
                 : 'cancel'
           )}
         </Button>
-        {problem === 'paid' && (
+        {offerPlans && (
           <Button type="button" variant="ink" onClick={voice.upgrade}>
             {t('plans')}
           </Button>

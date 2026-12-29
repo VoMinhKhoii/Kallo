@@ -24,6 +24,7 @@ type Phase =
   | 'ready'
   | 'sending'
   | 'review'
+  | 'paid'
   | 'changed';
 
 function problemFor(error: unknown, fallback: VoiceProblem) {
@@ -61,10 +62,6 @@ export function useVoiceSession(
   });
   const { gate } = useAiConsent();
   const router = useRouter();
-  const showPlans = () => {
-    const { pathname, search } = window.location;
-    router.push(pricingHref(pathname + search));
-  };
   const [phase, setPhase] = useState<Phase>('intro');
   const canShare = access.data?.canShare ?? false;
   const [share, setShare] = useState(false);
@@ -92,9 +89,10 @@ export function useVoiceSession(
   }, [clear, close]);
 
   const cancel = useCallback(() => {
-    if (!access.isError) track('voice_meal', { stage: 'cancelled' });
+    if (!access.isError && phase !== 'paid')
+      track('voice_meal', { stage: 'cancelled' });
     reset();
-  }, [access.isError, reset]);
+  }, [access.isError, phase, reset]);
 
   useLayoutEffect(() => clear, [clear]);
 
@@ -122,11 +120,15 @@ export function useVoiceSession(
 
   function fail(error: unknown, fallback: VoiceProblem) {
     const reason = problemFor(error, fallback);
-    reset();
     track('voice_meal', { stage: 'failed', reason });
     console.error('[voice]', reason);
+    if (reason === 'paid') {
+      clear();
+      setPhase('paid');
+      return;
+    }
+    reset();
     toast.error(t(`error.${reason}`));
-    if (reason === 'paid') showPlans();
     if (reason === 'consent') void gate.onRequired();
   }
 
@@ -220,14 +222,15 @@ export function useVoiceSession(
     used,
     checking: phase !== 'changed' && access.isPending,
     problem:
-      phase === 'changed'
+      phase === 'changed' || phase === 'paid'
         ? phase
         : access.isError
           ? problemFor(access.error, 'network')
           : null,
     upgrade: () => {
       reset();
-      showPlans();
+      const { pathname, search } = window.location;
+      router.push(pricingHref(pathname + search));
     },
     draft,
     setDraft,
