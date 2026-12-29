@@ -19,8 +19,8 @@ import {
   chatGroupMembers,
   chatGroupMessages,
   chatGroups,
-  mealShares,
   meals,
+  mealShares,
   publicProfiles,
 } from '@/lib/infra/db/schema';
 import { ensureDirectChatsForAcceptedFriends } from './direct-chats';

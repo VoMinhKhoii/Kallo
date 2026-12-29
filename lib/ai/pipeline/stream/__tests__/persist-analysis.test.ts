@@ -13,9 +13,8 @@ const insert = vi.fn(() => ({
 }));
 vi.mock('@/lib/infra/db/client', () => ({ db: { insert } }));
 
-const { PERSIST_DEADLINE_MS, stampAndStage } = await import(
-  '@/lib/ai/pipeline/stream/persist-analysis'
-);
+const { PERSIST_DEADLINE_MS, stampAndStage } =
+  await import('@/lib/ai/pipeline/stream/persist-analysis');
 
 const values = {
   userId: 'u1',
@@ -48,6 +47,24 @@ describe('stampAndStage', () => {
       loggedAt: STAMP_AT,
       isBackfilled: true,
     });
+  });
+
+  it('writes nothing when the client left while the day was read', async () => {
+    const controller = new AbortController();
+
+    const staged = await stampAndStage(
+      {
+        resolveLoggedAt: async () => {
+          controller.abort();
+          return STAMP;
+        },
+        signal: controller.signal,
+      },
+      values
+    );
+
+    expect(staged).toBeNull();
+    expect(insert).not.toHaveBeenCalled();
   });
 
   it('shares one deadline: a stamp that used it all writes nothing', async () => {

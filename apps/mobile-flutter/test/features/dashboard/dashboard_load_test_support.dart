@@ -89,8 +89,10 @@ class MemoryCache extends DashboardCache {
   Future<Map<String, dynamic>?> takeOnce(
     String userId,
     String date,
-    int tz,
-  ) async {
+    int tz, {
+    DashboardCacheSlot slot = DashboardCacheSlot.bundle,
+  }) async {
+    if (slot != DashboardCacheSlot.bundle) return null;
     if (!_served.add('$userId|$date|$tz')) return null;
     final day = saved;
     final matches = day?.userId == userId && day?.date == date && day?.tz == tz;
@@ -102,8 +104,10 @@ class MemoryCache extends DashboardCache {
     String userId,
     String date,
     int tz,
-    Map<String, dynamic> bundle,
-  ) async {
+    Map<String, dynamic> bundle, {
+    DashboardCacheSlot slot = DashboardCacheSlot.bundle,
+  }) async {
+    if (slot != DashboardCacheSlot.bundle) return;
     saved = (userId: userId, date: date, tz: tz, json: bundle);
     writes.add(userId);
   }
@@ -127,7 +131,9 @@ class HeldApi extends ApiClient {
 
   List<({String path, Completer<Object?> reply})> get reads => [
     for (final call in calls)
-      if (!call.path.startsWith('/api/v1/onboarding/profile')) call,
+      if (!call.path.startsWith('/api/v1/onboarding/profile') &&
+          !call.path.startsWith('/api/v1/weight/summary'))
+        call,
   ];
 
   List<Completer<Object?>> get loads => [

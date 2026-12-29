@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveRegional } from '@/lib/core/regional/regional';
 import type {
   DaySeriesBucket,
   NutrientDaySeries,
@@ -144,6 +145,18 @@ describe('buildMacroTrendData', () => {
     });
   });
 
+  it('reports maxY as the tallest stacked bucket total', () => {
+    const data = buildMacroTrendData(
+      daySeries('day', [
+        series('protein', [100, 50]),
+        series('carbohydrate', [200, 50]),
+        series('fat', [10, 10]),
+      ])
+    );
+    // Bucket 0 total: 400 + 800 + 90 = 1290; bucket 1: 200 + 200 + 90 = 490
+    expect(data?.maxY).toBe(1290);
+  });
+
   it('falls back to whichever macro series is present for the bucket axis', () => {
     const data = buildMacroTrendData(
       daySeries('day', [series('fat', [10, 20, 30])])
@@ -213,19 +226,38 @@ describe('isColumnDimmed', () => {
   });
 });
 
+const en = resolveRegional('en');
+const vi = resolveRegional('vi');
+
 describe('formatBucketLabel', () => {
-  it('formats week buckets as d/M with no zero-pad', () => {
-    expect(formatBucketLabel('2026-05-03', 'week', 'en')).toBe('3/5');
+  it('formats week buckets as a short day', () => {
+    expect(formatBucketLabel('2026-05-03', 'week', en)).toBe('May 3');
   });
 
-  it('uses the Vietnamese numeric weekday scheme (Mon=2..Sat=7)', () => {
-    // 2026-05-04 is a Monday → "2".
-    expect(formatBucketLabel('2026-05-04', 'day', 'vi')).toBe('2');
+  it('formats day buckets as the localized weekday initial', () => {
+    // 2026-05-03 is a Sunday.
+    expect(formatBucketLabel('2026-05-03', 'day', en)).toBe('S');
+  });
+
+  it('parses as local midnight so the day does not shift under UTC', () => {
+    // A UTC parse of the bare date would land on the previous day in western
+    // timezones; local parse keeps the 3rd (Sunday) → "S".
+    expect(formatBucketLabel('2026-05-03', 'day', en)).toBe('S');
+  });
+
+  it('uses the Vietnamese weekday scheme (T2..T7)', () => {
+    // 2026-05-04 is a Monday → "T2".
+    expect(formatBucketLabel('2026-05-04', 'day', vi)).toBe('T2');
   });
 
   it('labels Sunday as "CN" in Vietnamese', () => {
     // 2026-05-03 is a Sunday → "CN".
-    expect(formatBucketLabel('2026-05-03', 'day', 'vi')).toBe('CN');
+    expect(formatBucketLabel('2026-05-03', 'day', vi)).toBe('CN');
+  });
+
+  it('leaves non-vi locales on the first-grapheme behavior', () => {
+    // 2026-05-04 is a Monday → English initial "M".
+    expect(formatBucketLabel('2026-05-04', 'day', en)).toBe('M');
   });
 });
 
@@ -266,6 +298,10 @@ describe('localIsoDate', () => {
     const local = new Date(2026, 4, 4, 22, 30);
     expect(localIsoDate(local)).toBe('2026-05-04');
   });
+
+  it('zero-pads month and day', () => {
+    expect(localIsoDate(new Date(2026, 0, 9, 12))).toBe('2026-01-09');
+  });
 });
 
 describe('buildBucketTickLabels', () => {
@@ -293,11 +329,7 @@ describe('buildBucketTickLabels', () => {
 
   it('labels every column on the 7-day axis', () => {
     // 2026-05-04 is a Monday.
-    const labels = buildBucketTickLabels(
-      points('2026-05-04', 7, 1),
-      'day',
-      'en'
-    );
+    const labels = buildBucketTickLabels(points('2026-05-04', 7, 1), 'day', en);
     expect(labels).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
   });
 
@@ -305,9 +337,9 @@ describe('buildBucketTickLabels', () => {
     const labels = buildBucketTickLabels(
       points('2026-05-04', 5, 7),
       'week',
-      'en'
+      en
     );
-    expect(labels).toEqual(['4/5', '11/5', '18/5', '25/5', '1/6']);
+    expect(labels).toEqual(['May 4', 'May 11', 'May 18', 'May 25', 'Jun 1']);
   });
 
   it('anchors the 90-day axis at month boundaries', () => {
@@ -315,7 +347,7 @@ describe('buildBucketTickLabels', () => {
     const labels = buildBucketTickLabels(
       points('2026-02-02', 13, 7),
       'week',
-      'en'
+      en
     );
     expect(labels.filter(Boolean)).toEqual(['Feb', 'Mar', 'Apr']);
     expect(labels[0]).toBe('Feb');
@@ -329,7 +361,7 @@ describe('buildBucketTickLabels', () => {
     const labels = buildBucketTickLabels(
       points('2026-02-02', 13, 7),
       'week',
-      'vi'
+      vi
     );
     expect(labels.filter(Boolean)).toEqual(['Th2', 'Th3', 'Th4']);
   });

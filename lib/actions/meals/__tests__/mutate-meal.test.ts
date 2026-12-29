@@ -158,6 +158,16 @@ describe('discardPendingAnalysisAction', () => {
     ).resolves.toEqual({ success: true });
   });
 
+  it('leaves invites alone for a card that came from nobody', async () => {
+    // Almost every staged card is my own logging attempt. Touching
+    // meal_share_invites for one would be a write with nothing to write about.
+    queueDiscard([{ id: UUID_1, sourceInviteId: null }]);
+
+    await discardPendingAnalysisAction({ analysisId: UUID_1 });
+
+    expect(mockTxUpdate).not.toHaveBeenCalled();
+  });
+
   it("hands a friend's offer back when its card is thrown away", async () => {
     // Taking a cheat offer SPENDS it — the invite flips to accepted before any
     // meal exists. Discarding the card is "not now", and "not now" must not
@@ -327,60 +337,60 @@ describe('updateMealAction', () => {
     expect(mockTxDelete).not.toHaveBeenCalled();
   });
 
-  it.each([
-    false,
-    true,
-  ])('scales stored micros and scopes edits (locked=%s)', async (locked) => {
-    micronutrientGate.mockResolvedValueOnce({ locked });
-    queueMealLookup([mealRow()]);
-    queueItemLookup([
-      itemRow({ sodiumMg: 120, fiberG: 3 }),
-      itemRow({
-        id: UUID_2,
-        ingredientName: 'Thịt bò',
-        estimatedGrams: 100,
-        caloriesKcal: 220,
-        proteinG: 26,
-        carbohydrateG: 0,
-        fatG: 12,
-      }),
-    ]);
-    queueShareLookup([]);
+  it.each([false, true])(
+    'scales stored micros and scopes edits (locked=%s)',
+    async (locked) => {
+      micronutrientGate.mockResolvedValueOnce({ locked });
+      queueMealLookup([mealRow()]);
+      queueItemLookup([
+        itemRow({ sodiumMg: 120, fiberG: 3 }),
+        itemRow({
+          id: UUID_2,
+          ingredientName: 'Thịt bò',
+          estimatedGrams: 100,
+          caloriesKcal: 220,
+          proteinG: 26,
+          carbohydrateG: 0,
+          fatG: 12,
+        }),
+      ]);
+      queueShareLookup([]);
 
-    const itemUpdates: Record<string, unknown>[] = [];
-    const mealUpdates: Record<string, unknown>[] = [];
-    let updateCall = 0;
-    mockTxUpdate.mockImplementation(() => {
-      // First update(s) = item rows, final = the meals total row.
-      updateCall += 1;
-      return updateCall <= 1
-        ? captureUpdate(itemUpdates)
-        : captureUpdate(mealUpdates);
-    });
+      const itemUpdates: Record<string, unknown>[] = [];
+      const mealUpdates: Record<string, unknown>[] = [];
+      let updateCall = 0;
+      mockTxUpdate.mockImplementation(() => {
+        // First update(s) = item rows, final = the meals total row.
+        updateCall += 1;
+        return updateCall <= 1
+          ? captureUpdate(itemUpdates)
+          : captureUpdate(mealUpdates);
+      });
 
-    const result = await updateMealAction({
-      mealId: UUID_MEAL,
-      edits: [{ id: UUID_1, newGrams: 400 }], // double the 200g bánh phở
-    });
+      const result = await updateMealAction({
+        mealId: UUID_MEAL,
+        edits: [{ id: UUID_1, newGrams: 400 }], // double the 200g bánh phở
+      });
 
-    // Edited row scaled 2x.
-    expect(itemUpdates[0]?.estimatedGrams).toBe(400);
-    expect(itemUpdates[0]?.caloriesKcal).toBe(600);
-    // Meal totals = scaled bánh phở (600) + untouched thịt bò (220).
-    expect(mealUpdates[0]?.caloriesKcal).toBe(820);
-    expect(result.meal.nutrition.caloriesKcal).toBe(820);
-    expect(itemUpdates[0]?.sodiumMg).toBe(240);
-    expect(mealUpdates[0]?.sodiumMg).toBe(240);
-    expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 240);
-    expect(result.meal.mealItemGroups[0].nutrition.fiberG).toBe(
-      locked ? null : 6
-    );
-    expect(
-      result.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
-    ).toBe(locked ? null : 240);
-    expect(micronutrientGate).toHaveBeenCalledTimes(1);
-    expect(result.meal.mealItemGroups[0]?.ingredients).toHaveLength(2);
-  });
+      // Edited row scaled 2x.
+      expect(itemUpdates[0]?.estimatedGrams).toBe(400);
+      expect(itemUpdates[0]?.caloriesKcal).toBe(600);
+      // Meal totals = scaled bánh phở (600) + untouched thịt bò (220).
+      expect(mealUpdates[0]?.caloriesKcal).toBe(820);
+      expect(result.meal.nutrition.caloriesKcal).toBe(820);
+      expect(itemUpdates[0]?.sodiumMg).toBe(240);
+      expect(mealUpdates[0]?.sodiumMg).toBe(240);
+      expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 240);
+      expect(result.meal.mealItemGroups[0].nutrition.fiberG).toBe(
+        locked ? null : 6
+      );
+      expect(
+        result.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
+      ).toBe(locked ? null : 240);
+      expect(micronutrientGate).toHaveBeenCalledTimes(1);
+      expect(result.meal.mealItemGroups[0]?.ingredients).toHaveLength(2);
+    }
+  );
 
   it('removes a row and recomputes from what remains', async () => {
     queueMealLookup([mealRow()]);
@@ -534,5 +544,9 @@ describe('updateMealAction', () => {
       shareId: UUID_2,
       visibility: 'circle',
     });
+  });
+
+  it('rejects an invalid mealId', async () => {
+    await expect(updateMealAction({ mealId: 'bad' })).rejects.toThrow();
   });
 });

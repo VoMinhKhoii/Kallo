@@ -148,31 +148,56 @@ describe('resolvePieceVessel', () => {
     });
   });
 
-  it.each([
-    ['thịt gà', 'chicken', 'poultry'],
-    ['thịt bò', 'beef', 'meat'],
-    ['thịt vịt', 'duck', 'poultry'],
-  ] as const)('refines the coarse FAO meat group for %s', (rawName, canonicalName, kind) => {
+  it('uses the matched DB group to classify poultry', () => {
     expect(
       resolvePieceVessel(
         item([
           {
-            name: rawName,
+            name: 'gà nướng',
             grams: 150,
-            foodGroupEn: 'Meat and meat products',
+            foodGroupEn: 'Poultry Products',
           },
         ]),
         dish([
           {
-            rawName,
-            canonicalName,
+            rawName: 'gà nướng',
+            canonicalName: 'chicken',
             count: 1,
             unitToken: 'miếng',
           },
         ])
       )
-    ).toMatchObject({ kind });
+    ).toMatchObject({ kind: 'poultry' });
   });
+
+  it.each([
+    ['thịt gà', 'chicken', 'poultry'],
+    ['thịt bò', 'beef', 'meat'],
+    ['thịt vịt', 'duck', 'poultry'],
+  ] as const)(
+    'refines the coarse FAO meat group for %s',
+    (rawName, canonicalName, kind) => {
+      expect(
+        resolvePieceVessel(
+          item([
+            {
+              name: rawName,
+              grams: 150,
+              foodGroupEn: 'Meat and meat products',
+            },
+          ]),
+          dish([
+            {
+              rawName,
+              canonicalName,
+              count: 1,
+              unitToken: 'miếng',
+            },
+          ])
+        )
+      ).toMatchObject({ kind });
+    }
+  );
 
   it('vetoes processed sausage even when the name matches the meat lexicon', () => {
     expect(
@@ -266,17 +291,36 @@ describe('resolvePieceVessel', () => {
     ).toBeNull();
   });
 
+  it('classifies a 250 g beef steak as meat tier 4', () => {
+    expect(
+      resolvePieceVessel(
+        item([{ name: 'bò bít tết', grams: 250 }]),
+        dish([
+          {
+            rawName: 'bò bít tết',
+            canonicalName: 'beef steak',
+            count: 1,
+            unitToken: 'miếng',
+          },
+        ])
+      )
+    ).toMatchObject({ family: 'piece', tier: 4, count: 1, kind: 'meat' });
+  });
+
   it.each([
     ['Salmon fillet', 'Salmon', 'fish'],
     ['Steak', 'Beef steak', 'meat'],
-  ] as const)('recovers a trailing high-variance cut unit from %s', (rawName, canonicalName, kind) => {
-    expect(
-      resolvePieceVessel(
-        item([{ name: rawName, grams: 250 }]),
-        dish([{ rawName, canonicalName, count: 1 }])
-      )
-    ).toMatchObject({ family: 'piece', tier: 4, count: 1, kind });
-  });
+  ] as const)(
+    'recovers a trailing high-variance cut unit from %s',
+    (rawName, canonicalName, kind) => {
+      expect(
+        resolvePieceVessel(
+          item([{ name: rawName, grams: 250 }]),
+          dish([{ rawName, canonicalName, count: 1 }])
+        )
+      ).toMatchObject({ family: 'piece', tier: 4, count: 1, kind });
+    }
+  );
 
   it.each([
     ['Beef burger', 'Beef burger'],

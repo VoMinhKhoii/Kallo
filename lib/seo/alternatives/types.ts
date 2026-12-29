@@ -31,6 +31,7 @@ export interface AlternativePage {
   metaTitle: string;
   description: string;
   title: string;
+  footerTitle: string;
   /** The day the page first went out, `YYYY-MM-DD`. Never changes. */
   publishedOn: string;
   /** The day every price and fact was checked on the vendors' own pages. */

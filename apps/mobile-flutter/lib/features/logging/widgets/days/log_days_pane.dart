@@ -14,9 +14,10 @@ import 'log_days_fill.dart';
 import 'log_week_days.dart';
 import 'log_week_header.dart';
 import 'log_week_rings.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// The far pane of a two-pane Log: the back chevron and one week of calorie
-/// rings, then that week's seven days as rows, Monday first. Tapping a day in
+/// rings, then that week's seven days as rows, in order. Tapping a day in
 /// either selects it, and the feed beside it shows that day. The chevrons
 /// page a week at a time, as far back as the 90-day heatmap covers.
 ///
@@ -49,18 +50,26 @@ class LogDaysPane extends ConsumerStatefulWidget {
 }
 
 class _LogDaysPaneState extends ConsumerState<LogDaysPane> {
-  // Owned here: the feed beside this pane is a vertical scroll view too, and
-  // both must not take the primary controller.
   final _controller = ScrollController();
-  late DateTime _week = weekOf(widget.selectedDate);
+  late DateTime _week;
+  int? _weekStart;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final weekStart = context.regional.weekStart;
+    if (weekStart == _weekStart) return;
+    _weekStart = weekStart;
+    _week = weekOf(widget.selectedDate, weekStart);
+  }
 
   @override
   void didUpdateWidget(LogDaysPane old) {
     super.didUpdateWidget(old);
     // A day chosen from outside this pane brings its week with it.
     if (old.selectedDate != widget.selectedDate &&
-        weekOf(widget.selectedDate) != _week) {
-      _week = weekOf(widget.selectedDate);
+        weekOf(widget.selectedDate, _weekStart!) != _week) {
+      _week = weekOf(widget.selectedDate, _weekStart!);
     }
   }
 
@@ -115,9 +124,6 @@ class _LogDaysPaneState extends ConsumerState<LogDaysPane> {
     Map<String, HeatmapCell> byDate,
     double? Function(String date) kcalFor,
   ) {
-    // 12 at the window edge, as Today and Nutrition keep it, and 12 at the
-    // fold: the selected row's wash and the rings start where those pages'
-    // cards do, and the month's name over them.
     const inset = EdgeInsets.symmetric(horizontal: 12);
     return KalloRefreshableScroll(
       // Keeps the offset in the page's storage while a one-column window
@@ -186,7 +192,7 @@ class _LogDaysPaneState extends ConsumerState<LogDaysPane> {
             ? () => setState(() => _week = shiftWeek(_week, -1))
             : null,
     onNext:
-        canShowNextWeek(_week, widget.today)
+        canShowNextWeek(_week, widget.today, _weekStart!)
             ? () => setState(() => _week = shiftWeek(_week, 1))
             : null,
   );

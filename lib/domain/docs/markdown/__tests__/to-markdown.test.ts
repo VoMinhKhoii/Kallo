@@ -18,6 +18,10 @@ describe('stripFrontmatter', () => {
     expect(stripFrontmatter(source).trim()).toBe('Body.');
   });
 
+  it('leaves a document with no frontmatter alone', () => {
+    expect(stripFrontmatter('Just prose.')).toBe('Just prose.');
+  });
+
   it('only treats a fence on line 1 as frontmatter', () => {
     // A `---` further down is a horizontal rule, and eating everything above it
     // would silently delete the top of the page.

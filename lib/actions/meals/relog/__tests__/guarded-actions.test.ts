@@ -69,15 +69,12 @@ vi.mock('@/lib/ai/pipeline/stream/persist-analysis', () => ({
   upsertPendingAnalysis: vi.fn(async () => [{ id: 'analysis-1' }]),
 }));
 
-const { loadRelogCandidatesAction } = await import(
-  '@/lib/actions/meals/relog/load-candidates'
-);
-const { stageRelogAnalysisAction } = await import(
-  '@/lib/actions/meals/relog/stage-relog-analysis'
-);
-const { relogMealItemsAction } = await import(
-  '@/lib/actions/meals/relog/relog-items'
-);
+const { loadRelogCandidatesAction } =
+  await import('@/lib/actions/meals/relog/load-candidates');
+const { stageRelogAnalysisAction } =
+  await import('@/lib/actions/meals/relog/stage-relog-analysis');
+const { relogMealItemsAction } =
+  await import('@/lib/actions/meals/relog/relog-items');
 
 const user = { kind: 'user', value: 'user-123' };
 const PROFILE_CREATED_AT = new Date('2026-01-01T00:00:00.000Z');
@@ -252,6 +249,14 @@ describe('the write actions are premium-gated ahead of the rate guard', () => {
     );
     expect(acquire).not.toHaveBeenCalled();
     expect(resolveRelogSources).not.toHaveBeenCalled();
+  });
+
+  it('an unlocked user reaches the guard exactly as before', async () => {
+    resolveRelogSources.mockRejectedValue(new Error('stop here'));
+
+    await expect(relogMealItemsAction(relogInput)).rejects.toThrow('stop here');
+
+    expect(acquire).toHaveBeenCalledWith('relogWrite', user);
   });
 
   it('reads stay open — candidates never consults the gate', async () => {

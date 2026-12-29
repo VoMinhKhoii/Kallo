@@ -52,9 +52,8 @@ vi.mock('@/lib/domain/nutrition/ocr/image', async (importActual) => {
   };
 });
 
-const { NutritionOcrImageError } = await import(
-  '@/lib/domain/nutrition/ocr/image'
-);
+const { NutritionOcrImageError } =
+  await import('@/lib/domain/nutrition/ocr/image');
 const { POST } = await import('@/app/api/v1/nutrition-label/scan/route');
 
 /** A real `Request`, because the route now reads its body through
@@ -423,25 +422,28 @@ describe('POST /api/v1/nutrition-label/scan — keeping the scan', () => {
       'timeout',
     ],
     ['provider fault', () => new Error('boom'), 'server_error'],
-  ])('%s: records a failed scan; the reply is identical with storage up or down', async (_name, makeError, code) => {
-    scanNutritionPhoto.mockRejectedValueOnce(makeError());
-    const kept = await observe(await POST(makeRequest(validBody)));
-    await settleAfter();
-    expect(insertValues).toHaveBeenCalledTimes(1);
-    const [row] = insertValues.mock.calls[0];
-    expect(row).toMatchObject({
-      userId: 'user-123',
-      status: 'failed',
-      result: null,
-      errorCode: code,
-    });
-    expect(row.storagePath).toBe(`user-123/${row.id}.jpg`);
+  ])(
+    '%s: records a failed scan; the reply is identical with storage up or down',
+    async (_name, makeError, code) => {
+      scanNutritionPhoto.mockRejectedValueOnce(makeError());
+      const kept = await observe(await POST(makeRequest(validBody)));
+      await settleAfter();
+      expect(insertValues).toHaveBeenCalledTimes(1);
+      const [row] = insertValues.mock.calls[0];
+      expect(row).toMatchObject({
+        userId: 'user-123',
+        status: 'failed',
+        result: null,
+        errorCode: code,
+      });
+      expect(row.storagePath).toBe(`user-123/${row.id}.jpg`);
 
-    upload.mockRejectedValue(new Error('down'));
-    scanNutritionPhoto.mockRejectedValueOnce(makeError());
-    const notKept = await observe(await POST(makeRequest(validBody)));
-    expect(notKept).toEqual(kept);
-  });
+      upload.mockRejectedValue(new Error('down'));
+      scanNutritionPhoto.mockRejectedValueOnce(makeError());
+      const notKept = await observe(await POST(makeRequest(validBody)));
+      expect(notKept).toEqual(kept);
+    }
+  );
 
   it.each([
     [
@@ -492,16 +494,19 @@ describe('POST /api/v1/nutrition-label/scan — keeping the scan', () => {
       },
       validBody,
     ],
-  ])('%s: rejected before the model call, so nothing is kept', async (_name, arrange, body) => {
-    await arrange();
+  ])(
+    '%s: rejected before the model call, so nothing is kept',
+    async (_name, arrange, body) => {
+      await arrange();
 
-    const res = await POST(makeRequest(body));
-    expect(res.status).toBeGreaterThanOrEqual(400);
-    await settleAfter();
-    expect(scanNutritionPhoto).not.toHaveBeenCalled();
-    expect(upload).not.toHaveBeenCalled();
-    expect(insertValues).not.toHaveBeenCalled();
-  });
+      const res = await POST(makeRequest(body));
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      await settleAfter();
+      expect(scanNutritionPhoto).not.toHaveBeenCalled();
+      expect(upload).not.toHaveBeenCalled();
+      expect(insertValues).not.toHaveBeenCalled();
+    }
+  );
 
   it('records the model that answered, including a fallback', async () => {
     scanNutritionPhoto.mockImplementationOnce(async (opts) => {

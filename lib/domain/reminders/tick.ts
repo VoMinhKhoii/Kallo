@@ -1,6 +1,6 @@
 import 'server-only';
 import { shiftDayKey } from '@/lib/core/date/day-key';
-import type { PushSender } from '@/lib/infra/push/types';
+import type { RoutedPushSender } from '@/lib/infra/push/types';
 import { byUser, dueFor, reminderFacts, undecided } from './facts';
 import { decideReminder } from './gates';
 import {
@@ -35,12 +35,12 @@ export interface TickSummary {
 const MEAL_LOOKBACK_MS = 48 * 60 * 60 * 1000;
 
 export async function runReminderTick(input: {
-  sender: PushSender;
+  sender: RoutedPushSender;
   actionSecret: string;
   now?: Date;
 }): Promise<TickSummary> {
   const now = input.now ?? new Date();
-  const candidates = await loadCandidates();
+  const candidates = await loadCandidates(input.sender.platforms);
   const due = candidates.flatMap((c) => dueFor(c, now) ?? []);
   const summary: TickSummary = {
     candidates: candidates.length,

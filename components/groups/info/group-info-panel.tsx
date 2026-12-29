@@ -89,7 +89,7 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               maxLength={60}
-              // biome-ignore lint/a11y/noAutofocus: entering rename mode is an explicit click
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- entering rename mode is an explicit click
               autoFocus
               className="min-w-0 flex-1 border-kallo-border border-b bg-transparent pb-0.5 text-center font-bold font-sans-display text-[16px] text-kallo-text focus:border-kallo-text focus:outline-none"
             />

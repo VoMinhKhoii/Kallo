@@ -52,13 +52,30 @@ export function pagesOf(locale: FoodLocale): FoodPage[] {
   return FOOD_SLUGS[locale].map((slug) => FOOD_PAGES[slug]);
 }
 
+function captureTimes(capture: FoodPageCapture) {
+  return capture.variants.map((meal) => meal.capturedAt ?? capture.capturedAt);
+}
+
+export function captureNotes(page: FoodPage) {
+  const chrome = FOOD_PAGE_CHROME[page.locale];
+  const dates = captureTimes(page.capture)
+    .sort()
+    .map((time) => chrome.formatDate(new Date(time)));
+  const days = [...new Set(dates)];
+  const either = new Intl.ListFormat(page.locale, { type: 'disjunction' });
+  return {
+    loggedOn: chrome.loggedOn(chrome.formatList(days)),
+    sourcesBody: chrome.sourcesBody(either.format(days), sourcesOf(page)),
+  };
+}
+
 /** The first and last day a locale's meals were captured (ISO strings). */
 export function captureDateRange(locale: FoodLocale): {
   first: string;
   last: string;
 } {
   const days = pagesOf(locale)
-    .map((page) => page.capture.capturedAt)
+    .flatMap((page) => captureTimes(page.capture))
     .sort();
   return { first: days[0], last: days.at(-1) as string };
 }

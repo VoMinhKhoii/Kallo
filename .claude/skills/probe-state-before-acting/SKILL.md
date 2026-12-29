@@ -86,7 +86,7 @@ the resulting REVOKE broke the OG route (`f6072383` L621→L1934).
   L2750). Read the deploy workflow before explaining how migrations reach prod.
 - **Never `apply_migration` or a raw `supabase db push`** — dev included. Committed
   migrations reach dev only through `bun dbr:push` (AGENTS.md §1), never rename one after
-  it has, and `supabase migration repair` only after a failed remote push (AGENTS.md §7). Migrations that lived only in the dev DB for five days had to be
+  it has, and `supabase migration repair` only after a failed remote push (`docs/DATABASE.md`). Migrations that lived only in the dev DB for five days had to be
   recovered by md5 and broke CI ordering (`5182cdc4` L4988→L5953→L6192).
 - **New migration file:** tables and columns come from `bun db:generate`, never by hand
   (RLS, policies, functions and triggers are hand-written SQL, AGENTS.md §7); timestamp after

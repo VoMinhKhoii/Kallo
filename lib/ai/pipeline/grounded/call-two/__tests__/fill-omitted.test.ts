@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GroundedEstimation } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
 import type { GroundedEstimator } from '@/lib/ai/pipeline/estimator/types';
 import {
-  type FillOmittedArgs,
   fillOmitted,
+  type FillOmittedArgs,
   omittedMealItems,
 } from '@/lib/ai/pipeline/grounded/call-two/fill-omitted';
 import type { MealItemWithCandidates } from '@/lib/ai/prompts/build/grounded-candidates';
@@ -65,6 +65,15 @@ describe('omittedMealItems', () => {
       omittedMealItems(
         [noodles],
         estimation(answer('Mì gói Indomie', ['Mì', 'Gia vị']))
+      )
+    ).toEqual([]);
+  });
+
+  it('does not ask again for an ingredient renamed inside its dish', () => {
+    expect(
+      omittedMealItems(
+        [noodles],
+        estimation(answer('Indomie', ['Mì ăn liền', 'Gia vị']))
       )
     ).toEqual([]);
   });

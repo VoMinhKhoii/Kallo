@@ -103,7 +103,7 @@ export function StackedComparison({
 
           That leaves coverage, which the numbers happen to satisfy: a card may
           be up to one title band shorter than the one it lands on and still
-          hide it, and the biggest drop between neighbours here is 3.44rem
+          hide it, and the biggest drop between neighbours here is 4.98rem
           against a 5rem band. Reorder the comparisons, or add a dish row, and
           that has to be re-checked. */}
       <div
@@ -135,7 +135,7 @@ export function StackedComparison({
               use: Vietnamese is full of descenders — the y of "hay", the g of
               "sống" — which a serif hangs below a 1.15 line box, and they were
               being sliced off mid-stroke by the old overflow. */}
-          <h3 className="text-balance font-semibold font-serif text-2xl text-kallo-text leading-[1.4] tracking-[-0.02em] md:text-3xl">
+          <h3 className="text-balance font-medium font-serif text-h4 text-kallo-text leading-[1.4] tracking-[-0.02em] sm:text-h3">
             {t(`categories.${comparison.id}.title`)}
           </h3>
         </div>

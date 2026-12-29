@@ -34,22 +34,20 @@ To do this, follow these steps precisely:
    Audit changes for CLAUDE.md and AGENTS.md compliance in parallel. Note: When evaluating compliance for a file, you should only consider CLAUDE.md and AGENTS.md files that share a file path with the file or parents.
 
    Agent 3: Opus bug agent (parallel subagent with agent 4)
-   Scan for obvious bugs. Focus only on the diff itself without reading extra context. Flag only significant bugs; ignore nitpicks and likely false positives. Do not flag issues that you cannot validate without looking at context outside of the git diff.
+   Scan for obvious bugs. Focus only on the diff itself without reading extra context. Do not flag issues that you cannot validate without looking at context outside of the git diff.
 
    Agent 4: Opus bug agent (parallel subagent with agent 3)
-   Look for problems that exist in the introduced code. This could be security issues, incorrect logic, etc. Only look for issues that fall within the changed code.
+   Look for problems the change introduces, in the changed code and in unchanged code that calls it or reads what it changed. This could be security issues, incorrect logic, etc. Trace each one back to a changed line.
 
-   **CRITICAL: We only want HIGH SIGNAL issues.** Flag issues where:
+   All four agents report every issue they can trace, with its severity and how sure they are. Step 4 does the filtering. Flag issues where:
    - The code will fail to compile or parse (syntax errors, type errors, missing imports, unresolved references)
-   - The code will definitely produce wrong results regardless of inputs (clear logic errors)
-   - Clear, unambiguous CLAUDE.md or AGENTS.md violations where you can quote the exact rule being broken
+   - The code gives a wrong result for a user input, caller, stored state or production condition that can occur today. Name it
+   - A CLAUDE.md or AGENTS.md rule is broken and you can quote it
 
    Do NOT flag:
    - Code style or quality concerns
-   - Potential issues that depend on specific inputs or state
+   - Inputs, states or conditions that cannot occur today
    - Subjective suggestions or improvements
-
-   If you are not certain an issue is real, do not flag it. False positives erode trust and waste reviewer time.
 
    In addition to the above, each subagent should be told the author's brief below. This will help provide context regarding the author's intent.
 

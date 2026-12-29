@@ -40,10 +40,7 @@ import type { RateLimitPolicyName } from '@/lib/infra/rate-limit/limiter/limiter
 export type RouteAuth = 'none' | 'session' | 'admin' | 'webhook-sig';
 
 export type RouteRateLimit =
-  | RateLimitPolicyName
-  | 'auth-proxy'
-  | 'webhook-sig'
-  | 'none-cheap';
+  RateLimitPolicyName | 'auth-proxy' | 'webhook-sig' | 'none-cheap';
 
 /** `[auth, bodyBound, rateLimit]`, plus `guardedIn` when the guard is not in
  *  the route file itself. */
@@ -165,6 +162,7 @@ export const routeInventory = {
   'api/v1/ingredients/search/route.ts': ['session', false, 'none-cheap'],
   'api/v1/logging/day/complete/route.ts': ['session', true, 'none-cheap'],
   'api/v1/logging/day/route.ts': ['session', false, 'none-cheap'],
+  'api/v1/logging/day/skip/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/[mealId]/duplicate/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/[mealId]/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/cheat-occasions/route.ts': ['session', false, 'none-cheap'],

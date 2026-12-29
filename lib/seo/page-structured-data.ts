@@ -51,6 +51,7 @@ export function foodPageStructuredData({
   hubPath,
   name,
   capturedAt,
+  publishedAt,
 }: {
   locale: string;
   url: string;
@@ -61,6 +62,7 @@ export function foodPageStructuredData({
   hubPath: string;
   name: string;
   capturedAt: string;
+  publishedAt?: string;
 }) {
   return {
     '@context': 'https://schema.org',
@@ -73,7 +75,7 @@ export function foodPageStructuredData({
         url,
         mainEntityOfPage: url,
         inLanguage: locale,
-        datePublished: capturedAt,
+        datePublished: publishedAt ?? capturedAt,
         dateModified: capturedAt,
         author: PUBLISHER,
         publisher: PUBLISHER,

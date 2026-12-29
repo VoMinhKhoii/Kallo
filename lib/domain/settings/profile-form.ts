@@ -5,10 +5,11 @@
 
 import type { DefaultValues } from 'react-hook-form';
 import { z } from 'zod';
-import type {
-  cookingHabitsSchema,
-  countrySchema,
-  createBodyMetricsSchema,
+import {
+  type cookingHabitsSchema,
+  type countrySchema,
+  type createBodyMetricsSchema,
+  weekStartsOnSchema,
 } from '@/lib/domain/onboarding/schemas';
 import type {
   ActivityLevel,
@@ -27,11 +28,16 @@ export const profileGoalSchema = z.object({
   carbSplit: z.enum(['moderate_carb', 'lower_carb', 'higher_carb']),
 });
 
+export const weekStartSettingSchema = z.object({
+  weekStartsOn: weekStartsOnSchema,
+});
+
 export type ProfileFormValues = z.infer<
   ReturnType<typeof createBodyMetricsSchema>
 > &
   z.infer<typeof profileGoalSchema> &
   z.infer<typeof countrySchema> &
+  z.infer<typeof weekStartSettingSchema> &
   z.infer<typeof cookingHabitsSchema>;
 
 // Which settings page owns each field, so an invalid submit can open the page
@@ -47,6 +53,7 @@ export const PAGE_FOR_FIELD: Record<keyof ProfileFormValues, SettingsPageId> = {
   carbSplit: 'body',
   countryOfOrigin: 'preferences',
   countryOfResidence: 'preferences',
+  weekStartsOn: 'preferences',
   oilUsage: 'cooking',
   defaultRicePortion: 'cooking',
   defaultProteinPortion: 'cooking',
@@ -69,6 +76,7 @@ export interface ProfileInput {
   fatTargetG: number | null;
   countryOfOrigin: string | null;
   countryOfResidence: string | null;
+  weekStartsOn: number | null;
   oilUsage: string | null;
   defaultRicePortion: string | null;
   defaultProteinPortion: string | null;
@@ -103,6 +111,7 @@ export function buildDefaultValues(
     carbSplit: (profile.carbSplit as CarbSplit) ?? 'moderate_carb',
     countryOfOrigin: profile.countryOfOrigin ?? null,
     countryOfResidence: profile.countryOfResidence ?? null,
+    weekStartsOn: weekStartsOnSchema.catch(null).parse(profile.weekStartsOn),
     oilUsage: (profile.oilUsage as OilUsage) ?? 'normal',
     defaultRicePortion: (profile.defaultRicePortion as RicePortion) ?? 'medium',
     defaultProteinPortion:

@@ -4,8 +4,8 @@ import {
   OCR_NUTRIENT_KEYS,
 } from '@/lib/domain/nutrition/ocr/schema';
 import {
-  NutritionLabelOcrError,
   normalizeNutritionLabelOcr,
+  NutritionLabelOcrError,
   rawNutritionLabelOcrSchema,
 } from '../label-ocr';
 import type { RawNutritionLabelOcr } from '../raw-schema';
@@ -115,6 +115,20 @@ describe('normalizeNutritionLabelOcr', () => {
     expect(parsed.confidence).toBe('low');
   });
 
+  it('keeps plausible 4/4/9 nutrition at the extracted confidence', () => {
+    const parsed = normalizeNutritionLabelOcr(
+      servingLabel({
+        perServing: rawNutrition({
+          calories: { value: '205', unit: 'kcal' },
+          proteinGrams: { value: '10', unit: 'g' },
+          carbsGrams: { value: '30', unit: 'g' },
+          fatGrams: { value: '5', unit: 'g' },
+        }),
+      })
+    );
+    expect(parsed.confidence).toBe('high');
+  });
+
   it('normalizes a whole-container label without changing its basis', () => {
     const parsed = normalizeNutritionLabelOcr(
       servingLabel({
@@ -147,9 +161,9 @@ describe('normalizeNutritionLabelOcr', () => {
         })
       )
     ).toThrowError(
-      expect.objectContaining<Partial<NutritionLabelOcrError>>({
+      expect.objectContaining({
         code: 'no_label_detected',
-      })
+      } satisfies Partial<NutritionLabelOcrError>)
     );
   });
 

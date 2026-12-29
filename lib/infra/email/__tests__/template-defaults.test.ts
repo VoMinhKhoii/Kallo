@@ -56,13 +56,32 @@ describe('email template defaults for the admin console', () => {
     }
   });
 
+  it('previews localized trial copy and missions in the admin console', () => {
+    for (const row of rows.filter((r) => r.key === 'launch_welcome')) {
+      const samples = Object.fromEntries(
+        row.variables.map((v) => [v.name, 'example' in v ? v.example : ''])
+      );
+      expect(samples.offer_benefit).toContain(
+        row.locale === 'en' ? '7-day free trial' : '7 ngày dùng thử'
+      );
+      expect(samples.mission_details).toContain(
+        row.locale === 'en' ? 'missions' : 'nhiệm vụ'
+      );
+    }
+  });
+
   it('fills an unedited launch default back into the built-in email', () => {
     const sends = (['en', 'vi'] as const).flatMap((locale) => [
       launchWelcomeEmail(locale, {
         luckyNumber: 42,
         trialDays: 7,
-        deadline: 'Dec 15, 2026',
+        missionsOpen: true,
         greeting: 'Hi <An>,',
+      }),
+      launchWelcomeEmail(locale, {
+        luckyNumber: 89,
+        trialDays: null,
+        missionsOpen: false,
       }),
       launchPrizeEmail(locale, { luckyNumber: 42 }),
       missionCompleteEmail(locale, 'log_meals', {

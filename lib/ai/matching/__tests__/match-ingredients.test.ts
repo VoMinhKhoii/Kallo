@@ -25,9 +25,8 @@ vi.mock('@/lib/ai/matching/cards/search-index/search-index', () => ({
   cardIndexStatus: statusMock,
 }));
 
-const { createMatchingPrewarm, matchIngredients } = await import(
-  '../match-ingredients'
-);
+const { createMatchingPrewarm, matchIngredients } =
+  await import('../match-ingredients');
 
 const ings = [
   { rawName: 'Cơm', canonicalName: 'Cơm' },
@@ -56,6 +55,15 @@ describe('matchIngredients', () => {
     expect(cardsMock.mock.calls[0][3]).toEqual({
       deadlineAt: expect.any(Number),
     });
+  });
+
+  it('returns card matches when available', async () => {
+    const matched = [
+      { ingredientIndex: 0, candidates: [] },
+      { ingredientIndex: 1, candidates: [] },
+    ];
+    cardsMock.mockResolvedValue(matched);
+    expect(await run()).toBe(matched);
   });
 });
 

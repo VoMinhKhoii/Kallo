@@ -120,7 +120,7 @@ export function WaitlistPill({ source }: { source: WaitlistSource }) {
         <p
           id={errorId}
           aria-live="polite"
-          className="mx-auto mt-3 w-fit rounded-xl bg-kallo-surface/85 px-3 py-1.5 font-medium font-sans-display text-kallo-danger text-xs"
+          className="mx-auto mt-3 w-fit rounded-xl bg-kallo-surface/85 px-3 py-1.5 font-medium font-sans-display text-caption text-kallo-danger"
         >
           {errors.email?.message ?? failureMessage}
         </p>

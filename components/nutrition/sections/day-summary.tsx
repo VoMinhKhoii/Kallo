@@ -5,8 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
   COMPOSITION_COLORS,
   COMPOSITION_ICONS,
-  type CompositionKey,
   compositionFromGrams,
+  type CompositionKey,
 } from '@/components/shared/nutrition/composition';
 import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import { formatLocalizedNumber } from '@/lib/core/text/format-number';

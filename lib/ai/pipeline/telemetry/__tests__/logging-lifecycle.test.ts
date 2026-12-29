@@ -60,29 +60,32 @@ describe('logPipelineStart', () => {
     [true, 'precise', 'single', 'sonnet'],
     [false, 'precise', 'v2', 'haiku'],
     [true, 'cheat', 'v2', 'haiku'],
-  ] as const)('labels traces with single-call=%s and mode=%s', async (useSingleCall, entryMode, pipelineVersion, profile) => {
-    const start = vi.spyOn(cloudTrace, 'start').mockImplementation(() => {});
-    vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
-    vi.stubEnv('PIPELINE_MODEL_PROFILE', 'haiku');
-    try {
-      const id = await logPipelineStart({
-        db: createMockInsertDb().asAppDb,
-        userId: 'test',
-        rawInput: 'meal',
-        userContext: MOCK_USER_CONTEXT,
-        entryMode,
-        reader: useSingleCall
-          ? { model: 'sonnet', effort: 'low', cache: 'off' }
-          : null,
-      });
-      expect(start).toHaveBeenCalledWith(
-        id,
-        expect.objectContaining({ pipelineVersion, profile })
-      );
-    } finally {
-      vi.unstubAllEnvs();
+  ] as const)(
+    'labels traces with single-call=%s and mode=%s',
+    async (useSingleCall, entryMode, pipelineVersion, profile) => {
+      const start = vi.spyOn(cloudTrace, 'start').mockImplementation(() => {});
+      vi.stubEnv('SINGLE_CALL_PIPELINE_ENABLED', String(!useSingleCall));
+      vi.stubEnv('PIPELINE_MODEL_PROFILE', 'haiku');
+      try {
+        const id = await logPipelineStart({
+          db: createMockInsertDb().asAppDb,
+          userId: 'test',
+          rawInput: 'meal',
+          userContext: MOCK_USER_CONTEXT,
+          entryMode,
+          reader: useSingleCall
+            ? { model: 'sonnet', effort: 'low', cache: 'off' }
+            : null,
+        });
+        expect(start).toHaveBeenCalledWith(
+          id,
+          expect.objectContaining({ pipelineVersion, profile })
+        );
+      } finally {
+        vi.unstubAllEnvs();
+      }
     }
-  });
+  );
 
   it('logs SQL and code without bound values, then rethrows the original error', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -202,5 +205,26 @@ describe('logPipelineEnd', () => {
       expect.stringContaining('Failed to update request log'),
       expect.any(Error)
     );
+  });
+
+  it('unhandled rejection from fire-and-forget is caught internally', async () => {
+    const db = {
+      update: vi.fn().mockReturnValue({
+        set: vi.fn().mockReturnValue({
+          where: vi.fn().mockRejectedValue(new Error('catastrophic')),
+        }),
+      }),
+    } as unknown as AppDb;
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    // logPipelineEnd returns void — the internal promise rejection must be caught
+    logPipelineEnd('req-abc', 'success', 500, db);
+
+    // Allow micro-task queue to drain
+    await new Promise((r) => setTimeout(r, 20));
+
+    // No unhandled rejection propagated — error was caught internally
+    expect(errorSpy).toHaveBeenCalled();
   });
 });

@@ -14,8 +14,8 @@ import {
 import {
   formatKcal,
   ingredientName,
-  MANUAL_MEAL_MAX_ITEMS,
   macrosAt,
+  MANUAL_MEAL_MAX_ITEMS,
 } from '@/lib/domain/logging/manual-logging';
 
 /**

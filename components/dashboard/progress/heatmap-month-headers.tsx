@@ -1,3 +1,5 @@
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatMonthName } from '@/lib/core/regional/regional';
 import type { HeatmapMonthHeader } from '@/lib/core/types/dashboard';
 
 /** A month must own at least this many week columns to be worth labelling. */
@@ -6,7 +8,7 @@ const MIN_LABEL_COLUMNS = 2;
 /**
  * Resolve the server's month headers into non-overlapping grid placements.
  *
- * The headers are *not* safe to place blindly: a Monday-anchored week column
+ * The headers are *not* safe to place blindly: a week column
  * straddles the month boundary, so a 1–2 day sliver month shares its
  * `startColumn` with the next month — both land in the same grid cell and
  * paint on top of each other (the "Apr"/"May" overlap). Walking them in
@@ -44,6 +46,7 @@ export function HeatmapMonthHeaderRow({
 }: {
   headers: HeatmapMonthHeader[];
 }) {
+  const regional = useRegional();
   return (
     <>
       {layoutMonthHeaders(headers).map((header) => (
@@ -55,7 +58,7 @@ export function HeatmapMonthHeaderRow({
             gridColumn: `${header.startColumn + 2} / span ${header.span}`,
           }}
         >
-          {header.month}
+          {formatMonthName(regional, header.monthIndex)}
         </div>
       ))}
     </>

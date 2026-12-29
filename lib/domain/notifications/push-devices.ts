@@ -1,12 +1,12 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/lib/infra/db/client';
 import { pushTokens, userProfiles } from '@/lib/infra/db/schema';
-import type { PushSendResult } from '@/lib/infra/push/types';
+import type { PushPlatform, PushSendResult } from '@/lib/infra/push/types';
 import type { PushTokenBody } from './contracts';
 
 /**
  * The one owner of `push_tokens` rows: registering a device, reading who can
- * be reached, and booking what APNs said. Every push path (activity, chat,
+ * be reached, and booking what APNs and FCM said. Every push path (activity, chat,
  * reminders) and the registration route go through here.
  *
  * SECURITY: the Drizzle handle bypasses RLS; callers pass ids they already
@@ -17,7 +17,7 @@ import type { PushTokenBody } from './contracts';
 const MAX_DEVICES = 10;
 
 /**
- * Register (or refresh) a device for `userId`. The APNs token is unique across
+ * Register (or refresh) a device for `userId`. The device token is unique across
  * the table because the OS hands the same string to whoever signs in on that
  * handset next: the conflict update REASSIGNS the row rather than leaving a
  * stale owner receiving the new user's notifications. Keeps the user's ten
@@ -87,26 +87,38 @@ export async function registerDevice(
   });
 }
 
+export interface PushDevice {
+  userId: string;
+  token: string;
+  platform: PushPlatform;
+}
+
 /**
- * Every iOS device of these users. APNs is the only transport; the column
- * CHECK still admits other platforms, so filter here rather than spend a send
- * on a token Apple would reject.
+ * Every device of these users on the `platforms` push can reach right now.
  */
-export async function loadIosTokens(
-  userIds: string[]
-): Promise<{ userId: string; token: string }[]> {
+export async function loadPushDevices(
+  userIds: string[],
+  platforms: readonly PushPlatform[]
+): Promise<PushDevice[]> {
   if (userIds.length === 0) return [];
   return db
-    .select({ userId: pushTokens.userId, token: pushTokens.token })
+    .select({
+      userId: pushTokens.userId,
+      token: pushTokens.token,
+      platform: sql<PushPlatform>`${pushTokens.platform}`,
+    })
     .from(pushTokens)
     .where(
-      and(inArray(pushTokens.userId, userIds), eq(pushTokens.platform, 'ios'))
+      and(
+        inArray(pushTokens.userId, userIds),
+        inArray(pushTokens.platform, [...platforms])
+      )
     );
 }
 
 /**
- * Book what APNs said about a batch: delete the registrations Apple called
- * permanently dead, and stamp `last_pushed_at` on the ones it accepted — the
+ * Book what the transports said about a batch: delete the registrations they
+ * called permanently dead, and stamp `last_pushed_at` on the ones it accepted — the
  * reminder tick spaces itself 30 minutes away from any other push by that
  * stamp.
  *

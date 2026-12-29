@@ -42,6 +42,22 @@ describe('buildStepOneDefaults', () => {
     });
   });
 
+  it('defaults step 1 locale to the active route locale', () => {
+    expect(
+      buildStepOneDefaults({
+        activeLocale: 'vi',
+        countryOfOrigin: null,
+        countryOfResidence: null,
+        draft: null,
+        profilePreferredLocale: null,
+      })
+    ).toEqual({
+      countryOfOrigin: null,
+      countryOfResidence: null,
+      preferredLocale: 'vi',
+    });
+  });
+
   it('prefers the active route locale over a conflicting saved profile locale', () => {
     expect(
       buildStepOneDefaults({

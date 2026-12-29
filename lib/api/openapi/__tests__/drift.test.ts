@@ -56,6 +56,7 @@ const paths = openApiDocument().paths as Record<string, PathItem>;
 
 describe('the spec matches the routes on disk', () => {
   it('documents every route file', () => {
+    expect(routes.length).toBeGreaterThan(50);
     const undocumented = routes
       .filter((route) => !(route.path in paths))
       .map((route) => route.path);

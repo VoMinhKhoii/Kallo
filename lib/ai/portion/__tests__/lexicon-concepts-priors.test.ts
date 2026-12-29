@@ -52,6 +52,11 @@ describe('unit lexicon', () => {
     expect(resolveUnitType(' PHI   LE ')).toBe('slice');
   });
 
+  it('unknown token → null (resolver will not guess)', () => {
+    expect(resolveUnitType('zorp')).toBeNull();
+    expect(resolveUnitType(undefined)).toBeNull();
+  });
+
   it('is locale-tagged for coverage reporting', () => {
     expect(unitsForLocale('vi').length).toBeGreaterThan(0);
     expect(unitsForLocale('en').length).toBeGreaterThan(0);
@@ -89,6 +94,17 @@ describe('food concepts (alias → concept)', () => {
     expect(resolveConcept('dui ga')).toBe('chicken-thigh');
     expect(resolveConcept('ca phi le')).toBe('fish-fillet');
     expect(resolveConcept('nem lui')).toBe('nem-lui');
+  });
+
+  it('concepts with a DB row link carry a verified name_primary', () => {
+    expect(getConcept('banh-bao')?.dbRowName).toBe('Bánh bao nhân thịt');
+    expect(getConcept('quail-egg')?.dbRowName).toBe('Trứng chim cút');
+    expect(getConcept('banh-mi-loaf')?.dbRowName).toBe('Bánh mỳ');
+  });
+
+  it('concepts without a verified row leave dbRowName unset (portion-only)', () => {
+    expect(getConcept('chicken-breast')?.dbRowName).toBeUndefined();
+    expect(getConcept('cooked-rice')?.dbRowName).toBeUndefined();
   });
 });
 
@@ -169,23 +185,24 @@ describe('concept/prior reachability invariants', () => {
     ['peeled-egg', 'trứng gà bóc vỏ', 'quả'],
   ] as const;
 
-  it.each(
-    HEAD_PORTION_CASES
-  )('reaches %s from the real surface %s and unit %s', (conceptId, surface, unit) => {
-    expect(resolveConcept(surface)).toBe(conceptId);
-    expect(resolveUnitType(unit)).not.toBeNull();
-    const prior = PORTION_PRIORS.find((p) => p.conceptId === conceptId);
-    const edibleConcepts = new Set([
-      'fish-fillet',
-      'peeled-shrimp',
-      'picked-crab-meat',
-      'peeled-egg',
-    ]);
-    const expectedBasis = edibleConcepts.has(conceptId)
-      ? 'edible'
-      : 'gross_as_served';
-    expect(prior?.massBasis).toBe(expectedBasis);
-  });
+  it.each(HEAD_PORTION_CASES)(
+    'reaches %s from the real surface %s and unit %s',
+    (conceptId, surface, unit) => {
+      expect(resolveConcept(surface)).toBe(conceptId);
+      expect(resolveUnitType(unit)).not.toBeNull();
+      const prior = PORTION_PRIORS.find((p) => p.conceptId === conceptId);
+      const edibleConcepts = new Set([
+        'fish-fillet',
+        'peeled-shrimp',
+        'picked-crab-meat',
+        'peeled-egg',
+      ]);
+      const expectedBasis = edibleConcepts.has(conceptId)
+        ? 'edible'
+        : 'gross_as_served';
+      expect(prior?.massBasis).toBe(expectedBasis);
+    }
+  );
 
   it('keeps every prior reachable from a real concept surface and unit type', () => {
     for (const prior of PORTION_PRIORS) {
@@ -207,6 +224,10 @@ describe('concept/prior reachability invariants', () => {
   it('does not anchor the ambiguous bare `sườn` surface as an 85g rib piece', () => {
     expect(resolveConcept('sườn')).toBeNull();
   });
+
+  it('keeps folded unit collisions empty', () => {
+    expect(foldCollisions()).toEqual([]);
+  });
 });
 
 describe('instant noodles — the `1 gói mì` path', () => {
@@ -219,6 +240,10 @@ describe('instant noodles — the `1 gói mì` path', () => {
     expect(resolveUnitType('goi')).toBe('count');
     expect(resolveUnitType('pack')).toBe('count');
     expect(resolveUnitType('packets')).toBe('count');
+  });
+
+  it('adds no folded-key collision', () => {
+    expect(foldCollisions()).toEqual([]);
   });
 
   it('resolves qualified surface forms to the packet concept', () => {

@@ -80,6 +80,14 @@ describe('sharedMealsBefore', () => {
     vi.clearAllMocks();
   });
 
+  it('returns an empty page when the authorized query has no rows', async () => {
+    sharedMealsQuery([]);
+    const page = await sharedMealsBefore(USER_A, null);
+
+    expect(page).toEqual({ rows: [], nextCursor: null });
+    expect(mockDbSelect).toHaveBeenCalledTimes(1);
+  });
+
   it('has a null nextCursor when fewer rows than the limit are returned', async () => {
     const rows = [sharedMeal(1, new Date('2026-01-03T00:00:00Z'))];
     sharedMealsQuery(rows);
@@ -162,6 +170,18 @@ describe('sharedMealsBefore', () => {
       backfill.sharedAtText
     );
   });
+
+  it('does not collapse multiple shares from the same user (unlike mostRecentSharedMealsToday)', async () => {
+    const rows = [
+      sharedMeal(2, new Date('2026-01-01T18:00:00Z')), // dinner
+      sharedMeal(1, new Date('2026-01-01T08:00:00Z')), // breakfast
+    ];
+    sharedMealsQuery(rows);
+
+    const page = await sharedMealsBefore(USER_A, null, undefined, 20);
+
+    expect(page.rows).toHaveLength(2);
+  });
 });
 
 describe('friend feeds hide shares made before the friendship', () => {
@@ -180,6 +200,7 @@ describe('friend feeds hide shares made before the friendship', () => {
     expect(sql).toContain(`"friendships"."status" = 'accepted'`);
     // Every bound id is the viewer's — never an unscoped friendship.
     expect(params.slice(0, 3)).toEqual([USER_A, USER_A, USER_A]);
+    expect(sql).toContain('"meal_shares"."actor_id" = ANY(ARRAY(');
     // The unbounded left join is gone: authorization lives in the WHERE.
     expect(query.leftJoin).not.toHaveBeenCalled();
   });
@@ -263,6 +284,7 @@ describe('friend feeds hide shares made before the friendship', () => {
     expect(params[0]).toBe(USER_A);
     expect(sql).toContain(`"meal_shares"."visibility" <> 'private'`);
     expect(sql).toContain(FRIEND_SINCE);
+    expect(sql).toContain('"meal_shares"."actor_id" = ANY(ARRAY(');
     expect(sql).not.toContain('eaten_at');
     const order = new PgDialect().sqlToQuery(
       query.orderBy.mock.calls[0][0] as SQL
@@ -296,6 +318,20 @@ describe('toSharedMealEntry', () => {
     expect(toSharedMealEntry(row, USER_A).meal.entryMode).toBe('cheat');
   });
 
+  it('tags isSelf based on the actor id', () => {
+    const row = sharedMeal(1, new Date('2026-01-01T00:00:00Z'));
+
+    expect(toSharedMealEntry(row, USER_A).isSelf).toBe(true);
+    expect(toSharedMealEntry(row, 'someone-else').isSelf).toBe(false);
+  });
+
+  it('is not backfilled when logged ≈ shared (real-time log)', () => {
+    const sharedAt = new Date('2026-01-01T12:00:00Z');
+    const row = { ...sharedMeal(1, sharedAt), loggedAt: sharedAt };
+
+    expect(toSharedMealEntry(row, USER_A).meal.isBackfilled).toBe(false);
+  });
+
   it('is not backfilled for a same-day analyze→confirm gap under the threshold', () => {
     const sharedAt = new Date('2026-01-01T12:00:00Z');
     // Analyzed ~2h earlier, confirmed now — same-day, still shows time.
@@ -305,6 +341,17 @@ describe('toSharedMealEntry', () => {
     };
 
     expect(toSharedMealEntry(row, USER_A).meal.isBackfilled).toBe(false);
+  });
+
+  it('is backfilled when logged for a past date (≥ ~24h before shared)', () => {
+    const sharedAt = new Date('2026-01-02T12:00:00Z');
+    // Logged for yesterday at the same time-of-day it was analyzed.
+    const row = {
+      ...sharedMeal(1, sharedAt),
+      loggedAt: new Date('2026-01-01T12:00:00Z'),
+    };
+
+    expect(toSharedMealEntry(row, USER_A).meal.isBackfilled).toBe(true);
   });
 
   it('trusts the stored flag when the past-day stamp is under 18h back', () => {

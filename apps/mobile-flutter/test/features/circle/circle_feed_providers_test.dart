@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart'
     show kCirclePollInterval;
@@ -14,14 +13,9 @@ import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 void main() {
-  setUpAll(() async {
-    // threadDayLabel formats older dates via intl DateFormat, which needs
-    // locale data that easy_localization's delegates provide at runtime.
-    await initializeDateFormatting();
-  });
-
   group('page one and read markers', () {
     test('All exposes entries/cursor and invalidates friends marker', () async {
       var markerCalls = 0;
@@ -471,28 +465,36 @@ void main() {
     test('thread day helpers return localizable and older date labels', () {
       expect(threadDayKey(now), '2026-07-18');
       expect(
-        threadDayLabel(DateTime(2026, 7, 18), now: now, locale: 'en').kind,
+        threadDayLabel(
+          DateTime(2026, 7, 18),
+          now: now,
+          regional: Regional.resolve('en'),
+        ).kind,
         ThreadDayLabelKind.today,
       );
       expect(
-        threadDayLabel(DateTime(2026, 7, 17), now: now, locale: 'en').kind,
+        threadDayLabel(
+          DateTime(2026, 7, 17),
+          now: now,
+          regional: Regional.resolve('en'),
+        ).kind,
         ThreadDayLabelKind.yesterday,
       );
       final older = threadDayLabel(
         DateTime(2026, 7, 12),
         now: now,
-        locale: 'en',
+        regional: Regional.resolve('en'),
       );
       final olderYear = threadDayLabel(
         DateTime(2025, 7, 12),
         now: now,
-        locale: 'en',
+        regional: Regional.resolve('en'),
       );
       expect(
         (older.kind, older.dateLabel),
-        (ThreadDayLabelKind.date, 'July 12'),
+        (ThreadDayLabelKind.date, 'Sun, Jul 12'),
       );
-      expect(olderYear.dateLabel, 'July 12, 2025');
+      expect(olderYear.dateLabel, 'Sat, Jul 12, 2025');
     });
 
     test('groups by the day the meal was eaten, not when it was shared', () {
@@ -520,12 +522,20 @@ void main() {
 
       expect(days, hasLength(2));
       expect(
-        threadDayLabel(days.first.date, now: now, locale: 'en').kind,
+        threadDayLabel(
+          days.first.date,
+          now: now,
+          regional: Regional.resolve('en'),
+        ).kind,
         ThreadDayLabelKind.today,
       );
       expect(days.last.entries.single.meal.shareId, 'backfill');
       expect(
-        threadDayLabel(days.last.date, now: now, locale: 'en').kind,
+        threadDayLabel(
+          days.last.date,
+          now: now,
+          regional: Regional.resolve('en'),
+        ).kind,
         ThreadDayLabelKind.yesterday,
       );
     });

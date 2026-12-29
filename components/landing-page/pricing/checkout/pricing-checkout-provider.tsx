@@ -1,7 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PaywallStatusKind } from '@/components/billing/activation/paywall-status';
 import { useEntitlements } from '@/hooks/billing/use-entitlements';

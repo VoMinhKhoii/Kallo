@@ -74,6 +74,7 @@ function readSource(repoRelativePath: string): string {
 
 describe('route inventory covers every route handler', () => {
   it('reaches beyond app/api', () => {
+    expect(routeFiles.length).toBeGreaterThan(50);
     // The walk used to start at `app/api`, which is how six handlers -- two of
     // them anonymous endpoints that call GoTrue -- stayed outside the map.
     expect(routeFiles).toContain('auth/verify/route.ts');

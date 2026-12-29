@@ -4,6 +4,7 @@ import {
   blockedBetweenSql,
   isBlockedPair,
   lockPairSql,
+  notBlockedWithSql,
 } from '@/lib/domain/social/moderation/blocks';
 import { mealShareReplies, userBlocks } from '@/lib/infra/db/schema';
 
@@ -38,6 +39,13 @@ describe('blockedBetweenSql', () => {
     );
     expect(params).toEqual([VIEWER, OTHER, OTHER, VIEWER]);
   });
+
+  it('notBlockedWithSql is its negation', () => {
+    const { sql } = new PgDialect().sqlToQuery(
+      notBlockedWithSql(VIEWER, OTHER)
+    );
+    expect(sql).toMatch(/^NOT\s+EXISTS/);
+  });
 });
 
 describe('isBlockedPair', () => {
@@ -57,6 +65,13 @@ describe('isBlockedPair', () => {
       '(("user_blocks"."blocker_id" = $1 AND "user_blocks"."blocked_id" = $2) OR ("user_blocks"."blocker_id" = $3 AND "user_blocks"."blocked_id" = $4))'
     );
     expect(params).toEqual([VIEWER, OTHER, OTHER, VIEWER]);
+  });
+
+  it('is false when no row matches', async () => {
+    const $count = vi.fn(async () => 0);
+    await expect(
+      isBlockedPair({ $count } as never, VIEWER, OTHER)
+    ).resolves.toBe(false);
   });
 });
 

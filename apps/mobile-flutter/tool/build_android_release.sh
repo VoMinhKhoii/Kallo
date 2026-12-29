@@ -11,6 +11,8 @@
 # Env:
 #   KALLO_REVENUECAT_GOOGLE_API_KEY  goog_… SDK key; without it the paywall
 #                                    shows "unavailable" (first upload only)
+#   KALLO_FIREBASE_ANDROID_API_KEY   the Firebase app's Android key; without it
+#                                    push notifications are off
 #   KALLO_POSTHOG_KEY / KALLO_SENTRY_DSN   optional; empty = analytics/crash off
 #   BUILD_NUMBER                     Play versionCode; must beat the last upload
 set -euo pipefail
@@ -33,6 +35,10 @@ if [[ -z "$RC_KEY" ]]; then
 elif [[ "$RC_KEY" != goog_* ]]; then
   echo "KALLO_REVENUECAT_GOOGLE_API_KEY must be a goog_ SDK key." >&2
   exit 1
+fi
+export KALLO_FIREBASE_ANDROID_API_KEY="${KALLO_FIREBASE_ANDROID_API_KEY:-}"
+if [[ -z "$KALLO_FIREBASE_ANDROID_API_KEY" ]]; then
+  echo "WARNING: no KALLO_FIREBASE_ANDROID_API_KEY; push notifications are off in this build." >&2
 fi
 : "${BUILD_NUMBER:?set BUILD_NUMBER (Play versionCode, higher than the last upload)}"
 

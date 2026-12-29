@@ -6,6 +6,23 @@ import {
 
 describe('resolveRefusePct', () => {
   it.each([
+    // Prod request 2b1da66e: "xương nạc" (meaty bones) once read as a
+    // boneless "nạc" and dropped 45% to 0. The model's share now always ships.
+    [45, 45],
+    [0, 0],
+    [55, 55],
+    [65, 65],
+  ])('applies the model refusePct %i verbatim', (model, expected) => {
+    expect(
+      resolveRefusePct({ modelRefusePct: model, candidateInediblePct: null })
+    ).toMatchObject({
+      modelRefusePct: model,
+      appliedRefusePct: expected,
+      appliedRefuseSource: 'model',
+    });
+  });
+
+  it.each([
     [-5, 0],
     [95, 80],
   ])('clamps an out-of-range refusePct %i to %i', (model, expected) => {
@@ -62,18 +79,21 @@ describe('resolveGroundedMass', () => {
     ['none', 0, false],
     ['none', 30, true],
     ['shell', 0, true],
-  ] as const)('logs refuseKind %s at %i%% (mismatch: %s) and still ships the model share', (kind, pct, mismatch) => {
-    const result = resolveGroundedMass({
-      ground: { ...ground, refuseKind: kind, refusePct: pct },
-      candidateInediblePct: null,
-    });
-    expect(result.edibleG).toBeCloseTo(220 * (1 - pct / 100));
-    expect(result.refuse).toMatchObject({
-      refuseKind: kind,
-      refuseKindMismatch: mismatch,
-      appliedRefusePct: pct,
-    });
-  });
+  ] as const)(
+    'logs refuseKind %s at %i%% (mismatch: %s) and still ships the model share',
+    (kind, pct, mismatch) => {
+      const result = resolveGroundedMass({
+        ground: { ...ground, refuseKind: kind, refusePct: pct },
+        candidateInediblePct: null,
+      });
+      expect(result.edibleG).toBeCloseTo(220 * (1 - pct / 100));
+      expect(result.refuse).toMatchObject({
+        refuseKind: kind,
+        refuseKindMismatch: mismatch,
+        appliedRefusePct: pct,
+      });
+    }
+  );
 
   it('deducts refuse exactly once from a gross prior anchor', () => {
     const result = resolveGroundedMass({
@@ -94,30 +114,31 @@ describe('resolveGroundedMass', () => {
     });
   });
 
-  it.each([
-    90, 16, 65, 50,
-  ])('never deducts refuse from an edible %ig anchor', (grams) => {
-    const result = resolveGroundedMass({
-      ground: {
-        ...ground,
-        grossG: grams,
-        refuseKind: 'bone' as const,
-        refusePct: 60,
-      },
-      candidateInediblePct: 60,
-      authoritativeMass: {
-        grams,
-        basis: 'edible',
-      },
-    });
-    expect(result.edibleG).toBe(grams);
-    expect(result.refuse).toMatchObject({
-      appliedRefusePct: 0,
-      appliedRefuseSource: 'authoritative_edible_anchor',
-      edibleG: grams,
-      massBasis: 'edible',
-    });
-  });
+  it.each([90, 16, 65, 50])(
+    'never deducts refuse from an edible %ig anchor',
+    (grams) => {
+      const result = resolveGroundedMass({
+        ground: {
+          ...ground,
+          grossG: grams,
+          refuseKind: 'bone' as const,
+          refusePct: 60,
+        },
+        candidateInediblePct: 60,
+        authoritativeMass: {
+          grams,
+          basis: 'edible',
+        },
+      });
+      expect(result.edibleG).toBe(grams);
+      expect(result.refuse).toMatchObject({
+        appliedRefusePct: 0,
+        appliedRefuseSource: 'authoritative_edible_anchor',
+        edibleG: grams,
+        massBasis: 'edible',
+      });
+    }
+  );
 
   it('does not treat an unknown-basis ingredient as authoritative edible mass', () => {
     const result = resolveGroundedMass({

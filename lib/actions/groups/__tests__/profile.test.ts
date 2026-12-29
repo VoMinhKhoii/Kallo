@@ -40,8 +40,8 @@ import {
   INVITER,
   inviterProfile,
   inviterRow,
-  SLUG,
   selectRows,
+  SLUG,
 } from './circle-doubles';
 
 // ---------------------------------------------------------------------------
@@ -58,15 +58,26 @@ describe('getProfileBySlug', () => {
     expect(mockDbSelect).not.toHaveBeenCalled();
   });
 
-  // The anonymous invite preview shows this to anyone holding the link.
-  it.each(
-    Object.entries(HOSTILE_AVATAR_URLS)
-  )('drops a stored OAuth picture with %s', async (_, url) => {
-    mockDbSelect.mockReturnValueOnce(
-      selectRows([{ ...inviterRow, avatarUrl: url }])
-    );
+  it('returns the matching profile', async () => {
+    mockDbSelect.mockReturnValueOnce(selectRows([inviterRow]));
     expect(await getProfileBySlug(SLUG)).toEqual(inviterProfile);
   });
+
+  it('returns null when no profile matches', async () => {
+    mockDbSelect.mockReturnValueOnce(selectRows([]));
+    expect(await getProfileBySlug(SLUG)).toBeNull();
+  });
+
+  // The anonymous invite preview shows this to anyone holding the link.
+  it.each(Object.entries(HOSTILE_AVATAR_URLS))(
+    'drops a stored OAuth picture with %s',
+    async (_, url) => {
+      mockDbSelect.mockReturnValueOnce(
+        selectRows([{ ...inviterRow, avatarUrl: url }])
+      );
+      expect(await getProfileBySlug(SLUG)).toEqual(inviterProfile);
+    }
+  );
 });
 
 // ---------------------------------------------------------------------------

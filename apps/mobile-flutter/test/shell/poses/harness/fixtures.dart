@@ -132,7 +132,10 @@ class PoseFixtures {
 
   Map<String, dynamic> get weights => {
     'range': '30d',
-    'weights': [for (var i = 0; i < 20; i++) 69.6 - i * .05],
+    'weights': [
+      for (var i = 0; i < 20; i++)
+        69.6 - i * .05 + [0, .3, -.2, .1, -.3][i % 5],
+    ],
     'weightDates': [for (var i = 0; i < 20; i++) date(29 - (i * 29 ~/ 19))],
     'currentWeight': 68.65,
     'todayWeight': 68.65,
@@ -146,20 +149,65 @@ class PoseFixtures {
     'canProject': true,
   };
 
-  Map<String, dynamic> get heatmap => {
+  Map<String, dynamic> get weightHistory => {
+    ...weights,
+    'range': '90d',
+    'weights': [
+      for (var i = 0; i < 60; i++)
+        71.6 - i * .05 + [0, .3, -.2, .1, -.3][i % 5],
+    ],
+    'weightDates': [for (var i = 0; i < 60; i++) date(89 - (i * 89 ~/ 59))],
+  };
+
+  static const _heatmapPattern = 'oooxooooloooo-ooooxoo';
+
+  Map<String, dynamic> _heatmapDay(int ago) {
+    final waiting = ago == 10 || ago == 31 || ago == 140;
+    final code = waiting ? 'w' : _heatmapPattern[ago % _heatmapPattern.length];
+    final ratio = switch (code) {
+      'x' => 1.28,
+      'l' => .74,
+      'w' => .41,
+      _ => .92 + ago % 5 * .04,
+    };
+    final logged = code != '-' && ago <= 300;
+    return {
+      'date': date(ago),
+      'ratio': logged && !waiting ? ratio : null,
+      'consumedRatio': logged ? ratio : null,
+      'calories': logged ? (ratio * 196.1).round() * 10.0 : null,
+      'status':
+          waiting
+              ? 'partial'
+              : logged
+              ? 'logged'
+              : 'unlogged',
+    };
+  }
+
+  Map<String, dynamic> heatmapOver(int weeks) => {
     'cells': [
       for (var r = 0; r < 7; r++)
         [
-          for (var c = 0; c < 13; c++)
-            {
-              'date': date((12 - c) * 7 + (6 - r)),
-              'ratio': .65 + ((r + c) % 4) * .1,
-              'consumedRatio': .65 + ((r + c) % 4) * .1,
-              'calories': 1900.0,
-              'status': (r + c) % 6 == 0 ? 'partial' : 'logged',
-            },
+          for (var c = 0; c < weeks; c++)
+            _heatmapDay((weeks - 1 - c) * 7 + (6 - r)),
         ],
     ],
+    'monthHeaders': <dynamic>[],
+  };
+
+  Map<String, dynamic> get weightYear => {
+    ...weights,
+    'range': '371d',
+    'weights': [
+      for (var i = 0; i < 150; i++)
+        76.4 - i * .053 + [0, .3, -.2, .1, -.3][i % 5],
+    ],
+    'weightDates': [for (var i = 0; i < 150; i++) date(300 - i * 2)],
+  };
+
+  Map<String, dynamic> get heatmap => {
+    'cells': heatmapOver(13)['cells'],
     'monthHeaders': [
       for (var c = 0; c < 13; c += 4)
         {

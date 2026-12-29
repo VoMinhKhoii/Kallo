@@ -3,8 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 import {
-  HTTP_METHODS,
   handlerSources,
+  HTTP_METHODS,
   toSpecPath,
   walkRoutes,
 } from '@/lib/api/openapi/__tests__/route-files';

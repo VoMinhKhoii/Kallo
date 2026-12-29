@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -84,14 +85,17 @@ describe('useManualSave — one meal id per unsaved draft', () => {
     ['label', [{ ingredient: rice, grams: 150, label: 'cơm' }], 'Trưa', ['r1']],
     ['name', plate, 'Tối', ['r1']],
     ['plate', plate, 'Trưa', ['r9']],
-  ] as const)('starts a new id after a changed %s', async (_edit, items, name, rowIds) => {
-    const { result, ids } = setup(fail);
-    await expect(result.current(plate, 'Trưa', ['r1'])).rejects.toThrow();
-    await expect(
-      result.current([...items], name, [...rowIds])
-    ).rejects.toThrow();
-    expect(ids()[1]).not.toBe(ids()[0]);
-  });
+  ] as const)(
+    'starts a new id after a changed %s',
+    async (_edit, items, name, rowIds) => {
+      const { result, ids } = setup(fail);
+      await expect(result.current(plate, 'Trưa', ['r1'])).rejects.toThrow();
+      await expect(
+        result.current([...items], name, [...rowIds])
+      ).rejects.toThrow();
+      expect(ids()[1]).not.toBe(ids()[0]);
+    }
+  );
 
   it('starts a new id for another account or another day', async () => {
     const { result, rerender, ids } = setup(fail);

@@ -217,6 +217,30 @@ describe('assembleSingleCall', () => {
     expect(result.displayedNutrition.caloriesKcal).toBeCloseTo(43 * 3.55);
   });
 
+  it('sets a dish to the calories the person typed and marks it typed', () => {
+    const result = assemble(
+      'a 160 kcal yogurt cup',
+      [
+        dish({
+          n: 'Yogurt cup',
+          en: 'fruit yogurt cup',
+          amt: '160 kcal',
+          grams: 150,
+          kcal: 190,
+          p: 6,
+          c: 30,
+          f: 4,
+        }),
+      ],
+      [null]
+    );
+    const item = result.mealItems[0];
+    expect(item.displayedNutrition.caloriesKcal).toBeCloseTo(160);
+    expect(item.typedWhole).toBe('kcal');
+    expect(item.ingredients[0].typedAmount).toBe('kcal');
+    expect(item.ingredients[0].estimatedGrams).toBe(150);
+  });
+
   it('keeps typed grams and marks the part typed', () => {
     const result = assemble(
       '200g chicken breast',
@@ -316,36 +340,37 @@ describe('three-tier assembly', () => {
     ])
   ) as unknown as NutritionValues;
   const base = row('base', per100);
-  it.each([
-    1, 2, 3,
-  ] as const)('assembles tier %s with exact micronutrient and link semantics', (tier) => {
-    const source = dish({ grams: 137, kcal: 400, p: 40, c: 25, f: 15 });
-    const chosen: ChosenRow =
-      tier === 3 ? { tier, row: null } : { tier, row: base };
-    const result = assemble('grilled chicken breast', [source], [chosen]);
-    const part = result.mealItems[0].ingredients[0];
-    const macroKeys = ['caloriesKcal', 'proteinG', 'carbohydrateG', 'fatG'];
-    for (const key of NUTRITION_KEYS) {
-      if (macroKeys.includes(key)) continue;
-      expect(part.displayedNutrition[key]).toBe(
-        tier === 3 ? null : (per100[key]! * 137) / 100
+  it.each([1, 2, 3] as const)(
+    'assembles tier %s with exact micronutrient and link semantics',
+    (tier) => {
+      const source = dish({ grams: 137, kcal: 400, p: 40, c: 25, f: 15 });
+      const chosen: ChosenRow =
+        tier === 3 ? { tier, row: null } : { tier, row: base };
+      const result = assemble('grilled chicken breast', [source], [chosen]);
+      const part = result.mealItems[0].ingredients[0];
+      const macroKeys = ['caloriesKcal', 'proteinG', 'carbohydrateG', 'fatG'];
+      for (const key of NUTRITION_KEYS) {
+        if (macroKeys.includes(key)) continue;
+        expect(part.displayedNutrition[key]).toBe(
+          tier === 3 ? null : (per100[key]! * 137) / 100
+        );
+      }
+      expect(part.foodCompositionId).toBe(tier === 1 ? 'base' : null);
+      expect(part.displayedNutrition.caloriesKcal).toBe(
+        tier === 1 ? (187 * 137) / 100 : 400
       );
+      expect(part.displayedNutrition.proteinG).toBe(
+        tier === 1 ? (21 * 137) / 100 : 40
+      );
+      expect(part.displayedNutrition.carbohydrateG).toBe(
+        tier === 1 ? (13 * 137) / 100 : 25
+      );
+      expect(part.displayedNutrition.fatG).toBe(
+        tier === 1 ? (5 * 137) / 100 : 15
+      );
+      expect(result.unmatchedIngredients).toHaveLength(tier === 3 ? 1 : 0);
     }
-    expect(part.foodCompositionId).toBe(tier === 1 ? 'base' : null);
-    expect(part.displayedNutrition.caloriesKcal).toBe(
-      tier === 1 ? (187 * 137) / 100 : 400
-    );
-    expect(part.displayedNutrition.proteinG).toBe(
-      tier === 1 ? (21 * 137) / 100 : 40
-    );
-    expect(part.displayedNutrition.carbohydrateG).toBe(
-      tier === 1 ? (13 * 137) / 100 : 25
-    );
-    expect(part.displayedNutrition.fatG).toBe(
-      tier === 1 ? (5 * 137) / 100 : 15
-    );
-    expect(result.unmatchedIngredients).toHaveLength(tier === 3 ? 1 : 0);
-  });
+  );
   it('keeps tier 2 alcohol from its base row with no source link', () => {
     const beer = row(
       'beer',

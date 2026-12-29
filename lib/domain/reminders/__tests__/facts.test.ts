@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   byUser,
-  type DueReminder,
   dueFor,
+  type DueReminder,
   reminderFacts,
   undecided,
 } from '@/lib/domain/reminders/facts';
@@ -30,6 +30,16 @@ function due(userId = A): DueReminder {
   if (!found) throw new Error('expected a due checkpoint');
   return found;
 }
+
+describe('dueFor', () => {
+  it('finds the checkpoint on the user’s own clock and the day it is about', () => {
+    const d = due();
+    expect(d.checkpoint.hour).toBe(21);
+    expect(d.today).toBe('2026-11-04');
+    expect(d.aboutDate).toBe('2026-11-04');
+    expect(d.dayStart.toISOString()).toBe('2026-11-03T17:00:00.000Z');
+  });
+});
 
 describe('undecided', () => {
   it('drops checkpoints already decided today, and orders today’s sends', () => {

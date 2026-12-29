@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/logging/cheat.dart';
-import '../../data/logging_providers.dart';
 import '../composer/composer_actions.dart';
-import '../../widgets/composer/meal_input.dart';
-import '../meal_log_mode.dart';
 
 /// Rebuilt every frame like its [FeedConfirmActions] / [FeedMealActions]
 /// siblings, so the day and the mode it acts on are always the ones on screen.
@@ -17,7 +14,6 @@ class FeedCheatActions {
     required this.ref,
     required this.userId,
     required this.date,
-    required this.input,
     required this.isStaging,
     required this.onStagingChange,
     required this.onStaged,
@@ -28,9 +24,6 @@ class FeedCheatActions {
   final String userId;
   final String date;
 
-  /// Focused again after a mode switch — the cursor belongs back in the field.
-  final MealInputController input;
-
   /// Is a "log it again" already in flight? Read at tap time, never captured.
   final bool Function() isStaging;
 
@@ -38,13 +31,6 @@ class FeedCheatActions {
 
   /// A repeat landed — bring its card into view.
   final VoidCallback onStaged;
-
-  /// Normal and Cheat are the persistent modes — selecting one keeps the
-  /// composer in it and puts the cursor straight back in the field.
-  void setMode(MealLogMode mode) {
-    ref.read(mealLogModeProvider.notifier).state = mode;
-    input.focus();
-  }
 
   /// "Log it again" — one re-stage at a time; the chips are disabled while it
   /// runs, and this guard covers a double tap that beats the rebuild.

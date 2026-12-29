@@ -65,6 +65,10 @@ describe('parseSourcedMatchRows', () => {
     expect(parseSourcedMatchRows(undefined)).toEqual([]);
     expect(parseSourcedMatchRows(null)).toEqual([]);
   });
+
+  it('returns an empty list for an empty result set', () => {
+    expect(parseSourcedMatchRows([])).toEqual([]);
+  });
 });
 
 describe('parseMatchRows', () => {

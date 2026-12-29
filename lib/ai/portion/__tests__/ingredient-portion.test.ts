@@ -23,15 +23,18 @@ describe('resolveIngredientPortion — adapter', () => {
     ['cá', 'Unrelated selected nutrition row', 1, 'con', 'nướng'],
     ['trứng gà', 'Trứng gà', 3, 'quả', 'luộc'],
     ['cơm', 'Cơm trắng', 1, 'chén', null],
-  ] as const)('gives "%s" × %s no gram anchor', (rawName, canonicalName, count, unitToken, method) => {
-    const r = resolveIngredientPortion({
-      ingredient: ing({ rawName, canonicalName, count, unitToken }),
-      dishCookingMethod: method,
-      inputLanguage: 'vi',
-    });
-    expect(r.provenance).toBe('llm_range');
-    expect(anchorGramsFromResolution(r)).toBeNull();
-  });
+  ] as const)(
+    'gives "%s" × %s no gram anchor',
+    (rawName, canonicalName, count, unitToken, method) => {
+      const r = resolveIngredientPortion({
+        ingredient: ing({ rawName, canonicalName, count, unitToken }),
+        dishCookingMethod: method,
+        inputLanguage: 'vi',
+      });
+      expect(r.provenance).toBe('llm_range');
+      expect(anchorGramsFromResolution(r)).toBeNull();
+    }
+  );
 
   it('still anchors an explicit "200g cơm"', () => {
     const r = resolveIngredientPortion({
@@ -114,6 +117,39 @@ describe('resolvePortionsForCallTwo — orchestrator seam', () => {
 });
 
 describe('anchorGramsFromResolution', () => {
+  it('returns mid for grounded provenances', () => {
+    expect(
+      anchorGramsFromResolution({
+        grams: { low: 1, mid: 2, high: 3 },
+        massBasis: 'edible',
+        provenance: 'packaged_serving',
+        confidence: 'high',
+        note: '',
+      })
+    ).toBe(2);
+  });
+
+  it('returns null for llm_range and unresolved', () => {
+    expect(
+      anchorGramsFromResolution({
+        grams: null,
+        massBasis: null,
+        provenance: 'llm_range',
+        confidence: 'none',
+        note: '',
+      })
+    ).toBeNull();
+    expect(
+      anchorGramsFromResolution({
+        grams: null,
+        massBasis: null,
+        provenance: 'unresolved',
+        confidence: 'none',
+        note: '',
+      })
+    ).toBeNull();
+  });
+
   it('withholds a gross anchor from the edible resolved_grams prompt seam', () => {
     expect(
       anchorGramsFromResolution({

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveRegional } from '@/lib/core/regional/regional';
 import {
   buildXTicks,
   makeDayLabeller,
@@ -8,6 +9,13 @@ import {
 } from '../weight-chart-utils';
 
 describe('toDayOffsets', () => {
+  it('places each reading on its calendar day, so a gap in logging stays a gap', () => {
+    // Three logs spread across three weeks. Plotted by array index these would
+    // be equidistant, which is the bug this replaces.
+    const offsets = toDayOffsets(['2026-08-28', '2026-09-08', '2026-09-19'], 3);
+    expect(offsets).toEqual([0, 11, 22]);
+  });
+
   it('keeps unequal gaps unequal', () => {
     const offsets = toDayOffsets(['2026-08-28', '2026-08-30', '2026-09-19'], 3);
     expect(offsets[1] - offsets[0]).toBe(2);
@@ -24,9 +32,25 @@ describe('toDayOffsets', () => {
     const offsets = toDayOffsets(['2026-10-20', '2026-11-20'], 2);
     expect(offsets).toEqual([0, 31]);
   });
+
+  it('falls back to array indices when the server omitted the dates', () => {
+    // An older server sends `weights` without `weightDates`; render the old
+    // way rather than dropping the chart.
+    expect(toDayOffsets([], 3)).toEqual([0, 1, 2]);
+    expect(toDayOffsets(['2026-08-28'], 3)).toEqual([0, 1, 2]);
+  });
+
+  it('returns nothing for no readings', () => {
+    expect(toDayOffsets([], 0)).toEqual([]);
+  });
 });
 
 describe('buildXTicks', () => {
+  it('pins the last tick to the newest reading so it carries the "now" label', () => {
+    const ticks = buildXTicks([0, 11, 22]);
+    expect(ticks[ticks.length - 1]).toBe(22);
+  });
+
   it('spaces ticks across the logged span, not across the reading count', () => {
     expect(buildXTicks([0, 2, 5, 8, 11, 13, 17, 20, 22])).toEqual([
       0, 7, 15, 22,
@@ -48,24 +72,21 @@ describe('buildXTicks', () => {
 });
 
 describe('makeDayLabeller', () => {
-  it('keeps day/month order across locales, so the two clients agree', () => {
-    for (const locale of ['vi-VN', 'en-US', 'en-GB']) {
-      expect(makeDayLabeller(['2026-08-28'], locale, '30d')(0)).toBe('28/8');
-    }
+  const uk = resolveRegional('en', 'United Kingdom');
+
+  it('labels by the real date and rolls over month and year ends', () => {
+    expect(makeDayLabeller(['2026-08-28'], uk)(22)).toBe('19 Sep');
+    expect(makeDayLabeller(['2026-12-30'], uk)(3)).toBe('2 Jan');
   });
 
-  it('rolls over month and year ends', () => {
-    const label = makeDayLabeller(['2026-12-30'], 'en-GB', '30d');
-    expect(label(3)).toBe('2/1');
+  it('writes the month in words where the month comes first', () => {
+    const label = makeDayLabeller(['2026-12-09'], resolveRegional('en'));
+    expect(label(0)).toBe('Dec 9');
   });
 
-  it('switches to months on the 90-day range', () => {
-    const label = makeDayLabeller(['2026-08-28'], 'en-GB', '90d');
-    expect(label(0)).toBe('28 Aug');
-  });
-
-  it('is inert when the server sent no dates', () => {
-    expect(makeDayLabeller([], 'en-GB', '30d')(5)).toBe('');
+  it('stays blank without dates it can read', () => {
+    expect(makeDayLabeller([], uk)(5)).toBe('');
+    expect(makeDayLabeller(['nope'], uk)(3)).toBe('');
   });
 });
 
@@ -130,6 +151,14 @@ describe('yAxisGutter', () => {
 });
 
 describe('hostile input', () => {
+  it('falls back to positions rather than poisoning the axis with NaN', () => {
+    // One unparseable date used to yield [0, NaN, 22], which makes the domain,
+    // the forecast coordinates and every tick invalid.
+    const offsets = toDayOffsets(['2026-08-28', 'not-a-date', '2026-09-19'], 3);
+    expect(offsets).toEqual([0, 1, 2]);
+    expect(offsets.every(Number.isFinite)).toBe(true);
+  });
+
   it('falls back to positions when the series runs backwards', () => {
     // Out-of-order dates gave negative offsets, which put the newest reading
     // outside the plot and labelled an older one "now".
@@ -140,12 +169,6 @@ describe('hostile input', () => {
 
   it('accepts two readings on the same day', () => {
     expect(toDayOffsets(['2026-08-28', '2026-08-28'], 2)).toEqual([0, 0]);
-  });
-
-  it('labels nothing rather than throwing on an unparseable first date', () => {
-    // Intl.DateTimeFormat throws RangeError on an Invalid Date.
-    expect(() => makeDayLabeller(['nope'], 'en', '30d')(3)).not.toThrow();
-    expect(makeDayLabeller(['nope'], 'en', '30d')(3)).toBe('');
   });
 
   it('bands non-finite input instead of hanging the tick loop', () => {
@@ -162,11 +185,5 @@ describe('hostile input', () => {
       expect(band.ticks.length).toBeLessThan(50);
       expect(band.ticks.every(Number.isFinite)).toBe(true);
     }
-  });
-
-  it('puts day before month in every locale, matching mobile', () => {
-    // `Intl` renders `en` as "8/28" against mobile's "28/8" for the same day.
-    expect(makeDayLabeller(['2026-08-28'], 'en', '30d')(0)).toBe('28/8');
-    expect(makeDayLabeller(['2026-08-28'], 'vi', '30d')(0)).toBe('28/8');
   });
 });

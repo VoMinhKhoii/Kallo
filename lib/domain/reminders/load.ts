@@ -3,12 +3,14 @@ import { and, eq, gt, gte, inArray, lt, max, sql } from 'drizzle-orm';
 import { db } from '@/lib/infra/db/client';
 import {
   dayCompletionMarks,
+  daySkips,
   mealReminders,
   meals,
   publicProfiles,
   pushTokens,
   userProfiles,
 } from '@/lib/infra/db/schema';
+import type { PushPlatform } from '@/lib/infra/push/types';
 
 /**
  * Every database read the reminder tick makes. Each is one statement over the
@@ -31,12 +33,14 @@ export interface ReminderCandidate {
 }
 
 /**
- * Users who can be reminded at all: an iOS device to reach, the switch on, a
- * calorie target to measure against, and a time zone to read the clock in.
+ * Users who can be reminded at all: a device on one of the `platforms` push can
+ * reach right now, the switch on, a calorie target, and a time zone.
  * Driven from `push_tokens` (one small table, ≤10 rows per user) and joined
  * to profiles by primary key, so it never scans everyone who signed up.
  */
-export async function loadCandidates(): Promise<ReminderCandidate[]> {
+export async function loadCandidates(
+  platforms: readonly PushPlatform[]
+): Promise<ReminderCandidate[]> {
   const rows = await db
     .select({
       userId: userProfiles.userId,
@@ -52,7 +56,7 @@ export async function loadCandidates(): Promise<ReminderCandidate[]> {
     .leftJoin(publicProfiles, eq(publicProfiles.userId, pushTokens.userId))
     .where(
       and(
-        eq(pushTokens.platform, 'ios'),
+        inArray(pushTokens.platform, [...platforms]),
         eq(userProfiles.mealRemindersEnabled, true),
         gt(userProfiles.calorieTarget, 0),
         sql`${userProfiles.timeZone} IS NOT NULL`
@@ -148,7 +152,7 @@ export interface DayMark {
   createdAt: Date;
 }
 
-/** The closed-day marks among these users and dates, with when each was made. */
+/** The closed or skipped days among these users and dates, with when each was. */
 export async function loadDayMarks(
   userIds: string[],
   dates: string[]
@@ -166,6 +170,21 @@ export async function loadDayMarks(
         inArray(dayCompletionMarks.userId, userIds),
         inArray(dayCompletionMarks.localDate, dates)
       )
+    )
+    .unionAll(
+      db
+        .select({
+          userId: daySkips.userId,
+          localDate: daySkips.localDate,
+          createdAt: daySkips.createdAt,
+        })
+        .from(daySkips)
+        .where(
+          and(
+            inArray(daySkips.userId, userIds),
+            inArray(daySkips.localDate, dates)
+          )
+        )
     );
 }
 

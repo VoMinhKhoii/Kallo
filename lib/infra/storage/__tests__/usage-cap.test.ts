@@ -144,14 +144,29 @@ describe('fetchR2Usage', () => {
         storage: [],
       },
     ],
-  ])('rejects an incomplete answer (%s) instead of reading it as zero', async (_name, account) => {
+  ])(
+    'rejects an incomplete answer (%s) instead of reading it as zero',
+    async (_name, account) => {
+      fetchMock.mockResolvedValue(
+        new Response(
+          JSON.stringify({ data: { viewer: { accounts: [account] } } })
+        )
+      );
+
+      await expect(fetchR2Usage(ACCOUNT, 't')).rejects.toThrow();
+    }
+  );
+
+  it('an incomplete answer stops uploads (fail closed), not opens them', async () => {
     fetchMock.mockResolvedValue(
       new Response(
-        JSON.stringify({ data: { viewer: { accounts: [account] } } })
+        JSON.stringify({ data: { viewer: { accounts: [{ storage: [] }] } } })
       )
     );
 
-    await expect(fetchR2Usage(ACCOUNT, 't')).rejects.toThrow();
+    await expect(assertWritesWithinCap()).rejects.toMatchObject({
+      code: 'STORAGE_PAUSED',
+    });
   });
 
   it('rejects a GraphQL error or a non-200', async () => {

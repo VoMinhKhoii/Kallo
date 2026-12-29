@@ -226,4 +226,8 @@ describe('isOwnAvatarPath', () => {
   ])('%s → %s', (path, expected) => {
     expect(isOwnAvatarPath(ACTOR, path)).toBe(expected);
   });
+
+  it('rejects an empty actor id', () => {
+    expect(isOwnAvatarPath('', '/a.webp')).toBe(false);
+  });
 });

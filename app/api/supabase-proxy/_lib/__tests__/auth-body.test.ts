@@ -50,14 +50,12 @@ describe('parseAuthBody', () => {
 describe('readBodyField', () => {
   // Go's encoding/json binds fields case-insensitively, so every one of these
   // spellings mails the same stranger upstream.
-  it.each([
-    'email',
-    'Email',
-    'EMAIL',
-    'eMaIl',
-  ])('finds the field spelled %s', (key) => {
-    expect(readBodyField({ [key]: 'a@b.co' }, 'email')).toBe('a@b.co');
-  });
+  it.each(['email', 'Email', 'EMAIL', 'eMaIl'])(
+    'finds the field spelled %s',
+    (key) => {
+      expect(readBodyField({ [key]: 'a@b.co' }, 'email')).toBe('a@b.co');
+    }
+  );
 
   it('returns undefined for a missing field or an absent body', () => {
     expect(readBodyField({ phone: '1' }, 'email')).toBeUndefined();

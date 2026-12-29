@@ -3,9 +3,7 @@
  * any page: 36px fields and 32px buttons with 8px corners — never pills.
  */
 
-/** A text or number field. */
-export const FIELD_CLASS =
-  'h-9 w-full rounded-lg border border-kallo-border bg-card px-3 text-[14px] text-kallo-text outline-none transition-colors placeholder:text-kallo-text-muted hover:border-kallo-accent/50 focus:border-kallo-accent';
+export { FIELD_CLASS } from '@/components/shared/form-controls/form-controls';
 
 /**
  * The page's one filled action (Save, Send feedback, Start setup), in the

@@ -72,6 +72,16 @@ describe('resolvePortion — fallback ladder', () => {
     expect(r.massBasis).toBe('gross_as_served');
   });
 
+  it('step 1 outranks a prior when both are present', () => {
+    const r = resolvePortion(conceptInput(), {
+      count: 2,
+      unitToken: 'bánh bao',
+      explicitMass: { grams: 300, basis: 'edible' },
+    });
+    expect(r.provenance).toBe('explicit_user_mass');
+    expect(r.grams?.mid).toBe(300);
+  });
+
   it('step 2: packaged serving weight on the matched row × count', () => {
     const r = resolvePortion(
       conceptInput({ conceptId: 'banh-mi-loaf', dbServingSizeG: 40 }),
@@ -90,15 +100,36 @@ describe('resolvePortion — fallback ladder', () => {
     ['peeled-egg', 'vi', 'any', 1, 'quả'],
     ['chicken-breast', 'en', 'cooked', 1, 'piece'],
     ['banh-mi-loaf', 'vi', 'raw', 3, 'lát'],
-  ] as const)('defers %s × "%s" to Call 2 instead of a prior anchor', (conceptId, locale, form, count, unitToken) => {
-    const r = resolvePortion(conceptInput({ conceptId, locale, form }), {
-      count,
-      unitToken,
-      sizeModifier: 'large',
+  ] as const)(
+    'defers %s × "%s" to Call 2 instead of a prior anchor',
+    (conceptId, locale, form, count, unitToken) => {
+      const r = resolvePortion(conceptInput({ conceptId, locale, form }), {
+        count,
+        unitToken,
+        sizeModifier: 'large',
+      });
+      expect(r.provenance).toBe('llm_range');
+      expect(r.grams).toBeNull();
+      expect(anchorGramsFromResolution(r)).toBeNull();
+    }
+  );
+
+  it('"1 chén cơm" gets no gram anchor; "200g cơm" still anchors 200 g', () => {
+    const rice = conceptInput({
+      conceptId: 'cooked-rice',
+      form: 'cooked',
+      canonicalName: 'Cơm trắng',
+      rawName: 'cơm',
     });
-    expect(r.provenance).toBe('llm_range');
-    expect(r.grams).toBeNull();
-    expect(anchorGramsFromResolution(r)).toBeNull();
+    const bowl = resolvePortion(rice, { count: 1, unitToken: 'chén' });
+    expect(bowl.provenance).toBe('llm_range');
+    expect(anchorGramsFromResolution(bowl)).toBeNull();
+
+    const weighed = resolvePortion(rice, {
+      explicitMass: { grams: 200, basis: 'unknown' },
+    });
+    expect(weighed.provenance).toBe('explicit_user_mass');
+    expect(anchorGramsFromResolution(weighed)).toBe(200);
   });
 
   it('step 6: no prior for the unit → null, defer to Call 2 LLM range', () => {
@@ -176,5 +207,16 @@ describe('D4 regression — raw-weight honored verbatim', () => {
     );
     expect(r.grams?.mid).toBe(200);
     expect(r.massBasis).toBe('edible');
+  });
+});
+
+describe('D4 regression — slice with no concept', () => {
+  it('a bare "slice" with no concept never resolves to a number', () => {
+    const r = resolvePortion(
+      conceptInput({ ambiguous: true, conceptId: null }),
+      { count: 1, unitToken: 'slice' }
+    );
+    expect(r.grams).toBeNull();
+    expect(r.provenance).toBe('unresolved');
   });
 });

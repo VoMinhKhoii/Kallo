@@ -1,0 +1,417 @@
+{
+  "input": {
+    "cells": [
+      [
+        {
+          "date": "2026-11-16",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "outside"
+        },
+        {
+          "date": "2026-11-23",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-11-30",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-17",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "outside"
+        },
+        {
+          "date": "2026-11-24",
+          "ratio": 1,
+          "consumedRatio": 1,
+          "calories": 2000,
+          "status": "logged",
+          "hasCheatMeal": false
+        },
+        {
+          "date": "2026-12-01",
+          "ratio": null,
+          "consumedRatio": 0.5,
+          "calories": 1000,
+          "status": "partial",
+          "hasCheatMeal": false
+        }
+      ],
+      [
+        {
+          "date": "2026-11-18",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "outside"
+        },
+        {
+          "date": "2026-11-25",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-02",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-19",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "outside"
+        },
+        {
+          "date": "2026-11-26",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-03",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-20",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "outside"
+        },
+        {
+          "date": "2026-11-27",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-04",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-21",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "outside"
+        },
+        {
+          "date": "2026-11-28",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-05",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-22",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-11-29",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-06",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ]
+    ],
+    "monthHeaders": [
+      { "month": "Nov", "monthIndex": 11, "startColumn": 0, "span": 3 },
+      { "month": "Dec", "monthIndex": 12, "startColumn": 2, "span": 1 }
+    ]
+  },
+  "sunday": {
+    "cells": [
+      [
+        {
+          "date": "2026-11-22",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-11-29",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-23",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-11-30",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-24",
+          "ratio": 1,
+          "consumedRatio": 1,
+          "calories": 2000,
+          "status": "logged",
+          "hasCheatMeal": false
+        },
+        {
+          "date": "2026-12-01",
+          "ratio": null,
+          "consumedRatio": 0.5,
+          "calories": 1000,
+          "status": "partial",
+          "hasCheatMeal": false
+        }
+      ],
+      [
+        {
+          "date": "2026-11-25",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-02",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-26",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-03",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-27",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-04",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-28",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-05",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ]
+    ],
+    "monthHeaders": [
+      { "month": "Nov", "monthIndex": 11, "startColumn": 0, "span": 2 },
+      { "month": "Dec", "monthIndex": 12, "startColumn": 1, "span": 1 }
+    ]
+  },
+  "saturday": {
+    "cells": [
+      [
+        {
+          "date": "2026-11-21",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "outside"
+        },
+        {
+          "date": "2026-11-28",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-22",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-11-29",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-23",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-11-30",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-24",
+          "ratio": 1,
+          "consumedRatio": 1,
+          "calories": 2000,
+          "status": "logged",
+          "hasCheatMeal": false
+        },
+        {
+          "date": "2026-12-01",
+          "ratio": null,
+          "consumedRatio": 0.5,
+          "calories": 1000,
+          "status": "partial",
+          "hasCheatMeal": false
+        }
+      ],
+      [
+        {
+          "date": "2026-11-25",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-02",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-26",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-03",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ],
+      [
+        {
+          "date": "2026-11-27",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "unlogged"
+        },
+        {
+          "date": "2026-12-04",
+          "ratio": null,
+          "consumedRatio": null,
+          "calories": null,
+          "status": "future"
+        }
+      ]
+    ],
+    "monthHeaders": [
+      { "month": "Nov", "monthIndex": 11, "startColumn": 0, "span": 2 },
+      { "month": "Dec", "monthIndex": 12, "startColumn": 1, "span": 1 }
+    ]
+  }
+}

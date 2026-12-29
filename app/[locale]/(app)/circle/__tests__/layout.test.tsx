@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 
 // Only `generateMetadata` is under test; the layout's chrome is client UI.

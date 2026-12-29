@@ -19,31 +19,48 @@ export function launchWelcomeEmail(
   input: {
     luckyNumber: number | string;
     greeting?: string;
-    deadline?: string | null;
+    missionsOpen?: boolean;
     missionDetails?: string;
     trialDays?: number | null;
-    welcomeOffer?: string;
+    offer?: [string, string, string];
   }
 ): EmailMessage {
   const n = String(input.luckyNumber);
   const days = input.trialDays;
-  const offer =
-    input.welcomeOffer ||
+  const [intro, benefit, ending] =
+    input.offer ??
     (days
       ? {
-          en: `As a little thank-you, we’ve already activated a ${days}-day free trial of Kallo Premium on your account. We’ve also picked a lucky number just for you!`,
-          vi: `Như một lời tri ân nhỏ gửi tới những người bạn đầu tiên, tụi mình đã kích hoạt sẵn ${days} ngày dùng thử Kallo Premium miễn phí cho tài khoản của bạn, kèm theo một con số may mắn dành riêng cho bạn.`,
+          en: [
+            'As a little thank-you, we’ve already activated a ',
+            `${days}-day free trial of Kallo Premium`,
+            ' on your account. We’ve also picked a lucky number just for you!',
+          ],
+          vi: [
+            'Để cảm ơn bạn đã đồng hành cùng Kallo từ những ngày đầu, tụi mình đã kích hoạt ',
+            `${days} ngày dùng thử Kallo Premium miễn phí`,
+            ' cho tài khoản của bạn. Tụi mình cũng đã chọn một con số may mắn dành riêng cho bạn!',
+          ],
         }
       : {
-          en: 'As a little thank-you, we’ve picked a lucky number just for you!',
-          vi: 'Như một lời tri ân nhỏ gửi tới những người bạn đầu tiên, tụi mình gửi tặng bạn một con số may mắn dành riêng cho bạn.',
+          en: [
+            'As a little thank-you, we’ve picked ',
+            'a lucky number',
+            ' just for you!',
+          ],
+          vi: [
+            'Để cảm ơn bạn đã đồng hành cùng Kallo từ những ngày đầu, tụi mình đã chọn ',
+            'một con số may mắn',
+            ' dành riêng cho bạn.',
+          ],
         })[locale];
+  const offer = `${intro}**${benefit}**${ending}`;
   const details =
     input.missionDetails ??
-    (input.deadline
+    (input.missionsOpen
       ? {
-          en: `While you wait for the draw, you can earn more rewards by completing missions in the app 🎁 Log at least 3 meals on each of 2 different days, or have 2 friends accept your Circle invites. Do one or both, in any order. Each mission adds 7 days of Premium, and both end on ${input.deadline}.`,
-          vi: `Trong lúc chờ quay số, bạn có thể nhận thêm quà bằng cách hoàn thành các nhiệm vụ ngay trong app 🎁 Ghi ít nhất 3 bữa mỗi ngày trong 2 ngày khác nhau, hoặc có 2 người bạn chấp nhận lời mời vào Vòng kết nối. Bạn có thể làm một hoặc cả hai nhiệm vụ, theo thứ tự bất kỳ. Mỗi nhiệm vụ được cộng 7 ngày Premium, và cả hai kết thúc vào ${input.deadline}.`,
+          en: 'While you wait for the draw, you can earn more rewards by completing missions in the app 🎁 ',
+          vi: 'Trong lúc chờ quay số, Kallo còn rất nhiều phần quà hấp dẫn đang chờ bạn qua các nhiệm vụ ngay trong ứng dụng 🎁 ',
         }[locale]
       : '');
   const block: Record<EmailLocale, Block> = {
@@ -56,14 +73,14 @@ export function launchWelcomeEmail(
       number: {
         label: 'Your lucky number',
         value: n,
-        note: 'Keep this email handy so you can find your lucky number. Each account gets just one.',
       },
       lines: [
-        'Every week, we’ll announce **5 winning numbers** on Kallo’s Threads account. It takes just two steps to join in.',
-        'Find our giveaway post on Facebook, Instagram or Threads and comment with your lucky number before the draw.',
-        'Check our next post for the winning numbers. If yours is on the list, send Kallo a direct message with a screenshot of this email and the email address you used to sign up. You’ll get **30 more days of Kallo Premium** for free!',
-        ...(details ? [details] : []),
-        'We hope you have fun exploring Kallo!',
+        'Every week, we’ll announce 5 winning numbers on Kallo’s Threads account. It takes just two steps to join in.',
+        [
+          'Find our giveaway post on Facebook, Instagram or Threads and comment with the lucky number from this email.',
+          'Check our next post for the winning numbers. If yours is on the list, send Kallo a direct message with a screenshot of this email and the email address you used to sign up. You’ll get 30 more days of Kallo Premium for free!',
+        ],
+        `${details}We hope you have fun exploring Kallo!`,
       ],
       cta: 'Log your first meal',
       closing:
@@ -72,24 +89,24 @@ export function launchWelcomeEmail(
     vi: {
       subject: `Cảm ơn vì đã đến! 🎉 Con số may mắn của bạn là ${n} 🍀`,
       lead: [
-        'Cảm ơn bạn thật nhiều vì đã tin tưởng đồng hành cùng tụi mình và trở thành một trong những người đầu tiên trải nghiệm Kallo.',
+        'Cảm ơn bạn thật nhiều vì đã tin tưởng tụi mình và trở thành một trong những người đầu tiên trải nghiệm Kallo.',
         offer,
       ],
       number: {
         label: 'Số may mắn của bạn là',
         value: n,
-        note: 'Bạn nhớ giữ lại email này để lưu số may mắn nhé, vì mỗi tài khoản chỉ nhận một số duy nhất.',
       },
       lines: [
-        'Mỗi tuần, tụi mình sẽ công bố **5 con số trúng thưởng** trên Threads, Facebook và Instagram của Kallo. Bạn chỉ cần làm theo hai bước để tham gia.',
-        'Hãy bình luận con số may mắn của bạn dưới bài đăng của Kallo trên Facebook, Instagram hoặc Threads trước khi quay số.',
-        'Theo dõi bài đăng tiếp theo. Nếu số của bạn trúng thưởng, hãy nhắn cho Kallo kèm ảnh chụp màn hình email này và địa chỉ email đăng ký để nhận thêm **30 ngày Kallo Premium miễn phí** nhé!',
-        ...(details ? [details] : []),
-        'Mong bạn sẽ có những trải nghiệm thật vui và trọn vẹn cùng Kallo nhé!',
+        'Mỗi tuần, tụi mình sẽ công bố 5 con số trúng thưởng trên Threads, Facebook và Instagram của Kallo. Bạn chỉ cần làm theo hai bước để tham gia:',
+        [
+          'Tìm bài đăng quay số của Kallo trên Facebook, Instagram hoặc Threads và bình luận con số may mắn trong email này.',
+          'Xem kết quả trong bài đăng tiếp theo. Nếu số của bạn trúng thưởng, hãy nhắn tin cho Kallo, gửi kèm ảnh chụp màn hình email này và địa chỉ email bạn đã dùng để đăng ký. Bạn sẽ nhận thêm 30 ngày Kallo Premium miễn phí!',
+        ],
+        `${details}Chúc bạn có những trải nghiệm thật vui và trọn vẹn cùng Kallo!`,
       ],
       cta: 'Ghi lại bữa ăn đầu tiên',
       closing:
-        'Một lần nữa cảm ơn bạn vì đã ở đây cùng Kallo ngay từ những bước đầu tiên. Hy vọng Kallo sẽ là người bạn đồng hành giúp bạn đạt được mục tiêu của mình. Cùng cố lên nhé! 💪',
+        'Một lần nữa, cảm ơn bạn vì đã ở đây cùng Kallo ngay từ những bước đầu tiên. Hy vọng Kallo sẽ là người bạn đồng hành giúp bạn đạt được mục tiêu của mình. Cùng cố lên nhé! 💪',
     },
   };
   return renderLetter(
@@ -98,7 +115,10 @@ export function launchWelcomeEmail(
       locale,
       vars: {
         lucky_number: n,
-        welcome_offer: offer,
+        welcome_offer: intro + benefit + ending,
+        offer_intro: intro,
+        offer_benefit: benefit,
+        offer_ending: ending,
         mission_details: details,
       },
     },

@@ -94,6 +94,15 @@ describe('systemBlocks', () => {
       },
     ]);
   });
+
+  it('sends the same text either way', () => {
+    const prompt = 'a\n<user_context>\nb\n<language>\nc';
+    expect(
+      systemBlocks(prompt)
+        .map((b) => b.text)
+        .join('')
+    ).toBe(prompt);
+  });
 });
 
 describe('createClaudeStructuredOutput', () => {
@@ -295,6 +304,53 @@ describe('createClaudeStructuredOutput', () => {
       inputTokens: 3100,
       cachedTokens: 3000,
     });
+  });
+
+  it('prices a call stopped before its first byte at its input, not as unknown', async () => {
+    const stop = new AbortController();
+    const { client, stream } = fakeClaude([
+      { text: '', error: new Error('aborted') },
+    ]);
+    const send = stream.getMockImplementation();
+    stream.mockImplementation((...args) => {
+      stop.abort();
+      return send?.(...args) as never;
+    });
+    const record = vi.fn();
+    await expect(
+      runMetered({ record }, () =>
+        createClaudeStructuredOutput(client).generateStructuredOutput(
+          params({ abortSignal: stop.signal })
+        )
+      )
+    ).rejects.toThrow('aborted');
+    expect(record.mock.calls[0][0]).toBeGreaterThan(0);
+    expect(record.mock.calls[0][0]).toBeLessThan(0.001);
+  });
+
+  it('charges nothing for a call stopped before it was sent', async () => {
+    const { client, stream } = fakeClaude([{ text: '{}' }]);
+    const record = vi.fn();
+    await expect(
+      runMetered({ record }, () =>
+        createClaudeStructuredOutput(client).generateStructuredOutput(
+          params({ abortSignal: AbortSignal.abort() })
+        )
+      )
+    ).rejects.toThrow();
+    expect(stream).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('leaves a call that failed on its own unpriced', async () => {
+    const { client } = fakeClaude([{ text: '', error: new Error('reset') }]);
+    const record = vi.fn();
+    await expect(
+      runMetered({ record }, () =>
+        createClaudeStructuredOutput(client).generateStructuredOutput(params())
+      )
+    ).rejects.toThrow('reset');
+    expect(record).toHaveBeenCalledWith(null);
   });
 
   it('sends the prompt uncached when the caller turns caching off', async () => {

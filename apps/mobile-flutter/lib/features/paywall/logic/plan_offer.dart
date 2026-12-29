@@ -24,6 +24,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import 'plan_pricing.dart';
+import '../../../shared/regional/regional.dart';
 
 /// Everything the decision half renders, in one value.
 class PaywallOffer {
@@ -80,7 +81,7 @@ PaywallOffer paywallOffer({
   required List<Package> packages,
   required bool? yearlyPicked,
   required Set<String> trialEligibleProductIds,
-  required String locale,
+  required Regional regional,
   required DateTime now,
   bool pricesPending = false,
 }) {
@@ -122,7 +123,7 @@ PaywallOffer paywallOffer({
       pendingYearly: pricesPending ? yearly : null,
       pricing: pricing,
       intro: intro,
-      locale: locale,
+      regional: regional,
       now: now,
     ),
     guideLine: _guideLine(savePercent: savePercent),
@@ -168,7 +169,7 @@ String _renewalLine({
   required bool? pendingYearly,
   required YearlyPricing? pricing,
   required IntroOffer? intro,
-  required String locale,
+  required Regional regional,
   required DateTime now,
 }) {
   if (plan == null) {
@@ -183,7 +184,7 @@ String _renewalLine({
   // subscription starts now, and naming a date would be an invented grace
   // period.
   String startsAfter(int days) =>
-      DateFormat.MMMd(locale).format(now.add(Duration(days: days)));
+      regional.shortDay(now.add(Duration(days: days)), now: now);
   return switch (intro) {
     // A paid first week is a charge today, so it is disclosed — AFTER the full
     // price, which stays the most prominent term. The auto-renewal itself is

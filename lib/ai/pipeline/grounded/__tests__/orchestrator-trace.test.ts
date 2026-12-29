@@ -35,9 +35,8 @@ vi.mock('@/lib/ai/pipeline/telemetry/run-telemetry', async () => {
   };
 });
 
-const { analyzeMealV2 } = await import(
-  '@/lib/ai/pipeline/grounded/orchestrator'
-);
+const { analyzeMealV2 } =
+  await import('@/lib/ai/pipeline/grounded/orchestrator');
 
 // Save process.env state once so afterEach can restore each mutation. The
 // first test in this file sets PIPELINE_TRACE_ENABLED='true'; without this
@@ -142,6 +141,47 @@ describe('analyzeMealV2 — admin/audit observability', () => {
     // stageIndex 1..4 in order.
     const indexes = stagesLogged.map((s) => s.stageIndex);
     expect(new Set(indexes)).toEqual(new Set([1, 2, 3, 4]));
+  });
+
+  it('does NOT write stage logs when traceContext is omitted', async () => {
+    const call1: MealDecompositionV2 = {
+      isFood: true,
+      mealSlot: 'lunch',
+      mealItems: [
+        {
+          name: 'cơm',
+          cookingMethod: 'nấu',
+          ingredients: [{ rawName: 'cơm', canonicalName: 'Cơm' }],
+        },
+      ],
+    };
+    const call2: GroundedEstimation = {
+      mealItems: [
+        {
+          mealItemName: 'cơm',
+          ingredients: [
+            {
+              ingredientName: 'cơm',
+              selectedCandidateId: 'none',
+              grossG: 200,
+              refuseKind: 'none',
+              refusePct: 0,
+              proteinG: { low: 5, mid: 5, high: 5 },
+              carbohydrateG: { low: 55, mid: 56, high: 57 },
+              fatG: { low: 0.5, mid: 0.6, high: 0.7 },
+            },
+          ],
+        },
+      ],
+    };
+    await analyzeMealV2(
+      'cơm',
+      userContext,
+      createSourceAwareMockDb({}),
+      geminiWith(call1, call2)
+    );
+
+    expect(mockLogStage).not.toHaveBeenCalled();
   });
 
   it('writes a pipeline_runs row with v2_run anomaly marker when traceContext is provided', async () => {

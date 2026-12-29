@@ -68,6 +68,8 @@ export const ui: ToolUi = {
   carbs: 'Tinh bột',
   fat: 'Chất béo',
   gramsPerDay: 'g mỗi ngày',
+  mealsPerDay: 'Số bữa mỗi ngày',
+  proteinPerMeal: 'Mỗi bữa nếu chia đều',
   goal: 'Mục tiêu',
   proteinGoals: {
     health: 'Khỏe bình thường',

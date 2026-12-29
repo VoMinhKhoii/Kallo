@@ -59,12 +59,12 @@ import { confirmAndSaveMealAction } from '@/lib/actions/meals/confirm-and-save';
 import { db } from '@/lib/infra/db/client';
 import {
   LOGGED_AT,
+  MOCK_USER as mockUser,
   mockInsertRouting,
   mockSelectRouting,
-  MOCK_USER as mockUser,
+  samplePipelineResult,
   type StoredRow,
   type StoredTables,
-  samplePipelineResult,
   UUID_1,
   UUID_2,
   UUID_MEAL,
@@ -152,38 +152,38 @@ describe('confirmAndSaveMealAction replayed after its response was lost', () => 
     expect(db.select).not.toHaveBeenCalled();
   });
 
-  it.each([
-    mockUser.id,
-    'user-456',
-  ])('keeps a fresh analysis on a meal id collision with owner %s', async (userId) => {
-    stored.meals.push({
-      id: UUID_MEAL,
-      userId,
-      rawInput: 'A different meal',
-      mealSlot: 'lunch',
-      confidenceOverall: 'high',
-      loggedAt: LOGGED_AT,
-      entryMode: 'precise',
-      cheatSliders: null,
-      portionFactor: 1,
-    });
-    mockTxInsert.mockImplementation(() => ({
-      values: () => ({
-        returning: () =>
-          Promise.reject(
-            Object.assign(new Error('Failed query'), {
-              cause: { code: '23505', constraint_name: 'meals_pkey' },
-            })
-          ),
-      }),
-    }));
-    deleteReturns([pendingRow()]);
+  it.each([mockUser.id, 'user-456'])(
+    'keeps a fresh analysis on a meal id collision with owner %s',
+    async (userId) => {
+      stored.meals.push({
+        id: UUID_MEAL,
+        userId,
+        rawInput: 'A different meal',
+        mealSlot: 'lunch',
+        confidenceOverall: 'high',
+        loggedAt: LOGGED_AT,
+        entryMode: 'precise',
+        cheatSliders: null,
+        portionFactor: 1,
+      });
+      mockTxInsert.mockImplementation(() => ({
+        values: () => ({
+          returning: () =>
+            Promise.reject(
+              Object.assign(new Error('Failed query'), {
+                cause: { code: '23505', constraint_name: 'meals_pkey' },
+              })
+            ),
+        }),
+      }));
+      deleteReturns([pendingRow()]);
 
-    await expect(
-      confirmAndSaveMealAction({ analysisId: UUID_1, mealId: UUID_MEAL })
-    ).rejects.toMatchObject({ code: 'CONFLICT', status: 409 });
-    expect(mockTxSelect).not.toHaveBeenCalled();
-  });
+      await expect(
+        confirmAndSaveMealAction({ analysisId: UUID_1, mealId: UUID_MEAL })
+      ).rejects.toMatchObject({ code: 'CONFLICT', status: 409 });
+      expect(mockTxSelect).not.toHaveBeenCalled();
+    }
+  );
 
   it('returns a saved cheat meal on replay, with its sliders and no items', async () => {
     const cheatSliders = {

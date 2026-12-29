@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useRef } from 'react';
 import { CircleWallSkeleton } from '@/components/groups/circle-wall-skeleton';
 import { CircleOutage } from '@/components/groups/outage/circle-outage';
@@ -11,6 +11,7 @@ import {
 import { OlderPagesFooter } from '@/components/shared/older-pages/older-pages-footer';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import type { OlderPages } from '@/hooks/pagination/use-older-pages';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { CIRCLE_CAST } from '@/lib/brand/illustrations/casts/circle';
 
 export interface ThreadFeedItem {
@@ -56,7 +57,7 @@ export function ThreadFeed({
   older,
 }: ThreadFeedProps) {
   const t = useTranslations('groups.wall');
-  const locale = useLocale();
+  const regional = useRegional();
   const containerRef = useRef<HTMLDivElement>(null);
 
   if (older.isFeedError) {
@@ -87,7 +88,7 @@ export function ThreadFeed({
                   <span className="hidden h-px flex-1 bg-kallo-border md:block" />
                   {threadDayLabel(
                     day.timestamp,
-                    locale,
+                    regional,
                     t('todayLabel'),
                     t('yesterdayLabel')
                   )}

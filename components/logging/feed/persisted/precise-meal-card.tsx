@@ -1,13 +1,14 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { MealCardActionBar } from '@/components/logging/feed/action-bar/meal-card-action-bar';
 import { DishNutritionRow } from '@/components/logging/feed/meal-card/dish-nutrition-row';
 import { MealEditDialog } from '@/components/logging/feed/meal-edit/meal-edit-dialog';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
-import { formatTime } from '@/lib/core/date/format-time';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatTime } from '@/lib/core/regional/regional';
 import {
   draftFromPersisted,
   persistedEditFrom,
@@ -29,7 +30,7 @@ export function PrecisePersistedMealCard({
 }: PersistedMealCardProps) {
   const t = useTranslations('logging.persistedMealCard');
   const tEdit = useTranslations('logging.mealEdit');
-  const locale = useLocale();
+  const regional = useRegional();
   const [isEditing, setIsEditing] = useState(false);
   // "Fix with words" from the always-visible action row — opens the refine
   // input directly.
@@ -66,7 +67,7 @@ export function PrecisePersistedMealCard({
       className="relative"
     >
       <TurnHeader
-        timeLabel={formatTime(meal.loggedAt, locale)}
+        timeLabel={formatTime(regional, meal.loggedAt)}
         message={meal.rawInput}
       >
         {isFractional && (

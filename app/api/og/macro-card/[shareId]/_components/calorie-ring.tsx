@@ -73,7 +73,9 @@ export function CalorieRing({ calories }: { calories: number | null }) {
             lineHeight: 1,
           }}
         >
-          {calories == null ? '—' : Math.round(calories).toLocaleString()}
+          {calories == null
+            ? '—'
+            : Math.round(calories).toLocaleString('en-US')}
         </div>
         <div
           style={{

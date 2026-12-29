@@ -20,12 +20,6 @@ const sum = (values: (number | null)[]) =>
   values.reduce<number>((acc, v) => acc + (v ?? 0), 0);
 
 describe('roundToTotal', () => {
-  it('gives the fat remainder to the largest fractions', () => {
-    const fat = [8.4, 8.3, 7.8];
-    expect(Math.round(sum(fat))).toBe(25);
-    expect(roundToTotal(fat, sum(fat))).toEqual([9, 8, 8]);
-  });
-
   it('breaks equal fractions by row order', () => {
     expect(roundToTotal([1.5, 1.5, 1.5], 4.5)).toEqual([2, 2, 1]);
     expect(roundToTotal([46.4, 121.4], 167.8)).toEqual([47, 121]);
@@ -85,6 +79,8 @@ describe('roundRowsToTotal', () => {
       fat: 24.5,
     };
     const shown = roundRowsToTotal(rows, total, MACRO_KEYS);
+    expect(shown.map((row) => row.calories)).toEqual([122, 291, 46]);
+    expect(shown.map((row) => row.fat)).toEqual([9, 8, 8]);
     for (const key of MACRO_KEYS) {
       expect(sum(shown.map((row) => row[key]))).toBe(Math.round(total[key]));
     }
@@ -93,6 +89,11 @@ describe('roundRowsToTotal', () => {
 });
 
 describe('sumOfRounded', () => {
+  it('adds the figures each meal shows, not the rounded precise sum', () => {
+    expect(Math.round(300.4 * 3)).toBe(901);
+    expect(sumOfRounded([300.4, 300.4, 300.4])).toBe(900);
+  });
+
   it('skips unknown meals and stays unknown when none is known', () => {
     expect(sumOfRounded([2.6, null, 1.5])).toBe(5);
     expect(sumOfRounded([null, null])).toBeNull();

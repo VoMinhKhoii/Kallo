@@ -100,8 +100,8 @@ import { db } from '@/lib/infra/db/client';
 import {
   LOGGED_AT,
   makeBoundedNutrition,
-  mockInsertRouting,
   MOCK_USER as mockUser,
+  mockInsertRouting,
   samplePipelineResult,
   UUID_1,
   UUID_2,
@@ -111,6 +111,19 @@ import {
 describe('confirmAndSaveMealAction', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('should throw when pending analysis not found', async () => {
+    // DELETE RETURNING returns empty array
+    mockTxDelete.mockReturnValue({
+      where: vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([]),
+      }),
+    });
+
+    await expect(
+      confirmAndSaveMealAction({ analysisId: UUID_1 })
+    ).rejects.toThrow('Phân tích không tồn tại');
   });
 
   it('should insert meal and items inside transaction', async () => {
@@ -258,33 +271,36 @@ describe('confirmAndSaveMealAction', () => {
         spec: { mealSlot: 'lunch', confidence: 'medium', sliders: [] },
       },
     ],
-  ])('carries a %s card staged for a past day onto the meal', async (entryMode, pipelineResult) => {
-    // The Circle feed hides the share time of a meal logged for a past day;
-    // the stamp records that on the staged row, and only confirm can carry it.
-    const capturedValues: unknown[] = [];
-    mockTxDelete.mockReturnValue({
-      where: vi.fn().mockReturnValue({
-        returning: vi.fn().mockResolvedValue([
-          {
-            id: UUID_2,
-            userId: mockUser.id,
-            rawInput: 'Cơm tấm',
-            entryMode,
-            pipelineResult,
-            loggedAt: LOGGED_AT,
-            isBackfilled: true,
-          },
-        ]),
-      }),
-    });
-    mockTxInsert.mockImplementation(mockInsertRouting(capturedValues));
+  ])(
+    'carries a %s card staged for a past day onto the meal',
+    async (entryMode, pipelineResult) => {
+      // The Circle feed hides the share time of a meal logged for a past day;
+      // the stamp records that on the staged row, and only confirm can carry it.
+      const capturedValues: unknown[] = [];
+      mockTxDelete.mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          returning: vi.fn().mockResolvedValue([
+            {
+              id: UUID_2,
+              userId: mockUser.id,
+              rawInput: 'Cơm tấm',
+              entryMode,
+              pipelineResult,
+              loggedAt: LOGGED_AT,
+              isBackfilled: true,
+            },
+          ]),
+        }),
+      });
+      mockTxInsert.mockImplementation(mockInsertRouting(capturedValues));
 
-    await confirmAndSaveMealAction({ analysisId: UUID_2, levels: {} });
+      await confirmAndSaveMealAction({ analysisId: UUID_2, levels: {} });
 
-    const mealRow = capturedValues[0] as Record<string, unknown>;
-    expect(mealRow.entryMode ?? 'precise').toBe(entryMode);
-    expect(mealRow.isBackfilled).toBe(true);
-  });
+      const mealRow = capturedValues[0] as Record<string, unknown>;
+      expect(mealRow.entryMode ?? 'precise').toBe(entryMode);
+      expect(mealRow.isBackfilled).toBe(true);
+    }
+  );
 
   it('resolves cheat-meal nutrition from slider levels and inserts zero items', async () => {
     const capturedValues: Record<string, unknown>[] = [];
@@ -445,6 +461,35 @@ describe('confirmAndSaveMealAction', () => {
     ).rejects.toThrow();
   });
 
+  it('should reject invalid persisted profile nutrition settings', async () => {
+    vi.mocked(requireAuthAndProfile).mockResolvedValueOnce({
+      user: mockUser,
+      profile: {
+        goal: 'recomp',
+        aggression: '0.5',
+      } as never,
+    } as never);
+
+    mockTxDelete.mockReturnValue({
+      where: vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([
+          {
+            id: UUID_1,
+            userId: mockUser.id,
+            rawInput: 'Phở bò',
+            pipelineResult: samplePipelineResult,
+            loggedAt: LOGGED_AT,
+          },
+        ]),
+      }),
+    });
+
+    await expect(
+      confirmAndSaveMealAction({ analysisId: UUID_1 })
+    ).rejects.toThrow();
+    expect(mockTxInsert).not.toHaveBeenCalled();
+  });
+
   it('should persist goal-adjusted macros as single values', async () => {
     const capturedValues: unknown[] = [];
 
@@ -487,60 +532,60 @@ describe('confirmAndSaveMealAction', () => {
     expect(mealRow.proteinG).toBe(34);
   });
 
-  it.each([
-    false,
-    true,
-  ])('persists scaled micros and scopes the response (locked=%s)', async (locked) => {
-    micronutrientGate.mockResolvedValueOnce({ locked });
-    const capturedValues: unknown[] = [];
-    const pipelineResult = JSON.parse(
-      JSON.stringify(samplePipelineResult)
-    ) as PipelineResult;
-    pipelineResult.mealItems[0].ingredients[0].boundedNutrition.sodiumMg = {
-      low: 120,
-      mid: 120,
-      high: 120,
-    };
+  it.each([false, true])(
+    'persists scaled micros and scopes the response (locked=%s)',
+    async (locked) => {
+      micronutrientGate.mockResolvedValueOnce({ locked });
+      const capturedValues: unknown[] = [];
+      const pipelineResult = JSON.parse(
+        JSON.stringify(samplePipelineResult)
+      ) as PipelineResult;
+      pipelineResult.mealItems[0].ingredients[0].boundedNutrition.sodiumMg = {
+        low: 120,
+        mid: 120,
+        high: 120,
+      };
 
-    mockTxDelete.mockReturnValue({
-      where: vi.fn().mockReturnValue({
-        returning: vi.fn().mockResolvedValue([
-          {
-            id: UUID_2,
-            userId: mockUser.id,
-            rawInput: 'Phở bò',
-            pipelineResult,
-            loggedAt: LOGGED_AT,
-          },
-        ]),
-      }),
-    });
+      mockTxDelete.mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          returning: vi.fn().mockResolvedValue([
+            {
+              id: UUID_2,
+              userId: mockUser.id,
+              rawInput: 'Phở bò',
+              pipelineResult,
+              loggedAt: LOGGED_AT,
+            },
+          ]),
+        }),
+      });
 
-    mockTxInsert.mockImplementation(mockInsertRouting(capturedValues));
+      mockTxInsert.mockImplementation(mockInsertRouting(capturedValues));
 
-    const result = await confirmAndSaveMealAction({
-      analysisId: UUID_2,
-      edits: [{ mealItemOrder: 0, ingredientIndex: 0, newGrams: 400 }],
-    });
-    expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 240);
-    expect(result.meal.mealItemGroups[0].nutrition.sodiumMg).toBe(
-      locked ? null : 240
-    );
-    expect(
-      result.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
-    ).toBe(locked ? null : 240);
-    expect(micronutrientGate).toHaveBeenCalledExactlyOnceWith(
-      { userId: mockUser.id },
-      'micronutrients'
-    );
+      const result = await confirmAndSaveMealAction({
+        analysisId: UUID_2,
+        edits: [{ mealItemOrder: 0, ingredientIndex: 0, newGrams: 400 }],
+      });
+      expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 240);
+      expect(result.meal.mealItemGroups[0].nutrition.sodiumMg).toBe(
+        locked ? null : 240
+      );
+      expect(
+        result.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
+      ).toBe(locked ? null : 240);
+      expect(micronutrientGate).toHaveBeenCalledExactlyOnceWith(
+        { userId: mockUser.id },
+        'micronutrients'
+      );
 
-    const mealItemRows = capturedValues[1] as Record<string, unknown>[];
-    const firstItem = mealItemRows[0] as Record<string, unknown>;
-    expect(firstItem.sodiumMg).toBe(240);
+      const mealItemRows = capturedValues[1] as Record<string, unknown>[];
+      const firstItem = mealItemRows[0] as Record<string, unknown>;
+      expect(firstItem.sodiumMg).toBe(240);
 
-    const mealRow = capturedValues[0] as Record<string, unknown>;
-    expect(mealRow.sodiumMg).toBe(240);
-  });
+      const mealRow = capturedValues[0] as Record<string, unknown>;
+      expect(mealRow.sodiumMg).toBe(240);
+    }
+  );
 
   it('scales every ingredient when a whole-dish edit omits ingredientIndex', async () => {
     const capturedValues: unknown[] = [];

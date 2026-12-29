@@ -48,9 +48,9 @@ showing `From: billing@kallo.fit`:
 
 | From: domain | Who sends | Envelope (`Return-Path`) | DKIM `d=` | DMARC result |
 |---|---|---|---|---|
-| `mail.kallo.fit` | Cloudflare Email Sending: every app email, auth mail via the Supabase Send Email hook, waitlist (`lib/infra/email/config.ts`, default `notifications@mail.kallo.fit`) | `bounces@cf-bounce.mail.kallo.fit` | `mail.kallo.fit` (`cf-bounce._domainkey.mail`) | DKIM aligned even under strict; SPF aligned under relaxed only. Gmail showed `dmarc=pass` on 2026-10-25 |
-| `mail.kallo.fit` | Resend, the first fallback (`resend-client.ts`) and the admin console's campaigns | `send.mail.kallo.fit` | `mail.kallo.fit` (`resend._domainkey.mail`) | DKIM aligned |
-| `mail.kallo.fit` | Amazon SES, the last fallback (`ses-client.ts`, AWS account 678117253939) | `amazonses.com` (no custom MAIL FROM) | `mail.kallo.fit` (three Easy DKIM `*._domainkey.mail` CNAMEs) | DKIM aligned; SPF not aligned |
+| `mail.kallo.fit` | Cloudflare Email Sending, the first fallback (`client.ts`) | `bounces@cf-bounce.mail.kallo.fit` | `mail.kallo.fit` (`cf-bounce._domainkey.mail`) | DKIM aligned even under strict; SPF aligned under relaxed only. Gmail showed `dmarc=pass` on 2026-10-25 |
+| `mail.kallo.fit` | Resend, the last fallback (`resend-client.ts`) and the admin console's campaigns | `send.mail.kallo.fit` | `mail.kallo.fit` (`resend._domainkey.mail`) | DKIM aligned |
+| `mail.kallo.fit` | Amazon SES (`ses-client.ts`, AWS account 678117253939): every app email, auth mail via the Supabase Send Email hook, waitlist (`lib/infra/email/config.ts`, default `notifications@mail.kallo.fit`) | `amazonses.com` (no custom MAIL FROM) | `mail.kallo.fit` (three Easy DKIM `*._domainkey.mail` CNAMEs) | DKIM aligned; SPF not aligned. Gmail showed `dmarc=pass` on 2026-12-24 |
 | `kallo.fit` | **Nothing we know of** | — | — | — |
 
 The apex is onboarded for Cloudflare Email Sending too (since 2026-08-04), so

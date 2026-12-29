@@ -7,11 +7,16 @@ import type { RateLimitKeyKind, RateLimitLimits } from '../types';
 /** The 11-arg consume, every argument cast (`prepare: false` — see sql-consumer). */
 const CONSUME_SQL = `
   select
-    allowed,
-    reason,
-    retry_after_seconds,
-    spend_day::text as spend_day,
-    slot_expires_at::text as slot_expires_at
+    c.allowed,
+    c.reason,
+    c.retry_after_seconds,
+    c.spend_day::text as spend_day,
+    c.slot_expires_at::text as slot_expires_at,
+    (
+      select s.spent_micro_usd::float8
+      from public.ai_spend_days s
+      where s.day = c.spend_day
+    ) as spent_micro_usd
   from public.rate_limit_consume(
     $1::text,
     $2::text,
@@ -24,7 +29,7 @@ const CONSUME_SQL = `
     $9::bigint,
     $10::bigint,
     $11::timestamptz
-  )
+  ) as c
 `;
 
 const RELEASE_SQL = `
@@ -50,6 +55,7 @@ export interface LeaseConsumeRow {
    * this holder, before then, frees it. Text, round-tripped as is.
    */
   slot_expires_at: string | null;
+  spent_micro_usd?: number | null;
 }
 
 /**

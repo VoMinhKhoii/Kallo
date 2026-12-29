@@ -5,8 +5,16 @@ import {
 } from '@/lib/ai/language/detect';
 
 describe('detectMealInputLanguage', () => {
+  it('detects Vietnamese input from diacritics', () => {
+    expect(detectMealInputLanguage('cơm thịt kho trứng')).toBe('vi');
+  });
+
   it('detects short unaccented Vietnamese dish descriptions', () => {
     expect(detectMealInputLanguage('com tam suon nuong')).toBe('vi');
+  });
+
+  it('detects clear English ascii meal input', () => {
+    expect(detectMealInputLanguage('grilled chicken with rice')).toBe('en');
   });
 
   it('keeps brand-heavy English food input in English', () => {

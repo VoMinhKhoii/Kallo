@@ -127,8 +127,6 @@ describe('getNutritionOverview', () => {
     mockCountLoggedDaysLast30.mockResolvedValue(14);
     mockFetchOverviewRows.mockResolvedValue(threeDayRows);
     mockFetchDailyCalorieTotals.mockResolvedValue([]);
-    // No attested days by default; the override is exercised in the
-    // completeness unit tests, which own that behaviour.
     mockFetchDayCompletionMarks.mockResolvedValue([]);
   });
 
@@ -177,6 +175,30 @@ describe('getNutritionOverview', () => {
     });
   });
 
+  it('counts days marked complete by hand in the previous window too', async () => {
+    mockFetchDailyCalorieTotals.mockResolvedValue([
+      { date: '2026-04-13', calories: 2000 },
+      { date: '2026-04-15', calories: 400 },
+      { date: '2026-04-16', calories: 300 },
+    ]);
+    const marks = ['2026-04-15', '2026-04-24'];
+    mockFetchDayCompletionMarks.mockImplementation(
+      async (_userId: string, startDate: string, endDate: string) =>
+        marks.filter((date) => date >= startDate && date <= endDate)
+    );
+
+    const overview = await getNutritionOverview({
+      range: '7d',
+      timezoneOffset: null,
+    });
+
+    expect(overview.previousCalorieAverages).toEqual({
+      all: { averagePerDay: 900, days: 3 },
+      complete: { averagePerDay: 1200, days: 2 },
+    });
+    expect(mockFetchDayCompletionMarks).toHaveBeenCalledTimes(1);
+  });
+
   it('returns ready 7d overview and sodium caveat from FAO condiment missing sodium', async () => {
     const overview = await getNutritionOverview({
       range: '7d',
@@ -206,6 +228,20 @@ describe('getNutritionOverview', () => {
 
     expect(overview.loggedDays).toBe(9);
     expect(overview.trendStatus).toBe('too_few_logged_days');
+  });
+
+  it('does not include trend arrays in overview cards', async () => {
+    const overview = await getNutritionOverview({
+      range: '7d',
+      timezoneOffset: null,
+    });
+
+    for (const card of [
+      ...overview.micronutrients,
+      ...overview.moreNutrients,
+    ]) {
+      expect('trend' in card).toBe(false);
+    }
   });
 
   it('ships micronutrients untouched when the feature is unlocked', async () => {

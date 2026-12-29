@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,18 +38,18 @@ beforeEach(() => {
 });
 
 describe('ResponsiveSheet', () => {
-  it.each([
-    true,
-    false,
-  ])('does not dismiss on composing Escape (mobile %s)', (isMobile) => {
-    const { onOpenChange } = renderSheet({ isMobile });
-    const dialog = screen.getByRole('dialog');
-    fireEvent.keyDown(dialog, { key: 'Escape', isComposing: true });
-    fireEvent.keyDown(dialog, { key: 'Escape', keyCode: 229 });
-    expect(onOpenChange).not.toHaveBeenCalled();
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
+  it.each([true, false])(
+    'does not dismiss on composing Escape (mobile %s)',
+    (isMobile) => {
+      const { onOpenChange } = renderSheet({ isMobile });
+      const dialog = screen.getByRole('dialog');
+      fireEvent.keyDown(dialog, { key: 'Escape', isComposing: true });
+      fireEvent.keyDown(dialog, { key: 'Escape', keyCode: 229 });
+      expect(onOpenChange).not.toHaveBeenCalled();
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    }
+  );
 
   it('renders a bottom drawer below the mobile breakpoint', () => {
     renderSheet({ isMobile: true });
@@ -70,56 +71,56 @@ describe('ResponsiveSheet', () => {
     expect(content?.className).toContain('rounded-[22px]');
   });
 
-  it.each([
-    true,
-    false,
-  ])('keeps the title available to screen readers (mobile: %s)', (isMobile) => {
-    renderSheet({ isMobile });
-    expect(screen.getByText('Scan Nutrition Label')).toBeTruthy();
-  });
+  it.each([true, false])(
+    'keeps the title available to screen readers (mobile: %s)',
+    (isMobile) => {
+      renderSheet({ isMobile });
+      expect(screen.getByText('Scan Nutrition Label')).toBeTruthy();
+    }
+  );
 
-  it.each([
-    true,
-    false,
-  ])('blocks Escape while a save is in flight (mobile: %s)', async (isMobile) => {
-    const { onOpenChange } = renderSheet({ isMobile, dismissible: false });
+  it.each([true, false])(
+    'blocks Escape while a save is in flight (mobile: %s)',
+    async (isMobile) => {
+      const { onOpenChange } = renderSheet({ isMobile, dismissible: false });
 
-    await userEvent.keyboard('{Escape}');
+      await userEvent.keyboard('{Escape}');
 
-    expect(onOpenChange).not.toHaveBeenCalled();
-  });
+      expect(onOpenChange).not.toHaveBeenCalled();
+    }
+  );
 
-  it.each([
-    true,
-    false,
-  ])('swallows a close request while a save is in flight (mobile: %s)', (isMobile) => {
-    const onOpenChange = vi.fn();
-    mocks.useIsMobile.mockReturnValue(isMobile);
-    const { rerender } = render(
-      <ResponsiveSheet
-        dismissible={false}
-        onOpenChange={onOpenChange}
-        open
-        title="Scan Nutrition Label"
-      >
-        <p>body</p>
-      </ResponsiveSheet>
-    );
+  it.each([true, false])(
+    'swallows a close request while a save is in flight (mobile: %s)',
+    (isMobile) => {
+      const onOpenChange = vi.fn();
+      mocks.useIsMobile.mockReturnValue(isMobile);
+      const { rerender } = render(
+        <ResponsiveSheet
+          dismissible={false}
+          onOpenChange={onOpenChange}
+          open
+          title="Scan Nutrition Label"
+        >
+          <p>body</p>
+        </ResponsiveSheet>
+      );
 
-    // Re-rendering with the same props must not leak a close through.
-    rerender(
-      <ResponsiveSheet
-        dismissible={false}
-        onOpenChange={onOpenChange}
-        open
-        title="Scan Nutrition Label"
-      >
-        <p>body</p>
-      </ResponsiveSheet>
-    );
+      // Re-rendering with the same props must not leak a close through.
+      rerender(
+        <ResponsiveSheet
+          dismissible={false}
+          onOpenChange={onOpenChange}
+          open
+          title="Scan Nutrition Label"
+        >
+          <p>body</p>
+        </ResponsiveSheet>
+      );
 
-    expect(onOpenChange).not.toHaveBeenCalled();
-  });
+      expect(onOpenChange).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe('ResponsiveSheetHeader', () => {

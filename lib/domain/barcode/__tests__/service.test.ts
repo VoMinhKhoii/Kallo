@@ -34,9 +34,9 @@ import type { BarcodeProvider } from '@/lib/domain/barcode/providers/types';
 import type { BarcodeProductRecord } from '@/lib/domain/barcode/types';
 import {
   BarcodeServiceError,
-  STALE_REFRESH_TIMEOUT_MS,
   searchBarcodeProduct,
   stageBarcodeMeal,
+  STALE_REFRESH_TIMEOUT_MS,
 } from '../service';
 
 function providerStub(
@@ -425,6 +425,14 @@ describe('stageBarcodeMeal', () => {
     loggedDate: '2026-06-14',
     timezoneOffset: -420,
   };
+
+  it('throws not_cached when the product was never searched', async () => {
+    mockDbSelect.mockReturnValue(mockSelectOnce([]));
+
+    await expect(stageBarcodeMeal('user-123', stageInput)).rejects.toEqual(
+      new BarcodeServiceError('not_cached')
+    );
+  });
 
   it('scales nutrition (nulls preserved) and stages a precise-entry analysis', async () => {
     mockDbSelect.mockReturnValue(

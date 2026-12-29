@@ -105,21 +105,26 @@ describe('handleSendEmailHook', () => {
     ['vi', 'vi'],
     [null, 'vi'],
     ['unsupported', 'vi'],
-  ])('uses the account language %s with a redirect fallback', async (preference, expected) => {
-    const id = '16726bee-2dc1-4c38-9c52-52b9b4e98456';
-    const lookupLocale = vi.fn().mockResolvedValue(preference);
-    const body = payload({
-      user: { id },
-      email_data: { email_action_type: 'magiclink' },
-    });
-    await handleSendEmailHook(signedRequest(body), {
-      sendEmail,
-      now: () => NOW,
-      lookupLocale,
-    });
-    expect(lookupLocale).toHaveBeenCalledWith(id);
-    expect(sendEmail.mock.calls[0][0].message.template?.locale).toBe(expected);
-  });
+  ])(
+    'uses the account language %s with a redirect fallback',
+    async (preference, expected) => {
+      const id = '16726bee-2dc1-4c38-9c52-52b9b4e98456';
+      const lookupLocale = vi.fn().mockResolvedValue(preference);
+      const body = payload({
+        user: { id },
+        email_data: { email_action_type: 'magiclink' },
+      });
+      await handleSendEmailHook(signedRequest(body), {
+        sendEmail,
+        now: () => NOW,
+        lookupLocale,
+      });
+      expect(lookupLocale).toHaveBeenCalledWith(id);
+      expect(sendEmail.mock.calls[0][0].message.template?.locale).toBe(
+        expected
+      );
+    }
+  );
 
   it('skips new accounts and still sends a code when the profile lookup fails', async () => {
     const user = { id: '16726bee-2dc1-4c38-9c52-52b9b4e98456' };
@@ -203,23 +208,23 @@ describe('handleSendEmailHook', () => {
       expect(message.html).toContain('<html lang="vi"');
     });
 
-    it.each([
-      'magiclink',
-      'email',
-    ])('sends %s as a code even with no redirect', async (action) => {
-      await run(
-        payload({
-          email_data: {
-            email_action_type: action,
-            redirect_to: 'https://kallo.fit',
-          },
-        })
-      );
+    it.each(['magiclink', 'email'])(
+      'sends %s as a code even with no redirect',
+      async (action) => {
+        await run(
+          payload({
+            email_data: {
+              email_action_type: action,
+              redirect_to: 'https://kallo.fit',
+            },
+          })
+        );
 
-      const { message } = sendEmail.mock.calls[0][0];
-      expect(message.text).toContain('305805');
-      expect(message.text).not.toContain('/auth/verify');
-    });
+        const { message } = sendEmail.mock.calls[0][0];
+        expect(message.text).toContain('305805');
+        expect(message.text).not.toContain('/auth/verify');
+      }
+    );
 
     it('sends nothing when GoTrue gave no code', async () => {
       const res = await run(
@@ -398,23 +403,23 @@ describe('handleSendEmailHook', () => {
       expect(res.status).toBe(503);
     });
 
-    it.each([
-      'email_change_new',
-      'email_change_current',
-    ])('routes the legacy %s action through the same path', async (action) => {
-      await run(
-        payload({
-          user: { email: 'old@example.com', new_email: 'new@example.com' },
-          email_data: {
-            email_action_type: action,
-            token_hash: 'hash_for_new',
-            token_hash_new: 'hash_for_current',
-          },
-        })
-      );
+    it.each(['email_change_new', 'email_change_current'])(
+      'routes the legacy %s action through the same path',
+      async (action) => {
+        await run(
+          payload({
+            user: { email: 'old@example.com', new_email: 'new@example.com' },
+            email_data: {
+              email_action_type: action,
+              token_hash: 'hash_for_new',
+              token_hash_new: 'hash_for_current',
+            },
+          })
+        );
 
-      expect(sendEmail).toHaveBeenCalledTimes(2);
-    });
+        expect(sendEmail).toHaveBeenCalledTimes(2);
+      }
+    );
 
     it('sends a single email when only one token pair is present', async () => {
       await run(

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
@@ -188,27 +189,28 @@ describe('Activity older-page failure', () => {
     expect(screen.queryByText('newest')).not.toBeInTheDocument();
   });
 
-  it.each([
-    401, 403, 404,
-  ])('keeps refused rows gone when reopened during an outage (%s)', async (status) => {
-    const { client, wrapper, unmount } = await loadFirstPageThenFailOlder(
-      new ApiError('DENIED', status, false)
-    );
-    unmount();
+  it.each([401, 403, 404])(
+    'keeps refused rows gone when reopened during an outage (%s)',
+    async (status) => {
+      const { client, wrapper, unmount } = await loadFirstPageThenFailOlder(
+        new ApiError('DENIED', status, false)
+      );
+      unmount();
 
-    for (const fetches of [3, 4]) {
-      fetchMock.mockRejectedValueOnce(new ApiError('UPSTREAM', 503, true));
-      const reopened = render(<ActivityPage />, { wrapper });
-      expect(screen.getByTestId('activity-error')).toBeInTheDocument();
-      expect(screen.queryByText('newest')).not.toBeInTheDocument();
-      await settle();
-      expect(screen.getByTestId('activity-error')).toBeInTheDocument();
-      expect(screen.queryByText('newest')).not.toBeInTheDocument();
-      expect(fetchMock).toHaveBeenCalledTimes(fetches);
-      reopened.unmount();
+      for (const fetches of [3, 4]) {
+        fetchMock.mockRejectedValueOnce(new ApiError('UPSTREAM', 503, true));
+        const reopened = render(<ActivityPage />, { wrapper });
+        expect(screen.getByTestId('activity-error')).toBeInTheDocument();
+        expect(screen.queryByText('newest')).not.toBeInTheDocument();
+        await settle();
+        expect(screen.getByTestId('activity-error')).toBeInTheDocument();
+        expect(screen.queryByText('newest')).not.toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledTimes(fetches);
+        reopened.unmount();
+      }
+      expect(client.getQueryData(notificationKeys.feed)).toBeUndefined();
     }
-    expect(client.getQueryData(notificationKeys.feed)).toBeUndefined();
-  });
+  );
 
   it('does not bring refused rows back when marking one read fails', async () => {
     fetchMock.mockResolvedValueOnce(page([item('newest', null)], null));

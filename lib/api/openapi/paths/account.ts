@@ -7,8 +7,8 @@ import {
 import {
   authed,
   fromZod,
-  PAYLOAD_TOO_LARGE_ERROR,
   type PathItem,
+  PAYLOAD_TOO_LARGE_ERROR,
   ref,
 } from '@/lib/api/openapi/components';
 import { appleTokenLinkBodySchema } from '@/lib/domain/apple-sign-in/contracts';

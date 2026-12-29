@@ -11,6 +11,7 @@ import { useDashboardMealLog } from '@/hooks/dashboard/use-dashboard-meal-log';
 import { useDashboardMeasurements } from '@/hooks/dashboard/use-dashboard-measurements';
 import { useDashboardQueries } from '@/hooks/dashboard/use-dashboard-queries';
 import { usePullToRefresh } from '@/hooks/gestures/use-pull-to-refresh';
+import { useRegional } from '@/hooks/regional/use-regional';
 import type {
   DashboardProfile,
   HeatmapRange,
@@ -34,6 +35,7 @@ const SECTION_TITLE =
 export function DashboardShell({ profile }: { profile: DashboardProfile }) {
   const t = useTranslations('dashboard');
   const queryClient = useQueryClient();
+  const { weekStart } = useRegional();
   const todayDate = useDashboardDateRefresh(queryClient);
   const {
     progressContainerRef,
@@ -56,6 +58,7 @@ export function DashboardShell({ profile }: { profile: DashboardProfile }) {
         preferredRange: 'year',
         availableWidth: heatmapSize.width,
         todayDate,
+        weekStart,
       })
     : '30d';
   const {

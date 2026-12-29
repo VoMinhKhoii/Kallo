@@ -1,9 +1,9 @@
 import { isBillingSandboxUser } from '@/lib/domain/billing/revenuecat/identity';
 import {
-  type AcquireSpendLeaseOptions,
-  type AiSpendKind,
   acquireSpendLease,
+  type AcquireSpendLeaseOptions,
   aiSpendEstimatesUsd,
+  type AiSpendKind,
   type SpendLease,
 } from '@/lib/infra/rate-limit/limiter/limiter';
 import { runMetered } from './spend-meter';

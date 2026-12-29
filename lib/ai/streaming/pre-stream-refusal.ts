@@ -18,10 +18,7 @@ import type { ErrorCode } from '@/lib/core/errors/codes';
  * consent cannot fix — and re-opens it on every retry.
  */
 export type PreStreamRefusal =
-  | 'paymentRequired'
-  | 'consentRequired'
-  | 'dailyLimit'
-  | 'error';
+  'paymentRequired' | 'consentRequired' | 'dailyLimit' | 'error';
 
 const CONSENT_CODE: ErrorCode = 'ai_consent_required';
 const RATE_LIMITED_CODE: ErrorCode = 'RATE_LIMITED';
