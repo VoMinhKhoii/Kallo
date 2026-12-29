@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { hasCircleOptIn } from '@/lib/domain/social/shares/auto-share';
 import { isShareableMealText } from '@/lib/domain/social/shares/shareable-meal';
 import type { AppTransaction } from '@/lib/infra/db/client';
 import { mealShares, userProfiles } from '@/lib/infra/db/schema';
@@ -22,15 +23,16 @@ export async function insertDefaultCircleShare(
   opts: { mealId: string; actorId: string; rawInput: string | null }
 ): Promise<{ shareId: string; visibility: string } | null> {
   const [profile] = await tx
-    .select({ autoShareToCircle: userProfiles.autoShareToCircle })
+    .select({
+      autoShareToCircle: userProfiles.autoShareToCircle,
+      autoShareUpdatedAt: userProfiles.autoShareUpdatedAt,
+    })
     .from(userProfiles)
     .where(eq(userProfiles.userId, opts.actorId))
     .for('update');
   // Private by default: only an explicit opt-in shares. A missing profile row
   // never counts as consent (KALLO-03).
-  const share = profile?.autoShareToCircle ?? false;
-
-  if (!share) {
+  if (!profile || !hasCircleOptIn(profile)) {
     // No row means private; the per-meal toggle can create one from scratch.
     return null;
   }

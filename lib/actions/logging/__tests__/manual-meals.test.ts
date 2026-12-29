@@ -1,11 +1,22 @@
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/lib/domain/meals/logged-at', async () => ({
+  stampLoggedAt: (await import('@/lib/domain/meals/__tests__/logged-at-double'))
+    .clockStamp,
+}));
+
+const gate = vi.hoisted(() => vi.fn().mockResolvedValue({ locked: false }));
+vi.mock('@/lib/domain/billing/feature-gate', () => ({
+  checkFeatureGate: gate,
+}));
+
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
 
 const { mockUser, mockTxInsert, mockDbSelect, mockTx } = vi.hoisted(() => {
+  const optedIn = [{ autoShareToCircle: true, autoShareUpdatedAt: new Date() }];
   const mockTxInsert = vi.fn();
   const mockDbSelect = vi.fn();
   const mockTx = {
@@ -15,8 +26,8 @@ const { mockUser, mockTxInsert, mockDbSelect, mockTx } = vi.hoisted(() => {
         where: vi.fn().mockReturnValue(
           // Thenable + .for('update') — the share helper locks the row. The owner
           // has opted in to auto-share (the column default is off).
-          Object.assign(Promise.resolve([{ autoShareToCircle: true }]), {
-            for: vi.fn().mockResolvedValue([{ autoShareToCircle: true }]),
+          Object.assign(Promise.resolve(optedIn), {
+            for: vi.fn().mockResolvedValue(optedIn),
           })
         ),
       }),
@@ -139,29 +150,56 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+const GATE_CASES = [
+  ['unlocked', () => gate.mockResolvedValueOnce({ locked: false }), false],
+  ['locked', () => gate.mockResolvedValueOnce({ locked: true }), true],
+  [
+    'gate failure hides micros',
+    () => {
+      vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+      gate.mockRejectedValueOnce(new Error('entitlements unavailable'));
+    },
+    true,
+  ],
+] as const;
+
 describe('saveManualMealAction', () => {
-  it('scales per-100g nutrition exactly and preserves null micros', async () => {
-    mockCompositionRows([riceRow]);
-    const inserted = mockInserts(UUID_MEAL);
+  it.each(GATE_CASES)(
+    'scopes the response, preserves stored micros (%s)',
+    async (_, arrangeGate, locked) => {
+      arrangeGate();
+      mockCompositionRows([riceRow]);
+      const inserted = mockInserts(UUID_MEAL);
 
-    const result = await saveManualMealAction({
-      ...baseInput,
-      items: [{ foodCompositionId: 'fct-rice', grams: 150 }],
-    });
+      const result = await saveManualMealAction({
+        ...baseInput,
+        items: [{ foodCompositionId: 'fct-rice', grams: 150 }],
+      });
 
-    const ingredient = result.meal.mealItemGroups[0].ingredients[0];
-    expect(ingredient.nutrition.caloriesKcal).toBeCloseTo(195); // 130 × 1.5
-    expect(ingredient.nutrition.proteinG).toBeCloseTo(4.05);
-    expect(ingredient.nutrition.carbohydrateG).toBeCloseTo(42);
-    expect(ingredient.nutrition.fatG).toBeCloseTo(0.45);
-    expect(ingredient.nutrition.sodiumMg).toBeCloseTo(1.5);
-    // Unknown stays unknown — never a false zero.
-    expect(ingredient.nutrition.fiberG).toBeNull();
+      const ingredient = result.meal.mealItemGroups[0].ingredients[0];
+      expect(ingredient.nutrition.caloriesKcal).toBeCloseTo(195); // 130 × 1.5
+      expect(ingredient.nutrition.proteinG).toBeCloseTo(4.05);
+      expect(ingredient.nutrition.carbohydrateG).toBeCloseTo(42);
+      expect(ingredient.nutrition.fatG).toBeCloseTo(0.45);
+      expect(ingredient.nutrition.sodiumMg).toBe(locked ? null : 1.5);
+      expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 1.5);
+      expect(result.meal.mealItemGroups[0].nutrition.sodiumMg).toBe(
+        locked ? null : 1.5
+      );
+      expect(gate).toHaveBeenCalledExactlyOnceWith(
+        { userId: mockUser.id },
+        'micronutrients'
+      );
+      // Unknown stays unknown — never a false zero.
+      expect(ingredient.nutrition.fiberG).toBeNull();
 
-    const mealRow = inserted[0] as Record<string, unknown>;
-    expect(mealRow.caloriesKcal).toBeCloseTo(195);
-    expect(mealRow.fiberG).toBeNull();
-  });
+      const mealRow = inserted[0] as Record<string, unknown>;
+      expect(mealRow.caloriesKcal).toBeCloseTo(195);
+      expect(mealRow.fiberG).toBeNull();
+      expect(mealRow.sodiumMg).toBe(1.5);
+      expect((inserted[1] as Record<string, unknown>[])[0].sodiumMg).toBe(1.5);
+    }
+  );
 
   it('sums nutrition across items into the meal total', async () => {
     mockCompositionRows([riceRow, chickenRow]);

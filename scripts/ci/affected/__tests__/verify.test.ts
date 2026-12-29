@@ -26,8 +26,20 @@ function run(
 }
 const PR = { event: 'pull_request', fork: false };
 const PUSH = { event: 'push', fork: false };
-const EVERYTHING = { web: 'true', migrations: 'true', image: 'true' };
-const NOTHING = { web: 'false', migrations: 'false', image: 'false' };
+const EVERYTHING = {
+  web: 'true',
+  migrations: 'true',
+  image: 'true',
+  deps: 'true',
+  flutter: 'true',
+};
+const NOTHING = {
+  web: 'false',
+  migrations: 'false',
+  image: 'false',
+  deps: 'false',
+  flutter: 'false',
+};
 
 describe('problems', () => {
   it('passes a PR where everything ran', () => {
@@ -36,15 +48,20 @@ describe('problems', () => {
     ).toEqual([]);
   });
 
-  // Self-gated jobs (Type Check, the shards, Build) still succeed on a
-  // docs-only PR: they start, find nothing to do, and report ran=false.
   it('passes a docs-only PR whose gated jobs all skipped', () => {
     const skipped = {
-      migrations: 'skipped',
       'container-build': 'skipped',
       'container-publish': 'skipped',
     };
     expect(problems(run(NOTHING, skipped), PR)).toEqual([]);
+  });
+
+  it('requires the migrations decision even when the job succeeds', () => {
+    const needs = run(EVERYTHING, { 'container-publish': 'skipped' });
+    needs.migrations = { result: 'success', outputs: { ran: 'false' } };
+    expect(problems(needs, PR)).toEqual([
+      'migrations: ran=false, but changes said migrations=true',
+    ]);
   });
 
   it('fails a self-gated job whose decision differs from changes', () => {
@@ -54,7 +71,6 @@ describe('problems', () => {
       'build: ran=false, but changes said web=true',
     ]);
     const quiet = run(NOTHING, {
-      migrations: 'skipped',
       'container-build': 'skipped',
       'container-publish': 'skipped',
     });
@@ -112,7 +128,6 @@ describe('problems', () => {
   it('skips the PR image build only when nothing image-related changed', () => {
     const web = { web: 'true', migrations: 'false', image: 'false' };
     const skipped = {
-      migrations: 'skipped',
       'container-build': 'skipped',
       'container-publish': 'skipped',
     };
@@ -120,6 +135,24 @@ describe('problems', () => {
     expect(problems(run({ ...web, image: 'true' }, skipped), PR)).toEqual([
       'container-build: skipped',
     ]);
+  });
+
+  it('blocks a PR on its Flutter jobs, and no push', () => {
+    const others = { 'container-publish': 'skipped' };
+    for (const result of ['failure', 'cancelled', 'skipped']) {
+      expect(
+        problems(run(EVERYTHING, { ...others, flutter: result }), PR)
+      ).toEqual([`flutter: ${result}`]);
+    }
+    const web = run({ ...EVERYTHING, flutter: 'false' }, others);
+    web.flutter = { result: 'skipped' };
+    expect(problems(web, PR)).toEqual([]);
+    expect(
+      problems(
+        run(EVERYTHING, { 'container-build': 'skipped', flutter: 'skipped' }),
+        PUSH
+      )
+    ).toEqual([]);
   });
 
   it('expects no PR image build on a fork, and no publish on a PR', () => {

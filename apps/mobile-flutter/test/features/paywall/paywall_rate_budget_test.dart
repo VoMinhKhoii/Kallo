@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/services/billing/activation_pending.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/services/billing/purchases_service.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
@@ -37,6 +38,9 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
+          activationPendingStoreProvider.overrideWithValue(
+            FakeActivationPendingStore(),
+          ),
           apiClientProvider.overrideWithValue(api),
           currentSessionProvider.overrideWith(
             (ref) => ref.watch(_testSessionProvider),
@@ -79,6 +83,9 @@ void main() {
     );
     final container = ProviderContainer(
       overrides: [
+        activationPendingStoreProvider.overrideWithValue(
+          FakeActivationPendingStore(),
+        ),
         apiClientProvider.overrideWithValue(api),
         currentSessionProvider.overrideWith(
           (ref) => ref.watch(_testSessionProvider),

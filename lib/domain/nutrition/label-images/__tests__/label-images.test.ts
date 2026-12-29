@@ -30,8 +30,8 @@ vi.mock('@/lib/infra/storage/object-storage', () => ({
   removeObjects: mocks.removeObjects,
   signedReadUrl: mocks.signedReadUrl,
 }));
-vi.mock('@/lib/ai/pipeline/estimator/label-ocr/label-ocr', () => ({
-  NUTRITION_LABEL_OCR_MODEL: 'test-ocr-model',
+vi.mock('@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo', () => ({
+  NUTRITION_PHOTO_MODEL: 'test-ocr-model',
 }));
 vi.mock('@/lib/infra/db/client', () => ({
   db: {
@@ -53,14 +53,12 @@ vi.mock('@/lib/infra/db/client', () => ({
   },
 }));
 
-const { NutritionLabelOcrError } = await import(
-  '@/lib/ai/pipeline/estimator/label-ocr/normalization'
-);
+const { NutritionLabelOcrError } =
+  await import('@/lib/ai/pipeline/estimator/label-ocr/normalization');
 const { createLabelImageUrl, linkLabelImageToMeal, scanWithStoredLabelImage } =
   await import('@/lib/domain/nutrition/label-images/label-images');
-const { NUTRITION_LABEL_BUCKET } = await import(
-  '@/lib/domain/nutrition/label-images/bucket'
-);
+const { NUTRITION_LABEL_BUCKET } =
+  await import('@/lib/domain/nutrition/label-images/bucket');
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
@@ -230,6 +228,25 @@ describe('scanWithStoredLabelImage — success', () => {
       expect.objectContaining({ status: 'succeeded', result: label })
     );
   });
+
+  it('resolves a lazy model getter after scan() finishes (e.g. fallback model)', async () => {
+    let resolved = 'claude-haiku-5-5';
+    await scanWithStoredLabelImage(
+      { ...input, model: () => resolved },
+      async () => {
+        const scanned = await answersAfterUpload();
+        resolved = 'gemini-3.1-flash-lite';
+        return scanned;
+      }
+    );
+
+    expect(mocks.insertValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'succeeded',
+        model: 'gemini-3.1-flash-lite',
+      })
+    );
+  });
 });
 
 describe('scanWithStoredLabelImage — failed scan', () => {
@@ -257,24 +274,27 @@ describe('scanWithStoredLabelImage — failed scan', () => {
       new Error('Gemini returned empty response'),
       'server_error',
     ],
-  ])('%s: rethrows the same error and records it as failed', async (_name, error, code) => {
-    await expect(
-      scanWithStoredLabelImage(input, async () => {
-        throw error;
-      })
-    ).rejects.toBe(error);
+  ])(
+    '%s: rethrows the same error and records it as failed',
+    async (_name, error, code) => {
+      await expect(
+        scanWithStoredLabelImage(input, async () => {
+          throw error;
+        })
+      ).rejects.toBe(error);
 
-    await settleAfter();
-    const [row] = mocks.insertValues.mock.calls[0] ?? [];
-    expect(row).toMatchObject({
-      userId: USER,
-      status: 'failed',
-      result: null,
-      errorCode: code,
-      model: 'test-ocr-model',
-    });
-    expect(row.storagePath).toBe(`${USER}/${row.id}.jpg`);
-  });
+      await settleAfter();
+      const [row] = mocks.insertValues.mock.calls[0] ?? [];
+      expect(row).toMatchObject({
+        userId: USER,
+        status: 'failed',
+        result: null,
+        errorCode: code,
+        model: 'test-ocr-model',
+      });
+      expect(row.storagePath).toBe(`${USER}/${row.id}.jpg`);
+    }
+  );
 });
 
 describe('scanWithStoredLabelImage — photo and row never diverge', () => {

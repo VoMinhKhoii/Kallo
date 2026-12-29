@@ -50,7 +50,11 @@ class TimelineNavButtonState extends State<TimelineNavButton> {
             color: _pressed ? KalloColors.hover40 : Colors.transparent,
             borderRadius: BorderRadius.circular(KalloRadii.pill),
           ),
-          child: Icon(widget.icon, size: 16, color: widget.color),
+          child: Icon(
+            widget.icon,
+            size: KalloIcons.tertiary,
+            color: widget.color,
+          ),
         ),
       ),
     );

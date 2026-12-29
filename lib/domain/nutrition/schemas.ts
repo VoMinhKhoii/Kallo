@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WEEK_STARTS } from '@/lib/core/regional/regional';
 import { timezoneOffsetSchema as sharedTimezoneOffsetSchema } from '@/lib/core/validation/primitives';
 import { CANDIDATE_NUTRIENTS } from './catalog/nutrients';
 
@@ -14,6 +15,8 @@ export const nutritionRangeInputSchema = z.enum([
 // the offset entirely. Derived rather than restated so the bounds stay in one place.
 export const timezoneOffsetSchema = sharedTimezoneOffsetSchema.nullable();
 
+export const weekStartSchema = z.literal([...WEEK_STARTS]);
+
 export const nutritionDayScopeSchema = z.enum(['all', 'complete']);
 
 export const nutritionOverviewInputSchema = z.object({
@@ -23,6 +26,7 @@ export const nutritionOverviewInputSchema = z.object({
   // (complete days with the all-partial safety valve). 'complete' is strict
   // (no valve → an under-logged period yields zero complete days).
   days: nutritionDayScopeSchema.optional(),
+  weekStart: weekStartSchema.optional(),
 });
 
 export const foodSourceCandidatesInputSchema = z.object({

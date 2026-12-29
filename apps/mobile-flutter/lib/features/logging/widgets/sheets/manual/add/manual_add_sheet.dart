@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,10 +22,11 @@ import 'manual_search_session.dart';
 /// onto that item's food page, and leaving the page closes the sheet.
 Future<void> showManualAddSheet(
   BuildContext context, {
+  required String userId,
   ManualLogItem? editing,
 }) => showNhamSheet<void>(
   context,
-  builder: (_) => ManualAddSheet(editing: editing),
+  builder: (_) => ManualAddSheet(userId: userId, editing: editing),
 );
 
 /// The second sheet: search, then a food's page, then back to search with the
@@ -35,8 +37,9 @@ Future<void> showManualAddSheet(
 /// swap rebuilds both pages from scratch, so anything kept inside one would
 /// reset.
 class ManualAddSheet extends ConsumerStatefulWidget {
-  const ManualAddSheet({super.key, this.editing});
+  const ManualAddSheet({super.key, required this.userId, this.editing});
 
+  final String userId;
   final ManualLogItem? editing;
 
   @override
@@ -106,9 +109,12 @@ class _ManualAddSheetState extends ConsumerState<ManualAddSheet> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(manualLogProvider);
-    final shown = _search.shown(
-      ref.watch(ingredientSearchProvider(_search.query)),
-    );
+    final search = ingredientSearchProvider((
+      userId: widget.userId,
+      query: _search.query,
+      language: context.locale.languageCode,
+    ));
+    final shown = _search.shown(ref.watch(search));
     final media = MediaQuery.of(context);
     final strip = ManualPeekStrip.visibleHeight(context);
     final height =
@@ -155,6 +161,11 @@ class _ManualAddSheetState extends ConsumerState<ManualAddSheet> {
                         resultsAsync: shown.results,
                         itemFor: state.itemFor,
                         onPick: _pick,
+                        onRetry: () {
+                          if (!ref.read(search).isLoading) {
+                            ref.invalidate(search);
+                          }
+                        },
                         showDone: _addedAny,
                       )
                       : ManualFoodPage(

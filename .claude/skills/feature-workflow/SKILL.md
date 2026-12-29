@@ -16,24 +16,21 @@ metadata:
 
 # Feature Workflow
 
-The pieces work — every discipline skill that fired on record changed behavior. The
-failures come from the ones that never fired: in 14 recorded sessions this router,
-`decision-gate`, `probe-state-before-acting` and `verify-before-done` were invoked zero
-times, and the two costliest failure classes (done-claims nobody observed; actions on a
-shared or stale checkout) map exactly onto them. This page is the order. Load each skill
-with the Skill tool — do not `cat` it.
+This page is the order. Load a skill with the Skill tool when its phase starts, and skip the
+ones this task never reaches. The two costliest failures on record are done-claims nobody
+observed and actions on a shared or stale checkout.
 
 | Phase | Do | Load |
 |---|---|---|
-| **0. Orient** — before any edit | AGENTS.md §2 preflight for the stack you'll touch (`kallo-design` for ANY UI, `vercel-react-best-practices`, mobile docs; the pre-read docs for DB / email / pipeline work). Where am I, is the branch already there, is the tree mine? | **probe-state-before-acting** |
+| **0. Orient** — before any edit | The "Before you touch" table in AGENTS.md, and `kallo-design` for any UI. Where am I, is the branch already there, is the tree mine? | **probe-state-before-acting** |
 | **1. Decide** — before a plan or code | Reconcile scope against the source of truth; reuse probe; surface forks as ONE decision table. Plan depth is your call — small tasks need no ceremony. | **decision-gate** |
 | **2. Build** — per chunk, not at the end | Targeted tests + tsc/analyze on the touched area after each coherent chunk. UI work: render it as you go, not at PR time. | — |
 | ↳ anything unexpected | a failure, a second identical hang, a "still broken" | **root-cause-first** |
 | ↳ dispatching any subagent | brief file, REPORT-ONLY reviewers, no relayed claims | **delegate-and-verify** |
 | ↳ restart / compaction / resume | re-probe cwd + branch before reading a file as evidence | **probe-state-before-acting** |
 | **3. Close** — before "done" | CI-equivalent gates, behavior observed, diff composition, evidence-audited report | **verify-before-done** |
-| ↳ diff spans 2+ files or platforms | adversarial pass on the design and the diff — before the user has to ask for one | **grill-your-own-work** |
-| **4. Ship** | only when the user asks; `<type>/<slug>` branch, conventional commits | `/ship` |
+| ↳ diff on a high-risk path (`docs/REVIEW_TIERS.md`), or one that spans web and Flutter | adversarial pass on the design and the diff, before the user has to ask for one | **grill-your-own-work** |
+| **4. Ship** | only when the user asks; `<type>/<slug>` branch, conventional commits | `/kship` |
 
 ## Session-long invariants
 
@@ -43,7 +40,6 @@ with the Skill tool — do not `cat` it.
 - Context pressure → verify FIRST, then summarize; externalize state to a plan file or
   memory rather than holding it in context.
 - Environment quirks and image hygiene: AGENTS.md §8.
-- End of session → AGENTS.md retrospective + memory write for durable lessons.
 
 ---
 

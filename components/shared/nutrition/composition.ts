@@ -45,6 +45,15 @@ export type MacroGrams = Record<CompositionKey, number>;
 /** The same record as it arrives from a meal: any macro may be unmeasured. */
 export type MacroGramsInput = Record<CompositionKey, number | null | undefined>;
 
+export function roundedMacroGrams(grams: MacroGramsInput): MacroGramsInput {
+  return {
+    protein: grams.protein == null ? null : Math.round(grams.protein),
+    carbohydrate:
+      grams.carbohydrate == null ? null : Math.round(grams.carbohydrate),
+    fat: grams.fat == null ? null : Math.round(grams.fat),
+  };
+}
+
 export interface CompositionSegment {
   key: CompositionKey;
   /** Share of the total, 0–100. */
@@ -88,4 +97,17 @@ export function compositionFromGrams(grams: MacroGramsInput): Composition {
     carbohydrate: (grams.carbohydrate ?? 0) * KCAL_PER_GRAM.carbohydrate,
     fat: (grams.fat ?? 0) * KCAL_PER_GRAM.fat,
   });
+}
+
+/** The same record in whole grams, for figures printed under a bar — mobile's
+ * MacroScale prints them so. Display only: the bar takes the exact grams. A
+ * missing macro stays missing (an em dash), never a confident 0. */
+export function wholeGrams(grams: MacroGramsInput): MacroGramsInput {
+  const round = (value: number | null | undefined) =>
+    value == null ? null : Math.round(value);
+  return {
+    protein: round(grams.protein),
+    carbohydrate: round(grams.carbohydrate),
+    fat: round(grams.fat),
+  };
 }

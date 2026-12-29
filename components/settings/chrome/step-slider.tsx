@@ -2,11 +2,10 @@
 
 import type { ComponentProps } from 'react';
 
-interface StepSliderProps
-  extends Omit<
-    ComponentProps<'input'>,
-    'type' | 'min' | 'max' | 'step' | 'value' | 'onChange'
-  > {
+interface StepSliderProps extends Omit<
+  ComponentProps<'input'>,
+  'type' | 'min' | 'max' | 'step' | 'value' | 'onChange'
+> {
   min: number;
   max: number;
   step: number;

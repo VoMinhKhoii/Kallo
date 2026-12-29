@@ -1,9 +1,11 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Loader2, SkipForward, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { useKeyedAction } from '@/hooks/ui/use-async-action';
 import { defaultLocale, type Locale } from '@/i18n/config';
 import { useRouter } from '@/i18n/navigation';
 import type { getOnboardingProfile } from '@/lib/domain/onboarding/actions';
@@ -19,6 +21,7 @@ import { ScreenBodyMetrics, type ScreenOneData } from './screen-body-metrics';
 import { ScreenCooking } from './screen-cooking';
 import { ScreenOrigin } from './screen-origin';
 import { StepIndicator } from './step-indicator';
+import { type WizardAction, WizardFooter } from './wizard-footer';
 
 type ProfileRow = NonNullable<Awaited<ReturnType<typeof getOnboardingProfile>>>;
 
@@ -48,10 +51,8 @@ function buildScreenOneDefaults(profile: ProfileRow | null) {
     age: profile?.age ?? undefined,
     activityLevel:
       (profile?.activityLevel as
-        | 'sedentary'
-        | 'light'
-        | 'moderate'
-        | 'very_active') ?? WIZARD_DEFAULTS.activityLevel,
+        'sedentary' | 'light' | 'moderate' | 'very_active') ??
+      WIZARD_DEFAULTS.activityLevel,
     goal:
       (profile?.goal as 'cutting' | 'bulking' | 'maintaining') ??
       WIZARD_DEFAULTS.goal,
@@ -74,10 +75,9 @@ export function WizardShell({
 }: WizardShellProps) {
   const activeLocale = useLocale();
   const router = useRouter();
-  const tCommon = useTranslations('common');
   const t = useTranslations('common');
   const tOnboarding = useTranslations('onboarding');
-  const [isPending, startTransition] = useTransition();
+  const { pendingKey: pendingAction, run } = useKeyedAction<WizardAction>();
   const [currentStep, setCurrentStep] = useState(initialStep);
   const [direction, setDirection] = useState(0);
   const [screenData, setScreenData] = useState<
@@ -87,6 +87,7 @@ export function WizardShell({
     null
   );
   const [hasHydratedStepOneDraft, setHasHydratedStepOneDraft] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const modalMaxWidthClass =
     currentStep === 1
       ? 'max-w-4xl'
@@ -117,10 +118,10 @@ export function WizardShell({
   }, [updateScrollGradient]);
 
   // Re-check gradient when step changes (new screen may have different height)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-check after screen transition
   useEffect(() => {
     const timer = setTimeout(updateScrollGradient, 150);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- re-check after screen transition
   }, [currentStep, updateScrollGradient]);
 
   useEffect(() => {
@@ -147,34 +148,43 @@ export function WizardShell({
     }
   };
 
+  const advance = (action: WizardAction, data: Record<string, unknown>) => {
+    void run(action, async () => {
+      setDirection(1);
+      setSaveFailed(false);
+      try {
+        await saveOnboardingScreen(currentStep, data);
+      } catch (error) {
+        console.error(error);
+        setSaveFailed(true);
+        toast.error(tOnboarding('saveError'));
+        return;
+      }
+      if (currentStep >= TOTAL_STEPS) {
+        finishWizard();
+      } else {
+        setCurrentStep((prev) => prev + 1);
+      }
+    });
+  };
+
   const handleNext = () => {
-    setDirection(1);
     const data = screenData[currentStep];
-    if (!data) return;
-
-    startTransition(async () => {
-      await saveOnboardingScreen(currentStep, data);
-      if (currentStep >= TOTAL_STEPS) {
-        finishWizard();
-      } else {
-        setCurrentStep((prev) => prev + 1);
-      }
-    });
+    if (data) advance('next', data);
   };
 
-  const handleSkip = () => {
-    setDirection(1);
-    startTransition(async () => {
-      await saveOnboardingScreen(currentStep, {});
-      if (currentStep >= TOTAL_STEPS) {
-        finishWizard();
-      } else {
-        setCurrentStep((prev) => prev + 1);
-      }
-    });
-  };
+  // Skipping the countries keeps the language picked above them (or the
+  // page's): the account holds the language push text is written in.
+  const handleSkip = () =>
+    advance(
+      'skip',
+      currentStep === 1
+        ? { preferredLocale: screenData[1]?.preferredLocale ?? activeLocale }
+        : {}
+    );
 
   const handleBack = () => {
+    setSaveFailed(false);
     setDirection(-1);
     setCurrentStep((prev) => prev - 1);
   };
@@ -216,14 +226,10 @@ export function WizardShell({
           undefined,
         defaultProteinPortion:
           (screenData[3].defaultProteinPortion as
-            | 'small'
-            | 'medium'
-            | 'large') ?? undefined,
+            'small' | 'medium' | 'large') ?? undefined,
         brothConsumption:
           (screenData[3].brothConsumption as
-            | 'leave_it'
-            | 'some'
-            | 'finish_it') ?? undefined,
+            'leave_it' | 'some' | 'finish_it') ?? undefined,
       }
     : {
         oilUsage:
@@ -231,25 +237,24 @@ export function WizardShell({
           undefined,
         defaultRicePortion:
           (initialProfile?.defaultRicePortion as
-            | 'small'
-            | 'medium'
-            | 'large') ?? undefined,
+            'small' | 'medium' | 'large') ?? undefined,
         defaultProteinPortion:
           (initialProfile?.defaultProteinPortion as
-            | 'small'
-            | 'medium'
-            | 'large') ?? undefined,
+            'small' | 'medium' | 'large') ?? undefined,
         brothConsumption:
           (initialProfile?.brothConsumption as
-            | 'leave_it'
-            | 'some'
-            | 'finish_it') ?? undefined,
+            'leave_it' | 'some' | 'finish_it') ?? undefined,
       };
 
-  const isNextDisabled = isPending || !screenData[currentStep];
+  const isNextDisabled = pendingAction !== null || !screenData[currentStep];
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-kallo-ink/20 p-4 font-sans-display backdrop-blur-sm sm:p-6">
+    <div
+      data-onboarding-wizard
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-kallo-ink/20 p-4 font-sans-display backdrop-blur-sm transition-[padding] duration-200 sm:p-6 ${
+        saveFailed ? '[@media(min-width:1024px)_and_(pointer:fine)]:pb-24' : ''
+      }`}
+    >
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -260,7 +265,7 @@ export function WizardShell({
           total: TOTAL_STEPS,
         })}
         aria-modal="true"
-        className={`flex max-h-[92dvh] w-full ${modalMaxWidthClass} flex-col overflow-hidden rounded-[28px] bg-card shadow-2xl`}
+        className={`flex max-h-[min(92dvh,100%)] w-full ${modalMaxWidthClass} flex-col overflow-hidden rounded-[28px] bg-card shadow-2xl`}
       >
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-kallo-border/60 border-b px-6 py-4">
@@ -269,10 +274,10 @@ export function WizardShell({
             <button
               type="button"
               onClick={onClose}
-              aria-label={tCommon('close')}
+              aria-label={t('close')}
               className="-mr-2 rounded-full p-2 text-[#8B8682] transition-colors hover:bg-kallo-border/50 hover:text-kallo-text"
             >
-              <X className="h-5 w-5" />
+              <X className="size-icon-primary" />
             </button>
           )}
         </div>
@@ -337,44 +342,16 @@ export function WizardShell({
           )}
         </div>
 
-        {/* Footer Navigation */}
-        <div className="flex shrink-0 items-center justify-between border-kallo-border/60 border-t bg-kallo-track/50 px-5 py-4 sm:px-6">
-          <button
-            type="button"
-            onClick={handleBack}
-            disabled={currentStep <= 1 || isPending}
-            className={`flex touch-manipulation items-center gap-2 font-medium text-[14px] transition-colors ${
-              currentStep === 1
-                ? 'pointer-events-none opacity-0'
-                : 'text-[#8B8682] hover:text-kallo-text'
-            }`}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t('back')}
-          </button>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleSkip}
-              disabled={isPending}
-              className="flex touch-manipulation items-center gap-1.5 rounded-xl px-4 py-2.5 font-medium text-[#8B8682] text-[14px] transition-colors hover:bg-kallo-border/50 hover:text-kallo-text disabled:opacity-50"
-            >
-              {t('skip')}
-              <SkipForward className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              disabled={isNextDisabled}
-              className="flex touch-manipulation items-center gap-2 rounded-xl bg-kallo-ink px-5 py-2.5 font-medium text-[14px] text-kallo-surface shadow-sm transition-all hover:bg-[#1C1917] disabled:opacity-50 dark:hover:bg-kallo-ink-hover"
-            >
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {currentStep >= TOTAL_STEPS ? t('finish') : t('next')}
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+        <WizardFooter
+          isFirstStep={currentStep <= 1}
+          isLastStep={currentStep >= TOTAL_STEPS}
+          pendingAction={pendingAction}
+          isNextDisabled={isNextDisabled}
+          saveError={saveFailed ? tOnboarding('saveErrorRetry') : null}
+          onBack={handleBack}
+          onSkip={handleSkip}
+          onNext={handleNext}
+        />
       </motion.div>
     </div>
   );

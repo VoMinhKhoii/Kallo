@@ -1,11 +1,13 @@
 'use server';
 
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import type { SubmitFeedbackInput } from '@/lib/api/contracts/feedback';
 import { submitFeedbackSchema } from '@/lib/api/contracts/feedback';
 import { AppError } from '@/lib/core/errors/app-error';
 import { Errors } from '@/lib/core/errors/catalog';
+import { safeError } from '@/lib/core/errors/safe-error';
 import { db } from '@/lib/infra/db/client';
 import { userFeedback } from '@/lib/infra/db/schema';
 import {
@@ -43,6 +45,34 @@ async function requireUser() {
   return { user: data.user };
 }
 
+const REPORT_COLUMNS = {
+  type: userFeedback.type,
+  message: userFeedback.message,
+  screenshotPath: userFeedback.screenshotPath,
+  appVersion: userFeedback.appVersion,
+  platform: userFeedback.platform,
+  locale: userFeedback.locale,
+  route: userFeedback.route,
+  metadata: userFeedback.metadata,
+};
+
+function reportFields(input: SubmitFeedbackInput) {
+  return {
+    type: input.type,
+    message: input.message,
+    screenshotPath: input.screenshotPath ?? null,
+    appVersion: input.appVersion ?? null,
+    platform: input.platform ?? null,
+    locale: input.locale ?? null,
+    route: input.route ?? null,
+    metadata: input.metadata ?? null,
+  };
+}
+
+function reportIdTaken() {
+  return Errors.conflict('This report id is already in use.');
+}
+
 /**
  * Persist an in-app feedback submission (bug report, ingredient request, or
  * idea) for the authenticated user. The `userId` is taken from the session,
@@ -65,6 +95,8 @@ export async function submitFeedbackAction(
     throw Errors.validationFailed('Invalid screenshot path.');
   }
 
+  const { reportId } = parsed;
+  const report = reportFields(parsed);
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
   // Serialize the count-then-insert per user with a transaction-scoped advisory
@@ -72,6 +104,19 @@ export async function submitFeedbackAction(
   // (TOCTOU). The lock auto-releases at commit/rollback — pooler-safe.
   const row = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`);
+
+    if (reportId) {
+      const [stored] = await tx
+        .select(REPORT_COLUMNS)
+        .from(userFeedback)
+        .where(
+          and(eq(userFeedback.id, reportId), eq(userFeedback.userId, user.id))
+        );
+      if (stored) {
+        if (!isDeepStrictEqual(stored, report)) throw reportIdTaken();
+        return { id: reportId };
+      }
+    }
 
     const [{ count }] = await tx
       .select({ count: sql<number>`count(*)::int` })
@@ -89,18 +134,10 @@ export async function submitFeedbackAction(
 
     const [inserted] = await tx
       .insert(userFeedback)
-      .values({
-        userId: user.id,
-        type: parsed.type,
-        message: parsed.message,
-        screenshotPath: parsed.screenshotPath ?? null,
-        appVersion: parsed.appVersion ?? null,
-        platform: parsed.platform ?? null,
-        locale: parsed.locale ?? null,
-        route: parsed.route ?? null,
-        metadata: parsed.metadata ?? null,
-      })
+      .values({ ...report, id: reportId, userId: user.id })
+      .onConflictDoNothing({ target: userFeedback.id })
       .returning({ id: userFeedback.id });
+    if (!inserted) throw reportIdTaken();
     return inserted;
   });
 
@@ -119,7 +156,7 @@ async function assertUploadQuota(userId: string): Promise<void> {
   try {
     objects = await listObjects(SCREENSHOT_BUCKET, `${userId}/`);
   } catch (error) {
-    console.error('[feedback] upload-quota list failed:', error);
+    console.error('[feedback] upload-quota list failed:', safeError(error));
     return;
   }
   const oneHourAgo = Date.now() - 60 * 60 * 1000;

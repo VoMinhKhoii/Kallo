@@ -2,15 +2,6 @@
 
 import { useCallback, useRef } from 'react';
 
-/**
- * Prevents double-submission of async operations.
- *
- * Usage:
- * ```ts
- * const { guard, isSubmitting } = useSubmitGuard();
- * const handleSubmit = () => guard(async () => { ... });
- * ```
- */
 export function useSubmitGuard() {
   const isSubmittingRef = useRef(false);
 

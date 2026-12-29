@@ -18,8 +18,21 @@ export const surfacePolicies = {
   },
 
   /**
-   * App-wide backstop for the waitlist surfaces — the botnet cap that applies
-   * even when there is no IP to key on. `getRequestIp` returns `null` whenever
+   * Canonical mailbox budget, after IP and global admission. The signup
+   * transaction enforces the rolling five-minute gap across alias rows;
+   * this policy caps attempts independently of spelling and membership.
+   * No hour window: the day cap is lower than any hourly one would be.
+   */
+  waitlistSignupRecipient: {
+    route: 'waitlist:signup:recipient',
+    limits: { perMinute: 1, perDay: 5 },
+    keyKinds: ['recipient'],
+    failMode: 'degraded',
+  },
+
+  /**
+   * App-wide backstop for the waitlist surfaces, charged after IP admission or
+   * alone when there is no IP to key on. `getRequestIp` returns `null` whenever
    * `cf-connecting-ip` is absent, and the per-IP policy is skipped there; a
    * caller flooding DISTINCT addresses with a null IP would otherwise be bounded
    * only by the per-address cooldown, i.e. not at all. Keyed on a constant
@@ -185,19 +198,5 @@ export const surfacePolicies = {
     limits: { perMinute: 30, perHour: 300 },
     keyKinds: ['user'],
     failMode: 'degraded',
-  },
-
-  /**
-   * The admin pipeline-debug route. Admin-gated, but it runs the live
-   * decomposition + nutrition calls against arbitrary input, so a stolen admin
-   * session (or an admin with a loop) spends real Gemini quota. Fail-CLOSED for
-   * the same reason `ocrGlobalDaily` is: admitting with the guard down means
-   * spending with no ceiling, and there are single-digit admins to inconvenience.
-   */
-  adminDebugAnalysis: {
-    route: 'admin:debug:analysis',
-    limits: { perMinute: 3, perHour: 20 },
-    keyKinds: ['user'],
-    failMode: 'closed',
   },
 } as const satisfies Record<string, RateLimitPolicy>;

@@ -2,13 +2,6 @@
 ///
 /// Draws only the arc; [GaugeDial] is what callers want, and owns the figures
 /// that sit in its mouth.
-///
-/// The sweep FILLS with consumption, matching the week strip, the heatmap and
-/// the nutrition page. A cutting user's headline figure counts down while this
-/// counts up: the number answers "how much is left", the dial answers "how far
-/// through the day am I", and the two are complements. Draining it for cutters
-/// was considered and dropped — it would have made "exactly on target" and
-/// "800 over" render identically, since both would show an empty dial.
 library;
 
 import 'package:flutter/material.dart';

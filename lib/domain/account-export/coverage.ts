@@ -67,6 +67,10 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
     exported: 'dayCompletionMarks',
     excludedColumns: { user_id: OWN_ID },
   },
+  day_skips: {
+    exported: 'daySkips',
+    excludedColumns: { user_id: OWN_ID },
+  },
   nutrition_label_images: {
     exported: 'labelScans',
     excludedColumns: {
@@ -132,6 +136,14 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
   user_blocks: {
     excluded:
       'Who the user blocked. Listed in the app (GET /api/v1/groups/friends/blocked) and available from support on request; rows where the user is the one blocked are never disclosed to them, so a table-level export could not include those anyway.',
+  },
+  friend_removals: {
+    exported: 'social.friendRemovals',
+    excludedColumns: { remover_id: OWN_ID },
+  },
+  released_handles: {
+    exported: 'social.releasedHandles',
+    excludedColumns: { user_id: OWN_ID },
   },
   meal_shares: {
     exported: 'social.mealShares',
@@ -202,6 +214,10 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
     exported: 'pushDevices',
     excludedColumns: { user_id: OWN_ID },
   },
+  meal_reminders: {
+    exported: 'mealReminders',
+    excludedColumns: { user_id: OWN_ID },
+  },
   apple_auth_tokens: {
     excluded:
       'An encrypted Sign in with Apple refresh token, a live credential held only so account deletion can revoke it. Like Auth sessions and provider tokens, never exported.',
@@ -223,6 +239,8 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
 
   // --- Billing -------------------------------------------------------------
   entitlement_grants: { exported: 'billingGrants' },
+  launch_participants: { exported: 'launchParticipants' },
+  launch_missions: { exported: 'launchMissions' },
   billing_provider_syncs: {
     exported: 'billingSyncs',
     excludedColumns: {
@@ -243,9 +261,22 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
       "The operator's record of who granted complimentary Premium from the admin page, written for accountability. The grant itself is the user's data and is exported as billingGrants.",
   },
 
+  email_templates: {
+    excluded:
+      'The text of the emails Kallo sends automatically (built-in defaults and admin edits). It holds no per-user data.',
+  },
   premium_settings: {
     excluded:
       'The single app-wide welcome-offer setting (on/off, length, auto-off date) edited by admins. It holds no per-user data.',
+  },
+
+  feature_flags: {
+    excluded:
+      'Operator rollout settings include the allow and deny lists for multiple accounts.',
+  },
+  feature_flag_audit: {
+    excluded:
+      'Internal change history contains admin identities and snapshots of multi-account rollout settings.',
   },
 
   // --- Pipeline traces -----------------------------------------------------

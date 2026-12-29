@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type PremiumFallback, premiumDisplay } from '../premium-display';
+import { premiumDisplay, type PremiumFallback } from '../premium-display';
 import type { WebPrices } from '../web-prices';
 
 const EN_FALLBACK: PremiumFallback = {

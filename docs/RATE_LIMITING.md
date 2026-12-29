@@ -58,7 +58,7 @@ code.
 
 | Policy | Key | min / hr / day | failMode |
 |---|---|---|---|
-| `authEmailIp` (signup, recover, otp, resend, email-change) | ip | 10 / 30 / 100 | degraded |
+| `authEmailIp` (signup, recover, otp, resend, email-change) | ip | 20 / 120 / 300 | degraded |
 | `authEmailRecipient` (same ops, keyed on the target mailbox) | recipient | 2 / 6 / 20 | degraded |
 | `authLoginIp` (password grant, verify, MFA) | ip | 30 / 300 / 1000 | degraded |
 | `authLoginAccount` (password grant, keyed on the target account) | account | 10 / 30 / 100 | degraded |
@@ -68,8 +68,9 @@ code.
 | `authOther` | ip | 60 / — / — | memory |
 | `authLinkIp` (emailed verify links + the OAuth callback) | ip | 20 / 100 / — | degraded |
 | `waitlistSignupIp` | ip | 5 / 20 / 50 | degraded |
+| `waitlistSignupRecipient` (canonical mailbox; domain also enforces a rolling 5-minute send gap) | recipient | 1 / — / 5 | degraded |
 | `waitlistConfirmIp` | ip | 20 / 100 / — | degraded |
-| `waitlistGlobal` (app-wide backstop for both waitlist surfaces — runs even with a null IP) | global | 30 / 300 / — | degraded |
+| `waitlistGlobal` (app-wide backstop after per-IP admission; still runs with a null IP) | global | 30 / 300 / — | degraded |
 | `healthzIp` | ip | 30 / — / — | memory |
 | `inviteLookupIp` | ip | 30 / — / — | memory |
 | `cspReportIp` | ip | 30 / — / — | memory |
@@ -85,7 +86,7 @@ code.
 | `appleTokenLink` | user | 5 / 20 / 50 | degraded |
 | `labelImageView` | user | 30 / 300 / — | degraded |
 | `nutritionCandidates` | user | 30 / 300 / — | degraded |
-| `adminDebugAnalysis` | user | 3 / 20 / — | **closed** |
+| `accountExport` (**one at a time**, shared by web and mobile) | user | — / — / 5 | **closed** |
 | `analyzeMeal` (typed meals + cheat mode; **one at a time**) | user | — / — / 30 | **closed** |
 | `analyzeMealClarify` (a cheat-mode clarify answer, not one of the 30) | user | — / — / 30 | **closed** |
 | `labelOcr` (**one at a time**) | user | 5 / 30 / 100 | **closed** |
@@ -93,9 +94,9 @@ code.
 | `relogWrite` (stage + instant save share it; **one at a time**) | user | 12 / 120 / 500 | degraded |
 | `entitlementsReconcile` (**one at a time**) | user | 3 / 20 / 100 | degraded |
 | `ogMacroCard` | user | 10 / 60 / 200 | degraded |
-| `shadowDaily` (legacy shadow runs; a refusal skips the run) | global | — / — / 100 | **closed** |
 | `ocrGlobalDaily` | global | 60 / — / 5000 | **closed** |
 | `pushGlobalHourly` | global | — / 20000 / — | degraded |
+| `pushActorHourly` | user (actor) | — / 600 / — | degraded |
 
 Shape of the numbers:
 
@@ -113,8 +114,12 @@ Shape of the numbers:
   enforces. The `RateLimitPolicy` type rejects it outright.
 
 When a caller applies several policies to one request, the order is
-`global → ip → account/recipient`: cheapest rejection first, and a block
-short-circuits so a refused request never charges the narrower counters.
+`ip/user → global → account/recipient`: the caller's own budget must admit it
+before budgets shared with other principals are charged. A block short-circuits;
+earlier consumes are not refunded. On gated auth requests, the Turnstile verdict
+also precedes shared budgets, after the IP policy. Missing IPs skip only that
+policy, keeping the global backstop. The generic multi-key consumer uses the
+same caller-first order (`ip → user → global → account → recipient`).
 
 ## One at a time: slots and leases
 
@@ -139,7 +144,9 @@ would leave the slot unenforced while the registry says it is.
   read, which has a size cap but no deadline, so Cloud Run's 60 s timeout is
   its bound); relog search 20 s and relog writes 30 s (queries
   of milliseconds, plus up to 10 s waiting for a pooled connection);
-  entitlement reconcile 30 s (an 8 s RevenueCat call). Raising a request's
+  entitlement reconcile 30 s (an 8 s RevenueCat call); account export 600 s
+  (28 sequential reads, each with a 15 s statement timeout, plus headroom for
+  acquiring the shared connection and assembling the document). Raising a request's
   deadline means raising its lifetime. `slot-lifetimes.test.ts` imports the
   OCR, RevenueCat and DB connect deadlines, so raising one of those fails it;
   analyze-meal's 60 s `maxDuration` must stay a literal in the route (Next
@@ -176,7 +183,11 @@ settled in one call when the stream closes or the client aborts.
 - Every refusal is the **429 `RATE_LIMITED`** + `Retry-After` the apps already
   parse, worded for what refused (`errors.analysisDailyLimit`,
   `errors.analysisInFlight`, `errors.aiPaused`, else `errors.rateLimited`).
-  The reason travels on `RateLimitedError.reason`, never on the wire.
+  Only an exhausted personal meal allowance adds `error.reason` set to
+  `daily_limit` to the response. Logging uses this field to offer manual
+  entry or keep the note. Clarification limits, concurrent requests and
+  the service spending cap omit it, so clients never need to match translated
+  messages to decide whether to open the dialog.
 
 ## Wired surfaces (PR 2)
 
@@ -185,14 +196,14 @@ is easy to get wrong — **what a refusal looks like to the client that made it*
 
 | Route | Class / condition | Policies, in order | Keys | Refusal envelope |
 |---|---|---|---|---|
-| `POST /api/supabase-proxy/auth/v1/{signup,recover,otp,magiclink,resend}`, `PUT\|POST .../user` with an `email` **or `phone`** | `email` | `authGlobal` → `authEmailIp` → `authEmailRecipient` | `global:'auth'`, `ip`, `recipient` (canonical target — see "What a target key is") | GoTrue: `{code:429, error_code:'over_request_rate_limit', msg}` + `Retry-After` |
-| `GET\|POST .../reauthenticate` (sends a nonce by mail/SMS — an `email` op on BOTH verbs) | `email` | `authGlobal` → `authEmailIp` | `global:'auth'`, `ip` (no account key — the bearer token is unverified here) | same |
-| `POST .../token?grant_type=password\|pkce\|id_token`, `POST .../verify`, `POST .../factors/{id}/{verify,challenge}` | `login` | `authGlobal` → `authLoginIp` → `authLoginAccount` | `global:'auth'`, `ip`, `account` (canonical target account) | same |
-| `POST .../token?grant_type=refresh_token` | `refresh` | `authRefreshGlobal` → `authRefresh` | `global:'auth:refresh'`, `ip` | **503** `{code:503, error_code:'service_unavailable', msg}` + `Retry-After` — see "Why a refusal on refresh is a 503" |
+| `POST /api/supabase-proxy/auth/v1/{signup,recover,otp,magiclink,resend}`, `PUT\|POST .../user` with an `email` **or `phone`** | `email` | `authEmailIp` → Turnstile where gated → `authGlobal` → `authEmailRecipient` | `ip`, `global:'auth'`, `recipient` (canonical target — see "What a target key is") | GoTrue: `{code:429, error_code:'over_request_rate_limit', msg}` + `Retry-After` |
+| `GET\|POST .../reauthenticate` (sends a nonce by mail/SMS — an `email` op on BOTH verbs) | `email` | `authEmailIp` → `authGlobal` | `ip`, `global:'auth'` (no account key — the bearer token is unverified here) | same |
+| `POST .../token?grant_type=password\|pkce\|id_token`, `POST .../verify`, `POST .../factors/{id}/{verify,challenge}` | `login` | `authLoginIp` → `authGlobal` → `authLoginAccount` | `ip`, `global:'auth'`, `account` (canonical target account) | same |
+| `POST .../token?grant_type=refresh_token` | `refresh` | `authRefresh` → `authRefreshGlobal` | `ip`, `global:'auth:refresh'` | **503** `{code:503, error_code:'service_unavailable', msg}` + `Retry-After` — see "Why a refusal on refresh is a 503" |
 | everything else under `auth/v1/` (`GET /user`, `logout`, `settings`, `authorize`, `callback`, unknown paths) | `other` | `authOther` | `ip` only | 429, as above |
 | `auth/v1/admin/*` and `auth/v1/invite` (any letter case), and any path that fails canonicalization (see below) | — | none (never forwarded) | — | `404 {"error":"Not found"}` — admin and invite are service-key surfaces no client of this proxy holds a key for |
-| `POST /api/v1/waitlist` | — | `waitlistGlobal` → `waitlistSignupIp` | `global:'waitlist'`, `ip` | app envelope `{error:{code:'RATE_LIMITED',…}}` + `Retry-After` |
-| `GET /api/v1/waitlist/confirm` | — | `waitlistGlobal` → `waitlistConfirmIp` | `global:'waitlist-confirm'`, `ip` | same |
+| `POST /api/v1/waitlist` | — | `waitlistSignupIp` → `waitlistGlobal` → `waitlistSignupRecipient` (skip IP only when null) | `ip`, `global:'waitlist'`, canonical `recipient` | IP / global: app envelope `{error:{code:'RATE_LIMITED',…}}` + `Retry-After`. Recipient: the normal `{ok:true}` after the signup floor, with nothing stored or sent (the refusal is about one address, so it answers like a signup) |
+| `GET /api/v1/waitlist/confirm` | — | `waitlistConfirmIp` → `waitlistGlobal` (global-only with a null IP) | `ip`, `global:'waitlist-confirm'` | same |
 | `GET /api/healthz` | — | `healthzIp` | `ip` | same (never health JSON — a throttled probe learned nothing about the service) |
 | `POST /api/csp-report` | — | `cspReportIp` (skipped when the IP is null) | `ip` | app envelope + `Retry-After`; browsers ignore it. Memory-only: a violation report never costs a DB round trip |
 
@@ -200,9 +211,12 @@ is easy to get wrong — **what a refusal looks like to the client that made it*
 (`_lib/captcha-gate.ts`, staged by `TURNSTILE_MODE` — `docs/AUTH_SECURITY.md`).
 A request that owes a token and has none is refused (`400 captcha_failed`)
 before any limiter round trip; a token is checked with Cloudflare only after
-the limits pass, so a flood of junk tokens is throttled per IP instead of each
-costing a siteverify call. Cloudflare unreachable while enforcing → `503`
-(retryable). The password grant and `/verify` are never gated.
+the IP policy passes, before global and recipient budgets. Enforced invalid
+tokens return `400 captcha_failed` without charging shared counters; IP refusals
+make no siteverify call. Cloudflare unreachable while enforcing → `503`
+(retryable), also without shared charges. Monitor mode still charges shared
+budgets because it admits the request. The password grant and `/verify` are
+never gated.
 
 Classification lives in `app/api/supabase-proxy/_lib/auth-path-policy.ts` and is
 covered by an exhaustive test table; body reading in `_lib/auth-body.ts`, target
@@ -300,19 +314,37 @@ each client; it does not by itself make it correct there. Builder + test:
   in production whenever `cf-connecting-ip` is absent, so every per-IP policy is
   called under `if (ip)`. A call that resolves no key counts nothing and throws
   `RateLimitPolicyMisuseError` outside production.
-- **A `null` IP is not unlimited** on the auth proxy: `authGlobal` still ran.
-  On `authRefresh` / `authOther` (IP-only memory policies) there is genuinely
-  nothing to enforce, and the request is admitted — both are cheap, and refusing
-  token refresh over a missing edge header would be the worse failure.
+- **A `null` IP is not unlimited** on the auth proxy: email/login still pay
+  `authGlobal`, and refresh still pays `authRefreshGlobal`. Only the per-IP
+  policy is skipped. `other` has no shared policy, so without an IP there is
+  genuinely nothing to enforce.
 - **The waitlist has an app-wide backstop, not only a per-IP one.**
-  `waitlistGlobal` (30/min, 300/hr) runs on every signup and confirm regardless
-  of whether an IP could be resolved, so a caller submitting DISTINCT addresses
-  with a null IP is now bounded app-wide rather than only by `signUpForWaitlist`'s
-  per-ADDRESS resend cooldown. Signup and confirm key it on distinct values
+  `waitlistGlobal` (30/min, 300/hr) runs after the per-IP policy admits the
+  signup or confirm; requests refused per IP leave the shared counter unchanged.
+  With no usable IP signup still pays global then recipient; confirm pays global
+  alone. Signup's `waitlistSignupRecipient` counts the canonical mailbox on
+  every attempt, regardless of membership or whether mail is sent. Gmail dot
+  and plus spellings share a budget; other domains retain distinct plus
+  addresses. The domain takes the same canonical advisory lock and checks
+  recent confirmation rows through `canonicalizeEmailForKey` to enforce the
+  rolling five-minute send gap across Gmail aliases without a migration.
+  The recipient policy adds a five-attempt UTC daily cap; like other degraded
+  policies its outage fallback is per instance, while the domain cooldown
+  remains transactional. An exhausted global budget
+  may still leave the caller's earlier IP charge spent; that affects only that
+  caller. Signup and confirm key it on distinct values
   (`waitlist` / `waitlist-confirm`), so each gets its own counter under the same
   ceiling. A null IP in production means the request did not come through
   Cloudflare (something already holding the origin secret); the global cap makes
   that a bounded edge rather than a hole.
+
+  Membership does not change the signup response: new, pending, cooling-down
+  and confirmed addresses all complete at a 4.5-second minimum measured from
+  the domain call, covering the 4-second send deadline plus transaction
+  headroom. Work that exceeds that headroom can still exceed the floor.
+  Confirmation sends stay inside the request for Cloud Run; a send failure
+  clears `confirmationSentAt` where possible, logs and reports the error, and
+  still returns `{ok:true}`. Retry attempts still pay the same recipient budget.
 - **`other` skips every DB policy**; `refresh` carries `authRefreshGlobal`
   instead of `authGlobal`. `authRefresh` is per-IP and per-instance, so a botnet
   replaying stolen refresh tokens from a million addresses looks like a million
@@ -392,13 +424,14 @@ except invite lookup (IP) and the two global budgets.
 
 | Route / action | Policies | Key | Refusal, and what the client sees |
 |---|---|---|---|
+| `GET /api/v1/account` + `exportMyDataAction` | `accountExport` (5 per UTC day, one in flight) | `user` | Route → **429** `RATE_LIMITED` + `Retry-After` (5 s for an in-flight export, otherwise time until UTC midnight). The direct web action returns the same error envelope and `retryAfterSeconds`; both clients show localized export retry copy. Limiter unavailable → **503**, no export starts. `DELETE` on this route remains a separate erasure action. |
 | `POST /api/v1/nutrition-label/scan` + `scanNutritionLabelAction` (via `withOcrGuard`) | `labelOcr` (5/min, 30/hr, 100/day, one at a time) **then**, immediately before the Gemini call, `ocrGlobalDaily` and the AI spend brake | `user`, then `global:'ocr'` | Per-user/concurrency block → **429** + `Retry-After`, and it spends nothing app-wide. Global budget exhausted → **429**; its limiter down (fail-closed) → **503** `RATE_LIMITER_UNAVAILABLE` + `Retry-After: 10`. An oversized body → **413** `PAYLOAD_TOO_LARGE`. All pass through `mapNutritionLabelError` untouched; the web action folds them to the `rate_limited` / `server_error` codes. |
 | `sendChatGroupMessage` (`POST /api/v1/chat-groups/{groupId}/messages`) | `chatMessageSend`, charged before any database read | `user` (actor) | Route → **429** + `Retry-After` via `handleRouteError`. Placed after `requireGroupAccess` it bounded neither the membership lookup nor the circle-quota read, so bogus group ids drove unlimited reads on a two-connection pool. |
 | `createShareReplyAction` (`POST /api/v1/groups/shares/reply`) | `shareReply` | `user` (actor) | same |
 | `toggleShareReactionAction` (`POST /api/v1/groups/shares/reaction`) | `shareReaction` | `user` (actor) | same |
 | `POST /api/v1/groups/friends/block`, `POST /api/v1/groups/friends/unblock` | `friendBlock` (one shared budget) | `user` (actor) | **429** + `Retry-After`, charged after auth and before the body is read. |
 | `POST /api/v1/reports` | `contentReport` | `user` (reporter) | **429** + `Retry-After`, charged after auth and before the body is read — it bounds the admin email each accepted report sends. |
-| Push fan-out — inside `sendNotificationPush` (both the notification path and `sendChatMessagePush`) | `pushGlobalHourly`, charged only once there are messages to send | `global:'push'` | **Skip, not block.** A block SKIPs the send and returns — the message/notification row is already committed, so the worst case is a dropped push, never a failed write. Caught locally, logged once per 30 s per instance, never propagated. Most events notify nobody with a registered device, so the charge happens AFTER `buildMessages`: charging before it made the hourly budget count recipients rather than pushes. |
+| Push fan-out — inside `sendNotificationPush` (including chat) | `pushActorHourly` **before** `pushGlobalHourly`, only after building a non-empty fan-out | `user:payload.actor.id`, then `global:'push'` | **Skip, not block.** An exhausted actor skips only their push and never charges the shared counter. Both budgets count one non-empty fan-out, not each device; the committed user action remains successful. Both blocks record limiter events and are caught locally, with skip logs throttled to one per 30 s per instance. Chat uses the sender; friend acceptance, shares, invites, reactions, replies and group changes use the user who acted. All current remote push producers have an actor; future system pushes without one must keep the global guard without assigning a recipient as actor. |
 | `searchBarcodeAction` + `GET /api/v1/barcode/search` | `barcodeSearch` | `user` | Route → **429** + `Retry-After`. Web action → typed `{success:false, code:'rate_limited'}`. |
 | `GET /api/v1/barcode/image/{code}` | `barcodeImageIp` | `ip` (skipped when null) | **429** + `Retry-After`, before the product lookup. Anonymous because `<img>` and Flutter's image cache send no bearer token; it only serves photos of barcodes already in the store, so a null IP admits. |
 | `POST /api/v1/feedback/screenshot` | `feedbackScreenshot` | `user` | **429** + `Retry-After`. Auth runs FIRST and the guard before `formData()`, so an anonymous or throttled caller never makes the server buffer the multipart body — the route previously read it before asking who was calling. A missing / non-numeric / oversized `Content-Length` is a 400 `VALIDATION_FAILED`, also pre-buffer. |
@@ -407,7 +440,6 @@ except invite lookup (IP) and the two global budgets.
 | `GET /api/v1/groups/invite/{slug}` | `inviteLookupIp` | `ip` (skipped when null) | **429** + `Retry-After`. Anonymous viewers are allowed, so a null IP admits — the memory-only policy has nothing else to key on. |
 | `GET /auth/verify`, `GET /auth/callback` | `authLinkIp` | `ip` (skipped when null) | **A redirect, never JSON.** Both are browser navigations, so a block lands on the same `?error=verify_failed` / `?error=oauth_exchange` screen a failed verify or exchange already produces. |
 | `getFoodSourceCandidates` (`POST /api/v1/nutrition/candidates`) | `nutritionCandidates` | `user` | **429** + `Retry-After`. Guarded in the action, not the route: the web calls it directly as a Server Action. |
-| `POST /api/analyze-meal/debug` | `adminDebugAnalysis` | `user` (the admin) | **429**, or **503** while the limiter is down. Admin auth is a gate, not a budget — the route runs the live pipeline against arbitrary input. |
 | `DELETE /api/v1/groups/profile/avatar` | `avatarUpload` | `user` | **429** + `Retry-After`. The same policy the POST carries: a delete still writes storage and the profile row. |
 | `GET /api/v1/nutrition-label/images/{imageId}` | `labelImageView` | `user` | **429** + `Retry-After`, charged right after auth and before the row read and the Storage signing request. |
 
@@ -416,6 +448,28 @@ except invite lookup (IP) and the two global budgets.
 `serializeError` only runs at the *route* edge, so a `RateLimitedError` thrown
 inside a Server Action does not become an HTTP 429 on its own. What the web
 caller actually receives depends on how it reaches the action:
+
+- **Account export.** `exportMyDataAction` holds its lease with `withRateLimit`,
+  releasing in `finally` on success or failure. Admitted attempts count toward
+  the day even if a read fails; refused concurrent calls do not. On a throttle,
+  it returns `{error, retryAfterSeconds}` so production's Server Action error
+  redaction cannot hide the reason. The REST route maps this to the standard
+  429 envelope and header; the web shows `settings.account.exportRateLimited`
+  without downloading an error as JSON. Flutter reads the same code from the
+  route and shows the same localized copy. Other failures keep the existing
+  generic export error.
+
+  The builder uses the existing DB client, one read-only `repeatable read`
+  transaction, and sequential reads (one outstanding query). `SET LOCAL
+  statement_timeout = '15s'` leaves room for a complete history read while
+  stopping any single slow statement; it is per statement, not a total export
+  deadline. The local setting expires with the transaction, including rollback.
+  A failed read aborts the entire export; no rows are truncated and no partial
+  document is returned. JSON assembly/serialization still happens in memory;
+  this change does not impose a byte cap or introduce streaming. Production
+  uses the transaction pooler and an 8-connection instance pool (local default:
+  2); the transaction stays on one connection in both environments. This path
+  has not been exercised against the production pooler as part of this change.
 
 - **Reply / reaction / chat.** The web does NOT call these actions directly. It
   goes through `lib/domain/social/circle-client.ts`, which `fetch`es the REST
@@ -469,7 +523,7 @@ paid path. A normal day costs well under $1 (about $0.005 a meal), so it only
 trips on an attack or a bug; when it does, every AI call is refused until the
 next UTC day and the owner is alerted. Code: `lib/infra/rate-limit/limiter/lease/`
 (`acquireSpendLease`, limits in `spend-limits.ts`) and `lib/ai/cost/ai-spend.ts`
-(`createAiSpend` / `withAiSpend`). SQL: the 11-argument `rate_limit_consume`,
+(`createAiSpend`). SQL: the 11-argument `rate_limit_consume`,
 `rate_limit_release`, table `ai_spend_days` (`docs/DATABASE.md`).
 
 **Reserve, run metered, settle.** Before a call, `rate_limit_consume` books the
@@ -483,9 +537,7 @@ work ends, `rate_limit_release` swaps the estimate for the metered cost.
 | Kind | Path | Reserved | Settled by |
 |---|---|---|---|
 | `meal` | `POST /api/analyze-meal` (typed meals, cheat mode; dish rescue and chunked Call 2 run inside it) | $0.03 | the stream's guard release (close or client abort) |
-| `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.01 | `withOcrGuard`'s `finally` |
-| `shadow` | the legacy shadow candidate run | $0.03 | `withAiSpend` |
-| `debug` | `POST /api/analyze-meal/debug` | $0.05 | the route's `finally` |
+| `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.02 | `withOcrGuard`'s `finally` |
 
 Rules that keep the count honest:
 
@@ -496,8 +548,6 @@ Rules that keep the count honest:
 - **A cost that lands after the settle is added on its own.** A client abort
   settles the meal at once, but dish rescue can still finish a model call a few
   seconds later; the meter sends that cost as a separate positive delta.
-- **A nested run bills to itself.** The shadow candidate starts inside a meal's
-  meter and runs in its own, so a meal is never charged for its shadow.
 - **Embeddings are not metered.** Query embeddings cost a fraction of a cent
   per thousand meals and do not go through the attempt hooks.
 - **The day is the reservation's UTC day**, returned by the SQL, so a call
@@ -601,21 +651,26 @@ works even when the pool is the exhausted resource.
 
 | failMode | On DB error or timeout | Used by |
 |---|---|---|
-| `closed` | Throw `RateLimitUnavailableError` → **503 + `Retry-After: 10`** | Spend routes only (`ocrGlobalDaily`, `adminDebugAnalysis`, and the AI spend brake) |
+| `closed` | Throw `RateLimitUnavailableError` → **503 + `Retry-After: 10`** | AI spend paths and account exports (whose bulk-read admission bound must hold) |
 | `degraded` | Fall back to a per-instance bucket at the policy's raw `perMinute` (no burst) and keep serving; result `source: 'degraded'` | Auth proxy, cheap IP routes, authenticated surfaces |
 | `memory` | Never touches the DB at all; the bucket *is* the policy (`perMinute` only, per instance) | healthz, invite lookup, auth refresh |
 
-**Spend-only fail-closed.** `ocrGlobalDaily` and `adminDebugAnalysis` are the
-only `closed` policies, and the rule is the same for both: each admitted
-request spends Gemini quota, so admitting with the guard down means spending
-money with no ceiling — a 503 is cheaper than an uncapped bill. Everything else
-degrades, because failing an *auth* route closed hands an attacker a
-denial-of-service against sign-in by attacking the limiter instead.
-`consume.test.ts` pins the `closed` set so a third one cannot be added quietly.
+**Fail-closed is reserved for spend and bulk exports.** AI spend policies
+cannot admit unmetered provider calls. `accountExport` is the capacity
+exception: degrading a per-day-only policy would admit bulk reads without
+either its daily cap or its concurrency slot. It therefore refuses with 503
+while the limiter cannot answer. Auth and lightweight read policies degrade;
+`consume.test.ts` pins the complete `closed` set.
 
-`pushGlobalHourly` is `degraded` and has no `perMinute`, so during a limiter
-outage it admits. That is intentional: the guard runs inside the send path, and
-failing it closed would drop the user's message rather than a push.
+`pushActorHourly` and `pushGlobalHourly` are `degraded` and have no `perMinute`,
+so during a limiter outage they admit. Push remains best-effort: an exhausted
+budget skips delivery without failing the already-committed user's action.
+
+Push registration retains the ten most recently registered/refreshed tokens per
+user. POST serializes on a per-user transaction advisory lock, upserts the current
+token, then deletes older registrations in the same transaction. A timestamp tie
+keeps the current token first, then orders by id. The next registration also
+trims pre-existing excess rows; no migration or bulk cleanup is needed.
 
 ## Keys and hashing
 
@@ -795,8 +850,8 @@ through the pooler, including the two that switch role.
 `supautils`, loaded by the Supabase Postgres image, decorates permission-denied
 errors with a `GRANT … TO <role>` hint for the roles in its
 `supautils.hint_roles` GUC (`anon, authenticated, service_role`). On supautils
-3.2.0–3.2.1 — shipped by Postgres images before `17.6.1.155`, which is what
-supabase CLI 2.90.0 (our CI pin) installs — the FUNCTION arm of that hint
+3.2.0–3.2.1 — shipped by Postgres images before `17.6.1.155`, which older
+local Supabase CLIs still install — the FUNCTION arm of that hint
 dereferences a NULL relation name and **segfaults the backend**:
 
 ```
@@ -824,8 +879,7 @@ Two consequences:
   a PostgREST-exposed schema, so `POST /rest/v1/rpc/rate_limit_consume` runs as
   `anon` and hits the identical denied-function path. Upstream fixed it in
   supautils 3.2.2 (supabase/supautils #196, #200, #214, #225); hosted projects
-  on an image `17.6.1.155` or newer are not affected. Bumping the CI pin to
-  supabase CLI ~2.112+ would clear it locally too.
+  on an image `17.6.1.155` or newer are not affected, and neither is CI.
 
 ## Known edges
 

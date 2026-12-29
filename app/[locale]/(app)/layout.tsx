@@ -6,11 +6,16 @@ import { AppShellSkeleton } from '@/components/app/shell/app-shell-skeleton';
 import { EntitlementLifecycleSync } from '@/components/billing/activation/entitlement-lifecycle-sync';
 import { PremiumGuardProvider } from '@/components/billing/premium-guard-provider';
 import { AiConsentProvider } from '@/components/privacy/ai-consent-provider';
+import { SharingChoiceProvider } from '@/components/privacy/sharing-choice-provider';
+import { RegionalProvider } from '@/components/providers/regional-provider';
 import { AppThemeProvider } from '@/components/providers/theme/app-theme-provider';
 import { SettingsDialog } from '@/components/settings/dialog/settings-dialog';
 import { getMyPublicProfile } from '@/lib/actions/groups/profile';
+import { safeError } from '@/lib/core/errors/safe-error';
 import { getBillingConfig } from '@/lib/domain/billing/billing';
 import { getOnboardingProfile } from '@/lib/domain/onboarding/actions';
+import { aiConsentStatus } from '@/lib/domain/privacy/consent-status';
+import { externalAvatarUrl } from '@/lib/domain/social/identity/external-avatar-url';
 import { getRequestUser } from '@/lib/infra/auth/session';
 import {
   parseSidebarExpandMode,
@@ -55,18 +60,19 @@ async function SessionAppShell({ children }: Readonly<AppLayoutProps>) {
     redirect('/');
   }
 
-  // Detect first session: last_sign_in_at ≈ created_at (within 1 minute)
-  const createdMs = new Date(user.createdAt).getTime();
+  const startedMs = new Date(user.startedAt).getTime();
   const signInMs = user.lastSignInAt
     ? new Date(user.lastSignInAt).getTime()
-    : createdMs;
-  const isFirstSession = Math.abs(signInMs - createdMs) < 60_000;
+    : startedMs;
+  const isFirstSession = Math.abs(signInMs - startedMs) < 60_000;
 
   let profile = null;
+  let shouldAsk: boolean | null = null;
   try {
     profile = await getOnboardingProfile();
+    shouldAsk = profile?.shouldAskAutoShare === true;
   } catch (error) {
-    console.error('Failed to load onboarding profile:', error);
+    console.error('Failed to load onboarding profile:', safeError(error));
   }
   const onboardingStep = profile?.onboardingStep ?? 0;
 
@@ -76,7 +82,7 @@ async function SessionAppShell({ children }: Readonly<AppLayoutProps>) {
   try {
     publicProfile = await getMyPublicProfile(user.id);
   } catch (error) {
-    console.error('Failed to load public profile:', error);
+    console.error('Failed to load public profile:', safeError(error));
   }
 
   const metadataName =
@@ -89,13 +95,11 @@ async function SessionAppShell({ children }: Readonly<AppLayoutProps>) {
 
   // Effective avatar: uploaded photo / synced OAuth picture from the profile
   // row, else the raw OAuth metadata picture (pre-provision fallback).
-  const avatarSource =
-    user.userMetadata.avatar_url ?? user.userMetadata.picture;
   const avatarUrl =
     publicProfile?.avatarUrl ??
-    (typeof avatarSource === 'string' && avatarSource.length > 0
-      ? avatarSource
-      : null);
+    externalAvatarUrl(
+      user.userMetadata.avatar_url ?? user.userMetadata.picture
+    );
 
   // Read sidebar UI prefs from cookies so the first paint matches the user's
   // saved state (no flash, no hydration mismatch). Falls back to sensible
@@ -115,34 +119,43 @@ async function SessionAppShell({ children }: Readonly<AppLayoutProps>) {
     ) ?? 'click';
 
   return (
-    <AppShell
-      onboardingStep={onboardingStep}
-      initialProfile={profile}
-      isFirstSession={isFirstSession}
-      user={{ email: user.email ?? null, displayName, avatarUrl }}
-      initialSidebarState={initialSidebarState}
-      initialSidebarExpandMode={initialSidebarExpandMode}
+    <RegionalProvider
+      country={profile?.countryOfResidence ?? null}
+      weekStartsOn={profile?.weekStartsOn ?? null}
     >
-      <EntitlementLifecycleSync userId={user.id} />
-      <PremiumGuardProvider
-        userId={user.id}
-        enforcementEnabled={enforcementEnabled}
+      <AppShell
+        onboardingStep={onboardingStep}
+        initialProfile={profile}
+        isFirstSession={isFirstSession}
+        user={{ email: user.email ?? null, displayName, avatarUrl }}
+        initialSidebarState={initialSidebarState}
+        initialSidebarExpandMode={initialSidebarExpandMode}
       >
-        <AiConsentProvider
-          initialConsented={Boolean(profile?.aiProcessingConsentedAt)}
+        <EntitlementLifecycleSync userId={user.id} />
+        <PremiumGuardProvider
+          userId={user.id}
+          enforcementEnabled={enforcementEnabled}
         >
-          {children}
-          {/* Settings opens over any page via `?settings=`; inside the
-              providers because its rows read AI consent and entitlements. */}
-          <Suspense fallback={null}>
-            <SettingsDialog
-              profile={profile}
+          <AiConsentProvider initialStatus={aiConsentStatus(profile)}>
+            <SharingChoiceProvider
               userId={user.id}
-              email={user.email ?? null}
-            />
-          </Suspense>
-        </AiConsentProvider>
-      </PremiumGuardProvider>
-    </AppShell>
+              initialEnabled={profile?.autoShareToCircle ?? false}
+              shouldAsk={shouldAsk}
+            >
+              {children}
+              {/* Settings opens over any page via `?settings=`; inside the
+              providers because its rows read AI consent and entitlements. */}
+              <Suspense fallback={null}>
+                <SettingsDialog
+                  profile={profile}
+                  userId={user.id}
+                  email={user.email ?? null}
+                />
+              </Suspense>
+            </SharingChoiceProvider>
+          </AiConsentProvider>
+        </PremiumGuardProvider>
+      </AppShell>
+    </RegionalProvider>
   );
 }

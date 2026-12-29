@@ -74,7 +74,7 @@ class SegmentedStrip extends StatefulWidget {
   final int activeIndex;
   final ValueChanged<String> onChange;
 
-  static const double height = 42, target = 44, inset = 2;
+  static const double target = 44, inset = 2;
 
   @override
   State<SegmentedStrip> createState() => _SegmentedStripState();
@@ -125,7 +125,7 @@ class _SegmentedStripState extends State<SegmentedStrip> {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            SizedBox(height: SegmentedStrip.height, child: _track()),
+            SizedBox(height: widget.tone.height, child: _track()),
             Row(
               children: [
                 for (var i = 0; i < widget.options.length; i++)
@@ -188,7 +188,7 @@ class _SegmentedStripState extends State<SegmentedStrip> {
       label: option.label,
       icon: option.icon,
       badge: option.badge,
-      color: widget.tone.label,
+      style: widget.tone.labelStyle(selected: i == _thumb),
       selected: i == _thumb,
       pressed: _pressed == i,
       scale: scale,

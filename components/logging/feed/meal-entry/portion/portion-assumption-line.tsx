@@ -1,13 +1,12 @@
 'use client';
 
-import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
+import Image from 'next/image';
 import { forwardRef } from 'react';
 import { portionDisplay } from '@/components/logging/feed/meal-entry/portion/portion-display';
 import type { ClientVessel } from '@/lib/ai/portion/vessel/types';
 
-interface PortionAssumptionLineProps
-  extends React.ComponentPropsWithoutRef<'button'> {
+interface PortionAssumptionLineProps extends React.ComponentPropsWithoutRef<'button'> {
   vessel: ClientVessel;
   /** The item's current grams — decides whether a tier label is honest. */
   grams: number;

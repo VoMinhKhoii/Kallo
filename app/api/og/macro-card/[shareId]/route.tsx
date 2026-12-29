@@ -5,7 +5,7 @@ import { Errors } from '@/lib/core/errors/catalog';
 import { serializeError } from '@/lib/core/errors/serialize';
 import { canViewShareOwnedBy } from '@/lib/domain/social/shares/share-visibility';
 import { db } from '@/lib/infra/db/client';
-import { mealShares, meals, publicProfiles } from '@/lib/infra/db/schema';
+import { meals, mealShares, publicProfiles } from '@/lib/infra/db/schema';
 import { assertRateLimit } from '@/lib/infra/rate-limit/limiter/limiter';
 import { createClient } from '@/lib/infra/supabase/server';
 import { CARD_HEIGHT, CARD_WIDTH } from '@/lib/seo/og/card-geometry';

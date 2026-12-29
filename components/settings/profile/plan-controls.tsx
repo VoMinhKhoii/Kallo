@@ -1,11 +1,13 @@
 'use client';
 
 import { ArrowDown, ArrowUp, Equal, type LucideIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
-import { OptionStrip } from '@/components/settings/chrome/option-strip';
-import { PlanRow } from '@/components/settings/chrome/plan-row';
 import { StepSlider } from '@/components/settings/chrome/step-slider';
+import {
+  OptionStrip,
+  PlanRow,
+} from '@/components/shared/form-controls/form-controls';
 import { FormControl, FormField } from '@/components/ui/form';
 import { useLiveTargets } from '@/hooks/profile/use-live-targets';
 import { CARB_SPLIT_RATIOS } from '@/lib/domain/onboarding/constants';
@@ -26,6 +28,7 @@ const PACE_MAX_KG = 0.8;
  * maintaining) and carb split — as rows inside the target card.
  */
 export function PlanControls() {
+  const locale = useLocale();
   const t = useTranslations('onboarding.bodyMetrics');
   const { goal, tdee, targetCalories } = useLiveTargets();
   // The day's actual deficit or surplus (after any calorie floor).
@@ -70,7 +73,7 @@ export function PlanControls() {
           render={({ field }) => {
             const aggressionKg = field.value ?? 0.5;
             const pace = `${aggressionKg.toFixed(2)} ${t('weightUnit')}/wk`;
-            const delta = `${goal === 'cutting' ? '−' : '+'}${kcalPerDay.toLocaleString()} ${t('perDay')} ${
+            const delta = `${goal === 'cutting' ? '−' : '+'}${kcalPerDay.toLocaleString(locale)} ${t('perDay')} ${
               goal === 'cutting'
                 ? t('aggressionDeficit')
                 : t('aggressionSurplus')

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CircleFeedEntry } from '@/lib/actions/groups/types';
@@ -5,7 +6,7 @@ import type { CircleFeedEntry } from '@/lib/actions/groups/types';
 vi.mock('@/components/shared/profile-avatar', () => ({
   ProfileAvatar: () => null,
 }));
-vi.mock('@/hooks/social/sharing/use-toggle-reaction', () => ({
+vi.mock('@/hooks/social/responses/use-toggle-reaction', () => ({
   useToggleReaction: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 vi.mock('@/hooks/social/sharing/use-log-shared-meal', () => ({
@@ -60,6 +61,28 @@ describe('FeedEntry', () => {
     expect(
       bar.compareDocumentPosition(kcal) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+  });
+
+  it('prints whole grams and keeps the kcal on one line', () => {
+    // A phone's post column is ~278px: kcal plus three one-decimal figures
+    // ran past it and broke "716 kcal" in two. Mobile's MacroScale rounds.
+    render(
+      <FeedEntry
+        entry={entryFixture({
+          meal: {
+            ...entryFixture().meal,
+            proteinG: 5.5,
+            carbohydrateG: 94.4,
+            fatG: 35.1,
+          },
+        })}
+      />
+    );
+
+    expect(screen.getByText(/P:\s*6g/)).toBeInTheDocument();
+    expect(screen.getByText(/C:\s*94g/)).toBeInTheDocument();
+    expect(screen.getByText(/F:\s*35g/)).toBeInTheDocument();
+    expect(screen.getByText('420 kcal')).toHaveClass('whitespace-nowrap');
   });
 
   it('says the kcal is unmeasured without dropping the unit', () => {

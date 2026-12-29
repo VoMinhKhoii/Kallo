@@ -79,6 +79,6 @@ describe('freeCtaState', () => {
   it('marks Free as current only for a Free user', () => {
     expect(freeCtaState('free')).toBe('current');
     expect(freeCtaState('premium')).toBe('none');
-    expect(freeCtaState(null)).toBe('none');
+    expect(freeCtaState(null)).toBe('checking');
   });
 });

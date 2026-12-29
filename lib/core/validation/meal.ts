@@ -3,6 +3,7 @@
  * references, and the analyze-meal request body they combine into.
  */
 import { z } from 'zod';
+import { stripInvisible } from '@/lib/core/text/strip-invisible';
 import { barcodeSchema } from '@/lib/core/validation/barcode';
 import { foodItemGramsSchema } from '@/lib/core/validation/food-limits';
 import {
@@ -34,7 +35,7 @@ function isHighlyRepetitiveSingleToken(value: string): boolean {
  */
 function withMealTextHygiene(schema: z.ZodString) {
   return schema
-    .transform((s) => s.normalize('NFC'))
+    .transform((s) => stripInvisible(s).normalize('NFC'))
     .refine((s) => /\p{L}/u.test(s), 'Tin nhắn phải chứa ít nhất một chữ cái.')
     .refine((s) => !urlOnlyPattern.test(s), 'Vui lòng nhập mô tả món ăn.')
     .refine(

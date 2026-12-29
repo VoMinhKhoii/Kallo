@@ -1,6 +1,10 @@
 import { eq } from 'drizzle-orm';
 import type { AppDb } from '@/lib/infra/db/client';
-import { notifications, pushTokens } from '@/lib/infra/db/schema';
+import {
+  mealReminders,
+  notifications,
+  pushTokens,
+} from '@/lib/infra/db/schema';
 
 /** How many trailing characters of a push token the export keeps. */
 const TOKEN_TAIL = 6;
@@ -17,44 +21,57 @@ export function redactPushToken(token: string): string {
 }
 
 /**
- * The activity feed addressed to the user, and the devices registered to
- * receive it as push notifications.
+ * The activity feed addressed to the user, the devices registered to
+ * receive it as push notifications, and the meal reminders Kallo decided to
+ * send or hold back (the last 14 days).
  *
  * `rebadged` is left out: it is a per-statement scratch flag that means
  * nothing outside the upsert that set it (see the schema).
  */
-export async function loadNotificationsExport(db: AppDb, userId: string) {
-  const [notificationRows, tokenRows] = await Promise.all([
-    db
-      .select({
-        id: notifications.id,
-        type: notifications.type,
-        actorIds: notifications.actorIds,
-        actorCount: notifications.actorCount,
-        objectType: notifications.objectType,
-        objectId: notifications.objectId,
-        targetType: notifications.targetType,
-        targetId: notifications.targetId,
-        data: notifications.data,
-        createdAt: notifications.createdAt,
-        updatedAt: notifications.updatedAt,
-        seenAt: notifications.seenAt,
-        readAt: notifications.readAt,
-        dismissedAt: notifications.dismissedAt,
-      })
-      .from(notifications)
-      .where(eq(notifications.recipientId, userId)),
-    db
-      .select({
-        id: pushTokens.id,
-        token: pushTokens.token,
-        platform: pushTokens.platform,
-        lastSeenAt: pushTokens.lastSeenAt,
-        createdAt: pushTokens.createdAt,
-      })
-      .from(pushTokens)
-      .where(eq(pushTokens.userId, userId)),
-  ]);
+export async function loadNotificationsExport(
+  db: Pick<AppDb, 'select'>,
+  userId: string
+) {
+  const notificationRows = await db
+    .select({
+      id: notifications.id,
+      type: notifications.type,
+      actorIds: notifications.actorIds,
+      actorCount: notifications.actorCount,
+      objectType: notifications.objectType,
+      objectId: notifications.objectId,
+      targetType: notifications.targetType,
+      targetId: notifications.targetId,
+      data: notifications.data,
+      createdAt: notifications.createdAt,
+      updatedAt: notifications.updatedAt,
+      seenAt: notifications.seenAt,
+      readAt: notifications.readAt,
+      dismissedAt: notifications.dismissedAt,
+    })
+    .from(notifications)
+    .where(eq(notifications.recipientId, userId));
+  const tokenRows = await db
+    .select({
+      id: pushTokens.id,
+      token: pushTokens.token,
+      platform: pushTokens.platform,
+      lastSeenAt: pushTokens.lastSeenAt,
+      lastPushedAt: pushTokens.lastPushedAt,
+      createdAt: pushTokens.createdAt,
+    })
+    .from(pushTokens)
+    .where(eq(pushTokens.userId, userId));
+  const reminderRows = await db
+    .select({
+      localDate: mealReminders.localDate,
+      checkpointHour: mealReminders.checkpointHour,
+      outcome: mealReminders.outcome,
+      reason: mealReminders.reason,
+      createdAt: mealReminders.createdAt,
+    })
+    .from(mealReminders)
+    .where(eq(mealReminders.userId, userId));
 
   return {
     notifications: notificationRows,
@@ -62,5 +79,6 @@ export async function loadNotificationsExport(db: AppDb, userId: string) {
       ...row,
       tokenHint: redactPushToken(token),
     })),
+    mealReminders: reminderRows,
   };
 }

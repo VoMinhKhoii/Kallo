@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type AuthLinkKind,
   authLinkEmail,
+  type AuthLinkKind,
 } from '@/lib/infra/email/templates/auth-link';
 import { authOtpEmail } from '@/lib/infra/email/templates/auth-otp';
 import { contentReportEmail } from '@/lib/infra/email/templates/content-report';
@@ -38,6 +38,7 @@ describe('auth link emails', () => {
     expectWellFormed(message);
     expect(message.html).toContain('token_hash=abc123&amp;type=email');
     expect(message.text).toContain(URL);
+    expect(message.text).toContain(locale === 'vi' ? 'Chào bạn,' : 'Hi,');
     expect(message.html).toContain(`<html lang="${locale}"`);
   });
 
@@ -76,6 +77,10 @@ describe('auth otp email', () => {
   )('renders the code for %s/%s', (locale, kind) => {
     const message = authOtpEmail(locale, '123456', kind);
     expectWellFormed(message);
+    expect(message.html).not.toContain('<h1');
+    expect(message.text.startsWith(locale === 'vi' ? 'Chào bạn,' : 'Hi,')).toBe(
+      true
+    );
     expect(message.html).toContain('123456');
     expect(message.text).toContain('123456');
     expect(message.html).toContain(`<html lang="${locale}"`);
@@ -108,8 +113,24 @@ describe('waitlist emails', () => {
   it.each(LOCALES)('renders the welcome email for %s', (locale) => {
     const message = waitlistWelcomeEmail(locale);
     expectWellFormed(message);
-    expect(message.html).toContain(`https://kallo.fit/${locale}`);
+    expect(message.html).toContain(
+      `href="https://kallo.fit/${locale}/dashboard"`
+    );
+    expect(message.html).toContain(
+      locale === 'en' ? '>Open Kallo</a>' : '>Mở Kallo</a>'
+    );
+    expect(message.text).toContain('Android');
+    expect(message.html).not.toContain('apps.apple.com');
   });
+
+  it.each(LOCALES)(
+    'tells %s confirm readers the waitlist is for Android',
+    (locale) => {
+      expect(waitlistConfirmEmail(locale, confirmUrl).text).toContain(
+        'Android'
+      );
+    }
+  );
 
   it('uses different subjects for confirm and welcome', () => {
     expect(waitlistConfirmEmail('en', confirmUrl).subject).not.toBe(

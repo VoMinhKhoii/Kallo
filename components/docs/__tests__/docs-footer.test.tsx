@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import * as intlServer from 'next-intl/server';
+import { describe, expect, it, vi } from 'vitest';
 import { DocsFooter } from '@/components/docs/docs-footer';
 
 const sections = [
@@ -32,7 +34,7 @@ describe('DocsFooter', () => {
   });
 
   it('links the food pages on English pages', async () => {
-    // The setup's locale is `en`; the pages exist in English only.
+    // The setup's locale is `en`.
     render(await DocsFooter({ sections }));
 
     expect(
@@ -48,4 +50,48 @@ describe('DocsFooter', () => {
       '/tools'
     );
   });
+
+  it('links the Vietnamese food pages in Vietnamese', async () => {
+    vi.spyOn(intlServer, 'getLocale').mockResolvedValueOnce('vi');
+    render(await DocsFooter({ sections }));
+
+    // The navigation Link adds the current locale, so the href stays relative.
+    expect(
+      screen.getByRole('link', { name: 'Calo các món ăn' })
+    ).toHaveAttribute('href', '/calories');
+    expect(
+      screen.queryByRole('link', { name: 'Calories in meals' })
+    ).toBeNull();
+  });
+
+  it('links the pricing page', async () => {
+    render(await DocsFooter({ sections }));
+
+    expect(screen.getByRole('link', { name: 'pricing' })).toHaveAttribute(
+      'href',
+      '/pricing'
+    );
+  });
+
+  it('keeps every link on the landing page', async () => {
+    const { container: docs } = render(await DocsFooter({ sections }));
+    const { container: landing } = render(
+      await DocsFooter({ landing: true, sections })
+    );
+    const hrefs = (root: HTMLElement) =>
+      [...root.querySelectorAll('a')].map((link) => link.getAttribute('href'));
+
+    expect(hrefs(landing)).toEqual(hrefs(docs));
+  });
+
+  it.each([false, true])(
+    'keeps the bottom row at caption size (landing: %s)',
+    async (landing) => {
+      render(await DocsFooter({ landing, sections }));
+
+      expect(screen.getByRole('link', { name: 'pricing' })).toHaveClass(
+        'text-caption'
+      );
+    }
+  );
 });

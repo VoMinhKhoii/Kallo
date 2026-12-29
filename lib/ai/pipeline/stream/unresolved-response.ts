@@ -15,12 +15,14 @@ import { logUnmatchedIngredients } from '@/lib/ai/matching/unmatched-log';
 import { logPipelineEnd } from '@/lib/ai/pipeline/telemetry/logging';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import type { PipelineUnresolved } from '@/lib/ai/types/result';
+import { safeError } from '@/lib/core/errors/safe-error';
 import type { db as appDb } from '@/lib/infra/db/client';
 
 export async function emitPartialFailure(args: {
   emit: (event: StreamEvent) => void;
   requestId: string;
   db: typeof appDb;
+  userId: string;
   startTime: number;
   promptVersionsUsed: Record<string, string> | null;
   unresolved?: PipelineUnresolved;
@@ -56,9 +58,10 @@ export async function emitPartialFailure(args: {
           mealContext: 'no_macro_data carve-out',
         })),
         null,
-        args.db
+        args.db,
+        args.userId
       ).catch((err) =>
-        console.error('Failed to log carved-out ingredients:', err)
+        console.error('Failed to log carved-out ingredients:', safeError(err))
       );
     }
     const name = args.unresolved?.ingredientName;
@@ -66,8 +69,8 @@ export async function emitPartialFailure(args: {
       type: 'error',
       code: 'partial_analysis_failure',
       message: name
-        ? `Could not work out the nutrition for "${name}". Please try describing that part differently.`
-        : 'Could not work out the nutrition for part of this meal. Please try describing it differently.',
+        ? `Try rewording "${name}"`
+        : 'Try rewording part of this meal',
       retryable: true,
     });
     return;
@@ -76,8 +79,7 @@ export async function emitPartialFailure(args: {
   args.emit({
     type: 'error',
     code: 'partial_analysis_failure',
-    message:
-      'Part of your meal could not be analyzed just now. Please try again.',
+    message: 'Couldn’t analyze part of your meal',
     retryable: true,
   });
 }

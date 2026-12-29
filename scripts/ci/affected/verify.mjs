@@ -26,8 +26,9 @@ export const JOBS = {
   'test-shard': { group: 'web', selfGated: true },
   build: { group: 'web', selfGated: true },
   e2e: { group: 'web', advisory: true },
-  migrations: { group: 'migrations' },
-  'dependency-review': { group: 'always', ownCondition: true },
+  migrations: { group: 'migrations', selfGated: true },
+  flutter: { group: 'flutter', on: 'pull_request' },
+  'dependency-review': { group: 'deps', ownCondition: true },
   'container-build': { group: 'image', on: 'pull_request', sameRepo: true },
   'container-publish': { group: 'always', on: 'push' },
 };

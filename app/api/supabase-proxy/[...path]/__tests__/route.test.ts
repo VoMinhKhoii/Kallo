@@ -1,6 +1,11 @@
+import { createServerClient } from '@supabase/ssr';
 import type { NextRequest } from 'next/server';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Errors } from '@/lib/core/errors/catalog';
+import {
+  resetSharedRefreshesForTests,
+  sharedRefreshFetch,
+} from '@/lib/infra/supabase/shared-refresh';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
@@ -18,9 +23,8 @@ const consoleError = vi
   .spyOn(console, 'error')
   .mockImplementation(() => undefined);
 
-const { GET, POST, PUT } = await import(
-  '@/app/api/supabase-proxy/[...path]/route'
-);
+const { GET, POST, PUT } =
+  await import('@/app/api/supabase-proxy/[...path]/route');
 
 /** The (policy, key) pairs the route consumed, in call order. */
 function policyCalls() {
@@ -58,6 +62,7 @@ function upstreamResponse(
 }
 
 beforeEach(() => {
+  resetSharedRefreshesForTests();
   fetchMock.mockReset();
   consoleError.mockClear();
   assertRateLimit.mockReset();
@@ -121,6 +126,54 @@ describe('supabase-proxy route', () => {
     expect(res.headers.get('x-supabase-api-version')).toBe('2024-01-01');
     expect(res.headers.get('content-encoding')).toBeNull();
     expect(res.headers.get('content-length')).not.toBe('999');
+  });
+
+  it.each(['verify', 'token?grant_type=refresh_token'])(
+    'tells the app an email account starts when its code is entered (%s)',
+    async (path) => {
+      const session = {
+        access_token: 'jwt',
+        refresh_token: 'next',
+        user: {
+          id: 'u1',
+          created_at: '2027-01-10T08:00:00.123456Z',
+          email_confirmed_at: '2027-01-10T08:09:30.654321Z',
+          last_sign_in_at: '2027-01-10T08:09:30.654999Z',
+          identities: [{ created_at: '2027-01-10T08:00:00.123456Z' }],
+        },
+      };
+      fetchMock.mockResolvedValueOnce(
+        upstreamResponse(JSON.stringify(session), { status: 200 })
+      );
+
+      const { req, params } = makeRequest(`auth/v1/${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{"refresh_token":"abc"}',
+      });
+      const res = await POST(req, params);
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        ...session,
+        user: { ...session.user, created_at: '2027-01-10T08:09:30.654321Z' },
+      });
+    }
+  );
+
+  it('passes a refused code through as the Auth server wrote it', async () => {
+    const refusal = '{"code":403,  "error_code":"otp_expired"}';
+    fetchMock.mockResolvedValueOnce(upstreamResponse(refusal, { status: 403 }));
+
+    const { req, params } = makeRequest('auth/v1/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"email":"a@b.com","token":"000000","type":"email"}',
+    });
+    const res = await POST(req, params);
+
+    expect(res.status).toBe(403);
+    expect(await res.text()).toBe(refusal);
   });
 
   it('sends no body for GET requests', async () => {
@@ -202,7 +255,7 @@ describe('supabase-proxy rate limiting', () => {
     fetchMock.mockResolvedValue(upstreamResponse('{}', { status: 200 }));
   });
 
-  it('charges global, IP and recipient for a mail-sending op, in that order', async () => {
+  it('charges IP, global and recipient for a mail-sending op, in that order', async () => {
     const { req, params } = makeRequest('auth/v1/recover', {
       method: 'POST',
       headers: { ...FROM_IP, 'content-type': 'application/json' },
@@ -212,8 +265,8 @@ describe('supabase-proxy rate limiting', () => {
     await POST(req, params);
 
     expect(policyCalls()).toEqual([
-      ['authGlobal', { kind: 'global', value: 'auth' }],
       ['authEmailIp', { kind: 'ip', value: '203.0.113.9' }],
+      ['authGlobal', { kind: 'global', value: 'auth' }],
       [
         'authEmailRecipient',
         { kind: 'recipient', value: 'victim@example.com' },
@@ -231,8 +284,8 @@ describe('supabase-proxy rate limiting', () => {
     await POST(req, params);
 
     expect(policyCalls()).toEqual([
-      ['authGlobal', { kind: 'global', value: 'auth' }],
       ['authLoginIp', { kind: 'ip', value: '203.0.113.9' }],
+      ['authGlobal', { kind: 'global', value: 'auth' }],
       ['authLoginAccount', { kind: 'account', value: 'victim@example.com' }],
     ]);
   });
@@ -247,13 +300,13 @@ describe('supabase-proxy rate limiting', () => {
     await PUT(req, params);
 
     expect(policyCalls().map(([policy]) => policy)).toEqual([
-      'authGlobal',
       'authEmailIp',
+      'authGlobal',
       'authEmailRecipient',
     ]);
   });
 
-  it('charges the refresh global budget before the per-IP flood breaker', async () => {
+  it('charges the refresh per-IP flood breaker before the global budget', async () => {
     const { req, params } = makeRequest(
       'auth/v1/token?grant_type=refresh_token',
       {
@@ -266,8 +319,8 @@ describe('supabase-proxy rate limiting', () => {
     await POST(req, params);
 
     expect(policyCalls()).toEqual([
-      ['authRefreshGlobal', { kind: 'global', value: 'auth:refresh' }],
       ['authRefresh', { kind: 'ip', value: '203.0.113.9' }],
+      ['authRefreshGlobal', { kind: 'global', value: 'auth:refresh' }],
     ]);
   });
 
@@ -396,8 +449,8 @@ describe('supabase-proxy rate limiting', () => {
     await POST(req, params);
 
     expect(policyCalls()).toEqual([
-      ['authGlobal', { kind: 'global', value: 'auth' }],
       ['authEmailIp', { kind: 'ip', value: '203.0.113.9' }],
+      ['authGlobal', { kind: 'global', value: 'auth' }],
       [
         'authEmailRecipient',
         { kind: 'recipient', value: 'victim@example.com' },
@@ -443,8 +496,8 @@ describe('supabase-proxy rate limiting', () => {
     await GET(req, params);
 
     expect(policyCalls()).toEqual([
-      ['authGlobal', { kind: 'global', value: 'auth' }],
       ['authEmailIp', { kind: 'ip', value: '203.0.113.9' }],
+      ['authGlobal', { kind: 'global', value: 'auth' }],
     ]);
   });
 
@@ -537,5 +590,85 @@ describe('supabase-proxy rate limiting', () => {
     const sentHeaders = fetchMock.mock.calls[0][1].headers as Headers;
     expect(sentHeaders.get('x-forwarded-for')).toBeNull();
     expect(sentHeaders.get('sb-forwarded-for')).toBeNull();
+  });
+
+  it('shares one upstream GoTrue refresh between the browser proxy and a concurrent server client', async () => {
+    const b64 = (v: unknown) =>
+      Buffer.from(JSON.stringify(v)).toString('base64url');
+    const expired = Math.floor(Date.now() / 1000) - 60;
+    const oldJwt = `${b64({ alg: 'ES256', kid: 'k' })}.${b64({ sub: 'u1', exp: expired, session_id: 's1' })}.c2ln`;
+    const newJwt = `${b64({ alg: 'ES256', kid: 'k' })}.${b64({ sub: 'u1', exp: expired + 7200, session_id: 's1' })}.c2ln`;
+    const cookie = `base64-${Buffer.from(
+      JSON.stringify({
+        access_token: oldJwt,
+        refresh_token: 'rt-both',
+        expires_at: expired,
+        expires_in: -60,
+        token_type: 'bearer',
+        user: { id: 'u1' },
+      })
+    ).toString('base64url')}`;
+
+    let releaseUpstream!: (res: Response) => void;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          releaseUpstream = resolve;
+        })
+    );
+
+    const serverClient = createServerClient(
+      'https://project.supabase.co',
+      'sb_publishable_key',
+      {
+        global: { fetch: sharedRefreshFetch },
+        cookies: {
+          getAll: () => [{ name: 'sb-project-auth-token', value: cookie }],
+          setAll: () => {},
+        },
+      }
+    );
+
+    const { req, params } = makeRequest(
+      'auth/v1/token?grant_type=refresh_token',
+      {
+        method: 'POST',
+        headers: {
+          ...FROM_IP,
+          apikey: 'sb_publishable_key',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ refresh_token: 'rt-both' }),
+      }
+    );
+
+    const proxyPromise = POST(req, params);
+    const serverPromise = serverClient.auth.getSession();
+
+    // Yield a microtask so both callers register against the shared refresh.
+    await new Promise((r) => setTimeout(r, 10));
+    releaseUpstream(
+      upstreamResponse(
+        JSON.stringify({
+          access_token: newJwt,
+          refresh_token: 'rt-rotated',
+          expires_in: 3600,
+          expires_at: expired + 7200,
+          token_type: 'bearer',
+          user: { id: 'u1' },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )
+    );
+
+    const [proxyRes, serverRes] = await Promise.all([
+      proxyPromise,
+      serverPromise,
+    ]);
+
+    expect(proxyRes.status).toBe(200);
+    expect((await proxyRes.json()).refresh_token).toBe('rt-rotated');
+    expect(serverRes.data.session?.refresh_token).toBe('rt-rotated');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

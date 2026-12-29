@@ -1,18 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/lib/domain/meals/logged-at', async () => ({
+  stampLoggedAt: (await import('@/lib/domain/meals/__tests__/logged-at-double'))
+    .clockStamp,
+}));
+
 // ---------------------------------------------------------------------------
 // Mocks — the copy runs entirely inside one transaction.
 // ---------------------------------------------------------------------------
 
 const { mockTxInsert, mockTxSelect, mockTx } = vi.hoisted(() => {
+  const optedIn = [{ autoShareToCircle: true, autoShareUpdatedAt: new Date() }];
   const mockTxInsert = vi.fn();
   const mockTxSelect = vi.fn(() => ({
     from: vi.fn().mockReturnValue({
       where: vi.fn().mockReturnValue(
         // Thenable + .for('update') — the share helper locks the row. The owner
         // has opted in to auto-share (the column default is off).
-        Object.assign(Promise.resolve([{ autoShareToCircle: true }]), {
-          for: vi.fn().mockResolvedValue([{ autoShareToCircle: true }]),
+        Object.assign(Promise.resolve(optedIn), {
+          for: vi.fn().mockResolvedValue(optedIn),
         })
       ),
     }),
@@ -33,7 +39,13 @@ const { mockTxInsert, mockTxSelect, mockTx } = vi.hoisted(() => {
 // locked case is reachable without an entitlements fixture; the default is a
 // no-op resolve, which is exactly what an unenforced build does.
 const assertFeatureAccess = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/domain/billing/feature-gate', () => ({ assertFeatureAccess }));
+const micronutrientGate = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({ locked: false })
+);
+vi.mock('@/lib/domain/billing/feature-gate', () => ({
+  assertFeatureAccess,
+  checkFeatureGate: micronutrientGate,
+}));
 
 vi.mock('@/lib/infra/auth/session', async () => {
   const { MOCK_USER, MOCK_PROFILE } = await import('./meal-doubles');
@@ -68,8 +80,8 @@ import { duplicateMealAction } from '@/lib/actions/meals/duplicate-meal';
 import { FeatureLockedError } from '@/lib/core/errors/app-error';
 import {
   LOGGED_AT,
-  mockInsertRouting,
   MOCK_USER as mockUser,
+  mockInsertRouting,
   UUID_1,
   UUID_2,
   UUID_MEAL,
@@ -172,60 +184,77 @@ describe('duplicateMealAction', () => {
     expect(mockTxInsert).not.toHaveBeenCalled();
   });
 
-  it('copies the items verbatim into a new meal with fresh ids', async () => {
-    queueMealLookup([sourceMeal()]);
-    queueItemLookup([
-      sourceItem(),
-      sourceItem({
-        id: UUID_2,
-        ingredientName: 'Thịt bò',
-        estimatedGrams: 100,
-        caloriesKcal: 220,
-        proteinG: 26,
-        carbohydrateG: 0,
-        fatG: 12,
-      }),
-    ]);
+  it.each([false, true])(
+    'copies all nutrients but scopes the response (locked=%s)',
+    async (locked) => {
+      micronutrientGate.mockResolvedValueOnce({ locked });
+      queueMealLookup([sourceMeal({ sodiumMg: 120, isBackfilled: false })]);
+      queueItemLookup([
+        sourceItem({ sodiumMg: 120 }),
+        sourceItem({
+          id: UUID_2,
+          ingredientName: 'Thịt bò',
+          estimatedGrams: 100,
+          caloriesKcal: 220,
+          proteinG: 26,
+          carbohydrateG: 0,
+          fatG: 12,
+        }),
+      ]);
 
-    const inserts: unknown[] = [];
-    captureInserts(inserts);
+      const inserts: unknown[] = [];
+      captureInserts(inserts);
 
-    const result = await duplicateMealAction({
-      mealId: UUID_MEAL,
-      newMealId: UUID_2,
-      loggedDate: '2026-06-24',
-      timezoneOffset: -420,
-    });
+      const result = await duplicateMealAction({
+        mealId: UUID_MEAL,
+        newMealId: UUID_2,
+        loggedDate: '2026-06-24',
+        timezoneOffset: -420,
+      });
 
-    // First insert = the new meal row; carries the source's numbers + alcohol.
-    const mealInsert = inserts[0] as Record<string, unknown>;
-    expect(mealInsert.id).toBe(UUID_2);
-    expect(mealInsert.rawInput).toBe('Phở bò');
-    expect(mealInsert.alcoholG).toBe(12);
-    expect(mealInsert.entryMode).toBe('precise');
+      // First insert = the new meal row; carries the source's numbers + alcohol.
+      const mealInsert = inserts[0] as Record<string, unknown>;
+      expect(mealInsert.id).toBe(UUID_2);
+      expect(mealInsert.rawInput).toBe('Phở bò');
+      expect(mealInsert.alcoholG).toBe(12);
+      expect(mealInsert.entryMode).toBe('precise');
+      // A re-log is a new eating event: logged now for a past day, it is
+      // backfilled by its own stamp whatever the source was.
+      expect(mealInsert.isBackfilled).toBe(true);
 
-    // Second insert = the copied item rows, re-parented with fresh ids.
-    const itemInserts = inserts[1] as Record<string, unknown>[];
-    expect(itemInserts).toHaveLength(2);
-    for (const row of itemInserts) {
-      expect(row.mealId).toBe(UUID_2);
-      expect(row.id).not.toBe(UUID_1);
-      expect(row.id).not.toBe(UUID_2);
+      // Second insert = the copied item rows, re-parented with fresh ids.
+      const itemInserts = inserts[1] as Record<string, unknown>[];
+      expect(itemInserts).toHaveLength(2);
+      for (const row of itemInserts) {
+        expect(row.mealId).toBe(UUID_2);
+        expect(row.id).not.toBe(UUID_1);
+        expect(row.id).not.toBe(UUID_2);
+      }
+      expect(itemInserts[0]?.foodCompositionId).toBe('fc-1');
+      expect(itemInserts[0]?.estimatedGrams).toBe(200);
+      expect(itemInserts[0]?.caloriesKcal).toBe(300);
+
+      // The returned meal reconstructs both ingredients under the new id.
+      expect(result.meal.id).toBe(UUID_2);
+      expect(result.meal.nutrition.caloriesKcal).toBe(520);
+      expect(mealInsert.sodiumMg).toBe(120);
+      expect(itemInserts[0].sodiumMg).toBe(120);
+      expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 120);
+      expect(result.meal.mealItemGroups[0].nutrition.sodiumMg).toBe(
+        locked ? null : 120
+      );
+      expect(
+        result.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
+      ).toBe(locked ? null : 120);
+      expect(micronutrientGate).toHaveBeenCalledTimes(1);
+      expect(result.meal.mealItemGroups[0]?.ingredients).toHaveLength(2);
+      // A re-log is a brand-new meal, auto-shared because this owner opted in.
+      expect(result.meal.share).toEqual({
+        shareId: 'share-1',
+        visibility: 'circle',
+      });
     }
-    expect(itemInserts[0]?.foodCompositionId).toBe('fc-1');
-    expect(itemInserts[0]?.estimatedGrams).toBe(200);
-    expect(itemInserts[0]?.caloriesKcal).toBe(300);
-
-    // The returned meal reconstructs both ingredients under the new id.
-    expect(result.meal.id).toBe(UUID_2);
-    expect(result.meal.nutrition.caloriesKcal).toBe(520);
-    expect(result.meal.mealItemGroups[0]?.ingredients).toHaveLength(2);
-    // A re-log is a brand-new meal, auto-shared because this owner opted in.
-    expect(result.meal.share).toEqual({
-      shareId: 'share-1',
-      visibility: 'circle',
-    });
-  });
+  );
 
   it('refuses a locked user before opening the transaction', async () => {
     assertFeatureAccess.mockRejectedValueOnce(

@@ -3,6 +3,7 @@ import {
   createMockGemini,
   createSourceAwareMockDb,
 } from '@/lib/ai/__fixtures__/test-helpers';
+import { __resetCardCatalogForTests } from '@/lib/ai/matching/cards/catalog';
 import {
   decompositionCallSchema,
   type MealDecompositionV2,
@@ -12,6 +13,7 @@ import { analyzeMealV2 } from '@/lib/ai/pipeline/grounded/orchestrator';
 import type { UserContext } from '@/lib/ai/types/user-context';
 
 afterEach(() => {
+  __resetCardCatalogForTests();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
@@ -268,63 +270,63 @@ describe('analyzeMealV2 — vessel result surface', () => {
   it.each([
     { enabled: false, env: 'false' },
     { enabled: true, env: 'true' },
-  ])('attaches vessel metadata only when flag enabled=$enabled', async ({
-    enabled,
-    env,
-  }) => {
-    vi.stubEnv('PORTION_VESSEL_ENABLED', env);
-    const call1: MealDecompositionV2 = {
-      isFood: true,
-      mealSlot: 'lunch',
-      mealItems: [
-        {
-          name: 'phở bò',
-          cookingMethod: 'ninh',
-          vesselToken: 'tô',
-          ingredients: [{ rawName: 'phở bò', canonicalName: 'Phở bò' }],
-        },
-      ],
-    };
-    const call2: GroundedEstimation = {
-      mealItems: [
-        {
-          mealItemName: 'phở bò',
-          ingredients: [
-            {
-              ingredientName: 'phở bò',
-              grossG: 500,
-              refuseKind: 'none',
-              refusePct: 0,
-              proteinG: { low: 20, mid: 25, high: 30 },
-              carbohydrateG: { low: 50, mid: 55, high: 60 },
-              fatG: { low: 10, mid: 12, high: 14 },
-            },
-          ],
-        },
-      ],
-    };
+  ])(
+    'attaches vessel metadata only when flag enabled=$enabled',
+    async ({ enabled, env }) => {
+      vi.stubEnv('PORTION_VESSEL_ENABLED', env);
+      const call1: MealDecompositionV2 = {
+        isFood: true,
+        mealSlot: 'lunch',
+        mealItems: [
+          {
+            name: 'phở bò',
+            cookingMethod: 'ninh',
+            vesselToken: 'tô',
+            ingredients: [{ rawName: 'phở bò', canonicalName: 'Phở bò' }],
+          },
+        ],
+      };
+      const call2: GroundedEstimation = {
+        mealItems: [
+          {
+            mealItemName: 'phở bò',
+            ingredients: [
+              {
+                ingredientName: 'phở bò',
+                grossG: 500,
+                refuseKind: 'none',
+                refusePct: 0,
+                proteinG: { low: 20, mid: 25, high: 30 },
+                carbohydrateG: { low: 50, mid: 55, high: 60 },
+                fatG: { low: 10, mid: 12, high: 14 },
+              },
+            ],
+          },
+        ],
+      };
 
-    const result = await analyzeMealV2(
-      '1 tô phở bò',
-      userContext,
-      createSourceAwareMockDb({}),
-      geminiReturning(call1, call2)
-    );
+      const result = await analyzeMealV2(
+        '1 tô phở bò',
+        userContext,
+        createSourceAwareMockDb({}),
+        geminiReturning(call1, call2)
+      );
 
-    expect(result.success).toBe(true);
-    if (result.success) {
-      if (enabled) {
-        expect(result.data.mealItems[0].vessel).toMatchObject({
-          family: 'bowl',
-          tier: 2,
-          dishClass: 'soup',
-          provenance: 'vessel_prior',
-        });
-      } else {
-        expect(result.data.mealItems[0]).not.toHaveProperty('vessel');
+      expect(result.success).toBe(true);
+      if (result.success) {
+        if (enabled) {
+          expect(result.data.mealItems[0].vessel).toMatchObject({
+            family: 'bowl',
+            tier: 2,
+            dishClass: 'soup',
+            provenance: 'vessel_prior',
+          });
+        } else {
+          expect(result.data.mealItems[0]).not.toHaveProperty('vessel');
+        }
       }
     }
-  });
+  );
 });
 
 describe('analyzeMealV2 — non-food fast path', () => {

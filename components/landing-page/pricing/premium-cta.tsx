@@ -35,7 +35,7 @@ export function PremiumCta({
       {savePercent !== null && (
         <span
           data-testid="pricing-save-chip"
-          className="pointer-events-none absolute -top-3 right-3 z-10 whitespace-nowrap rounded-full bg-kallo-ink-fixed px-2.5 py-1 font-medium font-sans-display text-kallo-gold text-xs"
+          className="pointer-events-none absolute -top-3 right-3 z-10 whitespace-nowrap rounded-full bg-kallo-ink-fixed px-2.5 py-1 font-medium font-sans-display text-white text-xs"
         >
           {t('discount', { percent: savePercent })}
         </span>
@@ -54,7 +54,10 @@ export function PremiumCta({
           className="pointer-events-none absolute inset-0 bg-linear-115 from-35% from-transparent via-50% via-white/45 to-62% to-transparent"
         />
         {busy && (
-          <Loader2 aria-hidden className="relative h-4 w-4 animate-spin" />
+          <Loader2
+            aria-hidden
+            className="relative size-icon-inline animate-spin"
+          />
         )}
         <span className="relative">{label}</span>
       </button>

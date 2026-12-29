@@ -22,6 +22,9 @@ const Set<String> _preAuthRoutes = {
   '/save-plan/email',
 };
 
+bool isEntryRoute(String location) =>
+    location == '/' || _preAuthRoutes.contains(location);
+
 /// Where the router should send a user standing at [location], or `null` to
 /// leave them there.
 ///
@@ -37,9 +40,8 @@ const Set<String> _preAuthRoutes = {
 ///   3. signed IN with a non-empty local draft → `/welcome`, which flushes the
 ///      draft onto the server before the setup interstitial runs.
 ///   4. signed IN, no draft: `/welcome` always passes, brand-new first-session
-///      users are held on the splash until the profile resolves and are then
-///      forced into `/onboarding`, everyone else is bounced off the pre-auth
-///      routes into the app (or into a pending invite).
+///      users are forced into `/onboarding`, everyone else is bounced off the
+///      pre-auth routes into the app (or into a pending invite).
 ///
 /// [draft] and [onboarding] group the values that only ever travel together.
 String? resolveRedirect({
@@ -51,6 +53,7 @@ String? resolveRedirect({
   required bool dismissed,
   required ({bool force, bool loading}) onboarding,
   required String? pendingInvite,
+  bool midTask = false,
 }) {
   final loc = location;
 
@@ -89,22 +92,27 @@ String? resolveRedirect({
   final pending = draft.value;
   if (pending != null && !pending.isEmpty) return '/welcome';
 
-  // Brand-new first-session users: hold on the splash until the profile (the
-  // onboarding decision) resolves, so they don't flash the dashboard first.
-  if (firstSession && !dismissed && onboarding.loading) {
-    return loc == '/' ? null : '/';
+  final entering = isEntryRoute(loc);
+  final undecided = firstSession && !dismissed;
+  if (undecided && draft.loading && entering) return loc == '/' ? null : '/';
+  if (undecided && onboarding.loading) {
+    if (loc == '/onboarding' && midTask) return null;
+    return entering ? '/dashboard' : null;
   }
 
   // Force ONLY brand-new first-session users with an incomplete profile into
   // the full-page wizard. Returning-incomplete users resume via the sidebar
   // dialog; closing/finishing sets `dismissed` so the router stops re-forcing.
-  if (firstSession && !dismissed && onboarding.force) {
+  if (undecided && onboarding.force) {
+    if (midTask) return null;
     return loc == '/onboarding' ? null : '/onboarding';
   }
 
   // Bounce away from the index / auth / pre-auth routes into the app; leave
   // in-app tab routes alone.
-  if (loc == '/' || _preAuthRoutes.contains(loc)) {
+  final heldInvite =
+      undecided && loc == '/dashboard' && pendingInvite != null && !midTask;
+  if (entering || heldInvite) {
     // A pending invite (stashed when a signed-out user opened an invite link)
     // wins over the dashboard, so it survives the sign-in detour.
     if (pendingInvite != null) return '/circle/invite/$pendingInvite';

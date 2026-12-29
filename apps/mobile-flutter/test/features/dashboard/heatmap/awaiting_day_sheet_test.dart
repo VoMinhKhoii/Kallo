@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,19 +10,22 @@ import 'package:go_router/go_router.dart';
 
 import 'package:kallo_mobile/features/dashboard/data/dashboard_providers.dart';
 import 'package:kallo_mobile/features/dashboard/data/logging_day.dart';
-import 'package:kallo_mobile/features/dashboard/widgets/heatmap/adherence_heatmap.dart';
-import 'package:kallo_mobile/features/dashboard/widgets/heatmap/heatmap_grid_painter.dart';
+import 'package:kallo_mobile/features/dashboard/data/weight_history_provider.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/progress/progress_section.dart';
 import 'package:kallo_mobile/features/logging/data/handoff_slots.dart';
 import 'package:kallo_mobile/models/profile/heatmap.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:kallo_mobile/shared/widgets/feedback/adjacent_retry.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 import '../../../l10n_test_loader.dart';
+import '../progress/progress_fixtures.dart';
 
-/// Tapping a heatmap day: a logged day answers with its date and kcal in the
-/// bubble; an awaiting day opens the sheet that recalls its meals.
+/// Tapping an awaiting day opens the sheet that recalls its meals.
 const _today = '2026-10-27';
 const _args = (userId: 'u1', date: _today);
 const _weeks = 2;
+const _host = SingleChildScrollView(child: ProgressSection(args: _args));
 
 HeatmapCell _cell(int day, int week) {
   final date = DateTime(2026, 10, 12 + week * 7 + day);
@@ -81,6 +85,7 @@ Widget _app({
   ApiClient? api,
   void Function()? onHeatmapBuild,
   List<PersistedMeal>? meals,
+  Future<void> Function()? beforeDay,
   bool withRouter = false,
 }) => ProviderScope(
   overrides: [
@@ -95,12 +100,16 @@ Widget _app({
         monthHeaders: const [],
       );
     }),
+    weightHistoryProvider.overrideWith(
+      (ref, args) => weightsOf(const [], recent: false),
+    ),
     dashboardBundleProvider.overrideWith(
       (ref, args) => Future.error(StateError('no bundle in this test')),
     ),
     // The server answers newest first.
-    dashboardDayProvider.overrideWith(
-      (ref, args) async => LoggingDayData(
+    dashboardDayProvider.overrideWith((ref, args) async {
+      await beforeDay?.call();
+      return LoggingDayData(
         persistedMeals:
             meals ??
             [
@@ -108,7 +117,7 @@ Widget _app({
                 'm2',
                 'Cơm tấm',
                 '2026-10-20T12:00:00Z',
-                600,
+                600.4,
                 protein: 20.4,
                 fat: 10,
               ),
@@ -116,13 +125,13 @@ Widget _app({
                 'm1',
                 'Phở bò',
                 '2026-10-20T01:00:00Z',
-                300,
+                300.4,
                 protein: 15.3,
                 fat: 4.4,
               ),
             ],
-      ),
-    ),
+      );
+    }),
   ],
   child: EasyLocalization(
     supportedLocales: const [Locale('en')],
@@ -142,10 +151,7 @@ Widget _app({
                       routes: [
                         GoRoute(
                           path: '/dashboard',
-                          builder:
-                              (_, __) => const Scaffold(
-                                body: AdherenceHeatmap(args: _args),
-                              ),
+                          builder: (_, __) => const Scaffold(body: _host),
                         ),
                         GoRoute(
                           path: '/logging',
@@ -158,7 +164,7 @@ Widget _app({
                     localizationsDelegates: context.localizationDelegates,
                     supportedLocales: context.supportedLocales,
                     locale: context.locale,
-                    home: const Scaffold(body: AdherenceHeatmap(args: _args)),
+                    home: const Scaffold(body: _host),
                   ),
     ),
   ),
@@ -166,27 +172,21 @@ Widget _app({
 
 /// Taps the sheet's confirm, then answers the "are you sure?" yes.
 Future<void> _confirmDay(WidgetTester tester) async {
+  await tester.ensureVisible(find.text("That's everything I ate"));
+  await tester.pumpAndSettle();
   await tester.tap(find.text("That's everything I ate"));
   await tester.pumpAndSettle();
   expect(find.text('Mark this day as fully logged?'), findsOneWidget);
+  await tester.ensureVisible(find.text("That's everything I ate").last);
+  await tester.pumpAndSettle();
   await tester.tap(find.text("That's everything I ate").last);
   await tester.pump();
 }
 
-Future<void> _tapCell(WidgetTester tester, int day, int week) async {
-  final finder = find.byWidgetPredicate(
-    (w) => w is CustomPaint && w.painter is HeatmapGridPainter,
-  );
-  final painter =
-      tester.widget<CustomPaint>(finder).painter as HeatmapGridPainter;
-  final origin = tester.getTopLeft(finder);
-  await tester.tapAt(
-    origin +
-        Offset(
-          week * painter.step + painter.sq / 2,
-          day * painter.step + painter.sq / 2,
-        ),
-  );
+Future<void> _tapWaitingDay(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('20'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('20'));
   await tester.pumpAndSettle();
 }
 
@@ -202,24 +202,13 @@ void main() {
     await EasyLocalization.ensureInitialized();
   });
 
-  testWidgets('a logged day shows its date and kcal in the bubble', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    await _tapCell(tester, 0, 0);
-
-    expect(find.text('Mon, Oct 12 · 2,000 kcal\nOn target'), findsOneWidget);
-  });
-
   testWidgets('an awaiting day opens a sheet recalling its meals', (
     tester,
   ) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    await _tapCell(tester, 1, 1);
+    await _tapWaitingDay(tester);
 
     expect(find.text('Tuesday, October 20'), findsOneWidget);
     final first = tester.getTopLeft(find.text('Phở bò')).dy;
@@ -228,20 +217,36 @@ void main() {
     // Each meal sits under a rule carrying its time.
     expect(
       find.text(
-        DateFormat.jm(
+        Regional.resolve(
           'en',
-        ).format(DateTime.parse('2026-10-20T01:00:00Z').toLocal()),
+        ).time(DateTime.parse('2026-10-20T01:00:00Z').toLocal()),
       ),
       findsOneWidget,
     );
     // The total is one line: label, macros, then kcal. No meal measured carbs,
     // so the total has none rather than a confident zero.
     expect(find.text('Total'), findsOneWidget);
-    expect(find.text('P 36g'), findsOneWidget);
+    expect(find.text('P 35g'), findsOneWidget);
     expect(find.text('F 14g'), findsOneWidget);
     expect(find.text('900 kcal'), findsOneWidget);
     expect(find.textContaining('C '), findsNothing);
     expect(find.text("That's everything I ate"), findsOneWidget);
+  });
+
+  testWidgets('the note names the same kcal as the Total', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        meals: [
+          _meal('m2', 'B', '2026-10-20T12:00:00Z', 450.5, protein: 1, fat: 1),
+          _meal('m1', 'A', '2026-10-20T01:00:00Z', 449.5, protein: 1, fat: 1),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tapWaitingDay(tester);
+
+    expect(find.text('901 kcal'), findsOneWidget);
+    expect(find.textContaining('at the 901 kcal'), findsOneWidget);
   });
 
   testWidgets('on a long day the total and the confirm stay on screen', (
@@ -264,7 +269,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await _tapCell(tester, 1, 1);
+    await _tapWaitingDay(tester);
 
     final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
     expect(
@@ -285,15 +290,60 @@ void main() {
     );
   });
 
-  testWidgets('cancelling the ask marks nothing', (tester) async {
+  testWidgets('a failed day retries only its meals, keeping the sheet', (
+    tester,
+  ) async {
+    var dayReads = 0;
+    var heatmapBuilds = 0;
+    Completer<void>? gate;
+    await tester.pumpWidget(
+      _app(
+        onHeatmapBuild: () => heatmapBuilds++,
+        beforeDay: () async {
+          dayReads++;
+          await gate?.future;
+          if (dayReads == 1) throw StateError('offline');
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tapWaitingDay(tester);
+
+    final error = find.textContaining('Couldn’t load this day’s meals.');
+    expect(error, findsOneWidget);
+    expect(find.text("That's everything I ate"), findsOneWidget);
+    final reads = heatmapBuilds;
+
+    gate = Completer<void>();
+    await tester.ensureVisible(find.text('Try again'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    expect(error, findsOneWidget);
+    expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+    expect(find.text('Add a missed meal'), findsOneWidget);
+    await tester.tap(find.byType(AdjacentRetry));
+    await tester.pump();
+    expect(dayReads, 2);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+    expect(find.text('Phở bò'), findsOneWidget);
+    expect(find.text('Tuesday, October 20'), findsOneWidget);
+    expect(heatmapBuilds, reads);
+  });
+
+  testWidgets('a tap outside the ask goes back to the day', (tester) async {
     final api = _SlowApi();
     await tester.pumpWidget(_app(api: api));
     await tester.pumpAndSettle();
-    await _tapCell(tester, 1, 1);
+    await _tapWaitingDay(tester);
 
     await tester.tap(find.text("That's everything I ate"));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Not now'));
+    expect(find.text('Not now'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
     expect(api.posts, isEmpty);
@@ -303,7 +353,7 @@ void main() {
   testWidgets('"Add a missed meal" opens logging on that day', (tester) async {
     await tester.pumpWidget(_app(withRouter: true));
     await tester.pumpAndSettle();
-    await _tapCell(tester, 1, 1);
+    await _tapWaitingDay(tester);
 
     await tester.tap(find.text('Add a missed meal'));
     await tester.pumpAndSettle();
@@ -323,7 +373,7 @@ void main() {
       _app(api: api, onHeatmapBuild: () => heatmapBuilds++),
     );
     await tester.pumpAndSettle();
-    await _tapCell(tester, 1, 1);
+    await _tapWaitingDay(tester);
 
     await _confirmDay(tester);
     expect(api.posts, ['/api/v1/logging/day/complete']);
@@ -350,7 +400,7 @@ void main() {
     final api = _SlowApi();
     await tester.pumpWidget(_app(api: api));
     await tester.pumpAndSettle();
-    await _tapCell(tester, 1, 1);
+    await _tapWaitingDay(tester);
 
     await _confirmDay(tester);
 
@@ -362,7 +412,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(AdherenceHeatmap), findsOneWidget);
+    expect(find.byType(ProgressSection), findsOneWidget);
     expect(find.text('Tuesday, October 20'), findsNothing);
   });
 }

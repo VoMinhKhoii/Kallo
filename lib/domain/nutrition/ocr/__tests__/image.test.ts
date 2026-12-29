@@ -3,20 +3,20 @@ import { describe, expect, it } from 'vitest';
 import {
   detectOcrImageMime,
   NutritionOcrImageError,
+  prepareOcrImageForModel,
   validateNutritionLabelImage,
 } from '@/lib/domain/nutrition/ocr/image';
 
 async function image(format: 'jpeg' | 'png' | 'webp', size = 64) {
-  return sharp({
+  const blank = sharp({
     create: {
       width: size,
       height: size,
       channels: 3,
       background: '#ffffff',
     },
-  })
-    [format]()
-    .toBuffer();
+  });
+  return blank[format]().toBuffer();
 }
 
 describe('nutrition OCR image validation', () => {
@@ -64,5 +64,43 @@ describe('nutrition OCR image validation', () => {
         mimeType: 'image/png',
       })
     ).rejects.toMatchObject({ code: 'invalid_image' });
+  });
+
+  it('wraps corrupt pixel decode errors from prepareOcrImageForModel as invalid_image', async () => {
+    const corrupt = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+    await expect(
+      prepareOcrImageForModel({
+        imageBase64: corrupt.toString('base64'),
+        mimeType: 'image/jpeg',
+      })
+    ).rejects.toMatchObject({
+      name: 'Error',
+      code: 'invalid_image',
+    });
+  });
+
+  it('flattens transparent PNGs onto a white background before JPEG encoding', async () => {
+    const transparentPng = await sharp({
+      create: {
+        width: 32,
+        height: 32,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    const prepared = await prepareOcrImageForModel({
+      imageBase64: transparentPng.toString('base64'),
+      mimeType: 'image/png',
+    });
+    expect(prepared.mimeType).toBe('image/jpeg');
+    const { data } = await sharp(Buffer.from(prepared.imageBase64, 'base64'))
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect(data[0]).toBeGreaterThan(240);
+    expect(data[1]).toBeGreaterThan(240);
+    expect(data[2]).toBeGreaterThan(240);
   });
 });

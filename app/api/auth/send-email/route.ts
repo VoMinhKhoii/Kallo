@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { withDeadline } from '@/lib/core/async/with-deadline';
 import { isAppError } from '@/lib/core/errors/app-error';
 import {
   type AuthEmailPayload,
   authEmailPayloadSchema,
+  profileLocale,
   resolveAuthEmails,
 } from '@/lib/infra/email/auth-email';
 import { sendEmail as defaultSendEmail } from '@/lib/infra/email/send';
@@ -44,6 +46,7 @@ const MAX_HOOK_BYTES = 32 * 1024;
 export interface SendEmailHookDeps {
   sendEmail?: typeof defaultSendEmail;
   now?: () => Date;
+  lookupLocale?: typeof profileLocale;
 }
 
 /** Supabase's expected error envelope. `http_code` drives its retry decision. */
@@ -95,14 +98,25 @@ export async function handleSendEmailHook(
     return hookError(400, detail);
   }
 
-  const emails = resolveAuthEmails(payload);
+  const action = payload.email_data.email_action_type;
+  const userId = payload.user.id;
+  let preference: string | null | undefined;
+  if (
+    userId &&
+    action !== 'signup' &&
+    action !== 'invite' &&
+    !action.endsWith('_notification')
+  ) {
+    const lookup = deps?.lookupLocale ?? profileLocale;
+    preference = await withDeadline(lookup(userId), 150).catch(() => null);
+  }
+  const emails = resolveAuthEmails(payload, preference);
   if (emails.length === 0) {
     // Answering 200 lets the underlying auth operation complete instead of
     // failing it over an email. That is correct for GoTrue's courtesy
     // `*_notification` events, and merely the least-bad option for anything
     // else — so anything else is logged as an error, since a user is waiting
     // on a message we just decided not to send.
-    const action = payload.email_data.email_action_type;
     const log = action.endsWith('_notification') ? console.info : console.error;
     log(`[auth/send-email] no template for "${action}" — nothing sent`);
     return NextResponse.json({}, { status: 200 });

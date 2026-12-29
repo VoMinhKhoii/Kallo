@@ -1,14 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// ── hoisted mocks (must run before module imports) ───────────────────────────
-const { mockLogLlmCall } = vi.hoisted(() => ({
-  mockLogLlmCall: vi.fn(),
-}));
-
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/ai/pipeline/telemetry/trace', () => ({
-  logLlmCall: mockLogLlmCall,
-}));
 
 vi.mock('@google/genai', () => ({
   GoogleGenAI: vi.fn(),
@@ -69,9 +61,8 @@ describe('resolveGeminiProvider', () => {
 
   it('builds the embedding client on the embedding location', async () => {
     const { GoogleGenAI } = await import('@google/genai');
-    const { createGeminiClient, __resetAiClientCacheForTests } = await import(
-      '../provider'
-    );
+    const { createGeminiClient, __resetAiClientCacheForTests } =
+      await import('../provider');
     __resetAiClientCacheForTests();
     vi.mocked(GoogleGenAI).mockClear();
     createGeminiClient({

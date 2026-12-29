@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/onboarding/widgets/backdrop/backdrop_slice.dart';
 import 'package:kallo_mobile/features/onboarding/widgets/backdrop/start_aurora.dart';
 import 'package:kallo_mobile/features/onboarding/widgets/backdrop/step_backdrop.dart';
+import 'package:kallo_mobile/features/onboarding/widgets/narrative/onboarding_split.dart';
 import 'package:kallo_mobile/features/onboarding/widgets/onboarding_step_scaffold.dart';
 
 import '../../app_fonts.dart';
@@ -129,4 +130,43 @@ void main() {
     final bandRect = tester.getRect(find.byType(BackdropSlice));
     expect(bandRect.bottom, closeTo(scaffold.bottom, 0.5));
   });
+
+  // The resume dialog's card stands in the window, and under a pinned video
+  // that window is short and wide while the card is one pane wide. The step
+  // splits in two halves only where its own box has room for them.
+  for (final (width, halves, name) in [
+    (355.0, findsNothing, 'keeps a 355pt card in one column'),
+    (951.0, findsOne, 'sets a full-width step in two halves'),
+  ]) {
+    testWidgets('a short, wide window $name', (tester) async {
+      tester.view.physicalSize = const Size(951, 420);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _host(
+          Center(
+            child: SizedBox(
+              width: width,
+              child: const OnboardingStepScaffold(
+                screen: 2,
+                direction: 1,
+                spec: (
+                  title: 'Where are you from?',
+                  body: SizedBox(height: 2000),
+                  ctaLabel: 'Continue',
+                  ctaEnabled: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+      expect(find.byType(OnboardingSplit), halves);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

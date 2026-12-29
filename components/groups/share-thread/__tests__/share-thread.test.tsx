@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SharedMealEntry } from '@/lib/domain/social/feed/meal-feed';
@@ -65,6 +66,27 @@ describe('ShareThread', () => {
     expect(screen.queryByText('gone')).not.toBeInTheDocument();
   });
 
+  it('keeps the same composer mounted when refreshing a readable post fails', () => {
+    const data = { entry: sharedMealEntryFixture() };
+    state({ data });
+    const { rerender } = render(<ShareThread shareId={SHARE_ID} />);
+    const composer = screen.getByTestId('reply-composer');
+    state({ data, isError: true, error: new Error('offline') });
+    rerender(<ShareThread shareId={SHARE_ID} />);
+    expect(screen.getByTestId('reply-composer')).toBe(composer);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByTestId('feed-entry')).toBeInTheDocument();
+    rerender(<ShareThread shareId="a-different-thread" />);
+    expect(screen.getByTestId('reply-composer')).not.toBe(composer);
+  });
+
+  it('keeps the retry visible while a first read retries', () => {
+    state({ isPending: true, isFetching: true, errorUpdateCount: 1 });
+    render(<ShareThread shareId={SHARE_ID} />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button')).toBeDisabled();
+  });
+
   it('renders the post and its thread, addressed to the author', () => {
     state({
       data: {
@@ -98,6 +120,25 @@ describe('ShareThread', () => {
     // No wrapper between them: the column owns the gaps.
     expect(screen.getByTestId('share-replies').parentElement).toBe(column);
     expect(container.querySelector('.mt-3')).toBeNull();
+  });
+
+  it('puts the reply field between the post and the conversation', () => {
+    // Threads web order: post, field, replies (or the empty state). The field
+    // used to trail the thread, pinned to the foot of a mostly empty page.
+    state({
+      data: {
+        entry: sharedMealEntryFixture({ replies: [shareReplyFixture()] }),
+      },
+    });
+
+    render(<ShareThread shareId={SHARE_ID} />);
+
+    const column = screen.getByTestId('feed-entry').parentElement;
+    expect(
+      Array.from(column?.children ?? []).map((el) =>
+        el.getAttribute('data-testid')
+      )
+    ).toEqual(['feed-entry', 'reply-composer', 'share-replies']);
   });
 
   it('never asks how many replies there are', () => {

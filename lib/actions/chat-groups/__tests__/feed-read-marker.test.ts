@@ -79,11 +79,15 @@ function accessRow(
 }
 
 // A stub update chain: db.update(table).set(vals).where(cond) -> resolves.
-function stubUpdate(capture?: { set?: unknown }) {
+function stubUpdate(capture?: { set?: unknown; where?: unknown }) {
   mockDbUpdate.mockReturnValue({
     set: vi.fn((values: unknown) => {
       if (capture) capture.set = values;
-      return { where: vi.fn().mockResolvedValue(undefined) };
+      return {
+        where: vi.fn(async (condition: unknown) => {
+          if (capture) capture.where = condition;
+        }),
+      };
     }),
   });
 }
@@ -109,7 +113,11 @@ describe('listGroupMealFeed', () => {
       innerJoin: vi.fn(),
       where: vi.fn(),
       orderBy: vi.fn(),
-      limit: vi.fn().mockResolvedValue(sharedAt ? [{ sharedAt }] : []),
+      limit: vi
+        .fn()
+        .mockResolvedValue(
+          sharedAt ? [{ sharedAt: sharedAt.toISOString() }] : []
+        ),
     };
     query.innerJoin.mockReturnValue(query);
     query.where.mockReturnValue(query);
@@ -166,14 +174,37 @@ describe('listGroupMealFeed', () => {
 
   it('rejects a non-member', async () => {
     membershipQuery([]);
+    newestShareQuery(null);
 
     await expect(
       listGroupMealFeed(USER_A, { groupId: GROUP_ID })
     ).rejects.toThrow('Không tìm thấy nhóm chat.');
+    expect(mockDbSelect).toHaveBeenCalledTimes(2);
+    expect(mockDbUpdate).not.toHaveBeenCalled();
+  });
+
+  it('overlaps the visibility-scoped marker read with access, but gates the page', async () => {
+    let allowAccess!: (rows: unknown[]) => void;
+    const pending = new Promise<unknown[]>((resolve) => {
+      allowAccess = resolve;
+    });
+    const access = selectRows([]);
+    access.from().where().limit.mockReturnValue(pending);
+    mockDbSelect.mockReturnValueOnce(access);
+    newestShareQuery(null);
+    sharedMealsBeforeQuery([]);
+
+    const result = listGroupMealFeed(USER_A, { groupId: GROUP_ID });
+    await Promise.resolve();
+    expect(mockDbSelect).toHaveBeenCalledTimes(2);
+    expect(mockDbUpdate).not.toHaveBeenCalled();
+    allowAccess([accessRow()]);
+    await result;
+    expect(mockDbSelect).toHaveBeenCalledTimes(3);
   });
 
   it('returns every shared meal among members, not collapsed per person', async () => {
-    const marker: { set?: unknown } = {};
+    const marker: { set?: unknown; where?: unknown } = {};
     membershipQuery([{ id: 'member-row' }]);
     newestShareQuery(new Date('2026-01-01T18:00:00Z'));
     sharedMealsBeforeQuery([
@@ -186,9 +217,11 @@ describe('listGroupMealFeed', () => {
 
     expect(page.entries).toHaveLength(2);
     expect(page.nextCursor).toBeNull();
+    expect(page.readThroughAt).toBe('2026-01-01T18:00:00.000Z');
     expect(mockDbUpdate).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(marker.set)).toContain('2026-01-01T18:00:00.000Z');
-    expect(JSON.stringify(marker.set)).toContain('GREATEST');
+    expect(JSON.stringify(marker.where)).toContain(' < ');
+    expect(JSON.stringify(marker.where)).toContain('2026-01-01T18:00:00.000Z');
   });
 
   it('advances lastReadAt past a share that sits beyond page one in eaten order', async () => {
@@ -200,9 +233,10 @@ describe('listGroupMealFeed', () => {
     sharedMealsBeforeQuery([sharedMeal(2, new Date('2026-01-02T12:00:00Z'))]);
     stubUpdate(marker);
 
-    await listGroupMealFeed(USER_A, { groupId: GROUP_ID });
+    const page = await listGroupMealFeed(USER_A, { groupId: GROUP_ID });
 
     expect(JSON.stringify(marker.set)).toContain('2026-01-02T20:00:00.000Z');
+    expect(page.readThroughAt).toBe('2026-01-02T20:00:00.000Z');
   });
 
   it('reports a nextCursor when more history remains', async () => {

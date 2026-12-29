@@ -4,11 +4,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../shared/widgets/feedback/error_note.dart';
 import '../../../shared/widgets/form/segmented/segmented_strip.dart';
-import '../../../shared/widgets/form/quiet_action_button.dart';
+import '../../../shared/widgets/surface/kallo_button.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_theme.dart';
+import '../logic/feedback_problem.dart';
 import 'feedback_fields.dart';
 
 const int kMaxFeedbackMessageLength = 4000;
@@ -27,7 +29,8 @@ class FeedbackForm extends StatelessWidget {
     required this.message,
     required this.image,
     required this.busy,
-    required this.error,
+    required this.picking,
+    required this.problem,
     required this.onPickImage,
     required this.onRemoveImage,
     required this.onSubmit,
@@ -38,14 +41,16 @@ class FeedbackForm extends StatelessWidget {
   final TextEditingController message;
   final XFile? image;
   final bool busy;
-  final String? error;
+  final bool picking;
+  final FeedbackProblem? problem;
   final VoidCallback onPickImage;
   final VoidCallback onRemoveImage;
   final VoidCallback onSubmit;
 
   @override
   Widget build(BuildContext context) {
-    final canSubmit = message.text.trim().isNotEmpty && !busy;
+    final canSubmit = message.text.trim().isNotEmpty && !busy && !picking;
+    final shown = problem;
     return ListView(
       // The same shape as settings' `SettingsSpacing.rowList`
       // (`features/settings/logic/settings_spacing.dart`) — inlined rather
@@ -73,17 +78,20 @@ class FeedbackForm extends StatelessWidget {
         // The app's segmented control, each kind told apart by its glyph as
         // much as its word — the pill strip onboarding uses, not a row of
         // bordered chips.
-        SegmentedStrip(
-          options: [
-            for (final kind in kFeedbackTypes)
-              OptionStripItem(
-                value: kind.value,
-                label: tr('settings.feedback.types.${kind.value}'),
-                icon: kind.icon,
-              ),
-          ],
-          activeIndex: kFeedbackTypes.indexWhere((k) => k.value == type),
-          onChange: onTypeChanged,
+        AbsorbPointer(
+          absorbing: busy,
+          child: SegmentedStrip(
+            options: [
+              for (final kind in kFeedbackTypes)
+                OptionStripItem(
+                  value: kind.value,
+                  label: tr('settings.feedback.types.${kind.value}'),
+                  icon: kind.icon,
+                ),
+            ],
+            activeIndex: kFeedbackTypes.indexWhere((k) => k.value == type),
+            onChange: onTypeChanged,
+          ),
         ),
         const SizedBox(height: KalloSpacing.sp4),
 
@@ -100,29 +108,25 @@ class FeedbackForm extends StatelessWidget {
 
         FeedbackScreenshotField(
           file: image,
-          onAdd: busy ? null : onPickImage,
+          onAdd: busy || picking ? null : onPickImage,
           onRemove: busy ? null : onRemoveImage,
         ),
 
-        if (error != null) ...[
+        if (shown != null) ...[
           const SizedBox(height: KalloSpacing.sp3),
-          Text(error!, style: dashMeta(color: KalloColors.danger)),
+          ErrorNote(tr(shown.messageKey), textAlign: TextAlign.center),
         ],
 
         const SizedBox(height: KalloSpacing.sp5),
-        // The quiet confirm the logging card's Save uses, parked at the end of
-        // its row — not a full-width umber CTA. The umber is spent on one
-        // primary action per surface, and a feedback form's submit isn't it.
-        // (The success screen's Done IS its surface's one action, so that one
-        // is a full KalloButton — two tiers by design, not an inconsistency.)
-        Align(
-          alignment: Alignment.centerRight,
-          child: QuietActionButton(
-            label: tr('settings.feedback.submit'),
-            busy: busy,
-            enabled: canSubmit,
-            onTap: canSubmit ? onSubmit : null,
+        KalloButton(
+          title: tr(
+            problem == FeedbackProblem.screenshotTooLarge
+                ? 'settings.feedback.submitWithoutScreenshot'
+                : 'settings.feedback.submit',
           ),
+          loading: busy,
+          disabled: !canSubmit,
+          onPressed: canSubmit ? onSubmit : null,
         ),
       ],
     );

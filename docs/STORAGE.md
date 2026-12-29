@@ -42,6 +42,14 @@ Rows store the **key**, never a URL, so moving storage needs no data migration.
   scoped to that environment's three buckets only.
 - **CSP**: `img-src` allows the avatar origin (`NEXT_PUBLIC_AVATAR_BASE_URL`)
   and the account's S3 origin (`R2_ACCOUNT_ID`), both read at `next build`.
+- **Sign-in pictures**: `public_profiles.avatar_url` is synced from auth
+  metadata the account owner can write, and phones load it outside the CSP.
+  `externalAvatarUrl` (`lib/domain/social/identity/external-avatar-url.ts`)
+  passes only an https URL with no userinfo or port, ≤ 2048 characters, on
+  `*.googleusercontent.com` or the avatar origin; anything else is null (the
+  initials disc). It runs when the URL is stored (`requireUserWithAvatar`) and
+  in every projection that hands it to someone else (`toPublicIdentity`, the
+  meal-share invites list, the push sender).
 
 ## Configuration
 
@@ -142,4 +150,9 @@ bun --env-file=<env> scripts/ops/delete-supabase-storage-buckets.ts --confirm  #
   against real R2 (conditional put, presigned and public reads, prefix purge).
   Skipped unless `R2_INTEGRATION_TEST=1`, and never runs on a `*prod*` prefix:
   `R2_INTEGRATION_TEST=1 bun --env-file=.env.local run test -- lib/infra/storage/`
+- `lib/infra/storage/__tests__/sdk-loading.test.ts`: the S3 SDK loads on the
+  first storage call, not when `object-storage.ts` is imported. About 30 routes
+  import that file only for `storageReadsAllowed()` (through `avatarUrlFor`),
+  and a top-level SDK import made each server's first friends or notifications
+  request load 28 SDK modules it never used.
 - Callers' tests mock `@/lib/infra/storage/object-storage` itself.

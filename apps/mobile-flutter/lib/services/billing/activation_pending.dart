@@ -31,7 +31,15 @@ abstract class ActivationPendingStore {
   /// Count one provider recovery that did NOT yield premium. Retires the marker
   /// once the attempt budget is spent.
   Future<void> recordRecoveryAttempt(String userId);
+
+  Future<void> recordOutcome(String userId, ActivationOutcome outcome);
+
+  Future<ActivationOutcome?> outcome(String userId);
 }
+
+enum ActivationOutcome { unconfirmed, paymentPending, confirmed }
+
+const activationOutcomeMaxAge = Duration(days: 7);
 
 /// Long enough to survive a provider outage or a webhook replayed the next day;
 /// short enough that an abandoned marker cannot spend reconcile budget forever.
@@ -53,28 +61,62 @@ class SecureActivationPendingStore implements ActivationPendingStore {
 
   final FlutterSecureStorage _storage;
   final DateTime Function() _now;
+  Future<void> _queue = Future<void>.value();
 
   String _key(String userId) => '$_keyPrefix$userId';
 
-  @override
-  Future<void> mark(String userId) async {
-    await _write(userId, _now().millisecondsSinceEpoch, 0);
+  Future<T> _serial<T>(Future<T> Function() operation) {
+    final run = _queue.then((_) => operation());
+    _queue = run.then<void>((_) {}, onError: (_) {});
+    return run;
   }
 
-  Future<void> _write(String userId, int markedAtMs, int attempts) async {
+  @override
+  Future<void> mark(String userId) =>
+      _serial(() => _write(userId, _now().millisecondsSinceEpoch, 0, null));
+
+  @override
+  Future<void> recordOutcome(String userId, ActivationOutcome outcome) =>
+      _serial(() => _write(userId, _now().millisecondsSinceEpoch, 0, outcome));
+
+  @override
+  Future<ActivationOutcome?> outcome(String userId) => _serial(() async {
+    final record = await _read(userId);
+    final outcome = record?.$3;
+    if (record == null || outcome == null) return null;
+    if (_age(record.$1) >= activationOutcomeMaxAge) {
+      await _delete(userId);
+      return null;
+    }
+    return outcome;
+  });
+
+  Duration _age(int markedAtMs) =>
+      _now().difference(DateTime.fromMillisecondsSinceEpoch(markedAtMs));
+
+  Future<void> _write(
+    String userId,
+    int markedAtMs,
+    int attempts,
+    ActivationOutcome? outcome,
+  ) async {
     try {
       await _storage.write(
         key: _key(userId),
-        value: jsonEncode({'at': markedAtMs, 'attempts': attempts}),
+        value: jsonEncode({
+          'at': markedAtMs,
+          'attempts': attempts,
+          if (outcome != null) 'outcome': outcome.name,
+        }),
       );
     } catch (_) {
       // Storage unavailable — recovery degrades to the webhook.
     }
   }
 
-  /// Returns `(markedAtMs, attempts)` or null. Tolerates the earlier bare
-  /// timestamp format so an in-flight activation survives an app upgrade.
-  Future<(int, int)?> _read(String userId) async {
+  /// Returns `(markedAtMs, attempts, outcome)` or null. Tolerates the earlier
+  /// bare timestamp format so an in-flight activation survives an app upgrade.
+  Future<(int, int, ActivationOutcome?)?> _read(String userId) async {
     try {
       final raw = await _storage.read(key: _key(userId));
       if (raw == null) return null;
@@ -83,19 +125,27 @@ class SecureActivationPendingStore implements ActivationPendingStore {
         if (decoded is Map) {
           final at = decoded['at'];
           final attempts = decoded['attempts'];
-          if (at is int) return (at, attempts is int ? attempts : 0);
+          final outcome =
+              ActivationOutcome.values
+                  .where((value) => value.name == decoded['outcome'])
+                  .firstOrNull;
+          if (at is int) {
+            return (at, attempts is int ? attempts : 0, outcome);
+          }
         }
         return null;
       }
       final legacy = int.tryParse(raw);
-      return legacy == null ? null : (legacy, 0);
+      return legacy == null ? null : (legacy, 0, null);
     } catch (_) {
       return null;
     }
   }
 
   @override
-  Future<void> clear(String userId) async {
+  Future<void> clear(String userId) => _serial(() => _delete(userId));
+
+  Future<void> _delete(String userId) async {
     try {
       await _storage.delete(key: _key(userId));
     } catch (_) {
@@ -104,32 +154,34 @@ class SecureActivationPendingStore implements ActivationPendingStore {
   }
 
   @override
-  Future<bool> isPending(String userId) async {
+  Future<bool> isPending(String userId) => _serial(() async {
     final record = await _read(userId);
     if (record == null) return false;
-    final (markedAtMs, attempts) = record;
-    final markedAt = DateTime.fromMillisecondsSinceEpoch(markedAtMs);
+    final (markedAtMs, attempts, outcome) = record;
     // A negative age means clock skew, not expiry — keep the marker.
-    if (_now().difference(markedAt) >= activationPendingMaxAge ||
+    final age = _age(markedAtMs);
+    if (age >= activationPendingMaxAge ||
         attempts >= activationPendingMaxAttempts) {
-      await clear(userId);
+      if (outcome == null || age >= activationOutcomeMaxAge) {
+        await _delete(userId);
+      }
       return false;
     }
     return true;
-  }
+  });
 
   @override
-  Future<void> recordRecoveryAttempt(String userId) async {
+  Future<void> recordRecoveryAttempt(String userId) => _serial(() async {
     final record = await _read(userId);
     if (record == null) return;
-    final (markedAtMs, attempts) = record;
+    final (markedAtMs, attempts, outcome) = record;
     final next = attempts + 1;
-    if (next >= activationPendingMaxAttempts) {
-      await clear(userId);
+    if (next >= activationPendingMaxAttempts && outcome == null) {
+      await _delete(userId);
       return;
     }
-    await _write(userId, markedAtMs, next);
-  }
+    await _write(userId, markedAtMs, next, outcome);
+  });
 }
 
 final activationPendingStoreProvider = Provider<ActivationPendingStore>(

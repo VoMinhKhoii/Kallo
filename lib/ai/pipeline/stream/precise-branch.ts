@@ -1,13 +1,16 @@
 import { toParsedMeal } from '@/lib/ai/adapters/parsed-meal';
 import { logUnmatchedIngredients } from '@/lib/ai/matching/unmatched-log';
-import { analyzeMeal } from '@/lib/ai/pipeline/analyze-meal';
+import { summarizeHold } from '@/lib/ai/pipeline/plain-read/hold';
+import { PLAIN_READ_MODEL } from '@/lib/ai/pipeline/plain-read/prompt';
+import { runPreciseAnalysis } from '@/lib/ai/pipeline/precise-analysis';
+import { createBudgetAttemptRecorder } from '@/lib/ai/pipeline/telemetry/budget';
 import { logPipelineEnd } from '@/lib/ai/pipeline/telemetry/logging';
-import { withDeadline } from '@/lib/core/async/with-deadline';
+import { safeError } from '@/lib/core/errors/safe-error';
 import {
   buildRelogRawInput,
   capRawInput,
 } from '@/lib/domain/logging/relog/relog';
-import { PERSIST_DEADLINE_MS, upsertPendingAnalysis } from './persist-analysis';
+import { stampAndStage } from './persist-analysis';
 import type { StreamRun } from './types';
 import { emitPartialFailure } from './unresolved-response';
 
@@ -25,21 +28,28 @@ export async function runPreciseBranch({
 }: StreamRun): Promise<void> {
   const { db, requestId, userId } = ctx;
 
-  const result = await analyzeMeal(
-    ctx.message,
-    ctx.userContext,
+  // The pipeline with the plain read beside it, held near the read
+  // (lib/ai/pipeline/precise-analysis.ts, shared with offline captures).
+  const { response: result, hold } = await runPreciseAnalysis({
+    reader: ctx.reader,
+    rawInput: ctx.message,
+    userContext: ctx.userContext,
     db,
     gemini,
-    emit,
-    {
-      requestId,
+    signal: ctx.signal,
+    onEvent: emit,
+    traceContext: { requestId, db, userId, promptVersionsUsed },
+    onPlainReadAttemptComplete: createBudgetAttemptRecorder({
       db,
-      userId,
-      promptVersionsUsed,
-    }
-  );
+      requestId,
+      model: PLAIN_READ_MODEL,
+      stage: 'plain_read',
+    }),
+  });
 
-  // Check for abort after pipeline completes
+  await ctx.screened;
+  // The client may have hung up during the run or while the read settled:
+  // stage nothing.
   if (ctx.signal.aborted) {
     return;
   }
@@ -85,12 +95,21 @@ export async function runPreciseBranch({
       emit,
       requestId,
       db,
+      userId,
       startTime,
       promptVersionsUsed: pvu,
       unresolved: result.unresolved,
     });
     return;
   }
+
+  // The meal was held near the plain read BEFORE the relog picks are folded
+  // in: the read never saw the picks, and their numbers are frozen.
+  if (!hold) return;
+  console.info(
+    '[plain-read]',
+    JSON.stringify({ requestId, ...summarizeHold(hold) })
+  );
 
   // Combined relog: fold the user's picks into the AI result AFTER the pipeline
   // ran on the free text alone. Deterministic copy — the picks never entered
@@ -115,7 +134,9 @@ export async function runPreciseBranch({
 
   const meal = toParsedMeal(result.data);
   const hasNutrition = meal.items?.some(
-    (item) => item.macros.calories !== 0 || item.macros.protein !== 0
+    (item) =>
+      Math.round(item.macros.calories) !== 0 ||
+      Math.round(item.macros.protein) !== 0
   );
 
   if (!hasNutrition) {
@@ -134,8 +155,7 @@ export async function runPreciseBranch({
     emit({
       type: 'error',
       code: 'empty_nutrition',
-      message:
-        'Could not estimate nutrition for this meal. Please try describing it differently.',
+      message: 'Try rewording this meal',
       retryable: true,
     });
     return;
@@ -145,18 +165,17 @@ export async function runPreciseBranch({
   // failed insert produces an error path with no half-state. If we emit
   // `result` first and then the insert throws, the client has a populated meal
   // preview with no `analysisId` to confirm it.
-  const [inserted] = await withDeadline(
-    upsertPendingAnalysis({
-      userId,
-      pipelineResult: result.data,
-      rawInput,
-      entryMode: 'precise',
-      loggedAt: ctx.loggedAt,
-      attemptId: ctx.attemptId,
-      pipelineRequestId: requestId,
-    }),
-    PERSIST_DEADLINE_MS
-  );
+  const staged = await stampAndStage(ctx, {
+    userId,
+    pipelineResult: result.data,
+    rawInput,
+    entryMode: 'precise',
+    attemptId: ctx.attemptId,
+    pipelineRequestId: requestId,
+  });
+  if (!staged) {
+    return;
+  }
 
   // Now safe to surface the meal — durable row exists.
   emit({ type: 'result', data: meal });
@@ -164,7 +183,8 @@ export async function runPreciseBranch({
   // Terminal event — analysis stored, safe to confirm.
   emit({
     type: 'analysis_complete',
-    analysisId: inserted.id,
+    analysisId: staged.analysisId,
+    loggedAt: staged.loggedAt.toISOString(),
   });
 
   // Fire-and-forget: log success + unmatched ingredients
@@ -178,8 +198,13 @@ export async function runPreciseBranch({
     { result: result.data }
   );
   if (result.data.unmatchedIngredients.length > 0) {
-    logUnmatchedIngredients(result.data.unmatchedIngredients, null, db).catch(
-      (err) => console.error('Failed to log unmatched ingredients:', err)
+    logUnmatchedIngredients(
+      result.data.unmatchedIngredients,
+      null,
+      db,
+      userId
+    ).catch((err) =>
+      console.error('Failed to log unmatched ingredients:', safeError(err))
     );
   }
 }

@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/lib/domain/meals/logged-at', async () => ({
+  stampLoggedAt: (await import('@/lib/domain/meals/__tests__/logged-at-double'))
+    .clockStamp,
+}));
+
 const { mockDbSelect, mockDbInsert } = vi.hoisted(() => ({
   mockDbSelect: vi.fn(),
   mockDbInsert: vi.fn(),
@@ -29,9 +34,9 @@ import type { BarcodeProvider } from '@/lib/domain/barcode/providers/types';
 import type { BarcodeProductRecord } from '@/lib/domain/barcode/types';
 import {
   BarcodeServiceError,
-  STALE_REFRESH_TIMEOUT_MS,
   searchBarcodeProduct,
   stageBarcodeMeal,
+  STALE_REFRESH_TIMEOUT_MS,
 } from '../service';
 
 function providerStub(

@@ -3,12 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import { Button } from '@/components/ui/button';
+import { DASHBOARD_CAST } from '@/lib/brand/illustrations/casts/dashboard';
 import { cn } from '@/lib/core/ui/cn';
 
 interface DashboardSectionStateProps {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  isBusy?: boolean;
   /** `error` gives the section its hedgehog and the shared error title;
    *  `loading` is the quiet placeholder a section shows while it waits. */
   variant?: 'loading' | 'error';
@@ -25,6 +27,7 @@ export function DashboardSectionState({
   message,
   actionLabel,
   onAction,
+  isBusy = false,
   variant = 'loading',
   bare = false,
 }: DashboardSectionStateProps) {
@@ -32,7 +35,13 @@ export function DashboardSectionState({
 
   const action =
     actionLabel && onAction ? (
-      <Button onClick={onAction} size="sm" variant="ink">
+      <Button
+        aria-busy={isBusy}
+        disabled={isBusy}
+        onClick={onAction}
+        size="sm"
+        variant="ink"
+      >
         {actionLabel}
       </Button>
     ) : null;
@@ -41,7 +50,7 @@ export function DashboardSectionState({
     return (
       <SurfaceState
         action={action}
-        area="dashboard"
+        cast={DASHBOARD_CAST}
         className={bare ? undefined : CARD}
         compact
         kind="error"

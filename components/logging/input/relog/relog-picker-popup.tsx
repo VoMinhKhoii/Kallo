@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { RelogPickerGroup } from '@/components/logging/input/relog/relog-picker-group';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import type { RelogCandidateList } from '@/hooks/meals/relog/use-relog-candidates';
 import type { RelogCandidate } from '@/lib/domain/logging/relog/relog';
 
@@ -34,7 +35,7 @@ export function RelogPickerPopup({
 }: RelogPickerPopupProps) {
   const t = useTranslations('logging.relog');
   const { locked } = usePremiumGuard();
-  const { dishes, meals, options, isLoading, isFetching } = candidates;
+  const { dishes, meals, options, isLoading, isFetching, failed } = candidates;
 
   const isEmpty = options.length === 0;
   // Distinguish "you have no history yet" from "nothing matched that" — the
@@ -48,47 +49,60 @@ export function RelogPickerPopup({
 
   return (
     <div
-      id={listboxId}
-      role="listbox"
-      aria-label={t('pickerLabel')}
+      onMouseDown={(event) => event.preventDefault()}
       className="absolute right-0 bottom-full left-0 z-20 mb-1 max-h-72 overflow-y-auto rounded-xl border border-kallo-border/50 bg-card py-1 shadow-[0_8px_30px_color-mix(in_srgb,var(--color-kallo-accent)_12%,transparent)]"
     >
-      <span aria-live="polite" className="sr-only">
-        {isEmpty ? emptyMessage : t('resultCount', { count: options.length })}
-      </span>
+      <div id={listboxId} role="listbox" aria-label={t('pickerLabel')}>
+        <span aria-live="polite" className="sr-only">
+          {failed
+            ? null
+            : isEmpty
+              ? emptyMessage
+              : t('resultCount', { count: options.length })}
+        </span>
 
-      {locked('relog') && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-          <span className="font-sans-display text-[11px] text-kallo-text-muted">
-            {t('pickerLabel')}
-          </span>
-          <PremiumChip />
-        </div>
-      )}
+        {locked('relog') && (
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5">
+            <span className="font-sans-display text-[11px] text-kallo-text-muted">
+              {t('pickerLabel')}
+            </span>
+            <PremiumChip />
+          </div>
+        )}
 
-      <RelogPickerGroup
-        label={t('groupDishes')}
-        candidates={dishes}
-        offset={0}
-        highlighted={highlighted}
-        listboxId={listboxId}
-        onHighlight={onHighlight}
-        onSelect={onSelect}
-      />
-      <RelogPickerGroup
-        label={t('groupMeals')}
-        candidates={meals}
-        offset={dishes.length}
-        highlighted={highlighted}
-        listboxId={listboxId}
-        onHighlight={onHighlight}
-        onSelect={onSelect}
-      />
+        <RelogPickerGroup
+          label={t('groupDishes')}
+          candidates={dishes}
+          offset={0}
+          highlighted={highlighted}
+          listboxId={listboxId}
+          onHighlight={onHighlight}
+          onSelect={onSelect}
+        />
+        <RelogPickerGroup
+          label={t('groupMeals')}
+          candidates={meals}
+          offset={dishes.length}
+          highlighted={highlighted}
+          listboxId={listboxId}
+          onHighlight={onHighlight}
+          onSelect={onSelect}
+        />
 
-      {isEmpty && (
-        <div className="px-3 py-2 font-sans-display text-kallo-text-muted/70 text-sm">
-          {emptyMessage}
-        </div>
+        {isEmpty && !failed && (
+          <div className="px-3 py-2 font-sans-display text-kallo-text-muted/70 text-sm">
+            {emptyMessage}
+          </div>
+        )}
+      </div>
+      {failed && (
+        <InlineRetry
+          layout="adjacent"
+          className="px-3 py-2"
+          message={t('loadError')}
+          onRetry={candidates.retry}
+          isRetrying={candidates.retrying}
+        />
       )}
     </div>
   );

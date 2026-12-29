@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -90,6 +91,27 @@ describe('EmailStep', () => {
     expect(screen.getByRole('button', { name: 'sendCode' })).toBeDisabled();
   });
 
+  it('says it is checking once only the security check holds the button', async () => {
+    turnstile = turnstileWith(null);
+    const user = userEvent.setup();
+    const { rerender } = render(<EmailStep />);
+    await user.type(
+      screen.getByPlaceholderText('emailPlaceholder'),
+      'khoi@example.com'
+    );
+    expect(
+      await screen.findByRole('button', { name: 'checking' })
+    ).toBeDisabled();
+
+    turnstile = { ...turnstileWith(null), interactive: true };
+    rerender(<EmailStep />);
+    expect(screen.getByRole('button', { name: 'sendCode' })).toBeDisabled();
+
+    turnstile = turnstileWith('tok-1');
+    rerender(<EmailStep />);
+    expect(screen.getByRole('button', { name: 'sendCode' })).toBeEnabled();
+  });
+
   // `khoi@example` passes the browser's own type=email check, so this reaches
   // the schema, which wants a real domain.
   it('lets the server decide when the check could not run at all', async () => {
@@ -101,13 +123,25 @@ describe('EmailStep', () => {
     expect(signInWithOtp.mock.calls[0][0].options.captchaToken).toBeUndefined();
   });
 
-  it('refuses an invalid address without calling Supabase', async () => {
+  it('holds "Send code" until the address is complete, and says why on blur', async () => {
+    const user = userEvent.setup();
     render(<EmailStep />);
-    await submit('khoi@example');
+    const button = screen.getByRole('button', { name: 'sendCode' });
+    expect(button).toBeDisabled();
 
+    await user.type(
+      screen.getByPlaceholderText('emailPlaceholder'),
+      'khoi@example'
+    );
+    expect(button).toBeDisabled();
+    await user.tab();
     await waitFor(() =>
       expect(screen.getByText('emailError')).toBeInTheDocument()
     );
+
+    await user.type(screen.getByPlaceholderText('emailPlaceholder'), '.com');
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(screen.queryByText('emailError')).not.toBeInTheDocument();
     expect(signInWithOtp).not.toHaveBeenCalled();
   });
 
@@ -132,15 +166,62 @@ describe('EmailStep', () => {
       { code: 'unexpected_failure', status: 500 },
       'errors.generic',
     ],
-  ])('maps %s to its own line and stays on the email step', async (_n, error, copy) => {
+  ])(
+    'maps %s to its own line and stays on the email step',
+    async (_n, error, copy) => {
+      signInWithOtp.mockResolvedValue({
+        data: {},
+        error: { message: 'x', ...error },
+      });
+      render(<EmailStep />);
+      await submit();
+
+      await waitFor(() => expect(screen.getByText(copy)).toBeInTheDocument());
+      expect(showCode).not.toHaveBeenCalled();
+    }
+  );
+
+  it('announces a send failure left-aligned above "Send code" and ties it to the button', async () => {
     signInWithOtp.mockResolvedValue({
       data: {},
-      error: { message: 'x', ...error },
+      error: { message: 'x', code: 'unexpected_failure', status: 500 },
     });
     render(<EmailStep />);
     await submit();
 
-    await waitFor(() => expect(screen.getByText(copy)).toBeInTheDocument());
-    expect(showCode).not.toHaveBeenCalled();
+    const alert = await screen.findByRole('alert');
+    const send = screen.getByRole('button', { name: 'sendCode' });
+    expect(alert).toHaveTextContent('errors.generic');
+    expect(alert).toHaveClass('text-left', 'text-kallo-error');
+    expect(alert).not.toHaveClass('text-kallo-danger');
+    expect(
+      alert.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByPlaceholderText('emailPlaceholder')
+        .compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(send).toHaveAccessibleDescription('errors.generic');
+  });
+
+  it('clears the failure line when the next send goes through', async () => {
+    signInWithOtp.mockResolvedValueOnce({
+      data: {},
+      error: { message: 'x', code: 'unexpected_failure', status: 500 },
+    });
+    render(<EmailStep />);
+    await submit();
+    await screen.findByRole('alert');
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'sendCode' }));
+
+    await waitFor(() => expect(showCode).toHaveBeenCalled());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'sendCode' })
+    ).not.toHaveAttribute('aria-describedby');
   });
 });

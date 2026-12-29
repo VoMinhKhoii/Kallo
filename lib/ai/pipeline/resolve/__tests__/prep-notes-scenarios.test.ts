@@ -126,9 +126,11 @@ describe('scenario harness — prepNotes + weightBasis macro variance', () => {
       llmAdjustment: {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'đùi gà nướng',
             ingredients: [
               {
+                ingredientId: 'i1',
                 ingredientName: 'đùi gà',
                 proteinG: triple(0),
                 carbohydrateG: triple(0),
@@ -187,9 +189,11 @@ describe('scenario harness — prepNotes + weightBasis macro variance', () => {
       llmAdjustment: {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'đùi gà nướng',
             ingredients: [
               {
+                ingredientId: 'i1',
                 ingredientName: 'đùi gà',
                 proteinG: { low: 40, mid: 41, high: 42 }, // 41/36 ≈ 1.14×
                 carbohydrateG: triple(0),
@@ -247,9 +251,11 @@ describe('scenario harness — prepNotes + weightBasis macro variance', () => {
       llmAdjustment: {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'ức gà nấu chậm',
             ingredients: [
               {
+                ingredientId: 'i1',
                 ingredientName: 'ức gà',
                 proteinG: triple(0),
                 carbohydrateG: triple(0),
@@ -310,9 +316,11 @@ describe('scenario harness — prepNotes + weightBasis macro variance', () => {
       llmAdjustment: {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'omelette',
             ingredients: [
               {
+                ingredientId: 'i1',
                 ingredientName: 'trứng gà',
                 proteinG: triple(13.2), // 1.02× — basically base
                 carbohydrateG: triple(1.1),
@@ -371,9 +379,11 @@ describe('scenario harness — prepNotes + weightBasis macro variance', () => {
       llmAdjustment: {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'đùi gà nướng',
             ingredients: [
               {
+                ingredientId: 'i1',
                 ingredientName: 'đùi gà',
                 proteinG: triple(36), // = base
                 carbohydrateG: triple(0),
@@ -434,9 +444,11 @@ describe('scenario harness — prepNotes + weightBasis macro variance', () => {
       llmAdjustment: {
         mealItems: [
           {
+            mealItemId: 'm1',
             mealItemName: 'ức gà chiên',
             ingredients: [
               {
+                ingredientId: 'i1',
                 ingredientName: 'ức gà',
                 proteinG: { low: 47, mid: 48, high: 50 }, // 48/45 ≈ 1.07×
                 carbohydrateG: triple(0),

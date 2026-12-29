@@ -1,15 +1,20 @@
 'use server';
 
-import { scanNutritionLabelWithGemini } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
+import {
+  NUTRITION_PHOTO_MODEL,
+  scanNutritionPhoto,
+} from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 import {
   logNutritionLabelMealSchema,
   scanNutritionLabelSchema,
 } from '@/lib/api/contracts/nutrition-label';
+import { safeError } from '@/lib/core/errors/safe-error';
 import { checkFeatureGate } from '@/lib/domain/billing/feature-gate';
 import { scanWithStoredLabelImage } from '@/lib/domain/nutrition/label-images/label-images';
 import { scanErrorCode } from '@/lib/domain/nutrition/ocr/error';
 import {
   NutritionOcrImageError,
+  prepareOcrImageForModel,
   validateNutritionLabelImage,
 } from '@/lib/domain/nutrition/ocr/image';
 import { OCR_MAX_IMAGE_BASE64_CHARS } from '@/lib/domain/nutrition/ocr/image-constants';
@@ -84,13 +89,19 @@ export async function scanNutritionLabelAction(input: {
     const scanned = await withOcrGuard(user.id, async (chargeGlobal) => {
       const parsed = parseScanInput(input);
       await validateNutritionLabelImage(parsed);
+      const prepared = await prepareOcrImageForModel(parsed);
       await chargeGlobal();
-      // The photo is kept best-effort, in parallel with the model call.
-      return scanWithStoredLabelImage({ userId: user.id, ...parsed }, () =>
-        scanNutritionLabelWithGemini({
-          imageBase64: parsed.imageBase64,
-          mimeType: parsed.mimeType,
-        })
+      let resolvedModel: string = NUTRITION_PHOTO_MODEL;
+      return scanWithStoredLabelImage(
+        { userId: user.id, ...prepared, model: () => resolvedModel },
+        () =>
+          scanNutritionPhoto({
+            ...prepared,
+            allowEstimate: true,
+            onModelResolved: (model) => {
+              resolvedModel = model;
+            },
+          })
       );
     });
 
@@ -98,7 +109,7 @@ export async function scanNutritionLabelAction(input: {
     // kept scan's id is not returned.
     return { success: true, data: scanned.result };
   } catch (error) {
-    console.error('Error in scanNutritionLabelAction:', error);
+    console.error('Error in scanNutritionLabelAction:', safeError(error));
     return { success: false, code: scanErrorCode(error) };
   }
 }
@@ -120,7 +131,7 @@ export async function stageOcrMealAction(
 
     return { success: true, ...(await stageOcrMeal(user.id, parsed)) };
   } catch (error) {
-    console.error('Error in stageOcrMealAction:', error);
+    console.error('Error in stageOcrMealAction:', safeError(error));
     return { success: false, code: 'server_error' };
   }
 }

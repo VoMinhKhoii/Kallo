@@ -5,16 +5,16 @@ import { serializeError } from '@/lib/core/errors/serialize';
 import { createInMemoryRateLimitConsumer } from '../__fixtures__/in-memory-consumer';
 import {
   assertRateLimit,
-  type ConsumeRateLimitOptions,
   consumeRateLimit,
+  type ConsumeRateLimitOptions,
   orderRateLimitKeys,
   RateLimitPolicyMisuseError,
   resetRateLimitMemoryForTests,
 } from '../consume';
 import { rateLimitPolicies } from '../policies';
 import type {
-  RateLimitConsumeRow,
   RateLimitConsumer,
+  RateLimitConsumeRow,
   RateLimitPolicy,
 } from '../types';
 
@@ -159,6 +159,53 @@ describe('failMode', () => {
     expect(
       await consumeRateLimit('pushGlobalHourly', globalKey, shared)
     ).toMatchObject({ allowed: true, source: 'degraded' });
+    expect(
+      await consumeRateLimit('pushActorHourly', userKey, shared)
+    ).toMatchObject({ allowed: true, source: 'degraded' });
+  });
+
+  it('caps each push actor at 600 per UTC hour and records exhaustion', async () => {
+    const shared = {
+      ...options(createInMemoryRateLimitConsumer()),
+      now: new Date('2026-11-03T10:30:00Z'),
+    };
+    for (let n = 0; n < 600; n++) {
+      expect(
+        (await consumeRateLimit('pushActorHourly', userKey, shared)).allowed
+      ).toBe(true);
+    }
+    expect(
+      await consumeRateLimit('pushActorHourly', userKey, shared)
+    ).toMatchObject({
+      allowed: false,
+      reason: 'hour',
+      retryAfterSeconds: 1800,
+    });
+    expect(shared.recordEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        route: 'push:actor:hour',
+        keyKind: 'user',
+        reason: 'hour',
+        source: 'db',
+      })
+    );
+    expect(
+      (
+        await consumeRateLimit(
+          'pushActorHourly',
+          { kind: 'user', value: 'user-2' },
+          shared
+        )
+      ).allowed
+    ).toBe(true);
+    expect(
+      (
+        await consumeRateLimit('pushActorHourly', userKey, {
+          ...shared,
+          now: new Date('2026-11-03T11:00:00Z'),
+        })
+      ).allowed
+    ).toBe(true);
   });
 
   it('memory: never touches the database', async () => {
@@ -224,7 +271,7 @@ describe('key handling', () => {
     expect(consumer.consume).toHaveBeenCalledTimes(1);
   });
 
-  it('orders multi-kind keys global -> ip -> account -> recipient -> user', () => {
+  it('orders caller-owned keys before global and target keys', () => {
     const policy: RateLimitPolicy = {
       route: 'test',
       limits: {},
@@ -241,11 +288,11 @@ describe('key handling', () => {
     ]);
 
     expect(ordered.map((key) => key.kind)).toEqual([
-      'global',
       'ip',
+      'user',
+      'global',
       'account',
       'recipient',
-      'user',
     ]);
   });
 });
@@ -450,24 +497,21 @@ describe('policy registry', () => {
     expect(new Set(routes).size).toBe(routes.length);
   });
 
-  it('only fails closed where admitting means SPENDING', () => {
+  it('fails closed for spend and bulk exports whose capacity bound must hold', () => {
     const closed = Object.entries(rateLimitPolicies)
       .filter(([, policy]) => policy.failMode === 'closed')
       .map(([name]) => name)
       .sort();
 
-    // Every one of these spends AI money per admitted request, which is the
-    // only reason to fail closed: admitting with the guard down means spending
-    // money with no ceiling. Every auth or read surface must stay `degraded` —
-    // failing THOSE closed hands an attacker a denial of service against
-    // sign-in by attacking the limiter instead.
+    // Spend paths cannot admit unmetered AI calls. Full account exports are
+    // the capacity exception: their daily cap and slot must also hold during
+    // outages. Auth and lightweight reads must remain degraded.
     expect(closed).toEqual([
-      'adminDebugAnalysis',
+      'accountExport',
       'analyzeMeal',
       'analyzeMealClarify',
       'labelOcr',
       'ocrGlobalDaily',
-      'shadowDaily',
     ]);
   });
 });
