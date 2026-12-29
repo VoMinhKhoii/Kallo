@@ -10,6 +10,7 @@ enum VoiceProblem implements Exception {
   permission,
   unsupported,
   recording,
+  changed,
   noSpeech,
   limit,
   network,

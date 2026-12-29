@@ -44,10 +44,10 @@ class VoiceSession extends ChangeNotifier {
   Completer<void>? _upload;
   bool _closed = false;
 
-  bool _checkCurrent() {
+  bool checkCurrent() {
     if (_closed) return false;
     if (isCurrent()) return true;
-    _fail(VoiceProblem.recording);
+    _fail(VoiceProblem.changed);
     return false;
   }
 
@@ -69,7 +69,7 @@ class VoiceSession extends ChangeNotifier {
     track({'stage': 'opened'});
     try {
       final eligible = await api.access(userId);
-      if (!_checkCurrent()) return;
+      if (!checkCurrent()) return;
       _access = eligible;
       _set(VoiceStep.intro);
     } catch (error) {
@@ -78,7 +78,7 @@ class VoiceSession extends ChangeNotifier {
   }
 
   Future<void> start(Future<bool> Function() consent) async {
-    if (!_checkCurrent() ||
+    if (!checkCurrent() ||
         !{VoiceStep.intro, VoiceStep.ready, VoiceStep.review}.contains(step)) {
       return;
     }
@@ -88,18 +88,18 @@ class VoiceSession extends ChangeNotifier {
     _set(VoiceStep.waiting);
     try {
       final allowed = await consent();
-      if (!_checkCurrent()) return;
+      if (!checkCurrent()) return;
       if (!allowed) {
         _set(VoiceStep.intro);
         return;
       }
       final recorder = _recorder = createRecorder();
       await recorder.start(
-        isCurrent: _checkCurrent,
+        isCurrent: checkCurrent,
         onLimit: stop,
         onFailure: () => _fail(VoiceProblem.recording),
       );
-      if (_recorder != recorder || !_checkCurrent()) return;
+      if (_recorder != recorder || !checkCurrent()) return;
       track({'stage': 'recording'});
       _set(VoiceStep.recording);
     } catch (error) {
@@ -113,7 +113,7 @@ class VoiceSession extends ChangeNotifier {
     _set(VoiceStep.preparing);
     try {
       final bytes = await recorder.stop();
-      if (_recorder != recorder || !_checkCurrent()) return;
+      if (_recorder != recorder || !checkCurrent()) return;
       _recorder = null;
       _audio = bytes;
       track({'stage': 'captured'});
@@ -131,7 +131,7 @@ class VoiceSession extends ChangeNotifier {
 
   Future<void> transcribe() async {
     final audio = _audio;
-    if (step != VoiceStep.ready || audio == null || !_checkCurrent()) return;
+    if (step != VoiceStep.ready || audio == null || !checkCurrent()) return;
     _audio = null;
     final upload = _upload = Completer<void>();
     _set(VoiceStep.sending);
@@ -146,7 +146,7 @@ class VoiceSession extends ChangeNotifier {
         abort: upload.future,
       );
       _upload = null;
-      if (!_checkCurrent()) return;
+      if (!checkCurrent()) return;
       draft = result;
       track({'stage': 'received', 'elapsed_ms': timer.elapsedMilliseconds});
       _set(VoiceStep.review);

@@ -35,6 +35,7 @@ class VoiceSteps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final step = session.step;
+    final changed = session.problem == VoiceProblem.changed;
     final again = step == VoiceStep.ready || step == VoiceStep.review;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,9 +105,11 @@ class VoiceSteps extends StatelessWidget {
               ],
             ),
           ),
-        if (step == VoiceStep.review) ...[
-          Text(_label('hint'), style: dashBody()),
+        if (step == VoiceStep.review ||
+            (changed && editor.text.isNotEmpty)) ...[
+          Text(_label(changed ? 'copy' : 'hint'), style: dashBody()),
           CupertinoTextField(
+            readOnly: changed,
             controller: editor,
             minLines: 3,
             maxLines: 6,
@@ -120,6 +123,8 @@ class VoiceSteps extends StatelessWidget {
             keyboardType: TextInputType.multiline,
             textInputAction: TextInputAction.newline,
           ),
+        ],
+        if (step == VoiceStep.review) ...[
           if (session.share)
             Text(
               _label(session.draft?.shared == true ? 'shared' : 'notShared'),
@@ -170,7 +175,7 @@ class VoiceSteps extends StatelessWidget {
             _label(
               again
                   ? 'retry'
-                  : step == VoiceStep.sending
+                  : step == VoiceStep.sending || changed
                   ? 'close'
                   : 'cancel',
             ),

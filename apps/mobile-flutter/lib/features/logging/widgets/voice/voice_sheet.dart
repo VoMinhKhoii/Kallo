@@ -172,7 +172,7 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
                 record:
                     () => session.start(() => ensureAiConsent(context, ref)),
                 onUse: () {
-                  if (widget.isCurrent()) _close(editor.text.trim());
+                  if (session.checkCurrent()) _close(editor.text.trim());
                 },
                 onClose: _close,
                 onUpgrade: () {

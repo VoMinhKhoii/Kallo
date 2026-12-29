@@ -162,6 +162,7 @@ void main() {
     await session.stop();
     current = false;
     await session.transcribe();
+    expect(session.problem, VoiceProblem.changed);
     expect(api.calls, isEmpty);
   });
 

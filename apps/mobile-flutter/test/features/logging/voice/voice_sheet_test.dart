@@ -176,6 +176,31 @@ void main() {
     expect(api.calls, hasLength(1));
   });
 
+  testWidgets('a changed draft keeps the corrected text available to copy', (
+    tester,
+  ) async {
+    await launch(tester);
+    mic.permission.complete(true);
+    await press(tester, 'start');
+    mic.audio.add(Uint8List(32000));
+    await press(tester, 'stop');
+    api.response.complete((text: 'trứng', shared: false));
+    await press(tester, 'send');
+    await tester.enterText(find.byType(CupertinoTextField), 'hai quả trứng');
+    final composer =
+        tester.widget<TextField>(find.byType(TextField)).controller!;
+    composer.text = 'Tea';
+    await tester.pumpAndSettle();
+    await press(tester, 'use');
+    expect(find.text('logging.voice.error.changed'.tr()), findsOneWidget);
+    expect(find.text('hai quả trứng'), findsOneWidget);
+    expect(find.text('logging.voice.use'.tr()), findsNothing);
+    expect(composer.text, 'Tea');
+    expect(api.calls, hasLength(1));
+    await press(tester, 'close');
+    expect(find.byType(VoiceSheet), findsNothing);
+  });
+
   testWidgets('a free account sees a paid explanation before recording', (
     tester,
   ) async {

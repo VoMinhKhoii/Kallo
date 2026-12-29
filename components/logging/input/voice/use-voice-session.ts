@@ -23,7 +23,8 @@ type Phase =
   | 'preparing'
   | 'ready'
   | 'sending'
-  | 'review';
+  | 'review'
+  | 'changed';
 
 function problemFor(error: unknown, fallback: VoiceProblem) {
   if (error instanceof VoiceError) return error.problem;
@@ -32,7 +33,11 @@ function problemFor(error: unknown, fallback: VoiceProblem) {
   return fallback;
 }
 
-export function useVoiceSession(userId: string, close: () => void) {
+export function useVoiceSession(
+  userId: string,
+  close: () => void,
+  changed: boolean
+) {
   const t = useTranslations('logging.voice');
   const access = useQuery({
     queryKey: ['voice-access', userId],
@@ -97,8 +102,20 @@ export function useVoiceSession(userId: string, close: () => void) {
   useLayoutEffect(() => clear, [clear]);
 
   useLayoutEffect(() => {
+    if (!changed) return;
+    clear();
+    setPhase('changed');
+  }, [changed, clear]);
+
+  useLayoutEffect(() => {
     const hide = () => {
-      if (document.hidden && phase !== 'ready' && phase !== 'review') cancel();
+      if (
+        document.hidden &&
+        phase !== 'ready' &&
+        phase !== 'review' &&
+        phase !== 'changed'
+      )
+        cancel();
     };
     document.addEventListener('visibilitychange', hide);
     window.addEventListener('pagehide', cancel);
@@ -206,8 +223,13 @@ export function useVoiceSession(userId: string, close: () => void) {
     stop,
     transcribe,
     used,
-    checking: access.isPending,
-    problem: access.isError ? problemFor(access.error, 'network') : null,
+    checking: phase !== 'changed' && access.isPending,
+    problem:
+      phase === 'changed'
+        ? phase
+        : access.isError
+          ? problemFor(access.error, 'network')
+          : null,
     upgrade: () => {
       reset();
       showPlans();

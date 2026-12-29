@@ -18,7 +18,9 @@ Keep this review step even for short clips.
    mono 16 kHz little-endian signed 16-bit PCM, Base64 encoded. Cancel before
    submitting to discard it locally. Switching apps during capture releases
    the mic. After stopping, an unsent clip or text being edited can stay in
-   memory while the sheet remains open. Closing during transcription aborts the
+   memory while the sheet remains open. If the logging day or draft changes,
+   block insertion and let the user copy the edited text before closing.
+   Closing during transcription aborts the
    request where possible. It cannot recall data already sent to Google or
    guarantee that the server has not saved an opted-in sample. Use the delete
    action in Settings to remove it and invalidate pending writes.

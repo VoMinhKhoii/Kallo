@@ -58,15 +58,17 @@ function mount() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  render(
+  const composer = (date: string) => (
     <QueryClientProvider client={client}>
-      <MealInput userId={userId} onSubmit={calls.submit} />
+      <MealInput userId={userId} selectedDate={date} onSubmit={calls.submit} />
     </QueryClientProvider>
   );
+  const { rerender } = render(composer('2026-12-29'));
   fireEvent.change(screen.getByRole('textbox'), {
     target: { value: 'coffee' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'open' }));
+  return () => rerender(composer('2026-12-30'));
 }
 
 async function press(name: string) {
@@ -233,4 +235,43 @@ it('keeps stopped audio and corrected words in memory while changing tabs', asyn
   } finally {
     hidden.mockRestore();
   }
+});
+
+it.each([false, true])(
+  'protects the new day on rollover, transcript ready %s',
+  async (transcribed) => {
+    const nextDay = mount();
+    await press('start');
+    await press('stop');
+    await screen.findByText('ready');
+    if (transcribed) {
+      await press('send');
+      const review = await screen.findByDisplayValue('bún bò');
+      fireEvent.change(review, { target: { value: 'bún bò không hành' } });
+    }
+    nextDay();
+    expect(await screen.findByText('error.changed')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'use' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'send' })).toBeNull();
+    if (transcribed)
+      expect(screen.getByDisplayValue('bún bò không hành')).toHaveAttribute(
+        'readonly'
+      );
+    expect(calls.send).toHaveBeenCalledTimes(transcribed ? 2 : 1);
+    expect(calls.submit).not.toHaveBeenCalled();
+    await press('close');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  }
+);
+
+it('releases a live microphone without uploading when the date changes', async () => {
+  const nextDay = mount();
+  await press('start');
+  await screen.findByRole('button', { name: 'stop' });
+  nextDay();
+  expect(await screen.findByText('error.changed')).toBeVisible();
+  expect(calls.close).toHaveBeenCalledOnce();
+  expect(calls.send).toHaveBeenCalledOnce();
+  expect(calls.submit).not.toHaveBeenCalled();
+  await press('close');
 });

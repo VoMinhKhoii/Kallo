@@ -5,15 +5,16 @@ import { useTranslations } from 'next-intl';
 import { type RefObject, useCallback, useRef, useState } from 'react';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { useResetOnReveal } from '@/hooks/ui/use-reset-on-reveal';
 import { MEAL_TEXT_MAX_LENGTH } from '@/lib/core/validation/meal';
 import { track } from '@/lib/infra/telemetry/analytics/track';
 import { RecordingTimer } from './recording-timer';
+import { TranscriptEditor } from './transcript-editor';
 import { useVoiceSession } from './use-voice-session';
 
 interface VoiceProps {
   userId: string;
+  selectedDate?: string;
   currentText: string;
   onInsert: (text: string) => boolean;
 }
@@ -45,6 +46,7 @@ export function Voice(props: VoiceProps) {
 
 function VoiceDialog({
   userId,
+  selectedDate,
   currentText,
   onInsert,
   close,
@@ -54,7 +56,10 @@ function VoiceDialog({
   button: RefObject<HTMLButtonElement | null>;
 }) {
   const t = useTranslations('logging.voice');
-  const voice = useVoiceSession(userId, close);
+  const [source] = useState({ selectedDate, currentText });
+  const changed =
+    source.selectedDate !== selectedDate || source.currentText !== currentText;
+  const voice = useVoiceSession(userId, close, changed);
   const { phase, cancel, draft, share } = voice;
   const length = [currentText.trim(), draft.trim()]
     .filter(Boolean)
@@ -126,26 +131,8 @@ function VoiceDialog({
           )}
         </>
       )}
-      {phase === 'review' && (
-        <>
-          <label className="block space-y-2">
-            <span>{t('hint')}</span>
-            <Textarea
-              value={draft}
-              onChange={(event) => voice.setDraft(event.target.value)}
-              aria-invalid={over}
-              className="max-h-52 min-h-24 rounded-xl text-kallo-text"
-            />
-          </label>
-          {over && (
-            <p role="alert" className="text-kallo-error">
-              {t('over')}
-            </p>
-          )}
-          {share && (
-            <p role="status">{voice.shared ? t('shared') : t('notShared')}</p>
-          )}
-        </>
+      {(phase === 'review' || (phase === 'changed' && draft)) && (
+        <TranscriptEditor voice={voice} over={over} />
       )}
       <div className="flex flex-wrap items-center justify-end gap-2 pb-1">
         <Button
@@ -153,7 +140,13 @@ function VoiceDialog({
           variant="ghost"
           onClick={retry ? voice.record : cancel}
         >
-          {t(retry ? 'retry' : phase === 'sending' ? 'close' : 'cancel')}
+          {t(
+            retry
+              ? 'retry'
+              : phase === 'sending' || phase === 'changed'
+                ? 'close'
+                : 'cancel'
+          )}
         </Button>
         {problem === 'paid' && (
           <Button type="button" variant="ink" onClick={voice.upgrade}>

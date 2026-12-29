@@ -125,7 +125,8 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
               />
               {!disabled && userId && (
                 <Voice
-                  key={JSON.stringify([userId, selectedDate, mode])}
+                  key={JSON.stringify([userId, mode])}
+                  selectedDate={selectedDate}
                   userId={userId}
                   currentText={text}
                   onInsert={insertVoiceText}
