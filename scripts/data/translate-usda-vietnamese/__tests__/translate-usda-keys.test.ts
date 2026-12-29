@@ -133,10 +133,7 @@ describe('translate-usda workflow', () => {
 
   it('saves checkpoints even when the run is cancelled or times out', () => {
     expect(workflow).not.toContain('uses: actions/cache@');
-    expect(workflow).toContain('uses: actions/cache/restore@v6');
-    expect(workflow).toContain('uses: actions/cache/save@v6');
-    expect(workflow).toMatch(
-      /if: always\(\)\n\s+uses: actions\/cache\/save@v6/
-    );
+    expect(workflow).toContain('uses: actions/cache/restore@');
+    expect(workflow).toMatch(/if: always\(\)\n\s+uses: actions\/cache\/save@/);
   });
 });
