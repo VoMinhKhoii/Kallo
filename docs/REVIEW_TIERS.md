@@ -109,3 +109,30 @@ fails when one step did this in two or more runs (`LIMIT` in the script). On a r
 find the cause of the test it names (`root-cause-first`) and fix it in a PR of its own.
 A check that has been fixed drops off the list within 14 days. `/kship` 6b reads the
 same list before it reruns a job.
+
+## Answers to reviewers
+
+Every review thread gets one of the replies in `docs/REVIEW_RULES.md`: "Fixed in",
+"Not changing:", "Pre-existing:" or "Eval case:". A reviewer whose threads mostly end
+in "Not changing" costs more than it finds, because the author is usually an agent and
+traces each finding before turning it down. From 2026-12-16 to 2026-12-30
+gemini-code-assist opened 94 threads: 13 were answered "Fixed" and 63 "Not changing".
+Claude's review in CI opened 29 in the same days, and 26 were answered "Fixed". Nothing
+counted the answers, so nobody saw the gap.
+
+`node scripts/dev/review-answers/review-answers.mjs` counts, for each bot that opened
+a review thread in the last 14 days, how its threads were answered. A thread is an
+inline review comment with its replies. The answer is the first reply from another
+account, sorted by how it starts: `other` starts some other way, and `unanswered` has
+no reply yet. Threads a person opened are left out. So are the reviews `/kship` posts
+as one PR comment (Neon, and Astra or Claude run locally), which have no threads.
+`github-actions` is Claude's review in CI and `chatgpt-codex-connector` is Codex on
+GitHub.
+
+`.github/workflows/review-guardrail.yml` runs it every Monday as well. The run fails
+when a reviewer got more "Not changing" answers than "Fixed" ones, counting only
+reviewers with at least ten of the two together (`MIN_JUDGED` in the script). On a red
+run, read that reviewer's threads in the PRs under `notChangingIn`. If it keeps raising
+one kind of finding we turn down, add the rule where it reads its instructions
+(`docs/REVIEW_RULES.md` for Claude and Codex). If its findings are spread thin, the
+owner decides whether it stays on the repo.
