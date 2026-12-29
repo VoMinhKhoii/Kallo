@@ -62,9 +62,12 @@ describe('routeTemplate', () => {
     ['/en/invite/profile', '/en/invite/:param'],
     ['/en/circle/settings', '/en/circle/:param'],
     ['/api/v1/groups/invite/dashboard', '/api/v1/groups/invite/:param'],
-  ])('redacts %s even though the value looks like a route word', (input, expected) => {
-    expect(routeTemplate(input)).toBe(expected);
-  });
+  ])(
+    'redacts %s even though the value looks like a route word',
+    (input, expected) => {
+      expect(routeTemplate(input)).toBe(expected);
+    }
+  );
 
   it('prefers the static route over a dynamic sibling, as Next does', () => {
     expect(routeTemplate('/en/circle/friends')).toBe('/en/circle/friends');

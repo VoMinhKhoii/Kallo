@@ -31,14 +31,28 @@ const KEY_PREFIX = 'kallo.billing.activationPending.';
 // Long enough to survive a provider outage or a dead-lettered webhook replayed
 // the next day; short enough that an abandoned marker cannot linger.
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const OUTCOME_MAX_AGE_MS = 7 * MAX_AGE_MS;
 // Bounded so a permanently unprojectable purchase cannot spend reconcile budget
 // indefinitely. Three attempts across a >=15-minute cadence comfortably outlives
 // a lagging provider while staying far below 20/hr and 100/day.
 const MAX_RECOVERY_ATTEMPTS = 3;
 
+export type CheckoutOutcome = 'unconfirmed' | 'payment_pending' | 'confirmed';
+
+const CHECKOUT_OUTCOMES: readonly CheckoutOutcome[] = [
+  'unconfirmed',
+  'payment_pending',
+  'confirmed',
+];
+
 interface PendingRecord {
   at: number;
   attempts: number;
+  outcome?: CheckoutOutcome;
+}
+
+function parseOutcome(value: unknown): CheckoutOutcome | undefined {
+  return CHECKOUT_OUTCOMES.find((outcome) => outcome === value);
 }
 
 function storage(): Storage | null {
@@ -61,9 +75,13 @@ function read(userId: string): PendingRecord | null {
       return Number.isFinite(parsed) ? { at: parsed, attempts: 0 } : null;
     }
     if (parsed && typeof parsed === 'object') {
-      const { at, attempts } = parsed as Partial<PendingRecord>;
+      const { at, attempts, outcome } = parsed as Partial<PendingRecord>;
       if (typeof at === 'number' && Number.isFinite(at)) {
-        return { at, attempts: typeof attempts === 'number' ? attempts : 0 };
+        return {
+          at,
+          attempts: typeof attempts === 'number' ? attempts : 0,
+          outcome: parseOutcome(outcome),
+        };
       }
     }
     return null;
@@ -101,17 +119,57 @@ export function hasActivationPending(
   userId: string,
   now = Date.now()
 ): boolean {
-  const record = read(userId);
+  const record = liveRecord(userId, now);
   if (!record) return false;
-  if (now - record.at >= MAX_AGE_MS) {
-    clearActivationPending(userId);
-    return false;
-  }
-  if (record.attempts >= MAX_RECOVERY_ATTEMPTS) {
-    clearActivationPending(userId);
+  if (
+    now - record.at >= MAX_AGE_MS ||
+    record.attempts >= MAX_RECOVERY_ATTEMPTS
+  ) {
+    if (!record.outcome) clearActivationPending(userId);
     return false;
   }
   return true;
+}
+
+function liveRecord(userId: string, now: number): PendingRecord | null {
+  const record = read(userId);
+  if (!record) return null;
+  const maxAge = record.outcome ? OUTCOME_MAX_AGE_MS : MAX_AGE_MS;
+  if (now - record.at >= maxAge) {
+    clearActivationPending(userId);
+    return null;
+  }
+  return record;
+}
+
+export function pendingCheckoutOutcome(
+  userId: string,
+  now = Date.now()
+): CheckoutOutcome | null {
+  return liveRecord(userId, now)?.outcome ?? null;
+}
+
+export function recordCheckoutOutcome(
+  userId: string,
+  outcome: CheckoutOutcome,
+  now = Date.now()
+): void {
+  const record = liveRecord(userId, now);
+  write(userId, {
+    at: record?.at ?? now,
+    attempts: record?.attempts ?? 0,
+    outcome,
+  });
+}
+
+export function forgetCheckoutOutcome(userId: string): void {
+  const record = read(userId);
+  if (!record?.outcome) return;
+  if (record.attempts >= MAX_RECOVERY_ATTEMPTS) {
+    clearActivationPending(userId);
+    return;
+  }
+  write(userId, { at: record.at, attempts: record.attempts });
 }
 
 /**
@@ -123,9 +181,9 @@ export function recordActivationRecoveryAttempt(userId: string): void {
   const record = read(userId);
   if (!record) return;
   const attempts = record.attempts + 1;
-  if (attempts >= MAX_RECOVERY_ATTEMPTS) {
+  if (attempts >= MAX_RECOVERY_ATTEMPTS && !record.outcome) {
     clearActivationPending(userId);
     return;
   }
-  write(userId, { at: record.at, attempts });
+  write(userId, { ...record, attempts });
 }

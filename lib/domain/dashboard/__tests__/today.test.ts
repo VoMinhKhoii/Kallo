@@ -101,6 +101,25 @@ const meals: PersistedMeal[] = [
 ];
 
 describe('dashboard today helpers', () => {
+  it('shows the sum of the meal cards on the dashboard', () => {
+    const entries = meals.map((meal) => ({
+      ...meal,
+      nutrition: {
+        ...meal.nutrition,
+        caloriesKcal: 300.4,
+        proteinG: 12.4,
+        carbohydrateG: 18.6,
+        fatG: 7.6,
+      },
+    }));
+    expect(buildTodayNutritionData(entries, targets)).toEqual({
+      calories: { current: 600, target: 1800 },
+      protein: { current: 24, target: 140 },
+      carbs: { current: 38, target: 180 },
+      fat: { current: 16, target: 60 },
+    });
+  });
+
   it('maps persisted meals into dashboard meal entries', () => {
     expect(mapPersistedMealsToMealEntries(meals)).toEqual([
       {

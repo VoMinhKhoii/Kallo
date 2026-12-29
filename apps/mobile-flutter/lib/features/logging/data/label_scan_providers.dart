@@ -21,6 +21,7 @@ import '../logic/scan/food.dart';
 import 'logging_keys.dart';
 import 'logging_providers.dart';
 import '../../../models/http/api_error.dart';
+import '../../../services/push/ask_after_save.dart';
 
 /// How the controller gets a photo. Behind a provider purely so tests can
 /// stand in for the platform picker, which has no test surface of its own.
@@ -97,6 +98,8 @@ class LabelScanState {
       errorKey == 'logging.labelScan.error.aiConsentRequired';
 }
 
+const _cameraUnavailableKey = 'logging.labelScan.error.cameraUnavailable';
+
 /// Map an [ApiError] from the label endpoints onto a stable l10n key. The
 /// server returns locale-agnostic codes; copy is resolved client-side so it
 /// honors the app locale. Mirrors the barcode controller's `_errorKeyFor`.
@@ -140,9 +143,6 @@ String _errorKeyFor(Object error) {
 String _captureErrorKeyFor(LabelImageFailure failure) => switch (failure) {
   LabelImageFailure.permissionDenied =>
     'logging.labelScan.error.permissionDenied',
-  // No dedicated copy: "Could not scan label. Please try again." is exactly
-  // right for a camera that would not open or would not shoot, and the error
-  // card's primary action already IS that retry.
   LabelImageFailure.cameraUnavailable => 'logging.labelScan.error.serverError',
   LabelImageFailure.tooLarge => 'logging.labelScan.error.imageTooLarge',
   LabelImageFailure.unsupported => 'logging.labelScan.error.invalidImage',
@@ -210,12 +210,19 @@ class LabelScanController extends AutoDisposeNotifier<LabelScanState> {
   /// A camera failure raised by the live preview itself (permission refused,
   /// no usable sensor, a shutter that threw). Lands on the capture phase with
   /// an error, which the camera stage shows in words.
-  void reportCaptureFailure(LabelImageFailure failure) {
+  void reportCaptureFailure(
+    LabelImageFailure failure, {
+    bool cameraDown = false,
+  }) {
     if (failure == LabelImageFailure.cancelled) return;
     state = state.copyWith(
       phase: LabelScanPhase.capture,
       image: () => null,
-      errorKey: () => _captureErrorKeyFor(failure),
+      errorKey:
+          () =>
+              cameraDown && failure == LabelImageFailure.cameraUnavailable
+                  ? _cameraUnavailableKey
+                  : _captureErrorKeyFor(failure),
     );
   }
 
@@ -243,13 +250,12 @@ class LabelScanController extends AutoDisposeNotifier<LabelScanState> {
       errorKey: () => null,
     );
     try {
-      final json = await api.post<Map<String, dynamic>>(
-        '/api/v1/nutrition-label/scan',
-        {
-          'imageBase64': base64EncodeLabelImage(image),
-          'mimeType': image.mimeType,
-        },
-      );
+      final json = await api
+          .post<Map<String, dynamic>>('/api/v1/nutrition-label/scan', {
+            'imageBase64': base64EncodeLabelImage(image),
+            'mimeType': image.mimeType,
+            'allowEstimate': true,
+          });
       final label = NutritionLabel.fromJson(
         (json['label'] as Map<String, dynamic>?) ?? const {},
       );
@@ -310,6 +316,7 @@ class LabelScanController extends AutoDisposeNotifier<LabelScanState> {
     // The meal COMMITTED the moment the POST returned, so nothing below may
     // turn a saved meal into a failed save — [settleAfterMealWrite] sits
     // outside the try that owns the return value and never throws.
+    askForNotificationsAfterSave(ref.read);
     await settleAfterMealWrite(
       ref.read,
       ref.invalidate,

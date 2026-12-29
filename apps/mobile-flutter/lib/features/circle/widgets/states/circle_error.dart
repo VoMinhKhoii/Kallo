@@ -18,6 +18,7 @@ class CircleErrorCard extends StatelessWidget {
     required this.onRetry,
     this.isRetrying = false,
     this.compact = false,
+    this.fitPage = false,
     this.title,
     this.minHeight,
     super.key,
@@ -37,12 +38,20 @@ class CircleErrorCard extends StatelessWidget {
   /// rather than handing it the surface.
   final bool compact;
 
+  final bool fitPage;
+
+  static const double _fullSizeRoom = 540;
+
+  static bool _isShort(BuildContext context) =>
+      MediaQuery.sizeOf(context).height - MediaQuery.paddingOf(context).bottom <
+      MediaQuery.textScalerOf(context).scale(_fullSizeRoom);
+
   @override
   Widget build(BuildContext context) {
     return KalloSurfaceState(
       area: SurfaceArea.circle,
       kind: SurfaceKind.error,
-      compact: compact,
+      compact: compact || (fitPage && _isShort(context)),
       minHeight: minHeight,
       title: title ?? tr('groups.error.title'),
       subtitle: tr('groups.error.body'),

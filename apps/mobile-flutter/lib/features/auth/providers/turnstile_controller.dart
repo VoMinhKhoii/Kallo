@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// test runner does not have.
 final turnstileEnabledProvider = Provider<bool>((ref) => true);
 
+typedef TurnstileRestart = void Function({required bool reload});
+
 /// The state of one Cloudflare Turnstile widget, fed by the messages the
 /// `/auth/turnstile` page posts over its JavaScript channel (see
 /// `app/auth/turnstile/route.ts` on the web side, and [TurnstileView]).
@@ -17,11 +20,14 @@ final turnstileEnabledProvider = Provider<bool>((ref) => true);
 class TurnstileController extends ChangeNotifier {
   TurnstileController({bool enabled = true}) : _required = enabled;
 
+  static const Duration answerDeadline = Duration(seconds: 30);
+
   bool _required;
   String? _token;
   bool _failed = false;
   bool _interactive = false;
-  Future<void> Function()? _resetPage;
+  TurnstileRestart? _restartPage;
+  Timer? _deadline;
 
   /// False when the check is off — in tests, or when the server has no site
   /// key — so sends go without a token.
@@ -63,30 +69,57 @@ class TurnstileController extends ChangeNotifier {
         _failed = true;
       case 'interactive':
         _interactive = decoded['on'] == true;
+        if (_interactive) _failed = false;
       case 'disabled':
         _required = false;
       default:
         return;
     }
-    notifyListeners();
+    _changed();
   }
 
   /// The page itself could not load.
   void markFailed() {
     if (_failed) return;
     _failed = true;
-    notifyListeners();
+    _changed();
   }
 
   /// Spend the current token and ask the widget for a fresh one.
   void reset() {
+    final reload = _failed;
     _token = null;
-    notifyListeners();
-    _resetPage?.call();
+    _failed = false;
+    _interactive = false;
+    _changed();
+    _restartPage?.call(reload: reload);
   }
 
   /// Wired by [TurnstileView] once its page is loading.
-  void attach(Future<void> Function() resetPage) => _resetPage = resetPage;
+  void attach(TurnstileRestart restartPage) {
+    _restartPage = restartPage;
+    _interactive = false;
+    _restartDeadline();
+  }
 
-  void detach() => _resetPage = null;
+  void detach(TurnstileRestart restartPage) {
+    if (_restartPage == restartPage) _restartPage = null;
+  }
+
+  void _changed() {
+    _restartDeadline();
+    notifyListeners();
+  }
+
+  void _restartDeadline() {
+    _deadline?.cancel();
+    _deadline =
+        ready || _interactive ? null : Timer(answerDeadline, markFailed);
+  }
+
+  @override
+  void dispose() {
+    _deadline?.cancel();
+    super.dispose();
+  }
 }

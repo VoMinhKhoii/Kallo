@@ -46,14 +46,15 @@ Session testSession() => Session(
 /// The l10n host every onboarding test pumps under: `assets/l10n` off disk (a
 /// >50KiB locale JSON makes easy_localization isolate-decode and stall forever
 /// under fake-async).
-Widget localized(WidgetBuilder build) => EasyLocalization(
-  supportedLocales: const [Locale('en'), Locale('vi')],
-  startLocale: const Locale('en'),
-  path: 'assets/l10n',
-  fallbackLocale: const Locale('en'),
-  assetLoader: const FsL10nLoader(),
-  child: Builder(builder: build),
-);
+Widget localized(WidgetBuilder build, {Locale locale = const Locale('en')}) =>
+    EasyLocalization(
+      supportedLocales: const [Locale('en'), Locale('vi')],
+      startLocale: locale,
+      path: 'assets/l10n',
+      fallbackLocale: const Locale('en'),
+      assetLoader: const FsL10nLoader(),
+      child: Builder(builder: build),
+    );
 
 Widget localizedHome(Widget home) => localized(
   (context) => MaterialApp(
@@ -64,14 +65,16 @@ Widget localizedHome(Widget home) => localized(
   ),
 );
 
-Widget localizedRouter(GoRouter router) => localized(
-  (context) => MaterialApp.router(
-    localizationsDelegates: context.localizationDelegates,
-    supportedLocales: context.supportedLocales,
-    locale: context.locale,
-    routerConfig: router,
-  ),
-);
+Widget localizedRouter(GoRouter router, {Locale locale = const Locale('en')}) =>
+    localized(
+      locale: locale,
+      (context) => MaterialApp.router(
+        localizationsDelegates: context.localizationDelegates,
+        supportedLocales: context.supportedLocales,
+        locale: context.locale,
+        routerConfig: router,
+      ),
+    );
 
 /// The wizard's live answers, defaulted to a complete 30-year-old 70 kg male
 /// body so the derived targets exist. Pass `body: false` for the blank-metrics

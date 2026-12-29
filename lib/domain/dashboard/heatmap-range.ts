@@ -1,4 +1,5 @@
-import { dayKeyToUtcDate, mondayIndex } from '@/lib/core/date/day-key';
+import { dayKeyToUtcDate, weekdayIndex } from '@/lib/core/date/day-key';
+import type { WeekStart } from '@/lib/core/regional/regional';
 import type { HeatmapRange } from '@/lib/core/types/dashboard';
 import { MAX_HEATMAP_DAYS } from '@/lib/core/validation/dashboard';
 
@@ -6,8 +7,9 @@ interface ChooseRenderedHeatmapRangeInput {
   preferredRange: HeatmapRange;
   availableWidth: number;
   availableHeight?: number;
-  /** Today's local day key: a fitted span ends today and starts on a Monday. */
+  /** Today's local day key: a fitted span ends today and starts on [weekStart]. */
   todayDate: string;
+  weekStart: WeekStart;
 }
 
 // The year only once its squares reach the floor 90 days already uses: below
@@ -67,8 +69,8 @@ export function heatmapRangeDays(range: HeatmapRange): number | null {
 export function heatmapWeekCount(range: HeatmapRange): number {
   const days = heatmapRangeDays(range);
   if (days === null) return 53;
-  // 90 days rarely starts on a Monday, so it usually spills into a 14th
-  // column; a fitted span starts on one and fills its weeks exactly.
+  // 90 days rarely starts on the first day of a week, so it usually spills
+  // into a 14th column; a fitted span starts on one and fills its weeks exactly.
   if (range === '90d') return RANGE_90_WEEKS;
   return Math.ceil(days / 7);
 }
@@ -82,16 +84,20 @@ function cellSizeFor(width: number, columns: number, gap: number): number {
 /**
  * The most recent whole weeks that fit at [FIT_CELL], ending today. Ninety
  * days when no more than its 14 weeks fit, so a phone keeps the range the
- * iOS app shows. A longer span starts on a Monday, so its first column is
- * never half empty.
+ * iOS app shows. A longer span starts on [weekStart], so its first column
+ * is never half empty.
  */
-function fittedRange(width: number, todayDate: string): HeatmapRange {
+function fittedRange(
+  width: number,
+  todayDate: string,
+  weekStart: WeekStart
+): HeatmapRange {
   const weeks = Math.min(
     Math.floor((width - DAY_LABEL_WIDTH + DAYS_GAP) / (FIT_CELL + DAYS_GAP)),
     Math.floor(MAX_HEATMAP_DAYS / 7)
   );
   if (weeks <= RANGE_90_WEEKS) return '90d';
-  const todayIndex = mondayIndex(dayKeyToUtcDate(todayDate));
+  const todayIndex = weekdayIndex(dayKeyToUtcDate(todayDate), weekStart);
   return `${(weeks - 1) * 7 + todayIndex + 1}d`;
 }
 
@@ -100,6 +106,7 @@ export function chooseRenderedHeatmapRange({
   availableWidth,
   availableHeight,
   todayDate,
+  weekStart,
 }: ChooseRenderedHeatmapRangeInput): HeatmapRange {
   if (preferredRange === '30d') return '30d';
 
@@ -124,7 +131,7 @@ export function chooseRenderedHeatmapRange({
 
   if (yearCell >= YEAR_MIN_CELL) return 'year';
   if (range90Cell >= RANGE_90_MIN_CELL) {
-    return fittedRange(availableWidth, todayDate);
+    return fittedRange(availableWidth, todayDate, weekStart);
   }
   return '30d';
 }

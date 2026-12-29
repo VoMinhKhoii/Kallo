@@ -3,8 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import 'package:kallo_mobile/features/nutrition/widgets/scope/counted_days_row.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/summary/day_summary.dart';
 import 'package:kallo_mobile/models/nutrition/nutrition.dart';
+import 'package:kallo_mobile/models/trend.dart';
+import 'package:kallo_mobile/shared/widgets/badges/trend_badge.dart';
+import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
 
 import '../../l10n_test_loader.dart';
 
@@ -26,32 +33,50 @@ Widget _wrap(Widget child) => EasyLocalization(
   ),
 );
 
-CalorieAverages _averages({double? complete = 2000, double? all = 350}) =>
-    CalorieAverages(
-      all: CalorieScopeAverage(averagePerDay: all, days: 14),
-      complete: CalorieScopeAverage(averagePerDay: complete, days: 9),
-    );
+CalorieAverages _averages({
+  double? complete = 2110,
+  double? all = 1990,
+  int completeDays = 5,
+  int allDays = 7,
+}) => CalorieAverages(
+  all: CalorieScopeAverage(averagePerDay: all, days: allDays),
+  complete: CalorieScopeAverage(averagePerDay: complete, days: completeDays),
+);
+
+const _nothing = CalorieAverages(
+  all: CalorieScopeAverage(averagePerDay: null, days: 0),
+  complete: CalorieScopeAverage(averagePerDay: null, days: 0),
+);
+
+MacroPattern _calories(double average, {double? target}) => MacroPattern(
+  key: 'calories',
+  labelKey: 'nutrition.macros.calories',
+  averagePerDay: average,
+  target: target,
+  unit: 'kcal',
+  consistencyPct: null,
+  nutrientType: NutrientType.range,
+);
 
 DaySummary _daySummary({
-  required NutritionDayScope scope,
-  required CalorieAverages averages,
+  NutritionDayScope scope = NutritionDayScope.complete,
+  CalorieAverages? averages,
+  CalorieAverages previous = _nothing,
   List<MacroPattern> macros = const [],
   ValueChanged<NutritionDayScope>? onScopeChange,
+  int daysInRange = 7,
   int? selectedIndex,
   bool isEmpty = false,
 }) => DaySummary(
   macros: macros,
   resolvedRange: '7d',
   daySeries: const NutritionDaySeries(unit: 'day', series: []),
-  calorieAverages: averages,
-  // Nothing logged in the window before — no delta to draw.
-  previousCalorieAverages: const CalorieAverages(
-    all: CalorieScopeAverage(averagePerDay: null, days: 0),
-    complete: CalorieScopeAverage(averagePerDay: null, days: 0),
-  ),
+  calorieAverages: averages ?? _averages(),
+  previousCalorieAverages: previous,
+  daysInRange: daysInRange,
   scope: scope,
   onScopeChange: onScopeChange ?? (_) {},
-  dateSpan: '10 – 16 Aug 2026',
+  dateSpan: 'Aug 10 – 16',
   todayIndex: -1,
   selectedIndex: selectedIndex,
   onSelect: (_) {},
@@ -72,123 +97,123 @@ void main() {
     await EasyLocalization.ensureInitialized();
   });
 
-  testWidgets('shows the active scope and names the other one', (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        _daySummary(scope: NutritionDayScope.complete, averages: _averages()),
-      ),
-    );
+  Future<void> pump(WidgetTester tester, Widget child) async {
+    await tester.pumpWidget(_wrap(child));
     await tester.pumpAndSettle();
+  }
 
-    // One figure, in plain kcal, with the dates it covers under it.
-    expect(find.text('2,000'), findsOneWidget);
-    expect(find.text('10 – 16 Aug 2026'), findsOneWidget);
-    // The other scope is offered by NAME rather than shown as a loose number.
-    expect(find.text('350'), findsNothing);
-    expect(find.text('All'), findsOneWidget);
-  });
-
-  testWidgets('the switch moves to the scope it names', (tester) async {
-    NutritionDayScope? promoted;
-    await tester.pumpWidget(
-      _wrap(
-        _daySummary(
-          scope: NutritionDayScope.complete,
-          averages: _averages(),
-          onScopeChange: (scope) => promoted = scope,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('All'));
-    await tester.pump();
-
-    expect(promoted, NutritionDayScope.all);
-  });
-
-  testWidgets('on logged days the switch points back to complete', (
+  testWidgets('shows the figure, its dates and the days it counts', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _wrap(_daySummary(scope: NutritionDayScope.all, averages: _averages())),
+    await pump(tester, _daySummary());
+    expect(find.text('2,110'), findsOneWidget);
+    expect(find.text('kcal'), findsOneWidget);
+    expect(find.text('Aug 10 – 16'), findsOneWidget);
+    expect(find.text('5 of 7 days counted'), findsOneWidget);
+    expect(
+      find.text('Days with at least 85% of your calorie target'),
+      findsOneWidget,
     );
-    await tester.pumpAndSettle();
-
-    expect(find.text('350'), findsOneWidget);
-    expect(find.text('Complete days'), findsOneWidget);
   });
 
-  testWidgets('complete scope with no complete days reads as a dash', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(
-        _daySummary(
-          scope: NutritionDayScope.complete,
-          averages: _averages(complete: null),
-        ),
+  testWidgets('the row opens a menu that switches the days', (tester) async {
+    NutritionDayScope? picked;
+    await pump(tester, _daySummary(onScopeChange: (scope) => picked = scope));
+    await tester.tap(find.text('5 of 7 days counted'));
+    await tester.pumpAndSettle();
+    final rows = tester.widgetList<ListRow>(
+      find.descendant(
+        of: find.byType(KalloMenuSurface),
+        matching: find.byType(ListRow),
       ),
     );
+    expect(rows.map((r) => r.label), ['Complete days', 'All logged days']);
+    expect(find.byIcon(LucideIcons.check300), findsOneWidget);
+    await tester.tap(find.text('Complete days'));
     await tester.pumpAndSettle();
+    expect(picked, isNull);
 
-    // The dash says it, and the switch offers the way out by naming the other
-    // scope.
+    await tester.tap(find.text('5 of 7 days counted'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All logged days'));
+    await tester.pumpAndSettle();
+    expect(picked, NutritionDayScope.all);
+  });
+
+  testWidgets('all logged days says partial days are in', (tester) async {
+    await pump(tester, _daySummary(scope: NutritionDayScope.all));
+    expect(find.text('1,990'), findsOneWidget);
+    expect(find.text('7 of 7 days counted'), findsOneWidget);
+    expect(find.text('Includes days you logged in part'), findsOneWidget);
+  });
+
+  testWidgets('with no complete day the row says why and names the way out', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      _daySummary(averages: _averages(complete: null, completeDays: 0)),
+    );
     expect(find.text('—'), findsOneWidget);
-    expect(find.text('All'), findsOneWidget);
-  });
-
-  // The complete-day rule, ported from the web card. Same three conditions:
-  // the COMPLETE scope only, no column selected, something logged.
-  const hintStart = 'Only days logging at least 85%';
-
-  testWidgets('names the 85% rule under the complete-scope figure', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(
-        _daySummary(scope: NutritionDayScope.complete, averages: _averages()),
+    expect(find.text('0 of 7 days counted'), findsOneWidget);
+    expect(
+      find.text(
+        'No day reached 85% of your calorie target. '
+        'Choose “All logged days” to see them.',
       ),
+      findsOneWidget,
     );
-    await tester.pumpAndSettle();
-
-    final hint = find.textContaining(hintStart);
-    expect(hint, findsOneWidget);
-    // The note names the OTHER scope with the SAME label the switch uses, so
-    // the two cannot drift: no raw placeholder survives to the screen.
-    expect(tester.widget<Text>(hint).data, contains('\u201cAll\u201d'));
-    expect(tester.widget<Text>(hint).data, isNot(contains('{allLabel}')));
   });
 
-  testWidgets('drops the rule on All, where nothing is set aside', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(_daySummary(scope: NutritionDayScope.all, averages: _averages())),
+  testWidgets('one day in range reads as one day', (tester) async {
+    await pump(
+      tester,
+      _daySummary(averages: _averages(completeDays: 1), daysInRange: 1),
     );
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining(hintStart), findsNothing);
+    expect(find.text('1 of 1 day counted'), findsOneWidget);
   });
 
-  testWidgets('drops the rule for a selected column and an empty range', (
-    tester,
-  ) async {
-    for (final variant in [
-      _daySummary(
-        scope: NutritionDayScope.complete,
-        averages: _averages(),
-        selectedIndex: 2,
-      ),
-      _daySummary(
-        scope: NutritionDayScope.complete,
-        averages: _averages(),
-        isEmpty: true,
-      ),
-    ]) {
-      await tester.pumpWidget(_wrap(variant));
-      await tester.pumpAndSettle();
-      expect(find.textContaining(hintStart), findsNothing);
-    }
+  testWidgets('an empty range has no days to choose between', (tester) async {
+    await pump(tester, _daySummary(averages: _nothing, isEmpty: true));
+    expect(find.text('—'), findsOneWidget);
+    expect(find.byType(CountedDaysRow), findsNothing);
+  });
+
+  group('the change', () {
+    TrendBadge badge(WidgetTester tester) =>
+        tester.widget(find.byType(TrendBadge));
+
+    testWidgets('reads in red when someone under target eats even less', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        _daySummary(
+          averages: _averages(complete: 1500),
+          previous: _averages(complete: 1800),
+          macros: [_calories(1500, target: 2000)],
+        ),
+      );
+      expect(badge(tester).tone, TrendTone.bad);
+      expect(find.text('300 kcal'), findsOneWidget);
+      expect(
+        badge(tester).label,
+        '300 kcal less than the period before, further from your target',
+      );
+    });
+
+    testWidgets('leaves while one column is picked', (tester) async {
+      await pump(
+        tester,
+        _daySummary(
+          previous: _averages(complete: 2220),
+          macros: [_calories(2160, target: 1961)],
+          selectedIndex: 3,
+        ),
+      );
+      expect(find.byType(TrendBadge), findsNothing);
+      expect(find.text('2,160'), findsOneWidget);
+      expect(find.byType(CountedDaysRow), findsOneWidget);
+    });
   });
 }

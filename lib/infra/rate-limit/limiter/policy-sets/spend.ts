@@ -66,7 +66,7 @@ export const spendPolicies = {
    * before the upload is read, and that read has a size cap but no deadline,
    * so a slow mobile upload is bounded only by Cloud Run's 60 s request
    * timeout. The provider call after it aborts at 20 s
-   * (`NUTRITION_LABEL_OCR_DEADLINE_MS`).
+   * (`NUTRITION_PHOTO_DEADLINE_MS`).
    */
   labelOcr: {
     route: 'ocr:scan',
@@ -136,17 +136,6 @@ export const spendPolicies = {
   // ---------------------------------------------------------------------
 
   /**
-   * Legacy shadow candidate runs, app-wide: a sampled comparison nobody
-   * waits on. A refusal, or a limiter that cannot answer, skips the run.
-   */
-  shadowDaily: {
-    route: 'shadow:global:day',
-    limits: { perDay: 100 },
-    keyKinds: ['global'],
-    failMode: 'closed',
-  },
-
-  /**
    * The only FAIL-CLOSED policy in the table. Every OCR call spends Gemini
    * quota, so if the limiter cannot answer, admitting the request means
    * spending money with no ceiling — 503 is cheaper than an uncapped bill.
@@ -165,7 +154,7 @@ export const spendPolicies = {
     failMode: 'closed',
   },
 
-  /** Actor's share, charged before the shared APNs fan-out backstop. */
+  /** Actor's share, charged before the shared push fan-out backstop. */
   pushActorHourly: {
     route: 'push:actor:hour',
     limits: { perHour: 600 },
@@ -174,7 +163,7 @@ export const spendPolicies = {
   },
 
   /**
-   * APNs fan-out backstop. Degraded on purpose: this guard runs INSIDE the send
+   * Push fan-out backstop. Degraded on purpose: this guard runs INSIDE the send
    * path, and failing it closed would turn a limiter outage into a failure to
    * save the user's message. The worst case is a skipped push.
    */

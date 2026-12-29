@@ -15,7 +15,7 @@ import type { ToolUi } from '@/lib/seo/tools/types';
 const labelClass =
   'mb-1.5 block font-sans-display text-kallo-text-muted text-sm';
 const controlClass =
-  'h-11 w-full rounded-lg border border-kallo-border bg-card px-3 text-base text-kallo-text transition-colors focus-visible:border-kallo-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent/20';
+  'h-11 w-full rounded-lg border border-kallo-border bg-card px-3 text-base text-kallo-text transition-colors focus-visible:border-kallo-accent focus-visible:outline-none';
 
 export function NumberField({
   label,
@@ -154,10 +154,20 @@ export function UnitsField({
   );
 }
 
-/**
- * A weight kept in kg whatever the view: typed and shown in lb (to 0.1) when
- * `imperial`, so a unit switch never rounds the stored value.
- */
+export function weightControl(
+  kg: number | undefined,
+  onKg: (kg: number | undefined) => void,
+  imperial: boolean
+) {
+  return {
+    unit: imperial ? 'lb' : 'kg',
+    value:
+      kg === undefined || !imperial ? kg : Math.round(kgToLb(kg) * 10) / 10,
+    onChange: (w: number | undefined) =>
+      onKg(w === undefined || !imperial ? w : lbToKg(w)),
+  };
+}
+
 export function WeightField({
   label,
   kg,
@@ -169,14 +179,5 @@ export function WeightField({
   onKg: (kg: number | undefined) => void;
   imperial: boolean;
 }) {
-  return (
-    <NumberField
-      label={label}
-      onChange={(w) => onKg(w === undefined || !imperial ? w : lbToKg(w))}
-      unit={imperial ? 'lb' : 'kg'}
-      value={
-        kg === undefined || !imperial ? kg : Math.round(kgToLb(kg) * 10) / 10
-      }
-    />
-  );
+  return <NumberField label={label} {...weightControl(kg, onKg, imperial)} />;
 }

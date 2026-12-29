@@ -32,12 +32,16 @@ function pickProfileExport(row: typeof userProfiles.$inferSelect) {
     countryOfOrigin: row.countryOfOrigin,
     countryOfResidence: row.countryOfResidence,
     preferredLocale: row.preferredLocale,
+    weekStartsOn: row.weekStartsOn,
     // Circle sharing preference
     autoShareToCircle: row.autoShareToCircle,
     // When the user last changed it (the consent record); null if never.
     autoShareUpdatedAt: row.autoShareUpdatedAt,
     // When the user agreed to third-party AI processing; null if never/withdrawn.
     aiProcessingConsentedAt: row.aiProcessingConsentedAt,
+    // Meal reminders: the switch, and the time zone they run on.
+    mealRemindersEnabled: row.mealRemindersEnabled,
+    timeZone: row.timeZone,
     // Cooking habits
     oilUsage: row.oilUsage,
     defaultRicePortion: row.defaultRicePortion,

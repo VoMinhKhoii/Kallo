@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { useQueryRetry } from '@/hooks/recovery/use-query-retry';
 import { useDebouncedValue } from '@/hooks/ui/use-debounced-value';
 import {
   RELOG_SEARCH_LIMIT,
@@ -16,32 +17,22 @@ const DEBOUNCE_MS = 300;
 const EMPTY: RelogCandidatesResponse = { dishes: [], meals: [] };
 
 export interface RelogCandidateList extends RelogCandidatesResponse {
-  /** Both groups in render order. The picker's keyboard state machine walks
-   *  this, so it never has to know groups exist — headers are presentational
-   *  and can't be landed on. */
   options: RelogCandidate[];
   isLoading: boolean;
-  /** True while a NEW query is resolving. `keepPreviousData` means `dishes`
-   *  and `meals` still hold the last results, so the popup shows stale rows
-   *  rather than flashing empty; this drives a subtle pending affordance. */
   isFetching: boolean;
+  failed: boolean;
+  retrying: boolean;
+  retry: () => void;
 }
 
-/**
- * Debounced candidate search for the `/` picker. Deterministic and server-side
- * — the query text goes straight to SQL, so there is nothing to filter here.
- *
- * `keepPreviousData` is what stops the popup collapsing to "no results" between
- * keystrokes; without it, every character would unmount the list and the
- * highlight with it.
- */
 export function useRelogCandidates(
   query: string,
   enabled: boolean
 ): RelogCandidateList {
-  const debounced = useDebouncedValue(query.trim(), DEBOUNCE_MS);
+  const typed = query.trim();
+  const debounced = useDebouncedValue(typed, DEBOUNCE_MS);
 
-  const { data, isLoading, isFetching } = useQuery<RelogCandidatesResponse>({
+  const lookup = useQuery<RelogCandidatesResponse>({
     queryKey: relogCandidatesKeys.byQuery(debounced),
     queryFn: () =>
       fetchRelogCandidates({
@@ -53,7 +44,10 @@ export function useRelogCandidates(
     placeholderData: keepPreviousData,
   });
 
-  const resolved = data ?? EMPTY;
+  const { failed, retrying, retry } = useQueryRetry(lookup);
+  const waiting = typed !== debounced;
+  const unanswered = failed && lookup.isPlaceholderData;
+  const resolved = (unanswered ? undefined : lookup.data) ?? EMPTY;
   const options = useMemo<RelogCandidate[]>(
     () => [...resolved.dishes, ...resolved.meals],
     [resolved.dishes, resolved.meals]
@@ -63,7 +57,10 @@ export function useRelogCandidates(
     dishes: resolved.dishes,
     meals: resolved.meals,
     options,
-    isLoading,
-    isFetching,
+    isLoading: lookup.isLoading,
+    isFetching: lookup.isFetching || waiting,
+    failed: failed && !waiting && options.length === 0,
+    retrying,
+    retry,
   };
 }

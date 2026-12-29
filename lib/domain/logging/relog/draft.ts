@@ -8,6 +8,7 @@ import {
   readComposerDraft,
   writeComposerDraft,
 } from '@/lib/domain/logging/drafts/composer-drafts';
+import type { RelogMention } from '@/lib/domain/logging/relog/mentions';
 import type { RelogStagedEntry } from '@/lib/domain/logging/relog/relog';
 
 function isValidRef(value: unknown): boolean {
@@ -31,9 +32,12 @@ function isValidEntry(value: unknown): value is RelogStagedEntry {
   );
 }
 
-export function readStagedDraft(userId: string): RelogStagedEntry[] {
+export function readStagedDraft(
+  userId: string,
+  date?: string
+): RelogStagedEntry[] {
   try {
-    const raw = readComposerDraft('staged', userId);
+    const raw = readComposerDraft('staged', userId, date);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     // All-or-nothing: a partially valid list would stage something the user
@@ -45,14 +49,27 @@ export function readStagedDraft(userId: string): RelogStagedEntry[] {
   return [];
 }
 
-export function writeStagedDraft(entries: RelogStagedEntry[], userId: string) {
+export function readStagedMentions(
+  userId: string,
+  date?: string
+): RelogMention[] {
+  return readStagedDraft(userId, date).map((entry, start) => ({
+    ...entry,
+    start,
+  }));
+}
+
+export function writeStagedDraft(
+  entries: RelogStagedEntry[],
+  userId: string,
+  date?: string
+) {
   try {
-    if (entries.length === 0) {
-      writeComposerDraft('staged', userId, null);
-    } else {
-      writeComposerDraft('staged', userId, JSON.stringify(entries));
-    }
-  } catch {
-    // localStorage unavailable (incognito, quota exceeded)
-  }
+    writeComposerDraft(
+      'staged',
+      userId,
+      entries.length ? JSON.stringify(entries) : null,
+      date
+    );
+  } catch {}
 }

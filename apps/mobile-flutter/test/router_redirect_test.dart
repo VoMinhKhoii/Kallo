@@ -20,6 +20,7 @@ String? _at(
   bool profileLoading = false,
   bool resumeOnboarding = false,
   String? pendingInvite,
+  bool midTask = false,
 }) => resolveRedirect(
   location: location,
   sessionLoading: sessionLoading,
@@ -29,6 +30,7 @@ String? _at(
   dismissed: dismissed,
   onboarding: (force: resumeOnboarding, loading: profileLoading),
   pendingInvite: pendingInvite,
+  midTask: midTask,
 );
 
 /// Got as far as screen 2 — answers on disk, wizard unfinished.
@@ -209,7 +211,7 @@ void main() {
     test('a brand-new account is still forced through the wizard', () {
       expect(
         _at('/', signedIn: true, firstSession: true, profileLoading: true),
-        isNull,
+        '/dashboard',
       );
       expect(
         _at('/', signedIn: true, firstSession: true, resumeOnboarding: true),
@@ -226,6 +228,91 @@ void main() {
         ),
         '/dashboard',
       );
+    });
+
+    group('a first session whose profile has not answered', () {
+      String? at(
+        String location, {
+        OnboardingDraft? draft,
+        bool draftLoading = false,
+        bool midTask = false,
+        String? pendingInvite,
+      }) => _at(
+        location,
+        signedIn: true,
+        firstSession: true,
+        profileLoading: true,
+        draft: draft,
+        draftLoading: draftLoading,
+        midTask: midTask,
+        pendingInvite: pendingInvite,
+      );
+
+      test('opens Home from every entry route and leaves the app alone', () {
+        for (final loc in const ['/', '/sign-in', '/start', '/onboarding']) {
+          expect(at(loc), '/dashboard', reason: loc);
+        }
+        for (final loc in const [
+          '/dashboard',
+          '/nutrition',
+          '/circle',
+          '/logging',
+          '/settings',
+          '/circle/invite/abc',
+        ]) {
+          expect(at(loc), isNull, reason: loc);
+        }
+      });
+
+      test('still waits for the local draft, then flushes it', () {
+        expect(at('/', draftLoading: true), isNull);
+        expect(at('/sign-in', draftLoading: true), '/');
+        expect(at('/nutrition', draftLoading: true), isNull);
+        expect(at('/', draft: _finishedDraft), '/welcome');
+        expect(at('/dashboard', draft: _partialDraft), '/welcome');
+      });
+
+      test('keeps a wizard already in progress open', () {
+        expect(at('/onboarding', midTask: true), isNull);
+      });
+
+      test('keeps the invite stashed until the profile answers', () {
+        expect(at('/', pendingInvite: 'abc'), '/dashboard');
+        expect(at('/dashboard', pendingInvite: 'abc'), isNull);
+        expect(
+          _at(
+            '/dashboard',
+            signedIn: true,
+            firstSession: true,
+            pendingInvite: 'abc',
+          ),
+          '/circle/invite/abc',
+        );
+        expect(
+          _at(
+            '/dashboard',
+            signedIn: true,
+            firstSession: true,
+            resumeOnboarding: true,
+            pendingInvite: 'abc',
+          ),
+          '/onboarding',
+        );
+      });
+    });
+
+    test('setup never pulls a first session off a page it is using', () {
+      String? at(String location, {required bool midTask}) => _at(
+        location,
+        signedIn: true,
+        firstSession: true,
+        resumeOnboarding: true,
+        midTask: midTask,
+      );
+      expect(at('/nutrition', midTask: true), isNull);
+      expect(at('/nutrition', midTask: false), '/onboarding');
+      expect(at('/dashboard', midTask: true), isNull);
+      expect(at('/dashboard', midTask: false), '/onboarding');
     });
 
     test('a pending invite outranks the dashboard', () {

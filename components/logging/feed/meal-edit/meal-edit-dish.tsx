@@ -1,10 +1,12 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
+import { capitalizeFirst } from '@/lib/core/text/capitalize';
 import { formatLocalizedNumber } from '@/lib/core/text/format-number';
 import {
+  amountMinusDisabled,
   type EditDish,
-  floorOf,
   isScalable,
   type MealEditDraft,
   removesOnMinus,
@@ -13,14 +15,18 @@ import {
   setDishGrams,
   stepAmount,
   stepServings,
-  sumTotals,
 } from '@/lib/domain/meals/meal-edit/meal-edit-draft';
+import { formatEditAmount } from '@/lib/domain/meals/meal-edit/meal-edit-format';
+import { formatServingTimes } from '@/lib/domain/meals/serving-ladder';
 import { MealEditSizeRow } from './meal-edit-size-row';
 import { MealEditStepperRow } from './meal-edit-stepper-row';
 
 interface MealEditDishProps {
   draft: MealEditDraft;
   dish: EditDish;
+  kcal: number | null;
+  /** The dish the card opened the dialog onto: scrolled to on open. */
+  openedOn: boolean;
   onDraft: (next: MealEditDraft) => void;
 }
 
@@ -29,25 +35,34 @@ interface MealEditDishProps {
  * and — when the pipeline pictured it in a vessel — Size. No ingredient rows:
  * a dish scales as one thing (the owner's ruling).
  */
-export function MealEditDish({ draft, dish, onDraft }: MealEditDishProps) {
+export function MealEditDish({
+  draft,
+  dish,
+  kcal,
+  openedOn,
+  onDraft,
+}: MealEditDishProps) {
   const t = useTranslations('logging.mealEdit');
+  const sectionRef = useRef<HTMLElement>(null);
+  // It may sit below the first screenful, or tapping "≈ medium bowl" would
+  // land on the summary.
+  useEffect(() => {
+    if (openedOn) sectionRef.current?.scrollIntoView({ block: 'start' });
+  }, [openedOn]);
   const locale = useLocale();
   const named = { name: dish.name };
   const removes = removesOnMinus(draft, dish);
   const scalable = isScalable(dish);
-  const kcal = sumTotals([dish]).kcal;
-  const times = `${formatLocalizedNumber(Math.round(servingsOf(dish) * 10) / 10, locale)}×`;
+  const times = formatServingTimes(servingsOf(dish), locale);
 
   return (
-    <section className="font-sans-display">
+    <section ref={sectionRef} className="scroll-mt-4 font-sans-display">
       <div className="mx-0.5 mt-4 mb-1.5 flex items-baseline gap-3 text-sm">
         <h3 className="min-w-0 flex-1 truncate font-medium text-kallo-text">
-          {dish.name}
+          {capitalizeFirst(dish.name)}
         </h3>
         <span className="text-kallo-text-muted tabular-nums">
-          {kcal == null
-            ? '—'
-            : `${formatLocalizedNumber(Math.round(kcal), locale)} kcal`}
+          {kcal == null ? '—' : `${formatLocalizedNumber(kcal, locale)} kcal`}
         </span>
       </div>
       <div className="divide-y divide-kallo-border overflow-hidden rounded-xl border border-kallo-border/60 bg-card px-3.5">
@@ -70,14 +85,14 @@ export function MealEditDish({ draft, dish, onDraft }: MealEditDishProps) {
               : undefined
           }
         />
-        {scalable && (
+        {scalable && dish.unit !== 'serving' && (
           <MealEditStepperRow
             label={t('amount')}
-            value={`${formatLocalizedNumber(Math.round(dish.grams), locale)} ${dish.unit}`}
+            value={formatEditAmount(dish.grams, dish.unit, locale)}
             minusLabel={t('lessAmount', named)}
             plusLabel={t('moreAmount', named)}
             onMinus={
-              dish.grams <= floorOf(dish)
+              amountMinusDisabled(dish)
                 ? undefined
                 : () => onDraft(stepAmount(draft, dish.key, -1))
             }
@@ -88,16 +103,7 @@ export function MealEditDish({ draft, dish, onDraft }: MealEditDishProps) {
           <MealEditSizeRow
             vessel={dish.vessel}
             grams={dish.grams}
-            kcal={kcal ?? 0}
-            onApply={(grams, vessel) => {
-              const next = setDishGrams(draft, dish.key, grams);
-              onDraft({
-                ...next,
-                dishes: next.dishes.map((d) =>
-                  d.key === dish.key ? { ...d, vessel } : d
-                ),
-              });
-            }}
+            onChange={(grams) => onDraft(setDishGrams(draft, dish.key, grams))}
           />
         )}
       </div>

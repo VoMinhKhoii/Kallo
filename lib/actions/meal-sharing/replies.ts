@@ -8,6 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import { createShareReplyBodySchema } from '@/lib/api/contracts/social/share-replies';
 import { Errors } from '@/lib/core/errors/catalog';
 import { shareReplyKey } from '@/lib/domain/notifications/group-keys';
+import { notificationPreview } from '@/lib/domain/notifications/push-copy';
 import { withNotifications } from '@/lib/domain/notifications/with-notifications';
 import {
   publicProfileColumns,
@@ -158,6 +159,7 @@ export async function createShareReplyAction(input: {
         lockedShares[0].actorId,
         ...visibleReplierIds,
       ].filter((id) => id !== user.id);
+      const previewBody = notificationPreview(reply.body);
       await notify(
         recipientIds.map((recipientId) => ({
           recipientId,
@@ -166,7 +168,7 @@ export async function createShareReplyAction(input: {
           objectType: 'share',
           objectId: parsed.shareId,
           groupKey: shareReplyKey(parsed.shareId),
-          data: { previewBody: reply.body.slice(0, 140) },
+          data: { previewBody },
         })),
         {
           actorName: author?.displayName?.trim() || author?.handle || undefined,

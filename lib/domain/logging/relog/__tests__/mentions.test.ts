@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildMentionSegments,
   insertMention,
-  type RelogMention,
   reconcileMentions,
+  type RelogMention,
   stripMentions,
 } from '@/lib/domain/logging/relog/mentions';
 import { parseSlashToken } from '@/lib/domain/logging/relog/relog';

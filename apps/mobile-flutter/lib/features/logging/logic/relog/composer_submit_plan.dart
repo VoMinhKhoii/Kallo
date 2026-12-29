@@ -42,12 +42,7 @@ class CombinedAnalysis extends ComposerSubmitPlan {
   final String freeText;
   final List<ComposerPickRef> refs;
 
-  /// The picks' display names, positionally aligned with [refs]. Carried here
-  /// rather than re-derived at the call site so the card's label can never
-  /// disagree with what was actually sent.
-  final List<String> pickNames;
-
-  const CombinedAnalysis(this.freeText, this.refs, this.pickNames);
+  const CombinedAnalysis(this.freeText, this.refs);
 }
 
 /// Decide what a submit means.
@@ -76,7 +71,5 @@ ComposerSubmitPlan planComposerSubmit({
   if (freeText.isEmpty) {
     return PureRelog(refs, [for (final entry in staged) entry.stageId]);
   }
-  return CombinedAnalysis(freeText, refs, [
-    for (final entry in staged) relogPickName(entry),
-  ]);
+  return CombinedAnalysis(freeText, refs);
 }

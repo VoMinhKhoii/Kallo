@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
 // Push — APNs HTTP/2 sender (no new dependencies)
 // ---------------------------------------------------------------------------
-// iOS is the only client we ship, so we talk to Apple directly instead of
-// paying for Firebase as a relay: a provider JWT signed with the .p8 key
+// We talk to Apple directly instead of using Firebase as a relay for iOS too
+// (Android goes through ./fcm.ts): a provider JWT signed with the .p8 key
 // (ES256, `lib/infra/crypto/es256-jwt.ts`) plus one long-lived HTTP/2 session held open across
 // sends. Both caches are module-level — the sender is resolved per call and
 // holds no per-instance state.
@@ -150,14 +150,17 @@ function buildHeaders(
  * ignores both and shows the alert as sent.
  */
 function buildApnsPayload(message: PushMessage): string {
-  const { sender, conversationId } = message;
+  const { sender, conversationId, category } = message;
   return JSON.stringify({
     aps: {
-      alert: { title: message.title, body: message.body },
+      alert: message.title
+        ? { title: message.title, body: message.body }
+        : { body: message.body },
       sound: 'default',
       ...(message.badge !== undefined && { badge: message.badge }),
       ...(sender && { 'mutable-content': 1 }),
       ...(conversationId && { 'thread-id': conversationId }),
+      ...(category && { category }),
     },
     ...message.data,
     ...(sender && {
@@ -229,7 +232,7 @@ function sendOne(
 /** The real sender. `sendNotificationPush` never lets its rejections escape. */
 export function createApnsSender(config: ApnsConfig): PushSender {
   // Parsed ONCE, eagerly: a malformed .p8 must surface here, where
-  // getPushSender() catches it and degrades to the no-op — not on every send.
+  // getPushSender() catches it and turns iOS off — not on every send.
   // Only a P-256 EC key can produce the ES256 signature APNs accepts;
   // refusing an RSA or Ed25519 key here keeps it from building a sender that
   // fails on every send instead of degrading once.

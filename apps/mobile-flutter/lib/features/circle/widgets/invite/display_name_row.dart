@@ -6,10 +6,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../models/social/circle.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../theme/calm_tokens.dart';
+import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
-import '../../data/circle_providers.dart';
 import '../../logic/handle_validation.dart';
 import 'invite_controls.dart';
+import 'link/profile_writes.dart';
 
 /// "How you appear" — the display name your circle sees on shared meals, as
 /// one 64pt row with a pencil; the pencil swaps the value line for an inline
@@ -24,11 +25,17 @@ class DisplayNameRow extends ConsumerStatefulWidget {
 }
 
 class _DisplayNameRowState extends ConsumerState<DisplayNameRow> {
-  final TextEditingController _controller = TextEditingController();
+  late final TextEditingController _controller =
+      TextEditingController()..addListener(_onDraftChanged);
   bool _editing = false;
-  bool _saving = false;
+  String? _pending;
+  String? _failed;
 
   String get _current => widget.profile.displayName?.trim() ?? '';
+
+  String get _draft => normalizeDisplayName(_controller.text) ?? '';
+
+  void _onDraftChanged() => setState(() {});
 
   @override
   void dispose() {
@@ -36,34 +43,48 @@ class _DisplayNameRowState extends ConsumerState<DisplayNameRow> {
     super.dispose();
   }
 
+  void _open() {
+    _controller.text = _current;
+    setState(() {
+      _failed = null;
+      _editing = true;
+    });
+  }
+
+  void _close() {
+    setState(() {
+      _failed = null;
+      _editing = false;
+    });
+    FocusScope.of(context).unfocus();
+  }
+
   Future<void> _save() async {
-    if (_saving) return;
+    if (_pending != null) return;
     // Null means "clear the name" — omitting the field would mean "keep it".
     final next = normalizeDisplayName(_controller.text);
-    if ((next ?? '') == _current) {
-      setState(() => _editing = false);
+    final attempt = next ?? '';
+    if (attempt == _current) {
+      _close();
       return;
     }
-    setState(() => _saving = true);
+    setState(() {
+      _pending = attempt;
+      _failed = null;
+    });
     try {
-      await saveCircleProfile(
-        ref,
-        handle: widget.profile.handle,
-        displayName: next,
-      );
+      await saveInviteDisplayName(ref, next);
       if (!mounted) return;
-      setState(() => _editing = false);
-      FocusScope.of(context).unfocus();
+      setState(() => _pending = null);
+      if (_draft != attempt) return;
+      _close();
       showTopToast(context, tr('groups.invite.appearSaved'));
     } catch (_) {
       if (!mounted) return;
-      showTopToast(
-        context,
-        tr('groups.invite.appearError'),
-        variant: TopToastVariant.error,
-      );
-    } finally {
-      if (mounted) setState(() => _saving = false);
+      setState(() {
+        _pending = null;
+        _failed = attempt;
+      });
     }
   }
 
@@ -79,56 +100,49 @@ class _DisplayNameRowState extends ConsumerState<DisplayNameRow> {
         InviteGlyphAction(
           icon: LucideIcons.pencil300,
           semanticsLabel: tr('groups.invite.appearEdit'),
-          onTap: () {
-            _controller.text = _current;
-            setState(() => _editing = true);
-          },
+          onTap: _open,
         ),
       ],
     );
   }
 
   Widget _buildEditor() {
+    final failed = _failed != null && _failed == _draft;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp2),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InviteEditorLabel(label: tr('groups.invite.appearTitle')),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _controller,
-                  autofocus: true,
-                  maxLength: kDisplayNameMax,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _save(),
-                  style: dashBody(),
-                  decoration: InputDecoration(
-                    hintText: tr('groups.invite.appearPlaceholder'),
-                    isDense: true,
-                    counterText: '',
-                  ),
-                ),
-              ),
-              const SizedBox(width: KalloSpacing.sp2),
-              InviteGlyphAction(
-                icon: LucideIcons.check300,
-                semanticsLabel: tr('groups.invite.save'),
-                loading: _saving,
-                emphasis: true,
-                onTap: _save,
-              ),
-              InviteGlyphAction(
-                icon: LucideIcons.x300,
-                semanticsLabel: tr('groups.invite.cancel'),
-                onTap: () => setState(() => _editing = false),
-              ),
-            ],
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            maxLength: kDisplayNameMax,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            style: dashBody(),
+            decoration: InputDecoration(
+              hintText: tr('groups.invite.appearPlaceholder'),
+              isDense: true,
+              counterText: '',
+            ),
           ),
           const SizedBox(height: KalloSpacing.sp1),
-          Text(tr('groups.invite.appearHint'), style: dashMeta()),
+          Semantics(
+            liveRegion: failed,
+            child: Text(
+              failed
+                  ? tr('groups.invite.appearError')
+                  : tr('groups.invite.appearHint'),
+              style: dashMeta(color: failed ? KalloColors.danger : kInkMuted),
+            ),
+          ),
+          const SizedBox(height: KalloSpacing.sp3),
+          InviteEditorActions(
+            saving: _pending != null,
+            onSave: _save,
+            onCancel: _close,
+          ),
         ],
       ),
     );

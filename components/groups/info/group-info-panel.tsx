@@ -17,14 +17,17 @@ function Section({
   title,
   children,
   defaultOpen = true,
+  grow = false,
 }: {
   title: string;
   children: ReactNode;
   defaultOpen?: boolean;
+  grow?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const growing = grow && open;
   return (
-    <div>
+    <div className={cn(growing && 'flex flex-1 flex-col')}>
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -36,12 +39,16 @@ function Section({
         </span>
         <ChevronDown
           className={cn(
-            'size-4 text-kallo-text-muted transition-transform',
+            'size-icon-inline text-kallo-text-muted transition-transform',
             open && 'rotate-180'
           )}
         />
       </button>
-      {open && <div className="pt-1 pb-2">{children}</div>}
+      {open && (
+        <div className={cn('pt-1 pb-2', growing && 'flex flex-1 flex-col')}>
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -82,7 +89,7 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               maxLength={60}
-              // biome-ignore lint/a11y/noAutofocus: entering rename mode is an explicit click
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- entering rename mode is an explicit click
               autoFocus
               className="min-w-0 flex-1 border-kallo-border border-b bg-transparent pb-0.5 text-center font-bold font-sans-display text-[16px] text-kallo-text focus:border-kallo-text focus:outline-none"
             />
@@ -109,7 +116,7 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
                 }}
                 className="flex size-6 shrink-0 items-center justify-center rounded-md text-kallo-text-muted transition-colors hover:bg-kallo-ink/[0.05] hover:text-kallo-text"
               >
-                <Pencil className="size-3.5" />
+                <Pencil className="size-icon-small" />
               </button>
             )}
           </span>
@@ -123,8 +130,8 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
         <GroupMembersList group={group} />
       </Section>
 
-      <Section title={t('addPeople')} defaultOpen={false}>
-        <GroupAddPeople group={group} />
+      <Section title={t('addPeople')} defaultOpen={false} grow>
+        <GroupAddPeople key={group.id} group={group} />
       </Section>
 
       <div className="mt-auto shrink-0 border-kallo-border border-t pt-2">

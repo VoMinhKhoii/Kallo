@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
   mockUser,
@@ -283,4 +283,112 @@ describe('loadWeightSummaryAction', () => {
     expect(result.periodElapsedDays).toBe(2);
     expect(result.expectedEndWeight).toBe(result.periodStartWeight);
   });
+});
+
+describe('loadWeightSummaryAction ranges', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-25T05:00:00.000Z'));
+    mockProfile.goal = 'cutting';
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const rows = [
+    { loggedDate: '2026-12-01', weightKg: '71.3' },
+    { loggedDate: '2026-12-09', weightKg: '70.9' },
+    { loggedDate: '2026-12-20', weightKg: '70.2' },
+  ];
+
+  function mockRows() {
+    const where = vi.fn().mockReturnValue({
+      orderBy: vi.fn().mockResolvedValue(rows),
+    });
+    mockDbSelect
+      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where }) })
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            orderBy: vi.fn().mockReturnValue({
+              limit: vi.fn().mockResolvedValue(rows.slice(-1)),
+            }),
+          }),
+        }),
+      });
+    return where;
+  }
+
+  function datesIn(value: unknown, found: string[] = []): string[] {
+    if (typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value)) {
+      found.push(value);
+    } else if (value && typeof value === 'object') {
+      for (const inner of Object.values(value)) datesIn(inner, found);
+    }
+    return found;
+  }
+
+  const answer = {
+    weights: [71.3, 70.9, 70.2],
+    weightDates: ['2026-12-01', '2026-12-09', '2026-12-20'],
+    currentWeight: 70.2,
+    todayWeight: null,
+    weightPlaceholder: 70.2,
+    daysLogged: 3,
+    periodStartWeight: 71.3,
+    goalDirection: 'down',
+    periodElapsedDays: 19,
+    canProject: true,
+  };
+
+  it.each([
+    ['30d', '2026-11-26', 69.58, 69.56315789473685],
+    ['90d', '2026-09-27', 66.14, 66.08947368421055],
+  ] as const)(
+    'answers %s as it always has',
+    async (range, from, end, projected) => {
+      const where = mockRows();
+      const result = await loadWeightSummaryAction({
+        range,
+        timezoneOffset: 0,
+      });
+      expect(datesIn(where.mock.calls[0]?.[0])).toEqual([from, '2026-12-25']);
+      expect(result).toStrictEqual({
+        ...answer,
+        range,
+        expectedEndWeight: end,
+        projectedEndWeight: projected,
+      });
+    }
+  );
+
+  it('reaches back a year of weeks and forecasts over the same span', async () => {
+    const where = mockRows();
+    const result = await loadWeightSummaryAction({
+      range: '371d',
+      timezoneOffset: 0,
+    });
+    expect(datesIn(where.mock.calls[0]?.[0])).toEqual([
+      '2025-12-20',
+      '2026-12-25',
+    ]);
+    expect(result.range).toBe('371d');
+    expect(result.expectedEndWeight).toBeCloseTo(71.3 - 0.4 * 53.2, 1);
+    expect(result.projectedEndWeight).toBeCloseTo(
+      70.2 - (1.1 / 19) * (371 - 19),
+      5
+    );
+  });
+
+  it.each(['372d', '0d', '-5d', '1.5d', 'year', '90', ''])(
+    'refuses %j before reading anything',
+    async (range) => {
+      await expect(
+        loadWeightSummaryAction({ range: range as '30d', timezoneOffset: 0 })
+      ).rejects.toThrow();
+      expect(mockDbSelect).not.toHaveBeenCalled();
+    }
+  );
 });

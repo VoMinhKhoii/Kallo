@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../theme/kallo_colors.dart';
+import '../../../theme/kallo_theme.dart';
 import '../../../theme/kallo_typography.dart';
 import '../../../theme/calm_tokens.dart';
 
@@ -52,7 +53,11 @@ class QuietIconButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 16, color: KalloColors.textMuted),
+              Icon(
+                icon,
+                size: KalloIcons.tertiary,
+                color: KalloColors.textMuted,
+              ),
               const SizedBox(width: 6),
               Text(
                 label,

@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/shared/widgets/gauge/calorie_dial.dart';
+import 'package:kallo_mobile/shared/widgets/gauge/rounded_gauge_arc.dart';
+import 'package:kallo_mobile/theme/kallo_colors.dart';
 import 'package:kallo_mobile/models/nutrition/nutrition_enums.dart';
 
 import '../../../l10n_test_loader.dart';
@@ -55,6 +57,10 @@ void main() {
     await _pump(tester, logged: 741, goal: MacroGoal.cutting);
     expect(find.text('1,259'), findsOneWidget);
     expect(find.text('Kcal left'), findsOneWidget);
+    final arc = tester.widget<RoundedGaugeArc>(find.byType(RoundedGaugeArc));
+    expect(arc.progress, 741 / 2000);
+    expect(arc.fill, KalloColors.track);
+    expect(arc.track, KalloColors.accent);
     // What was eaten is still on screen, just demoted.
     expect(find.text('Ate 741/2,000'), findsOneWidget);
   });
@@ -65,6 +71,9 @@ void main() {
     await _pump(tester, logged: 741, goal: MacroGoal.bulking);
     expect(find.text('741'), findsOneWidget);
     expect(find.text('Kcal eaten'), findsOneWidget);
+    final arc = tester.widget<RoundedGaugeArc>(find.byType(RoundedGaugeArc));
+    expect(arc.progress, 741 / 2000);
+    expect(arc.fill, KalloColors.accent);
     expect(find.text('1,259/2,000 left'), findsOneWidget);
   });
 
@@ -77,6 +86,9 @@ void main() {
   testWidgets('a cutter past target reads 0, never a negative', (tester) async {
     await _pump(tester, logged: 2341, goal: MacroGoal.cutting);
     expect(find.text('0'), findsOneWidget);
+    final arc = tester.widget<RoundedGaugeArc>(find.byType(RoundedGaugeArc));
+    expect(arc.progress, greaterThan(1));
+    expect(arc.fill, KalloColors.track);
     expect(find.text('-341'), findsNothing);
     expect(find.text('−341'), findsNothing);
     // The overshoot is not hidden — it is carried by the line underneath.

@@ -94,6 +94,12 @@ export const MEAL_ID_CONFLICT_ERROR: JsonSchema = {
   ),
 };
 
+export const REPORT_ID_CONFLICT_ERROR: JsonSchema = {
+  '409': errorResponse(
+    'The `reportId` already belongs to a different report (`CONFLICT`). Not retryable — generate a new id.'
+  ),
+};
+
 /**
  * The 503 a fail-closed spend route can produce. Not in COMMON_ERRORS: only a
  * route whose rate-limit policy has `failMode: 'closed'` (today, OCR alone via

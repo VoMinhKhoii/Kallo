@@ -25,13 +25,8 @@ function snapshot(count: number): Snapshot {
     fingerprint: {
       catalog: 'c',
       catalogRows: 1,
-      links: 'l',
-      linkRows: count,
-      linkedTexts: count,
-      minTextId: 1,
-      maxTextId: count,
-      unembedded: 0,
-      sampledVectors: 's',
+      cards: 'k',
+      cardRows: count,
     },
     catalogRows: [
       {
@@ -51,7 +46,7 @@ function snapshot(count: number): Snapshot {
       },
     ],
     texts,
-    textIds: Array.from({ length: count }, (_, i) => i + 1),
+    textStrings: Array.from({ length: count }, (_, i) => `text_${i}`),
     textRows: Array.from({ length: count }, (_, i) => [`row_${i}`]),
   };
 }

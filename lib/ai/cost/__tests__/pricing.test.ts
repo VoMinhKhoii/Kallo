@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { attemptCostUsd, MODEL_RATES } from '../pricing';
 
 describe('MODEL_RATES', () => {
-  it('keeps cached input cheaper than input for every model', () => {
-    for (const rate of Object.values(MODEL_RATES)) {
+  it('keeps cached input cheaper than input for every model that writes text', () => {
+    const writing = Object.values(MODEL_RATES).filter(
+      (rate) => rate.outputPerMTokUsd > 0
+    );
+    for (const rate of writing) {
       expect(rate.cachedInputPerMTokUsd).toBeLessThan(rate.inputPerMTokUsd);
     }
   });
@@ -32,7 +35,18 @@ describe('attemptCostUsd', () => {
     expect(usd).toBeCloseTo(0.00385, 10);
   });
 
-  it('bills Claude cache writes at 1.25x input', () => {
+  it('prices Sonnet cache hits and five-minute writes on global Vertex', () => {
+    const usd = attemptCostUsd('claude-sonnet-5-5@vertex', {
+      ...none,
+      inputTokens: 3000,
+      cachedTokens: 1000,
+      cacheWriteTokens: 1000,
+      cacheWriteTtl: '5m',
+    });
+    expect(usd).toBeCloseTo(0.0046, 10);
+  });
+
+  it('bills Claude cache writes at 2x input', () => {
     // claude-haiku-5-5: 0.10 in, 0.01 cached, 0.50 out per 1M tokens.
     const usd = attemptCostUsd('claude-haiku-5-5', {
       ...none,
@@ -41,8 +55,8 @@ describe('attemptCostUsd', () => {
       cacheWriteTokens: 3_000,
       outputTokens: 400,
     });
-    // 1000*0.10 + 1000*0.01 + 3000*0.125 + 400*0.50 = 100 + 10 + 375 + 200.
-    expect(usd).toBeCloseTo(0.000685, 10);
+    // 1000*0.10 + 1000*0.01 + 3000*0.20 + 400*0.50 = 100 + 10 + 600 + 200.
+    expect(usd).toBeCloseTo(0.00091, 10);
   });
 
   it('prices a model missing from the card as null, never zero', () => {
@@ -66,20 +80,21 @@ describe('scripts/bench/ai-cost.sql rate mirror', () => {
     expect(blocks.length).toBeGreaterThan(0);
   });
 
-  it.each(
-    blocks.map((block, i) => [i, block] as const)
-  )('rates block %i matches MODEL_RATES', (_i, block) => {
-    const values = block.slice(0, block.indexOf(')),') + 2);
-    const parsed = Object.fromEntries(
-      [...values.matchAll(row)].map(([, model, input, cached, output]) => [
-        model,
-        {
-          inputPerMTokUsd: Number(input),
-          cachedInputPerMTokUsd: Number(cached),
-          outputPerMTokUsd: Number(output),
-        },
-      ])
-    );
-    expect(parsed).toEqual(MODEL_RATES);
-  });
+  it.each(blocks.map((block, i) => [i, block] as const))(
+    'rates block %i matches MODEL_RATES',
+    (_i, block) => {
+      const values = block.slice(0, block.indexOf(')),') + 2);
+      const parsed = Object.fromEntries(
+        [...values.matchAll(row)].map(([, model, input, cached, output]) => [
+          model,
+          {
+            inputPerMTokUsd: Number(input),
+            cachedInputPerMTokUsd: Number(cached),
+            outputPerMTokUsd: Number(output),
+          },
+        ])
+      );
+      expect(parsed).toEqual(MODEL_RATES);
+    }
+  );
 });

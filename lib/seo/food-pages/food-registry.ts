@@ -10,6 +10,8 @@ import { food as pho } from './foods/asian/pho';
 import { food as pokeBowl } from './foods/asian/poke-bowl';
 import { food as ramen } from './foods/asian/ramen';
 import { food as sushiRolls } from './foods/asian/sushi-rolls';
+import { food as banhGio } from './foods/banh-an-vat/banh-gio';
+import { food as banhKhot } from './foods/banh-an-vat/banh-khot';
 import { food as acaiBowl } from './foods/breakfast/acai-bowl';
 import { food as avocadoToast } from './foods/breakfast/avocado-toast';
 import { food as bagelWithCreamCheese } from './foods/breakfast/bagel-with-cream-cheese';
@@ -26,6 +28,7 @@ import { food as bunCha } from './foods/bun-cuon/bun-cha';
 import { food as bunDauMamTom } from './foods/bun-cuon/bun-dau-mam-tom';
 import { food as bunThitNuong } from './foods/bun-cuon/bun-thit-nuong';
 import { food as banhBao } from './foods/com-tam-banh-mi/banh-bao';
+import { food as banhMiChao } from './foods/com-tam-banh-mi/banh-mi-chao';
 import { food as banhMiThit } from './foods/com-tam-banh-mi/banh-mi-thit';
 import { food as comTamSuon } from './foods/com-tam-banh-mi/com-tam-suon';
 import { food as xoi } from './foods/com-tam-banh-mi/xoi';
@@ -50,6 +53,8 @@ import { food as chaoLong } from './foods/mon-nuoc/chao-long';
 import { food as huTieu } from './foods/mon-nuoc/hu-tieu';
 import { food as miQuang } from './foods/mon-nuoc/mi-quang';
 import { food as phoBo } from './foods/mon-nuoc/pho-bo';
+import { food as suonXaoChuaNgot } from './foods/mon-xao/suon-xao-chua-ngot';
+import { food as trungChien } from './foods/mon-xao/trung-chien';
 import { food as caKhoTo } from './foods/nau-o-nha/ca-kho-to';
 import { food as canhChua } from './foods/nau-o-nha/canh-chua';
 import { food as comChien } from './foods/nau-o-nha/com-chien';
@@ -154,4 +159,9 @@ export const FOODS: Record<FoodSlug, FoodContent> = {
   'ga-rang-gung': gaRangGung,
   'com-chien': comChien,
   'mi-goi': miGoi,
+  'banh-gio': banhGio,
+  'banh-khot': banhKhot,
+  'banh-mi-chao': banhMiChao,
+  'suon-xao-chua-ngot': suonXaoChuaNgot,
+  'trung-chien': trungChien,
 };

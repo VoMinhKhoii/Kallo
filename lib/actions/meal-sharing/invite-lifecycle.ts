@@ -42,8 +42,8 @@ import { closeAggregates } from '@/lib/domain/notifications/notify';
 import type { AppTransaction } from '@/lib/infra/db/client';
 import {
   friendships,
-  mealShareInvites,
   meals,
+  mealShareInvites,
   pendingAnalyses,
 } from '@/lib/infra/db/schema';
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:kallo_mobile/features/auth/providers/auth_form_controller.dart';
 import 'package:kallo_mobile/features/auth/providers/turnstile_controller.dart';
+import 'package:kallo_mobile/features/auth/widgets/auth_submit_button.dart';
+import 'package:kallo_mobile/features/auth/widgets/auth_text_field.dart';
 import 'package:kallo_mobile/features/auth/widgets/email_auth_form.dart';
 import 'package:kallo_mobile/features/auth/widgets/email_code_view.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
@@ -14,7 +18,8 @@ import 'package:kallo_mobile/services/auth/session_provider.dart';
 import '../../l10n_test_loader.dart';
 
 /// Email sign-in is code-only: the address, "Send code", then the 6-digit
-/// code. One form signs in and signs up, and nothing asks for a password.
+/// code. One form signs in and signs up, and only the App Review demo account
+/// is asked for a password.
 final _provider =
     StateNotifierProvider.autoDispose<AuthFormController, AuthFormState>(
       AuthFormController.new,
@@ -28,8 +33,10 @@ class _FakeAuthController extends AuthController {
 
   final sends = <Map<String, Object?>>[];
   final verifies = <String>[];
+  final passwordSignIns = <String>[];
   AuthException? sendError;
   AuthException? verifyError;
+  Completer<void>? sendGate;
 
   @override
   Future<void> sendEmailCode({
@@ -42,7 +49,17 @@ class _FakeAuthController extends AuthController {
       'redirect': emailRedirectTo,
       'captcha': captchaToken,
     });
+    await sendGate?.future;
     if (sendError != null) throw sendError!;
+  }
+
+  @override
+  Future<AuthResponse> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    passwordSignIns.add('$email:$password');
+    return AuthResponse();
   }
 
   @override
@@ -92,8 +109,16 @@ Widget _app(_FakeAuthController auth) => ProviderScope(
   ),
 );
 
+AuthTextField _field(WidgetTester tester) =>
+    tester.widget<AuthTextField>(find.byType(AuthTextField));
+
+AuthSubmitButton _button(WidgetTester tester, String label) => tester
+    .widget<AuthSubmitButton>(find.widgetWithText(AuthSubmitButton, label));
+
 Future<void> _sendCode(WidgetTester tester, String email) async {
   await tester.enterText(find.byType(TextField), email);
+  // A frame first, as a finger always gets: the button wakes on the rebuild.
+  await tester.pump();
   await tester.tap(find.text('Send code'));
   await tester.pumpAndSettle();
 }
@@ -139,8 +164,37 @@ void main() {
 
     await _sendCode(tester, 'not-an-email');
 
+    // "Send code" stays held, so the tap does nothing at all.
+    expect(auth.sends, isEmpty);
+    expect(find.text('Enter a valid email address'), findsNothing);
+
+    // The keyboard's Done still says why.
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
     expect(auth.sends, isEmpty);
     expect(find.text('Enter a valid email address'), findsOneWidget);
+  });
+
+  testWidgets('"Send code" wakes only once the address is complete', (
+    tester,
+  ) async {
+    final auth = _FakeAuthController();
+    await tester.pumpWidget(_app(auth));
+    await tester.pumpAndSettle();
+
+    Opacity button() => tester.widget<Opacity>(
+      find
+          .ancestor(of: find.text('Send code'), matching: find.byType(Opacity))
+          .first,
+    );
+
+    expect(button().opacity, 0.6);
+    await tester.enterText(find.byType(TextField), 'khoi@example');
+    await tester.pump();
+    expect(button().opacity, 0.6);
+    await tester.enterText(find.byType(TextField), 'khoi@example.com');
+    await tester.pump();
+    expect(button().opacity, 1.0);
   });
 
   testWidgets('a refused Turnstile token reads as its own line, not a '
@@ -158,10 +212,7 @@ void main() {
     await _sendCode(tester, 'khoi@example.com');
 
     expect(find.byType(EmailCodeView), findsNothing);
-    expect(
-      find.textContaining("couldn't confirm you're a person"),
-      findsOneWidget,
-    );
+    expect(find.text("Couldn't confirm you're a person"), findsOneWidget);
   });
 
   testWidgets('a code that arrives whole verifies by itself; a wrong one says '
@@ -181,10 +232,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.verifies, ['khoi@example.com:305805']);
-    expect(
-      find.textContaining('That code is wrong or has expired'),
-      findsOneWidget,
-    );
+    expect(find.text('Incorrect or expired code.'), findsOneWidget);
+    expect(_field(tester).errorMarksField, isTrue);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -241,6 +290,109 @@ void main() {
 
     expect(auth.sends, hasLength(2));
     expect(find.text('Send a new code in 60s'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a resend spins only its own button, and a code that arrives '
+      'meanwhile verifies once the resend settles', (tester) async {
+    final auth = _FakeAuthController();
+    await tester.pumpWidget(_app(auth));
+    await tester.pumpAndSettle();
+    await _sendCode(tester, 'khoi@example.com');
+    await tester.pump(const Duration(seconds: 60));
+
+    final gate = Completer<void>();
+    auth.sendGate = gate;
+    await tester.tap(find.text('Send a new code'));
+    await tester.pump();
+
+    expect(_button(tester, 'Send a new code').loading, isTrue);
+    expect(_button(tester, 'Continue').loading, isFalse);
+    expect(_button(tester, 'Continue').busy, isTrue);
+
+    await tester.enterText(find.byType(TextField), '305805');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(auth.verifies, isEmpty);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(auth.sends, hasLength(2));
+    expect(auth.verifies, ['khoi@example.com:305805']);
+    expect(find.text('305805'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a resend that cannot reach the server keeps the code, says so '
+      'below it, and never calls the digits wrong', (tester) async {
+    final auth = _FakeAuthController();
+    await tester.pumpWidget(_app(auth));
+    await tester.pumpAndSettle();
+    await _sendCode(tester, 'khoi@example.com');
+    await tester.pump(const Duration(seconds: 60));
+    await tester.enterText(find.byType(TextField), '30580');
+    await tester.pump();
+
+    auth.sendError = AuthRetryableFetchException();
+    await tester.tap(find.text('Send a new code'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('30580'), findsOneWidget);
+    expect(find.text('Couldn’t send a new code.'), findsOneWidget);
+    expect(_field(tester).errorMarksField, isFalse);
+    expect(find.text('Send a new code'), findsOneWidget);
+    expect(auth.verifies, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the App Review address, in any case, signs in by password '
+      'and mails no code', (tester) async {
+    final auth = _FakeAuthController();
+    await tester.pumpWidget(_app(auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), ' Test@Kallo.fit ');
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(2));
+    expect(find.text('Send code'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).last, 'secret');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(auth.passwordSignIns, ['Test@Kallo.fit:secret']);
+    expect(auth.sends, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the review address with no password sends nothing', (
+    tester,
+  ) async {
+    final auth = _FakeAuthController();
+    await tester.pumpWidget(_app(auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'test@kallo.fit');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(auth.passwordSignIns, isEmpty);
+    expect(auth.sends, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('any other address never sees a password field', (tester) async {
+    final auth = _FakeAuthController();
+    await tester.pumpWidget(_app(auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'test@kallo.fit.evil.com');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Send code'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

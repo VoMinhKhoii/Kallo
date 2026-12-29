@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart' show tr;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 
@@ -7,13 +8,9 @@ import '../../../theme/kallo_theme.dart';
 import '../surface/kallo_pressable.dart';
 import 'kallo_alert_surface.dart';
 
+enum KalloConfirmAnswer { confirm, cancel }
+
 /// The confirm dialog's actions: the iOS 26 alert's pills.
-///
-/// **2026-10-28 (user decision): the iOS 26 in-app alert, minus Liquid
-/// Glass**, measured off a real `UIAlertController` on the iOS 26.3 simulator.
-/// It replaces the pre-26 anatomy (hairline-divided text rows) this dialog
-/// took from Instagram's alert on 2026-09-03. What the system does, and so
-/// what this does:
 ///
 /// - A non-destructive answer is a FILLED blue pill with a white label — the
 ///   one filled shape in the alert, so the answer is never in doubt.
@@ -31,6 +28,7 @@ class KalloConfirmActions extends StatelessWidget {
     required this.destructive,
     required this.onConfirm,
     required this.onCancel,
+    this.saving,
   });
 
   final String confirmLabel;
@@ -42,24 +40,31 @@ class KalloConfirmActions extends StatelessWidget {
 
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
+  final KalloConfirmAnswer? saving;
 
   @override
   Widget build(BuildContext context) {
+    final idle = saving == null;
     final confirm = KalloAlertAction(
       label: confirmLabel,
       fill: destructive ? kAlertPillFill : KalloColors.alertAction,
       color: destructive ? KalloColors.danger : const Color(0xFFFFFFFF),
+      busy: saving == KalloConfirmAnswer.confirm,
       // The one moment worth a firmer tap than a selection click.
-      onTap: () {
-        HapticFeedback.mediumImpact();
-        onConfirm();
-      },
+      onTap:
+          idle
+              ? () {
+                HapticFeedback.mediumImpact();
+                onConfirm();
+              }
+              : null,
     );
     final cancel = KalloAlertAction(
       label: cancelLabel,
       fill: kAlertPillFill,
       color: kInk,
-      onTap: onCancel,
+      busy: saving == KalloConfirmAnswer.cancel,
+      onTap: idle ? onCancel : null,
     );
 
     return LayoutBuilder(
@@ -113,12 +118,14 @@ class KalloAlertAction extends StatelessWidget {
     required this.fill,
     required this.color,
     required this.onTap,
+    this.busy = false,
   });
 
   final String label;
   final Color fill;
   final Color color;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool busy;
 
   static const double _padX = KalloSpacing.sp4;
 
@@ -137,30 +144,49 @@ class KalloAlertAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
     return Semantics(
       button: true,
+      enabled: enabled,
       label: label,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(kKalloAlertActionHeight / 2),
-        child: ColoredBox(
-          color: fill,
-          child: KalloPressable(
-            onTap: onTap,
-            alignment: Alignment.center,
-            constraints: const BoxConstraints(
-              minHeight: kKalloAlertActionHeight,
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: _padX,
-              vertical: KalloSpacing.sp2,
-            ),
-            // The Semantics above already names the pill; reading the Text
-            // too made VoiceOver say every label twice.
-            child: ExcludeSemantics(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: kButtonLabel(color: color),
+      value: busy ? tr('common.loading') : null,
+      liveRegion: busy,
+      excludeSemantics: !enabled,
+      child: AnimatedOpacity(
+        opacity: enabled || busy ? 1 : 0.5,
+        duration: const Duration(milliseconds: 150),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(kKalloAlertActionHeight / 2),
+          child: ColoredBox(
+            color: fill,
+            child: KalloPressable(
+              onTap: onTap,
+              alignment: Alignment.center,
+              constraints: const BoxConstraints(
+                minHeight: kKalloAlertActionHeight,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: _padX,
+                vertical: KalloSpacing.sp2,
+              ),
+              // The Semantics above already names the pill; reading the Text
+              // too made VoiceOver say every label twice.
+              child: ExcludeSemantics(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Opacity(
+                      opacity: busy ? 0 : 1,
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: kButtonLabel(color: color),
+                      ),
+                    ),
+                    if (busy)
+                      CupertinoActivityIndicator(radius: 8, color: color),
+                  ],
+                ),
               ),
             ),
           ),

@@ -7,7 +7,6 @@ import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
 import '../../../circle/widgets/share/show_share_meal_sheet.dart';
 import '../../data/logging_models.dart';
-import '../actions/confirm_meal_removal.dart';
 import '../actions/meal_action_icon_button.dart';
 import '../persisted/persisted_meal_share_to_circle_button.dart';
 
@@ -26,10 +25,9 @@ import '../persisted/persisted_meal_share_to_circle_button.dart';
 /// Sharing with friends is `copy_split`: while the plan lacks it the icon
 /// wears a [PremiumDot] and a tap opens the paywall.
 class CheatMealActions extends ConsumerWidget {
-  const CheatMealActions({super.key, required this.meal, this.onRemove});
+  const CheatMealActions({super.key, required this.meal});
 
   final PersistedMeal meal;
-  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,18 +50,6 @@ class CheatMealActions extends ConsumerWidget {
         // auto-share on, cheat meals are shared on save, so without this
         // toggle the owner had no way to see that — or undo it.
         PersistedMealShareToCircleButton(mealId: meal.id, share: meal.share),
-        if (onRemove != null)
-          MealActionIconButton(
-            icon: LucideIcons.trash2300,
-            label: 'logging.remove'.tr(),
-            danger: true,
-            onTap: () async {
-              if (await confirmMealRemoval(context)) {
-                if (!context.mounted) return;
-                onRemove?.call();
-              }
-            },
-          ),
       ],
     );
   }

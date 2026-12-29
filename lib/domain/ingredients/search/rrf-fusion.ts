@@ -69,3 +69,41 @@ export function rrfFuse(
     .slice(0, limit)
     .map((entry) => entry.result);
 }
+
+export function mergeUncardedHits(
+  fused: IngredientSearchResult[],
+  uncarded: IngredientSearchResult[],
+  bestCardLexicalScore: number,
+  limit: number
+): IngredientSearchResult[] {
+  if (uncarded.length === 0 || limit <= 0) return fused.slice(0, limit);
+  const promoted: IngredientSearchResult[] = [];
+  const reserved: IngredientSearchResult[] = [];
+  for (const row of uncarded) {
+    if (row.similarity > bestCardLexicalScore) promoted.push(row);
+    else reserved.push(row);
+  }
+  const maxPromoted = Math.min(promoted.length, limit);
+  const topUncarded = promoted.slice(0, maxPromoted);
+  const usedIds = new Set(topUncarded.map((r) => r.id));
+  const uniqueFused = fused.filter((r) => !usedIds.has(r.id));
+  const remainingAfterTop = limit - topUncarded.length;
+  const maxTailReserve = Math.min(
+    reserved.length,
+    Math.max(1, Math.floor(limit / 4)),
+    uniqueFused.length > 0 ? Math.max(0, remainingAfterTop - 1) : limit
+  );
+  const cardBudget = Math.max(0, remainingAfterTop - maxTailReserve);
+  const keptCards = uniqueFused.slice(
+    0,
+    Math.min(
+      uniqueFused.length,
+      Math.max(cardBudget, remainingAfterTop - reserved.length)
+    )
+  );
+  for (const card of keptCards) usedIds.add(card.id);
+  const tailUncarded = reserved
+    .filter((r) => !usedIds.has(r.id))
+    .slice(0, limit - topUncarded.length - keptCards.length);
+  return [...topUncarded, ...keptCards, ...tailUncarded];
+}

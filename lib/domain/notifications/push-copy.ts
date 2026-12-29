@@ -20,11 +20,14 @@
 // notice replaces the earlier one anyway.
 
 import { createTranslator } from 'next-intl';
+import { graphemePrefix } from '@/lib/core/text/grapheme-prefix';
 import enActivity from '@/messages/en/activity.json';
 import viActivity from '@/messages/vi/activity.json';
 import type { NotificationType } from './types';
 
 export type PushLocale = 'en' | 'vi';
+
+export const notificationPreview = (body: string) => graphemePrefix(body, 140);
 
 /** Every event that can reach a device — the in-app catalogue plus the
  *  push-only chat message (Gate 3: push, never a row). */

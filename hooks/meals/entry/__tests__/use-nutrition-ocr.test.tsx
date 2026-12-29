@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -23,11 +24,15 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-function gate(answers: { ensure?: boolean; onRequired?: boolean } = {}) {
+function gate(
+  answers: { consented?: boolean; ensure?: boolean; onRequired?: boolean } = {}
+) {
   return {
-    consented: true,
+    consented: answers.consented ?? true,
     ensure: vi.fn(async () => answers.ensure ?? true),
     onRequired: vi.fn(async () => answers.onRequired ?? false),
+    onRefused: vi.fn(),
+    review: vi.fn(async () => true),
   } satisfies AiConsentGate;
 }
 
@@ -41,8 +46,6 @@ async function scanWith(aiConsent: AiConsentGate) {
   return scanned;
 }
 
-// jsdom has no image decoder or canvas: stand in for the resize so the photo
-// reaches the action.
 beforeEach(() => {
   scanNutritionLabelAction.mockReset();
   vi.stubGlobal(
@@ -86,6 +89,29 @@ describe('useNutritionOcr — the AI-processing consent gate', () => {
     const aiConsent = gate({ onRequired: false });
 
     expect(await scanWith(aiConsent)).toBeNull();
+    expect(scanNutritionLabelAction).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the photo as a consent failure when the server refuses again after "Continue"', async () => {
+    scanNutritionLabelAction
+      .mockResolvedValueOnce(consentRefusal)
+      .mockResolvedValueOnce(consentRefusal);
+    const aiConsent = gate({ onRequired: true });
+
+    await expect(scanWith(aiConsent)).rejects.toThrow('ai_consent_required');
+    expect(aiConsent.onRequired).toHaveBeenCalledOnce();
+    expect(aiConsent.onRefused).toHaveBeenCalledOnce();
+    expect(scanNutritionLabelAction).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks only once per scan: a refusal right after the first "Continue" stops there', async () => {
+    scanNutritionLabelAction.mockResolvedValueOnce(consentRefusal);
+    const aiConsent = gate({ consented: false, ensure: true });
+
+    await expect(scanWith(aiConsent)).rejects.toThrow('ai_consent_required');
+    expect(aiConsent.ensure).toHaveBeenCalledOnce();
+    expect(aiConsent.onRequired).not.toHaveBeenCalled();
+    expect(aiConsent.onRefused).toHaveBeenCalledOnce();
     expect(scanNutritionLabelAction).toHaveBeenCalledOnce();
   });
 

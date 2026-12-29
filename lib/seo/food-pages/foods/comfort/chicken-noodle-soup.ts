@@ -1,4 +1,4 @@
-import type { FoodContent } from '../../types';
+import type { FoodContent } from '@/lib/seo/food-pages/types';
 
 export const food: FoodContent = {
   group: 'comfort',
@@ -10,13 +10,13 @@ export const food: FoodContent = {
     },
     {
       key: 'canned',
-      label: 'A whole can',
-      text: 'Canned chicken noodle soup, the whole can',
+      label: 'Whole 10.75 oz can',
+      text: 'A whole 10.75 oz can of condensed chicken noodle soup (305 g before adding water, about 2.5 servings). I added a can of water and ate it all.',
     },
     {
       key: 'deli',
       label: 'Deli, with a buttered roll',
-      text: 'Chicken noodle soup from a deli with a bread roll and butter',
+      text: 'A bowl of chicken noodle soup from the deli with shredded cooked chicken breast, egg noodles, carrots and celery in broth. A small bread roll with a pat of butter on the side.',
     },
     {
       key: 'high-protein',
@@ -25,16 +25,18 @@ export const food: FoodContent = {
     },
   ],
   copy: {
+    publishedAt: '2026-11-01T06:25:24.020Z',
     name: 'Chicken noodle soup',
     title: 'How many calories are in chicken noodle soup?',
-    metaTitle: 'Calories in Chicken Noodle Soup: 4 Real Examples',
+    metaTitle: (span) =>
+      `Calories in Chicken Noodle Soup: ${span} kcal (4 Real Examples)`,
     description: (span) =>
-      `From about ${span} kcal. Four real bowls of chicken noodle soup, a big homemade bowl, a whole can, a deli soup with a buttered roll and a high-protein bowl.`,
+      `Chicken noodle soup has about ${span} kcal in four examples. Compare a whole 10.75 oz can with a homemade bowl and deli soup with a buttered roll.`,
     lead: (span) =>
-      `Anywhere from about ${span} kcal. A canned soup and a homemade bowl are not the same meal; the noodles and the bread beside it decide most of it. Here are four real bowls, each typed into Kallo the way people describe them.`,
+      `About ${span} kcal across these four meals. A whole 10.75 oz can of condensed chicken noodle soup comes to 148 kcal for about 2.5 servings. Adding water changes the volume but adds no calories. The big homemade bowl has 438 kcal, including 192 from egg noodles.`,
     breakdownOf: 'homemade',
     breakdownLead:
-      'In the big homemade bowl, the noodles are the biggest line at 192 kcal. The broth adds 105, more than you might expect.',
+      'In the big homemade bowl, the noodles are the biggest line at 192 kcal. The broth adds 105.',
     tryLine:
       'Type yours the way you would say it, like “a big bowl of chicken noodle soup, mostly chicken, few noodles”, and Kallo works out the rest.',
   },

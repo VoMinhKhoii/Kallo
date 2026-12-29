@@ -56,7 +56,7 @@ class ScanModeChip extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        strip,
+        Flexible(child: strip),
         const SizedBox(width: KalloSpacing.sp2),
         const PremiumChip(),
       ],

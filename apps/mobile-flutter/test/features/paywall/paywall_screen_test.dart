@@ -14,7 +14,7 @@ import 'package:kallo_mobile/features/paywall/widgets/plans/paywall_consent.dart
 import 'package:kallo_mobile/features/paywall/widgets/plans/plan_cta.dart';
 import 'package:kallo_mobile/features/paywall/widgets/plans/paywall_buy_band.dart';
 import 'package:kallo_mobile/features/paywall/widgets/plans/plan_toggle.dart';
-import 'package:kallo_mobile/features/paywall/widgets/states/paywall_status.dart';
+import 'package:kallo_mobile/features/paywall/widgets/states/paywall_status_face.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/billing/activation_pending.dart';
 import 'package:kallo_mobile/services/billing/purchases_service.dart';
@@ -317,10 +317,12 @@ void main() {
     );
     await pumpPaywall(tester, purchases: purchases);
 
-    // One sentence, no separate action row under it.
+    // One block of small print, no separate action row under it. Restore
+    // closes it: it is an action, not something to agree to. A link's name
+    // holds non-breaking spaces, so it never breaks across two lines.
     const sentence =
-        'By continuing you agree to our Restore, Terms and Privacy Policy, '
-        'and acknowledge it auto-renews until cancelled.';
+        'By continuing you agree to our Terms and Privacy\u00a0Policy. '
+        'The plan renews automatically until you cancel. Restore\u00a0purchases';
     expect(find.text(sentence, findRichText: true), findsOneWidget);
 
     final links = <String, TextSpan>{};
@@ -333,13 +335,18 @@ void main() {
           }
           return true;
         });
-    expect(links.keys, ['Restore', 'Terms', 'Privacy Policy']);
+    expect(links.keys, [
+      'Terms',
+      'Privacy\u00a0Policy',
+      'Restore\u00a0purchases',
+    ]);
     for (final link in links.values) {
       expect(link.style?.decoration, TextDecoration.underline);
     }
 
     // Restore goes to the store, like the row it replaces did.
-    (links['Restore']!.recognizer! as TapGestureRecognizer).onTap!();
+    (links['Restore\u00a0purchases']!.recognizer! as TapGestureRecognizer)
+        .onTap!();
     await _frames(tester);
     expect(purchases.restoreCalls, 1);
   });
@@ -468,8 +475,8 @@ void main() {
       expect(find.byType(PaywallConsent), findsOneWidget);
 
       // No error copy, no retry, no empty state.
-      expect(find.byType(PaywallNote), findsNothing);
-      expect(find.byType(PaywallRetryNote), findsNothing);
+      expect(find.byType(PaywallStatusFace), findsNothing);
+      expect(find.text(tr('paywall.pricesFailed')), findsNothing);
       expect(find.text(tr('paywall.unavailableBody')), findsNothing);
 
       // Only the buy button changes — one widget, so one assertion whichever
@@ -513,12 +520,22 @@ void main() {
       expectOrdinaryPaywallWithDeadCta(tester);
     });
 
-    testWidgets('with the entitlement itself unreadable', (tester) async {
-      // Used to replace the whole page with a retry note — which hid the
-      // pitch, and offered a retry for something a retry cannot fix.
+    testWidgets('with the entitlement unreadable, the read can be retried', (
+      tester,
+    ) async {
       await pumpPaywall(tester, api: PaywallEntitlementsApi(failGet: true));
 
-      expectOrdinaryPaywallWithDeadCta(tester);
+      expect(find.byType(PlanComparison), findsOneWidget);
+      expect(find.byType(PaywallConsent), findsOneWidget);
+      expect(find.text(tr('paywall.pricesFailed')), findsOneWidget);
+      expect(find.text(tr('common.retry')), findsOneWidget);
+      expect(_cta(tester).onPressed, isNull);
+      expect(_cta(tester).loading, isFalse);
+      expect(
+        tester.widget<PlanToggle>(find.byType(PlanToggle)).onChanged,
+        isNotNull,
+      );
+      expect(_stayFree(), findsOneWidget);
     });
 
     testWidgets('with commerce switched off server-side', (tester) async {

@@ -16,9 +16,8 @@ interface AuthResult {
  * `verifyUser`). Memoized per request: a layout, its page and the actions they
  * call share one token check and one session query.
  */
-export const getRequestUser = cache(
-  async (): Promise<VerifiedUser | null> =>
-    verifyUser(await createClient(), db, await requestBearerToken())
+export const getRequestUser = cache(async (): Promise<VerifiedUser | null> =>
+  verifyUser(await createClient(), db, await requestBearerToken())
 );
 
 async function resolveAuthAndProfile(deps?: {

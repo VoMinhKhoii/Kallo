@@ -5,6 +5,10 @@
 // hierarchy: this is the only errors module a client component may import.
 // ---------------------------------------------------------------------------
 
+export function writeOutcomeUnknown(status: number): boolean {
+  return status === 408 || status >= 500;
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly code: string,
@@ -21,7 +25,8 @@ export class ApiError extends Error {
     // Only present on a `FeatureLockedError` envelope (402): which feature was
     // locked and why — what the client keys the paywall on.
     public readonly feature?: string,
-    public readonly reason?: string
+    public readonly reason?: string,
+    public readonly memberId?: string
   ) {
     super(serverMessage ?? code);
     this.name = 'ApiError';
@@ -48,7 +53,8 @@ export function parseApiError(body: unknown): ApiError {
       typeof err.message === 'string' ? err.message : undefined,
       typeof err.resolution === 'string' ? err.resolution : undefined,
       typeof err.feature === 'string' ? err.feature : undefined,
-      typeof err.reason === 'string' ? err.reason : undefined
+      typeof err.reason === 'string' ? err.reason : undefined,
+      typeof err.memberId === 'string' ? err.memberId : undefined
     );
   }
   return new ApiError('UNKNOWN', 500, false);

@@ -1,8 +1,13 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import { saveManualMealAction } from '@/lib/actions/logging/manual-meals';
 import { itemLabel } from '@/lib/domain/logging/manual-logging';
+import {
+  findSavedMeal,
+  SaveNotSentError,
+} from '@/lib/domain/meals/save/manual-save-attempt';
 import {
   buildOptimisticManualMeal,
   type SaveManualMealVariables,
@@ -10,46 +15,46 @@ import {
 import {
   applyOptimisticMeal,
   reconcileSavedMeal,
-  rollbackOptimisticMeal,
+  restoreMealSnapshots,
   settleMealSave,
 } from '@/lib/domain/meals/save/save-choreography';
 
-/**
- * Save a manually-composed meal (ingredient ids + grams — no AI, no pending
- * analysis). Cache choreography mirrors useConfirmMeal: optimistic upsert into
- * the logging-day prefix key, in-place authoritative overwrite on success,
- * snapshot rollback on error.
- *
- * `items` are the meal's foods at their grams; the optimistic meal is built
- * from their client-held per-100g macros, then overwritten in place by the
- * server's authoritative meal (same id) on success. `name` arrives trimmed,
- * and absent when blank (`useManualSave`).
- */
 export function useSaveManualMeal(userId: string) {
   const queryClient = useQueryClient();
+  const sharingChoice = useSharingChoice();
 
-  return useMutation({
-    mutationFn: (variables: SaveManualMealVariables) =>
-      saveManualMealAction({
-        mealId: variables.mealId,
-        name: variables.name,
-        items: variables.items.map((item) => ({
-          foodCompositionId: item.ingredient.id,
-          grams: item.grams,
-          // Persist the user's raw text (else the food's name) as the label.
-          label: itemLabel(item),
-        })),
-        mealSlot: variables.mealSlot,
-        loggedDate: variables.loggedDate,
-        timezoneOffset: variables.timezoneOffset,
-      }),
-    onMutate: (variables) =>
-      applyOptimisticMeal(
+  const mutation = useMutation({
+    mutationFn: async (variables: SaveManualMealVariables) => {
+      try {
+        return await saveManualMealAction({
+          mealId: variables.mealId,
+          name: variables.name,
+          items: variables.items.map((item) => ({
+            foodCompositionId: item.ingredient.id,
+            grams: item.grams,
+            label: itemLabel(item),
+          })),
+          mealSlot: variables.mealSlot,
+          loggedDate: variables.loggedDate,
+          timezoneOffset: variables.timezoneOffset,
+        });
+      } catch (error) {
+        const meal = await findSavedMeal(variables);
+        if (meal) return { mealId: meal.id, meal };
+        throw error;
+      }
+    },
+    onMutate: async (variables) => {
+      await sharingChoice.ensure().catch((error: unknown) => {
+        throw new SaveNotSentError(error);
+      });
+      return applyOptimisticMeal(
         queryClient,
         userId,
         variables.originDate,
         buildOptimisticManualMeal(variables)
-      ),
+      );
+    },
     onSuccess: (data, variables, context) =>
       reconcileSavedMeal(
         queryClient,
@@ -60,9 +65,10 @@ export function useSaveManualMeal(userId: string) {
         context?.snapshots,
         context?.dayFetchCancelled
       ),
-    onError: (error, _vars, context) =>
-      rollbackOptimisticMeal(queryClient, error, context),
+    onError: (_error, _vars, context) =>
+      restoreMealSnapshots(queryClient, context),
     onSettled: (_data, error, variables) =>
       settleMealSave(queryClient, userId, variables.originDate, error),
   });
+  return { ...mutation, userId };
 }

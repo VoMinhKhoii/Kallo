@@ -5,10 +5,10 @@
  *   bun scripts/data/food-cards/build-seed-migration.ts <supabase/migrations/<ts>_seed_food_cards.sql>
  */
 import { writeFileSync } from 'node:fs';
-import { buildCardSql } from './card-sql';
+import { buildCardSql, SOURCE } from './card-sql';
 
 const out = process.argv[2];
 if (!out) throw new Error('usage: build-seed-migration.ts <out.sql>');
-const { sql, cards } = buildCardSql();
+const { sql, cards, sha } = buildCardSql();
 writeFileSync(out, sql);
-console.log(`wrote ${out}: ${cards} cards`);
+console.log(`wrote ${out}: ${cards} cards from ${SOURCE} (sha256 ${sha})`);

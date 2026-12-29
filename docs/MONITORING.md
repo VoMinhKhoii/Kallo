@@ -59,7 +59,8 @@ before `bun dev:mobile` (Flutter).
 **Web**
 - `instrumentation.ts`: server + Edge Sentry init, `onRequestError` (uncaught route /
   Server Component / Server Action errors).
-- `instrumentation-client.ts`: browser Sentry init + `initAnalytics()`.
+- `instrumentation-client.ts`: browser Sentry init. PostHog is not started here: it
+  is imported and initialised on the first `track`/identify call (`loadPosthog`).
 - `lib/infra/telemetry/telemetry-url.ts`: every outgoing URL → origin + route template
   (`/vi/invite/abc?ref=x` → `/vi/invite/:param`), built on `routeTemplate`
   (`lib/infra/route-template/`), the same position-based redaction CSP reports use.
@@ -104,7 +105,7 @@ before `bun dev:mobile` (Flutter).
 | Event | Properties | Web | Flutter |
 |---|---|---|---|
 | `meal_logged` | `method` (`ai` \| `manual`), `is_cheat` | confirm + manual save | confirm |
-| `paywall_viewed` | none | paywall dialog opens | paywall screen |
+| `paywall_viewed` | none | the `/pricing` page is in view | paywall screen |
 | `checkout_started` | `package_id` | package picked | package picked |
 | `purchase_completed` | `package_id`, `status` (`paid` \| `payment_pending`) | ✓ | ✓ |
 | `purchase_failed` | `package_id` | ✓ | ✓ |
@@ -126,6 +127,10 @@ enums, counts or ids of *our* catalogue (package ids): never free text the user 
   exception like this one qualifies). The same text is logged as
   `[ai-spend-brake] AI spend brake tripped …` in Cloud Run, if a log-based alert is
   ever preferred.
+- **AI spend at 50% and 80% of the day's limit.** An error-level Sentry exception named
+  `AiSpendWarning`, one new issue per level and UTC day
+  (`['ai-spend-warning', <day>, <percent>]`), so the same alert rule covers it. Act on
+  it before the limit: raise it, or lower the single-call rollout in the admin console.
 
 ## Cost
 
@@ -152,5 +157,6 @@ using up the error quota.
 - **App Store privacy label / Play data safety**: update both by hand ("Diagnostics:
   crash data" and "Usage data: product interaction", linked to the user, not used for
   tracking) before shipping a build with keys.
-- **Android** has no release lane in the repo yet; when one is added, pass
-  `POSTHOG_KEY` / `SENTRY_DSN` like `ios/fastlane/Fastfile` does.
+- **Android** release builds (`apps/mobile-flutter/tool/build_android_release.sh`) pass
+  `POSTHOG_KEY` / `SENTRY_DSN` from `KALLO_POSTHOG_KEY` / `KALLO_SENTRY_DSN`, like
+  `ios/fastlane/Fastfile` does.

@@ -3,8 +3,8 @@ import 'server-only';
 import { getAdminEmailSet } from '@/lib/admin/authz/admin-emails';
 import { sendEmail } from '@/lib/infra/email/send';
 import {
-  type ContentReportEmailInput,
   contentReportEmail,
+  type ContentReportEmailInput,
 } from '@/lib/infra/email/templates/content-report';
 
 /**

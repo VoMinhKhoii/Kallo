@@ -9,6 +9,7 @@ import '../../../../models/logging/meal.dart';
 import '../../../../services/analytics/analytics.dart';
 import '../../../../services/analytics/analytics_events.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
+import '../../../privacy/logic/auto_share_gate.dart';
 import '../../data/logging_providers.dart';
 import '../../data/stream_analysis_controller.dart';
 
@@ -105,6 +106,8 @@ class FeedConfirmActions {
     List<MealQuantityEdit>? edits,
     CheatSliderLevels? levels,
   }) async {
+    if (!await ensureAutoShareChoice(context, ref)) return false;
+    if (!context.mounted) return false;
     try {
       await ref
           .read(confirmMealProvider(userId).notifier)

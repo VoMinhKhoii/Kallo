@@ -1,8 +1,8 @@
 import { createHmac } from 'node:crypto';
 import {
   isInformationalRevenueCatEvent,
-  type RevenueCatEvent,
   readRevenueCatBody,
+  type RevenueCatEvent,
 } from '@/lib/domain/billing/revenuecat/webhook/parse';
 import {
   timingSafeMatch,
@@ -20,8 +20,7 @@ export interface RevenueCatAuthFailure {
 }
 
 export type RevenueCatAuthResult =
-  | { ok: true; rawBody: string }
-  | { ok: false; failure: RevenueCatAuthFailure };
+  { ok: true; rawBody: string } | { ok: false; failure: RevenueCatAuthFailure };
 
 export function verifyRevenueCatHmac(
   rawBody: string,

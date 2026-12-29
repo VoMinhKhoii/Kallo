@@ -1,49 +1,46 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
+
+interface MeasuredSize {
+  width: number;
+  height: number;
+}
+
+function observeSize(
+  node: HTMLElement | null,
+  onSize: (size: MeasuredSize) => void
+) {
+  if (!node) return;
+  const observer = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    if (width > 0) onSize({ width, height });
+  });
+  observer.observe(node);
+  return () => observer.disconnect();
+}
 
 export function useDashboardMeasurements() {
-  // The progress container's exact width is no longer needed (the weight range
-  // is fixed at 30d) — only "has it laid out yet?", which gates the query. Track
-  // a boolean so repeated resizes don't re-render the whole shell.
   const [hasMeasuredProgress, setHasMeasuredProgress] = useState(false);
-  const [heatmapSize, setHeatmapSize] = useState<{
-    width: number;
-    height: number;
-  } | null>(null);
-  const progressContainerRef = useRef<HTMLDivElement>(null);
-  const heatmapContainerRef = useRef<HTMLDivElement>(null);
+  const [heatmapSize, setHeatmapSize] = useState<MeasuredSize | null>(null);
 
-  useEffect(() => {
-    const progressNode = progressContainerRef.current;
-    const heatmapNode = heatmapContainerRef.current;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target === progressNode) {
-          if (entry.contentRect.width > 0) {
-            // Idempotent: React bails out once it's already true.
-            setHasMeasuredProgress(true);
-          }
-          continue;
-        }
-
-        if (entry.target === heatmapNode) {
-          const { width, height } = entry.contentRect;
-          if (width > 0 && height > 0) {
-            setHeatmapSize((current) =>
-              current?.width === width && current.height === height
-                ? current
-                : { width, height }
-            );
-          }
-        }
-      }
-    });
-
-    if (progressNode) observer.observe(progressNode);
-    if (heatmapNode) observer.observe(heatmapNode);
-    return () => observer.disconnect();
-  }, []);
+  const progressContainerRef = useCallback(
+    (node: HTMLElement | null) =>
+      observeSize(node, () => setHasMeasuredProgress(true)),
+    []
+  );
+  const heatmapContainerRef = useCallback(
+    (node: HTMLElement | null) =>
+      observeSize(node, ({ width, height }) => {
+        if (height <= 0) return;
+        setHeatmapSize((current) =>
+          current?.width === width && current.height === height
+            ? current
+            : { width, height }
+        );
+      }),
+    []
+  );
 
   return {
     progressContainerRef,

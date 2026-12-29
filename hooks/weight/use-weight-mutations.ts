@@ -9,6 +9,7 @@ import {
 } from '@/lib/actions/tracking/weight';
 import type { WeightSummaryData } from '@/lib/core/types/weight';
 import type { WeightLogInput } from '@/lib/core/validation/weight';
+import { nutritionKeys } from '@/lib/domain/nutrition/query-keys';
 
 type WeightSummarySnapshot = Array<
   [readonly unknown[], WeightSummaryData | undefined]
@@ -21,10 +22,8 @@ function applyOptimisticWeight(
   if (!prev) return prev;
   const weights = [...prev.weights];
   if (prev.todayWeight == null) {
-    // No entry for today yet — extend the series with the new point.
     weights.push(weightKg);
   } else if (weights.length > 0) {
-    // Updating today's weight — replace the most recent point in place.
     weights[weights.length - 1] = weightKg;
   } else {
     weights.push(weightKg);
@@ -42,7 +41,6 @@ export function useLogWeight() {
 
   return useMutation({
     mutationFn: logWeightAction,
-    // Optimistically move the chart so saving feels instant instead of reloading.
     onMutate: async (variables: WeightLogInput) => {
       await queryClient.cancelQueries({ queryKey: weightSummaryKeys.all });
       const snapshot = queryClient.getQueriesData<WeightSummaryData>({
@@ -66,6 +64,7 @@ export function useLogWeight() {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: weightSummaryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: nutritionKeys.all });
     },
   });
 }
@@ -77,6 +76,7 @@ export function useDeleteWeightLog() {
     mutationFn: deleteWeightLogAction,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: weightSummaryKeys.all });
+      await queryClient.invalidateQueries({ queryKey: nutritionKeys.all });
     },
     onError: (error) => {
       toast.error(

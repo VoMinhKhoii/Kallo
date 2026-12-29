@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
-import { logStage } from './trace';
+import { type AnalyzeMealTraceContext, logStage } from './trace';
 
 export type StageName = 'decomposition' | 'matching' | 'nutrition' | 'assembly';
 

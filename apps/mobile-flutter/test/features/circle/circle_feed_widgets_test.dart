@@ -5,8 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
+import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
-import 'package:kallo_mobile/shared/logic/display_format.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_action_button.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_day_group.dart';
 import 'package:kallo_mobile/features/circle/logic/circle_spacing.dart';
@@ -23,6 +24,7 @@ import 'package:kallo_mobile/features/circle/widgets/feed/feed_rhythm.dart';
 import 'circle_feed_test_support.dart';
 import '../../l10n_test_loader.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -93,6 +95,39 @@ void main() {
   Widget post(CircleFeedEntry data) =>
       FeedEntry(entry: data, onOpen: () {}, onReply: () {});
 
+  testWidgets('a post remains rendered while a background refresh is pending', (
+    tester,
+  ) async {
+    final response = Completer<Object?>();
+    var calls = 0;
+    final api = FakeApiClient((request) {
+      if (request.path.endsWith('/read-marker')) {
+        return {'lastReadAt': '2026-11-10T00:00:00Z'};
+      }
+      return ++calls == 1 ? pageJson([entryJson('s1')], null) : response.future;
+    });
+    await pump(
+      tester,
+      const _FeedHost(),
+      overrides: [apiClientProvider.overrideWithValue(api)],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(_FeedHost)),
+    );
+    final pending =
+        container.read(sharedMealFeedProvider(null).notifier).refresh();
+    await tester.pump();
+    expect(find.text('Bún chả Hà Nội'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    final changed = entryJson('s1');
+    (changed['meal'] as Map<String, dynamic>)['rawInput'] = 'Fresh meal';
+    response.complete(pageJson([changed], null));
+    await tester.pump();
+    await pending;
+    await tester.pump();
+    expect(find.text('Fresh meal'), findsOneWidget);
+  });
+
   testWidgets(
     'entry preserves diacritics and renders macros, kcal, and a missing macro',
     (tester) async {
@@ -124,7 +159,7 @@ void main() {
     // A fixed local instant, so the expectation does not drift with the clock
     // or the machine's zone.
     final loggedAt = DateTime(2026, 8, 13, 15, 2);
-    final shown = formatLoggedTime(loggedAt, locale: 'en');
+    final shown = Regional.resolve('en').time(loggedAt);
 
     await pump(tester, post(entry(sharedAt: loggedAt)));
     expect(find.textContaining(shown), findsOneWidget);
@@ -280,6 +315,26 @@ void main() {
     expect(find.text('Cheat meal'), findsOneWidget);
     expect(find.textContaining('≈'), findsOneWidget);
     expect(find.textContaining('P '), findsOneWidget);
+  });
+
+  testWidgets('first save from a friend waits for a sharing choice', (
+    tester,
+  ) async {
+    final api = FakeApiClient((_) => <String, dynamic>{});
+    await pump(
+      tester,
+      post(entry()),
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        profileProvider.overrideWith(
+          (_) async => const ProfileRow({'shouldAskAutoShare': true}),
+        ),
+      ],
+    );
+    await tester.tap(find.text('Log this too'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keep meals private'), findsOneWidget);
+    expect(api.sentPaths, isNot(contains('/api/v1/groups/shares/log')));
   });
 
   testWidgets('a cheat post offers no copy action', (tester) async {

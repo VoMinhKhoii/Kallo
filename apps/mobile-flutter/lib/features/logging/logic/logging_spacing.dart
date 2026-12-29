@@ -80,32 +80,13 @@ abstract final class LoggingSpacing {
     KalloSpacing.sp3,
   );
 
-  /// The composer card's inset — ASYMMETRIC, because only one side of the card
-  /// opens on text (Log artboard).
-  ///
-  /// Left is the full card gutter (16), so the placeholder, the typed sentence
-  /// and the mode mark under it all start on the same line a meal card's text
-  /// does. Right comes in to 8, where the send button's 44pt tap target already
-  /// carries 6 of its own around a 32pt visual — at 16 the circle floated a
-  /// quarter-inch off the edge.
-  ///
-  /// Top is 0 and bottom 4, and that is what makes the two ends read equal.
-  /// Measured down from the card's top edge: 0 + the field's own 8pt
-  /// `contentPadding.top` = 8 to the text. Measured up from the bottom edge: 4
-  /// + the (44 − 32) / 2 = 6 the send target carries under its circle = 10. The
-  /// 2pt of difference is covered by the half-leading `dashBody` hangs above
-  /// its glyphs — (16 × 1.45 − 16) / 2 ≈ 3.6 since the leading moved on
-  /// 2026-09-07, 2.4 before it — so 8 and 10 land optically level; bottom 6
-  /// (→ 12) sat visibly low.
-  ///
-  /// Count every inset in the stack before setting the outermost one; a
-  /// control-dense card needs less than a text-only one to land in the same
-  /// place.
-  static const EdgeInsets composer = EdgeInsets.fromLTRB(
-    KalloSpacing.sp4, // 16 — the text gutter
-    0, // the field carries its own top padding
-    KalloSpacing.sp2, // 8 — the send target carries the rest
-    KalloSpacing.sp1, // 4 — + the send target's own 6 = 10
+  /// The under-logged-day note's inset inside the composer card: 4 on top and
+  /// both sides, none below, where the field's own padding takes over.
+  static const EdgeInsets composerNotice = EdgeInsets.fromLTRB(
+    KalloSpacing.sp1,
+    KalloSpacing.sp1,
+    KalloSpacing.sp1,
+    0,
   );
 
   /// The gap under the composer inside the quick-log SHEET, as ONE continuous
@@ -147,23 +128,10 @@ abstract final class LoggingIcons {
   /// private number, and 16 read as a speck beside a 16pt row label.
   static const double size = KalloIcons.tertiary; // 18
 
-  /// The action row under a card is the ONE cluster that leaves [size] for the
-  /// app's card-action tier (native pass, 2026-08-31 — the Log artboard drew
-  /// them at 24). Those five glyphs are the card's controls rather than
-  /// furniture inside it, and at 16 they read as a row of specks under a card
-  /// that is now borderless. Everything else on this surface — steppers, the
-  /// collapse chevron, the composer's mode mark — stays at [size].
-  ///
-  /// 24 → 21 with the Threads icon tiers (2026-09-01): a control ON a card
-  /// sits one step under navigation, so the row no longer out-weighs the meal.
-  static const double action = KalloIcons.action; // 21
+  static const double action = KalloIcons.action;
 
   /// Square tap target around that glyph — the app-wide target, unchanged.
   static const double hit = KalloIcons.hit;
 
-  /// The visible wash behind a selected/pressed control: it hugs the glyph
-  /// instead of filling [hit], so the tap target can stay at the iOS 44 for
-  /// accessibility without the chosen state reading as a 44pt block under the
-  /// card. Sized off [action] (24 + 4 either side), the largest glyph it wraps.
   static const double wash = 32;
 }

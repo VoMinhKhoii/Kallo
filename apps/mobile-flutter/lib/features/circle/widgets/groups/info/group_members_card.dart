@@ -47,6 +47,7 @@ class GroupMembersCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GroupRowsCard(
       label: tr('groups.info.membersHeading'),
+      showDividers: true,
       rows: [
         GroupPersonRow(
           leading: DecoratedBox(

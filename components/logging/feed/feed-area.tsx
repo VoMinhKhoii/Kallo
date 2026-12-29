@@ -2,15 +2,19 @@
 
 import { EmptyPrompt } from '@/components/logging/feed/composer/empty-prompt';
 import { FeedComposer } from '@/components/logging/feed/composer/feed-composer';
+import { DailyLimitDialog } from '@/components/logging/feed/failed-attempt/daily-limit-dialog';
 import { FeedCards } from '@/components/logging/feed/feed-cards';
 import {
   LoggingDayErrorState,
+  LoggingDayRetryRow,
   LoggingDaySkeleton,
 } from '@/components/logging/feed/feed-day-states';
 import { FeedHeader } from '@/components/logging/feed/feed-header';
 import { PartialYesterdayPrompt } from '@/components/logging/feed/partial-day/partial-yesterday-prompt';
 import { addDays } from '@/components/logging/sidebar/timeline-utils';
 import { useAiConsent } from '@/components/privacy/ai-consent-provider';
+import { PullRefreshIndicator } from '@/components/shared/pull-refresh/pull-refresh-indicator';
+import { usePullToRefresh } from '@/hooks/gestures/use-pull-to-refresh';
 import { useFeedController } from '@/hooks/meals/feed/use-feed-controller';
 import { cn } from '@/lib/core/ui/cn';
 import type { LoggingProfile } from '@/lib/domain/logging/types';
@@ -23,6 +27,7 @@ interface FeedAreaProps {
   isDateNavigationPending?: boolean;
   onInitialMealApplied?: () => void;
   onSelectDate: (date: string) => void;
+  onRetryDates?: () => void;
   onPaymentRequired?: () => void;
   /** The server's answer for this day, when it had one. See `useFeedController`. */
   initiallyHasEntries?: boolean;
@@ -45,6 +50,7 @@ export function FeedArea({
   isDateNavigationPending = false,
   onInitialMealApplied,
   onSelectDate,
+  onRetryDates,
   onPaymentRequired,
   initiallyHasEntries,
 }: FeedAreaProps) {
@@ -61,6 +67,10 @@ export function FeedArea({
     initiallyHasEntries,
   });
   const { day } = feed;
+  const DayFailure = feed.hasContent
+    ? LoggingDayRetryRow
+    : LoggingDayErrorState;
+  const pullRefresh = usePullToRefresh(feed.scrollRef, day.retryLoggingDay);
 
   return (
     <main className="flex min-w-0 flex-1 flex-col self-stretch overflow-hidden">
@@ -107,24 +117,28 @@ export function FeedArea({
           )}
           data-testid="meal-card-scroll"
         >
+          <PullRefreshIndicator {...pullRefresh} />
+
           {/* No ghost cards for a day the server already told us is empty —
               they would flash in and out for no reason. */}
           {day.isDayLoading && feed.expectEntries && <LoggingDaySkeleton />}
 
           {!day.isDayLoading && day.isDayError && (
-            <LoggingDayErrorState
+            <DayFailure
               isRetrying={day.isDayRetrying}
               onRetry={() => {
-                void day.refetchLoggingDay();
+                void day.retryLoggingDay();
+                onRetryDates?.();
               }}
             />
           )}
 
-          {!day.isDayLoading && !day.isDayError && feed.hasContent && (
+          {!day.isDayLoading && feed.hasContent && (
             <FeedCards
               orderedPersistedMeals={day.orderedPersistedMeals}
               unconfirmedMessages={feed.unconfirmedMessages}
               isConfirming={feed.confirmMeal.isPending}
+              confirmingAnalysisId={feed.confirmMeal.variables?.analysisId}
               onDeleteMeal={feed.handleDeleteMeal}
               onLogAgain={feed.handleLogAgain}
               onUpdateMeal={feed.handleUpdateMeal}
@@ -133,6 +147,7 @@ export function FeedArea({
               onConfirmCheatMeal={feed.handleConfirmCheatMeal}
               onDiscardPending={feed.handleDiscardPending}
               onCheatClarify={feed.handleCheatClarify}
+              failedAttempt={feed.failedAttempt}
             />
           )}
         </div>
@@ -151,6 +166,7 @@ export function FeedArea({
           }
           onSelectCheatOccasion={feed.handleRepeatCheat}
           relog={feed.relog}
+          consentNotice={feed.consentNotice}
           onSubmit={
             feed.loggingMode === 'manual'
               ? feed.handleManualSubmit
@@ -171,6 +187,7 @@ export function FeedArea({
           onBarcodeSuccess={feed.handleBarcodeSuccess}
           animateLayout={feed.animateComposerLayout}
         />
+        <DailyLimitDialog {...feed.dailyLimit} />
       </div>
     </main>
   );

@@ -70,7 +70,7 @@ describe('useAsyncAction', () => {
 
     await act(async () => {
       const first = result.current.run(action, OPTS);
-      const second = result.current.run(action, OPTS); // should no-op
+      const second = result.current.run(action, OPTS);
       await Promise.all([first, second]);
     });
     expect(action).toHaveBeenCalledTimes(1);

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/i18n/config';
+import { formatDatedDay, resolveRegional } from '@/lib/core/regional/regional';
 
 /**
  * The revision stamp under a page title. Legal documents need it, and the
@@ -13,25 +14,14 @@ import type { Locale } from '@/i18n/config';
 interface LastUpdatedProps {
   /** Hand-written `YYYY-MM-DD` from frontmatter. */
   date: string;
-  /**
-   * The app's own union, not `string`: `Intl.DateTimeFormat` throws a
-   * RangeError on an unrecognised language tag, which would fail the render.
-   */
   locale: Locale;
 }
 
 export async function LastUpdated({ date, locale }: LastUpdatedProps) {
   const t = await getTranslations('docs');
 
-  const parsed = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return null;
-
-  const formatted = new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(parsed);
+  const formatted = formatDatedDay(resolveRegional(locale), date);
+  if (!formatted) return null;
 
   return (
     <p className="mt-4 font-sans-display text-caption text-kallo-text-muted">

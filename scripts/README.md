@@ -6,18 +6,42 @@ One concern per folder. Nothing lives at this top level except this file.
 | --- | --- |
 | `_lib/` | shared helpers for the scripts themselves (`runtime.ts`) |
 | `assets/` | brand/PWA asset generation (splash mark, icons, and the Koboyo surface-state illustration cast via `gen-illustrations.mjs`) |
-| `bench/` | latency harness and the KPI/baseline SQL rollups |
+| `bench/` | cost, KPI and baseline SQL rollups |
 | `ci/` | gates run by GitHub Actions (affected jobs, migrations, structure, security report) |
 | `cloud-run/` | Cloud Run deploy plumbing, smoke checks, deploy lease |
 | `data/` | one-off data pipelines: `usda/`, `vtn_fct/`, `translate-usda-vietnamese/` |
 | `db/` | database backfills and coverage probes run against a live DB |
 | `dev/` | local developer conveniences (worktree env links, live OCR probe, `push-gates/`: the fast CI gates `.githooks/pre-push` runs before an agent's push, `evidence/`: real browser and simulator screenshots for a PR, `docs/REAL_RUN_EVIDENCE.md`) |
 | `enrich/` | NIN food enrichment ingestion |
-| `eval/` | the AI pipeline eval harness; `eval/local/` holds throwaway probes |
 | `ops/` | scheduled/manual production operations (deletions, webhook upkeep) |
 | `seo/` | search-engine notifications — `indexnow.ts` pushes public pages to Bing & co. after they change |
 
 Tests sit in a `__tests__/` folder next to the code they cover.
+
+The AI evals are in "AI evals" on the team's Google Drive, because this repo is
+public. Its README says how to run them.
+
+## Trace a meal locally
+
+Use synthetic examples only. Each meal makes paid calls through the same
+precise analysis as the food-page capture. It runs outside the HTTP route and
+its spend limit. Set up the development database, provider and local card index
+as for that capture. Keep input and traces under the ignored `.cache/` directory.
+
+Save an array such as `[{"id":"rice","text":"one bowl of rice","locale":"en"}]`
+in `.cache/meals.json`. Use `en` or `vi` and distinct IDs of up to 80 ASCII
+letters, digits, underscores or hyphens, starting with a letter or digit.
+
+```sh
+CARD_INDEX_URI="file://$PWD/.cache/card-index" bun --env-file=.env.local --conditions=react-server scripts/dev/trace-meal.ts .cache/meals.json .cache/traces
+```
+
+Each JSON file records the meal, default US or Vietnamese profile, response,
+hold and diagnostics. In `summary.md`, compare the final grams and calories
+with the candidate rows. The grounded reader also reports the portion source
+and gross estimate before adjustments. A question mark means missing nutrition.
+An incomplete meal still gets a trace and makes the command exit nonzero after
+the batch. Use a new output directory to keep an earlier run.
 
 ## KPI rollups
 

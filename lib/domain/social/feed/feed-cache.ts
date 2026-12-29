@@ -84,10 +84,17 @@ function entriesOf(value: unknown): unknown[] {
   return [];
 }
 
-function isEntryFor(candidate: unknown, shareId: string): boolean {
+export function isEntryFor(
+  candidate: unknown,
+  shareId: string
+): candidate is SharedMealEntry {
   if (!candidate || typeof candidate !== 'object') return false;
   const meal = (candidate as { meal?: { shareId?: unknown } }).meal;
   return Boolean(meal) && meal?.shareId === shareId;
+}
+
+export function entryForShare(data: unknown, shareId: string) {
+  return entriesOf(data).find((entry) => isEntryFor(entry, shareId));
 }
 
 /**
@@ -108,14 +115,8 @@ export function findEntryInFeeds(
     .findAll({ predicate: (query) => isFeedQuery(query.queryKey) });
 
   for (const query of queries) {
-    for (const candidate of entriesOf(query.state.data)) {
-      if (isEntryFor(candidate, shareId)) {
-        return {
-          entry: candidate as SharedMealEntry,
-          dataUpdatedAt: query.state.dataUpdatedAt,
-        };
-      }
-    }
+    const entry = entryForShare(query.state.data, shareId);
+    if (entry) return { entry, dataUpdatedAt: query.state.dataUpdatedAt };
   }
   return undefined;
 }

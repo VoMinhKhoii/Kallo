@@ -15,6 +15,7 @@
     "activity": "Hoạt động",
     "settings": "Cài đặt",
     "expandSidebar": "Mở rộng thanh bên",
+    "keepSidebarOpen": "Giữ thanh bên mở",
     "collapseSidebar": "Thu gọn thanh bên",
     "completeProfile": "Hoàn thiện hồ sơ",
     "resumeTitle": "Ước tính của bạn đang dùng cài đặt mặc định",
@@ -31,13 +32,13 @@
     "minimize": "Thu gọn",
     "minimizedTitle": "Hoàn thiện hồ sơ",
     "restoreLabel": "Tiếp tục hồ sơ, bước {current} / {total}",
-    "saveError": "Không thể lưu nhắc nhở thiết lập. Vui lòng thử lại."
+    "saveError": "Không thể lưu nhắc nhở thiết lập"
   },
   "userMenu": {
     "openMenu": "Mở menu tài khoản",
     "settings": "Cài đặt",
     "signOut": "Đăng xuất",
-    "signOutError": "Không thể đăng xuất. Vui lòng thử lại.",
+    "signOutError": "Không thể đăng xuất",
     "account": "Tài khoản",
     "expandOnHover": "Mở rộng khi di chuột"
   },

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -14,9 +15,8 @@ vi.mock('motion/react', () => ({
   },
 }));
 
-const { CompositionBar } = await import(
-  '@/components/shared/nutrition/composition-bar'
-);
+const { CompositionBar } =
+  await import('@/components/shared/nutrition/composition-bar');
 
 const SEGMENTS = [
   { key: 'protein' as const, pct: 40 },

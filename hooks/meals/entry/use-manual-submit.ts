@@ -1,30 +1,28 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type RefObject, useCallback } from 'react';
+import { type RefObject, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import type { useSaveManualMeal } from '@/hooks/meals/mutations/use-save-manual-meal';
 import {
   completeItems,
   type ManualMealItem,
+  rowIsComplete,
 } from '@/lib/domain/logging/manual-logging';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
+import {
+  ManualSaveBusyError,
+  manualSaveKey,
+  SaveNotSentError,
+} from '@/lib/domain/meals/save/manual-save-attempt';
 import { track } from '@/lib/infra/telemetry/analytics/track';
 
-/** Save a manual meal: its foods at their grams, and its optional name. */
 export type ManualSave = (
   items: ManualMealItem[],
-  name: string
+  name: string,
+  rowIds: readonly string[]
 ) => Promise<void>;
 
-/**
- * Manual (Cronometer-style) save: ingredient ids + grams straight to the save
- * endpoint — deterministic, no streaming analysis and no AI call — through
- * the optimistic save. Resolves once the server has the meal, saying so;
- * rejects on failure — the mutation's rollback has already said why (one
- * toast either way) — so a caller can keep what the user built. The phone
- * sheets call it directly; the composer rows through `useManualSubmit`.
- */
 export function useManualSave(args: {
   saveManualMeal: ReturnType<typeof useSaveManualMeal>;
   selectedDate: string;
@@ -32,49 +30,90 @@ export function useManualSave(args: {
 }): ManualSave {
   const { saveManualMeal, selectedDate, scrollToBottom } = args;
   const t = useTranslations('logging.feedArea');
+  const retained = useRef<{ key: string; mealId: string } | null>(null);
+  const inFlight = useRef<{ key: string; promise: Promise<void> } | null>(null);
 
   return useCallback(
-    async (items, name) => {
-      const saving = saveManualMeal.mutateAsync({
-        mealId: crypto.randomUUID(),
-        originDate: selectedDate,
-        loggedDate: selectedDate,
-        timezoneOffset: new Date().getTimezoneOffset(),
+    async (items, name, rowIds) => {
+      const key = manualSaveKey({
+        userId: saveManualMeal.userId,
+        date: selectedDate,
+        rowIds,
         items,
-        // Blank is no name: the contract would reject an empty string.
-        name: name.trim() || undefined,
+        name,
       });
-      // The optimistic card is in the feed already; bring it into view.
-      scrollToBottom();
-      // A failure rejects here untouched: `rollbackOptimisticMeal` (the
-      // mutation's onError) has already toasted it.
-      await saving;
-      toast.success(t('savedMeal'));
-      track('meal_logged', { method: 'manual' });
+      const running = inFlight.current;
+      if (running) {
+        if (running.key === key) return running.promise;
+        throw new ManualSaveBusyError();
+      }
+      const attempt =
+        retained.current?.key === key
+          ? retained.current
+          : { key, mealId: crypto.randomUUID() };
+      retained.current = attempt;
+
+      const promise = (async () => {
+        const saving = saveManualMeal.mutateAsync({
+          mealId: attempt.mealId,
+          originDate: selectedDate,
+          loggedDate: selectedDate,
+          timezoneOffset: new Date().getTimezoneOffset(),
+          items,
+          name: name.trim() || undefined,
+        });
+        scrollToBottom();
+        await saving;
+        if (retained.current === attempt) retained.current = null;
+        toast.success(t('savedMeal'));
+        track('meal_logged', { method: 'manual' });
+      })();
+      inFlight.current = { key, promise };
+      try {
+        await promise;
+      } finally {
+        if (inFlight.current?.promise === promise) inFlight.current = null;
+      }
     },
     [saveManualMeal, selectedDate, scrollToBottom, t]
   );
 }
 
-/**
- * The md+ composer's submit: its complete rows through `save`, clearing the
- * composer only once the save lands — on failure the rows stay, so the user
- * is never left with an empty composer and nothing to recover.
- */
 export function useManualSubmit(args: {
   inputRef: RefObject<MealInputHandle | null>;
   save: ManualSave;
   isSaving: boolean;
 }) {
   const { inputRef, save, isSaving } = args;
+  const t = useTranslations('logging');
   return useCallback(() => {
     const input = inputRef.current;
-    const items = completeItems(input?.getManualRows() ?? []);
-    if (items.length === 0 || isSaving) return;
-    save(items, input?.getManualName() ?? '').then(
-      () => input?.clear(),
-      // Already said why; the rows stay for another try.
-      () => {}
+    if (!input || isSaving) return;
+    const rows = input.getManualRows();
+    const items = completeItems(rows);
+    if (items.length === 0) return;
+    const name = input.getManualName();
+    const rowIds = rows.filter(rowIsComplete).map((row) => row.id);
+    save(items, name, rowIds).then(
+      () => {
+        const current = inputRef.current ?? input;
+        if (
+          current.getManualRows() === rows &&
+          current.getManualName() === name
+        ) {
+          input.clear();
+        }
+      },
+      (error) => {
+        if (error instanceof ManualSaveBusyError) return;
+        toast.error(
+          t(
+            error instanceof SaveNotSentError
+              ? 'feedArea.saveError'
+              : 'manualLogging.saveUnconfirmed'
+          )
+        );
+      }
     );
-  }, [inputRef, save, isSaving]);
+  }, [inputRef, save, isSaving, t]);
 }

@@ -5,6 +5,9 @@ import avocadoToast from './captures/avocado-toast.json';
 import bagelWithCreamCheese from './captures/bagel-with-cream-cheese.json';
 import banhBao from './captures/banh-bao.json';
 import banhCuon from './captures/banh-cuon.json';
+import banhGio from './captures/banh-gio.json';
+import banhKhot from './captures/banh-khot.json';
+import banhMiChao from './captures/banh-mi-chao.json';
 import banhMiThit from './captures/banh-mi-thit.json';
 import banhXeo from './captures/banh-xeo.json';
 import beefTacos from './captures/beef-tacos.json';
@@ -43,8 +46,8 @@ import eggsBenedict from './captures/eggs-benedict.json';
 import falafelWrap from './captures/falafel-wrap.json';
 import fishAndChips from './captures/fish-and-chips.json';
 import frenchToast from './captures/french-toast.json';
-import friedChicken from './captures/fried-chicken.json';
 import friedChickenSandwich from './captures/fried-chicken-sandwich.json';
+import friedChicken from './captures/fried-chicken.json';
 import fullEnglishBreakfast from './captures/full-english-breakfast.json';
 import gaRangGung from './captures/ga-rang-gung.json';
 import greekSalad from './captures/greek-salad.json';
@@ -63,17 +66,19 @@ import orangeChicken from './captures/orange-chicken.json';
 import padThai from './captures/pad-thai.json';
 import pancakes from './captures/pancakes.json';
 import pepperoniPizza from './captures/pepperoni-pizza.json';
-import pho from './captures/pho.json';
 import phoBo from './captures/pho-bo.json';
+import pho from './captures/pho.json';
 import pokeBowl from './captures/poke-bowl.json';
 import ramen from './captures/ramen.json';
 import rauMuongXaoToi from './captures/rau-muong-xao-toi.json';
 import spaghettiBolognese from './captures/spaghetti-bolognese.json';
 import spaghettiCarbonara from './captures/spaghetti-carbonara.json';
+import suonXaoChuaNgot from './captures/suon-xao-chua-ngot.json';
 import sushiRolls from './captures/sushi-rolls.json';
 import thaiGreenCurry from './captures/thai-green-curry.json';
 import thitKhoTrung from './captures/thit-kho-trung.json';
 import traSuaTranChau from './captures/tra-sua-tran-chau.json';
+import trungChien from './captures/trung-chien.json';
 import xoi from './captures/xoi.json';
 import type { FoodSlug } from './slugs';
 import type { FoodPageCapture } from './types';
@@ -154,4 +159,9 @@ export const CAPTURES: Record<FoodSlug, FoodPageCapture> = {
   'ga-rang-gung': gaRangGung,
   'com-chien': comChien,
   'mi-goi': miGoi,
+  'banh-gio': banhGio,
+  'banh-khot': banhKhot,
+  'banh-mi-chao': banhMiChao,
+  'suon-xao-chua-ngot': suonXaoChuaNgot,
+  'trung-chien': trungChien,
 };
