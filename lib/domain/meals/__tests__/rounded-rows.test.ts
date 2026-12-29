@@ -20,18 +20,6 @@ const sum = (values: (number | null)[]) =>
   values.reduce<number>((acc, v) => acc + (v ?? 0), 0);
 
 describe('roundToTotal', () => {
-  it('fixes the TC7 card: rows read 458 under a 459 total', () => {
-    const kcal = [121.4, 291.3, 46.4];
-    expect(kcal.map(Math.round)).toEqual([121, 291, 46]);
-    expect(roundToTotal(kcal, sum(kcal))).toEqual([122, 291, 46]);
-  });
-
-  it('gives the fat remainder to the largest fractions', () => {
-    const fat = [8.4, 8.3, 7.8];
-    expect(Math.round(sum(fat))).toBe(25);
-    expect(roundToTotal(fat, sum(fat))).toEqual([9, 8, 8]);
-  });
-
   it('breaks equal fractions by row order', () => {
     expect(roundToTotal([1.5, 1.5, 1.5], 4.5)).toEqual([2, 2, 1]);
     expect(roundToTotal([46.4, 121.4], 167.8)).toEqual([47, 121]);
@@ -91,6 +79,8 @@ describe('roundRowsToTotal', () => {
       fat: 24.5,
     };
     const shown = roundRowsToTotal(rows, total, MACRO_KEYS);
+    expect(shown.map((row) => row.calories)).toEqual([122, 291, 46]);
+    expect(shown.map((row) => row.fat)).toEqual([9, 8, 8]);
     for (const key of MACRO_KEYS) {
       expect(sum(shown.map((row) => row[key]))).toBe(Math.round(total[key]));
     }
