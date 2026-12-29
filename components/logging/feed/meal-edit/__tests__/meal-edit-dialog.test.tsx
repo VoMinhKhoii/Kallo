@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -50,5 +51,32 @@ describe('MealEditDialog', () => {
     expect(seen.at(-1)?.dismissible).toBe(false);
     settle();
     await waitFor(() => expect(seen.at(-1)?.dismissible).toBe(true));
+  });
+
+  it('shows dish calories that add up to the meal total', () => {
+    const dish = (key: string, kcal: number) => ({
+      key,
+      name: `Dish ${key}`,
+      unit: 'g' as const,
+      grams: 100,
+      parts: [{ id: key, grams: 100, kcal, protein: 1, carbs: 1, fat: 1 }],
+    });
+    render(
+      <MealEditDialog
+        open
+        onOpenChange={vi.fn()}
+        initial={{
+          canRemove: true,
+          whole: 1,
+          dishes: [dish('a', 121.4), dish('b', 291.3), dish('c', 46.4)],
+        }}
+        commitLabel="save"
+        onCommit={vi.fn()}
+      />
+    );
+    expect(screen.getByText('459')).toBeInTheDocument();
+    expect(screen.getByText('122 kcal')).toBeInTheDocument();
+    expect(screen.getByText('291 kcal')).toBeInTheDocument();
+    expect(screen.getByText('46 kcal')).toBeInTheDocument();
   });
 });

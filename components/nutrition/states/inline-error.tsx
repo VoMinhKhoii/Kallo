@@ -12,8 +12,6 @@ interface InlineErrorProps {
   retryLabel: string;
 }
 
-/** The nutrition overview's failure, inside the card the overview would have
- *  filled — so the page keeps its shape when the fetch does not land. */
 export function InlineError({
   isRetrying,
   message,
@@ -32,7 +30,6 @@ export function InlineError({
         />
       }
       cast={NUTRITION_CAST}
-      className="rounded-2xl border border-kallo-border/60 bg-card"
       kind="error"
       subtitle={message}
       title={t('errors.overviewTitle')}

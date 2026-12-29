@@ -84,7 +84,10 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Lunch');
       await tap(tester, find.text('Save'));
 
-      expect(find.text('Something went wrong'), findsOne);
+      expect(
+        find.text('Couldn’t confirm the save. Your meal is still here.'),
+        findsOne,
+      );
       expect(find.byType(ManualLogSheet), findsOneWidget);
       expect(find.text('2 ingredients'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Lunch'), findsOneWidget);
@@ -273,6 +276,34 @@ void main() {
     ]);
   });
 
+  testWidgets('a translated row reads by its card name, through to the save', (
+    tester,
+  ) async {
+    sizeTo(tester, const Size(390, 844));
+    final api = FakeManualApi();
+    await openManualSheet(tester, api);
+    await tap(tester, find.text('Add ingredient'));
+    await search(tester, 'cola');
+    expect(inAdd(find.text('Regular cola')), findsOneWidget);
+    expect(find.text('Đồ uống có ga, cola, thông thường'), findsNothing);
+
+    await tap(tester, inAdd(find.text('Regular cola')));
+    expect(find.text('Regular cola'), findsOneWidget);
+    await tap(tester, find.text('Add to meal'));
+    await tap(tester, find.text('Done'));
+    expect(find.text('Regular cola'), findsWidgets);
+    expect(find.text('Đồ uống có ga, cola, thông thường'), findsNothing);
+
+    await tap(tester, find.text('Save'));
+    expect(lastBody(api)['items'], [
+      {
+        'foodCompositionId': 'usda_14148_raw',
+        'grams': 236.0,
+        'label': 'Regular cola',
+      },
+    ]);
+  });
+
   group('search', () {
     testWidgets('no recents yet: a hint, not an empty card', (tester) async {
       sizeTo(tester, const Size(390, 844));
@@ -291,7 +322,8 @@ void main() {
       await search(tester, 'xyz');
       expect(find.text('No foods found'), findsOneWidget);
       await search(tester, 'boom');
-      expect(find.text('Something went wrong'), findsOne);
+      expect(find.text('Couldn’t search for foods.'), findsOne);
+      expect(find.text('Something went wrong'), findsNothing);
 
       await tap(tester, find.byTooltip('Clear search'));
       await tester.pump(const Duration(milliseconds: 350));
@@ -301,7 +333,31 @@ void main() {
       expect(find.byTooltip('Clear search'), findsNothing);
     });
 
-    testWidgets('typing keeps the last results until the next arrive', (
+    testWidgets('recents never sit under a typed query', (tester) async {
+      sizeTo(tester, const Size(390, 844));
+      final api = FakeManualApi(searchDelay: const Duration(seconds: 1));
+      await openManualSheet(tester, api);
+      await tap(tester, find.text('Add ingredient'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Cơm trắng'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).last, 'ức gà hầm');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Recent'), findsNothing);
+      expect(find.text('Cơm trắng'), findsNothing);
+      expect(find.text('Searching...'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Cơm trắng'), findsNothing);
+      expect(find.text('Results for “ức gà hầm”'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Ức gà hầm, bỏ da'), findsOneWidget);
+    });
+
+    testWidgets('typing hides earlier results until the new ones arrive', (
       tester,
     ) async {
       sizeTo(tester, const Size(390, 844));
@@ -316,13 +372,13 @@ void main() {
       // Quick typing debounces into one request…
       await tester.enterText(find.byType(TextField).last, 'xy');
       await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Ức gà hầm, bỏ da'), findsNothing);
       await tester.enterText(find.byType(TextField).last, 'xyz');
       await tester.pump(const Duration(milliseconds: 350));
       expect(api.queries.where((q) => q.startsWith('xy')), ['xyz']);
-      // …and while it loads, the last results stay, under their own query.
-      expect(find.text('Ức gà hầm, bỏ da'), findsOneWidget);
-      expect(find.text('Results for “ức gà”'), findsOneWidget);
-      expect(find.text('Searching...'), findsNothing);
+      expect(find.text('Ức gà hầm, bỏ da'), findsNothing);
+      expect(find.text('Results for “xyz”'), findsOneWidget);
+      expect(find.text('Searching...'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();

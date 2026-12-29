@@ -31,6 +31,7 @@ export interface AlternativePage {
   metaTitle: string;
   description: string;
   title: string;
+  footerTitle: string;
   /** The day the page first went out, `YYYY-MM-DD`. Never changes. */
   publishedOn: string;
   /** The day every price and fact was checked on the vendors' own pages. */
@@ -44,6 +45,8 @@ export interface AlternativePage {
   options: AlternativeOption[];
   /** One plain question the searches around this app ask, answered after the apps. */
   extra?: { heading: string; body: string[] };
+  /** Plain checks a reader can apply to any app, Kallo included. One sentence each. */
+  choose: { heading: string; checks: string[] };
   dataHeading: string;
   /** Kallo's own numbers, from the committed food-page captures. */
   data: (facts: MealDataFacts) => string;

@@ -7,9 +7,15 @@ import { alternateLanguages } from '@/lib/seo/alternates';
 import { ALTERNATIVE_PAGES } from '@/lib/seo/alternatives/pages';
 import {
   ALTERNATIVE_SLUGS,
-  ALTERNATIVES_LOCALE,
   alternativePath,
+  ALTERNATIVES_LOCALE,
 } from '@/lib/seo/alternatives/slugs';
+import { COMPARE_PAGES } from '@/lib/seo/compare/pages';
+import {
+  COMPARE_LOCALE,
+  COMPARE_SLUGS,
+  comparePath,
+} from '@/lib/seo/compare/slugs';
 import {
   captureDateRange,
   FOOD_PAGE_LAYOUT_REVISED,
@@ -26,12 +32,13 @@ import { SITE_URL } from '@/lib/seo/site';
 import {
   TOOL_PAGES_REVISED,
   TOOL_SLUGS,
-  TOOLS_PREFIX,
   toolPath,
+  TOOLS_PREFIX,
 } from '@/lib/seo/tools/slugs';
 
 // Only the publicly crawlable, unauthenticated surfaces belong here. Everything
-// behind auth (dashboard, settings, groups, …) is disallowed in robots.ts.
+// behind auth (dashboard, settings, groups, …) is disallowed in robots.txt
+// (lib/seo/robots.ts).
 //
 // The docs paths are derived from the docs nav rather than listed by hand, so
 // adding a page cannot leave the sitemap behind. /privacy and /terms are gone:
@@ -96,10 +103,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
       alternates: { languages: alternateLanguages(TOOLS_PREFIX) },
     });
-    for (const path of TOOL_SLUGS.map(toolPath)) {
+    for (const slug of TOOL_SLUGS) {
+      const path = toolPath(slug);
       entries.push({
         url: `${SITE_URL}/${locale}${path}`,
-        lastModified: new Date(`${TOOL_PAGES_REVISED}T00:00:00Z`),
+        lastModified: new Date(`${TOOL_PAGES_REVISED[slug]}T00:00:00Z`),
         changeFrequency: 'monthly',
         priority: 0.7,
         alternates: { languages: alternateLanguages(path) },
@@ -152,6 +160,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(`${ALTERNATIVE_PAGES[slug].checkedOn}T00:00:00Z`),
       changeFrequency: 'monthly',
       priority: 0.7,
+    });
+  }
+
+  for (const slug of COMPARE_SLUGS) {
+    entries.push({
+      url: `${SITE_URL}/${COMPARE_LOCALE}${comparePath(slug)}`,
+      lastModified: new Date(`${COMPARE_PAGES[slug].checkedOn}T00:00:00Z`),
+      changeFrequency: 'monthly',
+      priority: 0.6,
     });
   }
 

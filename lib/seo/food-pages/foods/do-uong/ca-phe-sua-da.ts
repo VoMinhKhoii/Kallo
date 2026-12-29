@@ -32,10 +32,17 @@ export const food: FoodContent = {
     description: (span) =>
       `Khoảng ${span} calo một ly. Bốn ly cà phê sữa đá: ly nhỏ quán cóc nhiều sữa, nhà pha ba muỗng sữa đặc, phin sữa đá Highlands size M và ly lớn ở quán.`,
     lead: (span) =>
-      `Từ khoảng ${span} calo một ly. Cà phê và đá gần như không có calo; sữa đặc mới quyết định con số. Dưới đây là bốn ly thật, mỗi ly gõ vào Kallo đúng như người ta vẫn gọi.`,
+      `Từ khoảng ${span} calo một ly. Cà phê và đá gần như không có calo; sữa đặc mới quyết định con số. Dưới đây là bốn ly thường gặp, mỗi ly gõ vào Kallo đúng như người ta vẫn gọi.`,
     breakdownOf: 'ly-lon',
     breakdownLead:
       'Ở ly lớn, ba muỗng sữa đặc (45 g) là 151 calo, còn cà phê chỉ 2. Ly to hay nhỏ không quan trọng bằng bao nhiêu muỗng sữa.',
+    answers: [
+      {
+        question: '1 ly cà phê sữa đá bao nhiêu calo?',
+        answer:
+          'Ly nhỏ ở quán cóc dùng 30 g sữa đặc, khoảng 101 calo cả ly. Ly pha ở nhà với 3 muỗng sữa đặc (45 g) có khoảng 151 calo. Nếu mỗi muỗng bạn dùng cũng đong được 15 g, bớt một muỗng sẽ giảm khoảng 50 calo.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi gọi món: “cà phê sữa đá, ít sữa, ly nhỏ”, Kallo lo phần còn lại.',
   },

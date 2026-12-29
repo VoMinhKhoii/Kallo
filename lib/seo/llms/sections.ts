@@ -1,3 +1,7 @@
+import {
+  MEAL_DATA_CSV_PATH,
+  MEAL_DATA_JSON_PATH,
+} from '@/lib/seo/meal-data/path';
 import { SITE_URL } from '@/lib/seo/site';
 
 /**
@@ -50,10 +54,16 @@ export const WHEN_TO_USE = [
 export const FOR_AGENTS = [
   '## For agents',
   '',
+  `- [Meal calorie observations (CSV)](${SITE_URL}${MEAL_DATA_CSV_PATH})`,
+  `- [Meal calorie observations and method (JSON)](${SITE_URL}${MEAL_DATA_JSON_PATH})`,
+  '  Kallo estimates for descriptions we wrote, not measured food or user logs.',
+  '  Both page sets (EN and VI), reusable with credit to Kallo under CC BY 4.0.',
+  '',
   'How to call Kallo, in the order worth doing it:',
   '',
   `1. This file — the whole documentation tree, one link per line.`,
-  '2. Any documentation page serves clean Markdown to `Accept: text/markdown`,',
+  '2. Every documentation page, calorie page, calculator, comparison page, the',
+  '   meal data page and pricing serve clean Markdown to `Accept: text/markdown`,',
   '   or from the same URL with `.md` appended. No nav, no scripts, no layout.',
   `3. [${SITE_URL}/openapi.json](${SITE_URL}/openapi.json) — OpenAPI 3.1 for the`,
   '   HTTP API: unique operation ids, typed parameters, response schemas. Loadable',

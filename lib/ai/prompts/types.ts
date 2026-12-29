@@ -15,3 +15,20 @@ export type PromptPersonalizationContext = Pick<
   | 'inputLanguage'
   | 'outputLanguage'
 >;
+
+export const SAMPLE_PROMPT_CTX: PromptPersonalizationContext = {
+  countryOfOrigin: null,
+  countryOfResidence: null,
+  cookingHabits: {
+    oilUsage: 'normal',
+    defaultRicePortion: 'medium',
+    defaultProteinPortion: 'medium',
+    brothConsumption: 'some',
+  },
+};
+
+export function samplePromptContext(
+  outputLanguage?: UserContext['outputLanguage']
+): PromptPersonalizationContext {
+  return { ...SAMPLE_PROMPT_CTX, outputLanguage };
+}

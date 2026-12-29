@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The badge clear is gated on the FEED response, never on the badge poll's
 // cached count: the two are separate queries on separate timers, so a
 // notification that arrives between polls is rendered here while the cached

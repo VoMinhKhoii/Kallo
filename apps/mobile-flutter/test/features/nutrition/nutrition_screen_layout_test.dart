@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kallo_mobile/features/nutrition/providers/nutrition_overview_provider.dart';
 import 'package:kallo_mobile/features/nutrition/screens/nutrition_screen.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/nutrients/source_attribution.dart';
+import 'package:kallo_mobile/features/nutrition/widgets/scope/range_menu.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/states/inline_error.dart';
 import 'package:kallo_mobile/models/nutrition/nutrition.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
@@ -81,12 +82,12 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    final page = tester.getRect(find.byType(CustomScrollView));
     final source = tester.getRect(find.byType(SourceAttribution));
     expect(find.byType(InlineError), findsOneWidget);
     // The region the card is centred in: the page under the title, down to
     // the source line's own gap.
-    final regionTop = page.top;
+    final regionTop =
+        tester.getRect(find.byType(NutritionRangeMenu)).bottom + 4;
     final regionBottom = source.top - KalloSpacing.sp5;
     // The card is a CARD. Its white background hugs its content — it must not
     // paint as a region-tall slab — and it sits at the middle of the region.
@@ -107,7 +108,7 @@ void main() {
     // The same air above the content as below it: the card sits at the middle
     // of the space between the page title and the source line, rather than
     // pinned under the title with the rest of the page blank.
-    final above = top - page.top;
+    final above = top - regionTop;
     final below = source.top - KalloSpacing.sp5 - bottom;
     expect(above, moreOrLessEquals(below, epsilon: 2));
     expect(
@@ -117,5 +118,14 @@ void main() {
     );
     // The source line still holds the bottom edge of the page.
     expect(source.bottom, moreOrLessEquals(viewport.height, epsilon: 1));
+
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.padding = const FakeViewPadding(top: 20, bottom: 96);
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloButton).hitTestable(), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.byType(SourceAttribution)).dy,
+      lessThanOrEqualTo(568 - 96),
+    );
   });
 }

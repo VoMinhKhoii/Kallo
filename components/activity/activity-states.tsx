@@ -48,6 +48,7 @@ export function ActivityError({
         />
       }
       cast={CIRCLE_CAST}
+      className="min-h-full"
       kind="error"
       subtitle={t('error.body')}
       title={t('error.title')}

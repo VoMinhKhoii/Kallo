@@ -5,14 +5,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/data/surface_cast.dart';
 import '../../../shared/widgets/surface/kallo_screen.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
+import '../../../shared/widgets/panes/list_pane.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_theme.dart';
 import '../data/chat_group_providers.dart';
 import '../data/circle_providers.dart';
+import '../data/feed_access/readable_feed.dart';
 import '../data/feed_providers.dart';
+import '../data/local_blocks.dart';
+import '../data/page_reads/circle_page_reads.dart';
+import '../logic/groups/group_access.dart';
+import '../widgets/feed/newest_thread_opener.dart';
 import '../widgets/invite/add_friend_sheet.dart';
 import '../widgets/invite/circle_add_menu.dart';
 import '../widgets/invite/meal_invites.dart';
+import '../widgets/invite/requested_invite_scope.dart';
 import '../widgets/feed/thread_feed.dart';
 import '../widgets/switcher/view_switcher.dart';
 
@@ -23,70 +30,118 @@ class CircleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(circleFeedProvider);
     final selected = ref.watch(circleSelectedViewProvider);
-    final feed = ref.watch(sharedMealFeedProvider(selected));
-    final group =
-        selected == null
-            ? null
-            : ref.watch(chatGroupDetailProvider(selected)).valueOrNull;
-    final name =
-        group?.name ??
+    final feed = ref.watch(readableFeedProvider(selected));
+    final detail =
+        selected == null ? null : ref.watch(chatGroupDetailProvider(selected));
+    final tab =
         ref
             .watch(chatGroupsProvider)
             .valueOrNull
             ?.where((item) => item.id == selected)
-            .firstOrNull
-            ?.title ??
-        '';
+            .firstOrNull;
+    final name =
+        [
+          tab?.title,
+          detail?.valueOrNull?.name,
+        ].nonNulls.where((name) => name.trim().isNotEmpty).firstOrNull;
+    final gone =
+        detail != null &&
+        (isGroupAccessLost(feed) || isGroupAccessLost(detail));
+    // The top post of the feed as drawn: posts by someone just blocked have
+    // already left it (`local_blocks.dart`).
+    final blocks = ref.watch(localBlocksProvider);
+    final newest =
+        gone
+            ? null
+            : feed.valueOrNull?.entries
+                .where((entry) => !blocks.hides(entry.friend.userId, entry))
+                .firstOrNull
+                ?.meal
+                .shareId;
+    return RequestedInviteScope(
+      child: NewestThreadOpener(
+        shareId: newest,
+        scope: selected,
+        child: _page(context, ref, selected, feed, name, gone),
+      ),
+    );
+  }
+
+  Widget _page(
+    BuildContext context,
+    WidgetRef ref,
+    String? selected,
+    AsyncValue<SharedMealFeedState> feed,
+    String? name,
+    bool gone,
+  ) {
+    final failed = feed.hasError && !gone;
+    final retrying = failed && ref.watch(circlePageRetryingProvider(selected));
     return Screen(
+      bounded: true,
       glow: true,
       bottom: false,
-      child: ScrollSeparator(
-        // A large LEFT-aligned page title, not a centred header line (native
-        // pass, 2026-08-31): 28/700 is the top of the header ramp, and the
-        // iOS large-title idiom anchors it to the leading edge with the one
-        // action opposite. The 44pt add control sits in the trailing slot, so
-        // the title's optical baseline and the glyph's centre still agree.
-        header: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: KalloSpacing.sp3),
-          child: _CircleTitleRow(),
+      child: ListPane(
+        emptyDetail: Center(
+          child: Text(tr('groups.feed.chooseThread'), style: dashMeta()),
         ),
-        child: ThreadFeed(
-          scope: selected,
-          onRefresh: () => _refresh(ref, selected),
-          feed: feed,
-          header: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Edge to edge; everything under it keeps the page's inset.
-              ViewSwitcher(),
-              // MealInvitesSection collapses to nothing when there are no
-              // invites, so it owns the gap above itself rather than having
-              // one reserved here for a widget that usually is not there.
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: KalloSpacing.sp3),
-                child: MealInvitesSection(),
-              ),
-            ],
+        child: ScrollSeparator(
+          // A large LEFT-aligned page title, not a centred header line (native
+          // pass, 2026-08-31): 28/700 is the top of the header ramp, and the
+          // iOS large-title idiom anchors it to the leading edge with the one
+          // action opposite. The 44pt add control sits in the trailing slot, so
+          // the title's optical baseline and the glyph's centre still agree.
+          header: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: KalloSpacing.sp3),
+            child: _CircleTitleRow(),
           ),
-          onRetry: () => ref.invalidate(sharedMealFeedProvider(selected)),
-          onAddFriend: () => showAddFriendSheet(context),
-          emptyTitleKey:
-              selected == null
-                  ? 'groups.page.friendsEmptyTitle'
-                  : 'groups.page.groupNoActivity',
-          emptyDescriptionKey:
-              selected == null
-                  ? 'groups.page.friendsNoMealToday'
-                  : 'groups.page.groupNoActivity',
-          emptyNamedArgs: {'name': name},
-          // A group with no posts is a box nobody has climbed out of yet; the
-          // friends wall is the capybara still looking for someone.
-          emptyPose:
-              selected == null ? SurfaceKind.empty : SurfaceKind.emptyAlt,
-          showAddFriend: selected == null,
+          child: ThreadFeed(
+            scope: selected,
+            onRefresh: () => _refresh(ref, selected),
+            feed: feed,
+            onLeaveGone: gone ? () => _leaveGoneGroup(ref) : null,
+            header: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Edge to edge; everything under it keeps the page's inset.
+                ViewSwitcher(showLoadError: !failed),
+                // MealInvitesSection collapses to nothing when there are no
+                // invites, so it owns the gap above itself rather than having
+                // one reserved here for a widget that usually is not there.
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: KalloSpacing.sp3,
+                  ),
+                  child: MealInvitesSection(showLoadError: !failed),
+                ),
+              ],
+            ),
+            onRetry: () => retryFailedCircleReads(ref, selected),
+            isRetrying: retrying,
+            onAddFriend: () => showAddFriendSheet(context),
+            emptyTitleKey:
+                selected == null
+                    ? 'groups.page.friendsEmptyTitle'
+                    : name == null
+                    ? 'groups.page.groupNoActivityUnnamed'
+                    : 'groups.page.groupNoActivity',
+            emptyDescriptionKey:
+                selected == null ? 'groups.page.friendsNoMealToday' : null,
+            emptyNamedArgs: {if (name != null) 'name': name},
+            // A group with no posts is a box nobody has climbed out of yet; the
+            // friends wall is the capybara still looking for someone.
+            emptyPose:
+                selected == null ? SurfaceKind.empty : SurfaceKind.emptyAlt,
+            showAddFriend: selected == null,
+          ),
         ),
       ),
     );
+  }
+
+  void _leaveGoneGroup(WidgetRef ref) {
+    ref.read(circleSelectedViewProvider.notifier).state = null;
+    ref.invalidate(chatGroupsProvider);
   }
 
   Future<void> _refresh(WidgetRef ref, String? selected) async {
@@ -97,7 +152,8 @@ class CircleScreen extends ConsumerWidget {
     }
     try {
       final provider = sharedMealFeedProvider(selected);
-      if (ref.read(provider).hasValue) {
+      final current = ref.read(provider);
+      if (current.hasValue && !current.hasError) {
         await ref.read(provider.notifier).refresh();
       } else {
         ref.invalidate(provider);

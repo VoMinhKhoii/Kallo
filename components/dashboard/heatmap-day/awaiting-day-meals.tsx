@@ -2,9 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
-import { Button } from '@/components/ui/button';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDailyMeals } from '@/hooks/meals/queries/use-daily-meals';
+import { useQueryRetry } from '@/hooks/recovery/use-query-retry';
 import { mapPersistedMealsToMealEntries } from '@/lib/domain/dashboard/today';
 import { DayMealBlock, TimeDivider } from './day-meal-block';
 
@@ -16,12 +17,13 @@ import { DayMealBlock, TimeDivider } from './day-meal-block';
 export function AwaitingDayMeals({ date }: { date: string }) {
   const t = useTranslations('dashboard');
   const query = useDailyMeals(date);
+  const { failed, retrying, retry } = useQueryRetry(query);
   const meals = useMemo(
     () => mapPersistedMealsToMealEntries(query.data ?? []).reverse(),
     [query.data]
   );
 
-  if (query.isPending) {
+  if (query.isPending && !failed) {
     return (
       <div className="flex flex-col gap-3 py-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
@@ -31,26 +33,16 @@ export function AwaitingDayMeals({ date }: { date: string }) {
     );
   }
 
-  if (query.isError) {
-    return (
-      <div className="flex flex-col items-start gap-2 py-3">
-        <p className="text-[13px] text-kallo-text-muted">
-          {t('adherenceHeatmap.dayDialog.loadError')}
-        </p>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="rounded-xl font-sans-display"
-          onClick={() => void query.refetch()}
-        >
-          {t('retry')}
-        </Button>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-3 py-3">
+      {failed && (
+        <InlineRetry
+          layout="adjacent"
+          message={t('adherenceHeatmap.dayDialog.loadError')}
+          onRetry={retry}
+          isRetrying={retrying}
+        />
+      )}
       {meals.map((meal) => (
         <div key={meal.id} className="flex flex-col gap-3">
           <TimeDivider loggedAt={meal.loggedAt} />

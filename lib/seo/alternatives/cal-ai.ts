@@ -1,3 +1,4 @@
+import { ALTERNATIVES_CHROME } from './chrome';
 import type { AlternativePage, Source } from './types';
 
 /**
@@ -29,10 +30,11 @@ export const CAL_AI_ALTERNATIVES: AlternativePage = {
   description:
     'Seven Cal AI alternatives with photo, voice or typed logging, what each one gives you free, and the US price, checked on the vendors’ own pages.',
   title: 'Cal AI alternatives in 2026: 7 apps, free and paid',
+  footerTitle: 'Cal AI alternatives',
   publishedOn: '2026-11-11',
   checkedOn: '2026-11-11',
   answer:
-    'The closest Cal AI alternatives are SnapCalorie for photo logging with a few free logs a day, MacroFactor for photo, typed and voice logging with weekly targets, and Cronometer for the most useful free plan. Yazio, MyFitnessPal and Lose It! keep photo logging behind their paid plans. Kallo, which we make, skips photos: you type the meal the way you would say it, and that is a Premium feature once Kallo’s beta ends.',
+    'The closest Cal AI alternatives are SnapCalorie for photo logging with a few free logs a day, MacroFactor for photo, typed and voice logging with weekly targets, and Cronometer for the most useful free plan. Yazio, MyFitnessPal and Lose It! keep photo logging behind their paid plans. Kallo, which we make, skips photos: you type the meal the way you would say it, and that is a Premium feature, with the first 7 days on us.',
   disclosure:
     'Kallo is our app. It is listed last, because it is the least like Cal AI. Prices are US prices from each vendor’s site or US App Store listing, checked on 11 November 2026. Each app gets one real drawback, Kallo included.',
   leaveHeading: 'Why people look for a Cal AI alternative',
@@ -191,12 +193,12 @@ export const CAL_AI_ALTERNATIVES: AlternativePage = {
       headline: 'type the meal instead of photographing it',
       ours: true,
       logs: 'Typed text, barcode, nutrition label',
-      free: 'Barcode scanning, manual logging, macros. Typing a meal is Premium. Everything is free while Kallo is in beta',
-      paid: 'Premium, $29.99 a year on the web or $34.99 on the App Store, once beta ends',
-      platforms: 'iOS, web',
+      free: 'Barcode scanning, manual logging, macros. Typing a meal is Premium, with the first 7 days on us',
+      paid: 'Premium, $29.99 a year on the web',
+      platforms: 'Web and iPhone',
       bestFor: 'People who would rather type a meal than photograph it.',
       body: [
-        'Kallo logs a meal from the sentence you would say out loud, like “leftover spaghetti bolognese and a side salad”. It splits that into ingredients and counts calories and macros from USDA and FAO food data, as a range, not one number. When the words can’t settle a portion, it asks. Typing a meal is part of Premium; the free plan keeps barcode scanning and manual logging.',
+        'Kallo logs a meal from the sentence you would say out loud, like “leftover spaghetti bolognese and a side salad”. It splits that into ingredients and counts calories and macros from USDA and FAO food data and shows the portion it assumed for each part. When the words can’t settle a portion, it asks. Typing a meal is part of Premium; the free plan keeps barcode scanning and manual logging.',
         'No independent test has measured Kallo yet. The data below is our own.',
       ],
       drawback:
@@ -208,8 +210,12 @@ export const CAL_AI_ALTERNATIVES: AlternativePage = {
           url: 'https://kallo.fit/en/docs/logging/describe-a-meal',
         },
         {
-          label: 'Kallo on the App Store',
-          url: 'https://apps.apple.com/us/app/id6775761392',
+          label: 'Kallo accuracy and limits',
+          url: ALTERNATIVES_CHROME.docs.accuracy,
+        },
+        {
+          label: 'Switching from another app',
+          url: ALTERNATIVES_CHROME.docs.switching,
         },
       ],
     },
@@ -220,9 +226,20 @@ export const CAL_AI_ALTERNATIVES: AlternativePage = {
       'Every app here except Kallo has an Android app. Of those, only SnapCalorie logs a meal from a photo for free, up to 3 times a day. Kallo has no Android app, but it works in the browser on an Android phone at kallo.fit.',
     ],
   },
+  choose: {
+    heading: 'How to choose a Cal AI alternative',
+    checks: [
+      'Log a meal you eat often in each app you try, and time it: a photo, a typed sentence and a database search suit different people.',
+      'See whether the app shows how unsure an estimate is, or gives every meal one number.',
+      'Read what the free plan keeps after any trial ends, barcode scanning and your history in particular.',
+      'Make sure it runs where you log: iPhone, Android, a browser, or more than one.',
+      'Find out where your meals and photos are stored, and whether you can export them if you leave.',
+      'Compare the yearly price in your own country, since store prices differ by region.',
+    ],
+  },
   dataHeading: 'What moves the number more than the photo',
   data: (f) =>
-    `A photo can’t see the oil in the pan or how full the bowl was. We logged ${f.dishes} everyday meals in Kallo ${f.perDish} common ways each, ${f.meals} meals in all. For the typical dish, the heaviest version had ${f.ratio}× the calories of the lightest. Kallo counted cooking oil in ${f.withOil} of them, and in ${f.unnamed} nobody had mentioned oil, butter or frying. Whichever app you pick, say the portion and the cooking fat.`,
+    `A photo can’t see the oil in the pan or how full the bowl was. We logged ${f.dishes} everyday meals in Kallo ${f.perDish} common ways each, ${f.meals} meals in all. For the typical dish, the highest-calorie version had ${f.ratio}× the calories of the lowest. Kallo counted cooking oil in ${f.withOil} of them, and in ${f.unnamed} the description never mentioned oil, butter or frying. Whichever app you pick, say the portion and the cooking fat.`,
   dataLink: 'See all the numbers',
   methodHeading: 'How we checked',
   method: [

@@ -10,12 +10,12 @@ import '../../../services/auth/session_provider.dart';
 import '../../../services/http/api_client.dart';
 import '../../../services/http/query.dart';
 import '../../../services/http/query_cache.dart';
-import '../../../models/http/api_error.dart';
 import '../../../models/social/chat_group.dart';
 import '../../../models/social/circle.dart';
 import 'chat_group_providers.dart';
 import 'circle_providers.dart' show kCirclePollInterval;
 import 'local_blocks.dart';
+import 'feed_access/feed_access_loss.dart';
 import 'feed_refresh/feed_refresh.dart';
 import 'read_state/group_read_state.dart';
 
@@ -27,16 +27,27 @@ class SharedMealFeedState {
     required this.entries,
     required this.nextCursor,
     this.isLoadingMore = false,
+    this.loadMoreFailed = false,
   });
 
   final List<CircleFeedEntry> entries;
   final String? nextCursor;
   final bool isLoadingMore;
+  final bool loadMoreFailed;
+
+  SharedMealFeedState paging({bool loading = false, bool failed = false}) =>
+      SharedMealFeedState(
+        entries: entries,
+        nextCursor: nextCursor,
+        isLoadingMore: loading,
+        loadMoreFailed: failed,
+      );
 }
 
-/// The selected Circle feed: null is the combined friends feed, otherwise a
-/// named chat-group id.
-final circleSelectedViewProvider = StateProvider<String?>((ref) => null);
+final circleSelectedViewProvider = StateProvider<String?>((ref) {
+  ref.watch(signedInUserIdProvider);
+  return null;
+});
 
 /// The viewer's last-read marker for the combined friends feed, and when the
 /// newest friend share they may see was made.
@@ -89,6 +100,10 @@ class SharedMealFeedNotifier
   DateTime? _loadedAt;
   Future<void>? _refreshing;
   void Function()? _releaseCache;
+  String? _owner;
+  bool _withheld = false;
+
+  bool get withheld => _withheld;
 
   String get _path =>
       arg == null
@@ -99,6 +114,9 @@ class SharedMealFeedNotifier
   Future<SharedMealFeedState> build(String? arg) async {
     _generation++;
     ref.onDispose(() => _generation++);
+    final owner = ref.watch(signedInUserIdProvider);
+    if (owner != _owner) _withheld = true;
+    _owner = owner;
     requireSignedIn(ref);
     var disposed = false;
     var active = true;
@@ -120,12 +138,19 @@ class SharedMealFeedNotifier
     _refreshing = null;
     _releaseCache = null;
     final snapshot = _groupSnapshot();
-    final page = await _fetchPage(before: null);
+    final SharedMealFeedPage page;
+    try {
+      page = await _fetchPage(before: null);
+    } catch (error) {
+      if (!disposed && isFeedAccessLost(error)) _withheld = true;
+      rethrow;
+    }
     final result = SharedMealFeedState(
       entries: page.entries,
       nextCursor: page.nextCursor,
     );
     if (disposed) return result;
+    _withheld = false;
 
     _retain();
     _acceptReadReceipt(page, snapshot);
@@ -199,29 +224,28 @@ class SharedMealFeedNotifier
           nextCursor: merged.nextCursor,
         ),
       );
+      _withheld = false;
       _retain();
       _acceptReadReceipt(page, snapshot);
     } catch (error, stack) {
       if (generation != _generation) return;
-      if (error is ApiError && !error.retryable) {
-        _releaseCache?.call();
-        // AsyncNotifier errors inherit the previous value. Scrub protected
-        // posts first, so other consumers cannot read them out of the error.
-        state = const AsyncData(
-          SharedMealFeedState(entries: [], nextCursor: null),
-        );
-        state = AsyncError(error, stack);
+      if (isFeedAccessLost(error)) {
+        _dropPosts(error, stack);
       } else {
         final current = state.valueOrNull ?? before;
-        state = AsyncData(
-          SharedMealFeedState(
-            entries: current.entries,
-            nextCursor: current.nextCursor,
-          ),
-        );
+        state = AsyncData(current.paging(failed: current.loadMoreFailed));
       }
       rethrow;
     }
+  }
+
+  void _dropPosts(Object error, StackTrace stack) {
+    _withheld = true;
+    _releaseCache?.call();
+    // AsyncNotifier errors inherit the previous value. Scrub protected
+    // posts first, so other consumers cannot read them out of the error.
+    state = const AsyncData(SharedMealFeedState(entries: [], nextCursor: null));
+    state = AsyncError(error, stack);
   }
 
   Future<SharedMealFeedPage> _fetchPage({required String? before}) async {
@@ -247,24 +271,25 @@ class SharedMealFeedNotifier
     return page;
   }
 
-  Future<void> loadMore() async {
+  Future<void> loadMore() => _loadMore(retry: false);
+
+  Future<void> retryLoadMore() => _loadMore(retry: true);
+
+  Future<void> _loadMore({required bool retry}) async {
     final generation = _generation;
     final current = state.valueOrNull;
-    if (!state.hasValue ||
+    if (_withheld ||
+        !state.hasValue ||
+        state.isLoading ||
         _refreshing != null ||
         current == null ||
         current.nextCursor == null ||
-        current.isLoadingMore) {
+        current.isLoadingMore ||
+        (current.loadMoreFailed && !retry)) {
       return;
     }
 
-    state = AsyncData(
-      SharedMealFeedState(
-        entries: current.entries,
-        nextCursor: current.nextCursor,
-        isLoadingMore: true,
-      ),
-    );
+    state = AsyncData(current.paging(loading: true));
 
     try {
       final page = await _fetchPage(before: current.nextCursor);
@@ -278,16 +303,11 @@ class SharedMealFeedNotifier
       state = AsyncData(
         SharedMealFeedState(entries: entries, nextCursor: page.nextCursor),
       );
-    } catch (_) {
+    } catch (error, stack) {
       if (generation != _generation) return;
+      if (isFeedAccessLost(error)) return _dropPosts(error, stack);
       final latest = state.valueOrNull ?? current;
-      state = AsyncData(
-        SharedMealFeedState(
-          entries: latest.entries,
-          nextCursor: latest.nextCursor,
-        ),
-      );
-      rethrow;
+      state = AsyncData(latest.paging(failed: true));
     }
   }
 
@@ -338,7 +358,7 @@ class SharedMealFeedNotifier
     CircleFeedEntry Function(CircleFeedEntry entry) transform,
   ) {
     final current = state.valueOrNull;
-    if (current == null) return;
+    if (current == null || _withheld) return;
     state = AsyncData(
       SharedMealFeedState(
         entries:
@@ -350,6 +370,7 @@ class SharedMealFeedNotifier
                 .toList(),
         nextCursor: current.nextCursor,
         isLoadingMore: current.isLoadingMore,
+        loadMoreFailed: current.loadMoreFailed,
       ),
     );
   }

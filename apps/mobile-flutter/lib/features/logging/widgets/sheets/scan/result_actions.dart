@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../../services/billing/entitlement_state.dart';
 import '../../../../../services/billing/feature_lock.dart';
+import '../../../../privacy/logic/auto_share_gate.dart';
 import '../../../logic/scan/amount.dart';
 import '../../../logic/scan/food.dart';
 import '../../../logic/scan/log.dart';
@@ -42,6 +43,8 @@ mixin ScanResultActions on ConsumerState<ScanScreen> {
   /// in build, like every `premiumGate`; the tap is never null for an action.
   VoidCallback gated(VoidCallback action) =>
       premiumGate(ref, PremiumFeature.labelScan).tap(context, action)!;
+
+  bool get premiumLocked => premiumGate(ref, PremiumFeature.labelScan).locked;
 
   /// Forget the result — back to scanning, or into the other mode. Call it
   /// inside the caller's `setState`.
@@ -105,6 +108,8 @@ mixin ScanResultActions on ConsumerState<ScanScreen> {
     final result = await logScanFood(
       ref,
       purpose: widget.purpose,
+      beforeSave:
+          () async => await ensureAutoShareChoice(context, ref) && mounted,
       food: food,
       amount: resolved,
       userId: widget.userId,
@@ -118,7 +123,7 @@ mixin ScanResultActions on ConsumerState<ScanScreen> {
     } else {
       setState(() {
         saving = false;
-        saveError = result.errorKey?.tr();
+        saveError = scanSaveErrorKey(result.errorKey)?.tr();
       });
     }
   }

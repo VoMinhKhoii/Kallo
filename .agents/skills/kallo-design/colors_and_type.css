@@ -268,4 +268,8 @@ code, .mono { font-family: var(--font-mono); font-size: 0.95em; }
   --kallo-ink: #141413;        /* primary ink — names, values, active labels */
   --kallo-ink-muted: #6e6d66;  /* the only muted text color — never lighter */
   --kallo-hairline: #e8e6dc;   /* borders, dividers, letter-disc fill */
+  --spacing-icon-touch: 1.5rem;
+  --spacing-icon-primary: 1.25rem;
+  --spacing-icon-action: 1.125rem;
+  --spacing-icon-small: 0.875rem;
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:kallo_mobile/features/logging/widgets/entry/meal_entry_body.dart';
 import 'package:kallo_mobile/features/logging/widgets/entry/meal_entry_item_row.dart';
 import 'package:kallo_mobile/features/logging/widgets/portion/portion_assumption_line.dart';
 import 'package:kallo_mobile/models/logging/meal.dart';
@@ -54,6 +55,34 @@ void main() {
           (call) async => call.method == 'getAll' ? <String, Object>{} : null,
         );
     await EasyLocalization.ensureInitialized();
+  });
+
+  testWidgets('stacked dishes align with and without a portion line', (
+    tester,
+  ) async {
+    final fish = _item(vessel: _fish);
+    await tester.pumpWidget(
+      _wrap(
+        SizedBox(
+          width: 320,
+          child: MealEntryBody(
+            rawInput: '',
+            items: [_item().copyWith(id: 'rice', name: 'Cơm'), fish],
+            totals: fish.macros,
+            revealing: true,
+            animateIn: true,
+            countUp: false,
+            onOpen: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PortionAssumptionLine), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Cơm')).dx,
+      tester.getTopLeft(find.text('cá kho')).dx,
+    );
   });
 
   group('portion assumption line', () {

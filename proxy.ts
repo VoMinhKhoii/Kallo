@@ -1,11 +1,12 @@
-import { type NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
+import { type NextRequest, NextResponse } from 'next/server';
 import { routing } from '@/i18n/routing';
 import { appendVaryAccept } from '@/lib/infra/http/accept';
 import {
   markdownAlternatePath,
   negotiate,
   unknownAlternativePageTarget,
+  unknownComparePageTarget,
   unknownDocsTarget,
   unknownFoodPageTarget,
   unknownToolPageTarget,
@@ -25,11 +26,15 @@ const SKIP_INTL_PREFIXES = [
   '/auth/verify',
   // The page the iOS app loads in a web view to get a Turnstile token.
   '/auth/turnstile',
+  '/sw.js',
+  '/offline.html',
   // Machine-readable metadata at fixed root paths. These must NOT be locale
   // rewritten — an agent asks for /openapi.json, and /en/openapi.json does not
   // exist. They stay inside the matcher (unlike robots.txt / sitemap.xml, which
   // are excluded from it) so the origin-lock still covers them.
   '/openapi.json',
+  '/data/meal-calorie-variation.csv',
+  '/data/meal-calorie-variation.json',
   '/.well-known',
   // The markdown variants the proxy rewrites TO. A direct request must not be
   // locale-rewritten into a path that does not exist.
@@ -137,7 +142,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
-  // An unknown docs, food, calculator or alternatives page URL gets a real 404 from here, not from the
+  // An unknown docs, food, calculator, alternatives or comparison page URL gets a real 404 from here, not from the
   // page: by the time the page can call `notFound()` the status is already 200.
   // After the negotiation above, so a markdown request for the same URL keeps
   // its own 404.
@@ -145,7 +150,8 @@ export async function proxy(request: NextRequest) {
     unknownDocsTarget(request.nextUrl.pathname) ??
     unknownFoodPageTarget(request.nextUrl.pathname) ??
     unknownToolPageTarget(request.nextUrl.pathname) ??
-    unknownAlternativePageTarget(request.nextUrl.pathname);
+    unknownAlternativePageTarget(request.nextUrl.pathname) ??
+    unknownComparePageTarget(request.nextUrl.pathname);
   if (unknownPage) {
     const url = request.nextUrl.clone();
     url.pathname = unknownPage;

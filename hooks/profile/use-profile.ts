@@ -11,15 +11,13 @@ import {
 } from '@/lib/domain/social/circle-client';
 import { friendsKeys, profileKeys } from '@/lib/domain/social/query-keys';
 
-/** The signed-in user's own profile (auto-provisioned, so never null). */
-export function useMyProfile() {
+export function useMyProfile(userId?: string) {
   return useQuery<PublicProfile>({
-    queryKey: profileKeys.mine,
+    queryKey: userId ? [...profileKeys.mine, userId] : profileKeys.mine,
     queryFn: fetchMyProfile,
   });
 }
 
-/** Shared onSuccess: refresh everything that renders the identity. */
 function useInvalidateIdentity() {
   const queryClient = useQueryClient();
   return () => {
@@ -28,7 +26,6 @@ function useInvalidateIdentity() {
   };
 }
 
-/** Update the user's link end (slug), then refresh anything that renders it. */
 export function useSaveProfile() {
   const onSuccess = useInvalidateIdentity();
   return useMutation({
@@ -38,7 +35,6 @@ export function useSaveProfile() {
   });
 }
 
-/** Rename ("what should we call you") — the handle cascades server-side. */
 export function useRenameProfile() {
   const onSuccess = useInvalidateIdentity();
   return useMutation({

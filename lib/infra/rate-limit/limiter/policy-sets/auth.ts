@@ -9,7 +9,7 @@ export const authPolicies = {
   /** signup / recover / otp / resend / email-change, keyed on source IP. */
   authEmailIp: {
     route: 'auth:email:ip',
-    limits: { perMinute: 10, perHour: 30, perDay: 100 },
+    limits: { perMinute: 20, perHour: 120, perDay: 300 },
     keyKinds: ['ip'],
     failMode: 'degraded',
   },

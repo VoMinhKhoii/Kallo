@@ -61,33 +61,28 @@ describe('revisionPin', () => {
     });
   });
 
-  it.each([
-    'false',
-    'FALSE',
-    ' 0 ',
-    'off',
-    'no',
-    'disabled',
-    'disable',
-  ])('reads CARD_INDEX_ENABLED=%j as the kill switch', (value) => {
-    const pin = revisionPin(
-      revision([
-        { name: 'CARD_INDEX_URI', value: URI },
-        { name: 'CARD_INDEX_ENABLED', value },
-      ])
-    );
-    expect(pin.enabled).toBe(false);
-  });
+  it.each(['false', 'FALSE', ' 0 ', 'off', 'no', 'disabled', 'disable'])(
+    'reads CARD_INDEX_ENABLED=%j as the kill switch',
+    (value) => {
+      const pin = revisionPin(
+        revision([
+          { name: 'CARD_INDEX_URI', value: URI },
+          { name: 'CARD_INDEX_ENABLED', value },
+        ])
+      );
+      expect(pin.enabled).toBe(false);
+    }
+  );
 
-  it.each([
-    'true',
-    '1',
-    '',
-    'yes',
-  ])('keeps the build in use for CARD_INDEX_ENABLED=%j', (value) => {
-    const pin = revisionPin(revision([{ name: 'CARD_INDEX_ENABLED', value }]));
-    expect(pin.enabled).toBe(true);
-  });
+  it.each(['true', '1', '', 'yes'])(
+    'keeps the build in use for CARD_INDEX_ENABLED=%j',
+    (value) => {
+      const pin = revisionPin(
+        revision([{ name: 'CARD_INDEX_ENABLED', value }])
+      );
+      expect(pin.enabled).toBe(true);
+    }
+  );
 
   it('refuses a revision without a commit label', () => {
     expect(() => revisionPin(revision([], ''))).toThrow(/no commit-sha label/);

@@ -103,7 +103,7 @@ class PortionPin extends StatelessWidget {
                     ),
                     child: Icon(
                       LucideIcons.x300,
-                      size: 11,
+                      size: KalloIcons.data,
                       color: KalloColors.textSoft,
                     ),
                   ),

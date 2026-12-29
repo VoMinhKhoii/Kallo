@@ -1,22 +1,14 @@
 import { type AppDb, db as appDb } from '@/lib/infra/db/client';
 import { analysisModelBudgetEvents } from '@/lib/infra/db/schema';
 
-export type AnalysisModelBudgetWorkKind = 'primary' | 'shadow' | 'nonessential';
-
 export type AnalysisModelProviderErrorCategory =
-  | 'rate_limit'
-  | 'quota'
-  | 'server_error'
-  | 'timeout'
-  | 'network'
-  | 'unknown';
+  'rate_limit' | 'quota' | 'server_error' | 'timeout' | 'network' | 'unknown';
 
 export interface RecordAnalysisModelBudgetEventInput {
   db?: AppDb;
   now?: () => Date;
   requestId?: string | null;
   route: string;
-  workKind: AnalysisModelBudgetWorkKind;
   provider: string;
   model?: string | null;
   requestCount?: number | null;
@@ -26,7 +18,7 @@ export interface RecordAnalysisModelBudgetEventInput {
   cachedTokens?: number | null;
   /** Thinking tokens — billed as output, not included in `outputTokens`. */
   thoughtTokens?: number | null;
-  /** Subset of `inputTokens` written to Claude's cache (billed 2x input). */
+  /** Subset of `inputTokens` written to Claude's cache. */
   cacheWriteTokens?: number | null;
   /** USD the attempt cost; null when unknown (no usage, unpriced model). */
   costUsd?: number | null;
@@ -55,7 +47,7 @@ export async function recordAnalysisModelBudgetEvent(
     createdAt: now,
     requestId: input.requestId ?? null,
     route: input.route,
-    workKind: input.workKind,
+    workKind: 'primary',
     provider: input.provider,
     model: input.model ?? null,
     requestCount: readNonNegativeInteger(input.requestCount, 1),

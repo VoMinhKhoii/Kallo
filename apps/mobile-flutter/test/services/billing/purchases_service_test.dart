@@ -139,6 +139,56 @@ void main() {
     }
   });
 
+  test('a store answer lost after checkout started is unconfirmed', () {
+    for (final code in [
+      PurchasesErrorCode.networkError,
+      PurchasesErrorCode.offlineConnectionError,
+      PurchasesErrorCode.unknownBackendError,
+      PurchasesErrorCode.unexpectedBackendResponseError,
+      PurchasesErrorCode.storeProblemError,
+      PurchasesErrorCode.unknownError,
+      PurchasesErrorCode.operationAlreadyInProgressError,
+    ]) {
+      final attempt = purchaseAttemptFromPlatformException(
+        PlatformException(code: '${code.index}', message: 'ignored text'),
+      );
+      expect(attempt.outcome, PurchaseOutcome.unconfirmed, reason: '$code');
+      expect(attempt.needsReconcile, isFalse);
+    }
+  });
+
+  test('a definite store rejection stays a retryable error', () {
+    for (final code in [
+      PurchasesErrorCode.purchaseNotAllowedError,
+      PurchasesErrorCode.purchaseInvalidError,
+      PurchasesErrorCode.productNotAvailableForPurchaseError,
+      PurchasesErrorCode.insufficientPermissionsError,
+      PurchasesErrorCode.ineligibleError,
+      PurchasesErrorCode.configurationError,
+    ]) {
+      final attempt = purchaseAttemptFromPlatformException(
+        PlatformException(code: '${code.index}', message: 'network timeout'),
+      );
+      expect(attempt.outcome, PurchaseOutcome.error, reason: '$code');
+    }
+    expect(
+      purchaseAttemptFromPlatformException(
+        PlatformException(
+          code: '${PurchasesErrorCode.purchaseCancelledError.index}',
+        ),
+      ).outcome,
+      PurchaseOutcome.userCancelled,
+    );
+    expect(
+      purchaseAttemptFromPlatformException(
+        PlatformException(
+          code: '${PurchasesErrorCode.paymentPendingError.index}',
+        ),
+      ).outcome,
+      PurchaseOutcome.paymentPending,
+    );
+  });
+
   test('mobile API keys enforce platform and release boundaries', () {
     expect(
       isAllowedRevenueCatMobileApiKey(
@@ -211,6 +261,38 @@ void main() {
     },
   );
 
+  test(
+    'an account switch that fails before checkout is a definite error',
+    () async {
+      final gateway = FakePurchasesGateway();
+      final service = PurchasesService(
+        gateway: gateway,
+        apiKey: 'test_sandbox',
+      );
+      await service.identify(userA);
+      gateway.loginError = StateError('identity switch failed');
+
+      final attempt = await service.purchasePackage(
+        userB,
+        const Package(
+          r'$rc_monthly',
+          PackageType.monthly,
+          StoreProduct(
+            'kallo_premium_monthly',
+            'Monthly',
+            'Monthly',
+            9.99,
+            r'$9.99',
+            'USD',
+          ),
+          PresentedOfferingContext('default', null, null),
+        ),
+      );
+
+      expect(attempt.outcome, PurchaseOutcome.error);
+    },
+  );
+
   test('failed account switch blocks the new user from offerings', () async {
     final gateway = FakePurchasesGateway();
     final service = PurchasesService(gateway: gateway, apiKey: 'test_sandbox');
@@ -246,13 +328,13 @@ void main() {
   });
 
   test(
-    'unexpected purchase failures return a recoverable error result',
+    'a purchase call that throws outside the store contract is unconfirmed',
     () async {
       final attempt = await runPurchaseAttempt(
         () => Future<void>.error(StateError('channel unavailable')),
       );
 
-      expect(attempt.outcome, PurchaseOutcome.error);
+      expect(attempt.outcome, PurchaseOutcome.unconfirmed);
       expect(attempt.message, contains('channel unavailable'));
     },
   );

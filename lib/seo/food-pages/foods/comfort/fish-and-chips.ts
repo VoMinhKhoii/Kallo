@@ -32,10 +32,22 @@ export const food: FoodContent = {
     description: (span) =>
       `From about ${span} kcal. Four portions of fish and chips: a large chip shop meal, haddock with mushy peas, a small portion and a homemade oven-baked one.`,
     lead: (span) =>
-      `About ${span} kcal. The fish is lean; the batter, the frying oil and the size of the chips portion are what count. Four real portions, each typed into Kallo the way people describe them.`,
+      `About ${span} kcal. The fish is lean; the batter, the frying oil and the size of the chips portion are what count. Four typical portions, each typed into Kallo the way people describe them.`,
     breakdownOf: 'chip-shop',
     breakdownLead:
       'At the chip shop, the large portion of chips is the biggest line at 418 kcal, more than the fish. The batter adds 178.',
+    answers: [
+      {
+        question: 'How many carbs are in fish and chips?',
+        answer:
+          'About 35 to 116 g of carbs a portion in the four meals here, and the chips are the biggest share. The large chip shop portion has 111 g, 64 of it from the chips. The oven-baked one at home has 49 g and the small portion 35 g.',
+      },
+      {
+        question: 'How many calories are in a fish supper?',
+        answer:
+          'A fish supper is the Scottish name for fish and chips from the chip shop, so the numbers above apply. Battered haddock with regular chips and mushy peas is about 860 kcal, and a large cod and chips with tartar sauce about 1,030. A small one with no sauce is about 410.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “small cod and chips, mushy peas, no sauce”, and Kallo works out the rest.',
   },

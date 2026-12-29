@@ -20,7 +20,7 @@ import {
  * cells do not honour.
  *
  * The ramp is one group — it IS a single idea, "how much of the goal" — and the
- * three off-ramp cells follow as their own named items, because none of them is
+ * two off-ramp cells follow as their own named items, because none of them is
  * a step on that ramp. Every kind of cell the grid can paint is named here: a
  * key that omits one is a key that quietly reclassifies it as something else.
  */
@@ -48,7 +48,6 @@ export function HeatmapLegend({ numWeeks }: { numWeeks: number }) {
         label={t('overTarget')}
         paint={heatmapTierPaint('overTarget')}
       />
-      <LegendItem label={t('cheatDay')} paint={HEATMAP_CELL_PAINTS.cheat} />
       <LegendItem label={t('partial')} paint={HEATMAP_CELL_PAINTS.awaiting} />
     </div>
   );
@@ -59,10 +58,7 @@ function Swatch({ paint }: { paint: HeatmapCellPaint }) {
   return (
     <span
       className={cn('size-3', HEATMAP_CELL_RADIUS_CLASS, paint.ringClass)}
-      style={{
-        backgroundColor: paint.backgroundColor,
-        backgroundImage: paint.backgroundImage,
-      }}
+      style={{ backgroundColor: paint.backgroundColor }}
     />
   );
 }

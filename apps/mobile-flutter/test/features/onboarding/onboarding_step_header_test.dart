@@ -155,7 +155,8 @@ void main() {
       target.left - row.left + (KalloIcons.hit - KalloIcons.primary) / 2,
       WordmarkBar.rowInset + 10,
     );
-    // Skip's label stands 16 off the edge; the slack it stands on is tappable.
-    expect(row.right - tester.getRect(find.text('Skip')).right, 16);
+    // Skip's label ends on the 24pt content gutter; the slack it stands on
+    // is tappable.
+    expect(row.right - tester.getRect(find.text('Skip')).right, 24);
   });
 }

@@ -25,12 +25,23 @@
   "notFoundApi": "API specification",
   "notSignedIn": "Not signed in.",
   "aiConsent": {
-    "title": "Use AI to estimate your meals?",
-    "body": "To estimate nutrition, Kallo sends the meal descriptions you type, the label photos you scan and your ingredient searches to Google’s Gemini AI (Vertex AI on Google Cloud).",
-    "training": "Google doesn’t use them to train its models. You can turn this off anytime in Settings.",
-    "privacyLink": "How we handle your data",
-    "continue": "Continue",
+    "title": "Estimate calories with AI?",
+    "body": "Kallo sends your meal descriptions, label photos and food searches to Claude and Google Gemini.",
+    "shared": "Your name and email aren’t included.",
+    "privacyLink": "Learn more",
+    "continue": "Allow",
     "notNow": "Not now",
+    "error": "Couldn’t save your choice",
+    "updated": "We’ve updated this notice to include Claude.",
+    "refusedNote": "Couldn’t confirm AI access. Your note is still here.",
+    "review": "Review AI consent"
+  },
+  "sharingChoice": {
+    "title": "Auto-share meals with your circle?",
+    "body": "New friends only see meals you share after you connect.",
+    "settingsHint": "You can turn off auto-sharing in Settings.",
+    "enable": "Enable auto-sharing",
+    "keepPrivate": "Keep meals private",
     "error": "Couldn’t save your choice"
   }
 }

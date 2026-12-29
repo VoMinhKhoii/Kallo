@@ -5,16 +5,16 @@ import { serializeError } from '@/lib/core/errors/serialize';
 import { createInMemoryRateLimitConsumer } from '../__fixtures__/in-memory-consumer';
 import {
   assertRateLimit,
-  type ConsumeRateLimitOptions,
   consumeRateLimit,
+  type ConsumeRateLimitOptions,
   orderRateLimitKeys,
   RateLimitPolicyMisuseError,
   resetRateLimitMemoryForTests,
 } from '../consume';
 import { rateLimitPolicies } from '../policies';
 import type {
-  RateLimitConsumeRow,
   RateLimitConsumer,
+  RateLimitConsumeRow,
   RateLimitPolicy,
 } from '../types';
 
@@ -508,12 +508,10 @@ describe('policy registry', () => {
     // outages. Auth and lightweight reads must remain degraded.
     expect(closed).toEqual([
       'accountExport',
-      'adminDebugAnalysis',
       'analyzeMeal',
       'analyzeMealClarify',
       'labelOcr',
       'ocrGlobalDaily',
-      'shadowDaily',
     ]);
   });
 });

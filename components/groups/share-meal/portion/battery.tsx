@@ -30,7 +30,7 @@ export const SEAT_COLORS = [
   // Seat 0 (you) is ink on light and a mid grey on dark, so the white
   // initials on its pin read in both; see --kallo-seat-self in globals.css.
   'var(--kallo-seat-self)',
-  '#12B76A',
+  'var(--kallo-seat-recipient)',
   '#FFB020',
   '#FF8A6B',
   '#F04438',

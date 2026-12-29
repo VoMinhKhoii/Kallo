@@ -1,22 +1,12 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { logLlmCall } from '@/lib/ai/pipeline/telemetry/trace';
-import type { GeminiCallTrace, StructuredOutputParams } from '../../types';
+import { runMetered } from '@/lib/ai/cost/spend-meter';
+import type { StructuredOutputParams } from '../../types';
 import {
   createClaudeStructuredOutput,
   systemBlocks,
 } from '../structured-output';
-
-vi.mock('@/lib/ai/pipeline/telemetry/trace', () => ({ logLlmCall: vi.fn() }));
-
-const TRACE = {
-  db: {},
-  requestId: 'r',
-  stageLogId: 's',
-  promptVersionId: null,
-  promptRendered: '',
-} as unknown as GeminiCallTrace;
 
 interface Reply {
   text: string;
@@ -116,6 +106,31 @@ describe('systemBlocks', () => {
 });
 
 describe('createClaudeStructuredOutput', () => {
+  it('bills five-minute Sonnet writes and discounted reads for this call only', async () => {
+    const reply = {
+      text: '{"dish":"Phở bò","grams":450}',
+      usage: { ...USAGE, cache_creation_input_tokens: 1000 },
+    };
+    const { client, stream } = fakeClaude([reply, reply]);
+    const api = createClaudeStructuredOutput(client);
+    const record = vi.fn();
+    const model = 'claude-sonnet-5-5';
+    await runMetered({ record }, async () => {
+      await api.generateStructuredOutputStream(
+        params({ model, cacheSystemPrompt: '5m' })
+      );
+      await api.generateStructuredOutput(params({ model }));
+    });
+    expect(stream.mock.calls[0][0]).toMatchObject({
+      system: systemBlocks(params().systemPrompt, '5m'),
+    });
+    expect(stream.mock.calls[1][0]).toMatchObject({
+      system: systemBlocks(params().systemPrompt),
+    });
+    expect(record.mock.calls[0][0]).toBeCloseTo(0.0034, 10);
+    expect(record.mock.calls[1][0]).toBeCloseTo(0.0049, 10);
+  });
+
   it('streams the text to onChunk and returns the parsed answer', async () => {
     const { client, stream } = fakeClaude([
       { text: '{"dish":"Phở bò","grams":450}' },
@@ -133,6 +148,22 @@ describe('createClaudeStructuredOutput', () => {
       thinking: { type: 'disabled' },
       output_config: { effort: 'medium' },
       messages: [{ role: 'user', content: 'phở bò' }],
+    });
+  });
+
+  it('sends Opus adaptive thinking and the effort the call asks for', async () => {
+    const { client, stream } = fakeClaude([
+      { text: '{"dish":"Phở bò","grams":450}' },
+    ]);
+    await createClaudeStructuredOutput(client).generateStructuredOutputStream({
+      ...params(),
+      model: 'claude-opus-5-5',
+      effort: 'low',
+    });
+    expect(stream.mock.calls[0][0]).toMatchObject({
+      model: 'claude-opus-5-5',
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'low' },
     });
   });
 
@@ -275,30 +306,93 @@ describe('createClaudeStructuredOutput', () => {
     });
   });
 
-  it('traces the repaired answer, the one the pipeline used', async () => {
-    const dishes = z.object({
-      mealItems: z.array(
-        z.object({
-          mealItemName: z.string(),
-          ingredients: z.array(z.object({ refusePct: z.number().max(80) })),
-        })
-      ),
+  it('prices a call stopped before its first byte at its input, not as unknown', async () => {
+    const stop = new AbortController();
+    const { client, stream } = fakeClaude([
+      { text: '', error: new Error('aborted') },
+    ]);
+    const send = stream.getMockImplementation();
+    stream.mockImplementation((...args) => {
+      stop.abort();
+      return send?.(...args) as never;
     });
-    const { client } = fakeClaude([
+    const record = vi.fn();
+    await expect(
+      runMetered({ record }, () =>
+        createClaudeStructuredOutput(client).generateStructuredOutput(
+          params({ abortSignal: stop.signal })
+        )
+      )
+    ).rejects.toThrow('aborted');
+    expect(record.mock.calls[0][0]).toBeGreaterThan(0);
+    expect(record.mock.calls[0][0]).toBeLessThan(0.001);
+  });
+
+  it('charges nothing for a call stopped before it was sent', async () => {
+    const { client, stream } = fakeClaude([{ text: '{}' }]);
+    const record = vi.fn();
+    await expect(
+      runMetered({ record }, () =>
+        createClaudeStructuredOutput(client).generateStructuredOutput(
+          params({ abortSignal: AbortSignal.abort() })
+        )
+      )
+    ).rejects.toThrow();
+    expect(stream).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('leaves a call that failed on its own unpriced', async () => {
+    const { client } = fakeClaude([{ text: '', error: new Error('reset') }]);
+    const record = vi.fn();
+    await expect(
+      runMetered({ record }, () =>
+        createClaudeStructuredOutput(client).generateStructuredOutput(params())
+      )
+    ).rejects.toThrow('reset');
+    expect(record).toHaveBeenCalledWith(null);
+  });
+
+  it('sends the prompt uncached when the caller turns caching off', async () => {
+    const { client, stream } = fakeClaude([
+      { text: '{"dish":"Phở","grams":500}' },
+    ]);
+    const p = params({ cacheSystemPrompt: false });
+    await createClaudeStructuredOutput(client).generateStructuredOutput(p);
+    expect(stream.mock.calls[0][0]).toMatchObject({ system: p.systemPrompt });
+  });
+
+  it('sends base64 image + text blocks when params.image is provided', async () => {
+    const { client, stream } = fakeClaude([
+      { text: '{"dish":"Salad Bowl","grams":350}' },
+    ]);
+    const res = await createClaudeStructuredOutput(
+      client
+    ).generateStructuredOutput(
+      params({
+        image: { mimeType: 'image/jpeg', base64Data: '/9j/4AAQ' },
+        userMessage: 'Extract macros',
+      })
+    );
+    expect(res).toEqual({ dish: 'Salad Bowl', grams: 350 });
+    const body = stream.mock.calls[0][0] as {
+      messages: Array<{ role: string; content: unknown }>;
+    };
+    expect(body.messages).toEqual([
       {
-        text: '{"mealItems":[{"mealItemName":"Cá","ingredients":[{"refusePct":95}]}]}',
+        role: 'user',
+        content: [
+          {
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: 'image/jpeg',
+              data: '/9j/4AAQ',
+            },
+          },
+          { type: 'text', text: 'Extract macros' },
+        ],
       },
     ]);
-    await createClaudeStructuredOutput(client).generateStructuredOutputStream(
-      {
-        ...params(),
-        schema: dishes,
-      } as unknown as StructuredOutputParams<z.infer<typeof dishes>>,
-      { trace: TRACE }
-    );
-    const logged = vi.mocked(logLlmCall).mock.calls[0][0];
-    expect(JSON.parse(logged.responseRaw ?? '')).toEqual({
-      mealItems: [{ mealItemName: 'Cá', ingredients: [{ refusePct: 80 }] }],
-    });
   });
 });

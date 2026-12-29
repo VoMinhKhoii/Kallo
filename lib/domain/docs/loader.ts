@@ -37,6 +37,7 @@ const VI_DOCS: DocRegistry = {
   quickstart: () => import('@/content/docs/vi/quickstart.mdx'),
   'profile-and-targets': () =>
     import('@/content/docs/vi/profile-and-targets.mdx'),
+  switching: () => import('@/content/docs/vi/switching.mdx'),
   'logging/describe-a-meal': () =>
     import('@/content/docs/vi/logging/describe-a-meal.mdx'),
   'logging/cheat-mode': () =>
@@ -51,6 +52,8 @@ const VI_DOCS: DocRegistry = {
   'tracking/weight': () => import('@/content/docs/vi/tracking/weight.mdx'),
   'tracking/nutrition': () =>
     import('@/content/docs/vi/tracking/nutrition.mdx'),
+  'tracking/nutrient-targets': () =>
+    import('@/content/docs/vi/tracking/nutrient-targets.mdx'),
   'circle/friends-and-feed': () =>
     import('@/content/docs/vi/circle/friends-and-feed.mdx'),
   'circle/groups-and-chats': () =>
@@ -77,6 +80,7 @@ const EN_DOCS: DocRegistry = {
   quickstart: () => import('@/content/docs/en/quickstart.mdx'),
   'profile-and-targets': () =>
     import('@/content/docs/en/profile-and-targets.mdx'),
+  switching: () => import('@/content/docs/en/switching.mdx'),
   'logging/describe-a-meal': () =>
     import('@/content/docs/en/logging/describe-a-meal.mdx'),
   'logging/cheat-mode': () =>
@@ -91,6 +95,8 @@ const EN_DOCS: DocRegistry = {
   'tracking/weight': () => import('@/content/docs/en/tracking/weight.mdx'),
   'tracking/nutrition': () =>
     import('@/content/docs/en/tracking/nutrition.mdx'),
+  'tracking/nutrient-targets': () =>
+    import('@/content/docs/en/tracking/nutrient-targets.mdx'),
   'circle/friends-and-feed': () =>
     import('@/content/docs/en/circle/friends-and-feed.mdx'),
   'circle/groups-and-chats': () =>

@@ -10,11 +10,7 @@ import type { MealItem, ParsedMeal } from '@/lib/core/types/meal';
  * Each stage fires exactly once, in order.
  */
 export type PipelineStage =
-  | 'authenticating'
-  | 'decomposing'
-  | 'matching'
-  | 'estimating'
-  | 'assembling';
+  'authenticating' | 'decomposing' | 'matching' | 'estimating' | 'assembling';
 
 /** Progress update — which pipeline stage is active */
 export interface StageEvent {
@@ -70,6 +66,11 @@ export interface CheatEstimateEvent {
 export interface AnalysisCompleteEvent {
   type: 'analysis_complete';
   analysisId: string;
+  /**
+   * When the staged meal is stamped (ISO). On a past day the server places it
+   * after that day's latest meal, so a client clock time would be wrong there.
+   */
+  loggedAt?: string;
 }
 
 /** Error during streaming — terminal event */

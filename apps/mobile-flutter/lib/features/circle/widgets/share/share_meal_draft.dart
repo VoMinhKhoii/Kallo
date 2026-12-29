@@ -45,6 +45,16 @@ class ShareMealDraft {
 
   void splitEvenly() => parts = evenParts(seated.length + 1);
 
+  void clear() {
+    seated.clear();
+    parts = evenParts(2);
+  }
+
+  List<CircleProfile> missingFrom(List<CircleMember> friends) => [
+    for (final seat in seated)
+      if (!friends.any((m) => m.profile.userId == seat.userId)) seat,
+  ];
+
   /// One entry per recipient, for the wire.
   List<Map<String, Object>> splitsPayload() => [
     for (var i = 0; i < seated.length; i++)

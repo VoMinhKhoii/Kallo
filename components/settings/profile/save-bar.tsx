@@ -2,7 +2,7 @@
 
 import { Loader2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useFormState } from 'react-hook-form';
 import {
   GHOST_BUTTON,
@@ -24,6 +24,7 @@ interface SaveBarProps {
  * under the scrolling page, so it always sits at the very bottom.
  */
 export function SaveBar({ isPending, onSave, onCancel }: SaveBarProps) {
+  const locale = useLocale();
   const t = useTranslations('settings');
   const tc = useTranslations('common');
   const { isDirty } = useFormState();
@@ -60,7 +61,7 @@ export function SaveBar({ isPending, onSave, onCancel }: SaveBarProps) {
               )}
               {pendingTarget !== null
                 ? t('saveWithTarget', {
-                    target: pendingTarget.toLocaleString(),
+                    target: pendingTarget.toLocaleString(locale),
                   })
                 : t('save')}
             </button>

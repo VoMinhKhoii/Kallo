@@ -1,7 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging';
-import { db } from '@/lib/infra/db/client';
-import { type IngredientSearchRow, toSearchResult } from './search-rows';
+import { readSearchRows, toSearchResult } from './search-rows';
 
 /**
  * Top the ranked list up to `limit` with substring hits, skipping ids already
@@ -18,7 +17,7 @@ export async function backfillWithSubstringMatches(
   limit: number
 ): Promise<IngredientSearchResult[]> {
   const seen = new Set(ranked.map((r) => r.id));
-  const rows = await db.execute<IngredientSearchRow>(sql`
+  const rows = await readSearchRows(sql`
     SELECT v.id, v.name_primary, v.name_alt, v.name_en, v.state,
            0::float AS similarity,
            v.calories_kcal, v.protein_g, v.carbohydrate_g, v.fat_g

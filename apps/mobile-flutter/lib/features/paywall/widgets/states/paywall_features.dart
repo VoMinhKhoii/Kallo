@@ -38,7 +38,7 @@ class _FeatureRow extends StatelessWidget {
           padding: const EdgeInsets.only(top: 1),
           child: Icon(
             LucideIcons.check300,
-            size: 17,
+            size: KalloIcons.tertiary,
             color: KalloColors.accentDark,
           ),
         ),

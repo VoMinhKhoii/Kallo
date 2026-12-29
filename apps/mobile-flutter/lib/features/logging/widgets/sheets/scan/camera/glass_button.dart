@@ -53,7 +53,7 @@ class ScanGlassButton extends StatelessWidget {
               ),
               child: Icon(
                 icon,
-                size: 20,
+                size: KalloIcons.tertiary,
                 color:
                     active ? const Color(0xFF141413) : const Color(0xFFFFFFFF),
               ),

@@ -68,7 +68,7 @@ export function CheatModePicker({
         className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-medium font-sans-display text-kallo-text text-xs transition-colors hover:bg-kallo-hover/50 disabled:opacity-50"
       >
         <span className="max-w-[8rem] truncate">{triggerLabel}</span>
-        <ChevronDown className="size-icon-micro text-kallo-text-muted/70" />
+        <ChevronDown className="size-icon-action text-kallo-text-muted/70" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

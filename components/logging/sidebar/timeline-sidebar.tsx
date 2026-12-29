@@ -1,15 +1,20 @@
 'use client';
 
-import { AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
+import { useRegional } from '@/hooks/regional/use-regional';
+import {
+  formatDay,
+  formatMonth,
+  formatRange,
+} from '@/lib/core/regional/regional';
 import type { MealDateIndex } from '@/lib/domain/logging/meal-date-index';
 import { TimelineCalendar } from './calendar/timeline-calendar';
 import { TimelineDayRow } from './timeline-day-row';
 import { buildTimelineTree } from './timeline-tree';
 import {
-  formatTimelineDayLabel,
-  formatWeekDateRange,
   getSelectedMonthKey,
   getSelectedWeekKey,
   getWeekDateRange,
@@ -32,7 +37,8 @@ interface TimelineSidebarProps {
   selectedDate: string;
   isPending: boolean;
   isError: boolean;
-  onRetry: () => void;
+  isRetrying: boolean;
+  onRetry?: () => void;
   onSelectDate: (date: string) => void;
 }
 
@@ -43,11 +49,12 @@ export function TimelineSidebar({
   selectedDate,
   isPending,
   isError,
+  isRetrying,
   onRetry,
   onSelectDate,
 }: TimelineSidebarProps) {
   const t = useTranslations('logging.timelineSidebar');
-  const locale = useLocale();
+  const regional = useRegional();
 
   const months = useMemo(
     () =>
@@ -55,8 +62,9 @@ export function TimelineSidebar({
         dates: mealDates.dates,
         today,
         selectedDate,
+        weekStart: regional.weekStart,
       }),
-    [mealDates, selectedDate, today]
+    [mealDates, selectedDate, today, regional.weekStart]
   );
 
   const selectedMonth = useMemo(
@@ -65,8 +73,8 @@ export function TimelineSidebar({
   );
 
   const selectedWeekKey = useMemo(
-    () => getSelectedWeekKey(selectedDate),
-    [selectedDate]
+    () => getSelectedWeekKey(selectedDate, regional.weekStart),
+    [selectedDate, regional.weekStart]
   );
 
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(
@@ -142,26 +150,18 @@ export function TimelineSidebar({
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden overscroll-contain">
         {/* Error state */}
-        {isError && (
-          <div className="ml-3 flex flex-col gap-2 rounded-lg border border-kallo-danger/30 bg-kallo-danger/10 p-3">
-            <div className="flex items-center gap-2 text-kallo-danger text-sm">
-              <AlertCircle className="size-icon-inline" aria-hidden="true" />
-              <span className="flex-1 font-medium">
-                {t('failedToLoadDates')}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onRetry}
-              className="rounded-lg bg-kallo-danger/15 px-3 py-2 font-medium text-kallo-danger text-sm transition-[background-color,color] hover:bg-kallo-danger/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-danger focus-visible:ring-offset-2"
-            >
-              {t('retryDates')}
-            </button>
-          </div>
+        {isError && onRetry && (
+          <InlineRetry
+            layout="adjacent"
+            className="ml-3"
+            message={t('failedToLoadDates')}
+            onRetry={onRetry}
+            isRetrying={isRetrying}
+          />
         )}
 
         {/* Empty state */}
-        {!hasSavedMeals && (
+        {!isError && !hasSavedMeals && (
           <div className="ml-3 rounded-lg border border-kallo-border/40 bg-kallo-hover/30 p-3 text-center text-kallo-text-muted text-sm">
             {t('noPreviousMeals')}
           </div>
@@ -182,12 +182,15 @@ export function TimelineSidebar({
                 className="group ml-3 flex w-[calc(100%-0.75rem)] min-w-0 items-center gap-2 text-kallo-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2"
               >
                 <span className="min-w-0 flex-1 truncate text-left font-medium font-sans-display text-[10px] uppercase tracking-[0.04em] group-hover:font-bold">
-                  {month.month}/{month.year}
+                  {formatMonth(regional, new Date(month.year, month.month - 1))}
                 </span>
                 {isMonthExpanded ? (
-                  <ChevronUp className="size-icon-small" aria-hidden="true" />
+                  <ChevronUp className="size-icon-action" aria-hidden="true" />
                 ) : (
-                  <ChevronDown className="size-icon-small" aria-hidden="true" />
+                  <ChevronDown
+                    className="size-icon-action"
+                    aria-hidden="true"
+                  />
                 )}
               </button>
 
@@ -204,10 +207,12 @@ export function TimelineSidebar({
                       year: month.year,
                       month: month.month,
                       weekNumber: week.weekNumber,
+                      weekStart: regional.weekStart,
                     });
-                    const weekRangeLabel = formatWeekDateRange(
-                      weekRange,
-                      locale
+                    const weekRangeLabel = formatRange(
+                      regional,
+                      weekRange.start,
+                      weekRange.end
                     );
 
                     return (
@@ -253,7 +258,7 @@ export function TimelineSidebar({
                                 <TimelineDayRow
                                   key={date}
                                   date={date}
-                                  label={formatTimelineDayLabel(date, locale)}
+                                  label={formatDay(regional, date)}
                                   isFirst={index === 0}
                                   isLast={index === week.days.length - 1}
                                   isActive={date === selectedDate}

@@ -7,7 +7,7 @@ import '../../../theme/kallo_theme.dart';
 
 /// The auth email / code field (native pass, 2026-08-31): a 52pt full-round
 /// pill on the app's field metrics — white fill, hairline border, 18 left
-/// inset, 17pt input text, and a 2px warm-accent border when focused. Above it
+/// inset, 17pt input text, and focus per platform ([KalloFieldFocus]). Above it
 /// sits a 12/500 muted label; below it, the validation message.
 ///
 /// Shape and metrics match [KalloTextField] and the app-level
@@ -30,6 +30,7 @@ class AuthTextField extends StatefulWidget {
     this.onChanged,
     this.enabled = true,
     this.errorText,
+    this.errorMarksField = true,
     this.obscureText = false,
   });
 
@@ -48,6 +49,8 @@ class AuthTextField extends StatefulWidget {
 
   /// Per-field validation message. Null = valid/untouched.
   final String? errorText;
+
+  final bool errorMarksField;
 
   /// Hide the typed characters (the App Review password).
   final bool obscureText;
@@ -81,20 +84,16 @@ class _AuthTextFieldState extends State<AuthTextField> {
   Widget build(BuildContext context) {
     final hasError = widget.errorText != null;
 
-    // Error → focus → resting, and the focused state is the one that gets the
-    // 2px stroke: a field taking focus is the only moment the border is doing
-    // more than outlining the pill.
+    // Error → focus → resting. The stroke stays 1px in every state: iOS shows
+    // focus with the caret alone, Android darkens the hairline
+    // ([KalloFieldFocus]).
     final Color borderColor;
-    final double borderWidth;
-    if (hasError) {
+    if (hasError && widget.errorMarksField) {
       borderColor = KalloColors.danger;
-      borderWidth = _focused ? 2 : 1;
     } else if (_focused) {
-      borderColor = KalloColors.accent40;
-      borderWidth = 2;
+      borderColor = KalloFieldFocus.border(KalloColors.border);
     } else {
       borderColor = KalloColors.border;
-      borderWidth = 1;
     }
 
     final inputStyle = dashBody();
@@ -110,7 +109,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
           decoration: BoxDecoration(
             color: kFieldFill,
             borderRadius: BorderRadius.circular(KalloRadii.input),
-            border: Border.all(color: borderColor, width: borderWidth),
+            border: Border.all(color: borderColor),
           ),
           child: TextField(
             controller: widget.controller,

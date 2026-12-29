@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../models/logging/cheat.dart';
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
-import '../../../../shared/logic/display_format.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/logging_providers.dart';
 import '../../logic/cheat/occasion_search.dart';
 import '../picker/picker_band.dart';
 import '../picker/picker_option.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// Cheat mode's "log it again": recent past occasions on the `/` picker's band,
 /// in `MealInput`'s `popupSlot` — the slot that yields to the field, so a long
@@ -108,7 +108,7 @@ class _CheatRecentsPickerState extends ConsumerState<CheatRecentsPicker> {
                 PickerOption(
                   key: ValueKey(occasion.mealId),
                   title: occasion.rawInput,
-                  subtitle: _when(occasion.loggedAt, localeOf(context)),
+                  subtitle: _when(occasion.loggedAt, context.regional),
                   kcal: occasion.caloriesKcal,
                   // Locked wins: a busy composer must not swallow the route
                   // to the paywall.
@@ -123,11 +123,8 @@ class _CheatRecentsPickerState extends ConsumerState<CheatRecentsPicker> {
   }
 }
 
-/// `Sat, Sep 27 · 8:14 PM` — the day AND the time, because a cheat occasion is
-/// remembered by when it happened ("Saturday's dinner"), not by its macros.
-String _when(String loggedAt, String locale) {
+String _when(String loggedAt, Regional regional) {
   final at = DateTime.tryParse(loggedAt)?.toLocal();
   if (at == null) return '';
-  final day = DateFormat('EEE, MMM d', locale).format(at);
-  return '$day · ${formatLoggedTime(at, locale: locale)}';
+  return '${regional.day(at)} · ${regional.time(at)}';
 }

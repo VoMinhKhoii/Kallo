@@ -1,7 +1,7 @@
 'use client';
 
-import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
+import Image from 'next/image';
 import { type CSSProperties, useRef } from 'react';
 import { useScrollFrame } from '@/hooks/landing/use-scroll-frame';
 import { appScreen } from '../media/media';
@@ -124,6 +124,11 @@ export function PhoneTrio() {
                     width={660}
                     height={1434}
                     sizes="(max-width: 767px) 72vw, 22vw"
+                    // The screens are already 660px WebP of about 50 KB, so the
+                    // optimizer had nothing to save. Served as the static file
+                    // they stay in Cloudflare's cache instead of being resized
+                    // on Cloud Run per request (p95 0.8 s there).
+                    unoptimized
                     className="h-auto w-full rounded-[12.4%/5.7%]"
                   />
                 </div>

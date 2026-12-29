@@ -187,6 +187,12 @@ void main() {
         container.read(feed).requireValue.entries.single.meal.shareId,
         'head',
       );
+      api.handler = (_) => throw ApiError('UNKNOWN', 502, false, 'HTTP 502');
+      await expectLater(notifier.refresh(), throwsA(isA<ApiError>()));
+      expect(
+        container.read(feed).requireValue.entries.single.meal.shareId,
+        'head',
+      );
       api.handler = (_) => throw ApiError('NO_ACCESS', 403, false, '');
       await expectLater(notifier.refresh(), throwsA(isA<ApiError>()));
       expect(container.read(feed).valueOrNull?.entries, isEmpty);

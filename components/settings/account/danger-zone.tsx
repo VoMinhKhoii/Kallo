@@ -9,12 +9,22 @@ import {
 } from '@/components/settings/chrome/controls';
 import { SettingsGroup, SettingsRow } from '@/components/settings/chrome/group';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
+import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
+import type { DeleteProblem } from './use-account-actions';
 
 interface DangerZoneProps {
   onDelete: () => void;
   deleting: boolean;
   managementUrl: string | null;
+  problem: DeleteProblem | null;
+  onDismissProblem: () => void;
 }
+
+const PROBLEM_COPY = {
+  unconfirmed: 'deleteError',
+  checkFailed: 'deleteCheckFailed',
+  accountChanged: 'deleteAccountChanged',
+} as const;
 
 /**
  * Permanent account deletion: the row's red button opens the app's shared
@@ -26,6 +36,8 @@ export function DangerZone({
   onDelete,
   deleting,
   managementUrl,
+  problem,
+  onDismissProblem,
 }: DangerZoneProps) {
   const t = useTranslations('settings.account');
   const [confirmText, setConfirmText] = useState('');
@@ -44,7 +56,9 @@ export function DangerZone({
             </button>
           }
           onOpenChange={(open) => {
-            if (!open) setConfirmText('');
+            if (open) return;
+            setConfirmText('');
+            onDismissProblem();
           }}
           title={t('deleteTitle')}
           description={t('deleteConsequence')}
@@ -60,7 +74,7 @@ export function DangerZone({
           }}
         >
           <div className="flex flex-col gap-3">
-            {managementUrl && (
+            {managementUrl ? (
               <div className="rounded-lg bg-kallo-danger/5 p-3 text-[13px] text-kallo-text">
                 <p>{t('deleteSubscriptionWarning')}</p>
                 <a
@@ -76,6 +90,10 @@ export function DangerZone({
                   />
                 </a>
               </div>
+            ) : (
+              <p className="text-[13px] text-kallo-text-muted">
+                {t('deleteSubscriptionReminder')}
+              </p>
             )}
             <label className="flex flex-col gap-1.5">
               <span className="text-[13px] text-kallo-text-muted">
@@ -91,6 +109,11 @@ export function DangerZone({
                 className={FIELD_CLASS}
               />
             </label>
+            {problem && (
+              <p role="alert" className={dialogShell.error}>
+                {t(PROBLEM_COPY[problem])}
+              </p>
+            )}
           </div>
         </ConfirmDialog>
       </SettingsRow>

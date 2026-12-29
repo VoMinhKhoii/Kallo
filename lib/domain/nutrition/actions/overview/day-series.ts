@@ -14,9 +14,9 @@ import type {
 } from '../../types';
 import type { OverviewMealItemRow } from './query';
 import {
+  nullableNumber,
   type NumericRowKey,
   type NutritionProfile,
-  nullableNumber,
 } from './row-metrics';
 
 // Day-series bucket granularity per resolved range: short ranges bucket by day,

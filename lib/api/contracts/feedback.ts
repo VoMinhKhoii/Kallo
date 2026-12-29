@@ -25,6 +25,7 @@ export const SCREENSHOT_PATH_PATTERN =
 
 /** Request body for `POST /api/v1/feedback` → `submitFeedbackAction`. */
 export const submitFeedbackSchema = z.object({
+  reportId: z.string().uuid().optional(),
   type: z.enum(FEEDBACK_TYPES),
   message: z.string().trim().min(1, 'Message is required.').max(4000),
   // Storage object path returned by the client-side screenshot upload.

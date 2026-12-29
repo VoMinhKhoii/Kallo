@@ -41,10 +41,7 @@ export const HANDLE_MIN_LENGTH = 3;
 export const HANDLE_MAX_LENGTH = 20;
 
 export type HandleValidationError =
-  | 'too_short'
-  | 'too_long'
-  | 'invalid_chars'
-  | 'reserved';
+  'too_short' | 'too_long' | 'invalid_chars' | 'reserved';
 
 export type HandleValidationResult =
   | { valid: true; handle: string }

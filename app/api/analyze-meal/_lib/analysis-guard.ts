@@ -73,10 +73,15 @@ export async function acquireAnalysisGuard(
     const message = t(
       error.reason ? refusalMessageKey[error.reason] : 'rateLimited'
     );
+    const body = Errors.rateLimited(message, retryAfterSeconds).toJSON();
+    const dailyAllowanceUsed =
+      error.reason === 'daily_limit' && !request.isClarifyAnswer;
     return {
       allowed: false,
       error: Response.json(
-        Errors.rateLimited(message, retryAfterSeconds).toJSON(),
+        dailyAllowanceUsed
+          ? { error: { ...body.error, reason: 'daily_limit' } }
+          : body,
         {
           status: 429,
           headers: { 'Retry-After': String(retryAfterSeconds) },

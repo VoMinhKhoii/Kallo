@@ -30,12 +30,16 @@ const EXCLUDED = new Map([
   ],
   ['/api/supabase-proxy/{path}', 'internal auth plumbing'],
   [
-    '/api/startupz',
-    "Cloud Run's startup probe — infrastructure-invoked only, no body",
+    '/api/v1/reminders/tick',
+    'the meal-reminder scheduler tick — bearer-secret, edge-cron-invoked only',
   ],
   [
-    '/api/analyze-meal/debug',
-    'admin-only, and answers 404 rather than 403 to everyone else — documenting it would undo that',
+    '/api/v1/reminders/close-day',
+    "a reminder's lock-screen button — posts a server-signed token the push carried; only Kallo's own iOS app calls it",
+  ],
+  [
+    '/api/startupz',
+    "Cloud Run's startup probe — infrastructure-invoked only, no body",
   ],
   [
     '/api/csp-report',

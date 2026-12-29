@@ -69,8 +69,8 @@ class ManualFoodPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ScanResultHeader(
-                  name: food.namePrimary,
-                  subtitle: food.englishName,
+                  name: food.displayName,
+                  subtitle: food.secondaryName,
                   kcal: macros.caloriesKcal,
                   protein: macros.proteinG,
                   carbs: macros.carbohydrateG,

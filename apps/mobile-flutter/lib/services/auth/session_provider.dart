@@ -174,6 +174,8 @@ class AuthController {
   /// "Sign-in methods" section in Settings → Account.
   Future<List<UserIdentity>> getUserIdentities() => _auth.getUserIdentities();
 
+  Future<String?> fetchAccountId() async => (await _auth.getUser()).user?.id;
+
   /// Link an additional OAuth provider to the signed-in user. Uses the OAuth
   /// browser flow (there is no id-token link API) and returns through the
   /// `nham://auth-callback` deep link, where supabase_flutter completes the

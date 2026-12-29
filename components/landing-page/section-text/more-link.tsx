@@ -3,10 +3,6 @@ import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/core/ui/cn';
 
 /**
- * Words on the landing that open the page explaining them in more detail, with
- * the hero's "Try it on the web" treatment: underlined on hover, and an arrow
- * at the end that steps right.
- *
  * The last word and the arrow never wrap apart, so the arrow cannot end up
  * alone on a line. `lead` is an optional bold opening, as in card captions.
  * With `stretch` the link covers its nearest positioned ancestor, so the whole

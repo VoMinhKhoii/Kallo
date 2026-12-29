@@ -187,16 +187,20 @@ export async function buildDataExport(db: AppDb, user: ExportAccountSource) {
     formatVersion: DATA_EXPORT_FORMAT_VERSION,
     circleProfile: profile.circleProfile,
     dayCompletionMarks: diary.dayCompletionMarks,
+    daySkips: diary.daySkips,
     // Photo paths are listed under `files`, like feedback screenshots.
     labelScans: diary.labelScans.map(({ storagePath: _path, ...scan }) => scan),
     social,
     chat,
     notifications: inbox.notifications,
     pushDevices: inbox.pushDevices,
+    mealReminders: inbox.mealReminders,
     support,
     billingSyncs: billing.billingSyncs,
     analysis: activity.analysis,
     telemetry: activity.telemetry,
+    launchParticipants: billing.launchParticipants,
+    launchMissions: billing.launchMissions,
     files,
   };
 }

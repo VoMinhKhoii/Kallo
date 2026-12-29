@@ -14,7 +14,7 @@
 // blocks.ts), so the friend branch of every rule ends by construction; this
 // predicate is what covers the rest — named groups the two still share.
 
-import { type SQL, type SQLWrapper, sql } from 'drizzle-orm';
+import { type SQL, sql, type SQLWrapper } from 'drizzle-orm';
 import type { AppDb, AppTransaction } from '@/lib/infra/db/client';
 import { userBlocks } from '@/lib/infra/db/schema';
 

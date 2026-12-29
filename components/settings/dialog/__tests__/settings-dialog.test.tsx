@@ -1,4 +1,5 @@
-import { act, render, screen, within } from '@testing-library/react';
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useForm, useFormContext } from 'react-hook-form';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -73,7 +74,7 @@ vi.mock('@/hooks/profile/use-profile-form', () => ({
   },
 }));
 
-const PROFILE = { autoShareToCircle: false } as SettingsProfile;
+const PROFILE = { mealRemindersEnabled: false } as SettingsProfile;
 
 function setUrl(url: string) {
   act(() => window.history.replaceState(null, '', url));
@@ -100,6 +101,21 @@ describe('SettingsDialog', () => {
     mocks.isMobile = false;
     setUrl('/en/dashboard');
   });
+
+  it.each([true, false])(
+    'leaves composing Escape to the editor (mobile %s)',
+    (mobile) => {
+      mocks.isMobile = mobile;
+      setUrl('/en/dashboard?settings=profile');
+      renderDialog(PROFILE);
+      const dialog = screen.getByRole('dialog');
+      fireEvent.keyDown(dialog, { key: 'Escape', isComposing: true });
+      fireEvent.keyDown(dialog, { key: 'Escape', keyCode: 229 });
+      expect(window.location.search).toContain('settings');
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      expect(window.location.search).not.toContain('settings');
+    }
+  );
 
   it('stays closed until the URL asks for it', () => {
     renderDialog();

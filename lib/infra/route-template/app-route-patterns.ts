@@ -12,6 +12,8 @@
  */
 export const APP_ROUTE_PATTERNS = [
   '/',
+  '/.well-known/apple-app-site-association',
+  '/.well-known/assetlinks.json',
   '/.well-known/oauth-protected-resource',
   '/[locale]',
   '/[locale]/[...rest]',
@@ -23,6 +25,7 @@ export const APP_ROUTE_PATTERNS = [
   '/[locale]/circle/[shareId]',
   '/[locale]/circle/friends',
   '/[locale]/circle/g/[groupId]',
+  '/[locale]/compare/[pair]',
   '/[locale]/dashboard',
   '/[locale]/data/meal-calorie-variation',
   '/[locale]/design-system',
@@ -37,7 +40,6 @@ export const APP_ROUTE_PATTERNS = [
   '/[locale]/tools/[tool]',
   '/api/[...unmatched]',
   '/api/analyze-meal',
-  '/api/analyze-meal/debug',
   '/api/auth/send-email',
   '/api/csp-report',
   '/api/healthz',
@@ -49,6 +51,7 @@ export const APP_ROUTE_PATTERNS = [
   '/api/v1/account/entitlements',
   '/api/v1/account/entitlements/reconcile',
   '/api/v1/auth/apple/token',
+  '/api/v1/auth/client-config',
   '/api/v1/barcode/image/[code]',
   '/api/v1/barcode/log',
   '/api/v1/barcode/search',
@@ -89,6 +92,7 @@ export const APP_ROUTE_PATTERNS = [
   '/api/v1/ingredients/search',
   '/api/v1/logging/day',
   '/api/v1/logging/day/complete',
+  '/api/v1/logging/day/skip',
   '/api/v1/meals',
   '/api/v1/meals/[mealId]',
   '/api/v1/meals/[mealId]/duplicate',
@@ -119,7 +123,10 @@ export const APP_ROUTE_PATTERNS = [
   '/api/v1/onboarding/screen',
   '/api/v1/profile',
   '/api/v1/profile/ai-consent',
+  '/api/v1/profile/reminders',
   '/api/v1/profile/sharing',
+  '/api/v1/reminders/close-day',
+  '/api/v1/reminders/tick',
   '/api/v1/reports',
   '/api/v1/waitlist',
   '/api/v1/waitlist/confirm',
@@ -130,18 +137,20 @@ export const APP_ROUTE_PATTERNS = [
   '/auth/callback',
   '/auth/turnstile',
   '/auth/verify',
+  '/data/meal-calorie-variation.csv',
+  '/data/meal-calorie-variation.json',
   '/feed.xml',
   '/llms.txt',
   '/md/[locale]/[...slug]',
   '/openapi.json',
+  '/robots.txt',
 ] as const;
 
 /**
- * File-convention metadata routes (`robots.ts`, `sitemap.ts`, `manifest.ts`,
+ * File-convention metadata routes (`sitemap.ts`, `manifest.ts`,
  * `favicon.ico`) — served at fixed paths with no page or route file.
  */
 export const APP_METADATA_PATHS = [
-  '/robots.txt',
   '/sitemap.xml',
   '/manifest.webmanifest',
   '/favicon.ico',

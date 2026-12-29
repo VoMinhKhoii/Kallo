@@ -25,7 +25,6 @@ class FakeObserver {
   }
 }
 
-/** A `data-reveal` block whose top edge sits `top` px from the viewport top. */
 function block(root: HTMLElement, top: number): HTMLElement {
   const el = document.createElement('div');
   el.dataset.reveal = '';
@@ -68,8 +67,6 @@ describe('useScrollReveal', () => {
   });
 
   it('shows a block left pending when the page is hidden and shown again with it on screen', () => {
-    // Cache Components keeps a route's DOM under <Activity> while it is hidden:
-    // the effect is cleaned up (observer gone) and runs again on return.
     const root = document.createElement('section');
     const el = block(root, 1400);
     const first = renderHook(() => useScrollReveal({ current: root }));

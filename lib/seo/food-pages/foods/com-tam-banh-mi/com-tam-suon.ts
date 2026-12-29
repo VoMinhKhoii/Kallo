@@ -32,10 +32,17 @@ export const food: FoodContent = {
     description: (span) =>
       `Khoảng ${span} calo. Bốn dĩa cơm tấm: sườn bì chả trứng thêm cơm, chỉ sườn nướng, hai miếng sườn đủ món kèm canh, nửa cơm nửa dưa leo.`,
     lead: (span) =>
-      `Từ khoảng ${span} calo một dĩa. Sườn và cơm là nền; bì, chả, trứng ốp la và miếng sườn thứ hai là những thứ nhân đôi con số. Dưới đây là bốn dĩa thật, mỗi dĩa gõ vào Kallo đúng như người ta vẫn kể.`,
+      `Từ khoảng ${span} calo một dĩa. Sườn và cơm là nền; bì, chả, trứng ốp la và miếng sườn thứ hai là những thứ nhân đôi con số. Dưới đây là bốn dĩa thường gặp, mỗi dĩa gõ vào Kallo đúng như người ta vẫn kể.`,
     breakdownOf: 'hai-suon',
     breakdownLead:
       'Ở dĩa hai miếng sườn đủ bì chả trứng, riêng sườn đã 351 calo và cơm 227; trứng ốp la, chả trứng và bì cộng thêm khoảng 400 nữa. Một dĩa chỉ có sườn và cơm là 550.',
+    answers: [
+      {
+        question: '1 dĩa cơm tấm sườn bao nhiêu calo?',
+        answer:
+          'Kallo ước tính dĩa sườn nướng với 200 g cơm và ít mỡ hành có khoảng 550 calo. Dĩa nửa cơm có khoảng 298 calo. Bớt 100 g cơm chỉ giảm 126 calo. Dĩa nửa cơm còn dùng miếng sườn nhỏ hơn (78 g thay vì 99 g) và bỏ mỡ hành.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “cơm tấm sườn trứng, ít cơm, không mỡ hành”, Kallo lo phần còn lại.',
   },

@@ -49,8 +49,11 @@ The Key ID / Issuer ID / Team ID are baked into the `Fastfile` (they're useless 
   build appears as a new build of the existing App Store Connect record (App id `6775761392`),
   with the same testers. (The Flutter project's original `com.nham.kalloMobile` was changed for this.)
 - **Marketing version:** set by `--build-name` in the Fastfile's `beta` lane; keep `pubspec.yaml`'s
-  `version:` the same. Bump both before each new App Store version: a build only attaches to the
-  version it is stamped with, and a version that is live takes no more builds.
+  `version:` and the two Dart constants (`kAppVersion` in
+  `lib/features/settings/screens/about_section.dart`, `_appVersion` in
+  `lib/features/feedback/screens/feedback_screen.dart`) in sync. Bump them together before each new
+  App Store version: a build only attaches to the version it is stamped with, and a version that is
+  live takes no more builds.
 - **App Review sign-in:** email sign-in is code-only, but a reviewer cannot read the demo account's
   mailbox, so that one address (`kAppReviewEmail`, matching App Store Connect's App Review
   Information) gets a password field. Change them together, and keep the auth proxy's password
@@ -180,6 +183,47 @@ same team. The widget needs iOS 17 (its deployment target); on iOS 15–16 the a
 the widget is simply not offered. How the widget works and how to test it:
 [today-widget.md](./today-widget.md).
 
+### Invites and email buttons (Universal Links / App Links)
+
+The mobile listener handles invitations and six exact HTTPS paths on `kallo.fit`.
+Both `/en` and `/vi` support `/dashboard` (Today), `/logging` (Log), and
+`/circle` (Circle). Desktop browsers and phones without a handler keep the
+localized web page and its sign-in flow. The app keeps the account language.
+The logger opens above the current tab, or Today on a cold start. A signed-out
+visitor can sign in to continue. Back cancels that request. Onboarding and pending
+invitations keep their normal priority.
+
+- **Web**: `kallo.fit/.well-known/apple-app-site-association` and
+  `kallo.fit/.well-known/assetlinks.json` (`app/.well-known/`), built from
+  `lib/app-links/associations.ts`: the iOS app id, the Play package `fit.kallo.app`, its two
+  signing-cert SHA-256s (Play app signing + our upload key), invite prefixes and exact paths.
+- **iOS**: `applinks:kallo.fit` in `Runner.entitlements`. The App ID `com.khoivo.nham` has the
+  **Associated Domains** capability (enabled 2026-11-27) and the match profile was regenerated
+  with it. A profile without it fails codesign.
+- **Android**: the `autoVerify` intent filter in `AndroidManifest.xml` uses `pathPrefix`
+  for invitations and `path` for each email destination. Android checks `assetlinks.json` at install. A
+  new signing key (or a new package) must be added to `ANDROID_CERT_SHA256`, or links open in
+  the browser.
+
+Both apps set Flutter's own deep linking off (`FlutterDeepLinkingEnabled`,
+`flutter_deeplinking_enabled`): `app_links` listeners route every link, and go_router would
+otherwise get `/en/invite/<slug>` too and show the error screen.
+
+**Rollout order.** Release the mobile builds with the new listener before publishing
+the expanded Apple association. Older iOS builds with the same entitlement can pick
+up the new paths and open Kallo without navigating to the correct tab. The association cannot
+distinguish those versions. Allow for adoption and [Apple's CDN and device caches](https://developer.apple.com/documentation/technotes/tn3155-debugging-universal-links).
+Older Android builds keep the new destinations on the web until the manifest update is installed.
+The Android signing statement stays the same. Test all six links from an external app
+on signed builds, cold and warm. Verify that Today and Circle switch tabs and that
+Back from Log returns to the previous tab.
+
+Checks: on iOS, long-press a link in Notes → "Open in Kallo"; Apple's cached copy is at
+`https://app-site-association.cdn-apple.com/a/v1/kallo.fit`. On Android,
+`adb shell pm get-app-links fit.kallo.app` shows `kallo.fit: verified`; before the web is
+deployed, `adb shell pm set-app-links-user-selection --user cur --package <pkg> true kallo.fit`
+lets you test the routing.
+
 ## Export compliance
 
 `ios/Runner/Info.plist` sets `ITSAppUsesNonExemptEncryption = false` — Kallo uses only standard
@@ -215,12 +259,25 @@ to your testers.
 
 ## CI (GitHub Actions)
 
-`.github/workflows/ios-testflight.yml` runs `fastlane ios beta` on a `macos-15` runner —
+`.github/workflows/ios-testflight.yml` runs `fastlane ios beta` on GitHub's `xcode-27` runner
+(macOS 27, arm64) with Xcode 27.1 selected and Flutter 3.47.9. It runs on a
 **manual trigger only** (Actions tab → "iOS TestFlight" → Run workflow). Signing comes from
 [`fastlane match`](https://docs.fastlane.tools/actions/match/): certs + the App Store profile
 live **encrypted in a private git repo** and are fetched **read-only** in CI, so a fresh runner
 never mints a new certificate (which would burn Apple's cert cap). The `signing` lane uses match;
 `ExportOptions.plist` and the lane both reference the match profile name `match AppStore com.khoivo.nham`.
+
+The build links against the iOS 27.1 SDK. iPhone Duo shows an app built with an older SDK centred
+on its inner display with empty space around it, and an app built with 27.1 across the whole
+display ([Apple](https://developer.apple.com/iphone-duo/prepare/)). The Duo layouts in the app
+(architecture.md, "Window layout") need that full display. Xcode is pinned to 27.1 even
+though the image also carries 27.2, so the SDK changes only in a reviewed commit. To move it, change
+`runs-on` and `xcode-version` in this workflow and in `ios-release-build-check.yml` together.
+
+`.github/workflows/ios-release-build-check.yml` (manual) runs the same toolchain without signing
+or uploading: it installs the locked fastlane, runs `flutter build ios --release --no-codesign`,
+and fails unless the built app's `DTSDKName` is the iOS 27.1 SDK. It needs no secrets. Run it
+after a Flutter or Xcode bump, before the first TestFlight build on the new toolchain.
 
 The job installs fastlane from the committed `apps/mobile-flutter/ios/Gemfile.lock` with
 `BUNDLE_FROZEN=true`, so every gem version and checksum is pinned, and a missing or stale lock

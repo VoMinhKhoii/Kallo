@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from 'next';
+import { hasLocale, NextIntlClientProvider } from 'next-intl';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { Be_Vietnam_Pro, Lora } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { locale as localeParam } from 'next/root-params';
-import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import { getMessages, getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { ServiceWorkerRegister } from '@/components/app/shell/service-worker-register';
 import { QueryProvider } from '@/components/providers/query-provider';
 import { SessionListeners } from '@/components/providers/session-listeners';
-import { Toaster } from '@/components/ui/sonner';
+import { AppToaster } from '@/components/shared/app-toaster/app-toaster';
 import { routing } from '@/i18n/routing';
 import { openGraphLocale, SHARED_OPEN_GRAPH } from '@/lib/seo/open-graph';
 import { SITE_URL } from '@/lib/seo/site';
@@ -123,7 +123,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider messages={messages}>
           <QueryProvider>{children}</QueryProvider>
         </NextIntlClientProvider>
-        <Toaster />
+        <AppToaster />
         {/* `usePathname()` is request data under Cache Components: without a
             boundary it blocks prerendering of every dynamic route. */}
         <Suspense fallback={null}>

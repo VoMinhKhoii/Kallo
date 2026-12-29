@@ -84,23 +84,10 @@ scripts/enrich/out/*
 # Playwright MCP session artifacts
 .playwright-mcp/
 
-# Eval run artifacts — generated per run, not reviewable source. Kept on disk
-# for local comparison, out of the repo so PRs stay readable.
-scripts/eval/reports/
-
-# Live pipeline captures. Megabytes of raw model output, non-deterministic, and
-# not something a reviewer can read a diff of — `landing-v2.json` alone is
-# ~1.1 MB across 29 cases. One was committed by accident and backed out in
-# aaa5a760; this stops the next time. The analysis that makes a capture worth
-# keeping goes on ttr instead (see DEV-105 for the landing set).
-#
-# Anchored to this directory, so the hand-authored fixtures under
-# scripts/eval/fixtures/ stay tracked — they are source, these are output.
-scripts/eval/*.json
-
-# One-off local eval harnesses — throwaway probes, not a shared entry point.
-# They live in scripts/eval/local/ alongside the tracked one-off captures.
-scripts/eval/local/*.local.ts
+# The AI evals live in "AI evals" on the team's Google Drive, because this repo is
+# public. Copy them back to these paths to run them.
+scripts/eval/
+scripts/bench/scan-dataset/
 
 # Scratch design canvases seeded by the `design` skill.
 .design/

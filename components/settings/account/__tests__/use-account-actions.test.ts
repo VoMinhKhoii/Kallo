@@ -2,13 +2,19 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { exportMyDataAction, toastError } = vi.hoisted(() => ({
-  exportMyDataAction: vi.fn(),
-  toastError: vi.fn(),
-}));
+const { exportMyDataAction, deleteAccountAction, clearDrafts, toastError } =
+  vi.hoisted(() => ({
+    exportMyDataAction: vi.fn(),
+    deleteAccountAction: vi.fn(),
+    clearDrafts: vi.fn(),
+    toastError: vi.fn(),
+  }));
 vi.mock('@/lib/actions/identity/account', () => ({
   exportMyDataAction,
-  deleteAccountAction: vi.fn(),
+  deleteAccountAction,
+}));
+vi.mock('@/lib/domain/logging/drafts/composer-drafts', () => ({
+  clearComposerDrafts: clearDrafts,
 }));
 vi.mock('@/lib/infra/supabase/client', () => ({ createClient: vi.fn() }));
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
@@ -62,5 +68,107 @@ describe('account sign-out', () => {
     const { result } = renderHook(() => useAccountActions('owner'));
     await act(() => result.current.handleSignOut());
     expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' });
+  });
+});
+
+describe('account deletion', () => {
+  const getUser = vi.fn();
+  beforeEach(() => {
+    vi.mocked(createClient).mockReturnValue({
+      auth: { getUser },
+    } as unknown as ReturnType<typeof createClient>);
+  });
+
+  it('reports an unconfirmed failure in place, once, without a toast or retry', async () => {
+    deleteAccountAction.mockRejectedValue(new Error('503'));
+    const { result } = renderHook(() => useAccountActions('owner'));
+
+    await act(() => result.current.handleDelete());
+
+    expect(result.current.deleteProblem).toBe('unconfirmed');
+    expect(result.current.deletePending).toBe(false);
+    expect(deleteAccountAction).toHaveBeenCalledExactlyOnceWith({
+      expectedUserId: 'owner',
+    });
+    expect(getUser).not.toHaveBeenCalled();
+    expect(toastError).not.toHaveBeenCalled();
+    expect(clearDrafts).not.toHaveBeenCalled();
+  });
+
+  it('checks the same account still exists before a deliberate second request', async () => {
+    deleteAccountAction.mockRejectedValueOnce(new Error('503'));
+    getUser.mockResolvedValue({ data: { user: { id: 'owner' } }, error: null });
+    const { result } = renderHook(() => useAccountActions('owner'));
+    await act(() => result.current.handleDelete());
+
+    deleteAccountAction.mockResolvedValueOnce({ success: true });
+    await act(() => result.current.handleDelete());
+
+    expect(getUser).toHaveBeenCalledTimes(1);
+    expect(deleteAccountAction).toHaveBeenCalledTimes(2);
+    expect(clearDrafts).toHaveBeenCalledTimes(1);
+    expect(result.current.deleteProblem).toBeNull();
+    expect(result.current.deletePending).toBe(true);
+  });
+
+  it('leaves without a second request when the first deletion went through', async () => {
+    deleteAccountAction.mockRejectedValueOnce(new Error('lost reply'));
+    getUser.mockResolvedValue({
+      data: { user: null },
+      error: { status: 403, code: 'user_not_found' },
+    });
+    const { result } = renderHook(() => useAccountActions('owner'));
+    await act(() => result.current.handleDelete());
+
+    await act(() => result.current.handleDelete());
+
+    expect(deleteAccountAction).toHaveBeenCalledTimes(1);
+    expect(clearDrafts).toHaveBeenCalledTimes(1);
+    expect(result.current.deleteProblem).toBeNull();
+    expect(result.current.deletePending).toBe(true);
+  });
+
+  it.each([
+    [
+      'checkFailed',
+      () => ({ data: { user: null }, error: { status: 0, code: undefined } }),
+    ],
+    [
+      'checkFailed',
+      () => {
+        throw new Error('offline');
+      },
+    ],
+    [
+      'accountChanged',
+      () => ({ data: { user: { id: 'someone-else' } }, error: null }),
+    ],
+  ])('blocks a repeat delete it cannot verify (%s)', async (problem, read) => {
+    deleteAccountAction.mockRejectedValueOnce(new Error('503'));
+    getUser.mockImplementation(async () => read());
+    const { result } = renderHook(() => useAccountActions('owner'));
+    await act(() => result.current.handleDelete());
+
+    await act(() => result.current.handleDelete());
+
+    expect(deleteAccountAction).toHaveBeenCalledTimes(1);
+    expect(result.current.deleteProblem).toBe(problem);
+    expect(result.current.deletePending).toBe(false);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('never reports failure after a confirmed deletion whose local exit throws', async () => {
+    deleteAccountAction.mockResolvedValueOnce({ success: true });
+    clearDrafts.mockImplementationOnce(() => {
+      throw new Error('storage blocked');
+    });
+    const { result } = renderHook(() => useAccountActions('owner'));
+
+    await act(() => result.current.handleDelete());
+    await act(() => result.current.handleDelete());
+
+    expect(result.current.deleteProblem).toBeNull();
+    expect(result.current.deletePending).toBe(true);
+    expect(deleteAccountAction).toHaveBeenCalledTimes(1);
   });
 });

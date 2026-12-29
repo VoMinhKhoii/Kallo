@@ -12,8 +12,7 @@ final launchReadyProvider = Provider<ValueListenable<bool>>((ref) {
 });
 
 /// True once [GoRouter] has left `/`, the index route the redirect holds
-/// while it cannot yet say where the app starts (the session, the onboarding
-/// draft or a first-session profile still loading). Past that, the screen the
+/// while it cannot yet say where the app starts. Past that, the screen the
 /// user will land on is the one being built, so it is safe to reveal.
 class RouteSettled extends ChangeNotifier implements ValueListenable<bool> {
   RouteSettled(this._router) {

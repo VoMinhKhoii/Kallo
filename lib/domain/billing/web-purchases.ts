@@ -101,7 +101,15 @@ export type PurchaseResult =
   | { status: 'success' }
   | { status: 'cancelled' }
   | { status: 'payment_pending' }
-  | { status: 'already_owned' };
+  | { status: 'already_owned' }
+  | { status: 'unconfirmed' };
+
+const OUTCOME_UNKNOWN_AFTER_CHECKOUT: ReadonlySet<ErrorCode> = new Set([
+  ErrorCode.NetworkError,
+  ErrorCode.UnknownError,
+  ErrorCode.UnknownBackendError,
+  ErrorCode.UnexpectedBackendResponseError,
+]);
 
 /**
  * Present the checkout UI for a package. Resolves for the expected non-error
@@ -135,6 +143,9 @@ export async function purchasePackage(
         }
         if (error.errorCode === ErrorCode.PaymentPendingError) {
           return { status: 'payment_pending' };
+        }
+        if (OUTCOME_UNKNOWN_AFTER_CHECKOUT.has(error.errorCode)) {
+          return { status: 'unconfirmed' };
         }
       }
       throw error;

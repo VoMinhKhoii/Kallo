@@ -43,7 +43,7 @@ export function ThemeScript() {
 
   return (
     <script
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant built from our own paint function and theme table, never user input — it must run before paint, which only an inline script can.
+      // eslint-disable-next-line react/no-danger -- a constant built from our own paint function and theme table, never user input — it must run before paint, which only an inline script can.
       dangerouslySetInnerHTML={{ __html: SCRIPT }}
       suppressHydrationWarning
     />

@@ -1,14 +1,19 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
-import type { RefObject } from 'react';
+import { useTranslations } from 'next-intl';
+import { type RefObject, useState } from 'react';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
+import { SheetCapsuleButton } from '@/components/shared/sheet-capsule-button';
 import { Button } from '@/components/ui/button';
 import { useMarkDayComplete } from '@/hooks/meals/mutations/use-mark-day-complete';
+import { useSkipDay } from '@/hooks/meals/mutations/use-skip-day';
+import { useDailyMeals } from '@/hooks/meals/queries/use-daily-meals';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { useRouter } from '@/i18n/navigation';
-import { dayKeyToUtcDate } from '@/lib/core/date/day-key';
+import { formatFullDay } from '@/lib/core/regional/regional';
+import { displayedDayTotals } from '@/lib/domain/meals/rounded-rows';
 import { AwaitingDayMeals } from './awaiting-day-meals';
 import { AwaitingDayTotal } from './awaiting-day-total';
 
@@ -24,6 +29,16 @@ interface AwaitingDayDialogProps {
   calories: number;
   /** Today is still accruing meals, so it can be reviewed but not confirmed. */
   isToday: boolean;
+}
+
+function CountedNote({ date, calories }: { date: string; calories: number }) {
+  const t = useTranslations('logging.feedArea.partialDayNotice');
+  const { data: meals } = useDailyMeals(date);
+  return t('confirmBody', {
+    calories: meals?.length
+      ? displayedDayTotals(meals).calories
+      : Math.round(calories),
+  });
 }
 
 /**
@@ -43,18 +58,15 @@ export function AwaitingDayDialog({
 }: AwaitingDayDialogProps) {
   const t = useTranslations('dashboard.adherenceHeatmap.dayDialog');
   const tNotice = useTranslations('logging.feedArea.partialDayNotice');
-  const locale = useLocale();
+  const regional = useRegional();
   const queryClient = useQueryClient();
   const router = useRouter();
   const markDay = useMarkDayComplete(userId, date);
-  const roundedCalories = Math.round(calories);
+  const skipDay = useSkipDay(date);
+  const [asking, setAsking] = useState(false);
+  const isSaving = markDay.isPending || skipDay.isPending;
 
-  const title = dayKeyToUtcDate(date).toLocaleDateString(locale, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
+  const title = formatFullDay(regional, date);
 
   const confirm = () =>
     markDay.mutate(undefined, {
@@ -68,20 +80,34 @@ export function AwaitingDayDialog({
       },
     });
 
+  const skip = () =>
+    skipDay.mutate(undefined, { onSuccess: () => onOpenChange(false) });
+
   return (
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
       returnFocusRef={returnFocusRef}
-      dismissible={!markDay.isPending}
+      dismissible={!isSaving}
       title={title}
+      headerAction={
+        isToday ? undefined : (
+          <SheetCapsuleButton
+            label={t('skip')}
+            onClick={skip}
+            disabled={isSaving}
+          />
+        )
+      }
       dialogClassName="sm:max-w-md"
       bodyClassName="px-4 md:px-[22px]"
     >
       <p className="pt-2 text-[13px] text-kallo-text-muted leading-relaxed">
-        {isToday
-          ? t('todayNote')
-          : tNotice('confirmBody', { calories: roundedCalories })}
+        {isToday ? (
+          t('todayNote')
+        ) : (
+          <CountedNote date={date} calories={calories} />
+        )}
       </p>
 
       <AwaitingDayMeals date={date} />
@@ -92,7 +118,7 @@ export function AwaitingDayDialog({
           <Button
             variant="ghost"
             className="rounded-xl font-sans-display hover:bg-kallo-hover hover:text-kallo-text dark:hover:bg-kallo-hover"
-            disabled={markDay.isPending}
+            disabled={isSaving}
             onClick={() => {
               onOpenChange(false);
               router.push(`/logging?date=${date}`);
@@ -104,20 +130,21 @@ export function AwaitingDayDialog({
             // The button is the ask's own trigger, so cancelling it puts
             // focus back here rather than on the page.
             <ConfirmDialog
+              open={asking}
+              onOpenChange={setAsking}
               trigger={
                 <Button
                   className="rounded-xl font-sans-display"
-                  disabled={markDay.isPending}
+                  disabled={isSaving}
                 >
                   {tNotice('confirmAccept')}
                 </Button>
               }
               title={tNotice('confirmTitle')}
-              description={tNotice('confirmBody', {
-                calories: roundedCalories,
-              })}
+              description={t('askNote')}
               confirmLabel={tNotice('confirmAccept')}
-              cancelLabel={tNotice('confirmCancel')}
+              cancelLabel={t('skip')}
+              onDecline={skip}
               onConfirm={confirm}
             />
           )}

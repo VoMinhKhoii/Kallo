@@ -1,7 +1,9 @@
+import '../../../../shared/widgets/panes/pane_insets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../shell/window/window_layout.dart';
 
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
@@ -9,12 +11,11 @@ import '../../../../theme/kallo_theme.dart';
 import '../../../../shared/logic/display_format.dart' show formatCount;
 import '../../data/logging_models.dart';
 import '../../data/logging_providers.dart';
-import '../../logic/format.dart';
 import '../../logic/meal_utils.dart' show isLikelyPartialDay;
+import '../../logic/rounding/rounded_rows.dart' show sumRounded;
 
 /// A once-daily nudge shown above today's feed when *yesterday* looks
-/// under-logged: it opens yesterday so the user can fold in whatever they
-/// missed. Ported from the web `partial-yesterday-prompt.tsx`.
+/// under-logged: it opens yesterday so the user can fill in missing meals.
 ///
 /// Renders nothing when yesterday has no meals, has any meal with unknown
 /// calories (the calorie-based check can't be trusted), or is above the
@@ -48,9 +49,7 @@ class PartialYesterdayPrompt extends ConsumerWidget {
     final hasUnknownCalories = meals.any(
       (m) => m.nutrition.caloriesKcal == null,
     );
-    final calories = round0(
-      meals.fold<double>(0, (s, m) => s + (m.nutrition.caloriesKcal ?? 0)),
-    );
+    final calories = sumRounded(meals.map((m) => m.nutrition.caloriesKcal));
 
     if (dismissed ||
         meals.isEmpty ||
@@ -64,11 +63,11 @@ class PartialYesterdayPrompt extends ConsumerWidget {
     final t = 'logging.feedArea.partialYesterdayPrompt';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        KalloSpacing.sp3,
-        KalloSpacing.sp3,
-        KalloSpacing.sp3,
-        0,
+      padding: paneInsets(
+        context,
+        // FeedPanes already pads it in two-pane mode, atop the feed.
+        side: WindowLayout.of(context).twoPane ? 0 : KalloSpacing.sp3,
+        top: KalloSpacing.sp3,
       ),
       child: Container(
         padding: const EdgeInsets.all(KalloSpacing.sp3),
@@ -169,7 +168,11 @@ class _OpenButtonState extends State<_OpenButton> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.arrowLeft300, size: 16, color: KalloColors.text),
+              Icon(
+                LucideIcons.arrowLeft300,
+                size: KalloIcons.tertiary,
+                color: KalloColors.text,
+              ),
               const SizedBox(width: 8), // gap-2
               Text(widget.label, style: dashBody()),
             ],
@@ -214,7 +217,7 @@ class _DismissButtonState extends State<_DismissButton> {
           ),
           child: Icon(
             LucideIcons.x300,
-            size: 16,
+            size: KalloIcons.tertiary,
             color: _pressed ? KalloColors.text : KalloColors.textMuted,
           ),
         ),

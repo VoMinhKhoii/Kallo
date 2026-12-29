@@ -142,6 +142,53 @@ ApiClient _client(_Api api, GoTrueClient gotrue) =>
     ApiClient(httpClient: api.client, auth: ApiAuth(client: () => gotrue));
 
 void main() {
+  test(
+    'push cleanup sends the outgoing token before a slow refresh can outlive sign-out',
+    () async {
+      final refresh = Completer<http.Response>();
+      final held = _jwt('expiring', ttl: const Duration(seconds: 30));
+      final server = _AuthServer(() => refresh.future);
+      final gotrue = await _signedIn(server);
+      await gotrue.setInitialSession(jsonEncode(_sessionJson(held)));
+      final api = _Api(status: 200);
+      final client = _client(api, gotrue);
+      addTearDown(client.close);
+
+      final release = client.delete<dynamic>(
+        '/api/v1/notifications/push-tokens',
+        {'token': 'feed'},
+      );
+      await pumpEventQueue();
+      final beforeSignOut = List.of(api.tokens);
+      await gotrue.signOut(scope: SignOutScope.local);
+      refresh.complete(await _refreshed());
+      await release;
+
+      expect(beforeSignOut, [held]);
+      expect(api.tokens, [held]);
+      expect(server.refreshes, 0);
+      expect(gotrue.currentSession, isNull);
+    },
+  );
+
+  test(
+    'push cleanup still recovers once if the outgoing token is rejected',
+    () async {
+      final server = _AuthServer(_refreshed);
+      final gotrue = await _signedIn(server);
+      final api = _Api();
+      final client = _client(api, gotrue);
+      addTearDown(client.close);
+
+      await client.delete<dynamic>('/api/v1/notifications/push-tokens', {
+        'token': 'feed',
+      });
+
+      expect(server.refreshes, 1);
+      expect(api.tokens, [_oldToken, _newToken]);
+    },
+  );
+
   test('a 401 refreshes once and resends with the new token', () async {
     final server = _AuthServer(_refreshed);
     final api = _Api();
@@ -193,39 +240,35 @@ void main() {
     expect(server.refreshes, 0);
   });
 
-  test(
-    'a refresh lost to the network keeps the session',
-    () async {
-      // gotrue retries a network failure for ~6 s of real time, then throws
-      // AuthRetryableFetchException and keeps the session. Slow, but it is the
-      // real path, not a fake of it.
-      final server = _AuthServer(
-        () async => throw http.ClientException('Connection refused'),
-      );
-      final api = _Api();
-      final gotrue = await _signedIn(server);
-      final events = <AuthChangeEvent>[];
-      final errors = <Object>[];
-      final sub = gotrue.onAuthStateChange.listen(
-        (s) => events.add(s.event),
-        onError: errors.add,
-      );
+  test('a refresh lost to the network keeps the session', () async {
+    // gotrue retries a network failure for ~6 s of real time, then throws
+    // AuthRetryableFetchException and keeps the session. Slow, but it is the
+    // real path, not a fake of it.
+    final server = _AuthServer(
+      () async => throw http.ClientException('Connection refused'),
+    );
+    final api = _Api();
+    final gotrue = await _signedIn(server);
+    final events = <AuthChangeEvent>[];
+    final errors = <Object>[];
+    final sub = gotrue.onAuthStateChange.listen(
+      (s) => events.add(s.event),
+      onError: errors.add,
+    );
 
-      await expectLater(
-        _client(api, gotrue).get<Object?>('/x'),
-        throwsA(isA<ApiError>().having((e) => e.status, 'status', 401)),
-      );
-      await pumpEventQueue();
+    await expectLater(
+      _client(api, gotrue).get<Object?>('/x'),
+      throwsA(isA<ApiError>().having((e) => e.status, 'status', 401)),
+    );
+    await pumpEventQueue();
 
-      expect(gotrue.currentSession?.accessToken, _oldToken);
-      expect(events, isNot(contains(AuthChangeEvent.signedOut)));
-      // gotrue reports it as a stream ERROR, which `buildSessionStream` rides
-      // out by re-emitting the session it still holds.
-      expect(errors.single, isA<AuthRetryableFetchException>());
-      await sub.cancel();
-    },
-    timeout: const Timeout(Duration(seconds: 30)),
-  );
+    expect(gotrue.currentSession?.accessToken, _oldToken);
+    expect(events, isNot(contains(AuthChangeEvent.signedOut)));
+    // gotrue reports it as a stream ERROR, which `buildSessionStream` rides
+    // out by re-emitting the session it still holds.
+    expect(errors.single, isA<AuthRetryableFetchException>());
+    await sub.cancel();
+  }, timeout: const Timeout(Duration(seconds: 30)));
 
   test('concurrent 401s share one refresh', () async {
     final server = _AuthServer(_refreshed);
@@ -425,6 +468,86 @@ void main() {
 
     expect(server.refreshes, 0);
     expect(api.tokens, [null]);
+  });
+
+  group('an account change while a request waits for the refresh', () {
+    final expiring = _jwt('expiring', ttl: const Duration(seconds: 30));
+    final otherToken = _jwt('other');
+    late Completer<void> held;
+    late Future<http.Response> Function() reply;
+    late _AuthServer server;
+    late _Api api;
+    late GoTrueClient gotrue;
+    late Future<Object?> request;
+
+    setUp(() async {
+      held = Completer<void>();
+      server = _AuthServer(() async {
+        await held.future;
+        return reply();
+      }, signInToken: otherToken);
+      api = _Api(status: 200);
+      gotrue = GoTrueClient(
+        url: 'https://auth.test/auth/v1',
+        httpClient: server.client,
+        autoRefreshToken: false,
+      );
+      await gotrue.setInitialSession(jsonEncode(_sessionJson(expiring)));
+      request = _client(api, gotrue).get<Object?>('/x');
+      while (server.refreshes == 0) {
+        await pumpEventQueue();
+      }
+    });
+
+    Future<void> switchAccount() async {
+      await gotrue.signOut(scope: SignOutScope.local);
+      await gotrue.signInWithPassword(email: 'b@test.dev', password: 'pw');
+    }
+
+    Matcher notAuthenticated() => throwsA(
+      isA<ApiError>()
+          .having((e) => e.code, 'code', 'NOT_AUTHENTICATED')
+          .having((e) => e.status, 'status', 401),
+    );
+
+    test(
+      'a refresh lost to the network sends nothing as the new account',
+      () async {
+        reply = () async => http.Response('down', 503);
+        await switchAccount();
+        held.complete();
+
+        await expectLater(request, notAuthenticated());
+        expect(gotrue.currentSession?.user.id, 'user-2');
+        expect(api.tokens, isNot(contains(otherToken)));
+        expect(api.tokens, isEmpty);
+      },
+      timeout: const Timeout(Duration(seconds: 30)),
+    );
+
+    test(
+      'a refresh that leaves the new account in place sends nothing as it',
+      () async {
+        reply =
+            () async => _json(_sessionJson(otherToken, userId: 'user-2'), 200);
+        await switchAccount();
+        held.complete();
+
+        await expectLater(request, notAuthenticated());
+        expect(gotrue.currentSession?.user.id, 'user-2');
+        expect(api.tokens, isNot(contains(otherToken)));
+        expect(api.tokens, isEmpty);
+      },
+    );
+
+    test('the same account on a new token sends once with it', () async {
+      reply = _refreshed;
+      held.complete();
+
+      expect(await request, isA<Map<String, dynamic>>());
+      expect(server.refreshes, 1);
+      expect(api.tokens, [_newToken]);
+    });
   });
 
   test('the analyze-meal stream refreshes and resends too', () async {

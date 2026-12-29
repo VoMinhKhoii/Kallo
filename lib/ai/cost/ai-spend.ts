@@ -1,9 +1,9 @@
 import { isBillingSandboxUser } from '@/lib/domain/billing/revenuecat/identity';
 import {
-  type AcquireSpendLeaseOptions,
-  type AiSpendKind,
   acquireSpendLease,
+  type AcquireSpendLeaseOptions,
   aiSpendEstimatesUsd,
+  type AiSpendKind,
   type SpendLease,
 } from '@/lib/infra/rate-limit/limiter/limiter';
 import { runMetered } from './spend-meter';
@@ -87,19 +87,4 @@ export function createAiSpend(
       );
     },
   };
-}
-
-/** Reserve, run `work` metered, settle — for work that is one call. */
-export async function withAiSpend<T>(
-  kind: AiSpendKind,
-  options: AiSpendOptions,
-  work: () => Promise<T>
-): Promise<T> {
-  const spend = createAiSpend(kind, options);
-  await spend.reserve();
-  try {
-    return await spend.run(work);
-  } finally {
-    await spend.settle();
-  }
 }

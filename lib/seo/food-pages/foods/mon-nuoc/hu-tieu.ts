@@ -28,14 +28,26 @@ export const food: FoodContent = {
     name: 'Hủ tiếu',
     title: 'Hủ tiếu bao nhiêu calo?',
     metaTitle: (span) =>
-      `1 tô hủ tiếu bao nhiêu calo? ${span} kcal, 4 tô hủ tiếu thật`,
+      `Hủ tiếu bao nhiêu calo? Khô, gõ, Nam Vang: ${span} kcal một tô`,
     description: (span) =>
-      `Khoảng ${span} calo một tô. Bốn tô hủ tiếu: Nam Vang khô tô lớn, hủ tiếu gõ nửa hủ tiếu nửa mì, Nam Vang nước tô thường và hủ tiếu xào bò tự nấu.`,
+      `Khoảng ${span} calo một tô. Bốn tô hủ tiếu: Nam Vang khô tô lớn, hủ tiếu gõ nửa hủ tiếu nửa mì, Nam Vang nước tô thường và hủ tiếu xào bò tự nấu. 100 g hủ tiếu luộc khoảng 105 calo.`,
     lead: (span) =>
-      `Từ khoảng ${span} calo một tô. Sợi hủ tiếu là phần lớn nhất; thịt bằm, bò viên, xá xíu và dầu tỏi làm nên phần còn lại. Dưới đây là bốn tô thật, mỗi tô gõ vào Kallo đúng như người ta vẫn kể.`,
+      `Từ khoảng ${span} calo một tô. Sợi hủ tiếu là phần lớn nhất; thịt bằm, bò viên, xá xíu và dầu tỏi làm nên phần còn lại. Dưới đây là bốn tô thường gặp, mỗi tô gõ vào Kallo đúng như người ta vẫn kể.`,
     breakdownOf: 'xao-nha',
     breakdownLead:
-      'Ở dĩa hủ tiếu xào tự nấu, 120 g hủ tiếu cân khô là 420 calo, nhiều hơn thịt bò (187) và một muỗng canh dầu (90) cộng lại. Sợi khô nở ra khoảng gấp ba khi trụng, nên cân khô hay cân chín cho con số khác hẳn.',
+      'Ở dĩa hủ tiếu xào tự nấu, 120 g hủ tiếu cân khô là 420 calo, nhiều hơn thịt bò (187) và một muỗng canh dầu (90) cộng lại.',
+    answers: [
+      {
+        question: '100g sợi hủ tiếu bao nhiêu calo?',
+        answer:
+          '100 g sợi hủ tiếu khô có khoảng 350 calo. Tô Nam Vang khô ở trên có tổng cộng 655 calo, trong đó 280 calo đến từ 80 g sợi tính theo cân khô.',
+      },
+      {
+        question: '100g hủ tiếu luộc bao nhiêu calo?',
+        answer:
+          '100 g hủ tiếu luộc để ráo nước có khoảng 105 calo. Trong tô hủ tiếu gõ ở trên, riêng 150 g sợi hủ tiếu có 158 calo, chưa tính mì và nước dùng. Khi luộc, sợi hút nước nên nặng hơn dù lượng calo không đổi.',
+      },
+    ],
     tryLine:
       'Gõ vào Kallo như khi kể lại bữa ăn: “hủ tiếu nam vang nước tô nhỏ, không gan, húp nửa nước”, Kallo lo phần còn lại.',
   },

@@ -70,7 +70,7 @@ function isMaterialCarveOut(
  */
 export function resolveCompletenessGate(args: {
   failedMealItemNames: string[];
-  /** From `V2BridgeOutput.carvedOut` — already excludes `explicit_zero`. */
+  /** From `ResolvedMeal.carvedOut` — already excludes `explicit_zero`. */
   carvedOut?: CarvedOutIngredient[];
 }): PipelineUnresolved | undefined {
   if (args.failedMealItemNames.length > 0) {

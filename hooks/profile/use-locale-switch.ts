@@ -12,10 +12,6 @@ export function useLocaleSwitch() {
 
   return (nextLocale: Locale) => {
     if (nextLocale === locale) return;
-    // Keep the query: the settings dialog lives in it (`?settings=`), and
-    // switching language from inside it should leave it open.
-    // A page with no twin in the other language (a dish, an English-only
-    // page) switches to the nearest page that exists, not a 404.
     router.replace(
       `${localeSwitchPath(pathname, nextLocale)}${window.location.search}`,
       {

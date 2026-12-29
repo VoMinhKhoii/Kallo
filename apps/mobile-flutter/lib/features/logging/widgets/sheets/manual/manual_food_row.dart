@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../theme/calm_tokens.dart';
+import '../../../../../theme/kallo_theme.dart';
 import '../../../../../theme/kallo_colors.dart';
 import '../../../logic/manual/manual_display.dart';
 import 'manual_subtitle.dart';
@@ -134,11 +135,15 @@ class _ManualFoodRowState extends State<ManualFoodRow> {
       widget.added
           ? Icon(
             LucideIcons.check300,
-            size: 18,
+            size: KalloIcons.tertiary,
             color: kInk,
             semanticLabel: widget.addedLabel,
           )
-          : Icon(LucideIcons.chevronRight300, size: 18, color: kInkMuted),
+          : Icon(
+            LucideIcons.chevronRight300,
+            size: KalloIcons.tertiary,
+            color: kInkMuted,
+          ),
     ],
   );
 }

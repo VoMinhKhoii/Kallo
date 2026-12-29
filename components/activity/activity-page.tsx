@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import { useNotificationFeed } from '@/hooks/notifications/use-notification-feed';
 import { useMarkNotificationsSeen } from '@/hooks/notifications/use-notification-state';
+import { useOlderPages } from '@/hooks/pagination/use-older-pages';
 import { CIRCLE_CAST } from '@/lib/brand/illustrations/casts/circle';
 import type {
   NotificationFeedPage,
@@ -53,6 +54,7 @@ function hasUnseenInPages(pages: NotificationFeedPage[] | undefined): boolean {
 export function ActivityPage() {
   const t = useTranslations('activity');
   const feed = useNotificationFeed();
+  const older = useOlderPages(feed, 'activity');
   const markSeen = useMarkNotificationsSeen();
   const markedSeenRef = useRef(false);
 
@@ -81,30 +83,32 @@ export function ActivityPage() {
         </h1>
       </header>
 
-      {feed.isPending && <ActivitySkeleton label={t('loading')} />}
-
-      {feed.isError && (
-        <ActivityError
-          onRetry={() => void feed.refetch()}
-          isRetrying={feed.isFetching}
-        />
+      {feed.isPending && !older.isFeedError && (
+        <ActivitySkeleton label={t('loading')} />
       )}
 
-      {!(feed.isPending || feed.isError) &&
+      {older.isFeedError && (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <ActivityError
+            onRetry={() => void feed.refetch({ cancelRefetch: false })}
+            isRetrying={feed.isFetching}
+          />
+        </div>
+      )}
+
+      {!(feed.isPending || older.isFeedError) &&
         (items.length === 0 ? (
-          <SurfaceState
-            cast={CIRCLE_CAST}
-            kind="emptyAlt"
-            subtitle={t('empty.description')}
-            title={t('empty.title')}
-          />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <SurfaceState
+              cast={CIRCLE_CAST}
+              className="min-h-full"
+              kind="emptyAlt"
+              subtitle={t('empty.description')}
+              title={t('empty.title')}
+            />
+          </div>
         ) : (
-          <ActivitySections
-            items={items}
-            hasNextPage={feed.hasNextPage}
-            isFetchingNextPage={feed.isFetchingNextPage}
-            fetchNextPage={() => void feed.fetchNextPage()}
-          />
+          <ActivitySections items={items} older={older} />
         ))}
     </main>
   );

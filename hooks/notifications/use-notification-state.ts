@@ -14,9 +14,6 @@ import { notificationKeys } from '@/lib/domain/notifications/query-keys';
 
 type FeedCache = InfiniteData<NotificationFeedPage> | undefined;
 
-/** Bulk badge clear when Activity is opened. Pass the newest `createdAt` in
- *  the snapshot the user actually saw, so rows that land mid-visit still
- *  badge. */
 export function useMarkNotificationsSeen() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -28,11 +25,6 @@ export function useMarkNotificationsSeen() {
   });
 }
 
-/**
- * Dim a row on tap. Optimistic because the tap also navigates away — waiting
- * for the round trip would mean the row never visibly changes. Rolls the cache
- * back if the write fails.
- */
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -49,7 +41,9 @@ export function useMarkNotificationRead() {
     },
     onError: (_error, _ids, context) => {
       if (context?.previous !== undefined) {
-        queryClient.setQueryData(notificationKeys.feed, context.previous);
+        queryClient.setQueryData<FeedCache>(notificationKeys.feed, (cache) =>
+          cache ? context.previous : cache
+        );
       }
     },
     onSuccess: () => {
@@ -58,8 +52,6 @@ export function useMarkNotificationRead() {
   });
 }
 
-/** A read row also counts as seen — otherwise tapping straight from an unseen
- *  feed would leave the badge visibly stuck. */
 function markReadInCache(
   cache: InfiniteData<NotificationFeedPage>,
   ids: string[]

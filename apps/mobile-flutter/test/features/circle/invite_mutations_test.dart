@@ -11,14 +11,12 @@ import 'circle_feed_test_support.dart';
 void main() {
   late FakeApiClient api;
   late ProviderContainer container;
-  late ContainerWidgetRef ref;
 
   setUp(() {
     api = FakeApiClient((_) async => <String, dynamic>{});
     container = ProviderContainer(
       overrides: [apiClientProvider.overrideWithValue(api)],
     );
-    ref = ContainerWidgetRef(container);
   });
 
   tearDown(() => container.dispose());
@@ -34,7 +32,7 @@ void main() {
             'spec': <String, dynamic>{},
           };
 
-      final loggedAt = await stageCheatMealShareInvite(ref, 'inv-1');
+      final loggedAt = await stageCheatMealShareInvite(container, 'inv-1');
 
       expect(api.requests.single.path, '/api/v1/groups/invites/accept-cheat');
       expect(api.requests.single.body, {'inviteId': 'inv-1'});
@@ -51,13 +49,13 @@ void main() {
     // goToLoggingDay falls back to today on an unparseable value. Landing on
     // the wrong day costs one tap; throwing here would strand an invite that
     // the server has already consumed.
-    expect(await stageCheatMealShareInvite(ref, 'inv-1'), '');
+    expect(await stageCheatMealShareInvite(container, 'inv-1'), '');
   });
 
   test(
     'accepting a precise offer still logs through the accept endpoint',
     () async {
-      await acceptMealShareInvite(ref, 'inv-2');
+      await acceptMealShareInvite(container, 'inv-2');
 
       expect(api.requests.single.path, '/api/v1/groups/invites/accept');
       final body = api.requests.single.body as Map<String, dynamic>;

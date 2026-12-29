@@ -1,14 +1,14 @@
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
-import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/analyze-meal';
 import type { resolveModelProfile } from '@/lib/ai/pipeline/config/model-profile';
 import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type { GroundedEstimation } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
-import type { bridgeV2ToV1 } from '@/lib/ai/pipeline/resolve/resolve';
+import type { resolveGroundedMeal } from '@/lib/ai/pipeline/resolve/resolve';
 import type { V2AnomalySummary } from '@/lib/ai/pipeline/telemetry/anomaly';
 import {
   buildPipelineRunRow,
   writePipelineRun,
 } from '@/lib/ai/pipeline/telemetry/run-telemetry';
+import type { AnalyzeMealTraceContext } from '@/lib/ai/pipeline/telemetry/trace';
 import type { UserContext } from '@/lib/ai/types/user-context';
 import { safeError } from '@/lib/core/errors/safe-error';
 
@@ -16,7 +16,7 @@ export interface V2TelemetryInput {
   decomposition: MealDecompositionV2;
   matchResults: IngredientV2MatchResult[];
   grounded: GroundedEstimation;
-  verdicts: ReturnType<typeof bridgeV2ToV1>['verdicts'];
+  verdicts: ReturnType<typeof resolveGroundedMeal>['verdicts'];
   promptCharsCall1: number;
   promptCharsCall2: number;
   /** Number of `onChunk` callbacks fired during Call 1 streaming. Tells us
@@ -87,22 +87,14 @@ export function logV2Telemetry(input: V2TelemetryInput): void {
   });
 }
 
-/**
- * Persist a `pipeline_runs` row for an observed v2 run so admin / audit /
- * shadow-runner queries surface v2 alongside v1.
- *
- * Schema reuse: `pipeline_version` is the authoritative v1/v2 discriminator.
- * The legacy `v2_run` anomaly marker remains for existing dashboards, while
- * v2-specific verdict signals continue as `v2_*` markers. Best-effort write.
- */
 export async function persistV2PipelineRun(args: {
   traceContext: AnalyzeMealTraceContext | undefined;
   userContext: UserContext;
   profile: ReturnType<typeof resolveModelProfile>;
   decomposition: MealDecompositionV2;
-  matched: ReturnType<typeof bridgeV2ToV1>['matched'];
-  unmatched: ReturnType<typeof bridgeV2ToV1>['unmatched'];
-  verdicts: ReturnType<typeof bridgeV2ToV1>['verdicts'];
+  matched: ReturnType<typeof resolveGroundedMeal>['matched'];
+  unmatched: ReturnType<typeof resolveGroundedMeal>['unmatched'];
+  verdicts: ReturnType<typeof resolveGroundedMeal>['verdicts'];
   /** Phase 4 (D2) anomaly cause/action counts. Optional so callers/tests that
    *  don't run the anomaly pass still persist a row. */
   anomalySummary?: V2AnomalySummary;
@@ -156,49 +148,19 @@ export async function persistV2PipelineRun(args: {
     const row = buildPipelineRunRow({
       userId: trace.userId,
       requestId: trace.requestId,
-      pipelineVersion: 'v2',
       modelCall1: args.profile.decompositionModel,
       modelCall2: args.profile.nutritionModel,
       timings: { total: args.totalMs },
       counts: { ingredient: ingredientCount, matched, unmatched },
       anomalyTypes: anomalyMarkers,
-      ambiguityFlagCounts: {},
-      rrf: {
-        rrfSampled: false,
-        rrfDisagreementCount: null,
-        rrfIngredientsObserved: null,
-        rrfMeasurementLatencyMs: null,
-      },
-      counters: {
-        preMatchAliasHits: 0,
-        // v2 doesn't use the cooked-to-raw factor table; the LLM emits
-        // grams already scoped to the matched candidate's state.
-        cookedToRawFactorFires: 0,
-        densityEnvelopeFires: 0,
-        macroInconsistentFires: 0,
-        dbStateUnknownFires: 0,
-        retryStep2Count: 0,
-      },
-      // v2 has no L4 cache/escalation — false means "not applicable",
-      // disambiguated by pipeline_version.
+      macroInconsistentFires,
       escalated: escalationFired,
-      cacheHitL4: false,
       retryCount: args.providerRetryCount,
       languageGuardMisfire: args.languageRetryCount > 0,
       languageRetryCount: args.languageRetryCount,
-      aliasFallbackFired: false,
       promptPersonalizationFields: personalizationFields,
     });
 
-    // D2: `macro_inconsistent_fires` already exists in the schema, so it's safe
-    // to set unconditionally.
-    row.macroInconsistentFires = macroInconsistentFires;
-
-    // D2: the per-cause breakdown lives in a NEW column `v2_anomaly_causes`
-    // whose migration is intentionally UNAPPLIED this phase. writePipelineRun
-    // detects the column's absence and drops it, so the rest of the row still
-    // persists on a DB that hasn't run the migration yet (mirrors Phase 0's
-    // pipeline_version tolerance).
     const rowWithV2 = {
       ...row,
       v2AnomalyCauses: args.anomalySummary?.causeCounts ?? null,

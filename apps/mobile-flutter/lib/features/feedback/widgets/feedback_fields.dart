@@ -78,7 +78,11 @@ class FeedbackScreenshotField extends StatelessWidget {
                 onTap: onRemove,
                 child: Padding(
                   padding: const EdgeInsets.all(4),
-                  child: Icon(LucideIcons.x300, size: 16, color: kInkMuted),
+                  child: Icon(
+                    LucideIcons.x300,
+                    size: KalloIcons.tertiary,
+                    color: kInkMuted,
+                  ),
                 ),
               ),
             ),
@@ -105,7 +109,11 @@ class FeedbackScreenshotField extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(LucideIcons.imagePlus300, size: 16, color: kInkMuted),
+              Icon(
+                LucideIcons.imagePlus300,
+                size: KalloIcons.tertiary,
+                color: kInkMuted,
+              ),
               const SizedBox(width: 8),
               Text(
                 tr('settings.feedback.addScreenshot'),

@@ -52,6 +52,11 @@ class SliverCenteredState extends StatelessWidget {
   /// the minimum break between [footer] and the sliver above this one.
   final double footerGap;
 
+  static bool compactPage(BuildContext context) {
+    final viewport = MediaQuery.sizeOf(context).height;
+    return viewport - MediaQuery.paddingOf(context).vertical < 520;
+  }
+
   @override
   Widget build(BuildContext context) {
     final footer = this.footer;

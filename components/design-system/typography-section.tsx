@@ -72,7 +72,7 @@ export function TypographySection() {
       accent="never bold Lora"
       eyebrow="Typography"
       id="typography"
-      intro="Two typefaces with strict jobs, on Anthropic's ramp (64/48/36/28/22, tightening leading as size grows). Lora (serif) carries every headline, number above 18px, and quoted meal string — always weight 400 or lighter, except dialog titles, which are medium (500). Be Vietnam Pro (sans) carries every button, label, and paragraph below 18px. Sentence case everywhere; UPPERCASE only in the 10px eyebrow."
+      intro="Two typefaces with strict jobs, on Anthropic's ramp (64/48/36/28/22, tightening leading as size grows). Lora (serif) carries every headline, number above 18px, and quoted meal string — always weight 400 or lighter, except dialog and landing page titles, which are medium (500). Be Vietnam Pro (sans) carries every button, label, and paragraph below 18px. Sentence case everywhere; UPPERCASE only in the 10px eyebrow."
       title="Two faces,"
     >
       <DsCard title="The ramp — each utility carries size, leading, tracking and weight">
@@ -111,14 +111,11 @@ export function TypographySection() {
           </div>
           <div>
             <p className="font-serif text-h1 tabular-nums">
-              1,860{' '}
-              <span className="text-h4 text-kallo-text-muted">
-                – 2,040 kcal
-              </span>
+              1,950 <span className="text-h4 text-kallo-text-muted">kcal</span>
             </p>
             <DsMeta>
-              Numbers — Lora, tabular-nums, shown as bounded ranges, never fake
-              single-decimal precision
+              Numbers — Lora, tabular-nums, one whole number, never a range or a
+              decimal
             </DsMeta>
           </div>
           <div>

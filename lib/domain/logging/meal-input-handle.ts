@@ -1,4 +1,5 @@
 import type { ManualMealRow } from '@/lib/domain/logging/manual-logging';
+import type { InputMode } from '@/lib/domain/logging/types';
 
 /**
  * The imperative contract the composer textarea exposes to whatever drives it.
@@ -23,4 +24,5 @@ export interface MealInputHandle {
    *  relog `/` picker). Exposed rather than lifting the text into React state,
    *  which would cost the uncontrolled textarea its draft/resize/IME behaviour. */
   getTextarea: () => HTMLTextAreaElement | null;
+  selectMode: (mode: InputMode) => void;
 }
