@@ -12,6 +12,7 @@ const ANSWERS = [
   ['preExisting', /^pre-existing\b/i],
   ['evalCase', /^eval case\b/i],
 ];
+const KINDS = [...ANSWERS.map(([kind]) => kind), 'other', 'unanswered'];
 
 const QUERY = `query ($owner: String!, $name: String!, $cursor: String) {
   repository(owner: $owner, name: $name) {
@@ -51,12 +52,7 @@ export function countAnswers(pullRequests, now) {
       const counts = byReviewer.get(reviewer) ?? {
         reviewer,
         threads: 0,
-        fixed: 0,
-        notChanging: 0,
-        preExisting: 0,
-        evalCase: 0,
-        other: 0,
-        unanswered: 0,
+        ...Object.fromEntries(KINDS.map((kind) => [kind, 0])),
         notChangingIn: [],
       };
       counts.threads += 1;
@@ -85,28 +81,11 @@ export function countAnswers(pullRequests, now) {
   };
 }
 
-function recentPullRequests(now) {
-  const since = now - WINDOW_DAYS * DAY_MS;
+export function pullRequestsSince(fetchPage, since) {
   const found = [];
   let cursor;
   do {
-    const args = [
-      'api',
-      'graphql',
-      '-F',
-      'owner={owner}',
-      '-F',
-      'name={repo}',
-      '-f',
-      `query=${QUERY}`,
-    ];
-    if (cursor) args.push('-f', `cursor=${cursor}`);
-    const page = JSON.parse(
-      execFileSync('gh', args, {
-        encoding: 'utf8',
-        maxBuffer: 64 * 1024 * 1024,
-      })
-    ).data.repository.pullRequests;
+    const page = fetchPage(cursor);
     found.push(...page.nodes);
     const oldest = page.nodes.at(-1);
     cursor =
@@ -119,9 +98,29 @@ function recentPullRequests(now) {
   return found;
 }
 
+function fetchPage(cursor) {
+  const args = [
+    'api',
+    'graphql',
+    '-F',
+    'owner={owner}',
+    '-F',
+    'name={repo}',
+    '-f',
+    `query=${QUERY}`,
+  ];
+  if (cursor) args.push('-f', `cursor=${cursor}`);
+  return JSON.parse(
+    execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  ).data.repository.pullRequests;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const now = Date.now();
-  const result = countAnswers(recentPullRequests(now), now);
+  const result = countAnswers(
+    pullRequestsSince(fetchPage, now - WINDOW_DAYS * DAY_MS),
+    now
+  );
   console.log(JSON.stringify(result, null, 2));
   for (const counts of result.reviewers.filter((each) => each.overLimit)) {
     console.error(

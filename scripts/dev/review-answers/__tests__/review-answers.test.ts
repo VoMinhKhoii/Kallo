@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { answerKind, countAnswers, MIN_JUDGED } from '../review-answers.mjs';
+import {
+  answerKind,
+  countAnswers,
+  MIN_JUDGED,
+  pullRequestsSince,
+} from '../review-answers.mjs';
 
 const now = Date.parse('2026-12-30T00:00:00Z');
 
@@ -166,5 +171,51 @@ describe('countAnswers', () => {
       now
     );
     expect(result.reviewers[0]).toMatchObject({ other: 6, overLimit: false });
+  });
+});
+
+describe('pullRequestsSince', () => {
+  const since = Date.parse('2026-12-16T00:00:00Z');
+  const page = (updatedAts: string[], endCursor?: string) => ({
+    pageInfo: { hasNextPage: endCursor !== undefined, endCursor },
+    nodes: updatedAts.map((updatedAt, index) => ({ number: index, updatedAt })),
+  });
+  const walk = (pages: Record<string, ReturnType<typeof page>>) => {
+    const asked: (string | undefined)[] = [];
+    const found = pullRequestsSince((cursor?: string) => {
+      asked.push(cursor);
+      return pages[cursor ?? 'first'];
+    }, since);
+    return {
+      asked,
+      updatedAts: found.map((each: { updatedAt: string }) => each.updatedAt),
+    };
+  };
+
+  it('asks for the next page while the oldest pull request is in the window', () => {
+    expect(
+      walk({
+        first: page(['2026-12-29T00:00:00Z', '2026-12-16T00:00:00Z'], 'two'),
+        two: page(['2026-12-15T23:59:59Z', '2026-12-01T00:00:00Z'], 'three'),
+      })
+    ).toEqual({
+      asked: [undefined, 'two'],
+      updatedAts: [
+        '2026-12-29T00:00:00Z',
+        '2026-12-16T00:00:00Z',
+        '2026-12-15T23:59:59Z',
+        '2026-12-01T00:00:00Z',
+      ],
+    });
+  });
+
+  it('stops at the last page', () => {
+    expect(walk({ first: page(['2026-12-29T00:00:00Z']) }).asked).toEqual([
+      undefined,
+    ]);
+  });
+
+  it('stops at an empty page', () => {
+    expect(walk({ first: page([], 'two') }).asked).toEqual([undefined]);
   });
 });
