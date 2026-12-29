@@ -29,7 +29,7 @@ export function mealDataRows() {
           added_cooking_oil: oil.added,
           mentioned_oil_butter_frying: oil.mentioned,
           cooking_oil_kcal: oil.kcal,
-          captured_at: page.capture.capturedAt,
+          captured_at: variant.capturedAt ?? page.capture.capturedAt,
           model_profile: page.capture.modelProfile,
           ingredients: variant.ingredients,
           dishes: variant.dishes,

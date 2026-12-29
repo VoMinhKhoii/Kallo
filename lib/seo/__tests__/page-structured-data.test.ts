@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FOOD_PAGES } from '@/lib/seo/food-pages/pages';
 import {
   foodPageStructuredData,
   hubStructuredData,
@@ -36,9 +37,29 @@ describe('page structured data', () => {
 
   it('dates a food page by its capture and credits one publisher', () => {
     const article = typed(food, 'Article');
+    expect(article.datePublished).toBe(article.dateModified);
     expect(article.dateModified).toBe('2026-11-01T10:00:00.000Z');
     expect(article.publisher).toMatchObject({
       '@id': 'https://kallo.fit/#organization',
+    });
+  });
+
+  it('keeps the original publication date when soup is recaptured', () => {
+    const page = FOOD_PAGES['chicken-noodle-soup'];
+    const data = foodPageStructuredData({
+      locale: page.locale,
+      url: 'https://kallo.fit/en/calories/chicken-noodle-soup',
+      title: page.title,
+      description: page.description('100 to 500'),
+      hubName: 'Calories in meals',
+      hubPath: '/en/calories',
+      name: page.name,
+      capturedAt: page.capture.capturedAt,
+      publishedAt: page.publishedAt,
+    });
+    expect(typed(data, 'Article')).toMatchObject({
+      datePublished: '2026-11-01T06:25:24.020Z',
+      dateModified: page.capture.capturedAt,
     });
   });
 
