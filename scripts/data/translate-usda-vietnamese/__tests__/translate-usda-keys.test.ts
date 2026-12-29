@@ -132,13 +132,8 @@ describe('translate-usda workflow', () => {
   });
 
   it('saves checkpoints even when the run is cancelled or times out', () => {
-    // A combined actions/cache@v4 skips its post-step save on cancel/timeout,
-    // throwing away the API spend --resume exists to protect.
-    expect(workflow).not.toContain('uses: actions/cache@v4');
-    expect(workflow).toContain('uses: actions/cache/restore@v4');
-    expect(workflow).toContain('uses: actions/cache/save@v4');
-    expect(workflow).toMatch(
-      /if: always\(\)\n\s+uses: actions\/cache\/save@v4/
-    );
+    expect(workflow).not.toContain('uses: actions/cache@');
+    expect(workflow).toContain('uses: actions/cache/restore@');
+    expect(workflow).toMatch(/if: always\(\)\n\s+uses: actions\/cache\/save@/);
   });
 });
