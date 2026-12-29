@@ -71,18 +71,17 @@ async function transcribe(
   return json({ text, shared });
 }
 
-async function requirePaidVoice() {
-  const session = await requireAuthAndProfile();
-  const access = await getEntitlementState({ userId: session.user.id });
+async function requirePaidVoice(userId: string) {
+  const access = await getEntitlementState({ userId });
   if (access.tier !== 'premium' || access.complimentary) {
     throw Errors.featureLocked('ai_analysis', 'not_entitled');
   }
-  return session;
 }
 
 export async function GET() {
   try {
-    const { user, profile } = await requirePaidVoice();
+    const { user, profile } = await requireAuthAndProfile();
+    await requirePaidVoice(user.id);
     return json({
       userId: user.id,
       canShare: (profile.age ?? 0) >= 18,
@@ -95,7 +94,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const { user, profile } = await requirePaidVoice();
+    const { user, profile } = await requireAuthAndProfile();
+    await requirePaidVoice(user.id);
     assertAiConsent(profile);
     const spend = createAiSpend('voice', {
       userId: user.id,
