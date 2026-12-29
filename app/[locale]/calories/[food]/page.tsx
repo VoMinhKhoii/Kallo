@@ -16,12 +16,12 @@ import { JsonLd } from '@/components/seo/json-ld';
 import { FOOD_PAGE_CHROME } from '@/lib/seo/food-pages/page-copy';
 import {
   breakdownOf,
+  captureNotes,
   FOOD_PAGES,
   type FoodPage,
   kcalSpan,
   relatedPages,
   similarCaloriePages,
-  sourcesOf,
 } from '@/lib/seo/food-pages/pages';
 import {
   FOOD_PAGE_LOCALES,
@@ -100,7 +100,7 @@ export default async function FoodPageRoute({ params }: FoodPageProps) {
   if (!page) notFound();
   const chrome = FOOD_PAGE_CHROME[page.locale];
   const t = await getTranslations({ locale, namespace: 'landing.header' });
-  const loggedOn = chrome.formatDate(new Date(page.capture.capturedAt));
+  const { loggedOn, sourcesBody } = captureNotes(page);
   const { facts } = mealData(page.locale);
 
   const span = kcalSpan(page.capture, page.locale);
@@ -125,7 +125,7 @@ export default async function FoodPageRoute({ params }: FoodPageProps) {
             {page.title}
           </h1>
           <p className="mt-3 font-sans-display text-kallo-text-muted text-sm">
-            {chrome.loggedOn(loggedOn)}
+            {loggedOn}
           </p>
         </div>
 
@@ -170,9 +170,7 @@ export default async function FoodPageRoute({ params }: FoodPageProps) {
           <IngredientBars ingredients={breakdownOf(page)} />
 
           <DocsH2>{chrome.sourcesHeading}</DocsH2>
-          <DocsParagraph>
-            {chrome.sourcesBody(loggedOn, sourcesOf(page))}
-          </DocsParagraph>
+          <DocsParagraph>{sourcesBody}</DocsParagraph>
           <LinkedSentence
             {...chrome.dailyNote}
             href={toolPath('tdee-calculator')}

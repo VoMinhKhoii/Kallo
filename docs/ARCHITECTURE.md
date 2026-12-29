@@ -45,7 +45,9 @@ Try again reloads that address. The worker stores no meal drafts or writes.
 as CSV and JSON at `/data/meal-calorie-variation.csv` and
 `/data/meal-calorie-variation.json`. Both files contain both locale page sets;
 filter by `locale` to reproduce one analysis page. They share the page's oil
-checks and capture sources. The JSON includes the method and caveats. Reuse is
+checks and capture sources. A partial recapture dates the page by the newest
+meal. Retained meals keep their original `capturedAt` on the variant so the page
+and downloads can report both dates. The JSON includes the method and caveats. Reuse is
 licensed under CC BY 4.0 with credit to Kallo. These locale-free routes bypass
 locale rewriting and session refresh, retain the origin lock, and are listed
 in `/llms.txt`, not the sitemap.

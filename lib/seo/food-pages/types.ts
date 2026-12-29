@@ -85,6 +85,7 @@ export interface FoodContent {
 
 /** One captured meal, as the capture script writes it. */
 export interface FoodPageVariant {
+  capturedAt?: string;
   key: string;
   /** The sentence typed into Kallo. */
   text: string;
