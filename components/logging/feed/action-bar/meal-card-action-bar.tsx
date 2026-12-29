@@ -1,19 +1,18 @@
 'use client';
 
-import {
-  PencilLine,
-  RotateCcw,
-  SlidersHorizontal,
-  UserPlus,
-} from 'lucide-react';
+import { PencilLine, RotateCcw, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { PremiumDot } from '@/components/billing/premium-dot';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { ShareMealDialog } from '@/components/groups/share-meal-dialog';
+import {
+  MealCardMenuButton,
+  type MealCardMenuItem,
+} from '@/components/logging/feed/meal-edit/meal-card-menu-button';
 import { ShareToCircleButton } from '@/components/logging/feed/persisted/share-buttons';
+import { useKeyedAction } from '@/hooks/ui/use-async-action';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import { ActionIconButton } from './action-icon-button';
-import { RemoveMealButton } from './remove-meal-button';
 
 interface MealCardActionBarProps {
   mealId: string;
@@ -22,13 +21,13 @@ interface MealCardActionBarProps {
   /** Whole-dish calories, for the per-person readout on the meter. */
   totalKcal: number | null;
   share: PersistedMeal['share'];
-  canEdit: boolean;
   canShare?: boolean;
   isRefineOpen: boolean;
   onLogAgain?: () => void;
   onRefineToggle?: () => void;
-  onEditAmounts: () => void;
-  onDelete?: () => void;
+  /** Edit and Remove, behind the ⋯ at the row's end (and the card's
+   *  right-click menu) rather than as icons of their own. */
+  menuItems: MealCardMenuItem[];
 }
 
 export function MealCardActionBar({
@@ -36,17 +35,16 @@ export function MealCardActionBar({
   mealName,
   totalKcal,
   share,
-  canEdit,
   canShare,
   isRefineOpen,
   onLogAgain,
   onRefineToggle,
-  onEditAmounts,
-  onDelete,
+  menuItems,
 }: MealCardActionBarProps) {
   const t = useTranslations('logging.persistedMealCard');
   const { locked, requirePremium } = usePremiumGuard();
   const relogLocked = locked('relog');
+  const relog = useKeyedAction<'logAgain'>();
   // Sharing a meal with friends is an INITIATED copy/split, so it is the
   // billable side of the feature — mark it before the click.
   const shareLocked = locked('copy_split');
@@ -60,7 +58,10 @@ export function MealCardActionBar({
           <ActionIconButton
             icon={RotateCcw}
             label={t('logAgain')}
-            onClick={onLogAgain}
+            pending={relog.isLocked}
+            disabled={relog.isLocked}
+            aria-busy={relog.isLocked}
+            onClick={() => relog.run('logAgain', async () => onLogAgain())}
             marker={relogLocked && <PremiumDot />}
           />
         )}
@@ -70,13 +71,6 @@ export function MealCardActionBar({
             label={t('refineAction')}
             aria-expanded={isRefineOpen}
             onClick={onRefineToggle}
-          />
-        )}
-        {canEdit && (
-          <ActionIconButton
-            icon={SlidersHorizontal}
-            label={t('editAmounts')}
-            onClick={onEditAmounts}
           />
         )}
         {canShare &&
@@ -102,11 +96,11 @@ export function MealCardActionBar({
               }
             />
           ))}
-        {onDelete && (
-          <RemoveMealButton label={t('remove')} onConfirm={onDelete} />
-        )}
       </div>
-      <ShareToCircleButton mealId={mealId} share={share} />
+      <div className="flex items-center gap-0.5">
+        <ShareToCircleButton mealId={mealId} share={share} />
+        <MealCardMenuButton items={menuItems} />
+      </div>
     </div>
   );
 }

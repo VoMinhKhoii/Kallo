@@ -8,7 +8,9 @@ import { logPipelineStart } from '@/lib/ai/pipeline/telemetry/logging';
 import { encodeSSE } from '@/lib/ai/streaming/encoder';
 import type { StreamEvent } from '@/lib/ai/streaming/types';
 import { withDeadline } from '@/lib/core/async/with-deadline';
+import { safeError } from '@/lib/core/errors/safe-error';
 import { serializeError } from '@/lib/core/errors/serialize';
+import { resolveMealPipelineV3 } from '@/lib/flags/flags';
 import { db } from '@/lib/infra/db/client';
 import { getAiConsentError } from './_lib/ai-consent-access';
 import { acquireAnalysisGuard } from './_lib/analysis-guard';
@@ -41,7 +43,7 @@ export async function POST(request: NextRequest) {
     return await startAnalysis(request, pending);
   } catch (error) {
     await pending.release?.();
-    console.error('[analyze-meal] Pre-stream failure:', error);
+    console.error('[analyze-meal] Pre-stream failure:', safeError(error));
     return serializeError(error);
   }
 }
@@ -57,7 +59,7 @@ async function startAnalysis(
     userId,
     message,
     locale,
-    loggedAt,
+    resolveLoggedAt,
     mode,
     cheatType,
     clarifyAnswer,
@@ -92,10 +94,15 @@ async function startAnalysis(
     requestLocale: locale,
     profileLocale: profile.preferredLocale,
   });
-  const guard = await acquireAnalysisGuard(request, userId, responseLocale);
+  const guard = await acquireAnalysisGuard(userId, responseLocale, {
+    isClarifyAnswer: mode === 'cheat' && !!clarifyAnswer,
+  });
   if (!guard.allowed) return guard.error;
   const releaseGuard = createGuardRelease(guard.release);
   pending.release = releaseGuard;
+
+  const reader =
+    mode === 'precise' ? await resolveMealPipelineV3(db, userId) : null;
 
   // Awaited so child trace inserts have a parent row to FK against
   const requestId = await logPipelineStart({
@@ -104,6 +111,7 @@ async function startAnalysis(
     userContext,
     db,
     entryMode: mode,
+    reader,
   });
 
   // From here the stream owns the guard and releases it when it closes.
@@ -123,27 +131,30 @@ async function startAnalysis(
       request.signal.addEventListener('abort', releaseOnAbort, { once: true });
 
       try {
-        await runAnalysisStream({
-          emit,
-          ctx: {
-            signal: request.signal,
-            db,
-            requestId,
-            userId,
-            message,
-            userContext,
-            loggedAt,
-            attemptId,
-            geminiConfig: providerConfig.config,
-            mode,
-            cheatType,
-            clarifyAnswer,
-            cheatIntensity,
-            refs,
-            displayText,
-            mergePicks: applyRelogRefs,
-          },
-        });
+        await guard.spend.run(() =>
+          runAnalysisStream({
+            emit,
+            ctx: {
+              signal: request.signal,
+              db,
+              requestId,
+              userId,
+              message,
+              userContext,
+              resolveLoggedAt,
+              attemptId,
+              geminiConfig: providerConfig.config,
+              mode,
+              reader,
+              cheatType,
+              clarifyAnswer,
+              cheatIntensity,
+              refs,
+              displayText,
+              mergePicks: applyRelogRefs,
+            },
+          })
+        );
       } finally {
         request.signal.removeEventListener('abort', releaseOnAbort);
         // The guard release is a DB write; bound it so a stalled pool can't
@@ -157,7 +168,7 @@ async function startAnalysis(
         } catch (releaseError) {
           console.error(
             '[analyze-meal] Guard release timed out or failed:',
-            releaseError
+            safeError(releaseError)
           );
         }
         controller.close();

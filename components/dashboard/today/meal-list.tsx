@@ -1,11 +1,16 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { compositionFromGrams } from '@/components/shared/nutrition/composition';
+import {
+  compositionFromGrams,
+  roundedMacroGrams,
+} from '@/components/shared/nutrition/composition';
 import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import { MacroScale } from '@/components/shared/nutrition/macro-scale';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
-import { formatTime } from '@/lib/core/date/format-time';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { DASHBOARD_CAST } from '@/lib/brand/illustrations/casts/dashboard';
+import { formatTime } from '@/lib/core/regional/regional';
 import { capitalizeFirst } from '@/lib/core/text/capitalize';
 import type { MealEntry } from '@/lib/core/types/dashboard';
 
@@ -20,7 +25,7 @@ export function MealList({ meals }: MealListProps) {
   if (meals.length === 0) {
     return (
       <SurfaceState
-        area="dashboard"
+        cast={DASHBOARD_CAST}
         className="h-full min-h-[96px]"
         compact
         kind="empty"
@@ -53,7 +58,7 @@ export function MealList({ meals }: MealListProps) {
           dashboard. The meal name takes the bold-ink identity slot the
           author's name held there. */}
       <div
-        className="flex min-h-0 flex-1 flex-col divide-y divide-kallo-border/50 overflow-y-auto rounded-2xl bg-white px-4 [-ms-overflow-style:none] [scrollbar-width:none] md:rounded-none md:bg-transparent md:px-0 [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 flex-col divide-y divide-kallo-border/50 overflow-y-auto rounded-2xl bg-card px-4 [-ms-overflow-style:none] [scrollbar-width:none] md:rounded-none md:bg-transparent md:px-0 [&::-webkit-scrollbar]:hidden"
         data-testid="meal-list-scroll"
       >
         {meals.map((meal) => (
@@ -67,6 +72,7 @@ export function MealList({ meals }: MealListProps) {
 /** One meal: capitalised label, time, composition bar and macro figures. */
 function MealRow({ meal }: { meal: MealEntry }) {
   const locale = useLocale();
+  const regional = useRegional();
   // Spelled once: the bar and the figures under it read the same record.
   const grams = {
     protein: meal.proteinG,
@@ -88,7 +94,7 @@ function MealRow({ meal }: { meal: MealEntry }) {
           className="shrink-0 text-kallo-text-muted text-xs tabular-nums"
           dateTime={meal.loggedAt}
         >
-          {formatTime(meal.loggedAt, locale)}
+          {formatTime(regional, meal.loggedAt)}
         </time>
       </div>
 
@@ -107,7 +113,7 @@ function MealRow({ meal }: { meal: MealEntry }) {
             segments={composition.segments}
             variant="compact"
           />
-          <MacroScale className="mt-1" grams={grams} />
+          <MacroScale className="mt-1" grams={roundedMacroGrams(grams)} />
         </>
       )}
     </div>

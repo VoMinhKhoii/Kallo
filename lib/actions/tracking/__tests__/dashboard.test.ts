@@ -66,8 +66,8 @@ describe('loadCalorieAdherenceHeatmap', () => {
   });
 
   it('loads meal rows and builds the heatmap snapshot', async () => {
-    // Two selects in order: the grouped meal totals, then the day-completion
-    // marks (which awaits at `where`, with no groupBy/orderBy).
+    // Three selects in order: the grouped meal totals, then the marks and the
+    // skips (which await at `where`, with no groupBy/orderBy).
     mockDbSelect
       .mockReturnValueOnce({
         from: vi.fn().mockReturnValue({
@@ -85,6 +85,11 @@ describe('loadCalorieAdherenceHeatmap', () => {
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockResolvedValue([{ localDate: '2026-04-30' }]),
         }),
+      })
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue([{ localDate: '2026-04-29' }]),
+        }),
       });
 
     const heatmap = await loadCalorieAdherenceHeatmap({
@@ -101,12 +106,13 @@ describe('loadCalorieAdherenceHeatmap', () => {
     expect(mockBuildCalorieAdherenceHeatmapData).toHaveBeenCalledWith(
       expect.objectContaining({
         markedDates: new Set(['2026-04-30']),
+        skippedDates: new Set(['2026-04-29']),
       })
     );
-    // Two flat queries for the whole grid — the meal totals and the marks.
+    // Flat queries for the whole grid: the meal totals, the marks, the skips.
     // The guard is against a per-day or per-week fan-out, not against the
     // count itself; bump it deliberately, never to make a red test green.
-    expect(mockDbSelect).toHaveBeenCalledTimes(2);
+    expect(mockDbSelect).toHaveBeenCalledTimes(3);
     expect(mockBuildCalorieAdherenceHeatmapData).toHaveBeenCalledWith(
       expect.objectContaining({
         range: '30d',
@@ -120,14 +126,19 @@ describe('loadCalorieAdherenceHeatmap', () => {
     );
   });
 
-  it('rejects invalid range input', async () => {
-    await expect(
-      loadCalorieAdherenceHeatmap({
-        range: '14d' as never,
-        timezoneOffset: 0,
-      })
-    ).rejects.toThrow();
-  });
+  // Any whole day count from 1 to 371 is a range now ('14d' included); these
+  // are not.
+  it.each(['week', '0d', '372d', '1.5d'])(
+    'rejects invalid range input %s',
+    async (range) => {
+      await expect(
+        loadCalorieAdherenceHeatmap({
+          range: range as never,
+          timezoneOffset: 0,
+        })
+      ).rejects.toThrow();
+    }
+  );
 });
 
 describe('loadVerdictAction', () => {
@@ -250,21 +261,23 @@ describe('dashboard timezoneOffset validation', () => {
   const verdict = (timezoneOffset: number) => () =>
     loadVerdictAction({ timezoneOffset });
 
-  it.each([
-    -1441, -1440, -841, 721, 1440, 1441,
-  ])('both actions reject out-of-range offset %i', async (timezoneOffset) => {
-    expect(await zodErrorFrom(heatmap(timezoneOffset))).toBeInstanceOf(
-      ZodError
-    );
-    expect(await zodErrorFrom(verdict(timezoneOffset))).toBeInstanceOf(
-      ZodError
-    );
-  });
+  it.each([-1441, -1440, -841, 721, 1440, 1441])(
+    'both actions reject out-of-range offset %i',
+    async (timezoneOffset) => {
+      expect(await zodErrorFrom(heatmap(timezoneOffset))).toBeInstanceOf(
+        ZodError
+      );
+      expect(await zodErrorFrom(verdict(timezoneOffset))).toBeInstanceOf(
+        ZodError
+      );
+    }
+  );
 
-  it.each([
-    -840, -420, 0, 330, 720,
-  ])('both actions accept in-range offset %i', async (timezoneOffset) => {
-    expect(await zodErrorFrom(heatmap(timezoneOffset))).toBeNull();
-    expect(await zodErrorFrom(verdict(timezoneOffset))).toBeNull();
-  });
+  it.each([-840, -420, 0, 330, 720])(
+    'both actions accept in-range offset %i',
+    async (timezoneOffset) => {
+      expect(await zodErrorFrom(heatmap(timezoneOffset))).toBeNull();
+      expect(await zodErrorFrom(verdict(timezoneOffset))).toBeNull();
+    }
+  );
 });

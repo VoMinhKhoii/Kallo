@@ -1,14 +1,18 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
-import { type ReactNode, useEffect, useRef } from 'react';
-import { CircleError } from '@/components/groups/circle-error';
+import { useTranslations } from 'next-intl';
+import { type ReactNode, useRef } from 'react';
 import { CircleWallSkeleton } from '@/components/groups/circle-wall-skeleton';
+import { CircleOutage } from '@/components/groups/outage/circle-outage';
 import {
   groupByThreadDay,
   threadDayLabel,
 } from '@/components/groups/timeline/thread-day';
+import { OlderPagesFooter } from '@/components/shared/older-pages/older-pages-footer';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
+import type { OlderPages } from '@/hooks/pagination/use-older-pages';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { CIRCLE_CAST } from '@/lib/brand/illustrations/casts/circle';
 
 export interface ThreadFeedItem {
   id: string;
@@ -29,12 +33,9 @@ interface ThreadFeedProps {
   emptyPose?: 'empty' | 'emptyAlt';
   emptyAction?: ReactNode;
   isPending: boolean;
-  isError: boolean;
   isFetching: boolean;
-  refetch: () => void;
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  fetchNextPage: () => void;
+  refetch: () => Promise<unknown>;
+  older: OlderPages;
 }
 
 /** Shared infinite-scroll feed body for FriendsFeed/GroupFeed. Renders as flat
@@ -51,50 +52,20 @@ export function ThreadFeed({
   emptyPose = 'empty',
   emptyAction,
   isPending,
-  isError,
   isFetching,
   refetch,
-  hasNextPage,
-  isFetchingNextPage,
-  fetchNextPage,
+  older,
 }: ThreadFeedProps) {
   const t = useTranslations('groups.wall');
-  const locale = useLocale();
+  const regional = useRegional();
   const containerRef = useRef<HTMLDivElement>(null);
-  const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // Newest-first opens at the top already, and older entries append at the
-  // bottom — so there is nothing to auto-scroll or scroll-anchor. A sentinel
-  // below the last row loads the next (older) page as it nears the viewport.
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    const container = containerRef.current;
-    if (!sentinel || !container) return;
-
-    const observer = new IntersectionObserver(
-      ([sentinelEntry]) => {
-        if (
-          sentinelEntry?.isIntersecting &&
-          hasNextPage &&
-          !isFetchingNextPage
-        ) {
-          fetchNextPage();
-        }
-      },
-      { root: container, rootMargin: '0px 0px 200px 0px' }
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  if (older.isFeedError) {
+    return <CircleOutage onRetry={refetch} isRetrying={isFetching} />;
+  }
 
   if (isPending) {
     return <CircleWallSkeleton />;
-  }
-
-  if (isError) {
-    return (
-      <CircleError onRetry={() => void refetch()} isRetrying={isFetching} />
-    );
   }
 
   // Phones set each day's entries on a white card under a left-aligned day
@@ -113,21 +84,21 @@ export function ThreadFeed({
           <>
             {days.map((day) => (
               <section key={day.key}>
-                <h2 className="flex items-center gap-2.5 px-1 pt-2 pb-2 font-sans-display text-[15px] text-kallo-text-muted md:px-4 md:pt-5 md:pb-3 md:text-[#6E6D66] md:text-[11px]">
-                  <span className="hidden h-px flex-1 bg-[#E8E6DC] md:block" />
+                <h2 className="flex items-center gap-2.5 px-1 pt-2 pb-2 font-sans-display text-[15px] text-kallo-text-muted md:px-4 md:pt-5 md:pb-3 md:text-[11px] md:text-kallo-text-muted">
+                  <span className="hidden h-px flex-1 bg-kallo-border md:block" />
                   {threadDayLabel(
                     day.timestamp,
-                    locale,
+                    regional,
                     t('todayLabel'),
                     t('yesterdayLabel')
                   )}
-                  <span className="hidden h-px flex-1 bg-[#E8E6DC] md:block" />
+                  <span className="hidden h-px flex-1 bg-kallo-border md:block" />
                 </h2>
-                <div className="overflow-hidden rounded-2xl bg-white md:rounded-none md:bg-transparent">
+                <div className="overflow-hidden rounded-2xl bg-card md:rounded-none md:bg-transparent">
                   {day.items.map((entry) => (
                     <div
                       key={entry.id}
-                      className="border-[#E8E6DC] border-b p-4 last:border-b-0"
+                      className="border-kallo-border border-b p-4 last:border-b-0"
                     >
                       {entry.content}
                     </div>
@@ -135,18 +106,18 @@ export function ThreadFeed({
                 </div>
               </section>
             ))}
-            {isFetchingNextPage && (
-              <p className="py-2 text-center font-sans-display text-[#6E6D66] text-[11px]">
-                {t('loadingMore')}
-              </p>
-            )}
-            <div ref={sentinelRef} />
+            <OlderPagesFooter
+              older={older}
+              rootRef={containerRef}
+              loadingLabel={t('loadingMore')}
+              errorLabel={t('loadMoreError')}
+            />
           </>
         ) : (
           <div className="flex h-full items-center justify-center">
             <SurfaceState
               action={emptyAction}
-              area="circle"
+              cast={CIRCLE_CAST}
               kind={emptyPose}
               subtitle={emptyTitle ? emptyMessage : undefined}
               title={emptyTitle ?? emptyMessage}

@@ -7,6 +7,8 @@
 /// the payloads below, so the schema is not written out in four places.
 library;
 
+import 'dart:math' as math;
+
 import '../../../models/profile/onboarding.dart';
 import '../../../shared/data/countries.dart';
 import '../../../shared/logic/bmi.dart';
@@ -18,13 +20,6 @@ const ({num min, num max}) kWeightRange = (min: 30, max: 300);
 const ({num min, num max}) kHeightRange = (min: 100, max: 250);
 const ({num min, num max}) kAgeRange = (min: 13, max: 100);
 
-/// The lowest daily target that may be shown or stored. Mirrors
-/// `settings/logic/profile_payload.dart` and the server's
-/// `calorieTarget = max(., 500)`; without it an IN-RANGE 30 kg / 100 cm /
-/// 100 yr sedentary cut computes a NEGATIVE target, and the server clamps only
-/// the calories, so the negative macro grams would be stored as sent.
-const double kCalorieFloor = 500;
-
 /// One of the four inputs the TDEE maths needs before screen 6 can show a
 /// number. Named rather than counted so the screen that collects a missing one
 /// is looked UP instead of hard-coded — see `screenForMissingTargetInputs`.
@@ -35,6 +30,7 @@ class OnboardingAnswers {
     required this.preferredLocale,
     required this.countryOfOrigin,
     required this.countryOfResidence,
+    this.weekStartsOn,
     required this.biologicalSex,
     required this.weightKg,
     required this.heightCm,
@@ -50,6 +46,7 @@ class OnboardingAnswers {
   String preferredLocale;
   String? countryOfOrigin;
   String? countryOfResidence;
+  int? weekStartsOn;
 
   BiologicalSex? biologicalSex;
   double? weightKg;
@@ -139,26 +136,29 @@ class OnboardingAnswers {
   MacroTargets? get targets {
     final tdee = tdeeKcal;
     if (tdee == null) return null;
-    final raw = calcDailyTargets(
+    // Floored inside, grams re-derived, so the macros add up to the number.
+    return calcDailyTargets(
       tdee,
       goal,
       aggression,
       carbSplit,
+      biologicalSex!,
       deficitOverride,
     );
-    if (raw.calories >= kCalorieFloor) return raw;
-    // Clamp then RE-DERIVE the grams, or the three macro figures no longer
-    // add up to the number above them.
-    return calcMacroGrams(kCalorieFloor, carbSplit);
   }
 
   /// kcal added or removed per day at the current goal + pace — the number the
   /// pace ruler reads out. Zero while maintaining.
-  int get paceKcal =>
-      goal == Goal.maintaining
-          ? 0
-          : (deficitOverride ?? (aggression ?? 0) * kAggressionKcalPerKg)
-              .round();
+  int get paceKcal {
+    if (goal == Goal.maintaining) return 0;
+    final tdee = tdeeKcal;
+    final target = targets?.calories.round();
+    if (tdee == null || target == null) {
+      return (deficitOverride ?? (aggression ?? 0) * kAggressionKcalPerKg)
+          .round();
+    }
+    return math.max(goal == Goal.cutting ? tdee - target : target - tdee, 0);
+  }
 
   // ── Server payloads ─────────────────────────────────────────────────────
 

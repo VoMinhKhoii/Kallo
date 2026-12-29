@@ -59,7 +59,8 @@ before `bun dev:mobile` (Flutter).
 **Web**
 - `instrumentation.ts`: server + Edge Sentry init, `onRequestError` (uncaught route /
   Server Component / Server Action errors).
-- `instrumentation-client.ts`: browser Sentry init + `initAnalytics()`.
+- `instrumentation-client.ts`: browser Sentry init. PostHog is not started here: it
+  is imported and initialised on the first `track`/identify call (`loadPosthog`).
 - `lib/infra/telemetry/telemetry-url.ts`: every outgoing URL → origin + route template
   (`/vi/invite/abc?ref=x` → `/vi/invite/:param`), built on `routeTemplate`
   (`lib/infra/route-template/`), the same position-based redaction CSP reports use.
@@ -69,6 +70,13 @@ before `bun dev:mobile` (Flutter).
   `reportError(error, scope, { redactMessage })` for errors that are caught (error
   boundaries; the analyze-meal stream, which skips expected `NonFoodError`s and redacts
   messages, since they can quote meal text). `lib/core/errors/serialize.ts` reports unknown 500s directly.
+  `lib/core/errors/safe-error.ts` strips Drizzle's bound parameters at reporting
+  and stdout call sites, retaining query text, SQLSTATE/driver code and safe
+  stack frames. `onRequestError` uses the same boundary. The final event scrubber
+  also cuts every exception value at `\nparams:` and redacts linked database
+  cause messages, which can quote values independently. Raw SDK database captures
+  drop stack traces because multiline parameters can resemble frames; errors
+  already sanitized by `safeError` retain their safe frames.
 - `lib/infra/telemetry/analytics/`: PostHog init (`before_send` rewrites every property
   whose name ends in url / referrer / pathname; `/flags` requests off), `events.ts` (the
   event list), `track()`.
@@ -97,7 +105,7 @@ before `bun dev:mobile` (Flutter).
 | Event | Properties | Web | Flutter |
 |---|---|---|---|
 | `meal_logged` | `method` (`ai` \| `manual`), `is_cheat` | confirm + manual save | confirm |
-| `paywall_viewed` | none | paywall dialog opens | paywall screen |
+| `paywall_viewed` | none | the `/pricing` page is in view | paywall screen |
 | `checkout_started` | `package_id` | package picked | package picked |
 | `purchase_completed` | `package_id`, `status` (`paid` \| `payment_pending`) | ✓ | ✓ |
 | `purchase_failed` | `package_id` | ✓ | ✓ |
@@ -107,6 +115,18 @@ before `bun dev:mobile` (Flutter).
 reject anything else) and `services/analytics/analytics_events.dart` (Flutter) with the
 **same name**, then call `track(...)` / `analytics.capture(...)`. Properties must be
 enums, counts or ids of *our* catalogue (package ids): never free text the user typed.
+
+## Alerts
+
+- **AI spend brake tripped** (`docs/RATE_LIMITING.md` → "The AI spend brake"). The first
+  refused AI call of a UTC day on each instance sends a Sentry exception named
+  `AiSpendBrakeTripped` with the fingerprint `['ai-spend-brake', <day>]`, so every trip
+  is a **new issue** in `kallo-web`. What reaches the owner is the project's issue
+  alert rule: check **Alerts → kallo-web** has a rule that notifies on new issues (the
+  rule Sentry creates by default notifies on new high-priority issues; an error-level
+  exception like this one qualifies). The same text is logged as
+  `[ai-spend-brake] AI spend brake tripped …` in Cloud Run, if a log-based alert is
+  ever preferred.
 
 ## Cost
 
@@ -118,11 +138,12 @@ using up the error quota.
 
 ## Known gaps / follow-ups
 
-- **Exception messages are sent as written**, except where `reportError` is called with
-  `redactMessage` (the analyze-meal stream). The scrubbers remove request payloads, URLs'
-  identifying parts, console and click breadcrumbs, but no scrubber can tell which words
-  in a message are the user's. Never interpolate meal text, body metrics or email into
-  an error message; log it separately (console output is not sent) if you need it.
+- **Non-database exception messages are sent as written**, except where `reportError`
+  uses `redactMessage` (the analyze-meal stream). Request payloads, identifying URL
+  parts and console/click breadcrumbs are scrubbed. Drizzle errors retain SQL and
+  driver codes only; bound values and quoted driver details must never appear in
+  error reports or stdout. Never interpolate meal text, body metrics or email into
+  other error messages: a scrubber cannot identify arbitrary user text.
 - **Account deletion** does not yet delete the PostHog person or Sentry user data for the
   account. Events carry only the opaque id, but a full erasure should call PostHog's
   person-delete API from the deletion job (`lib/domain/account-deletion/`).
@@ -132,5 +153,6 @@ using up the error quota.
 - **App Store privacy label / Play data safety**: update both by hand ("Diagnostics:
   crash data" and "Usage data: product interaction", linked to the user, not used for
   tracking) before shipping a build with keys.
-- **Android** has no release lane in the repo yet; when one is added, pass
-  `POSTHOG_KEY` / `SENTRY_DSN` like `ios/fastlane/Fastfile` does.
+- **Android** release builds (`apps/mobile-flutter/tool/build_android_release.sh`) pass
+  `POSTHOG_KEY` / `SENTRY_DSN` from `KALLO_POSTHOG_KEY` / `KALLO_SENTRY_DSN`, like
+  `ios/fastlane/Fastfile` does.

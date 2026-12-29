@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { loadMealsByDate } from '@/lib/actions/meals/load-meals';
+import { fetchMealsByDate } from '@/lib/domain/meals/meals-client';
 import { dailyMealsKeys } from '@/lib/domain/meals/query-keys';
 
 function addDays(dateStr: string, days: number): string {
@@ -14,10 +14,6 @@ function addDays(dateStr: string, days: number): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-/**
- * Prefetch adjacent dates (yesterday + tomorrow) when selectedDate changes.
- * Uses requestIdleCallback to avoid blocking UI.
- */
 export function usePrefetchDates(selectedDate: string) {
   const queryClient = useQueryClient();
 
@@ -29,7 +25,7 @@ export function usePrefetchDates(selectedDate: string) {
       for (const date of adjacent) {
         queryClient.prefetchQuery({
           queryKey: dailyMealsKeys.byDate(date),
-          queryFn: () => loadMealsByDate({ date, timezoneOffset }),
+          queryFn: () => fetchMealsByDate({ date, timezoneOffset }),
           staleTime: 5 * 60_000,
         });
       }
@@ -39,7 +35,6 @@ export function usePrefetchDates(selectedDate: string) {
       const id = requestIdleCallback(prefetch);
       return () => cancelIdleCallback(id);
     }
-    // Fallback for environments without requestIdleCallback
     const timeout = setTimeout(prefetch, 100);
     return () => clearTimeout(timeout);
   }, [selectedDate, queryClient]);

@@ -2,9 +2,9 @@ import { waitlistSignupSchema } from '@/lib/api/contracts/waitlist';
 import {
   fromZod,
   open,
-  PAYLOAD_TOO_LARGE_ERROR,
   type PathItem,
   pathParam,
+  PAYLOAD_TOO_LARGE_ERROR,
   ref,
 } from '@/lib/api/openapi/components';
 
@@ -28,12 +28,30 @@ export const PUBLIC_PATHS: Record<string, PathItem> = {
     }),
   },
 
+  '/api/v1/auth/client-config': {
+    get: open({
+      operationId: 'getAuthClientConfig',
+      summary: 'Public sign-in configuration',
+      description:
+        'The two public values the web sign-in dialog needs: the Google web OAuth client ID and the Cloudflare Turnstile site key. Either is null when that sign-in path is not configured on this deployment. Cacheable for 5 minutes.',
+      tags: ['Public'],
+      ok: {
+        type: 'object',
+        properties: {
+          googleClientId: { type: ['string', 'null'] },
+          turnstileSiteKey: { type: ['string', 'null'] },
+        },
+        required: ['googleClientId', 'turnstileSiteKey'],
+      },
+    }),
+  },
+
   '/api/v1/waitlist': {
     post: open({
       operationId: 'joinWaitlist',
       summary: 'Join the launch waitlist',
       description:
-        'Registers an email address for the mobile launch announcement and sends a confirmation link. Rate limited per IP address, and per address by a resend cooldown. The request body is capped at 8 KB.',
+        'Registers an email address for the mobile launch announcement and sends a confirmation link. Rate limited per IP address and per mailbox (Gmail dot and plus spellings count as one), with a resend cooldown. Every accepted request answers with the same body after the same minimum delay. The request body is capped at 8 KB.',
       tags: ['Public'],
       extraErrors: PAYLOAD_TOO_LARGE_ERROR,
       body: fromZod(waitlistSignupSchema),

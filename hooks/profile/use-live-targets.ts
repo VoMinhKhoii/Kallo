@@ -5,32 +5,24 @@ import { useWatch } from 'react-hook-form';
 import {
   calcBMR,
   calcDailyTargets,
-  calcMacroGrams,
   calcTDEE,
 } from '@/lib/domain/onboarding/tdee';
-import type { ActivityLevel } from '@/lib/domain/onboarding/types';
+import type {
+  ActivityLevel,
+  MacroTargets,
+} from '@/lib/domain/onboarding/types';
 
 export interface LiveTargets {
   goal: string;
   aggression: number | null;
   carbSplit: string;
-  /** True once sex/weight/height/age/activity are all present. */
   allMetricsFilled: boolean;
-  /** Maintenance TDEE, or null until metrics are complete. */
   tdee: number | null;
-  /** Raw (un-floored) daily target calories; 0 until tdee exists. */
   targetCalories: number;
-  /** Macro grams at the live target/split, or null until tdee exists. */
-  macros: ReturnType<typeof calcMacroGrams> | null;
-  /** The floored (min 500) target the save button names, or null. */
+  macros: MacroTargets | null;
   pendingTarget: number | null;
 }
 
-/**
- * Mirrors the persisted-target computation off the live form so the save bar
- * can name its consequence and the metrics/target UI can preview the recompute.
- * Called once in SettingsForm; results are passed down as props.
- */
 export function useLiveTargets(): LiveTargets {
   const biologicalSex = useWatch({ name: 'biologicalSex' });
   const weightKg = useWatch({ name: 'weightKg' });
@@ -63,19 +55,11 @@ export function useLiveTargets(): LiveTargets {
 
   const finalTargets = useMemo(() => {
     if (tdee === null) return null;
-    return calcDailyTargets(tdee, goal, aggression, carbSplit);
-  }, [tdee, goal, aggression, carbSplit]);
+    return calcDailyTargets(tdee, goal, aggression, carbSplit, biologicalSex);
+  }, [tdee, goal, aggression, carbSplit, biologicalSex]);
 
-  // Clamp once so the hero, macro previews, and save-bar label all describe
-  // the same effective target (persistence applies the same 500-kcal floor).
-  const targetCalories = finalTargets
-    ? Math.max(finalTargets.calories, 500)
-    : 0;
-
-  const macros = useMemo(() => {
-    if (!targetCalories) return null;
-    return calcMacroGrams(targetCalories, carbSplit);
-  }, [targetCalories, carbSplit]);
+  const targetCalories = finalTargets?.calories ?? 0;
+  const macros = finalTargets;
 
   const pendingTarget = tdee === null ? null : Math.round(targetCalories);
 

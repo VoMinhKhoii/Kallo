@@ -42,9 +42,6 @@ describe('routeTemplate', () => {
     ['/en/invite/Xk9pQ2rT', '/en/invite/:param'],
     ['/vi/circle/7c9e6679-7425-40de-944b-e07fc1f09c7a', '/vi/circle/:param'],
     ['/en/circle/g/42f1', '/en/circle/g/:param'],
-    ['/en/admin/feedback/123', '/en/admin/feedback/:param'],
-    ['/en/admin/prompts/decomposition-v2', '/en/admin/prompts/:param'],
-    ['/en/admin/requests/abc', '/en/admin/requests/:param'],
     ['/api/v1/groups/invite/Xk9pQ2rT', '/api/v1/groups/invite/:param'],
     ['/api/v1/groups/shares/s1', '/api/v1/groups/shares/:param'],
     ['/api/og/macro-card/s1', '/api/og/macro-card/:param'],
@@ -65,9 +62,12 @@ describe('routeTemplate', () => {
     ['/en/invite/profile', '/en/invite/:param'],
     ['/en/circle/settings', '/en/circle/:param'],
     ['/api/v1/groups/invite/dashboard', '/api/v1/groups/invite/:param'],
-  ])('redacts %s even though the value looks like a route word', (input, expected) => {
-    expect(routeTemplate(input)).toBe(expected);
-  });
+  ])(
+    'redacts %s even though the value looks like a route word',
+    (input, expected) => {
+      expect(routeTemplate(input)).toBe(expected);
+    }
+  );
 
   it('prefers the static route over a dynamic sibling, as Next does', () => {
     expect(routeTemplate('/en/circle/friends')).toBe('/en/circle/friends');
@@ -87,7 +87,7 @@ describe('routeTemplate', () => {
   });
 
   it('keeps our locales, static pages, metadata routes and build assets', () => {
-    expect(routeTemplate('/en/settings')).toBe('/en/settings');
+    expect(routeTemplate('/en/nutrition')).toBe('/en/nutrition');
     expect(routeTemplate('/vi')).toBe('/vi');
     expect(routeTemplate('/')).toBe('/');
     expect(routeTemplate('/robots.txt')).toBe('/robots.txt');
@@ -101,7 +101,7 @@ describe('routeTemplate', () => {
       '/en/docs/:param/:param'
     );
     expect(routeTemplate('/en/anything/else')).toBe('/en/:param/:param');
-    expect(routeTemplate('/xx/settings')).toBe('/:param/settings');
+    expect(routeTemplate('/xx/nutrition')).toBe('/:param/nutrition');
   });
 
   it('leaves nothing from an unknown or third-party path but its shape', () => {

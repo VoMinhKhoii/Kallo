@@ -252,15 +252,17 @@ void main() {
   });
 
   test('the region page shows the language the app is running in', () {
-    // A new device: the app came up in Vietnamese, the profile says English.
+    // The app is in Vietnamese while the account still says English.
     final region = StepSession.fromProfile(
       SettingsStep.region,
       ProfileRow(Map.of(kFullProfile)..['preferredLocale'] = 'en'),
       activeLocale: 'vi',
     );
-    expect(region.payload!['preferredLocale'], 'vi');
-    // Stored is still 'en', so the page offers to store the language in use.
-    expect(region.dirty, isTrue);
+    expect(region.answers.preferredLocale, 'vi');
+    // The language is stored by the picker, not by the page's button: only
+    // the countries make the page dirty.
+    expect(region.payload!.containsKey('preferredLocale'), isFalse);
+    expect(region.dirty, isFalse);
 
     final agreed = StepSession.fromProfile(
       SettingsStep.region,
@@ -268,5 +270,40 @@ void main() {
       activeLocale: 'vi',
     );
     expect(agreed.dirty, isFalse);
+  });
+
+  test('the region page saves a picked week start and only then is dirty', () {
+    final region = StepSession.fromProfile(
+      SettingsStep.region,
+      ProfileRow(Map.of(kFullProfile)..['weekStartsOn'] = 0),
+    );
+    expect(region.dirty, isFalse);
+
+    region.answers.weekStartsOn = null;
+    region.changed();
+    expect(region.dirty, isTrue);
+    expect(region.payload!['weekStartsOn'], isNull);
+
+    region.markSaved(region.payload!);
+    expect(region.dirty, isFalse);
+  });
+
+  test('a move saves no week start that the new country already gives', () {
+    final region = StepSession.fromProfile(
+      SettingsStep.region,
+      ProfileRow(
+        Map.of(kFullProfile)
+          ..['countryOfResidence'] = 'United States'
+          ..['weekStartsOn'] = 1,
+      ),
+    );
+    region.answers.countryOfResidence = 'United Kingdom';
+    region.changed();
+    region.markSaved(region.payload!);
+    expect(region.dirty, isFalse);
+
+    region.answers.countryOfResidence = 'Egypt';
+    region.changed();
+    expect(region.payload!['weekStartsOn'], isNull);
   });
 }

@@ -10,10 +10,12 @@
 
 import {
   AppError,
+  CircleLimitReachedError,
   FeatureLockedError,
   type FeatureLockedReason,
   PayloadTooLargeError,
   RateLimitedError,
+  type RateLimitedReason,
   RateLimitUnavailableError,
   type RateLimitUnavailableKind,
 } from '@/lib/core/errors/app-error';
@@ -24,17 +26,17 @@ const RATE_LIMITER_UNAVAILABLE_RETRY_AFTER_SECONDS = 10;
 const DEFAULT_MESSAGES = {
   notAuthenticated: 'You need to sign in to use this feature.',
   profileNotFound: 'Profile not found. Please sign in again.',
-  pipelineTimeout: 'Analysis took too long. Please try again.',
-  rateLimited: 'The service is busy. Please wait a moment and try again.',
-  rateLimiterUnavailable:
-    'The service is temporarily unavailable. Please try again shortly.',
+  pipelineTimeout: 'Analysis took too long',
+  rateLimited: 'The service is busy right now',
+  rateLimiterUnavailable: 'The service is unavailable right now',
+  aiPaused:
+    'AI logging is paused for everyone until tomorrow. Barcode scans and relogging still work.',
   featureLocked: 'Upgrade to keep using this feature.',
   aiConsentRequired:
     'Allow Kallo to send this to its AI provider before using AI features.',
-  objectionableContent:
-    'This contains language that is not allowed on Kallo. Please edit it and try again.',
-  storagePaused: 'Photo uploads are paused for now. Please try again later.',
-  internal: 'Something went wrong. Please try again.',
+  objectionableContent: 'This contains language not allowed on Kallo',
+  storagePaused: 'Photo uploads are paused for now',
+  internal: 'Something went wrong',
 } as const;
 
 export const Errors = {
@@ -89,13 +91,27 @@ export const Errors = {
   // A circle quota (groups, friends) that belongs to SOMEONE OTHER than the
   // actor. Deliberately 409, not 402: a paywall would be shown to the wrong
   // user. The actor's own quota denials go through `featureLocked`.
-  circleLimitReached: (detail: string) =>
-    new AppError('CIRCLE_LIMIT_REACHED', 409, false, detail),
+  circleLimitReached: (detail: string, memberId?: string) =>
+    new CircleLimitReachedError(detail, memberId),
 
-  rateLimited: (message?: string, retryAfterSeconds?: number) =>
+  rateLimited: (
+    message?: string,
+    retryAfterSeconds?: number,
+    reason?: RateLimitedReason
+  ) =>
     new RateLimitedError(
       message ?? DEFAULT_MESSAGES.rateLimited,
-      retryAfterSeconds
+      retryAfterSeconds,
+      reason
+    ),
+
+  // The app-wide AI spend brake tripped: every paid AI call is refused until
+  // the next UTC day. Still a `RATE_LIMITED` 429, so clients need nothing new.
+  aiPaused: (retryAfterSeconds: number, message?: string) =>
+    new RateLimitedError(
+      message ?? DEFAULT_MESSAGES.aiPaused,
+      retryAfterSeconds,
+      'ai_paused'
     ),
 
   // The limiter could not decide, on a route whose policy fails closed.

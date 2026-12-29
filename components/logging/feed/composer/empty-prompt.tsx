@@ -2,13 +2,15 @@
 
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useMyProfile } from '@/hooks/profile/use-profile';
 import {
   EMPTY_ENTRANCE,
   ENTRANCE_EASE,
 } from '@/lib/domain/logging/empty-entrance';
 import { drawEmptyPromptKey } from '@/lib/domain/logging/empty-prompt';
+
+const subscribeToNothing = () => () => {};
 
 /**
  * The first word to greet by, or null when we should stay impersonal.
@@ -40,6 +42,12 @@ export function EmptyPrompt() {
   // reshuffled at that moment would read as a glitch rather than a greeting.
   const [key] = useState(() => drawEmptyPromptKey(new Date().getHours()));
   const name = useFirstName();
+  const isHydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
+  const greeting = name ? t(`${key}Named`, { name }) : t(key);
 
   return (
     <motion.p
@@ -54,7 +62,7 @@ export function EmptyPrompt() {
       }}
       className="relative z-10 mx-auto mb-5 max-w-3xl text-balance px-2 text-center font-serif text-[22px] text-kallo-text leading-snug sm:text-[26px]"
     >
-      {name ? t(`${key}Named`, { name }) : t(key)}
+      {isHydrated ? greeting : '\u00a0'}
     </motion.p>
   );
 }

@@ -2,17 +2,22 @@ import {
   dayKeyToUtcDate,
   toLocalDayKey,
   toUtcDayKey,
+  weekdayIndex,
 } from '@/lib/core/date/day-key';
 import { MS_PER_DAY } from '@/lib/core/date/ms';
+import { formatMonthName, resolveRegional } from '@/lib/core/regional/regional';
 import type {
   HeatmapCell,
   HeatmapData,
   HeatmapMonthHeader,
   HeatmapRange,
 } from '@/lib/core/types/dashboard';
-import { classifyDayCompleteness } from '@/lib/domain/nutrition/pattern/completeness';
+import {
+  classifyDayCompleteness,
+  isLikelyPartialDay,
+} from '@/lib/domain/nutrition/pattern/completeness';
 
-export type DashboardTimeRange = HeatmapRange;
+const ENGLISH = resolveRegional('en');
 
 export interface DailyCalories {
   date: string;
@@ -22,19 +27,15 @@ export interface DailyCalories {
 }
 
 interface BuildCalorieAdherenceHeatmapInput {
-  range: DashboardTimeRange;
+  range: HeatmapRange;
   dailyCalories: DailyCalories[];
   calorieTarget: number | null;
   timezoneOffset: number;
   /** Local dates the user attested were fully logged ("Mình ăn đủ rồi"). */
   markedDates?: ReadonlySet<string>;
+  skippedDates?: ReadonlySet<string>;
   now?: Date;
 }
-
-const RANGE_DAYS: Record<Exclude<DashboardTimeRange, 'year'>, number> = {
-  '30d': 30,
-  '90d': 90,
-};
 
 /**
  * Fallback calorie target for the per-day ring's progress fill when the profile
@@ -57,10 +58,6 @@ function startOfMondayWeek(date: Date): Date {
   return addDays(date, diffToMonday);
 }
 
-function getMondayDayIndex(date: Date): number {
-  return (date.getUTCDay() + 6) % 7;
-}
-
 function startOfLocalYear(endKey: string): Date {
   return new Date(Date.UTC(Number(endKey.slice(0, 4)), 0, 1));
 }
@@ -70,7 +67,7 @@ function endOfLocalYear(endKey: string): Date {
 }
 
 function getRangeBounds(
-  range: DashboardTimeRange,
+  range: HeatmapRange,
   endDate: Date,
   endKey: string
 ): { startDate: Date; rangeEndDate: Date } {
@@ -82,12 +79,12 @@ function getRangeBounds(
   }
 
   return {
-    startDate: addDays(endDate, -(RANGE_DAYS[range] - 1)),
+    startDate: addDays(endDate, -(Number.parseInt(range, 10) - 1)),
     rangeEndDate: endDate,
   };
 }
 
-function buildMonthHeaders(
+export function buildMonthHeaders(
   startWeek: Date,
   endWeek: Date,
   rangeStart: Date,
@@ -107,18 +104,16 @@ function buildMonthHeaders(
       continue;
     }
 
-    const month = current.toLocaleString('en-US', {
-      month: 'short',
-      timeZone: 'UTC',
-    });
-    // The client localizes from this; `month` above stays for web, which has
-    // its own i18n and reads the string.
     const monthIndex = current.getUTCMonth() + 1;
+    const month = formatMonthName(ENGLISH, monthIndex);
     const column = Math.floor(daysBetween(startWeek, current) / 7);
-    const existing = headers.get(month);
+    // Keyed by year too: a span past ~11 months holds the same month twice
+    // (Oct 2025 and Oct 2026), which must stay two headers.
+    const key = `${current.getUTCFullYear()}-${monthIndex}`;
+    const existing = headers.get(key);
 
     if (!existing) {
-      headers.set(month, { month, monthIndex, startColumn: column, span: 1 });
+      headers.set(key, { month, monthIndex, startColumn: column, span: 1 });
       continue;
     }
 
@@ -138,6 +133,7 @@ export function buildCalorieAdherenceHeatmapData({
   calorieTarget,
   timezoneOffset,
   markedDates,
+  skippedDates,
   now = new Date(),
 }: BuildCalorieAdherenceHeatmapInput): HeatmapData {
   const endKey = getLocalDateKey(now, timezoneOffset);
@@ -158,7 +154,13 @@ export function buildCalorieAdherenceHeatmapData({
             ? 'future'
             : 'unlogged';
 
-      return { date: dateKey, ratio: null, consumedRatio: null, status };
+      return {
+        date: dateKey,
+        ratio: null,
+        consumedRatio: null,
+        calories: null,
+        status,
+      };
     })
   );
 
@@ -199,7 +201,7 @@ export function buildCalorieAdherenceHeatmapData({
     if (calories === undefined) continue;
 
     const weekIndex = Math.floor(daysBetween(startWeek, current) / 7);
-    const dayIndex = getMondayDayIndex(current);
+    const dayIndex = weekdayIndex(current, 1);
     // Raw progress (consumed ÷ effective target), ungated — drives the ring.
     const consumedRatio = calories / ringTarget;
 
@@ -209,18 +211,25 @@ export function buildCalorieAdherenceHeatmapData({
       cells[dayIndex][weekIndex] = {
         ...cells[dayIndex][weekIndex],
         consumedRatio,
+        calories,
         status: 'logged',
       };
       continue;
     }
 
-    const isPartial = partialDates.has(key);
+    const isSkipped =
+      key !== endKey &&
+      skippedDates?.has(key) === true &&
+      isLikelyPartialDay(calories, calorieTarget, markedDates?.has(key));
+    const isPartial = isSkipped || partialDates.has(key);
     cells[dayIndex][weekIndex] = {
       date: key,
       ratio: isPartial ? null : calories / calorieTarget,
       consumedRatio,
+      calories,
       status: isPartial ? 'partial' : 'logged',
       hasCheatMeal: cheatByDate.get(key) ?? false,
+      ...(isSkipped && { skipped: true }),
     };
   }
 

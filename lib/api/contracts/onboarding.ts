@@ -20,6 +20,7 @@ import {
   cookingHabitsSchema,
   countrySchema,
   goalEnumSchema,
+  weekStartsOnSchema,
 } from '@/lib/domain/onboarding/schemas';
 
 /**
@@ -31,10 +32,8 @@ import {
  * onboarding step (1 = region/locale, 2 = body metrics + goal + computed
  * targets, 3 = cooking habits); `ONBOARDING_TOTAL_STEPS` is 3.
  *
- * `data` is intentionally a LOOSE passthrough record: the action does its own
- * step-keyed field extraction with NO internal validation, and treats an empty
- * object `{}` as the "Skip" action. Tightening `data` here would reject
- * payloads the action currently accepts.
+ * The action validates `step` and `data` together with `onboardingStepSchema`.
+ * Partial step payloads support Settings edits and the empty "Skip" object.
  */
 export const onboardingScreenSchema = z.object({
   step: z.number().int().min(1).max(ONBOARDING_TOTAL_STEPS),
@@ -64,8 +63,8 @@ export type OnboardingScreenInput = z.infer<typeof onboardingScreenSchema>;
  * not enforce "aggression required for cutting/bulking", so adding either here
  * would reject payloads the web accepts. (Unknown keys like a stray
  * `deficitOverride` are stripped by Zod, so onboarding-shaped payloads are
- * still accepted.) `preferredLocale` is optional — the action defaults it to
- * 'en' when absent.
+ * still accepted.) `preferredLocale` is optional — when absent the stored
+ * language is kept.
  */
 export const profileSettingsSchema = z.object({
   // body metrics (lib/onboarding/schemas.ts → bodyMetricsSchema)
@@ -88,6 +87,7 @@ export const profileSettingsSchema = z.object({
   countryOfOrigin: countrySchema.shape.countryOfOrigin,
   countryOfResidence: countrySchema.shape.countryOfResidence,
   preferredLocale: z.string().trim().min(2).max(10).optional(),
+  weekStartsOn: weekStartsOnSchema.optional(),
   // cooking habits (lib/onboarding/schemas.ts → cookingHabitsSchema)
   oilUsage: cookingHabitsSchema.shape.oilUsage,
   defaultRicePortion: cookingHabitsSchema.shape.defaultRicePortion,
@@ -97,9 +97,48 @@ export const profileSettingsSchema = z.object({
 
 export type ProfileSettingsInput = z.infer<typeof profileSettingsSchema>;
 
+/** Authoritative action boundary: only a step's own fields are accepted. */
+export const onboardingStepSchema = z.discriminatedUnion('step', [
+  z.object({
+    step: z.literal(1),
+    data: countrySchema
+      .extend({
+        preferredLocale: profileSettingsSchema.shape.preferredLocale,
+        weekStartsOn: profileSettingsSchema.shape.weekStartsOn,
+      })
+      .partial(),
+  }),
+  z.object({
+    step: z.literal(2),
+    data: profileSettingsSchema
+      .pick({
+        biologicalSex: true,
+        weightKg: true,
+        heightCm: true,
+        age: true,
+        activityLevel: true,
+        goal: true,
+        aggression: true,
+        carbSplit: true,
+        tdeeKcal: true,
+        calorieTarget: true,
+        proteinTargetG: true,
+        carbsTargetG: true,
+        fatTargetG: true,
+      })
+      .partial(),
+  }),
+  z.object({ step: z.literal(3), data: cookingHabitsSchema.partial() }),
+]);
+
 /** Request body for `PUT /api/v1/profile/sharing`. */
 export const sharingPreferencesSchema = z.object({
   autoShareToCircle: z.boolean(),
+});
+
+/** Request body for `PUT /api/v1/profile/reminders` — the one reminders switch. */
+export const reminderPreferencesSchema = z.object({
+  mealReminders: z.boolean(),
 });
 
 /**

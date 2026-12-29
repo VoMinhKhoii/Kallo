@@ -2,20 +2,28 @@
 // Shared auth guard for app/api/v1/* routes
 // ---------------------------------------------------------------------------
 // Resolves the authenticated user via the unified Supabase server client
-// (Bearer for mobile, cookie for web). Throws a structured AppError that the
-// route's serializeError() catch turns into the right HTTP status.
+// (Bearer for mobile, cookie for web), checked locally by `getRequestUser`.
+// Throws a structured AppError that the route's serializeError() catch turns
+// into the right HTTP status.
 
 import type { User } from '@supabase/supabase-js';
 import { Errors } from '@/lib/core/errors/catalog';
+import { externalAvatarUrl } from '@/lib/domain/social/identity/external-avatar-url';
+import { getRequestUser } from '@/lib/infra/auth/session';
 import { readBoundedJson } from '@/lib/infra/http/bounded-body';
 import { createClient } from '@/lib/infra/supabase/server';
 
 export async function requireUserId(): Promise<string> {
-  return (await requireUser()).id;
+  const user = await getRequestUser();
+  if (!user) {
+    throw Errors.notAuthenticated();
+  }
+  return user.id;
 }
 
 /** The full auth user, for the routes that need more than the id (e.g. its
- *  linked identities). */
+ *  linked identities). Still asks the Auth server: only the rare account
+ *  routes use it. */
 export async function requireUser(): Promise<User> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
@@ -29,20 +37,22 @@ export async function requireUser(): Promise<User> {
  * Like requireUserId, but also pulls the OAuth avatar out of the user's auth
  * metadata (Google puts it in `avatar_url`, some providers in `picture`). Used
  * by the profile route to refresh public_profiles.avatar_url on each app load.
+ * The account owner can write that metadata, so only a URL on an allowed
+ * image host comes through (`externalAvatarUrl`); anything else is null.
  */
 export async function requireUserWithAvatar(): Promise<{
   id: string;
   avatarUrl: string | null;
 }> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) {
+  const user = await getRequestUser();
+  if (!user) {
     throw Errors.notAuthenticated();
   }
-  const meta = data.user.user_metadata as Record<string, unknown> | undefined;
-  const raw = meta?.avatar_url ?? meta?.picture;
-  const avatarUrl = typeof raw === 'string' && raw.length > 0 ? raw : null;
-  return { id: data.user.id, avatarUrl };
+  const meta = user.userMetadata;
+  return {
+    id: user.id,
+    avatarUrl: externalAvatarUrl(meta.avatar_url ?? meta.picture),
+  };
 }
 
 /**

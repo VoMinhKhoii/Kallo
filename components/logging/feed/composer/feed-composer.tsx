@@ -8,6 +8,7 @@ import { RelogPickerPopup } from '@/components/logging/input/relog/relog-picker-
 import { StagedList } from '@/components/logging/input/relog/staged-list';
 import type { ManualSave } from '@/hooks/meals/entry/use-manual-submit';
 import type { useRelogComposer } from '@/hooks/meals/relog/use-relog-composer';
+import type { ConsentRefusalNotice } from '@/hooks/privacy/use-consent-refusal';
 import type { RecentCheatOccasion } from '@/lib/actions/meals/types';
 import type { CheatIntensity } from '@/lib/core/types/cheat';
 import {
@@ -20,7 +21,9 @@ import type { InputMode } from '@/lib/domain/logging/types';
 const RELOG_LISTBOX_ID = 'relog-picker-listbox';
 
 interface FeedComposerProps {
+  userId: string;
   relog: ReturnType<typeof useRelogComposer>;
+  consentNotice: ConsentRefusalNotice | null;
   inputRef: RefObject<MealInputHandle | null>;
   isCheat: boolean;
   cheatOccasions: RecentCheatOccasion[];
@@ -49,7 +52,9 @@ interface FeedComposerProps {
  * (empty day) down to the bottom once cards take the height above it.
  */
 export function FeedComposer({
+  userId,
   relog,
+  consentNotice,
   inputRef,
   isCheat,
   cheatOccasions,
@@ -103,6 +108,8 @@ export function FeedComposer({
         className="relative z-10 mx-auto w-full max-w-3xl"
       >
         <MealInput
+          consentNotice={consentNotice}
+          userId={userId}
           ref={inputRef}
           onSubmit={onSubmit}
           onManualSave={onManualSave}

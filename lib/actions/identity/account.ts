@@ -3,7 +3,9 @@
 import { sql } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { z } from 'zod';
+import { RateLimitedError } from '@/lib/core/errors/app-error';
 import { Errors } from '@/lib/core/errors/catalog';
+import { safeError } from '@/lib/core/errors/safe-error';
 import {
   authUserIsConfirmedAbsent,
   claimAccountDeletionJob,
@@ -23,6 +25,7 @@ import {
 import { NUTRITION_LABEL_BUCKET } from '@/lib/domain/nutrition/label-images/bucket';
 import { db } from '@/lib/infra/db/client';
 import { billingWebhookEvents } from '@/lib/infra/db/schema';
+import { withRateLimit } from '@/lib/infra/rate-limit/limiter/limiter';
 import {
   assertObjectStorageConfigured,
   removePrefix,
@@ -130,9 +133,31 @@ async function deleteBillingAuditRowsForUser(userId: string): Promise<void> {
  * document is assembled by `lib/domain/account-export/`, whose coverage
  * registry records where every table goes or why it is excluded.
  */
-export async function exportMyDataAction(input: unknown): Promise<DataExport> {
+export async function exportMyDataAction(input: unknown): Promise<
+  | DataExport
+  | {
+      error: ReturnType<RateLimitedError['toJSON']>['error'];
+      retryAfterSeconds: number;
+    }
+> {
   const { user } = await requireExpectedUser(input);
-  return buildDataExport(db, user);
+  try {
+    return await withRateLimit(
+      'accountExport',
+      { kind: 'user', value: user.id },
+      () => buildDataExport(db, user)
+    );
+  } catch (error) {
+    // Server Actions redact thrown errors in production. Return the same
+    // envelope as the REST edge, with its header-equivalent retry interval.
+    if (error instanceof RateLimitedError) {
+      return {
+        ...error.toJSON(),
+        retryAfterSeconds: error.retryAfterSeconds ?? 5,
+      };
+    }
+    throw error;
+  }
 }
 
 /**
@@ -240,7 +265,7 @@ export async function deleteAccountAction(
       (jobError) => {
         console.error(
           '[account-delete] Failed to mark erasure job ready:',
-          jobError
+          safeError(jobError)
         );
         return null;
       }
@@ -250,7 +275,7 @@ export async function deleteAccountAction(
         (providerError) => {
           console.error(
             '[account-delete] RevenueCat erasure queued for retry:',
-            providerError
+            safeError(providerError)
           );
         }
       );
@@ -273,7 +298,7 @@ export async function deleteAccountAction(
   } catch (cleanupError) {
     console.error(
       '[account-delete] Failed to remove billing webhook audit rows:',
-      cleanupError
+      safeError(cleanupError)
     );
   }
 
@@ -293,7 +318,7 @@ async function revokeAppleTokenNow(revocationId: string): Promise<void> {
   } catch (appleError) {
     console.error(
       '[account-delete] Apple token revocation queued for retry:',
-      appleError
+      safeError(appleError)
     );
   }
 }

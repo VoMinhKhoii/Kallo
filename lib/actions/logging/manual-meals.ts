@@ -11,19 +11,20 @@ import {
 } from '@/lib/actions/logging/persisted-meal';
 import { insertDefaultCircleShare } from '@/lib/actions/meals/insert-default-share';
 import type { ConfirmMealResponse } from '@/lib/actions/meals/types';
+import { scopeMealResponseForViewer } from '@/lib/actions/meals/viewer-scope/viewer-scope';
 import { sumDisplayedNutrition } from '@/lib/ai/pipeline/assemble/goal-adjustment';
 import { NUTRITION_KEYS } from '@/lib/ai/types/nutrition-values';
 import {
   type SaveManualMealInput,
   saveManualMealSchema,
 } from '@/lib/api/contracts/meals';
-import { getUtcInstantForLocalDate } from '@/lib/core/date/local-day';
 import { Errors } from '@/lib/core/errors/catalog';
 import {
   manualDishOf,
   manualMealTitle,
   scaleNutritionValues,
 } from '@/lib/domain/logging/manual-logging';
+import { stampLoggedAt } from '@/lib/domain/meals/logged-at';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
 import {
@@ -42,7 +43,9 @@ const compositionSelection = {
   ...(Object.fromEntries(
     NUTRITION_KEYS.map((key) => [key, vietnameseFoodComposition[key]])
   ) as {
-    [K in (typeof NUTRITION_KEYS)[number]]: (typeof vietnameseFoodComposition)[K];
+    [
+      K in (typeof NUTRITION_KEYS)[number]
+    ]: (typeof vietnameseFoodComposition)[K];
   }),
 };
 
@@ -61,6 +64,13 @@ export async function saveManualMealAction(
   const parsed = saveManualMealSchema.parse(input);
   const { user } = await requireAuthAndProfile();
 
+  return scopeMealResponseForViewer(user.id, saveManualMeal(user.id, parsed));
+}
+
+async function saveManualMeal(
+  userId: string,
+  parsed: SaveManualMealInput
+): Promise<ConfirmMealResponse> {
   const ids = parsed.items.map((item) => item.foodCompositionId);
   const compositionRows = await db
     .select(compositionSelection)
@@ -95,7 +105,8 @@ export async function saveManualMealAction(
   });
 
   const mealNutrition = sumDisplayedNutrition(items.map((i) => i.nutrition));
-  const loggedAt = getUtcInstantForLocalDate(
+  const { loggedAt, isBackfilled } = await stampLoggedAt(
+    userId,
     parsed.loggedDate,
     parsed.timezoneOffset
   );
@@ -128,12 +139,13 @@ export async function saveManualMealAction(
         .insert(meals)
         .values({
           ...(parsed.mealId ? { id: parsed.mealId } : {}),
-          userId: user.id,
+          userId,
           rawInput,
           mealSlot,
           // User-entered exact grams from verified DB entries — no estimation.
           confidenceOverall: 'high',
           loggedAt,
+          isBackfilled,
           entryMode: 'precise',
           ...nutritionValuesToRow(mealNutrition),
         })
@@ -155,7 +167,7 @@ export async function saveManualMealAction(
     // re-confirm/edit path (existing meal id).
     const share = await insertDefaultCircleShare(tx, {
       mealId: meal.id,
-      actorId: user.id,
+      actorId: userId,
       rawInput,
     });
 

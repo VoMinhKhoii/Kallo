@@ -6,6 +6,7 @@ import { ElevationSection } from '@/components/design-system/elevation-section';
 import { SpacingSection } from '@/components/design-system/spacing-section';
 import { StatesSection } from '@/components/design-system/states-section';
 import { TypographySection } from '@/components/design-system/typography-section';
+import { LightOnly } from '@/components/providers/theme/light-only';
 
 export const metadata: Metadata = {
   title: 'Design system',
@@ -33,6 +34,7 @@ export default function DesignSystemPage() {
 
   return (
     <main className="min-h-dvh bg-kallo-surface">
+      <LightOnly />
       <div className="mx-auto max-w-5xl px-6 py-16">
         <header>
           <p className="eyebrow">Kallo design system</p>
@@ -73,9 +75,9 @@ export default function DesignSystemPage() {
         <footer className="mt-16 border-kallo-border/60 border-t pt-6">
           <p className="text-kallo-stone text-xs leading-relaxed">
             Hard rules: sentence case everywhere · no emoji, Lucide only · Lora
-            is never bold (dialog titles excepted) · no pure red or green (a
-            confirm's delete button excepted) · preserve Vietnamese diacritics ·
-            bounded estimates, never fake precision. Full guide:
+            is never bold (dialog and landing titles excepted) · no pure red or
+            green (a confirm's delete button excepted) · preserve Vietnamese
+            diacritics · one whole number per meal, never a range. Full guide:
             .agents/skills/kallo-design/README.md
           </p>
         </footer>

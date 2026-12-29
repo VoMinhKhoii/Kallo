@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import type { MealReader } from '@/lib/ai/pipeline/config/single-call-flag';
 import {
   cloudTrace,
   traceResultSummary,
@@ -9,10 +10,12 @@ import type {
 } from '@/lib/ai/types/nutrition-values';
 import type { PipelineResult } from '@/lib/ai/types/result';
 import type { UserContext } from '@/lib/ai/types/user-context';
+import { safeError } from '@/lib/core/errors/safe-error';
 import type { AppDb } from '@/lib/infra/db/client';
 import { pipelineRequests } from '@/lib/infra/db/schema';
 
 export interface LogPipelineStartArgs {
+  reader: MealReader | null;
   userId: string;
   rawInput: string;
   userContext: UserContext;
@@ -37,12 +40,16 @@ export async function logPipelineStart(
   args: LogPipelineStartArgs
 ): Promise<string> {
   const id = args.requestId ?? crypto.randomUUID();
+  const entryMode = args.entryMode ?? 'precise';
+  const single = entryMode === 'precise' && args.reader;
   cloudTrace.start(id, {
     rawInput: args.rawInput,
-    entryMode: args.entryMode ?? 'precise',
-    pipelineVersion: process.env.PIPELINE_V2_ENABLED === 'false' ? 'v1' : 'v2',
+    entryMode,
+    pipelineVersion: single ? 'single' : 'v2',
     gitSha: process.env.GIT_COMMIT_SHA ?? null,
-    profile: process.env.PIPELINE_MODEL_PROFILE ?? 'stable',
+    profile: single
+      ? single.model
+      : (process.env.PIPELINE_MODEL_PROFILE ?? 'stable'),
     createdAt: new Date().toISOString(),
   });
 
@@ -58,7 +65,10 @@ export async function logPipelineStart(
       ...(args.dryRun ? { dryRun: true } : {}),
     });
   } catch (err) {
-    console.error('[pipeline-logging] Failed to create request log:', err);
+    console.error(
+      '[pipeline-logging] Failed to create request log:',
+      safeError(err)
+    );
     throw err;
   }
 
@@ -137,10 +147,16 @@ export function logPipelineEnd(
       .set({ status, durationMs, error: error ?? null, ...extra, ...summary })
       .where(eq(pipelineRequests.id, requestId))
       .catch((err) => {
-        console.error('[pipeline-logging] Failed to update request log:', err);
+        console.error(
+          '[pipeline-logging] Failed to update request log:',
+          safeError(err)
+        );
       });
   } catch (err) {
-    console.error('[pipeline-logging] Failed to update request log:', err);
+    console.error(
+      '[pipeline-logging] Failed to update request log:',
+      safeError(err)
+    );
   }
 }
 

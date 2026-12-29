@@ -1,10 +1,11 @@
+import { riceBowlFor } from '@/lib/ai/portion/data/rice-bowls';
 import {
   buildIngredientDataBlock,
   escapeXmlAttribute,
   type MealItemWithCandidates,
 } from '@/lib/ai/prompts/build/grounded-candidates';
 import { resolvePromptLocale } from '@/lib/ai/prompts/locale';
-import { buildPromptContextLine } from '@/lib/ai/prompts/sanitize';
+import { buildCountryLines } from '@/lib/ai/prompts/sanitize';
 import {
   buildStaticPrefix,
   CALIBRATION_RULE,
@@ -54,18 +55,14 @@ function buildUserContextBlock(
   userContext: PromptPersonalizationContext
 ): string {
   const { cookingHabits } = userContext;
-  const countryLines = [
-    buildPromptContextLine('country_of_origin', userContext.countryOfOrigin),
-    buildPromptContextLine(
-      'country_of_residence',
-      userContext.countryOfResidence
-    ),
-  ].filter((line): line is string => line !== null);
+  const countryLines = buildCountryLines(userContext);
   // No default_rice_portion / default_protein_portion lines: the onboarding
   // portion defaults pushed Call 2's grams up on the 2026-10-12 benchmark, so
   // Call 2 sizes from the meal text alone.
+  const riceBowl = riceBowlFor(userContext);
   return `<user_context>
-${countryLines.length > 0 ? `${countryLines.join('\n')}\n` : ''}  oil_usage: ${cookingHabits.oilUsage}
+${countryLines.length > 0 ? `${countryLines.join('\n')}\n` : ''}  rice_bowl_g: ${riceBowl.mid} (small ${riceBowl.low}, full ${riceBowl.high})
+  oil_usage: ${cookingHabits.oilUsage}
   broth_consumption: ${cookingHabits.brothConsumption}
 </user_context>`;
 }

@@ -69,6 +69,9 @@ class IngredientSearchResult {
   /// Null when the row has no card — fall back to [nameEn].
   final String? displayNameEn;
 
+  final String? displayNameVi;
+  final bool preferEnglish;
+
   /// 'raw' | 'cooked' only when the card's own wording says so. Null for
   /// canned, dried, packaged and plain foods, where the table's default 'raw'
   /// in [state] would mislead — so the UI shows no state at all.
@@ -89,10 +92,17 @@ class IngredientSearchResult {
     required this.per100g,
     this.semantic = false,
     this.displayNameEn,
+    this.displayNameVi,
+    this.preferEnglish = false,
     this.stateLabel,
     this.brand,
     this.vessel,
   });
+
+  String get _vietnamese => displayNameVi ?? namePrimary;
+  bool get _showEnglish => preferEnglish && displayNameEn != null;
+  String get displayName => _showEnglish ? displayNameEn! : _vietnamese;
+  String? get secondaryName => _showEnglish ? _vietnamese : englishName;
 
   /// The English name to show: the card's clean one, else the table's.
   String? get englishName {
@@ -100,25 +110,29 @@ class IngredientSearchResult {
     return name == null || name.trim().isEmpty ? null : name;
   }
 
-  factory IngredientSearchResult.fromJson(Map<String, dynamic> json) =>
-      IngredientSearchResult(
-        id: json['id'] as String,
-        namePrimary: json['namePrimary'] as String,
-        nameEn: json['nameEn'] as String?,
-        state: json['state'] as String? ?? 'raw',
-        semantic: json['semantic'] as bool? ?? false,
-        per100g: IngredientMacrosPer100g.fromJson(
-          (json['per100g'] as Map<String, dynamic>?) ?? const {},
-        ),
-        displayNameEn: _stringOrNull(json['displayNameEn']),
-        stateLabel: switch (json['stateLabel']) {
-          'raw' => 'raw',
-          'cooked' => 'cooked',
-          _ => null,
-        },
-        brand: _stringOrNull(json['brand']),
-        vessel: vesselFromHint(json['vessel']),
-      );
+  factory IngredientSearchResult.fromJson(
+    Map<String, dynamic> json, {
+    bool preferEnglish = false,
+  }) => IngredientSearchResult(
+    preferEnglish: preferEnglish && json.containsKey('displayNameVi'),
+    id: json['id'] as String,
+    namePrimary: json['namePrimary'] as String,
+    nameEn: json['nameEn'] as String?,
+    state: json['state'] as String? ?? 'raw',
+    semantic: json['semantic'] as bool? ?? false,
+    per100g: IngredientMacrosPer100g.fromJson(
+      (json['per100g'] as Map<String, dynamic>?) ?? const {},
+    ),
+    displayNameEn: _stringOrNull(json['displayNameEn']),
+    displayNameVi: _stringOrNull(json['displayNameVi']),
+    stateLabel: switch (json['stateLabel']) {
+      'raw' => 'raw',
+      'cooked' => 'cooked',
+      _ => null,
+    },
+    brand: _stringOrNull(json['brand']),
+    vessel: vesselFromHint(json['vessel']),
+  );
 }
 
 String? _stringOrNull(Object? value) =>
@@ -127,7 +141,7 @@ String? _stringOrNull(Object? value) =>
 /// The search's vessel hint (`{family: 'piece', kind}` or `{family, dishClass}`)
 /// as a vessel at its everyday tier: one medium cut; a regular cup or a medium
 /// plate; a small bowl (a chén) of rice or beans, a medium bowl of soup. A
-/// medium bowl of rice is ~390 g, twice what a chén holds. NEVER throws: a hint
+/// medium bowl of rice is ~410 g, over twice what a chén holds. NEVER throws: a hint
 /// is decoration, and an unknown family from a newer server degrades to grams.
 ClientVessel? vesselFromHint(Object? hint) {
   if (hint is! Map) return null;

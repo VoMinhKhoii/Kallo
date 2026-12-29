@@ -62,7 +62,12 @@ export function spawnSearchWorker(
   uri: string,
   manifest: Manifest,
   onFailure: (err: Error) => void,
-  workerPath = path.join(process.cwd(), WORKER_PATH),
+  // Resolved at runtime; the ignore keeps Next 16.4's Turbopack from
+  // tracing the whole project through process.cwd().
+  workerPath = path.join(
+    /* turbopackIgnore: true */ process.cwd(),
+    WORKER_PATH
+  ),
   hangRule: HangRule = DEFAULT_HANG_RULE
 ): SearchWorker {
   const worker = new Worker(/* turbopackIgnore: true */ workerPath, {

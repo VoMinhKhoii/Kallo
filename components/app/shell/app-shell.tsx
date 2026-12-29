@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { WizardShell } from '@/components/onboarding/wizard-shell';
+import { RoutePrefetchProvider } from '@/hooks/navigation/route-prefetch';
 import { useRouter } from '@/i18n/navigation';
 import {
   type getOnboardingProfile,
@@ -16,8 +17,8 @@ import {
 } from '@/lib/domain/onboarding/progress';
 import { readStepOneLocaleDraft } from '@/lib/domain/onboarding/steps/step-one-locale-draft';
 import { DesktopSidebar } from '../navigation/desktop-sidebar';
-import { MobileTabBar } from '../navigation/mobile/mobile-tab-bar';
 import { MobileHeader } from '../navigation/mobile-header';
+import { MobileTabBar } from '../navigation/mobile/mobile-tab-bar';
 import type { UserMenuUser } from '../navigation/user-menu';
 
 type ProfileRow = NonNullable<Awaited<ReturnType<typeof getOnboardingProfile>>>;
@@ -26,7 +27,6 @@ interface AppShellProps {
   onboardingStep: number;
   initialProfile: ProfileRow | null;
   isFirstSession: boolean;
-  isAdmin?: boolean;
   user?: UserMenuUser;
   initialSidebarState?: 'closed' | 'open';
   initialSidebarExpandMode?: 'click' | 'hover';
@@ -47,7 +47,6 @@ export function AppShell({
   onboardingStep,
   initialProfile,
   isFirstSession,
-  isAdmin = false,
   user = FALLBACK_USER,
   initialSidebarState,
   initialSidebarExpandMode,
@@ -74,11 +73,6 @@ export function AppShell({
   const onboardingOpen = showOnboarding || shouldAutoOpenFromDraft;
 
   const handleClose = () => {
-    setShowOnboarding(false);
-    setDraftAutoOpenDismissed(true);
-  };
-
-  const handleComplete = () => {
     setShowOnboarding(false);
     setDraftAutoOpenDismissed(true);
     router.refresh();
@@ -150,39 +144,40 @@ export function AppShell({
   // margin (the desktop's p-3 frame stacked on top of it read as a web page in
   // a box). The top edge clears the notch via the safe-area inset.
   return (
-    <div
-      data-app-shell=""
-      className="fixed inset-0 flex min-w-0 flex-col overflow-clip bg-kallo-surface md:flex-row"
-    >
-      <div className="flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-clip pt-[env(safe-area-inset-top)] md:p-3">
-        {/* Desktop sidebar — hidden on mobile */}
-        <div className="hidden md:block">
-          <DesktopSidebar
-            user={user}
-            isAdmin={isAdmin}
-            {...onboarding}
-            initialState={initialSidebarState}
-            initialExpandMode={initialSidebarExpandMode}
+    <RoutePrefetchProvider userId={initialProfile?.userId}>
+      <div
+        data-app-shell=""
+        className="fixed inset-0 flex min-w-0 flex-col overflow-clip bg-kallo-surface md:flex-row"
+      >
+        <div className="flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-clip pt-[env(safe-area-inset-top)] md:p-3">
+          {/* Desktop sidebar — hidden on mobile */}
+          <div className="hidden md:block">
+            <DesktopSidebar
+              user={user}
+              {...onboarding}
+              initialState={initialSidebarState}
+              initialExpandMode={initialSidebarExpandMode}
+            />
+          </div>
+
+          {/* Page content (mobile gets a slim header row above it) */}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip">
+            <MobileHeader user={user} {...onboarding} />
+            {children}
+          </div>
+        </div>
+
+        <MobileTabBar />
+
+        {onboardingOpen && (
+          <WizardShell
+            initialStep={hasStepOneLocaleDraft ? 1 : resumeStep}
+            initialProfile={initialProfile}
+            onClose={handleClose}
+            onComplete={handleClose}
           />
-        </div>
-
-        {/* Page content (mobile gets a slim header row above it) */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip">
-          <MobileHeader user={user} isAdmin={isAdmin} {...onboarding} />
-          {children}
-        </div>
+        )}
       </div>
-
-      <MobileTabBar />
-
-      {onboardingOpen && (
-        <WizardShell
-          initialStep={hasStepOneLocaleDraft ? 1 : resumeStep}
-          initialProfile={initialProfile}
-          onClose={handleClose}
-          onComplete={handleComplete}
-        />
-      )}
-    </div>
+    </RoutePrefetchProvider>
   );
 }

@@ -2,13 +2,6 @@
 ///
 /// Draws only the arc; [GaugeDial] is what callers want, and owns the figures
 /// that sit in its mouth.
-///
-/// The sweep FILLS with consumption, matching the week strip, the heatmap and
-/// the nutrition page. A cutting user's headline figure counts down while this
-/// counts up: the number answers "how much is left", the dial answers "how far
-/// through the day am I", and the two are complements. Draining it for cutters
-/// was considered and dropped — it would have made "exactly on target" and
-/// "800 over" render identically, since both would show an empty dial.
 library;
 
 import 'package:flutter/material.dart';
@@ -27,7 +20,7 @@ class RoundedGaugeArc extends StatefulWidget {
     required this.progress,
     required this.outerRadius,
     required this.fill,
-    this.track = kTrack,
+    this.track,
     super.key,
   });
 
@@ -36,10 +29,12 @@ class RoundedGaugeArc extends StatefulWidget {
   final double progress;
   final double outerRadius;
   final Color fill;
-  final Color track;
+
+  /// Defaults to [kTrack].
+  final Color? track;
 
   /// The over-target cap colour — information, never alarm.
-  static const Color overFill = KalloColors.offTarget;
+  static Color get overFill => KalloColors.offTarget;
 
   @override
   State<RoundedGaugeArc> createState() => _RoundedGaugeArcState();
@@ -97,7 +92,7 @@ class _RoundedGaugeArcState extends State<RoundedGaugeArc>
               progress: reduceMotion ? widget.progress : _sweep.value,
               outerRadius: widget.outerRadius,
               fill: widget.fill,
-              track: widget.track,
+              track: widget.track ?? kTrack,
             ),
           ),
     );

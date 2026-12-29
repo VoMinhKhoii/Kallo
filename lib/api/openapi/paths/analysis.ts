@@ -3,8 +3,8 @@ import {
   authed,
   fromZod,
   type JsonSchema,
-  PAYLOAD_TOO_LARGE_ERROR,
   type PathItem,
+  PAYLOAD_TOO_LARGE_ERROR,
   ref,
 } from '@/lib/api/openapi/components';
 import { mealMessageSchema } from '@/lib/core/validation/meal';
@@ -62,7 +62,15 @@ const STREAM_EVENT: JsonSchema = {
     event(
       'analysis_complete',
       'Terminal. The estimate is staged; pass `analysisId` to `confirmMeal`.',
-      { analysisId: { type: 'string', format: 'uuid' } }
+      {
+        analysisId: { type: 'string', format: 'uuid' },
+        loggedAt: {
+          type: 'string',
+          format: 'date-time',
+          description:
+            'When the meal is stamped. On a past day, after that day’s latest meal.',
+        },
+      }
     ),
     event('error', 'Terminal. The analysis failed mid-stream.', {
       code: { type: 'string' },
@@ -95,7 +103,7 @@ export const ANALYSIS_PATHS: Record<string, PathItem> = {
       operationId: 'analyzeMeal',
       summary: 'Estimate a meal from a sentence (streamed)',
       description:
-        'Runs the analysis pipeline on a free-text meal description and streams progress as server-sent events (`text/event-stream`), ending in `analysis_complete` with the id of a staged analysis, or in `error`. Nothing is logged: confirm the staged analysis with `confirmMeal`. Auth, body validation (400, or 413 for a body over the cap), AI-processing consent (403 `ai_consent_required`, checked before billing), billing (402), the per-user concurrency guard (429) and a scanned pick that was never cached (404 `BARCODE_NOT_CACHED`) are all checked BEFORE the stream opens and answer with the ordinary JSON error envelope; once the stream has started, a failure can only arrive as an `error` frame.',
+        'Runs the analysis pipeline on a free-text meal description and streams progress as server-sent events (`text/event-stream`), ending in `analysis_complete` with the id of a staged analysis, or in `error`. Nothing is logged: confirm the staged analysis with `confirmMeal`. Auth, body validation (400, or 413 for a body over the cap), AI-processing consent (403 `ai_consent_required`, checked before billing), billing (402), the per-user limits (30 analyses a UTC day, one at a time) and the app-wide AI spend brake (all 429 `RATE_LIMITED` with `Retry-After` and a message saying which; 503 `RATE_LIMITER_UNAVAILABLE` when the limiter cannot be read) and a scanned pick that was never cached (404 `BARCODE_NOT_CACHED`) are all checked BEFORE the stream opens and answer with the ordinary JSON error envelope; once the stream has started, a failure can only arrive as an `error` frame.',
       tags: ['Meals'],
       body: fromZod(mealMessageSchema),
       ok: SSE_BODY,

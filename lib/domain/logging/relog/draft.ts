@@ -4,9 +4,12 @@
 //
 // The key is VERSIONED: a shape change gets a new key so an old payload is
 // dropped rather than parsed into a half-valid entry.
+import {
+  readComposerDraft,
+  writeComposerDraft,
+} from '@/lib/domain/logging/drafts/composer-drafts';
+import type { RelogMention } from '@/lib/domain/logging/relog/mentions';
 import type { RelogStagedEntry } from '@/lib/domain/logging/relog/relog';
-
-const STAGED_KEY = 'nham:meal-input-relog-staged-v1';
 
 function isValidRef(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return false;
@@ -29,9 +32,12 @@ function isValidEntry(value: unknown): value is RelogStagedEntry {
   );
 }
 
-export function readStagedDraft(): RelogStagedEntry[] {
+export function readStagedDraft(
+  userId: string,
+  date?: string
+): RelogStagedEntry[] {
   try {
-    const raw = localStorage.getItem(STAGED_KEY);
+    const raw = readComposerDraft('staged', userId, date);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     // All-or-nothing: a partially valid list would stage something the user
@@ -43,14 +49,27 @@ export function readStagedDraft(): RelogStagedEntry[] {
   return [];
 }
 
-export function writeStagedDraft(entries: RelogStagedEntry[]) {
+export function readStagedMentions(
+  userId: string,
+  date?: string
+): RelogMention[] {
+  return readStagedDraft(userId, date).map((entry, start) => ({
+    ...entry,
+    start,
+  }));
+}
+
+export function writeStagedDraft(
+  entries: RelogStagedEntry[],
+  userId: string,
+  date?: string
+) {
   try {
-    if (entries.length === 0) {
-      localStorage.removeItem(STAGED_KEY);
-    } else {
-      localStorage.setItem(STAGED_KEY, JSON.stringify(entries));
-    }
-  } catch {
-    // localStorage unavailable (incognito, quota exceeded)
-  }
+    writeComposerDraft(
+      'staged',
+      userId,
+      entries.length ? JSON.stringify(entries) : null,
+      date
+    );
+  } catch {}
 }

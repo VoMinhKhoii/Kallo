@@ -10,8 +10,8 @@
  *   3. No future-dated timestamps (filename digits are UTC, matching the
  *      Supabase CLI, which stamps `supabase migration new` files in UTC)
  *   4. In PR context (GITHUB_BASE_REF set): every migration the branch ADDS
- *      must sort AFTER every migration already on the base branch. Staging/
- *      prod deploys apply the base branch's migrations continuously, so a
+ *      must sort AFTER every migration already on the base branch. Prod
+ *      deploys apply the base branch's migrations continuously, so a
  *      new file that sorts before the base's newest would be refused or
  *      skipped by `supabase db push` (run without --include-all) AFTER
  *      merge — a failure mode invisible to fresh-database validation.
@@ -38,12 +38,12 @@ const GMT7_MS = 7 * 60 * 60 * 1000;
  */
 function parseTimestamp(ts) {
   if (!/^\d{14}$/.test(ts)) return null;
-  const year = parseInt(ts.slice(0, 4), 10);
-  const month = parseInt(ts.slice(4, 6), 10) - 1;
-  const day = parseInt(ts.slice(6, 8), 10);
-  const hour = parseInt(ts.slice(8, 10), 10);
-  const min = parseInt(ts.slice(10, 12), 10);
-  const sec = parseInt(ts.slice(12, 14), 10);
+  const year = Number.parseInt(ts.slice(0, 4), 10);
+  const month = Number.parseInt(ts.slice(4, 6), 10) - 1;
+  const day = Number.parseInt(ts.slice(6, 8), 10);
+  const hour = Number.parseInt(ts.slice(8, 10), 10);
+  const min = Number.parseInt(ts.slice(10, 12), 10);
+  const sec = Number.parseInt(ts.slice(12, 14), 10);
   // Filename digits are already UTC — do not shift by the GMT+7 offset.
   const utcMs = Date.UTC(year, month, day, hour, min, sec);
   const d = new Date(utcMs);

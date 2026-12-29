@@ -21,7 +21,7 @@ This project enforces a two-domain model. Do not mix responsibilities.
 1. Edit `lib/infra/db/schema.ts`
 2. Run `bunx drizzle-kit generate` → outputs a new timestamped SQL file to `supabase/migrations/`
 3. Rename the generated file to match a real Supabase timestamp if needed (see Naming Convention below)
-4. Apply via `supabase db push`
+4. Apply it to dev with `bun dbr:push` (an agent may, only while the checkout is linked to the dev project, `AGENTS.md` §1); production gets it through the prod deploy
 
 Never hand-write DDL for tables/columns. Never add CHECK constraints directly in SQL files.
 
@@ -39,11 +39,11 @@ its loader or excluded on purpose. Either way, update the `DataExport` OpenAPI
 schema (`lib/api/openapi/export-shapes.ts`) with it; `export-shapes.test.ts`
 checks a built export against that schema.
 
-### Shared staging preview rule
+### Destructive migration rule
 
-While `PREVIEW_DATABASE_MODE=shared`, PR previews and `nham-internal` point at
-the same non-prod Supabase database, so a destructive migration lands for every
-deployment at once. Nothing blocks one — this is a judgement call, not a gate:
+A migration reaches the prod database while the previous revision is still
+serving. Nothing blocks a destructive one — this is a judgement call, not a
+gate:
 
 - prefer append-only migrations for normal feature work; they are always safe
 - a `DROP TABLE`, `DROP COLUMN`, `RENAME COLUMN` or `ALTER COLUMN TYPE` is
@@ -62,12 +62,6 @@ deployment at once. Nothing blocks one — this is a judgement call, not a gate:
 - the same reasoning is why additive migrations must go the *other* way: a new
   column has to exist before the revision that uses it is promoted, which is
   exactly what the current step order gives you.
-
-If shared staging gets into a bad state, recover it with the manual
-`Reset Staging Database` GitHub Actions workflow. That reset replays the current
-migrations from the default branch, runs `supabase/seed.sql`, and then reapplies
-the generated `seed_food.sql` artifact from GCS so search/embedding state is
-restored too.
 
 ### Domain B — Security & Database Logic (Raw SQL owns this)
 
@@ -102,82 +96,84 @@ Supabase uses timestamp-based filenames: `YYYYMMDDHHMMSS_description.sql`
 
 ## Current Migrations
 
-| File | Domain | Description |
-|------|--------|-------------|
-| `20260224095657_setup_user_profiles.sql` | A (Drizzle) | `user_profiles` table with all columns and CHECK constraints |
-| `20260224100032_rls_and_triggers.sql` | B (Manual) | RLS policies + `handle_new_user` trigger |
-| `20260226172553_add_food_composition.sql` | A (Drizzle) | `vietnamese_food_composition` table with 38 columns |
-| `20260226172614_food_composition_rls.sql` | B (Manual) | Read-only RLS policy for food composition data |
-| `20260228154026_add_meals_weight_tables.sql` | A (Drizzle) | `meals`, `meal_items`, `body_weight_log`, `unmatched_ingredients` tables |
-| `20260228155000_add_search_columns.sql` | A (Drizzle) | `search_text` + `embedding` (vector(768)) columns on food composition |
-| `20260228155119_pgvector_embeddings.sql` | B (Manual) | pgvector extension, HNSW index, `match_ingredients()` function |
-| `20260228155500_add_search_text_ascii.sql` | A (Drizzle) | `search_text_ascii` column on food composition |
-| `20260228155945_rls_new_tables.sql` | B (Manual) | RLS policies + `updated_at` triggers for meals/weight tables |
-| `20260301022622_pg_trgm_ingredient_search.sql` | B (Manual) | pg_trgm + unaccent extensions, dual GIN indexes, `fuzzy_match_ingredients()` with diacritic routing |
-| `20260319031724_add_query_embeddings_cache.sql` | A (Drizzle) | `ingredient_query_embeddings` table — bilingual query-side embeddings cache |
-| `20260319031800_rls_query_embeddings.sql` | B (Manual) | RLS policies + GIN trgm indexes on `name_vi`/`name_en` for tiered lookup |
-| `20260319034000_seed_query_embeddings_from_fct.sql` | B (Manual) | Seed cache from `vietnamese_food_composition` (name_vi + name_en per row) |
-| `20260319083757_add_synonym_candidates.sql` | A (Drizzle) | `synonym_candidates` table for cross-language match logging |
-| `20260319083800_rls_synonym_candidates.sql` | B (Manual) | RLS policies for synonym_candidates (read/write/update for authenticated) |
-| `20260319083900_normalize_query_embeddings_keys.sql` | B (Manual) | Normalize existing `name_vi` PKs to lowercase + NFC (with collision resolution) |
-| `20260416161845_flatten_meal_nutrition_values.sql` | A (Drizzle) | Flatten persisted `meals` and `meal_items` nutrient columns from JSONB bounds to single numeric values |
-| `20260708111129_add_chat_groups.sql` | A (Drizzle) | `chat_groups`, `chat_group_members`, `chat_group_messages` tables — unified 1:1 + group chat |
-| `20260708111205_chat_groups_rls.sql` | B (Manual) | RLS policies + `updated_at` trigger for the chat groups tables |
-| `20260708141431_add_chat_group_members_last_read_at.sql` | A (Drizzle) | `chat_group_members.last_read_at` — per-member read marker driving the unread indicator |
-| `20260708141500_chat_group_members_last_read_rls.sql` | B (Manual) | RLS UPDATE policy so a member can bump their own `last_read_at` |
-| `20260728123331_add_billing_reconciliation.sql` | A + deny boundary | RevenueCat grants, CustomerInfo + deterministic ownership watermarks, webhook replay state, indexes, constraints, and same-transaction RLS/revokes |
-| `20260728123400_harden_billing_trial_anchor.sql` | B (Manual) | Preserve the server-created trial anchor when profiles are updated |
-| `20260801120000_curate_broth_search_names.sql` | B (Manual) | Curated Vietnamese broth names/variants; queues targeted embedding regeneration |
-| `20260829080001_add_notifications.sql` | A (Drizzle) | `notifications` table — per-recipient activity rows, feed/badge indexes and the open-aggregate partial unique index |
-| `20260829080002_rls_notifications.sql` | B (Manual) | RLS enabled, no policies — notifications are server-only |
-| `20260829080003_notifications_retention.sql` | B (Manual) | `reap_old_notifications()` (90 days) on the guarded pg_cron schedule |
-| `20260829080004_add_push_tokens.sql` | A (Drizzle) | `push_tokens` table — device registrations (token unique so a re-signed-in handset is reassigned), platform CHECK, user index |
-| `20260829080005_rls_push_tokens.sql` | B (Manual) | RLS enabled, no policies — a registration token is a send capability |
-| `20260829080006_push_tokens_retention.sql` | B (Manual) | `reap_stale_push_tokens()` (270 days idle) on the guarded pg_cron schedule |
-| `20260829080007_notifications_rebadged.sql` | A (Drizzle) | `notifications.rebadged` bool — transient per-upsert push classification, read only from the aggregation statement's own `RETURNING` |
-| `20260901194712_add_rate_limit_tables.sql` | A + deny boundary | `rate_limit_counters` (composite PK, no secondary index) + `rate_limit_events`; RLS/REVOKE/GRANT appended in the same file under the failure-boundary exception |
-| `20260901194713_rate_limit_counters_storage.sql` | B (Manual) | `rate_limit_counters` set `UNLOGGED` + `fillfactor = 70` — counters are soft state, events stay LOGGED |
-| `20260901194714_rate_limit_consume_function.sql` | B (Manual) | `rate_limit_consume()` — one-statement minute/hour/day consume, UTC-pinned, blocked requests write nothing |
-| `20260901194715_rate_limit_retention.sql` | B (Manual) | Four reapers (limiter counters/events + the two legacy analysis-guard tables) on the guarded pg_cron schedule, fail-loud |
-| `20260905090000_reduce_to_operational_analytics.sql` | B (Manual) | Reduce the analytics plane to the operational dashboard contract |
-| `20260909071000_supabase_24h_range.sql` | B (Manual) | Add the latest anchored UTC observation day to analytics range filtering |
-| `20260909071500_trace_stage_outputs.sql` | B (Manual) | Add recursively sanitized, bounded stage outputs to meal-analysis traces |
-| `20260912172822_add_day_completion_marks.sql` | A (Drizzle) | `day_completion_marks` — days the user attested were fully logged |
-| `20260912172830_rls_day_completion_marks.sql` | B (Manual) | RLS for `day_completion_marks`; SELECT + INSERT only, since the mark is one-way |
-| `20260923034000_avatars_server_only_writes.sql` | B (Manual, journaled) | Drop every user-JWT policy on the public `avatars` bucket: only the server (service role, after the sharp re-encode) writes or deletes avatar objects; reads stay public |
-| `20260923051200_circle_share_default_off.sql` | A (Drizzle) | `user_profiles.auto_share_to_circle` default → `false`; `user_profiles.auto_share_updated_at` (consent record); `friendships.accepted_at` |
-| `20260923051230_friendships_accepted_at_visibility.sql` | B (Manual) | Backfill `accepted_at` from `updated_at`; trigger keeping it authoritative; `is_friend_since()`; friend SELECT policies on `meal_shares`/`meals`/`meal_items`/`circle_events` bounded to shares made after acceptance |
-| `20260923053541_add_account_export_user_indexes.sql` | A (Drizzle) | Owner-leading indexes for "Export my data" (telemetry, notifications, unmatched ingredients, chat groups and messages, meal-share reactions/replies/invites, coach assignments); plain `CREATE INDEX`, since migrations run in a transaction |
-| `20260925122000_add_apple_auth_tokens.sql` | A (Drizzle) | `apple_auth_tokens` — one sealed (AES-256-GCM) Sign in with Apple refresh token per user, cascaded with the auth user, kept only so account deletion can revoke it; `apple_token_revocations` — the deletion-time revocation outbox (`user_id` deliberately not a FK so it outlives the cascade; one pending row per user via a partial unique index; status `pending`/`completed`/`dead`, attempt cap, claim fence) |
-| `20260925122100_apple_auth_tokens_rls.sql` | B (Manual) | RLS enabled, no policies, explicit `REVOKE` from `anon`/`authenticated` on both tables — credentials, server-only |
-| `20260925123000_add_nutrition_label_images.sql` | A (Drizzle) | `nutrition_label_images` — one row per kept label scan: photo path, `status` (`succeeded`/`failed`), `result`/`error_code`, `model`, `latency_ms`, the linked `meal_id` (set null on meal delete) and the user's `reviewed_result` |
-| `20260925123100_nutrition_labels_bucket.sql` | B (Manual, journaled) | Private `nutrition-labels` bucket (4 MiB, JPEG/PNG/WebP), owner-only SELECT on `storage.objects`, no client write policies; RLS + owner SELECT on `nutrition_label_images` |
-| `20260925124000_add_ai_processing_consent.sql` | A (Drizzle) | `user_profiles.ai_processing_consented_at` — consent to third-party AI processing (App Store 5.1.2(i)); NULL = not consented, every AI entry point refuses with `ai_consent_required` |
-| `20260925125000_circle_blocks_and_reports.sql` | A (Drizzle) | `user_blocks` (directed blocker → blocked, PK on the pair, `blocked_id` index, no-self CHECK); `content_reports` table (target kind / reason / status CHECKs, one row per reporter per target, status + created_at triage index) |
-| `20260925125100_user_blocks_and_reports_rls.sql` | B (Manual) | Backfill: every `friendships.status = 'blocked'` edge → `user_blocks(requested_by → other member)`, the pair's notifications about each other are deleted, then those edges are deleted (blocking now ends the friendship). A temporary `convert_legacy_friendship_block` trigger applies the same conversion to any `'blocked'` edge written after it, and a temporary `drop_friendship_of_blocked_pair` trigger removes any other edge written for a blocked pair (see "Retiring `friendships.status = 'blocked'`" below). RLS on `user_blocks` (select/insert/delete own rows as blocker) and `content_reports` (insert/select own; no UPDATE/DELETE — triage is admin-only). `'blocked'` stays in the friendships status CHECK only so the revision still serving during the deploy window keeps working |
-| `20260928165947_meal_shares_eaten_at.sql` | A (Drizzle) | `meal_shares.eaten_at` (nullable; a trigger supplies it) + the partial `meal_shares_eaten_at_id_idx` / `meal_shares_actor_eaten_at_id_idx` indexes the eaten-order circle feeds page through |
-| `20260928170000_meal_shares_eaten_at_sync.sql` | B (Manual) | `meal_shares_copy_eaten_at` (BEFORE INSERT OR UPDATE OF meal_id: a new share gets its meal's `logged_at`, read `FOR SHARE` so a concurrent day move cannot leave it stale; not on other updates, which would lock share-then-meal against a deletion's meal-then-share) and `meals_sync_share_eaten_at` (a meal moved to another day takes its share with it) triggers; backfills existing shares without touching `visibility`, so the circle_events fan-out stays silent |
-| `20261002131554_welcome_premium_grants.sql` | B (Manual) | Replaces the app-level trial: `grant_welcome_premium()` writes a 14-day `promo` Premium grant (both billing environments, `external_ref = 'welcome:<user_id>'`, idempotent); backfills every existing account from apply time; `on_auth_user_created_welcome_premium` trigger grants each new signup. Functions revoked from client roles |
-| `20261004092714_add_premium_grant_audit.sql` | A + deny boundary | `premium_grant_audit` — who granted complimentary Premium from `/admin/premium`, scope, days, account count; RLS on with no policies and REVOKE from `anon`/`authenticated` in the same file |
-| `20261004145341_premium_admin_console.sql` | A + deny boundary | `premium_settings` singleton (welcome offer: on/off, days 1–365, auto-off); `premium_grant_audit` gains `action`/`mode`/`reason`/`details`/`undone_*` and nullable `days`/`expires_at`; `entitlement_grants.canceled_by_action` (the admin action that ended a grant, for undo); RLS + REVOKE on `premium_settings` |
-| `20261004145400_welcome_offer_from_settings.sql` | B (Manual) | Seeds `premium_settings` (on, 14 days) and rewrites `handle_new_user_welcome_premium()` to read it — off, past auto-off or missing grants nothing |
-| `20261008030138_add_food_cards.sql` | A (Drizzle) | `food_cards` (one curated card per composition row: food, EN aliases, VI names, facets, card sentence) and `food_card_vectors` (one row per string that names a card, `embedding vector(768)` NULL until backfilled; unique per row+text) |
-| `20261008030200_food_cards_rls_and_index.sql` | B (Manual) | Read-only RLS on both card tables; HNSW over the first 256 dims as `halfvec` (`subvector(embedding,1,256)`, ~40 MB) |
-| `20261008030300_seed_food_cards.sql` | Data (generated) | 7,729 cards from `data/food-cards/cards.jsonl` via `scripts/data/food-cards/build-seed-migration.ts`; derives `food_card_vectors` strings in SQL; embeddings omitted (deploy backfills them) |
-| `20261008030400_match_food_cards_function.sql` | B (Manual) | `match_food_cards(vector[], per_query)` — nearest card strings per query vector, max-sim per row, `hnsw.ef_search` raised per call via `set_config` |
-| `20261010163635_card_vectors_halfvec.sql` | A (Drizzle) | `food_card_vectors.embedding` `vector(768)` → `halfvec(768)` (~280 MB of out-of-line floats → rows ~1.5 KB inline); drops the 256-dim index first |
-| `20261010163700_card_vectors_halfvec_index_and_function.sql` | B (Manual) | Rebuilds the 256-dim HNSW on the `halfvec` column; `match_food_cards` rescores with `q.v::halfvec(768)` |
-| `20261013060331_card_vectors_unembedded_index.sql` | A (Drizzle) | Partial index `food_card_vectors_unembedded_idx` on rows `WHERE embedding IS NULL`: the card catalog's readiness check was a 6.6 s seq scan of ~71k inline vectors on prod's Nano instance; the index is empty outside a backfill, so the check is instant |
-| `20261013070517_add_food_card_texts.sql` | A (Drizzle) | `food_card_texts` (each card string once, `embedding halfvec(768)` NULL until backfilled; unique text) and `food_card_text_rows` (which rows each string names; PK text+row, row index); partial index `food_card_texts_unembedded_idx` on not-yet-embedded strings for the readiness check. Replace `food_card_vectors`, which stays (deprecated, unread) until a later migration drops it with `match_food_cards` |
-| `20261013070600_food_card_texts_index_and_function.sql` | B (Manual) | Fills both tables from `food_card_vectors` (existing vectors reused, nothing re-embedded); read-only RLS; 256-dim `halfvec` HNSW; `match_food_card_texts(vector[], per_query)` — nearest `per_query` distinct strings per query vector, expanded to their rows, max-sim per row |
-| `20261013070700_seed_food_cards.sql` | Data (generated) | Re-seeds the 7,729 cards after duplicate-name pruning (case/punctuation copies, unaccented VI copies, word-order paraphrases): 71,342 row strings → 66,803 pairs over 57,843 distinct strings |
-| `20261013093000_drop_match_food_cards_function.sql` | B (Manual) | Drops `match_food_cards` (contract step after #444 deployed; plpgsql bodies are not dependencies, so the table's CASCADE would not) |
-| `20261013093015_drop_food_card_vectors.sql` | A (Drizzle) | `DROP TABLE food_card_vectors CASCADE` (its indexes and RLS policy go with it); `food_card_texts` + `food_card_text_rows` replaced it |
-| `20261015020000_drop_supabase_storage_policies.sql` | B (Manual, journaled) | Drops every remaining `storage.objects` policy of the retired Supabase buckets (`feedback_screenshots_*`, `nutrition_labels_*`, `avatars_*`, all `IF EXISTS`) after #416 moved uploads to R2; the buckets are emptied and deleted afterwards through the Storage API by `scripts/ops/delete-supabase-storage-buckets.ts` (`docs/STORAGE.md`) |
-| `20261015143608_budget_events_cost_latency.sql` | A (Drizzle) | `analysis_model_budget_events` gains `cache_write_tokens` (default 0), `cost_usd numeric(12,8)`, `latency_ms` and `fallback_from`, with non-negative CHECKs; the app writes them per attempt (`docs/AI_COST.md`) |
-| `20261015143620_budget_events_cost_backfill_and_view.sql` | B (Manual) | Prices pre-existing attempt rows' `cost_usd` from a 2026-10-15 snapshot of the rate card (reservation rows, unpriced models and zero-token attempts stay NULL); appends the cost inputs and new columns to `analytics.v_budget_events` for the admin dashboard |
+The described ledger is `supabase/migrations/README.md`.
+
+### CI validation
+
+The Validate Migrations job checks the PR diff at checkout. It skips database
+setup when the change detector says the database is unaffected. The final
+`CI passed` check compares that decision with the Affected jobs result.
+Pushes to main always run the full check.
+
+After checking timestamp order against the base branch, CI starts a fresh
+local Supabase database while Bun installs dependencies. Both the install and
+database startup must succeed before CI lints the schema, checks the rate
+limiter functions and runs the database suites through the transaction pooler.
+CI replays the migrations and seed on every such run.
+
+The job sets `SUPABASE_USE_SLIM_IMAGES` to keep the download small. Slim images
+exist only for the versions a CLI release ships with, so CI runs that release's
+Postgres 17 and not production's exact minor version.
 
 **Migration ordering matters**: Drizzle migrations that add columns must be timestamped BEFORE manual migrations that reference those columns (e.g., `search_text` column must exist before the trgm migration creates a GIN index on it).
+
+### Relationship helpers and caller identity
+
+The three relationship predicates above are `STABLE SECURITY DEFINER` SQL
+functions with `search_path = public`. They return false unless their first
+argument equals `auth.uid()` (including false for a missing session). Every
+RLS policy passes `auth.uid()` first; server code uses explicit Drizzle
+predicates instead. Policy-shaped calls retain their relationship and time
+checks. The migration replaces only function bodies and preserves all existing
+EXECUTE grants; do not add permission-denied function paths (see
+`docs/RATE_LIMITING.md`, "Do not execute a denied function AS anon"). No tables,
+columns, indexes or stored rows are added.
+
+### Invite consent: removals and released handles
+
+An invite link is the inviter's `public_profiles.handle`, and accepting it is the
+inviter's standing consent to connect. Two tables keep that consent honest:
+
+- `friend_removals` — `removeFriend` deletes the edge and inserts (remover →
+  removed) in one transaction under the pair lock (`lockPairSql`). Under the
+  same lock, `acceptInvite` refuses the removed person with the invalid-link
+  404, and the invite preview answers it the same way (`getFriendshipStatus`
+  returns `'blocked'`). The row is deleted only when the remover accepts the
+  removed person's link. Exported under `social.friendRemovals` (the user's own
+  removals only).
+- `released_handles` — the `public_profiles_reserve_handle` trigger records
+  every handle a profile gives up and refuses it to anyone else, raising a
+  unique violation on `public_profiles_handle_uniq` so the app answers it like
+  a taken handle: `upsertPublicProfile` returns its 409, `renameMyProfile` and
+  `getOrCreateMyProfile` retry with another handle. Each claimed and released
+  handle is locked (transaction-scoped advisory lock, sorted) before the check,
+  so a claim racing a release waits and then sees the reservation. An upsert
+  for an account that already has a profile skips the INSERT-time check and is
+  checked by the UPDATE it becomes, after the row lock, so a handle lock is
+  never held while waiting for a profile row (no 40P01 against a concurrent
+  handle change). The reservation is permanent; the previous owner may reclaim it, which deletes
+  the row. It records the account-delete cascade too: referential actions run
+  as the table owner, so Supabase Auth's role needs no grant. Exported under
+  `social.releasedHandles`.
+
+**Storage (500 MB plan).** One row in each table is about 150 B with its
+indexes (a ≤20-char handle or two uuids, a timestamptz, the PK and one
+secondary index). `released_handles` only grows, by one row per handle given
+up, including after account deletion; `friend_removals` holds one row per
+removal not yet cleared. Even 100,000 rows of each is about 30 MB, far below
+the plan; today there are a handful of users.
+
+Neither table has client grants; both are read and written only on the owner
+connection.
+
+### Under-logged days: confirmed or skipped
+
+A past day under 85% of the calorie target stays out of the averages until the person answers for it. Each answer has its own table, with one row per person and local date:
+
+- `day_completion_marks`: "That's everything I ate". Every reader counts the day at its logged calories.
+- `day_skips`: Skip. The day stays out of the averages and is no longer asked about. It still shows as an under day and can be confirmed later. Only the heatmap, the morning reminder and the account export read it.
+
+If a day has both rows, the confirmation wins. Never record a skip in `day_completion_marks` ([ADR 0047](adr/0047-a-skipped-day-has-its-own-table.md)).
 
 ### Retiring `friendships.status = 'blocked'` (follow-up, not yet written)
 
@@ -190,10 +186,19 @@ Blocks moved to `user_blocks` in `20260925125100`. Prod migrations apply before 
 Once the new revision is fully promoted and no older revision can serve traffic, ship one follow-up change:
 
 1. A Domain B migration that drops both triggers and their functions (`DROP TRIGGER convert_legacy_friendship_block ON public.friendships; DROP FUNCTION public.convert_legacy_friendship_block();`, and the same for `drop_friendship_of_blocked_pair`), deletes any stray `'blocked'` rows, and a schema change that removes `'blocked'` from `friendships_status_check` (Drizzle, `lib/infra/db/schema.ts`).
-2. Code: delete the leftover `<> 'blocked'` / `=== 'blocked'` guards on `friendships.status`: `lib/actions/groups/feed.ts` (the friend-list filter), `lib/actions/groups/friendship.ts` (`acceptInvite`'s edge read, promote and reconcile, and `removeFriend`), and `lib/domain/account-export/social.ts`. `getFriendshipStatus`'s `'blocked'` return comes from `user_blocks` and stays.
+2. Code: delete the leftover `<> 'blocked'` / `=== 'blocked'` guards on `friendships.status`: `lib/actions/groups/feed.ts` (the friend-list filter), `lib/actions/groups/friendship.ts` (`acceptInvite`'s edge read, promote and reconcile, and `removeFriend`), and `lib/domain/account-export/social.ts`. `getFriendshipStatus`'s `'blocked'` return comes from `user_blocks` and `friend_removals` and stays.
 
 ## Meal Persistence Contract
 
+- Circle auto-sharing requires both `auto_share_to_circle = true` and a recorded
+  `auto_share_updated_at`. Older profiles could inherit `true` before consent
+  timestamps existed. Settings show auto-sharing as off for those profiles
+  until the owner opts in. This applies to future saves and leaves existing
+  meal visibility unchanged. The profile read sets `shouldAskAutoShare`
+  to true only when the user has no recorded choice and no saved meals
+  across all dates. The first save asks even with an empty circle.
+  Both choices set the timestamp before the meal is saved, so deleting
+  the meal or signing in elsewhere does not bring the dialog back.
 - The analysis pipeline keeps bounded nutrition in memory as
   `{ low, mid, high }` while LLM adjustment is still in play.
 - Persisted `meals` and `meal_items` rows store **flat numeric nutrient values**.
@@ -212,105 +217,68 @@ Once the new revision is fully promoted and no older revision can serve traffic,
 
 ## Ingredient Search Architecture
 
-> **Current matcher: food-card retrieval** (`lib/ai/matching/cards/`, since 2026-10). Each
-> ingredient is searched by four strings Call 1 writes (rawName, canonicalName, queryEn,
-> nameVi) against every distinct string that names a card (`match_food_card_texts`, HNSW over
-> `food_card_texts`, expanded to rows via `food_card_text_rows`, max-sim per row),
-> plus an in-memory trigram index over card names and BM25 of Call 1's USDA-style `tableName`
-> over row English names. Arms are fused by RRF, collapsed to one row per concept (grade/salt
-> siblings) and cut to 8 candidates; all sources compete equally. Until a database has embedded
-> card vectors, the legacy tiers below still serve (they remain as that fallback).
-> Cards are curated data: edit `data/food-cards/cards.jsonl`, regenerate the seed migration, and
-> the deploy's `backfill_card_embeddings.ts` step embeds new strings.
+> **Current matcher: in-container GCS card search** (`lib/ai/matching/cards/`, since 2026-10;
+> vectors moved to GCS in 2026-12). Every Cloud Run container loads the search artifact
+> (`catalog.json`, `index.usearch`, `texts.f16`, `text-rows.json`) pinned by `CARD_INDEX_URI`
+> from `gs://kallo-prod-card-search` and runs both meal matching and manual ingredient search
+> (`lib/domain/ingredients/search/`) in memory, fetching per-100g nutrition from
+> `vietnamese_food_composition` by primary key. Cards are curated in `data/food-cards/cards.jsonl`
+> and synced into `food_cards`; `scripts/data/food-cards/search-artifact/build-search-artifact.ts`
+> derives every card string from `food_cards` + `vietnamese_food_composition`, loads existing
+> embeddings from the GCS embedding store (`f1/by-key/embeddings.json`, seeding from legacy
+> `food_card_texts` on the first run), embeds only newly added strings via Vertex
+> (`gemini-embedding-001`), verifies index-vs-exact parity, and publishes the artifact.
+> `lib/ai/cache/embedding-cache.ts` is an L1 in-memory LRU cache only; Postgres vector and
+> trigram indexes were dropped in `20261208040000_drop_unused_search_indexes.sql`, and the
+> retired `food_card_texts`, `food_card_text_rows`, `ingredient_query_embeddings`, and
+> `vietnamese_food_composition.embedding` structures drop in the follow-up contract PR once this
+> release is promoted.
 
-The app uses a two-tier search pipeline to match user meal descriptions to the 526 food composition records:
+### In-Container Search & Diacritic Routing
 
-### Tier 1: pg_trgm Fuzzy Search (Primary)
-
-**Function**: `fuzzy_match_ingredients(query_text, match_count, threshold)`
-
-- Free, instant, no external API calls
-- Uses trigram similarity (`pg_trgm`) against concatenated name fields
-- Handles partial matches, typos, and cooking method prefixes
+Card retrieval (`lib/ai/matching/cards/`) and manual ingredient search (`lib/domain/ingredients/search/`) run in container memory over the GCS card search artifact (HNSW `usearch` vector index + in-memory trigram `LexicalIndex`), plus a lightweight lexical match over uncarded rows (barcode-scanned packaged products in `vietnamese_food_composition` with no `food_cards` entry). Nutrition macros are fetched by primary key from `vietnamese_food_composition`.
 
 #### Diacritic Routing (Critical Design Decision)
 
-Vietnamese diacritics are **semantically load-bearing**: `bò` = beef, `bơ` = butter, `bổ` = nutritious. The function detects whether the query contains diacritics and routes to the correct search column:
+Vietnamese diacritics are **semantically load-bearing**: `bò` = beef, `bơ` = butter, `bổ` = nutritious. `LexicalIndex` (`lib/ai/matching/cards/lexical-index.ts`) maintains both a raw NFC trigram side and an ASCII-folded side and routes each query by diacritics:
 
-| Query type | Detection | Column searched | Example |
+| Query type | Detection | Index side searched | Example |
 |---|---|---|---|
-| Has diacritics | `unaccent(query) != query` | `search_text` (original Vietnamese) | "Nước mắm" → exact match |
-| No diacritics | `unaccent(query) == query` | `search_text_ascii` (lowered + unaccented) | "nuoc mam" → finds "Nước mắm" |
+| Has diacritics | `fold(query) !== normalized` | Raw NFC trigram index | "Nước mắm" → exact match |
+| No diacritics | `fold(query) === normalized` | ASCII-folded trigram index | "nuoc mam" → finds "Nước mắm" |
 
 **Never normalize both sides** — this causes semantic collisions (bò/bơ/bổ would all collapse to "bo").
 
-#### Search Text Columns
-
-| Column | Content | Purpose |
-|---|---|---|
-| `search_text` | `name_primary \| name_alt \| name_en` | Diacritic-aware trigram search |
-| `search_text_ascii` | `lower(unaccent(search_text))` | No-diacritic fallback search |
-
-Both columns are populated by a trigger on INSERT/UPDATE.
-
-### Tier 2: pgvector Cosine Similarity (Fallback)
-
-**Function**: `match_ingredients(query_embedding, match_count, threshold)`
-
-- Used when trgm fails (e.g., synonyms: "cơm trắng" → "Gạo tẻ máy")
-- Requires query embedding — resolved via tiered cache (see below)
-- HNSW index for fast approximate nearest neighbor search
-
 #### Embeddings
 
-- **Model**: `gemini-embedding-001` (768 dimensions)
-- **Embedding text**: `name_primary | name_alt | name_en | type_vn | type_en` (food group categories add semantic context)
-- **Backfill script**: `scripts/db/backfill_embeddings.ts`
-- All 526 rows have embeddings pre-populated
+- **Model**: `gemini-embedding-001` (768 dimensions, stored as little-endian float16 in GCS)
+- **Builder**: `scripts/data/food-cards/search-artifact/build-search-artifact.ts` (reuses cached vectors from `f1/by-key/embeddings.json` and embeds only newly added card strings via Vertex)
 
-#### Query Embedding Cache (Tiered Lookup)
+#### Query Embedding Cache (L1 Memory + Live Embed)
 
-The query-side embedding (for the ingredient name output by the LLM) is resolved via a tiered cache to avoid runtime Gemini API calls:
+The query-side embedding (for an ingredient name or manual search query) is resolved through an in-process LRU cache in `lib/ai/cache/embedding-cache.ts` (capped at 5,000 entries):
 
 | Tier | Source | Latency | Location |
 |------|--------|---------|----------|
-| L1 | In-memory `Map<string, number[]>` | ~0ms | `lib/ai/cache/embedding-cache.ts` |
-| L2 | Exact match: `WHERE name_vi = $1` | ~1-3ms | Supabase (PK scan) |
-| L3 | Gemini API (`gemini-embedding-001`) | ~400-700ms | External API (rare after seed) |
+| L1 | In-memory LRU `Map<string, number[]>` (5,000 cap) | ~0ms | `lib/ai/cache/embedding-cache.ts` |
+| Live | Vertex / Gemini API (`gemini-embedding-001`) | ~150-400ms | External API (hidden behind Call 1 prewarm) |
 
-**Input normalization**: All inputs are normalized via `normalizeIngredientKey()` (NFC + lowercase + trim) at the entry point of both `resolveQueryEmbedding()` and `cacheQueryEmbedding()`, before any tier is checked.
+**Input normalization**: All inputs are normalized via `normalizeIngredientKey()` (NFC + lowercase + trim) at the entry point of both `resolveQueryEmbedding()` and `cacheQueryEmbedding()`.
 
-- **L1 hit**: Returns immediately from process memory. Lost on server restart.
-- **L2 hit**: Exact match on `name_vi` or `lower(name_en)`. Promotes both `name_vi` and `name_en` into L1.
-- **L2 miss**: Neither `name_vi` nor `lower(name_en)` matched. The system logs a `synonym_candidates` row asynchronously (fire-and-forget) and continues to L3.
-- **L3 fallback**: Calls Gemini API, then fire-and-forget inserts into L2 (as `name_vi`) + sets L1. `ON CONFLICT DO NOTHING` for concurrency safety.
-- **Provider memo (in front of L3)**: `lib/ai/cache/provider-embedding-memo.ts` is a second in-memory map at the SDK call boundary, keyed on the **raw** text (no `normalizeIngredientKey`), so it is not interchangeable with L1. It catches the speculative-prewarm race (background embed lands after the matcher's L1 read) and is the only cache left when `PIPELINE_EMBEDDING_CACHE_ENABLED=false`. Unbounded, no TTL.
-- **L1 priming**: `warmEmbeddingCache()` is now explicit only; the live request path does not kick off a full-table warm-up on cache miss. L1 is primarily primed by `nutrition-cache.loadAll()` when VN FCT rows are fetched, avoiding extra DB contention on cold requests.
-- **pg_trgm**: Removed from the live lookup path. GIN trgm indexes remain for a future background synonym discovery job that writes to `synonym_candidates`.
-- **Seed migration**: `20260319034000_seed_query_embeddings_from_fct.sql` copies `(name_primary, name_en, embedding)` from `vietnamese_food_composition`.
-- **Table**: `ingredient_query_embeddings(name_vi TEXT PK, name_en TEXT, embedding VECTOR(768), created_at TIMESTAMPTZ)`
-- **Indexes**: B-tree on `name_en`, GIN trgm on `name_vi` and `name_en` (for background job)
-- **Translation backfill**: `scripts/db/backfill-translations.ts` fills NULL `name_en` (vi→en) or `name_vi` (en→vi) via Google Cloud Translation API
-
-#### Synonym Candidates
-
-Cross-language and near-miss matches are logged for human review:
-
-- **Table**: `synonym_candidates(id SERIAL PK, queried_vi TEXT, matched_en TEXT, matched_vi TEXT, created_at TIMESTAMPTZ, reviewed BOOLEAN)`
-- **Written by**: (1) Async name_en check on embedding cache miss, (2) future background trgm job
-- **Not used in live path** — candidates are surfaced for review only, never auto-resolved
+- **L1 hit**: Returns immediately from process memory and refreshes LRU recency. Lost on server restart.
+- **L1 miss**: Calls Vertex/Gemini API (subject to consent in manual search), then stores the vector in L1. The legacy Postgres L2 table (`ingredient_query_embeddings`) and `synonym_candidates` logging were retired from the live path.
+- **Provider memo (in front of live embed)**: `lib/ai/cache/provider-embedding-memo.ts` is a second in-memory map at the SDK call boundary, keyed on the **raw** text (no `normalizeIngredientKey`), catching the speculative-prewarm race and serving when `PIPELINE_EMBEDDING_CACHE_ENABLED=false`.
 
 ### Pipeline Flow (App-Level)
 
 ```
-User describes meal → LLM decomposes into ingredients
+User describes meal → LLM decomposes into ingredients (Call 1, speculative prewarm embeds in parallel)
   → For each ingredient:
     1. Normalize name: NFC + lowercase + trim
-    2. Resolve query embedding (L1 memory → L2 exact name_vi → L3 Gemini API)
-       On L2 miss: async check name_en → log synonym_candidate if match
-    3. match_ingredients(embedding) via pgvector
-    4. If no good vector match → fuzzy_match_ingredients(name) via pg_trgm
-    5. LLM picks the best candidate from results
+    2. Resolve query embedding (L1 LRU → Vertex/Gemini API)
+    3. Search in-container GCS card index (usearch HNSW + in-memory lexical index; degrades to lexical-only if unavailable)
+    4. Fetch per-100g nutrition rows from vietnamese_food_composition by PK
+    5. Call 2 estimates portions & macros from grounded candidates
 ```
 
 ## DB Client Usage
@@ -351,7 +319,7 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 
 | Command | Description |
 |---------|-------------|
-| `bun run test` | Run all tests via Vitest |
+| `bun run test` | Run all unit tests |
 | `bun run test:watch` | Run tests in watch mode |
 | `bun --env-file=.env.local run test -- lib/infra/db/__tests__/` | Run DB-level search tests (requires remote DB) |
 
@@ -359,25 +327,26 @@ The `db` instance uses `postgres-js` under the hood with `DATABASE_URL` from env
 
 | Command | Description |
 |---------|-------------|
-| `bun --env-file=.env.local scripts/db/backfill_embeddings.ts` | Backfill embeddings via Gemini API (rate-limited) |
-| `bun --env-file=.env.local scripts/db/backfill_embeddings.ts --ids=<id,...>` | Force-regenerate embeddings for specific food rows |
+| `bun card-index:local` | Build a local card search artifact dry-run with local embedding cache |
+| `bun --env-file=.env.local scripts/data/food-cards/sync-cards.ts` | Sync `data/food-cards/cards.jsonl` into `food_cards` |
+
+### Query health
+
+`scripts/bench/query-health.sql` shows which tables are read row by row and which statements read the most for the rows they return or change, from Postgres's own counters. It only reads. Run it with `psql` against the target project.
+
+| Part | What it lists | What to look for |
+|------|---------------|------------------|
+| 1 | When the counters were last reset | Totals cover everything since then, so a query that was fixed or retired can still rank. An empty date means never. |
+| 2 | The 20 tables that sequential scans (reads that use no index) read the most rows from | `rows_per_seq_scan` close to `live_rows` on a large table: some query reads the whole table. Check its plan with `EXPLAIN`. The read may be meant, or an index may be missing. |
+| 3 | The 20 statements that read the most 8 kB blocks | Many `blocks_per_call` for few `rows_per_call`, which counts rows returned or, for a write, rows changed. `role` tells the app's queries (`postgres`) from Supabase's own, such as `pgbouncer`. |
+
+Queries show `$1` where their values were. Migrations, `VACUUM` and other commands appear as they were written, and a one-off among them can take a row in part 3. `pg_stat_statements` lives in the `extensions` schema, so the script names it in full.
 
 ## Seeding Reference Data
 
-`bun dbr:reset` runs `supabase db reset --linked` which applies all migrations and runs `supabase/seed.sql` automatically.
-The seed file inserts all 526 VTN FCT 2007 records into `vietnamese_food_composition`.
+`bun dbr:reset` runs `supabase db reset --linked` (applying all migrations and `supabase/seed.sql`, which inserts the 526 VTN FCT 2007 records into `vietnamese_food_composition`) and then runs `scripts/data/food-cards/sync-cards.ts` to sync `food_cards`.
 
-**After seeding**, `dbr:reset` automatically runs the embedding backfill via Gemini API. This takes ~5 minutes due to rate limiting (100 req/min free tier). Use `dbr:reset:nobackfill` to skip this step if embeddings are not needed.
-
-Data-curation migrations that change food names should set the affected
-`embedding` values to `NULL`. The production Cloud Run deploy detects those rows
-after applying migrations and runs the backfill before deploying the new revision.
-Because Supabase applies migrations before `seed.sql`, curation migrations for
-separately imported USDA rows must tolerate those rows being absent in a fresh
-FAO-only reset. The backfill script verifies that no rows in its scope still have
-NULL embeddings before the deploy can continue.
-For a local or targeted repair, pass the affected IDs to `backfill_embeddings.ts`
-with `--ids` so existing non-null vectors are regenerated from the new names.
+Data-curation migrations that change food names or cards are picked up automatically by the production deploy's card search artifact builder (`scripts/data/food-cards/search-artifact/build-search-artifact.ts`), which embeds only newly added card strings via Vertex into the GCS embedding store — there is no longer a Postgres `embedding = NULL` backfill step. Because Supabase applies migrations before `seed.sql`, curation migrations for separately imported USDA rows must still tolerate those rows being absent in a fresh FAO-only reset.
 
 ## Known Quirks & Gotchas
 
@@ -404,7 +373,7 @@ with `--ids` so existing non-null vectors are regenerated from the new names.
 ### Bun
 
 - `bun` does NOT auto-load `.env.local` for scripts — use `--env-file=.env.local` flag.
-- `DATABASE_URL` password may contain `?` or `#` — use `encodeDbUrl()` from `@/lib/db` to safely encode.
+- `DATABASE_URL` password may contain `?` or `#` — use `encodeDbUrl()` from `@/lib/infra/db/client` to safely encode.
 
 ### Embeddings (Gemini)
 
@@ -486,13 +455,12 @@ Account export includes meal name, displayed kcal/macros and item count; model
 configuration, attempted model versions, internal error code and capture status
 remain documented operational exclusions.
 
-`pipeline_llm_calls.prompt_rendered` is nullable: a registered template sample
-is stored only in `prompt_versions.template_sample`. Kallo's detail reader
-joins that template as the fallback; distinct rendered prompts remain stored.
-Omission requires matching SHA-256 content hashes of the rendered text and
-the persisted sample. Builder/version identity alone does not imply equality;
-an existing version is read with its stored sample during registration.
-Existing stage/LLM payload writes continue during dual capture.
+`pipeline_llm_calls.prompt_rendered` and `pipeline_stage_logs` are no longer written by the app
+(`lib/ai/pipeline/telemetry/trace.ts`): full stage and LLM traces emit only to `cloudTrace`
+(Cloudflare D1 via `kallo-trace-ingest`), while `recordPromptVersion` continues registering
+`prompt_versions` rows so D1 traces keep their `promptVersionId`. The legacy tables stay in
+place until `admin.kallo.fit` removes its Postgres fallback queries and the contract migration
+drops them.
 
 `20261015183834_trace_retention_and_request_summaries.sql` installs these daily
 service-role-only reapers (UTC schedules, following the existing pg_cron jobs);
@@ -504,7 +472,6 @@ badges compare against, plus 1; the spend cap reads only today's budget rows):
 | --- | ---: | --- | --- |
 | `analysis_model_budget_events` | 61 | `reap_analysis_model_budget_events()` | 04:01 |
 | `pipeline_runs` | 61 | `reap_pipeline_runs()` | 04:04 |
-| `analysis_guard_events` | 30 | `reap_analysis_guard_events()` | 04:07 |
 | `unmatched_ingredients` | 61 | `reap_unmatched_ingredients()` | 04:10 |
 | `synonym_candidates` | 61 | `reap_synonym_candidates()` | 04:13 |
 | `pipeline_request_replay_audit_logs` | 61 | `reap_pipeline_request_replay_audit_logs()` | 04:16 |
@@ -560,16 +527,33 @@ session `TimeZone`, which under a transaction pooler is not a session we own.
 
 **Reapers** (`20260901194715`, all on the fail-loud pg_cron schedule):
 `reap_rate_limit_counters()` (2 days, deleted in 50k `ctid` batches),
-`reap_rate_limit_events()` (30 days), plus retention for the two *legacy*
-analysis-guard tables that shipped without any:
-`reap_analysis_rate_limit_windows()` (2 days) and
-`reap_analysis_in_flight_limits()` (1 day, **including rows with `count > 0`** —
-those are crash-abandoned concurrency leases; the live path is covered by the
-90-second stale reset in `analysis-guard-counters.ts`).
+`reap_rate_limit_events()` (30 days). The legacy analysis guard's tables
+(`analysis_rate_limit_windows`, `analysis_in_flight_limits`,
+`analysis_guard_events`), their reapers and the 7-argument consume were dropped
+by `20261025185300` + `20261025185310` once the guard had been merged into the
+limiter and deployed.
 
-If the legacy tables are large on first deploy, run
-`SELECT public.reap_analysis_rate_limit_windows();` once by hand rather than
-waiting for the nightly job.
+**Slots and the AI spend brake** (`20261025133838` + `20261025133900`, slots
+reworked by `20261027110720` → `20261027110730` → `20261027110836`).
+`rate_limit_counters.slot_expiries` holds one expiry per request holding a
+one-at-a-time slot; an entry past its time reads as free. (The first version
+kept one `slot_count` with one shared `slot_expires_at` that every new holder
+pushed forward, so a slot whose release never arrived never expired while its
+owner kept trying — the Oct 2026 relog lockout.) **`ai_spend_days`** holds
+one row per UTC day with the app-wide AI spend in micro-USD
+(`spent_micro_usd`, `first_blocked_at`). `ai_spend_days` is LOGGED on purpose —
+it is money, and a crash must not hand out a fresh budget — and is never
+reaped (one row a day). Same server-only boundary as the other limiter tables.
+An 11-argument `rate_limit_consume(...)` overload checks the brake (locking the
+day row `FOR UPDATE`), then the key's windows and slot in the same upsert, and
+books the reservation only once both admitted; `rate_limit_release(...)` frees
+a slot and settles spend by a signed delta. A slot is freed only by its own
+holder before it expires (the release passes back the `slot_expires_at` the
+consume returned and removes that one entry), so a request that outlived its
+slot cannot free a later holder's. Both functions take the day's spend row before the key's counter
+row; the opposite order in either one deadlocks against the other. The
+11-argument consume is the only one: the generic limiter calls it with no slot
+and no spend.
 
 ### Local pooler
 
@@ -579,12 +563,3 @@ so local and CI connect the way production does. The username is
 A plain `postgres` user is rejected with `Tenant or user not found` —
 `pooler-dev` is the CLI's fixed local Supavisor tenant id, not `project_id`.
 CI's `migrations` job runs `rate-limit-consume.db.test.ts` through that port.
-
-## Task 1.6 audit: SQL match function state projection
-
-`match_ingredients_by_source` and `fuzzy_match_ingredients_by_source`
-(introduced in `20260412143500_add_source_aware_match_functions.sql`)
-already project the `state` column in their `RETURNS TABLE` signature.
-The cascade in `lib/ai/matching/retrieve/legacy/source-matching.ts` exclusively calls
-these `_by_source` variants, so no additional migration is required for
-DB-state propagation.

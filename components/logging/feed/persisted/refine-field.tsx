@@ -4,6 +4,7 @@ import { Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
+import { isComposingKey } from '@/lib/core/ui/input-composition';
 import { MEAL_TEXT_MAX_LENGTH } from '@/lib/core/validation/meal';
 
 // The NL-refine is submitted as `${rawInput} (${correction})` — the joining
@@ -64,6 +65,7 @@ export function RefineField({
           value={correction}
           onChange={(event) => setCorrection(event.target.value)}
           onKeyDown={(event) => {
+            if (isComposingKey(event.nativeEvent)) return;
             if (event.key === 'Enter') {
               event.preventDefault();
               submitRefine();
@@ -72,7 +74,7 @@ export function RefineField({
           placeholder={t('refinePlaceholder')}
           autoComplete="off"
           maxLength={refineMaxLength}
-          className="min-w-0 flex-1 rounded-lg border border-kallo-border/60 bg-white px-3 py-2 font-sans-display text-[13px] text-kallo-text placeholder:text-kallo-text-muted/50 focus:border-kallo-accent/50 focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-kallo-border/60 bg-card px-3 py-2 font-sans-display text-[13px] text-kallo-text placeholder:text-kallo-text-muted/50 focus:border-kallo-accent/50 focus:outline-none"
         />
         <button
           type="button"
@@ -80,7 +82,7 @@ export function RefineField({
           disabled={correction.trim().length === 0}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-kallo-hover px-3 font-medium font-sans-display text-[12px] text-kallo-text transition-colors hover:bg-kallo-hover/70 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Sparkles className="h-3.5 w-3.5" />
+          <Sparkles className="size-icon-small" />
           {t('refineSubmit')}
         </button>
       </div>

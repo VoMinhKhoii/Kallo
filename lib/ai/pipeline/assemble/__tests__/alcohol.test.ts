@@ -5,7 +5,7 @@ import { assembleResult } from '@/lib/ai/pipeline/assemble/assemble';
 import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type { GroundedEstimation } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
 import { reconcileNutritionIds } from '@/lib/ai/pipeline/resolve/macro-resolution';
-import { bridgeV2ToV1 } from '@/lib/ai/pipeline/resolve/resolve';
+import { resolveGroundedMeal } from '@/lib/ai/pipeline/resolve/resolve';
 import type { UserContext } from '@/lib/ai/types/user-context';
 
 // The prod report: "2 lon bia" showed ~106 kcal instead of 284, because kcal
@@ -76,6 +76,7 @@ const grounded: GroundedEstimation = {
           ingredientName: 'bia',
           selectedCandidateId: 'c1',
           grossG: 660,
+          refuseKind: 'none',
           refusePct: 0,
           proteinG: { low: 3, mid: 3, high: 3 },
           carbohydrateG: { low: 23.4, mid: 23.4, high: 23.4 },
@@ -87,7 +88,7 @@ const grounded: GroundedEstimation = {
 };
 
 function assemble(match: IngredientV2MatchResult) {
-  const bridged = bridgeV2ToV1({
+  const bridged = resolveGroundedMeal({
     v2: decomposition,
     matches: [match],
     grounded,

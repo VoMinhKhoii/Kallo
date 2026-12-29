@@ -15,12 +15,11 @@ reviews:
     drafts: true
     base_branches:
       - main
-      - staging
     ignore_title_keywords:
       - "chore(main): release"
       - "chore: release"
   path_instructions:
-    - path: "lib/db/**"
+    - path: "lib/infra/db/**"
       instructions: >
         Review database queries and schema changes carefully.
         This project uses Drizzle ORM with Supabase (Postgres).

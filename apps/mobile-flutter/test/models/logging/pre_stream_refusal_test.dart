@@ -37,6 +37,38 @@ void main() {
       expect(_refused(402, 'anything').isPaymentRequired, isTrue);
     });
 
+    test('only a 429 RATE_LIMITED daily_limit is the daily limit', () {
+      expect(
+        classifyPreStreamRefusal(429, 'RATE_LIMITED', 'daily_limit'),
+        PreStreamRefusal.dailyLimit,
+      );
+      expect(
+        classifyPreStreamRefusal(429, 'RATE_LIMITED'),
+        PreStreamRefusal.rateLimited,
+      );
+      expect(
+        classifyPreStreamRefusal(429, 'RATE_LIMITED', 'in_flight'),
+        PreStreamRefusal.rateLimited,
+      );
+      expect(
+        classifyPreStreamRefusal(429, 'OCR_RATE_LIMITED', 'daily_limit'),
+        PreStreamRefusal.error,
+      );
+      expect(
+        classifyPreStreamRefusal(503, 'RATE_LIMITED', 'daily_limit'),
+        PreStreamRefusal.error,
+      );
+      final event = StreamErrorEvent.fromJson({
+        'code': 'RATE_LIMITED',
+        'message': 'used up',
+        'retryable': true,
+        'status': 429,
+        'reason': 'daily_limit',
+      });
+      expect(event.refusal, PreStreamRefusal.dailyLimit);
+      expect(event.toJson()['reason'], 'daily_limit');
+    });
+
     test('a transport error with no status is an error', () {
       expect(
         classifyPreStreamRefusal(null, 'CONNECTION_ERROR'),

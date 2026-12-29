@@ -1,7 +1,10 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'kallo_colors.dart';
+import 'kallo_palette.dart';
 import 'kallo_typography.dart';
 
 /// Spacing scale: sp1=4 .. sp20=80, plus the recurring Tailwind fractional
@@ -49,14 +52,7 @@ abstract final class KalloIcons {
   /// leading icons, header icons. The glyph that carries a row or a screen.
   static const double primary = 24;
 
-  /// 21 — an action ON a card: the Log meal-card action row, discard, the
-  /// confirm-circle check. At 24 these clusters out-weighed the meal they
-  /// belong to; at 21 they still read as controls rather than furniture.
-  ///
-  /// The Circle heart / comment / Eat-this row left this tier for [tertiary]
-  /// on 2026-09-07 — it sits at the very bottom of a post and reads as that
-  /// post's footnotes rather than as the controls that carry it.
-  static const double action = 21;
+  static const double action = 20;
 
   /// 18 — tertiary inline affordances: the collapse chevron, copy/remove
   /// minis, quiet suffix actions, the Circle post's heart / comment /
@@ -64,6 +60,7 @@ abstract final class KalloIcons {
   /// tier has ONE size rather than two neighbouring ones — 16 read as a speck
   /// beside the new 17pt row label).
   static const double tertiary = 18;
+  static const double data = 14;
 
   /// Optical sizes WITHIN [tertiary] — the same tier, not a fourth one.
   ///
@@ -122,6 +119,16 @@ abstract final class KalloRadii {
   static const double button = pill; // full-round on any full-width button
 }
 
+abstract final class KalloFieldFocus {
+  static bool get showsRing => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS || TargetPlatform.macOS => false,
+    _ => true,
+  };
+
+  static Color border(Color resting) =>
+      showsRing ? KalloColors.text30 : resting;
+}
+
 /// Neutral ink-tinted, very low-contrast shadows (never #000-based).
 abstract final class KalloShadows {
   static const BoxShadow xs = BoxShadow(
@@ -157,10 +164,18 @@ abstract final class KalloShadows {
   );
 }
 
-/// Builds the Nham [ThemeData]. Surface = cream, card = white.
+/// Builds the Nham [ThemeData] from the CURRENT palette
+/// ([KalloPalette.current]): surface = canvas, card = elev.
+///
+/// Dark and Aurora build a dark [ColorScheme] — which makes the whole
+/// [ThemeData] dark — plus a dark [CupertinoThemeData], so switches, pickers
+/// and the keyboard go dark with the palette. Light builds the theme it always
+/// did, field for field.
 abstract final class KalloTheme {
-  static ThemeData light() {
-    final colorScheme = const ColorScheme.light(
+  static ThemeData build() {
+    final isDark = KalloPalette.current.isDark;
+    final scheme = isDark ? ColorScheme.dark : ColorScheme.light;
+    final colorScheme = scheme(
       surface: KalloColors.surface,
       onSurface: KalloColors.text,
       primary: KalloColors.accent,
@@ -176,6 +191,8 @@ abstract final class KalloTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      cupertinoOverrideTheme:
+          isDark ? const CupertinoThemeData(brightness: Brightness.dark) : null,
       scaffoldBackgroundColor: KalloColors.surface,
       textTheme: TextTheme(
         displayLarge: KalloTextStyles.displayLarge().copyWith(
@@ -215,21 +232,23 @@ abstract final class KalloTheme {
       // one tidy-up away (sourcing the duration from `KalloMotion` would do
       // it). `app.dart` composes the two instead, where both are in view.
       // Full-width fields are full-round pills: 52pt, radius 26, 18 left
-      // inset, 2px tan focus border (native pass, 2026-08-31).
+      // inset; focus shows per platform through [KalloFieldFocus].
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: KalloColors.elev,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(KalloRadii.input),
-          borderSide: const BorderSide(color: KalloColors.border),
+          borderSide: BorderSide(color: KalloColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(KalloRadii.input),
-          borderSide: const BorderSide(color: KalloColors.border),
+          borderSide: BorderSide(color: KalloColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(KalloRadii.input),
-          borderSide: const BorderSide(color: KalloColors.accent40, width: 2),
+          borderSide: BorderSide(
+            color: KalloFieldFocus.border(KalloColors.border),
+          ),
         ),
         hintStyle: KalloTextStyles.body().copyWith(
           color: KalloColors.placeholderMuted40,
@@ -239,7 +258,7 @@ abstract final class KalloTheme {
           vertical: KalloSpacing.sp3_5,
         ),
       ),
-      dividerTheme: const DividerThemeData(
+      dividerTheme: DividerThemeData(
         color: KalloColors.border,
         thickness: 1,
         space: 0,

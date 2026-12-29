@@ -12,6 +12,12 @@ multilingual input and output.
 [![CI](https://github.com/VoMinhKhoii/Kallo/actions/workflows/ci.yml/badge.svg)](https://github.com/VoMinhKhoii/Kallo/actions/workflows/ci.yml)
 [![License: Source-Available](https://img.shields.io/badge/license-source--available-blue.svg)](./LICENSE)
 
+**Try it at [kallo.fit](https://kallo.fit).** Free tools built on the same data:
+[calories in 50 everyday meals](https://kallo.fit/en/calories),
+[calo trong 30 món Việt](https://kallo.fit/vi/calories),
+[TDEE, deficit, macro, protein and BMI calculators](https://kallo.fit/en/tools) and
+[how much the same meal varies](https://kallo.fit/en/data/meal-calorie-variation).
+
 ## What it does
 
 - **Natural-language meal logging** — describe a meal the way you'd tell a
@@ -48,12 +54,11 @@ A Next.js app at the root, with two satellites:
 | `docs/` | Engineering docs — database, billing, email, deploy, data provenance |
 
 Stack: Next.js 16 · React 19 · Drizzle ORM over Supabase Postgres · TanStack
-Query · next-intl · Tailwind v4 · Biome · Vitest.
+Query · next-intl · Tailwind v4 · Bun.
 
 ## Running it locally
 
-You need [Bun](https://bun.sh). Running Vitest also requires Node.js 22.12
-or newer. A Supabase project plus a Gemini API key are required for anything
+You need [Bun](https://bun.sh) 1.5 or newer, and Node.js 22.12 or newer. A Supabase project plus a Gemini API key are required for anything
 that touches the pipeline.
 
 ```bash
@@ -69,11 +74,13 @@ matching to return nothing.
 Common tasks:
 
 ```bash
-bun run test            # Vitest
-bunx biome check --write <path>   # lint and format; scope it to what you touched
-bunx tsc --noEmit       # types
-bun run check:structure # size + folder + test-placement + barrel gate, enforced in CI
-bun run eval:pipeline   # estimation quality harness
+bun run test            # unit tests
+bun fmt <path>          # format; scope it to what you touched
+bun lint                # lint
+bun check               # types
+bun run check:structure # size, folder, test-placement, barrel and layout gate, enforced in CI
+bun run check:conventions # import, route config, migration, library and doc-path rules, enforced in CI
+bun run gates             # every fast CI gate your diff needs, on the committed HEAD
 bun run dev:mobile      # Flutter client
 ```
 

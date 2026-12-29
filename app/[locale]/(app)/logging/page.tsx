@@ -1,12 +1,12 @@
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import {
-  TIMEZONE_COOKIE,
-  TimezoneCookie,
-} from '@/components/app/timezone-cookie';
+import { TimezoneCookie } from '@/components/app/timezone-cookie';
 import { LoggingShell } from '@/components/logging/logging-shell';
 import { dayHasEntries } from '@/lib/actions/meals/day/day-has-entries';
 import { toLocalDayKey } from '@/lib/core/date/day-key';
+import { TIMEZONE_COOKIE } from '@/lib/core/date/timezone-cookie';
 import type { LoggingProfile } from '@/lib/domain/logging/types';
 import { goalEnumSchema } from '@/lib/domain/onboarding/schemas';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
@@ -21,6 +21,13 @@ const DEFAULT_PROFILE: LoggingProfile = {
   carbsTargetG: 250,
   fatTargetG: 65,
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  // The sidebar's own label for this screen, so the tab and the nav agree.
+  const t = await getTranslations('nav');
+
+  return { title: t('logging') };
+}
 
 export default async function LoggingPage({
   searchParams,

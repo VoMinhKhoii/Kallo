@@ -32,12 +32,16 @@ function pickProfileExport(row: typeof userProfiles.$inferSelect) {
     countryOfOrigin: row.countryOfOrigin,
     countryOfResidence: row.countryOfResidence,
     preferredLocale: row.preferredLocale,
+    weekStartsOn: row.weekStartsOn,
     // Circle sharing preference
     autoShareToCircle: row.autoShareToCircle,
     // When the user last changed it (the consent record); null if never.
     autoShareUpdatedAt: row.autoShareUpdatedAt,
     // When the user agreed to third-party AI processing; null if never/withdrawn.
     aiProcessingConsentedAt: row.aiProcessingConsentedAt,
+    // Meal reminders: the switch, and the time zone they run on.
+    mealRemindersEnabled: row.mealRemindersEnabled,
+    timeZone: row.timeZone,
     // Cooking habits
     oilUsage: row.oilUsage,
     defaultRicePortion: row.defaultRicePortion,
@@ -74,19 +78,20 @@ function pickCircleProfileExport(row: typeof publicProfiles.$inferSelect) {
 }
 
 /** The private profile (targets, body metrics) and the public Circle one. */
-export async function loadProfileExport(db: AppDb, userId: string) {
-  const [profileRows, circleRows] = await Promise.all([
-    db
-      .select()
-      .from(userProfiles)
-      .where(eq(userProfiles.userId, userId))
-      .limit(1),
-    db
-      .select()
-      .from(publicProfiles)
-      .where(eq(publicProfiles.userId, userId))
-      .limit(1),
-  ]);
+export async function loadProfileExport(
+  db: Pick<AppDb, 'select'>,
+  userId: string
+) {
+  const profileRows = await db
+    .select()
+    .from(userProfiles)
+    .where(eq(userProfiles.userId, userId))
+    .limit(1);
+  const circleRows = await db
+    .select()
+    .from(publicProfiles)
+    .where(eq(publicProfiles.userId, userId))
+    .limit(1);
 
   return {
     profile: profileRows[0] ? pickProfileExport(profileRows[0]) : null,

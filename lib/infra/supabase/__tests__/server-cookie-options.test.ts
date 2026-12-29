@@ -16,6 +16,9 @@ const { createServerClient, mockCookieStore, mockHeaders } = vi.hoisted(() => ({
 }));
 
 vi.mock('@supabase/ssr', () => ({ createServerClient }));
+vi.mock('@/lib/infra/auth/signing-keys/signing-keys', () => ({
+  signingKeys: () => ({ keys: [] }),
+}));
 vi.mock('next/headers', () => ({
   cookies: async () => mockCookieStore,
   headers: mockHeaders,
@@ -50,7 +53,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockHeaders.mockResolvedValue(new Headers());
   createServerClient.mockReturnValue({
-    auth: { getUser: async () => ({ data: { user: null } }) },
+    auth: { getClaims: async () => ({ data: null, error: null }) },
   });
 });
 
@@ -95,9 +98,9 @@ describe('middleware session cookie', () => {
       setAll = options.cookies.setAll;
       return {
         auth: {
-          getUser: async () => {
+          getClaims: async () => {
             setAll?.([refreshedChunk]);
-            return { data: { user: null } };
+            return { data: null, error: null };
           },
         },
       };

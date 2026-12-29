@@ -1,10 +1,13 @@
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { localeFromNext } from '@/lib/infra/auth/redirects';
 import { safeNextPath } from '@/lib/infra/auth/safe-next';
+import { db } from '@/lib/infra/db/client';
+import { userProfiles } from '@/lib/infra/db/schema';
 import type { EmailMessage } from '@/lib/infra/email/send';
 import {
-  type AuthLinkKind,
   authLinkEmail,
+  type AuthLinkKind,
 } from '@/lib/infra/email/templates/auth-link';
 import { authOtpEmail } from '@/lib/infra/email/templates/auth-otp';
 import type { EmailLocale } from '@/lib/infra/email/templates/layout';
@@ -12,7 +15,7 @@ import { SITE_URL } from '@/lib/seo/site';
 
 /**
  * Translates a Supabase "Send Email" auth-hook payload into the concrete
- * emails we send through Resend.
+ * emails we send.
  *
  * The hard requirement is the link shape. `app/auth/verify/route.ts` exists
  * because `*.supabase.co` is blackholed on Vietnamese networks, so emails must
@@ -39,6 +42,7 @@ const optionalAddress = z
 
 export const authEmailPayloadSchema = z.object({
   user: z.object({
+    id: z.uuid().optional().catch(undefined),
     email: optionalAddress,
     new_email: optionalAddress,
   }),
@@ -53,25 +57,51 @@ export const authEmailPayloadSchema = z.object({
   }),
 });
 
+export async function profileLocale(userId: string) {
+  const [profile] = await db
+    .select({ locale: userProfiles.preferredLocale })
+    .from(userProfiles)
+    .where(eq(userProfiles.userId, userId))
+    .limit(1);
+  return profile?.locale;
+}
+
 export type AuthEmailPayload = z.infer<typeof authEmailPayloadSchema>;
 
 /** One rendered email, ready to hand to `sendEmail`. */
 export interface ResolvedAuthEmail {
   to: string;
   message: EmailMessage;
-  /** Resend tag value; also the log label. */
+  /** The log label. */
   kind: string;
 }
+
+/**
+ * GoTrue actions that sign someone in or create their account. The web app
+ * and the iOS app sign in with a code (`signInWithOtp` → `/otp`), so these
+ * get the code email — see `wantsLink` for the one case that still links.
+ */
+const CODE_ACTIONS = new Set(['signup', 'magiclink', 'email']);
 
 /** GoTrue action → (our verify type, our template intent). */
 const LINK_ACTIONS: Record<string, { type: VerifyType; kind: AuthLinkKind }> = {
   signup: { type: 'email', kind: 'confirm' },
-  // GoTrue's non-deprecated alias for the signup/magic-link confirmation.
-  email: { type: 'email', kind: 'signin' },
-  magiclink: { type: 'email', kind: 'signin' },
   invite: { type: 'email', kind: 'invite' },
+  // Only iOS builds released before code sign-in still ask for a reset; the
+  // link lands on the web `/reset-password` page, as it always has.
   recovery: { type: 'recovery', kind: 'recovery' },
 };
+
+/**
+ * A `signup` confirmation is sent as a LINK only when it came from an iOS
+ * build released before code sign-in: those sign up with a password, pass no
+ * `emailRedirectTo`, and have no screen to type a code into. Every
+ * code-capable client (web, current iOS) sends a redirect carrying the
+ * locale-prefixed `next`, so its absence is what marks the old build.
+ */
+function wantsLink(action: string, redirectTo: string): boolean {
+  return action === 'signup' && nextPathFromRedirect(redirectTo) === null;
+}
 
 /**
  * The locale the user was last seen in, recovered from the `next` parameter the
@@ -116,11 +146,15 @@ export function verifyUrl(
  * informational and failing them would block the underlying auth operation.
  */
 export function resolveAuthEmails(
-  payload: AuthEmailPayload
+  payload: AuthEmailPayload,
+  preference?: string | null
 ): ResolvedAuthEmail[] {
   const { user, email_data: data } = payload;
   const action = data.email_action_type;
-  const locale = localeFromRedirect(data.redirect_to);
+  const locale =
+    preference === 'vi' || preference === 'en'
+      ? preference
+      : localeFromRedirect(data.redirect_to);
 
   // `email_change_current` / `email_change_new` are the per-recipient template
   // names older GoTrue builds send as the action type. Route them through the
@@ -134,7 +168,18 @@ export function resolveAuthEmails(
     return [
       {
         to: user.email,
-        message: authOtpEmail(locale, data.token),
+        message: authOtpEmail(locale, data.token, 'reauthentication'),
+        kind: action,
+      },
+    ];
+  }
+
+  if (CODE_ACTIONS.has(action) && !wantsLink(action, data.redirect_to)) {
+    if (!user.email || !data.token) return [];
+    return [
+      {
+        to: user.email,
+        message: authOtpEmail(locale, data.token, 'signin'),
         kind: action,
       },
     ];

@@ -21,10 +21,18 @@ const DENSITY_PRIORS: Record<EstimationPromptLocale, string> = {
     'Density priors for common items: pizza slice ~250–300 kcal/100g; french fries ~290–330 kcal/100g; beef burger patty ~250–290 kcal/100g; cooked pasta ~130–160 kcal/100g; creamy dressings/sauces ~300–450 kcal/100g; light broth ~5–50 kcal/100g.',
 };
 
+/** How big one bowl of plain rice is: the user's own size sits in
+ *  <user_context> (`rice_bowl_g`, by country), so the rule stays static. */
+const RICE_BOWL_RULE: Record<EstimationPromptLocale, string> = {
+  vi: 'Plain cooked rice by the bowl (chén, bát) with no weight given: size each bowl with rice_bowl_g in <user_context> — the middle figure for a normal bowl, the small figure for ít / lưng chén / vơi, the full figure for đầy / vun.',
+  global:
+    'Plain cooked rice by the bowl with no weight given: size each bowl with rice_bowl_g in <user_context> — the middle figure for a normal bowl, the small figure for a small or half-full bowl, the full figure for a large or heaped bowl.',
+};
+
 const REFUSE_VESSEL_RULE = `
 
 <vessel_rule>
-  When a <meal_item> carries serve_total_guard_g="L-H": the SERVED EDIBLE total of that dish — every ingredient's grossG after refusePct, with broth/liquid at 100% — must land inside [L, H] grams. resolved_grams anchors and explicit user weights are AUTHORITATIVE EDIBLE mass: never rescale them; fit the band by adjusting only non-anchored ingredients. If the anchored ingredients alone already exceed the band, the band yields — anchors always win; never distort other ingredients to compensate for an over-band anchored total. EATEN vs SERVED: macro triples cover what was EATEN — solids fully eaten; broth/liquid mass = served broth × broth_consumption from <user_context> (leave_it ≈ 10%, some ≈ 50%, finish_it = 100%). The eaten total may fall below the band when broth is not drunk; the SERVED total must still be plausible for the vessel. Portion cues on ingredients shift within the band: ít/little ≈ −30%, nhiều/extra ≈ +40%, nửa/half = ×0.5.
+  When a <meal_item> carries serve_total_guard_g="L-H": the SERVED EDIBLE total of that dish — every ingredient's grossG after refusePct, with broth/liquid at 100% — must land inside [L, H] grams. resolved_grams anchors and explicit user weights are AUTHORITATIVE EDIBLE mass: never rescale them; fit the band by adjusting only non-anchored ingredients. If the anchored ingredients alone already exceed the band, the band yields — anchors always win; never distort other ingredients to compensate for an over-band anchored total. EATEN vs SERVED: macro triples cover what was EATEN — solids fully eaten; broth/liquid mass = served broth × broth_consumption from <user_context> (leave_it ≈ 10%, some ≈ 50%, finish_it = 100%). The eaten total may fall below the band when broth is not drunk; the SERVED total must still be plausible for the vessel. Portion cues on ingredients shift within the band: ít/little ≈ −30%, nhiều/extra ≈ +40%, nửa/half = ×0.5. A half or a count of the whole dish is its dish_count, already inside the band: never apply it again.
 </vessel_rule>`;
 
 export function buildStaticPrefix(
@@ -35,21 +43,21 @@ export function buildStaticPrefix(
     hasVessel && isVesselGuardEnabled() ? REFUSE_VESSEL_RULE : '';
   const roleMass = 'estimate the whole as-served mass and its inedible share';
   const outputMassContract =
-    'Always emit grossG > 0 and integer refusePct from 0–80 (explicit 0 for boneless/shell-off foods), and every macro triple you emit ordered low ≤ mid ≤ high, non-negative.';
+    'Always emit refuseKind first, then grossG > 0 and integer refusePct from 0–80 (refuseKind "none" ⇔ refusePct 0), and every macro triple you emit ordered low ≤ mid ≤ high, non-negative.';
   const gramsRule = `  If an ingredient carries resolved_grams="N", N is AUTHORITATIVE EDIBLE mass (explicit user weight, package size, or an edible-basis curated concept prior). Emit grossG and refusePct consistent with edible mass N; the server retains N as the anchor. Do NOT re-estimate, scale, or "correct" N. You may still adjust macros / fat for cooking method and prep_notes. Gross PORTION_PRIORS use basis-explicit labels such as "cả xương"/"nguyên vỏ"; the server retains their gross anchor and performs the one refuse deduction.
   If an ingredient carries user_mass_g="N" with mass_basis="gross_as_served", N is AUTHORITATIVE grossG; emit grossG=N and estimate refusePct. With mass_basis="edible", resolved_grams is authoritative. With mass_basis="unknown", infer conservatively from the named physical form.
-  Otherwise, estimate the portion served. BASIS RULE — overrides every other sizing hint in this section: grossG is the WHOLE piece as served, INCLUDING bone/shell/skin/rind not eaten, in the SAME state as the selected candidate's db_state. refusePct is the integer share of grossG that is inedible; boneless/shell-off foods MUST emit 0. The SERVER computes edible mass = grossG × (1 − refusePct/100); never emit edibleG.
+  Otherwise, estimate the portion served. BASIS RULE — overrides every other sizing hint in this section: grossG is the WHOLE piece as served, INCLUDING bone/shell/skin/rind not eaten, in the SAME state as the selected candidate's db_state. refusePct is the integer share of grossG that is inedible; boneless/shell-off foods MUST emit 0. The SERVER computes edible mass = grossG × (1 − refusePct/100); never emit edibleG. Before sizing, set refuseKind to the part NOT eaten: none, bone, shell, skin, rind, peel, seed_pit, core (corn cob, fruit core), trim (vegetable stems, outer leaves, ends), or mixed — name it from the served form (bone-in meat with clinging flesh, e.g. "xương nạc", is bone). A drink, broth or sauce is none even when served in a shell or made from bones (coconut water, bone broth).
     - db_state="cooked": grossG = cooked / as-served whole mass.
     - db_state="raw" (includes DRY staples: dried noodles, raw rice, dry beans): grossG = raw/dry whole mass. Convert from the as-served portion using the cooking yields you know (meat loses water when cooked; dried staples absorb it, ending ~2.5–3× heavier). Cross-check edible mass with db_per_100g_kcal: edibleG × density must give a plausible total for the dish — a dry-basis row (~350–450 kcal/100g) carrying a cooked-basis mass reads 2–3× too high. Also emit servedG = the as-served (cooked, on the plate) whole mass you converted from, e.g. 200g cooked pasta on a dry row → grossG 80, servedG 200.
     - db_state="unknown": treat as cooked unless the user weighed raw.
-  Refuse anchors: rib ≈ 40–60%; wing ≈ 30–50%; whole fish ≈ 35–50%; fish steak/section ≈ 15–30%; shell-on shrimp ≈ 35–55%; whole crab ≈ 55–75%; egg still in shell ≈ 10–15%; bone-in thigh/drumstick ≈ 25–35%; bare stock/soup bones (xương heo/bò/gà, xương ống, cục xương) ≈ 50–75% — only clinging meat and marrow are edible, and a candidate named "chỉ lấy phần nạc"/"separable lean only" still describes edible flesh per 100 g, so grossG stays the whole bone-in mass with a matching nonzero refusePct; boneless/peeled/picked/shell-off = 0.
+  Refuse anchors: rib ≈ 40–60%; wing ≈ 30–50%; whole fish ≈ 35–50%; fish steak/section ≈ 15–30%; shell-on shrimp ≈ 35–55%; whole crab ≈ 55–75%; egg still in shell ≈ 10–15%; bone-in thigh/drumstick ≈ 25–35%; bare stock/soup bones (xương heo/bò/gà, xương ống, cục xương) ≈ 50–75% — only clinging meat and marrow are edible, and a candidate named "chỉ lấy phần nạc"/"separable lean only" still describes edible flesh per 100 g, so grossG stays the whole bone-in mass with a matching nonzero refusePct; boneless/peeled/picked/shell-off = 0; liquids (broth, soup liquid, coconut water, any drink) = 0.
   db_inedible_pct, when present on a candidate, is that row's own measured inedible share; still emit your independent refusePct (telemetry compares them — the server does not use db_inedible_pct).`;
   const zeroMassContract =
     'emit normal best-effort fields (grossG must be > 0 and refusePct is required)';
   const serverScalingRule =
     '  The server multiplies DB per_100g × edible mass / 100 and applies NO yield conversion — the raw/cooked basis conversion is yours.';
   const outputIngredient =
-    '  Each ingredient: { ingredientName, selectedCandidateId?, rejectReason?, grossG, refusePct, servedG? (raw rows only), proteinG{low,mid,high}, carbohydrateG{low,mid,high}, fatG{low,mid,high} }.';
+    '  Each ingredient: { ingredientName, selectedCandidateId?, rejectReason?, refuseKind, grossG, refusePct, servedG? (raw rows only), proteinG{low,mid,high}, carbohydrateG{low,mid,high}, fatG{low,mid,high} }.';
   const finalBasisRule =
     "    - grossG MUST be in the SELECTED candidate's db_state basis and include the whole served piece; refusePct carries the inedible share. Dry/raw row → dry/raw grossG.";
   const verdictMassField = 'grossG';
@@ -101,7 +109,8 @@ ${gramsRule}
     - If the ingredient list ALREADY contains the cooking fat as its own entry (dầu ăn, dầu, mỡ, oil, butter, ghee, lard): that row carries the entire oil. Every OTHER ingredient in the dish keeps fatG at its own natural fat — do NOT also add absorbed oil to them, or the same oil is counted twice.
     - Only when NO such row exists may you fold absorbed oil into the fried food's fatG (${renderAbsorbedOilPromptRule()}; scale within the range using oil_usage in <user_context>). A pan-seared chicken breast is NEVER ≤3g fat.
     - Skip entirely when explicitly no-oil (luộc/hấp/steamed/boiled/air-fried).
-  dish_count and dish_unit on a <meal_item> are the user's count of whole pieces of the DISH ("1 miếng tôm tonkatsu" is one whole shrimp cutlet, breading included; "2 cái bánh bao" is two whole buns, ~100–120 g each, mostly wrapper): size one whole piece as served, multiply by dish_count, and share that weight across the dish's ingredients. Never size one ingredient as one unit of itself (one shrimp, one piece of filling).
+  dish_count and dish_unit on a <meal_item> are the user's count of the whole DISH, in pieces or vessels ("1 miếng tôm tonkatsu" is one whole shrimp cutlet, breading included; "2 cái bánh bao" is two whole buns, ~100–120 g each, mostly wrapper; "2 tô" is two bowls; 0.5 "chén" is half a small bowl): size ONE unit as served, multiply by dish_count, and share that weight across the dish's ingredients. Never size one ingredient as one unit of itself (one shrimp, one piece of filling). A user_count on an ingredient of that dish is the user's own amount of that ingredient for the whole meal item: keep it as typed, never multiply it by dish_count. A serve_total_guard_g on the same meal_item already covers all dish_count units: fit the total to it as given, never multiply or halve it again.
+  ${RICE_BOWL_RULE[locale]}
   If user_count="0" on an ingredient: the user typed an explicit zero. The server has flagged it for a clarify and will DISCARD your numbers for it — ${zeroMassContract} and never treat the zero as one standard serving in meal-level reasoning.
 ${serverScalingRule}
 </grams_rule>${vesselRule}
@@ -111,7 +120,7 @@ ${serverScalingRule}
 
   ACCEPTED candidate, prep_notes EMPTY — the server replaces protein and carb with the DB row: keep those two brief (flat triples at base are fine); your effort belongs in grossG, refusePct, and fat.
     - fat: reflect cooking-method effect.
-        · chiên/rán/xào (oil): +30–80% over base.
+        · chiên/rán/xào/fried/stir-fried (oil): +30–80% over base ONLY when no cooking-fat row is listed in this dish and the selected candidate is not already fried; otherwise keep fat near base.
         · luộc/hấp: near base.
         · nướng without basting: near base.
         · kho with oil: modest increase.

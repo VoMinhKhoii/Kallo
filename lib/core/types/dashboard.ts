@@ -3,13 +3,14 @@ import type { Goal } from '@/lib/domain/onboarding/types';
 
 export type WeightRange = '30d' | '90d';
 export type TimeRange = WeightRange;
-export type HeatmapRange = '30d' | '90d' | 'year';
+/**
+ * The heatmap's window: `'year'` is the calendar year; `'<N>d'` is the last N
+ * days ending today. `'30d'` and `'90d'` are the presets every client knows;
+ * the web dashboard asks for longer spans when its card fits more weeks.
+ */
+export type HeatmapRange = 'year' | `${number}d`;
 export type HeatmapCellStatus =
-  | 'logged'
-  | 'partial'
-  | 'unlogged'
-  | 'future'
-  | 'outside';
+  'logged' | 'partial' | 'unlogged' | 'future' | 'outside';
 
 export interface HeatmapCell {
   date: string;
@@ -24,13 +25,16 @@ export interface HeatmapCell {
    * day has no logged calories (or no target).
    */
   consumedRatio: number | null;
+  /** Kcal logged that day. Null when nothing was logged. */
+  calories: number | null;
   status: HeatmapCellStatus;
-  /** A cheat meal was logged this day — rendered with a calm, distinct mark. */
+  /** A cheat meal was logged this day. Only installed apps still read it. */
   hasCheatMeal?: boolean;
+  skipped?: true;
 }
 
 export interface HeatmapMonthHeader {
-  /** English short name. Web renders this; mobile localizes from monthIndex. */
+  /** English short name, read only by installed apps that predate monthIndex. */
   month: string;
   /** 1-12. Lets a client format the month in its own locale. */
   monthIndex: number;

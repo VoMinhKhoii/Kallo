@@ -3,8 +3,8 @@ import { Errors } from '@/lib/core/errors/catalog';
 import { db as appDb } from '@/lib/infra/db/client';
 import type {
   RateLimitConsumeInput,
-  RateLimitConsumeRow,
   RateLimitConsumer,
+  RateLimitConsumeRow,
 } from './types';
 
 const DEFAULT_LIMITER_DB_TIMEOUT_MS = 400;
@@ -49,7 +49,7 @@ export function readLimiterDbTimeoutMs() {
  * nothing we owe the caller: the deadline expired either way, and `reject`
  * below is still what the caller sees.
  */
-async function withDeadline<TRow extends readonly MaybeRow[]>(
+export async function withDeadline<TRow extends readonly MaybeRow[]>(
   pending: PendingQuery<TRow>,
   timeoutMs: number
 ): Promise<RowList<TRow>> {
@@ -85,7 +85,9 @@ async function withDeadline<TRow extends readonly MaybeRow[]>(
 }
 
 /**
- * `$1..$7`, one per argument, with an explicit `::cast` on each.
+ * `$1..$7`, one per argument, with an explicit `::cast` on each — the
+ * 11-argument function with no slot and no spend (the NULLs between the
+ * windows and `p_now`).
  *
  * The client runs with `prepare: false` (PgBouncer transaction mode), so
  * Postgres resolves the overload from the literal text of the statement — and
@@ -108,6 +110,10 @@ const CONSUME_SQL = `
     $4::integer,
     $5::integer,
     $6::integer,
+    null::integer,
+    null::integer,
+    null::bigint,
+    null::bigint,
     $7::timestamptz
   )
 `;

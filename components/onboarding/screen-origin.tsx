@@ -4,7 +4,7 @@ import { Globe, Languages, MapPin } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocaleSwitch } from '@/hooks/profile/use-locale-switch';
+import { useAccountLocaleSwitch } from '@/hooks/profile/use-account-locale-switch';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/core/ui/cn';
 import { COUNTRIES } from '@/lib/domain/onboarding/data/countries';
@@ -154,10 +154,10 @@ function CountryPicker({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         className={cn(
-          'flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent/30',
+          'flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:border-kallo-accent focus-visible:outline-none',
           isOpen
-            ? 'border-kallo-accent bg-white'
-            : 'border-[#EAE7E0] bg-[#FDFCF8] hover:border-kallo-accent/50'
+            ? 'border-kallo-accent bg-card'
+            : 'border-kallo-border bg-card hover:border-kallo-accent/50'
         )}
       >
         <span
@@ -197,9 +197,9 @@ function CountryPicker({
                 ? { top: menuPosition.anchor.top }
                 : { bottom: menuPosition.anchor.bottom }),
             }}
-            className="fixed z-[140] flex flex-col overflow-hidden rounded-2xl border border-[#EAE7E0] bg-white shadow-[0_20px_60px_rgba(44,36,22,0.18)]"
+            className="fixed z-[140] flex flex-col overflow-hidden rounded-2xl border border-kallo-border bg-card shadow-[0_20px_60px_rgba(44,36,22,0.18)]"
           >
-            <div className="border-[#EAE7E0] border-b p-2">
+            <div className="border-kallo-border border-b p-2">
               <input
                 type="text"
                 value={search}
@@ -251,7 +251,7 @@ function CountryPicker({
 
 export function ScreenOrigin({ defaultValues, onChange }: ScreenOriginProps) {
   const t = useTranslations('onboarding');
-  const switchLocale = useLocaleSwitch();
+  const switchLocale = useAccountLocaleSwitch();
   const [origin, setOrigin] = useState<string | null>(
     defaultValues.countryOfOrigin
   );
@@ -292,38 +292,37 @@ export function ScreenOrigin({ defaultValues, onChange }: ScreenOriginProps) {
       </div>
 
       {/* Language preference */}
-      <div className="rounded-[24px] border border-[#EAE7E0] bg-white p-5 sm:p-6">
+      <div className="rounded-[24px] border border-kallo-border bg-card p-5 sm:p-6">
         <label className="mb-3 flex items-center gap-2 font-bold text-[13px] text-kallo-text">
-          <Languages className="h-4 w-4 text-kallo-text-muted" />
+          <Languages className="size-icon-inline text-kallo-text-muted" />
           {t('origin.preferredLanguage')}
         </label>
         <LanguageToggle
           value={locale}
           onChange={(v) => {
             const nextLocale = v as Locale;
-            if (nextLocale === locale) {
-              return;
-            }
-
-            writeStepOneLocaleDraft({
-              countryOfOrigin: origin,
-              countryOfResidence: residence,
-              preferredLocale: nextLocale,
+            if (nextLocale === locale) return;
+            // Stored on the account first; shown and drafted once it lands.
+            void switchLocale(nextLocale, () => {
+              writeStepOneLocaleDraft({
+                countryOfOrigin: origin,
+                countryOfResidence: residence,
+                preferredLocale: nextLocale,
+              });
+              setLocale(nextLocale);
+              report(origin, residence, nextLocale);
             });
-            setLocale(nextLocale);
-            report(origin, residence, nextLocale);
-            switchLocale(nextLocale);
           }}
         />
       </div>
 
       {/* Country pickers */}
-      <div className="rounded-[24px] border border-[#EAE7E0] bg-white p-5 sm:p-6">
+      <div className="rounded-[24px] border border-kallo-border bg-card p-5 sm:p-6">
         <div className="grid gap-4 lg:grid-cols-2">
           <CountryPicker
             label={t('origin.countryOfOrigin')}
             hint={t('origin.countryOfOriginHint')}
-            icon={<Globe className="h-4 w-4 text-kallo-text-muted" />}
+            icon={<Globe className="size-icon-inline text-kallo-text-muted" />}
             value={origin}
             onChange={(v) => {
               setOrigin(v);
@@ -337,7 +336,7 @@ export function ScreenOrigin({ defaultValues, onChange }: ScreenOriginProps) {
           <CountryPicker
             label={t('origin.countryOfResidence')}
             hint={t('origin.countryOfResidenceHint')}
-            icon={<MapPin className="h-4 w-4 text-kallo-text-muted" />}
+            icon={<MapPin className="size-icon-inline text-kallo-text-muted" />}
             value={residence}
             onChange={(v) => {
               setResidence(v);

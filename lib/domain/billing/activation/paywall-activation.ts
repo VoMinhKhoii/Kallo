@@ -31,6 +31,25 @@ async function withBudget<T>(
   }
 }
 
+export type PlanCheck = 'premium' | 'free' | 'failed';
+
+export async function checkPlan(
+  queryClient: QueryClient,
+  userId: string,
+  isCurrent: () => boolean
+): Promise<PlanCheck> {
+  try {
+    const reconciled = await withBudget(POLL_DEADLINE_MS, (signal) =>
+      reconcileEntitlements(userId, signal)
+    );
+    if (!isCurrent()) return 'failed';
+    applyEntitlementSnapshot(queryClient, reconciled);
+    return hasPaidPremium(reconciled) ? 'premium' : 'free';
+  } catch {
+    return 'failed';
+  }
+}
+
 export async function pollUntilPremium(
   queryClient: QueryClient,
   userId: string,

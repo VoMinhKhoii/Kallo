@@ -16,7 +16,9 @@ function open(props: Partial<Parameters<typeof ConfirmDialog>[0]> = {}) {
       onConfirm={onConfirm}
     />
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+  if (!props.open) {
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+  }
   return onConfirm;
 }
 
@@ -63,5 +65,31 @@ describe('ConfirmDialog', () => {
     expect(
       screen.getByRole('button', { name: 'Discard' }).hasAttribute('disabled')
     ).toBe(true);
+  });
+
+  // Closing can't stop work already in flight (a deletion), so the dialog
+  // must not pretend it can.
+  it('cannot be cancelled or escaped while pending', () => {
+    open({ pending: true });
+    expect(
+      screen.getByRole('button', { name: 'Cancel' }).hasAttribute('disabled')
+    ).toBe(true);
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+  });
+
+  it.each([
+    ['goes back when declining is its own answer', vi.fn(), 1],
+    ['does nothing on a plain confirm', undefined, 0],
+  ])('a press outside %s', (_, onDecline, closes) => {
+    const onOpenChange = vi.fn();
+    open({ open: true, onOpenChange, onDecline });
+
+    fireEvent.click(
+      document.querySelector('[data-slot=alert-dialog-overlay]') as Element
+    );
+
+    expect(onOpenChange).toHaveBeenCalledTimes(closes);
+    if (onDecline) expect(onDecline).not.toHaveBeenCalled();
   });
 });

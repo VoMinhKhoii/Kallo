@@ -1,27 +1,70 @@
 {
   "title": "Settings",
-  "profile": "Profile",
-  "profileDescription": "How you appear, and what your body needs.",
-  "preferences": "Preferences",
-  "preferencesDescription": "Language, region, how you cook, and sharing.",
-  "bodyMetrics": "Body Metrics",
+  "pages": {
+    "profile": {
+      "title": "Profile"
+    },
+    "body": {
+      "title": "Body & goal"
+    },
+    "preferences": {
+      "title": "Preferences"
+    },
+    "cooking": {
+      "title": "Cooking"
+    },
+    "privacy": {
+      "title": "Privacy"
+    },
+    "subscriptions": {
+      "title": "Subscriptions"
+    },
+    "account": {
+      "title": "Account"
+    },
+    "feedback": {
+      "title": "Send feedback"
+    }
+  },
+  "bodyMetrics": "Body metrics",
+  "activity": {
+    "sedentary": {
+      "label": "Sedentary",
+      "hint": "Desk job, little exercise"
+    },
+    "light": {
+      "label": "Lightly active",
+      "hint": "Light exercise 1–3 days a week"
+    },
+    "moderate": {
+      "label": "Moderately active",
+      "hint": "Exercise 3–5 days a week"
+    },
+    "very_active": {
+      "label": "Very active",
+      "hint": "Hard exercise 6–7 days a week"
+    }
+  },
+  "carbSplit": {
+    "moderate_carb": "Moderate",
+    "lower_carb": "Lower",
+    "higher_carb": "Higher"
+  },
   "save": "Save changes",
   "saveWithTarget": "Save — new target {target} kcal",
   "saved": "Changes saved",
   "targetRitual": {
-    "newLabel": "New target",
-    "unit": "kcal",
+    "heading": "Target",
+    "replaces": "Replaces your current {kcal} kcal",
     "aggressivePace": "{pace} kg/wk — an aggressive pace"
   },
   "language": "Language",
-  "languageHint": "Change the app language",
-  "anchorNav": {
-    "label": "On this page",
-    "profile": "Profile",
-    "preferences": "Preferences",
-    "subscription": "Subscription",
-    "feedback": "Feedback",
-    "account": "Account"
+  "appearance": {
+    "label": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "aurora": "Aurora"
   },
   "feedback": {
     "title": "Send feedback",
@@ -40,14 +83,16 @@
     },
     "addScreenshot": "Add a screenshot",
     "removeScreenshot": "Remove screenshot",
-    "screenshotTooLarge": "That image is over 5 MB. Please pick a smaller one.",
+    "screenshotTooLarge": "Screenshot not attached. Choose an image up to 5 MB.",
+    "uploadError": "Couldn’t upload the screenshot. Try again or remove it.",
     "submit": "Send feedback",
-    "submitting": "Sending…",
+    "submitWithoutScreenshot": "Send without screenshot",
     "successTitle": "Thanks — we got it",
     "successBody": "Your feedback is with the team. We read every one.",
     "sendAnother": "Send more feedback",
     "error": "Couldn't send your feedback. Please try again.",
-    "rateLimitError": "You've sent a lot of feedback just now. Please wait a little while and try again."
+    "unconfirmedError": "Couldn’t confirm delivery. Your draft is still here.",
+    "rateLimitError": "You’ve reached the hourly feedback limit. Try again later."
   },
   "account": {
     "title": "Account",
@@ -56,17 +101,17 @@
     "linkedTitle": "Sign-in methods",
     "linkedConnect": "Connect",
     "linkedDisconnect": "Disconnect",
-    "linkedConnectError": "Could not connect that account. Please try again.",
-    "linkedDisconnectError": "Could not disconnect that account. Please try again.",
-    "linkedLoadError": "Could not load your sign-in methods.",
+    "linkedConnectError": "Couldn't connect that account",
+    "linkedDisconnectError": "Couldn't disconnect that account",
+    "linkedLoadError": "Couldn’t load sign-in methods.",
     "linkedLoading": "Loading sign-in methods…",
-    "linkedRetry": "Try again",
     "exportTitle": "Export my data",
     "exportDescription": "A JSON file of your account, profile, meals, weights, Circle, chats, notifications, feedback, billing and app activity. Uploaded photos are listed by file path.",
     "exportAction": "Export",
     "exporting": "Preparing your data…",
-    "exportError": "Could not export your data. Please try again.",
-    "signOutError": "Couldn't sign out. Please try again.",
+    "exportError": "Could not export your data",
+    "exportRateLimited": "Export running or limit reached",
+    "signOutError": "Couldn't sign out",
     "signOutTitle": "Sign out",
     "signOutAction": "Sign out",
     "deleteTitle": "Delete account",
@@ -80,7 +125,16 @@
     "deleteConfirmAction": "Delete my account",
     "deleting": "Deleting your account…",
     "deleteCancel": "Keep my account",
-    "deleteError": "Could not delete your account. Please try again."
+    "deleteError": "Couldn’t confirm deletion. Check your account before trying again.",
+    "deleteCheckFailed": "Couldn’t check your account. Try again.",
+    "deleteAccountChanged": "Your signed-in account changed. Refresh the page and try again.",
+    "deleteSubscriptionReminder": "If you have a subscription, cancel it separately to stop future charges."
+  },
+  "weekStart": {
+    "label": "Week starts on",
+    "day1": "Monday",
+    "day0": "Sunday",
+    "day6": "Saturday"
   },
   "regionalPanel": {
     "searchCountryLabel": "Search country",
@@ -92,8 +146,8 @@
     "startSetup": "Start setup"
   },
   "profilePanel": {
-    "saveError": "Failed to save settings. Please try again.",
-    "invalidError": "Some entries are invalid — please review your body metrics."
+    "saveError": "Couldn't save settings",
+    "invalidError": "Check your body metrics"
   },
   "identity": {
     "title": "Profile",
@@ -111,18 +165,35 @@
     "namePlaceholder": "Your name",
     "nameSave": "Save name",
     "nameSaved": "Name updated",
-    "nameError": "Couldn't update your name",
-    "linkPreview": "Your invite link:",
-    "linkWarning": "Changing your name updates your invite link — old links stop working."
+    "nameError": "Couldn’t save your name. Try again.",
+    "linkWarning": "Changing your name updates your invite link — old links stop working.",
+    "inviteLabel": "Invite link",
+    "linkCopy": "Copy invite link",
+    "linkCopied": "Link copied",
+    "linkCopyError": "Couldn't copy the link",
+    "loadError": "Couldn’t load your profile."
   },
   "sharing": {
     "autoShareLabel": "Share new meals with your circle",
     "autoShareHint": "Off unless you turn it on. When on, each new meal is shared with your circle as you save it. Friends only see meals shared after you connected.",
-    "error": "Couldn't update your sharing preference. Please try again."
+    "turningOff": "Turning off…",
+    "turningOn": "Turning on…",
+    "offFailed": "Couldn’t turn it off. New meals are still shared.",
+    "onFailed": "Couldn’t turn it on. New meals aren’t shared automatically.",
+    "unknown": "Couldn’t check this setting. New meals may be shared.",
+    "checkAgain": "Check again"
+  },
+  "reminders": {
+    "label": "Meal reminders",
+    "hint": "A nudge on your iPhone when today is behind your target, at most four a day.",
+    "error": "Couldn't update meal reminders. Please try again."
   },
   "aiConsent": {
     "label": "AI meal analysis",
-    "hint": "Sends the meals you type, the label photos you scan and your ingredient searches to Google Gemini to estimate nutrition. While off, AI logging and label scanning stay paused.",
-    "error": "Couldn’t update your AI preference. Please try again."
+    "hint": "Kallo uses Claude and Google Gemini to estimate your meals. While off, AI logging and label scanning stay paused.",
+    "turningOff": "Turning off…",
+    "offFailed": "Couldn’t turn it off. AI meal analysis is still on.",
+    "unknown": "Couldn’t check this setting. AI meal analysis is paused until it loads.",
+    "checkAgain": "Check again"
   }
 }

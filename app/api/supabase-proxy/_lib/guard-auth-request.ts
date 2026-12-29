@@ -2,10 +2,13 @@ import {
   RateLimitedError,
   RateLimitUnavailableError,
 } from '@/lib/core/errors/app-error';
+import { getRequestIp } from '@/lib/infra/security/request-ip';
 import { hasValidRefreshToken, parseAuthBody } from './auth-body';
 import { classifyAuthRequest } from './auth-path-policy';
-import { enforceAuthProxyLimits } from './enforce-limits';
+import { captchaCheckFor, verifyCaptcha } from './captcha-gate';
+import { enforceSharedLimits, enforceSourceLimits } from './enforce-limits';
 import {
+  captchaFailedResponse,
   limiterUnavailableResponse,
   rateLimitedResponse,
   validationFailedResponse,
@@ -33,11 +36,12 @@ export async function guardAuthRequest(
   request: Request,
   input: GuardAuthRequestInput
 ): Promise<Response | null> {
+  const body = parseAuthBody(input.body);
   const classification = classifyAuthRequest({
     method: input.method,
     path: input.path,
     grantType: input.grantType,
-    body: parseAuthBody(input.body),
+    body,
   });
 
   // A refresh we cannot read is a refresh we cannot forward: it would spend the
@@ -54,8 +58,38 @@ export async function guardAuthRequest(
     return validationFailedResponse('email or phone is required');
   }
 
+  // A gated email request with no Turnstile token is refused before it costs a
+  // limiter round trip. A token is checked after the IP limit and before shared
+  // budgets, so siteverify and shared counters only see IP-admitted requests.
+  const captcha = captchaCheckFor({
+    method: input.method,
+    path: input.path,
+    body,
+  });
+  if (captcha?.enforced && !captcha.token) {
+    await verifyCaptcha(captcha, request, null);
+    return captchaFailedResponse();
+  }
+
   try {
-    await enforceAuthProxyLimits(request, classification);
+    await enforceSourceLimits(request, classification);
+
+    if (captcha) {
+      const outcome = await verifyCaptcha(
+        captcha,
+        request,
+        getRequestIp(request)
+      );
+      if (captcha.enforced && outcome === 'invalid')
+        return captchaFailedResponse();
+      // Cloudflare could not be asked. Keep shared budgets for requests whose
+      // enforced captcha admits them; the client can retry this 503.
+      if (captcha.enforced && outcome === 'unavailable') {
+        return limiterUnavailableResponse();
+      }
+    }
+
+    await enforceSharedLimits(classification);
   } catch (error) {
     if (error instanceof RateLimitedError) {
       // A 429 on token refresh SIGNS THE USER OUT. Both clients call

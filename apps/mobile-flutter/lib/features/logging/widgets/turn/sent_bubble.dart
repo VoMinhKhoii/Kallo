@@ -30,9 +30,9 @@ import '../../../../theme/kallo_theme.dart';
 /// **Zoom, don't grow** is the one that went. `CupertinoContextMenu` laid the
 /// lift out in a TIGHT box 1.15x the bubble's own rect, so the pill had to be
 /// scaled into it (`FittedBox`, `BoxFit.cover`) rather than re-flow 15% wider.
-/// Nothing scales the bubble now — the whole point of the owned menu is that
-/// the message does not move — and the only tight box it ever sees is
-/// `Positioned.fromRect` at its own resting size, which it fills exactly.
+/// The hold's lift is a paint-only transform over the pinned copy, laid out
+/// at its resting rect (`morph_menu_stage.dart`), so the text still never
+/// re-flows.
 class SentBubble extends StatelessWidget {
   const SentBubble({super.key, required this.text, required this.pageWidth});
 
@@ -60,9 +60,12 @@ class SentBubble extends StatelessWidget {
           horizontal: KalloSpacing.sp3_5, // 14
           vertical: KalloSpacing.sp2_5, // 10
         ),
-        decoration: const BoxDecoration(
-          color: KalloColors.btnPrimarySoft,
-          borderRadius: BorderRadius.only(
+        decoration: BoxDecoration(
+          // The warm wash ([KalloColors.hover]) — the in-app primary's value
+          // in light, its quieter sibling on Dark, where a button-bright
+          // bubble out-weighed the meal answering it.
+          color: KalloColors.hover,
+          borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(KalloRadii.xxl), // 18
             topRight: Radius.circular(KalloRadii.xxl),
             bottomLeft: Radius.circular(KalloRadii.xxl),

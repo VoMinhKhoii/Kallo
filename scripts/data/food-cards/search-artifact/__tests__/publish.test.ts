@@ -1,11 +1,17 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { EMBEDDING_STORE_POINTER } from '../embeddings/embeddings';
 import { type BuildOptions, runBuild } from '../publish';
-import { cardData, fakeDatabase, memoryBucket } from './card-data-doubles';
+import {
+  cardData,
+  fakeDatabase,
+  fakeEmbedder,
+  memoryBucket,
+} from './card-data-doubles';
 
-const data = cardData(160, 8);
+const data = cardData(160);
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -20,7 +26,8 @@ function options(over: Partial<BuildOptions> = {}): BuildOptions {
 function deps(
   db: ReturnType<typeof fakeDatabase>,
   storage: ReturnType<typeof memoryBucket>['storage'],
-  at = '2026-10-15T01:02:03.000Z'
+  at = '2026-10-15T01:02:03.000Z',
+  embedMissing = fakeEmbedder(data)
 ) {
   return {
     sql: db.sql,
@@ -28,32 +35,39 @@ function deps(
     gitSha: 'abc123',
     now: () => new Date(at),
     log: () => {},
+    embedMissing,
   };
 }
 
-const pointerOf = (bucket: ReturnType<typeof memoryBucket>) =>
-  [...bucket.objects.keys()].find((k) => k.includes('/by-key/')) as string;
+const artifactPointerOf = (bucket: ReturnType<typeof memoryBucket>) =>
+  [...bucket.objects.keys()].find(
+    (k) => k.includes('/by-key/') && k !== EMBEDDING_STORE_POINTER
+  ) as string;
 
 describe('runBuild', () => {
-  it('builds, gates and publishes files, then the manifest, then the pointer', async () => {
+  it('embeds missing strings, saves the GCS embedding store, and publishes the artifact', async () => {
     const db = fakeDatabase(data);
     const bucket = memoryBucket();
+    const embedMissing = fakeEmbedder(data);
 
-    const result = await runBuild(deps(db, bucket.storage), options());
+    const result = await runBuild(
+      deps(db, bucket.storage, '2026-10-15T01:02:03.000Z', embedMissing),
+      options()
+    );
 
     expect(result.kind).toBe('published');
     const buildId = (result as { uri: string }).uri.split('/').at(-1);
     expect(buildId).toMatch(/^[0-9a-f]{12}-20261015T010203Z$/);
-    expect(bucket.writes).toEqual([
+    expect(embedMissing).toHaveBeenCalledTimes(1);
+    expect(bucket.objects.has(EMBEDDING_STORE_POINTER)).toBe(true);
+    expect(bucket.writes.slice(-6)).toEqual([
       `f1/${buildId}/catalog.json`,
       `f1/${buildId}/texts.f16`,
       `f1/${buildId}/text-rows.json`,
       `f1/${buildId}/index.usearch`,
       `f1/${buildId}/manifest.json`,
-      pointerOf(bucket),
+      artifactPointerOf(bucket),
     ]);
-    // Every query ran inside an explicit read-only transaction (the fake
-    // database refuses anything else).
     expect(db.modes).toEqual([
       'read only',
       'isolation level repeatable read read only',
@@ -61,38 +75,62 @@ describe('runBuild', () => {
     ]);
   });
 
-  it('reuses the published build for an unchanged key without reading vectors', async () => {
+  it('bootstraps from legacy food_card_texts without calling the embedder', async () => {
+    const db = fakeDatabase(data, { legacyTablePresent: true });
+    const bucket = memoryBucket();
+    const embedMissing = vi.fn();
+
+    const result = await runBuild(
+      deps(db, bucket.storage, '2026-10-15T01:02:03.000Z', embedMissing),
+      options()
+    );
+
+    expect(result.kind).toBe('published');
+    expect(embedMissing).not.toHaveBeenCalled();
+    expect(bucket.objects.has(EMBEDDING_STORE_POINTER)).toBe(true);
+  });
+
+  it('reuses the published build for an unchanged key without touching vectors or embeddings', async () => {
     const bucket = memoryBucket();
     const first = await runBuild(
       deps(fakeDatabase(data), bucket.storage),
       options()
     );
     const db = fakeDatabase(data);
+    const embedMissing = vi.fn();
 
-    const second = await runBuild(deps(db, bucket.storage), options());
+    const second = await runBuild(
+      deps(db, bucket.storage, '2026-10-15T01:02:03.000Z', embedMissing),
+      options()
+    );
 
     expect(second).toEqual({
       kind: 'reused',
       uri: (first as { uri: string }).uri,
     });
-    const queries = db.unsafe.mock.calls.map(([q]) => q as string);
-    expect(queries.some((q) => q.includes('halfvec_send(t.embedding)'))).toBe(
-      false
-    );
+    expect(embedMissing).not.toHaveBeenCalled();
+    expect(db.modes).toEqual(['read only']);
   });
 
-  it('with --force, rebuilds and repoints the key at the new build', async () => {
+  it('with --force, rebuilds from the GCS embedding store without re-embedding', async () => {
     const bucket = memoryBucket();
     await runBuild(deps(fakeDatabase(data), bucket.storage), options());
+    const embedMissing = vi.fn();
 
     const forced = await runBuild(
-      deps(fakeDatabase(data), bucket.storage, '2026-10-16T00:00:00.000Z'),
+      deps(
+        fakeDatabase(data),
+        bucket.storage,
+        '2026-10-16T00:00:00.000Z',
+        embedMissing
+      ),
       options({ force: true })
     );
 
     expect(forced.kind).toBe('published');
+    expect(embedMissing).not.toHaveBeenCalled();
     const pointer = JSON.parse(
-      bucket.objects.get(pointerOf(bucket))!.body.toString()
+      bucket.objects.get(artifactPointerOf(bucket))!.body.toString()
     );
     expect(pointer.uri).toBe((forced as { uri: string }).uri);
     expect(pointer.buildId).toMatch(/-20261016T000000Z$/);
@@ -101,9 +139,12 @@ describe('runBuild', () => {
   it('without --force, adopts the build another run published first', async () => {
     const bucket = memoryBucket();
     const originalUpload = bucket.storage.upload;
-    // Another run creates the key's pointer just before ours.
     bucket.storage.upload = async (b, name, body, gen, type) => {
-      if (name.includes('/by-key/') && !bucket.objects.has(name)) {
+      if (
+        name.includes('/by-key/') &&
+        name !== EMBEDDING_STORE_POINTER &&
+        !bucket.objects.has(name)
+      ) {
         const key = name.slice('f1/by-key/'.length, -'.json'.length);
         const other = {
           buildId: 'other-build',
@@ -127,8 +168,11 @@ describe('runBuild', () => {
     const bucket = memoryBucket();
     const originalUpload = bucket.storage.upload;
     bucket.storage.upload = async (b, name, body, gen, type) => {
-      // The write lands, but the caller sees a failed precondition.
-      if (name.includes('/by-key/') && !bucket.objects.has(name)) {
+      if (
+        name.includes('/by-key/') &&
+        name !== EMBEDDING_STORE_POINTER &&
+        !bucket.objects.has(name)
+      ) {
         bucket.put(name, body);
         return false;
       }
@@ -142,7 +186,7 @@ describe('runBuild', () => {
 
     expect(result.kind).toBe('published');
     const pointer = JSON.parse(
-      bucket.objects.get(pointerOf(bucket))!.body.toString()
+      bucket.objects.get(artifactPointerOf(bucket))!.body.toString()
     );
     expect((result as { uri: string }).uri).toBe(pointer.uri);
   });
@@ -150,7 +194,11 @@ describe('runBuild', () => {
   it('with --force, gives up after the pointer keeps changing underneath it', async () => {
     const bucket = memoryBucket();
     await runBuild(deps(fakeDatabase(data), bucket.storage), options());
-    bucket.storage.upload = async () => false;
+    const originalUpload = bucket.storage.upload;
+    bucket.storage.upload = async (b, name, body, gen, type) => {
+      if (name !== EMBEDDING_STORE_POINTER) return false;
+      return originalUpload(b, name, body, gen, type);
+    };
 
     await expect(
       runBuild(
@@ -160,20 +208,10 @@ describe('runBuild', () => {
     ).rejects.toThrow(/could not update/);
   });
 
-  it('publishes nothing when the parity gate fails', async () => {
-    const bucket = memoryBucket();
-    const db = fakeDatabase(data, { dbAnswers: () => [] });
-
-    await expect(runBuild(deps(db, bucket.storage), options())).rejects.toThrow(
-      /parity gate failed/
-    );
-    expect(bucket.writes).toEqual([]);
-  });
-
   it('refuses a pointer that names another key or bucket', async () => {
     const bucket = memoryBucket();
     await runBuild(deps(fakeDatabase(data), bucket.storage), options());
-    const name = pointerOf(bucket);
+    const name = artifactPointerOf(bucket);
     bucket.put(
       name,
       Buffer.from(
@@ -186,17 +224,19 @@ describe('runBuild', () => {
     ).rejects.toThrow(/names key wrong/);
   });
 
-  it('a dry run builds into a fresh directory and touches no storage', async () => {
+  it('a dry run builds into a fresh directory, caches locally, and touches no GCS storage', async () => {
     const bucket = memoryBucket();
     const outDir = join(options().outDir, 'nested', 'out');
+    const localCacheDir = join(options().outDir, 'cache');
 
     const result = await runBuild(
       deps(fakeDatabase(data), bucket.storage),
-      options({ dryRun: true, outDir })
+      options({ dryRun: true, outDir, localCacheDir })
     );
 
     expect(result.kind).toBe('dry-run');
     expect(existsSync(join(outDir, 'manifest.json'))).toBe(true);
+    expect(existsSync(join(localCacheDir, 'vectors.f16'))).toBe(true);
     expect(bucket.writes).toEqual([]);
   });
 });

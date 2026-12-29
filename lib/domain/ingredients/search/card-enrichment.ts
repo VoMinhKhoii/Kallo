@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { safeError } from '@/lib/core/errors/safe-error';
 import { cardDisplayFields } from '@/lib/domain/ingredients/display/card-display';
 import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging';
 import { db } from '@/lib/infra/db/client';
@@ -9,7 +10,9 @@ import { db } from '@/lib/infra/db/client';
 type CardDisplayRow = {
   id: string;
   name_primary: string;
+  source_id: number | string | null;
   type_en: string | null;
+  names_vi: string[] | null;
   food: string | null;
   cooking_method: string | null;
   brand: string | null;
@@ -22,7 +25,8 @@ type CardDisplayRow = {
  * were: the picker falls back to the row's own names, never to an error.
  */
 export async function attachCardDisplay(
-  results: IngredientSearchResult[]
+  results: IngredientSearchResult[],
+  riceBowlG?: number
 ): Promise<IngredientSearchResult[]> {
   if (results.length === 0) return results;
   const idList = sql.join(
@@ -32,7 +36,8 @@ export async function attachCardDisplay(
   let rows: CardDisplayRow[];
   try {
     const found = await db.execute<CardDisplayRow>(sql`
-      SELECT v.id, v.name_primary, v.type_en, c.food, c.cooking_method, c.brand
+      SELECT v.id, v.name_primary, v.source_id, v.type_en, c.food, c.names_vi,
+             c.cooking_method, c.brand
       FROM vietnamese_food_composition v
       LEFT JOIN food_cards c ON c.food_composition_id = v.id
       WHERE v.id IN (${idList})
@@ -40,7 +45,10 @@ export async function attachCardDisplay(
     if (!Array.isArray(found)) return results;
     rows = found;
   } catch (error) {
-    console.error('[ingredient-search] card display lookup failed', error);
+    console.error(
+      '[ingredient-search] card display lookup failed',
+      safeError(error)
+    );
     return results;
   }
 
@@ -51,11 +59,15 @@ export async function attachCardDisplay(
     return {
       ...result,
       ...cardDisplayFields({
+        id: result.id,
+        sourceId: row.source_id == null ? null : Number(row.source_id),
+        namesVi: Array.isArray(row.names_vi) ? row.names_vi.map(String) : null,
         namePrimary: String(row.name_primary),
         typeEn: row.type_en,
         food: row.food,
         cookingMethod: row.cooking_method,
         brand: row.brand,
+        riceBowlG,
       }),
     };
   });

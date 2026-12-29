@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { IngredientV2MatchResult } from '@/lib/ai/matching/candidate';
-import type { MealDecompositionV2 } from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
+import type {
+  DishCount,
+  MealDecompositionV2,
+} from '@/lib/ai/pipeline/contracts/schemas/decomposition-v2';
 import type { GroundedEstimation } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
 import { RESCUE_PART_PORTION } from '@/lib/ai/pipeline/grounded/rescue/splice';
 import type { RunState } from '@/lib/ai/pipeline/grounded/run-state';
@@ -34,11 +37,20 @@ type Part = {
   /** The review turned the pick into a rejection (no row selected). */
   rejected?: boolean;
   portion?: PortionResolution;
+  /** The user typed an amount for this part ("2 tortillas"). */
+  count?: number;
+  /** The unit of that count ("tortilla", "bánh xèo"). */
+  unit?: string;
 };
 
 /** One dish; every part matched one row (c1) and Call 2 gave it `g` grams and g/4 g carbohydrate. */
 function stateOf(
-  dish: { name: string; cookingMethod?: string; servedMassG?: number },
+  dish: {
+    name: string;
+    cookingMethod?: string;
+    servedMassG?: number;
+    dishCount?: DishCount;
+  },
   parts: Part[]
 ): RunState {
   const decomposition: MealDecompositionV2 = {
@@ -49,9 +61,12 @@ function stateOf(
         name: dish.name,
         cookingMethod: dish.cookingMethod ?? 'cooked',
         servedMassG: dish.servedMassG,
+        dishCount: dish.dishCount,
         ingredients: parts.map((p) => ({
           rawName: p.name,
           canonicalName: p.name,
+          ...(p.count ? { count: p.count } : {}),
+          ...(p.unit ? { unitToken: p.unit } : {}),
         })),
       },
     ],
@@ -64,6 +79,7 @@ function stateOf(
           ingredientName: p.name,
           selectedCandidateId: p.rejected ? 'none' : 'c1',
           grossG: p.g,
+          refuseKind: p.refusePct ? ('mixed' as const) : ('none' as const),
           refusePct: p.refusePct ?? 0,
           ...(p.raw?.servedG ? { servedG: p.raw.servedG } : {}),
           proteinG: triple(0),
@@ -338,6 +354,63 @@ describe('scaleToServedMass', () => {
       ])
     );
     expect(grams(out.state)).toEqual([150, 150]);
+  });
+
+  it('keeps a part the user gave an amount for, while other parts can move', () => {
+    const out = scaleToServedMass(
+      stateOf({ name: 'Burrito', servedMassG: 400 }, [
+        { name: 'tortilla', g: 60, count: 1 },
+        { name: 'rice', g: 200 },
+        { name: 'beans', g: 100 },
+      ])
+    );
+    // 400 − 60 for the tortilla = 340 for the free parts, from 300.
+    expect(grams(out.state)).toEqual([60, 227, 113]);
+  });
+
+  it("moves every part of a counted dish: the count is the dish's", () => {
+    // "2 bánh xèo 400g": the count is on the dish (`dishCount`), so no part
+    // carries a typed amount and all of them move.
+    const out = scaleToServedMass(
+      stateOf(
+        {
+          name: 'Bánh xèo',
+          servedMassG: 400,
+          dishCount: { count: 2, unitToken: 'bánh xèo' },
+        },
+        [
+          { name: 'bột gạo', g: 200 },
+          { name: 'tôm', g: 100 },
+          { name: 'dầu ăn', g: 20 },
+        ]
+      )
+    );
+    expect(grams(out.state)).toEqual([250, 125, 25]);
+  });
+
+  it('scales the parts with an amount too when they leave no room', () => {
+    const out = scaleToServedMass(
+      stateOf({ name: 'Phở cuốn', servedMassG: 200 }, [
+        { name: 'bánh phở', g: 240, count: 4 },
+        { name: 'thịt nướng', g: 100 },
+      ])
+    );
+    expect(grams(out.state)).toEqual([141, 59]);
+  });
+
+  it('leaves a dish alone when its typed part weights already reach its weight', () => {
+    // #580: Call 1 wrote the chicken's 150 g on the dish too, and the
+    // unweighed parts were crushed to a third to make room.
+    const out = scaleToServedMass(
+      stateOf({ name: 'Chicken korma', servedMassG: 150 }, [
+        { name: 'chicken breast', g: 150, portion: typed(150) },
+        { name: 'cream', g: 50, count: 50 },
+        { name: 'butter', g: 14, count: 1 },
+        { name: 'onion', g: 60 },
+      ])
+    );
+    expect(out.scaled).toBe(0);
+    expect(grams(out.state)).toEqual([150, 50, 14, 60]);
   });
 
   it('skips a part the resolver withheld', () => {

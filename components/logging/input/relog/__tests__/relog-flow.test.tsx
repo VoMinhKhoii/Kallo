@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Integration test for the `/` relog flow as the user experiences it.
  *
@@ -15,6 +16,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MealInput } from '@/components/logging/input/composer/meal-input';
@@ -79,8 +81,8 @@ vi.mock('@/components/billing/premium-guard-provider', () => ({
 const loadCandidates = vi.hoisted(() => vi.fn());
 const stageRelog = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/actions/meals/relog/load-candidates', () => ({
-  loadRelogCandidatesAction: loadCandidates,
+vi.mock('@/lib/domain/meals/meals-client', () => ({
+  fetchRelogCandidates: loadCandidates,
 }));
 vi.mock('@/lib/actions/meals/relog/stage-relog-analysis', () => ({
   stageRelogAnalysisAction: stageRelog,
@@ -121,30 +123,34 @@ const RESULTS: RelogCandidatesResponse = {
 };
 
 /** The composer as the feed wires it — MealInput plus the two relog slots. */
-function Harness({
-  onSubmitted,
-  onAiSubmit,
-  mode = 'normal',
-}: {
-  onSubmitted?: () => void;
+interface HarnessProps {
+  selectedDate?: string;
+  userId?: string;
   onAiSubmit?: (override?: {
     message: string;
     refs?: unknown[];
-  }) => boolean | undefined;
+  }) => boolean | undefined | Promise<boolean>;
   mode?: InputMode;
-} = {}) {
+}
+
+function Harness({
+  onAiSubmit,
+  mode = 'normal',
+  selectedDate = '2026-07-30',
+  userId = 'test-user',
+}: HarnessProps) {
   const inputRef = useRef<MealInputHandle>(null);
   const relog = useRelogComposer({
-    selectedDate: '2026-07-30',
+    userId,
+    selectedDate,
     loggingMode: mode,
     inputRef,
     scrollToBottom: () => {},
     setMessages: () => {},
-    handleSubmit: (override) => {
+    handleSubmit: async ({ onStart, ...override }) => {
       const started = onAiSubmit?.(override);
-      // The real useFeedSubmit resolves to whether the analysis started; let a
-      // test force `false` by returning it from the spy (default true).
-      return Promise.resolve(started === undefined ? true : Boolean(started));
+      onStart();
+      return (await started) === false ? 'notStaged' : 'staged';
     },
   });
   const {
@@ -157,12 +163,11 @@ function Harness({
 
   return (
     <MealInput
+      userId={userId}
+      selectedDate={selectedDate}
       ref={inputRef}
       mode={mode}
-      onSubmit={() => {
-        void relog.handleNormalSubmit();
-        onSubmitted?.();
-      }}
+      onSubmit={relog.handleNormalSubmit}
       hasExternalContent={hasStagedRelog}
       onTextareaKeyDown={relogPicker.handleKeyDown}
       onTextareaSync={relogPicker.syncFromTextarea}
@@ -196,24 +201,22 @@ function Harness({
   );
 }
 
-function renderHarness(
-  onSubmitted?: () => void,
-  mode: InputMode = 'normal',
-  onAiSubmit?: (override?: {
-    message: string;
-    refs?: unknown[];
-  }) => boolean | undefined
-) {
+function renderHarness(props: HarnessProps = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  const view = render(
+  const composer = (next: HarnessProps) => (
     <QueryClientProvider client={client}>
-      <Harness onSubmitted={onSubmitted} onAiSubmit={onAiSubmit} mode={mode} />
+      <Harness key={next.userId} {...props} {...next} />
     </QueryClientProvider>
   );
+  const view = render(composer(props));
   const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
-  return { ...view, textarea };
+  return {
+    ...view,
+    textarea,
+    show: (next: HarnessProps = {}) => view.rerender(composer(next)),
+  };
 }
 
 /** Type into the uncontrolled textarea the way a user would. */
@@ -235,19 +238,49 @@ const mentionText = () =>
     (el) => el.textContent
   );
 
+const stagedMeal = {
+  analysisId: 'analysis-1',
+  parsedMeal: { mealName: 'Phở bò', items: [], totalMacros: {} },
+  rawInput: 'Phở bò',
+  loggedAt: '2026-07-30T08:00:00.000Z',
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   loadCandidates.mockResolvedValue(RESULTS);
-  stageRelog.mockResolvedValue({
-    analysisId: 'analysis-1',
-    parsedMeal: { mealName: 'Phở bò', items: [], totalMacros: {} },
-    rawInput: 'Phở bò',
-    loggedAt: '2026-07-30T08:00:00.000Z',
-  });
+  stageRelog.mockResolvedValue(stagedMeal);
 });
 
 describe('relog `/` flow', () => {
+  it('dismisses a slash token before displaying another day', async () => {
+    const { textarea, show } = renderHarness();
+    type(textarea, 'Bún chả');
+    show({ selectedDate: '2026-07-31' });
+    type(textarea, '/');
+    await screen.findAllByRole('option');
+    show();
+    expect(textarea).toHaveValue('Bún chả');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('restores text and picks after viewing another date and reloading', async () => {
+    const { textarea, show, unmount } = renderHarness();
+    type(textarea, '/');
+    await screen.findAllByRole('option');
+    key(textarea, 'Enter');
+    await waitFor(() => expect(stagedRow('Phở bò')).toBeVisible());
+    const original = textarea.value;
+    show({ selectedDate: '2026-07-31' });
+    type(textarea, 'Bún chả');
+    unmount();
+    const next = renderHarness({ selectedDate: '2026-07-31' });
+    expect(next.textarea).toHaveValue('Bún chả');
+    next.show({ selectedDate: '2026-07-30' });
+    expect(next.textarea).toHaveValue(original);
+    expect(stagedRow('Phở bò')).toBeVisible();
+  });
+
   it('opens the picker on `/` and lists dishes then meals', async () => {
     const { textarea } = renderHarness();
     expect(screen.queryByRole('listbox')).toBeNull();
@@ -291,6 +324,8 @@ describe('relog `/` flow', () => {
     type(textarea, 'xem /pho');
     await screen.findAllByRole('option');
 
+    fireEvent.keyDown(textarea, { key: 'Enter', keyCode: 229 });
+    expect(textarea.value).toBe('xem /pho');
     key(textarea, 'Enter');
 
     // The token is replaced by the dish name in place — the pick is visible
@@ -411,36 +446,61 @@ describe('relog `/` flow', () => {
     expect(textarea.value).toBe('/phob');
   });
 
-  it('pure relog: stages a review card from the picks alone (no AI)', async () => {
-    const onAiSubmit = vi.fn();
-    const { textarea } = renderHarness(undefined, 'normal', onAiSubmit);
-    type(textarea, '/');
-    await screen.findAllByRole('option');
-    key(textarea, 'Enter');
-    await waitFor(() => expect(stagedRow('Phở bò')).toBeVisible());
+  it.each(['unchanged', 'manual', 'date', 'account'])(
+    'stages only the submitted picks (composer change = %s)',
+    async (transition) => {
+      const staging = Promise.withResolvers<typeof stagedMeal>();
+      stageRelog.mockReturnValueOnce(staging.promise);
+      const onAiSubmit = vi.fn();
+      const { textarea, show } = renderHarness({ onAiSubmit });
+      type(textarea, '/');
+      await screen.findAllByRole('option');
+      key(textarea, 'Enter');
+      await waitFor(() => expect(stagedRow('Phở bò')).toBeVisible());
 
-    key(textarea, 'Enter');
+      key(textarea, 'Enter');
 
-    // Deterministic staging, not the AI path.
-    await waitFor(() => expect(stageRelog).toHaveBeenCalled());
-    expect(onAiSubmit).not.toHaveBeenCalled();
-    expect(stageRelog.mock.calls[0][0].items).toEqual([
-      {
-        kind: 'dish',
-        sourceMealId: '11111111-1111-4111-8111-111111111111',
-        mealItemOrder: 0,
-      },
-    ]);
-    // The mention text is consumed once staged.
-    await waitFor(() => expect(textarea.value).toBe(''));
-  });
+      // Deterministic staging, not the AI path.
+      await waitFor(() => expect(stageRelog).toHaveBeenCalled());
+      expect(onAiSubmit).not.toHaveBeenCalled();
+      expect(stageRelog.mock.calls[0][0].items).toEqual([
+        {
+          kind: 'dish',
+          sourceMealId: '11111111-1111-4111-8111-111111111111',
+          mealItemOrder: 0,
+        },
+      ]);
+      if (transition === 'manual') {
+        show({ mode: 'manual' });
+        show();
+      }
+      if (transition === 'date') show({ selectedDate: '2026-07-31' });
+      if (transition === 'account') show({ userId: 'second-user' });
+      const edited = transition !== 'unchanged';
+      if (edited) {
+        const live = screen.getByRole('textbox') as HTMLTextAreaElement;
+        type(live, 'Bún chả /');
+        await screen.findAllByRole('option');
+        key(live, 'ArrowDown');
+        key(live, 'Enter');
+        expect(stagedRow('Phở gà')).toBeVisible();
+      }
+      await act(async () => staging.resolve(stagedMeal));
+      expect(screen.getByRole('textbox')).toHaveValue(
+        edited ? 'Bún chả Phở gà ' : ''
+      );
+      expect(mentionText()).toEqual(edited ? ['Phở gà'] : []);
+      if (transition === 'date') {
+        show();
+        expect(textarea).toHaveValue('');
+        expect(mentionText()).toEqual([]);
+      }
+    }
+  );
 
   it('restores the picks when a combined submit fails to durably stage', async () => {
-    // handleSubmit resolves false when the stream errors, clarifies, or ends
-    // without an analysis_complete. The picks must survive so the user can
-    // retry — silently dropping them is the failure this guards.
     const onAiSubmit = vi.fn();
-    const { textarea } = renderHarness(undefined, 'normal', onAiSubmit);
+    const { textarea } = renderHarness({ onAiSubmit });
     // Make the AI submit report "did not durably stage".
     onAiSubmit.mockReturnValue(false);
 
@@ -455,15 +515,47 @@ describe('relog `/` flow', () => {
     await waitFor(() => expect(onAiSubmit).toHaveBeenCalled());
     // Failed durable stage ⇒ the pick is restored (still staged), not consumed,
     // and the AI carried only the free text with the pick as a ref.
-    expect(stagedRow('Phở bò')).toBeVisible();
+    await waitFor(() => expect(stagedRow('Phở bò')).toBeVisible());
+    expect(textarea.value).toBe('Phở bò và cơm');
+    expect(mentionText()).toEqual(['Phở bò']);
     expect(onAiSubmit.mock.calls[0][0].message).toBe('và cơm');
     expect(onAiSubmit.mock.calls[0][0].refs).toHaveLength(1);
     expect(stageRelog).not.toHaveBeenCalled();
   });
 
+  it('empties the whole composer the moment a combined submit goes out', async () => {
+    let settle: (staged: boolean) => void = () => {};
+    const onAiSubmit = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          settle = resolve;
+        })
+    );
+    const { textarea } = renderHarness({ onAiSubmit });
+    type(textarea, '/');
+    await screen.findAllByRole('option');
+    key(textarea, 'Enter');
+    await waitFor(() => expect(stagedRow('Phở bò')).toBeVisible());
+    type(textarea, `${textarea.value}và cơm`);
+
+    key(textarea, 'Enter');
+
+    // Still analyzing: nothing of the sentence may be left behind in the
+    // composer — not the staged row, not the mirror painting the old text.
+    await waitFor(() => expect(onAiSubmit).toHaveBeenCalled());
+    await waitFor(() => expect(stagedRow('Phở bò')).toBeNull());
+    expect(textarea.value).toBe('');
+    expect(mentionText()).toEqual([]);
+    expect(textarea.className).not.toContain('text-transparent');
+
+    await act(async () => settle(true));
+    expect(stagedRow('Phở bò')).toBeNull();
+    expect(textarea.value).toBe('');
+  });
+
   it('combined: free text runs the AI with the picks passed as refs', async () => {
     const onAiSubmit = vi.fn();
-    const { textarea } = renderHarness(undefined, 'normal', onAiSubmit);
+    const { textarea } = renderHarness({ onAiSubmit });
     type(textarea, '/');
     await screen.findAllByRole('option');
     key(textarea, 'Enter');
@@ -532,7 +624,7 @@ describe('relog `/` flow', () => {
     first.unmount();
 
     // Same draft, cheat mode.
-    const cheat = renderHarness(undefined, 'cheat');
+    const cheat = renderHarness({ mode: 'cheat' });
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
     });
@@ -553,7 +645,7 @@ describe('relog `/` flow', () => {
   });
 
   it('does not open the picker in cheat mode', async () => {
-    const { textarea } = renderHarness(undefined, 'cheat');
+    const { textarea } = renderHarness({ mode: 'cheat' });
     type(textarea, '/');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 350));
@@ -571,5 +663,65 @@ describe('relog `/` flow', () => {
     await screen.findAllByRole('option');
     expect(textarea).toHaveAttribute('role', 'combobox');
     expect(textarea).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  describe('when past meals fail to load', () => {
+    const FAILED = 'Không tải được các bữa trước đây.';
+
+    it('says so instead of claiming nothing matched, and retries that search', async () => {
+      const user = userEvent.setup();
+      const { textarea } = renderHarness();
+      type(textarea, '/');
+      await screen.findAllByRole('option');
+      loadCandidates.mockRejectedValueOnce(new Error('offline'));
+      type(textarea, '/pho');
+
+      expect(await screen.findByText(FAILED)).toBeVisible();
+      expect(screen.queryByText('Không tìm thấy món nào')).toBeNull();
+      expect(screen.queryAllByRole('option')).toHaveLength(0);
+
+      textarea.focus();
+      const answer = Promise.withResolvers<RelogCandidatesResponse>();
+      loadCandidates.mockReturnValueOnce(answer.promise);
+      const calls = loadCandidates.mock.calls.length;
+      await user.click(screen.getByRole('button', { name: 'common.retry' }));
+
+      expect(textarea).toHaveFocus();
+
+      const busy = screen.getByRole('button', { name: 'common.retry' });
+      await waitFor(() => expect(busy).toHaveAttribute('aria-busy', 'true'));
+      expect(screen.queryAllByRole('option')).toHaveLength(0);
+      await user.click(busy);
+      expect(loadCandidates).toHaveBeenCalledTimes(calls + 1);
+      expect(loadCandidates.mock.lastCall?.[0]).toMatchObject({ q: 'pho' });
+      expect(textarea).toHaveValue('/pho');
+
+      await act(async () => answer.resolve(RESULTS));
+      expect(await screen.findAllByRole('option')).toHaveLength(3);
+      expect(screen.queryByText(FAILED)).toBeNull();
+    });
+
+    it('drops the failure as soon as the search changes', async () => {
+      const { textarea } = renderHarness();
+      type(textarea, '/');
+      await screen.findAllByRole('option');
+      loadCandidates.mockRejectedValueOnce(new Error('offline'));
+      type(textarea, '/pho');
+      await screen.findByText(FAILED);
+
+      type(textarea, '/pho bo');
+      expect(screen.queryByText(FAILED)).toBeNull();
+      expect(await screen.findAllByRole('option')).toHaveLength(3);
+    });
+
+    it('still reports an empty answer as no results', async () => {
+      loadCandidates.mockResolvedValue({ dishes: [], meals: [] });
+      const { textarea } = renderHarness();
+      type(textarea, '/pho');
+      expect(
+        (await screen.findAllByText('Không tìm thấy món nào')).length
+      ).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: 'common.retry' })).toBeNull();
+    });
   });
 });

@@ -1,14 +1,15 @@
 // The data model behind the settings profile form: the values it holds, the
 // goal fields it validates on its own, the defaults it opens with, and which
-// subsection each field belongs to. No React — the panels render it and
+// settings page each field belongs to. No React — the panels render it and
 // `useProfileForm` drives it.
 
 import type { DefaultValues } from 'react-hook-form';
 import { z } from 'zod';
-import type {
-  cookingHabitsSchema,
-  countrySchema,
-  createBodyMetricsSchema,
+import {
+  type cookingHabitsSchema,
+  type countrySchema,
+  type createBodyMetricsSchema,
+  weekStartsOnSchema,
 } from '@/lib/domain/onboarding/schemas';
 import type {
   ActivityLevel,
@@ -19,7 +20,7 @@ import type {
   ProteinPortion,
   RicePortion,
 } from '@/lib/domain/onboarding/types';
-import type { SUBSECTION_ANCHOR } from './anchors';
+import type { SettingsPageId } from './pages';
 
 export const profileGoalSchema = z.object({
   goal: z.enum(['cutting', 'bulking', 'maintaining']),
@@ -27,30 +28,32 @@ export const profileGoalSchema = z.object({
   carbSplit: z.enum(['moderate_carb', 'lower_carb', 'higher_carb']),
 });
 
+export const weekStartSettingSchema = z.object({
+  weekStartsOn: weekStartsOnSchema,
+});
+
 export type ProfileFormValues = z.infer<
   ReturnType<typeof createBodyMetricsSchema>
 > &
   z.infer<typeof profileGoalSchema> &
   z.infer<typeof countrySchema> &
+  z.infer<typeof weekStartSettingSchema> &
   z.infer<typeof cookingHabitsSchema>;
 
-type SubsectionId = keyof typeof SUBSECTION_ANCHOR;
-
-// Which subsection owns each field, so an invalid submit can scroll to the
-// subsection holding the first error instead of leaving it off-screen.
-export const SECTION_FOR_FIELD: Partial<
-  Record<keyof ProfileFormValues, SubsectionId>
-> = {
-  biologicalSex: 'body-metrics',
-  weightKg: 'body-metrics',
-  heightCm: 'body-metrics',
-  age: 'body-metrics',
-  activityLevel: 'body-metrics',
-  goal: 'body-metrics',
-  aggression: 'body-metrics',
-  carbSplit: 'body-metrics',
-  countryOfOrigin: 'regional',
-  countryOfResidence: 'regional',
+// Which settings page owns each field, so an invalid submit can open the page
+// holding the first error instead of leaving it out of sight.
+export const PAGE_FOR_FIELD: Record<keyof ProfileFormValues, SettingsPageId> = {
+  biologicalSex: 'body',
+  weightKg: 'body',
+  heightCm: 'body',
+  age: 'body',
+  activityLevel: 'body',
+  goal: 'body',
+  aggression: 'body',
+  carbSplit: 'body',
+  countryOfOrigin: 'preferences',
+  countryOfResidence: 'preferences',
+  weekStartsOn: 'preferences',
   oilUsage: 'cooking',
   defaultRicePortion: 'cooking',
   defaultProteinPortion: 'cooking',
@@ -73,6 +76,7 @@ export interface ProfileInput {
   fatTargetG: number | null;
   countryOfOrigin: string | null;
   countryOfResidence: string | null;
+  weekStartsOn: number | null;
   oilUsage: string | null;
   defaultRicePortion: string | null;
   defaultProteinPortion: string | null;
@@ -107,6 +111,7 @@ export function buildDefaultValues(
     carbSplit: (profile.carbSplit as CarbSplit) ?? 'moderate_carb',
     countryOfOrigin: profile.countryOfOrigin ?? null,
     countryOfResidence: profile.countryOfResidence ?? null,
+    weekStartsOn: weekStartsOnSchema.catch(null).parse(profile.weekStartsOn),
     oilUsage: (profile.oilUsage as OilUsage) ?? 'normal',
     defaultRicePortion: (profile.defaultRicePortion as RicePortion) ?? 'medium',
     defaultProteinPortion:

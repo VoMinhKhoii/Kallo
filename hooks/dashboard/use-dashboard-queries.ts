@@ -1,30 +1,34 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef } from 'react';
-import { toast } from 'sonner';
+import { useCallback, useMemo } from 'react';
 import { useDailyMeals } from '@/hooks/meals/queries/use-daily-meals';
+import { useKeptRead } from '@/hooks/recovery/use-kept-read';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { useWeightSummary } from '@/hooks/weight/use-weight-summary';
-import { loadCalorieAdherenceHeatmap } from '@/lib/actions/tracking/dashboard';
+import type { PersistedMeal } from '@/lib/actions/meals/types';
+import { keepReadablePrevious } from '@/lib/core/errors/kept-query-data';
 import type {
   DashboardProfile,
+  HeatmapData,
   HeatmapRange,
   TimeRange,
 } from '@/lib/core/types/dashboard';
-import { buildCalorieAdherenceHeatmapData } from '@/lib/domain/dashboard/adherence';
+import { fetchCalorieAdherenceHeatmap } from '@/lib/domain/dashboard/dashboard-client';
+import { startHeatmapWeeksOn } from '@/lib/domain/dashboard/heatmap-weeks';
 import {
   buildTodayNutritionData,
   mapPersistedMealsToMealEntries,
 } from '@/lib/domain/dashboard/today';
+
+const NO_MEALS: PersistedMeal[] = [];
 
 interface UseDashboardQueriesInput {
   todayDate: string;
   profile: DashboardProfile;
   weightRange: TimeRange;
   heatmapRange: HeatmapRange;
-  hasMeasuredProgress: boolean;
   hasMeasuredHeatmap: boolean;
-  heatmapLoadErrorMessage: string;
 }
 
 export function useDashboardQueries({
@@ -32,53 +36,42 @@ export function useDashboardQueries({
   profile,
   weightRange,
   heatmapRange,
-  hasMeasuredProgress,
   hasMeasuredHeatmap,
-  heatmapLoadErrorMessage,
 }: UseDashboardQueriesInput) {
-  const heatmapErrorShown = useRef(false);
-  const weightSummaryQuery = useWeightSummary(weightRange, {
-    enabled: hasMeasuredProgress,
-  });
+  const { weekStart } = useRegional();
+  const weightSummaryQuery = useWeightSummary(weightRange);
   const heatmapQuery = useQuery({
     queryKey: ['dashboard', 'heatmapData', heatmapRange],
     queryFn: () => {
       const timezoneOffset = new Date().getTimezoneOffset();
 
-      return loadCalorieAdherenceHeatmap({
+      return fetchCalorieAdherenceHeatmap({
         range: heatmapRange,
         timezoneOffset,
       });
     },
+    select: useCallback(
+      (data: HeatmapData) => startHeatmapWeeksOn(data, weekStart),
+      [weekStart]
+    ),
     enabled: hasMeasuredHeatmap,
     staleTime: 60_000,
+    placeholderData: keepReadablePrevious,
   });
   const dailyMealsQuery = useDailyMeals(todayDate);
-  const persistedMeals = dailyMealsQuery.data ?? [];
+  const today = useKeptRead(dailyMealsQuery, todayDate);
+  const weight = useKeptRead(weightSummaryQuery, weightRange);
+  const heatmap = useKeptRead(heatmapQuery, heatmapRange);
+  const reads = [today, weight, heatmap];
+  const unavailable = {
+    failed: reads.every((read) => read.failed),
+    retrying: reads.some((read) => read.retrying),
+    retry: () => {
+      for (const read of reads) read.retry();
+    },
+  };
+  const persistedMeals = today.data ?? NO_MEALS;
 
-  useEffect(() => {
-    if (!heatmapQuery.isError) {
-      heatmapErrorShown.current = false;
-      return;
-    }
-
-    if (heatmapErrorShown.current) return;
-
-    heatmapErrorShown.current = true;
-    console.error('[dashboard] heatmap query failed', heatmapQuery.error);
-    toast.error(heatmapLoadErrorMessage);
-  }, [heatmapLoadErrorMessage, heatmapQuery.error, heatmapQuery.isError]);
-
-  const emptyHeatmapData = useMemo(() => {
-    const timezoneOffset = new Date().getTimezoneOffset();
-
-    return buildCalorieAdherenceHeatmapData({
-      range: heatmapRange,
-      dailyCalories: [],
-      calorieTarget: null,
-      timezoneOffset,
-    });
-  }, [heatmapRange]);
   const todayMeals = useMemo(
     () => mapPersistedMealsToMealEntries(persistedMeals),
     [persistedMeals]
@@ -88,14 +81,22 @@ export function useDashboardQueries({
     [persistedMeals, profile]
   );
 
+  const refresh = () =>
+    Promise.allSettled([
+      dailyMealsQuery.refetch({ cancelRefetch: false }),
+      weightSummaryQuery.refetch({ cancelRefetch: false }),
+      ...(hasMeasuredHeatmap
+        ? [heatmapQuery.refetch({ cancelRefetch: false })]
+        : []),
+    ]);
+
   return {
-    dailyMealsQuery,
-    heatmapData: heatmapQuery.data,
-    heatmapQuery,
-    resolvedHeatmapData: heatmapQuery.data ?? emptyHeatmapData,
+    today,
+    weight,
+    heatmap,
     todayMeals,
     todayNutrition,
-    weightSummary: weightSummaryQuery.data,
-    weightSummaryQuery,
+    unavailable,
+    refresh,
   };
 }

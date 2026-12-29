@@ -4,11 +4,12 @@
 
 import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging';
 import { attachCardDisplay } from './card-enrichment';
-import { lexicalSearch } from './lexical-search';
+import { lexicalSearch, MIN_LEXICAL_SCORE } from './lexical-search';
 import { loadRecentIngredients } from './recent-ingredients';
-import { rrfFuse } from './rrf-fusion';
+import { mergeUncardedHits, rrfFuse } from './rrf-fusion';
 import { semanticSupplement } from './semantic-search';
 import { backfillWithSubstringMatches } from './substring-backfill';
+import { searchUncardedRows } from './uncarded-search';
 
 export interface IngredientSearchParams {
   /** Whose recents to show when `q` is empty. */
@@ -23,6 +24,9 @@ export interface IngredientSearchParams {
    * trigram-led but never refused.
    */
   allowLiveEmbedding: boolean;
+  /** Grams in one bowl of plain rice for this user's country — where the
+   *  amount ruler starts a rice result. */
+  riceBowlG?: number;
 }
 
 /**
@@ -41,9 +45,11 @@ export async function searchIngredients({
   q,
   limit,
   allowLiveEmbedding,
+  riceBowlG,
 }: IngredientSearchParams): Promise<IngredientSearchResult[]> {
   return attachCardDisplay(
-    await rankedResults({ userId, q, limit, allowLiveEmbedding })
+    await rankedResults({ userId, q, limit, allowLiveEmbedding }),
+    riceBowlG
   );
 }
 
@@ -53,14 +59,22 @@ async function rankedResults({
   limit,
   allowLiveEmbedding,
 }: IngredientSearchParams): Promise<IngredientSearchResult[]> {
-  if (!q) return loadRecentIngredients(userId, limit);
+  const normalizedQ = q.normalize('NFC').trim();
+  if (!normalizedQ) return loadRecentIngredients(userId, limit);
 
-  const [lexical, semantic] = await Promise.all([
-    lexicalSearch(q, limit),
-    semanticSupplement(q, limit, allowLiveEmbedding),
+  const [lexical, semantic, uncarded] = await Promise.all([
+    lexicalSearch(normalizedQ, limit),
+    semanticSupplement(normalizedQ, limit, allowLiveEmbedding),
+    searchUncardedRows(normalizedQ, limit, MIN_LEXICAL_SCORE),
   ]);
-  const ranked =
+  const fused =
     semantic.length > 0 ? rrfFuse(lexical, semantic, limit) : lexical;
+  const ranked = mergeUncardedHits(
+    fused,
+    uncarded,
+    lexical[0]?.similarity ?? 0,
+    limit
+  );
   if (ranked.length >= limit) return ranked;
-  return backfillWithSubstringMatches(ranked, q, limit);
+  return backfillWithSubstringMatches(ranked, normalizedQ, limit);
 }

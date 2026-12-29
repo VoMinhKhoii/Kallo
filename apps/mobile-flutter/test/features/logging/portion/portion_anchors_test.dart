@@ -132,6 +132,25 @@ void main() {
       expect(pieceAnchors.first.value, 90);
       expect(pieceAnchors.first.label, 'small piece');
     });
+
+    test("scales every rice tier from the country bowl size", () {
+      const rice = ContainerVessel(
+        family: ContainerFamily.bowl,
+        tier: 1,
+        dishClass: DishClass.solid,
+        smallBowlG: 210,
+      );
+      const plain = ContainerVessel(
+        family: ContainerFamily.bowl,
+        tier: 1,
+        dishClass: DishClass.solid,
+      );
+      final riceAnchors = buildContainerAnchors(rice, 'en');
+      final plainAnchors = buildContainerAnchors(plain, 'en');
+      expect(riceAnchors.first.value, 210);
+      expect(plainAnchors.first.value, 174);
+      expect(riceAnchors.map((a) => a.value), [210, 315, 525, 735]);
+    });
   });
 
   group('fractional piece counts', () {

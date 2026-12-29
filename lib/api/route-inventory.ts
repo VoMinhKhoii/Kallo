@@ -29,8 +29,7 @@ import type { RateLimitPolicyName } from '@/lib/infra/rate-limit/limiter/limiter
  *    `readBoundedWebhookBody`) or an explicit content-length guard, rather
  *    than an unbounded `req.json()` / `formData()`.
  *  - `rateLimit`: a `RateLimitPolicyName` (the generic-limiter policy the
- *    mutating method carries), `analysis-guard` (the legacy per-user
- *    concurrency guard), `ocr-guard` (`withOcrGuard`), `auth-proxy` (the
+ *    mutating method carries), `auth-proxy` (the
  *    Supabase proxy's per-path policies), `webhook-sig` (guarded by signature,
  *    not a limit), or `none-cheap` (deliberately unlimited -- a cheap read or
  *    mutation; a new EXPENSIVE route here is what the review gate must catch).
@@ -41,12 +40,7 @@ import type { RateLimitPolicyName } from '@/lib/infra/rate-limit/limiter/limiter
 export type RouteAuth = 'none' | 'session' | 'admin' | 'webhook-sig';
 
 export type RouteRateLimit =
-  | RateLimitPolicyName
-  | 'analysis-guard'
-  | 'ocr-guard'
-  | 'auth-proxy'
-  | 'webhook-sig'
-  | 'none-cheap';
+  RateLimitPolicyName | 'auth-proxy' | 'webhook-sig' | 'none-cheap';
 
 /** `[auth, bodyBound, rateLimit]`, plus `guardedIn` when the guard is not in
  *  the route file itself. */
@@ -56,22 +50,34 @@ export type RouteInventoryEntry =
 
 export const routeInventory = {
   'api/[...unmatched]/route.ts': ['none', false, 'none-cheap'],
-  'api/analyze-meal/debug/route.ts': ['admin', false, 'adminDebugAnalysis'],
-  'api/analyze-meal/route.ts': ['session', true, 'analysis-guard'],
+  'api/analyze-meal/route.ts': [
+    'session',
+    true,
+    'analyzeMeal',
+    'app/api/analyze-meal/_lib/analysis-guard.ts',
+  ],
   'api/auth/send-email/route.ts': ['webhook-sig', true, 'webhook-sig'],
   'api/csp-report/route.ts': ['none', true, 'cspReportIp'],
   'api/healthz/route.ts': ['none', false, 'healthzIp'],
-  'api/og/macro-card/[shareId]/route.tsx': ['session', false, 'analysis-guard'],
+  'api/og/macro-card/[shareId]/route.tsx': ['session', false, 'ogMacroCard'],
   'api/startupz/route.ts': ['none', false, 'none-cheap'],
   'api/supabase-proxy/[...path]/route.ts': ['none', true, 'auth-proxy'],
   'api/v1/account/billing-config/route.ts': ['session', false, 'none-cheap'],
   'api/v1/account/entitlements/reconcile/route.ts': [
     'session',
     false,
-    'analysis-guard',
+    'entitlementsReconcile',
   ],
   'api/v1/account/entitlements/route.ts': ['session', false, 'none-cheap'],
-  'api/v1/account/route.ts': ['session', false, 'none-cheap'],
+  // GET is guarded in the shared action; DELETE is an independent erasure path.
+  'api/v1/account/route.ts': [
+    'session',
+    false,
+    'accountExport',
+    'lib/actions/identity/account.ts',
+  ],
+  // The sign-in dialog's two public runtime values; no input, no database.
+  'api/v1/auth/client-config/route.ts': ['none', false, 'none-cheap'],
   'api/v1/auth/apple/token/route.ts': ['session', true, 'appleTokenLink'],
   'api/v1/barcode/image/[code]/route.ts': ['none', false, 'barcodeImageIp'],
   'api/v1/barcode/log/route.ts': ['session', true, 'none-cheap'],
@@ -156,12 +162,14 @@ export const routeInventory = {
   'api/v1/ingredients/search/route.ts': ['session', false, 'none-cheap'],
   'api/v1/logging/day/complete/route.ts': ['session', true, 'none-cheap'],
   'api/v1/logging/day/route.ts': ['session', false, 'none-cheap'],
+  'api/v1/logging/day/skip/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/[mealId]/duplicate/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/[mealId]/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/cheat-occasions/route.ts': ['session', false, 'none-cheap'],
   'api/v1/meals/cheat-repeat/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/confirm/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/dates/route.ts': ['session', false, 'none-cheap'],
+  'api/v1/meals/dates/summaries/route.ts': ['session', false, 'none-cheap'],
   'api/v1/meals/manual/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/pending/[analysisId]/route.ts': [
     'session',
@@ -172,12 +180,25 @@ export const routeInventory = {
   'api/v1/meals/relog/candidates/route.ts': [
     'session',
     false,
-    'analysis-guard',
+    'relogCandidates',
+    'lib/actions/meals/relog/load-candidates.ts',
   ],
-  'api/v1/meals/relog/route.ts': ['session', true, 'analysis-guard'],
-  'api/v1/meals/relog/stage/route.ts': ['session', true, 'analysis-guard'],
+  'api/v1/meals/relog/route.ts': [
+    'session',
+    true,
+    'relogWrite',
+    'lib/actions/meals/relog/relog-items.ts',
+  ],
+  'api/v1/meals/relog/stage/route.ts': [
+    'session',
+    true,
+    'relogWrite',
+    'lib/actions/meals/relog/stage-relog-analysis.ts',
+  ],
   'api/v1/meals/route.ts': ['session', false, 'none-cheap'],
   'api/v1/notifications/badge/route.ts': ['session', false, 'none-cheap'],
+  // Unlimited but bounded: POST keeps the user's ten newest tokens and prunes
+  // the rest in the same transaction, so the push fan-out stays small.
   'api/v1/notifications/push-tokens/route.ts': ['session', true, 'none-cheap'],
   'api/v1/notifications/read/route.ts': ['session', true, 'none-cheap'],
   'api/v1/notifications/route.ts': ['session', false, 'none-cheap'],
@@ -188,7 +209,12 @@ export const routeInventory = {
     'labelImageView',
   ],
   'api/v1/nutrition-label/log/route.ts': ['session', true, 'none-cheap'],
-  'api/v1/nutrition-label/scan/route.ts': ['session', true, 'ocr-guard'],
+  'api/v1/nutrition-label/scan/route.ts': [
+    'session',
+    true,
+    'labelOcr',
+    'lib/infra/rate-limit/ocr-guard.ts',
+  ],
   'api/v1/nutrition/candidates/route.ts': [
     'session',
     true,
@@ -201,11 +227,22 @@ export const routeInventory = {
   'api/v1/onboarding/profile/route.ts': ['session', false, 'none-cheap'],
   'api/v1/onboarding/screen/route.ts': ['session', true, 'none-cheap'],
   'api/v1/profile/ai-consent/route.ts': ['session', true, 'none-cheap'],
+  'api/v1/profile/reminders/route.ts': ['session', true, 'none-cheap'],
   'api/v1/profile/route.ts': ['session', true, 'none-cheap'],
   'api/v1/profile/sharing/route.ts': ['session', true, 'none-cheap'],
+  // The lock-screen close-day button: no session, the HMAC token the push
+  // carried is the authorization, verified before any database read.
+  'api/v1/reminders/close-day/route.ts': ['webhook-sig', true, 'webhook-sig'],
+  // The 15-minute scheduler tick: bearer secret from the edge Worker's cron.
+  'api/v1/reminders/tick/route.ts': ['webhook-sig', false, 'webhook-sig'],
   'api/v1/reports/route.ts': ['session', true, 'contentReport'],
   'api/v1/waitlist/confirm/route.ts': ['none', false, 'waitlistConfirmIp'],
-  'api/v1/waitlist/route.ts': ['none', true, 'waitlistSignupIp'],
+  'api/v1/waitlist/route.ts': [
+    'none',
+    true,
+    // IP admission, then waitlistGlobal, precede this mailbox guard.
+    'waitlistSignupRecipient',
+  ],
   'api/v1/weight/[loggedDate]/route.ts': ['session', false, 'none-cheap'],
   'api/v1/weight/route.ts': ['session', true, 'none-cheap'],
   'api/v1/weight/summary/route.ts': ['session', false, 'none-cheap'],
@@ -213,14 +250,30 @@ export const routeInventory = {
   // Route handlers outside `app/api` -- the ones the old `app/api`-only walk
   // could not see. The four static ones are rendered at build time and serve
   // bytes; the two auth-link endpoints are anonymous and call GoTrue.
+  '.well-known/apple-app-site-association/route.ts': [
+    'none',
+    false,
+    'none-cheap',
+  ],
+  '.well-known/assetlinks.json/route.ts': ['none', false, 'none-cheap'],
   '.well-known/oauth-protected-resource/route.ts': [
     'none',
     false,
     'none-cheap',
   ],
   'auth/callback/route.ts': ['none', false, 'authLinkIp'],
+  // Static HTML with the public Turnstile site key: no DB, no upstream call.
+  'auth/turnstile/route.ts': ['none', false, 'none-cheap'],
   'auth/verify/route.ts': ['none', false, 'authLinkIp'],
+  'data/meal-calorie-variation.csv/route.ts': ['none', false, 'none-cheap'],
+  'data/meal-calorie-variation.json/route.ts': ['none', false, 'none-cheap'],
+  'feed.xml/route.ts': ['none', false, 'none-cheap'],
   'llms.txt/route.ts': ['none', false, 'none-cheap'],
   'md/[locale]/[...slug]/route.ts': ['none', false, 'none-cheap'],
   'openapi.json/route.ts': ['none', false, 'none-cheap'],
+  'robots.txt/route.ts': ['none', false, 'none-cheap'],
+  // The `/` locale redirect (a page until Next 16.4). It reads the session and
+  // at most one profile row, like the page did, and proxy.ts (next-intl,
+  // localePrefix 'always') answers `/` with its own redirect before it runs.
+  'route.ts': ['none', false, 'none-cheap'],
 } as const satisfies Record<string, RouteInventoryEntry>;

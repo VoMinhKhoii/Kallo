@@ -18,9 +18,11 @@ const BILLING_PERIODS: readonly BillingPeriod[] = ['yearly', 'monthly'];
  */
 export function BillingToggle({
   period,
+  disabled,
   onPeriodChange,
 }: {
   period: BillingPeriod;
+  disabled: boolean;
   onPeriodChange: (next: BillingPeriod) => void;
 }) {
   const t = useTranslations('landing.pricing');
@@ -36,13 +38,14 @@ export function BillingToggle({
           <button
             key={option}
             type="button"
+            disabled={disabled}
             aria-pressed={selected}
             data-testid={`pricing-period-${option}`}
             onClick={() => onPeriodChange(option)}
             className={cn(
-              'cursor-pointer rounded-full px-3 py-1 font-sans-display text-xs transition-colors',
+              'cursor-pointer rounded-full px-3 py-1 font-sans-display text-xs transition-colors disabled:cursor-default',
               selected
-                ? 'bg-white font-semibold text-kallo-text shadow-sm'
+                ? 'bg-kallo-thumb font-semibold text-kallo-text shadow-sm'
                 : 'text-kallo-text-muted hover:text-kallo-text'
             )}
           >

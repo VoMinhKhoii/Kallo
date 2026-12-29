@@ -9,6 +9,7 @@
  */
 import { createHash } from 'node:crypto';
 import type Anthropic from '@anthropic-ai/sdk';
+import type { CacheTtl } from '@/lib/ai/cost/pricing';
 import {
   createAttemptObserver,
   createAttemptState,
@@ -25,13 +26,33 @@ import {
   isShortOfPlan,
   repairPipelineOutput,
   toClaudeSchema,
+  withCallOneDefaults,
   withoutEmptyStrings,
 } from './schema';
 
 /** Attempts per call: the first plus one re-ask on a schema slip. */
 const MAX_ATTEMPTS = 2;
+const MOST_OUTPUT_TOKENS = 6_000;
+const CHARS_PER_TOKEN = 3;
+const IMAGE_TOKENS = 1_600;
 /** Chunk cadence for `onChunk`: Claude streams many tiny deltas, the parsers re-scan the whole text. */
 const CHUNK_INTERVAL_MS = 150;
+
+/**
+ * The least thinking each model accepts. Sonnet 5.5 rejects `disabled` with a 400;
+ * its off setting is `between_tools` (effort high or below). Opus 5.5 takes `adaptive`.
+ */
+function leastThinking(
+  model: string
+):
+  | Anthropic.ThinkingConfigDisabled
+  | Anthropic.ThinkingConfigBetweenTools
+  | Anthropic.ThinkingConfigAdaptive {
+  if (model.startsWith('claude-opus-5-5')) return { type: 'adaptive' };
+  return model.startsWith('claude-sonnet-5-5')
+    ? { type: 'between_tools' }
+    : { type: 'disabled' };
+}
 
 /**
  * The system prompt as cache blocks. Everything before the first per-user
@@ -39,14 +60,18 @@ const CHUNK_INTERVAL_MS = 150;
  * every request, so it gets the cache breakpoint; the per-user and per-meal
  * rest follows uncached. The text sent is byte-identical either way.
  */
-export function systemBlocks(systemPrompt: string): Anthropic.TextBlockParam[] {
+export function systemBlocks(
+  systemPrompt: string,
+  ttl: CacheTtl = '1h'
+): Anthropic.TextBlockParam[] {
+  const cache = { type: 'ephemeral', ttl } as const;
   const at = systemPrompt.search(/^<(language|user_context)>/m);
   if (at <= 0) {
     return [
       {
         type: 'text',
         text: systemPrompt,
-        cache_control: { type: 'ephemeral' },
+        cache_control: cache,
       },
     ];
   }
@@ -54,14 +79,49 @@ export function systemBlocks(systemPrompt: string): Anthropic.TextBlockParam[] {
     {
       type: 'text',
       text: systemPrompt.slice(0, at),
-      cache_control: { type: 'ephemeral' },
+      cache_control: cache,
     },
     { type: 'text', text: systemPrompt.slice(at) },
   ];
 }
 
+const tokensIn = (text: string) => Math.ceil(text.length / CHARS_PER_TOKEN);
+
+function unfinishedUsage({
+  reported,
+  stopped,
+  params,
+  written,
+  ttl,
+}: {
+  reported: Anthropic.Usage | undefined;
+  stopped: boolean;
+  params: StructuredOutputParams<unknown>;
+  written: string;
+  ttl: CacheTtl;
+}): StreamUsageMetadata | null {
+  if (reported) {
+    const usage = toUsageMetadata(reported, ttl);
+    return {
+      ...usage,
+      candidatesTokenCount: Math.max(reported.output_tokens, tokensIn(written)),
+    };
+  }
+  if (!stopped) return null;
+  const system = tokensIn(params.systemPrompt);
+  return {
+    promptTokenCount:
+      system + tokensIn(params.userMessage) + (params.image ? IMAGE_TOKENS : 0),
+    cachedContentTokenCount: params.cacheSystemPrompt === false ? 0 : system,
+    candidatesTokenCount: tokensIn(written),
+  };
+}
+
 /** Claude usage, reported in the counters the trace and budget code read. */
-function toUsageMetadata(usage: Anthropic.Usage): StreamUsageMetadata {
+function toUsageMetadata(
+  usage: Anthropic.Usage,
+  ttl: CacheTtl
+): StreamUsageMetadata {
   const cached = usage.cache_read_input_tokens ?? 0;
   const written = usage.cache_creation_input_tokens ?? 0;
   return {
@@ -69,8 +129,46 @@ function toUsageMetadata(usage: Anthropic.Usage): StreamUsageMetadata {
     candidatesTokenCount: usage.output_tokens,
     cachedContentTokenCount: cached,
     cacheWriteTokenCount: written,
+    cacheWriteTtl: ttl,
     thoughtsTokenCount: 0,
   };
+}
+
+export const CLAUDE_IMAGE_MEDIA_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+] as const;
+
+export type ClaudeImageMediaType = (typeof CLAUDE_IMAGE_MEDIA_TYPES)[number];
+
+export function isClaudeImageMimeType(
+  mimeType: string
+): mimeType is ClaudeImageMediaType {
+  return (CLAUDE_IMAGE_MEDIA_TYPES as readonly string[]).includes(mimeType);
+}
+
+function userContent(
+  params: Pick<StructuredOutputParams<unknown>, 'image' | 'userMessage'>
+): string | Anthropic.ContentBlockParam[] {
+  if (!params.image) return params.userMessage;
+  if (!isClaudeImageMimeType(params.image.mimeType)) {
+    throw new Error(
+      `Unsupported image media type for Claude: ${params.image.mimeType}`
+    );
+  }
+  return [
+    {
+      type: 'image',
+      source: {
+        type: 'base64',
+        media_type: params.image.mimeType,
+        data: params.image.base64Data,
+      },
+    },
+    { type: 'text', text: params.userMessage },
+  ];
 }
 
 function schemaSlip(message: string): Error {
@@ -79,19 +177,40 @@ function schemaSlip(message: string): Error {
   return err;
 }
 
-export function createClaudeStructuredOutput(anthropic: Anthropic) {
+/**
+ * Which fields a schema slip broke and how ("mealItems.0.servedMassG
+ * too_small"), for the log: field paths and rule names only, never the
+ * model's values.
+ */
+export function slipReason(err: unknown): string {
+  const issues = (err as { issues?: unknown }).issues;
+  if (!Array.isArray(issues))
+    return err instanceof Error ? err.message.slice(0, 80) : 'unknown';
+  return issues
+    .slice(0, 3)
+    .map((i: { path?: PropertyKey[]; code?: string }) =>
+      `${(i.path ?? []).map(String).join('.')} ${i.code ?? ''}`.trim()
+    )
+    .join('; ');
+}
+
+export function createClaudeStructuredOutput(
+  anthropic: { messages: Pick<Anthropic['messages'], 'stream'> },
+  /** `rateSuffix` is added to the model name budget rows and costs read. */
+  options: { rateSuffix?: string } = {}
+) {
   async function run<T>(
     params: StructuredOutputParams<T>,
     opts: StreamOptions | undefined,
     shape: CallShape
   ): Promise<T> {
-    const { jsonSchema, promptBudget } = prepareRequest(params, shape);
+    const jsonSchema = prepareRequest(params, shape);
     const schema = toClaudeSchema(jsonSchema) as Record<string, unknown>;
     const state = createAttemptState();
+    const ttl = params.cacheSystemPrompt === '5m' ? '5m' : '1h';
     const onAttempt = createAttemptObserver({
-      model: params.model,
+      model: `${params.model}${options.rateSuffix ?? ''}`,
       maxRetries: MAX_ATTEMPTS,
-      promptBudget,
       state,
       trace: opts?.trace,
       onAttemptComplete: opts?.onAttemptComplete,
@@ -101,22 +220,25 @@ export function createClaudeStructuredOutput(anthropic: Anthropic) {
     });
 
     for (let attempt = 1; ; attempt++) {
+      params.abortSignal?.throwIfAborted();
       const t0 = Date.now();
       opts?.onAttemptStart?.(attempt);
       state.accumulated = null;
-      state.rawResponse = undefined;
       state.usage = null;
       let stream: ReturnType<typeof anthropic.messages.stream> | undefined;
       try {
         stream = anthropic.messages.stream(
           {
             model: params.model,
-            max_tokens: 16_000,
-            thinking: { type: 'disabled' },
-            system: systemBlocks(params.systemPrompt),
-            messages: [{ role: 'user', content: params.userMessage }],
+            max_tokens: MOST_OUTPUT_TOKENS,
+            thinking: leastThinking(params.model),
+            system:
+              params.cacheSystemPrompt === false
+                ? params.systemPrompt
+                : systemBlocks(params.systemPrompt, ttl),
+            messages: [{ role: 'user', content: userContent(params) }],
             output_config: {
-              effort: 'medium',
+              effort: params.effort ?? 'medium',
               format: { type: 'json_schema', schema },
             },
           },
@@ -133,7 +255,7 @@ export function createClaudeStructuredOutput(anthropic: Anthropic) {
           }
         });
         const message = await stream.finalMessage();
-        state.usage = toUsageMetadata(message.usage);
+        state.usage = toUsageMetadata(message.usage, ttl);
         if (accumulated) opts?.onChunk?.(accumulated);
         console.info(
           `[claude] ${params.model} attempt ${attempt}/${MAX_ATTEMPTS}: total=${Date.now() - t0}ms out=${message.usage.output_tokens} cached=${message.usage.cache_read_input_tokens ?? 0}`
@@ -156,22 +278,30 @@ export function createClaudeStructuredOutput(anthropic: Anthropic) {
           answer = withoutEmptyStrings(raw);
           parsed = params.schema.safeParse(answer);
         }
+        if (!parsed.success) {
+          answer = withCallOneDefaults(answer);
+          parsed = params.schema.safeParse(answer);
+        }
         if (!parsed.success) throw parsed.error;
-        // Trace the answer the pipeline used, so a dry-run replay of it
-        // (which skips repair and validation) matches the live run.
-        state.rawResponse = state.accumulated ?? undefined;
-        state.accumulated = JSON.stringify(answer);
         onAttempt(attempt, t0, parsed.data, undefined);
         return parsed.data;
       } catch (err) {
         // A stream that failed mid-way still billed its input; keep the counters.
-        const partial = stream?.currentMessage?.usage;
-        if (!state.usage && partial) state.usage = toUsageMetadata(partial);
+        if (!state.usage)
+          state.usage = unfinishedUsage({
+            reported: stream?.currentMessage?.usage,
+            stopped: params.abortSignal?.aborted ?? false,
+            params,
+            written: state.accumulated ?? '',
+            ttl,
+          });
         onAttempt(attempt, t0, undefined, err);
         const slip = err instanceof Error && err.name === 'ZodError';
         if (!slip || attempt >= MAX_ATTEMPTS || params.abortSignal?.aborted)
           throw err;
-        console.error(`[claude] ${params.model} re-asking after a schema slip`);
+        console.error(
+          `[claude] ${params.model} re-asking after a schema slip (${slipReason(err)})`
+        );
       }
     }
   }

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 import { ConnectPanel } from '@/components/groups/invite/connect-panel';
@@ -10,6 +11,7 @@ import {
 } from '@/lib/actions/groups/profile';
 import type { PublicProfile } from '@/lib/actions/groups/types';
 import { googleWebClientId } from '@/lib/infra/auth/google-client-id';
+import { turnstileSiteKey } from '@/lib/infra/security/turnstile';
 import { createClient } from '@/lib/infra/supabase/server';
 
 /** Centered cream card shared by every invite state. */
@@ -30,7 +32,7 @@ function Shell({
       <div className="flex w-full max-w-sm flex-col items-center gap-5 text-center">
         {label ? (
           <span className="flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-kallo-accent/40 to-kallo-border/50 ring-1 ring-kallo-accent/25">
-            <span className="font-bold font-sans-display text-2xl text-kallo-btn">
+            <span className="font-bold font-sans-display text-2xl text-kallo-text">
               {label.charAt(0).toUpperCase()}
             </span>
           </span>
@@ -52,6 +54,16 @@ function Shell({
 interface InvitePageProps {
   params: Promise<{ locale: string; slug: string }>;
 }
+
+/**
+ * Out of search, though crawlable: an invite link gets pasted into public
+ * posts, and each one would otherwise be an indexable page carrying a member's
+ * display name. A robots.txt block would not do it — Google can still list a
+ * blocked URL it finds linked, it just cannot read the noindex that says not to.
+ */
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 /**
  * Every state of this page depends on the slug and on who is signed in, so it
@@ -108,7 +120,11 @@ async function InviteContent({ params }: InvitePageProps) {
         title={t('signedOutTitle', { name })}
         body={t('signedOutBody')}
       >
-        <InviteAuthCta next={invitePath} googleClientId={googleWebClientId()} />
+        <InviteAuthCta
+          next={invitePath}
+          googleClientId={googleWebClientId()}
+          turnstileSiteKey={turnstileSiteKey()}
+        />
       </Shell>
     );
   }
@@ -135,6 +151,8 @@ async function InviteContent({ params }: InvitePageProps) {
     );
   }
   if (status === 'blocked') {
+    // Omit a block reason for this session. The inviter's public signed-out
+    // preview still resolves, so comparing sessions can distinguish this state.
     return <Shell title={t('invalidTitle')} body={t('invalidBody')} />;
   }
 
@@ -158,7 +176,7 @@ function CircleLink({ label }: { label: string }) {
   return (
     <Link
       href="/circle"
-      className="inline-flex items-center justify-center rounded-xl border border-kallo-border/60 bg-white px-6 py-3 font-medium font-sans-display text-[15px] text-kallo-text transition-colors hover:border-kallo-accent/50"
+      className="inline-flex items-center justify-center rounded-xl border border-kallo-border/60 bg-card px-6 py-3 font-medium font-sans-display text-[15px] text-kallo-text transition-colors hover:border-kallo-accent/50"
     >
       {label}
     </Link>

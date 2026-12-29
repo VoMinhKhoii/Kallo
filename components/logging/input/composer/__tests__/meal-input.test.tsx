@@ -1,13 +1,15 @@
+// @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, type RefObject, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
+import type { InputMode } from '@/lib/domain/logging/types';
 import { MealInput } from '../meal-input';
 
-const STORAGE_KEY = 'nham:meal-input-draft';
-const MANUAL_ROWS_KEY = 'nham:meal-input-manual-items-v3';
+const STORAGE_KEY = 'nham:meal-input-draft:test-user';
+const MANUAL_ROWS_KEY = 'nham:meal-input-manual-items-v3:test-user';
 
 const riceResult: IngredientSearchResult = {
   id: 'fct-rice',
@@ -26,8 +28,18 @@ vi.mock('@/hooks/meals/queries/use-ingredient-search', () => ({
   useIngredientSearch: () => searchHookResult,
 }));
 
-const mobile = vi.hoisted(() => ({ isMobile: vi.fn(() => false) }));
-vi.mock('@/hooks/ui/use-mobile', () => ({ useIsMobile: mobile.isMobile }));
+vi.mock('@/components/billing/premium-guard-provider', () => ({
+  usePremiumGuard: () => ({
+    locked: () => false,
+    requirePremium: () => true,
+    openPaywall: vi.fn(),
+  }),
+}));
+
+const touch = vi.hoisted(() => ({ sheet: vi.fn(() => false) }));
+vi.mock('@/components/logging/input/composer/use-touch-sheet', () => ({
+  useTouchSheet: touch.sheet,
+}));
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,19 +49,58 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  touch.sheet.mockReturnValue(false);
+});
+
+function ModeSwitchingInput({
+  inputRef,
+}: {
+  inputRef: RefObject<MealInputHandle | null>;
+}) {
+  const [mode, setMode] = useState<InputMode>('normal');
+  return (
+    <MealInput
+      userId="test-user"
+      ref={inputRef}
+      onSubmit={() => {}}
+      mode={mode}
+      onModeChange={setMode}
+      onManualSave={async () => {}}
+    />
+  );
+}
+
+it('shows the consent action only for the refused draft and keeps the field focused on edits', async () => {
+  const user = userEvent.setup();
+  const onReview = vi.fn();
+  render(
+    <MealInput
+      userId="test-user"
+      onSubmit={vi.fn()}
+      consentNotice={{ draft: 'Pho', onReview }}
+    />
+  );
+  const input = screen.getByRole('textbox');
+  await user.type(input, 'Pho');
+  expect(screen.getByRole('alert')).toBeVisible();
+  await user.type(input, ' and tea');
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue('Pho and tea');
+  expect(onReview).not.toHaveBeenCalled();
 });
 
 describe('MealInput localStorage persistence', () => {
   it('restores draft from localStorage on mount', () => {
     localStorage.setItem(STORAGE_KEY, 'saved draft');
-    render(<MealInput onSubmit={() => {}} />);
+    render(<MealInput userId="test-user" onSubmit={() => {}} />);
     const textarea = screen.getByRole('textbox');
     expect(textarea).toHaveValue('saved draft');
   });
 
   it('saves input to localStorage after debounce', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<MealInput onSubmit={() => {}} />);
+    render(<MealInput userId="test-user" onSubmit={() => {}} />);
     const textarea = screen.getByRole('textbox');
 
     await user.type(textarea, 'phở bò');
@@ -64,7 +115,7 @@ describe('MealInput localStorage persistence', () => {
   it('clears localStorage when clear() is called via ref', () => {
     localStorage.setItem(STORAGE_KEY, 'old draft');
     const ref = createRef<MealInputHandle>();
-    render(<MealInput ref={ref} onSubmit={() => {}} />);
+    render(<MealInput userId="test-user" ref={ref} onSubmit={() => {}} />);
 
     act(() => ref.current?.clear());
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
@@ -74,7 +125,7 @@ describe('MealInput localStorage persistence', () => {
   it('getText() returns current textarea value', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const ref = createRef<MealInputHandle>();
-    render(<MealInput ref={ref} onSubmit={() => {}} />);
+    render(<MealInput userId="test-user" ref={ref} onSubmit={() => {}} />);
 
     await user.type(screen.getByRole('textbox'), 'bún chả');
     expect(ref.current?.getText()).toBe('bún chả');
@@ -82,7 +133,7 @@ describe('MealInput localStorage persistence', () => {
 
   it('setText() updates textarea value and localStorage', () => {
     const ref = createRef<MealInputHandle>();
-    render(<MealInput ref={ref} onSubmit={() => {}} />);
+    render(<MealInput userId="test-user" ref={ref} onSubmit={() => {}} />);
 
     act(() => ref.current?.setText('cơm tấm'));
     expect(screen.getByRole('textbox')).toHaveValue('cơm tấm');
@@ -90,18 +141,18 @@ describe('MealInput localStorage persistence', () => {
   });
 
   it('submit button is disabled when input is empty', () => {
-    render(<MealInput onSubmit={() => {}} />);
+    render(<MealInput userId="test-user" onSubmit={() => {}} />);
     expect(screen.getByRole('button', { name: /submit/i })).toBeDisabled();
   });
 
   it('submit button is enabled when input has content', () => {
     localStorage.setItem(STORAGE_KEY, 'food');
-    render(<MealInput onSubmit={() => {}} />);
+    render(<MealInput userId="test-user" onSubmit={() => {}} />);
     expect(screen.getByRole('button', { name: /submit/i })).toBeEnabled();
   });
 
   it('keeps the ingredient rows hidden in normal mode', () => {
-    render(<MealInput onSubmit={() => {}} mode="normal" />);
+    render(<MealInput userId="test-user" onSubmit={() => {}} mode="normal" />);
 
     expect(
       screen.queryByPlaceholderText('manualLogging.searchPlaceholder')
@@ -109,7 +160,7 @@ describe('MealInput localStorage persistence', () => {
   });
 
   it('shows ingredient search rows when mode prop is manual', () => {
-    render(<MealInput onSubmit={() => {}} mode="manual" />);
+    render(<MealInput userId="test-user" onSubmit={() => {}} mode="manual" />);
 
     expect(
       screen.getByPlaceholderText('manualLogging.searchPlaceholder')
@@ -124,7 +175,7 @@ describe('MealInput localStorage persistence', () => {
 
   it('submit is disabled in manual mode until a row has an ingredient and grams', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<MealInput onSubmit={() => {}} mode="manual" />);
+    render(<MealInput userId="test-user" onSubmit={() => {}} mode="manual" />);
 
     expect(screen.getByRole('button', { name: /submit/i })).toBeDisabled();
 
@@ -144,7 +195,14 @@ describe('MealInput localStorage persistence', () => {
   it('getManualRows() returns the picked ingredient with grams', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const ref = createRef<MealInputHandle>();
-    render(<MealInput ref={ref} onSubmit={() => {}} mode="manual" />);
+    render(
+      <MealInput
+        userId="test-user"
+        ref={ref}
+        onSubmit={() => {}}
+        mode="manual"
+      />
+    );
 
     await user.click(
       screen.getByPlaceholderText('manualLogging.searchPlaceholder')
@@ -163,7 +221,9 @@ describe('MealInput localStorage persistence', () => {
 
   it('persists manual rows to the v3 draft key and restores them on mount', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const { unmount } = render(<MealInput onSubmit={() => {}} mode="manual" />);
+    const { unmount } = render(
+      <MealInput userId="test-user" onSubmit={() => {}} mode="manual" />
+    );
 
     await user.click(
       screen.getByPlaceholderText('manualLogging.searchPlaceholder')
@@ -179,7 +239,7 @@ describe('MealInput localStorage persistence', () => {
     expect(localStorage.getItem(MANUAL_ROWS_KEY)).not.toBeNull();
     unmount();
 
-    render(<MealInput onSubmit={() => {}} mode="manual" />);
+    render(<MealInput userId="test-user" onSubmit={() => {}} mode="manual" />);
     expect(
       screen.getByPlaceholderText('manualLogging.searchPlaceholder')
     ).toHaveValue('Cơm trắng');
@@ -188,15 +248,14 @@ describe('MealInput localStorage persistence', () => {
     ).toHaveValue('150');
   });
 
-  it('drops an incompatible legacy manual draft on read', () => {
+  it('ignores an incompatible legacy manual draft', () => {
     localStorage.setItem(
       'nham:meal-input-manual-items',
       JSON.stringify([{ id: '1', qty: '1 bowl', name: 'rice' }])
     );
 
-    render(<MealInput onSubmit={() => {}} mode="manual" />);
+    render(<MealInput userId="test-user" onSubmit={() => {}} mode="manual" />);
 
-    expect(localStorage.getItem('nham:meal-input-manual-items')).toBeNull();
     expect(
       screen.getByPlaceholderText('manualLogging.searchPlaceholder')
     ).toHaveValue('');
@@ -205,7 +264,14 @@ describe('MealInput localStorage persistence', () => {
   it('clear() resets manual rows and the draft', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const ref = createRef<MealInputHandle>();
-    render(<MealInput ref={ref} onSubmit={() => {}} mode="manual" />);
+    render(
+      <MealInput
+        userId="test-user"
+        ref={ref}
+        onSubmit={() => {}}
+        mode="manual"
+      />
+    );
 
     await user.click(
       screen.getByPlaceholderText('manualLogging.searchPlaceholder')
@@ -228,7 +294,14 @@ describe('MealInput localStorage persistence', () => {
   it('getManualName() returns the typed meal name; clear() empties it', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const ref = createRef<MealInputHandle>();
-    render(<MealInput ref={ref} onSubmit={() => {}} mode="manual" />);
+    render(
+      <MealInput
+        userId="test-user"
+        ref={ref}
+        onSubmit={() => {}}
+        mode="manual"
+      />
+    );
 
     await user.type(
       screen.getByPlaceholderText('manualLogging.mealNameEmpty'),
@@ -240,10 +313,11 @@ describe('MealInput localStorage persistence', () => {
     expect(ref.current?.getManualName()).toBe('');
   });
 
-  it('on a phone, manual mode is one tap into the stacked sheets', () => {
-    mobile.isMobile.mockReturnValue(true);
+  it('on a phone or tablet, manual mode is one tap into the stacked sheets', () => {
+    touch.sheet.mockReturnValue(true);
     render(
       <MealInput
+        userId="test-user"
         onSubmit={() => {}}
         mode="manual"
         onManualSave={async () => {}}
@@ -257,6 +331,53 @@ describe('MealInput localStorage persistence', () => {
     expect(
       screen.getByRole('button', { name: 'sheetTitle' })
     ).toBeInTheDocument();
-    mobile.isMobile.mockReturnValue(false);
+    touch.sheet.mockReturnValue(false);
+  });
+
+  describe('selectMode from outside the picker', () => {
+    it('opens the manual sheet in one call on a phone or tablet', () => {
+      touch.sheet.mockReturnValue(true);
+      const ref = createRef<MealInputHandle>();
+      render(<ModeSwitchingInput inputRef={ref} />);
+
+      act(() => ref.current?.selectMode('manual'));
+
+      expect(
+        screen.getByRole('dialog', { name: 'title', hidden: true })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText('manualLogging.searchPlaceholder')
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows the inline manual rows on desktop without a sheet', () => {
+      const ref = createRef<MealInputHandle>();
+      render(<ModeSwitchingInput inputRef={ref} />);
+
+      act(() => ref.current?.selectMode('manual'));
+
+      expect(
+        screen.getByPlaceholderText('manualLogging.searchPlaceholder')
+      ).toBeVisible();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('keeps the placed note and newer typing when returning to Instant', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const ref = createRef<MealInputHandle>();
+      render(<ModeSwitchingInput inputRef={ref} />);
+
+      act(() => ref.current?.setText('chicken and rice'));
+      await user.type(screen.getByRole('textbox'), ', 1 egg');
+      act(() => ref.current?.selectMode('manual'));
+      expect(screen.queryByRole('textbox', { name: 'placeholder' })).toBeNull();
+
+      act(() => ref.current?.selectMode('normal'));
+
+      expect(screen.getByRole('textbox')).toHaveValue(
+        'chicken and rice, 1 egg'
+      );
+      expect(ref.current?.getText()).toBe('chicken and rice, 1 egg');
+    });
   });
 });

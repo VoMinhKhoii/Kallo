@@ -23,6 +23,11 @@ import '../../models/nutrition/nutrition_enums.dart';
 /// Which of the day's two figures the headline is.
 enum CalorieFraming { remaining, logged }
 
+CalorieFraming calorieFraming(MacroGoal? goal) =>
+    goal == MacroGoal.cutting
+        ? CalorieFraming.remaining
+        : CalorieFraming.logged;
+
 class CalorieReadout {
   const CalorieReadout({
     required this.headline,
@@ -49,11 +54,11 @@ CalorieReadout calorieReadout({
 }) {
   final remaining = (target - logged).round();
   final left = math.max(0, remaining);
-  final countsDown = goal == MacroGoal.cutting;
+  final framing = calorieFraming(goal);
 
   return CalorieReadout(
-    headline: countsDown ? left : logged.round(),
-    framing: countsDown ? CalorieFraming.remaining : CalorieFraming.logged,
+    headline: framing == CalorieFraming.remaining ? left : logged.round(),
+    framing: framing,
     left: left,
     over: remaining < 0 ? -remaining : null,
   );

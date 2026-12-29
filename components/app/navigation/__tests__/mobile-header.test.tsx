@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   unseen: vi.fn(() => 0),
   createClient: vi.fn(),
   toastError: vi.fn(),
+  setTheme: vi.fn(),
 }));
 
 vi.mock('@/i18n/navigation', () => ({
@@ -37,6 +39,9 @@ vi.mock('@/lib/infra/supabase/client', () => ({
   createClient: mocks.createClient,
 }));
 vi.mock('sonner', () => ({ toast: { error: mocks.toastError } }));
+vi.mock('@/hooks/theme/use-theme-choice', () => ({
+  useThemeChoice: () => ['dark', mocks.setTheme],
+}));
 
 const user = {
   email: 'minh@example.com',
@@ -90,9 +95,9 @@ describe('MobileHeader', () => {
     ).toHaveLength(1);
   });
 
-  it('opens the account sheet with Settings, and Admin only for admins', async () => {
+  it('opens the account sheet with Settings', async () => {
     const u = userEvent.setup();
-    const { unmount } = render(<MobileHeader user={user} />);
+    render(<MobileHeader user={user} />);
     await u.click(screen.getByRole('button', { name: 'openMenu' }));
 
     const sheet = await screen.findByRole('dialog');
@@ -100,18 +105,30 @@ describe('MobileHeader', () => {
     expect(
       within(sheet).getByRole('link', { name: 'settings' })
     ).toHaveAttribute('href', '/settings');
-    expect(
-      within(sheet).queryByRole('link', { name: 'admin' })
-    ).not.toBeInTheDocument();
-    unmount();
+  });
 
-    render(<MobileHeader user={user} isAdmin />);
+  it('offers Appearance in the account sheet and saves a tapped choice', async () => {
+    const u = userEvent.setup();
+    render(<MobileHeader user={user} />);
     await u.click(screen.getByRole('button', { name: 'openMenu' }));
-    expect(
-      within(await screen.findByRole('dialog')).getByRole('link', {
-        name: 'admin',
-      })
-    ).toHaveAttribute('href', '/admin');
+
+    const group = within(await screen.findByRole('dialog')).getByRole('group', {
+      name: 'label',
+    });
+    const options = within(group).getAllByRole('button');
+    expect(options.map((o) => o.getAttribute('aria-label'))).toEqual([
+      'system',
+      'light',
+      'dark',
+      'aurora',
+    ]);
+    expect(within(group).getByRole('button', { name: 'dark' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    await u.click(within(group).getByRole('button', { name: 'aurora' }));
+    expect(mocks.setTheme).toHaveBeenCalledWith('aurora');
   });
 
   it('reports a sign-out failure via toast and re-enables the button', async () => {
@@ -129,7 +146,8 @@ describe('MobileHeader', () => {
     );
     await u.click(button);
 
-    expect(signOut).toHaveBeenCalledTimes(1);
+    // Only this browser: a global sign-out would end the iOS app's session.
+    expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' });
     await waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith('signOutError');
       expect(button).not.toBeDisabled();

@@ -1,27 +1,32 @@
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { AuthDialog } from '@/components/auth/auth-dialog';
+import { AuthErrorToast } from '@/components/auth/auth-error-toast';
 import { AuthProvider } from '@/components/auth/auth-provider';
-import { OAuthErrorToast } from '@/components/auth/oauth-error-toast';
+import { LazyAuthDialog } from '@/components/auth/lazy-auth-dialog';
 import {
   AuthRequestConfig,
   type AuthSearchParams,
 } from '@/components/auth/request-config/auth-request-config';
 import { DocsFooter } from '@/components/docs/docs-footer';
-import { AmbientWash } from '@/components/landing-page/ambient-wash';
 import { Header } from '@/components/landing-page/header';
-import { MealCardHero } from '@/components/landing-page/hero/meal-card-hero';
-import { PricingSection } from '@/components/landing-page/pricing/pricing-section';
+import { PaintedHero } from '@/components/landing-page/hero/painted-hero';
+import { PageCanvas } from '@/components/landing-page/page-canvas';
+import { BeyondMacros } from '@/components/landing-page/showcase/beyond-macros';
+import { DownloadClose } from '@/components/landing-page/showcase/download-close';
+import { PhoneTrio } from '@/components/landing-page/showcase/phone-trio';
+import { TypingAlternatives } from '@/components/landing-page/showcase/typing-alternatives';
 import { SignedInRedirect } from '@/components/landing-page/signed-in-redirect';
+import { MealDataNote } from '@/components/landing-page/understanding/meal-data-note';
 import { UnderstandingSection } from '@/components/landing-page/understanding/understanding-section';
 import { WaitlistStatusToast } from '@/components/landing-page/waitlist/waitlist-status-toast';
-import type { Locale } from '@/i18n/config';
+import { AppThemeProvider } from '@/components/providers/theme/app-theme-provider';
 import { routing } from '@/i18n/routing';
 import { getDocsTree } from '@/lib/domain/docs/tree';
 import { alternateLanguages } from '@/lib/seo/alternates';
-import { SHARED_OPEN_GRAPH } from '@/lib/seo/open-graph';
+import { openGraphLocale, SHARED_OPEN_GRAPH } from '@/lib/seo/open-graph';
 import { SITE_URL } from '@/lib/seo/site';
 import { landingStructuredData } from '@/lib/seo/structured-data';
 
@@ -51,7 +56,11 @@ export async function generateMetadata({
     },
     // Spread, not `{ url }` alone: declaring `openGraph` replaces the layout's
     // object, so setting only the url drops the preview image and site name.
-    openGraph: { ...SHARED_OPEN_GRAPH, url: `${SITE_URL}/${locale}`, locale },
+    openGraph: {
+      ...SHARED_OPEN_GRAPH,
+      url: `${SITE_URL}/${locale}`,
+      locale: openGraphLocale(locale),
+    },
   };
 }
 
@@ -70,46 +79,54 @@ export default async function Home({
   searchParams: Promise<AuthSearchParams>;
 }) {
   const { locale } = await params;
+  // The layout's notFound() does not stop this page: they render in parallel,
+  // so a non-locale first segment (`/:param`) would reach the food-page data
+  // below and crash with a 500 instead of a 404.
+  if (!hasLocale(routing.locales, locale)) notFound();
 
   // The docs footer, not a marketing one: it is already the full site directory
-  // (including Legal), and its espresso ground is what ends the page — a cream
-  // footer under a cream page needs a rule and still reads as more page.
-  const sections = await getDocsTree(locale as Locale);
+  // (including Legal).
+  const sections = await getDocsTree(locale);
 
-  const t = await getTranslations({ locale, namespace: 'metadata.root' });
+  const t = await getTranslations({ locale, namespace: 'metadata' });
   const structuredData = landingStructuredData({
     locale,
-    name: t('title'),
-    description: t('description'),
+    description: t('root.description'),
+    organizationDescription: t('organization.description'),
   });
 
   return (
     <AuthProvider initialTab="sign-up">
-      {/* JSON-LD must be raw script text, and Next has no metadata API for it,
-          so a script tag is the documented route. The value is a locally-built
-          object passed through JSON.stringify — never user input. */}
-      <script
-        type="application/ld+json"
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is raw script text built locally, not user input — see comment above.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
-      {/* One fixed layer behind everything, so the drift runs the whole way
-          down instead of stopping where the hero ends. */}
-      <AmbientWash />
-      <Header />
-      <main>
-        <MealCardHero />
-        <UnderstandingSection />
-        <PricingSection />
-      </main>
-      <DocsFooter landing sections={sections} />
-      <AuthDialog />
-      <Suspense fallback={null}>
-        <OAuthErrorToast />
-        <WaitlistStatusToast />
-        <AuthRequestConfig searchParams={searchParams} />
-        <SignedInRedirect searchParams={searchParams} />
-      </Suspense>
+      {/* The visitor's theme, picked from the header or in the app. Docs and
+          legal pages stay light. */}
+      <AppThemeProvider>
+        {/* JSON-LD must be raw script text, and Next has no metadata API for it,
+            so a script tag is the documented route. The value is a locally-built
+            object passed through JSON.stringify — never user input. */}
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger -- JSON-LD is raw script text built locally, not user input — see comment above.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
+        <PageCanvas />
+        <Header />
+        <main>
+          <PaintedHero />
+          <PhoneTrio />
+          <UnderstandingSection subtitle={<MealDataNote locale={locale} />} />
+          <TypingAlternatives />
+          <BeyondMacros />
+          <DownloadClose />
+        </main>
+        <DocsFooter landing sections={sections} />
+        <LazyAuthDialog />
+        <Suspense fallback={null}>
+          <AuthErrorToast />
+          <WaitlistStatusToast />
+          <AuthRequestConfig searchParams={searchParams} />
+          <SignedInRedirect searchParams={searchParams} />
+        </Suspense>
+      </AppThemeProvider>
     </AuthProvider>
   );
 }

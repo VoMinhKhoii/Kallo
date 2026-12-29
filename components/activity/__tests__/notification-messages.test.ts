@@ -50,21 +50,23 @@ function renderAggregate(
 }
 
 describe('activity aggregate copy', () => {
-  it.each(
-    AGGREGATE_KEYS
-  )('inflects the English %s aggregate for a single other actor', (key) => {
-    const line = renderAggregate(enMessages, 'en', key, 1);
-    expect(line).toContain('and 1 other ');
-    expect(line).not.toContain('1 others');
-  });
+  it.each(AGGREGATE_KEYS)(
+    'inflects the English %s aggregate for a single other actor',
+    (key) => {
+      const line = renderAggregate(enMessages, 'en', key, 1);
+      expect(line).toContain('and 1 other ');
+      expect(line).not.toContain('1 others');
+    }
+  );
 
-  it.each(
-    AGGREGATE_KEYS
-  )('keeps the plural English %s aggregate for several other actors', (key) => {
-    expect(renderAggregate(enMessages, 'en', key, 3)).toContain(
-      'and 3 others '
-    );
-  });
+  it.each(AGGREGATE_KEYS)(
+    'keeps the plural English %s aggregate for several other actors',
+    (key) => {
+      expect(renderAggregate(enMessages, 'en', key, 3)).toContain(
+        'and 3 others '
+      );
+    }
+  );
 
   it('names the actor and keeps the per-type verb', () => {
     expect(renderAggregate(enMessages, 'en', 'share.logged', 1)).toBe(
@@ -77,14 +79,15 @@ describe('activity aggregate copy', () => {
 
   // Vietnamese has no plural inflection: "1 người khác" and "3 người khác"
   // are both correct, so those strings stay flat.
-  it.each(
-    AGGREGATE_KEYS
-  )('reads naturally in Vietnamese at any count for %s', (key) => {
-    expect(renderAggregate(viMessages, 'vi', key, 1)).toContain(
-      'và 1 người khác'
-    );
-    expect(renderAggregate(viMessages, 'vi', key, 3)).toContain(
-      'và 3 người khác'
-    );
-  });
+  it.each(AGGREGATE_KEYS)(
+    'reads naturally in Vietnamese at any count for %s',
+    (key) => {
+      expect(renderAggregate(viMessages, 'vi', key, 1)).toContain(
+        'và 1 người khác'
+      );
+      expect(renderAggregate(viMessages, 'vi', key, 3)).toContain(
+        'và 3 người khác'
+      );
+    }
+  );
 });

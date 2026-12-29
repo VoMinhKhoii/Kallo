@@ -20,7 +20,7 @@
   "todayLoading": "Đang tải bữa ăn hôm nay…",
   "todayLoadError": "Bữa ăn hôm nay chưa tải được, vui lòng thử lại.",
   "progressLoadError": "Xu hướng cân nặng chưa tải được, vui lòng thử lại.",
-  "heatmapLoadError": "Phần độ đều đặn chưa tải được, vui lòng thử lại.",
+  "heatmapLoadError": "Phần độ đều đặn chưa tải được",
   "loadingWeightTrend": "Đang tải xu hướng cân nặng…",
   "now": "Hiện tại",
   "start": "Bắt đầu",
@@ -31,8 +31,7 @@
   "offTrack": "Lệch kế hoạch",
   "mealsLogged": "Đã ghi {count}",
   "ranges": {
-    "thirtyDays": "30 ngày",
-    "ninetyDays": "90 ngày",
+    "days": "{count} ngày",
     "year": "Năm"
   },
   "units": {
@@ -61,7 +60,7 @@
   "adherenceHeatmap": {
     "notLogged": "Chưa ghi nhận",
     "partial": "Chờ xác nhận",
-    "cheatDay": "Ngày xả",
+    "skipped": "Đã bỏ qua",
     "future": "Ngày trong tương lai",
     "outside": "Ngoài khoảng đang xem",
     "onTarget": "Đúng mục tiêu",
@@ -69,7 +68,17 @@
     "overTarget": "Vượt mục tiêu",
     "nearlyFull": "Gần đủ",
     "light": "Ăn nhẹ",
-    "veryLight": "Ăn rất ít"
+    "veryLight": "Ăn rất ít",
+    "kcal": "{calories, number} kcal",
+    "dayDialog": {
+      "addMissed": "Thêm bữa còn thiếu",
+      "total": "Tổng",
+      "todayNote": "Bạn có thể xác nhận hôm nay khi ngày kết thúc.",
+      "loadError": "Chưa tải được bữa ăn của ngày này.",
+      "skip": "Bỏ qua",
+      "askNote": "Không hoàn tác được. Bỏ qua thì ngày này không được tính.",
+      "skipError": "Chưa bỏ qua được ngày này"
+    }
   },
   "caloriesLogged": "Kcal đã ghi",
   "kcalRemaining": "Kcal còn lại",
@@ -83,7 +92,10 @@
   "streaming": {
     "saved": "Đã lưu bữa ăn",
     "undo": "Hoàn tác",
-    "dismiss": "Bỏ qua"
+    "dismiss": "Bỏ qua",
+    "saveFailed": "Chưa lưu được bữa ăn"
   },
+  "pageErrorTitle": "Tổng quan chưa tải được.",
+  "pageErrorBody": "Kiểm tra kết nối rồi thử lại nhé.",
   "sectionErrorTitle": "Phần này chưa tải được."
 }

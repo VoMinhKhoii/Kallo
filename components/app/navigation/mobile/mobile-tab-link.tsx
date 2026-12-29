@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { useNavIntent } from '@/hooks/navigation/route-prefetch';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/core/ui/cn';
 
@@ -21,10 +22,12 @@ export function MobileTabLink({
   active,
   badged,
 }: MobileTabLinkProps) {
+  const intent = useNavIntent(href);
   return (
     <li className="flex h-full flex-1">
       <Link
         href={href}
+        {...intent}
         aria-label={label}
         aria-current={active ? 'page' : undefined}
         className={cn(
@@ -34,14 +37,14 @@ export function MobileTabLink({
       >
         <span className="relative">
           <Icon
-            className="size-6"
+            className="size-icon-touch"
             strokeWidth={active ? 2 : 1.5}
             aria-hidden="true"
           />
           {badged && (
             <span
               aria-hidden="true"
-              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-kallo-accent ring-2 ring-white"
+              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-kallo-accent ring-2 ring-card"
             />
           )}
         </span>

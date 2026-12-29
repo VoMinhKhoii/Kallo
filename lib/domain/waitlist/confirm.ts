@@ -1,5 +1,5 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
-import type { WaitlistStatus } from '@/lib/api/contracts/waitlist';
+import type { WaitlistStatus } from '@/lib/domain/waitlist/status';
 import { hashConfirmationToken } from '@/lib/domain/waitlist/token';
 import { type AppDb, db as appDb } from '@/lib/infra/db/client';
 import { waitlistSignups } from '@/lib/infra/db/schema';
@@ -92,11 +92,7 @@ export async function confirmWaitlistSignup(
   // Best-effort: the person is confirmed either way, so a mail failure must not
   // turn a successful confirmation into an error page.
   try {
-    await send({
-      to: row.email,
-      message: waitlistWelcomeEmail(locale),
-      tags: [{ name: 'kind', value: 'waitlist_welcome' }],
-    });
+    await send({ to: row.email, message: waitlistWelcomeEmail(locale) });
   } catch (error) {
     console.error(
       '[waitlist] welcome email failed:',

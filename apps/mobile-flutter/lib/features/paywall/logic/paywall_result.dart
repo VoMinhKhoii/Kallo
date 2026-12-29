@@ -11,9 +11,6 @@ void handlePaywallResult(BuildContext context, PaywallActionResult result) {
   switch (result) {
     case PaywallActionResult.unlocked:
       popOrOpenLogging(context);
-    case PaywallActionResult.pending:
-    case PaywallActionResult.paymentPending:
-      showTopToast(context, tr('paywall.verifyPending'));
     case PaywallActionResult.nothingToRestore:
       showTopToast(
         context,
@@ -32,7 +29,13 @@ void handlePaywallResult(BuildContext context, PaywallActionResult result) {
         tr('paywall.purchaseError'),
         variant: TopToastVariant.error,
       );
-    case PaywallActionResult.cancelled:
+    case PaywallActionResult.checkFailed:
+      showTopToast(context, tr('common.error'), variant: TopToastVariant.error);
+    case PaywallActionResult.pending ||
+        PaywallActionResult.paymentPending ||
+        PaywallActionResult.unconfirmed ||
+        PaywallActionResult.notPurchased ||
+        PaywallActionResult.cancelled:
       break;
   }
 }

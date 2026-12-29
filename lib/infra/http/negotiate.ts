@@ -1,7 +1,24 @@
 import { locales } from '@/i18n/config';
 import { isKnownDocSlug } from '@/lib/domain/docs/navigation';
 import { MEDIA_MARKDOWN, preferredType } from '@/lib/infra/http/accept';
+import {
+  ALTERNATIVES_LOCALE,
+  ALTERNATIVES_PREFIX,
+  isAlternativeSlug,
+} from '@/lib/seo/alternatives/slugs';
+import {
+  COMPARE_LOCALE,
+  COMPARE_PREFIX,
+  isCompareSlug,
+} from '@/lib/seo/compare/slugs';
+import {
+  FOOD_PAGE_PREFIX,
+  foodPageKey,
+  isFoodLocale,
+} from '@/lib/seo/food-pages/slugs';
 import { isKnownNonMarkdownPath } from '@/lib/seo/private-paths';
+import { sitePage } from '@/lib/seo/public-pages';
+import { isToolSlug, TOOLS_PREFIX } from '@/lib/seo/tools/slugs';
 
 /**
  * Which representation a request should get — decided as a pure function so
@@ -48,12 +65,14 @@ function docSlug(rest: string): string | null {
 
 /**
  * The markdown route for a locale-relative path, or null when that path has no
- * markdown representation.
+ * markdown representation. The public pages outside the docs all have one
+ * (`sitePage`, slug lists only, so the proxy never loads their copy).
  */
 function markdownTarget(locale: string, rest: string): string | null {
   if (rest === '') return `${MD_ROOT}/${locale}/index`;
   const slug = docSlug(rest);
-  return slug ? `${MD_ROOT}/${locale}/docs/${slug}` : null;
+  if (slug) return `${MD_ROOT}/${locale}/docs/${slug}`;
+  return sitePage(locale, rest) ? `${MD_ROOT}/${locale}${rest}` : null;
 }
 
 function notFoundTarget(locale: string): string {
@@ -70,6 +89,125 @@ export function markdownAlternatePath(pathname: string): string | null {
   const split = splitLocale(pathname);
   if (!split) return null;
   return markdownTarget(split.locale, split.rest) ? `${pathname}.md` : null;
+}
+
+/**
+ * Where to send an HTML request for a docs URL that names no docs page, or null
+ * when the path is not one.
+ *
+ * A docs slug the build did not list is served from a shell that has already
+ * committed a 200 by the time `notFound()` runs, which leaves a mistyped URL
+ * answering 200 with only an injected `noindex`. Next's guide for real status
+ * codes is to reject early in the proxy; the target is a path no route owns, so
+ * `app/[locale]/[...rest]` answers it with the branded 404. The slug list is
+ * exact: `/docs/Overview`, `/docs/overview.html`, `/docs/overview/extra` and
+ * `/docs/logging` (a section, not a page) all qualify.
+ */
+export function unknownDocsTarget(pathname: string): string | null {
+  const split = splitLocale(pathname);
+  if (!split?.rest.startsWith('/docs/')) return null;
+  const decoded = pagePath(split.rest);
+  if (decoded === null) return null;
+  return docSlug(decoded) ? null : `/${split.locale}/not-found`;
+}
+
+/**
+ * The same early 404 for the food pages: a URL under the food folder is a page
+ * only when it is exactly its locale's hub path (`foodHubPath`) or one of that
+ * locale's published pages (`foodPagePath`). Each locale has its own dishes, so
+ * a slug under the other locale gets the real 404, as does a mistyped one.
+ */
+export function unknownFoodPageTarget(pathname: string): string | null {
+  const split = splitLocale(pathname);
+  if (!split) return null;
+  const { locale, rest } = split;
+  if (rest !== FOOD_PAGE_PREFIX && !rest.startsWith(`${FOOD_PAGE_PREFIX}/`))
+    return null;
+  const decoded = pagePath(rest);
+  if (decoded === null) return null;
+  const known =
+    decoded === FOOD_PAGE_PREFIX
+      ? isFoodLocale(locale)
+      : foodPageKey(locale, decoded.slice(FOOD_PAGE_PREFIX.length + 1)) !==
+        null;
+  return known ? null : `/${locale}/not-found`;
+}
+
+/**
+ * The 404 target for a URL under a folder whose pages exist in one locale and
+ * have no hub (the alternatives and comparison pages), or null when the path
+ * is one of its pages or not under the folder at all. The bare folder, an
+ * unknown slug and any other locale get the real 404.
+ */
+function singleLocalePageTarget(
+  pathname: string,
+  prefix: string,
+  pageLocale: string,
+  isSlug: (slug: string) => boolean
+): string | null {
+  const split = splitLocale(pathname);
+  if (!split) return null;
+  const { locale, rest } = split;
+  if (rest !== prefix && !rest.startsWith(`${prefix}/`)) return null;
+  const decoded = pagePath(rest);
+  if (decoded === null) return null;
+  const slug = decoded.slice(prefix.length + 1);
+  return locale === pageLocale && isSlug(slug) ? null : `/${locale}/not-found`;
+}
+
+/** The real 404 for an unknown alternatives URL (English only, no hub). */
+export function unknownAlternativePageTarget(pathname: string): string | null {
+  return singleLocalePageTarget(
+    pathname,
+    ALTERNATIVES_PREFIX,
+    ALTERNATIVES_LOCALE,
+    isAlternativeSlug
+  );
+}
+
+/** The real 404 for an unknown "Kallo vs" URL (English only, no hub). */
+export function unknownComparePageTarget(pathname: string): string | null {
+  return singleLocalePageTarget(
+    pathname,
+    COMPARE_PREFIX,
+    COMPARE_LOCALE,
+    isCompareSlug
+  );
+}
+
+/**
+ * The 404 target for an unknown calculator URL, or null when the path is the
+ * tools hub, a real tool page, or not under `/tools` at all. Calculators exist
+ * in every locale, so only the slug is checked.
+ */
+export function unknownToolPageTarget(pathname: string): string | null {
+  const split = splitLocale(pathname);
+  if (!split) return null;
+  const { locale, rest } = split;
+  if (rest !== TOOLS_PREFIX && !rest.startsWith(`${TOOLS_PREFIX}/`))
+    return null;
+  const decoded = pagePath(rest);
+  if (decoded === null || decoded === TOOLS_PREFIX) return null;
+  const slug = decoded.slice(TOOLS_PREFIX.length + 1);
+  return isToolSlug(slug) ? null : `/${locale}/not-found`;
+}
+
+/**
+ * A locale-relative path as the page will see it, or null for a malformed
+ * escape, which is left for Next to answer.
+ *
+ * A trailing slash names the same page; Next normally redirects it away before
+ * the proxy runs, but the check must not depend on that. The pathname arrives
+ * percent-encoded and Next decodes it before it reaches the page, so
+ * `/docs/%6fverview` is a real page.
+ */
+function pagePath(rest: string): string | null {
+  const trimmed = rest.endsWith('/') ? rest.slice(0, -1) : rest;
+  try {
+    return decodeURIComponent(trimmed);
+  } catch {
+    return null;
+  }
 }
 
 export interface NegotiationInput {

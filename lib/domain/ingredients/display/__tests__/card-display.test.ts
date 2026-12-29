@@ -234,6 +234,32 @@ describe('cardDisplayFields — vessel', () => {
     });
   });
 
+  it("starts plain rice at the user's bowl of rice, other starches at the bowl", () => {
+    const withBowl = (r: ReturnType<typeof row>) =>
+      cardDisplayFields({ ...r, riceBowlG: 210 }).vessel;
+    expect(
+      withBowl(
+        row(
+          'Cơm trắng',
+          'Cereal Grains and Pasta',
+          'long-grain white rice, cooked'
+        )
+      )
+    ).toEqual({ family: 'bowl', dishClass: 'solid', smallBowlG: 210 });
+    expect(
+      withBowl(
+        row('Bánh ướt', 'Cereal and products', 'rice noodles, cooked', {
+          cookingMethod: 'boiled',
+        })
+      )
+    ).toEqual({ family: 'bowl', dishClass: 'solid' });
+    expect(
+      withBowl(
+        row('Mì gạo lứt', 'Cereal Grains and Pasta', 'brown rice pasta, cooked')
+      )
+    ).toEqual({ family: 'bowl', dishClass: 'solid' });
+  });
+
   it('weighs raw grains, raw produce and oils in grams', () => {
     expect(
       vesselOf(
@@ -430,5 +456,69 @@ describe('cardDisplayFields — Vietnamese food groups', () => {
     expect(
       label(row('Sữa bò tươi', 'Milk and products', "fresh cow's milk, raw"))
     ).toBeNull();
+  });
+});
+
+describe('cardDisplayFields — Vietnamese display name', () => {
+  const usda = (
+    namesVi: string[],
+    food: string | null = 'cola, regular',
+    brand: string | null = null
+  ) => ({
+    id: 'unmodified-card',
+    sourceId: 2,
+    namesVi,
+    namePrimary: 'Đồ uống có ga, cola, thông thường',
+    typeEn: 'Beverages',
+    food,
+    cookingMethod: null,
+    brand,
+  });
+
+  it('gives a translated row its card name, capitalised', () => {
+    expect(
+      cardDisplayFields({
+        ...usda(['ức gà hầm bỏ da'], 'stewed skinless chicken breast'),
+        namePrimary:
+          'Thịt gà (gà công nghiệp hoặc gà rán), phần ức, không da, không xương, chỉ lấy thịt, đã nấu chín hoặc hầm.',
+        typeEn: 'Poultry Products',
+      }).displayNameVi
+    ).toBe('Ức gà hầm bỏ da');
+  });
+
+  it('never names generic cola after a brand the card does not carry', () => {
+    expect(
+      cardDisplayFields(usda(['pepsi', 'nước ngọt cola'])).displayNameVi
+    ).toBe('Nước ngọt cola');
+    expect(
+      cardDisplayFields(
+        usda(['7Up', 'nước ngọt có ga vị chanh', 'nước ngọt 7 Up'])
+      ).displayNameVi
+    ).toBe('Nước ngọt có ga vị chanh');
+  });
+
+  it('keeps a brand name when the card names that brand', () => {
+    expect(
+      cardDisplayFields(
+        usda(['bánh Oreo'], 'chocolate sandwich cookies', 'Oreo')
+      ).displayNameVi
+    ).toBe('Bánh Oreo');
+  });
+
+  it('falls back to the row name when every card name is a brand', () => {
+    expect(cardDisplayFields(usda(['pepsi'])).displayNameVi).toBeNull();
+  });
+
+  it('keeps a Vietnamese table row on its own name', () => {
+    expect(
+      cardDisplayFields({ ...usda(['ức gà']), sourceId: 1 }).displayNameVi
+    ).toBeNull();
+    expect(
+      cardDisplayFields({ ...usda(['ức gà']), sourceId: null }).displayNameVi
+    ).toBeNull();
+  });
+
+  it('gives no card name to a row without a card', () => {
+    expect(cardDisplayFields(usda(['ức gà'], null)).displayNameVi).toBeNull();
   });
 });

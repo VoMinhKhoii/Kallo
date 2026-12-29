@@ -69,6 +69,18 @@ enum LabelBasis {
   );
 }
 
+enum LabelOrigin {
+  label,
+  menu,
+  estimate;
+
+  static LabelOrigin fromWire(String? value) => switch (value) {
+    'menu' => LabelOrigin.menu,
+    'estimate' => LabelOrigin.estimate,
+    _ => LabelOrigin.label,
+  };
+}
+
 /// How sure the model is about what it read. Drives the review-step warning.
 enum LabelConfidence {
   high,
@@ -115,6 +127,7 @@ class NutritionLabel {
     required this.basis,
     required this.confidence,
     required this.labelEvidence,
+    this.origin = LabelOrigin.label,
     this.productName,
     this.servingSize,
     this.servingSizeDescription,
@@ -128,6 +141,7 @@ class NutritionLabel {
 
   final LabelBasis basis;
   final LabelConfidence confidence;
+  final LabelOrigin origin;
 
   /// Short text transcribed from the label's heading — evidence that a real
   /// nutrition table was read, shown nowhere but useful when debugging.
@@ -151,6 +165,7 @@ class NutritionLabel {
     return NutritionLabel(
       basis: basis,
       confidence: LabelConfidence.fromWire(json['confidence'] as String?),
+      origin: LabelOrigin.fromWire(json['origin'] as String?),
       labelEvidence: json['labelEvidence'] as String? ?? '',
       productName: json['productName'] as String?,
       servingSize: LabelMeasure.fromJson(json['servingSize']),

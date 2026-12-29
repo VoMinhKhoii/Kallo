@@ -34,9 +34,6 @@ export function PersistedMealCard({
   onUpdate,
   onRefine,
 }: PersistedMealCardProps) {
-  // Cheat meals render a dedicated, warmly-decorated card variant; re-logging a
-  // cheat occasion has its own slider-seeded path (the occasion chips), so the
-  // "Log again" affordance lives only on precise meals.
   if (meal.entryMode === 'cheat') {
     return <CheatMealCard meal={meal} onDelete={onDelete} />;
   }

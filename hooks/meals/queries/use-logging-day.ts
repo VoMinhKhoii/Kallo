@@ -1,8 +1,13 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { loadLoggingDay } from '@/lib/actions/meals/load-meals';
+import {
+  type QueryClient,
+  queryOptions,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { LoggingDayData } from '@/lib/actions/meals/types';
+import { fetchLoggingDay } from '@/lib/domain/meals/meals-client';
 import { loggingDayKeys } from '@/lib/domain/meals/query-keys';
 import { mealShareInvitesKeys } from '@/lib/domain/social/query-keys';
 
@@ -15,22 +20,21 @@ function isToday(dateStr: string): boolean {
 }
 
 export function useLoggingDay(userId: string, date: string) {
-  const timezoneOffset = new Date().getTimezoneOffset();
   const queryClient = useQueryClient();
+  return useQuery(loggingDayQueryOptions(queryClient, userId, date));
+}
 
-  return useQuery<LoggingDayData>({
+export function loggingDayQueryOptions(
+  queryClient: QueryClient,
+  userId: string,
+  date: string
+) {
+  const timezoneOffset = new Date().getTimezoneOffset();
+
+  return queryOptions<LoggingDayData>({
     queryKey: loggingDayKeys.byUserDateOffset(userId, date, timezoneOffset),
     queryFn: async () => {
-      const day = await loadLoggingDay({ date, timezoneOffset });
-      // Loading a day sweeps this user's week-abandoned staging cards, and a
-      // card staged from a friend's cheat offer hands that offer back when it
-      // goes. So a read can repopulate the invite inbox — and nothing else will
-      // say so: the inbox query is watched continuously by the nav badge, so it
-      // never goes stale on its own and would keep serving an empty list.
-      //
-      // In the queryFn rather than an effect on `data` because the flag
-      // describes THIS round trip: here it fires once per actual fetch, not on
-      // every cache read or re-render that hands the same payload back.
+      const day = await fetchLoggingDay({ date, timezoneOffset });
       if (day.releasedInvites) {
         queryClient.invalidateQueries({ queryKey: mealShareInvitesKeys.all });
       }

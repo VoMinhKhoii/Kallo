@@ -61,6 +61,8 @@ export interface IngredientSearchResult {
    *  without raw/uncooked words or Vietnamese asides. Null when the row has no
    *  card; absent from responses older than the field. */
   displayNameEn?: string | null;
+  displayNameVi?: string | null;
+  preferEnglish?: boolean;
   /** 'raw' | 'cooked' only when the card's own wording says so. Canned,
    *  dried, packaged and plain foods (yogurt, tofu) carry null rather than the
    *  table's default 'raw', which would mislead. */
@@ -81,6 +83,8 @@ export type IngredientVesselHint =
   | {
       family: 'bowl' | 'plate' | 'cup';
       dishClass: 'soup' | 'solid' | 'airy' | 'drink';
+      /** Plain rice: grams in one bowl for this user's country. */
+      smallBowlG?: number;
     };
 
 export interface IngredientSearchResponse {
@@ -107,7 +111,16 @@ export function createEmptyRow(id: string): ManualMealRow {
 /** The label saved for a row: the user's raw text, falling back to the picked
  *  ingredient's name (e.g. when they tapped a recent without typing). */
 export function rowLabel(row: ManualMealRow): string {
-  return row.query.trim() || row.ingredient?.namePrimary || '';
+  return (
+    row.query.trim() || (row.ingredient ? ingredientName(row.ingredient) : '')
+  );
+}
+
+export function ingredientName(result: IngredientSearchResult): string {
+  if (result.preferEnglish && result.displayNameEn?.trim()) {
+    return result.displayNameEn.trim();
+  }
+  return result.displayNameVi?.trim() || result.namePrimary;
 }
 
 /** A manual meal's raw input — the title its card shows: the name the user
@@ -142,7 +155,7 @@ export interface ManualMealItem {
 }
 
 export function itemLabel(item: ManualMealItem): string {
-  return item.label?.trim() || item.ingredient.namePrimary;
+  return item.label?.trim() || ingredientName(item.ingredient);
 }
 
 export function parseGrams(grams: string): number | null {

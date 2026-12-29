@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useConfirmMeal } from '@/hooks/meals/mutations/use-confirm-meal';
 import type { LoggingDayData, PersistedMeal } from '@/lib/actions/meals/types';
 import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import { SharingChoiceContext } from '@/lib/domain/social/shares/sharing-choice';
 import {
   DATE,
   DAY_KEY,
@@ -39,9 +41,6 @@ describe('useConfirmMeal optimistic update', () => {
   });
 
   it('inserts the meal into an empty day even when no pending row is cached', async () => {
-    // The pre-save snapshot for the first meal of the day: an empty day. The
-    // old code looked the pending row up here, found nothing, and silently
-    // no-opped — leaving the calorie ring stuck.
     const queryClient = new QueryClient();
     queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
       persistedMeals: [],
@@ -64,7 +63,6 @@ describe('useConfirmMeal optimistic update', () => {
     expect(meals).toHaveLength(1);
     expect(meals[0]?.id).toBe('meal-1');
     expect(meals[0]?.nutrition.caloriesKcal).toBe(450);
-    // The server input must not carry the optimistic-only fields.
     expect(mockConfirm).toHaveBeenCalledWith({
       analysisId: 'analysis-1',
       mealId: 'meal-1',
@@ -78,10 +76,6 @@ describe('useConfirmMeal optimistic update', () => {
       pendingConfirmations: [],
       markedComplete: false,
     });
-    // Hold the server response so we can inspect the OPTIMISTIC insert before
-    // onSuccess overwrites it with authoritative values.
-    // Definite-assignment (!): the Promise executor runs synchronously, so this
-    // is assigned before any use, but TS control-flow can't prove it.
     let resolveConfirm!: (value: ReturnType<typeof savedMealResult>) => void;
     mockConfirm.mockReturnValue(
       new Promise((resolve) => {
@@ -98,7 +92,6 @@ describe('useConfirmMeal optimistic update', () => {
         parsedMeal: makeParsedMeal(),
         rawInput: 'Phở bò',
         loggedAt: '2026-05-29T01:00:00.000Z',
-        // Whole-dish edit: double the 300g portion to 600g.
         edits: [{ mealItemOrder: 0, newGrams: 600 }],
       });
     });
@@ -109,7 +102,6 @@ describe('useConfirmMeal optimistic update', () => {
       expect(meals[0]?.nutrition.proteinG).toBe(60);
     });
 
-    // Let the mutation settle so the hook doesn't leak a pending promise.
     await act(async () => {
       resolveConfirm(savedMealResult({ calories: 900, protein: 60 }));
     });
@@ -181,11 +173,6 @@ describe('useConfirmMeal optimistic update', () => {
   });
 
   it('cancels then invalidates the day + daily-meals + meal-dates on settle', async () => {
-    // The day queries must be cancelled first (to drop any in-flight pre-commit
-    // fetch) THEN invalidated, so the refetch is fresh post-commit state rather
-    // than a dedupe into the empty fetch. Invalidate (not refetch-active-only)
-    // so the usually-unmounted dashboard daily-meals query is marked stale and
-    // refreshes when next shown.
     const queryClient = new QueryClient();
     queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
       persistedMeals: [],
@@ -224,18 +211,12 @@ describe('useConfirmMeal optimistic update', () => {
   });
 
   it('re-asserts the confirmed meal if a stale empty read clobbers the cache mid-save', async () => {
-    // Regression (first meal of the day): a window-focus/stale day fetch that
-    // captured the pre-save empty snapshot can resolve during the save and reset
-    // the cache, leaving the calorie ring at zero until a manual refresh. The
-    // onSuccess re-assert must reinstate the confirmed meal after such a clobber.
     const queryClient = new QueryClient();
     queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
       persistedMeals: [],
       pendingConfirmations: [],
       markedComplete: false,
     });
-    // The server call resolves, but a stale read overwrites the optimistic
-    // insert with the empty pre-save snapshot just before success.
     mockConfirm.mockImplementation(async () => {
       queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
         persistedMeals: [],
@@ -261,10 +242,6 @@ describe('useConfirmMeal optimistic update', () => {
   });
 
   it('falls back to an active refetch when the response omits the saved meal', async () => {
-    // Defensive contract-skew path: if the confirm response lacks `meal`, the
-    // in-place reconcile is impossible, so onSuccess must invalidate the day
-    // queries with an ACTIVE refetch (default refetchType) to heal — distinct
-    // from the refetchType:'none' marks onSettled issues on the normal path.
     const queryClient = new QueryClient();
     queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
       persistedMeals: [],
@@ -272,7 +249,7 @@ describe('useConfirmMeal optimistic update', () => {
       markedComplete: false,
     });
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
-    mockConfirm.mockResolvedValue({ mealId: 'meal-1' }); // no `meal`
+    mockConfirm.mockResolvedValue({ mealId: 'meal-1' });
 
     const { result } = renderConfirm(queryClient);
     await result.current.mutateAsync({
@@ -294,13 +271,6 @@ describe('useConfirmMeal optimistic update', () => {
   });
 
   it('re-arms the daily-meals heal when a save races a refetch over DEFINED-but-stale data', async () => {
-    // The `data === undefined` in-flight check catches an initial load, but not
-    // a refetch running over already-cached (stale) daily-meals — e.g. a
-    // focus/staleTime refetch, or a prior save's heal about to land fuller
-    // server state. reconcile's cancel kills that refetch; upserting only the
-    // saved meal onto the stale list drops whatever the refetch would have
-    // surfaced. The fetch-status signal must re-arm an active refetch so the
-    // ring heals to authoritative state instead of the stale list + one meal.
     const queryClient = new QueryClient();
     queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
       persistedMeals: [],
@@ -308,7 +278,6 @@ describe('useConfirmMeal optimistic update', () => {
       markedComplete: false,
     });
     const dailyKey = dailyMealsKeys.byDate(DATE);
-    // Defined (stale) data present, then a refetch left in flight over it.
     queryClient.setQueryData<PersistedMeal[]>(dailyKey, [
       savedMealResult({ id: 'meal-existing' }).meal,
     ]);
@@ -340,5 +309,65 @@ describe('useConfirmMeal optimistic update', () => {
         call[0]?.refetchType === 'active'
     );
     expect(dailyActiveRearm).toBeDefined();
+  });
+});
+
+describe('useConfirmMeal and the first-meal sharing choice', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('shows and saves nothing until the sharing choice is recorded', async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData<LoggingDayData>(DAY_KEY, {
+      persistedMeals: [],
+      pendingConfirmations: [],
+      markedComplete: false,
+    });
+    mockConfirm.mockResolvedValue(savedMealResult({ calories: 450 }));
+    let recordChoice: () => void = () => undefined;
+    const gate = {
+      ensure: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            recordChoice = resolve;
+          })
+      ),
+    };
+    const QueryWrapper = makeWrapper(queryClient);
+    const removeDraft = vi.fn();
+    const { result } = renderHook(() => useConfirmMeal(USER_ID, removeDraft), {
+      wrapper: ({ children }) =>
+        createElement(
+          SharingChoiceContext.Provider,
+          { value: gate },
+          createElement(QueryWrapper, null, children)
+        ),
+    });
+
+    let saved: Promise<unknown> = Promise.resolve();
+    act(() => {
+      saved = result.current.mutateAsync({
+        analysisId: 'analysis-1',
+        mealId: 'meal-1',
+        originDate: DATE,
+        parsedMeal: makeParsedMeal(),
+        rawInput: 'Phở bò',
+        loggedAt: '2026-05-29T01:00:00.000Z',
+      });
+    });
+    await waitFor(() => expect(gate.ensure).toHaveBeenCalledTimes(1));
+    expect(removeDraft).not.toHaveBeenCalled();
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(dayData(queryClient)?.persistedMeals).toEqual([]);
+
+    await act(async () => {
+      recordChoice();
+      await saved;
+    });
+
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    expect(removeDraft).toHaveBeenCalledWith('analysis-1');
+    expect(dayData(queryClient)?.persistedMeals).toHaveLength(1);
   });
 });

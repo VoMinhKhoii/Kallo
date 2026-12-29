@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useIsMobile } from '../use-mobile';
@@ -10,20 +11,18 @@ describe('useIsMobile', () => {
   beforeEach(() => {
     matches = false;
     listeners = [];
-    window.matchMedia = vi.fn(
-      (query: string): MediaQueryList => ({
-        matches,
-        media: query,
-        onchange: null,
-        addEventListener: (_: string, fn: EventListener) => {
-          listeners.push(fn);
-        },
-        removeEventListener: vi.fn(),
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        dispatchEvent: () => false,
-      })
-    );
+    window.matchMedia = vi.fn((query: string): MediaQueryList => ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: (_: string, fn: EventListener) => {
+        listeners.push(fn);
+      },
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: () => false,
+    }));
   });
 
   afterEach(() => {

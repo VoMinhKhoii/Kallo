@@ -79,7 +79,6 @@
       "nutrition": "Nutrition",
       "logging": "Logging",
       "groups": "Circle",
-      "admin": "Admin",
       "settings": "Settings",
       "expandSidebar": "Expand sidebar",
       "collapseSidebar": "Collapse sidebar",
@@ -105,7 +104,7 @@
       "profile": "Profile",
       "settings": "Settings",
       "signOut": "Sign out",
-      "signOutError": "Could not sign out. Please try again.",
+      "signOutError": "Could not sign out",
       "account": "Account",
       "expandOnHover": "Expand on hover"
     },
@@ -129,7 +128,6 @@
     "title": "Nutrition",
     "subtitle": "Review long-term macro and micronutrient patterns.",
     "loading": "Loading nutrition overview…",
-    "cardTitle": "Average",
     "range": {
       "label": "Nutrition range",
       "7d": "7 days",
@@ -152,7 +150,7 @@
       "refresh": "Don't have these?"
     },
     "sources": {
-      "caption": "Targets from WHO/FAO · Vietnam RDA · NASEM DRI",
+      "caption": "Targets from WHO/FAO · Vietnam RDA · NASEM DRI",
       "title": "Where targets come from",
       "intro": "Daily targets are drawn from internationally recognized reference intakes, matched to your profile (age, sex, and region).",
       "whoFao": "WHO/FAO — Vitamin and Mineral Requirements in Human Nutrition, 2nd ed. (2004)",
@@ -510,8 +508,8 @@
     },
     "errors": {
       "overviewTitle": "Your overview didn’t load.",
-      "overview": "Refresh the page or try again after logging another meal.",
-      "overviewToast": "Could not load nutrition overview.",
+      "overview": "Try loading this date range again.",
+      "refreshError": "Couldn’t update this overview.",
       "retry": "Retry overview",
       "candidatesError": "Couldn't load food ideas right now."
     },
@@ -551,18 +549,11 @@
     "rhythm": {
       "eyebrow": "The shape of your days",
       "calories": "kcal",
-      "loggedDays": "All",
-      "completeDays": "Complete days",
-      "completeDaysHint": "Only days logging at least 85% of your calorie target are counted here - the rest are counted in “{allLabel}”.",
       "avgPerLoggedDay": "avg per logged day",
       "avgPerCompleteDay": "avg per complete day",
-      "avgValue": "{value} avg",
       "days": "days",
-      "noCompleteDays": "No fully-logged days yet — keep logging, or tap All.",
       "compositionLabel": "{macro} {pct}%",
       "macroCompositionAria": "Macro composition",
-      "diffUp": "up from the period before",
-      "diffDown": "down from the period before",
       "consistency": {
         "steady": "steady",
         "rhythmic": "rhythmic",
@@ -606,11 +597,42 @@
       "title": "A blank page, for now",
       "description": "Log a few meals and your weekly pattern will start to take shape here, gently.",
       "logMeal": "Log a meal"
+    },
+    "chart": {
+      "average": "Average calories",
+      "day": "Calories"
+    },
+    "change": {
+      "up": "{amount} more than the period before",
+      "down": "{amount} less than the period before",
+      "flat": "{amount} difference from the period before",
+      "good": "closer to your target",
+      "bad": "further from your target"
+    },
+    "days": {
+      "menu": "Which days count",
+      "complete": "Complete days",
+      "all": "All logged days",
+      "counted": {
+        "one": "{counted} of {total} day counted",
+        "other": "{counted} of {total} days counted"
+      },
+      "completeNote": "Days with at least 85% of your calorie target",
+      "allNote": "Includes days you logged in part",
+      "noneNote": "No day reached 85% of your calorie target. Choose “{allLabel}” to see them."
     }
   },
   "onboarding": {
     "stepOf": "Step {current} of {total}",
-    "saveError": "Couldn't save this step. Please try again.",
+    "saveError": "Couldn't save this step",
+    "loadError": {
+      "title": "Couldn’t load your setup.",
+      "body": "Try again to pick up where you left off."
+    },
+    "setupSaveError": {
+      "title": "Couldn’t save your setup.",
+      "body": "Your answers are still on this device."
+    },
     "setup": {
       "title": "Setting up your account",
       "subtitle": "Personalizing your targets — this'll just take a moment.",
@@ -732,7 +754,7 @@
     },
     "savePlanTitle": "Save your plan",
     "start": {
-      "title": "Log meals the way you say them",
+      "title": "Log meals\nthe way you say them",
       "cta": "Get started",
       "haveAccount": "I already have an account"
     },
@@ -763,98 +785,54 @@
   },
   "auth": {
     "signIn": {
-      "title": "Welcome back",
       "email": "Email",
-      "password": "Password",
-      "submit": "Sign In",
-      "noAccount": "Don't have an account?",
-      "signUpLink": "Sign up",
-      "forgotPassword": "Forgot password?",
-      "success": "Signed in successfully",
       "emailPlaceholder": "you@example.com",
-      "passwordPlaceholder": "Enter your password",
       "emailError": "Enter a valid email address",
-      "passwordError": "Please enter your password"
-    },
-    "signUp": {
-      "title": "Create your account",
-      "email": "Email",
-      "password": "Password",
-      "confirmPassword": "Confirm password",
-      "submit": "Create Account",
-      "hasAccount": "Already have an account?",
-      "signInLink": "Sign in",
-      "successSignedIn": "Account created. Welcome!",
-      "emailPlaceholder": "you@example.com",
-      "passwordPlaceholder": "Create a password",
-      "emailError": "Enter a valid email address",
-      "passwordError": "Use at least 8 characters (accented letters count as 2–3), including a letter and a number."
+      "password": "Password"
     },
     "dialog": {
       "signInTitle": "Welcome back",
       "signInSubtitle": "Sign in to continue tracking your meals.",
       "signUpTitle": "Create your account",
-      "signUpSubtitle": "Start tracking Vietnamese meals with AI-powered nutrition analysis.",
+      "signUpSubtitle": "Log meals the way you say them.",
       "signInTab": "Sign in",
       "signUpTab": "Sign up",
       "continueWithApple": "Continue with Apple",
-      "appleError": "Apple sign-in failed. Please try again.",
+      "appleError": "Apple sign-in failed",
       "continueWithGoogle": "Continue with Google",
       "orContinueWithEmail": "or continue with email",
-      "googleError": "Google sign-in failed. Please try again."
+      "googleError": "Google sign-in failed"
     },
     "email": {
-      "or": "or"
+      "or": "or",
+      "sendCode": "Send code",
+      "checking": "Checking…"
     },
-    "forgot": {
-      "title": "Reset your password",
-      "description": "Enter the email you signed up with and we'll send a reset link.",
-      "email": "Email",
-      "emailPlaceholder": "you@example.com",
-      "emailError": "Enter a valid email address",
-      "submit": "Send reset link",
-      "back": "Back to sign in",
-      "sentTitle": "Check your email",
-      "sentDescription": "We sent a password reset link to",
-      "backToSignIn": "Back to sign in"
-    },
-    "otp": {
+    "code": {
       "title": "Check your email",
-      "subtitle": "We sent a verification code to {email}",
-      "submit": "Verify",
-      "resend": "Resend code",
-      "error": "Invalid code"
+      "sentTo": "We sent a code to",
+      "label": "Code",
+      "submit": "Continue",
+      "resend": "Send a new code",
+      "resendIn": "Send a new code in {seconds}s",
+      "resent": "New code sent",
+      "resendFailed": "Couldn’t send a new code.",
+      "back": "Use a different email"
     },
     "welcome": {
-      "tagline": "Track Vietnamese meals",
-      "taglineHighlight": "without the guesswork",
-      "demoMeal": "2 mực kho mặn + 1 chén cơm + canh chua",
-      "demoResult": "{kcal} kcal",
+      "tagline": "Log meals the way you say them",
       "continueWithEmail": "Continue with email",
       "terms": "By continuing you agree to our terms and privacy policy."
     },
-    "confirm": {
-      "title": "Check your email",
-      "description": "We sent a confirmation link to",
-      "hint": "Tap the link to finish creating your account.",
-      "resend": "Resend email",
-      "resendIn": "Resend in {seconds}s",
-      "resent": "Email sent again",
-      "back": "Back"
-    },
     "errors": {
-      "invalidCredentials": "That email and password don't match — try again or reset your password.",
-      "emailNotConfirmed": "That email hasn't been confirmed yet — check your inbox for the link.",
-      "network": "Couldn't reach the server — check your connection and try again.",
-      "rateLimited": "Too many attempts — give it a moment, then try again.",
-      "accountExists": "You already have an account with this email. Sign in with the method you used originally.",
-      "weakPassword": "That password is too weak. Use at least 8 characters (accented letters count as 2–3), including a letter and a number.",
-      "pwnedPassword": "This password has shown up in a known data breach. Please choose a different one.",
-      "passwordTooLong": "That password is too long. Keep it to 72 characters or fewer, and accented letters count as 2–3.",
-      "generic": "Something went wrong — please try again."
-    },
-    "showPassword": "Show password",
-    "hidePassword": "Hide password"
+      "network": "Couldn't reach the server",
+      "rateLimited": "Too many attempts, wait a moment",
+      "accountExists": "Email uses another sign-in method",
+      "generic": "Something went wrong",
+      "captcha": "Couldn't confirm you're a person",
+      "tooSoon": "Wait a minute for a new code.",
+      "invalidCode": "Incorrect or expired code."
+    }
   },
   "landing": {
     "localeSwitcher": {
@@ -1015,30 +993,24 @@
     "recentMeals": "Recent meals",
     "viewAll": "View all",
     "progress": "Progress",
-    "consistency": "Consistency",
     "weeklyAverage": "Weekly average",
     "target": "Target",
     "weekOf": "Week of",
     "save": "Save",
     "saving": "Saving…",
+    "refreshError": "Couldn’t refresh today.",
     "retry": "Try again",
     "todayLoading": "Loading today's meals…",
     "todayLoadError": "Today's meals did not load, please try again.",
     "sectionErrorTitle": "This didn’t load.",
     "progressLoadError": "The weight trend did not load, please try again.",
-    "heatmapLoadError": "The consistency section did not load, please try again.",
     "loadingWeightTrend": "Loading weight trend…",
-    "now": "Now",
     "goal": "Goal",
-    "start": "Start",
     "projected": "Projected",
     "insufficientWeightData": "First entry in — log again tomorrow to draw your trend.",
     "noWeightData": "Log your first weight to start tracking your trend.",
     "offTrack": "Off track",
     "mealsLogged": "{count} logged",
-    "ranges": {
-      "thirtyDays": "30 days"
-    },
     "units": {
       "kg": "kg"
     },
@@ -1060,30 +1032,67 @@
       "update": "Update",
       "editHint": "Editing today's entry — saves overwrite the previous value.",
       "saveFailed": "Failed to save weight",
-      "loadFailed": "Couldn't open the weight logger. Please try again.",
+      "loadFailed": "Couldn't open the weight log",
       "netChange": "Net change",
       "steady": "Steady"
     },
+    "progressView": {
+      "views": {
+        "month": "Month",
+        "ninetyDays": "90 days"
+      },
+      "earlier": {
+        "month": "Previous month",
+        "ninetyDays": "Previous 90 days"
+      },
+      "later": {
+        "month": "Next month",
+        "ninetyDays": "Next 90 days"
+      },
+      "marks": {
+        "onTarget": "On target",
+        "under": "Under",
+        "over": "Over"
+      },
+      "counts": {
+        "onTarget": {
+          "one": "day on target",
+          "other": "days on target"
+        },
+        "under": {
+          "one": "day under target",
+          "other": "days under target"
+        },
+        "over": {
+          "one": "day over target",
+          "other": "days over target"
+        }
+      },
+      "toConfirm": {
+        "one": "{} day to confirm",
+        "other": "{} days to confirm"
+      },
+      "needsConfirming": "needs confirming",
+      "weight": {
+        "up": "Up {amount}",
+        "down": "Down {amount}",
+        "flat": "Steady, {amount}"
+      }
+    },
     "adherenceHeatmap": {
-      "onTrack": "{percent}% on track · {window}",
       "notLogged": "Not logged",
-      "partial": "Awaiting confirmation",
-      "future": "Future day",
-      "outside": "Outside selected range",
-      "onTarget": "On target",
-      "noData": "No data",
-      "cheatDay": "Cheat day",
-      "overTarget": "Over target",
-      "nearlyFull": "Nearly full",
-      "light": "Light day",
-      "veryLight": "Very light day",
-      "window": {
-        "d30": "30 days",
-        "d90": "90 days",
-        "year": "1 year"
+      "skipped": "Skipped",
+      "dayDialog": {
+        "addMissed": "Add a missed meal",
+        "total": "Total",
+        "loadError": "Couldn’t load this day’s meals.",
+        "skip": "Skip",
+        "askNote": "This can’t be undone. Skip leaves the day out of your trends.",
+        "skipError": "Couldn’t skip this day"
       }
     },
     "caloriesLogged": "Kcal eaten",
+    "signInToTrack": "Sign in to track",
     "mealReceiptsHint": "Your meal receipts will show up here",
     "firstRunQuestion": "What did you eat today?",
     "firstRunHint": "Describe your first meal — Kallo estimates the rest.",
@@ -1105,7 +1114,14 @@
     "overTargetBy": "{over} over {target}",
     "remainingShort": "Left",
     "loggedShort": "Eaten",
-    "loggedOverTarget": "{logged}/{target}"
+    "loggedOverTarget": "{logged}/{target}",
+    "widget": {
+      "open": "Open Kallo",
+      "refresh": "Open Kallo to refresh your day.",
+      "lastUpdated": "Last updated {time}",
+      "empty": "No meals logged yet.",
+      "goal": "Goal {target}"
+    }
   },
   "logging": {
     "title": "What did you eat?",
@@ -1113,13 +1129,12 @@
     "composerPlaceholder": "Add a meal…",
     "modeSelector": {
       "title": "How do you want to log?",
-      "button": "Mode",
       "normal": "Instant",
       "normalDesc": "Describe a meal in your own words",
       "cheat": "Cheat meal",
-      "cheatDesc": "Log a treat without the breakdown",
+      "cheatDesc": "Get a quick estimate for a big meal",
       "manual": "Manual",
-      "manualDesc": "Search foods, enter exact grams",
+      "manualDesc": "Pick ingredients and their amounts",
       "barcode": "Scan product",
       "barcodeDesc": "Scan a barcode or a nutrition label"
     },
@@ -1128,9 +1143,7 @@
       "title": "Log a meal"
     },
     "cheatIntensity": {
-      "title": "Intensity",
       "label": "How much did you eat?",
-      "helper": "Scales the estimate to how big the treat was.",
       "light": "Light",
       "medium": "Medium",
       "heavy": "Heavy"
@@ -1147,17 +1160,13 @@
     },
     "cheatMealCard": {
       "badge": "Cheat meal",
-      "remove": "Remove",
       "toggleDetails": "Toggle meal details",
-      "total": "Total",
-      "youSet": "You set",
-      "alcoholShort": "Alc",
-      "reassurance": "One meal is a rounding error on your trend — tomorrow's plan is unchanged."
+      "alcohol": "Alcohol"
     },
     "barcode": {
       "title": "Scan barcode",
       "torch": "Flashlight",
-      "cameraDenied": "Camera access is off. Enable it for Kallo in Settings > Privacy > Camera, or enter the barcode below.",
+      "cameraDenied": "Camera access is off. Turn it on for Kallo in your phone's settings, or enter the barcode below.",
       "cameraError": "The camera isn't available on this device.",
       "manualEntry": "Enter barcode manually",
       "backToCamera": "Back to camera",
@@ -1193,7 +1202,7 @@
       "error": {
         "invalidInput": "That barcode doesn't look right. Enter digits only.",
         "notFound": "No product found for this barcode.",
-        "notCached": "This product is no longer available. Please scan it again.",
+        "notCached": "This product is no longer available",
         "featureLocked": "This is a Premium feature. Go Premium to keep scanning.",
         "serverError": "Something went wrong. Please try again."
       }
@@ -1213,6 +1222,7 @@
     "removeConfirmTitle": "Remove this meal?",
     "removeConfirmDescription": "It disappears from your log and your circle's feed.",
     "mealRemoved": "Meal removed",
+    "removeError": "Couldn’t remove this meal.",
     "undo": "Undo",
     "edit": "Edit",
     "nutritionSummary": "Nutrition summary",
@@ -1272,7 +1282,7 @@
         "confirmBody": "Kallo will count this day toward your trends at the {calories} kcal you logged. This can't be undone.",
         "confirmAccept": "That's everything I ate",
         "confirmCancel": "Not now",
-        "markError": "Couldn't confirm this day. Please try again."
+        "markError": "Couldn't confirm this day"
       },
       "partialYesterdayPrompt": {
         "title": "Yesterday looks under-logged",
@@ -1312,12 +1322,18 @@
       }
     },
     "failedAttempt": {
-      "message": "We couldn't read this one. Your note is safe — give it another try.",
-      "tryAgain": "Try again"
+      "message": "Couldn’t analyze this meal.",
+      "cannotRetry": "Reword your meal description.",
+      "tryAgain": "Try again",
+      "dailyLimit": {
+        "title": "Daily AI limit reached",
+        "body": "You can use AI again tomorrow. Your note will stay here.",
+        "enterManually": "Enter manually",
+        "keepNote": "Keep note",
+        "card": "Daily AI limit reached. You can use AI again tomorrow."
+      }
     },
     "mealEntry": {
-      "edit": "Edit",
-      "done": "Done",
       "decreaseQuantity": "Decrease {name} quantity",
       "increaseQuantity": "Increase {name} quantity",
       "toggleDetails": "Toggle meal details",
@@ -1326,24 +1342,42 @@
     "portionPicker": {
       "title": "Portion size",
       "assumption": "≈ {label}",
-      "adjust": "Adjust portion, currently {label}",
-      "custom": "Custom portion",
-      "apply": "Apply",
-      "cancel": "Cancel"
+      "adjust": "Adjust portion, currently {label}"
     },
     "persistedMealCard": {
       "toggleDetails": "Toggle meal details",
       "total": "Total",
       "shareWithFriends": "Send to friends",
-      "editAmounts": "Edit amounts",
       "logAgain": "Log again",
-      "logAgainError": "Couldn't log it again — try again.",
-      "removeRow": "Remove {name}",
-      "cancelEdit": "Cancel",
-      "saveEdit": "Save changes",
-      "savingEdit": "Saving…",
-      "mealUpdated": "Meal updated",
-      "updateError": "Couldn't update the meal — try again."
+      "logAgainError": "Couldn’t log this meal again.",
+      "logAgainUnconfirmed": "Couldn’t confirm the save.",
+      "mealUpdated": "Meal updated"
+    },
+    "mealEdit": {
+      "saveUnconfirmed": "Couldn’t confirm the changes. Your edits are still here.",
+      "title": "Edit meal",
+      "save": "Save",
+      "done": "Done",
+      "wholeMeal": "Whole meal",
+      "servings": "Servings",
+      "amount": "Amount",
+      "size": "Size",
+      "lessServing": "One less serving of {name}",
+      "moreServing": "One more serving of {name}",
+      "removeDish": "Remove {name}",
+      "lessAmount": "10 less of {name}",
+      "moreAmount": "10 more of {name}",
+      "lessWhole": "Less of the whole meal",
+      "moreWhole": "More of the whole meal",
+      "editDish": "Edit {name}"
+    },
+    "days": {
+      "kcal": "{kcal} kcal",
+      "nothingLogged": "Nothing logged",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "targetMet": "Target met",
+      "belowTarget": "Below target"
     },
     "timelineSidebar": {
       "navigationLabel": "Timeline navigation",
@@ -1378,6 +1412,8 @@
       },
       "addIngredient": "Add ingredient",
       "save": "Save",
+      "saveUnconfirmed": "Couldn’t confirm the save. Your meal is still here.",
+      "saveUnconfirmedToast": "Couldn’t confirm the save.",
       "sheetTitle": "Add ingredients",
       "searchPlaceholder": "Search foods, e.g. ức gà",
       "recent": "Recent",
@@ -1386,6 +1422,8 @@
       "noResults": "No foods found",
       "searching": "Searching...",
       "recentsHint": "Search to add foods",
+      "searchError": "Couldn’t search for foods.",
+      "recentsError": "Couldn’t load recent foods.",
       "clearSearch": "Clear search",
       "stateRaw": "Raw",
       "stateCooked": "Cooked",
@@ -1414,9 +1452,9 @@
       "searching": "Searching...",
       "noResults": "No dishes found",
       "noHistory": "Nothing logged yet",
-      "searchFailed": "Couldn't load your dishes",
+      "searchFailed": "Couldn’t load past meals.",
       "closePicker": "Close",
-      "stagedFull": "You can stage up to {max} at a time."
+      "stagedFull": "Up to {max} at a time"
     },
     "scan": {
       "title": "Scan",
@@ -1434,20 +1472,24 @@
       "edit": "Edit",
       "enterManually": "Enter manually",
       "foodName": "Food name",
+      "estimated": "Estimated: no readable table",
+      "estimateTitle": "Estimated nutrition",
       "fromLabel": "From the label",
+      "fromMenu": "From the menu",
       "inAmount": "In {amount}",
-      "labelFailedBody": "Make sure the whole table is in the photo.",
-      "labelFailedTitle": "Couldn't read the label",
+      "labelFailedBody": "Get the whole table or menu in the photo.",
+      "labelFailedTitle": "No nutrition numbers found",
       "labelTitle": "Extracted nutrition",
       "library": "Library",
       "light": "Light",
       "lookingUp": "Looking up",
       "lookUp": "Look up",
       "lookupFailedTitle": "Couldn't look it up",
+      "lookupFailedTyped": "Couldn’t look up this barcode.",
       "macronutrients": "Macronutrients",
       "missingValues": "Add a name, calories, protein, carbs and fat first.",
       "modeBarcode": "Barcode",
-      "modeLabel": "Nutrition label",
+      "modeLabel": "Nutrition",
       "newFood": "New food",
       "notANumber": "Enter a valid number",
       "notFoundBody": "Barcode {code} isn't in our database yet.",
@@ -1460,6 +1502,7 @@
       },
       "requiredToSave": "Required to save",
       "save": "Save",
+      "saveUnconfirmed": "Couldn’t confirm the save. Your scan is still here.",
       "servingWord": {
         "one": "serving",
         "other": "servings"
@@ -1469,7 +1512,9 @@
       "portionCustom": "Custom",
       "portionPack": "Pack",
       "portionServing": "Serving",
-      "reading": "Reading the label",
+      "reading": "Reading the photo",
+      "readFailedBody": "Try again with the same photo.",
+      "readFailedTitle": "Couldn’t read the photo",
       "retake": "Retake photo",
       "scanAgain": "Scan again",
       "scanBarcode": "Scan barcode",
@@ -1561,9 +1606,10 @@
         "rateLimited": "The OCR service is busy. Please try again in a moment.",
         "serverError": "Could not scan label. Please try again.",
         "featureLocked": "Label scanning is a Premium feature. Go Premium to scan nutrition tables.",
-        "permissionDenied": "Camera and photo access are off. Enable them for Kallo in Settings > Privacy, or enter the values by hand.",
+        "permissionDenied": "Camera and photo access are off. Turn them on for Kallo in your phone's settings, or enter the values by hand.",
+        "cameraUnavailable": "The camera couldn’t start.\nChoose a photo from your library.",
         "imageTooLarge": "That photo is too large to send. Take another one and it will be resized automatically.",
-        "aiConsentRequired": "Label scanning sends your photo to Google Gemini. Allow AI analysis to scan labels."
+        "aiConsentRequired": "Scanning uses Claude or Google Gemini to read your photo. Allow AI analysis to scan."
       }
     },
     "stagedMealCard": {
@@ -1576,13 +1622,25 @@
     "messageCopied": "Copied",
     "draftReplaced": "Draft replaced",
     "aiConsent": {
-      "title": "Use AI to estimate your meals?",
-      "body": "To estimate nutrition, Kallo sends the meal descriptions you type, the label photos you scan and your ingredient searches to Google’s Gemini AI (Vertex AI on Google Cloud).",
-      "training": "Google doesn’t use them to train its models. You can turn this off anytime in Settings.",
-      "privacyLink": "How we handle your data",
-      "continue": "Continue",
+      "title": "Estimate calories with AI?",
+      "body": "Kallo sends your meal descriptions, label photos and food searches to Claude and Google Gemini.",
+      "shared": "Your name and email aren’t included.",
+      "privacyLink": "Learn more",
+      "continue": "Allow",
       "notNow": "Not now",
-      "error": "Couldn’t save your choice. Please try again."
+      "error": "Couldn’t save your choice.",
+      "updated": "We’ve updated this notice to include Claude.",
+      "noteKept": "Couldn’t confirm AI access. Your note is still here.",
+      "accessUnconfirmed": "Couldn’t confirm AI access",
+      "photoKept": "Your photo is still here.",
+      "review": "Review AI consent"
+    },
+    "autoShare": {
+      "title": "Auto-share meals with your circle?",
+      "body": "New friends only see meals you share after you connect.",
+      "note": "You can turn off auto-sharing in Settings.",
+      "enable": "Enable auto-sharing",
+      "keepPrivate": "Keep meals private"
     }
   },
   "groups": {
@@ -1592,12 +1650,20 @@
       "createGroup": "Create group",
       "friendsEmptyTitle": "No shared meals yet",
       "friendsNoMealToday": "None of your friends have shared a meal yet.",
-      "groupNoActivity": "Nothing has been shared in {name} yet."
+      "groupNoActivity": "Nothing has been shared in {name} yet.",
+      "groupNoActivityUnnamed": "Nothing has been shared in this group yet.",
+      "groupGone": "This group is no longer available.",
+      "backToCircle": "Back to Circle"
     },
-    "friendsLoadError": "Couldn't load your friends.",
+    "friendsLoadError": "Couldn’t load friends.",
+    "circleLimit": {
+      "memberNamed": "{name} has reached the group limit. Deselect them to continue.",
+      "memberGeneric": "Someone you picked has reached their group limit. Change your selection to continue."
+    },
     "switcher": {
       "all": "All",
       "label": "Circle views",
+      "loadError": "Couldn’t load groups.",
       "retry": "Retry",
       "viewGroup": "View group",
       "openGroupHint": "Tap again to see the group",
@@ -1605,14 +1671,17 @@
     },
     "feed": {
       "heart": "Heart",
-      "reactionError": "Couldn't update the reaction. Try again.",
+      "reactionError": "Couldn't update the reaction",
       "reply": "Reply",
       "replySend": "Send",
       "replyPlaceholder": "Reply…",
       "replyTo": "Reply to {name}…",
-      "replyError": "Couldn't post your reply. Try again.",
+      "replyError": "Couldn't post your reply",
+      "replyUnconfirmed": "Couldn’t confirm your reply. Send again to retry.",
+      "replyCount": "{count} of {max} characters",
       "openThread": "Open thread",
       "threadTitle": "Replies",
+      "chooseThread": "Choose a post to see its replies.",
       "noReplies": "No replies yet",
       "noRepliesBody": "Be the first to say something.",
       "threadGone": "This post isn't here any more",
@@ -1620,12 +1689,13 @@
       "portion": "{portion} portion",
       "logCopy": "Log this too",
       "logSuccess": "Added to today's diary",
-      "logError": "Couldn't add this meal. Try again.",
+      "logSuccessOn": "Added to {date}",
+      "logError": "Couldn't add this meal",
       "leave": "Leave group",
       "leaveTitle": "Leave this group?",
       "leaveDescription": "You'll lose access to this group's timeline.",
       "leaveConfirm": "Leave group",
-      "leaveError": "Couldn't leave the group. Try again."
+      "leaveError": "Couldn't leave the group"
     },
     "createGroup": {
       "title": "Create a group",
@@ -1633,15 +1703,13 @@
       "namePlaceholder": "e.g. Weekend hikers",
       "membersLabel": "Add members",
       "membersCount": "{count} selected",
-      "searchPlaceholder": "Search",
       "emptyTitle": "No friends yet",
       "addFriendCta": "Add a friend",
       "noMatches": "No matches",
       "noFriends": "You can only add people who are already in your circle.",
       "submit": "Create group",
-      "creating": "Creating…",
       "created": "Group created",
-      "createError": "Couldn't create the group. Try again."
+      "createError": "Couldn't create the group"
     },
     "info": {
       "title": "Group info",
@@ -1658,18 +1726,19 @@
       "everyoneIn": "Everyone in your circle is already here.",
       "addCta": "Add",
       "added": "Added to the group",
-      "addError": "Couldn't add. Try again.",
+      "addError": "Couldn't add",
       "renameLabel": "Rename group",
       "renameSave": "Save",
-      "renameError": "Couldn't rename the group. Try again.",
+      "renameError": "Couldn't rename the group",
       "removeLabel": "Remove {name}",
       "removeTitle": "Remove {name}?",
       "removeDescription": "They'll lose access to this group's meals and replies.",
-      "removeError": "Couldn't remove this member. Try again."
+      "removeError": "Couldn't remove this member"
     },
     "wall": {
       "loading": "Loading your circle",
       "loadingMore": "Loading earlier days…",
+      "loadMoreError": "Couldn’t load older meals.",
       "todayLabel": "Today",
       "yesterdayLabel": "Yesterday",
       "na": "N/A",
@@ -1681,8 +1750,8 @@
       "sharing": "Sharing…",
       "sharedToast": "Shared to your circle",
       "unsharedToast": "No longer shared with your circle",
-      "errorShare": "Couldn't share to your circle. Try again.",
-      "errorUnshare": "Couldn't update sharing. Try again."
+      "errorShare": "Couldn't share to your circle",
+      "errorUnshare": "Couldn't update sharing"
     },
     "shareMeal": {
       "title": "Share this meal",
@@ -1692,7 +1761,7 @@
       },
       "addSectionTitle": "Add friends",
       "allAdded": "Everyone's already at the table.",
-      "pickSomeone": "Add a friend to share this with.",
+      "pickSomeone": "Add a friend to share this meal",
       "splitEvenly": "Split evenly",
       "you": "You",
       "youInitial": "You",
@@ -1710,15 +1779,13 @@
       "emptyBody": "Add a friend and you can share meals with them.",
       "addFriends": "Add friends",
       "loadingFriends": "Loading your circle…",
-      "copySuccess": {
-        "one": "Sent to {count} friend",
-        "other": "Sent to {count} friends"
+      "sharing": {
+        "one": "Sharing with {count} friend…",
+        "other": "Sharing with {count} friends…"
       },
-      "splitSuccess": {
-        "one": "Split with {count} friend",
-        "other": "Split with {count} friends"
-      },
-      "error": "Couldn't share the meal. Try again.",
+      "rosterError": "Couldn’t check your friends.",
+      "noLongerFriend": "{name} is no longer in your circle. Remove them to share.",
+      "error": "Couldn't share the meal",
       "cheatWholeOnly": "A cheat meal is sent as a full portion — your friend sets their own amounts."
     },
     "invites": {
@@ -1730,8 +1797,11 @@
       "accept": "Add to my diary",
       "dismiss": "Dismiss",
       "accepted": "Added to your diary",
-      "error": "That didn't work — try again.",
-      "loadError": "Couldn't load your invites. Tap to retry.",
+      "error": "That didn't work",
+      "loadError": "Couldn’t load meal invites.",
+      "gone": "This invite is no longer available.",
+      "requestedGone": "The invite you opened is no longer available.",
+      "others": "Other meal invites",
       "acceptShort": "Accept",
       "yourShare": "You {percent}%",
       "restShare": "Shared out {percent}%",
@@ -1758,12 +1828,13 @@
       "hint": "Anyone with this link can connect with you.",
       "copy": "Copy",
       "linkCopied": "Link copied",
+      "copyFailed": "Couldn't copy. Touch and hold the link instead.",
       "editTitle": "Edit your link",
       "editHint": "3–20 characters: lowercase letters, numbers, underscore.",
       "save": "Save",
       "cancel": "Cancel",
       "endSaved": "Link updated",
-      "endTaken": "That link is taken",
+      "endTaken": "That link is taken. Try a different one.",
       "endInvalid": "That link isn't valid",
       "endError": "Couldn't update the link",
       "appearTitle": "How you appear",
@@ -1773,13 +1844,15 @@
       "appearSaved": "Display name updated",
       "appearError": "Couldn't update your name",
       "appearFallback": "Set a display name",
-      "shareLink": "Share link"
+      "shareLink": "Share link",
+      "shareError": "Couldn't share the link.",
+      "loadError": "Couldn't load your invite link."
     },
     "circle": {
       "title": "Your circle ({count})",
       "empty": "Share your link to bring someone into your circle.",
       "remove": "Remove",
-      "removeError": "Couldn't remove them. Try again."
+      "removeError": "Couldn't remove them"
     },
     "error": {
       "title": "Couldn't load your circle",
@@ -1790,7 +1863,7 @@
       "connectTitle": "Connect with {name}",
       "connectBody": "Accept to add each other to your circles and see how you're each eating.",
       "accept": "Accept",
-      "error": "Couldn't connect. Try again.",
+      "error": "Couldn't connect",
       "invalidTitle": "Invite not valid",
       "invalidBody": "This invite link isn't valid or has changed.",
       "selfTitle": "This is your invite link",
@@ -1821,8 +1894,8 @@
       "blockedEmptyBody": "People you block show up here, and you can unblock them any time.",
       "blockedLoadError": "Couldn't load who you've blocked",
       "unblock": "Unblock",
-      "groupLoadError": "Couldn't load this group. Try again.",
-      "ownerNoActions": "You own this group — you can leave once everyone else has left."
+      "groupLoadError": "Couldn't load this group",
+      "ownerNoActions": "Owners can only leave last"
     },
     "moderation": {
       "report": "Report",
@@ -1843,38 +1916,45 @@
         "other": "Something else"
       },
       "reportSentTitle": "Thanks for letting us know",
-      "reportSentBody": "We review every report within 24 hours.",
+      "reportSentBody": "We'll review it within 24 hours",
       "reportSentBlockBody": "We review every report within 24 hours. You can also block {name} so you stop seeing each other.",
       "done": "Done",
-      "reportError": "Couldn't send the report. Try again.",
+      "reportError": "Couldn't send the report",
       "blockTitle": "Block {name}?",
       "blockBody": "They'll be removed from your circle, and you'll stop seeing each other's meals, replies and group posts. They won't be told.",
       "blocked": "{name} is blocked",
-      "blockError": "Couldn't block {name}. Try again.",
+      "blockError": "Couldn't block {name}",
       "unblockTitle": "Unblock {name}?",
       "unblockBody": "They won't be added back to your circle. To reconnect, one of you shares a new invite link.",
       "unblocked": "{name} is unblocked",
-      "unblockError": "Couldn't unblock {name}. Try again.",
+      "unblockError": "Couldn't unblock {name}",
       "removeTitle": "Remove {name}?",
-      "removeBody": "You'll stop seeing each other's meals. To reconnect, one of you shares a new invite link.",
+      "removeBody": "You'll stop seeing each other's meals. Your link won't reconnect them. To reconnect, accept their invite link.",
       "removed": "Removed {name} from your circle"
     }
   },
   "settings": {
+    "weekStart": {
+      "label": "Week starts on",
+      "day1": "Monday",
+      "day0": "Sunday",
+      "day6": "Saturday"
+    },
     "title": "Settings",
     "account": {
       "title": "Account",
       "exportTitle": "Export my data",
-      "exportError": "Could not export your data. Please try again.",
+      "exportError": "Could not export your data",
+      "exportRateLimited": "Export running or limit reached",
       "connectGoogle": "Connect Google",
       "connectApple": "Connect Apple",
       "googleConnected": "Google · Connected",
       "appleConnected": "Apple · Connected",
       "disconnect": "Disconnect",
       "disconnectConfirmTitle": "Disconnect this sign-in method?",
-      "linkError": "Couldn't connect that account. Please try again.",
-      "unlinkError": "Couldn't disconnect that account. Please try again.",
-      "loadError": "Couldn't load your sign-in methods.",
+      "linkError": "Couldn't connect that account",
+      "unlinkError": "Couldn't disconnect that account",
+      "loadError": "Couldn’t load sign-in methods.",
       "signOut": "Sign out",
       "signOutConfirmTitle": "Sign out of Kallo?",
       "delete": "Delete account",
@@ -1887,7 +1967,9 @@
       "deleteConfirmLabel": "Type {word} to confirm",
       "deleteConfirmWord": "DELETE",
       "deleteConfirmAction": "Delete my account",
-      "deleteError": "Could not delete your account. Please try again."
+      "deleteError": "Could not delete your account",
+      "deleteUnconfirmed": "Couldn’t confirm deletion. Check your account before trying again.",
+      "deleteUnverified": "Couldn’t check your account. Try again."
     },
     "profile": "Profile",
     "preferences": "Preferences",
@@ -1900,7 +1982,13 @@
     "languageHint": "Change the app language",
     "sharing": {
       "autoShareLabel": "Auto-share to your circle",
-      "error": "Couldn't update your sharing preference. Please try again."
+      "error": "Couldn't update sharing",
+      "turningOff": "Turning off…",
+      "turningOn": "Turning on…",
+      "stillOn": "Couldn’t turn it off. New meals are still shared.",
+      "stillOff": "Couldn’t turn it on. New meals stay private.",
+      "unknown": "Couldn’t check this setting.\nNew meals may be shared.",
+      "checkAgain": "Check again"
     },
     "sidebar": {
       "title": "Settings",
@@ -1908,7 +1996,7 @@
       "navigationLabel": "Settings navigation"
     },
     "profilePanel": {
-      "saveError": "Failed to save settings. Please try again.",
+      "saveError": "Couldn't save settings",
       "incompleteHint": "Nothing saved yet — fill in weight, height, and age first."
     },
     "rows": {
@@ -1940,14 +2028,18 @@
       },
       "addScreenshot": "Add a screenshot",
       "removeScreenshot": "Remove screenshot",
-      "screenshotTooLarge": "That image is over 5 MB. Please pick a smaller one.",
-      "photoPermission": "Kallo needs photo access to attach a screenshot. Enable it in Settings.",
+      "screenshotTooLarge": "Screenshot not attached. Choose an image up to 5 MB.",
+      "uploadError": "Couldn’t upload the screenshot. Try again or remove it.",
+      "photoPermission": "Enable photo access in Settings",
       "submit": "Send feedback",
+      "submitWithoutScreenshot": "Send without screenshot",
       "successTitle": "Thanks — we got it",
       "successBody": "Your feedback is with the team. We read every one.",
       "done": "Done",
       "sendAnother": "Send more feedback",
-      "error": "Couldn't send your feedback. Please try again."
+      "error": "Couldn't send your feedback. Please try again.",
+      "unconfirmedError": "Couldn’t confirm delivery. Your draft is still here.",
+      "rateLimitError": "You’ve reached the hourly feedback limit. Try again later."
     },
     "about": {
       "title": "About",
@@ -1970,9 +2062,11 @@
       "nameSave": "Save name",
       "nameSaved": "Name updated",
       "nameError": "Couldn't update your name",
-      "nameRequired": "Please enter a name.",
+      "nameRequired": "Enter a name",
       "linkWarning": "Changing your name updates your invite link — old links stop working.",
-      "avatarEdit": "Edit photo"
+      "avatarEdit": "Edit photo",
+      "loadError": "Couldn’t load your profile.",
+      "nameSaveFailed": "Couldn’t save your name. Try again."
     },
     "subscription": {
       "groupLabel": "Subscription",
@@ -1983,15 +2077,20 @@
       "statusPremiumCancelled": "Premium · ends {date}",
       "statusLifetime": "Premium · lifetime",
       "manage": "Manage subscription",
-      "restore": "Restore purchases"
+      "restore": "Restore purchases",
+      "loadError": "Couldn’t load plan. Tap to retry.",
+      "checking": "Checking subscription…"
     },
     "groups": {
       "nutritionProfile": "Nutrition profile"
     },
     "aiConsent": {
       "label": "AI meal analysis",
-      "subline": "Sends meals, label photos and searches to Google Gemini",
-      "error": "Couldn’t update your AI preference. Please try again."
+      "subline": "Uses Claude and Google Gemini",
+      "turningOff": "Turning off…",
+      "stillOn": "Couldn’t turn it off. AI meal analysis is still on.",
+      "unknown": "Couldn’t check this setting.\nAI analysis is paused.",
+      "checkAgain": "Check again"
     },
     "me": {
       "friends": {
@@ -2001,6 +2100,10 @@
       "friendsLabel": "{count} friends in your circle",
       "editProfile": "Edit profile",
       "editCircle": "Edit circle"
+    },
+    "reminders": {
+      "label": "Meal reminders",
+      "error": "Couldn't update meal reminders"
     }
   },
   "errors": {
@@ -2015,7 +2118,7 @@
     "profileNotFound": "Profile not found. Please sign in again.",
     "pipelineTimeout": "Analysis took too long. Please try again.",
     "rateLimited": "The service is busy. Please wait a moment and try again.",
-    "internal": "Something went wrong. Please try again."
+    "internal": "Something went wrong"
   },
   "validation": {
     "bodyMetrics": {
@@ -2034,13 +2137,31 @@
     }
   },
   "paywall": {
+    "checkingPlan": "Checking your plan…",
+    "pricesFailed": "Couldn’t load plan prices.",
+    "status": {
+      "checkPlan": "Check plan",
+      "checkAgain": "Check again",
+      "unconfirmed": {
+        "title": "Purchase unconfirmed",
+        "body": "The connection dropped. Check your plan before trying to buy again."
+      },
+      "paymentPending": {
+        "title": "Payment pending",
+        "body": "The store hasn’t confirmed your payment yet. You can close this screen and check again later."
+      },
+      "activating": {
+        "title": "Activating Premium",
+        "body": "The store confirmed your purchase. Kallo is still updating your Premium access."
+      }
+    },
     "upsellEyebrow": "Kallo Premium",
     "upsellTitle": "Describe a meal, know the macros",
     "upsellBody": "AI meal analysis reads what you ate — dishes, portions, calories and macros — from your own words, in Vietnamese or English.",
     "expiredTitle": "Keep your AI analysis",
     "expiredBody": "Your free trial is over. Go Premium to keep logging meals with AI analysis — no more counting by hand.",
     "feature1": "AI reads meals from your own description",
-    "feature2": "Vietnamese dishes, portions and macros",
+    "feature2": "Dishes from any kitchen, with portions and macros",
     "feature3": "Fast meal logging within fair-use limits",
     "purchase": "Start Premium",
     "manageActive": "Manage subscription",
@@ -2048,14 +2169,13 @@
     "alreadyPremiumBody": "AI meal analysis is unlocked. Manage your plan in the store any time.",
     "alreadyLifetimeBody": "You have lifetime Premium. AI meal analysis is yours to keep.",
     "unavailableTitle": "Purchases unavailable",
-    "unavailableBody": "In-app purchases aren't available right now. Please try again later.",
+    "unavailableBody": "Purchases aren't available",
     "loadError": "Couldn't load subscription options.",
-    "purchaseError": "Purchase couldn't be completed. Please try again.",
-    "restoreAccountConflict": "This purchase belongs to another Kallo account. Sign in to the account that originally made the purchase, or contact support.",
-    "restoreError": "Couldn't restore purchases. Please try again.",
-    "restoreNothing": "No previous purchases found to restore.",
-    "verifying": "Confirming your purchase…",
-    "verifyPending": "Payment received — we're still activating Premium. It'll unlock shortly.",
+    "purchaseError": "Purchase didn't go through",
+    "restoreAccountConflict": "Bought on another account",
+    "restoreError": "Couldn't restore purchases",
+    "restoreNothing": "No purchases to restore",
+    "verifyPending": "Payment received, unlocking Premium",
     "bestValue": "Best value",
     "perMonth": "/mo",
     "perYear": "/yr",
@@ -2097,11 +2217,25 @@
     "renewMonthly": "Auto-renews at {price}/month until cancelled.",
     "renewYearlyNow": "Auto-renews at {price}/year (≈{perMonth}/mo) until cancelled.",
     "renewMonthlyFrom": "Auto-renews at {price}/month from {date} until cancelled.",
-    "consent": "By continuing you agree to our {restore}, {terms} and {privacy}, and acknowledge it auto-renews until cancelled.",
-    "consentRestore": "Restore",
+    "consent": "By continuing you agree to our {terms} and {privacy}. The plan renews automatically until you cancel. {restore}",
+    "consentRestore": "Restore purchases",
     "consentTerms": "Terms",
-    "consentPrivacy": "Privacy Policy",
+    "consentPrivacy": "Privacy Policy",
     "premiumChip": "Premium",
     "premiumFeature": "Premium feature"
+  },
+  "notifications": {
+    "offer": {
+      "title": "Turn on notifications?",
+      "description": "Kallo can remind you to log meals and tell you when friends message you.",
+      "confirm": "Turn on",
+      "cancel": "Not now"
+    },
+    "reminderActions": {
+      "addToYesterday": "Add to yesterday",
+      "logMeal": "Log a meal",
+      "logMore": "Log more",
+      "closeDay": "That was all"
+    }
   }
 }

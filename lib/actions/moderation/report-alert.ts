@@ -3,8 +3,8 @@ import 'server-only';
 import { getAdminEmailSet } from '@/lib/admin/authz/admin-emails';
 import { sendEmail } from '@/lib/infra/email/send';
 import {
-  type ContentReportEmailInput,
   contentReportEmail,
+  type ContentReportEmailInput,
 } from '@/lib/infra/email/templates/content-report';
 
 /**
@@ -27,15 +27,7 @@ export async function alertAdminsOfReport(
 
     const message = contentReportEmail(input);
     const results = await Promise.allSettled(
-      recipients.map((to, index) =>
-        sendEmail({
-          to,
-          message,
-          tags: [{ name: 'kind', value: 'content_report' }],
-          // A retried alert for the same report and recipient is one email.
-          idempotencyKey: `content-report-${input.reportId}-${index}`,
-        })
-      )
+      recipients.map((to) => sendEmail({ to, message }))
     );
     for (const result of results) {
       if (result.status === 'rejected') {

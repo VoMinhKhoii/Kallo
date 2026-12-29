@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { useIsMobile } from '@/hooks/ui/use-mobile';
 import { cn } from '@/lib/core/ui/cn';
+import { preventComposingEscape } from '@/lib/core/ui/input-composition';
 import { dialogShell } from './dialog-shell/dialog-shell';
 import { ResponsiveSheet } from './responsive-sheet';
 import { ResponsiveSheetHeader } from './responsive-sheet-header';
@@ -28,10 +29,18 @@ interface ResponsiveModalProps {
   title: string;
   /** One muted line under the title (e.g. the meal being shared). */
   subtitle?: string;
+  headerAction?: ReactNode;
   /** Extra desktop `DialogContent` classes — in practice only its width. */
   dialogClassName?: string;
   /** Padding around `children`, for a body that brings none of its own. */
   bodyClassName?: string;
+  /**
+   * False locks every exit — Escape, the backdrop, the close button and, on a
+   * phone, the drag-down — while something must not be walked away from (a
+   * save in flight). Passed straight to `ResponsiveSheet`, whose drawer would
+   * otherwise slide off before any `onOpenChange` guard could refuse it.
+   */
+  dismissible?: boolean;
   children: ReactNode;
 }
 
@@ -57,18 +66,28 @@ export function ResponsiveModal({
   returnFocusRef,
   title,
   subtitle,
+  headerAction,
   dialogClassName,
   bodyClassName,
+  dismissible = true,
   children,
 }: ResponsiveModalProps) {
   const t = useTranslations('common');
   const isMobile = useIsMobile();
+  // The desktop half of `ResponsiveSheet`'s close focus: without a ref the
+  // primitive's own (back to `trigger`) runs.
+  const handleCloseAutoFocus = (event: Event) => {
+    if (!returnFocusRef?.current) return;
+    event.preventDefault();
+    returnFocusRef.current.focus();
+  };
 
   if (isMobile) {
     return (
       <ResponsiveSheet
         open={open}
         onOpenChange={onOpenChange}
+        dismissible={dismissible}
         title={title}
         trigger={trigger}
         returnFocusRef={returnFocusRef}
@@ -76,7 +95,8 @@ export function ResponsiveModal({
         <ResponsiveSheetHeader
           title={title}
           closeLabel={t('close')}
-          onClose={() => onOpenChange(false)}
+          onClose={() => dismissible && onOpenChange(false)}
+          trailing={headerAction}
         />
         {subtitle ? (
           <p className="-mt-2 truncate px-4 pb-2 text-center text-[13px] text-kallo-text-muted">
@@ -97,18 +117,30 @@ export function ResponsiveModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !dismissible) return;
+        onOpenChange(next);
+      }}
+    >
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent
+        onEscapeKeyDown={preventComposingEscape}
         aria-describedby={undefined}
+        onCloseAutoFocus={handleCloseAutoFocus}
         className={cn(
           'flex max-h-[min(90dvh,44rem)] flex-col gap-0 p-0',
           dialogShell.card,
+          headerAction && '[&>[data-slot=dialog-close]]:top-[30px]',
           dialogClassName
         )}
       >
         <DialogHeader className="shrink-0 px-[22px] pt-5">
-          <DialogTitle className={dialogShell.title}>{title}</DialogTitle>
+          <div className="flex items-center justify-between gap-3">
+            <DialogTitle className={dialogShell.title}>{title}</DialogTitle>
+            {headerAction ? <div className="mr-8">{headerAction}</div> : null}
+          </div>
           {subtitle ? (
             // Clears the close button, which the primitive pins at `right-4`.
             <p className={cn(dialogShell.description, 'truncate pr-[26px]')}>

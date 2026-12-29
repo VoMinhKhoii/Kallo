@@ -49,17 +49,41 @@ interface MacroScaleProps {
    * `MealBlock` legend does with the same four (`spaceBetween`).
    */
   leading?: ReactNode;
+  /**
+   * A figure that closes the row — the meal's kcal after its macros, as the
+   * logging card reads (mobile's `MealBlockKcal.legendTrailing`). Distributes
+   * the row end to end, as `leading` does.
+   */
+  trailing?: ReactNode;
+  /**
+   * `columns` (no `leading` / `trailing`): three equal columns, each figure centred in its
+   * own, so the space either side of every figure is the same and their
+   * positions never move with the numbers — the owner's ruling for the meal
+   * edit dialog ("left space of P must equal right space of P"). Mirrors
+   * mobile's `MacroLegend`.
+   */
+  spread?: 'even' | 'columns';
   className?: string;
 }
 
-export function MacroScale({ grams, leading, className }: MacroScaleProps) {
+export function MacroScale({
+  grams,
+  leading,
+  trailing,
+  spread = 'even',
+  className,
+}: MacroScaleProps) {
   const locale = useLocale();
+  const edged = leading != null || trailing != null;
+  const columns = spread === 'columns' && !edged;
 
   return (
     <div
       className={cn(
-        'flex items-center gap-2',
-        leading ? 'justify-between' : 'justify-evenly',
+        columns
+          ? 'grid grid-cols-3 items-center justify-items-center'
+          : 'flex items-center gap-2',
+        !columns && (edged ? 'justify-between' : 'justify-evenly'),
         className
       )}
     >
@@ -75,7 +99,7 @@ export function MacroScale({ grams, leading, className }: MacroScaleProps) {
           >
             <Icon
               aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0"
+              className="size-icon-small shrink-0"
               style={{ color: COMPOSITION_COLORS[key] }}
             />
             {LABELS[key]}:{' '}
@@ -83,6 +107,7 @@ export function MacroScale({ grams, leading, className }: MacroScaleProps) {
           </span>
         );
       })}
+      {trailing}
     </div>
   );
 }

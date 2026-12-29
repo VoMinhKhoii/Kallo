@@ -5,14 +5,14 @@
 // `features/logging/logic/manual/` (keep in sync).
 
 import { PIECE_TIERS } from '@/lib/ai/portion/data/vessel-tables';
-import { midG } from '@/lib/ai/portion/vessel/geometry';
+import { containerAnchorG } from '@/lib/ai/portion/vessel/geometry';
 import type { ClientVessel } from '@/lib/ai/portion/vessel/types';
 import {
   type IngredientMacrosPer100g,
   type IngredientSearchResult,
   type IngredientVesselHint,
-  MANUAL_ITEM_GRAMS_MAX,
   macrosAt,
+  MANUAL_ITEM_GRAMS_MAX,
   sumMacros,
 } from '@/lib/domain/logging/manual-logging';
 
@@ -23,10 +23,15 @@ export interface ManualSubtitle {
   rest: string | null;
 }
 
-/** The English name to show: the card's clean one, else the table's. */
 export function englishName(result: IngredientSearchResult): string | null {
   const name = result.displayNameEn ?? result.nameEn;
   return name?.trim() ? name : null;
+}
+
+export function secondaryName(result: IngredientSearchResult): string | null {
+  return result.preferEnglish && result.displayNameEn?.trim()
+    ? result.displayNameVi?.trim() || result.namePrimary
+    : englishName(result);
 }
 
 /** The state word (translated by `stateWord`) or the brand — never the
@@ -44,7 +49,7 @@ export function searchSubtitle(
   result: IngredientSearchResult,
   stateWord: (state: 'raw' | 'cooked') => string
 ): ManualSubtitle {
-  return { lead: manualLead(result, stateWord), rest: englishName(result) };
+  return { lead: manualLead(result, stateWord), rest: secondaryName(result) };
 }
 
 /** "Raw · 150 g" for a food already in the meal; `suffix` carries the grams. */
@@ -64,7 +69,7 @@ export function formatGrams(grams: number): string {
 /**
  * The search's vessel hint at its everyday tier: one medium cut; a regular cup
  * or a medium plate; a small bowl (a chén) of rice or beans, a medium bowl of
- * soup — a medium bowl of rice is ~390 g, twice what a chén holds.
+ * soup — a medium bowl of rice is ~410 g, over twice what a chén holds.
  */
 export function vesselFromHint(
   hint: IngredientVesselHint | null | undefined
@@ -74,7 +79,12 @@ export function vesselFromHint(
     return { family: 'piece', tier: 3, count: 1, kind: hint.kind };
   }
   const chen = hint.family === 'bowl' && hint.dishClass === 'solid';
-  return { family: hint.family, tier: chen ? 1 : 2, dishClass: hint.dishClass };
+  return {
+    family: hint.family,
+    tier: chen ? 1 : 2,
+    dishClass: hint.dishClass,
+    ...(hint.smallBowlG !== undefined ? { smallBowlG: hint.smallBowlG } : {}),
+  };
 }
 
 /** The amount field's floor — whole grams, never 0 (the contract's ceiling is
@@ -89,7 +99,7 @@ export function initialManualGrams(result: IngredientSearchResult): number {
   if (vessel.family === 'piece') {
     return vessel.count * PIECE_TIERS[vessel.tier - 1].grams;
   }
-  return midG(vessel.family, vessel.tier, vessel.dishClass);
+  return containerAnchorG(vessel, vessel.tier);
 }
 
 /** One − (-1) or + (1) press, landing on the next multiple of 10: 147 steps

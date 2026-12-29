@@ -1,37 +1,47 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../logic/logging_spacing.dart';
+import '../../../../shared/widgets/feedback/error_note.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
 import 'terminal_card_buttons.dart';
 
-/// A failed analysis, rendered as a feed card so the attempt is never lost: the
-/// raw input as a Lora quote, a terracotta one-liner, and "Try again" as the
-/// primary action (with a quiet Discard). The raw text is also restored to the
-/// composer — this card is the visible record of what happened.
+String failedAttemptExplanation({
+  required bool retryable,
+  bool dailyLimit = false,
+  String? rateLimitMessage,
+}) {
+  if (dailyLimit) return 'logging.failedAttempt.dailyLimit.card'.tr();
+  if (rateLimitMessage != null) return rateLimitMessage;
+  return (retryable
+          ? 'logging.failedAttempt.message'
+          : 'logging.failedAttempt.cannotRetry')
+      .tr();
+}
+
 class FailedAttemptCard extends StatelessWidget {
   const FailedAttemptCard({
     super.key,
     required this.rawInput,
+    this.rateLimitMessage,
     required this.retryable,
     required this.onRetry,
     required this.onDiscard,
+    this.dailyLimit = false,
   });
 
   final String rawInput;
-
-  /// When false (a non-retryable server error), the card offers only Discard —
-  /// re-running the same input would just fail again.
+  final String? rateLimitMessage;
   final bool retryable;
+  final bool dailyLimit;
   final VoidCallback onRetry;
   final VoidCallback onDiscard;
 
   @override
   Widget build(BuildContext context) {
-    // No bottom margin — the feed's footer stack owns the gap below.
+    final canRetry = retryable && !dailyLimit;
     return Container(
       padding: LoggingSpacing.card,
       decoration: BoxDecoration(
@@ -39,37 +49,35 @@ class FailedAttemptCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(KalloRadii.card),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(rawInput, style: dashBody()),
-          const SizedBox(height: KalloSpacing.sp3),
-          Text(
-            'logging.failedAttempt.message'.tr(),
-            // Grey, not terracotta: the alert icon and the terracotta
-            // "Try again" button carry the signal — the copy stays calm.
-            style: dashMeta(),
+          const SizedBox(height: KalloSpacing.sp2),
+          ErrorNote(
+            failedAttemptExplanation(
+              retryable: retryable,
+              dailyLimit: dailyLimit,
+              rateLimitMessage: rateLimitMessage,
+            ),
           ),
-          const SizedBox(height: KalloSpacing.sp4),
+          const SizedBox(height: KalloSpacing.sp2),
           Row(
             children: [
-              if (retryable) ...[
+              if (canRetry) ...[
                 Expanded(
-                  child: TerminalPrimaryButton(
-                    icon: LucideIcons.refreshCw300,
+                  child: TerminalTextAction(
                     label: 'logging.failedAttempt.tryAgain'.tr(),
                     onTap: onRetry,
                   ),
                 ),
-                const SizedBox(width: KalloSpacing.sp2),
-                TerminalDiscardButton(onTap: onDiscard),
-              ] else
-                // Non-retryable: only Discard, stretched to fill the row.
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: TerminalDiscardButton(onTap: onDiscard),
-                  ),
+                Container(width: 1, height: 16, color: kHairline),
+              ],
+              Expanded(
+                child: TerminalTextAction(
+                  label: 'logging.discard'.tr(),
+                  onTap: onDiscard,
                 ),
+              ),
             ],
           ),
         ],

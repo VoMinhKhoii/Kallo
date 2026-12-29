@@ -8,10 +8,10 @@ import '../../logic/split_parts.dart';
 /// rules between them are worth reading on their own — a seat added or removed
 /// has to rebalance the parts, and a mode switch must not disturb either.
 class ShareMealDraft {
-  ShareMealDraft();
+  ShareMealDraft({required this.mode});
 
   /// 'whole' — everyone logs a full serving. 'split' — one dish, divided.
-  String mode = 'whole';
+  String mode;
 
   /// Friends in the order they were added: the seat COLOUR is positional, so
   /// it has to stay stable while the table stands and close up when someone
@@ -44,6 +44,16 @@ class ShareMealDraft {
   }
 
   void splitEvenly() => parts = evenParts(seated.length + 1);
+
+  void clear() {
+    seated.clear();
+    parts = evenParts(2);
+  }
+
+  List<CircleProfile> missingFrom(List<CircleMember> friends) => [
+    for (final seat in seated)
+      if (!friends.any((m) => m.profile.userId == seat.userId)) seat,
+  ];
 
   /// One entry per recipient, for the wire.
   List<Map<String, Object>> splitsPayload() => [

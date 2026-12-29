@@ -59,16 +59,13 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     return Screen(
       child: Stack(
         children: [
-          Align(
+          Container(
             alignment: Alignment.topLeft,
-            child: Padding(
-              padding: const EdgeInsets.all(KalloSpacing.sp3),
-              child: IconButton(
-                icon: const Icon(LucideIcons.x300, size: KalloIcons.size),
-                color: KalloColors.textMuted,
-                onPressed:
-                    () => popOr(context, (router) => router.go('/circle')),
-              ),
+            padding: const EdgeInsets.all(KalloSpacing.sp3),
+            child: IconButton(
+              icon: const Icon(LucideIcons.x300, size: KalloIcons.size),
+              color: KalloColors.textMuted,
+              onPressed: () => popOr(context, (r) => r.go('/circle')),
             ),
           ),
           Center(
@@ -301,7 +298,7 @@ class _Disc extends StatelessWidget {
           colors:
               highlighted
                   ? const [Color(0x8CC9A87C), Color(0x99E8E6DC)] // 55% → 60%
-                  : const [KalloColors.accent40, KalloColors.borderHalf],
+                  : [KalloColors.accent40, KalloColors.borderHalf],
         ),
         border: Border.all(
           color:

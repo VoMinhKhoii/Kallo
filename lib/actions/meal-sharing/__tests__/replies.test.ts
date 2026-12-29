@@ -411,8 +411,9 @@ describe('createShareReplyAction', () => {
     );
   });
 
-  it('truncates the reply preview to 140 characters', async () => {
-    const body = 'a'.repeat(200);
+  it('omits a split accented character at the reply preview limit', async () => {
+    const expected = `${'a'.repeat(138)}b`;
+    const body = `${expected}o\u0300`;
     lockShare();
     insertReturning([
       { id: REPLY_ID, userId: mockUser.id, body, createdAt: CREATED_AT },
@@ -428,7 +429,7 @@ describe('createShareReplyAction', () => {
     const inputs = mockNotify.mock.lastCall?.[1] as {
       data: { previewBody: string };
     }[];
-    expect(inputs[0].data.previewBody).toHaveLength(140);
+    expect(inputs[0].data.previewBody).toBe(expected);
   });
 
   it('returns not found before visibility checks when the share is missing', async () => {

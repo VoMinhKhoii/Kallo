@@ -17,8 +17,7 @@ Browser ──HTTPS──▶ Cloudflare  (WAF, DDoS, rate-limit, edge TLS for ka
                                    (so the raw run.app URL is sealed)
 ```
 
-**No Cloud Run domain mapping.** Bangkok (`asia-southeast3`, where internal/staging
-run) doesn't support it, and we don't need it: Cloudflare points straight at the
+**No Cloud Run domain mapping.** We don't need it: Cloudflare points straight at the
 `run.app` origin and rewrites the `Host` header with a free **Origin Rule**. This is
 region-proof and avoids the managed-cert-renewal-behind-a-proxy outage class
 entirely — Cloudflare validates Google's always-valid `*.run.app` cert on the
@@ -121,6 +120,12 @@ Left sidebar **Rules** → **Origin Rules** → **Create rule**:
 
 ## 5. Transform Rule — inject the origin-lock secret
 
+> **Live setup (as of October 2026):** the forwarding and the origin-lock headers
+> are done by the `kallo-proxy` Worker, now in this repo at `apps/kallo-proxy/`
+> (`X-Origin-Verify`, `X-Forwarded-Host`, `X-Forwarded-Proto`; secret in the
+> Worker's `ORIGIN_SECRET`). The Transform Rule steps below describe the
+> original no-Worker setup and are kept for reference.
+
 This is the header `proxy.ts` checks so the raw run.app URL stays sealed.
 
 Left sidebar **Rules** → **Transform Rules** → **Modify Request Header** →
@@ -142,8 +147,8 @@ hostname is what the app sees as its own origin. `lib/infra/auth/redirects.ts`
 link) builds redirect targets from `X-Forwarded-Host`; setting it here — and
 *Set*, so a visitor-supplied value is overwritten — keeps those redirects on
 `kallo.fit`. The code already refuses to emit a `*.run.app` origin and falls
-back to `https://kallo.fit` (KALLO-11), so this header is what keeps `www` and
-staging hosts correct rather than the only thing hiding the origin.
+back to `https://kallo.fit` (KALLO-11), so this header is what keeps `www`
+correct rather than the only thing hiding the origin.
 
 ---
 
@@ -178,7 +183,10 @@ Left sidebar **Security**:
   The app enforces its own global / per-IP / per-mailbox budgets behind this —
   see `docs/RATE_LIMITING.md` — so the edge rule is a coarse flood breaker, not
   the security boundary.
-- **Bots** → turn on **Bot Fight Mode**.
+- **Bots** → **Bot Fight Mode**: leave it **off**. On the Free plan it cannot be
+  skipped by any rule, and it can challenge the iOS app's API calls and the
+  server-to-server webhooks. See `apps/kallo-proxy/README.md` "Bot Fight Mode".
+  The per-IP flood breakers live in the `kallo-proxy` Worker instead.
 
 > **`cf-connecting-ip` is what the app trusts.** In production
 > (`ORIGIN_SHARED_SECRET` set) `lib/infra/security/request-ip.ts` reads that
@@ -236,21 +244,38 @@ This is **receiving only**. Outbound is §7b.
 
 ---
 
-## 7b. Email — outbound via Resend
+## 7b. Email — outbound via Cloudflare Email Sending
 
 Every email the app sends — auth confirmations, password resets, email-change
 confirmations, and the landing-page waitlist — is composed in this repo
-(`lib/email/templates/`) and delivered by Resend.
+(`lib/infra/email/templates/`) and delivered by Amazon SES, with Cloudflare
+Email Sending (needs the Workers Paid plan) as the first fallback. This section
+sets up Cloudflare and the Supabase hook; for SES and how the code picks a
+provider, see `docs/EMAIL.md`.
 
-**1. Verify a sending subdomain.** In Resend → **Domains** → **Add Domain** →
-`mail.kallo.fit`. Use the **subdomain**, not the apex: §7 already put an SPF
-record on `kallo.fit` for Cloudflare Email Routing, and stacking a second
-`include:` on it is the classic way to break inbound and outbound at once.
-Add the SPF/DKIM/DMARC records Resend shows to Cloudflare DNS as **DNS-only**
-(grey cloud), then click **Verify**.
+**1. Onboard the sending subdomain.** Use `mail.kallo.fit`, not the apex: §7
+already put an SPF record on `kallo.fit` for Cloudflare Email Routing, and
+stacking a second `include:` on it is the classic way to break inbound and
+outbound at once. With wrangler logged in to the account:
 
-**2. Create the API key** (Resend → **API Keys**, sending permission only).
-That value becomes `RESEND_API_KEY` / the `kallo-prod-resend-api-key` secret.
+```bash
+bunx wrangler email sending enable mail.kallo.fit
+bunx wrangler email sending dns get mail.kallo.fit   # what it published
+```
+
+Because the zone is on Cloudflare, enabling it publishes the records itself
+(locked; they live as long as sending stays enabled): `MX` + SPF `TXT` on
+`cf-bounce.mail.kallo.fit` (the envelope sender), DKIM at
+`cf-bounce._domainkey.mail.kallo.fit`, and **`_dmarc.mail.kallo.fit` =
+`v=DMARC1; p=reject;`** (see `docs/EMAIL_AUTHENTICATION.md` §3). Done for prod
+on 2026-10-25.
+
+**2. Create the API token.** Cloudflare dashboard → **Manage Account** →
+**Account API Tokens** → **Create Token** → custom token with one permission,
+**Account · Email Sending · Edit**, on the Kallo account, no IP filter (Cloud
+Run's egress IPs are not fixed). That value becomes
+`CLOUDFLARE_EMAIL_API_TOKEN` / the `kallo-prod-cloudflare-email-api-token`
+secret. Anyone holding it can send as any onboarded domain on the account.
 
 **3. Enable the Supabase hook.** Supabase dashboard → **Authentication** →
 **Hooks** → **Send Email** → type **HTTPS** → URI
@@ -262,10 +287,11 @@ itself and the dashboard's own email templates are no longer used.
 Raise **Authentication → Rate Limits → Emails per hour** from the default 2 at
 the same time; it now only guards the hook, not delivery.
 
-**4. Let Supabase through the WAF.** §6 turned on Bot Fight Mode and a rate
-limiting rule. Supabase's hook POSTs come from its servers, not a browser, so
-add a **WAF → Custom rule** that **skips** managed rules, bot fight mode and
-rate limiting when `http.request.uri.path eq "/api/auth/send-email"`. The
+**4. Let Supabase through the WAF.** Supabase's hook POSTs come from its
+servers, not a browser, so add a **WAF → Custom rule** that **skips** managed
+rules and rate limiting when `http.request.uri.path eq "/api/auth/send-email"`.
+A custom rule **cannot** skip Bot Fight Mode on the Free plan, which is one
+reason it stays off (§6). The
 route authenticates itself with a Standard Webhooks signature, so skipping the
 edge checks does not open it up. Without this the hook is silently blocked and
 nobody can confirm an account.
@@ -282,8 +308,8 @@ reverts auth email to Supabase's own sender — no deploy required.
 `@kallo.fit` mail but still deliver it (pentest finding KALLO-04). Moving to
 enforcement is DNS-only and staged over a few weeks:
 
-1. Confirm the sender inventory — only Resend sends, as `mail.kallo.fit`; the
-   apex sends nothing.
+1. Confirm the sender inventory — only Cloudflare Email Sending sends, as
+   `mail.kallo.fit`; the apex sends nothing.
 2. **Email** → **DMARC Management** → enable, then read 1–2 weeks of aggregate
    reports.
 3. Apex SPF `~all` → `-all`; DMARC `p=none` → `quarantine` → `reject`, with
@@ -333,7 +359,61 @@ Symptom if this is not done: sign-in and refresh start failing for *everyone at
 once* under ordinary load, with 429s that our own limiter never issued — so the
 `rate_limit_events` table shows nothing and the cause is invisible from our side.
 
-**Deferred structural fix.** Supabase honours a caller-supplied client address
+**Code-only email sign-in makes this a deploy blocker.** Every email sign-in is
+now one code request (`Sign-ins / sign-ups`) plus at least one code check
+(`Token verifications`), and resends and wrong codes count too. Raise both
+**before** that change reaches prod — proposed 300 per 5 minutes each, while our
+own per-IP, per-email and app-wide limits stay in front. Raise **Emails per
+hour** to about 300 as well: it is the project-wide cap on auth email, so the
+spend ceiling if bots ever get past everything else (about $2.50 a day at
+Cloudflare's $0.35 per 1,000).
+
+Prod values on 2026-12-24, set through the Management API
+(`PATCH /v1/projects/<ref>/config/auth`): sign-ins / sign-ups (`rate_limit_otp`)
+600 and token verifications (`rate_limit_verify`) 600 per 5 minutes (raised from
+300 for the launch; put both back to 300 after it), token refreshes 1,500 per 5
+minutes, and emails per hour (`rate_limit_email_sent`) 5,000, sized for a launch
+day of about 5,000 email sign-ups.
+
+### Email sign-in codes
+
+Supabase dashboard → **Authentication** → **Providers** → **Email**:
+
+- **Email OTP Expiration** → `600` seconds. The email copy says "10 minutes",
+  and it bounds how long a guessed code is worth guessing. It governs emailed
+  links (old iOS builds' confirmations and resets) too.
+- **Email OTP Length** → `6` (shortest to type). Both apps accept 6–10, so
+  any value works; the dev project was on 8 on 2026-10-25.
+- **Confirm email**: with it off, GoTrue skips its project-wide "Emails per
+  hour" cap for every send. Turning it on changes how an old iOS build's
+  password sign-up behaves (it then waits on a confirmation link), so do it
+  only after the build in App Review is approved.
+
+### Cloudflare Turnstile (auth code requests)
+
+Checked by our auth proxy, never by Supabase — leave Supabase's own CAPTCHA
+setting **off** (`docs/AUTH_SECURITY.md` → "Abuse controls").
+
+1. Cloudflare dashboard → **Turnstile** → **Add widget**: mode **Managed**,
+   hostnames `kallo.fit` and `www.kallo.fit`. (Local dev uses Cloudflare's
+   test keys, which work on any hostname.)
+2. Save the site key as the repo variable `TURNSTILE_SITE_KEY` and the secret
+   key as `kallo-prod-turnstile-secret-key` in Secret Manager. The deploy
+   mounts the secret only when it exists (`.github/workflows/cloud-run-prod.yml`,
+   step "Detect the optional Turnstile secret"), so deploys keep working
+   before this step.
+3. Leave `TURNSTILE_MODE` unset (= `monitor`: check and log, refuse nothing)
+   until the owner says otherwise. Read the `[turnstile] path=… outcome=…
+   client=…` lines in the Cloud Run logs: web (`client=supabase-ssr`) and
+   iOS (`client=supabase-flutter`) code requests should show `outcome=valid`.
+4. Then `TURNSTILE_MODE=codes` refuses code requests without a valid token
+   (only current clients send those). `all` also refuses old-build sign-up,
+   reset and resend; set it only once no supported build depends on them.
+   Each change is a repo-variable edit plus a deploy.
+
+**Deferred structural fix.** (Note it conflicts with Supabase's own CAPTCHA
+setting: a secret-key request skips that check, which is one reason Turnstile
+is checked in the proxy instead.) Supabase honours a caller-supplied client address
 via `Sb-Forwarded-For`, but only when the request also presents a **secret** API
 key. The proxy runs on the anon/publishable key today, so it cannot use it. The
 redesign — hold the secret key server-side in the proxy, forward the real client
@@ -405,6 +485,8 @@ curl -sI https://www.kallo.fit  | grep -i location
 # SEO
 curl -s https://kallo.fit/robots.txt
 curl -s https://kallo.fit/sitemap.xml | head
+# After a deploy that adds or changes public pages: push them to Bing & co.
+bun scripts/seo/indexnow.ts
 ```
 Then sign in with Google/email on `https://kallo.fit`, confirm `/auth/callback` lands
 on `/dashboard`, and send a test email to `support@kallo.fit`.
@@ -413,25 +495,14 @@ on `/dashboard`, and send a test email to `support@kallo.fit`.
 
 ## Launch prerequisites / follow-ups
 
-- **Non-prod DB split — SECURITY-REQUIRED before onboarding real users.** Until it
-  lands, `nham-internal`/`nham-staging` run `--allow-unauthenticated` with **no
-  origin-lock** on the **same database** prod uses — the identical prod data is
-  reachable through those unprotected front doors. Fix: create a fresh non-prod
-  Supabase project and repoint `nham-nonprod-database-url` + `SUPABASE_PROJECT_ID`
-  for internal/staging. The `reset-staging-db.yml` guard then self-heals. See
-  `docs/SHARED_STAGING_CICD.md`.
 - **GitHub `production` environment reviewers.** Repo Settings → Environments →
   `production` → add yourself as a required reviewer, so prod migrations/deploys
   pause for a click.
-- **Legal copy.** `/privacy` and `/terms` ship minimal placeholders — replace with
-  reviewed text before a public launch.
 - **Brand rename — what is left.** UI copy, the PWA manifest name and the
   `/api/healthz` `service` field now all say Kallo. Still outstanding, and
   deliberately so: the App Store / TestFlight listing, the iOS bundle id
   `com.khoivo.nham`, the Android `applicationId`, the `nham://` URL scheme, the
-  `nham.app` domain, the `VoMinhKhoii/Nham` GitHub repo, the `nham` Artifact
-  Registry image, and the non-prod Cloud Run services and Secret Manager entries
-  (`nham-internal`, `nham-staging`, `nham-pr-<n>`, `nham-nonprod-*`). Each of
+  `nham.app` domain. Each of
   those names a resource that lives outside this repo — renaming the string here
   would only make the docs lie. Prod was already migrated (`kallo-prod*`).
 - **Rotating the origin secret** means updating BOTH

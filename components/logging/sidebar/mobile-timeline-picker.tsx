@@ -1,13 +1,12 @@
 'use client';
 
 import {
-  AlertCircle,
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import {
   type PointerEvent,
   useCallback,
@@ -17,15 +16,13 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '@/components/ui/button';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatDay } from '@/lib/core/regional/regional';
 import { cn } from '@/lib/core/ui/cn';
-import {
-  addDays,
-  buildCenteredStripFromAnchor,
-  dateStringToDate,
-  formatTimelineDayLabel,
-} from './timeline-utils';
+import { TimelineStripDay } from './timeline-strip-day';
+import { addDays, buildCenteredStripFromAnchor } from './timeline-utils';
 import { useMobileHeaderSlot } from './use-mobile-header-slot';
 
 const SWIPE_THRESHOLD_PX = 40;
@@ -38,98 +35,9 @@ export interface MobileTimelinePickerProps {
   selectedDate: string;
   isPending: boolean;
   isError: boolean;
-  isRetrying?: boolean;
-  onRetry: () => void;
+  isRetrying: boolean;
+  onRetry?: () => void;
   onSelectDate: (date: string) => void;
-}
-
-function DayCell({
-  date,
-  today,
-  selectedDate,
-  hasMeal,
-  isVisible,
-  locale,
-  labels,
-  onSelect,
-}: {
-  date: string;
-  today: string;
-  selectedDate: string;
-  hasMeal: boolean;
-  isVisible: boolean;
-  locale: string;
-  labels: {
-    hasMeal: string;
-    selectedDate: string;
-    today: string;
-  };
-  onSelect: (date: string) => void;
-}) {
-  const dateObj = useMemo(() => dateStringToDate(date), [date]);
-  const isToday = date === today;
-  const isSelected = date === selectedDate;
-  const isFuture = date > today;
-
-  const dayName = useMemo(
-    () => new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(dateObj),
-    [locale, dateObj]
-  );
-  const accessibleDateLabel = useMemo(() => {
-    const parts = [
-      new Intl.DateTimeFormat(locale, {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      }).format(dateObj),
-    ];
-
-    if (isToday) parts.push(labels.today);
-    if (isSelected) parts.push(labels.selectedDate);
-    if (hasMeal) parts.push(labels.hasMeal);
-
-    return parts.join(', ');
-  }, [dateObj, hasMeal, isSelected, isToday, labels, locale]);
-  const dayNum = dateObj.getDate();
-
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(date)}
-      className={cn(
-        'flex min-h-11 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[0.9rem] px-0.5 py-1 transition-[background-color,color,transform] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-1 active:scale-[0.97] motion-reduce:transition-none',
-        isSelected
-          ? 'bg-kallo-hover font-semibold text-kallo-text'
-          : 'text-kallo-text-muted hover:bg-kallo-hover/40',
-        isToday && !isSelected && 'bg-kallo-hover text-kallo-text'
-      )}
-      aria-label={accessibleDateLabel}
-      aria-current={isSelected ? 'date' : undefined}
-      tabIndex={isVisible ? undefined : -1}
-    >
-      <span className="font-semibold text-[10px] uppercase leading-none tracking-tight">
-        {dayName}
-      </span>
-      <span className="font-semibold text-[13px] leading-none">{dayNum}</span>
-      {isFuture ? (
-        <span className="h-1.5 w-1.5" aria-hidden="true" />
-      ) : hasMeal ? (
-        <span
-          aria-hidden="true"
-          className={cn(
-            'h-1.5 w-1.5 rounded-full',
-            isSelected ? 'bg-kallo-surface/70' : 'bg-kallo-accent'
-          )}
-        />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="h-1.5 w-1.5 rounded-full border border-kallo-border/40"
-        />
-      )}
-    </button>
-  );
 }
 
 export function MobileTimelinePicker({
@@ -138,12 +46,12 @@ export function MobileTimelinePicker({
   selectedDate,
   isPending,
   isError,
-  isRetrying = false,
+  isRetrying,
   onRetry,
   onSelectDate,
 }: MobileTimelinePickerProps) {
   const t = useTranslations('logging.timelineSidebar');
-  const locale = useLocale();
+  const regional = useRegional();
   const [mode, setMode] = useState<'chip' | 'strip'>('chip');
   const wrapperRef = useRef<HTMLDivElement>(null);
   const pointerStartXRef = useRef<number | null>(null);
@@ -196,7 +104,7 @@ export function MobileTimelinePicker({
 
   const mealDates = useMemo(() => new Set(dates), [dates]);
   const hasMeal = mealDates.has(selectedDate);
-  const formattedDate = formatTimelineDayLabel(selectedDate, locale);
+  const formattedDate = formatDay(regional, selectedDate);
   const dayCellLabels = useMemo(
     () => ({
       hasMeal: t('hasMealIndicator'),
@@ -302,16 +210,16 @@ export function MobileTimelinePicker({
     [scrollNext, scrollPrev]
   );
 
-  // Below md the chip rides in MobileHeader's row, beside the activity heart.
-  // From md to lg there is no mobile header — the app rail is shown and the
-  // timeline sidebar is not — so the chip gets its own row above the feed.
-  // That inline path is also the test/Storybook contract: do not delete it when
-  // refactoring, the tests render this without an AppShell parent.
+  // Below md the chip rides in MobileHeader's row (portal); md to lg has no
+  // mobile header, so it gets its own row. That row stays hidden below md: the
+  // first render has no slot at any width, and a phone showing it until the
+  // portal took over jumped the page up 40 px (shift 0.095, 3G, 2026-10-27).
+  // Inline is also the test contract: tests render without an AppShell.
   const renderIntoSlot = (node: React.ReactNode) =>
     portalTarget ? (
       createPortal(node, portalTarget)
     ) : (
-      <div className="flex w-full shrink-0 justify-center px-3 pt-1 lg:hidden">
+      <div className="hidden w-full shrink-0 justify-center px-3 pt-1 md:flex lg:hidden">
         {node}
       </div>
     );
@@ -364,7 +272,7 @@ export function MobileTimelinePicker({
                   aria-expanded={false}
                 >
                   <CalendarIcon
-                    className="size-3.5 shrink-0 text-kallo-text-muted"
+                    className="size-icon-small shrink-0 text-kallo-text-muted"
                     aria-hidden="true"
                   />
                   <span className="min-w-0 truncate">{formattedDate}</span>
@@ -398,7 +306,7 @@ export function MobileTimelinePicker({
                     )}
                     aria-label={t('previousWeek')}
                   >
-                    <ChevronLeft className="size-4" aria-hidden="true" />
+                    <ChevronLeft className="size-icon-inline" aria-hidden />
                   </button>
 
                   <div
@@ -427,14 +335,13 @@ export function MobileTimelinePicker({
                             aria-hidden={!isVisibleWeek}
                           >
                             {week.days.map((date) => (
-                              <DayCell
+                              <TimelineStripDay
                                 key={date}
                                 date={date}
                                 today={today}
                                 selectedDate={selectedDate}
                                 hasMeal={mealDates.has(date)}
                                 isVisible={isVisibleWeek}
-                                locale={locale}
                                 labels={dayCellLabels}
                                 onSelect={handleSelectDay}
                               />
@@ -457,7 +364,7 @@ export function MobileTimelinePicker({
                     )}
                     aria-label={t('nextWeek')}
                   >
-                    <ChevronRight className="size-4" aria-hidden="true" />
+                    <ChevronRight className="size-icon-inline" aria-hidden />
                   </button>
                 </motion.div>
               )}
@@ -466,28 +373,15 @@ export function MobileTimelinePicker({
         </div>
       )}
 
-      {isError && (
-        <div className="flex justify-center px-3 lg:hidden">
-          <div
-            className="flex max-w-[min(22rem,calc(100vw-2rem))] items-center gap-2 rounded-full border border-kallo-danger/30 bg-kallo-danger/10 px-3 py-1.5"
-            data-testid="mobile-picker-error"
-            role="alert"
-          >
-            <div className="flex flex-1 items-center gap-1.5 text-kallo-danger text-xs">
-              <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{t('failedToLoadDates')}</span>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onRetry}
-              disabled={isRetrying}
-              aria-busy={isRetrying}
-              aria-label={t('retryDates')}
-            >
-              {t('retryDates')}
-            </Button>
-          </div>
+      {isError && onRetry && (
+        <div className="px-3 lg:hidden">
+          <InlineRetry
+            layout="adjacent"
+            className="text-center"
+            message={t('failedToLoadDates')}
+            onRetry={onRetry}
+            isRetrying={isRetrying}
+          />
         </div>
       )}
     </>

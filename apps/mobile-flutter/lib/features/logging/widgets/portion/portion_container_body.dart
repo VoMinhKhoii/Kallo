@@ -1,14 +1,12 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../models/nutrition/vessel.dart';
-import '../../../../theme/calm_tokens.dart';
-import '../../../../theme/kallo_theme.dart';
 import '../../logic/portion/portion_anchors.dart';
 import '../../logic/portion/vessel_data.dart';
 import '../../logic/portion/vessel_glyph_scale.dart';
 import 'portion_glyphs.dart';
-import 'portion_readout.dart';
 import 'ruler/portion_ruler_control.dart';
 
 /// Container layout: the SAME tape ruler the piece branch uses, with bowl /
@@ -21,27 +19,25 @@ import 'ruler/portion_ruler_control.dart';
 class PortionContainerBody extends StatelessWidget {
   const PortionContainerBody({
     super.key,
-    required this.family,
+    required this.vessel,
     required this.anchors,
     required this.grams,
     required this.min,
     required this.max,
-    required this.kcal,
     required this.sliderLabel,
     required this.onChanged,
   });
 
-  final ContainerFamily family;
+  final ContainerVessel vessel;
   final List<PortionAnchor> anchors;
   final int grams;
   final int min;
   final int max;
-  final double kcal;
   final String sliderLabel;
   final ValueChanged<int> onChanged;
 
   List<VesselTierData> get _tiers => [
-    for (final a in anchors) vesselFamilies[family]![a.tier]!,
+    for (final a in anchors) vesselFamilies[vessel.family]![a.tier]!,
   ];
 
   /// Nearest tier to the CURRENT grams — the same rule the assumption line
@@ -53,53 +49,41 @@ class PortionContainerBody extends StatelessWidget {
     final tiers = _tiers;
     final ratios = vesselWidthRatios(tiers);
     final nearest = _nearest;
-    final nearestTier =
-        tiers[anchors.indexWhere((a) => a.tier == nearest.tier)];
 
-    return Column(
-      children: [
-        PortionReadout(grams: grams, kcal: kcal),
-        const SizedBox(height: KalloSpacing.sp3),
-        PortionRulerControl(
-          anchors: anchors,
-          grams: grams,
-          min: min,
-          max: max,
-          sliderLabel: sliderLabel,
-          // Resolve the tier from the CANDIDATE grams, not from the committed
-          // ones. Reading `nearestTier` here paired the anchor nearest `g` with
-          // the size of the tier nearest `grams`, so dragging across a tier
-          // boundary announced "250 g — đĩa lớn (16 cm)" — this class exists to
-          // stop the sheet naming a vessel the card wouldn't.
-          valueTextFor: (g) {
-            final at = nearestAnchor(anchors, g);
-            final tier = tiers[anchors.indexWhere((a) => a.tier == at.tier)];
-            return '$g g — ${at.label} (${tier.sizeLabel})';
-          },
-          glyphBandAspect: vesselBandAspect(tiers, ratios),
-          glyphBuilder:
-              (index, column) => PortionVesselGlyph(
-                asset: tiers[index].asset,
-                width: column * ratios[index],
-                label: '${anchors[index].label} (${tiers[index].sizeLabel})',
-                selected: anchors[index].tier == nearest.tier,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  onChanged(anchors[index].value.round());
-                },
-              ),
-          labelFor: (index) => tiers[index].sizeLabel,
-          onChanged: onChanged,
-        ),
-        const SizedBox(height: KalloSpacing.sp2),
-        Text(
-          '${nearest.label} · ${nearestTier.sizeLabel}',
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: dashMeta(),
-        ),
-      ],
+    return PortionRulerControl(
+      anchors: anchors,
+      grams: grams,
+      min: min,
+      max: max,
+      sliderLabel: sliderLabel,
+      // Resolve the tier from the CANDIDATE grams, not from the committed
+      // ones. Reading `nearestTier` here paired the anchor nearest `g` with
+      // the size of the tier nearest `grams`, so dragging across a tier
+      // boundary announced "250 g — đĩa lớn (16 cm)" — this class exists to
+      // stop the sheet naming a vessel the card wouldn't.
+      valueTextFor: (g) {
+        final at = containerReading(
+          vessel,
+          g,
+          context.locale.languageCode == 'vi' ? 'vi' : 'en',
+        );
+        final tier = tiers[anchors.indexWhere((a) => a.tier == at.tier)];
+        return '$g g — ${at.label} (${tier.sizeLabel})';
+      },
+      glyphBandAspect: vesselBandAspect(tiers, ratios),
+      glyphBuilder:
+          (index, column) => PortionVesselGlyph(
+            asset: tiers[index].asset,
+            width: column * ratios[index],
+            label: '${anchors[index].label} (${tiers[index].sizeLabel})',
+            selected: anchors[index].tier == nearest.tier,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onChanged(anchors[index].value.round());
+            },
+          ),
+      labelFor: (index) => tiers[index].sizeLabel,
+      onChanged: onChanged,
     );
   }
 }

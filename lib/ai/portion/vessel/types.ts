@@ -2,6 +2,11 @@ export type ContainerVessel = {
   family: 'bowl' | 'plate' | 'cup';
   tier: 1 | 2 | 3 | 4;
   dishClass: 'soup' | 'solid' | 'airy' | 'drink';
+  /** How many of the vessel the dish is ("2 tô phở" → 2, "nửa chén" → 0.5);
+   *  every tier's grams are this many vessels. Omitted for one, so a client
+   *  that predates it reads the vessel as before. */
+  count?: number;
+  smallBowlG?: number;
 };
 
 export type PieceVessel = {

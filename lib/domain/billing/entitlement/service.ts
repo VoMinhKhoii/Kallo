@@ -1,8 +1,8 @@
 import { and, eq } from 'drizzle-orm';
 import {
-  FEATURES,
   type FeatureKey,
   type FeatureRule,
+  FEATURES,
 } from '@/lib/domain/billing/entitlement/features';
 import {
   type BillingEnvironment,
@@ -200,8 +200,7 @@ export async function getEntitlementState(
 }
 
 export type FeatureAccessResult =
-  | { allowed: true }
-  | { allowed: false; reason: 'not_entitled' };
+  { allowed: true } | { allowed: false; reason: 'not_entitled' };
 
 /**
  * Thin wrapper over getEntitlementState for a single feature.

@@ -1,5 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createElement } from 'react';
+import { cleanup } from '@testing-library/react';
 import sharp from 'sharp';
 import {
   afterEach,
@@ -12,7 +11,6 @@ import {
 } from 'vitest';
 import type {
   NutritionValues as OcrNutritionValues,
-  OcrReviewPayload,
   ParsedNutritionLabel,
 } from '@/lib/domain/nutrition/ocr/schema';
 import {
@@ -25,6 +23,11 @@ import {
   labelLogPayload,
   scanFoodFromLabel,
 } from '@/lib/domain/scan/food';
+
+vi.mock('@/lib/domain/meals/logged-at', async () => ({
+  stampLoggedAt: (await import('@/lib/domain/meals/__tests__/logged-at-double'))
+    .clockStamp,
+}));
 
 vi.mock('server-only', () => ({}));
 
@@ -77,16 +80,16 @@ vi.mock('@/lib/domain/billing/feature-gate', () => ({
   checkFeatureGate: mockCheckFeatureGate,
 }));
 
-vi.mock('@/lib/ai/pipeline/estimator/label-ocr/label-ocr', () => ({
-  scanNutritionLabelWithGemini: vi.fn(),
-  NUTRITION_LABEL_OCR_MODEL: 'test-ocr-model',
+vi.mock('@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo', () => ({
+  scanNutritionPhoto: vi.fn(),
+  NUTRITION_PHOTO_MODEL: 'claude-sonnet-5-5',
 }));
 
 import {
   scanNutritionLabelAction,
   stageOcrMealAction,
 } from '@/lib/actions/logging/nutrition-ocr';
-import { scanNutritionLabelWithGemini } from '@/lib/ai/pipeline/estimator/label-ocr/label-ocr';
+import { scanNutritionPhoto } from '@/lib/ai/pipeline/estimator/nutrition-photo/nutrition-photo';
 import { OCR_MAX_IMAGE_BYTES } from '@/lib/domain/nutrition/ocr/image-constants';
 
 let validPngBase64: string;
@@ -162,6 +165,7 @@ function servingLabel(
 afterEach(cleanup);
 // Drain every scan's post-response write (the kept photo's re-encode, upload
 // and row), so none of it lands in the next test's mocks.
+// eslint-disable-next-line vitest/no-duplicate-hooks -- cleanup unmounts first, then this drains
 afterEach(async () => {
   await Promise.all(mockAfter.mock.calls.map(([pending]) => pending));
 });
@@ -226,7 +230,7 @@ describe('scanNutritionLabelAction', () => {
       expect.objectContaining({ userId: mockUser.id }),
       'label_scan'
     );
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
+    expect(scanNutritionPhoto).not.toHaveBeenCalled();
     expect(db.insert).not.toHaveBeenCalled();
   });
 
@@ -247,14 +251,14 @@ describe('scanNutritionLabelAction', () => {
     ).toEqual({ success: false, code: 'ai_consent_required' });
     expect(mockCheckFeatureGate).not.toHaveBeenCalled();
     expect(mockWithOcrGuard).not.toHaveBeenCalled();
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
+    expect(scanNutritionPhoto).not.toHaveBeenCalled();
   });
 
   it('validates input and returns normalized label data', async () => {
     const mockLabelData = servingLabel(
       nutrition({ calories: 350, proteinGrams: 7.5, carbsGrams: 52 })
     );
-    vi.mocked(scanNutritionLabelWithGemini).mockResolvedValue(mockLabelData);
+    vi.mocked(scanNutritionPhoto).mockResolvedValue(mockLabelData);
 
     const result = await scanNutritionLabelAction({
       imageBase64: validPngBase64,
@@ -262,10 +266,9 @@ describe('scanNutritionLabelAction', () => {
     });
 
     expect(result).toEqual({ success: true, data: mockLabelData });
-    expect(scanNutritionLabelWithGemini).toHaveBeenCalledWith({
-      imageBase64: validPngBase64,
-      mimeType: 'image/png',
-    });
+    expect(scanNutritionPhoto).toHaveBeenCalledWith(
+      expect.objectContaining({ mimeType: 'image/jpeg', allowEstimate: true })
+    );
   });
 
   it('rejects unsupported, spoofed, and malformed image bytes before Gemini', async () => {
@@ -281,7 +284,7 @@ describe('scanNutritionLabelAction', () => {
         code: 'invalid_image',
       });
     }
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
+    expect(scanNutritionPhoto).not.toHaveBeenCalled();
   });
 
   it('rejects oversized input after auth, by length, without touching the budget', async () => {
@@ -302,7 +305,7 @@ describe('scanNutritionLabelAction', () => {
     // and the app-wide daily budget is never charged for it.
     expect(mockRequireAuthAndProfile).toHaveBeenCalled();
     expect(mockChargeGlobal).not.toHaveBeenCalled();
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
+    expect(scanNutritionPhoto).not.toHaveBeenCalled();
   });
 
   it('charges the app-wide budget only after the image decodes, right before Gemini', async () => {
@@ -310,7 +313,7 @@ describe('scanNutritionLabelAction', () => {
     mockChargeGlobal.mockImplementation(async () => {
       order.push('charge');
     });
-    vi.mocked(scanNutritionLabelWithGemini).mockImplementation(async () => {
+    vi.mocked(scanNutritionPhoto).mockImplementation(async () => {
       order.push('gemini');
       return servingLabel(nutrition({ calories: 100 }));
     });
@@ -344,7 +347,7 @@ describe('scanNutritionLabelAction', () => {
         mimeType: 'image/png',
       })
     ).toEqual({ success: false, code: 'server_error' });
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
+    expect(scanNutritionPhoto).not.toHaveBeenCalled();
   });
 
   it('maps invalid input, missing labels, rate limits, and provider failures', async () => {
@@ -352,7 +355,7 @@ describe('scanNutritionLabelAction', () => {
       await scanNutritionLabelAction({ imageBase64: '', mimeType: 'bad/type' })
     ).toEqual({ success: false, code: 'invalid_image' });
 
-    vi.mocked(scanNutritionLabelWithGemini).mockRejectedValueOnce({
+    vi.mocked(scanNutritionPhoto).mockRejectedValueOnce({
       code: 'no_label_detected',
     });
     expect(
@@ -362,7 +365,7 @@ describe('scanNutritionLabelAction', () => {
       })
     ).toEqual({ success: false, code: 'no_label_detected' });
 
-    vi.mocked(scanNutritionLabelWithGemini).mockRejectedValueOnce({
+    vi.mocked(scanNutritionPhoto).mockRejectedValueOnce({
       code: 'rate_limited',
     });
     expect(
@@ -372,7 +375,7 @@ describe('scanNutritionLabelAction', () => {
       })
     ).toEqual({ success: false, code: 'rate_limited' });
 
-    vi.mocked(scanNutritionLabelWithGemini).mockRejectedValueOnce(
+    vi.mocked(scanNutritionPhoto).mockRejectedValueOnce(
       new Error('provider unavailable')
     );
     expect(
@@ -391,16 +394,19 @@ describe('scanNutritionLabelAction', () => {
       'server_error',
     ],
     ['unknown provider code', { code: 'made_up' }, 'server_error'],
-  ] as const)('maps %s to its stable public code', async (_name, error, code) => {
-    vi.mocked(scanNutritionLabelWithGemini).mockRejectedValueOnce(error);
+  ] as const)(
+    'maps %s to its stable public code',
+    async (_name, error, code) => {
+      vi.mocked(scanNutritionPhoto).mockRejectedValueOnce(error);
 
-    expect(
-      await scanNutritionLabelAction({
-        imageBase64: validPngBase64,
-        mimeType: 'image/png',
-      })
-    ).toEqual({ success: false, code });
-  });
+      expect(
+        await scanNutritionLabelAction({
+          imageBase64: validPngBase64,
+          mimeType: 'image/png',
+        })
+      ).toEqual({ success: false, code });
+    }
+  );
 
   it('surfaces an OCR guard block as the rate_limited code', async () => {
     const { Errors } = await import('@/lib/core/errors/catalog');
@@ -413,7 +419,7 @@ describe('scanNutritionLabelAction', () => {
         mimeType: 'image/png',
       })
     ).toEqual({ success: false, code: 'rate_limited' });
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
+    expect(scanNutritionPhoto).not.toHaveBeenCalled();
   });
 });
 
@@ -426,7 +432,7 @@ describe('scanNutritionLabelAction — keeping the scan', () => {
   }
 
   function geminiAfterATick(outcome: () => unknown) {
-    vi.mocked(scanNutritionLabelWithGemini).mockImplementationOnce(async () => {
+    vi.mocked(scanNutritionPhoto).mockImplementationOnce(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
       return outcome() as ParsedNutritionLabel;
     });
@@ -457,16 +463,16 @@ describe('scanNutritionLabelAction — keeping the scan', () => {
     const [row] = mockValues.mock.calls[0];
     expect(row).toMatchObject({
       userId: mockUser.id,
-      storagePath: `${mockUser.id}/${row.id}.png`,
-      mimeType: 'image/png',
+      storagePath: `${mockUser.id}/${row.id}.jpg`,
+      mimeType: 'image/jpeg',
       status: 'succeeded',
       result: label,
     });
     expect(mockUpload).toHaveBeenCalledWith(
       'nutrition-labels',
-      `${mockUser.id}/${row.id}.png`,
+      `${mockUser.id}/${row.id}.jpg`,
       expect.any(Buffer),
-      { contentType: 'image/png' }
+      { contentType: 'image/jpeg' }
     );
   });
 
@@ -486,23 +492,26 @@ describe('scanNutritionLabelAction — keeping the scan', () => {
   it.each([
     ['no label', { code: 'no_label_detected' }, 'no_label_detected'],
     ['provider fault', new Error('boom'), 'server_error'],
-  ])('%s: records a failed scan; the result is identical with storage up or down', async (_name, error, code) => {
-    vi.mocked(scanNutritionLabelWithGemini).mockRejectedValueOnce(error);
-    const kept = await scanNutritionLabelAction(input());
-    await settleAfter();
-    expect(mockValues).toHaveBeenCalledWith(
-      expect.objectContaining({
-        status: 'failed',
-        result: null,
-        errorCode: code,
-        storagePath: expect.stringMatching(/^user-123\/[0-9a-f-]{36}\.png$/),
-      })
-    );
+  ])(
+    '%s: records a failed scan; the result is identical with storage up or down',
+    async (_name, error, code) => {
+      vi.mocked(scanNutritionPhoto).mockRejectedValueOnce(error);
+      const kept = await scanNutritionLabelAction(input());
+      await settleAfter();
+      expect(mockValues).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'failed',
+          result: null,
+          errorCode: code,
+          storagePath: expect.stringMatching(/^user-123\/[0-9a-f-]{36}\.jpg$/),
+        })
+      );
 
-    mockUpload.mockRejectedValue(new Error('down'));
-    vi.mocked(scanNutritionLabelWithGemini).mockRejectedValueOnce(error);
-    expect(await scanNutritionLabelAction(input())).toEqual(kept);
-  });
+      mockUpload.mockRejectedValue(new Error('down'));
+      vi.mocked(scanNutritionPhoto).mockRejectedValueOnce(error);
+      expect(await scanNutritionLabelAction(input())).toEqual(kept);
+    }
+  );
 
   it('keeps nothing for a request refused before the model call', async () => {
     mockCheckFeatureGate.mockResolvedValueOnce({
@@ -518,7 +527,7 @@ describe('scanNutritionLabelAction — keeping the scan', () => {
     await scanNutritionLabelAction(input());
 
     await settleAfter();
-    expect(scanNutritionLabelWithGemini).not.toHaveBeenCalled();
+    expect(scanNutritionPhoto).not.toHaveBeenCalled();
     expect(mockUpload).not.toHaveBeenCalled();
     expect(mockValues).not.toHaveBeenCalled();
   });

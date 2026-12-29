@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readBooleanEnv } from '@/lib/ai/pipeline/config/feature-flags';
+import { ingestSinkFromEnv } from '@/lib/ai/pipeline/telemetry/cloud-trace/ingest-sink';
 import { serializeTrace } from '@/lib/ai/pipeline/telemetry/cloud-trace/serialize';
 import type { PipelineResult } from '@/lib/ai/types/result';
 
@@ -10,7 +11,7 @@ interface TraceState {
   seq: number;
   bytes: number;
   truncated: boolean;
-  logged: boolean;
+  stdout: 'ready' | 'written' | 'stopped';
   enabled: boolean;
   expires: number;
   preview: string;
@@ -33,9 +34,24 @@ export function createTraceCapture(
     if (process.stdout.listenerCount('error') === 0)
       process.stdout.on('error', () => {});
     return process.stdout.write(line, () => {});
-  }
+  },
+  forward: (requestId: string, line: string) => boolean = () => false
 ) {
   const traces = new Map<string, TraceState>();
+  const out = (state: TraceState, requestId: string, line: string) => {
+    if (state.stdout !== 'stopped') {
+      try {
+        state.stdout = write(line) ? 'written' : 'stopped';
+      } catch {
+        state.stdout = 'stopped';
+      }
+    }
+    let forwarded = false;
+    try {
+      forwarded = forward(requestId, line);
+    } catch {}
+    if (state.stdout === 'stopped' && !forwarded) state.enabled = false;
+  };
   function emit(
     requestId: string | null | undefined,
     type: TraceType,
@@ -71,7 +87,7 @@ export function createTraceCapture(
       // 30k UTF-16 units fit even when every character needs a six-byte JSON escape.
       const chunks: string[] = [];
       if (Buffer.byteLength(single) + 1 > TRACE_ENTRY_BYTES) {
-        for (let start = 0; start < serialized.json.length; ) {
+        for (let start = 0; start < serialized.json.length;) {
           let end = Math.min(start + 30_000, serialized.json.length);
           const last = serialized.json.charCodeAt(end - 1);
           if (last >= 0xd800 && last <= 0xdbff && end < serialized.json.length)
@@ -100,16 +116,12 @@ export function createTraceCapture(
           size = Buffer.byteLength(line) + 1;
           if (state.bytes + size > TRACE_TOTAL_BYTES) return;
           state.bytes += size;
-          write(`${line}\n`);
+          out(state, requestId, `${line}\n`);
           return;
         }
         state.bytes += size;
-        if (!write(`${line}\n`)) {
-          state.truncated = true;
-          state.enabled = false;
-          return;
-        }
-        state.logged = true;
+        out(state, requestId, `${line}\n`);
+        if (!state.enabled) return;
       }
     } catch {
       // Telemetry must never change the meal outcome.
@@ -136,7 +148,7 @@ export function createTraceCapture(
           seq: 0,
           bytes: 0,
           truncated: false,
-          logged: false,
+          stdout: 'ready',
           enabled: readBooleanEnv('TRACE_LOG_ENABLED', true),
           expires: now + 120_000,
           preview: payload.rawInput.slice(0, 160),
@@ -158,13 +170,20 @@ export function createTraceCapture(
         mealName: state?.preview ?? null,
         modelProfile: state?.profile ?? null,
         models: state ? [...state.models] : null,
-        traceLogged: state ? state.logged && !state.truncated : false,
+        traceLogged: state?.stdout === 'written' && !state.truncated,
       };
     },
   };
 }
 
-export const cloudTrace = createTraceCapture();
+// Read from env until both TRACE_INGEST_* values are set, then kept.
+let sink: ReturnType<typeof ingestSinkFromEnv> | undefined;
+export const cloudTrace = createTraceCapture(undefined, (requestId, line) => {
+  sink ??= ingestSinkFromEnv();
+  if (!sink) return false;
+  sink.send(requestId, line);
+  return true;
+});
 
 /** Small final facts, independent of whether the analysis is saved as a meal. */
 export function traceResultSummary(result?: PipelineResult) {

@@ -1,4 +1,4 @@
-import * as Sentry from '@sentry/nextjs';
+import { safeError, stackFrames } from '@/lib/core/errors/safe-error';
 
 /**
  * Send an error we CAUGHT to Sentry. Uncaught errors in routes, Server
@@ -15,19 +15,39 @@ import * as Sentry from '@sentry/nextjs';
  * sent verbatim (no scrubber can know which words in it are the user's), and
  * input-derived text gets into messages easily — V8's `JSON.parse` error
  * quotes the start of its input. With it set, the report keeps the error's
- * type and stack frames and loses only the message; the full message stays
- * in the server log next to it.
+ * type and stack frames and loses only the message. Database errors always
+ * pass through safeError, which excludes bound values and driver details.
  *
  * A no-op when Sentry is not initialised (no DSN).
  */
 export function reportError(
   error: unknown,
   scope: string,
-  { redactMessage = false }: { redactMessage?: boolean } = {}
+  {
+    redactMessage = false,
+    fingerprint,
+  }: {
+    redactMessage?: boolean;
+    /**
+     * Groups reports into one Sentry issue per value. A new value is a new
+     * issue, which is what fires Sentry's "new issue" alert — use it for an
+     * event that must alert every time it happens (one fingerprint per day).
+     */
+    fingerprint?: string[];
+  } = {}
 ): void {
   const reported =
-    redactMessage && error instanceof Error ? withoutMessage(error) : error;
-  Sentry.captureException(reported, { tags: { scope } });
+    redactMessage && error instanceof Error
+      ? withoutMessage(error)
+      : safeError(error);
+  // Imported here, not at the top: this module is in the first browser bundle,
+  // and Sentry is too large to hold up hydration for.
+  void import('@sentry/nextjs').then((Sentry) => {
+    Sentry.captureException(reported, {
+      tags: { scope },
+      ...(fingerprint ? { fingerprint } : {}),
+    });
+  });
 }
 
 function withoutMessage(error: Error): Error {
@@ -35,10 +55,7 @@ function withoutMessage(error: Error): Error {
   redacted.name = error.name;
   // The stack repeats the message (over several lines if the message has
   // newlines); keep only the frame lines.
-  const frames = error.stack
-    ?.split('\n')
-    .filter((line) => /^\s+at /.test(line))
-    .join('\n');
+  const frames = stackFrames(error.stack ?? '');
   redacted.stack = frames
     ? `${error.name}: ${redacted.message}\n${frames}`
     : '';

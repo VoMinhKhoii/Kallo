@@ -1,14 +1,18 @@
 {
   "paywall": {
-    "unavailable": "Hiện chưa thể mua. Vui lòng thử lại sau.",
     "successToast": "Chào mừng đến với Kallo Premium.",
-    "successPendingToast": "Đã nhận thanh toán — quyền premium sẽ xuất hiện trong giây lát.",
-    "pendingToast": "Thanh toán đang chờ xử lý. Premium sẽ mở sau khi cửa hàng xác nhận.",
-    "pendingTitle": "Kích hoạt vẫn đang chờ",
-    "pendingBody": "Kallo chưa xác nhận Premium. Bạn sẽ không bị tính phí thêm tại đây; hãy kiểm tra lại sau khi cửa hàng xử lý xong.",
     "pendingCta": "Kiểm tra lại",
-    "errorToast": "Có lỗi khi mua. Vui lòng thử lại.",
-    "sessionChangedToast": "Tài khoản đăng nhập đã thay đổi. Hãy tải lại trang trước khi mua.",
+    "checkingPlan": "Đang kiểm tra gói của bạn…",
+    "pricesFailed": "Chưa thể tải giá gói.",
+    "unconfirmedTitle": "Chưa thể xác nhận giao dịch",
+    "unconfirmedBody": "Kết nối bị gián đoạn. Hãy kiểm tra gói trước khi thử mua lại.",
+    "unconfirmedCta": "Kiểm tra gói",
+    "paymentPendingTitle": "Đang chờ thanh toán",
+    "paymentPendingBody": "Thanh toán chưa được xác nhận. Bạn có thể đóng trang này và kiểm tra sau.",
+    "activatingTitle": "Đang kích hoạt Premium",
+    "activatingBody": "Giao dịch đã được xác nhận. Kallo vẫn đang cập nhật quyền truy cập Premium.",
+    "errorToast": "Không hoàn tất được giao dịch",
+    "sessionChangedToast": "Tài khoản đã đổi, hãy tải lại trang",
     "successTitle": "Xong rồi",
     "successBody": "Premium đã kích hoạt. Phân tích bữa ăn bằng AI đã được mở khóa trong toàn ứng dụng.",
     "successCta": "Bắt đầu ước lượng"
@@ -17,9 +21,8 @@
     "title": "Gói đăng ký",
     "description": "Gói của bạn, kỳ gia hạn và cách quản lý.",
     "loading": "Đang tải gói của bạn…",
-    "loadError": "Không tải được gói đăng ký. Vui lòng làm mới.",
+    "loadError": "Chưa thể tải thông tin gói đăng ký.",
     "freePlan": "Gói miễn phí",
-    "freeDescription": "Nâng cấp để mở khóa phân tích bữa ăn bằng AI.",
     "premiumPlan": "Kallo Premium",
     "premiumDescription": "Phân tích bữa ăn bằng AI đã được mở khóa.",
     "lifetimePlan": "Kallo Premium — Trọn đời",
@@ -37,7 +40,21 @@
     "expiryTitle": "Gói của bạn sắp kết thúc",
     "expiryBody": "Quyền truy cập kết thúc sau {days} ngày. Gia hạn để giữ phân tích bữa ăn bằng AI.",
     "promoExpiryTitle": "Premium miễn phí của bạn sắp kết thúc",
-    "promoExpiryBody": "Quyền truy cập kết thúc sau {days} ngày. Nâng cấp để giữ phân tích bữa ăn bằng AI."
+    "promoExpiryBody": "Quyền truy cập kết thúc sau {days} ngày. Nâng cấp để giữ phân tích bữa ăn bằng AI.",
+    "billing": {
+      "paymentTitle": "Thanh toán",
+      "paymentWeb": "Thẻ lưu tại Paddle",
+      "paymentAppStore": "Thanh toán qua App Store",
+      "paymentPlayStore": "Thanh toán qua Google Play",
+      "update": "Cập nhật",
+      "invoicesTitle": "Hóa đơn",
+      "invoicesLabel": "Biên lai cho mỗi lần thanh toán",
+      "view": "Xem",
+      "cancelTitle": "Hủy gói",
+      "cancelLabel": "Hủy gói",
+      "cancelHint": "Bạn vẫn dùng Premium đến {date}.",
+      "cancel": "Hủy"
+    }
   },
   "premium": {
     "chip": "Premium",
@@ -46,6 +63,6 @@
       "subtitle": "Vitamin, khoáng chất và chất xơ theo mục tiêu của bạn.",
       "cta": "Nâng cấp"
     },
-    "purchasesUnavailable": "Hiện chưa thể nâng cấp. Các tính năng Premium sẽ sớm được mở."
+    "purchasesUnavailable": "Hiện chưa thể nâng cấp"
   }
 }

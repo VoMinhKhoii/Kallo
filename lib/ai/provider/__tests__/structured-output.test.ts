@@ -2,22 +2,14 @@ import type { ThinkingLevel } from '@google/genai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-// ── hoisted mocks (must run before module imports) ───────────────────────────
-const { mockLogLlmCall } = vi.hoisted(() => ({
-  mockLogLlmCall: vi.fn(),
-}));
-
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/ai/pipeline/telemetry/trace', () => ({
-  logLlmCall: mockLogLlmCall,
-}));
 
 const mockGenerateContent = vi.fn();
 const mockGenerateContentStream = vi.fn();
 const mockEmbedContent = vi.fn();
 
 vi.mock('@google/genai', () => ({
-  // biome-ignore lint/complexity/useArrowFunction: must use function() for `new` constructor mock
+  // eslint-disable-next-line prefer-arrow-callback -- must use function() for `new` constructor mock
   GoogleGenAI: vi.fn().mockImplementation(function () {
     return {
       models: {
@@ -63,6 +55,59 @@ describe('generateStructuredOutput', () => {
 
     expect(result).toEqual({ name: 'test', value: 42 });
     expect(mockGenerateContent).toHaveBeenCalledOnce();
+  });
+
+  it('reports every attempt to the AI spend meter in scope', async () => {
+    const { runMetered } = await import('@/lib/ai/cost/spend-meter');
+    mockGenerateContent.mockResolvedValueOnce({
+      text: JSON.stringify({ name: 'test', value: 42 }),
+      usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 100 },
+    });
+    const client = createGeminiClient({
+      provider: 'ai-studio',
+      apiKey: 'test-key',
+    });
+    const record = vi.fn();
+
+    await runMetered({ record }, () =>
+      client.generateStructuredOutput({
+        schema: testSchema,
+        systemPrompt: 'test',
+        userMessage: 'test',
+        model: 'gemini-3.1-flash-lite',
+      })
+    );
+
+    expect(record).toHaveBeenCalledOnce();
+    expect(record.mock.calls[0][0]).toBeCloseTo(0.0004, 10);
+  });
+
+  it('reports an attempt the caller aborted mid-call as an unknown cost', async () => {
+    const { runMetered } = await import('@/lib/ai/cost/spend-meter');
+    const controller = new AbortController();
+    mockGenerateContent.mockImplementationOnce(async () => {
+      controller.abort(new Error('deadline'));
+      throw new Error('aborted');
+    });
+    const client = createGeminiClient({
+      provider: 'ai-studio',
+      apiKey: 'test-key',
+    });
+    const record = vi.fn();
+
+    await expect(
+      runMetered({ record }, () =>
+        client.generateStructuredOutput({
+          schema: testSchema,
+          systemPrompt: 'test',
+          userMessage: 'test',
+          model: 'gemini-3.1-flash-lite',
+          abortSignal: controller.signal,
+        })
+      )
+    ).rejects.toThrow();
+
+    expect(record).toHaveBeenCalledExactlyOnceWith(null);
   });
 
   it('throws on null response text', async () => {

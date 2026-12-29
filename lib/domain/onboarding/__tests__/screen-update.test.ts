@@ -44,6 +44,22 @@ describe('buildScreenUpdate', () => {
     ).toEqual({ onboardingStep: 2 });
   });
 
+  it('stores no week start that the country already gives', () => {
+    const save = (existing: object, data: object) =>
+      buildScreenUpdate({ ...existing }, 1, { ...data }, { advance: false })
+        .weekStartsOn;
+    const moved = { countryOfResidence: 'United Kingdom', weekStartsOn: 1 };
+    expect(save({ countryOfResidence: 'US' }, moved)).toBeNull();
+    expect(save({ countryOfResidence: 'US' }, { weekStartsOn: 1 })).toBe(1);
+    expect(save({ countryOfResidence: 'US' }, { weekStartsOn: 0 })).toBeNull();
+
+    const olderApp = { countryOfResidence: 'United Kingdom' };
+    const chosen = { countryOfResidence: 'US', weekStartsOn: 1 };
+    expect(save(chosen, olderApp)).toBeNull();
+    expect(save(chosen, { countryOfOrigin: 'Vietnam' })).toBe(1);
+    expect(save({ countryOfResidence: 'US' }, olderApp)).toBeUndefined();
+  });
+
   it('an empty Settings edit writes nothing', () => {
     expect(
       buildScreenUpdate({ onboardingStep: 1 }, 2, {}, { advance: false })
@@ -78,6 +94,27 @@ describe('buildScreenUpdate', () => {
       goal: 'maintaining',
       aggression: null,
       calorieTarget: 500,
+    });
+  });
+
+  it('floors a low target by the saved sex and TDEE and re-derives macros', () => {
+    // An older build floored at 500 kcal; the server raises it to 1,200.
+    const update = buildScreenUpdate(
+      { biologicalSex: 'female', tdeeKcal: 1600, carbSplit: 'moderate_carb' },
+      2,
+      {
+        calorieTarget: 720,
+        proteinTargetG: 54,
+        carbsTargetG: 63,
+        fatTargetG: 28,
+      },
+      { advance: false }
+    );
+    expect(update).toEqual({
+      calorieTarget: 1200,
+      proteinTargetG: 90,
+      carbsTargetG: 105,
+      fatTargetG: 47,
     });
   });
 });

@@ -1,12 +1,14 @@
 'use client';
 
-import { LogOut, Settings, ShieldCheck } from 'lucide-react';
+import { LogOut, Settings, SunMoon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
+import { ThemeSegments } from '@/components/settings/appearance/theme-segments';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
 import { ResponsiveSheet } from '@/components/shared/responsive-sheet';
 import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
 import { useSignOut } from '@/hooks/auth/use-sign-out';
+import { useSettingsLink } from '@/hooks/settings/use-settings-dialog';
 import { cn } from '@/lib/core/ui/cn';
 import { OnboardingNudge } from '../onboarding-nudge';
 import type { UserMenuUser } from '../user-menu';
@@ -27,20 +29,18 @@ interface MobileAccountSheetProps extends MobileOnboardingProps {
    *  focus returns to it on close. */
   trigger: ReactNode;
   user: UserMenuUser;
-  isAdmin?: boolean;
 }
 
 /**
  * The account surface behind the header avatar — a bottom sheet in the
  * shape of an iOS grouped settings list: who you are, the off-bar
- * destinations (Settings, Admin), and sign-out on its own row. It replaces the
+ * destination (Settings), and sign-out on its own row. It replaces the
  * retired left drawer, which carried these alongside the primary destinations
  * that now live on the tab bar.
  */
 export function MobileAccountSheet({
   trigger,
   user,
-  isAdmin = false,
   onboardingIncomplete = false,
   onboardingStep = 0,
   onResumeOnboarding,
@@ -51,10 +51,12 @@ export function MobileAccountSheet({
   const tShell = useTranslations('app.shell');
   const tNav = useTranslations('app.mainSidebar');
   const tMenu = useTranslations('app.userMenu');
+  const tAppearance = useTranslations('settings.appearance');
   const { signOut, signingOut } = useSignOut();
   const label = deriveLabel(user) || tMenu('account');
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const settingsLink = useSettingsLink(close);
 
   return (
     <ResponsiveSheet
@@ -69,7 +71,7 @@ export function MobileAccountSheet({
         onClose={close}
       />
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
-        <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3">
           <ProfileAvatar
             avatarUrl={user.avatarUrl}
             label={label}
@@ -101,24 +103,26 @@ export function MobileAccountSheet({
           />
         ) : null}
 
-        <ul className="divide-y divide-kallo-border/70 overflow-hidden rounded-2xl bg-white">
-          <AccountSheetRow
-            href="/settings"
-            icon={<Settings className="size-[18px]" aria-hidden="true" />}
-            label={tNav('settings')}
-            onNavigate={close}
-          />
-          {isAdmin ? (
-            <AccountSheetRow
-              href="/admin"
-              icon={<ShieldCheck className="size-[18px]" aria-hidden="true" />}
-              label={tNav('admin')}
-              onNavigate={close}
+        <ul className="divide-y divide-kallo-border/70 overflow-hidden rounded-2xl bg-card">
+          <li className="flex min-h-12 items-center gap-3 px-4">
+            <SunMoon
+              className="size-icon-action text-kallo-text-muted"
+              aria-hidden="true"
             />
-          ) : null}
+            <span className="flex-1 font-medium text-[15px] text-kallo-text">
+              {tAppearance('label')}
+            </span>
+            <ThemeSegments />
+          </li>
+          <AccountSheetRow
+            href={settingsLink.href}
+            icon={<Settings className="size-icon-action" aria-hidden="true" />}
+            label={tNav('settings')}
+            onClick={settingsLink.onClick}
+          />
         </ul>
 
-        <div className="overflow-hidden rounded-2xl bg-white">
+        <div className="overflow-hidden rounded-2xl bg-card">
           <button
             type="button"
             onClick={signOut}
@@ -126,7 +130,7 @@ export function MobileAccountSheet({
             aria-busy={signingOut}
             className={cn(ACCOUNT_ROW, 'text-kallo-danger disabled:opacity-60')}
           >
-            <LogOut className="size-[18px]" aria-hidden="true" />
+            <LogOut className="size-icon-action" aria-hidden="true" />
             <span className="font-medium text-[15px]">{tMenu('signOut')}</span>
           </button>
         </div>

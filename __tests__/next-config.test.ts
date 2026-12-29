@@ -46,3 +46,17 @@ describe('next.config headers()', () => {
     expect(headers['x-content-type-options']).toBe('nosniff');
   });
 });
+
+describe('next.config', () => {
+  it('does not announce the framework in X-Powered-By', async () => {
+    const { default: config } = await import('@/next.config');
+
+    expect(config.poweredByHeader).toBe(false);
+  });
+
+  it('leaves Next upgrades to their own PR, so no reminder stops an agent', async () => {
+    const { default: config } = await import('@/next.config');
+
+    expect(config.experimental?.agentUpgrade).toBe(false);
+  });
+});

@@ -12,6 +12,7 @@ import '../../../../theme/kallo_theme.dart';
 import '../../logic/logging_spacing.dart';
 import '../../logic/slider_nutrition.dart';
 import 'cheat_stop_band.dart';
+import '../../../../shared/widgets/surface/primary_fill.dart';
 
 /// One food-domain icon per axis — encodes the slider's identity (and shares
 /// its accent color), matching the web `CHEAT_SLIDER_ICONS`.
@@ -22,12 +23,6 @@ IconData cheatSliderIcon(CheatSliderKey key) => switch (key) {
   CheatSliderKey.drinks => LucideIcons.beer300,
 };
 
-/// The interactive cheat-meal estimate: the occasion as a Lora quote, a live
-/// `≈ kcal · P/C/F` readout, one 0–10 slider per axis with the six canonical
-/// scenario stops, and a Save CTA. When the spec carries a clarifying question
-/// (vague input), the card renders the question + option chips instead.
-///
-/// Ported from `components/logging/feed/cheat/cheat-slider-card.tsx`.
 class CheatSliderCard extends StatefulWidget {
   const CheatSliderCard({
     super.key,
@@ -201,9 +196,13 @@ class _CheatSliderRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(cheatSliderIcon(slider.key), size: 16, color: color),
+            Icon(
+              cheatSliderIcon(slider.key),
+              size: KalloIcons.data,
+              color: color,
+            ),
             const SizedBox(width: 6),
-            Text(slider.label, style: dashBody()),
+            Expanded(child: Text(slider.label, style: dashBody())),
           ],
         ),
         stopsBand(top: true),
@@ -389,25 +388,23 @@ class _SaveButtonState extends State<_SaveButton> {
             padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp4),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color:
-                  _pressed && tappable
-                      ? Color.alphaBlend(
-                        KalloColors.pressWash,
-                        KalloColors.btnPrimarySoft,
-                      )
-                      : KalloColors.btnPrimarySoft,
+              color: PrimaryFill.color(pressed: _pressed && tappable),
+              gradient: PrimaryFill.gradient(pressed: _pressed && tappable),
               borderRadius: BorderRadius.circular(KalloRadii.button),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.check400,
-                  size: 16,
-                  color: KalloColors.text,
+                  size: KalloIcons.action,
+                  color: PrimaryFill.label,
                 ),
                 const SizedBox(width: 6),
-                Text('logging.cheatSliders.confirm'.tr(), style: dashBody()),
+                Text(
+                  'logging.cheatSliders.confirm'.tr(),
+                  style: dashBody(color: PrimaryFill.label),
+                ),
               ],
             ),
           ),

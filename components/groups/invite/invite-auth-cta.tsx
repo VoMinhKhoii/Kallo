@@ -1,8 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AuthDialog } from '@/components/auth/auth-dialog';
 import { AuthProvider, useAuthDialog } from '@/components/auth/auth-provider';
+import { LazyAuthDialog } from '@/components/auth/lazy-auth-dialog';
 
 /**
  * Signed-out invite CTA that keeps auth ON the invite page. Instead of
@@ -19,7 +19,7 @@ function InviteAuthButton() {
     <button
       type="button"
       onClick={() => openDialog('sign-up')}
-      className="inline-flex items-center justify-center rounded-xl bg-kallo-btn px-6 py-3 font-medium font-sans-display text-[15px] text-white shadow-kallo-btn/20 shadow-sm transition-colors hover:bg-kallo-btn/90"
+      className="inline-flex items-center justify-center rounded-xl bg-kallo-btn px-6 py-3 font-medium font-sans-display text-[15px] text-kallo-btn-ink shadow-kallo-btn/20 shadow-sm transition-colors hover:bg-kallo-btn/90"
     >
       {t('signIn')}
     </button>
@@ -29,19 +29,22 @@ function InviteAuthButton() {
 export function InviteAuthCta({
   next,
   googleClientId,
+  turnstileSiteKey,
 }: {
   next: string;
   /** Resolved server-side by the invite page; see `AuthProvider`. */
   googleClientId: string | null;
+  turnstileSiteKey: string | null;
 }) {
   return (
     <AuthProvider
       next={next}
       googleClientId={googleClientId}
+      turnstileSiteKey={turnstileSiteKey}
       initialTab="sign-up"
     >
       <InviteAuthButton />
-      <AuthDialog />
+      <LazyAuthDialog />
     </AuthProvider>
   );
 }

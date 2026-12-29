@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/services/billing/activation_pending.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/services/billing/entitlement_state.dart';
 import 'package:kallo_mobile/services/billing/entitlements_provider.dart';
@@ -62,6 +63,9 @@ void main() {
   test('token refresh does not reset a ready paywall state machine', () async {
     final container = ProviderContainer(
       overrides: [
+        activationPendingStoreProvider.overrideWithValue(
+          FakeActivationPendingStore(),
+        ),
         currentSessionProvider.overrideWith(
           (ref) => ref.watch(_testSessionProvider),
         ),
@@ -104,6 +108,9 @@ void main() {
   test('account switch rebuilds a live paywall for the new owner', () async {
     final container = ProviderContainer(
       overrides: [
+        activationPendingStoreProvider.overrideWithValue(
+          FakeActivationPendingStore(),
+        ),
         currentSessionProvider.overrideWith(
           (ref) => ref.watch(_testSessionProvider),
         ),
@@ -150,6 +157,9 @@ void main() {
       final purchases = PaywallPurchasesService();
       final container = ProviderContainer(
         overrides: [
+          activationPendingStoreProvider.overrideWithValue(
+            FakeActivationPendingStore(),
+          ),
           currentSessionProvider.overrideWith(
             (ref) => ref.watch(_testSessionProvider),
           ),
@@ -169,6 +179,7 @@ void main() {
       await container.pump();
       await container.pump();
       // Four: offerings, then the trial-eligibility call behind them.
+      await container.pump();
       await container.pump();
 
       expect(
@@ -202,6 +213,9 @@ void main() {
     final purchases = PaywallPurchasesService();
     final container = ProviderContainer(
       overrides: [
+        activationPendingStoreProvider.overrideWithValue(
+          FakeActivationPendingStore(),
+        ),
         currentSessionProvider.overrideWith(
           (ref) => ref.watch(_testSessionProvider),
         ),
@@ -222,6 +236,7 @@ void main() {
     await container.pump();
     // Four: offerings, then the trial-eligibility call behind them.
     await container.pump();
+    await container.pump();
 
     expect(container.read(paywallControllerProvider).packages, hasLength(1));
 
@@ -238,6 +253,9 @@ void main() {
   test('complimentary Premium still loads the plans to buy', () async {
     final container = ProviderContainer(
       overrides: [
+        activationPendingStoreProvider.overrideWithValue(
+          FakeActivationPendingStore(),
+        ),
         currentSessionProvider.overrideWith(
           (ref) => ref.watch(_testSessionProvider),
         ),
@@ -253,7 +271,7 @@ void main() {
       fireImmediately: true,
     );
     addTearDown(subscription.close);
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 5; i++) {
       await container.pump();
     }
 
@@ -267,6 +285,9 @@ void main() {
     final purchases = PaywallPurchasesService();
     final container = ProviderContainer(
       overrides: [
+        activationPendingStoreProvider.overrideWithValue(
+          FakeActivationPendingStore(),
+        ),
         currentSessionProvider.overrideWith(
           (ref) => ref.watch(_testSessionProvider),
         ),
@@ -325,6 +346,9 @@ void main() {
       final api = _PendingEntitlementsApi();
       final container = ProviderContainer(
         overrides: [
+          activationPendingStoreProvider.overrideWithValue(
+            FakeActivationPendingStore(),
+          ),
           currentSessionProvider.overrideWith(
             (ref) => ref.watch(_testSessionProvider),
           ),

@@ -10,6 +10,7 @@ import type {
   HeatmapRange,
   VerdictData,
 } from '@/lib/core/types/dashboard';
+import { heatmapRangeSchema } from '@/lib/core/validation/dashboard';
 import { timezoneOffsetSchema } from '@/lib/core/validation/primitives';
 import {
   buildCalorieAdherenceHeatmapData,
@@ -20,23 +21,19 @@ import { db } from '@/lib/infra/db/client';
 import {
   bodyWeightLog,
   dayCompletionMarks,
+  daySkips,
   meals,
 } from '@/lib/infra/db/schema';
 import { loadWeightSummaryAction } from './weight';
 
 const loadCalorieAdherenceHeatmapSchema = z.object({
-  range: z.enum(['30d', '90d', 'year']),
+  range: heatmapRangeSchema,
   timezoneOffset: timezoneOffsetSchema,
 });
 
 const loadVerdictSchema = z.object({
   timezoneOffset: timezoneOffsetSchema,
 });
-
-const RANGE_DAYS = {
-  '30d': 30,
-  '90d': 90,
-} as const;
 
 function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * MS_PER_DAY);
@@ -67,7 +64,7 @@ export async function loadCalorieAdherenceHeatmap(input: {
   const startDate =
     parsed.range === 'year'
       ? new Date(Date.UTC(Number(endKey.slice(0, 4)), 0, 1))
-      : addDays(endDate, -(RANGE_DAYS[parsed.range] - 1));
+      : addDays(endDate, -(Number.parseInt(parsed.range, 10) - 1));
   const rangeEndDate =
     parsed.range === 'year'
       ? new Date(Date.UTC(Number(endKey.slice(0, 4)) + 1, 0, 1))
@@ -99,19 +96,31 @@ export async function loadCalorieAdherenceHeatmap(input: {
     .groupBy(localDateExpr)
     .orderBy(asc(localDateExpr));
 
-  // Days the user attested are stored as local date strings already, so they
+  // Days the user attested or skipped are stored as local date strings already, so they
   // compare directly against the grouped `localDateExpr` keys above — no
   // timezone maths on the read path.
-  const marks = await db
-    .select({ localDate: dayCompletionMarks.localDate })
-    .from(dayCompletionMarks)
-    .where(
-      and(
-        eq(dayCompletionMarks.userId, user.id),
-        gte(dayCompletionMarks.localDate, startKey),
-        lt(dayCompletionMarks.localDate, nextEndKey)
-      )
-    );
+  const [marks, skips] = await Promise.all([
+    db
+      .select({ localDate: dayCompletionMarks.localDate })
+      .from(dayCompletionMarks)
+      .where(
+        and(
+          eq(dayCompletionMarks.userId, user.id),
+          gte(dayCompletionMarks.localDate, startKey),
+          lt(dayCompletionMarks.localDate, nextEndKey)
+        )
+      ),
+    db
+      .select({ localDate: daySkips.localDate })
+      .from(daySkips)
+      .where(
+        and(
+          eq(daySkips.userId, user.id),
+          gte(daySkips.localDate, startKey),
+          lt(daySkips.localDate, nextEndKey)
+        )
+      ),
+  ]);
 
   return buildCalorieAdherenceHeatmapData({
     range: parsed.range,
@@ -123,6 +132,7 @@ export async function loadCalorieAdherenceHeatmap(input: {
     calorieTarget: profile.calorieTarget,
     timezoneOffset: parsed.timezoneOffset,
     markedDates: new Set(marks.map((mark) => mark.localDate)),
+    skippedDates: new Set(skips.map((skip) => skip.localDate)),
     now,
   });
 }

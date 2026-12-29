@@ -73,7 +73,13 @@ function resolutionFor(status: number, retryable: boolean): string {
 export class RateLimitedError extends AppError {
   constructor(
     userMessage: string,
-    public readonly retryAfterSeconds?: number
+    public readonly retryAfterSeconds?: number,
+    /**
+     * Which limit refused, for a caller that words its own message. Never on
+     * the wire: every refusal stays the same `RATE_LIMITED` 429 the apps
+     * already parse.
+     */
+    public readonly reason?: RateLimitedReason
   ) {
     super('RATE_LIMITED', 429, true, userMessage);
     this.name = 'RateLimitedError';
@@ -102,8 +108,8 @@ export class PayloadTooLargeError extends AppError {
  * errored or blew its deadline) on a policy whose `failMode` is `'closed'`.
  *
  * 503, not 429: nothing about the caller is over quota — the guard in front of
- * a spend route is down, and admitting the request would mean spending money
- * with no ceiling. Retryable with a fixed `Retry-After`, because the outage is
+ * a spend or bulk-export route is down, and admitting would bypass its
+ * resource bound. Retryable with a fixed `Retry-After`, because the outage is
  * expected to be brief and the client should not treat it as a quota denial.
  */
 export class RateLimitUnavailableError extends AppError {
@@ -126,6 +132,14 @@ export class RateLimitUnavailableError extends AppError {
 }
 
 export type RateLimitUnavailableKind = 'timeout' | 'error';
+
+/**
+ * Which limit refused, for a caller that words its own message:
+ *  - `ai_paused`: the app-wide AI spend brake has tripped for the UTC day;
+ *  - `daily_limit`: the key's day window is used up;
+ *  - `in_flight`: the key's one-at-a-time slot is held.
+ */
+export type RateLimitedReason = 'ai_paused' | 'daily_limit' | 'in_flight';
 
 // Reasons a gated feature is locked, mirrored from the entitlement service.
 // A union of one: the wire field stays so clients can key on it.
@@ -156,6 +170,22 @@ export class FeatureLockedError extends AppError {
         reason: this.reason,
       },
     };
+  }
+}
+
+export class CircleLimitReachedError extends AppError {
+  constructor(
+    userMessage: string,
+    public readonly memberId?: string
+  ) {
+    super('CIRCLE_LIMIT_REACHED', 409, false, userMessage);
+    this.name = 'CircleLimitReachedError';
+  }
+
+  toJSON() {
+    const envelope = super.toJSON();
+    if (this.memberId === undefined) return envelope;
+    return { error: { ...envelope.error, memberId: this.memberId } };
   }
 }
 

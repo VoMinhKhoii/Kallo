@@ -5,8 +5,9 @@ import {
   resolveGeminiProvider,
 } from '@/lib/ai/provider/provider';
 import { readJsonBody } from '@/lib/api/auth';
-import { getUtcInstantForLocalDate } from '@/lib/core/date/local-day';
+import { isPastDayKey, toLocalDayKey } from '@/lib/core/date/day-key';
 import { Errors } from '@/lib/core/errors/catalog';
+import { safeError } from '@/lib/core/errors/safe-error';
 import { serializeError } from '@/lib/core/errors/serialize';
 import {
   type MealMessageInput,
@@ -15,13 +16,17 @@ import {
 import { findCachedRows } from '@/lib/domain/barcode/cache';
 import { barcodeNotCachedError } from '@/lib/domain/barcode/errors';
 import { barcodeRefsOf } from '@/lib/domain/logging/relog/relog';
+import {
+  type LoggedAtStamp,
+  stampLoggedAt,
+} from '@/lib/domain/meals/logged-at';
+import { assertDayHasStarted } from '@/lib/domain/meals/started-day';
+import { getRequestUser } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
 import { userProfiles } from '@/lib/infra/db/schema';
-import type { AnalysisGuardAllowedResult } from '@/lib/infra/rate-limit/analysis-guard-types';
-import { createClient } from '@/lib/infra/supabase/server';
 
 export function createGuardRelease(
-  release: AnalysisGuardAllowedResult['release']
+  release: (() => Promise<void> | void) | undefined
 ) {
   let releasePromise: Promise<void> | undefined;
 
@@ -33,8 +38,8 @@ export function createGuardRelease(
         await release();
       } catch (error) {
         console.error(
-          '[analyze-meal] Failed to release analysis guard:',
-          error
+          '[analyze-meal] Failed to release the rate-limit lease:',
+          safeError(error)
         );
       }
     })();
@@ -51,7 +56,10 @@ export function resolveGeminiConfig(): GeminiConfigResult {
   try {
     return { ok: true, config: resolveGeminiProvider() };
   } catch (error) {
-    console.error('[analyze-meal] AI provider misconfigured:', error);
+    console.error(
+      '[analyze-meal] AI provider misconfigured:',
+      safeError(error)
+    );
     return { ok: false, error: serializeError(Errors.internal()) };
   }
 }
@@ -86,26 +94,26 @@ async function assertScannedPicksAreCached(
  */
 export async function validateRequest(request: NextRequest) {
   try {
-    const supabase = await createClient();
-
+    // When the user sent the meal: the clock a fresh log is stamped with.
+    const requestedAt = new Date();
     // Parallelize auth and body parsing — independent operations. The body
     // read is byte-capped so an anonymous caller cannot make the server buffer
-    // an arbitrarily large payload while `getUser()` is in flight, and the auth
-    // verdict below is still checked first: a stranger only ever sees a 401.
+    // an arbitrarily large payload while the auth check is in flight, and the
+    // auth verdict below is still checked first: a stranger only ever sees a
+    // 401.
     const [authResult, bodyResult] = await Promise.allSettled([
-      supabase.auth.getUser(),
+      getRequestUser(),
       readJsonBody(request),
     ]);
 
-    // Validate auth — getUser() can resolve with { data: { user: null }, error: AuthError }
-    if (
-      authResult.status === 'rejected' ||
-      authResult.value.error ||
-      !authResult.value.data.user
-    ) {
+    // A failed check (an outage) is rethrown as-is, not reported as a 401.
+    if (authResult.status === 'rejected') {
+      throw authResult.reason;
+    }
+    const user = authResult.value;
+    if (!user) {
       throw Errors.notAuthenticated();
     }
-    const user = authResult.value.data.user;
 
     // Validate body parse: a malformed body is a 400, an oversized one the
     // reader's 413.
@@ -132,6 +140,15 @@ export async function validateRequest(request: NextRequest) {
       );
     }
 
+    const { inheritLoggedAt, loggedDate, timezoneOffset } = parsed.data;
+    assertDayHasStarted(
+      inheritLoggedAt
+        ? toLocalDayKey(new Date(inheritLoggedAt), timezoneOffset)
+        : loggedDate,
+      timezoneOffset,
+      requestedAt
+    );
+
     await assertScannedPicksAreCached(parsed.data.refs);
 
     return {
@@ -141,12 +158,33 @@ export async function validateRequest(request: NextRequest) {
         locale: parsed.data.locale,
         // A refine inherits the original meal's instant so the corrected meal
         // keeps its timeline position/slot; a fresh log stamps from the day.
-        loggedAt: parsed.data.inheritLoggedAt
-          ? new Date(parsed.data.inheritLoggedAt)
-          : getUtcInstantForLocalDate(
-              parsed.data.loggedDate,
-              parsed.data.timezoneOffset
-            ),
+        // Called when the analysis is staged, not here: no day read before the
+        // consent, billing and rate-limit checks, and a meal logged on that day
+        // while this one is analyzed still ends up above it. The clock is the
+        // request's, so a meal sent at 23:59 for today stays on today even when
+        // the analysis ends after midnight. A refine keeps the original's
+        // instant, so its flag is read from that instant's own day.
+        resolveLoggedAt: (): Promise<LoggedAtStamp> => {
+          const inherited = parsed.data.inheritLoggedAt;
+          const offset = parsed.data.timezoneOffset;
+          if (inherited) {
+            const loggedAt = new Date(inherited);
+            return Promise.resolve({
+              loggedAt,
+              isBackfilled: isPastDayKey(
+                toLocalDayKey(loggedAt, offset),
+                offset,
+                requestedAt
+              ),
+            });
+          }
+          return stampLoggedAt(
+            user.id,
+            parsed.data.loggedDate,
+            offset,
+            requestedAt
+          );
+        },
         mode: parsed.data.mode ?? 'precise',
         cheatType: parsed.data.cheatType,
         clarifyAnswer: parsed.data.clarifyAnswer,

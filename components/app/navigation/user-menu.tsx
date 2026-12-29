@@ -1,17 +1,12 @@
 'use client';
 
-import {
-  LogOut,
-  MousePointerClick,
-  Settings,
-  User as UserIcon,
-} from 'lucide-react';
+import { LogOut, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { ThemeMenuRadio } from '@/components/settings/appearance/theme-menu-radio';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -19,9 +14,17 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useSignOut } from '@/hooks/auth/use-sign-out';
+import { useSettingsLink } from '@/hooks/settings/use-settings-dialog';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/core/ui/cn';
 import type { SidebarExpandMode } from '@/lib/sidebar/types';
+import { deriveLabel } from './mobile/mobile-user-label';
+import {
+  ExpandModeMenuItem,
+  MENU_ROW,
+  MENU_ROW_ICON,
+} from './sidebar/expand-mode-menu-item';
+import styles from './sidebar/sidebar.module.css';
 
 export interface UserMenuUser {
   email: string | null;
@@ -29,23 +32,6 @@ export interface UserMenuUser {
   avatarUrl: string | null;
 }
 
-function deriveLabel(user: UserMenuUser): string {
-  if (user.displayName?.trim()) return user.displayName.trim();
-  if (user.email) return user.email.split('@')[0] ?? user.email;
-  return '';
-}
-
-/**
- * Avatar trigger + dropdown menu. Replaces the hardcoded user row + standalone
- * sign-out icon in the previous sidebar.
- *
- * - On desktop expanded: avatar + name + email row.
- * - On desktop collapsed: avatar only; menu opens to the right.
- * - On mobile: rendered as a list of action rows inside the bottom Sheet.
- *
- * Sign-out flow mirrors the previous behavior: clear locale cookie, hard-nav
- * to "/" so the proxy re-evaluates auth state.
- */
 export function UserMenu({
   user,
   collapsed = false,
@@ -71,6 +57,9 @@ export function UserMenu({
     if (openProp === undefined) setInternalOpen(next);
     onOpenChange?.(next);
   };
+  // The link cancels its click to open the dialog in place, which Radix
+  // reads as "keep the menu open": close it ourselves.
+  const settingsLink = useSettingsLink(() => handleOpenChange(false));
   const label = deriveLabel(user);
 
   // Show the hover-mode toggle only on fine-pointer devices. On touch the
@@ -96,31 +85,36 @@ export function UserMenu({
       aria-haspopup="menu"
       aria-expanded={open}
       className={cn(
-        'group/usermenu relative flex w-full items-center rounded-lg text-left transition-colors hover:bg-[#141413]/[0.04] focus-visible:bg-[#141413]/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent',
-        collapsed ? 'justify-center gap-0 p-1' : 'gap-3 p-1.5'
+        styles.account,
+        'relative flex w-full items-center overflow-hidden text-left transition-colors hover:bg-kallo-hover focus-visible:bg-kallo-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent'
       )}
     >
       <span className="relative flex shrink-0">
-        <ProfileAvatar avatarUrl={user.avatarUrl} label={label} />
+        <ProfileAvatar
+          avatarUrl={user.avatarUrl}
+          label={label}
+          className="size-(--sb-avatar)"
+        />
         {showOnboardingDot && (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 animate-pulse-dot rounded-full bg-[#141413] ring-2 ring-kallo-surface"
+            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 animate-pulse-dot rounded-full bg-kallo-ink ring-2 ring-kallo-surface"
           />
         )}
       </span>
-      {!collapsed && (
-        <span className="min-w-0 flex-1 overflow-hidden">
-          <span className="block truncate font-medium font-sans-display text-[12px] text-kallo-text">
-            {label}
-          </span>
-          {user.email && (
-            <span className="block truncate font-sans-display text-[10.5px] text-kallo-text-muted">
-              {user.email}
-            </span>
-          )}
+      <span
+        aria-hidden={collapsed}
+        className={cn(styles.label, 'min-w-0 flex-1 overflow-hidden')}
+      >
+        <span className="block truncate font-medium font-sans-display text-[13px] text-kallo-text">
+          {label}
         </span>
-      )}
+        {user.email && (
+          <span className="block truncate font-sans-display text-[11.5px] text-kallo-text-muted">
+            {user.email}
+          </span>
+        )}
+      </span>
     </button>
   );
 
@@ -131,68 +125,64 @@ export function UserMenu({
         side={collapsed ? 'right' : 'top'}
         align={collapsed ? 'end' : 'start'}
         sideOffset={collapsed ? 12 : 8}
-        className="min-w-[12rem] border border-[#141413]/10 bg-white font-sans-display"
+        className={cn(
+          'rounded-xl border border-kallo-text/10 bg-card p-1.5 font-sans-display shadow-lg',
+          // Expanded, the menu is exactly as wide as the account row it opens
+          // from; collapsed, that row is just the avatar.
+          collapsed
+            ? 'w-64'
+            : 'w-(--radix-dropdown-menu-trigger-width) min-w-60'
+        )}
       >
-        {label && (
+        {/* Who is signed in, when the collapsed rail shows only the avatar;
+            expanded, the row the menu opens from already says it. */}
+        {collapsed && label && (
           <>
-            <DropdownMenuLabel className="px-2 py-1.5 text-[11px] text-kallo-text-muted">
-              <span className="block truncate font-medium text-kallo-text">
+            <DropdownMenuLabel className="px-2 py-1.5">
+              <span className="block truncate font-medium text-[14px] text-kallo-text">
                 {label}
               </span>
               {user.email && (
-                <span className="block truncate font-normal text-[10.5px]">
+                <span className="block truncate font-normal text-[12px] text-kallo-text-muted">
                   {user.email}
                 </span>
               )}
             </DropdownMenuLabel>
-            <DropdownMenuSeparator className="bg-[#141413]/10" />
+            <DropdownMenuSeparator className="bg-kallo-ink/10" />
           </>
         )}
 
-        {showModeToggle && (
-          <>
-            <DropdownMenuCheckboxItem
-              checked={expandMode === 'hover'}
-              onCheckedChange={(checked) =>
-                onExpandModeChange?.(checked ? 'hover' : 'click')
-              }
-              className="gap-2 text-[12px] text-kallo-text focus:bg-[#141413]/[0.04] focus:text-kallo-text"
-            >
-              <MousePointerClick className="h-3.5 w-3.5 text-kallo-text-muted" />
-              {t('expandOnHover')}
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuSeparator className="bg-[#141413]/10" />
-          </>
-        )}
-
-        <DropdownMenuItem asChild>
-          <Link
-            href="/settings"
-            className="flex items-center gap-2 text-[12px] text-kallo-text focus:bg-[#141413]/[0.04] focus:text-kallo-text"
-          >
-            <UserIcon className="h-3.5 w-3.5" />
-            {t('profile')}
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link
-            href="/settings"
-            className="flex items-center gap-2 text-[12px] text-kallo-text focus:bg-[#141413]/[0.04] focus:text-kallo-text"
-          >
-            <Settings className="h-3.5 w-3.5" />
+        <DropdownMenuItem asChild className={MENU_ROW}>
+          <Link href={settingsLink.href} onClick={settingsLink.onClick}>
+            <Settings className={MENU_ROW_ICON} />
             {t('settings')}
           </Link>
         </DropdownMenuItem>
 
-        <DropdownMenuSeparator className="bg-[#141413]/10" />
+        <DropdownMenuSeparator className="bg-kallo-ink/10" />
+
+        <ThemeMenuRadio />
+
+        {showModeToggle && (
+          <ExpandModeMenuItem
+            label={t('expandOnHover')}
+            mode={expandMode}
+            onModeChange={onExpandModeChange}
+          />
+        )}
+
+        <DropdownMenuSeparator className="bg-kallo-ink/10" />
 
         <DropdownMenuItem
           onClick={handleSignOut}
           disabled={signingOut}
           aria-busy={signingOut}
-          className="flex items-center gap-2 text-[12px] text-kallo-danger focus:bg-kallo-danger/10 focus:text-kallo-danger"
+          className={cn(
+            MENU_ROW,
+            'text-kallo-danger focus:bg-kallo-danger/10 focus:text-kallo-danger data-[highlighted]:bg-kallo-danger/10'
+          )}
         >
-          <LogOut className="h-3.5 w-3.5" />
+          <LogOut className="size-icon-inline shrink-0" />
           {t('signOut')}
         </DropdownMenuItem>
       </DropdownMenuContent>

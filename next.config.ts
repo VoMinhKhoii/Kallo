@@ -9,6 +9,24 @@ import pkg from './package.json';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // No `X-Powered-By: Next.js` on responses: it names the framework for no
+  // reader's benefit.
+  poweredByHeader: false,
+  // Every static asset URL carries `?dpl=<commit sha>` (the image tag), so no
+  // two builds share an asset URL. Next answers a missing `/_next/static` file
+  // with a 404 marked `s-maxage=31536000`, and Cloudflare keeps that 404 for
+  // a year: on 2026-11-18 a request for a chunk the live build lacked pinned a
+  // 404 that a later build, reusing the chunk's content-hashed name, then
+  // served to every English page. It also turns on Next's version-skew
+  // protection: a tab from an older deploy does a full load instead of
+  // fetching assets that no longer exist. Unset (local, CI's Build job): no
+  // query, no change.
+  deploymentId: process.env.NEXT_DEPLOYMENT_ID || undefined,
+  // postgres.js loads with Node's own `require` instead of being bundled, so
+  // Sentry's postgresJsIntegration (on by default) can patch it and server
+  // traces show each query's time. Bundled, the patch never applied and
+  // traced API requests showed one opaque "executing api route" span.
+  serverExternalPackages: ['postgres'],
   // Instant Navigations (Next 16.3). Cache Components prerenders a static shell
   // for every route — request-time data (cookies, the Supabase session, search
   // params) streams in behind <Suspense> — and keeps visited routes alive with
@@ -36,8 +54,12 @@ const nextConfig: NextConfig = {
     // leaves the tests out, so the build checks what ships. CI's Type Check
     // job still runs `tsc` over everything with `tsconfig.json`.
     tsconfigPath: 'tsconfig.build.json',
+    // The CI image build sets this: CI's Build job runs this same check, so
+    // the image build would only repeat it (~20s).
+    ignoreBuildErrors: process.env.SKIP_NEXT_TYPECHECK === '1',
   },
   experimental: {
+    agentUpgrade: false,
     // OCR sends at most 4 MiB of decoded image bytes as base64 (~5.34 MiB).
     serverActions: { bodySizeLimit: '6mb' },
   },
@@ -90,17 +112,18 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // The routed settings tabs were flattened into one anchored page;
-      // keep old deep links (bookmarks, PWA shortcuts) working forever.
+      // Settings is a dialog over the app (`?settings=<page>`), not a route.
+      // Keep old links (bookmarks, PWA shortcuts, the routed tabs before
+      // that) opening it, over Today. Temporary: the URL contract may move.
       {
-        source: '/:locale(en|vi)/settings/profile',
-        destination: '/:locale/settings',
-        permanent: true,
+        source: '/:locale(en|vi)/settings',
+        destination: '/:locale/dashboard?settings=',
+        permanent: false,
       },
       {
-        source: '/:locale(en|vi)/settings/account',
-        destination: '/:locale/settings#settings-account',
-        permanent: true,
+        source: '/:locale(en|vi)/settings/:page(profile|account)',
+        destination: '/:locale/dashboard?settings=:page',
+        permanent: false,
       },
       // The legal pages moved into the docs site. These redirects are
       // load-bearing, not tidiness: the Flutter About screen and the App Store

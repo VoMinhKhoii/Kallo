@@ -1,6 +1,7 @@
 import {
   AuthApiError,
   type AuthError,
+  AuthInvalidJwtError,
   AuthRetryableFetchError,
   AuthSessionMissingError,
   AuthUnknownError,
@@ -13,11 +14,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // after signing out reached /en/dashboard with no session, and the page's own
 // session read threw before the layout's redirect could run.
 
-const { createServerClient } = vi.hoisted(() => ({
+const { createServerClient, execute, signOut } = vi.hoisted(() => ({
   createServerClient: vi.fn(),
+  // The session query `verifyUser` runs once the token checks out.
+  execute: vi.fn(),
+  signOut: vi.fn(),
 }));
 
 vi.mock('@supabase/ssr', () => ({ createServerClient }));
+vi.mock('@/lib/infra/auth/signing-keys/signing-keys', () => ({
+  signingKeys: () => ({ keys: [] }),
+}));
+vi.mock('@/lib/infra/db/client', () => ({ db: { execute } }));
 
 vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co');
 vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_key');
@@ -29,9 +37,14 @@ function session(
   error: AuthError | null = null,
   refreshed: { name: string; value: string; maxAge?: number }[] = []
 ) {
+  // A live session row for the signed-in case, none otherwise.
+  execute.mockResolvedValue(
+    user ? [{ id: user.id, email: null, created_at: '2026-01-01' }] : []
+  );
   createServerClient.mockImplementation((_url, _key, options) => ({
     auth: {
-      getUser: async () => {
+      signOut,
+      getClaims: async () => {
         if (refreshed.length > 0) {
           options.cookies.setAll(
             refreshed.map(({ maxAge, ...c }) => ({
@@ -41,7 +54,12 @@ function session(
             { 'Cache-Control': 'private, no-store', Expires: '0' }
           );
         }
-        return { data: { user }, error };
+        return user
+          ? {
+              data: { claims: { sub: user.id, session_id: 'session-1' } },
+              error: null,
+            }
+          : { data: null, error };
       },
     },
   }));
@@ -68,8 +86,9 @@ describe('signed-out visitor', () => {
 
   it.each([
     '/en/dashboard',
+    '/en/logging',
     '/vi/logging',
-    '/en/settings/account',
+    '/en/circle/friends',
     '/en/activity',
   ])('is sent from %s to the sign-in dialog with a way back', async (path) => {
     const response = await run(path);
@@ -129,10 +148,6 @@ describe('signed-out visitor', () => {
     expect(response.headers.get('expires')).toBe('0');
   });
 
-  it('leaves /admin to its 404 rather than naming it', async () => {
-    expect(await location('/en/admin/prompts')).toBeNull();
-  });
-
   it('leaves a Server Action POST to the action', async () => {
     const response = await run('/en/logging', {
       method: 'POST',
@@ -157,12 +172,29 @@ describe('signed-out visitor', () => {
     new AuthApiError('rate limited', 429, 'over_request_rate_limit'),
     new AuthUnknownError('bad json', new Error('parse')),
     new AuthApiError('Invalid API key', 401, undefined),
-  ])('does not treat a Supabase outage ($name $status) as signed out', async (error) => {
-    session(null, error);
+  ])(
+    'does not treat a Supabase outage ($name $status) as signed out',
+    async (error) => {
+      session(null, error);
+      expect(await location('/en/dashboard')).toBeNull();
+    }
+  );
+
+  it('does not treat a failed session query as signed out', async () => {
+    session({ id: 'user-1' });
+    execute.mockRejectedValue(new Error('connection terminated'));
     expect(await location('/en/dashboard')).toBeNull();
   });
 
+  it('treats a valid token whose session was revoked as signed out', async () => {
+    session({ id: 'user-1' });
+    execute.mockResolvedValue([]);
+    expect((await run('/en/dashboard')).status).toBe(307);
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
   it.each([
+    new AuthInvalidJwtError('Invalid JWT signature'),
     new AuthSessionMissingError(),
     new AuthApiError('bad jwt', 403, 'bad_jwt'),
     new AuthApiError('gone', 400, 'refresh_token_not_found'),
@@ -175,9 +207,12 @@ describe('signed-out visitor', () => {
 describe('signed-in visitor', () => {
   beforeEach(() => session({ id: 'user-1' }));
 
-  it('reaches an app surface', async () => {
-    expect(await location('/en/dashboard')).toBeNull();
-  });
+  it.each(['/en/dashboard', '/en/logging', '/vi/logging'])(
+    'reaches %s without a redirect',
+    async (path) => {
+      expect(await location(path)).toBeNull();
+    }
+  );
 
   it('is sent from the landing page to logging, keeping the query', async () => {
     const url = await location('/vi?date=2026-10-05');
@@ -187,9 +222,9 @@ describe('signed-in visitor', () => {
 
   it('is sent from the landing page to the page sign-in was holding', async () => {
     const url = await location(
-      '/en?auth=sign-in&next=%2Fen%2Fsettings%2Faccount'
+      '/en?auth=sign-in&next=%2Fen%2Fcircle%2Ffriends'
     );
-    expect(url?.href).toBe('https://kallo.fit/en/settings/account');
+    expect(url?.href).toBe('https://kallo.fit/en/circle/friends');
   });
 
   it('ignores an unsafe next on the landing page', async () => {

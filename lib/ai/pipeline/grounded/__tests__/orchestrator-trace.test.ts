@@ -35,9 +35,8 @@ vi.mock('@/lib/ai/pipeline/telemetry/run-telemetry', async () => {
   };
 });
 
-const { analyzeMealV2 } = await import(
-  '@/lib/ai/pipeline/grounded/orchestrator'
-);
+const { analyzeMealV2 } =
+  await import('@/lib/ai/pipeline/grounded/orchestrator');
 
 // Save process.env state once so afterEach can restore each mutation. The
 // first test in this file sets PIPELINE_TRACE_ENABLED='true'; without this
@@ -104,6 +103,7 @@ describe('analyzeMealV2 — admin/audit observability', () => {
               ingredientName: 'cơm',
               selectedCandidateId: 'none',
               grossG: 200,
+              refuseKind: 'none',
               refusePct: 0,
               proteinG: { low: 5, mid: 5, high: 5 },
               carbohydrateG: { low: 55, mid: 56, high: 57 },
@@ -164,6 +164,7 @@ describe('analyzeMealV2 — admin/audit observability', () => {
               ingredientName: 'cơm',
               selectedCandidateId: 'none',
               grossG: 200,
+              refuseKind: 'none',
               refusePct: 0,
               proteinG: { low: 5, mid: 5, high: 5 },
               carbohydrateG: { low: 55, mid: 56, high: 57 },
@@ -204,6 +205,7 @@ describe('analyzeMealV2 — admin/audit observability', () => {
               ingredientName: 'cơm',
               selectedCandidateId: 'none',
               grossG: 200,
+              refuseKind: 'none',
               refusePct: 0,
               proteinG: { low: 5, mid: 5, high: 5 },
               carbohydrateG: { low: 55, mid: 56, high: 57 },
@@ -288,7 +290,7 @@ describe('analyzeMealV2 — admin/audit observability', () => {
       success: false,
       error: {
         type: 'api_error',
-        message: 'Analysis took too long. Please try again.',
+        message: 'Analysis took too long',
         retryable: true,
       },
     });
@@ -297,7 +299,7 @@ describe('analyzeMealV2 — admin/audit observability', () => {
         requestId: 'req-timeout-call-1',
         stage: 'decomposition',
         status: 'error',
-        error: 'Analysis took too long. Please try again.',
+        error: 'Analysis took too long',
       })
     );
     vi.useRealTimers();
@@ -362,7 +364,7 @@ describe('analyzeMealV2 — admin/audit observability', () => {
     if (!result.success) {
       expect(result.error).toEqual({
         type: 'api_error',
-        message: 'Analysis took too long. Please try again.',
+        message: 'Analysis took too long',
         retryable: true,
       });
     }
@@ -371,7 +373,7 @@ describe('analyzeMealV2 — admin/audit observability', () => {
         requestId: 'req-timeout-call-2',
         stage: 'nutrition',
         status: 'error',
-        error: 'Analysis took too long. Please try again.',
+        error: 'Analysis took too long',
       })
     );
     vi.useRealTimers();

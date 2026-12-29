@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   anchorPositions,
+  buildContainerAnchors,
   claimedAnchor,
   committedPieceTier,
   glyphRowAspect,
@@ -8,7 +9,6 @@ import {
   nearestAnchor,
   type PortionAnchor,
   positionBreaks,
-  rulerStep,
 } from '@/components/logging/feed/meal-entry/portion/portion-anchors';
 import { PIECE_TIERS } from '@/lib/ai/portion/data/vessel-tables';
 import { pieceAssetFor } from '@/lib/ai/portion/vessel/geometry';
@@ -144,20 +144,19 @@ describe('glyphWidthRatio', () => {
   });
 });
 
-describe('rulerStep', () => {
-  it('moves at least 1 g in every segment', () => {
-    const gramBreaks = [60, 100, 200, 300, 400, 500, 600];
-    const breaks = positionBreaks(5);
-    const step = rulerStep(gramBreaks, breaks);
-    for (let i = 0; i < breaks.length - 1; i += 1) {
-      const gramsPerStep =
-        (step * (gramBreaks[i + 1] - gramBreaks[i])) /
-        (breaks[i + 1] - breaks[i]);
-      expect(gramsPerStep).toBeGreaterThanOrEqual(1);
-    }
-  });
-
-  it('ignores zero-width gram segments and never returns 0', () => {
-    expect(rulerStep([100, 100, 100], [0, 500, 1000])).toBe(1);
+describe('buildContainerAnchors', () => {
+  it('scales every rice tier from the country bowl size', () => {
+    const rice = buildContainerAnchors(
+      { family: 'bowl', tier: 1, dishClass: 'solid', smallBowlG: 210 },
+      'en'
+    );
+    expect(rice[0]).toEqual({ tier: 1, value: 210, label: 'small bowl' });
+    const plain = buildContainerAnchors(
+      { family: 'bowl', tier: 1, dishClass: 'solid' },
+      'en'
+    );
+    expect(plain[0].value).toBe(174);
+    expect(rice.map((anchor) => anchor.value)).toEqual([210, 315, 525, 735]);
+    expect(plain.map((anchor) => anchor.value)).toEqual([174, 407, 581, 872]);
   });
 });

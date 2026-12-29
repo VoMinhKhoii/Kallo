@@ -9,7 +9,7 @@ import {
   isFullyGrounded,
 } from '@/lib/ai/pipeline/grounded/call-two/fast-path';
 import { reconcileNutritionIds } from '@/lib/ai/pipeline/resolve/macro-resolution';
-import { bridgeV2ToV1 } from '@/lib/ai/pipeline/resolve/resolve';
+import { resolveGroundedMeal } from '@/lib/ai/pipeline/resolve/resolve';
 import type { PortionResolution } from '@/lib/ai/portion/types';
 import type { NutritionPer100g } from '@/lib/ai/types/matching';
 import type { UserContext } from '@/lib/ai/types/user-context';
@@ -261,7 +261,7 @@ function assembleFrom(
   grounded: GroundedEstimation,
   portions: PortionResolution[]
 ) {
-  const bridged = bridgeV2ToV1({
+  const bridged = resolveGroundedMeal({
     v2: decomp,
     matches,
     grounded,
@@ -307,6 +307,7 @@ describe('fast path produces the SAME macros the full path would', () => {
               ingredientName: 'ức gà',
               selectedCandidateId: 'c1',
               grossG: 150,
+              refuseKind: 'none',
               refusePct: 0,
               // Deliberately wrong P/C to prove the server re-derives from DB.
               proteinG: { low: 999, mid: 999, high: 999 },

@@ -29,9 +29,15 @@ export function useScanLabel(aiConsent: AiConsentGate) {
   // left would otherwise spin, fail or rename the current failure.
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<OcrErrorCode | null>(null);
+  const errorRef = useRef<OcrErrorCode | null>(null);
   const tokenRef = useRef(0);
   const fileRef = useRef<File | null>(null);
   const photoRef = useRef<string | null>(null);
+
+  const showError = useCallback((next: OcrErrorCode | null) => {
+    errorRef.current = next;
+    setError(next);
+  }, []);
 
   const showPhoto = useCallback((next: string | null) => {
     if (photoRef.current) URL.revokeObjectURL(photoRef.current);
@@ -53,40 +59,45 @@ export function useScanLabel(aiConsent: AiConsentGate) {
     showPhoto(null);
     setLabel(null);
     setReading(false);
-    setError(null);
-  }, [showPhoto]);
+    showError(null);
+  }, [showError, showPhoto]);
 
-  const read = useCallback(
-    async (file: File) => {
+  const begin = useCallback(
+    async (file: File, retrying: boolean) => {
       const token = ++tokenRef.current;
+      const previousError = errorRef.current;
       fileRef.current = file;
       showPhoto(URL.createObjectURL(file));
       setLabel(null);
-      setError(null);
-      setReading(true);
+      if (!retrying) showError(null);
+      const start = () => {
+        if (token !== tokenRef.current) return;
+        showError(null);
+        setReading(true);
+      };
       try {
-        const result = await scanLabel(file);
+        const result = await scanLabel(file, start);
         if (token !== tokenRef.current) return;
         setReading(false);
-        // Null: "Not now" to AI processing — nothing was sent; the photo goes
-        // and the camera comes back rather than leaving it frozen there.
         if (result) setLabel(result);
+        else if (retrying) showError(previousError);
         else reset();
       } catch (failure) {
         if (token !== tokenRef.current) return;
         setReading(false);
-        setError(
+        showError(
           failure instanceof OcrScanError ? failure.code : 'server_error'
         );
       }
     },
-    [reset, scanLabel, showPhoto]
+    [reset, scanLabel, showError, showPhoto]
   );
 
-  /** "Try again": the same photo, for a service that was busy. */
+  const read = useCallback((file: File) => begin(file, false), [begin]);
+
   const retry = useCallback(() => {
-    if (fileRef.current) read(fileRef.current);
-  }, [read]);
+    if (fileRef.current) begin(fileRef.current, true);
+  }, [begin]);
 
   return {
     photo,

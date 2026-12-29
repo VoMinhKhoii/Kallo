@@ -20,6 +20,7 @@ const estimate = (
   ingredientName,
   ...(selectedCandidateId ? { selectedCandidateId } : {}),
   grossG,
+  refuseKind: 'none' as const,
   refusePct: 0,
   proteinG: triple(grossG / 10),
   carbohydrateG: triple(grossG / 5),
@@ -160,15 +161,17 @@ describe('spliceRescue', () => {
     // through the bridge's own mass rules, so the shipped total still matches.
     const boned = {
       ...part('cá thu', 100, 2),
-      estimate: { ...estimate('cá thu', 100, 'c1'), refusePct: 40 },
+      estimate: {
+        ...estimate('cá thu', 100, 'c1'),
+        refuseKind: 'bone' as const,
+        refusePct: 40,
+      },
     };
     const { state: out } = spliceRescue(state, new Map([[0, [boned]]]));
     const [fish] = out.grounded.mealItems[0].ingredients;
     const shipped = resolveGroundedMass({
       ground: fish,
       candidateInediblePct: null,
-      canonicalName: 'cá thu',
-      rawName: 'cá thu',
     }).edibleG;
     expect(shipped).toBeCloseTo(300);
   });
@@ -271,5 +274,20 @@ describe('spliceRescue with a cooking-oil row', () => {
       Math.round(g.grossG)
     );
     expect(grams).toEqual([58, 17, 12]);
+  });
+});
+
+describe('spliceRescue, calories typed for the replaced food', () => {
+  it('shares them over the parts by their energy', () => {
+    const typed = structuredClone(state);
+    typed.decomposition.mealItems[0].ingredients[0].statedKcal = 160;
+    const { state: out } = spliceRescue(typed, new Map([[0, flanParts]]));
+    const shares = out.decomposition.mealItems[0].ingredients.map(
+      (i) => i.statedKcal ?? 0
+    );
+    // The parts' energy runs with their grams (50 : 50 : 20) in this fixture.
+    expect(shares.reduce((sum, s) => sum + s, 0)).toBeCloseTo(160);
+    expect(shares[0]).toBeCloseTo((160 * 50) / 120);
+    expect(shares[2]).toBeCloseTo((160 * 20) / 120);
   });
 });

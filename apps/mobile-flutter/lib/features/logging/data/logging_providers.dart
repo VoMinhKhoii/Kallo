@@ -20,12 +20,16 @@ import '../../../models/logging/cheat.dart';
 import '../../circle/data/circle_providers.dart'
     show refreshInvitesAfterRelease;
 // Prefixed: dashboard_providers also exports a `loggingDayProvider`.
+import '../../dashboard/data/dashboard_cache.dart';
 import '../../dashboard/data/dashboard_providers.dart' as dash;
 import '../../nutrition/providers/nutrition_overview_provider.dart';
 import '../logic/meal_log_mode.dart';
+import 'days/day_list_provider.dart';
 import 'logging_keys.dart';
 import 'logging_models.dart';
 import 'handoff_slots.dart';
+import 'stream_analysis_controller.dart';
+import '../../../services/push/ask_after_save.dart';
 
 /// Identity for the day query family: (userId, date). The timezone offset is
 /// derived at fetch time (it's constant within a session), matching the RN hook
@@ -217,6 +221,7 @@ bool resetComposerStateForAccountChange(
   ref.invalidate(pendingLoggingDayProvider);
   ref.invalidate(mealLogModeProvider);
   ref.invalidate(cheatIntensityProvider);
+  ref.invalidate(streamAnalysisProvider);
   return true;
 }
 
@@ -257,8 +262,15 @@ void invalidateMealSurfaces(
     invalidate(loggingDayProvider(LoggingDayArgs(userId, date)));
   }
   invalidate(mealDatesProvider(userId));
+  invalidate(loggingDayListProvider(userId));
   invalidate(recentCheatOccasionsProvider(userId));
-  invalidate(dash.dashboardBundleProvider((userId: userId, date: date)));
+  for (final day in {date, todayDateString()}) {
+    invalidate(dash.dashboardBundleProvider((userId: userId, date: day)));
+  }
+  if (dash.isOlderThanHome(date)) invalidate(dash.olderDaysProvider);
+  // A meal written before the dashboard first opened this session must not be
+  // hidden behind the copy saved for a fast launch.
+  DashboardCache.forget(userId);
   invalidate(dash.dashboardDayProvider((userId: userId, date: date)));
   // The whole family — every cached (range, day scope) overview is now stale.
   // Without this the nutrition page keeps serving pre-log numbers, and each
@@ -353,6 +365,7 @@ class ConfirmMealNotifier extends FamilyNotifier<bool, String> {
         if (edits != null && edits.isNotEmpty) 'edits': edits,
         if (levels != null) 'levels': levels,
       });
+      askForNotificationsAfterSave(ref.read);
     } finally {
       // onSettled: refetch the day (awaited — the feed swaps the pending card
       // for the saved one) + invalidate the other meal-keyed surfaces. The busy

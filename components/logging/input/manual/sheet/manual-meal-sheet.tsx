@@ -3,14 +3,20 @@
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { ManualMealTotals } from '@/components/logging/input/manual/manual-meal-totals';
 import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import type { ManualSheetItem } from '@/lib/domain/logging/manual-display';
 import {
+  ingredientName,
   MANUAL_NAME_MAX,
   manualMealTitle,
 } from '@/lib/domain/logging/manual-logging';
+import {
+  ManualSaveBusyError,
+  SaveNotSentError,
+} from '@/lib/domain/meals/save/manual-save-attempt';
 import { ManualAddSheet } from './manual-add-sheet';
 import { ManualMealItems } from './manual-meal-items';
 import type { ManualSheetState } from './use-manual-sheet';
@@ -34,7 +40,14 @@ export function ManualMealSheet({
   onSave: (name: string) => Promise<void>;
 }) {
   const t = useTranslations('logging.manualLogging');
+  const feed = useTranslations('logging.feedArea');
   const [saving, setSaving] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [shownOpen, setShownOpen] = useState(open);
+  if (open !== shownOpen) {
+    setShownOpen(open);
+    if (open) setUnconfirmed(false);
+  }
   const [add, setAdd] = useState<{
     open: boolean;
     session: number;
@@ -45,12 +58,18 @@ export function ManualMealSheet({
 
   const save = async () => {
     setSaving(true);
+    setUnconfirmed(false);
     try {
       await onSave(meal.name);
       // The plate goes when the next sheet opens, not while this one slides.
       onOpenChange(false);
-    } catch {
-      // The save path has already said why (a toast); the plate stays.
+    } catch (error) {
+      if (error instanceof SaveNotSentError) {
+        toast.error(feed('saveError'));
+      } else if (!(error instanceof ManualSaveBusyError)) {
+        setUnconfirmed(true);
+        toast.error(t('saveUnconfirmedToast'));
+      }
     } finally {
       setSaving(false);
     }
@@ -91,11 +110,11 @@ export function ManualMealSheet({
                 meal.items.length
                   ? manualMealTitle(
                       undefined,
-                      meal.items.map((item) => item.ingredient.namePrimary)
+                      meal.items.map((item) => ingredientName(item.ingredient))
                     )
                   : t('mealNameEmpty')
               }
-              className="h-[52px] w-full truncate rounded-full bg-white px-[18px] text-[16px] text-kallo-text outline-none placeholder:text-kallo-text-muted"
+              className="h-[52px] w-full truncate rounded-full bg-card px-[18px] text-[16px] text-kallo-text outline-none placeholder:text-kallo-text-muted"
             />
           </label>
           <div className="mt-3">
@@ -109,13 +128,19 @@ export function ManualMealSheet({
           />
         </div>
         <div className="shrink-0 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)]">
+          <p
+            role="status"
+            className="mx-1 mb-2 text-center text-[14px] text-kallo-error empty:hidden"
+          >
+            {unconfirmed ? t('saveUnconfirmed') : null}
+          </p>
           <button
             type="button"
             disabled={saving || meal.items.length === 0}
             onClick={save}
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-kallo-hover font-semibold text-[16px] text-kallo-text transition-colors hover:bg-kallo-border disabled:opacity-55"
           >
-            {saving && <Loader2 className="size-4 animate-spin" />}
+            {saving && <Loader2 className="size-icon-inline animate-spin" />}
             {t('save')}
           </button>
         </div>

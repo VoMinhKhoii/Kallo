@@ -68,7 +68,7 @@ class ComposerSubmitter {
       // (App Store 5.1.2(i)); the composer is untouched until it starts, so
       // "Not now" loses nothing.
       case PlainAnalysis(:final text):
-        run.startPlain(context, ref, userId: userId, date: date, text: text);
+        run.submit(text);
       case PureRelog(:final refs, :final stageIds):
         if (_staging) return;
         unawaited(
@@ -89,16 +89,8 @@ class ComposerSubmitter {
             },
           ),
         );
-      case CombinedAnalysis(:final freeText, :final refs, :final pickNames):
-        run.startCombined(
-          context,
-          ref,
-          userId: userId,
-          date: date,
-          freeText: freeText,
-          refs: refs,
-          pickNames: pickNames,
-        );
+      case CombinedAnalysis(:final freeText, :final refs):
+        run.submit(freeText, refs: refs);
     }
   }
 }

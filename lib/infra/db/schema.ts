@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -58,6 +59,7 @@ export const userProfiles = pgTable(
     countryOfOrigin: text('country_of_origin'),
     countryOfResidence: text('country_of_residence'),
     preferredLocale: text('preferred_locale').default('en'),
+    weekStartsOn: smallint('week_starts_on'),
     // Off by default: a new account's meals stay private until the user turns
     // Circle auto-share on in Settings (KALLO-03). auto_share_updated_at is the
     // consent record — set on every change through setAutoShareToCircle, NULL
@@ -73,6 +75,15 @@ export const userProfiles = pgTable(
     aiProcessingConsentedAt: timestamp('ai_processing_consented_at', {
       withTimezone: true,
     }),
+    // Meal reminders (docs/NOTIFICATIONS.md → "Reminders"): on by default, one
+    // switch in Settings. `time_zone` is the IANA zone the mobile app reports with
+    // its push registration — the reminder tick reads the user's local clock
+    // from it, DST included. NULL until a device reports one, and a user with
+    // no zone gets no reminders.
+    mealRemindersEnabled: boolean('meal_reminders_enabled')
+      .notNull()
+      .default(true),
+    timeZone: text('time_zone'),
 
     // Screen 3: Cooking Habits
     oilUsage: text('oil_usage'),
@@ -155,6 +166,10 @@ export const userProfiles = pgTable(
     check(
       'user_profiles_preferred_locale_check',
       sql`${table.preferredLocale} IN ('en', 'vi')`
+    ),
+    check(
+      'user_profiles_week_starts_on_check',
+      sql`${table.weekStartsOn} IN (0, 1, 6)`
     ),
   ]
 );
@@ -271,14 +286,26 @@ export const foodCards = pgTable('food_cards', {
     .references(() => vietnameseFoodComposition.id, { onDelete: 'cascade' }),
   /** The food as a user would name it, e.g. "beef brisket, flat half, raw". */
   food: text('food').notNull(),
-  aliasesEn: text('aliases_en').array().notNull().default(sql`'{}'::text[]`),
+  aliasesEn: text('aliases_en')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   /** Vietnamese names with diacritics; the first is the display name. */
-  namesVi: text('names_vi').array().notNull().default(sql`'{}'::text[]`),
+  namesVi: text('names_vi')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   partCut: text('part_cut'),
   formProcessing: text('form_processing'),
   cookingMethod: text('cooking_method'),
   fatLevel: text('fat_level'),
   brand: text('brand'),
+  /**
+   * How the row is eaten: 'dish' (a whole prepared dish, e.g. a filled
+   * dumpling), 'drink', 'snack' or 'ingredient'. Matching keeps a dish's own
+   * parts off a whole-dish row (`grounded/part-vs-dish.ts`).
+   */
+  eatenState: text('eaten_state').notNull().default('ingredient'),
   /** One-sentence description embedded alongside the names. */
   card: text('card').notNull(),
 });
@@ -333,7 +360,9 @@ export const foodCardTextRows = pgTable(
 export const meals = pgTable(
   'meals',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -350,6 +379,11 @@ export const meals = pgTable(
     loggedAt: timestamp('logged_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Logged for a day that had already passed in the user's own timezone
+    // (`stampLoggedAt`), so the Circle feed hides its share time. A copy of the
+    // same eating event keeps its source's flag; rows from before the column
+    // read false and fall back to the feed's loggedAt/sharedAt gap.
+    isBackfilled: boolean('is_backfilled').notNull().default(false),
 
     // Cheat-meal logging (entry_mode='cheat'): a slider-based occasion estimate
     // that bypasses ingredient decomposition. 'precise' is the default pipeline.
@@ -441,7 +475,9 @@ export const meals = pgTable(
 export const mealItems = pgTable(
   'meal_items',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     mealId: uuid('meal_id')
       .notNull()
       .references(() => meals.id, { onDelete: 'cascade' }),
@@ -511,7 +547,9 @@ export const mealItems = pgTable(
 export const bodyWeightLog = pgTable(
   'body_weight_log',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -547,7 +585,9 @@ export const bodyWeightLog = pgTable(
 export const dayCompletionMarks = pgTable(
   'day_completion_marks',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -566,6 +606,65 @@ export const dayCompletionMarks = pgTable(
   ]
 );
 
+export const daySkips = pgTable(
+  'day_skips',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    localDate: date('local_date').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.localDate] })]
+);
+
+// ---------------------------------------------------------------------------
+// Meal reminders (lib/domain/reminders/)
+//
+// One row per reminder checkpoint the tick DECIDED for a user on a local day:
+// either sent, or skipped by a gate. The primary key is the claim — the tick
+// inserts before it sends, so two overlapping ticks can never push the same
+// checkpoint twice — and a decided checkpoint is never re-evaluated. A
+// checkpoint held back by another recent push writes nothing until it is
+// sent or its window passes. Server-only (RLS on, no policies); reaped after
+// 14 days. ≤4 rows per user per day.
+// ---------------------------------------------------------------------------
+
+export const mealReminders = pgTable(
+  'meal_reminders',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    // The user's LOCAL date the reminder was decided on (the 08:00 reminder is
+    // ABOUT the day before, but belongs to the day it was sent).
+    localDate: date('local_date').notNull(),
+    // 8 (about yesterday), 10, 15 or 21 — the local hour of the checkpoint.
+    checkpointHour: smallint('checkpoint_hour').notNull(),
+    outcome: text('outcome').notNull(),
+    // Which gate skipped it; NULL when sent.
+    reason: text('reason'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.userId, table.localDate, table.checkpointHour],
+    }),
+    check(
+      'meal_reminders_checkpoint_hour_check',
+      sql`${table.checkpointHour} IN (8, 10, 15, 21)`
+    ),
+    check(
+      'meal_reminders_outcome_check',
+      sql`${table.outcome} IN ('sent', 'skipped')`
+    ),
+  ]
+);
+
 // ---------------------------------------------------------------------------
 // Unmatched Ingredients
 // ---------------------------------------------------------------------------
@@ -573,7 +672,9 @@ export const dayCompletionMarks = pgTable(
 export const unmatchedIngredients = pgTable(
   'unmatched_ingredients',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id').references(() => authUsers.id, {
       onDelete: 'cascade',
     }),
@@ -635,7 +736,9 @@ export const synonymCandidates = pgTable(
 export const pipelineRequests = pgTable(
   'pipeline_requests',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -705,95 +808,6 @@ export const pipelineRequestReplayAuditLogs = pgTable(
   ]
 );
 
-export const analysisGuardEvents = pgTable(
-  'analysis_guard_events',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    createdAt: timestamp('created_at', { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    userIdHash: text('user_id_hash'),
-    ipHash: text('ip_hash'),
-    route: text('route').notNull(),
-    reason: text('reason').notNull(),
-    retryAfterSeconds: integer('retry_after_seconds'),
-  },
-  (table) => [
-    index('analysis_guard_events_reason_created_idx').on(
-      table.reason,
-      table.createdAt
-    ),
-    index('analysis_guard_events_created_idx').on(table.createdAt),
-    index('analysis_guard_events_user_created_idx').on(
-      table.userIdHash,
-      table.createdAt
-    ),
-  ]
-);
-
-export const analysisRateLimitWindows = pgTable(
-  'analysis_rate_limit_windows',
-  {
-    keyKind: text('key_kind').notNull(),
-    keyHash: text('key_hash').notNull(),
-    route: text('route').notNull(),
-    windowKind: text('window_kind').notNull(),
-    windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
-    count: integer('count').notNull().default(0),
-    createdAt: timestamp('created_at', { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [
-    unique('analysis_rate_limit_windows_key_uniq').on(
-      table.keyKind,
-      table.keyHash,
-      table.route,
-      table.windowKind,
-      table.windowStart
-    ),
-    index('analysis_rate_limit_windows_updated_idx').on(table.updatedAt),
-    check(
-      'analysis_rate_limit_windows_key_kind_check',
-      sql`${table.keyKind} IN ('user', 'ip')`
-    ),
-    check(
-      'analysis_rate_limit_windows_window_kind_check',
-      sql`${table.windowKind} IN ('minute', 'hour', 'day')`
-    ),
-    check('analysis_rate_limit_windows_count_check', sql`${table.count} >= 0`),
-  ]
-);
-
-export const analysisInFlightLimits = pgTable(
-  'analysis_in_flight_limits',
-  {
-    keyKind: text('key_kind').notNull(),
-    keyHash: text('key_hash').notNull(),
-    route: text('route').notNull(),
-    count: integer('count').notNull().default(0),
-    updatedAt: timestamp('updated_at', { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [
-    unique('analysis_in_flight_limits_key_uniq').on(
-      table.keyKind,
-      table.keyHash,
-      table.route
-    ),
-    index('analysis_in_flight_limits_updated_idx').on(table.updatedAt),
-    check(
-      'analysis_in_flight_limits_key_kind_check',
-      sql`${table.keyKind} IN ('user')`
-    ),
-    check('analysis_in_flight_limits_count_check', sql`${table.count} >= 0`),
-  ]
-);
-
 export const analysisModelBudgetEvents = pgTable(
   'analysis_model_budget_events',
   {
@@ -813,8 +827,8 @@ export const analysisModelBudgetEvents = pgTable(
     // billed at the cached rate; thought is billed as output on top of it.
     cachedTokens: integer('cached_tokens').notNull().default(0),
     thoughtTokens: integer('thought_tokens').notNull().default(0),
-    // Subset of input written to Claude's cache, billed 1.25x input. Rows
-    // before 2026-10-15 carry 0: the count was not kept then.
+    // Subset of input written to Claude's cache, billed above input (see
+    // pricing.ts). Rows before 2026-10-15 carry 0: the count was not kept then.
     cacheWriteTokens: integer('cache_write_tokens').notNull().default(0),
     // USD for an attempt row, priced at write time from pricing.ts. NULL for
     // the reservation row, an attempt with no usage, or an unpriced model.
@@ -874,7 +888,9 @@ export const analysisModelBudgetEvents = pgTable(
 export const pendingAnalyses = pgTable(
   'pending_analyses',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -909,6 +925,8 @@ export const pendingAnalyses = pgTable(
     loggedAt: timestamp('logged_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Copied onto meals.is_backfilled at confirm.
+    isBackfilled: boolean('is_backfilled').notNull().default(false),
     expiresAt: timestamp('expires_at', { withTimezone: true })
       .notNull()
       .default(sql`now() + interval '30 minutes'`),
@@ -1293,7 +1311,9 @@ export const friendsFeedReadMarkers = pgTable('friends_feed_read_markers', {
 export const friendships = pgTable(
   'friendships',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userLow: uuid('user_low')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -1379,6 +1399,64 @@ export const userBlocks = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// Friend removals — one DIRECTED row per remover → removed person
+// ---------------------------------------------------------------------------
+// Removing a friend withdraws the remover's consent to be connected: the
+// removed person's acceptInvite on the remover's link is refused while the row
+// exists. Only fresh consent from the remover clears it — the remover
+// accepting the removed person's link (lib/actions/groups/friendship.ts).
+// Written under the pair lock with the edge delete. Server-only (no client
+// grants, 20261102191900). The primary key serves the accept check and the
+// export; the removed_id index serves the account-delete cascade.
+
+export const friendRemovals = pgTable(
+  'friend_removals',
+  {
+    removerId: uuid('remover_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    removedId: uuid('removed_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.removerId, table.removedId] }),
+    index('friend_removals_removed_id_idx').on(table.removedId),
+    check(
+      'friend_removals_not_self_check',
+      sql`${table.removerId} <> ${table.removedId}`
+    ),
+  ]
+);
+
+// ---------------------------------------------------------------------------
+// Released handles — a handle stays with the person who gave it up
+// ---------------------------------------------------------------------------
+// The handle is the invite link, so a released handle reissued to someone else
+// would connect visitors of the old link to a stranger. A handle given up by a
+// rename, a slug edit or account deletion is recorded here and never issued to
+// anyone else; its previous owner may take it back, which deletes the row.
+// Both the record and the refusal live in the public_profiles_reserve_handle
+// trigger (20261102191900), so every write path is covered. `user_id` has NO
+// foreign key on purpose: the reservation must outlive the account. Same
+// normalization as public_profiles.handle (it is copied from that column).
+
+export const releasedHandles = pgTable(
+  'released_handles',
+  {
+    handle: text('handle').primaryKey(),
+    userId: uuid('user_id').notNull(),
+    releasedAt: timestamp('released_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index('released_handles_user_id_idx').on(table.userId)]
+);
+
+// ---------------------------------------------------------------------------
 // Group Tracking — Meal Shares
 // ---------------------------------------------------------------------------
 // At most one row per meal (unique on meal_id). A meal with no row, or a
@@ -1391,7 +1469,9 @@ export const userBlocks = pgTable(
 export const mealShares = pgTable(
   'meal_shares',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     mealId: uuid('meal_id')
       .notNull()
       .references(() => meals.id, { onDelete: 'cascade' }),
@@ -1517,7 +1597,9 @@ export const mealShareReplies = pgTable(
 export const coachAssignments = pgTable(
   'coach_assignments',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     coachId: uuid('coach_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -1562,7 +1644,9 @@ export const coachAssignments = pgTable(
 export const circleEvents = pgTable(
   'circle_events',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     actorId: uuid('actor_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -1604,7 +1688,9 @@ export const circleEvents = pgTable(
 export const mealShareInvites = pgTable(
   'meal_share_invites',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     sourceMealId: uuid('source_meal_id')
       .notNull()
       .references(() => meals.id, { onDelete: 'cascade' }),
@@ -1681,7 +1767,9 @@ export const mealShareInvites = pgTable(
 export const chatGroups = pgTable(
   'chat_groups',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     kind: text('kind').notNull(),
     name: text('name'),
     createdBy: uuid('created_by')
@@ -1724,7 +1812,9 @@ export const chatGroups = pgTable(
 export const chatGroupMembers = pgTable(
   'chat_group_members',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     groupId: uuid('group_id')
       .notNull()
       .references(() => chatGroups.id, { onDelete: 'cascade' }),
@@ -1761,7 +1851,9 @@ export const chatGroupMembers = pgTable(
 export const chatGroupMessages = pgTable(
   'chat_group_messages',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     groupId: uuid('group_id')
       .notNull()
       .references(() => chatGroups.id, { onDelete: 'cascade' }),
@@ -1785,13 +1877,15 @@ export const chatGroupMessages = pgTable(
 
 // ---------------------------------------------------------------------------
 // User feedback — in-app bug reports, ingredient requests, and ideas.
-// Submitted from web + mobile; triaged by admins via /admin/feedback.
+// Submitted from web + mobile; triaged by admins on admin.kallo.fit.
 // ---------------------------------------------------------------------------
 
 export const userFeedback = pgTable(
   'user_feedback',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -1856,7 +1950,9 @@ export const userFeedback = pgTable(
 export const contentReports = pgTable(
   'content_reports',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     reporterId: uuid('reporter_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -1979,7 +2075,9 @@ export const nutritionLabelImages = pgTable(
 export const entitlementGrants = pgTable(
   'entitlement_grants',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -2019,7 +2117,7 @@ export const entitlementGrants = pgTable(
     // Provider-owned subscription management URL. RevenueCat chooses the
     // correct App Store / Play / Paddle portal, including cross-platform cases.
     managementUrl: text('management_url'),
-    // Set when an /admin/premium "end" canceled this grant: the audit row's
+    // Set when an admin.kallo.fit Premium "end" canceled this grant: the audit row's
     // id, so undoing that action can restore exactly these grants.
     canceledByAction: uuid('canceled_by_action'),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -2057,7 +2155,9 @@ export const entitlementGrants = pgTable(
 export const billingProviderSyncs = pgTable(
   'billing_provider_syncs',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -2114,7 +2214,9 @@ export const billingProviderSyncs = pgTable(
 export const billingWebhookEvents = pgTable(
   'billing_webhook_events',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     source: text('source').notNull(),
     // Provider event id; together with source + deploymentEnvironment this is
     // the idempotency barrier. A redelivery to the same deployment inserts
@@ -2177,7 +2279,7 @@ export const billingWebhookEvents = pgTable(
   ]
 );
 
-// Every change made from /admin/premium: grants, ends, welcome-offer edits
+// Every change made from admin.kallo.fit Premium: grants, ends, welcome-offer edits
 // and undos, with who did it and why. Grants themselves are ordinary
 // `entitlement_grants` rows (source 'promo', external_ref
 // 'admin:<this id>:<user id>'); grants an 'end' cancels carry this id in
@@ -2187,7 +2289,9 @@ export const billingWebhookEvents = pgTable(
 export const premiumGrantAudit = pgTable(
   'premium_grant_audit',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     adminUserId: uuid('admin_user_id').notNull(),
     adminEmail: text('admin_email').notNull(),
     // grant | end | offer | undo
@@ -2235,7 +2339,7 @@ export const premiumGrantAudit = pgTable(
   ]
 );
 
-// The welcome offer new signups get, edited from /admin/premium. One row
+// The welcome offer new signups get, edited from admin.kallo.fit Premium. One row
 // (id = 1, seeded by the creating migration); the signup trigger reads it, so
 // switching the offer off or changing its length needs no deploy. Changing it
 // never touches grants that already exist.
@@ -2247,6 +2351,9 @@ export const premiumSettings = pgTable(
     welcomeDays: integer('welcome_days').notNull().default(14),
     // Optional: the offer stops on its own from this moment.
     welcomeAutoOffAt: timestamp('welcome_auto_off_at', { withTimezone: true }),
+    launchStartsAt: timestamp('launch_starts_at', { withTimezone: true }),
+    launchJoinEndsAt: timestamp('launch_join_ends_at', { withTimezone: true }),
+    waitlistBonusDays: integer('waitlist_bonus_days').notNull().default(0),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -2257,6 +2364,170 @@ export const premiumSettings = pgTable(
     check(
       'premium_settings_welcome_days_check',
       sql`${table.welcomeDays} BETWEEN 1 AND 365`
+    ),
+    check(
+      'premium_settings_waitlist_bonus_days_check',
+      sql`${table.waitlistBonusDays} BETWEEN 0 AND 365`
+    ),
+  ]
+);
+
+export const featureFlags = pgTable(
+  'feature_flags',
+  {
+    key: text('key').primaryKey(),
+    label: text('label').notNull(),
+    description: text('description').notNull().default(''),
+    enabled: boolean('enabled').notNull().default(false),
+    rolloutPct: integer('rollout_pct').notNull().default(0),
+    readerConfig: jsonb('reader_config'),
+    allowUserIds: uuid('allow_user_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    denyUserIds: uuid('deny_user_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedByEmail: text('updated_by_email'),
+  },
+  (table) => [
+    check(
+      'feature_flags_rollout_pct_check',
+      sql`${table.rolloutPct} BETWEEN 0 AND 100`
+    ),
+  ]
+);
+
+export const featureFlagAudit = pgTable(
+  'feature_flag_audit',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    flagKey: text('flag_key')
+      .notNull()
+      .references(() => featureFlags.key, { onDelete: 'cascade' }),
+    adminUserId: uuid('admin_user_id').notNull(),
+    adminEmail: text('admin_email').notNull(),
+    action: text('action').notNull(),
+    reason: text('reason').notNull(),
+    beforeState: jsonb('before_state').notNull(),
+    afterState: jsonb('after_state').notNull(),
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+    undoneByEmail: text('undone_by_email'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check(
+      'feature_flag_audit_action_check',
+      sql`${table.action} IN ('update', 'undo')`
+    ),
+    index('feature_flag_audit_flag_key_created_at_idx').on(
+      table.flagKey,
+      table.createdAt
+    ),
+  ]
+);
+
+export const emailTemplates = pgTable(
+  'email_templates',
+  {
+    key: text('key').notNull(),
+    locale: text('locale').notNull(),
+    description: text('description').notNull(),
+    variables: jsonb('variables').notNull(),
+    defaultSubject: text('default_subject').notNull(),
+    defaultHtml: text('default_html').notNull(),
+    defaultText: text('default_text').notNull(),
+    defaultsSyncedAt: timestamp('defaults_synced_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    overrideEnabled: boolean('override_enabled').notNull().default(false),
+    overrideSubject: text('override_subject'),
+    overrideHtml: text('override_html'),
+    overrideText: text('override_text'),
+    overrideUpdatedAt: timestamp('override_updated_at', { withTimezone: true }),
+    overrideUpdatedByEmail: text('override_updated_by_email'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.key, table.locale] }),
+    check('email_templates_locale_check', sql`${table.locale} IN ('en', 'vi')`),
+  ]
+);
+
+export const launchParticipants = pgTable(
+  'launch_participants',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    luckyNumber: smallint('lucky_number').notNull(),
+    fromWaitlist: boolean('from_waitlist').notNull().default(false),
+    enrolledAt: timestamp('enrolled_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    welcomeEmailSentAt: timestamp('welcome_email_sent_at', {
+      withTimezone: true,
+    }),
+    prizeGrantedAt: timestamp('prize_granted_at', { withTimezone: true }),
+    prizeGrantedByEmail: text('prize_granted_by_email'),
+    prizeEmailSentAt: timestamp('prize_email_sent_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('launch_participants_lucky_number_idx').on(table.luckyNumber),
+    check(
+      'launch_participants_lucky_number_check',
+      sql`${table.luckyNumber} BETWEEN 1 AND 999`
+    ),
+  ]
+);
+
+export const launchMissions = pgTable(
+  'launch_missions',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    status: text('status').notNull().default('pending'),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    reminderEmailSentAt: timestamp('reminder_email_sent_at', {
+      withTimezone: true,
+    }),
+    completionEmailSentAt: timestamp('completion_email_sent_at', {
+      withTimezone: true,
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('launch_missions_user_kind_key').on(table.userId, table.kind),
+    index('launch_missions_pending_ends_idx')
+      .on(table.endsAt)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      'launch_missions_kind_check',
+      sql`${table.kind} IN ('log_meals', 'invite_friends')`
+    ),
+    check(
+      'launch_missions_status_check',
+      sql`${table.status} IN ('pending', 'completed', 'failed')`
+    ),
+    check(
+      'launch_missions_window_check',
+      sql`${table.endsAt} > ${table.startsAt}`
     ),
   ]
 );
@@ -2273,7 +2544,9 @@ export const premiumSettings = pgTable(
 export const waitlistSignups = pgTable(
   'waitlist_signups',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     // Lowercased + NFC-normalised before insert; unique so a re-submit updates
     // the pending row instead of creating a second one.
     email: text('email').notNull(),
@@ -2339,7 +2612,9 @@ export const waitlistSignups = pgTable(
 export const notifications = pgTable(
   'notifications',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     recipientId: uuid('recipient_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
@@ -2348,7 +2623,10 @@ export const notifications = pgTable(
     // bounded (≤10 friends, ≤50 group members), so nobody ages out to be
     // re-counted as new or to become unretractable. The UI renders the first
     // two faces; actor_count (= cardinality of this array) carries the rest.
-    actorIds: uuid('actor_ids').array().notNull().default(sql`'{}'::uuid[]`),
+    actorIds: uuid('actor_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
     actorCount: integer('actor_count').notNull().default(1),
     // What happened (the invite / friendship row), versus where tapping goes
     // (the chat group). Both are free-form + nullable: a notification never
@@ -2406,31 +2684,39 @@ export const notifications = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Push tokens — device registrations for native (APNs) delivery
+// Push tokens — device registrations for native (APNs, FCM) delivery
 // ---------------------------------------------------------------------------
-// One row per device, keyed by the APNs device token. The token — not
+// One row per device, keyed by the APNs or FCM device token. The token — not
 // (user, device) — is unique because a token is reassigned by the OS
 // when a different account signs in on the same handset: the POST upsert moves
 // it to the new owner rather than fanning one device's push to two people.
 //
 // last_seen_at is refreshed on every registration ping; the retention cron
 // reaps rows idle past 270 days so an uninstalled app stops costing sends.
-// Dead tokens are also pruned inline whenever APNs answers 410 Unregistered.
-// The platform CHECK stays wider than the API contract (iOS-only) on purpose:
+// Dead tokens are also pruned inline whenever APNs or FCM calls them unregistered.
+// The platform CHECK stays wider than the API contract (no `web`) on purpose:
 // narrowing an accepted value is an edge concern, not a migration.
 
 export const pushTokens = pgTable(
   'push_tokens',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
     token: text('token').notNull().unique(),
     platform: text('platform').notNull(),
+    // Refreshed by every registration POST, which the app sends on launch and
+    // on each return to the foreground — so it doubles as "last opened Kallo"
+    // for the reminder gates.
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // When APNs or FCM last accepted a push for this device. The reminder tick holds a
+    // reminder back while another push landed in the last 30 minutes.
+    lastPushedAt: timestamp('last_pushed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -2481,7 +2767,9 @@ export const appleAuthTokens = pgTable('apple_auth_tokens', {
 export const appleTokenRevocations = pgTable(
   'apple_token_revocations',
   {
-    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
     userId: uuid('user_id').notNull(),
     refreshTokenCiphertext: text('refresh_token_ciphertext'),
     status: text('status').notNull().default('pending'),
@@ -2538,6 +2826,18 @@ export const rateLimitCounters = pgTable(
     hourCount: integer('hour_count').notNull().default(0),
     dayStart: timestamp('day_start', { withTimezone: true }).notNull(),
     dayCount: integer('day_count').notNull().default(0),
+    /**
+     * One expiry per request holding a one-at-a-time slot on this key. An
+     * entry past its time is a request that crashed or never released, and
+     * reads as free; each holder's lifetime is its own, so later holders
+     * never extend a leaked one. (It replaced one count with one shared
+     * expiry, which every new holder pushed forward, so a leaked slot never
+     * freed while its owner kept trying.)
+     */
+    slotExpiries: timestamp('slot_expiries', { withTimezone: true })
+      .array()
+      .notNull()
+      .default(sql`'{}'::timestamptz[]`),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -2559,6 +2859,30 @@ export const rateLimitCounters = pgTable(
     ),
     check('rate_limit_counters_hour_count_check', sql`${table.hourCount} >= 0`),
     check('rate_limit_counters_day_count_check', sql`${table.dayCount} >= 0`),
+  ]
+);
+
+// The app-wide AI spend brake: one row per UTC day holding what every paid AI
+// call that day has reserved or cost, in micro-USD. `rate_limit_consume`
+// reserves an estimate before a call and `rate_limit_release` swaps it for
+// the real cost afterwards. LOGGED, unlike the counters: this is money, and a
+// crash must not hand an attacker a fresh budget. One row a day, so it is
+// never reaped.
+export const aiSpendDays = pgTable(
+  'ai_spend_days',
+  {
+    day: date('day').primaryKey(),
+    spentMicroUsd: bigint('spent_micro_usd', { mode: 'number' })
+      .notNull()
+      .default(0),
+    /** The first call the brake refused that day; null if it never tripped. */
+    firstBlockedAt: timestamp('first_blocked_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check('ai_spend_days_spent_check', sql`${table.spentMicroUsd} >= 0`),
   ]
 );
 
