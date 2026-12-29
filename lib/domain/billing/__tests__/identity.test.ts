@@ -9,13 +9,12 @@ describe('assertBillingIdentity', () => {
     expect(() => assertBillingIdentity('user-a', 'user-a')).not.toThrow();
   });
 
-  it.each([
-    ['user-b'],
-    [undefined],
-    [null],
-  ])('rejects a stale or missing authenticated identity (%s)', (actual) => {
-    expect(() => assertBillingIdentity('user-a', actual)).toThrow(
-      BillingIdentityMismatchError
-    );
-  });
+  it.each([['user-b'], [undefined], [null]])(
+    'rejects a stale or missing authenticated identity (%s)',
+    (actual) => {
+      expect(() => assertBillingIdentity('user-a', actual)).toThrow(
+        BillingIdentityMismatchError
+      );
+    }
+  );
 });

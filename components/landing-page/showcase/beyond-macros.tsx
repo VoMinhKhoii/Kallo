@@ -54,12 +54,11 @@ export function BeyondMacros() {
             lead={t('titleLead')}
             rest={t('titleRest')}
             underlined={false}
-            className="lg:text-5xl xl:text-6xl"
           />
           <dl className="mt-8 divide-y divide-kallo-text/25">
             {ROWS.map(({ id: row, doc }) => (
               <div key={row} className="relative py-6 first:pt-0 last:pb-0">
-                <dt className="font-sans-display text-[1.75rem] text-kallo-text leading-[1.25] tracking-[-0.018em]">
+                <dt className="font-sans-display text-h4 text-kallo-text leading-[1.25] tracking-[-0.018em] sm:text-h3">
                   {doc ? (
                     <MoreLink
                       href={`/docs/${doc}`}
@@ -70,7 +69,7 @@ export function BeyondMacros() {
                     t(`${row}.title`)
                   )}
                 </dt>
-                <dd className="mt-2 text-kallo-text text-lg leading-[1.55]">
+                <dd className="mt-2 text-pretty text-base text-kallo-text leading-[1.55] sm:text-lg">
                   {t(`${row}.body`)}
                 </dd>
               </div>

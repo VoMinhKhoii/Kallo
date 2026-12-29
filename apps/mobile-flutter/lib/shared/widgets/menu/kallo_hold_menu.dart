@@ -1,74 +1,56 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'kallo_anchored_menu.dart';
+import '../../../theme/calm_tokens.dart';
+import '../../../theme/kallo_theme.dart';
+import 'morph/kallo_morph_menu.dart';
 
-/// Press and hold [child] for a menu of [actions]: the app's ONE long-press
-/// menu, so a sent message and a meal card answer the hold the same way
-/// (owner, 2026-11-05).
-///
-/// Nothing moves while the finger waits. At Material's 500ms hold, in the
-/// same frame, the haptic lands, the item lifts to [lift] and the
-/// card arrives beside it, all on the menu's 200ms curve with no overshoot;
-/// they leave together the same way. A grow that ran across the whole hold
-/// (2026-11-04) put the wait on screen and made the press read as slow, and
-/// the meal cards' `CupertinoContextMenu` waited 800ms and then sprang open
-/// on `easeOutBack` — both constants private to the SDK.
-///
-/// Taps still reach [child]: a press shorter than the hold resolves to the
-/// child's own gesture.
-class KalloHoldMenu<T> extends StatelessWidget {
+class KalloHoldMenu extends StatelessWidget {
   const KalloHoldMenu({
     super.key,
     required this.child,
-    required this.actions,
-    required this.onSelected,
+    required this.rows,
     this.header,
+    this.enabled = true,
+    this.plate = false,
   });
 
-  /// How far a held item grows as its menu opens.
-  static const double lift = 1.05;
-
-  /// The item, and the copy of it the menu lifts over the blur — so it has to
-  /// draw the same outside the page as in it (the sent bubble is handed the
-  /// page's width for that reason).
   final Widget child;
-  final List<KalloMenuAction<T>> actions;
-
-  /// Runs once the menu has closed, with what was picked.
-  final ValueChanged<T> onSelected;
-
-  /// One muted line above the rows — when a message was sent.
+  final List<KalloMorphMenuRow> rows;
   final String? header;
+  final bool enabled;
+  final bool plate;
 
-  Future<void> _open(BuildContext context) async {
-    // The detector's box is exactly the child's: the rect the item lifts from.
-    final box = context.findRenderObject() as RenderBox?;
-    final overlay =
-        Overlay.of(context, rootOverlay: true).context.findRenderObject()
-            as RenderBox?;
-    if (box == null || !box.hasSize || overlay == null) return;
-    final picked = await showKalloAnchoredMenu<T>(
-      context,
-      anchor: box.localToGlobal(Offset.zero, ancestor: overlay) & box.size,
-      header: header,
-      pinned: child,
-      lift: lift,
-      actions: actions,
-    );
-    if (picked == null || !context.mounted) return;
-    // A frame after the pop: pushing a sheet or a confirm in the SAME frame
-    // the menu's route starts closing trips a framework semantics assertion
-    // (`computeChildGeometry`; reproduced by the meal cards' hold tests).
-    await WidgetsBinding.instance.endOfFrame;
-    if (context.mounted) onSelected(picked);
-  }
+  static const EdgeInsets _plateInset = EdgeInsets.all(KalloSpacing.sp3);
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    // Opaque: the whole item answers the hold, not just what is painted under
-    // the finger.
-    behavior: HitTestBehavior.opaque,
-    onLongPress: () => _open(context),
-    child: child,
+  Widget build(BuildContext context) => KalloMorphMenu(
+    root: KalloMorphMenuPage(rows: rows, header: header),
+    held:
+        plate
+            ? MorphMenuHeld(
+              inset: _plateInset,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: kCardSurface,
+                  borderRadius: BorderRadius.circular(KalloRadii.card),
+                ),
+                child: Padding(padding: _plateInset, child: child),
+              ),
+            )
+            : MorphMenuHeld(child: child),
+    builder:
+        (_, menu) => GestureDetector(
+          key: menu.triggerKey,
+          behavior: HitTestBehavior.opaque,
+          onLongPress:
+              enabled
+                  ? () {
+                    HapticFeedback.lightImpact();
+                    menu.toggle();
+                  }
+                  : null,
+          child: child,
+        ),
   );
 }

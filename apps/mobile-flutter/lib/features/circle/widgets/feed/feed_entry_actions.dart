@@ -15,6 +15,7 @@ import '../../../privacy/logic/auto_share_gate.dart';
 import '../../data/feed_mutations.dart';
 import '../../data/feed_time.dart';
 import 'feed_action_button.dart';
+import '../../../../shared/regional/regional.dart';
 
 class FeedEntryActions extends ConsumerStatefulWidget {
   const FeedEntryActions({
@@ -85,7 +86,7 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
         widget.entry.meal.shareId,
       );
       if (!mounted) return;
-      final day = loggedDayLabel(loggedAt, locale: context.locale.languageCode);
+      final day = loggedDayLabel(loggedAt, regional: context.regional);
       final message =
           day == null
               ? tr('groups.feed.logSuccess')

@@ -58,9 +58,8 @@ export function isPastDayKey(
   return dayKey < toLocalDayKey(now, timezoneOffset);
 }
 
-/** Monday-first weekday of a UTC-anchored date: Monday 0 … Sunday 6. */
-export function mondayIndex(date: Date): number {
-  return (date.getUTCDay() + 6) % 7;
+export function weekdayIndex(date: Date, weekStart: number): number {
+  return (date.getUTCDay() - weekStart + 7) % 7;
 }
 
 /** A day key read as UTC midnight — the anchor day arithmetic runs on. */

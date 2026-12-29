@@ -22,7 +22,7 @@ Source files carry no comments. A decision record moves to `docs/adr/`. An excus
 
 The legacy comments are ratcheted. `comment-baseline.json` freezes how many comment lines each file held when the check landed. A file may hold fewer, never more, and a file missing from the baseline may hold none. `--write-baseline` only lowers entries; the first baseline was written with `--write-baseline --accept .`. A file that only moved is re-frozen with `--write-baseline --accept <new path>`, and that line shows up in the PR diff.
 
-Tool directives are not comments for this purpose and stay allowed: `biome-ignore` with its reason, `@ts-expect-error`, `@vitest-environment`, `/// <reference>`, bundler hints such as `turbopackIgnore`, Dart's `// ignore:`, `// ignore_for_file:` and `// coverage:ignore-*`, and the `--> statement-breakpoint` markers drizzle-kit writes into migrations.
+Tool directives are not comments for this purpose and stay allowed: `eslint-disable` (which `bun lint` reads) with its reason, `@ts-expect-error`, `@vitest-environment`, `/// <reference>`, bundler hints such as `turbopackIgnore`, Dart's `// ignore:`, `// ignore_for_file:` and `// coverage:ignore-*`, and the `--> statement-breakpoint` markers drizzle-kit writes into migrations.
 
 Exempt paths, listed with their reasons in `scripts/ci/check-comments/config.mjs`: `components/ui/` (shadcn output), `lib/brand/illustrations/` (generated), `.agents/` and `.claude/` (agent tooling). Applied migrations in `supabase/migrations/` stay frozen at their count, since that folder is an append-only ledger; new migrations hold no comments.
 

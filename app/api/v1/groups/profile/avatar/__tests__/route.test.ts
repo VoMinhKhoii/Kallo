@@ -21,9 +21,8 @@ vi.mock('@/lib/infra/supabase/server', () => ({
   createClient: async () => ({ auth: { getUser } }),
 }));
 
-const { DELETE, POST } = await import(
-  '@/app/api/v1/groups/profile/avatar/route'
-);
+const { DELETE, POST } =
+  await import('@/app/api/v1/groups/profile/avatar/route');
 
 beforeEach(() => {
   assertRateLimit.mockReset();

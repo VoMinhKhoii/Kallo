@@ -268,64 +268,64 @@ describe('acceptMealShareInviteAction', () => {
     expect(mockTxInsert).not.toHaveBeenCalled();
   });
 
-  it.each([
-    false,
-    true,
-  ])('saves all invite nutrients and scopes my response (locked=%s)', async (locked) => {
-    micronutrientGate.mockResolvedValueOnce({ locked });
-    queueLimitSelect([
-      { sourceMealId: UUID_MEAL, fromUserId: UUID_FRIEND, copyFactor: 1 },
-    ]);
-    queueLimitSelect([
-      sourceMeal({ portionFactor: 0.5, caloriesKcal: 100, sodiumMg: 120 }),
-    ]); // the sender's split share, row-locked before claim
-    installUpdate({ returning: [{ id: UUID_INVITE, copyFactor: 1 }] });
-    queueLimitSelect([{ id: 'friendship-1' }]); // still friends
-    queueWhereSelect([
-      sourceItem({ estimatedGrams: 200, caloriesKcal: 100, sodiumMg: 120 }),
-    ]);
+  it.each([false, true])(
+    'saves all invite nutrients and scopes my response (locked=%s)',
+    async (locked) => {
+      micronutrientGate.mockResolvedValueOnce({ locked });
+      queueLimitSelect([
+        { sourceMealId: UUID_MEAL, fromUserId: UUID_FRIEND, copyFactor: 1 },
+      ]);
+      queueLimitSelect([
+        sourceMeal({ portionFactor: 0.5, caloriesKcal: 100, sodiumMg: 120 }),
+      ]); // the sender's split share, row-locked before claim
+      installUpdate({ returning: [{ id: UUID_INVITE, copyFactor: 1 }] });
+      queueLimitSelect([{ id: 'friendship-1' }]); // still friends
+      queueWhereSelect([
+        sourceItem({ estimatedGrams: 200, caloriesKcal: 100, sodiumMg: 120 }),
+      ]);
 
-    const captured: Record<string, { vals: unknown }> = {};
-    mockTxInsert.mockImplementation(routeInserts(captured));
+      const captured: Record<string, { vals: unknown }> = {};
+      mockTxInsert.mockImplementation(routeInserts(captured));
 
-    const result = await acceptMealShareInviteAction({
-      inviteId: UUID_INVITE,
-      newMealId: UUID_NEW,
-      loggedDate: '2026-04-05',
-      timezoneOffset: -420,
-    });
+      const result = await acceptMealShareInviteAction({
+        inviteId: UUID_INVITE,
+        newMealId: UUID_NEW,
+        loggedDate: '2026-04-05',
+        timezoneOffset: -420,
+      });
 
-    // A brand-new meal owned by me, carrying the source's (already-portioned)
-    // numbers verbatim and inheriting its portion factor.
-    const mealVals = captured.meal.vals as Record<string, unknown>;
-    expect(mealVals.userId).toBe(mockUser.id);
-    expect(mealVals.caloriesKcal).toBe(100);
-    expect(mealVals.portionFactor).toBe(0.5);
-    const items = captured.items.vals as Array<Record<string, unknown>>;
-    expect(items[0]?.estimatedGrams).toBe(200);
-    expect(items[0]?.mealId).toBe(UUID_NEW);
-    expect(items[0]?.id).not.toBe(UUID_ITEM); // fresh id
+      // A brand-new meal owned by me, carrying the source's (already-portioned)
+      // numbers verbatim and inheriting its portion factor.
+      const mealVals = captured.meal.vals as Record<string, unknown>;
+      expect(mealVals.userId).toBe(mockUser.id);
+      expect(mealVals.caloriesKcal).toBe(100);
+      expect(mealVals.portionFactor).toBe(0.5);
+      const items = captured.items.vals as Array<Record<string, unknown>>;
+      expect(items[0]?.estimatedGrams).toBe(200);
+      expect(items[0]?.mealId).toBe(UUID_NEW);
+      expect(items[0]?.id).not.toBe(UUID_ITEM); // fresh id
 
-    expect(result.mealId).toBe(UUID_NEW);
-    expect(mealVals.sodiumMg).toBe(120);
-    expect(items[0].sodiumMg).toBe(120);
-    expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 120);
-    expect(result.meal.mealItemGroups[0].nutrition.sodiumMg).toBe(
-      locked ? null : 120
-    );
-    expect(
-      result.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
-    ).toBe(locked ? null : 120);
-    expect(micronutrientGate).toHaveBeenCalledExactlyOnceWith(
-      { userId: mockUser.id },
-      'micronutrients'
-    );
-    expect(result.meal.portionFactor).toBe(0.5);
-    expect(result.meal.share).toEqual({
-      shareId: 'share-1',
-      visibility: 'circle',
-    });
-  });
+      expect(result.mealId).toBe(UUID_NEW);
+      expect(mealVals.sodiumMg).toBe(120);
+      expect(items[0].sodiumMg).toBe(120);
+      expect(result.meal.nutrition.sodiumMg).toBe(locked ? null : 120);
+      expect(result.meal.mealItemGroups[0].nutrition.sodiumMg).toBe(
+        locked ? null : 120
+      );
+      expect(
+        result.meal.mealItemGroups[0].ingredients[0].nutrition.sodiumMg
+      ).toBe(locked ? null : 120);
+      expect(micronutrientGate).toHaveBeenCalledExactlyOnceWith(
+        { userId: mockUser.id },
+        'micronutrients'
+      );
+      expect(result.meal.portionFactor).toBe(0.5);
+      expect(result.meal.share).toEqual({
+        shareId: 'share-1',
+        visibility: 'circle',
+      });
+    }
+  );
 
   it('stamps the copy with the source meal, not the moment I accepted', async () => {
     // The bug this guards: the copy used to take its DAY from `loggedDate` and

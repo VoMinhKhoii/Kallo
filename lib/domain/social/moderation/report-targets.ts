@@ -27,9 +27,9 @@ import {
   chatGroupMembers,
   chatGroupMessages,
   chatGroups,
+  meals,
   mealShareReplies,
   mealShares,
-  meals,
   publicProfiles,
 } from '@/lib/infra/db/schema';
 

@@ -51,7 +51,7 @@ export const STACK_TOP_REM = 15.5;
  *
  * It has to clear the TALLEST panel at ANY width, and the tallest is not at the
  * widest screen — at `md` two cards share the width, sentences wrap, and the
- * panels grow. Measured: 22.38rem at 1728px, 23.79rem at 820px. The value
+ * panels grow. Measured: 22.55rem at 1728px, 24.13rem at 820px. The value
  * carries headroom over that worst case on purpose, because a shorter wrapper
  * does not warn you — the card simply spills into the next one's flow slot
  * during the deal-in.

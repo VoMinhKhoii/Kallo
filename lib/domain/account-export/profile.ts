@@ -32,6 +32,7 @@ function pickProfileExport(row: typeof userProfiles.$inferSelect) {
     countryOfOrigin: row.countryOfOrigin,
     countryOfResidence: row.countryOfResidence,
     preferredLocale: row.preferredLocale,
+    weekStartsOn: row.weekStartsOn,
     // Circle sharing preference
     autoShareToCircle: row.autoShareToCircle,
     // When the user last changed it (the consent record); null if never.

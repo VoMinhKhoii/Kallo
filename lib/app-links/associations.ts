@@ -36,7 +36,12 @@ export const INVITE_PATH_PREFIXES = [
   '/invite/',
 ];
 
-export const LOGGING_PATHS = ['/en/logging', '/vi/logging'] as const;
+const APP_ROUTES = ['logging', 'dashboard', 'circle'] as const;
+export type AppRoute = (typeof APP_ROUTES)[number];
+
+export const APP_DESTINATION_PATHS = APP_ROUTES.flatMap((route) =>
+  locales.map((locale) => `/${locale}/${route}`)
+);
 
 export const appleAppSiteAssociation = {
   applinks: {
@@ -45,7 +50,7 @@ export const appleAppSiteAssociation = {
         appIDs: [IOS_APP_ID],
         components: [
           ...INVITE_PATH_PREFIXES.map((prefix) => ({ '/': `${prefix}?*` })),
-          ...LOGGING_PATHS.map((path) => ({ '/': path })),
+          ...APP_DESTINATION_PATHS.map((path) => ({ '/': path })),
         ],
       },
     ],

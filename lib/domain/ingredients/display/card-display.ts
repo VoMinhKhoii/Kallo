@@ -161,7 +161,7 @@ function stateLabelOf(input: CardDisplayInput): IngredientStateLabel | null {
  */
 export function cleanCardFoodName(food: string): string {
   const cleaned = food
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: the \x00-\x7F range is how a non-ASCII (Vietnamese) aside is recognised.
+    // eslint-disable-next-line no-control-regex -- the \x00-\x7F range is how a non-ASCII (Vietnamese) aside is recognised.
     .replace(/\s*\([^)]*[^\x00-\x7F][^)]*\)/g, '')
     .replace(new RegExp(RAW_WORDS.source, 'gi'), ' ')
     .replace(/\s+/g, ' ')

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
@@ -26,7 +27,10 @@ vi.mock('@/lib/domain/dashboard/dashboard-client', () => ({
   fetchCalorieAdherenceHeatmap: vi.fn(),
 }));
 vi.mock('sonner', () => ({ toast: { error: toastError } }));
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
+  useTranslations: () => (key: string) => key,
+}));
 vi.mock('@/components/billing/premium-guard-provider', () => ({
   usePremiumGuard: () => ({ openPaywall: vi.fn() }),
 }));

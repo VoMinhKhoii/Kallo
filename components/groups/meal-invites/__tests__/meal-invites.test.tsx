@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -331,32 +332,38 @@ describe('MealInvites', () => {
     ['accept', mockAccept, 'precise'],
     ['acceptCheat', mockStageCheat, 'cheat'],
     ['dismiss', mockDismiss, 'precise'],
-  ] as const)('retires a stale invite after %s', async (kind, mutate, entryMode) => {
-    invites.current = [inviteFixture({ entryMode })];
-    mutate.mockImplementation((_id, opts) => opts.onError(gone));
-    render(<MealInvites />);
+  ] as const)(
+    'retires a stale invite after %s',
+    async (kind, mutate, entryMode) => {
+      invites.current = [inviteFixture({ entryMode })];
+      mutate.mockImplementation((_id, opts) => opts.onError(gone));
+      render(<MealInvites />);
 
-    await confirmAction(kind);
+      await confirmAction(kind);
 
-    expect(mockRetire).toHaveBeenCalledWith(
-      'e4ccff33-d04f-4cc2-af01-affdf0724e55'
-    );
-    expect(toastMock).toHaveBeenCalledWith('gone');
-    expect(toastMock.error).not.toHaveBeenCalled();
-  });
+      expect(mockRetire).toHaveBeenCalledWith(
+        'e4ccff33-d04f-4cc2-af01-affdf0724e55'
+      );
+      expect(toastMock).toHaveBeenCalledWith('gone');
+      expect(toastMock.error).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([
     ['a connection failure', 'dismiss', mockDismiss, 'precise', offline],
     ['a paywall refusal', 'acceptCheat', mockStageCheat, 'cheat', locked],
-  ] as const)('keeps the invite after %s', async (_, kind, mutate, entryMode, error) => {
-    invites.current = [inviteFixture({ entryMode })];
-    mutate.mockImplementation((_id, opts) => opts.onError(error));
-    render(<MealInvites />);
+  ] as const)(
+    'keeps the invite after %s',
+    async (_, kind, mutate, entryMode, error) => {
+      invites.current = [inviteFixture({ entryMode })];
+      mutate.mockImplementation((_id, opts) => opts.onError(error));
+      render(<MealInvites />);
 
-    await confirmAction(kind);
+      await confirmAction(kind);
 
-    expect(mockRetire).not.toHaveBeenCalled();
-    expect(toastMock).not.toHaveBeenCalled();
-    expect(toastMock.error).toHaveBeenCalledWith('error');
-  });
+      expect(mockRetire).not.toHaveBeenCalled();
+      expect(toastMock).not.toHaveBeenCalled();
+      expect(toastMock.error).toHaveBeenCalledWith('error');
+    }
+  );
 });

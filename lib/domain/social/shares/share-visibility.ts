@@ -5,7 +5,7 @@
 // that starts from a share id must pass through this gate before reading the
 // underlying cross-user meal.
 
-import { eq, type SQL, type SQLWrapper, sql } from 'drizzle-orm';
+import { eq, type SQL, sql, type SQLWrapper } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { notBlockedWithSql } from '@/lib/domain/social/moderation/blocks';
 import type { AppDb, AppTransaction } from '@/lib/infra/db/client';
@@ -51,6 +51,23 @@ export function friendSinceSql(
         AND ${friendships.acceptedAt} <= ${sharedAt}
     )
   `;
+}
+
+export function narrowToCircleSql(
+  viewerId: string,
+  ownerId: SQLWrapper
+): SQL<boolean> {
+  return sql<boolean>`${ownerId} = ANY(ARRAY(
+    SELECT ${friendships.userHigh} FROM ${friendships}
+    WHERE ${friendships.userLow} = ${viewerId}
+      AND ${friendships.status} = 'accepted'
+    UNION ALL
+    SELECT ${friendships.userLow} FROM ${friendships}
+    WHERE ${friendships.userHigh} = ${viewerId}
+      AND ${friendships.status} = 'accepted'
+    UNION ALL
+    SELECT ${viewerId}::uuid
+  ))`;
 }
 
 /** The share columns (or bound values) a visibility predicate reads. */

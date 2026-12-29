@@ -44,6 +44,7 @@ class ProfileRow {
   // ── Region / locale ────────────────────────────────────────────────────
   String? get countryOfOrigin => _string('countryOfOrigin');
   String? get countryOfResidence => _string('countryOfResidence');
+  int? get weekStartsOn => _int('weekStartsOn');
   String? get preferredLocale => _string('preferredLocale');
 
   // ── Body metrics ───────────────────────────────────────────────────────

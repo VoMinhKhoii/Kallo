@@ -368,28 +368,36 @@ describe('sendNotificationPush', () => {
     });
   });
 
-  it.each(
-    Object.entries(HOSTILE_AVATAR_URLS)
-  )('never hands the device a stored picture with %s', async (_, url) => {
-    queueSelects(
-      [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
-      [],
-      [{ displayName: 'Mai', handle: 'mai', avatarPath: null, avatarUrl: url }]
-    );
-    const { sender, sent } = fakeSender(allOk);
+  it.each(Object.entries(HOSTILE_AVATAR_URLS))(
+    'never hands the device a stored picture with %s',
+    async (_, url) => {
+      queueSelects(
+        [{ userId: OWNER, token: 'owner-phone', platform: 'ios' }],
+        [],
+        [
+          {
+            displayName: 'Mai',
+            handle: 'mai',
+            avatarPath: null,
+            avatarUrl: url,
+          },
+        ]
+      );
+      const { sender, sent } = fakeSender(allOk);
 
-    await sendNotificationPush(
-      [OWNER],
-      { type: 'share.reply', actor: { id: FRIEND } },
-      sender
-    );
+      await sendNotificationPush(
+        [OWNER],
+        { type: 'share.reply', actor: { id: FRIEND } },
+        sender
+      );
 
-    expect(sent[0][0].sender).toEqual({
-      id: FRIEND,
-      name: 'Mai',
-      tintKey: 'mai',
-    });
-  });
+      expect(sent[0][0].sender).toEqual({
+        id: FRIEND,
+        name: 'Mai',
+        tintKey: 'mai',
+      });
+    }
+  );
 
   it('keeps a producer-supplied name over the profile’s', async () => {
     queueSelects(

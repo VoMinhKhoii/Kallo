@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
+import { APP_DESTINATION_PATHS } from '@/lib/app-links/associations';
 import {
   launchPrizeEmail,
   launchWelcomeEmail,
@@ -45,7 +46,7 @@ function all() {
   return LOCALES.flatMap((locale) => [
     launchWelcomeEmail(locale, {
       luckyNumber: 42,
-      deadline: DEADLINE,
+      missionsOpen: true,
       trialDays: 7,
     }),
     launchPrizeEmail(locale, { luckyNumber: 42 }),
@@ -98,7 +99,9 @@ describe('launch emails', () => {
       const { key = '', locale = 'en' } = email.template ?? {};
       const label = BUTTONS[locale][key as keyof (typeof BUTTONS)['en']];
       const link = `https://kallo.fit/${locale}/${ROUTES[key]}`;
-      expect(email.html).toContain(`href="${link}"`);
+      expect(APP_DESTINATION_PATHS).toContain(new URL(link).pathname);
+      const doc = new DOMParser().parseFromString(email.html, 'text/html');
+      expect(doc.querySelector('.cta a')?.getAttribute('href')).toBe(link);
       expect(email.html).toContain(`>${label}</a>`);
       expect(email.text).toContain(`${label}\n${link}`);
     }
@@ -162,14 +165,31 @@ describe('launch emails', () => {
     const en = launchWelcomeEmail('en', { luckyNumber: 42 }).text;
     expect(en).toContain('5 winning numbers');
     expect(en).toContain(
-      'Find our giveaway post on Facebook, Instagram or Threads and comment with your lucky number before the draw.'
+      '1. Find our giveaway post on Facebook, Instagram or Threads and comment with the lucky number from this email.'
     );
     expect(en).toContain('screenshot of this email and the email address');
     expect(en).toContain('30 more days of Kallo Premium');
     const vi = launchWelcomeEmail('vi', { luckyNumber: 42 }).text;
     expect(vi).toContain('5 con số trúng thưởng');
-    expect(vi).toContain('trước khi quay số');
+    expect(vi).toContain('1. Tìm bài đăng quay số của Kallo');
     expect(vi).toContain('30 ngày Kallo Premium miễn phí');
+  });
+
+  it('keeps the two numbered steps and omits the save-email reminder', () => {
+    for (const locale of LOCALES) {
+      const email = launchWelcomeEmail(locale, { luckyNumber: 89 });
+      const doc = new DOMParser().parseFromString(email.html, 'text/html');
+      const steps = doc.querySelectorAll('.copy ol > li');
+      expect(steps).toHaveLength(2);
+      steps.forEach((step, index) => {
+        expect(email.text).toContain(`${index + 1}. ${step.textContent}`);
+      });
+      for (const part of [email.html, email.text]) {
+        expect(part).not.toMatch(
+          /Keep this email|Each account gets|giữ lại email|mỗi tài khoản/i
+        );
+      }
+    }
   });
 
   it('mentions the welcome trial only with its real length', () => {
@@ -181,6 +201,11 @@ describe('launch emails', () => {
       expect(trial.text).toMatch(
         locale === 'en' ? /14-day free trial/ : /14 ngày dùng thử/
       );
+      expect(trial.html).toContain(
+        locale === 'en'
+          ? '<strong>14-day free trial of Kallo Premium</strong>'
+          : '<strong>14 ngày dùng thử Kallo Premium miễn phí</strong>'
+      );
       expect(trial.template?.vars.welcome_offer).toMatch(/14/);
       const none = launchWelcomeEmail(locale, {
         luckyNumber: 42,
@@ -190,22 +215,23 @@ describe('launch emails', () => {
     }
   });
 
-  it('describes both missions during launch and omits expired offers', () => {
+  it('mentions open missions briefly without duplicating reminder details', () => {
     for (const locale of LOCALES) {
       const active = launchWelcomeEmail(locale, {
         luckyNumber: 42,
-        deadline: DEADLINE,
+        missionsOpen: true,
       });
       expect(active.text).toContain(
-        locale === 'en' ? 'any order' : 'thứ tự bất kỳ'
+        locale === 'en'
+          ? 'missions in the app 🎁 We hope'
+          : 'nhiệm vụ ngay trong ứng dụng 🎁 Chúc bạn'
       );
-      expect(active.text).toContain(
-        locale === 'en' ? '7 days of Premium' : '7 ngày Premium'
+      expect(active.text).not.toMatch(
+        /3 meals|3 bữa|7 days of Premium|7 ngày Premium/
       );
-      expect(active.html).toContain(DEADLINE);
       const closed = launchWelcomeEmail(locale, {
         luckyNumber: 42,
-        deadline: null,
+        missionsOpen: false,
       });
       expect(closed.text).not.toMatch(/mission|nhiệm vụ/i);
       expect(closed.template?.vars.mission_details).toBe('');

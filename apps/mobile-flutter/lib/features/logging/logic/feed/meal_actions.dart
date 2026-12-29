@@ -6,6 +6,7 @@ import '../../../../models/http/access_loss.dart';
 import '../../../../models/http/api_error.dart';
 import '../../../../services/auth/session_provider.dart';
 import '../../../../services/http/api_client.dart';
+import '../../../../shared/regional/regional.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../theme/kallo_motion.dart';
 import '../../../circle/data/circle_providers.dart'
@@ -13,11 +14,13 @@ import '../../../circle/data/circle_providers.dart'
 import '../../data/days/day_list_provider.dart';
 import '../../data/days/held_removals_provider.dart';
 import '../../data/days/week_days_refresh.dart';
+import '../../data/logging_keys.dart';
 import '../../data/logging_models.dart';
 import '../../data/logging_providers.dart';
 import '../../data/stream_analysis_controller.dart';
 import '../../data/mutations/meal_outcome.dart';
 import '../../data/mutations/persisted_meal_mutations.dart';
+import '../days/this_week.dart';
 
 /// Everything the feed does to a meal card that already exists server-side:
 /// removal with its undo window (for a SAVED meal, and for a STAGED analysis
@@ -101,6 +104,7 @@ class FeedMealActions {
   /// Pull-to-refresh: refetch the day + the meal-dates strip. Awaited so the
   /// platform refresh control holds its spinner until the data settles.
   Future<void> refreshDay() async {
+    final week = thisWeekDays(todayDateString(), context.regional.weekStart);
     ref.invalidate(mealDatesProvider(userId));
     // Only a two-pane Log has the calendar, and with it the week's rows.
     final days = ref.exists(loggingDayListProvider(userId));
@@ -110,7 +114,7 @@ class FeedMealActions {
           .read(loggingDayProvider(LoggingDayArgs(userId, date)).notifier)
           .refresh();
     } catch (_) {}
-    if (days) await refreshLoadedWeekDays(ref, userId, date);
+    if (days) await refreshLoadedWeekDays(ref, userId, date, week);
   }
 
   Future<void> _finalizeDiscard(String analysisId) => _deleteAfterUndoWindow(

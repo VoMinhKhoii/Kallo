@@ -21,8 +21,8 @@ import {
   writeStagedDraft,
 } from '@/lib/domain/logging/relog/draft';
 import {
-  type RelogMention,
   reconcileMentions,
+  type RelogMention,
   stripMentions,
 } from '@/lib/domain/logging/relog/mentions';
 import { capRawInput } from '@/lib/domain/logging/relog/relog';

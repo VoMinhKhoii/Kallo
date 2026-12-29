@@ -448,6 +448,24 @@ void main() {
   });
 
   test(
+    'a return from the phone settings registers a newly allowed device',
+    () async {
+      granted = false;
+      final service = PushService(FakeApiClient());
+      await service.registerForPush();
+      nativeCalls.clear();
+
+      await service.checkIn();
+      expect(nativeCalls.map((c) => c.method), ['registerIfAuthorized']);
+
+      await service.unregister();
+      nativeCalls.clear();
+      await service.checkIn();
+      expect(nativeCalls, isEmpty, reason: 'signed out');
+    },
+  );
+
+  test(
     'hands over the days closed from the lock screen, and survives no bridge',
     () async {
       final service = PushService(FakeApiClient());

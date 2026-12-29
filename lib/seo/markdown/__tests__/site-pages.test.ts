@@ -30,6 +30,13 @@ describe('renderSitePageMarkdown', () => {
     );
   });
 
+  it('rounds the Indomie dish rows to the same totals as the meal card', async () => {
+    const body = await render('vi', '/calories/mi-goi');
+    expect(body).toContain('| Indomie Mi Goreng | 353 kcal | 8g | 48g | 14g |');
+    expect(body).toContain('| Trứng ốp la | 115 kcal | 6g | 1g | 10g |');
+    expect(body).toContain('| **total** | 468 kcal | 14g | 49g | 24g |');
+  });
+
   it('writes a Vietnamese food page in Vietnamese', async () => {
     const body = await render('vi', '/calories/pho-bo');
     expect(body).toMatch(/^\| Bữa \| Calo \| Đạm \| Tinh bột \| Chất béo \|$/m);

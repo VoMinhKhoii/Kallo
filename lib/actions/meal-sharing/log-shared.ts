@@ -21,7 +21,7 @@ import { withNotifications } from '@/lib/domain/notifications/with-notifications
 import { canViewShare } from '@/lib/domain/social/shares/share-visibility';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
-import { mealItems, mealShares, meals } from '@/lib/infra/db/schema';
+import { mealItems, meals, mealShares } from '@/lib/infra/db/schema';
 
 const logSharedMealSchema = z.object({
   shareId: z.string().uuid('shareId phải là UUID hợp lệ.').toLowerCase(),

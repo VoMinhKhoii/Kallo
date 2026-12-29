@@ -1,7 +1,7 @@
 ---
 title: Chính sách quyền riêng tư
 description: Kallo thu thập dữ liệu gì, gửi những gì tới mô hình AI, giữ trong bao lâu, và bạn kiểm soát ra sao.
-lastUpdated: '2026-12-22'
+lastUpdated: '2026-12-29'
 ---
 
 Chính sách này giải thích VÕ MINH KHÔI ("Kallo", "chúng tôi") thu thập, sử
@@ -195,6 +195,10 @@ Kallo dùng mô hình của **Anthropic** (Claude) và **Google** (Gemini).
 - **Mô tả bữa ăn** được gửi tới Claude qua API của Anthropic. Nếu bước đó lỗi,
   chính yêu cầu đó được gửi tới Claude chạy trên Google Cloud, hoặc tới Gemini. Mô
   tả của Bữa xả được gửi tới Gemini.
+- **Kiểm tra lạm dụng** chạy cùng lúc. Nội dung bạn gõ cũng được gửi tới một mô
+  hình Gemini trên Google Cloud để chấm xem nội dung đó có nói về đồ ăn thức uống
+  không và có tìm cách điều khiển AI không. Nếu mô hình đó không trả lời được,
+  Claude sẽ kiểm tra thay. Nội dung không đạt sẽ không được thêm vào bữa ăn của bạn.
 - **Ảnh bạn quét** được gửi tới Anthropic hoặc Google.
 - **Tên nguyên liệu** Kallo nhận ra trong bữa ăn, và chữ bạn gõ khi tìm nguyên
   liệu, được gửi tới mô hình nhúng của Google để tìm thực phẩm khớp.
@@ -280,13 +284,13 @@ thứ ba làm quảng cáo.
 | --- | --- | --- |
 | Supabase | Xác thực, cơ sở dữ liệu | Tài khoản, toàn bộ dữ liệu ứng dụng trừ các tệp bạn tải lên |
 | Anthropic (Claude API) | Phân tích bữa ăn bằng AI, đọc ảnh quét | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét, khi Claude đọc ảnh |
-| Google Cloud (Vertex AI: Gemini, và Claude khi cần dự phòng) | Phân tích bữa ăn bằng AI, đọc ảnh quét, tìm nguyên liệu | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét; chữ tìm nguyên liệu |
+| Google Cloud (Vertex AI: Gemini, và Claude khi cần dự phòng) | Phân tích bữa ăn bằng AI, kiểm tra nội dung bữa ăn có bị lạm dụng không, đọc ảnh quét, tìm nguyên liệu | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét; chữ tìm nguyên liệu |
 | Google Cloud (Cloud Run, Cloud Logging) | Hạ tầng vận hành ứng dụng; giữ một bản sao của bản ghi chẩn đoán các lần phân tích bữa ăn bằng AI trong 10 năm | Lưu lượng truy cập, nhật ký máy chủ; nội dung bữa ăn và câu trả lời của AI, lưu không kèm mã định danh tài khoản của bạn |
 | Google Cloud Translate | Dịch dữ liệu nguyên liệu | Tên nguyên liệu |
 | Cloudflare | Phân phối nội dung, chống tấn công; lưu trữ tệp; lưu bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI, không đặt thời hạn xóa (xem mục 7) | Siêu dữ liệu yêu cầu, địa chỉ IP; ảnh đại diện, ảnh góp ý và ảnh nhãn dinh dưỡng; nội dung bữa ăn và câu trả lời của AI, lưu không kèm mã định danh tài khoản của bạn |
 | Cloudflare, Resend, Amazon Web Services (SES) | Gửi email xác thực, email thông báo và tin về Kallo; báo cáo nội dung gửi tới đội ngũ | Địa chỉ email, nội dung email; chi tiết báo cáo bạn gửi |
 | RevenueCat | Quản lý quyền đăng ký đa nền tảng | Mã tài khoản, siêu dữ liệu giao dịch |
-| Apple (APNs), Google (Firebase Cloud Messaging) | Gửi thông báo đẩy | Mã thiết bị nhận thông báo, nội dung thông báo, tên và liên kết ảnh của người gửi |
+| Apple (APNs), Google (Firebase Cloud Messaging) | Gửi thông báo đẩy | Mã thiết bị nhận thông báo và nội dung thông báo, bao gồm phần xem trước tin nhắn. Tùy loại thông báo, chúng tôi còn gửi tên và liên kết ảnh đại diện của người gửi, cùng mã định danh của người gửi, cuộc trò chuyện, thông báo hoặc nội dung liên quan. |
 | Apple App Store, Google Play | Thanh toán trong ứng dụng | Thông tin thanh toán của bạn với cửa hàng |
 | Stripe (qua RevenueCat Billing) | Thanh toán trên web | Thông tin thanh toán |
 | Paddle | Thanh toán trên web (đơn vị bán hàng chính danh) | Thông tin thanh toán, dữ liệu hóa đơn và thuế |

@@ -27,18 +27,39 @@ import 'window/window_layout.dart';
 ///
 /// The shell also owns the hide-on-scroll rule for the bar: reading DOWN a
 /// long branch slides the pill away, the first upward flick (including the
-/// pull-to-refresh overscroll) brings it back. The rule itself lives in
-/// [NavVisibility]; the listener only forwards to it, and the bar keeps its
-/// laid-out height either way, because that height IS the bottom inset every
-/// branch scrolls against.
-class TabScaffold extends ConsumerWidget {
+/// pull-to-refresh overscroll) or the end of the page brings it back. The
+/// rule itself lives in [NavVisibility]; the listener only forwards to it, and
+/// the bar keeps its laid-out height either way, because that height IS the
+/// bottom inset every branch scrolls against.
+class TabScaffold extends ConsumerStatefulWidget {
   const TabScaffold({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TabScaffold> createState() => _TabScaffoldState();
+}
+
+class _TabScaffoldState extends ConsumerState<TabScaffold> {
+  @override
+  void didUpdateWidget(TabScaffold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.navigationShell.currentIndex ==
+        widget.navigationShell.currentIndex) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(navVisibilityProvider.notifier).reveal();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final navigationShell = widget.navigationShell;
     final layout = WindowLayout.of(context);
+    bool applyScroll(ScrollNotification n) =>
+        !layout.hasControlColumn &&
+        ref.read(navVisibilityProvider.notifier).applyScroll(n);
     return Scaffold(
       backgroundColor: KalloColors.surface,
       extendBody: true,
@@ -61,15 +82,15 @@ class TabScaffold extends ConsumerWidget {
                           detailOverShell.value && !layout.twoPane),
                   child: child,
                 ),
-            child: NotificationListener<UserScrollNotification>(
+            child: NotificationListener<ScrollMetricsNotification>(
               onNotification:
                   (n) =>
-                      layout.hasControlColumn
-                          ? false
-                          : ref
-                              .read(navVisibilityProvider.notifier)
-                              .applyScroll(n),
-              child: navigationShell,
+                      TickerMode.getValuesNotifier(n.context).value.enabled &&
+                      applyScroll(n.asScrollUpdate()),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: applyScroll,
+                child: navigationShell,
+              ),
             ),
           ),
           if (layout.hasControlColumn)

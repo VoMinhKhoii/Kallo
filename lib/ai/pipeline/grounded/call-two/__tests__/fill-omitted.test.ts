@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GroundedEstimation } from '@/lib/ai/pipeline/contracts/schemas/grounded-estimation';
 import type { GroundedEstimator } from '@/lib/ai/pipeline/estimator/types';
 import {
-  type FillOmittedArgs,
   fillOmitted,
+  type FillOmittedArgs,
   omittedMealItems,
 } from '@/lib/ai/pipeline/grounded/call-two/fill-omitted';
 import type { MealItemWithCandidates } from '@/lib/ai/prompts/build/grounded-candidates';

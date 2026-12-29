@@ -20,6 +20,7 @@ import {
   cookingHabitsSchema,
   countrySchema,
   goalEnumSchema,
+  weekStartsOnSchema,
 } from '@/lib/domain/onboarding/schemas';
 
 /**
@@ -86,6 +87,7 @@ export const profileSettingsSchema = z.object({
   countryOfOrigin: countrySchema.shape.countryOfOrigin,
   countryOfResidence: countrySchema.shape.countryOfResidence,
   preferredLocale: z.string().trim().min(2).max(10).optional(),
+  weekStartsOn: weekStartsOnSchema.optional(),
   // cooking habits (lib/onboarding/schemas.ts → cookingHabitsSchema)
   oilUsage: cookingHabitsSchema.shape.oilUsage,
   defaultRicePortion: cookingHabitsSchema.shape.defaultRicePortion,
@@ -100,7 +102,10 @@ export const onboardingStepSchema = z.discriminatedUnion('step', [
   z.object({
     step: z.literal(1),
     data: countrySchema
-      .extend({ preferredLocale: profileSettingsSchema.shape.preferredLocale })
+      .extend({
+        preferredLocale: profileSettingsSchema.shape.preferredLocale,
+        weekStartsOn: profileSettingsSchema.shape.weekStartsOn,
+      })
       .partial(),
   }),
   z.object({

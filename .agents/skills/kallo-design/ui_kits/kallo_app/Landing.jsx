@@ -261,7 +261,7 @@ function LandingCTA({ onCTA }) {
           }}>See a sample analysis</button>
         </div>
         <div style={{ display: "flex", justifyContent: "center", gap: 32, flexWrap: "wrap", fontFamily: T.font.sans, fontSize: 14, color: T.color.textMuted, marginBottom: 64 }}>
-          {["Vietnamese-first database", "AI understands cooking context", "Bounded nutrition estimates"].map(f => (
+          {["Vietnamese-first database", "AI understands cooking context", "Calories, macros and vitamins"].map(f => (
             <div key={f} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
               <Icon name="check" size={16} color={T.color.accent} />
               {f}

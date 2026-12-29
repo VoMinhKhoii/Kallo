@@ -1,4 +1,4 @@
-// biome-ignore-all lint/suspicious/noTemplateCurlyInString: fixtures are source text in other languages, not templates
+/* eslint-disable no-template-curly-in-string -- fixtures are source text in other languages, not templates */
 import { describe, expect, it } from 'vitest';
 
 import { languageFor } from '../../config.mjs';

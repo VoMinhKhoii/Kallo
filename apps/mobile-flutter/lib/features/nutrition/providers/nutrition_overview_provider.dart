@@ -23,7 +23,12 @@ int nutritionTimezoneOffset() => -DateTime.now().timeZoneOffset.inMinutes;
 /// The family argument: the requested range plus the day scope (all vs complete
 /// days) the averages/series are computed over.
 typedef NutritionOverviewArg =
-    ({String userId, NutritionRangeInput range, NutritionDayScope scope});
+    ({
+      String userId,
+      NutritionRangeInput range,
+      NutritionDayScope scope,
+      int weekStart,
+    });
 
 /// `keepPreviousData` semantics: a provider instance seeds from its own last
 /// overview when it has one, and otherwise from whatever the account last saw —
@@ -58,7 +63,8 @@ EntitlementTier? _cachedTier;
 String _accountKey(String userId) => '$userId:${nutritionTimezoneOffset()}';
 
 String _overviewCacheKey(NutritionOverviewArg arg) =>
-    '${_accountKey(arg.userId)}:${arg.range.value}:${arg.scope.value}';
+    '${_accountKey(arg.userId)}:${arg.range.value}:${arg.scope.value}:'
+    '${arg.weekStart}';
 
 NutritionOverview? usableOverview(
   NutritionOverviewArg arg,
@@ -70,10 +76,16 @@ NutritionOverview? usableOverview(
   if (error is ApiError && (error.status == 401 || error.status == 403)) {
     return null;
   }
-  return identical(value, _lastOverviewByArg[_overviewCacheKey(arg)])
-      ? value
-      : null;
+  return isOverviewFor(arg, value) ? value : null;
 }
+
+final _scopeOf = Expando<NutritionDayScope>();
+
+NutritionDayScope? overviewScope(NutritionOverview overview) =>
+    _scopeOf[overview];
+
+bool isOverviewFor(NutritionOverviewArg arg, NutritionOverview overview) =>
+    identical(overview, _lastOverviewByArg[_overviewCacheKey(arg)]);
 
 class NutritionOverviewNotifier
     extends FamilyAsyncNotifier<NutritionOverview, NutritionOverviewArg> {
@@ -124,12 +136,13 @@ class NutritionOverviewNotifier
     // retry:false in RN — surface failures immediately (no runWithRetry).
     final json = await api.get<Map<String, dynamic>>(
       '/api/v1/nutrition/overview?range=${arg.range.value}&tz=$tz'
-      '&days=${arg.scope.value}',
+      '&days=${arg.scope.value}&weekStart=${arg.weekStart}',
     );
     return NutritionOverview.fromJson(json);
   }
 
   void _remember(NutritionOverview overview) {
+    _scopeOf[overview] = arg.scope;
     _lastOverviewByArg[_overviewCacheKey(arg)] = overview;
     _lastOverviewByAccount[_accountKey(arg.userId)] = overview;
   }

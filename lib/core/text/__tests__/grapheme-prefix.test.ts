@@ -12,7 +12,10 @@ describe('graphemePrefix', () => {
     ['👩‍🍳', 3, ''],
     ['a🍜!', 3, 'a🍜'],
     ['a🍜', 3, 'a🍜'],
-  ] as const)('keeps whole characters in %s within %i UTF-16 units', (text, limit, expected) => {
-    expect(graphemePrefix(text, limit)).toBe(expected);
-  });
+  ] as const)(
+    'keeps whole characters in %s within %i UTF-16 units',
+    (text, limit, expected) => {
+      expect(graphemePrefix(text, limit)).toBe(expected);
+    }
+  );
 });

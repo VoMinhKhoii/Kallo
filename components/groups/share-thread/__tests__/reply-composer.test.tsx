@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -137,30 +138,29 @@ describe('ReplyComposer', () => {
     expect(disconnect).toHaveBeenCalled();
   });
 
-  it.each([
-    null,
-    'More',
-    'Thanks',
-  ])('clears only the submitted reply, next draft %s', async (next) => {
-    const gate = deferred<ReturnType<typeof savedReply>>();
-    mockCreateShareReply.mockReturnValueOnce(gate.promise);
-    renderComposer();
+  it.each([null, 'More', 'Thanks'])(
+    'clears only the submitted reply, next draft %s',
+    async (next) => {
+      const gate = deferred<ReturnType<typeof savedReply>>();
+      mockCreateShareReply.mockReturnValueOnce(gate.promise);
+      renderComposer();
 
-    type('Thanks');
-    await act(async () => fireEvent.click(sendButton()));
-    expect(mockCreateShareReply).toHaveBeenCalledWith({
-      shareId: SHARE_ID,
-      replyId: REPLY_ID_1,
-      body: 'Thanks',
-    });
-    if (next !== null) {
-      type('');
-      type(next);
+      type('Thanks');
+      await act(async () => fireEvent.click(sendButton()));
+      expect(mockCreateShareReply).toHaveBeenCalledWith({
+        shareId: SHARE_ID,
+        replyId: REPLY_ID_1,
+        body: 'Thanks',
+      });
+      if (next !== null) {
+        type('');
+        type(next);
+      }
+      await act(async () => gate.resolve(savedReply('Thanks')));
+
+      expect(field()).toHaveValue(next ?? '');
     }
-    await act(async () => gate.resolve(savedReply('Thanks')));
-
-    expect(field()).toHaveValue(next ?? '');
-  });
+  );
 
   it('opens addressed to the post author, with no toggle', () => {
     renderComposer('Minh');

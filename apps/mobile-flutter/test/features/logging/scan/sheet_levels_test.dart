@@ -4,6 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/logging/widgets/sheets/scan/editor/editor.dart';
 import 'package:kallo_mobile/features/logging/widgets/sheets/scan/panel/sheet.dart';
 
+import 'package:kallo_mobile/features/logging/logic/scan/amount.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
+import 'package:kallo_mobile/shared/widgets/menu/kallo_pull_down.dart';
+
 import 'harness.dart';
 
 /// Going a level in or out of the scan sheet — the other nutrients, the
@@ -102,6 +106,21 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(h.closed, isTrue, reason: 'only a bare camera leaves the screen');
+  });
+
+  testWidgets("Android's back closes an open portion menu, not the result", (
+    tester,
+  ) async {
+    final h = await atProduct(tester);
+    await tester.tap(find.byType(KalloPullDown<ScanPortion>));
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloMenuSurface), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(KalloMenuSurface), findsNothing);
+    expect(find.text('Add meal'), findsOneWidget);
+    expect(h.cameraIsLive, isFalse);
   });
 
   testWidgets('back pops from the left', (tester) async {

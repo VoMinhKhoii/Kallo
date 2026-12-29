@@ -16,7 +16,7 @@ scratchpad.
 The last row is the short loop in `docs/REVIEW_TIERS.md`. A medium-by-path fix-forward PR
 "reviewed as low" uses its author's row.
 
-Any Codex run we start is `gpt-6.2-astra`, pinned in `astra-review.sh`. Never swap in Sol,
+Any Codex run we start is `gpt-6.3-astra`, pinned in `astra-review.sh`. Never swap in Sol,
 Terra or an older Astra. `@codex review` on GitHub runs whatever model OpenAI sets, so report
 it as "Codex (GitHub)", not as Astra. Outside the low-tier row, Astra sits out later rounds because testers of 6.2
 report that it widens scope and guards against cases nobody hits when it reviews in a loop.
@@ -91,10 +91,11 @@ Then poll in the background:
 ```
 Claude's job can take 50 minutes; Codex usually takes 2-10. `clean` / `No major issues found`
 and `<n> findings` are verdicts. An approval of an older commit, a 👍 or silence is not.
+`incomplete, <n> findings` ends the wait too; item 4 below says what to do with it.
 
 **Post local results on the PR.** In 6c, a review that ran on your machine becomes a PR
 comment: `**Gemini 4 Neon review** of <full sha>: <n> findings` (or `**Codex review (local,
-gpt-6.2-astra)**`, `**Claude review (local)**`), then one line per finding with `path:line`,
+gpt-6.3-astra)**`, `**Claude review (local)**`), then one line per finding with `path:line`,
 severity, claim and what we did. A reviewer that already reviewed this exact commit locally is
 not run again; post that result.
 
@@ -111,6 +112,8 @@ not run again; post that result.
 4. `@claude review` failed, or no receipt after 50 minutes: look at
    `gh run list --workflow claude-review.yml --limit 1`. The comment only counts from an owner,
    member or collaborator. Treat Claude as unable to run in this round.
+   An `incomplete, <n> findings` receipt lists what Claude could not read. Judge the findings
+   it posted, and treat Claude as unable to run in this round.
 5. In a round with other reviewers left, go on with them. With none left, use the first that
    runs: Neon, Astra, Claude, skipping the family that wrote the change until last. On the
    low-tier row Neon never stands in, and a local round with no reviewer left goes to 6.

@@ -5,18 +5,6 @@
 /// the one cohesive group in that file with no ties to the rest of it.
 library;
 
-import 'package:intl/intl.dart';
-
-enum HeatmapRange { d30, d90, year }
-
-extension HeatmapRangeValue on HeatmapRange {
-  String get value => switch (this) {
-    HeatmapRange.d30 => '30d',
-    HeatmapRange.d90 => '90d',
-    HeatmapRange.year => 'year',
-  };
-}
-
 enum HeatmapCellStatus { logged, partial, unlogged, future, outside }
 
 class HeatmapCell {
@@ -34,10 +22,7 @@ class HeatmapCell {
   /// predates the field.
   final double? calories;
   final HeatmapCellStatus status;
-
-  /// Day had a cheat meal — rendered neutrally (neither hit nor miss) and
-  /// excluded from the adherence rate, matching the web heatmap.
-  final bool hasCheatMeal;
+  final bool skipped;
 
   const HeatmapCell({
     required this.date,
@@ -45,7 +30,7 @@ class HeatmapCell {
     required this.consumedRatio,
     this.calories,
     required this.status,
-    this.hasCheatMeal = false,
+    this.skipped = false,
   });
 
   factory HeatmapCell.fromJson(Map<String, dynamic> json) => HeatmapCell(
@@ -54,7 +39,7 @@ class HeatmapCell {
     consumedRatio: (json['consumedRatio'] as num?)?.toDouble(),
     calories: (json['calories'] as num?)?.toDouble(),
     status: HeatmapCellStatus.values.byName(json['status'] as String),
-    hasCheatMeal: json['hasCheatMeal'] as bool? ?? false,
+    skipped: json['skipped'] as bool? ?? false,
   );
 
   Map<String, dynamic> toJson() => {
@@ -63,7 +48,7 @@ class HeatmapCell {
     'consumedRatio': consumedRatio,
     'calories': calories,
     'status': status.name,
-    'hasCheatMeal': hasCheatMeal,
+    if (skipped) 'skipped': true,
   };
 
   HeatmapCell copyWith({
@@ -72,14 +57,14 @@ class HeatmapCell {
     double? Function()? consumedRatio,
     double? Function()? calories,
     HeatmapCellStatus? status,
-    bool? hasCheatMeal,
+    bool? skipped,
   }) => HeatmapCell(
     date: date ?? this.date,
     ratio: ratio != null ? ratio() : this.ratio,
     consumedRatio: consumedRatio != null ? consumedRatio() : this.consumedRatio,
     calories: calories != null ? calories() : this.calories,
     status: status ?? this.status,
-    hasCheatMeal: hasCheatMeal ?? this.hasCheatMeal,
+    skipped: skipped ?? this.skipped,
   );
 }
 
@@ -108,13 +93,6 @@ class HeatmapMonthHeader {
         startColumn: json['startColumn'] as int,
         span: json['span'] as int,
       );
-
-  /// The month name in [locale]; falls back to the server's English string.
-  String label(String locale) {
-    final index = monthIndex;
-    if (index == null || index < 1 || index > 12) return month;
-    return DateFormat.MMM(locale).format(DateTime(2024, index));
-  }
 
   Map<String, dynamic> toJson() => {
     'month': month,

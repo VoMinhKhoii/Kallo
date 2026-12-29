@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { MACRO_KEYS, roundRowsToTotal } from '@/lib/domain/meals/rounded-rows';
 import { FOOD_PAGE_CHROME } from '@/lib/seo/food-pages/page-copy';
 import {
   breakdownOf,
@@ -40,15 +41,24 @@ import {
 const kcal = (n: number) => `${Math.round(n)} kcal`;
 const grams = (n: number) => `${Math.round(n)}g`;
 
-function totalsOf(variant: FoodPageVariant) {
+function mealTotals(variant: FoodPageVariant) {
   const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
     variant.dishes.reduce((total, dish) => total + dish[key], 0);
-  return [
-    kcal(sum('calories')),
-    grams(sum('protein')),
-    grams(sum('carbs')),
-    grams(sum('fat')),
-  ];
+  return {
+    calories: sum('calories'),
+    protein: sum('protein'),
+    carbs: sum('carbs'),
+    fat: sum('fat'),
+  };
+}
+
+function figures({
+  calories,
+  protein,
+  carbs,
+  fat,
+}: ReturnType<typeof mealTotals>) {
+  return [kcal(calories), grams(protein), grams(carbs), grams(fat)];
 }
 
 /** "Chicken burrito — 300 to 1,000 kcal", linked: the rows of `FoodLinkList`. */
@@ -89,13 +99,10 @@ function mealSections(page: FoodPage, totalLabel: string): string[] {
   return page.meals.flatMap((meal) => {
     const variant = page.capture.variants.find((v) => v.key === meal.key);
     if (!variant) return [];
-    const rows = variant.dishes.map((dish) => [
-      dish.name,
-      kcal(dish.calories),
-      grams(dish.protein),
-      grams(dish.carbs),
-      grams(dish.fat),
-    ]);
+    const totals = mealTotals(variant);
+    const rows = roundRowsToTotal(variant.dishes, totals, MACRO_KEYS).map(
+      (dish) => [dish.name, ...figures(dish)]
+    );
     return [
       `### ${meal.label}`,
       '',
@@ -103,7 +110,7 @@ function mealSections(page: FoodPage, totalLabel: string): string[] {
       '',
       ...table(
         [heads.meal, heads.calories, heads.protein, heads.carbs, heads.fat],
-        [...rows, [`**${totalLabel}**`, ...totalsOf(variant)]],
+        [...rows, [`**${totalLabel}**`, ...figures(totals)]],
         [1, 2, 3, 4]
       ),
       '',
@@ -126,7 +133,7 @@ export async function renderFoodPageMarkdown(page: FoodPage): Promise<string> {
 
   const summary = page.meals.flatMap((meal) => {
     const variant = page.capture.variants.find((v) => v.key === meal.key);
-    return variant ? [[meal.label, ...totalsOf(variant)]] : [];
+    return variant ? [[meal.label, ...figures(mealTotals(variant))]] : [];
   });
 
   return [

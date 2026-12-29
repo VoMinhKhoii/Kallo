@@ -28,12 +28,10 @@ describe('telemetryUrl', () => {
     );
   });
 
-  it.each([
-    '$direct',
-    'about:blank',
-    'data:text/plain,phở',
-    '',
-  ])('drops %j instead of passing it through', (value) => {
-    expect(telemetryUrl(value)).toBe('');
-  });
+  it.each(['$direct', 'about:blank', 'data:text/plain,phở', ''])(
+    'drops %j instead of passing it through',
+    (value) => {
+      expect(telemetryUrl(value)).toBe('');
+    }
+  );
 });

@@ -8,15 +8,18 @@ export async function GET(req: NextRequest) {
   try {
     const searchParams = req.nextUrl.searchParams;
     const rawTz = searchParams.get('tz');
-    const { range, tz, days } = overviewQuerySchema.parse({
+    const rawWeekStart = searchParams.get('weekStart');
+    const { range, tz, days, weekStart } = overviewQuerySchema.parse({
       range: searchParams.get('range'),
       tz: parseTzParam(rawTz),
       days: searchParams.get('days') ?? undefined,
+      weekStart: rawWeekStart === null ? undefined : Number(rawWeekStart),
     });
     const result = await getNutritionOverview({
       range,
       timezoneOffset: tz,
       days,
+      weekStart,
     });
     return Response.json(result);
   } catch (error) {

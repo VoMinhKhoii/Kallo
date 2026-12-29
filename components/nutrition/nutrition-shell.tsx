@@ -1,8 +1,9 @@
 'use client';
 
 import { MotionConfig } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
+import { useRegional } from '@/hooks/regional/use-regional';
 import { buildNutritionView } from '@/lib/domain/nutrition/bucket-detail';
 import { resolveInitialRange } from '@/lib/domain/nutrition/pattern/summary';
 import type {
@@ -28,12 +29,17 @@ function getTimezoneOffset(): number | null {
 
 export function NutritionShell() {
   const t = useTranslations('nutrition');
-  const locale = useLocale();
+  const regional = useRegional();
   const timezoneOffset = useMemo(() => getTimezoneOffset(), []);
   const [range, setRange] = useState<NutritionRangeInput>('auto');
   const [dayScope, setDayScope] = useState<NutritionDayScope>('complete');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const clearSelection = useCallback(() => setSelectedIndex(null), []);
+  const [weekStart, setWeekStart] = useState(regional.weekStart);
+  if (weekStart !== regional.weekStart) {
+    setWeekStart(regional.weekStart);
+    setSelectedIndex(null);
+  }
   const today = useMemo(() => localIsoDate(), []);
   const initialRange = resolveInitialRange();
   const selectedRange = range === 'auto' ? initialRange : range;
@@ -72,7 +78,7 @@ export function NutritionShell() {
             ) : null}
           </div>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-20 sm:px-6 lg:px-8">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 sm:px-6 lg:px-8">
           <div className="m-auto w-full max-w-2xl">
             <InlineError
               isRetrying={overviewQuery.isRetrying}
@@ -98,7 +104,7 @@ export function NutritionShell() {
     moreNutrients,
     dateSpan,
     selectedIndex: activeIndex,
-  } = buildNutritionView(overview, selectedIndex, locale);
+  } = buildNutritionView(overview, selectedIndex, regional);
   const todayIndex = findTodayIndex(
     overview.daySeries.series[0]?.buckets ?? [],
     today
@@ -123,7 +129,7 @@ export function NutritionShell() {
             propagation. It is a dismissal, not a control — everything inside
             stays reachable — and Escape does the same job from the keyboard. */}
         <div
-          className="min-h-0 flex-1 overflow-y-auto px-4 pb-20 sm:px-6 lg:px-8"
+          className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6 lg:px-8"
           onClick={() => setSelectedIndex(null)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') setSelectedIndex(null);

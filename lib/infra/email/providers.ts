@@ -1,7 +1,7 @@
 import {
   type OutboundEmail,
-  type ProviderSendResponse,
   postEmail,
+  type ProviderSendResponse,
 } from './client';
 import { postResendEmail } from './resend-client';
 import { postSesEmail, sesCredentials } from './ses-client';
@@ -37,9 +37,9 @@ export const EMAIL_PROVIDERS: Record<EmailProviderId, EmailProvider> = {
 };
 
 export const DEFAULT_PROVIDER_ORDER: EmailProviderId[] = [
+  'ses',
   'cloudflare',
   'resend',
-  'ses',
 ];
 
 function isProviderId(value: string): value is EmailProviderId {

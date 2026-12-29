@@ -1,4 +1,3 @@
-// biome-ignore-all lint/suspicious/noTemplateCurlyInString: fixtures are source text in other languages, not templates
 import { describe, expect, it } from 'vitest';
 
 import { counted, readComments } from '../scan.mjs';
@@ -10,7 +9,7 @@ const texts = (file: string, source: string) =>
 
 describe('directives are not counted', () => {
   it.each([
-    '// biome-ignore lint/suspicious/noExplicitAny: the SDK types it so',
+    '// eslint-disable-next-line no-control-regex -- the SDK types it so',
     '// @ts-expect-error the host has no matchMedia',
     '// @vitest-environment jsdom',
     '/// <reference types="vitest" />',
@@ -56,6 +55,19 @@ describe('directives belong to their language', () => {
     expect(texts('a.dart', '// ignore: this is prose\nvoid main() {}')).toEqual(
       ['// ignore: this is prose']
     );
+  });
+});
+
+describe('eslint directives', () => {
+  it.each([
+    '// eslint-disable-next-block no-alert',
+    '/* eslint-enable-later */',
+  ])('counts %s, which bun lint does not know', (comment) => {
+    expect(texts('a.ts', `${comment}\nrun();`)).toEqual([comment]);
+  });
+
+  it('allows a bare one', () => {
+    expect(texts('a.ts', '/*eslint-disable*/\nrun();')).toEqual([]);
   });
 });
 

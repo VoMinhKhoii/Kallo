@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
 import 'app.dart';
 import 'shared/widgets/icons/brush_check.dart';
@@ -15,6 +14,7 @@ import 'services/env/env.dart';
 import 'services/monitoring/monitoring.dart';
 import 'services/auth/supabase_service.dart';
 import 'theme/theme_controller.dart';
+import 'shell/regional/regional_country_store.dart';
 
 /// Supabase connection, supplied at build/run time via `--dart-define`
 /// (mirrors RN's `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`):
@@ -32,10 +32,6 @@ Future<void> main() => runWithMonitoring(_boot);
 Future<void> _boot() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
-  // `DateFormat.MMMd('vi')` and friends read locale symbols that easy_localization
-  // does not load. Without this, a localized date can throw LocaleDataException
-  // — the nutrition date spans and chart month anchors all go through it.
-  await initializeDateFormatting();
 
   // Lora (serif) is bundled under assets/google_fonts/ and resolved by
   // google_fonts — never fetch over HTTP, so a cold offline start still renders
@@ -110,6 +106,8 @@ Future<void> _boot() async {
   // controller's.
   applyPalette(resolvePalette(PlatformDispatcher.instance.platformBrightness));
 
+  final country = await RegionalCountryStore().load();
+
   runApp(
     EasyLocalization(
       supportedLocales: const [Locale('en'), Locale('vi')],
@@ -118,7 +116,10 @@ Future<void> _boot() async {
       // phone speaks. A picked language is saved and wins over this.
       startLocale: const Locale('en'),
       fallbackLocale: const Locale('en'),
-      child: const ProviderScope(child: KalloApp()),
+      child: ProviderScope(
+        overrides: [savedCountryProvider.overrideWithValue(country)],
+        child: const KalloApp(),
+      ),
     ),
   );
 }

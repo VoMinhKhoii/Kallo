@@ -28,7 +28,7 @@ These rules take precedence over an agent's defaults. The file holds only what t
 ## 2. Workflow
 
 - **Skills:** `feature-workflow` first for any non-trivial change, and `kallo-design` for any UI work.
-- **Checks:** while you build, run the tests for what you changed. At the end run `bun gates` and `bun run test` once. A pass on the current `HEAD` with a clean tree stands until the code changes, and a push through the active pre-push gate is the gates run. New features and fixes come with Vitest tests.
+- **Checks:** while you build, run the tests for what you changed. At the end run `bun gates` and `bun run test` once. A pass on the current `HEAD` with a clean tree stands until the code changes, and a push through the active pre-push gate is the gates run. New features and fixes come with unit tests.
 - **Pull requests:** follow `/kship` (`.claude/skills/kship/SKILL.md`). Agents other than Claude Code push with `KALLO_AGENT=1`, which turns the pre-push gate on.
 - **Commits** drive release-please: `feat:` is a minor bump, a `!` or a `BREAKING CHANGE:` footer a major one (rare; downgrade when unsure), everything else a patch. It owns `CHANGELOG.md` and the version.
 - **Branches:** `<type>/<short-kebab-slug>`, at most 40 characters.
@@ -39,7 +39,7 @@ These rules take precedence over an agent's defaults. The file holds only what t
 
 ## 3. Commands
 
-`bun run test` (`bun test` is Bun's own runner and fails here) · `bun run test:e2e` · `bun gates` · `bunx @biomejs/biome check --write .` · `bun --env-file=.env.local <script>`, because Bun does not load that file for scripts. The rest are in `package.json`.
+`bun run test` · `bun run test:e2e` · `bun gates` · `bun fmt` · `bun lint` · `bun check` (types) · `bun --env-file=.env.local <script>`, because Bun does not load that file for scripts. The rest are in `package.json`.
 
 ## 5. Conventions
 
@@ -68,7 +68,7 @@ Write none, in any language ([ADR 0001](docs/adr/0001-no-code-comments.md)). A d
 - **OG images** render through Satori, not a browser: an element with two or more children needs `display: 'flex'`, and colors are literal hex from `lib/seo/og/palette.ts`.
 - **Visited pages stay mounted.** Clear a sent, saved or error state with `useResetOnReveal` (`hooks/ui/`).
 - **Prerender mistakes** show up only in `next build`, which CI runs. Tests and `tsc` miss them.
-- **Shell:** a foreground `sleep` is blocked, so wait with your harness's PR watch, or in the background. Quote globs and use absolute paths. Send test output to a file once and grep it. Run one heavy job at a time (full suite, simulator build).
+- **Shell:** a foreground `sleep` is blocked, so wait with your harness's PR watch, or in the background. Quote globs and use absolute paths. Send test output to a file once and grep it. Run one heavy job at a time (full suite, `next build`, simulator build): on a Mac, start it as `lockf -k /tmp/kallo-heavy.lockf <command>`, which waits for other sessions' heavy jobs.
 - **Screenshots** fill the context faster than anything else. Capture the element at 1280px or less, and shrink it before reading (`sips -Z 1000 in.png --out out.png`).
 
 ## Code Review Rules

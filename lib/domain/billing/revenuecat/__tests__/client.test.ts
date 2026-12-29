@@ -54,21 +54,20 @@ describe('fetchRevenueCatSnapshot', () => {
     expect(snapshot.customerCreated).toBe(true);
   });
 
-  it.each([
-    'sk_project-secret',
-    'atk_project-secret',
-    'server-key',
-  ])('rejects non-public RevenueCat credentials before fetching (%s)', async (apiKey) => {
-    const fetchMock = vi.fn();
-    await expect(
-      fetchRevenueCatSnapshot(USER_ID, {
-        apiKey,
-        fetch: fetchMock as typeof fetch,
-        billingEnvironment: 'production',
-      })
-    ).rejects.toThrow('revenuecat_rest_api_key_invalid');
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
+  it.each(['sk_project-secret', 'atk_project-secret', 'server-key'])(
+    'rejects non-public RevenueCat credentials before fetching (%s)',
+    async (apiKey) => {
+      const fetchMock = vi.fn();
+      await expect(
+        fetchRevenueCatSnapshot(USER_ID, {
+          apiKey,
+          fetch: fetchMock as typeof fetch,
+          billingEnvironment: 'production',
+        })
+      ).rejects.toThrow('revenuecat_rest_api_key_invalid');
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
 
   it('allows Test Store keys only in sandbox deployments', async () => {
     const fetchMock = vi.fn(

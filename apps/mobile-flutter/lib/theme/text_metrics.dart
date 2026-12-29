@@ -29,3 +29,15 @@ double lineBoxHeight(TextStyle style, TextScaler scaler) {
   }
   return (scaler.scale(fontSize) * (style.height ?? 1.25)).ceilToDouble();
 }
+
+double lineTextWidth(String text, TextStyle style, TextScaler scaler) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}

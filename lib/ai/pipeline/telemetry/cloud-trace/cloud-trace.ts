@@ -87,7 +87,7 @@ export function createTraceCapture(
       // 30k UTF-16 units fit even when every character needs a six-byte JSON escape.
       const chunks: string[] = [];
       if (Buffer.byteLength(single) + 1 > TRACE_ENTRY_BYTES) {
-        for (let start = 0; start < serialized.json.length; ) {
+        for (let start = 0; start < serialized.json.length;) {
           let end = Math.min(start + 30_000, serialized.json.length);
           const last = serialized.json.charCodeAt(end - 1);
           if (last >= 0xd800 && last <= 0xdbff && end < serialized.json.length)

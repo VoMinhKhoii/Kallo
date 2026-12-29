@@ -10,11 +10,7 @@ import type { MealItem, ParsedMeal } from '@/lib/core/types/meal';
  * Each stage fires exactly once, in order.
  */
 export type PipelineStage =
-  | 'authenticating'
-  | 'decomposing'
-  | 'matching'
-  | 'estimating'
-  | 'assembling';
+  'authenticating' | 'decomposing' | 'matching' | 'estimating' | 'assembling';
 
 /** Progress update — which pipeline stage is active */
 export interface StageEvent {

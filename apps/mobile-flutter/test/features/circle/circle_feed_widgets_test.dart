@@ -8,7 +8,6 @@ import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
-import 'package:kallo_mobile/shared/logic/display_format.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_action_button.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_day_group.dart';
 import 'package:kallo_mobile/features/circle/logic/circle_spacing.dart';
@@ -25,6 +24,7 @@ import 'package:kallo_mobile/features/circle/widgets/feed/feed_rhythm.dart';
 import 'circle_feed_test_support.dart';
 import '../../l10n_test_loader.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -159,7 +159,7 @@ void main() {
     // A fixed local instant, so the expectation does not drift with the clock
     // or the machine's zone.
     final loggedAt = DateTime(2026, 8, 13, 15, 2);
-    final shown = formatLoggedTime(loggedAt, locale: 'en');
+    final shown = Regional.resolve('en').time(loggedAt);
 
     await pump(tester, post(entry(sharedAt: loggedAt)));
     expect(find.textContaining(shown), findsOneWidget);

@@ -20,6 +20,7 @@ export interface TemplateVariable {
 export interface TemplateDefinition {
   description: string;
   variables: TemplateVariable[];
+  examples?: (locale: EmailLocale) => Record<string, string> | undefined;
   render: (locale: EmailLocale, vars: Record<string, string>) => EmailMessage;
 }
 
@@ -132,16 +133,39 @@ export const EMAIL_TEMPLATE_CATALOG: Record<
           'Thank-you line. Mentions the welcome trial only while the account’s trial is active.',
       },
       {
+        name: 'offer_intro',
+        required: false,
+        description: 'Introduction before the highlighted benefit.',
+      },
+      {
+        name: 'offer_benefit',
+        required: false,
+        description:
+          'Active trial length and product, or the lucky number offer.',
+      },
+      {
+        name: 'offer_ending',
+        required: false,
+        description:
+          'Rest of the thank-you line after the highlighted benefit.',
+      },
+      {
         name: 'mission_details',
         required: false,
         description:
-          'Both mission goals, rewards and deadline. Empty after the campaign ends.',
+          'Short invitation to complete missions while any are open.',
       },
     ],
+    examples: (locale) =>
+      launchWelcomeEmail(locale, {
+        luckyNumber: 42,
+        trialDays: 7,
+        missionsOpen: true,
+      }).template?.vars,
     render: (locale, vars) =>
       launchWelcomeEmail(locale, {
         luckyNumber: value(vars, 'lucky_number'),
-        welcomeOffer: value(vars, 'welcome_offer'),
+        offer: [vars.offer_intro, vars.offer_benefit, vars.offer_ending],
         missionDetails: value(vars, 'mission_details'),
         greeting: vars.greeting,
       }),
