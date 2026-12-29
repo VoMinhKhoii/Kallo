@@ -61,6 +61,7 @@ export type FoodGroup = FoodGroupOf<FoodLocale>;
 
 /** The words around the numbers. Sentences that quote the span take it in. */
 export interface FoodPageCopy {
+  publishedAt?: string;
   /** The food as a link names it: "Chicken burrito". */
   name: string;
   title: string;
@@ -85,6 +86,7 @@ export interface FoodContent {
 
 /** One captured meal, as the capture script writes it. */
 export interface FoodPageVariant {
+  capturedAt?: string;
   key: string;
   /** The sentence typed into Kallo. */
   text: string;

@@ -3,13 +3,13 @@ import { MACRO_KEYS, roundRowsToTotal } from '@/lib/domain/meals/rounded-rows';
 import { FOOD_PAGE_CHROME } from '@/lib/seo/food-pages/page-copy';
 import {
   breakdownOf,
+  captureNotes,
   type FoodPage,
   groupName,
   kcalSpan,
   pagesByGroup,
   relatedPages,
   similarCaloriePages,
-  sourcesOf,
 } from '@/lib/seo/food-pages/pages';
 import {
   FOOD_PAGE_PREFIX,
@@ -127,7 +127,7 @@ export async function renderFoodPageMarkdown(page: FoodPage): Promise<string> {
     namespace: 'logging.persistedMealCard',
   });
   const span = kcalSpan(page.capture, locale);
-  const loggedOn = chrome.formatDate(new Date(page.capture.capturedAt));
+  const { loggedOn, sourcesBody } = captureNotes(page);
   const { facts } = mealData(locale);
   const heads = chrome.tableHeads;
 
@@ -141,7 +141,7 @@ export async function renderFoodPageMarkdown(page: FoodPage): Promise<string> {
     '',
     `> ${page.description(span)}`,
     '',
-    chrome.loggedOn(loggedOn),
+    loggedOn,
     '',
     page.lead(span),
     '',
@@ -177,7 +177,7 @@ export async function renderFoodPageMarkdown(page: FoodPage): Promise<string> {
     `## ${chrome.sourcesHeading}`,
     '',
     ...paragraphs([
-      chrome.sourcesBody(loggedOn, sourcesOf(page)),
+      sourcesBody,
       linkedSentence(
         chrome.dailyNote,
         chrome.dailyNote.link,

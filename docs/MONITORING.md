@@ -127,6 +127,10 @@ enums, counts or ids of *our* catalogue (package ids): never free text the user 
   exception like this one qualifies). The same text is logged as
   `[ai-spend-brake] AI spend brake tripped …` in Cloud Run, if a log-based alert is
   ever preferred.
+- **AI spend at 50% and 80% of the day's limit.** An error-level Sentry exception named
+  `AiSpendWarning`, one new issue per level and UTC day
+  (`['ai-spend-warning', <day>, <percent>]`), so the same alert rule covers it. Act on
+  it before the limit: raise it, or lower the single-call rollout in the admin console.
 
 ## Cost
 

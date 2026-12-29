@@ -11,6 +11,14 @@ async function render(locale: 'en' | 'vi', path: string): Promise<string> {
 }
 
 describe('renderSitePageMarkdown', () => {
+  it('counts a whole can of condensed soup and keeps both logging dates', async () => {
+    const body = await render('en', '/calories/chicken-noodle-soup');
+    expect(body).toContain('Whole 10.75 oz can | 148 kcal | 7g | 19g | 5g');
+    expect(body).toContain('100 to 500 kcal');
+    expect(body).toContain('Nov 1, 2026 and Dec 29, 2026');
+    expect(body).toContain('Deli, with a buttered roll | 385 kcal');
+  });
+
   it('carries a food page: the summary table, each meal and its total', async () => {
     const body = await render('en', '/calories/chicken-burrito');
     expect(body).toMatch(

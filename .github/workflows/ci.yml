@@ -102,7 +102,7 @@ jobs:
         with:
           group: web
       - if: steps.affected.outputs.run == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - if: steps.affected.outputs.run == 'true'
@@ -148,7 +148,7 @@ jobs:
       # Next 16.3). PRs restore main's latest; only main saves one, so PR runs
       # do not crowd the repo's 10 GB cache.
       - if: steps.affected.outputs.run == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ github.sha }}
@@ -169,7 +169,7 @@ jobs:
           bun scripts/seo/crawl-check.ts http://127.0.0.1:3000 --live https://kallo.fit \
             || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
       - if: steps.affected.outputs.run == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ github.sha }}
@@ -191,7 +191,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "placeholder"
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: ./.github/actions/setup-bun
@@ -226,7 +226,7 @@ jobs:
         if: steps.affected.outputs.run == 'true'
         with:
           version: 3.8.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.affected.outputs.run == 'true'
         with:
           node-version: 22
@@ -309,7 +309,7 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.repository.private == false && needs.changes.outputs.deps == 'true'
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/dependency-review-action@v5
 
   # A push builds the image only after every gate passes: main's image is what
   # cloud-run-prod.yml deploys. A PR never pushes its image, so the PR job below
