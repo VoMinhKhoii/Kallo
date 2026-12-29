@@ -1146,8 +1146,8 @@
       "use": "Thêm vào bản nháp",
       "cancel": "Hủy",
       "over": "Rút gọn nội dung để bữa ăn không quá 500 ký tự.",
-      "shared": "Đã chia sẻ để kiểm tra. Bạn có thể xóa trong Cài đặt → Tùy chỉnh.",
-      "notShared": "Kallo chưa lưu được mẫu để kiểm tra. Bạn vẫn có thể dùng phần văn bản.",
+      "shared": "Đã lưu mẫu ghi âm để kiểm tra.",
+      "notShared": "Không lưu được mẫu ghi âm.",
       "error": {
         "permission": "Hãy cho phép dùng micrô trong phần cài đặt rồi thử lại.",
         "unsupported": "Thiết bị này chưa hỗ trợ ghi âm. Bạn có thể gõ mô tả bữa ăn.",

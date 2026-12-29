@@ -183,6 +183,11 @@ void main() {
       await press(tester, 'send');
       expect(mic.disposed, isTrue);
       expect(api.calls.single.share, locale == 'vi');
+      expect(
+        find.text('logging.voice.shared'.tr()),
+        locale == 'vi' ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('logging.voice.notShared'.tr()), findsNothing);
       expect(find.byType(CupertinoTextField), findsNothing);
       expect(find.byType(VoiceBar), findsNothing);
       expect(composer.text, 'Coffee bún bò');
@@ -196,6 +201,27 @@ void main() {
       await tester.pumpAndSettle();
     });
   }
+
+  testWidgets('an unsaved review sample leaves the transcript editable', (
+    tester,
+  ) async {
+    await launch(tester, language: 'en', size: const Size(320, 600));
+    mic.audio.add(Uint8List(32000));
+    await tester.pump();
+    await press(tester, 'info');
+    await tester.tap(find.byType(CupertinoCheckbox));
+    await tester.pump();
+    api.response.complete((text: 'bún bò', shared: false));
+    await press(tester, 'send');
+    expect(api.calls.single.share, isTrue);
+    expect(find.text('logging.voice.notShared'.tr()), findsOneWidget);
+    expect(find.text('logging.voice.shared'.tr()), findsNothing);
+    expect(composer.text, 'Coffee bún bò');
+    await tester.enterText(find.byType(TextField), 'Coffee bún bò Huế');
+    expect(composer.text, 'Coffee bún bò Huế');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('an oversized result can be shortened without losing the draft', (
     tester,

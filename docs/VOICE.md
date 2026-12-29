@@ -72,8 +72,10 @@ preselect or carry the checkbox over. Only the latest opted-in sample is retaine
 with its initial text, expiry, consent version and timestamp. Starting a new
 shared transcription replaces the old sample even if the new call fails. A
 reservation holds no audio while Google transcribes. The pool has 40 places
-including reservations. If the pool is full or storage fails, return
-the text and tell the user it was not saved. The [database lifecycle](DATABASE.md)
+including reservations. After an opt-in, a brief notice confirms whether Kallo
+saved the voice sample. If the pool is full or storage fails, the transcript
+still goes to the editable draft. The opt-in and upload notices explain where
+to delete a sample. The [database lifecycle](DATABASE.md)
 covers revocation, expiry and deletion. Review only current, completed samples
 in the protected environment. Do not download them into development, use them
 for training, or put them into fixtures, logs, support tickets or PRs.

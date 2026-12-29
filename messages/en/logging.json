@@ -22,8 +22,8 @@
     "use": "Add to draft",
     "cancel": "Cancel",
     "over": "Shorten the text to fit the 500-character meal limit.",
-    "shared": "Shared for review. You can delete it in Settings → Privacy.",
-    "notShared": "Kallo couldn’t save the sample for review. Your text is ready.",
+    "shared": "Voice sample saved for review.",
+    "notShared": "Couldn’t save the voice sample.",
     "error": {
       "permission": "Allow microphone access in your settings, then try again.",
       "unsupported": "Voice recording isn’t available here. You can type your meal instead.",
