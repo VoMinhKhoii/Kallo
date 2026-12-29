@@ -108,9 +108,7 @@ export function useVoiceSession(
     const hide = () => {
       if (
         document.hidden &&
-        phase !== 'ready' &&
-        phase !== 'review' &&
-        phase !== 'changed'
+        (phase === 'intro' || phase === 'waiting' || phase === 'recording')
       )
         cancel();
     };

@@ -17,13 +17,14 @@ Keep this review step even for short clips.
 2. Record only in the foreground, in memory. Capture stops at 20 seconds. Send
    mono 16 kHz little-endian signed 16-bit PCM, Base64 encoded. Cancel before
    submitting to discard it locally. Switching apps during capture releases
-   the mic. After stopping, an unsent clip or text being edited can stay in
-   memory while the sheet remains open. If the logging day or draft changes,
-   block insertion and let the user copy the edited text before closing.
-   Closing during transcription aborts the
-   request where possible. It cannot recall data already sent to Google or
-   guarantee that the server has not saved an opted-in sample. Use the delete
-   action in Settings to remove it and invalidate pending writes.
+   the mic. Once recording stops, switching tabs or apps keeps the sheet open
+   through preparation, transcription and editing. Returning never resends a
+   clip. An unsent clip stays in memory only for the current session. If the
+   logging day or draft changes, block insertion and let the user copy the
+   edited text before closing. Closing during transcription aborts the request
+   where possible. It cannot recall data already sent to Google or guarantee
+   that the server has not saved an opted-in sample. Use the delete action in
+   Settings to remove it and invalidate pending writes.
 3. `POST` rechecks the subscription and AI consent before reading the bounded
    body. It checks the session against the submitted user ID, requires the
    disclosure version and an explicit boolean, checks length and rejects near

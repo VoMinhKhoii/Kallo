@@ -10,6 +10,7 @@ class FakeMic extends Fake implements AudioRecorder {
   final states = StreamController<RecordState>(onCancel: () async {});
   bool disposed = false;
   int requests = 0;
+  Future<void>? finishStop;
   final permission = Completer<bool>();
   RecordConfig? config;
 
@@ -33,6 +34,7 @@ class FakeMic extends Fake implements AudioRecorder {
 
   @override
   Future<String?> stop() async {
+    if (finishStop case final pending?) await pending;
     unawaited(audio.close());
     return null;
   }

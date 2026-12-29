@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart'
     show CupertinoCheckbox, CupertinoTextField;
@@ -139,7 +141,7 @@ void main() {
     });
   }
 
-  Future<void> switchApps(WidgetTester tester) async {
+  Future<void> switchApps(WidgetTester tester, {VoidCallback? onPaused}) async {
     for (final state in [
       AppLifecycleState.inactive,
       AppLifecycleState.hidden,
@@ -149,9 +151,75 @@ void main() {
       AppLifecycleState.resumed,
     ]) {
       tester.binding.handleAppLifecycleStateChanged(state);
+      if (state == AppLifecycleState.paused && onPaused != null) {
+        onPaused();
+        await tester.pump();
+      }
     }
-    await tester.pumpAndSettle();
+    await tester.pump();
   }
+
+  testWidgets('switching apps while finishing a clip keeps it unsent', (
+    tester,
+  ) async {
+    await launch(tester);
+    mic.permission.complete(true);
+    await press(tester, 'start');
+    mic.audio.add(Uint8List(32000));
+    final stopped = Completer<void>();
+    mic.finishStop = stopped.future;
+    await tester.tap(find.text('logging.voice.stop'.tr()));
+    await tester.pump();
+    expect(find.text('logging.voice.preparing'.tr()), findsOneWidget);
+    await switchApps(tester);
+    stopped.complete();
+    await tester.pumpAndSettle();
+    expect(mic.disposed, isTrue);
+    expect(api.calls, isEmpty);
+    expect(find.text('logging.voice.ready'.tr()), findsOneWidget);
+  });
+
+  Future<void> startSending(WidgetTester tester) async {
+    await launch(tester);
+    mic.permission.complete(true);
+    await press(tester, 'start');
+    mic.audio.add(Uint8List(32000));
+    await press(tester, 'stop');
+    await tester.tap(find.text('logging.voice.send'.tr()));
+    await tester.pump();
+    expect(find.text('logging.voice.sending'.tr()), findsOneWidget);
+  }
+
+  testWidgets('switching apps during transcription keeps one pending request', (
+    tester,
+  ) async {
+    await startSending(tester);
+    await switchApps(tester);
+    api.response.complete((text: 'trứng', shared: false));
+    await tester.pumpAndSettle();
+    expect(api.calls, hasLength(1));
+    expect(find.text('trứng'), findsOneWidget);
+    final composer =
+        tester.widget<TextField>(find.byType(TextField)).controller!;
+    expect(composer.text, 'Coffee');
+    await press(tester, 'use');
+    expect(composer.text, 'Coffee trứng');
+  });
+
+  testWidgets('a transcription failure while away stays visible on return', (
+    tester,
+  ) async {
+    await startSending(tester);
+    await switchApps(
+      tester,
+      onPaused: () => api.response.completeError(VoiceProblem.network),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('logging.voice.error.network'.tr()), findsOneWidget);
+    expect(api.calls, hasLength(1));
+    await press(tester, 'cancel');
+    expect(find.byType(VoiceSheet), findsNothing);
+  });
 
   testWidgets('a stopped clip and transcript edits survive an app switch', (
     tester,

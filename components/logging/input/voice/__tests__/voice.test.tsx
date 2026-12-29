@@ -211,32 +211,88 @@ it('rejects an access response for another account before asking for audio', asy
   ]);
 });
 
-it('keeps stopped audio and corrected words in memory while changing tabs', async () => {
+function switchTabs() {
   const hidden = vi.spyOn(document, 'hidden', 'get');
-  function switchTabs() {
+  try {
     hidden.mockReturnValue(true);
     fireEvent(document, new Event('visibilitychange'));
     hidden.mockReturnValue(false);
     fireEvent(document, new Event('visibilitychange'));
-  }
-  try {
-    mount();
-    await press('start');
-    await press('stop');
-    await screen.findByText('ready');
-    switchTabs();
-    expect(calls.send).toHaveBeenCalledOnce();
-    await press('send');
-    const review = await screen.findByDisplayValue('bún bò');
-    fireEvent.change(review, { target: { value: 'bún bò không hành' } });
-    switchTabs();
-    await press('use');
-    expect(screen.getByRole('textbox')).toHaveValue('coffee bún bò không hành');
-    expect(calls.send).toHaveBeenCalledTimes(2);
   } finally {
     hidden.mockRestore();
   }
+}
+
+it('stops a live microphone when switching tabs', async () => {
+  mount();
+  await press('start');
+  switchTabs();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(calls.close).toHaveBeenCalledOnce();
+  expect(calls.send).toHaveBeenCalledOnce();
 });
+
+it('keeps a stopped clip unsent when switching tabs during decoding', async () => {
+  const clip = Promise.withResolvers<string>();
+  calls.start.mockImplementationOnce(
+    async (_signal, finish) => () => finish(clip.promise)
+  );
+  mount();
+  await press('start');
+  await press('stop');
+  expect(screen.getByText('preparing')).toBeVisible();
+  switchTabs();
+  await act(async () => clip.resolve('sample-pcm'));
+  expect(screen.getByText('ready')).toBeVisible();
+  expect(calls.send).toHaveBeenCalledOnce();
+});
+
+it('keeps stopped audio, pending transcription and edits while switching tabs', async () => {
+  mount();
+  await press('start');
+  await press('stop');
+  await screen.findByText('ready');
+  switchTabs();
+  expect(calls.send).toHaveBeenCalledOnce();
+  const response = Promise.withResolvers<Response>();
+  calls.send.mockReturnValueOnce(response.promise);
+  await press('send');
+  expect(screen.getByText('sending')).toBeVisible();
+  switchTabs();
+  expect(calls.send.mock.calls[1][1].signal.aborted).toBe(false);
+  response.resolve(Response.json({ text: 'bún bò', shared: false }));
+  const review = await screen.findByDisplayValue('bún bò');
+  expect(screen.getByDisplayValue('coffee')).toBeVisible();
+  fireEvent.change(review, { target: { value: 'bún bò không hành' } });
+  switchTabs();
+  await press('use');
+  expect(screen.getByRole('textbox')).toHaveValue('coffee bún bò không hành');
+  expect(calls.send).toHaveBeenCalledTimes(2);
+  expect(calls.submit).not.toHaveBeenCalled();
+});
+
+it.each(['close', 'pagehide'])(
+  'aborts a pending transcription on %s and ignores the late response',
+  async (action) => {
+    mount();
+    await press('start');
+    await press('stop');
+    const response = Promise.withResolvers<Response>();
+    calls.send.mockReturnValueOnce(response.promise);
+    await press('send');
+    switchTabs();
+    if (action === 'close') await press('close');
+    else fireEvent(window, new Event('pagehide'));
+    expect(calls.send.mock.calls[1][1].signal.aborted).toBe(true);
+    await act(async () => {
+      response.resolve(Response.json({ text: 'bún bò', shared: false }));
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('textbox')).toHaveValue('coffee');
+    expect(calls.send).toHaveBeenCalledTimes(2);
+    expect(calls.submit).not.toHaveBeenCalled();
+  }
+);
 
 it.each([false, true])(
   'protects the new day on rollover, transcript ready %s',
