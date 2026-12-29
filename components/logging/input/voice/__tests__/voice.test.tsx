@@ -316,7 +316,7 @@ it('aborts microphone startup when switching tabs after consent', async () => {
   const [signal] = calls.start.mock.calls[0];
   switchTabs();
   expect(signal.aborted).toBe(true);
-  await act(async () => permission.resolve(vi.fn()));
+  await act(async () => permission.resolve(() => undefined));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(calls.send).toHaveBeenCalledOnce();
 });
