@@ -69,7 +69,8 @@ function readRecording(
 
 export async function startRecording(
   signal: AbortSignal,
-  onFinish: (audio: Promise<string>) => void
+  onFinish: (audio: Promise<string>) => void,
+  onLive?: (stream: MediaStream) => void
 ) {
   if (
     !navigator.mediaDevices?.getUserMedia ||
@@ -124,6 +125,7 @@ export async function startRecording(
       track.onended = cancel;
     });
     recorder.start();
+    onLive?.(stream);
     signal.addEventListener('abort', cancel, { once: true });
     const timer = setTimeout(finish, VOICE_SECONDS * 1000);
     return () => finish();

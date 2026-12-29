@@ -16,7 +16,6 @@ void main() {
   var current = true;
   Future<bool> allow() async => true;
   Future<void> record() async {
-    await session.open();
     mic.permission.complete(true);
     await session.start(allow);
   }
@@ -38,21 +37,18 @@ void main() {
 
   test('paid access and AI permission precede microphone access', () async {
     api.paid = false;
-    await session.open();
     await session.start(allow);
     expect(session.problem, VoiceProblem.paid);
     expect(mic.requests, 0);
   });
 
   test('declining consent never activates a microphone', () async {
-    await session.open();
     await session.start(() async => false);
-    expect(session.step, VoiceStep.intro);
+    expect(session.step, VoiceStep.declined);
     expect(mic.requests, 0);
   });
 
   test('closing while permission is pending never starts a recorder', () async {
-    await session.open();
     final waiting = session.start(allow);
     await Future<void>.delayed(Duration.zero);
     expect(mic.requests, 1);
@@ -67,7 +63,6 @@ void main() {
   test(
     'a day or draft change while permission is pending releases the mic',
     () async {
-      await session.open();
       final waiting = session.start(allow);
       await Future<void>.delayed(Duration.zero);
       expect(mic.requests, 1);
@@ -118,7 +113,8 @@ void main() {
       await submit;
       expect(session.step, VoiceStep.review);
       session.close(accepted: 'bún bò ít hành');
-      expect(events.last, {'stage': 'used', 'edited': true});
+      expect(events[events.length - 2], {'stage': 'used'});
+      expect(events.last, {'stage': 'edited'});
       expect(events.toString(), isNot(contains('bún')));
     },
   );

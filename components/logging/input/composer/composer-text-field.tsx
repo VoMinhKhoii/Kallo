@@ -10,6 +10,11 @@ interface ComposerTextFieldProps {
   defaultValue: string;
   placeholder: string;
   disabled?: boolean;
+  expanded: boolean;
+  hasMode: boolean;
+  hasCamera: boolean;
+  hasVoice: boolean;
+  onFocus: () => void;
   onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => void;
   onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   /** Fired whenever the value or caret may have moved. */
@@ -35,6 +40,11 @@ export function ComposerTextField({
   defaultValue,
   placeholder,
   disabled,
+  expanded,
+  hasMode,
+  hasCamera,
+  hasVoice,
+  onFocus,
   onChange,
   onKeyDown,
   onSync,
@@ -47,7 +57,7 @@ export function ComposerTextField({
   const hasMentions = (mentionSegments?.length ?? 0) > 0;
 
   return (
-    <div className="relative min-w-0 flex-1">
+    <div className="relative mx-5 min-w-0 [&>div]:py-3.5 [&>div]:text-base [&>div]:leading-6">
       {hasMentions && (
         <MentionOverlay
           segments={mentionSegments ?? []}
@@ -59,6 +69,7 @@ export function ComposerTextField({
         id="meal-input"
         rows={1}
         defaultValue={defaultValue}
+        onFocus={onFocus}
         onChange={onChange}
         onKeyDown={onKeyDown}
         // The caret can move without the value changing (arrows, clicks), and
@@ -85,7 +96,12 @@ export function ComposerTextField({
           isPopupOpen ? popupActiveDescendantId : undefined
         }
         className={cn(
-          'relative w-full resize-none bg-transparent py-1.5 font-normal font-sans text-sm leading-5 placeholder:text-kallo-text-muted/40 focus:outline-none disabled:opacity-50',
+          'relative block min-h-13 w-full resize-none bg-transparent py-3.5 font-normal font-sans text-base leading-6 placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder:text-kallo-text-muted placeholder-shown:max-h-13 focus:outline-none disabled:opacity-50 motion-safe:placeholder-shown:transition-[padding] motion-safe:placeholder-shown:duration-400 motion-safe:placeholder-shown:ease-[cubic-bezier(0.2,0.8,0.2,1)]',
+          !expanded && hasMode && 'placeholder-shown:pl-8',
+          !expanded &&
+            (hasVoice && hasCamera
+              ? 'placeholder-shown:pr-19'
+              : 'placeholder-shown:pr-8'),
           // Hand the glyphs to the mirror, but keep the real caret and the
           // selection highlight on the textarea itself.
           hasMentions

@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../services/voice/meal_voice_api.dart';
+import 'voice_levels.dart';
 import 'voice_recorder.dart';
 
 enum VoiceStep {
   checking,
-  intro,
+  declined,
   asking,
   waiting,
   recording,
@@ -35,6 +36,8 @@ class VoiceSession extends ChangeNotifier {
   final VoiceTrack track;
   final bool Function() isCurrent;
   VoiceStep step = VoiceStep.checking;
+  final levels = VoiceLevels();
+  bool _started = false;
   VoiceProblem? problem;
   VoiceAccess? _access;
   bool get canShare => _access?.canShare ?? false;
@@ -66,32 +69,23 @@ class VoiceSession extends ChangeNotifier {
     _set(VoiceStep.failed);
   }
 
-  Future<void> open() async {
+  Future<void> start(Future<bool> Function() consent) async {
+    if (_started || _closed) return;
+    _started = true;
     track({'stage': 'opened'});
     try {
-      final eligible = await api.access(userId);
+      _access = await api.access(userId);
       if (!checkCurrent()) return;
-      _access = eligible;
-      _set(VoiceStep.intro);
     } catch (error) {
       _fail(VoiceProblem.from(error));
-    }
-  }
-
-  Future<void> start(Future<bool> Function() consent) async {
-    if (!checkCurrent() ||
-        !{VoiceStep.intro, VoiceStep.ready, VoiceStep.review}.contains(step)) {
       return;
     }
-    _audio = null;
-    share = false;
-    draft = null;
     _set(VoiceStep.asking);
     try {
       final allowed = await consent();
       if (!checkCurrent()) return;
       if (!allowed) {
-        _set(VoiceStep.intro);
+        _set(VoiceStep.declined);
         return;
       }
       _set(VoiceStep.waiting);
@@ -99,6 +93,7 @@ class VoiceSession extends ChangeNotifier {
       await recorder.start(
         isCurrent: checkCurrent,
         onLimit: stop,
+        onAudio: levels.add,
         onFailure: () => _fail(VoiceProblem.recording),
       );
       if (_recorder != recorder || !checkCurrent()) return;
@@ -125,13 +120,16 @@ class VoiceSession extends ChangeNotifier {
     }
   }
 
+  bool get canSend => step == VoiceStep.recording || step == VoiceStep.ready;
+
   void chooseShare(bool value) {
-    if (!canShare || step != VoiceStep.ready || _closed) return;
+    if (!canShare || !canSend || _closed) return;
     share = value;
     notifyListeners();
   }
 
   Future<void> transcribe() async {
+    if (step == VoiceStep.recording) await stop();
     final audio = _audio;
     if (step != VoiceStep.ready || audio == null || !checkCurrent()) return;
     _audio = null;
@@ -173,7 +171,8 @@ class VoiceSession extends ChangeNotifier {
     if (_closed) return;
     _closed = true;
     if (accepted != null && step == VoiceStep.review) {
-      track({'stage': 'used', 'edited': accepted != draft?.text});
+      track({'stage': 'used'});
+      if (accepted != draft?.text) track({'stage': 'edited'});
     } else if (step != VoiceStep.failed) {
       track({'stage': 'cancelled'});
     }
@@ -183,6 +182,7 @@ class VoiceSession extends ChangeNotifier {
   @override
   void dispose() {
     close();
+    levels.dispose();
     super.dispose();
   }
 }

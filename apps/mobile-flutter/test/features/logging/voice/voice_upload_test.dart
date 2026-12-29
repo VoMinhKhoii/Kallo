@@ -65,7 +65,6 @@ void main() {
         isCurrent: () => true,
       );
       addTearDown(voice.dispose);
-      await voice.open();
       await voice.start(() async => true);
       mic.audio.add(Uint8List(24000));
       await voice.stop();

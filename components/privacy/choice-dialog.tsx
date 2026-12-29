@@ -18,7 +18,6 @@ interface ChoiceDialogProps {
   busy: boolean;
   onDismiss: () => void;
   title: string;
-  lead?: string;
   body: string;
   note: string;
   link?: ReactNode;
@@ -31,7 +30,6 @@ export function ChoiceDialog({
   busy,
   onDismiss,
   title,
-  lead,
   body,
   note,
   link,
@@ -60,7 +58,6 @@ export function ChoiceDialog({
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-2 font-sans-display text-[14px] text-kallo-text leading-relaxed">
-              {lead && <p>{lead}</p>}
               <p>{body}</p>
               <p className="text-kallo-text-muted">{note}</p>
             </div>

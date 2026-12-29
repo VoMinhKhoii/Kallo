@@ -10,7 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/logging/logic/voice/voice_recorder.dart';
 import 'package:kallo_mobile/features/logging/widgets/sheets/quick_log_sheet.dart';
-import 'package:kallo_mobile/features/logging/widgets/voice/voice_sheet.dart';
+import 'package:kallo_mobile/features/logging/widgets/voice/voice_bar.dart';
+import 'package:kallo_mobile/features/logging/widgets/voice/recording_timer.dart';
+import 'package:kallo_mobile/features/logging/widgets/composer/composer_card_surface.dart';
 import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
@@ -48,6 +50,7 @@ void main() {
   late FakeVoiceApi api;
   late FakeMic mic;
   late _AccountApi account;
+  late TextEditingController composer;
 
   setUpAll(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -65,15 +68,19 @@ void main() {
     String language = 'en',
     bool paid = true,
     bool ask = false,
+    bool pending = false,
+    bool fresh = false,
+    Size size = const Size(375, 812),
   }) async {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     api = FakeVoiceApi()..paid = paid;
     account = _AccountApi();
     if (paid) account.snapshot.complete({'purchasesEnabled': false});
     mic = FakeMic();
+    if (!pending) mic.permission.complete(true);
     final locale = Locale(language);
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(375, 812);
+    tester.view.physicalSize = size;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
@@ -84,8 +91,8 @@ void main() {
           if (ask) ...[
             currentSessionProvider.overrideWith((ref) => null),
             profileProvider.overrideWith(
-              (ref) async => const ProfileRow({
-                'aiProcessingConsentedAt': '2026-09-25T12:10:00Z',
+              (ref) async => ProfileRow({
+                if (!fresh) 'aiProcessingConsentedAt': '2026-09-25T12:10:00Z',
               }),
             ),
           ] else
@@ -120,65 +127,93 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    composer = tester.widget<TextField>(find.byType(TextField)).controller!;
     await tester.enterText(find.byType(TextField), 'Coffee');
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('logging.voice.open'.tr()));
-    await tester.pumpAndSettle();
-    expect(find.byType(VoiceSheet), findsOneWidget);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    if (!pending) await tester.pumpAndSettle();
+    if (!ask) {
+      expect(
+        find.descendant(
+          of: find.byType(ComposerCardSurface),
+          matching: find.byType(VoiceBar),
+        ),
+        findsOneWidget,
+      );
+    }
   }
 
   Future<void> press(WidgetTester tester, String action) async {
-    final button = find.text('logging.voice.$action'.tr());
+    final label = 'logging.voice.$action'.tr();
+    final button = find.descendant(
+      of: find.byType(VoiceBar),
+      matching:
+          action == 'use' ? find.text(label) : find.bySemanticsLabel(label),
+    );
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    if (action == 'start') {
-      expect(mic.requests, 1);
-      expect(mic.config, isNotNull);
-      expect(find.text('logging.voice.stop'.tr()), findsOneWidget);
-    }
-    await tester.pumpAndSettle();
   }
 
   for (final locale in ['vi', 'en']) {
-    testWidgets('review first and append a corrected meal in $locale', (
+    testWidgets('mic and check fill an editable meal inline in $locale', (
       tester,
     ) async {
-      await launch(tester, language: locale);
-      expect(mic.requests, 0);
-      mic.permission.complete(true);
-      await press(tester, 'start');
+      await launch(tester, language: locale, size: const Size(320, 600));
+      expect(mic.requests, 1);
+      expect(mic.config, isNotNull);
+      expect(find.byType(RecordingTimer), findsOneWidget);
+      expect(find.byType(CupertinoCheckbox), findsNothing);
       mic.audio.add(Uint8List(32000));
-      await press(tester, 'stop');
-      expect(mic.disposed, isTrue);
+      await tester.pump();
       expect(api.calls, isEmpty);
-      final checkbox = find.byType(CupertinoCheckbox);
-      expect(tester.widget<CupertinoCheckbox>(checkbox).value, isFalse);
       if (locale == 'vi') {
+        await press(tester, 'info');
+        final checkbox = find.byType(CupertinoCheckbox);
+        expect(tester.widget<CupertinoCheckbox>(checkbox).value, isFalse);
         await tester.tap(checkbox);
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await press(tester, 'info');
+        expect(find.text('logging.voice.sharing'.tr()), findsOneWidget);
       }
       api.response.complete((text: 'bún bò', shared: locale == 'vi'));
       await press(tester, 'send');
+      expect(mic.disposed, isTrue);
       expect(api.calls.single.share, locale == 'vi');
-      expect(find.byType(CupertinoTextField), findsOneWidget);
-      await tester.enterText(find.byType(CupertinoTextField), 'x' * 500);
-      await tester.pumpAndSettle();
-      expect(find.text('logging.voice.over'.tr()), findsOneWidget);
+      expect(find.byType(CupertinoTextField), findsNothing);
+      expect(find.byType(VoiceBar), findsNothing);
+      expect(composer.text, 'Coffee bún bò');
       await tester.enterText(
-        find.byType(CupertinoTextField),
-        'bún bò không hành',
-      );
-      await tester.pumpAndSettle();
-      await press(tester, 'use');
-      expect(find.byType(VoiceSheet), findsNothing);
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        find.byType(TextField),
         'Coffee bún bò không hành',
       );
+      await tester.pumpAndSettle();
+      expect(composer.text, 'Coffee bún bò không hành');
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
     });
   }
+
+  testWidgets('an oversized result can be shortened without losing the draft', (
+    tester,
+  ) async {
+    await launch(tester);
+    mic.audio.add(Uint8List(32000));
+    api.response.complete((text: 'x' * 500, shared: false));
+    await press(tester, 'send');
+    expect(find.text('logging.voice.over'.tr()), findsOneWidget);
+    expect(composer.text, 'Coffee');
+    await tester.enterText(
+      find.byType(CupertinoTextField),
+      'bún bò không hành',
+    );
+    await tester.pumpAndSettle();
+    await press(tester, 'use');
+    expect(composer.text, 'Coffee bún bò không hành');
+  });
 
   Future<void> switchApps(WidgetTester tester, {VoidCallback? onPaused}) async {
     for (final state in [
@@ -200,7 +235,6 @@ void main() {
 
   Future<void> showConsent(WidgetTester tester) async {
     await launch(tester, ask: true);
-    await tester.tap(find.text('logging.voice.start'.tr()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(
@@ -210,22 +244,36 @@ void main() {
     expect(mic.requests, 0);
   }
 
-  testWidgets('reading the privacy policy keeps the voice sheet until Allow', (
+  testWidgets(
+    'reading the privacy policy keeps a single consent dialog until Allow',
+    (tester) async {
+      await showConsent(tester);
+      await switchApps(tester);
+      expect(mic.requests, 0);
+      account.consent.complete();
+      await tester.tap(find.text('logging.aiConsent.continue'.tr()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(VoiceBar), findsOneWidget);
+      expect(find.byType(RecordingTimer), findsOneWidget);
+      expect(mic.requests, 1);
+      await press(tester, 'cancel');
+      expect(find.text('Coffee'), findsOneWidget);
+      expect(api.calls, isEmpty);
+    },
+  );
+
+  testWidgets('a first use decline returns to the untouched field', (
     tester,
   ) async {
-    await showConsent(tester);
-    await switchApps(tester);
+    await launch(tester, ask: true, fresh: true);
     expect(mic.requests, 0);
-    mic.permission.complete(true);
-    account.consent.complete();
-    await tester.tap(find.text('logging.aiConsent.continue'.tr()));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(VoiceSheet), findsOneWidget);
-    expect(find.text('logging.voice.stop'.tr()), findsOneWidget);
-    expect(mic.requests, 1);
-    await press(tester, 'cancel');
-    expect(find.text('Coffee'), findsOneWidget);
+    expect(find.text('logging.aiConsent.title'.tr()), findsOneWidget);
+    await tester.tap(find.text('logging.aiConsent.notNow'.tr()));
+    await tester.pumpAndSettle();
+    expect(find.byType(VoiceBar), findsNothing);
+    expect(composer.text, 'Coffee');
+    expect(mic.requests, 0);
     expect(api.calls, isEmpty);
   });
 
@@ -238,23 +286,21 @@ void main() {
     await switchApps(tester, onPaused: () => account.consent.complete());
     await tester.pumpAndSettle();
     expect(mic.requests, 0);
-    expect(find.byType(VoiceSheet), findsNothing);
+    expect(find.byType(VoiceBar), findsNothing);
     expect(api.calls, isEmpty);
   });
 
   testWidgets('leaving during microphone permission cancels startup', (
     tester,
   ) async {
-    await launch(tester);
-    await tester.tap(find.text('logging.voice.start'.tr()));
-    await tester.pump();
+    await launch(tester, pending: true);
     expect(mic.requests, 1);
     await switchApps(tester);
     mic.permission.complete(true);
     await tester.pumpAndSettle();
     expect(mic.disposed, isTrue);
     expect(mic.config, isNull);
-    expect(find.byType(VoiceSheet), findsNothing);
+    expect(find.byType(VoiceBar), findsNothing);
     expect(api.calls, isEmpty);
   });
 
@@ -262,12 +308,10 @@ void main() {
     tester,
   ) async {
     await launch(tester);
-    mic.permission.complete(true);
-    await press(tester, 'start');
     mic.audio.add(Uint8List(32000));
     final stopped = Completer<void>();
     mic.finishStop = stopped.future;
-    await tester.tap(find.text('logging.voice.stop'.tr()));
+    await tester.pump(const Duration(seconds: 20));
     await tester.pump();
     expect(find.text('logging.voice.preparing'.tr()), findsOneWidget);
     await switchApps(tester);
@@ -280,11 +324,8 @@ void main() {
 
   Future<void> startSending(WidgetTester tester) async {
     await launch(tester);
-    mic.permission.complete(true);
-    await press(tester, 'start');
     mic.audio.add(Uint8List(32000));
-    await press(tester, 'stop');
-    await tester.tap(find.text('logging.voice.send'.tr()));
+    await tester.tap(find.bySemanticsLabel('logging.voice.send'.tr()));
     await tester.pump();
     expect(find.text('logging.voice.sending'.tr()), findsOneWidget);
   }
@@ -297,11 +338,7 @@ void main() {
     api.response.complete((text: 'trứng', shared: false));
     await tester.pumpAndSettle();
     expect(api.calls, hasLength(1));
-    expect(find.text('trứng'), findsOneWidget);
-    final composer =
-        tester.widget<TextField>(find.byType(TextField)).controller!;
-    expect(composer.text, 'Coffee');
-    await press(tester, 'use');
+    expect(find.byType(VoiceBar), findsNothing);
     expect(composer.text, 'Coffee trứng');
   });
 
@@ -317,25 +354,23 @@ void main() {
     expect(find.text('logging.voice.error.network'.tr()), findsOneWidget);
     expect(api.calls, hasLength(1));
     await press(tester, 'cancel');
-    expect(find.byType(VoiceSheet), findsNothing);
+    expect(find.byType(VoiceBar), findsNothing);
   });
 
   testWidgets('a stopped clip and transcript edits survive an app switch', (
     tester,
   ) async {
     await launch(tester);
-    mic.permission.complete(true);
-    await press(tester, 'start');
     mic.audio.add(Uint8List(32000));
-    await press(tester, 'stop');
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
     await switchApps(tester);
     expect(mic.disposed, isTrue);
     expect(api.calls, isEmpty);
     api.response.complete((text: 'trứng', shared: false));
     await press(tester, 'send');
-    await tester.enterText(find.byType(CupertinoTextField), 'hai quả trứng');
+    await tester.enterText(find.byType(TextField), 'Coffee hai quả trứng');
     await switchApps(tester);
-    await press(tester, 'use');
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller?.text,
       'Coffee hai quả trứng',
@@ -347,18 +382,12 @@ void main() {
     tester,
   ) async {
     await launch(tester);
-    mic.permission.complete(true);
-    await press(tester, 'start');
     mic.audio.add(Uint8List(32000));
-    await press(tester, 'stop');
-    api.response.complete((text: 'trứng', shared: false));
+    api.response.complete((text: 'x' * 500, shared: false));
     await press(tester, 'send');
     await tester.enterText(find.byType(CupertinoTextField), 'hai quả trứng');
-    final composer =
-        tester.widget<TextField>(find.byType(TextField)).controller!;
     composer.text = 'Tea';
     await tester.pumpAndSettle();
-    await press(tester, 'use');
     expect(find.text('logging.voice.error.changed'.tr()), findsOneWidget);
     await switchApps(tester);
     expect(find.text('hai quả trứng'), findsOneWidget);
@@ -366,7 +395,7 @@ void main() {
     expect(composer.text, 'Tea');
     expect(api.calls, hasLength(1));
     await press(tester, 'close');
-    expect(find.byType(VoiceSheet), findsNothing);
+    expect(find.byType(VoiceBar), findsNothing);
   });
 
   for (final enabled in [false, true]) {
@@ -403,18 +432,62 @@ void main() {
     expect(api.calls, hasLength(1));
   });
 
+  testWidgets('a denied microphone returns to the existing draft', (
+    tester,
+  ) async {
+    await launch(tester, pending: true);
+    mic.permission.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.text('logging.voice.error.permission'.tr()), findsOneWidget);
+    expect(mic.config, isNull);
+    await press(tester, 'cancel');
+    expect(composer.text, 'Coffee');
+    expect(api.calls, isEmpty);
+  });
+
+  testWidgets(
+    'cancelling after the check during capture finalization blocks upload',
+    (tester) async {
+      await launch(tester);
+      mic.audio.add(Uint8List(32000));
+      final stopped = Completer<void>();
+      mic.finishStop = stopped.future;
+      await press(tester, 'send');
+      expect(find.text('logging.voice.preparing'.tr()), findsOneWidget);
+      await press(tester, 'cancel');
+      stopped.complete();
+      await tester.pumpAndSettle();
+      expect(mic.disposed, isTrue);
+      expect(api.calls, isEmpty);
+      expect(composer.text, 'Coffee');
+    },
+  );
+
+  testWidgets(
+    'changing the meal releases a live mic and never appends stale text',
+    (tester) async {
+      await launch(tester);
+      mic.audio.add(Uint8List(32000));
+      composer.text = 'Tea';
+      await tester.pumpAndSettle();
+      expect(find.text('logging.voice.error.changed'.tr()), findsOneWidget);
+      expect(mic.disposed, isTrue);
+      expect(api.calls, isEmpty);
+      await press(tester, 'close');
+      expect(composer.text, 'Tea');
+    },
+  );
+
   testWidgets('backgrounding stops the microphone without sending audio', (
     tester,
   ) async {
     await launch(tester);
-    mic.permission.complete(true);
-    await press(tester, 'start');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pumpAndSettle();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(mic.disposed, isTrue);
     expect(api.calls, isEmpty);
-    expect(find.byType(VoiceSheet), findsNothing);
+    expect(find.byType(VoiceBar), findsNothing);
   });
 }

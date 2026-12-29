@@ -42,6 +42,7 @@ class VoiceRecorder {
     required bool Function() isCurrent,
     required VoidCallback onLimit,
     required VoidCallback onFailure,
+    required ValueChanged<Uint8List> onAudio,
   }) async {
     if (!await _recorder.hasPermission()) throw VoiceProblem.permission;
     if (_closed || !isCurrent()) return;
@@ -65,11 +66,12 @@ class VoiceRecorder {
         if (_closed) return;
         final remaining = _limit - _pcm.length;
         if (remaining > 0) {
-          _pcm.add(
-            data.length > remaining
-                ? Uint8List.sublistView(data, 0, remaining)
-                : data,
-          );
+          final chunk =
+              data.length > remaining
+                  ? Uint8List.sublistView(data, 0, remaining)
+                  : data;
+          _pcm.add(chunk);
+          onAudio(chunk);
         }
         if (_pcm.length >= _limit && !_stopping) onLimit();
       },

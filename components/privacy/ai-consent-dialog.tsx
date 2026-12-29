@@ -24,8 +24,7 @@ export function AiConsentDialog({
       open={open}
       busy={saving}
       onDismiss={onNotNow}
-      title={t('title')}
-      lead={updated ? t('updated') : undefined}
+      title={t(updated ? 'updated' : 'title')}
       body={t('body')}
       note={t('shared')}
       error={failed ? t('error') : undefined}

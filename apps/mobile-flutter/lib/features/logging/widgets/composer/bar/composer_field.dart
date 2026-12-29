@@ -10,10 +10,12 @@ class ComposerField extends StatelessWidget {
   const ComposerField({
     super.key,
     required this.controller,
+    required this.controls,
     required this.focusNode,
     required this.growth,
     required this.cheat,
     this.extraControl = false,
+    this.onChanged,
   });
 
   static const double restHeight = 52;
@@ -23,13 +25,34 @@ class ComposerField extends StatelessWidget {
   static const double _iosCaretExtra = 2;
 
   final TextEditingController controller;
+  final Widget controls;
   final FocusNode focusNode;
   final double growth;
   final bool cheat;
   final bool extraControl;
+  final ValueChanged<String>? onChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: _field(context)),
+          SizedBox(height: KalloIcons.hit * growth),
+        ],
+      ),
+      Positioned(
+        left: KalloSpacing.sp1,
+        right: KalloSpacing.sp1,
+        bottom: KalloSpacing.sp1,
+        child: controls,
+      ),
+    ],
+  );
+
+  Widget _field(BuildContext context) {
     final resting = _besideButton * (1 - growth);
     final style = dashBody();
     return Transform.translate(
@@ -41,6 +64,7 @@ class ComposerField extends StatelessWidget {
         ),
         child: TextField(
           controller: controller,
+          onChanged: onChanged,
           focusNode: focusNode,
           maxLines: null,
           keyboardType: TextInputType.multiline,

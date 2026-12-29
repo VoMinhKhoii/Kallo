@@ -5,12 +5,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../services/billing/entitlements_provider.dart';
 import '../../../../services/voice/meal_voice_api.dart';
-import '../../../../shared/widgets/surface/kallo_button.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/voice/voice_session.dart';
+import '../composer/bar/round_button.dart';
+import '../composer/bar/send_fill.dart';
 import 'recording_timer.dart';
+import 'voice_details.dart';
 
 class VoiceSteps extends ConsumerWidget {
   const VoiceSteps({
@@ -18,16 +20,18 @@ class VoiceSteps extends ConsumerWidget {
     required this.session,
     required this.editor,
     required this.previous,
-    required this.record,
     required this.onUse,
     required this.onClose,
     required this.onUpgrade,
+    required this.details,
+    required this.onInfo,
   });
 
   final VoiceSession session;
   final TextEditingController editor;
   final String previous;
-  final VoidCallback record;
+  final bool details;
+  final VoidCallback onInfo;
   final VoidCallback onUse;
   final VoidCallback onClose;
   final VoidCallback onUpgrade;
@@ -36,8 +40,7 @@ class VoiceSteps extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final step =
-        session.step == VoiceStep.asking ? VoiceStep.checking : session.step;
+    final step = session.step;
     final changed = session.problem == VoiceProblem.changed;
     final offerPlans =
         session.problem == VoiceProblem.paid &&
@@ -47,153 +50,124 @@ class VoiceSteps extends ConsumerWidget {
                 ?.value
                 .purchasesEnabled ==
             true;
-    final again = step == VoiceStep.ready || step == VoiceStep.review;
+    final showDetails =
+        session.canSend && (details || session.share) ||
+        step == VoiceStep.review ||
+        changed && editor.text.isNotEmpty;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
-      spacing: KalloSpacing.sp4,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (step == VoiceStep.intro || step == VoiceStep.ready) ...[
-          Text(_label(step.name), style: dashBody()),
-          Text(
-            _label('disclosure'),
-            style: dashMeta(color: KalloColors.textSoft),
-          ),
-        ],
-        if (step == VoiceStep.ready && session.canShare)
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => session.chooseShare(!session.share),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: KalloSpacing.sp2,
-              children: [
-                CupertinoCheckbox(
-                  value: session.share,
-                  activeColor: KalloColors.accent,
-                  onChanged: (v) => session.chooseShare(v == true),
-                  semanticLabel: _label('share'),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: KalloSpacing.sp1,
-                    children: [
-                      Text(_label('share'), style: dashBody()),
-                      Text(_label('shareHint'), style: dashMeta()),
-                    ],
-                  ),
-                ),
-              ],
+        if (showDetails)
+          Flexible(
+            child: VoiceDetails(
+              session: session,
+              previous: previous,
+              editor: editor,
+              onUse: onUse,
+              details: details,
             ),
           ),
-        if (step == VoiceStep.recording) const RecordingTimer(),
-        if (step == VoiceStep.failed)
-          Text(_label('error.${session.problem!.name}'), style: dashBody()),
-        if ({
-          VoiceStep.checking,
-          VoiceStep.waiting,
-          VoiceStep.preparing,
-          VoiceStep.sending,
-        }.contains(step))
-          Semantics(
-            liveRegion: true,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: KalloSpacing.sp2,
-              children: [
-                const CupertinoActivityIndicator(),
-                Flexible(
+        Padding(
+          padding: const EdgeInsets.all(KalloSpacing.sp1),
+          child: Row(
+            children: [
+              ComposerRoundButton(
+                label: _label(
+                  step == VoiceStep.sending || changed ? 'close' : 'cancel',
+                ),
+                onTap: onClose,
+                child: Icon(
+                  LucideIcons.x300,
+                  color: KalloColors.text,
+                  size: KalloIcons.action,
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: KalloSpacing.sp2,
+                  ),
+                  child: _status(),
+                ),
+              ),
+              if (offerPlans)
+                CupertinoButton(
+                  onPressed: onUpgrade,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: KalloSpacing.sp3,
+                  ),
                   child: Text(
-                    _label(
-                      step == VoiceStep.sending && session.share
-                          ? 'sendingShared'
-                          : step.name,
+                    _label('plans'),
+                    style: dashMeta(color: KalloColors.text),
+                  ),
+                ),
+              if (session.canSend) ...[
+                Semantics(
+                  label: _label('info'),
+                  expanded: details,
+                  child: CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: onInfo,
+                    child: Icon(
+                      LucideIcons.info300,
+                      size: KalloIcons.tertiary,
+                      color: details ? KalloColors.text : KalloColors.textMuted,
                     ),
-                    style: dashBody(),
+                  ),
+                ),
+                ComposerRoundButton(
+                  label: _label('send'),
+                  onTap: session.transcribe,
+                  child: DecoratedBox(
+                    decoration: SendFill.disc,
+                    child: Icon(
+                      LucideIcons.check400,
+                      size: KalloIcons.action,
+                      color: SendFill.glyph,
+                    ),
                   ),
                 ),
               ],
-            ),
-          ),
-        if (step == VoiceStep.review ||
-            (changed && editor.text.isNotEmpty)) ...[
-          Text(_label(changed ? 'copy' : 'hint'), style: dashBody()),
-          CupertinoTextField(
-            readOnly: changed,
-            controller: editor,
-            minLines: 3,
-            maxLines: 6,
-            style: dashBody(),
-            padding: const EdgeInsets.all(KalloSpacing.sp3),
-            decoration: BoxDecoration(
-              border: Border.all(color: KalloColors.border),
-              borderRadius: BorderRadius.circular(KalloSpacing.sp3),
-            ),
-            cursorColor: KalloColors.accent,
-            keyboardType: TextInputType.multiline,
-            textInputAction: TextInputAction.newline,
-          ),
-        ],
-        if (step == VoiceStep.review) ...[
-          if (session.share)
-            Text(
-              _label(session.draft?.shared == true ? 'shared' : 'notShared'),
-              style: dashMeta(),
-            ),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: editor,
-            builder: (_, value, _) {
-              final valid = withVoiceText(previous, value.text) != null;
-              return Column(
-                spacing: KalloSpacing.sp2,
-                children: [
-                  if (!valid && value.text.trim().isNotEmpty)
-                    Text(
-                      _label('over'),
-                      style: dashMeta(color: KalloColors.danger),
-                    ),
-                  KalloButton(
-                    title: _label('use'),
-                    onPressed: onUse,
-                    disabled: !valid,
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
-        if (step == VoiceStep.intro)
-          KalloButton(
-            title: _label('start'),
-            onPressed: record,
-            icon: LucideIcons.mic300,
-          ),
-        if (step == VoiceStep.recording)
-          KalloButton(
-            title: _label('stop'),
-            onPressed: session.stop,
-            icon: LucideIcons.square300,
-          ),
-        if (step == VoiceStep.ready)
-          KalloButton(title: _label('send'), onPressed: session.transcribe),
-        if (offerPlans)
-          KalloButton(title: _label('plans'), onPressed: onUpgrade),
-        CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: again ? record : onClose,
-          child: Text(
-            _label(
-              again
-                  ? 'retry'
-                  : step == VoiceStep.sending || changed
-                  ? 'close'
-                  : 'cancel',
-            ),
-            style: dashBody(),
+            ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _status() {
+    final step = session.step;
+    if (step == VoiceStep.recording) {
+      return RecordingTimer(levels: session.levels);
+    }
+    if (step == VoiceStep.asking) {
+      return Text(_label('open'), style: dashMeta());
+    }
+    if (step == VoiceStep.review) return const SizedBox.shrink();
+    final message = switch (step) {
+      VoiceStep.failed => 'error.${session.problem!.name}',
+      VoiceStep.sending when session.share => 'sendingShared',
+      VoiceStep.declined => 'checking',
+      _ => step.name,
+    };
+    final pending = step != VoiceStep.ready && step != VoiceStep.failed;
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        spacing: KalloSpacing.sp2,
+        children: [
+          if (pending) const CupertinoActivityIndicator(),
+          Expanded(
+            child: Text(
+              _label(message),
+              style: dashMeta(
+                color: pending ? KalloColors.textMuted : KalloColors.text,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

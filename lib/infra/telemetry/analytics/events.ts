@@ -16,10 +16,10 @@ export interface AnalyticsEvents {
       | 'submitted'
       | 'received'
       | 'used'
+      | 'edited'
       | 'cancelled'
       | 'failed';
     elapsed_ms?: number;
-    edited?: boolean;
     reason?:
       | 'permission'
       | 'unsupported'

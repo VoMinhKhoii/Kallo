@@ -2,7 +2,14 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { toast } from 'sonner';
 import { useAiConsent } from '@/components/privacy/ai-consent-provider';
 import { useRouter } from '@/i18n/navigation';
@@ -17,7 +24,7 @@ import { track } from '@/lib/infra/telemetry/analytics/track';
 import { startRecording } from './recording';
 
 type Phase =
-  | 'intro'
+  | 'checking'
   | 'asking'
   | 'waiting'
   | 'recording'
@@ -25,7 +32,7 @@ type Phase =
   | 'ready'
   | 'sending'
   | 'review'
-  | 'paid'
+  | 'failed'
   | 'changed';
 
 function problemFor(error: unknown, fallback: VoiceProblem) {
@@ -38,50 +45,43 @@ function problemFor(error: unknown, fallback: VoiceProblem) {
 export function useVoiceSession(
   userId: string,
   close: () => void,
-  changed: boolean
+  changed: boolean,
+  insert: (text: string, edited: boolean) => boolean
 ) {
   const t = useTranslations('logging.voice');
+  const { gate } = useAiConsent();
+  const router = useRouter();
   const access = useQuery({
     queryKey: ['voice-access', userId],
-    queryFn: async ({ signal }) => {
-      try {
-        return await voiceEligibility(userId, signal);
-      } catch (error) {
-        if (!signal.aborted) {
-          track('voice_meal', {
-            stage: 'failed',
-            reason: problemFor(error, 'network'),
-          });
-        }
-        throw error;
-      }
-    },
+    queryFn: ({ signal }) => voiceEligibility(userId, signal),
     gcTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    networkMode: 'always',
   });
-  const { gate } = useAiConsent();
-  const router = useRouter();
-  const [phase, setPhase] = useState<Phase>('intro');
-  const canShare = access.data?.canShare ?? false;
+  const [phase, setPhase] = useState<Phase>('checking');
+  const [failure, setFailure] = useState<VoiceProblem | null>(null);
   const [share, setShare] = useState(false);
-  const [shared, setShared] = useState(false);
   const [draft, setDraft] = useState('');
   const [started, setStarted] = useState(0);
-  const original = useRef('');
+  const [stream, setStream] = useState<MediaStream | null>(null);
   const session = useRef<AbortController | null>(null);
   const audio = useRef('');
+  const overflow = useRef('');
   const stop = useRef<(() => void) | null>(null);
-  const busy = useRef(false);
+  const confirmed = useRef<boolean | null>(null);
+  const deliver = useRef(insert);
+  useLayoutEffect(() => {
+    deliver.current = insert;
+  }, [insert]);
 
   const clear = useCallback(() => {
     session.current?.abort();
     session.current = null;
     stop.current = null;
     audio.current = '';
-    original.current = '';
-    busy.current = false;
+    overflow.current = '';
   }, []);
 
   const reset = useCallback(() => {
@@ -90,10 +90,9 @@ export function useVoiceSession(
   }, [clear, close]);
 
   const cancel = useCallback(() => {
-    if (!access.isError && phase !== 'paid')
-      track('voice_meal', { stage: 'cancelled' });
+    if (phase !== 'failed') track('voice_meal', { stage: 'cancelled' });
     reset();
-  }, [access.isError, phase, reset]);
+  }, [phase, reset]);
 
   useLayoutEffect(() => clear, [clear]);
 
@@ -107,7 +106,7 @@ export function useVoiceSession(
     const hide = () => {
       if (
         document.hidden &&
-        (phase === 'intro' || phase === 'waiting' || phase === 'recording')
+        (phase === 'checking' || phase === 'waiting' || phase === 'recording')
       )
         cancel();
     };
@@ -122,27 +121,68 @@ export function useVoiceSession(
   function fail(error: unknown, fallback: VoiceProblem) {
     const reason = problemFor(error, fallback);
     track('voice_meal', { stage: 'failed', reason });
-    console.error('[voice]', reason);
-    if (reason === 'paid') {
-      clear();
-      setPhase('paid');
+    clear();
+    if (reason === 'consent') {
+      close();
+      void gate.onRequired();
       return;
     }
-    reset();
-    toast.error(t(`error.${reason}`));
-    if (reason === 'consent') void gate.onRequired();
+    if (reason !== 'paid') console.error('[voice]', reason);
+    setFailure(reason);
+    setPhase('failed');
   }
 
-  async function record() {
-    if (!access.data || busy.current) return;
+  function insertDraft(text: string) {
+    const edited = !!overflow.current && text.trim() !== overflow.current;
+    if (!text.trim() || !deliver.current(text.trim(), edited)) return false;
+    track('voice_meal', { stage: 'used' });
+    if (edited) track('voice_meal', { stage: 'edited' });
+    reset();
+    return true;
+  }
+
+  async function submit(pcm: string, optIn: boolean) {
+    const signal = session.current?.signal;
+    if (!signal || !access.data || !pcm) return;
+    const sharing = optIn && access.data.canShare;
+    setPhase('sending');
+    const start = Date.now();
+    track('voice_meal', { stage: 'submitted' });
+    try {
+      const result = await submitVoice(
+        userId,
+        pcm,
+        sharing,
+        access.data.reviewEpoch,
+        signal
+      );
+      if (signal.aborted) return;
+      track('voice_meal', {
+        stage: 'received',
+        elapsed_ms: Date.now() - start,
+      });
+      if (sharing) {
+        if (result.shared) toast.success(t('shared'));
+        else toast.error(t('notShared'));
+      }
+      if (!insertDraft(result.text)) {
+        overflow.current = result.text.trim();
+        setDraft(result.text);
+        setPhase('review');
+      }
+    } catch (error) {
+      if (!signal.aborted) fail(error, 'network');
+    }
+  }
+
+  const begin = useEffectEvent(async () => {
+    if (changed || phase !== 'checking' || session.current) return;
+    if (access.isError) return fail(access.error, 'network');
+    if (!access.data) return;
+    if (document.hidden) return cancel();
     const controller = new AbortController();
     session.current = controller;
     const { signal } = controller;
-    busy.current = true;
-    setShare(false);
-    setShared(false);
-    setDraft('');
-    original.current = audio.current = '';
     setPhase('asking');
     try {
       if (!(await gate.ensure()) || document.hidden) {
@@ -151,20 +191,28 @@ export function useVoiceSession(
       }
       if (signal.aborted) return;
       setPhase('waiting');
-      const finish = await startRecording(signal, async (result) => {
-        stop.current = null;
-        setPhase('preparing');
-        try {
-          const pcm = await result;
-          if (signal.aborted) return;
-          audio.current = pcm;
-          busy.current = false;
-          track('voice_meal', { stage: 'captured' });
-          setPhase('ready');
-        } catch (error) {
-          if (!signal.aborted) fail(error, 'recording');
-        }
-      });
+      const finish = await startRecording(
+        signal,
+        async (result) => {
+          stop.current = null;
+          setStream(null);
+          setPhase('preparing');
+          try {
+            const pcm = await result;
+            if (signal.aborted) return;
+            track('voice_meal', { stage: 'captured' });
+            if (confirmed.current !== null) {
+              await submit(pcm, confirmed.current);
+            } else {
+              audio.current = pcm;
+              setPhase('ready');
+            }
+          } catch (error) {
+            if (!signal.aborted) fail(error, 'recording');
+          }
+        },
+        setStream
+      );
       if (signal.aborted) return;
       stop.current = finish;
       setStarted(Date.now());
@@ -173,62 +221,31 @@ export function useVoiceSession(
     } catch (error) {
       if (!signal.aborted) fail(error, 'recording');
     }
-  }
+  });
 
-  async function transcribe() {
-    const signal = session.current?.signal;
-    if (!signal || busy.current || !audio.current || !access.data) return;
-    busy.current = true;
-    setPhase('sending');
-    const start = Date.now();
-    track('voice_meal', { stage: 'submitted' });
-    try {
+  useEffect(() => {
+    if (access.isFetchedAfterMount && !access.isFetching) void begin();
+  }, [access.isFetchedAfterMount, access.isFetching]);
+
+  function transcribe() {
+    if (confirmed.current !== null) return;
+    if (phase === 'recording' && stop.current) {
+      confirmed.current = share;
+      stop.current();
+    } else if (phase === 'ready' && audio.current) {
+      confirmed.current = share;
       const pcm = audio.current;
       audio.current = '';
-      const result = await submitVoice(
-        userId,
-        pcm,
-        share && canShare,
-        access.data.reviewEpoch,
-        signal
-      );
-      if (signal.aborted) return;
-      busy.current = false;
-      track('voice_meal', {
-        stage: 'received',
-        elapsed_ms: Date.now() - start,
-      });
-      original.current = result.text;
-      setDraft(result.text);
-      setShared(result.shared);
-      setPhase('review');
-    } catch (error) {
-      if (!signal.aborted) fail(error, 'network');
+      void submit(pcm, share);
     }
-  }
-
-  function used() {
-    track('voice_meal', {
-      stage: 'used',
-      edited: draft.trim() !== original.current,
-    });
-    reset();
   }
 
   return {
     phase,
     cancel,
-    record,
-    stop,
     transcribe,
-    used,
-    checking: phase === 'asking' || (phase !== 'changed' && access.isPending),
-    problem:
-      phase === 'changed' || phase === 'paid'
-        ? phase
-        : access.isError
-          ? problemFor(access.error, 'network')
-          : null,
+    insertDraft,
+    problem: phase === 'changed' ? ('changed' as const) : failure,
     upgrade: () => {
       reset();
       const { pathname, search } = window.location;
@@ -236,10 +253,10 @@ export function useVoiceSession(
     },
     draft,
     setDraft,
-    canShare,
+    canShare: access.data?.canShare ?? false,
     share,
     setShare,
-    shared,
+    stream,
     started,
   };
 }

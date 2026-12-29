@@ -2,29 +2,35 @@
 
 The microphone adds editable text to the existing meal composer on web, iOS and
 Android. It starts no analysis, saves no meal and runs no commands. The user
-chooses **Transcribe**, reviews the result, chooses **Add to draft**, then sends
-the usual draft. A speech error in an amount or a negation can change a meal.
-Keep this review step even for short clips.
+taps the mic to start and the checkmark (**Transcribe**) to turn speech into
+text. Append to the current draft. The user can correct a quantity or a negation
+before sending it for the usual analysis. If the combined text exceeds the meal
+limit, preserve the original draft and offer an inline editor for the new words.
 
 ## Access and data flow
 
 1. `GET /api/v1/logging/voice` checks paid Premium on the server, including when
    standard enforcement is disabled. A complimentary grant is insufficient. The
-   client checks account identity and explains Google processing before asking
-   for microphone permission. The separate AI permission is still required.
+   client checks account identity before showing the shared AI consent dialog
+   if needed. Only then request microphone permission. There is no voice sheet.
+   Returning users with both permissions go straight to the waveform.
    The apps ask again for AI permission given before the updated disclosure
    on December 29, 2026, following [ADR 0038](adr/0038-ask-again-when-the-consent-is-older-than-its-text.md).
    Opening the privacy policy keeps the consent step open. Only request the
    microphone if consent finishes in the foreground. Leaving during microphone
    startup cancels the attempt.
-2. Record only in the foreground, in memory. Capture stops at 20 seconds. Send
-   mono 16 kHz little-endian signed 16-bit PCM, Base64 encoded. Cancel before
-   submitting to discard it locally. Switching apps during capture releases
-   the mic. Once recording stops, switching tabs or apps keeps the sheet open
-   through preparation, transcription and editing. Returning never resends a
-   clip. An unsent clip stays in memory only for the current session. If the
-   logging day or draft changes, block insertion and let the user copy the
-   edited text before closing. Closing during transcription aborts the request
+2. Record in memory in the foreground. The composer shows live microphone
+   levels, elapsed time, cancel, info and the checkmark. The info button
+   expands the Google disclosure and optional review choice in place. Tapping
+   the checkmark stops recording and submits once. Reaching 20 seconds stops
+   locally and waits for a tap. Cancel before submitting to discard the clip.
+   Send mono 16 kHz little-endian signed 16-bit PCM, Base64 encoded.
+   Switching apps during capture releases the mic. Once recording stops,
+   keep preparation, transcription and editing across ordinary tab or app
+   switches. Returning never resends a clip. An unsent clip stays in memory
+   only for the current session. If the logging day or draft changes, block
+   insertion and let the user copy any text in the overflow editor before
+   closing. Closing during transcription aborts the request
    where possible. It cannot recall data already sent to Google or guarantee
    that the server has not saved an opted-in sample. Use the delete action in
    Settings to remove it and invalidate pending writes.
@@ -106,10 +112,13 @@ jq 'group_by(.jsonPayload.outcome) | map({
 })'
 ```
 
-The fraction edited among `used` events is a proxy. It misses edits after
-insertion, includes preference edits and excludes discarded drafts. Device
-locale is not a reliable record of spoken language. Inspect only separately
-consented clips to assess dropped ingredients, quantities and negations.
+Count `used` when text enters the draft. Count `edited` once on the first
+manual change to a dictated draft, including corrections in the overflow
+editor. The ratio of edits to insertions is a rough proxy. People can add a
+food or edit a different part of the draft. Multiple takes before one change
+can produce several insertions and one edit. Device locale does not identify
+the spoken language. Inspect only separately consented clips to assess dropped
+ingredients, quantities and negations.
 
 ## Replaying the selection test
 

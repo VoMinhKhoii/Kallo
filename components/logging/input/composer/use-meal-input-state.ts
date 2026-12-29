@@ -25,6 +25,7 @@ import {
 } from '@/lib/domain/logging/meal-input-draft';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 import type { InputMode } from '@/lib/domain/logging/types';
+import { track } from '@/lib/infra/telemetry/analytics/track';
 
 interface UseMealInputStateOptions {
   userId: string;
@@ -57,6 +58,7 @@ export function useMealInputState(
   }: UseMealInputStateOptions
 ) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const voiceDraft = useRef(false);
   const manualSearchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
   const [text, setText] = useState(() => readDraft(userId, selectedDate));
@@ -75,6 +77,7 @@ export function useMealInputState(
 
   const updateText = useCallback(
     (text: string, caret?: number) => {
+      voiceDraft.current = false;
       const el = textareaRef.current;
       if (el) {
         el.value = text;
@@ -144,19 +147,24 @@ export function useMealInputState(
     return () => clearTimeout(timer);
   }, [isManual, manualRows, userId]);
 
-  const insertVoiceText = (words: string) => {
+  const insertVoiceText = (words: string, edited: boolean) => {
     const el = textareaRef.current;
     if (!el || disabled || isManual) return false;
     const sentence = el.value.trimEnd();
     const next = sentence ? sentence + ' ' + words : words;
     if (next.trim().length > MEAL_TEXT_MAX_LENGTH) return false;
     updateText(next, next.length);
+    voiceDraft.current = !edited;
     onTextareaSync?.();
     return true;
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const el = e.currentTarget;
+    if (voiceDraft.current) {
+      voiceDraft.current = false;
+      track('voice_meal', { stage: 'edited' });
+    }
     autoResize(el);
     setText(el.value);
 

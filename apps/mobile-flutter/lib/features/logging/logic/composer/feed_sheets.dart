@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../models/logging/scan_outcome.dart';
 import '../../widgets/composer/meal_input.dart';
 import '../../widgets/relog/mention_text_controller.dart';
-import '../../widgets/voice/voice_sheet.dart';
 import '../../widgets/sheets/manual/manual_log_sheet.dart';
 import '../meal_log_mode.dart';
 import '../relog/scan_purpose.dart';
@@ -56,13 +55,7 @@ class FeedSheets {
     onManual: openManual,
     onScan: openBarcode,
     onCamera: openBarcodeFromComposer,
-    onVoice:
-        () => showVoiceInput(
-          context,
-          ref,
-          input,
-          current: () => currentDate() == date,
-        ),
+    onVoice: () => input.dictate(userId, current: () => currentDate() == date),
   );
 
   Future<void> openManual() =>

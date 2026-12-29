@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../shared/widgets/motion/spring_value.dart';
-import '../../../../theme/kallo_theme.dart';
 import '../../logic/composer/composer_modes.dart';
 import '../../logic/logging_spacing.dart';
 import 'composer_card_surface.dart';
@@ -11,6 +10,7 @@ import 'composer_menu.dart';
 import 'bar/composer_controls.dart';
 import 'bar/composer_field.dart';
 import '../relog/mention_text_controller.dart';
+import '../voice/voice_bar.dart';
 import '../timeline/hidden_while_keyboard_up.dart';
 
 /// Imperative handle for [MealInput] — the RN `MealInputHandle`
@@ -23,6 +23,8 @@ class MealInputController {
   void clear() => _state?._setText('');
   void focus() => _state?._focusNode.requestFocus();
   void setText(String text) => _state?._setText(text);
+  void dictate(String? userId, {bool Function()? current}) =>
+      _state?._dictate(userId, current);
 }
 
 /// Natural-language meal composer: a growing multiline input + submit/stop.
@@ -91,6 +93,39 @@ class _MealInputState extends State<MealInput> {
       widget.textController ?? _ownedController;
 
   final FocusNode _focusNode = FocusNode();
+  VoiceRequest? _voice;
+  VoidCallback? _markEdit;
+
+  void _dictate(String? userId, bool Function()? current) {
+    if (_voice != null || userId == null || widget.analyzing) return;
+    final before = _controller.text;
+    final mode = widget.modes.mode;
+    final input = widget.controller;
+    _focusNode.unfocus();
+    setState(() {
+      _voice = VoiceRequest(
+        userId: userId,
+        previous: before,
+        isCurrent:
+            () =>
+                mounted &&
+                input == widget.controller &&
+                !widget.analyzing &&
+                mode == widget.modes.mode &&
+                (current?.call() ?? true) &&
+                before == _controller.text,
+      );
+    });
+  }
+
+  void _finishVoice(String? text, VoidCallback? markEdit) {
+    if (!mounted) return;
+    if (text != null && _voice?.isCurrent() == true) {
+      _setText(text);
+      _markEdit = markEdit;
+    }
+    setState(() => _voice = null);
+  }
 
   @override
   void initState() {
@@ -136,7 +171,10 @@ class _MealInputState extends State<MealInput> {
 
   void _rebuild() => setState(() {});
 
-  void _setText(String text) => _controller.setTextAndSync(text);
+  void _setText(String text) {
+    _markEdit = null;
+    _controller.setTextAndSync(text);
+  }
 
   /// A relog pick writes its `/Name` label into the value, so a picks-only
   /// submission is already non-empty text — there is nothing submittable that
@@ -146,7 +184,8 @@ class _MealInputState extends State<MealInput> {
   bool get _grown => _focusNode.hasFocus || _controller.text.isNotEmpty;
 
   void _submit() {
-    if (!_canSubmit) return;
+    if (!_canSubmit || _voice != null) return;
+    _markEdit = null;
     HapticFeedback.lightImpact();
     // Drop the keyboard before the answer arrives: it covers half the feed, and
     // leaving focus put meant dismissing it yourself to read the reply. Every
@@ -165,6 +204,11 @@ class _MealInputState extends State<MealInput> {
     // NON-flex child is laid out BEFORE the flex is divided, so the card takes
     // what it needs, capped at the dock it alone outruns on a long message (it
     // spilled DOWN past the keyboard). Unbounded that cap is infinity: a no-op.
+    if (_voice case final request?) {
+      return ComposerCardSurface(
+        child: VoiceBar(request: request, onFinish: _finishVoice),
+      );
+    }
     return LayoutBuilder(
       builder:
           (context, box) => Column(
@@ -211,42 +255,27 @@ class _MealInputState extends State<MealInput> {
               ),
             ),
           Flexible(
-            child: Stack(
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: ComposerField(
-                        controller: _controller,
-                        focusNode: _focusNode,
-                        growth: growth,
-                        cheat: widget.modes.cheatOn && _grown,
-                        extraControl:
-                            widget.modes.onVoice != null &&
-                            widget.modes.onCamera != null,
-                      ),
-                    ),
-                    SizedBox(height: KalloIcons.hit * growth),
-                  ],
-                ),
-                Positioned(
-                  left: KalloSpacing.sp1,
-                  right: KalloSpacing.sp1,
-                  bottom: KalloSpacing.sp1,
-                  child: ComposerControls(
-                    modes: widget.modes,
-                    menu: menu,
-                    grown: _grown,
-                    growth: growth,
-                    analyzing: widget.analyzing,
-                    canSubmit: _canSubmit,
-                    onSubmit: _submit,
-                    onCancel: widget.onCancel,
-                  ),
-                ),
-              ],
+            child: ComposerField(
+              controller: _controller,
+              onChanged: (_) {
+                _markEdit?.call();
+                _markEdit = null;
+              },
+              focusNode: _focusNode,
+              growth: growth,
+              cheat: widget.modes.cheatOn && _grown,
+              extraControl:
+                  widget.modes.onVoice != null && widget.modes.onCamera != null,
+              controls: ComposerControls(
+                modes: widget.modes,
+                menu: menu,
+                grown: _grown,
+                growth: growth,
+                analyzing: widget.analyzing,
+                canSubmit: _canSubmit,
+                onSubmit: _submit,
+                onCancel: widget.onCancel,
+              ),
             ),
           ),
         ],

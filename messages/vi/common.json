@@ -25,14 +25,14 @@
   "notFoundApi": "Đặc tả API",
   "notSignedIn": "Chưa đăng nhập.",
   "aiConsent": {
-    "title": "Ước tính calo bằng AI?",
-    "body": "Kallo dùng Claude và Google Gemini để xử lý mô tả bữa ăn, ảnh nhãn và từ khóa tìm món. Khi bạn chọn Chuyển thành chữ, chỉ Google nhận bản ghi âm.",
-    "shared": "Kallo không gửi kèm thông tin cá nhân như tên hay email của bạn.",
+    "title": "Dùng AI cho bữa ăn?",
+    "body": "Claude và Google Gemini xử lý mô tả bữa ăn, ảnh nhãn và từ khóa tìm món. Chỉ Google nhận bản ghi âm bạn gửi.",
+    "shared": "Kallo không gửi kèm tên hay email.",
     "privacyLink": "Tìm hiểu thêm",
     "continue": "Cho phép",
     "notNow": "Để sau",
     "error": "Không thể lưu lựa chọn",
-    "updated": "Thông báo này đã bổ sung cách xử lý bản ghi âm.",
+    "updated": "Dùng AI cho cả ghi âm?",
     "refusedNote": "Không xác nhận được quyền dùng AI. Ghi chú của bạn vẫn còn đây.",
     "review": "Xem lại quyền dùng AI"
   },

@@ -22,8 +22,7 @@ import '../../app_fonts.dart';
 import '../../l10n_test_loader.dart';
 import 'ai_consent_test_support.dart';
 
-const _updatedEn =
-    'This notice now explains how voice recordings are processed.';
+const _updatedEn = 'Use AI for voice too?';
 String get _errorEn => tr('logging.aiConsent.error');
 
 Finder _spinnerIn(String label) => find.descendant(
@@ -117,17 +116,18 @@ void main() {
     expect(find.textContaining(_updatedEn), findsNothing);
   });
 
-  testWidgets('the Vietnamese update line names Claude', (tester) async {
+  testWidgets('Vietnamese renewal highlights voice and names both processors', (
+    tester,
+  ) async {
     await _pumpDialog(
       tester,
       api: FakeApiClient(),
       consentedAt: '2026-09-25T12:10:00.000Z',
       locale: const Locale('vi'),
     );
-    expect(
-      find.textContaining('Thông báo này đã bổ sung cách xử lý bản ghi âm.'),
-      findsOneWidget,
-    );
+    expect(find.text('Dùng AI cho cả ghi âm?'), findsOneWidget);
+    expect(find.textContaining('Claude và Google Gemini'), findsOneWidget);
+    expect(find.textContaining('Chỉ Google nhận'), findsOneWidget);
   });
 
   testWidgets(
@@ -251,7 +251,7 @@ void main() {
       locale: const Locale('vi'),
       size: const Size(320, 568),
     );
-    final title = find.text('Ước tính calo bằng AI?');
+    final title = find.text('Dùng AI cho cả ghi âm?');
     expect(title, findsOneWidget);
     final paragraph = tester.renderObject<RenderParagraph>(
       find.descendant(of: title, matching: find.byType(RichText)),

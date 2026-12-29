@@ -8,7 +8,6 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { VOICE_CONSENT } from '@/lib/api/contracts/meals';
 
@@ -34,11 +33,7 @@ vi.mock('@/components/privacy/ai-consent-provider', () => ({
     gate: { ensure: calls.consent, onRequired: calls.required },
   }),
 }));
-vi.mock('@/components/shared/responsive-modal', () => ({
-  ResponsiveModal: ({ children }: { children: ReactNode }) => (
-    <div role="dialog">{children}</div>
-  ),
-}));
+
 vi.mock('@/components/billing/premium-guard-provider', () => ({
   usePremiumGuard: () => ({ locked: () => false, requirePremium: () => true }),
 }));
@@ -77,6 +72,19 @@ async function press(name: string) {
   await act(async () => {
     fireEvent.click(button);
   });
+}
+
+async function recording() {
+  await screen.findByRole('button', { name: 'send' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.queryByRole('textbox')).toBeNull();
+}
+
+async function reachLimit() {
+  await recording();
+  await act(async () =>
+    calls.start.mock.calls[0][1](Promise.resolve('sample-pcm'))
+  );
 }
 
 beforeEach(() => {
@@ -149,8 +157,7 @@ it.each([false, true])(
       Response.json({ userId, purchasesEnabled })
     );
     mount();
-    await press('start');
-    await press('stop');
+    await recording();
     calls.send.mockResolvedValueOnce(new Response(null, { status: 402 }));
     await press('send');
     expect(calls.push).not.toHaveBeenCalled();
@@ -170,8 +177,8 @@ it.each([false, true])(
 it('keeps the draft and microphone untouched when AI consent is declined', async () => {
   calls.consent.mockResolvedValueOnce(false);
   mount();
-  await press('start');
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(calls.consent).toHaveBeenCalledOnce());
+  await screen.findByRole('textbox');
   expect(calls.start).not.toHaveBeenCalled();
   expect(screen.getByRole('textbox')).toHaveValue('coffee');
   expect(calls.track).toHaveBeenCalledWith('voice_meal', {
@@ -180,18 +187,27 @@ it('keeps the draft and microphone untouched when AI consent is declined', async
 });
 
 it.each([false, true])(
-  'appends only edited text and never auto-submits, sharing %s',
+  'one check appends to the editable meal without submitting, sharing %s',
   async (share) => {
     vi.stubGlobal('AbortSignal', class {});
     mount();
-    await press('start');
-    await press('stop');
-    const checkbox = await screen.findByRole('checkbox');
-    expect(checkbox).not.toBeChecked();
+    await recording();
+    expect(calls.consent).toHaveBeenCalledOnce();
+    expect(calls.start).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    if (share) {
+      await press('info');
+      const optIn = screen.getByRole('checkbox');
+      expect(optIn).not.toBeChecked();
+      fireEvent.click(optIn);
+      await press('info');
+      expect(screen.getByText('sharing')).toBeVisible();
+    }
     expect(calls.send).toHaveBeenCalledOnce();
-    if (share) fireEvent.click(checkbox);
     await press('send');
-    const text = await screen.findByDisplayValue('bún bò');
+    const text = await screen.findByRole('textbox');
+    expect(text).toHaveFocus();
+    expect(text).toHaveValue('coffee bún bò');
     expect(calls.send).toHaveBeenCalledTimes(2);
     expect(JSON.parse(calls.send.mock.calls[1][1].body)).toEqual({
       userId,
@@ -200,31 +216,58 @@ it.each([false, true])(
       shareForReview: share,
       pcm: 'sample-pcm',
     });
-    fireEvent.change(text, { target: { value: 'a'.repeat(500) } });
-    expect(screen.getByRole('button', { name: 'use' })).toBeDisabled();
-    fireEvent.change(text, { target: { value: 'bún bò không hành' } });
-    await press('use');
-    expect(screen.getByRole('textbox')).toHaveValue('coffee bún bò không hành');
+    expect(calls.track).toHaveBeenCalledWith('voice_meal', { stage: 'used' });
+    fireEvent.change(text, { target: { value: 'coffee bún bò không' } });
+    fireEvent.change(text, { target: { value: 'coffee bún bò không hành' } });
+    expect(text).toHaveValue('coffee bún bò không hành');
     expect(calls.submit).not.toHaveBeenCalled();
-    expect(calls.track).toHaveBeenCalledWith('voice_meal', {
-      stage: 'used',
-      edited: true,
-    });
+    expect(
+      calls.track.mock.calls.filter(([, props]) => props.stage === 'edited')
+    ).toHaveLength(1);
     expect(JSON.stringify(calls.track.mock.calls)).not.toMatch(
       /coffee|sample-pcm|bún bò/
     );
   }
 );
 
-it('does not carry a previous opt-in over to a retake', async () => {
+it('shows an editor only when the draft would overflow and never silently truncates', async () => {
   mount();
-  await press('start');
-  await press('stop');
-  fireEvent.click(await screen.findByRole('checkbox'));
-  await press('retry');
-  await press('stop');
-  expect(await screen.findByRole('checkbox')).not.toBeChecked();
-  expect(calls.send).toHaveBeenCalledOnce();
+  await recording();
+  calls.send.mockResolvedValueOnce(
+    Response.json({ text: 'a'.repeat(500), shared: false })
+  );
+  await press('send');
+  expect(screen.getByRole('button', { name: 'use' })).toBeDisabled();
+  const editor = screen.getByRole('textbox', { name: 'hint' });
+  expect(editor).toHaveValue('a'.repeat(500));
+  fireEvent.change(editor, { target: { value: 'hai quả trứng' } });
+  await press('use');
+  const field = screen.getByRole('textbox');
+  expect(field).toHaveValue('coffee hai quả trứng');
+  expect(calls.track).toHaveBeenCalledWith('voice_meal', { stage: 'edited' });
+  fireEvent.change(field, { target: { value: 'coffee hai quả trứng ốp la' } });
+  expect(
+    calls.track.mock.calls.filter(([, props]) => props.stage === 'edited')
+  ).toHaveLength(1);
+  expect(calls.submit).not.toHaveBeenCalled();
+});
+
+it('discards a take with Escape and resets sharing on the next mic tap', async () => {
+  mount();
+  await recording();
+  await press('info');
+  fireEvent.click(screen.getByRole('checkbox'));
+  const info = screen.getByRole('button', { name: 'info' });
+  fireEvent.keyDown(info, { key: 'Escape' });
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  fireEvent.keyDown(info, { key: 'Escape' });
+  expect(calls.close).toHaveBeenCalledOnce();
+  expect(screen.getByRole('textbox')).toHaveValue('coffee');
+  await press('open');
+  await recording();
+  await press('info');
+  expect(screen.getByRole('checkbox')).not.toBeChecked();
+  expect(calls.send).toHaveBeenCalledTimes(2);
 });
 
 it('does not offer sharing to an ineligible account', async () => {
@@ -232,18 +275,17 @@ it('does not offer sharing to an ineligible account', async () => {
     Response.json({ userId, reviewEpoch: null, canShare: false })
   );
   mount();
-  await press('start');
-  await press('stop');
-  expect(await screen.findByText('ready')).toBeVisible();
+  await recording();
+  await press('info');
+  expect(screen.getByText('disclosure')).toBeVisible();
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
 
 it('drops recording state on page exit', async () => {
   mount();
-  await press('start');
-  await screen.findByRole('button', { name: 'stop' });
+  await recording();
   fireEvent(window, new Event('pagehide'));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(screen.getByRole('textbox')).toHaveValue('coffee');
   expect(calls.close).toHaveBeenCalledOnce();
   expect(calls.send).toHaveBeenCalledOnce();
   expect(calls.submit).not.toHaveBeenCalled();
@@ -279,14 +321,14 @@ it('keeps the session while reading the consent policy in another tab', async ()
   const consent = Promise.withResolvers<boolean>();
   calls.consent.mockReturnValueOnce(consent.promise);
   mount();
-  await press('start');
+  await waitFor(() => expect(calls.consent).toHaveBeenCalledOnce());
   switchTabs();
   expect(calls.start).not.toHaveBeenCalled();
   expect(calls.track).not.toHaveBeenCalledWith('voice_meal', {
     stage: 'cancelled',
   });
   await act(async () => consent.resolve(true));
-  expect(screen.getByRole('button', { name: 'stop' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'send' })).toBeVisible();
   expect(calls.start).toHaveBeenCalledOnce();
   await press('cancel');
   expect(screen.getByRole('textbox')).toHaveValue('coffee');
@@ -297,12 +339,12 @@ it('never requests a microphone if consent completes in a hidden tab', async () 
   const consent = Promise.withResolvers<boolean>();
   calls.consent.mockReturnValueOnce(consent.promise);
   mount();
-  await press('start');
+  await waitFor(() => expect(calls.consent).toHaveBeenCalledOnce());
   const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
   try {
     await act(async () => consent.resolve(true));
     expect(calls.start).not.toHaveBeenCalled();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('textbox')).toHaveValue('coffee');
   } finally {
     hidden.mockRestore();
   }
@@ -312,7 +354,7 @@ it('aborts microphone startup when switching tabs after consent', async () => {
   const permission = Promise.withResolvers<() => void>();
   calls.start.mockReturnValueOnce(permission.promise);
   mount();
-  await press('start');
+  await waitFor(() => expect(calls.start).toHaveBeenCalledOnce());
   const [signal] = calls.start.mock.calls[0];
   switchTabs();
   expect(signal.aborted).toBe(true);
@@ -323,7 +365,7 @@ it('aborts microphone startup when switching tabs after consent', async () => {
 
 it('stops a live microphone when switching tabs', async () => {
   mount();
-  await press('start');
+  await recording();
   switchTabs();
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(calls.close).toHaveBeenCalledOnce();
@@ -332,12 +374,11 @@ it('stops a live microphone when switching tabs', async () => {
 
 it('keeps a stopped clip unsent when switching tabs during decoding', async () => {
   const clip = Promise.withResolvers<string>();
-  calls.start.mockImplementationOnce(
-    async (_signal, finish) => () => finish(clip.promise)
-  );
   mount();
-  await press('start');
-  await press('stop');
+  await recording();
+  act(() => {
+    void calls.start.mock.calls[0][1](clip.promise);
+  });
   expect(screen.getByText('preparing')).toBeVisible();
   switchTabs();
   await act(async () => clip.resolve('sample-pcm'));
@@ -345,11 +386,10 @@ it('keeps a stopped clip unsent when switching tabs during decoding', async () =
   expect(calls.send).toHaveBeenCalledOnce();
 });
 
-it('keeps stopped audio, pending transcription and edits while switching tabs', async () => {
+it('keeps an automatic stop local and a pending transcription alive on tab switches', async () => {
   mount();
-  await press('start');
-  await press('stop');
-  await screen.findByText('ready');
+  await reachLimit();
+  expect(screen.getByText('ready')).toBeVisible();
   switchTabs();
   expect(calls.send).toHaveBeenCalledOnce();
   const response = Promise.withResolvers<Response>();
@@ -359,11 +399,9 @@ it('keeps stopped audio, pending transcription and edits while switching tabs', 
   switchTabs();
   expect(calls.send.mock.calls[1][1].signal.aborted).toBe(false);
   response.resolve(Response.json({ text: 'bún bò', shared: false }));
-  const review = await screen.findByDisplayValue('bún bò');
-  expect(screen.getByDisplayValue('coffee')).toBeVisible();
-  fireEvent.change(review, { target: { value: 'bún bò không hành' } });
+  const draft = await screen.findByDisplayValue('coffee bún bò');
+  fireEvent.change(draft, { target: { value: 'coffee bún bò không hành' } });
   switchTabs();
-  await press('use');
   expect(screen.getByRole('textbox')).toHaveValue('coffee bún bò không hành');
   expect(calls.send).toHaveBeenCalledTimes(2);
   expect(calls.submit).not.toHaveBeenCalled();
@@ -373,8 +411,7 @@ it.each(['close', 'pagehide'])(
   'aborts a pending transcription on %s and ignores the late response',
   async (action) => {
     mount();
-    await press('start');
-    await press('stop');
+    await recording();
     const response = Promise.withResolvers<Response>();
     calls.send.mockReturnValueOnce(response.promise);
     await press('send');
@@ -396,12 +433,13 @@ it.each([false, true])(
   'protects the new day on rollover, transcript ready %s',
   async (transcribed) => {
     const nextDay = mount();
-    await press('start');
-    await press('stop');
-    await screen.findByText('ready');
+    await reachLimit();
     if (transcribed) {
+      calls.send.mockResolvedValueOnce(
+        Response.json({ text: 'a'.repeat(500), shared: false })
+      );
       await press('send');
-      const review = await screen.findByDisplayValue('bún bò');
+      const review = await screen.findByDisplayValue('a'.repeat(500));
       fireEvent.change(review, { target: { value: 'bún bò không hành' } });
     }
     nextDay();
@@ -421,12 +459,78 @@ it.each([false, true])(
 
 it('releases a live microphone without uploading when the date changes', async () => {
   const nextDay = mount();
-  await press('start');
-  await screen.findByRole('button', { name: 'stop' });
+  await recording();
   nextDay();
   expect(await screen.findByText('error.changed')).toBeVisible();
   expect(calls.close).toHaveBeenCalledOnce();
   expect(calls.send).toHaveBeenCalledOnce();
   expect(calls.submit).not.toHaveBeenCalled();
   await press('close');
+});
+
+it('leaves the draft in place if the operating system declines the mic', async () => {
+  calls.start.mockRejectedValueOnce(
+    new DOMException('blocked', 'NotAllowedError')
+  );
+  mount();
+  expect(await screen.findByText('error.permission')).toBeVisible();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  await press('cancel');
+  expect(screen.getByRole('textbox')).toHaveValue('coffee');
+  expect(calls.send).toHaveBeenCalledOnce();
+  expect(calls.submit).not.toHaveBeenCalled();
+});
+
+it('cancels access before the microphone or a consent dialog can appear', async () => {
+  const access = Promise.withResolvers<Response>();
+  calls.send.mockReturnValueOnce(access.promise);
+  mount();
+  await waitFor(() => expect(calls.send).toHaveBeenCalledOnce());
+  await press('cancel');
+  await act(async () =>
+    access.resolve(Response.json({ userId, canShare: true, reviewEpoch }))
+  );
+  expect(calls.consent).not.toHaveBeenCalled();
+  expect(calls.start).not.toHaveBeenCalled();
+  expect(screen.getByRole('textbox')).toHaveValue('coffee');
+});
+
+it('never sends a confirmed clip after cancelling while the browser decodes it', async () => {
+  const audio = Promise.withResolvers<string>();
+  const finishOnce = vi.fn();
+  calls.start.mockImplementationOnce(async (_signal, finish) => () => {
+    finishOnce();
+    return finish(audio.promise);
+  });
+  mount();
+  await recording();
+  const button = screen.getByRole('button', { name: 'send' });
+  act(() => {
+    fireEvent.click(button);
+    fireEvent.click(button);
+  });
+  expect(finishOnce).toHaveBeenCalledOnce();
+  await press('cancel');
+  await act(async () => audio.resolve('sample-pcm'));
+  expect(calls.send).toHaveBeenCalledOnce();
+  expect(screen.getByRole('textbox')).toHaveValue('coffee');
+});
+
+it('aborts a pending transcript if the original text changes underneath it', async () => {
+  const response = Promise.withResolvers<Response>();
+  mount();
+  await recording();
+  calls.send.mockReturnValueOnce(response.promise);
+  await press('send');
+  fireEvent.change(screen.getByDisplayValue('coffee'), {
+    target: { value: 'tea' },
+  });
+  expect(await screen.findByText('error.changed')).toBeVisible();
+  expect(calls.send.mock.calls[1][1].signal.aborted).toBe(true);
+  await act(async () =>
+    response.resolve(Response.json({ text: 'fish', shared: false }))
+  );
+  await press('close');
+  expect(screen.getByRole('textbox')).toHaveValue('tea');
+  expect(calls.submit).not.toHaveBeenCalled();
 });

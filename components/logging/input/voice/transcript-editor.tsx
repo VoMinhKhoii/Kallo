@@ -1,31 +1,32 @@
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { MEAL_TEXT_MAX_LENGTH } from '@/lib/core/validation/meal';
 import type { useVoiceSession } from './use-voice-session';
-
-type Transcript = Pick<
-  ReturnType<typeof useVoiceSession>,
-  'draft' | 'setDraft' | 'phase' | 'share' | 'shared'
->;
 
 export function TranscriptEditor({
   voice,
-  over,
+  previous,
 }: {
-  voice: Transcript;
-  over: boolean;
+  voice: ReturnType<typeof useVoiceSession>;
+  previous: string;
 }) {
   const t = useTranslations('logging.voice');
   const readOnly = voice.phase === 'changed';
+  const length = [previous.trim(), voice.draft.trim()]
+    .filter(Boolean)
+    .join(' ').length;
+  const over = length > MEAL_TEXT_MAX_LENGTH;
   return (
-    <>
-      <label className="block space-y-2">
+    <div className="grid max-h-[min(44dvh,17rem)] gap-2 overflow-y-auto overscroll-contain px-4 pt-3 text-sm">
+      <label>
         <span>{t(readOnly ? 'copy' : 'hint')}</span>
         <Textarea
           value={voice.draft}
           readOnly={readOnly}
           onChange={(event) => voice.setDraft(event.target.value)}
           aria-invalid={!readOnly && over}
-          className="max-h-52 min-h-24 rounded-xl text-kallo-text"
+          className="mt-2 max-h-32 min-h-16 rounded-xl text-kallo-text"
         />
       </label>
       {!readOnly && over && (
@@ -33,9 +34,17 @@ export function TranscriptEditor({
           {t('over')}
         </p>
       )}
-      {voice.share && (
-        <p role="status">{t(voice.shared ? 'shared' : 'notShared')}</p>
+      {!readOnly && (
+        <Button
+          type="button"
+          variant="ink"
+          className="justify-self-end"
+          disabled={over || !voice.draft.trim()}
+          onClick={() => voice.insertDraft(voice.draft)}
+        >
+          {t('use')}
+        </Button>
       )}
-    </>
+    </div>
   );
 }
