@@ -17,9 +17,8 @@ describe('composer draft storage', () => {
     ];
     for (const key of globals) localStorage.setItem(key, 'private legacy data');
     localStorage.setItem('nham:meal-input-draft:A', 'owned draft');
-    const { readComposerDraft } = await import(
-      '@/lib/domain/logging/drafts/composer-drafts'
-    );
+    const { readComposerDraft } =
+      await import('@/lib/domain/logging/drafts/composer-drafts');
     expect(readComposerDraft('text', 'B')).toBeNull();
     expect(readComposerDraft('text', 'A')).toBe('owned draft');
     for (const key of globals) expect(localStorage.getItem(key)).toBeNull();

@@ -50,7 +50,7 @@ export function PricingSection({
       ref={sectionRef}
       aria-labelledby="landing-pricing"
       id="pricing"
-      className="relative scroll-mt-20 border-kallo-border/40 border-t bg-kallo-hover pt-8 pb-8 md:pt-10 md:pb-10 dark:bg-transparent"
+      className="relative scroll-mt-20 pt-8 pb-8 md:pt-10 md:pb-10"
     >
       <div className="mx-auto max-w-[92rem] px-6 sm:px-12 lg:px-20">
         {/* `data-reveal` fades each block up as it scrolls into view
@@ -75,10 +75,10 @@ export function PricingSection({
             holds them at the ~26rem they were at three across, so removing a
             plan changes the count and nothing else. */}
         {status ? (
-          <div className="mx-auto mt-10 max-w-md rounded-3xl border border-kallo-border/60 bg-card shadow-sm md:mt-12">
+          <div className="mx-auto mt-10 max-w-md md:mt-12">
             <PaywallStatus
-              activationPending={status.activationPending}
-              checkingActivation={status.checkingActivation}
+              kind={status.kind}
+              checking={status.checking}
               onAction={status.onAction}
             />
           </div>
@@ -97,14 +97,14 @@ export function PricingSection({
           </div>
         )}
 
-        {/* Not beside a checkout status: "free while in beta" would
-            contradict the charge the user just made. */}
+        {/* Not beside a checkout status: the new-account offer means
+            nothing to someone who just paid. */}
         {!status && (
           <p
             data-reveal=""
             className="mt-8 text-center font-sans-display text-kallo-text-soft text-xs leading-relaxed"
           >
-            {t('betaNote')}
+            {t('offerNote')}
           </p>
         )}
       </div>

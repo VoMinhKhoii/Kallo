@@ -1,8 +1,8 @@
 'use client';
 
 import { ArrowLeft } from 'lucide-react';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
+import NextLink from 'next/link';
 import { usePricingRequest } from './request-context';
 
 /**

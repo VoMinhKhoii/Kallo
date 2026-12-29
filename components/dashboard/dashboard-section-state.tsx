@@ -10,6 +10,7 @@ interface DashboardSectionStateProps {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  isBusy?: boolean;
   /** `error` gives the section its hedgehog and the shared error title;
    *  `loading` is the quiet placeholder a section shows while it waits. */
   variant?: 'loading' | 'error';
@@ -26,6 +27,7 @@ export function DashboardSectionState({
   message,
   actionLabel,
   onAction,
+  isBusy = false,
   variant = 'loading',
   bare = false,
 }: DashboardSectionStateProps) {
@@ -33,7 +35,13 @@ export function DashboardSectionState({
 
   const action =
     actionLabel && onAction ? (
-      <Button onClick={onAction} size="sm" variant="ink">
+      <Button
+        aria-busy={isBusy}
+        disabled={isBusy}
+        onClick={onAction}
+        size="sm"
+        variant="ink"
+      >
         {actionLabel}
       </Button>
     ) : null;

@@ -3,9 +3,9 @@ import type { MacroGoal, MacroKey, MacroPattern } from '../../types';
 import type { OverviewMealItemRow } from './query';
 import {
   groupDailyValues,
+  nullableNumber,
   type NumericRowKey,
   type NutritionProfile,
-  nullableNumber,
   sumRows,
 } from './row-metrics';
 

@@ -44,10 +44,6 @@ class FeedbackSuccess extends StatelessWidget {
               style: dashBody(color: kInkMuted),
             ),
             const SizedBox(height: KalloSpacing.sp5),
-            // A full KalloButton here against the form's QuietActionButton:
-            // two tiers by design. "Done" is this surface's single primary
-            // action; the form's submit sits in a row of fields and takes the
-            // quiet confirm instead.
             KalloButton(title: tr('settings.feedback.done'), onPressed: onDone),
             const SizedBox(height: KalloSpacing.sp2),
             KalloButton(

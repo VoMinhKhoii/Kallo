@@ -5,9 +5,6 @@
 /// never shown a negative. This widget's own job is the two axes of
 /// PRESENTATION: the readout's framing picks the words, and the variant picks
 /// how many of them there is room for.
-///
-/// Shared by the dashboard dock and the logging feed so both answer "how am I
-/// doing today?" with the same sentence.
 library;
 
 import 'dart:math' as math;
@@ -124,18 +121,18 @@ class CalorieDial extends StatelessWidget {
     String left(num value) => '${atLeast ? '≤' : ''}${fmt(value)}';
 
     final readout = calorieReadout(logged: logged, target: target, goal: goal);
+    final remaining = readout.framing == CalorieFraming.remaining;
+    final drain = remaining && target > 0;
     final fraction = {'logged': eaten(logged), 'target': fmt(target)};
     final radius = _radius;
 
     return GaugeDial(
       progress: target > 0 ? logged / target : 0,
       radius: radius,
-      fill: KalloColors.accent, // the calorie mark's own colour
-      // Headline and unit step down when compact; the fraction never does.
+      fill: drain ? KalloColors.track : KalloColors.accent,
+      track: drain ? KalloColors.accent : KalloColors.track,
       primary: GaugeLine(
-        (readout.framing == CalorieFraming.logged ? eaten : left)(
-          readout.headline,
-        ),
+        (remaining ? left : eaten)(readout.headline),
         _isCompact ? gaugeFigure() : gaugeHeroFigure(),
       ),
       secondary: _unit(context, readout.framing, radius),

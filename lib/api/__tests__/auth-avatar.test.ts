@@ -39,15 +39,16 @@ describe('requireUserWithAvatar', () => {
     });
   });
 
-  it.each(
-    Object.entries(HOSTILE_AVATAR_URLS)
-  )('stores no picture for metadata with %s', async (_, url) => {
-    signedInWith({ avatar_url: url, picture: url });
-    await expect(requireUserWithAvatar()).resolves.toEqual({
-      id: USER,
-      avatarUrl: null,
-    });
-  });
+  it.each(Object.entries(HOSTILE_AVATAR_URLS))(
+    'stores no picture for metadata with %s',
+    async (_, url) => {
+      signedInWith({ avatar_url: url, picture: url });
+      await expect(requireUserWithAvatar()).resolves.toEqual({
+        id: USER,
+        avatarUrl: null,
+      });
+    }
+  );
 
   it('stores no picture when the metadata has none (e.g. Apple sign-in)', async () => {
     signedInWith({ full_name: 'Mai' });

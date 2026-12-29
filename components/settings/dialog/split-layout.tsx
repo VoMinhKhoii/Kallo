@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useEffect, useRef } from 'react';
 import { useReturnFocus } from '@/hooks/settings/use-return-focus';
+import { preventComposingEscape } from '@/lib/core/ui/input-composition';
 import { DEFAULT_SETTINGS_PAGE } from '@/lib/domain/settings/pages';
 import { SettingsRail } from './settings-rail';
 import type { SettingsLayoutProps } from './types';
@@ -28,13 +29,14 @@ export function SplitLayout({
 
   // A new page starts at its top. Not a remount: that would replay the save
   // bar's entrance on every page switch.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on page change by design
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    // eslint-disable-next-line react-hooks/exhaustive-effect-dependencies -- runs on page change by design
   }, [current]);
 
   return (
     <DialogPrimitive.Content
+      onEscapeKeyDown={preventComposingEscape}
       aria-describedby={undefined}
       onOpenAutoFocus={returnFocus.onOpenAutoFocus}
       onCloseAutoFocus={returnFocus.onCloseAutoFocus}

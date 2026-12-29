@@ -1,5 +1,7 @@
 {
   "stepOf": "Bước {current} / {total}",
+  "saveError": "Chưa thể lưu bước này.",
+  "saveErrorRetry": "Chưa thể lưu bước này. Hãy thử lại.",
   "origin": {
     "title": "Bạn đến từ đâu?",
     "subtitle": "Quê quán giúp AI hiểu văn hóa ẩm thực bạn gắn bó. Nơi ở hiện tại giúp AI gợi ý nguyên liệu dễ tìm quanh bạn.",

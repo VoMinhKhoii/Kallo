@@ -47,17 +47,20 @@ afterEach(() => {
 it.each([
   Errors.rateLimited('Provider busy'),
   Errors.internal(new Error('Provider unavailable')),
-])('answers a rejected confirmation send with the same 200 body', async (error) => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  fake.queueSelect([]);
-  send.mockRejectedValueOnce(error);
-  const pending = post();
-  await vi.runAllTimersAsync();
-  const response = await pending;
-  expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ ok: true });
-  expect(fake.updates.at(-1)).toEqual({ confirmationSentAt: null });
-});
+])(
+  'answers a rejected confirmation send with the same 200 body',
+  async (error) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fake.queueSelect([]);
+    send.mockRejectedValueOnce(error);
+    const pending = post();
+    await vi.runAllTimersAsync();
+    const response = await pending;
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(fake.updates.at(-1)).toEqual({ confirmationSentAt: null });
+  }
+);
 
 it('answers confirmed and new signups together with a delayed send', async () => {
   const settled: number[] = [];

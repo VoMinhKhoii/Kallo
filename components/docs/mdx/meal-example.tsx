@@ -6,12 +6,6 @@ import {
 /**
  * The recurring worked example: a meal sentence in, dishes and macros out.
  *
- * This is a deliberate STATIC MIRROR of the confirmed, read-only meal card —
- * `components/logging/feed/meal-entry/meal-entry.tsx` (shell + serif-quoted
- * input) and `components/logging/feed/persisted/meal-details.tsx` (dish rows +
- * totals). Class strings are copied verbatim so the docs and the product stay
- * visually identical; if either of those files changes, change this too.
- *
  * It is a twin rather than a reuse because the real components are
  * `'use client'`, own edit/confirm state, pull the `logging.*` message
  * namespaces, and mount the portion picker — none of which a docs page wants.

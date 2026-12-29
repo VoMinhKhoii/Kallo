@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CircleFeedEntry } from '@/lib/actions/groups/types';
@@ -5,7 +6,7 @@ import type { CircleFeedEntry } from '@/lib/actions/groups/types';
 vi.mock('@/components/shared/profile-avatar', () => ({
   ProfileAvatar: () => null,
 }));
-vi.mock('@/hooks/social/sharing/use-toggle-reaction', () => ({
+vi.mock('@/hooks/social/responses/use-toggle-reaction', () => ({
   useToggleReaction: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 vi.mock('@/hooks/social/sharing/use-log-shared-meal', () => ({

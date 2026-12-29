@@ -2,6 +2,7 @@ import type {
   MacroBreakdown,
   MealItem,
   MealQuantityEdit,
+  ParsedMeal,
 } from '@/lib/core/types/meal';
 
 /**
@@ -72,4 +73,13 @@ export function deriveQuantityEdits(
     if (!original || item.quantity === original.quantity) return [];
     return [{ mealItemOrder: order, newGrams: item.quantity }];
   });
+}
+
+export function draftTotals(
+  staged: ParsedMeal,
+  items: MealItem[]
+): MacroBreakdown {
+  return deriveQuantityEdits(items, staged.items).length > 0
+    ? recalculateTotals(items)
+    : staged.totalMacros;
 }

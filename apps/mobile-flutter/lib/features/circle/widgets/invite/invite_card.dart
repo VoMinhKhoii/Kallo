@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../models/social/circle.dart';
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
+import '../../../../shared/logic/keyed_action_lock.dart';
 import '../../../../shared/widgets/badges/premium_chip.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../theme/calm_tokens.dart';
@@ -35,41 +36,55 @@ class InviteCard extends ConsumerStatefulWidget {
 }
 
 class _InviteCardState extends ConsumerState<InviteCard> {
-  bool _busy = false;
+  late final _action = KeyedActionLock<InviteResponse>(
+    onChange: () {
+      if (mounted) setState(() {});
+    },
+  );
+  bool _resolved = false;
+  bool get _locked => _action.locked || _resolved;
 
   // Both buttons ask first; the card goes busy only once the reader has said
   // yes, so backing out of the confirm leaves it exactly as it was.
-  Future<void> _respond({
-    required bool dismiss,
-    required Future<bool> Function() act,
-  }) async {
-    if (_busy) return;
+  Future<void> _respond(
+    InviteResponse response,
+    Future<InviteOutcome> Function() act,
+  ) async {
+    if (_locked) return;
+    final invite = widget.invite;
     if (!await confirmInviteResponse(
           context,
-          widget.invite,
-          dismiss: dismiss,
+          invite,
+          dismiss: response == InviteResponse.dismiss,
         ) ||
-        !mounted) {
+        !mounted ||
+        _locked ||
+        widget.invite.id != invite.id) {
       return;
     }
-    setState(() => _busy = true);
-    if (!dismiss) HapticFeedback.selectionClick();
-    if (!await act() && mounted) setState(() => _busy = false);
+    await _action.run(response, () async {
+      if (response == InviteResponse.accept) HapticFeedback.selectionClick();
+      final outcome = await act();
+      if (!mounted || widget.invite.id != invite.id) return;
+      _resolved = outcome != InviteOutcome.failed;
+    });
   }
 
   Future<void> _accept() => _respond(
-    dismiss: false,
-    act: () => takeInviteOffer(context, ref, widget.invite),
+    InviteResponse.accept,
+    () => takeInviteOffer(context, ref, widget.invite),
   );
 
   Future<void> _dismiss() => _respond(
-    dismiss: true,
-    act: () => dismissInviteOffer(context, ref, widget.invite.id),
+    InviteResponse.dismiss,
+    () => dismissInviteOffer(context, widget.invite.id),
   );
 
   @override
   Widget build(BuildContext context) {
     final invite = widget.invite;
+    final pending =
+        ModalRoute.isCurrentOf(context) == false ? null : _action.pending;
     // Taking a cheat offer is a cheat WRITE (`cheat_meal`): chip it at the
     // header's right end and send the accept straight to the paywall, rather
     // than confirming a step whose only outcome is a 402.
@@ -145,16 +160,6 @@ class _InviteCardState extends ConsumerState<InviteCard> {
             ],
           ),
           const SizedBox(height: KalloSpacing.sp4),
-          // Both choices, side by side, at the bottom.
-          //
-          // The dismiss used to live in a `⋯` overflow sheet, on the reasoning
-          // that two competing buttons made the primary action the smallest
-          // thing in the card. The deck changed what that costs: the only way
-          // past an offer is to act on it, so declining one was two taps and a
-          // sheet, every time, and the card's own header was carrying three
-          // controls beside the sender's name. Side by side, the choice is one
-          // tap either way and the header goes back to being an identity line.
-          // Weight still separates them — a filled pill against a quiet one.
           Row(
             children: [
               Expanded(
@@ -162,7 +167,8 @@ class _InviteCardState extends ConsumerState<InviteCard> {
                   variant: KalloButtonVariant.secondary,
                   compact: true,
                   title: tr('groups.invites.dismiss'),
-                  disabled: _busy,
+                  loading: pending == InviteResponse.dismiss,
+                  disabled: _locked,
                   onPressed: _dismiss,
                 ),
               ),
@@ -172,7 +178,8 @@ class _InviteCardState extends ConsumerState<InviteCard> {
                   variant: KalloButtonVariant.cta,
                   compact: true,
                   title: tr(invite.acceptLabelKey),
-                  loading: _busy,
+                  loading: pending == InviteResponse.accept,
+                  disabled: _locked,
                   onPressed: gate.tap(context, _accept),
                 ),
               ),

@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../models/logging/cheat.dart';
@@ -9,6 +8,7 @@ import '../cheat/cheat_slider_card.dart';
 import '../actions/discard_staged_button.dart';
 import '../entry/meal_entry.dart';
 import '../turn/turn_header.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// One analysis the SERVER has staged but the user hasn't confirmed yet.
 ///
@@ -66,9 +66,7 @@ class StagedMealCard extends StatelessWidget {
           // words as a sent message. MealEntry is told not to draw its own
           // divider so there is exactly one.
           TurnHeader(
-            time: DateFormat.jm(
-              context.locale.toString(),
-            ).format(loggedAt ?? DateTime.now()),
+            time: context.regional.time(loggedAt ?? DateTime.now()),
             message: pending.rawInput,
           ),
           MealEntry(

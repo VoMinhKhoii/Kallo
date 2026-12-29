@@ -26,7 +26,7 @@ String? manualLead(
 ManualSubtitleText searchSubtitle(
   IngredientSearchResult result,
   String Function(String state) stateWord,
-) => (lead: manualLead(result, stateWord), rest: result.englishName);
+) => (lead: manualLead(result, stateWord), rest: result.secondaryName);
 
 /// "Raw · 150 g" for a row already in the meal ([suffix] carries the grams,
 /// "150 g" or "150 g in meal").
@@ -54,7 +54,7 @@ String formatKcal(double? kcal) => kcal == null ? '—' : '${kcal.round()}';
 /// The name a meal saves under when the user gives none — the same rule the
 /// server applies, so the placeholder shows exactly what will be logged.
 String defaultMealTitle(List<ManualLogItem> items) =>
-    items.map((item) => item.ingredient.namePrimary).join(' + ');
+    items.map((item) => item.ingredient.displayName).join(' + ');
 
 /// A food's page open over the plate: a new food, or the item [itemId] edits.
 typedef ManualPeekPage =

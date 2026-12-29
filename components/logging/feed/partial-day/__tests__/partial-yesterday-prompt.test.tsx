@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NutritionValues } from '@/lib/ai/types/nutrition-values';
@@ -56,6 +57,7 @@ describe('PartialYesterdayPrompt', () => {
   });
 
   it.each([
+    ['the meal cards together reach the floor', [849.6, 849.6]],
     ['the day has no meals', [] as number[]],
     ['the day is at or above the floor', [1800]], // 1800 >= 85% of 2000
     ['calories are unknown', [null]],

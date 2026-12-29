@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import type { useStreamAnalysis } from '@/hooks/meals/analysis/use-stream-analysis';
 
-/** Auto-scroll the feed as the streaming card grows. */
 export function useStreamingScroll(args: {
   stream: ReturnType<typeof useStreamAnalysis>;
   scrollToBottom: () => void;

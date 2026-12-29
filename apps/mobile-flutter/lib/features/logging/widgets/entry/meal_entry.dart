@@ -13,6 +13,7 @@ import 'meal_entry_card.dart';
 import 'meal_entry_confirm_button.dart';
 import 'meal_entry_body.dart';
 import '../turn/meal_time_divider.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// An unconfirmed analysis: its dishes, the meal edit sheet they open into
 /// (tap a dish, or hold the card), and Log meal.
@@ -89,7 +90,7 @@ class _MealEntryState extends State<MealEntry> {
 
   /// Opens the edit sheet on the card's draft. Done hands the re-scaled
   /// dishes back to this card; nothing is sent until Log meal.
-  void _openEditor({String? sizeOpen}) {
+  void _openEditor({String? dish}) {
     // The sheet edits a SNAPSHOT of these items, and a re-stage can land while
     // it is open — committing then would put the superseded analysis's dishes
     // back onto a card that has already moved on.
@@ -99,7 +100,7 @@ class _MealEntryState extends State<MealEntry> {
       context,
       draft: draftFromStaged(_draft.items, _draft.original),
       commitLabel: 'logging.mealEdit.done'.tr(),
-      sizeOpen: sizeOpen,
+      openOnDish: dish,
       onCommit: (draft) async {
         if (!mounted || !QuantityDraft.sameDishes(staged, widget.parsedMeal)) {
           return;
@@ -137,9 +138,7 @@ class _MealEntryState extends State<MealEntry> {
         // the one card still awaiting confirmation. Skipped for the streaming
         // reveal, where the footer already drew one above the chat bubble.
         if (widget.showTimeDivider) ...[
-          MealTimeDivider(
-            time: DateFormat.jm(context.locale.toString()).format(_enteredAt),
-          ),
+          MealTimeDivider(time: context.regional.time(_enteredAt)),
           const SizedBox(height: LoggingSpacing.block),
         ],
         MealHoldMenu(
@@ -160,9 +159,7 @@ class _MealEntryState extends State<MealEntry> {
               // re-arriving.
               animateIn: widget.loggedAt == null,
               countUp: _countUp,
-              onOpen:
-                  (item, {bool size = false}) =>
-                      _openEditor(sizeOpen: size ? item.id : null),
+              onOpen: (item) => _openEditor(dish: item.id),
             ),
           ),
         ),

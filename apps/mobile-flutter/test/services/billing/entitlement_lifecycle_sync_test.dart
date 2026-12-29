@@ -261,6 +261,13 @@ class _FakePendingStore implements ActivationPendingStore {
 
   @override
   Future<void> recordRecoveryAttempt(String userId) async => attempts += 1;
+
+  @override
+  Future<void> recordOutcome(String userId, ActivationOutcome outcome) async =>
+      pending = true;
+
+  @override
+  Future<ActivationOutcome?> outcome(String userId) async => null;
 }
 
 class _LifecycleApi extends ApiClient {

@@ -11,9 +11,10 @@ struct MacroDialView: View {
 
   var body: some View {
     let (eaten, target, label, color) = parts
+    let wording = MacroWording.of(day, key: macro.rawValue, eaten: eaten, target: target)
     let m = GaugeReadout.macroLines(radius)
     let labelSize = GaugeReadout.metaSize(radius)
-    let glyph = GaugeReadout.glyphSize(radius)
+    let glyph = GaugeReadout.glyphSize
     VStack(spacing: GaugeReadout.labelGap) {
       HStack(spacing: 6) {
         Image(macro.rawValue)
@@ -32,12 +33,9 @@ struct MacroDialView: View {
         progress: target > 0 ? Double(eaten) / Double(target) : 0,
         fill: color, track: theme.track, overFill: theme.offTarget,
         lines: [
-          .init(text: day.signedIn
-                  ? (day.floors.contains(macro.rawValue) ? "≥" : "") + "\(eaten)g"
-                  : "\(GaugeReadout.noValue)g",
-                metrics: m[0], font: WidgetFont.medium(m[0].size), color: theme.ink,
-                tracking: -0.02 * m[0].size),
-          .init(text: day.signedIn ? "/\(target)g" : "/\(GaugeReadout.noValue)g", metrics: m[1], font: WidgetFont.regular(m[1].size),
+          .init(text: wording.figure, metrics: m[0], font: WidgetFont.medium(m[0].size),
+                color: theme.ink, tracking: -0.02 * m[0].size),
+          .init(text: wording.detail, metrics: m[1], font: WidgetFont.regular(m[1].size),
                 color: theme.muted),
         ])
     }

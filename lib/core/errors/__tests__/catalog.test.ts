@@ -42,6 +42,26 @@ describe('Errors factories', () => {
     expect(err.status).toBe(409);
     expect(err.retryable).toBe(false);
     expect(err.userMessage).toBe('Mai đã đạt giới hạn 2 nhóm.');
+    expect(err.toJSON().error).not.toHaveProperty('memberId');
+  });
+
+  it('circleLimitReached puts a given member id on the wire', () => {
+    const memberId = 'b1ffcd00-ad1c-4ff9-8c7e-7ccace491b22';
+    const err = Errors.circleLimitReached(
+      'Mai đã đạt giới hạn 2 nhóm.',
+      memberId
+    );
+    expect(err.toJSON()).toEqual({
+      error: {
+        code: 'CIRCLE_LIMIT_REACHED',
+        status: 409,
+        retryable: false,
+        message: 'Mai đã đạt giới hạn 2 nhóm.',
+        resolution:
+          'Read the latest resource state, reconcile the conflict, then retry.',
+        memberId,
+      },
+    });
   });
 
   it('internal stores cause', () => {

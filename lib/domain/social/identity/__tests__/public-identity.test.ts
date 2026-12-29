@@ -46,11 +46,12 @@ describe('toPublicIdentity', () => {
     });
   });
 
-  it.each(
-    Object.entries(HOSTILE_AVATAR_URLS)
-  )('drops a stored OAuth picture with %s', (_, url) => {
-    expect(
-      toPublicIdentity({ ...ROW, avatarPath: null, avatarUrl: url })
-    ).toMatchObject({ avatarUrl: null, hasCustomAvatar: false });
-  });
+  it.each(Object.entries(HOSTILE_AVATAR_URLS))(
+    'drops a stored OAuth picture with %s',
+    (_, url) => {
+      expect(
+        toPublicIdentity({ ...ROW, avatarPath: null, avatarUrl: url })
+      ).toMatchObject({ avatarUrl: null, hasCustomAvatar: false });
+    }
+  );
 });

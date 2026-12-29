@@ -1,5 +1,6 @@
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import type { MealEntry, NutritionData } from '@/lib/core/types/dashboard';
+import { displayedDayTotals } from '@/lib/domain/meals/rounded-rows';
 
 export interface DashboardTodayTargets {
   calorieTarget: number;
@@ -41,31 +42,23 @@ export function buildTodayNutritionData(
   meals: PersistedMeal[],
   targets: DashboardTodayTargets
 ): NutritionData {
-  const totals = meals.reduce(
-    (sum, meal) => ({
-      calories: sum.calories + (meal.nutrition.caloriesKcal ?? 0),
-      protein: sum.protein + (meal.nutrition.proteinG ?? 0),
-      carbs: sum.carbs + (meal.nutrition.carbohydrateG ?? 0),
-      fat: sum.fat + (meal.nutrition.fatG ?? 0),
-    }),
-    { calories: 0, protein: 0, carbs: 0, fat: 0 }
-  );
+  const totals = displayedDayTotals(meals);
 
   return {
     calories: {
-      current: Math.round(totals.calories),
+      current: totals.calories,
       target: targets.calorieTarget,
     },
     protein: {
-      current: Math.round(totals.protein),
+      current: totals.protein,
       target: targets.proteinTargetG,
     },
     carbs: {
-      current: Math.round(totals.carbs),
+      current: totals.carbs,
       target: targets.carbsTargetG,
     },
     fat: {
-      current: Math.round(totals.fat),
+      current: totals.fat,
       target: targets.fatTargetG,
     },
   };

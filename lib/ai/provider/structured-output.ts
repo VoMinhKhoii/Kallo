@@ -20,7 +20,7 @@ export function createStructuredOutput({
     params: StructuredOutputParams<T>,
     opts?: StructuredOutputOptions
   ): Promise<T> {
-    const { jsonSchema } = prepareRequest(params, 'structured output');
+    const jsonSchema = prepareRequest(params, 'structured output');
     // Survives a parse throw so the attempt's tokens are still reported.
     let usage: StreamUsageMetadata | null = null;
     let responseText: string | null = null;

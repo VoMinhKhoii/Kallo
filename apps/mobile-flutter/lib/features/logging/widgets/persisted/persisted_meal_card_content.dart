@@ -1,20 +1,22 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../shared/logic/display_format.dart';
-import '../../logic/logging_spacing.dart';
 import '../../../../shared/logic/macro_composition.dart';
 import '../../../../shared/widgets/nutrition/meal_block.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/logging_models.dart';
 import '../../logic/format.dart';
-import 'persisted_meal_chevron_toggle.dart';
-import 'persisted_meal_expanded_details.dart';
+import '../../logic/logging_spacing.dart';
 
 class PersistedMealCardContent extends StatelessWidget {
   const PersistedMealCardContent({
     super.key,
     required this.meal,
+    required this.details,
+    required this.expanded,
     required this.curvedExpand,
     required this.onToggle,
     this.borderRadius = const BorderRadius.all(
@@ -23,6 +25,8 @@ class PersistedMealCardContent extends StatelessWidget {
   });
 
   final PersistedMeal meal;
+  final Widget? details;
+  final bool expanded;
 
   /// The disclosure's single eased progress 0→1. EVERYTHING that moves when
   /// the card opens rides this one animation — the chevron's rotation, the
@@ -44,57 +48,98 @@ class PersistedMealCardContent extends StatelessWidget {
       fat: n.fatG,
     ));
 
+    final kcal = fmtKcal(n.caloriesKcal, locale: localeOf(context));
     return Container(
-      padding: LoggingSpacing.card,
       decoration: BoxDecoration(
         color: KalloColors.elev,
         borderRadius: borderRadius,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The SHARED meal-block anatomy (native pass): meal text 14 regular
-          // with the collapse chevron on its line, the 6px calorie-share bar,
-          // then the P/C/F legend with the kcal total at its right. The Lora
-          // quote is gone — the dashboard greeting is the app's one serif
-          // moment again — and the bar and legend stay put while the card
-          // opens: they are the card's identity, not a collapsed summary of
-          // what is inside it.
-          //
-          // The whole block is the toggle target, not just the chevron.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onToggle,
+      foregroundDecoration:
+          meal.isCheat
+              ? BoxDecoration(
+                borderRadius: borderRadius,
+                border: Border.all(
+                  color: KalloColors.accent.withValues(alpha: 0.58),
+                ),
+              )
+              : null,
+      child: Semantics(
+        button: details != null ? true : null,
+        expanded: details != null ? expanded : null,
+        label:
+            meal.isCheat
+                ? [
+                  'logging.cheatMealCard.badge'.tr(),
+                  if (details != null)
+                    'logging.cheatMealCard.toggleDetails'.tr(),
+                ].join(', ')
+                : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: details != null ? onToggle : null,
+          child: Padding(
+            padding: const EdgeInsets.all(KalloSpacing.sp4),
             child: MealBlock(
               title: meal.rawInput,
               titleMaxLines: 4,
               segments: composition.segments,
               gramLabels: {
-                if (n.proteinG != null) 'protein': 'P ${fmtG(n.proteinG)}',
-                if (n.carbohydrateG != null)
+                if (meal.isCheat || n.proteinG != null)
+                  'protein': 'P ${fmtG(n.proteinG)}',
+                if (meal.isCheat || n.carbohydrateG != null)
                   'carbohydrate': 'C ${fmtG(n.carbohydrateG)}',
-                if (n.fatG != null) 'fat': 'F ${fmtG(n.fatG)}',
+                if (meal.isCheat || n.fatG != null) 'fat': 'F ${fmtG(n.fatG)}',
               },
-              kcalLabel: fmtKcal(n.caloriesKcal, locale: localeOf(context)),
+              kcalLabel:
+                  meal.isCheat && n.caloriesKcal != null ? '≈ $kcal' : kcal,
               kcalPlacement: MealBlockKcal.legendTrailing,
-              titleTrailing: PersistedMealChevronToggle(
-                expand: curvedExpand,
-                onTap: onToggle,
-              ),
-              // The breakdown opens BETWEEN the title and the bar+legend, so
-              // the bar and its total always close the card. The details grow
-              // in place and push the bar down with them — no jump-cut.
-              middle: SizeTransition(
-                sizeFactor: curvedExpand,
-                alignment: Alignment.topCenter,
-                child: FadeTransition(
-                  opacity: curvedExpand,
-                  child: PersistedMealExpandedDetails(meal: meal),
-                ),
-              ),
+              savedCard: true,
+              titleTrailing:
+                  details == null
+                      ? null
+                      : Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: KalloSpacing.sp3,
+                        ),
+                        child: SizedBox.square(
+                          dimension: KalloSpacing.sp6,
+                          child: RotationTransition(
+                            turns: Tween<double>(
+                              begin: 0,
+                              end: 0.5,
+                            ).animate(curvedExpand),
+                            child: Icon(
+                              LucideIcons.chevronDown300,
+                              size: LoggingIcons.size,
+                              color: KalloColors.textMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+              middle:
+                  details == null
+                      ? null
+                      : SizeTransition(
+                        sizeFactor: curvedExpand,
+                        alignment: Alignment.topCenter,
+                        child: FadeTransition(
+                          opacity: curvedExpand,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Divider(
+                                height: LoggingSpacing.section * 2 + 1,
+                                thickness: 1,
+                                color: KalloColors.borderFaint,
+                              ),
+                              details!,
+                            ],
+                          ),
+                        ),
+                      ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

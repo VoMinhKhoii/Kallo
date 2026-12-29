@@ -85,12 +85,15 @@ describe('putObject', () => {
       'does not accept image/svg+xml',
     ],
     ['feedback-screenshots', 'image/png', 0, 'takes 1–'],
-  ] as const)('keeps the Supabase bucket rule: %s refuses %s at %i bytes', async (bucket, contentType, size, message) => {
-    await expect(
-      putObject(bucket, 'u/x', new Uint8Array(size), { contentType })
-    ).rejects.toThrow(message);
-    expect(s3.calls()).toHaveLength(0);
-  });
+  ] as const)(
+    'keeps the Supabase bucket rule: %s refuses %s at %i bytes',
+    async (bucket, contentType, size, message) => {
+      await expect(
+        putObject(bucket, 'u/x', new Uint8Array(size), { contentType })
+      ).rejects.toThrow(message);
+      expect(s3.calls()).toHaveLength(0);
+    }
+  );
 
   it('accepts the largest object each bucket allows', async () => {
     s3.on(PutObjectCommand).resolves({});
@@ -206,24 +209,21 @@ describe('removePrefix', () => {
     await expect(removePrefix('avatars', 'u/')).rejects.toThrow('unavailable');
   });
 
-  it.each([
-    '',
-    '/',
-    'abc',
-    '/abc/',
-  ])('refuses the prefix %j so a purge never widens', async (prefix) => {
-    await expect(removePrefix('avatars', prefix)).rejects.toThrow(
-      'removePrefix'
-    );
-    expect(s3.calls()).toHaveLength(0);
-  });
+  it.each(['', '/', 'abc', '/abc/'])(
+    'refuses the prefix %j so a purge never widens',
+    async (prefix) => {
+      await expect(removePrefix('avatars', prefix)).rejects.toThrow(
+        'removePrefix'
+      );
+      expect(s3.calls()).toHaveLength(0);
+    }
+  );
 });
 
 describe('at the free-tier cap', () => {
   beforeEach(async () => {
-    const { resetUsageCapForTests } = await import(
-      '@/lib/infra/storage/usage-cap'
-    );
+    const { resetUsageCapForTests } =
+      await import('@/lib/infra/storage/usage-cap');
     resetUsageCapForTests();
     vi.stubEnv('CLOUDFLARE_ANALYTICS_TOKEN', 'analytics-token');
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -263,9 +263,8 @@ describe('at the free-tier cap', () => {
 
   afterEach(async () => {
     vi.unstubAllGlobals();
-    const { resetUsageCapForTests } = await import(
-      '@/lib/infra/storage/usage-cap'
-    );
+    const { resetUsageCapForTests } =
+      await import('@/lib/infra/storage/usage-cap');
     resetUsageCapForTests();
   });
 

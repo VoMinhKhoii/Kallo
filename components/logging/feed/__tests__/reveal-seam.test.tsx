@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -81,6 +82,12 @@ function cards(messages: ChatMessage[]) {
       onConfirmCheatMeal={() => {}}
       onDiscardPending={() => {}}
       onCheatClarify={() => {}}
+      failedAttempt={{
+        canRetry: () => false,
+        isBusy: false,
+        onRetry: () => {},
+        onDiscard: () => {},
+      }}
     />
   );
 }

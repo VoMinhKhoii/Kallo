@@ -1,4 +1,4 @@
-import type { TimeRange } from '@/lib/core/types/dashboard';
+import { formatAxisDay, type Regional } from '@/lib/core/regional/regional';
 
 const DAY_MS = 86_400_000;
 
@@ -56,32 +56,12 @@ export function buildXTicks(offsets: number[], desired = 4): number[] {
   return ticks.filter((value, i, all) => all.indexOf(value) === i);
 }
 
-/**
- * Day offset → axis label. 30d reads as `19/9`, 90d as `19 Sep`; both follow the
- * locale's own field order, and the numeric form on 30d keeps Vietnamese inside
- * the tick budget ("19 thg 9" does not fit).
- */
 export function makeDayLabeller(
   dates: string[],
-  locale: string,
-  range: TimeRange
+  regional: Regional
 ): (day: number) => string {
   if (dates.length === 0) return () => '';
-  // 30d is day/month in that order in EVERY locale, matching the mobile chart:
-  // `Intl` would render `en` as "8/28" against mobile's "28/8" for the same
-  // reading. A fixed order is also the same width in every language, which is
-  // what keeps four ticks inside the plot.
-  const monthName =
-    range === '30d'
-      ? null
-      : new Intl.DateTimeFormat(locale, { month: 'short' });
-  return (day) => {
-    const date = addDays(dates[0], day);
-    if (Number.isNaN(date.getTime())) return '';
-    return monthName
-      ? `${date.getDate()} ${monthName.format(date)}`
-      : `${date.getDate()}/${date.getMonth() + 1}`;
-  };
+  return (day) => formatAxisDay(regional, addDays(dates[0], day));
 }
 
 export interface YAxisBand {

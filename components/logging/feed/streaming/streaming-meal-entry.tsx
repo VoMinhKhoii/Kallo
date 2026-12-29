@@ -1,55 +1,20 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { useLocale } from 'next-intl';
-import {
-  formatCaloriesValue,
-  formatMacroValue,
-} from '@/components/logging/feed/format-inline-nutrition';
 import { MealEntryItemSkeleton } from '@/components/logging/feed/skeletons/meal-entry-item-skeleton';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
 import { StreamTicker } from '@/components/shared/stream-ticker/stream-ticker';
-import { formatTime } from '@/lib/core/date/format-time';
-import type { ChatMessage, MealItem } from '@/lib/core/types/meal';
+import { useRegional } from '@/hooks/regional/use-regional';
+import { formatTime } from '@/lib/core/regional/regional';
+import type { ChatMessage } from '@/lib/core/types/meal';
 import { loaderIndexForKey } from '@/lib/core/ui/loaders/registry';
 import { deriveStreamTicker } from '@/lib/domain/logging/stream-ticker';
+import { MealEntryItem } from '../meal-entry/meal-entry-item';
 
 const DEFAULT_SKELETON_COUNT = 3;
 
 interface StreamingMealEntryProps {
   message: ChatMessage;
-}
-
-/** Read-only meal item row (no edit controls) for streaming display */
-function CompletedItemRow({ item, index }: { item: MealItem; index: number }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: -8 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.04 }}
-      className="flex items-center justify-between py-2.5 font-sans-display text-[13px]"
-    >
-      <span className="min-w-0 truncate font-medium text-kallo-text">
-        {item.name}
-      </span>
-      <div className="flex shrink-0 items-center gap-3">
-        <div className="flex gap-2 text-[10px] text-kallo-text-muted tabular-nums">
-          <span className="whitespace-nowrap text-right">
-            P:{formatMacroValue(item.macros.protein)}
-          </span>
-          <span className="whitespace-nowrap text-right">
-            C:{formatMacroValue(item.macros.carbs)}
-          </span>
-          <span className="whitespace-nowrap text-right">
-            F:{formatMacroValue(item.macros.fat)}
-          </span>
-        </div>
-        <span className="whitespace-nowrap text-right font-bold text-kallo-text tabular-nums">
-          {formatCaloriesValue(item.macros.calories)}
-        </span>
-      </div>
-    </motion.div>
-  );
 }
 
 /**
@@ -64,7 +29,7 @@ function CompletedItemRow({ item, index }: { item: MealItem; index: number }) {
  * down every time a dish lands.
  */
 export function StreamingMealEntry({ message }: StreamingMealEntryProps) {
-  const locale = useLocale();
+  const regional = useRegional();
   const phase = message.streamingPhase ?? 'waiting';
   const namedItems = message.streamingItems ?? [];
   const completedItems = message.streamingCompletedItems ?? [];
@@ -85,7 +50,7 @@ export function StreamingMealEntry({ message }: StreamingMealEntryProps) {
   const anonymousCount = Math.max(0, DEFAULT_SKELETON_COUNT - totalKnown);
   const showAnonymous = phase !== 'assembling' && phase !== 'done';
 
-  const timeLabel = formatTime(message.timestamp, locale);
+  const timeLabel = formatTime(regional, message.timestamp);
 
   const ticker = deriveStreamTicker({
     isAnalyzing: true,
@@ -107,10 +72,7 @@ export function StreamingMealEntry({ message }: StreamingMealEntryProps) {
           the timeline must not wait for the result. */}
       <TurnHeader timeLabel={timeLabel} message={message.userInput} />
 
-      {/* The same horizontal inset the card's content box uses (p-4 sm:p-5), so
-          the rows do not slide sideways when `MealEntry` closes a card around
-          them at the reveal. */}
-      <div className="px-4 sm:px-5">
+      <div className="px-4">
         {/* One loader for the whole run — hashed off the message id rather than
             held in state, since a loader that changes mid-run reads as a
             restart and the id is already stable for exactly this long. */}
@@ -122,7 +84,7 @@ export function StreamingMealEntry({ message }: StreamingMealEntryProps) {
         <div className="mt-2 space-y-1">
           {/* 1. Completed items with real macros (waterfall, top) */}
           {completedItems.map((item, idx) => (
-            <CompletedItemRow key={item.id} item={item} index={idx} />
+            <MealEntryItem key={item.id} item={item} index={idx} />
           ))}
 
           {/* 2. Named but pending items (skeleton with name) */}

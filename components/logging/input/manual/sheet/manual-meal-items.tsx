@@ -13,8 +13,9 @@ import {
 } from '@/lib/domain/logging/manual-display';
 import {
   formatKcal,
-  MANUAL_MEAL_MAX_ITEMS,
+  ingredientName,
   macrosAt,
+  MANUAL_MEAL_MAX_ITEMS,
 } from '@/lib/domain/logging/manual-logging';
 
 /**
@@ -52,14 +53,14 @@ export function ManualMealItems({
                   className={index > 0 ? 'border-kallo-border border-t' : ''}
                 >
                   <ManualFoodRow
-                    name={item.ingredient.namePrimary}
+                    name={ingredientName(item.ingredient)}
                     nameLines={1}
                     subtitle={mealSubtitle(item.ingredient, stateWord, grams)}
                     kcal={formatKcal(
                       macrosAt(item.ingredient, item.grams).caloriesKcal
                     )}
                     quietKcal
-                    label={`${item.ingredient.namePrimary}, ${grams}`}
+                    label={`${ingredientName(item.ingredient)}, ${grams}`}
                     onClick={onOpen && (() => onOpen(item))}
                   />
                 </div>

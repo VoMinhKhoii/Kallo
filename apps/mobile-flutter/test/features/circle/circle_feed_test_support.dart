@@ -198,6 +198,7 @@ Future<void> _pumpApp(
   Size? size,
   bool settle = true,
   bool decodeAssets = false,
+  Locale locale = const Locale('en'),
 }) async {
   if (size != null) {
     tester.view.devicePixelRatio = 1;
@@ -206,9 +207,9 @@ Future<void> _pumpApp(
   }
   await tester.pumpWidget(
     EasyLocalization(
-      supportedLocales: const [Locale('en')],
+      supportedLocales: [locale],
       path: 'assets/l10n',
-      fallbackLocale: const Locale('en'),
+      fallbackLocale: locale,
       assetLoader: const FsL10nLoader(),
       child: ProviderScope(overrides: overrides, child: Builder(builder: app)),
     ),
@@ -267,8 +268,14 @@ Future<void> pumpCircleRouter(
   GoRouter router, {
   FakeApiClient? api,
   List<Override> overrides = const [],
+  Size? size,
+  bool decodeAssets = false,
+  Locale locale = const Locale('en'),
 }) => _pumpApp(
   tester,
+  size: size,
+  decodeAssets: decodeAssets,
+  locale: locale,
   overrides: [
     if (api != null) apiClientProvider.overrideWithValue(api),
     _signedInAsViewer,

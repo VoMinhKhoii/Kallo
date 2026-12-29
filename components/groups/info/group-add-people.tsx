@@ -6,67 +6,67 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
-import { GroupMemberRow } from '@/components/groups/invite/group-member-row';
 import { labelFor } from '@/components/groups/invite/profile-identity';
+import { GroupMemberRow } from '@/components/groups/member-picker/group-member-row';
+import { PickRejectionLine } from '@/components/groups/member-picker/pick-rejection-line';
+import { RosterStatus } from '@/components/groups/member-picker/roster-status';
+import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { Input } from '@/components/ui/input';
 import { useAddGroupMembers } from '@/hooks/social/circle/use-chat-groups';
-import { useFriends } from '@/hooks/social/circle/use-friends';
+import { useFriendRoster } from '@/hooks/social/circle/use-friend-roster';
+import { useMemberPicks } from '@/hooks/social/circle/use-member-picks';
 import type { ChatGroupDetail } from '@/lib/actions/chat-groups/types';
-import { ApiError } from '@/lib/core/errors/client';
 
 /** Grow the group from the actor's accepted friends — same Messenger-style
  * picker as creation, scoped to friends not already in the group. */
 export function GroupAddPeople({ group }: { group: ChatGroupDetail }) {
   const t = useTranslations('groups.info');
-  const tLimit = useTranslations('groups.circleLimit');
-  const { data: members = [] } = useFriends();
+  const tGroups = useTranslations('groups');
+  const roster = useFriendRoster();
   const addMembers = useAddGroupMembers(group.id);
   const { locked, requirePremium } = usePremiumGuard();
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const memberIds = new Set(group.members.map((member) => member.userId));
-  const candidates = members.filter(
+  const candidates = (roster.data ?? []).filter(
     (m) => m.status === 'accepted' && !memberIds.has(m.profile.userId)
   );
+  const picker = useMemberPicks(candidates);
   const filtered = candidates.filter((m) =>
     labelFor(m.profile).toLowerCase().includes(query.trim().toLowerCase())
   );
 
-  const toggle = (userId: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(userId)) {
-        next.delete(userId);
-      } else {
-        next.add(userId);
-      }
-      return next;
+  const submit = () => {
+    if (
+      picker.picks.length === 0 ||
+      picker.blocked ||
+      !roster.settled ||
+      addMembers.isPending
+    ) {
+      return;
+    }
+    if (!requirePremium('unlimited_circle')) return;
+    const submitted = picker.picks;
+    picker.clearRejection();
+    addMembers.mutate(submitted, {
+      onSuccess: () => {
+        toast.success(t('added'));
+        picker.reset();
+        setQuery('');
+      },
+      onError: (error) => picker.reject(error, submitted),
     });
   };
 
-  const submit = () => {
-    if (selected.size === 0 || addMembers.isPending) return;
-    if (!requirePremium('unlimited_circle')) return;
-    addMembers.mutate([...selected], {
-      onSuccess: () => {
-        toast.success(t('added'));
-        setSelected(new Set());
-        setQuery('');
-      },
-      // A group cap can belong to the person being ADDED, not the actor — that
-      // comes back as a 409. Its server message is Vietnamese by contract (the
-      // API and mobile clients depend on it), so translate here rather than
-      // surfacing raw copy to an English reader. (A 402 for the actor's own
-      // lock is pre-empted above.)
-      onError: (error) =>
-        toast.error(
-          error instanceof ApiError && error.code === 'CIRCLE_LIMIT_REACHED'
-            ? tLimit('memberAtLimit')
-            : t('addError')
-        ),
-    });
-  };
+  if (roster.data === undefined) {
+    return (
+      <RosterStatus
+        failed={roster.failed}
+        retrying={roster.retrying}
+        onRetry={roster.retry}
+      />
+    );
+  }
 
   if (candidates.length === 0) {
     return (
@@ -99,23 +99,44 @@ export function GroupAddPeople({ group }: { group: ChatGroupDetail }) {
             <GroupMemberRow
               key={member.friendshipId}
               member={member}
-              isSelected={selected.has(member.profile.userId)}
-              onToggle={() => toggle(member.profile.userId)}
+              isSelected={picker.selected.has(member.profile.userId)}
+              onToggle={() => picker.toggle(member.profile.userId)}
             />
           ))}
         </ul>
       )}
 
-      {selected.size > 0 && (
-        <button
-          type="button"
-          onClick={submit}
-          disabled={addMembers.isPending}
-          className="inline-flex w-full items-center justify-center rounded-xl bg-kallo-btn px-4 py-2 font-medium font-sans-display text-[13px] text-kallo-btn-ink transition-colors hover:bg-kallo-btn/90 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {t('addCta')} · {selected.size}
-          {locked('unlimited_circle') && <PremiumChip className="ml-2" />}
-        </button>
+      {roster.refreshFailed && (
+        <InlineRetry
+          layout="adjacent"
+          isRetrying={roster.retrying}
+          message={tGroups('friendsLoadError')}
+          onRetry={roster.retry}
+        />
+      )}
+
+      {(picker.rejection || picker.picks.length > 0) && (
+        <div ref={picker.actionsRef} className="space-y-2.5">
+          <PickRejectionLine
+            rejection={picker.rejection}
+            members={candidates}
+            failedLabel={t('addError')}
+          />
+
+          {picker.picks.length > 0 && (
+            <button
+              type="button"
+              onClick={submit}
+              disabled={
+                addMembers.isPending || picker.blocked || !roster.settled
+              }
+              className="inline-flex w-full items-center justify-center rounded-xl bg-kallo-btn px-4 py-2 font-medium font-sans-display text-[13px] text-kallo-btn-ink transition-colors hover:bg-kallo-btn/90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {t('addCta')} · {picker.picks.length}
+              {locked('unlimited_circle') && <PremiumChip className="ml-2" />}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

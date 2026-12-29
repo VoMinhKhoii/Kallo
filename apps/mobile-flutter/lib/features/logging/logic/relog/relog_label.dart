@@ -50,12 +50,17 @@ const int kMaxDisplayTextChars = 2000;
 /// Past it the submit is REJECTED, not shortened: a sentence one character too
 /// long would lose the whole meal rather than its tail. The server truncates
 /// what it stores to 500 anyway, so nothing a user can read is lost here.
+///
+/// Trimmed, as the server trims it: before the cut, so blank lines typed
+/// before the meal do not use up the cap, and after it, so a cut that lands
+/// in blank lines does not end on them.
 String capDisplayText(String text) {
-  if (text.length <= kMaxDisplayTextChars) return text;
-  final cut = text.substring(0, kMaxDisplayTextChars);
+  final trimmed = text.trim();
+  if (trimmed.length <= kMaxDisplayTextChars) return trimmed;
+  final cut = trimmed.substring(0, kMaxDisplayTextChars);
   // Never end on half a character: cutting between a surrogate pair leaves a
   // lone code unit, which is not valid text to send anywhere.
   final last = cut.codeUnitAt(cut.length - 1);
   final orphaned = last >= 0xD800 && last <= 0xDBFF;
-  return orphaned ? cut.substring(0, cut.length - 1) : cut;
+  return (orphaned ? cut.substring(0, cut.length - 1) : cut).trimRight();
 }

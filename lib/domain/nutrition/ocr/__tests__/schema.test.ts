@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type NutritionValues,
   nutritionLabelScanSchema,
+  type NutritionValues,
   nutritionValuesSchema,
 } from '../schema';
 

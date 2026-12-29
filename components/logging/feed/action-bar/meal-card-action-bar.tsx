@@ -10,6 +10,7 @@ import {
   type MealCardMenuItem,
 } from '@/components/logging/feed/meal-edit/meal-card-menu-button';
 import { ShareToCircleButton } from '@/components/logging/feed/persisted/share-buttons';
+import { useKeyedAction } from '@/hooks/ui/use-async-action';
 import type { PersistedMeal } from '@/lib/actions/meals/types';
 import { ActionIconButton } from './action-icon-button';
 
@@ -43,6 +44,7 @@ export function MealCardActionBar({
   const t = useTranslations('logging.persistedMealCard');
   const { locked, requirePremium } = usePremiumGuard();
   const relogLocked = locked('relog');
+  const relog = useKeyedAction<'logAgain'>();
   // Sharing a meal with friends is an INITIATED copy/split, so it is the
   // billable side of the feature — mark it before the click.
   const shareLocked = locked('copy_split');
@@ -56,7 +58,10 @@ export function MealCardActionBar({
           <ActionIconButton
             icon={RotateCcw}
             label={t('logAgain')}
-            onClick={onLogAgain}
+            pending={relog.isLocked}
+            disabled={relog.isLocked}
+            aria-busy={relog.isLocked}
+            onClick={() => relog.run('logAgain', async () => onLogAgain())}
             marker={relogLocked && <PremiumDot />}
           />
         )}

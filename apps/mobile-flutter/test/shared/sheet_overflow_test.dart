@@ -4,12 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:kallo_mobile/features/logging/logic/meal_log_mode.dart';
 import 'package:kallo_mobile/features/logging/logic/meal_edit/meal_edit_sources.dart';
 import 'package:kallo_mobile/features/logging/widgets/meal_edit/meal_edit_sheet.dart';
 import 'package:kallo_mobile/features/logging/widgets/portion/ruler/portion_ruler_control.dart';
 import 'package:kallo_mobile/models/logging/meal.dart';
-import 'package:kallo_mobile/features/logging/widgets/sheets/meal_mode_sheet.dart';
 import 'package:kallo_mobile/features/nutrition/widgets/nutrients/source_attribution.dart';
 import 'package:kallo_mobile/models/nutrition/vessel.dart';
 import 'package:kallo_mobile/services/billing/entitlements_provider.dart';
@@ -92,8 +90,7 @@ Future<void> _openSheet(
   await tester.pumpAndSettle();
 }
 
-/// The meal edit sheet on one staged dish in [vessel], its Size dropdown open —
-/// the tallest state the sheet has.
+/// The meal edit sheet on one staged dish in [vessel], its ruler out.
 VoidCallback Function(BuildContext) _editSheet(ClientVessel vessel, int grams) {
   final items = [
     MealItem(
@@ -115,7 +112,6 @@ VoidCallback Function(BuildContext) _editSheet(ClientVessel vessel, int grams) {
         c,
         draft: draftFromStaged(items, items),
         commitLabel: 'Done',
-        sizeOpen: 'a',
         onCommit: (_) async {},
       );
 }
@@ -129,13 +125,16 @@ Future<void> _expectReachable(
   expect(action, findsOneWidget);
   await tester.ensureVisible(action);
   await tester.pumpAndSettle();
+  expect(tester.getRect(action).top, greaterThanOrEqualTo(0));
+  // A ruler can be taller than a below-fold sheet. Reach both ends by scroll.
+  await Scrollable.ensureVisible(tester.element(action), alignment: 1);
+  await tester.pumpAndSettle();
   final rect = tester.getRect(action);
   expect(
     rect.bottom,
     lessThanOrEqualTo(size.height),
     reason: 'action clipped below the viewport on ${size.width}x${size.height}',
   );
-  expect(rect.top, greaterThanOrEqualTo(0));
 }
 
 void main() {
@@ -236,23 +235,6 @@ void main() {
         await _expectReachable(
           tester,
           find.text('nutrition.targetSources.nasem'.tr()),
-          entry.value,
-        );
-      });
-
-      testWidgets('meal mode sheet, $where', (tester) async {
-        _sizeTo(tester, entry.value, scale);
-        await _openSheet(
-          tester,
-          (c) => () => showMealModeSheet(c, current: MealLogMode.normal),
-        );
-        // The last row is the one the 9/16 cap used to eat. Barcode is gated
-        // behind `isBarcodeLoggingSupported`, which is false under the test
-        // binding, so Manual is the deepest row this harness can assert on —
-        // in production the sheet is one row taller than what's covered here.
-        await _expectReachable(
-          tester,
-          find.text('logging.modeSelector.manual'.tr()),
           entry.value,
         );
       });

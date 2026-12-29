@@ -1,7 +1,7 @@
 'use client';
 
 import { useReducedMotion } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import {
   CartesianGrid,
@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useRegional } from '@/hooks/regional/use-regional';
 import type { TimeRange } from '@/lib/core/types/dashboard';
 import { makeReadingDot } from './weight-chart-dot';
 import { WeightChartTooltip } from './weight-chart-tooltip';
@@ -46,7 +47,7 @@ export function WeightChart({
   periodElapsedDays,
   weightPlaceholder,
 }: WeightChartProps) {
-  const locale = useLocale();
+  const regional = useRegional();
   const t = useTranslations('dashboard');
   const reduceMotion = useReducedMotion();
 
@@ -75,8 +76,8 @@ export function WeightChart({
   );
 
   const dayLabel = useMemo(
-    () => makeDayLabeller(weightDates, locale, range),
-    [weightDates, locale, range]
+    () => makeDayLabeller(weightDates, regional),
+    [weightDates, regional]
   );
 
   // Ticks resolve to labels by VALUE, never by tick index: a deduplicated tick

@@ -225,6 +225,25 @@ describe('assertGroupCapacity', () => {
     expect((error as AppError).userMessage).toBe(
       'Phở Fan đã đạt giới hạn 2 nhóm của gói miễn phí.'
     );
+    expect((error as AppError).toJSON().error).toMatchObject({
+      memberId: MEMBER,
+    });
+  });
+
+  it('never names a capped user who was not submitted', async () => {
+    const { db, queue } = makeDb();
+    queue.push([{ userId: INVITER, groupCount: 2 }]);
+    queue.push([profileRow(INVITER, 'Phở Fan')]);
+    mockCheckFeatureAccess.mockResolvedValue({
+      allowed: false,
+      reason: 'not_entitled',
+    });
+
+    const error = await assertGroupCapacity(db, [MEMBER]).catch(
+      (e: unknown) => e
+    );
+    expect((error as AppError).code).toBe('CIRCLE_LIMIT_REACHED');
+    expect((error as AppError).toJSON().error).not.toHaveProperty('memberId');
   });
 
   it('passes an at-cap PREMIUM member', async () => {
@@ -287,6 +306,7 @@ describe('assertFriendCapacity', () => {
     expect((error as AppError).userMessage).toBe(
       'Phở Fan đã đạt giới hạn 10 bạn bè của gói miễn phí.'
     );
+    expect((error as AppError).toJSON().error).not.toHaveProperty('memberId');
   });
 
   it('passes when the at-cap inviter is premium', async () => {

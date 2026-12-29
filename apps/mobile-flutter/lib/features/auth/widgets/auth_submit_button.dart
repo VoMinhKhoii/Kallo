@@ -21,6 +21,7 @@ class AuthSubmitButton extends StatefulWidget {
     required this.onPressed,
     required this.busy,
     this.loading = false,
+    this.outlined = false,
   });
 
   final String label;
@@ -31,6 +32,8 @@ class AuthSubmitButton extends StatefulWidget {
 
   /// This button's own action is in flight — shows the spinner beside the label.
   final bool loading;
+
+  final bool outlined;
 
   @override
   State<AuthSubmitButton> createState() => _AuthSubmitButtonState();
@@ -43,7 +46,12 @@ class _AuthSubmitButtonState extends State<AuthSubmitButton> {
   Widget build(BuildContext context) {
     // Press = a background colour-shift toward the CTA's hover shade, not an
     // opacity dim — the app-wide press affordance.
-    final fill = _pressed ? KalloColors.btnDarkHover : KalloColors.btnPrimary;
+    final outlined = widget.outlined;
+    final fill =
+        outlined
+            ? (_pressed ? KalloColors.hover : KalloColors.elev)
+            : (_pressed ? KalloColors.btnDarkHover : KalloColors.btnPrimary);
+    final ink = outlined ? KalloColors.text : KalloColors.elev;
 
     return Opacity(
       opacity: widget.busy ? 0.6 : 1.0,
@@ -66,6 +74,7 @@ class _AuthSubmitButtonState extends State<AuthSubmitButton> {
             decoration: BoxDecoration(
               color: fill,
               borderRadius: BorderRadius.circular(KalloRadii.button),
+              border: outlined ? Border.all(color: KalloColors.border) : null,
             ),
             alignment: Alignment.center,
             child: Row(
@@ -73,15 +82,15 @@ class _AuthSubmitButtonState extends State<AuthSubmitButton> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (widget.loading) ...[
-                  CupertinoActivityIndicator(
-                    radius: 8,
-                    color: KalloColors.elev,
-                  ),
+                  CupertinoActivityIndicator(radius: 8, color: ink),
                   const SizedBox(width: KalloSpacing.sp2),
                 ],
-                Text(
-                  widget.label,
-                  style: kButtonLabel(color: KalloColors.elev),
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    textAlign: TextAlign.center,
+                    style: kButtonLabel(color: ink),
+                  ),
                 ),
               ],
             ),

@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -117,6 +119,29 @@ describe('origin lock', () => {
   });
 });
 
+describe('offline fallback files', () => {
+  const files = ['/sw.js', '/offline.html'];
+
+  it('serves them at the root instead of redirecting to a locale', async () => {
+    intl.respond = () =>
+      NextResponse.redirect('https://kallo.fit/en/redirected', 307);
+
+    for (const file of files) {
+      const res = await proxy(request(file));
+      expect(res.status, file).toBe(200);
+      expect(res.headers.get('location'), file).toBeNull();
+    }
+  });
+
+  it('keeps them behind the origin lock', async () => {
+    vi.stubEnv('ORIGIN_SHARED_SECRET', 'topsecret');
+
+    for (const file of files) {
+      expect((await proxy(request(file))).status, file).toBe(403);
+    }
+  });
+});
+
 // The CSP is enforced statically from next.config.ts `headers()` (see
 // __tests__/next-config.test.ts), not here: prerendered shells cannot carry a
 // per-request nonce, so the proxy no longer mints one or sets any CSP.
@@ -165,11 +190,17 @@ describe('page responses', () => {
     expect(res.headers.get('link')).toContain('type="text/markdown"');
   });
 
-  it('leaves skip-listed paths without locale handling', async () => {
+  it.each([
+    '/openapi.json',
+    '/data/meal-calorie-variation.csv',
+    '/data/meal-calorie-variation.json',
+  ])('leaves %s without locale handling', async (pathname) => {
     vi.stubEnv('ORIGIN_SHARED_SECRET', '');
     vi.stubEnv('K_SERVICE', '');
 
-    const res = await proxy(pageRequest('/openapi.json'));
+    intl.respond = () =>
+      NextResponse.redirect('https://kallo.fit/vi', { status: 307 });
+    const res = await proxy(pageRequest(pathname));
 
     expect(res.status).toBe(200);
     expect(res.headers.get('x-middleware-rewrite')).toBeNull();
@@ -235,5 +266,47 @@ describe('page responses', () => {
     expect(markdown.headers.get('x-middleware-rewrite')).toBe(
       'https://kallo.fit/md/en/not-found'
     );
+  });
+});
+
+describe('matcher', () => {
+  it('lets the landing media through without a locale redirect', async () => {
+    const { config } = await import('../proxy');
+    const [pattern] = config.matcher;
+    const matches = (path: string) => new RegExp(`^${pattern}$`).test(path);
+
+    expect(matches('/landing/video/en/log.mp4')).toBe(false);
+    expect(matches('/landing/hero/stacks-of-wheat-1920.avif')).toBe(false);
+    expect(matches('/en/pricing')).toBe(true);
+  });
+});
+
+describe('routes under app/auth', () => {
+  const authRoutes = readdirSync(path.join(process.cwd(), 'app/auth'), {
+    recursive: true,
+    encoding: 'utf8',
+  })
+    .filter((file) => ['route.ts', 'page.tsx'].includes(path.basename(file)))
+    .map((file) =>
+      ['/auth', ...path.dirname(file).split(path.sep)]
+        .filter((segment) => segment !== '.' && !/^\(.*\)$/.test(segment))
+        .map((segment) => segment.replace(/^\[+\.*(.*?)\]+$/, '$1'))
+        .join('/')
+    );
+
+  it('finds the routes it guards', () => {
+    expect(authRoutes).toContain('/auth/callback');
+  });
+
+  it.each(authRoutes)('%s is never handed to next-intl', async (route) => {
+    vi.stubEnv('ORIGIN_SHARED_SECRET', '');
+    vi.stubEnv('K_SERVICE', '');
+    intl.respond = () =>
+      NextResponse.redirect(new URL(`https://kallo.fit/en${route}`));
+
+    const res = await proxy(request(route));
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('location')).toBeNull();
   });
 });

@@ -24,6 +24,7 @@ import {
   MENU_ROW,
   MENU_ROW_ICON,
 } from './sidebar/expand-mode-menu-item';
+import styles from './sidebar/sidebar.module.css';
 
 export interface UserMenuUser {
   email: string | null;
@@ -31,17 +32,6 @@ export interface UserMenuUser {
   avatarUrl: string | null;
 }
 
-/**
- * Avatar trigger + dropdown menu. Replaces the hardcoded user row + standalone
- * sign-out icon in the previous sidebar.
- *
- * - On desktop expanded: avatar + name + email row.
- * - On desktop collapsed: avatar only; menu opens to the right.
- * - On mobile: rendered as a list of action rows inside the bottom Sheet.
- *
- * Sign-out flow mirrors the previous behavior: clear locale cookie, hard-nav
- * to "/" so the proxy re-evaluates auth state.
- */
 export function UserMenu({
   user,
   collapsed = false,
@@ -95,12 +85,16 @@ export function UserMenu({
       aria-haspopup="menu"
       aria-expanded={open}
       className={cn(
-        'group/usermenu relative flex w-full items-center rounded-lg text-left transition-colors hover:bg-kallo-ink/[0.04] focus-visible:bg-kallo-ink/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent',
-        collapsed ? 'justify-center gap-0 p-1' : 'gap-3 p-1.5'
+        styles.account,
+        'relative flex w-full items-center overflow-hidden text-left transition-colors hover:bg-kallo-hover focus-visible:bg-kallo-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent'
       )}
     >
       <span className="relative flex shrink-0">
-        <ProfileAvatar avatarUrl={user.avatarUrl} label={label} />
+        <ProfileAvatar
+          avatarUrl={user.avatarUrl}
+          label={label}
+          className="size-(--sb-avatar)"
+        />
         {showOnboardingDot && (
           <span
             aria-hidden="true"
@@ -108,18 +102,19 @@ export function UserMenu({
           />
         )}
       </span>
-      {!collapsed && (
-        <span className="min-w-0 flex-1 overflow-hidden">
-          <span className="block truncate font-medium font-sans-display text-[13px] text-kallo-text">
-            {label}
-          </span>
-          {user.email && (
-            <span className="block truncate font-sans-display text-[11.5px] text-kallo-text-muted">
-              {user.email}
-            </span>
-          )}
+      <span
+        aria-hidden={collapsed}
+        className={cn(styles.label, 'min-w-0 flex-1 overflow-hidden')}
+      >
+        <span className="block truncate font-medium font-sans-display text-[13px] text-kallo-text">
+          {label}
         </span>
-      )}
+        {user.email && (
+          <span className="block truncate font-sans-display text-[11.5px] text-kallo-text-muted">
+            {user.email}
+          </span>
+        )}
+      </span>
     </button>
   );
 

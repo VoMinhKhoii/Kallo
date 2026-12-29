@@ -45,6 +45,15 @@ export type MacroGrams = Record<CompositionKey, number>;
 /** The same record as it arrives from a meal: any macro may be unmeasured. */
 export type MacroGramsInput = Record<CompositionKey, number | null | undefined>;
 
+export function roundedMacroGrams(grams: MacroGramsInput): MacroGramsInput {
+  return {
+    protein: grams.protein == null ? null : Math.round(grams.protein),
+    carbohydrate:
+      grams.carbohydrate == null ? null : Math.round(grams.carbohydrate),
+    fat: grams.fat == null ? null : Math.round(grams.fat),
+  };
+}
+
 export interface CompositionSegment {
   key: CompositionKey;
   /** Share of the total, 0–100. */

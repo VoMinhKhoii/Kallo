@@ -15,6 +15,7 @@ const clean = {
   brokenImages: [],
   screenshot: 'en-logging-phone.png',
   captureError: null,
+  layoutShifts: [],
 };
 
 describe('issuesFor', () => {
@@ -160,7 +161,40 @@ describe('judge', () => {
   });
 });
 
+describe('layout shift', () => {
+  const shift = (score: number, movedPx: number) => ({
+    score,
+    movedPx,
+    element: '<div.flex>',
+    text: 'Lunch',
+  });
+
+  it('names what moved, largest first, once the page jumps too far', () => {
+    expect(
+      issuesFor({
+        ...clean,
+        layoutShifts: [shift(0.001, 4), shift(0.036, 49), shift(0.049, 60)],
+      })
+    ).toEqual([
+      'page jumps as it loads (0.086): moved <div.flex> "Lunch" by 60px, <div.flex> "Lunch" by 49px',
+    ]);
+  });
+
+  it('reports a small shift in the table without failing the page', () => {
+    const settled = { ...clean, layoutShifts: [shift(0.048, -186)] };
+    expect(issuesFor(settled)).toEqual([]);
+    expect(reportMarkdown([settled])).toContain('| 200 | 0.048 | ok |');
+  });
+});
+
 describe('reportMarkdown', () => {
+  it('shows no layout shift for a page that was never captured', () => {
+    const report = reportMarkdown([
+      { ...clean, status: null, screenshot: '—', captureError: 'timed out' },
+    ]);
+    expect(report).toContain('| phone | — | — | 1 issue(s) | — |');
+  });
+
   it('counts and lists allowed issues apart from the ones that fail', () => {
     const report = reportMarkdown(
       [{ ...clean, consoleErrors: ['Error: known on main'] }],
@@ -189,13 +223,13 @@ describe('reportMarkdown', () => {
       },
     ]);
     expect(report).toContain(
-      '| `/en/logging` | phone | 200 | ok | en-logging-phone.png |'
+      '| `/en/logging` | phone | 200 | 0.000 | ok | en-logging-phone.png |'
     );
     expect(report).toContain(
-      '| `/en/logging` | desktop | 200 | 1 issue(s) | en-logging-desktop.png |'
+      '| `/en/logging` | desktop | 200 | 0.000 | 1 issue(s) | en-logging-desktop.png |'
     );
     expect(report).toContain(
-      '| `/en` → /en/logging | phone | 200 | ok | en-phone.png |'
+      '| `/en` → /en/logging | phone | 200 | 0.000 | ok | en-phone.png |'
     );
     expect(report).toContain(
       '### `/en/logging` (desktop)\n- page scrolls sideways by 20px'

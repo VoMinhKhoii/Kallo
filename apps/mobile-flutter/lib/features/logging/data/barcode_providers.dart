@@ -11,6 +11,7 @@ import '../../../models/nutrition/barcode_product.dart';
 import 'logging_keys.dart';
 import 'logging_providers.dart';
 import '../../../models/http/api_error.dart';
+import '../../../services/push/ask_after_save.dart';
 
 /// Where the sheet is in the scan → search → quantity → save flow.
 enum BarcodeFlowPhase { scanning, searching, product, saving }
@@ -45,9 +46,9 @@ class BarcodeFlowState {
     lastBarcode: lastBarcode ?? this.lastBarcode,
   );
 
-  /// A miss, not a failure: the product is just not in the database, so the
-  /// ways on are its nutrition label or typing it — not scanning it again.
   bool get isNotFound => errorKey == 'logging.barcode.error.notFound';
+
+  bool get isTransient => errorKey == 'logging.barcode.error.serverError';
 }
 
 /// Map an [ApiError] from the barcode endpoints onto a stable l10n key. The
@@ -77,6 +78,8 @@ String _errorKeyFor(Object error) {
 class BarcodeFlowController extends AutoDisposeNotifier<BarcodeFlowState> {
   @override
   BarcodeFlowState build() => const BarcodeFlowState();
+
+  int _lookup = 0;
 
   /// Look up a scanned or typed barcode. Non-digits are stripped client-side
   /// (EAN/UPC decoders and keyboards both occasionally sneak separators in);
@@ -111,6 +114,7 @@ class BarcodeFlowController extends AutoDisposeNotifier<BarcodeFlowState> {
     }
 
     final api = ref.read(apiClientProvider);
+    final lookup = ++_lookup;
     state = state.copyWith(
       phase: BarcodeFlowPhase.searching,
       errorKey: () => null,
@@ -123,6 +127,7 @@ class BarcodeFlowController extends AutoDisposeNotifier<BarcodeFlowState> {
       final product = BarcodeProduct.fromJson(
         (json['product'] as Map<String, dynamic>?) ?? const {},
       );
+      if (lookup != _lookup) return;
       state = state.copyWith(
         phase: BarcodeFlowPhase.product,
         product: () => product,
@@ -132,6 +137,7 @@ class BarcodeFlowController extends AutoDisposeNotifier<BarcodeFlowState> {
       // The error key left standing on this code is what blocks the live
       // camera from re-searching it on the very next frame — resumable via
       // scanAgain() or a forced manual submit.
+      if (lookup != _lookup) return;
       state = state.copyWith(
         phase: BarcodeFlowPhase.scanning,
         errorKey: () => _errorKeyFor(error),
@@ -173,6 +179,7 @@ class BarcodeFlowController extends AutoDisposeNotifier<BarcodeFlowState> {
     // The meal COMMITTED the moment the POST returned, so nothing below may
     // turn a saved meal into a failed save — [settleAfterMealWrite] sits
     // outside the try that owns the return value and never throws.
+    askForNotificationsAfterSave(ref.read);
     await settleAfterMealWrite(
       ref.read,
       ref.invalidate,
@@ -209,6 +216,7 @@ class BarcodeFlowController extends AutoDisposeNotifier<BarcodeFlowState> {
 
   /// Resume scanning after an error or from the quantity step's back link.
   void scanAgain() {
+    _lookup++;
     state = state.copyWith(
       phase: BarcodeFlowPhase.scanning,
       product: () => null,

@@ -2,9 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const { recordAnalysisModelBudgetEvent } = await import(
-  '../model-budget-events'
-);
+const { recordAnalysisModelBudgetEvent } =
+  await import('../model-budget-events');
 
 const fixedNow = new Date('2026-05-07T12:34:15.250Z');
 
@@ -26,7 +25,6 @@ describe('recordAnalysisModelBudgetEvent', () => {
       now: () => fixedNow,
       requestId: 'request-1',
       route: '/api/analyze-meal',
-      workKind: 'shadow',
       provider: 'gemini',
       model: 'gemini-2.5-flash-lite',
       requestCount: 1,
@@ -45,7 +43,7 @@ describe('recordAnalysisModelBudgetEvent', () => {
       createdAt: fixedNow,
       requestId: 'request-1',
       route: '/api/analyze-meal',
-      workKind: 'shadow',
+      workKind: 'primary',
       provider: 'gemini',
       model: 'gemini-2.5-flash-lite',
       requestCount: 1,
@@ -74,7 +72,6 @@ describe('recordAnalysisModelBudgetEvent', () => {
     await recordAnalysisModelBudgetEvent({
       db,
       route: '/api/analyze-meal',
-      workKind: 'primary',
       provider: 'gemini',
       costUsd: null,
       requestCount: -1,

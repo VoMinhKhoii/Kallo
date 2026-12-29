@@ -1,6 +1,4 @@
 import { meterAttemptSpend } from '@/lib/ai/cost/spend-meter';
-import { logLlmCall } from '@/lib/ai/pipeline/telemetry/trace';
-import type { PromptBudget } from '@/lib/ai/prompts/budget';
 import type { AttemptTokens, GeminiCallTrace, StreamOptions } from './types';
 
 /** The usage counters Gemini attaches to responses and streamed chunks. */
@@ -11,6 +9,7 @@ export interface StreamUsageMetadata {
   thoughtsTokenCount?: number;
   /** Not a Gemini field: Claude's cache-write count, set by its adapter. */
   cacheWriteTokenCount?: number;
+  cacheWriteTtl?: AttemptTokens['cacheWriteTtl'];
 }
 
 /** Billable token counts for one attempt, null where Gemini sent none. */
@@ -22,6 +21,7 @@ export function readAttemptUsage(
     outputTokens: usage?.candidatesTokenCount ?? null,
     cachedTokens: usage?.cachedContentTokenCount ?? null,
     cacheWriteTokens: usage?.cacheWriteTokenCount ?? null,
+    cacheWriteTtl: usage?.cacheWriteTtl,
     thoughtTokens: usage?.thoughtsTokenCount ?? null,
   };
 }
@@ -35,7 +35,6 @@ export function readAttemptUsage(
  */
 export interface StreamAttemptState {
   accumulated: string | null;
-  rawResponse?: string;
   usage: StreamUsageMetadata | null;
 }
 
@@ -44,14 +43,12 @@ export function createAttemptState(): StreamAttemptState {
 }
 
 /**
- * Build the per-attempt observer for a streaming call: writes the
- * `pipeline_llm_calls` trace row (when tracing is on) and forwards token
- * counts to the caller (always).
+ * Build the per-attempt observer for a streaming call: meters its spend
+ * (`meterAttemptSpend`) and forwards token counts to the caller.
  */
 export function createAttemptObserver({
   model,
   maxRetries,
-  promptBudget,
   state,
   trace,
   onAttemptComplete,
@@ -59,7 +56,6 @@ export function createAttemptObserver({
 }: {
   model: string;
   maxRetries: number;
-  promptBudget: PromptBudget;
   state: StreamAttemptState;
   trace?: GeminiCallTrace;
   onAttemptComplete?: StreamOptions['onAttemptComplete'];
@@ -68,7 +64,7 @@ export function createAttemptObserver({
   return (attempt: number, t0: number, _result: unknown, err: unknown) => {
     const latencyMs = Date.now() - t0;
     const usage = readAttemptUsage(state.usage);
-    const { inputTokens, outputTokens, cachedTokens } = usage;
+    const { inputTokens, cachedTokens } = usage;
     meterAttemptSpend(model, usage);
 
     // Visibility: when Gemini's implicit cache hits (model 2.5+ caches
@@ -81,43 +77,13 @@ export function createAttemptObserver({
       );
     }
 
-    if (trace) {
-      logLlmCall({
-        db: trace.db,
-        requestId: trace.requestId,
-        stageLogId: trace.stageLogId,
-        promptVersionId: trace.promptVersionId,
-        model,
-        promptRendered: trace.promptRendered,
-        responseRaw: state.accumulated,
-        inputTokens,
-        outputTokens,
-        latencyMs,
-        attempt,
-        error:
-          err instanceof Error
-            ? err.message
-            : err != null
-              ? String(err)
-              : undefined,
-        metadata: {
-          promptChars: promptBudget.systemChars + promptBudget.userChars,
-          schemaChars: promptBudget.schemaChars,
-          ...usage,
-          ...(cachedTokens != null && cachedTokens > 0
-            ? { cacheStatus: 'implicit_hit' }
-            : {}),
-        },
-      });
-    }
-
     onAttemptComplete?.({
       attempt,
       model,
       ...usage,
       latencyMs,
       error: err,
-      response: state.rawResponse ?? state.accumulated,
+      response: state.accumulated,
       promptHash,
       stage: trace?.stageLogId,
       promptVersionId:

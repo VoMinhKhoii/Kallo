@@ -199,7 +199,8 @@ export async function assertGroupCapacity(
     const access = await isAllowed(db, userId);
     if (access.allowed) continue;
     throw Errors.circleLimitReached(
-      `${profile.name} đã đạt giới hạn ${FREE_GROUP_LIMIT} nhóm của gói miễn phí.`
+      `${profile.name} đã đạt giới hạn ${FREE_GROUP_LIMIT} nhóm của gói miễn phí.`,
+      userIds.includes(userId) ? userId : undefined
     );
   }
 }

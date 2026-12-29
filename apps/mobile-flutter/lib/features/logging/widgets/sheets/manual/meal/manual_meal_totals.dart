@@ -5,6 +5,7 @@ import '../../../../../../models/nutrition/ingredient.dart';
 import '../../../../../../shared/logic/macro_composition.dart';
 import '../../../../../../shared/widgets/gauge/macro_ring.dart';
 import '../../../../../../theme/calm_tokens.dart';
+import '../../../../../../theme/kallo_theme.dart';
 import '../../../../logic/manual/manual_display.dart';
 
 /// The meal at a glance: the macro ring with its calories, and the three
@@ -53,7 +54,7 @@ class ManualMealTotals extends StatelessWidget {
                       children: [
                         Icon(
                           kMacroIcons[key],
-                          size: 14,
+                          size: KalloIcons.data,
                           color: kCompositionColors[key],
                         ),
                         const SizedBox(width: 8),

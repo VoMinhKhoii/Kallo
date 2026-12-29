@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart'
     show kCirclePollInterval;
@@ -12,15 +11,11 @@ import 'package:kallo_mobile/features/circle/data/feed_time.dart';
 import 'circle_feed_test_support.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
+import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 
 void main() {
-  setUpAll(() async {
-    // threadDayLabel formats older dates via intl DateFormat, which needs
-    // locale data that easy_localization's delegates provide at runtime.
-    await initializeDateFormatting();
-  });
-
   group('page one and read markers', () {
     test('All exposes entries/cursor and invalidates friends marker', () async {
       var markerCalls = 0;
@@ -183,6 +178,51 @@ void main() {
   );
 
   group('feed mutations', () {
+    for (final failed in [false, true]) {
+      test(
+        'late reaction on another account is ignored (failure $failed)',
+        () async {
+          final user = StateProvider((_) => 'original');
+          final response = Completer<Object?>();
+          var reads = 0;
+          final api = FakeApiClient((request) {
+            if (request.path == '/api/v1/groups/friends/feed') {
+              return pageJson([entryJson('same-post', count: ++reads)], null);
+            }
+            if (request.path.startsWith('/api/v1/chat-groups?')) {
+              return {'groups': <dynamic>[]};
+            }
+            if (request.path.endsWith('/reaction')) return response.future;
+            return unexpectedRequest(request);
+          });
+          final container = ProviderContainer(
+            overrides: [
+              apiClientProvider.overrideWithValue(api),
+              signedInUserIdProvider.overrideWith((ref) => ref.watch(user)),
+            ],
+          );
+          addTearDown(container.dispose);
+          await mountFeed(container, null);
+          final mutation = toggleShareReaction(container, 'same-post');
+          container.read(user.notifier).state = 'second';
+          final current = await container.read(
+            sharedMealFeedProvider(null).future,
+          );
+          expect(current.entries.single.reactions.count, 2);
+          if (failed) {
+            response.completeError(TimeoutException('lost'));
+          } else {
+            response.complete({'reacted': true, 'count': 8});
+          }
+          await mutation;
+          final after =
+              container.read(sharedMealFeedProvider(null)).requireValue;
+          final reactions = after.entries.single.reactions;
+          expect((reactions.mine, reactions.count), (false, 2));
+        },
+      );
+    }
+
     test('group mutation invalidates after its caller scope is gone', () async {
       final create = Completer<Object?>();
       var groupListCalls = 0;
@@ -231,10 +271,7 @@ void main() {
         final container = makeContainer(api);
         await mountFeed(container, null);
 
-        final mutation = toggleShareReaction(
-          ContainerWidgetRef(container),
-          'share-1',
-        );
+        final mutation = toggleShareReaction(container, 'share-1');
         var entry =
             container.read(sharedMealFeedProvider(null)).value!.entries.single;
         expect((entry.reactions.mine, entry.reactions.count), (true, 3));
@@ -264,10 +301,7 @@ void main() {
       final container = makeContainer(api);
       await mountFeed(container, null);
 
-      final mutation = toggleShareReaction(
-        ContainerWidgetRef(container),
-        'share-1',
-      );
+      final mutation = toggleShareReaction(container, 'share-1');
       final pending =
           container.read(sharedMealFeedProvider(null)).value!.entries.single;
       expect((pending.reactions.mine, pending.reactions.count), (false, 4));
@@ -295,10 +329,7 @@ void main() {
       final container = makeContainer(api);
       await mountFeed(container, null);
 
-      final mutation = toggleShareReaction(
-        ContainerWidgetRef(container),
-        'share-1',
-      );
+      final mutation = toggleShareReaction(container, 'share-1');
       container.read(circleSelectedViewProvider.notifier).state = 'group-1';
       await mountFeed(container, 'group-1');
       reaction.complete({'reacted': true, 'count': 9});
@@ -340,10 +371,9 @@ void main() {
         });
         final container = makeContainer(api);
         await mountFeed(container, null);
-        final ref = ContainerWidgetRef(container);
 
         final mutation = createShareReply(
-          ref,
+          container,
           shareId: 'share-1',
           body: 'Ngon quá!',
         );
@@ -370,7 +400,7 @@ void main() {
                     : request.path.startsWith('/api/v1/chat-groups?')
                     ? {'groups': <dynamic>[]}
                     : unexpectedRequest(request);
-        await createShareReply(ref, shareId: 'share-1', body: 'Lần nữa');
+        await createShareReply(container, shareId: 'share-1', body: 'Lần nữa');
         entry =
             container.read(sharedMealFeedProvider(null)).value!.entries.single;
         expect((entry.replies.length, entry.repliesTotal), (12, 21));
@@ -435,28 +465,36 @@ void main() {
     test('thread day helpers return localizable and older date labels', () {
       expect(threadDayKey(now), '2026-07-18');
       expect(
-        threadDayLabel(DateTime(2026, 7, 18), now: now, locale: 'en').kind,
+        threadDayLabel(
+          DateTime(2026, 7, 18),
+          now: now,
+          regional: Regional.resolve('en'),
+        ).kind,
         ThreadDayLabelKind.today,
       );
       expect(
-        threadDayLabel(DateTime(2026, 7, 17), now: now, locale: 'en').kind,
+        threadDayLabel(
+          DateTime(2026, 7, 17),
+          now: now,
+          regional: Regional.resolve('en'),
+        ).kind,
         ThreadDayLabelKind.yesterday,
       );
       final older = threadDayLabel(
         DateTime(2026, 7, 12),
         now: now,
-        locale: 'en',
+        regional: Regional.resolve('en'),
       );
       final olderYear = threadDayLabel(
         DateTime(2025, 7, 12),
         now: now,
-        locale: 'en',
+        regional: Regional.resolve('en'),
       );
       expect(
         (older.kind, older.dateLabel),
-        (ThreadDayLabelKind.date, 'July 12'),
+        (ThreadDayLabelKind.date, 'Sun, Jul 12'),
       );
-      expect(olderYear.dateLabel, 'July 12, 2025');
+      expect(olderYear.dateLabel, 'Sat, Jul 12, 2025');
     });
 
     test('groups by the day the meal was eaten, not when it was shared', () {
@@ -484,12 +522,20 @@ void main() {
 
       expect(days, hasLength(2));
       expect(
-        threadDayLabel(days.first.date, now: now, locale: 'en').kind,
+        threadDayLabel(
+          days.first.date,
+          now: now,
+          regional: Regional.resolve('en'),
+        ).kind,
         ThreadDayLabelKind.today,
       );
       expect(days.last.entries.single.meal.shareId, 'backfill');
       expect(
-        threadDayLabel(days.last.date, now: now, locale: 'en').kind,
+        threadDayLabel(
+          days.last.date,
+          now: now,
+          regional: Regional.resolve('en'),
+        ).kind,
         ThreadDayLabelKind.yesterday,
       );
     });

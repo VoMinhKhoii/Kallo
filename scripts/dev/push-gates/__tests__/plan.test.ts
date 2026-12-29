@@ -8,8 +8,11 @@ describe('gatesFor', () => {
   it('runs every gate when the diff is unknown', () => {
     expect(names(null)).toEqual([
       'structure',
-      'biome',
-      'tsc',
+      'comments',
+      'conventions',
+      'format',
+      'lint',
+      'types',
       'migrations',
       'flutter pub get',
       'dart format',
@@ -17,22 +20,27 @@ describe('gatesFor', () => {
     ]);
   });
 
-  it('skips tsc for a prose-only change', () => {
+  it('skips the type check for a prose-only change', () => {
     expect(names(['docs/X.md', 'content/docs/en/a.mdx'])).toEqual([
       'structure',
-      'biome',
+      'comments',
+      'conventions',
+      'format',
+      'lint',
     ]);
   });
 
-  it('runs tsc for code, package.json and message catalogs', () => {
-    expect(names(['lib/a.ts'])).toContain('tsc');
-    expect(names(['package.json'])).toContain('tsc');
-    expect(names(['messages/en/errors.json'])).toContain('tsc');
+  it('runs the type check for code, package.json and message catalogs', () => {
+    expect(names(['lib/a.ts'])).toContain('types');
+    expect(names(['package.json'])).toContain('types');
+    expect(names(['messages/en/errors.json'])).toContain('types');
   });
 
-  it('runs only structure and the Flutter gates for a mobile-only change', () => {
+  it('runs only structure, comments, conventions and the Flutter gates for a mobile-only change', () => {
     expect(names(['apps/mobile-flutter/lib/main.dart'])).toEqual([
       'structure',
+      'comments',
+      'conventions',
       'flutter pub get',
       'dart format',
       'flutter analyze',

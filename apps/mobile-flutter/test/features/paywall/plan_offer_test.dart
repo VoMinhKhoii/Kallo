@@ -4,6 +4,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/paywall/logic/plan_offer.dart';
+import 'package:kallo_mobile/shared/regional/regional.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../l10n_test_loader.dart';
@@ -20,7 +21,7 @@ PaywallOffer offerFor(
   packages: packages,
   yearlyPicked: yearlyPicked,
   trialEligibleProductIds: eligible,
-  locale: 'en',
+  regional: Regional.resolve('en'),
   now: _now,
 );
 

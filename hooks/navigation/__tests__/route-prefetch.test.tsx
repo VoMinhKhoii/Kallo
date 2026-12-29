@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,17 +11,14 @@ const meals = vi.hoisted(() => ({
 const dashboard = vi.hoisted(() => ({
   fetchWeightSummary: vi.fn(async () => ({})),
 }));
-// The overview's query options call its fetcher inside the same module, so
-// the request is observed one layer down.
 const http = vi.hoisted(() => ({ request: vi.fn(async () => ({})) }));
 
 vi.mock('@/lib/domain/meals/meals-client', () => meals);
 vi.mock('@/lib/domain/dashboard/dashboard-client', () => dashboard);
 vi.mock('@/lib/api/client-fetch', () => http);
 
-const { RoutePrefetchProvider, useNavIntent } = await import(
-  '@/hooks/navigation/route-prefetch'
-);
+const { RoutePrefetchProvider, useNavIntent } =
+  await import('@/hooks/navigation/route-prefetch');
 
 function NavLink({ href }: { href: string }) {
   return (
@@ -113,7 +111,6 @@ describe('nav intent prefetch', () => {
     }
     await Promise.resolve();
 
-    // Only the signed-in render's dashboard hover fetched.
     expect(meals.fetchMealsByDate).toHaveBeenCalledTimes(1);
     expect(meals.fetchLoggingDay).not.toHaveBeenCalled();
   });

@@ -1,7 +1,7 @@
 <!--
 Title format: use Conventional Commits, e.g.
   feat(ai): add Vietnamese herb recognition
-  fix(logging): correct DM Sans line height
+  fix(logging): correct Be Vietnam Pro line height
   docs: update README quickstart
 This drives the changelog automatically via release-please.
 -->

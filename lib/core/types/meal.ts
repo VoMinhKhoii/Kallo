@@ -35,12 +35,7 @@ export interface MealQuantityEdit {
 export type ChatRole = 'user' | 'assistant';
 
 export type StreamingPhase =
-  | 'waiting'
-  | 'decomposing'
-  | 'matching'
-  | 'estimating'
-  | 'assembling'
-  | 'done';
+  'waiting' | 'decomposing' | 'matching' | 'estimating' | 'assembling' | 'done';
 
 export interface ChatMessage {
   id: string;
@@ -61,4 +56,11 @@ export interface ChatMessage {
   attemptId?: string;
   /** Cheat-meal slider spec — set on a finalized cheat message. */
   cheatSpec?: import('./cheat').CheatSliderSpec;
+  failure?: AnalysisFailure;
+}
+
+export interface AnalysisFailure {
+  retryable: boolean;
+  reason?: string;
+  dailyLimit?: boolean;
 }

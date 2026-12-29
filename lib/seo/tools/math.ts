@@ -133,6 +133,16 @@ export function proteinRange(input: {
   return make(1.4, 2.0, weightKg, 'body');
 }
 
+export const MEAL_COUNTS = [2, 3, 4, 5] as const;
+
+export function proteinPerMeal(
+  daily: ProteinRange,
+  meals: (typeof MEAL_COUNTS)[number]
+) {
+  const split = (grams: number) => Math.round((grams * 10) / meals) / 10;
+  return { lowG: split(daily.lowG), highG: split(daily.highG) };
+}
+
 export function bmi(weightKg: number, heightCm: number): number {
   const m = heightCm / 100;
   return weightKg / (m * m);

@@ -9,6 +9,7 @@ import '../../data/feed_time.dart';
 import '../../logic/circle_spacing.dart';
 import '../../logic/circle_thread_route.dart';
 import 'feed_entry.dart';
+import '../../../../shared/regional/regional.dart';
 
 /// Vertical padding between a post and the card edge (12) versus between a
 /// post and the separator under it (16) — the canvas' two card metrics.
@@ -70,7 +71,7 @@ class FeedDayGroup extends StatelessWidget {
       'the action row\'s tallest glyph outgrew the slack _actionSlack is '
       'pulled out of — see KalloIcons.optical',
     );
-    final label = threadDayLabel(date, locale: context.locale.languageCode);
+    final label = threadDayLabel(date, regional: context.regional);
     final text = switch (label.kind) {
       ThreadDayLabelKind.today => tr('groups.wall.todayLabel'),
       ThreadDayLabelKind.yesterday => tr('groups.wall.yesterdayLabel'),

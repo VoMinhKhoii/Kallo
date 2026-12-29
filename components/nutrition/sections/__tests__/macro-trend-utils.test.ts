@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveRegional } from '@/lib/core/regional/regional';
 import type {
   DaySeriesBucket,
   NutrientDaySeries,
@@ -75,10 +76,33 @@ describe('buildMacroTrendAxis', () => {
     expect(axis.maxLabel).toBe(100);
   });
 
-  it('falls back to a 2500 step for very high intake (maxY 16000)', () => {
-    const axis = buildMacroTrendAxis(16000);
+  it('keeps a 2500 step while it fits six lines (maxY 14000)', () => {
+    const axis = buildMacroTrendAxis(14000);
     expect(axis.step).toBe(2500);
-    expect(axis.maxLabel).toBe(17500);
+    expect(axis.maxLabel).toBe(15000);
+  });
+
+  it('keeps climbing past 2500 for extreme days', () => {
+    // A 16000 day used to get a 2500 step (7 lines); a 65,449 day got 27.
+    expect(buildMacroTrendAxis(16000).step).toBe(5000);
+    expect(buildMacroTrendAxis(34799).step).toBe(10000);
+    const axis = buildMacroTrendAxis(65449);
+    expect(axis.step).toBe(25000);
+    expect(axis.ticks).toEqual([25000, 50000, 75000]);
+  });
+
+  it('floors a non-finite max to an empty axis instead of looping', () => {
+    for (const maxY of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(buildMacroTrendAxis(maxY).step).toBe(100);
+    }
+  });
+
+  it('never draws more than six labelled lines', () => {
+    for (const maxY of [
+      1, 99, 601, 1501, 6001, 12001, 15001, 60001, 1e6, 3e7,
+    ]) {
+      expect(buildMacroTrendAxis(maxY).ticks.length).toBeLessThanOrEqual(6);
+    }
   });
 });
 
@@ -202,35 +226,38 @@ describe('isColumnDimmed', () => {
   });
 });
 
+const en = resolveRegional('en');
+const vi = resolveRegional('vi');
+
 describe('formatBucketLabel', () => {
-  it('formats week buckets as d/M with no zero-pad', () => {
-    expect(formatBucketLabel('2026-05-03', 'week', 'en')).toBe('3/5');
+  it('formats week buckets as a short day', () => {
+    expect(formatBucketLabel('2026-05-03', 'week', en)).toBe('May 3');
   });
 
   it('formats day buckets as the localized weekday initial', () => {
     // 2026-05-03 is a Sunday.
-    expect(formatBucketLabel('2026-05-03', 'day', 'en')).toBe('S');
+    expect(formatBucketLabel('2026-05-03', 'day', en)).toBe('S');
   });
 
   it('parses as local midnight so the day does not shift under UTC', () => {
     // A UTC parse of the bare date would land on the previous day in western
     // timezones; local parse keeps the 3rd (Sunday) → "S".
-    expect(formatBucketLabel('2026-05-03', 'day', 'en')).toBe('S');
+    expect(formatBucketLabel('2026-05-03', 'day', en)).toBe('S');
   });
 
-  it('uses the Vietnamese numeric weekday scheme (Mon=2..Sat=7)', () => {
-    // 2026-05-04 is a Monday → "2".
-    expect(formatBucketLabel('2026-05-04', 'day', 'vi')).toBe('2');
+  it('uses the Vietnamese weekday scheme (T2..T7)', () => {
+    // 2026-05-04 is a Monday → "T2".
+    expect(formatBucketLabel('2026-05-04', 'day', vi)).toBe('T2');
   });
 
   it('labels Sunday as "CN" in Vietnamese', () => {
     // 2026-05-03 is a Sunday → "CN".
-    expect(formatBucketLabel('2026-05-03', 'day', 'vi')).toBe('CN');
+    expect(formatBucketLabel('2026-05-03', 'day', vi)).toBe('CN');
   });
 
   it('leaves non-vi locales on the first-grapheme behavior', () => {
     // 2026-05-04 is a Monday → English initial "M".
-    expect(formatBucketLabel('2026-05-04', 'day', 'en')).toBe('M');
+    expect(formatBucketLabel('2026-05-04', 'day', en)).toBe('M');
   });
 });
 
@@ -302,11 +329,7 @@ describe('buildBucketTickLabels', () => {
 
   it('labels every column on the 7-day axis', () => {
     // 2026-05-04 is a Monday.
-    const labels = buildBucketTickLabels(
-      points('2026-05-04', 7, 1),
-      'day',
-      'en'
-    );
+    const labels = buildBucketTickLabels(points('2026-05-04', 7, 1), 'day', en);
     expect(labels).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
   });
 
@@ -314,9 +337,9 @@ describe('buildBucketTickLabels', () => {
     const labels = buildBucketTickLabels(
       points('2026-05-04', 5, 7),
       'week',
-      'en'
+      en
     );
-    expect(labels).toEqual(['4/5', '11/5', '18/5', '25/5', '1/6']);
+    expect(labels).toEqual(['May 4', 'May 11', 'May 18', 'May 25', 'Jun 1']);
   });
 
   it('anchors the 90-day axis at month boundaries', () => {
@@ -324,7 +347,7 @@ describe('buildBucketTickLabels', () => {
     const labels = buildBucketTickLabels(
       points('2026-02-02', 13, 7),
       'week',
-      'en'
+      en
     );
     expect(labels.filter(Boolean)).toEqual(['Feb', 'Mar', 'Apr']);
     expect(labels[0]).toBe('Feb');
@@ -338,7 +361,7 @@ describe('buildBucketTickLabels', () => {
     const labels = buildBucketTickLabels(
       points('2026-02-02', 13, 7),
       'week',
-      'vi'
+      vi
     );
     expect(labels.filter(Boolean)).toEqual(['Th2', 'Th3', 'Th4']);
   });

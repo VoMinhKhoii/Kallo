@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   cleanup,
   fireEvent,
@@ -43,6 +44,7 @@ const yogurt: IngredientSearchResult = {
 
 vi.mock('@/hooks/meals/queries/use-ingredient-search', () => ({
   useIngredientSearch: (query: string) => ({
+    shownQuery: query.trim(),
     data: query.trim() ? [chicken] : [chicken, yogurt],
     isFetching: false,
     isError: false,

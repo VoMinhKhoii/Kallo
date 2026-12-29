@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/logic/display_format.dart';
+import '../../../../shared/widgets/feedback/error_note.dart';
 import '../../../../shared/widgets/list/grouped_list_card.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
@@ -10,20 +11,18 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_motion.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/meal_edit/meal_edit_draft.dart';
-import '../../logic/meal_edit/meal_edit_format.dart';
+import '../../logic/rounding/rounded_rows.dart' show roundToTotal;
+import '../../logic/serving_ladder.dart';
 import 'meal_edit_dish_section.dart';
 import 'meal_edit_stepper_row.dart';
 import 'meal_edit_summary.dart';
 
-/// Opens the edit sheet on [draft]. [onCommit] runs on Save (Done for an
-/// unsaved meal); the sheet closes when it resolves and stays open, ready to
-/// retry, when it throws — the caller raises the error toast.
 Future<void> showMealEditSheet(
   BuildContext context, {
   required MealEditDraft draft,
   required String commitLabel,
   required Future<void> Function(MealEditDraft draft) onCommit,
-  String? sizeOpen,
+  String? openOnDish,
 }) => showNhamSheet<void>(
   context,
   builder:
@@ -31,7 +30,7 @@ Future<void> showMealEditSheet(
         draft: draft,
         commitLabel: commitLabel,
         onCommit: onCommit,
-        sizeOpen: sizeOpen,
+        openOnDish: openOnDish,
       ),
 );
 
@@ -43,12 +42,11 @@ class MealEditSheet extends StatefulWidget {
     required this.draft,
     required this.commitLabel,
     required this.onCommit,
-    this.sizeOpen,
+    this.openOnDish,
   });
 
-  /// A dish whose Size dropdown starts open — the card's portion line opens
-  /// the sheet straight onto the size it names.
-  final String? sizeOpen;
+  /// The dish tapped on the card, which the sheet opens scrolled to.
+  final String? openOnDish;
 
   final MealEditDraft draft;
   final String commitLabel;
@@ -58,24 +56,24 @@ class MealEditSheet extends StatefulWidget {
   State<MealEditSheet> createState() => _MealEditSheetState();
 }
 
+enum _SaveState { idle, saving, unconfirmed }
+
 class _MealEditSheetState extends State<MealEditSheet> {
   late MealEditDraft _draft = widget.draft;
+  _SaveState _state = _SaveState.idle;
+  bool get _saving => _state == _SaveState.saving;
 
-  /// The dish whose Size dropdown is open — one at a time.
-  late String? _sizeOpen = widget.sizeOpen;
-  bool _saving = false;
-
-  /// The dish the sheet was opened onto from its portion line. It may sit
-  /// below the first screenful, so the sheet scrolls it into view once laid
-  /// out — otherwise the user taps "≈ medium bowl" and sees the summary.
-  final GlobalKey _sizeTarget = GlobalKey();
+  /// The dish the sheet was opened onto. It may sit below the first
+  /// screenful, so the sheet scrolls it into view once laid out — otherwise
+  /// the user taps "≈ medium bowl" and sees the summary.
+  final GlobalKey _dishTarget = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    if (widget.sizeOpen == null) return;
+    if (widget.openOnDish == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _sizeTarget.currentContext;
+      final target = _dishTarget.currentContext;
       if (target == null || !mounted) return;
       Scrollable.ensureVisible(
         target,
@@ -87,24 +85,29 @@ class _MealEditSheetState extends State<MealEditSheet> {
   }
 
   Future<void> _commit() async {
-    setState(() => _saving = true);
+    if (_saving) return;
+    setState(() => _state = _SaveState.saving);
     try {
       await widget.onCommit(_draft);
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
-      if (mounted) setState(() => _saving = false);
+      if (!mounted) return;
+      setState(() => _state = _SaveState.unconfirmed);
     }
   }
 
   void _set(MealEditDraft next) => setState(() {
     _draft = next;
-    if (_sizeOpen != null && next.dish(_sizeOpen!) == null) _sizeOpen = null;
+    _state = _SaveState.idle;
   });
 
   @override
   Widget build(BuildContext context) {
     final locale = localeOf(context);
     final d = _draft;
+    final dishKcal = roundToTotal([
+      for (final dish in d.dishes) dish.totals.kcal,
+    ], d.totals.kcal);
     // A save in flight holds the sheet: a drag or a barrier tap mid-request
     // would throw the edits away if the request then failed.
     return PopScope(
@@ -124,9 +127,18 @@ class _MealEditSheetState extends State<MealEditSheet> {
               closeEnabled: !_saving,
               trailing: SheetCapsuleButton(
                 label: widget.commitLabel,
-                onTap: _saving ? null : _commit,
+                busy: _saving,
+                onTap: _commit,
               ),
             ),
+            if (_state == _SaveState.unconfirmed)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                child: ErrorNote(
+                  'logging.mealEdit.saveUnconfirmed'.tr(),
+                  textAlign: TextAlign.center,
+                ),
+              ),
             Flexible(
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
@@ -147,33 +159,27 @@ class _MealEditSheetState extends State<MealEditSheet> {
                         children: [
                           MealEditStepperRow(
                             label: 'logging.mealEdit.wholeMeal'.tr(),
-                            value: formatTimes(d.whole, locale),
+                            value: formatServingTimes(d.whole, locale),
                             minusLabel: 'logging.mealEdit.lessWhole'.tr(),
                             plusLabel: 'logging.mealEdit.moreWhole'.tr(),
                             onMinus:
-                                d.whole <= servingStep
-                                    ? null
-                                    : () => _set(d.stepWhole(-1)),
+                                canStepServingMultiplier(d.whole, -1)
+                                    ? () => _set(d.stepWhole(-1))
+                                    : null,
                             onPlus: () => _set(d.stepWhole(1)),
                           ),
                         ],
                       ),
-                      for (final dish in d.dishes)
+                      for (final (i, dish) in d.dishes.indexed)
                         MealEditDishSection(
                           key:
-                              dish.key == widget.sizeOpen
-                                  ? _sizeTarget
+                              dish.key == widget.openOnDish
+                                  ? _dishTarget
                                   : ValueKey(dish.key),
                           draft: d,
                           dish: dish,
-                          sizeOpen: _sizeOpen == dish.key,
+                          kcal: dishKcal[i],
                           onDraft: _set,
-                          onToggleSize:
-                              () => setState(
-                                () =>
-                                    _sizeOpen =
-                                        _sizeOpen == dish.key ? null : dish.key,
-                              ),
                         ),
                     ],
                   ),

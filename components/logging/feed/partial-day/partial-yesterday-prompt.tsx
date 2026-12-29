@@ -3,7 +3,7 @@
 import { ArrowLeft, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useLoggingDay } from '@/hooks/meals/queries/use-logging-day';
-import { sumDisplayedNutrition } from '@/lib/ai/pipeline/assemble/goal-adjustment';
+import { displayedDayTotals } from '@/lib/domain/meals/rounded-rows';
 import { isLikelyPartialDay } from '@/lib/domain/nutrition/pattern/completeness';
 
 interface PartialYesterdayPromptProps {
@@ -31,9 +31,7 @@ export function PartialYesterdayPrompt({
   const hasUnknownCalories = meals.some(
     (meal) => meal.nutrition.caloriesKcal == null
   );
-  const calories = Math.round(
-    sumDisplayedNutrition(meals.map((meal) => meal.nutrition)).caloriesKcal ?? 0
-  );
+  const calories = displayedDayTotals(meals).calories;
 
   if (
     !hasMeals ||

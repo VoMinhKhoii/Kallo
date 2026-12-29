@@ -199,18 +199,4 @@ export const surfacePolicies = {
     keyKinds: ['user'],
     failMode: 'degraded',
   },
-
-  /**
-   * The admin pipeline-debug route. Admin-gated, but it runs the live
-   * decomposition + nutrition calls against arbitrary input, so a stolen admin
-   * session (or an admin with a loop) spends real Gemini quota. Fail-CLOSED for
-   * the same reason `ocrGlobalDaily` is: admitting with the guard down means
-   * spending with no ceiling, and there are single-digit admins to inconvenience.
-   */
-  adminDebugAnalysis: {
-    route: 'admin:debug:analysis',
-    limits: { perMinute: 3, perHour: 20 },
-    keyKinds: ['user'],
-    failMode: 'closed',
-  },
 } as const satisfies Record<string, RateLimitPolicy>;

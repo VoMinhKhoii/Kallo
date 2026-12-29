@@ -347,7 +347,7 @@ export type CardBackend =
  *                  loads); vector search goes to the worker
  *   the database   disabled or failed, or the build's catalog did not arrive
  *                  in time: today's path (`getCardCatalog` + SQL search)
- *   null           no catalog yet and time left: the caller's legacy matcher
+ *   null           no catalog yet and time left
  *   'expired'      the deadline passed waiting for a catalog: no new work
  */
 export async function resolveCardBackend(

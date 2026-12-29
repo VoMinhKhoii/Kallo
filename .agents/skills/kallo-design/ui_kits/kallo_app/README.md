@@ -35,7 +35,7 @@ Everything is split into small focused files. Names mirror the source:
 ## Faithfulness notes
 
 - Tokens, font choice, spacing, radii, and shadows are pulled verbatim from `app/globals.css` of the source repo.
-- Copy is from `messages/en.json`; sample data is from the hero's literal example string (`2 mực kho mặn + 50gr nạc dăm luộc + 1 chén cơm + canh chua`).
+- Copy is from `messages/en/`; sample data is from the hero's literal example string (`2 mực kho mặn + 50gr nạc dăm luộc + 1 chén cơm + canh chua`).
 - Icons are `lucide@latest` loaded from CDN. The kit uses a `<i data-lucide="..."></i>` pattern after each render — the real product uses `lucide-react` components, but the resulting glyphs are identical.
 - Animations are simplified (CSS transitions only). The real product uses `motion.dev` for spring entries; flag this as a known divergence.
 - No real auth, no real persistence, no real Vietnamese meal database. Submitting a meal generates one of three canned responses and adds it to the timeline.

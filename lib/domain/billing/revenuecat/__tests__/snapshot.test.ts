@@ -177,41 +177,41 @@ describe('parseRevenueCatSnapshot', () => {
       expiresDate: '2026-08-01T00:00:00Z',
     },
     { productId: 'kallo_premium_monthly', expiresDate: null },
-  ])('fails closed when $productId lifetime semantics contradict the provider', ({
-    productId,
-    expiresDate,
-  }) => {
-    const snapshot = parseRevenueCatSnapshot(
-      customerInfo({
-        entitlements: {
-          premium: {
-            expires_date: expiresDate,
-            grace_period_expires_date: null,
-            product_identifier: productId,
-            purchase_date: '2026-07-01T00:00:00Z',
+  ])(
+    'fails closed when $productId lifetime semantics contradict the provider',
+    ({ productId, expiresDate }) => {
+      const snapshot = parseRevenueCatSnapshot(
+        customerInfo({
+          entitlements: {
+            premium: {
+              expires_date: expiresDate,
+              grace_period_expires_date: null,
+              product_identifier: productId,
+              purchase_date: '2026-07-01T00:00:00Z',
+            },
           },
-        },
-        subscriptions: {
-          [productId]: {
-            expires_date: expiresDate,
-            grace_period_expires_date: null,
-            purchase_date: '2026-07-01T00:00:00Z',
-            store: 'APP_STORE',
-            is_sandbox: false,
-            unsubscribe_detected_at: null,
-            refunded_at: null,
+          subscriptions: {
+            [productId]: {
+              expires_date: expiresDate,
+              grace_period_expires_date: null,
+              purchase_date: '2026-07-01T00:00:00Z',
+              store: 'APP_STORE',
+              is_sandbox: false,
+              unsubscribe_detected_at: null,
+              refunded_at: null,
+            },
           },
-        },
-      }),
-      USER_ID,
-      'production',
-      now
-    );
+        }),
+        USER_ID,
+        'production',
+        now
+      );
 
-    expect(
-      snapshot.grants.filter((grant) => grant.entitlementKey === 'premium')
-    ).toHaveLength(0);
-  });
+      expect(
+        snapshot.grants.filter((grant) => grant.entitlementKey === 'premium')
+      ).toHaveLength(0);
+    }
+  );
 
   it('isolates sandbox and production transactions', () => {
     const raw = customerInfo({

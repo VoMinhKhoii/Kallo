@@ -16,6 +16,7 @@ class ApiError implements Exception {
   final bool retryable;
   final String message;
   final double? retryAfterSeconds;
+  final String? memberId;
 
   ApiError(
     this.code,
@@ -23,7 +24,10 @@ class ApiError implements Exception {
     this.retryable,
     this.message, [
     this.retryAfterSeconds,
+    this.memberId,
   ]);
+
+  bool get writeOutcomeUnknown => status == 408 || status >= 500;
 
   @override
   String toString() =>

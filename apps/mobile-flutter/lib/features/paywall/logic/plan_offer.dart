@@ -24,6 +24,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import 'plan_pricing.dart';
+import '../../../shared/regional/regional.dart';
 
 /// Everything the decision half renders, in one value.
 class PaywallOffer {
@@ -80,8 +81,9 @@ PaywallOffer paywallOffer({
   required List<Package> packages,
   required bool? yearlyPicked,
   required Set<String> trialEligibleProductIds,
-  required String locale,
+  required Regional regional,
   required DateTime now,
+  bool pricesPending = false,
 }) {
   final split = splitPlans(packages);
   // Default to the yearly plan: it is the deal, and it is what the toggle
@@ -95,7 +97,7 @@ PaywallOffer paywallOffer({
   // back empty, purchases switched off mid-session — would otherwise leave the
   // dead toggle showing monthly selected against nothing for sale.
   final yearly =
-      packages.isEmpty ||
+      (packages.isEmpty && !pricesPending) ||
       (yearlyPicked ?? (split.annual != null || split.monthly == null));
   // Falls back to the other period when the picked one is not on offer, so a
   // single-plan offering still buys something.
@@ -118,9 +120,10 @@ PaywallOffer paywallOffer({
     ctaLabel: _ctaLabel(plan: plan, intro: intro),
     renewalLine: _renewalLine(
       plan: plan,
+      pendingYearly: pricesPending ? yearly : null,
       pricing: pricing,
       intro: intro,
-      locale: locale,
+      regional: regional,
       now: now,
     ),
     guideLine: _guideLine(savePercent: savePercent),
@@ -163,12 +166,16 @@ String _ctaLabel({required Package? plan, required IntroOffer? intro}) =>
 ///
 String _renewalLine({
   required Package? plan,
+  required bool? pendingYearly,
   required YearlyPricing? pricing,
   required IntroOffer? intro,
-  required String locale,
+  required Regional regional,
   required DateTime now,
 }) {
-  if (plan == null) return '';
+  if (plan == null) {
+    if (pendingYearly == null) return '';
+    return '— ${tr(pendingYearly ? 'paywall.perYear' : 'paywall.perMonth')}';
+  }
   final price = plan.storeProduct.priceString;
   // The yearly wording follows the package type; an annual plan always has
   // its derived figures, since it is the package they are derived from.
@@ -177,7 +184,7 @@ String _renewalLine({
   // subscription starts now, and naming a date would be an invented grace
   // period.
   String startsAfter(int days) =>
-      DateFormat.MMMd(locale).format(now.add(Duration(days: days)));
+      regional.shortDay(now.add(Duration(days: days)), now: now);
   return switch (intro) {
     // A paid first week is a charge today, so it is disclosed — AFTER the full
     // price, which stays the most prominent term. The auto-renewal itself is

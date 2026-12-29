@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { isComposingKey } from '@/lib/core/ui/input-composition';
 import {
   createEmptyRow,
   hasCompleteRow,
@@ -22,41 +23,42 @@ import {
   writeManualRowsDraft,
 } from '@/lib/domain/logging/meal-input-draft';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
+import type { InputMode } from '@/lib/domain/logging/types';
 
 interface UseMealInputStateOptions {
   userId: string;
+  selectedDate?: string;
   /** Manual mode swaps the textarea for ingredient rows, so `clear()` and the
    *  rows draft only act while it is on. */
   isManual: boolean;
   disabled?: boolean;
   hasExternalContent?: boolean;
   onSubmit: () => void;
+  selectMode: (mode: InputMode) => void;
   onTextareaSync?: () => void;
   onTextareaKeyDown?: (
     event: React.KeyboardEvent<HTMLTextAreaElement>
   ) => boolean;
 }
 
-/** Everything the composer remembers: the uncontrolled textarea and its
- *  debounced draft, the manual ingredient rows and theirs, and the imperative
- *  handle the feed drives it through. Presentation stays in `meal-input.tsx`. */
 export function useMealInputState(
   ref: React.ForwardedRef<MealInputHandle>,
   {
     userId,
+    selectedDate,
     isManual,
     disabled,
     hasExternalContent,
     onSubmit,
+    selectMode,
     onTextareaSync,
     onTextareaKeyDown,
   }: UseMealInputStateOptions
 ) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const manualSearchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
-  const [hasContent, setHasContent] = useState(() =>
-    hasMeaningfulText(readDraft(userId))
-  );
+  const [text, setText] = useState(() => readDraft(userId, selectedDate));
   const [manualRows, setManualRows] = useState<ManualMealRow[]>(() =>
     readManualRowsDraft(userId)
   );
@@ -67,6 +69,8 @@ export function useMealInputState(
   const [manualName, setManualName] = useState('');
   const manualNameRef = useRef(manualName);
   manualNameRef.current = manualName;
+  const selectModeRef = useRef(selectMode);
+  selectModeRef.current = selectMode;
 
   const updateText = useCallback(
     (text: string, caret?: number) => {
@@ -76,18 +80,18 @@ export function useMealInputState(
         if (caret !== undefined) el.setSelectionRange(caret, caret);
         autoResize(el);
       }
-      setHasContent(hasMeaningfulText(text));
-      writeDraft(text, userId);
+      setText(text);
+      writeDraft(text, userId, selectedDate);
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = null;
     },
-    [userId]
+    [userId, selectedDate]
   );
 
   useImperativeHandle(
     ref,
     () => ({
-      getText: () => textareaRef.current?.value ?? '',
-      // Read through the ref so the handle isn't rebuilt on every keystroke.
+      getText: () => textareaRef.current?.value ?? text,
       getManualRows: () => manualRowsRef.current,
       getManualName: () => manualNameRef.current,
       clear: () => {
@@ -99,24 +103,26 @@ export function useMealInputState(
           updateText('');
         }
       },
-      focus: () => textareaRef.current?.focus(),
-      setText: (text: string, caret?: number) => {
-        updateText(text, caret);
-      },
+      focus: () => (textareaRef.current ?? manualSearchRef.current)?.focus(),
+      setText: updateText,
       getTextarea: () => textareaRef.current,
+      selectMode: (mode) => selectModeRef.current(mode),
     }),
-    [isManual, updateText, userId]
+    [isManual, text, updateText, userId]
   );
 
   useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
+    const el = isManual ? null : textareaRef.current;
+    if (el) autoResize(el);
 
-    autoResize(el);
-
+    const flushText = () => {
+      if (!el || !debounceRef.current) return;
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+      writeDraft(el.value, userId, selectedDate);
+    };
     const flushDraft = () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      writeDraft(el.value, userId);
+      flushText();
       writeManualRowsDraft(manualRowsRef.current, userId);
     };
 
@@ -124,13 +130,9 @@ export function useMealInputState(
 
     return () => {
       window.removeEventListener('beforeunload', flushDraft);
-      // Flush on unmount (covers in-app navigation)
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-        writeDraft(el.value, userId);
-      }
+      flushText();
     };
-  }, [userId]);
+  }, [isManual, userId, selectedDate]);
 
   // Persist manual rows draft on change.
   useEffect(() => {
@@ -144,11 +146,12 @@ export function useMealInputState(
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const el = e.currentTarget;
     autoResize(el);
-    setHasContent(hasMeaningfulText(el.value));
+    setText(el.value);
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      writeDraft(el.value, userId);
+      debounceRef.current = null;
+      writeDraft(el.value, userId, selectedDate);
     }, DRAFT_DEBOUNCE_MS);
     onTextareaSync?.();
   };
@@ -156,7 +159,7 @@ export function useMealInputState(
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // IME guard first: during a Telex composition, Enter commits the
     // composition and must reach neither the overlay nor submit.
-    if (e.nativeEvent.isComposing) return;
+    if (isComposingKey(e.nativeEvent)) return;
     // An overlay (the `/` picker) gets first refusal. When it consumes the
     // key the submit path below is skipped entirely; when nothing is open
     // this is a no-op and Enter behaves exactly as it always has.
@@ -207,10 +210,12 @@ export function useMealInputState(
     !disabled &&
     (isManual
       ? hasCompleteRow(manualRows)
-      : hasContent || Boolean(hasExternalContent));
+      : hasMeaningfulText(text) || Boolean(hasExternalContent));
 
   return {
+    text,
     textareaRef,
+    manualSearchRef,
     manualRows,
     manualName,
     setManualName,

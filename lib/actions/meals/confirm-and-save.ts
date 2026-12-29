@@ -9,8 +9,10 @@ import {
   buildPersistedMealItemGroup,
   inferMealSlot,
   nutritionValuesToRow,
+  stagedTotalWhenSame,
   sumAlcoholG,
 } from '@/lib/actions/logging/persisted-meal';
+import { loadOwnMeal } from '@/lib/actions/meals/persisted-meal-loader/persisted-meal-loader';
 import { scopeMealResponseForViewer } from '@/lib/actions/meals/viewer-scope/viewer-scope';
 import {
   goalAdjustNutrition,
@@ -103,6 +105,10 @@ export async function confirmAndSaveMealAction(input: {
       .returning();
 
     if (!pending) {
+      if (parsed.mealId) {
+        const saved = await loadOwnMeal(tx, user.id, parsed.mealId);
+        if (saved) return { mealId: saved.id, meal: saved };
+      }
       throw Errors.validationFailed(
         'Phân tích không tồn tại hoặc đã được lưu.'
       );
@@ -240,7 +246,10 @@ export async function confirmAndSaveMealAction(input: {
     const mealBounded = sumBoundedNutrition(
       allIngredients.map((ingredient) => ingredient.boundedNutrition)
     );
-    const mealDisplayed = goalAdjustNutrition(mealBounded, goal, aggression);
+    const mealDisplayed = stagedTotalWhenSame(
+      goalAdjustNutrition(mealBounded, goal, aggression),
+      pipelineResult.displayedNutrition
+    );
     // Ethanol from alcoholic rows; its energy is already in the kcal above.
     const alcoholG = sumAlcoholG(allIngredients.map((ing) => ing.alcoholG));
 
@@ -256,6 +265,7 @@ export async function confirmAndSaveMealAction(input: {
           mealSlot,
           confidenceOverall: pipelineResult.confidenceOverall,
           loggedAt,
+          isBackfilled: pending.isBackfilled,
           ...nutritionValuesToRow(mealDisplayed),
           alcoholG,
         })

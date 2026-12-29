@@ -40,7 +40,7 @@ export function MealEditStepperRow({
           onClick={onMinus}
           className={BUTTON}
         >
-          <MinusIcon className="size-icon-micro" />
+          <MinusIcon className="size-icon-action" />
         </button>
         <span className="min-w-[76px] whitespace-nowrap text-center tabular-nums">
           {value}
@@ -52,7 +52,7 @@ export function MealEditStepperRow({
           onClick={onPlus}
           className={BUTTON}
         >
-          <Plus className="size-icon-micro" />
+          <Plus className="size-icon-action" />
         </button>
       </div>
     </div>

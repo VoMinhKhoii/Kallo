@@ -2,9 +2,9 @@
 
 The Cloudflare Worker in front of the `kallo-prod` Cloud Run service. It runs on
 `kallo.fit/*` and `*.kallo.fit/*` (`admin.kallo.fit` runs `kallo-admin`;
-`media.kallo.fit` runs no Worker), and does two things:
+`media.kallo.fit` runs no Worker).
 
-1. **Forwards every request to Cloud Run** with the origin-lock header
+1. **Forwards allowed requests to Cloud Run** with the origin-lock header
    (`X-Origin-Verify`, which `proxy.ts` requires), `X-Forwarded-Host` and
    `X-Forwarded-Proto`. A visitor's own `X-Origin-Verify` is overwritten.
 2. **Refuses per-IP floods on the anonymous surfaces** before they cost a Cloud
@@ -20,7 +20,17 @@ The Cloudflare Worker in front of the `kallo-prod` Cloud Run service. It runs on
 | `invite` | `GET /api/v1/groups/invite/{slug}` | 100 / min | same |
 | `barcode-image` | `/api/v1/barcode/image/{code}` | 100 / min | same |
 
-Every refusal carries `Retry-After: 60` and is the exact shape the app itself
+3. **Runs the meal-reminder cron** (see "Reminder cron" below).
+4. **Serves crawlers cached copies of public pages** (see "Crawler copies"
+   below).
+
+5. **Returns 404 at the edge** for dotenv, version control, `.DS_Store`,
+   credential file, PHP and WordPress probes before rate limiting or fetching.
+   The check decodes the path once, ignores case and query strings, and skips
+   `/api/`, `/_next/`, `/data/` and `/.well-known/`. Localized probes such as
+   `/en/app/.env.local` still match.
+
+Every flood refusal carries `Retry-After: 60` and is the exact shape the app itself
 answers with, so no client knows the edge exists.
 
 **These are flood breakers, never the real limit.** Carrier NAT puts many real
@@ -30,8 +40,9 @@ the authority. When the binding fails, or a request has no `cf-connecting-ip`,
 the Worker forwards rather than refuses.
 
 Code: `src/worker.ts`; tests: `src/__tests__/worker.test.ts` (run by the root
-`bun run test`). It has no dependencies of its own; `wrangler` is only needed to
-deploy.
+`bun run test`). It has no package dependencies; it imports one file from the
+app, `lib/infra/http/accept.ts` (no imports of its own), which wrangler
+bundles. `wrangler` is only needed to deploy.
 
 ## Deploy
 
@@ -56,6 +67,70 @@ for i in $(seq 1 105); do curl -s -o /dev/null -w '%{http_code}\n' https://kallo
 **Rollback:** `bunx wrangler rollback` returns to the previous version (the
 pre-repo pass-through), or **Workers & Pages → kallo-proxy → Deployments** in
 the dashboard.
+
+## Crawler copies
+
+Cloud Run scales to zero, so a crawler that asks for many pages at once waits
+for an instance to start: Ahrefs measured 2 to 20 s to first byte on
+2026-11-23, against under 1 s when warm. AI assistants fetching a page live
+give up on waits like that.
+
+So a crawler (user agent with `bot`, `crawl`, `spider`, `ChatGPT-User`,
+`Claude-User`, `Perplexity-User` and a few others) asking for a public page
+gets it from Cloudflare's cache, kept for a day. Public pages are the
+prerendered sections: `/{en,vi}/` + `calories`, `tools`, `compare`,
+`alternatives`, `docs`, `data`. The landing page and pricing are left out
+because they are rendered per request. The cache key is the URL alone, so a
+request goes to the origin whenever anything else would change the answer:
+a cookie, an `Authorization` header, a query string, a trailing slash (Next
+redirects it), a host other than `kallo.fit`, Next's navigation headers
+(`RSC`, `Next-Router-*`), or an `Accept` header the origin would answer with
+Markdown (the docs pages negotiate; the Worker uses the same parser,
+`lib/infra/http/accept.ts`). So does any browser (`Sec-Fetch-Mode` or
+`Sec-CH-UA` present), whatever its user agent says. If the origin redirects a
+cached request, the Worker takes `_edge=crawler` out of the `Location`.
+
+People never get these copies. The cached fetch adds `?_edge=crawler` to the
+origin URL, so its cache entry sits at an address no browser request uses.
+That matters after a deploy: a day-old copy can name script files the new
+build no longer has, which a crawler doesn't care about and a person would.
+Only 2xx answers are cached, and Cloudflare drops the locale cookie from the
+cached copy. Nothing needs purging on deploy.
+
+Check it after deploying (run it twice; the second answer should carry an
+`age` header):
+
+```bash
+curl -s -o /dev/null -D - -A 'GPTBot/1.2' https://kallo.fit/en/calories/pho | grep -iE '^(age|cf-cache-status)'
+curl -s -o /dev/null -D - https://kallo.fit/en/calories/pho | grep -i '^age'   # a browser: no age header
+```
+
+## Reminder cron
+
+`triggers.crons` in `wrangler.jsonc` fires `scheduled()` every 15 minutes (UTC
+:00/:15/:30/:45), which POSTs `https://$ORIGIN/api/v1/reminders/tick` with
+`X-Origin-Verify`, `Authorization: Bearer $REMINDER_TICK_SECRET` and
+`User-Agent: kallo-cron/1.0` so latency metrics can identify cron traffic. The app
+works out who is at a checkpoint on their own clock (`docs/NOTIFICATIONS.md` →
+"Reminders"). Cloudflare cron triggers fire on time; GitHub Actions' schedule
+is best-effort and often late, which is why the tick lives here. A failed or
+missed tick is retried by the next one: each checkpoint stays open 90 minutes.
+
+One-time setup, after the Cloud Run secret `kallo-prod-reminder-tick-secret`
+exists (`docs/GOOGLE_CLOUD_RUN.md` → "Meal reminders"):
+
+```bash
+cd apps/kallo-proxy
+gcloud secrets versions access latest --secret=kallo-prod-reminder-tick-secret \
+  | bunx wrangler secret put REMINDER_TICK_SECRET
+bunx wrangler deploy            # registers the cron trigger
+```
+
+Without `REMINDER_TICK_SECRET` the cron logs `reminder tick skipped` and calls
+nothing. Watch it under **Workers & Pages → kallo-proxy → Logs** (each run logs
+the tick's summary: candidates, due, sent, skipped, waiting, delivered). To
+stop reminders without a deploy, delete the Worker secret
+(`bunx wrangler secret delete REMINDER_TICK_SECRET`).
 
 ### Make `ORIGIN_SECRET` a secret
 
