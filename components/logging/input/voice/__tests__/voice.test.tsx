@@ -54,9 +54,14 @@ function mount() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const composer = (date: string) => (
+  const composer = (date: string, disabled = false) => (
     <QueryClientProvider client={client}>
-      <MealInput userId={userId} selectedDate={date} onSubmit={calls.submit} />
+      <MealInput
+        userId={userId}
+        selectedDate={date}
+        onSubmit={calls.submit}
+        disabled={disabled}
+      />
     </QueryClientProvider>
   );
   const { rerender } = render(composer('2026-12-29'));
@@ -64,7 +69,10 @@ function mount() {
     target: { value: 'coffee' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'open' }));
-  return () => rerender(composer('2026-12-30'));
+  return {
+    nextDay: () => rerender(composer('2026-12-30')),
+    analyzing: (active: boolean) => rerender(composer('2026-12-29', active)),
+  };
 }
 
 async function press(name: string) {
@@ -252,6 +260,28 @@ it('shows an editor only when the draft would overflow and never silently trunca
   expect(calls.submit).not.toHaveBeenCalled();
 });
 
+it.each([{ isComposing: true }, { keyCode: 229 }])(
+  'leaves an overflow correction intact on composing Escape %o',
+  async (composition) => {
+    mount();
+    await recording();
+    calls.send.mockResolvedValueOnce(
+      Response.json({ text: 'a'.repeat(500), shared: false })
+    );
+    await press('send');
+    const editor = screen.getByRole('textbox', { name: 'hint' });
+    fireEvent.change(editor, { target: { value: 'phở bò tái' } });
+    fireEvent.keyDown(editor, { key: 'Escape', ...composition });
+    expect(screen.getByRole('textbox', { name: 'hint' })).toHaveValue(
+      'phở bò tái'
+    );
+    expect(calls.close).not.toHaveBeenCalled();
+    fireEvent.keyDown(editor, { key: 'Escape' });
+    expect(screen.getByRole('textbox')).toHaveValue('coffee');
+    expect(calls.close).toHaveBeenCalledOnce();
+  }
+);
+
 it('discards a take with Escape and resets sharing on the next mic tap', async () => {
   mount();
   await recording();
@@ -432,7 +462,7 @@ it.each(['close', 'pagehide'])(
 it.each([false, true])(
   'protects the new day on rollover, transcript ready %s',
   async (transcribed) => {
-    const nextDay = mount();
+    const { nextDay } = mount();
     await reachLimit();
     if (transcribed) {
       calls.send.mockResolvedValueOnce(
@@ -457,8 +487,58 @@ it.each([false, true])(
   }
 );
 
+it.each(['recording', 'ready', 'sending', 'editing'])(
+  'shows an interruption and protects the draft when feed analysis starts during %s',
+  async (stage) => {
+    const { analyzing } = mount();
+    const response = Promise.withResolvers<Response>();
+    if (stage === 'recording') await recording();
+    else await reachLimit();
+    if (stage === 'sending') {
+      calls.send.mockReturnValueOnce(response.promise);
+      await press('send');
+    }
+    if (stage === 'editing') {
+      calls.send.mockResolvedValueOnce(
+        Response.json({ text: 'a'.repeat(500), shared: false })
+      );
+      await press('send');
+      fireEvent.change(screen.getByRole('textbox', { name: 'hint' }), {
+        target: { value: 'phở bò không hành' },
+      });
+    }
+    analyzing(true);
+    expect(screen.getByText('error.changed')).toBeVisible();
+    expect(calls.close).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'send' })).toBeNull();
+    if (stage === 'sending') {
+      expect(calls.send.mock.calls[1][1].signal.aborted).toBe(true);
+      await act(async () =>
+        response.resolve(Response.json({ text: 'bún bò', shared: false }))
+      );
+    }
+    analyzing(false);
+    expect(screen.getByText('error.changed')).toBeVisible();
+    if (stage === 'editing') {
+      expect(screen.getByRole('textbox', { name: 'copy' })).toHaveValue(
+        'phở bò không hành'
+      );
+      expect(screen.getByRole('textbox', { name: 'copy' })).toHaveAttribute(
+        'readonly'
+      );
+      expect(screen.queryByRole('button', { name: 'use' })).toBeNull();
+    }
+    await press('close');
+    expect(screen.getByRole('textbox')).toHaveValue('coffee');
+    expect(calls.send).toHaveBeenCalledTimes(
+      ['sending', 'editing'].includes(stage) ? 2 : 1
+    );
+    expect(calls.submit).not.toHaveBeenCalled();
+  }
+);
+
 it('releases a live microphone without uploading when the date changes', async () => {
-  const nextDay = mount();
+  const { nextDay } = mount();
   await recording();
   nextDay();
   expect(await screen.findByText('error.changed')).toBeVisible();

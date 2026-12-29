@@ -414,6 +414,31 @@ describe('MealInput controls', () => {
   const modeButton = () =>
     screen.getByRole('button', { name: 'modePicker.ariaLabel' });
 
+  it.each(['open', 'barcodeScan'])(
+    'keeps the focused empty field expanded through a press on %s',
+    async (name) => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(
+        <MealInput
+          userId="test-user"
+          selectedDate="2026-09-08"
+          onBarcodeSuccess={vi.fn()}
+          onModeChange={vi.fn()}
+          onSubmit={vi.fn()}
+        />
+      );
+      const input = screen.getByRole('textbox');
+      await user.click(input);
+      const action = screen.getByRole('button', { name });
+      await user.pointer({ target: action, keys: '[MouseLeft>]' });
+      expect(input).toHaveFocus();
+      expect(
+        screen.getByRole('button', { name: 'submit' })
+      ).not.toHaveAttribute('inert');
+      await user.pointer({ target: document.body, keys: '[/MouseLeft]' });
+    }
+  );
+
   it('keeps one field and one send control through focus, blur, edits and ref updates', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const ref = createRef<MealInputHandle>();

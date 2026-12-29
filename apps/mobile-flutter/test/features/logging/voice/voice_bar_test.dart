@@ -20,6 +20,7 @@ import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/billing/entitlements_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/services/voice/meal_voice_api.dart';
+import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 
 import '../../../app_fonts.dart';
 import '../../../l10n_test_loader.dart';
@@ -354,6 +355,101 @@ void main() {
     await tester.tap(find.bySemanticsLabel('logging.voice.send'.tr()));
     await tester.pump();
     expect(find.text('logging.voice.sending'.tr()), findsOneWidget);
+  }
+
+  Future<NavigatorState> coverComposer(WidgetTester tester) async {
+    final context = tester.element(find.byType(VoiceBar));
+    final navigator = Navigator.of(context, rootNavigator: true);
+    unawaited(
+      showNhamSheet<void>(
+        context,
+        builder:
+            (_) => const SizedBox(height: 200, child: Text('Meal details')),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Meal details'), findsOneWidget);
+    return navigator;
+  }
+
+  testWidgets('a sheet stops a live microphone without uploading', (
+    tester,
+  ) async {
+    await launch(tester);
+    final navigator = await coverComposer(tester);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(mic.disposed, isTrue);
+    expect(find.byType(VoiceBar), findsNothing);
+    expect(api.calls, isEmpty);
+    expect(composer.text, 'Coffee');
+  });
+
+  testWidgets(
+    'a sheet preserves an unsent clip through preparation and ready',
+    (tester) async {
+      await launch(tester);
+      mic.audio.add(Uint8List(32000));
+      final stopped = Completer<void>();
+      mic.finishStop = stopped.future;
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pump();
+      expect(find.text('logging.voice.preparing'.tr()), findsOneWidget);
+      final navigator = await coverComposer(tester);
+      stopped.complete();
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('logging.voice.ready'.tr()), findsOneWidget);
+      expect(mic.disposed, isTrue);
+      expect(api.calls, isEmpty);
+      api.response.complete((text: 'trứng', shared: false));
+      await press(tester, 'send');
+      expect(api.calls, hasLength(1));
+      expect(composer.text, 'Coffee trứng');
+    },
+  );
+
+  testWidgets('a transcript arriving under a sheet fills the same draft once', (
+    tester,
+  ) async {
+    await startSending(tester);
+    final navigator = await coverComposer(tester);
+    api.response.complete((text: 'trứng', shared: false));
+    await tester.pumpAndSettle();
+    expect(find.text('Meal details'), findsOneWidget);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(composer.text, 'Coffee trứng');
+    expect(api.calls, hasLength(1));
+    expect(find.byType(VoiceBar), findsNothing);
+  });
+
+  for (final changed in [false, true]) {
+    testWidgets('a sheet keeps corrections when draft changed is $changed', (
+      tester,
+    ) async {
+      await startSending(tester);
+      api.response.complete((text: 'x' * 500, shared: false));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(CupertinoTextField), 'bún bò Huế');
+      final navigator = await coverComposer(tester);
+      if (changed) composer.text = 'Tea';
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('bún bò Huế'), findsOneWidget);
+      if (changed) {
+        expect(find.text('logging.voice.error.changed'.tr()), findsOneWidget);
+        expect(find.text('logging.voice.use'.tr()), findsNothing);
+        expect(composer.text, 'Tea');
+      } else {
+        await press(tester, 'use');
+        expect(composer.text, 'Coffee bún bò Huế');
+      }
+      expect(api.calls, hasLength(1));
+    });
   }
 
   testWidgets('switching apps during transcription keeps one pending request', (

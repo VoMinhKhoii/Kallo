@@ -27,10 +27,12 @@ limit, preserve the original draft and offer an inline editor for the new words.
    Send mono 16 kHz little-endian signed 16-bit PCM, Base64 encoded.
    Switching apps during capture releases the mic. Once recording stops,
    keep preparation, transcription and editing across ordinary tab or app
-   switches. Returning never resends a clip. An unsent clip stays in memory
-   only for the current session. If the logging day or draft changes, block
-   insertion and let the user copy any text in the overflow editor before
-   closing. Closing during transcription aborts the request
+   switches and temporary meal sheets. Returning never resends a clip. An
+   unsent clip stays in memory only for the current session. If the logging
+   day or draft changes or a different analysis starts, stop the session,
+   explain the interruption and keep overflow edits available to copy.
+   Escape during text composition stays with the input method. Closing during
+   transcription aborts the request
    where possible. It cannot recall data already sent to Google or guarantee
    that the server has not saved an opted-in sample. Use the delete action in
    Settings to remove it and invalidate pending writes.

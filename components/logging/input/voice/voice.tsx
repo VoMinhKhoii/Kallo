@@ -47,7 +47,7 @@ export function useVoice({
     setSource(null);
   }, []);
   useResetOnReveal(() => setSource(null));
-  const allowed = !disabled && !!userId && mode !== 'manual';
+  const allowed = !!userId && mode !== 'manual';
   const active =
     source && allowed && source.userId === userId && source.mode === mode;
   if (source && !active) setSource(null);
@@ -66,7 +66,7 @@ export function useVoice({
   }, [source, textareaRef]);
 
   return {
-    mic: allowed && (
+    mic: allowed && !disabled && (
       <ComposerRoundButton
         ref={button}
         onClick={() => {
@@ -84,6 +84,7 @@ export function useVoice({
         userId={userId}
         previous={source.currentText}
         changed={
+          !!disabled ||
           source.selectedDate !== selectedDate ||
           source.currentText !== currentText
         }

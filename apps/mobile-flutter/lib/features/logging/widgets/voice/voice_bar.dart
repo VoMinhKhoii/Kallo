@@ -121,18 +121,19 @@ class _VoiceBarState extends ConsumerState<VoiceBar>
     widget.onFinish(merged, unedited ? () => track({'stage': 'edited'}) : null);
   }
 
+  bool get _cancelOnHide =>
+      session.step == VoiceStep.checking ||
+      session.step == VoiceStep.waiting ||
+      session.step == VoiceStep.recording;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final step = session.step;
     final hidden =
         state == AppLifecycleState.paused || state == AppLifecycleState.hidden;
-    final cancelOnHide =
-        step == VoiceStep.checking ||
-        step == VoiceStep.waiting ||
-        step == VoiceStep.recording;
     if (state == AppLifecycleState.detached ||
-        (hidden && cancelOnHide) ||
-        (state == AppLifecycleState.inactive && step == VoiceStep.recording)) {
+        (hidden && _cancelOnHide) ||
+        (state == AppLifecycleState.inactive &&
+            session.step == VoiceStep.recording)) {
       _close();
     }
   }
@@ -154,11 +155,11 @@ class _VoiceBarState extends ConsumerState<VoiceBar>
     final visible =
         (ModalRoute.isCurrentOf(context) ?? true) &&
         TickerMode.valuesOf(context).enabled;
-    if ((!visible && session.step != VoiceStep.asking) ||
+    if ((!visible && _cancelOnHide) ||
         (session.step != VoiceStep.failed && !_current())) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || closed) return;
-        if (!visible) return _close();
+        if (!visible && _cancelOnHide) return _close();
         session.checkCurrent();
       });
     }

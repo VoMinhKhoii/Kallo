@@ -68,6 +68,7 @@ export function ComposerControls({
       ) : (
         <>
           <div
+            onMouseDown={(event) => event.preventDefault()}
             className={cn(
               'pointer-events-auto ml-auto flex h-11 shrink-0 items-center motion-safe:transition-[margin] motion-safe:duration-400 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)]',
               reveal && 'mr-11'

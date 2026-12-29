@@ -5,6 +5,7 @@ import { ComposerRoundButton } from '@/components/logging/input/composer/compose
 import { Button } from '@/components/ui/button';
 import { useEntitlements } from '@/hooks/billing/use-entitlements';
 import { cn } from '@/lib/core/ui/cn';
+import { isComposingKey } from '@/lib/core/ui/input-composition';
 import { RecordingTimer } from './recording-timer';
 import { TranscriptEditor } from './transcript-editor';
 import { useVoiceSession } from './use-voice-session';
@@ -108,7 +109,7 @@ export function VoiceBar({
     <div
       className="text-kallo-text text-sm"
       onKeyDown={(e) => {
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && !isComposingKey(e.nativeEvent)) {
           e.stopPropagation();
           if (disclose) setDetails(false);
           else cancel();

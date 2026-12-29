@@ -1153,7 +1153,7 @@
         "permission": "Allow microphone access in your settings, then try again.",
         "unsupported": "Voice recording isn’t available here. You can type your meal instead.",
         "recording": "Recording stopped unexpectedly. Please try again.",
-        "changed": "The date or meal draft changed. Nothing was added.",
+        "changed": "Your meal log changed. No text was added.",
         "noSpeech": "We couldn’t hear any words. Try again closer to the microphone.",
         "limit": "You’ve reached the voice limit. Try later or type your meal.",
         "network": "Voice input isn’t available right now. Try again or type your meal.",
