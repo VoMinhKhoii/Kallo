@@ -1,0 +1,114 @@
+import { escapeMarkup, standalone } from '../export/markup.mjs';
+
+const $ = (selector) => document.querySelector(selector);
+
+export function svg(icon, size, outline = false) {
+  const shape = outline
+    ? `fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" data-original>${icon.outline}`
+    : `fill="currentColor"><path fill-rule="evenodd" d="${icon.d}"/>`;
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" ${shape}</svg>`;
+}
+
+function figure(icon, px, label, outline = false) {
+  return `<figure>${svg(icon, px, outline)}<figcaption>${label}</figcaption></figure>`;
+}
+
+let dismiss;
+async function copy(source, type) {
+  try {
+    await navigator.clipboard.writeText(source);
+    clearTimeout(dismiss);
+    const status = $('#status');
+    ($('#detail').open ? $('#detail') : document.body).append(status);
+    status.textContent = type + ' copied';
+    dismiss = setTimeout(() => {
+      status.textContent = '';
+    }, 1800);
+  } catch {
+    const area = $('#manual textarea');
+    area.value = source;
+    $('#manual').showModal();
+    area.focus();
+    area.select();
+  }
+}
+
+function snippet(language, usage, imports, copyIcon) {
+  const row = document.createElement('div');
+  row.className = 'snippet';
+  row.innerHTML = `<div><strong>${language}</strong><code>${escapeMarkup(usage)}</code></div>
+    <button aria-label="Copy ${language} code" title="Copy code with import">${copyIcon}</button>`;
+  row.querySelector('button').onclick = () =>
+    copy(imports + '\n\n' + usage, language);
+  return row;
+}
+
+function optional(selector, text) {
+  const el = $(selector);
+  el.hidden = !text;
+  el.textContent = text;
+}
+
+export function inspector(license, copyIcon) {
+  const notice = escapeMarkup(license);
+  const compact = matchMedia('(max-width:880px)');
+  function move() {
+    if (!compact.matches && $('#detail').open) $('#detail').close();
+    $(compact.matches ? '#detail' : '#dock').append($('#inspector'));
+  }
+  move();
+  compact.onchange = move;
+  for (const id of ['detail', 'license', 'manual'])
+    $('#close-' + id).onclick = () => $('#' + id).close();
+  $('#notices').onclick = () => $('#license').showModal();
+
+  return (icon, size, open = false) => {
+    if (!icon) return;
+    const { name, web, mobile, dart, react, aliases, method, review } = icon;
+    $('#selected').textContent =
+      name[0].toUpperCase() + name.slice(1).replaceAll('-', ' ');
+    const label = $(`#method option[value="${method}"]`).textContent;
+    const platform =
+      web && mobile ? 'Web and Flutter' : web ? 'Web' : mobile ? 'Flutter' : '';
+    $('#meta').textContent = [label, platform].filter(Boolean).join(' · ');
+    $('#large').innerHTML =
+      figure(icon, 88, 'Lucide', true) + figure(icon, 88, 'Kallo Filled');
+    $('#strip').innerHTML = [14, 18, 20, 24, 32]
+      .map((px) => figure(icon, px, px + ' px'))
+      .join('');
+    optional('#note', review);
+    optional(
+      '#aliases',
+      aliases.length ? 'Also known as ' + aliases.join(', ') : ''
+    );
+    $('#snippets').replaceChildren(
+      snippet(
+        'React',
+        `<${react} size={${size}} />`,
+        `import { ${react} } from '@/components/shared/filled-icons/filled-icons';`,
+        copyIcon
+      ),
+      snippet(
+        'Flutter',
+        `const FilledIcon(FilledIcons.${dart}, size: ${size})`,
+        "import 'package:kallo_mobile/shared/widgets/icons/filled_icon.dart';",
+        copyIcon
+      )
+    );
+    const source = standalone(icon.d, notice);
+    $('#copy-svg').onclick = () => copy(source, 'SVG');
+    $('#download').onclick = () => {
+      const link = document.createElement('a');
+      link.download = name + '.svg';
+      link.href = URL.createObjectURL(
+        new Blob([source], { type: 'image/svg+xml' })
+      );
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+    if (open && compact.matches) {
+      $('#detail').showModal();
+      $('#detail').scrollTop = 0;
+    }
+  };
+}

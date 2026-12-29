@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kallo Filled · Icon library</title>
+<style>STYLES</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Kallo Filled</h1>
+    <p id="credit"></p>
+  </div>
+  <button id="notices">Notices</button>
+  <button id="theme" aria-label="Dark mode" aria-pressed="false"></button>
+</header>
+<main>
+  <section class="tools" aria-label="Find and compare">
+    <label class="search"><span data-icon="search"></span><input type="search" placeholder="Search names or aliases" aria-label="Search icons" autocapitalize="none" spellcheck="false"><kbd>/</kbd></label>
+    <div class="modes" id="view" role="group" aria-label="Display">
+      <button value="pair" aria-pressed="true">Compare</button>
+      <button value="fill" aria-pressed="false">Filled</button>
+      <button value="line" aria-pressed="false">Outline</button>
+    </div>
+    <label class="select">
+      <select id="size" aria-label="Icon size">
+        <option value="14">14 px</option>
+        <option value="18">18 px</option>
+        <option value="20">20 px</option>
+        <option value="24" selected>24 px</option>
+        <option value="32">32 px</option>
+        <option value="48">48 px</option>
+      </select>
+      <span data-icon="chevron-down"></span>
+    </label>
+    <label class="tint" title="Choose icon color"><input type="color" id="color" aria-label="Choose icon color" value="#141413"></label>
+    <button id="reset-color" aria-label="Reset icon color" title="Reset icon color" hidden><span data-icon="rotate-ccw"></span></button>
+  </section>
+  <div class="workspace">
+    <section class="catalog" aria-label="Icons">
+      <div class="filters">
+        <div id="scope" role="group" aria-label="Collection">
+          <button value="all" aria-pressed="true">All <span></span></button>
+          <button value="kallo" aria-pressed="false">In Kallo <span></span></button>
+          <button value="review" aria-pressed="false">Review <span></span></button>
+        </div>
+        <label class="select">
+          <select id="method" aria-label="Design method">
+            <option value="all">All methods</option>
+            <option value="silhouette">Silhouette</option>
+            <option value="cutout">Cutout</option>
+            <option value="layered">Layered</option>
+            <option value="redrawn">Redrawn</option>
+            <option value="stroke">Expanded stroke</option>
+          </select>
+          <span data-icon="chevron-down"></span>
+        </label>
+      </div>
+      <div class="paging">
+        <span id="count" aria-live="polite"></span>
+        <div id="legend">
+          <label class="select" title="Compare Lucide at different stroke weights">
+            <select id="weight" aria-label="Lucide stroke">
+              <option value="web">Web · 1.25 px</option>
+              <option value="mobile">Flutter · 1.5</option>
+              <option value="lucide">Lucide · 2</option>
+            </select>
+            <span data-icon="chevron-down"></span>
+          </label>
+          <div id="pair-label"><span data-icon="arrow-right"></span><span>Kallo Filled</span></div>
+        </div>
+        <button type="button" data-page="-1" aria-label="Previous page"><span data-icon="chevron-left"></span></button>
+        <button type="button" data-page="1" aria-label="Next page"><span data-icon="chevron-right"></span></button>
+      </div>
+      <div id="tiles"></div>
+      <div id="empty" hidden>
+        <h2>No matching icons</h2>
+        <button id="clear">Clear search and filters</button>
+      </div>
+      <div class="bottom">
+        <button data-page="-1"><span data-icon="arrow-left"></span>Previous</button>
+        <span id="page"></span>
+        <button data-page="1">Next<span data-icon="arrow-right"></span></button>
+      </div>
+    </section>
+    <aside id="dock" aria-label="Selected icon">
+      <section id="inspector">
+        <div class="inspector-head">
+          <h2 id="selected"></h2>
+          <button id="close-detail" aria-label="Close icon details"><span data-icon="x"></span></button>
+        </div>
+        <p class="meta" id="meta"></p>
+        <div id="large"></div>
+        <div id="strip"></div>
+        <p id="note" hidden></p>
+        <div id="snippets"></div>
+        <div class="actions">
+          <button id="download"><span data-icon="download"></span>Save SVG</button>
+          <button id="copy-svg" title="Copy SVG source"><span data-icon="copy"></span>Copy SVG</button>
+        </div>
+        <p id="aliases" hidden></p>
+      </section>
+    </aside>
+  </div>
+</main>
+<dialog id="detail" aria-labelledby="selected"></dialog>
+<dialog id="license" aria-labelledby="notice-heading">
+  <div class="inspector-head">
+    <h2 id="notice-heading">Notices</h2>
+    <button id="close-license" aria-label="Close notices"><span data-icon="x"></span></button>
+  </div>
+  <p>Kallo Filled is an independent adaptation of the open-source Lucide icons. The outlines come from the pinned React package. The SVG downloads include both upstream notices.</p>
+  <h3>Lucide and Feather</h3><pre id="icon-license"></pre>
+  <h3>Be Vietnam Pro and Lora</h3><pre id="font-license"></pre>
+</dialog>
+<dialog id="manual" aria-labelledby="manual-heading">
+  <div class="inspector-head">
+    <h2 id="manual-heading">Copy source</h2>
+    <button id="close-manual" aria-label="Close copy source"><span data-icon="x"></span></button>
+  </div>
+  <textarea readonly aria-label="Source to copy"></textarea>
+</dialog>
+<div id="status" role="status"></div>
+<script type="application/json" id="payload">PAYLOAD</script>
+<script>BROWSER</script>
+</body>
+</html>
