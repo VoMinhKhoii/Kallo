@@ -58,31 +58,6 @@ void main() {
       .requests
       .where((r) => r.method == 'GET' && r.path == sharePath(shareId));
 
-  testWidgets('a post the loaded feed never carried is fetched by id', (
-    tester,
-  ) async {
-    // Page 1 of the friends feed, and the notification points at s9 — which
-    // is on page 2, or in a group this viewer's friends feed cannot see.
-    final api = FakeApiClient((request) {
-      if (request.path == '/api/v1/groups/friends/feed') {
-        return pageJson([entryJson('s1')], 'cursor-1');
-      }
-      if (request.path == sharePath('s9')) {
-        return shareJson(fallbackEntry('s9'));
-      }
-      return readMarker(request);
-    });
-    await pumpCircleScreen(
-      tester,
-      const CircleThreadScreen(shareId: 's9'),
-      api: api,
-    );
-
-    expect(find.text('Phở bò tái'), findsOneWidget);
-    expect(find.text("This post isn't here any more"), findsNothing);
-    expect(shareFetches(api, 's9'), hasLength(1));
-  });
-
   testWidgets('pulling a fallback post down keeps the draft and the post', (
     tester,
   ) async {
@@ -119,6 +94,7 @@ void main() {
       expand: true,
     );
     expect(find.text('Phở bò tái'), findsOneWidget);
+    expect(find.text("This post isn't here any more"), findsNothing);
     expect(shareFetches(api, 's9'), hasLength(1));
 
     await tester.enterText(

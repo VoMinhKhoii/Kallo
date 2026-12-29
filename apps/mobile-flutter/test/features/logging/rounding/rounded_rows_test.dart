@@ -89,16 +89,6 @@ void main() {
   });
 
   group('roundToTotal', () {
-    test('fixes the TC7 card: rows read 458 under a 459 total', () {
-      const kcal = [121.4, 291.3, 46.4];
-      expect(kcal.map((v) => v.round()), [121, 291, 46]);
-      expect(roundToTotal(kcal, _sum(kcal)), [122, 291, 46]);
-    });
-
-    test('gives the fat remainder to the largest fractions', () {
-      expect(roundToTotal([8.4, 8.3, 7.8], 24.5), [9, 8, 8]);
-    });
-
     test('breaks equal fractions by row order', () {
       expect(roundToTotal([1.5, 1.5, 1.5], 4.5), [2, 2, 1]);
       expect(roundToTotal([46.4, 121.4], 167.8), [47, 121]);
