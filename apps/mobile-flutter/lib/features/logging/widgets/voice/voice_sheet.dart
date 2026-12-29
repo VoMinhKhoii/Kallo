@@ -110,10 +110,11 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.detached &&
-        (session.step == VoiceStep.ready || session.step == VoiceStep.review)) {
-      return;
-    }
+    final hasLocalWork =
+        session.step == VoiceStep.ready ||
+        session.step == VoiceStep.review ||
+        session.problem == VoiceProblem.changed;
+    if (hasLocalWork && state != AppLifecycleState.detached) return;
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached ||
         state == AppLifecycleState.hidden ||

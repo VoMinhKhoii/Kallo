@@ -139,35 +139,35 @@ void main() {
     });
   }
 
+  Future<void> switchApps(WidgetTester tester) async {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('a stopped clip and transcript edits survive an app switch', (
     tester,
   ) async {
-    Future<void> switchApps() async {
-      for (final state in [
-        AppLifecycleState.inactive,
-        AppLifecycleState.hidden,
-        AppLifecycleState.paused,
-        AppLifecycleState.hidden,
-        AppLifecycleState.inactive,
-        AppLifecycleState.resumed,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-      }
-      await tester.pumpAndSettle();
-    }
-
     await launch(tester);
     mic.permission.complete(true);
     await press(tester, 'start');
     mic.audio.add(Uint8List(32000));
     await press(tester, 'stop');
-    await switchApps();
+    await switchApps(tester);
     expect(mic.disposed, isTrue);
     expect(api.calls, isEmpty);
     api.response.complete((text: 'trứng', shared: false));
     await press(tester, 'send');
     await tester.enterText(find.byType(CupertinoTextField), 'hai quả trứng');
-    await switchApps();
+    await switchApps(tester);
     await press(tester, 'use');
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller?.text,
@@ -193,6 +193,7 @@ void main() {
     await tester.pumpAndSettle();
     await press(tester, 'use');
     expect(find.text('logging.voice.error.changed'.tr()), findsOneWidget);
+    await switchApps(tester);
     expect(find.text('hai quả trứng'), findsOneWidget);
     expect(find.text('logging.voice.use'.tr()), findsNothing);
     expect(composer.text, 'Tea');
