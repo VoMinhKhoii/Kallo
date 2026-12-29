@@ -39,9 +39,9 @@ CARD_INDEX_URI="file://$PWD/.cache/card-index" bun --env-file=.env.local --condi
 Each JSON file records the meal, default US or Vietnamese profile, response,
 hold and diagnostics. In `summary.md`, compare the final grams and calories
 with the candidate rows. The grounded reader also reports the portion source
-and gross estimate before adjustments. A question mark means missing nutrition.
-An incomplete meal still gets a trace and makes the command exit nonzero after
-the batch. Use a new output directory to keep an earlier run.
+and gross grams before inedible parts are removed and the hold is applied.
+A question mark means missing nutrition. Failed and unresolved meals still get
+traces and cause a nonzero exit. Use a new directory to keep an earlier run.
 
 ## KPI rollups
 
