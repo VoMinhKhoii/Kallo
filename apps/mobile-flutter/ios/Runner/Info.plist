@@ -64,7 +64,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Kallo records your spoken meal description when you tap Start recording. Tap Transcribe to turn it into editable text with Google Gemini.</string>
+	<string>Kallo starts recording your meal description when you allow access. Tap the checkmark to send the audio to Google Gemini for transcription.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Kallo uses the camera to scan product barcodes and to photograph nutrition labels so you can log packaged foods.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

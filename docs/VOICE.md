@@ -13,6 +13,8 @@ limit, preserve the original draft and offer an inline editor for the new words.
    standard enforcement is disabled. A complimentary grant is insufficient. The
    client checks account identity before showing the shared AI consent dialog
    if needed. Only then request microphone permission. There is no voice sheet.
+   The iOS prompt explains in English and Vietnamese that recording starts
+   when the user grants access and the checkmark sends audio to Gemini.
    Returning users with both permissions go straight to the waveform.
    The apps ask again for AI permission given before the updated disclosure
    on December 29, 2026, following [ADR 0038](adr/0038-ask-again-when-the-consent-is-older-than-its-text.md).
@@ -31,9 +33,11 @@ limit, preserve the original draft and offer an inline editor for the new words.
    unsent clip stays in memory only for the current session. If the logging
    day or draft changes or a different analysis starts, stop the session,
    explain the interruption and keep overflow edits available to copy.
-   Escape during text composition stays with the input method. Closing during
-   transcription aborts the request
-   where possible. It cannot recall data already sent to Google or guarantee
+   On web, Escape closes recording details first, then cancels voice input.
+   It stays with the input method during text composition. The voice bar
+   keeps keyboard focus when the checkmark or a focused checkbox disappears.
+   Closing during transcription aborts the request where possible. It
+   cannot recall data already sent to Google or guarantee
    that the server has not saved an opted-in sample. Use the delete action in
    Settings to remove it and invalidate pending writes.
 3. `POST` rechecks the subscription and AI consent before reading the bounded

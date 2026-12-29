@@ -8,6 +8,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { VOICE_CONSENT } from '@/lib/api/contracts/meals';
 
@@ -282,15 +283,62 @@ it.each([{ isComposing: true }, { keyCode: 229 }])(
   }
 );
 
+it.each(['preparing', 'sending', 'review', 'failed'])(
+  'keeps Escape available after keyboard submission during %s',
+  async (stage) => {
+    const user = userEvent.setup();
+    const clip = Promise.withResolvers<string>();
+    const response = Promise.withResolvers<Response>();
+    calls.start.mockImplementationOnce(async (signal, finish) => {
+      signal.addEventListener('abort', calls.close);
+      return () => finish(clip.promise);
+    });
+    mount();
+    await recording();
+    if (stage !== 'preparing') calls.send.mockReturnValueOnce(response.promise);
+    screen.getByRole('button', { name: 'send' }).focus();
+    await user.keyboard('{Enter}');
+    if (stage !== 'preparing')
+      await act(async () => clip.resolve('sample-pcm'));
+    if (stage === 'review' || stage === 'failed') {
+      await act(async () =>
+        response.resolve(
+          stage === 'review'
+            ? Response.json({ text: 'a'.repeat(500), shared: false })
+            : new Response(null, { status: 429 })
+        )
+      );
+    }
+    if (stage === 'review')
+      expect(screen.getByRole('textbox', { name: 'hint' })).toBeVisible();
+    else
+      expect(
+        screen.getByText(stage === 'failed' ? 'error.limit' : stage)
+      ).toBeVisible();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('button', { name: 'open' })).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'open' })).toHaveFocus();
+    expect(screen.getByRole('textbox')).toHaveValue('coffee');
+    expect(calls.close).toHaveBeenCalledOnce();
+    if (stage === 'preparing')
+      await act(async () => clip.resolve('sample-pcm'));
+    expect(calls.send).toHaveBeenCalledTimes(stage === 'preparing' ? 1 : 2);
+    if (stage === 'sending')
+      expect(calls.send.mock.calls[1][1].signal.aborted).toBe(true);
+    expect(calls.submit).not.toHaveBeenCalled();
+  }
+);
+
 it('discards a take with Escape and resets sharing on the next mic tap', async () => {
+  const user = userEvent.setup();
   mount();
   await recording();
   await press('info');
-  fireEvent.click(screen.getByRole('checkbox'));
-  const info = screen.getByRole('button', { name: 'info' });
-  fireEvent.keyDown(info, { key: 'Escape' });
+  await user.click(screen.getByRole('checkbox'));
+  await user.keyboard('{Escape}');
   expect(screen.queryByRole('checkbox')).toBeNull();
-  fireEvent.keyDown(info, { key: 'Escape' });
+  await user.keyboard('{Escape}');
   expect(calls.close).toHaveBeenCalledOnce();
   expect(screen.getByRole('textbox')).toHaveValue('coffee');
   await press('open');

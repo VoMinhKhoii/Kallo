@@ -97,6 +97,7 @@ export function VoiceBar({
   const t = useTranslations('logging.voice');
   const voice = useVoiceSession(userId, close, changed, insert);
   const { phase, cancel, problem, share } = voice;
+  const bar = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [details, setDetails] = useState(false);
   const billing = useEntitlements(problem === 'paid' ? userId : null);
@@ -105,9 +106,18 @@ export function VoiceBar({
   useLayoutEffect(() => {
     button.current?.focus({ preventScroll: true });
   }, []);
+  useLayoutEffect(() => {
+    if (phase === 'asking' || disclose) return;
+    if (document.activeElement === document.body)
+      bar.current?.focus({ preventScroll: true });
+  }, [phase, disclose]);
   return (
     <div
-      className="text-kallo-text text-sm"
+      ref={bar}
+      tabIndex={-1}
+      role="group"
+      aria-label={t('open')}
+      className="rounded-[inherit] text-kallo-text text-sm focus-visible:outline-2 focus-visible:outline-kallo-text"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !isComposingKey(e.nativeEvent)) {
           e.stopPropagation();
