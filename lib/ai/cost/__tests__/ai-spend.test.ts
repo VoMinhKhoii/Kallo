@@ -232,8 +232,8 @@ describe('createAiSpend', () => {
 describe('every model the app runs is priced', () => {
   // An unpriced model makes every attempt an unknown cost, and an unknown
   // cost keeps a call's whole estimate counted — so a meal on an unpriced
-  // model would cost the brake $0.03 instead of ~$0.005, and $10 would trip
-  // after about 330 meals a day.
+  // model would cost the brake $0.03 instead of ~$0.010, and $50 would trip
+  // after about 1,670 meals a day.
   it('covers every model profile and the label OCR model', async () => {
     const { MODEL_RATES } = await import('../pricing');
     const { HAIKU_PROFILE, NEXT_PROFILE, STABLE_PROFILE } =
