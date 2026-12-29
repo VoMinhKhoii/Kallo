@@ -3,8 +3,8 @@
 /// funnel covers both. No event carries meal text or body metrics.
 abstract final class AnalyticsEvents {
   /// A meal was saved to the log. Props: `method` (`ai`), `is_cheat`.
-  static const voiceMeal = 'voice_meal';
   static const mealLogged = 'meal_logged';
+  static const voiceMeal = 'voice_meal';
 
   /// The paywall was shown.
   static const paywallViewed = 'paywall_viewed';
