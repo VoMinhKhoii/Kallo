@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_JUDGED, answerKind, countAnswers } from '../review-answers.mjs';
+import { answerKind, countAnswers, MIN_JUDGED } from '../review-answers.mjs';
 
 const now = Date.parse('2026-12-30T00:00:00Z');
 
@@ -23,10 +23,7 @@ const thread = (
   },
 });
 
-const pullRequest = (
-  number: number,
-  threads: ReturnType<typeof thread>[]
-) => ({
+const pullRequest = (number: number, threads: ReturnType<typeof thread>[]) => ({
   number,
   reviewThreads: { nodes: threads },
 });
