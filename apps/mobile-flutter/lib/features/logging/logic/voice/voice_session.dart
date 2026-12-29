@@ -41,6 +41,7 @@ class VoiceSession extends ChangeNotifier {
   VoiceDraft? draft;
   VoiceRecorder? _recorder;
   Uint8List? _audio;
+  Completer<void>? _upload;
   bool _closed = false;
 
   bool _checkCurrent() {
@@ -132,6 +133,7 @@ class VoiceSession extends ChangeNotifier {
     final audio = _audio;
     if (step != VoiceStep.ready || audio == null || !_checkCurrent()) return;
     _audio = null;
+    final upload = _upload = Completer<void>();
     _set(VoiceStep.sending);
     track({'stage': 'submitted'});
     final timer = Stopwatch()..start();
@@ -141,7 +143,9 @@ class VoiceSession extends ChangeNotifier {
         audio,
         share: share && canShare,
         reviewEpoch: _access?.reviewEpoch,
+        abort: upload.future,
       );
+      _upload = null;
       if (!_checkCurrent()) return;
       draft = result;
       track({'stage': 'received', 'elapsed_ms': timer.elapsedMilliseconds});
@@ -152,6 +156,8 @@ class VoiceSession extends ChangeNotifier {
   }
 
   void _release() {
+    _upload?.complete();
+    _upload = null;
     final recorder = _recorder;
     _recorder = null;
     _audio = null;

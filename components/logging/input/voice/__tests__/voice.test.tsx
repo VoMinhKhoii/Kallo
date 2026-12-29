@@ -207,3 +207,30 @@ it('rejects an access response for another account before asking for audio', asy
     ['voice_meal', { stage: 'failed', reason: 'network' }],
   ]);
 });
+
+it('keeps stopped audio and corrected words in memory while changing tabs', async () => {
+  const hidden = vi.spyOn(document, 'hidden', 'get');
+  function switchTabs() {
+    hidden.mockReturnValue(true);
+    fireEvent(document, new Event('visibilitychange'));
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event('visibilitychange'));
+  }
+  try {
+    mount();
+    await press('start');
+    await press('stop');
+    await screen.findByText('ready');
+    switchTabs();
+    expect(calls.send).toHaveBeenCalledOnce();
+    await press('send');
+    const review = await screen.findByDisplayValue('bún bò');
+    fireEvent.change(review, { target: { value: 'bún bò không hành' } });
+    switchTabs();
+    await press('use');
+    expect(screen.getByRole('textbox')).toHaveValue('coffee bún bò không hành');
+    expect(calls.send).toHaveBeenCalledTimes(2);
+  } finally {
+    hidden.mockRestore();
+  }
+});

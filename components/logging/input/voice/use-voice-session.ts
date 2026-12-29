@@ -94,18 +94,19 @@ export function useVoiceSession(userId: string, close: () => void) {
     reset();
   }, [access.isError, reset]);
 
+  useLayoutEffect(() => clear, [clear]);
+
   useLayoutEffect(() => {
     const hide = () => {
-      if (document.hidden) cancel();
+      if (document.hidden && phase !== 'ready' && phase !== 'review') cancel();
     };
     document.addEventListener('visibilitychange', hide);
     window.addEventListener('pagehide', cancel);
     return () => {
       document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('pagehide', cancel);
-      clear();
     };
-  }, [cancel, clear]);
+  }, [cancel, phase]);
 
   function fail(error: unknown, fallback: VoiceProblem) {
     const reason = problemFor(error, fallback);

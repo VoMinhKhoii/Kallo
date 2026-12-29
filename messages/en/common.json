@@ -32,7 +32,7 @@
     "continue": "Allow",
     "notNow": "Not now",
     "error": "Couldn’t save your choice",
-    "updated": "We’ve updated this notice to include Claude.",
+    "updated": "This notice now explains how voice recordings are processed.",
     "refusedNote": "Couldn’t confirm AI access. Your note is still here.",
     "review": "Review AI consent"
   },

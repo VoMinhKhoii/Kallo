@@ -139,6 +139,43 @@ void main() {
     });
   }
 
+  testWidgets('a stopped clip and transcript edits survive an app switch', (
+    tester,
+  ) async {
+    Future<void> switchApps() async {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await launch(tester);
+    mic.permission.complete(true);
+    await press(tester, 'start');
+    mic.audio.add(Uint8List(32000));
+    await press(tester, 'stop');
+    await switchApps();
+    expect(mic.disposed, isTrue);
+    expect(api.calls, isEmpty);
+    api.response.complete((text: 'trứng', shared: false));
+    await press(tester, 'send');
+    await tester.enterText(find.byType(CupertinoTextField), 'hai quả trứng');
+    await switchApps();
+    await press(tester, 'use');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      'Coffee hai quả trứng',
+    );
+    expect(api.calls, hasLength(1));
+  });
+
   testWidgets('a free account sees a paid explanation before recording', (
     tester,
   ) async {

@@ -12,10 +12,16 @@ Keep this review step even for short clips.
    standard enforcement is disabled. A complimentary grant is insufficient. The
    client checks account identity and explains Google processing before asking
    for microphone permission. The separate AI permission is still required.
+   The apps ask again for AI permission given before the updated disclosure
+   on December 29, 2026, following [ADR 0038](adr/0038-ask-again-when-the-consent-is-older-than-its-text.md).
 2. Record only in the foreground, in memory. Capture stops at 20 seconds. Send
    mono 16 kHz little-endian signed 16-bit PCM, Base64 encoded. Cancel before
-   submitting to discard it locally. Once submitted, closing the UI cannot
-   guarantee recall from the processor.
+   submitting to discard it locally. Switching apps during capture releases
+   the mic. After stopping, an unsent clip or text being edited can stay in
+   memory while the sheet remains open. Closing during transcription aborts the
+   request where possible. It cannot recall data already sent to Google or
+   guarantee that the server has not saved an opted-in sample. Use the delete
+   action in Settings to remove it and invalidate pending writes.
 3. `POST` rechecks the subscription and AI consent before reading the bounded
    body. It checks the session against the submitted user ID, requires the
    disclosure version and an explicit boolean, checks length and rejects near

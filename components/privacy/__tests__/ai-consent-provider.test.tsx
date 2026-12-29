@@ -20,7 +20,10 @@ import {
   useAiConsent,
 } from '@/components/privacy/ai-consent-provider';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
-import type { AiConsentStatus } from '@/lib/domain/privacy/consent-status';
+import {
+  AI_CONSENT_TEXT_DATE,
+  type AiConsentStatus,
+} from '@/lib/domain/privacy/consent-status';
 
 /** Exposes the provider's gate to the test through a ref-like holder. */
 function Probe({ onGate }: { onGate: (gate: AiConsentGate) => void }) {
@@ -70,7 +73,7 @@ describe('AiConsentProvider', () => {
 
   it('asks once, records consent on Continue, and resolves true', async () => {
     setAiProcessingConsent.mockResolvedValue({
-      aiProcessingConsentedAt: '2026-12-17T12:10:00.000Z',
+      aiProcessingConsentedAt: AI_CONSENT_TEXT_DATE.toISOString(),
     });
     const gate = renderProvider('none');
 
@@ -105,7 +108,7 @@ describe('AiConsentProvider', () => {
 
   it('re-asks when the server reports consent missing, and resolves with the answer', async () => {
     setAiProcessingConsent.mockResolvedValue({
-      aiProcessingConsentedAt: '2026-12-17T12:10:00.000Z',
+      aiProcessingConsentedAt: AI_CONSENT_TEXT_DATE.toISOString(),
     });
     const gate = renderProvider('current');
 
@@ -142,7 +145,7 @@ describe('AiConsentProvider', () => {
 
   it('asks someone who agreed to an older text once, then never again', async () => {
     setAiProcessingConsent.mockResolvedValue({
-      aiProcessingConsentedAt: '2026-12-17T12:10:00.000Z',
+      aiProcessingConsentedAt: AI_CONSENT_TEXT_DATE.toISOString(),
     });
     const gate = renderProvider('outdated');
     expect(gate().consented).toBe(false);
@@ -204,7 +207,7 @@ describe('AiConsentProvider', () => {
     expect(setAiProcessingConsent).toHaveBeenCalledOnce();
 
     setAiProcessingConsent.mockResolvedValueOnce({
-      aiProcessingConsentedAt: '2026-12-17T03:00:00.000Z',
+      aiProcessingConsentedAt: AI_CONSENT_TEXT_DATE.toISOString(),
     });
     await userEvent.click(screen.getByRole('button', { name: 'continue' }));
 
@@ -270,14 +273,16 @@ describe('AiConsentProvider', () => {
     expect(setAiProcessingConsent).toHaveBeenCalledOnce();
 
     await act(async () => {
-      save.resolve({ aiProcessingConsentedAt: '2026-12-17T03:00:00.000Z' });
+      save.resolve({
+        aiProcessingConsentedAt: AI_CONSENT_TEXT_DATE.toISOString(),
+      });
     });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
   it('stops asking after a refusal until a new action, and lets the person review voluntarily', async () => {
     setAiProcessingConsent.mockResolvedValue({
-      aiProcessingConsentedAt: '2026-12-17T03:00:00.000Z',
+      aiProcessingConsentedAt: AI_CONSENT_TEXT_DATE.toISOString(),
     });
     const gate = renderProvider('current');
 

@@ -58,15 +58,16 @@ class MealVoiceApi {
     Uint8List pcm, {
     required bool share,
     required String? reviewEpoch,
+    required Future<void> abort,
   }) async {
     final result = await _api
-        .post<Map<String, dynamic>>(_path, {
+        .postCancellable<Map<String, dynamic>>(_path, {
           'userId': userId,
           'pcm': base64Encode(pcm),
           'shareForReview': share,
           'reviewEpoch': reviewEpoch,
           'consent': 'vertex-us-v1',
-        })
+        }, abort: abort)
         .timeout(const Duration(seconds: 30));
     final text = result['text'];
     final shared = result['shared'];

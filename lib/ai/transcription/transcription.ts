@@ -10,8 +10,8 @@ export { prepareRecording } from './audio';
 
 const model = 'gemini-transcribe-1';
 const usage = z.object({
-  promptTokenCount: z.int().nonnegative(),
-  candidatesTokenCount: z.int().nonnegative(),
+  promptTokenCount: z.int().nonnegative().optional(),
+  candidatesTokenCount: z.int().nonnegative().optional(),
 });
 const reply = z.object({
   candidates: z

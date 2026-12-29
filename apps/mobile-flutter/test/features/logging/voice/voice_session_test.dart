@@ -102,6 +102,10 @@ void main() {
       expect(mic.config?.sampleRate, 16000);
       expect(mic.config?.numChannels, 1);
       expect(mic.config?.encoder, AudioEncoder.pcm16bits);
+      expect(
+        mic.config?.iosConfig.categoryOptions,
+        contains(IosAudioCategoryOption.mixWithOthers),
+      );
       mic.audio.add(Uint8List(24000));
       await session.stop();
       expect(session.step, VoiceStep.ready);

@@ -106,6 +106,19 @@ describe('Gemini Transcribe 1', () => {
     }
   });
 
+  it('meters available input tokens even when Vertex omits a zero output count', async () => {
+    mockFetch.mockResolvedValueOnce(
+      Response.json({
+        candidates: [{ finishReason: 'STOP' }],
+        usageMetadata: { promptTokenCount: 75, totalTokenCount: 75 },
+      })
+    );
+    await expect(
+      runMetered(meter, () => transcribeMeal('encoded', signal))
+    ).rejects.toMatchObject({ code: 'VOICE_NO_SPEECH', status: 422 });
+    expect(meter.record).toHaveBeenCalledWith(0.00009375);
+  });
+
   it('keeps the reservation on a transport failure, without echoing request details', async () => {
     mockFetch.mockRejectedValueOnce(new Error('private audio detail'));
     await expect(

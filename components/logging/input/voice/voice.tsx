@@ -98,7 +98,7 @@ function VoiceDialog({
           role="status"
         >
           <Loader2 className="size-icon-action animate-spin" />
-          {t(phase)}
+          {t(phase === 'sending' && share ? 'sendingShared' : phase)}
         </p>
       )}
       {phase === 'recording' && <RecordingTimer started={voice.started} />}
@@ -153,7 +153,7 @@ function VoiceDialog({
           variant="ghost"
           onClick={retry ? voice.record : cancel}
         >
-          {retry ? t('retry') : t('cancel')}
+          {t(retry ? 'retry' : phase === 'sending' ? 'close' : 'cancel')}
         </Button>
         {problem === 'paid' && (
           <Button type="button" variant="ink" onClick={voice.upgrade}>

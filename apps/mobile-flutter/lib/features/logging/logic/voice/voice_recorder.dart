@@ -18,6 +18,14 @@ class VoiceRecorder {
     sampleRate: _rate,
     numChannels: 1,
     echoCancel: true,
+    iosConfig: IosRecordConfig(
+      categoryOptions: [
+        IosAudioCategoryOption.defaultToSpeaker,
+        IosAudioCategoryOption.allowBluetooth,
+        IosAudioCategoryOption.allowBluetoothA2DP,
+        IosAudioCategoryOption.mixWithOthers,
+      ],
+    ),
   );
 
   final AudioRecorder _recorder;

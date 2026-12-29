@@ -17,6 +17,8 @@
     "shareHint": "I’m 18 or older. Kallo’s team may review this recording and transcript to check accuracy for up to 7 days. It replaces my previous sample. I can delete it in Settings → Privacy.",
     "send": "Transcribe",
     "sending": "Transcribing…",
+    "sendingShared": "Transcribing… Closing now may still leave a shared sample. You can delete it in Settings → Privacy.",
+    "close": "Close",
     "review": "Check the text",
     "hint": "Check foods, portions and anything you left out. You can edit the text before adding it.",
     "use": "Add to draft",

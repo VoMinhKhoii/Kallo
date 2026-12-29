@@ -63,6 +63,7 @@ class FakeVoiceApi extends Fake implements MealVoiceApi {
     Uint8List pcm, {
     required bool share,
     required String? reviewEpoch,
+    required Future<void> abort,
   }) async {
     expect(reviewEpoch, 'test-epoch');
     calls.add((length: pcm.length, share: share));

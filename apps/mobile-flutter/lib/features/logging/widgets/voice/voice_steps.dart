@@ -91,7 +91,16 @@ class VoiceSteps extends StatelessWidget {
               spacing: KalloSpacing.sp2,
               children: [
                 const CupertinoActivityIndicator(),
-                Flexible(child: Text(_label(step.name), style: dashBody())),
+                Flexible(
+                  child: Text(
+                    _label(
+                      step == VoiceStep.sending && session.share
+                          ? 'sendingShared'
+                          : step.name,
+                    ),
+                    style: dashBody(),
+                  ),
+                ),
               ],
             ),
           ),
@@ -157,7 +166,16 @@ class VoiceSteps extends StatelessWidget {
         CupertinoButton(
           padding: EdgeInsets.zero,
           onPressed: again ? record : onClose,
-          child: Text(_label(again ? 'retry' : 'cancel'), style: dashBody()),
+          child: Text(
+            _label(
+              again
+                  ? 'retry'
+                  : step == VoiceStep.sending
+                  ? 'close'
+                  : 'cancel',
+            ),
+            style: dashBody(),
+          ),
         ),
       ],
     );

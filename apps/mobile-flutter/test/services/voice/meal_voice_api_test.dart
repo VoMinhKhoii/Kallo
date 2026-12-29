@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -49,6 +50,7 @@ void main() {
       Uint8List.fromList([0, 255, 1, 254]),
       share: false,
       reviewEpoch: access.reviewEpoch,
+      abort: Completer<void>().future,
     );
     expect(result, (text: 'Bún bò Huế không hành', shared: false));
   });
