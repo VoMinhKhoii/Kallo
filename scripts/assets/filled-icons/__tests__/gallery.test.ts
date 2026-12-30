@@ -47,11 +47,27 @@ describe('offline icon gallery', () => {
       select('#view button[value=fill]').click();
       expect(doc.querySelectorAll('#tiles svg')).toHaveLength(60);
       expect(doc.querySelectorAll('#tiles [data-original]')).toHaveLength(0);
-      select('#tiles button[data-name=pencil-line]').click();
+      const pencil = select('#tiles button[data-name=pencil-line]');
+      pencil.click();
       expect(select('#snippets').textContent).toContain(
         'FilledIcons.pencilLine'
       );
       expect(select('#snippets').textContent).toContain('PencilLineFilled');
+      const sample = select('#strip button[value="14"]');
+      sample.focus();
+      select('#strip button[value="14"] svg').dispatchEvent(
+        new window.MouseEvent('click', { bubbles: true })
+      );
+      expect(sample.getAttribute('aria-pressed')).toBe('true');
+      expect(doc.activeElement).toBe(sample);
+      expect(select('#tiles [aria-pressed=true]')).toBe(pencil);
+      expect(select('#tiles button svg').getAttribute('width')).toBe('14');
+      expect(select('#snippets').textContent).toContain(
+        '<PencilLineFilled size={14} />'
+      );
+      expect(select('#snippets').textContent).toContain(
+        'const Icon(FilledIcons.pencilLine, size: 14)'
+      );
       select('.paging button[data-page="1"]').click();
       expect(select('#page').textContent).toBe('Page 2 of 32');
       lookup('loader2');
@@ -96,6 +112,11 @@ describe('offline icon gallery', () => {
         true
       );
       expect(select('#note').hidden).toBe(false);
+      window.location.hash = 'LucideIcons.home300Dir';
+      window.dispatchEvent(new window.Event('hashchange'));
+      expect(search.value).toBe('house');
+      expect(select('#selected').textContent).toBe('House');
+      expect(select('#note').hidden).toBe(true);
       expect(errors).toEqual([]);
     } finally {
       window.close();

@@ -35,13 +35,13 @@ export function files(add) {
   group('signal', 'cutout', () =>
     cut(
       page(),
-      oval(7.85, 15, 1.35),
+      oval(7.62, 16.1, 1.5),
       stroke(
         [
-          'M11.3 13.25a2.8 2.8 0 0 1 0 3.5',
-          'M15.35 11.56a5.7 5.7 0 0 1 0 6.88',
+          'M11.43 14Q13.03 16.1 11.43 18.2',
+          'M15.58 12.62Q18.41 16.1 15.58 19.58',
         ],
-        2.08
+        2.12
       )
     )
   );
@@ -97,7 +97,7 @@ export function files(add) {
       box(9.15, 16, 5.85, 6.85, 2.8)
     )
   );
-  group('key', 'layered', () => keyBadge(page(), 4, 20));
+  group('key', 'layered', () => keyBadge(page(), 4.65, 19.35, 0.58));
   group('music', 'layered', (p) =>
     layer(page(), union(stroke(p[2], 2.1), solid(p[3], 0.85)))
   );
@@ -112,11 +112,11 @@ export function files(add) {
       'M11 17.15L14 15.36Q14.85 14.9 14.85 15.88V21.42Q14.85 22.4 14 21.94L11 20.15Z'
     )
   );
-  group('volume', 'layered', ([, , wave, cone]) =>
+  group('volume', 'layered', () =>
     union(
-      cut(page(), box(-2, 11.65, 17.65, 14, 5.45)),
-      solid(cone, 0.77),
-      stroke(wave, 2.32)
+      cut(page(), box(-1, 11.15, 17.35, 14, 5.3)),
+      'M2.42 15.72H4.5L7.29 13.43Q8.64 12.31 8.64 14.1V21.64Q8.64 23.52 7.29 22.36L4.5 20.08H2.42Q1.34 20.08 1.34 19V16.8Q1.34 15.72 2.42 15.72Z',
+      stroke('M11.7 14.57Q14.94 17.9 11.7 21.23', 2.34)
     )
   );
   group('scan', 'layered', (p) =>

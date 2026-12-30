@@ -73,12 +73,26 @@ function choose(name, open = false) {
   inspect(selected, size.value, open);
 }
 
+function layout() {
+  const large = active('#view') === 'pair' && Number(size.value) > 32;
+  tiles.style.setProperty('--cell', large ? '148px' : '127px');
+  tiles.style.setProperty('--columns', large ? '2' : '3');
+}
+
+function resize() {
+  layout();
+  for (const glyph of tiles.querySelectorAll('svg')) {
+    glyph.setAttribute('width', size.value);
+    glyph.setAttribute('height', size.value);
+  }
+  inspect(selected, size.value);
+}
+
 function render() {
+  layout();
   const px = Number(size.value);
   const view = active('#view');
   const pair = view === 'pair';
-  tiles.style.setProperty('--cell', pair && px > 32 ? '148px' : '127px');
-  tiles.style.setProperty('--columns', pair && px > 32 ? '2' : '3');
   const first = page * limit;
   const shown = matches.slice(first, first + limit);
   const total = matches.length;
@@ -165,7 +179,13 @@ $('#weight').onchange = (event) => {
   else root.dataset.weight = value;
 };
 method.onchange = filter;
-size.onchange = render;
+size.onchange = resize;
+$('#strip').onclick = (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  size.value = button.value;
+  resize();
+};
 search.oninput = filter;
 tiles.onclick = (event) => {
   const tile = event.target.closest('button');
@@ -196,4 +216,13 @@ document.onkeydown = (event) => {
     choose(tiles.firstElementChild.dataset.name, true);
   }
 };
-filter();
+function openLink() {
+  const name = resolve(location.hash.slice(1));
+  search.value = name ?? '';
+  method.value = 'all';
+  press($('#scope button[value=all]'));
+  filter();
+  if (name) choose(name, true);
+}
+window.onhashchange = openLink;
+openLink();

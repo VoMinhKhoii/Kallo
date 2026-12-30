@@ -13,21 +13,25 @@ const pencil = (body) =>
 
 export function kallo(add) {
   add('house', 'redrawn', ([, wall]) =>
-    cut(solid(wall, 0.8), box(8.9, 12.15, 6.2, 11.5, 1.25))
+    cut(solid(wall, 0.9), box(9.15, 12.9, 5.7, 10, 0.6))
   );
-  add('apple', 'redrawn', ([, body]) =>
-    union(solid(body, 0.68), stroke('M11.85 7V3.7Q11.85 2 13.65 2', 2.05))
+  add('apple', 'redrawn', ([stem, body]) =>
+    union(solid(body, 0.825), stroke(stem, 2))
   );
-  add('pencil-line', 'redrawn', ([line, , body]) =>
-    union(pencil(body), stroke(line, 2.35))
+  add('pencil-line', 'redrawn', ([line]) =>
+    union(
+      'M14.82 4.03l5.15 5.15L8.41 20.74a2.82 2.82 0 0 1-1.17.71l-4.35 1.32a1.32 1.32 0 0 1-1.65-1.65l1.32-4.35a2.82 2.82 0 0 1 .7-1.17Z',
+      'M15.86 2.99l.73-.73a3.64 3.64 0 0 1 5.15 5.15l-.73.73Z',
+      stroke(line, 1.8)
+    )
   );
   add('pencil', 'redrawn', ([body]) => pencil(body));
-  add('users', 'redrawn', () =>
+  add('users', 'redrawn', ([shoulders, , , head]) =>
     union(
-      oval(8.85, 7, 4.8),
-      'M1.2 19a5 5 0 0 1 5-5h5.3a5 5 0 0 1 5 5v1.65c0 .64-.51 1.15-1.15 1.15h-13A1.15 1.15 0 0 1 1.2 20.65Z',
-      'M15.02 3.3Q14.6 2.4 15.6 2.4A4.6 4.6 0 1 1 15.6 11.6Q14.6 11.6 15.02 10.7A7.15 7.15 0 0 0 15.02 3.3Z',
-      'M17.55 15.48Q16.6 14.17 18 14.22A5.06 5.06 0 0 1 22.85 19.28V20.65A1.15 1.15 0 0 1 21.7 21.8H18.55V19Q18.55 17.03 17.55 15.48Z'
+      solid(shoulders, 0.9),
+      solid(head, 0.9),
+      'M15.57 3.04c-.22-.53.16-1.07.73-.98a5 5 0 0 1 0 9.88c-.57.09-.95-.45-.73-.98a10.6 10.6 0 0 0 0-7.92Z',
+      'M17.86 15.6c-.43-.58.04-1.37.75-1.26A5.19 5.19 0 0 1 23 19.46v1.48c0 .53-.43.96-.96.96h-2.78V19c0-1.28-.51-2.48-1.4-3.4Z'
     )
   );
   add('users-round', 'redrawn', () =>

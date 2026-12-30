@@ -1,4 +1,5 @@
 import { compose, layer, paths, stroke } from '../geometry/geometry.mjs';
+import { crossedOut } from './crossed-out.mjs';
 import { communication } from './families/communication.mjs';
 import { dates } from './families/dates.mjs';
 import { devices } from './families/devices.mjs';
@@ -89,10 +90,10 @@ export function designs(icons) {
   people(add);
   communication(add);
   stationery(add);
+  crossedOut(add);
   const offBases = { 'headphone-off': 'headphones', 'volume-off': 'volume-2' };
   for (const { name } of icons) {
-    if (!name.endsWith('-off')) continue;
-    if (name === 'screen-share-off') continue;
+    if (!name.endsWith('-off') || recipes.has(name)) continue;
     const base = offBases[name] ?? name.slice(0, -4);
     const slash =
       name === 'phone-off' || name === 'mouse-pointer-2-off'

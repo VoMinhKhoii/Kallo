@@ -65,15 +65,15 @@ export function symbols(add) {
   add('fingerprint-pattern', 'redrawn', () =>
     stroke(
       [
-        'M2 12a10 10 0 0 1 18.4-5.45',
-        'M21.9 11q.28 3.67-.43 6.05',
-        'M2 16.55h.01',
-        'M5.36 19.72Q6.05 16.95 6.05 12A5.95 5.95 0 0 1 17.95 12V14.05',
-        'M17.51 18.42l-.46 2.6',
-        'M9.24 21.59Q10.12 17.17 10.12 12.04Q10.12 9.66 12.12 9.99',
-        'M13.95 13.21Q13.95 18.89 13.02 21.99',
+        'M1.97 11.82A10.04 10.04 0 0 1 20.54 6.65',
+        'M22 10.93Q22 14.51 21.48 17.46',
+        'M1.86 16.37h.01',
+        'M5.2 19.56Q6 15.6 6 12A6 6 0 0 1 18 12V13.7',
+        'M17.57 18.04L17.1 20.54',
+        'M9.27 21.51Q10.02 17.54 10.02 12A2 2 0 0 1 12.02 10',
+        'M14.02 13.3Q14.02 18.48 13.19 21.78',
       ],
-      2.23
+      2.16
     )
   );
   add('form', 'layered', ([a, b, c, d]) =>
@@ -81,20 +81,25 @@ export function symbols(add) {
   );
   add.overlay('funnel', { plus: [1, 2], x: [1, 2] });
   add.overlay('globe', { check: [0], x: [0, 2] });
-  add('globe-code', 'layered', ([l, , r]) =>
+  const partialGlobe = () =>
+    cut(add.base('globe'), 'M12 0Q8 5.5 8 12V13.5H24V0Z');
+  add('globe-code', 'layered', () =>
     union(
-      cut(add.base('globe'), box(10, 1, 14, 11.5, 3.8)),
-      stroke([l, r], 2.04)
+      partialGlobe(),
+      stroke(
+        [
+          'M14.46 3.23L11.12 6.65L14.46 10.07',
+          'M18.91 3.23L22.25 6.65L18.91 10.07',
+        ],
+        2.32
+      )
     )
   );
   add('globe-lock', 'layered', () =>
-    layer(
-      add.base('globe'),
-      union(
-        stroke('M15.1 7V4.97a2.72 2.72 0 1 1 5.44 0V7', 2.15),
-        box(12.99, 6.21, 9.66, 5.97, 1.78)
-      ),
-      1.53
+    union(
+      partialGlobe(),
+      stroke('M13.9 7.15V4.97a3.05 3.05 0 1 1 6.1 0v2.18', 2.08),
+      box(11.46, 6.05, 10.98, 5.57, 1.56)
     )
   );
   add('key', 'redrawn', ([shaft, teeth, head]) =>

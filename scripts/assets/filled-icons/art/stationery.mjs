@@ -64,7 +64,7 @@ export function stationery(add) {
   add('book-headphones', 'cutout', ([, head, ...pads]) =>
     cut(book(), stroke(head, 1.9), solid(pads, 0.95))
   );
-  add('book-key', 'layered', () => keyBadge(book(), 17, 10));
+  add('book-key', 'layered', () => keyBadge(book(), 17.2, 10.8, 0.58));
   add('book-search', 'layered', ([, a, , b]) =>
     union(cut(book(), oval(17, 18, 5.75)), stroke([a, b], 2.25))
   );
@@ -129,8 +129,8 @@ export function stationery(add) {
   add('signature', 'redrawn', () =>
     union(
       stroke(
-        'M21.67 16.28Q19.49 13.23 17.96 15.09C16.83 16.5 14.7 16.38 14.22 14.45C13.34 10.97 7.74 10.94 5.93 10.94C1.38 10.94 1.36 16.51 5.18 16.51C10.87 16.51 9.57 4.81 11.79 2.96C14.02 1.09 17.94 3.62 15.16 6.96',
-        2.26
+        'M21.7 16.17Q19.2 11.95 17.55 14.65Q15.05 18.13 13.77 14.31C12.82 11.45 9.25 10.59 5.73 10.59C.72 10.59 1.11 16.65 5.35 16.65C10.58 16.65 9.78 4.76 12.33 2.89C15.07 .92 19.13 4.22 15.33 7.47',
+        2.3
       ),
       stroke('M2.84 21H21.16', 2.41)
     )
@@ -201,7 +201,9 @@ export function stationery(add) {
     union(cut(add.base('folder'), oval(17, 16, 7.95)), stroke(lines, 2.05))
   );
   add.overlay('folder', { input: [1, 2], output: [1, 2], symlink: [1] });
-  add('folder-key', 'layered', () => keyBadge(add.base('folder'), 19, 20));
+  add('folder-key', 'layered', () =>
+    keyBadge(add.base('folder'), 19.35, 19.35, 0.58)
+  );
   add('folder-tree', 'layered', ([a, b, ...tree]) =>
     union(solid([a, b]), stroke(tree, 2.4))
   );

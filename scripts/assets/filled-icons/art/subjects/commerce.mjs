@@ -130,10 +130,19 @@ export function commerce(add) {
     cut(solid(body), stroke([v, h], 2.02))
   );
   add.overlay('package', { check: [1], minus: [1], plus: [1, 2], x: [1, 2] });
-  add('package-search', 'layered', (p) =>
+  add('package-search', 'layered', () =>
     union(
-      cut(add.base('package'), oval(18.6, 16.65, 5.54)),
-      stroke([p[1], p[5]], 2.08)
+      'M1.48 7.11L10.17 12.04V22.01L2.83 17.86Q1.48 17.09 1.48 15.53Z',
+      'M2.32 5.33L5.87 3.46L14.62 8.26L11.17 10.24Z',
+      'M7.83 2.32L9.81 1.31Q11.17 .56 12.52 1.31L20.02 5.33L16.6 7.18Z',
+      cut('M12.17 12.04L20.89 7.11V16H12.17Z', oval(17.68, 17.39, 5.91)),
+      cut(
+        union(
+          oval(17.68, 17.39, 4.19),
+          stroke('M19.96 19.67L22.04 21.75', 2.4)
+        ),
+        oval(17.68, 17.39, 2.18)
+      )
     )
   );
   add('package-open', 'layered', ([seam, l, body, r]) =>

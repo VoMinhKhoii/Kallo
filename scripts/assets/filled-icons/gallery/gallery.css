@@ -503,15 +503,27 @@ figure {
   vector-effect: none;
 }
 #strip {
-  align-items: flex-end;
-  padding: 2px 0 18px;
+  align-items: stretch;
+  padding-bottom: 12px;
   border-bottom: var(--border);
 }
-#strip figure {
+#strip button {
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
   gap: 6px;
+  padding: 8px 0;
 }
-#strip figcaption {
+#strip button[aria-pressed='true'] {
+  background: var(--hover);
+}
+#strip span {
+  color: var(--muted);
   font-size: 11px;
+}
+#strip [aria-pressed='true'] span {
+  color: var(--active);
+  font-weight: 600;
 }
 #note {
   padding: 12px 0 0;

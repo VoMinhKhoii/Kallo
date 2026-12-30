@@ -84,10 +84,18 @@ export function dates(add) {
   add('calendar-search', 'layered', (p) =>
     layer(cut(calendar(), oval(18, 17, 5.6)), stroke([p[2], p[5]], 2.25))
   );
-  add('calendar-sync', 'layered', (p) =>
+  add('calendar-sync', 'layered', () =>
     union(
-      cut(calendar(), oval(16, 16, 7.95)),
-      stroke([p[0], p[1], p[3], p[4]], 2.05)
+      cut(calendar(), box(7.95, 8.22, 16.5, 15.78, 3)),
+      stroke(
+        [
+          'M10.98 10.6V14.45H14.92',
+          'M11 14.42l1.5-1.52a5.03 5.03 0 0 1 8 1.22',
+          'M21.3 22.03V18.18H17.36',
+          'M21.28 18.2l-1.5 1.52a5.03 5.03 0 0 1-8-1.22',
+        ],
+        2.1
+      )
     )
   );
   const accents = {

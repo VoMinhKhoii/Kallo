@@ -4,18 +4,18 @@ function sortMark(symbol, y) {
   switch (symbol) {
     case 'a':
       return union(
-        stroke(`M14.7 ${y + 6.35}v-3.62a2.95 2.8 0 0 1 5.9 0v3.62`, 2.04),
-        stroke(`M15 ${y + 4.06}h5.3`, 1.79)
+        stroke(`M14.85 ${y + 7}v-4.3a3.15 2.7 0 0 1 6.3 0v4.3`, 2.1),
+        stroke(`M15 ${y + 4.65}h6`, 1.8)
       );
     case 'z':
-      return stroke(`M14.7 ${y}h5.9l-5.9 6.35h5.9`, 2.1);
+      return stroke(`M14.85 ${y}h6.3l-6.3 7h6.3`, 2.05);
     case '0':
       return cut(
-        box(13.96, y - 1.09, 7.25, 8.53, 3.6),
-        box(16.03, y + 1.01, 3.1, 4.33, 1.55)
+        box(14.1, y - 1.05, 7.8, 9.1, 3.9),
+        box(16.2, y + 1, 3.6, 5, 1.8)
       );
     case '1':
-      return stroke(`M15.45 ${y + 0.28}l2.4-.28v6.35m-2.43 0h4.7`, 2.17);
+      return stroke(`M15.7 ${y + 1.15}l2.55-1.15v7m-2.9 0h5.3`, 2.2);
     default:
       throw new Error('Unknown sort symbol ' + symbol);
   }
@@ -90,22 +90,23 @@ export function marks(add) {
     'arrow',
     'up-a-z up-z-a down-a-z down-z-a up-0-1 up-1-0 down-0-1 down-1-0',
     'redrawn',
-    ([arrow, shaft], { name }) => {
-      const [, , first, second] = name.split('-');
+    (_, { name }) => {
+      const [, direction, first, second] = name.split('-');
+      const head =
+        direction === 'up'
+          ? 'M2.6 7.1L6.6 3L10.6 7.1'
+          : 'M2.6 16.9L6.6 21L10.6 16.9';
       return union(
-        stroke([arrow, shaft], 2.68),
-        sortMark(first, 3.37),
-        sortMark(second, 14.28)
+        stroke([head, 'M6.6 3V21'], 2.7),
+        sortMark(first, 2.5),
+        sortMark(second, 14.5)
       );
     }
   );
   add('heading-6', 'redrawn', ([cross, left, right]) =>
     union(
       stroke([cross, left, right], 2.66),
-      stroke(
-        ['M20.65 9.61Q16.7 12.91 16.7 15.65', oval(19.05, 15.65, 2.35)],
-        2.02
-      )
+      stroke(['M20.5 8.7Q16.5 12.1 16.5 15.7', oval(19.2, 15.7, 2.7)], 2)
     )
   );
   add('list-ordered', 'redrawn', ([top, middle, bottom]) =>
@@ -113,10 +114,10 @@ export function marks(add) {
       stroke([top, middle, bottom], 2.72),
       stroke(
         [
-          'M3.35 3.92L4.95 3.6V9.45M3.1 9.45H6.91',
-          'M2.73 15.8C3.58 13.38 7.81 14.14 6.56 16.68C6.09 17.79 3.46 18.83 3 20.37H7.07',
+          'M2.9 4.15L5.05 3V9.6M2.7 9.6H7.1',
+          'M2.6 15.6C3.7 13 8.35 13.8 6.65 16.85C5.9 18.2 3.15 19.1 2.65 21H7.25',
         ],
-        2.03
+        2
       )
     )
   );
@@ -151,19 +152,23 @@ export function marks(add) {
     union(stroke([a, b, c, d, lens], 2.6), ...(dot ? [oval(12, 12, 3.8)] : []))
   );
   const shears = () =>
+    cut(
+      union(
+        oval(8.2, 8, 3.2),
+        oval(8.2, 16, 3.2),
+        stroke(['M8.2 8L12.56 12', 'M8.2 16L18 7', 'M15.2 14.43L18 17'], 2)
+      ),
+      oval(8.2, 8, 1.5),
+      oval(8.2, 16, 1.5)
+    );
+  add('square-scissors', 'cutout', (p) => cut(solid(p[5], 1), shears()));
+  add('square-bottom-dashed-scissors', 'layered', () =>
     union(
       stroke(
-        [
-          'M9.75 14.47L17.65 6.69',
-          'M10.12 9.51L12.59 11.92',
-          'M14.96 14.52L17.65 17.31',
-        ],
-        1.95
+        'M5 21.5A2.5 2.5 0 0 1 2.5 19V5A2.5 2.5 0 0 1 5 2.5H19A2.5 2.5 0 0 1 21.5 5V19A2.5 2.5 0 0 1 19 21.5M9 21.5h1M14 21.5h1',
+        2.2
       ),
-      stroke([oval(8.45, 15.68, 2.11), oval(8.45, 8.32, 2.11)], 1.76)
-    );
-  add('square-scissors', 'cutout', (p) => cut(solid(p[5]), shears()));
-  add('square-bottom-dashed-scissors', 'layered', ([a, , frame, b]) =>
-    union(stroke([a, frame, b], 2.32), shears())
+      shears()
+    )
   );
 }

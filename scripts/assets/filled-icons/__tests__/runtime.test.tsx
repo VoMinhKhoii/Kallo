@@ -152,8 +152,16 @@ describe('Kallo Filled', () => {
       ['house', 5, 17, 12, 17],
       ['users', 9, 7, 9, 13],
       ['apple', 12, 13, 3, 3],
-      ['pencil-line', 9, 15, 17, 7],
+      ['pencil-line', 9, 15, 18, 6],
       ['camera', 12, 13, 12, 9],
+      ['camera-off', 10, 13, 8, 13],
+      ['radio-off', 13, 10, 8, 12],
+      ['beer-off', 9, 15, 7, 16],
+      ['shrimp-off', 9, 14, 17, 10],
+      ['webhook-off', 18, 11, 18, 14],
+      ['brain-cog', 11, 11, 10, 9],
+      ['package-search', 14, 17, 17, 18],
+      ['hand-grab', 17, 8, 19, 9],
       ['message-square-check', 3, 5, 13, 10],
       ['message-circle-more', 2, 11, 11, 11],
       ['circle-check', 12, 6, 10, 14],
@@ -176,6 +184,34 @@ describe('Kallo Filled', () => {
         .toBuffer();
       expect(alpha[y * 24 + x], name + ' ink').toBeGreaterThan(215);
       expect(alpha[gapY * 24 + gapX], name + ' cutout').toBeLessThan(42);
+    }
+  });
+
+  it('keeps fine details open at 14 px', async () => {
+    const openings = [
+      [icons.BookKeyFilled, 10, 6],
+      [icons.FolderKeyFilled, 11, 11],
+      [icons.FileKeyFilled, 2, 11],
+      [icons.SquareBottomDashedScissorsFilled, 4, 4],
+      [icons.SquareBottomDashedScissorsFilled, 4, 9],
+      [icons.ArrowUpAZFilled, 10, 2],
+      [icons.ArrowDownZAFilled, 10, 9],
+      [icons.ArrowUp01Filled, 10, 3],
+      [icons.ArrowDown10Filled, 10, 10],
+      [icons.Heading6Filled, 11, 9],
+      [icons.DnaFilled, 8, 5],
+      [icons.DnaFilled, 5, 8],
+      [icons.PackageSearchFilled, 10, 10],
+      [icons.BrainCogFilled, 8, 6],
+    ] as const;
+    for (const [Icon, x, y] of openings) {
+      const svg = renderToStaticMarkup(<Icon size={14} />);
+      const alpha = await sharp(Buffer.from(svg))
+        .ensureAlpha()
+        .extractChannel('alpha')
+        .raw()
+        .toBuffer();
+      expect(alpha[y * 14 + x], Icon.name).toBeLessThan(42);
     }
   });
 });

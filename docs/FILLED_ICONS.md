@@ -25,7 +25,9 @@ bun scripts/assets/filled-icons/filled-icons.mjs --gallery --inventory --svg
 
 Open `.cache/filled-icons/Kallo-Filled.html` directly. It contains the artwork, fonts, notices and controls. It works offline without a server. The first four entries are House, Pencil Line, Apple and Users. Press `/` to search a slug, an alias such as `home`, a React export such as `PencilLineFilled` or a Flutter reference such as `LucideIcons.home300`. Select an icon to copy a usage example with its import or to save its SVG.
 
-Compare at 14, 18, 20 and 24 px, then enlarge to check corners and gaps. The web setting draws Kallo's fixed 1.25 px outline. Flutter previews a 1.5-unit outline on a 24-unit grid. Lucide uses its default 2-unit outline. The latter two scale with the icon. The gallery draws all three from the pinned React geometry. Small differences from an installed Flutter font are possible.
+Select a size beneath the drawing to update the grid and the React and Flutter examples together. The samples are actual size. For a closer look, choose 48 px in the toolbar. To open a specific design, append its name to the filename, as in `Kallo-Filled.html#camera-off`. The link also accepts the same aliases and component names as search.
+
+The web setting draws Kallo's fixed 1.25 px outline. Flutter previews a 1.5-unit outline on a 24-unit grid. Lucide uses its default 2-unit outline. The latter two scale with the icon. The gallery draws all three from the pinned React geometry. Small differences from an installed Flutter font are possible.
 
 | Output under `.cache/filled-icons/` | Contents |
 |---|---|
@@ -72,15 +74,17 @@ The lockfile resolves `lucide-react` to 1.56.0. There are **1,879 canonical modu
 
 | Design method | Icons | Example and treatment |
 |---|---:|---|
-| Layered | 726 | Calendar Clock separates the foreground clock from its calendar with transparent space. |
+| Layered | 721 | Calendar Clock separates the foreground clock from its calendar with transparent space. |
 | Cutout | 580 | Camera cuts a ring into the body and keeps the center opaque. |
 | Expanded stroke | 368 | Open marks such as Check and Chevron Right become solid paths with rounded ends. Their open centers stay clear. |
-| Redrawn | 113 | House opens the doorway through the baseline. Users separates the heads and shoulders. Pencil Line keeps the cap and line distinct. |
+| Redrawn | 118 | House opens the doorway through the baseline. Users separates the heads and shoulders. Pencil Line keeps the cap and line distinct. |
 | Silhouette | 92 | Heart keeps its outer contour with a small optical adjustment. |
 
 **App icons** scans named imports and static Flutter references in production source, including the Bell wrapper. At package adoption this covered 94 icons on web, 73 on Flutter and 115 distinct designs. **App fills** narrows that set to imports of the filled package, with 32 on web and 21 on Flutter across 37 distinct designs. The inspector and `webFilled` and `mobileFilled` in `inventory.json` identify each platform. This is a source inventory. Tests, prose, dynamic lookups and how often a glyph appears on screen are outside its scope.
 
-**Review** lists 43 drawings to check at small sizes. They include fine lettering on sorting arrows, tightly spaced curves, small key openings, secondary marks such as Brain Cog, crossed-out symbols and detailed hands or animals. Each has a reason in [the review list](../scripts/assets/filled-icons/review.mjs) and the inventory. None were in the initial Kallo set. Inspect these at the intended density and consider a larger size or a visible label.
+**Review** collects 43 drawings with [size guidance](../scripts/assets/filled-icons/review.mjs). For instance, the keyholes and sort characters stay open at 14 px, while the fingers in gestures read best at 20 px. The inventory includes the same guidance. Check the target display density and keep a visible label when the distinction matters.
+
+Most crossed-out icons use the base drawing and a diagonal stroke with a transparent gap. [Five custom drawings](../scripts/assets/filled-icons/art/crossed-out.mjs) preserve features that the diagonal would otherwise erase, including the center of Radio Off and the lens of Camera Off. Register specific drawings before the default `-off` loop.
 
 ## Change a drawing
 

@@ -1,8 +1,14 @@
 import { cut, layer, oval, stroke, union } from '../geometry/geometry.mjs';
 
-export function keyBadge(base, x, y) {
-  const stem = stroke([`M${x} ${y - 8}v7`, `M${x} ${y - 6}h2`], 2.28);
-  return cut(layer(base, union(oval(x, y, 3.14), stem)), oval(x, y, 1.19));
+export function keyBadge(base, x, y, spread = 0) {
+  const stem = stroke(
+    [`M${x} ${y - 8 - spread}v7`, `M${x} ${y - 6 - spread}h2`],
+    2.28
+  );
+  return cut(
+    layer(base, union(oval(x, y, 3.14 + spread), stem)),
+    oval(x, y, 1.19 + spread)
+  );
 }
 
 export function rupee() {

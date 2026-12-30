@@ -26,15 +26,18 @@ export function communication(add) {
     cut(solid(body), stroke(fold, 1.85))
   );
   add('mail-pen', 'layered', ([pen]) => layer(mail(), solid(pen)));
-  add('mail-badge', 'layered', ([, , tail, medal]) =>
-    layer(
+  add('mail-badge', 'layered', () =>
+    union(
       cut(
-        box(1.35, 3.35, 21.3, 17.3, 2.65),
-        stroke('M1 6.45L11 12.66Q12 13.25 13 12.66L23 6.45', 1.89),
-        box(17.8, 8.08, 7, 9)
+        box(1.35, 3.2, 21.3, 17.3, 2.65),
+        stroke('M1 6.35L11 12.35Q12 12.94 13 12.35L23 6.35', 2.04),
+        box(12.7, 8.12, 14, 17.9, 5.85)
       ),
-      solid([tail, medal]),
-      1.74
+      oval(18.6, 13, 4),
+      cut(
+        'M16 15H21L22.57 21.96Q22.93 23.44 21.51 22.61L18.6 20.86L15.69 22.61Q14.27 23.44 14.63 21.96Z',
+        oval(18.6, 13, 5.35)
+      )
     )
   );
   add('mail-clock', 'layered', (p) =>

@@ -153,11 +153,11 @@ export function layout(add) {
   );
   add('chart-network', 'redrawn', ([, , , axes]) =>
     union(
-      stroke(axes, 2.38),
-      stroke('M20.8 3.2L11.45 5.45L17.3 11.8L9.15 15', 1.95),
-      oval(11.45, 5.45, 2.72),
-      oval(17.3, 11.8, 2.72),
-      oval(9.15, 15, 2.72)
+      stroke(axes, 2.35),
+      stroke('M21.45 2.94L10.79 5.19L18.26 11.6L9.21 14.38', 1.85),
+      oval(10.79, 5.19, 2.99),
+      oval(18.26, 11.6, 2.99),
+      oval(9.21, 14.38, 2.99)
     )
   );
   add(

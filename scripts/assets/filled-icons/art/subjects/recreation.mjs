@@ -120,10 +120,20 @@ export function recreation(add) {
   add('rugby-ball', 'cutout', ([a, b, ball, seam, c]) =>
     cut(solid(ball), stroke([a, b, c, seam], 1.87))
   );
-  add('sport-shoe', 'redrawn', ([a, b, shoe]) =>
-    cut(
-      union(solid(shoe + 'H9Z'), stroke(b, 2.32)),
-      stroke([a, 'M7.6 10.96L10.49 12.24'], 1.82)
+  add('sport-shoe', 'redrawn', ([, dash]) =>
+    union(
+      cut(
+        'M1.24 20.02Q1.24 17.63 3.84 17.2C6.07 16.8 6.89 13.6 7.19 9.36Q7.29 7.87 8.73 7.4L12.33 6.27Q13.23 5.96 13.23 4.91V2.96Q13.23 1.3 14.84 1.3Q15.48 1.3 15.99 1.71L21.55 5.81C23.02 6.9 23.28 8.74 21.93 10.14L11.78 20.6H18A1.09 1.09 0 1 1 18 22.78H4.02Q1.24 22.78 1.24 20.02Z',
+        stroke(
+          [
+            'M15.08 10.29L20.73 4.26',
+            'M6.61 9.19L11.17 11.31',
+            'M5.72 12.96L9.55 14.75',
+          ],
+          1.89
+        )
+      ),
+      stroke(dash, 2.28)
     )
   );
   add('theater', 'redrawn', ([, , , , , , line, l, r]) =>

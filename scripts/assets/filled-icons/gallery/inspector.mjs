@@ -52,6 +52,14 @@ function optional(selector, text) {
 export function inspector(license, copyIcon) {
   const notice = escapeMarkup(license);
   const compact = matchMedia('(max-width:880px)');
+  const samples = [14, 18, 20, 24, 32].map((px) => {
+    const button = document.createElement('button');
+    button.value = String(px);
+    button.setAttribute('aria-label', `Use ${px} px`);
+    button.innerHTML = `<span>${px} px</span>`;
+    $('#strip').append(button);
+    return button;
+  });
   function move() {
     if (!compact.matches && $('#detail').open) $('#detail').close();
     $(compact.matches ? '#detail' : '#dock').append($('#inspector'));
@@ -88,9 +96,11 @@ export function inspector(license, copyIcon) {
       .join(' · ');
     $('#large').innerHTML =
       figure(icon, 88, 'Lucide', true) + figure(icon, 88, 'Kallo Filled');
-    $('#strip').innerHTML = [14, 18, 20, 24, 32]
-      .map((px) => figure(icon, px, px + ' px'))
-      .join('');
+    for (const sample of samples) {
+      sample.setAttribute('aria-pressed', String(sample.value === size));
+      sample.querySelector('svg')?.remove();
+      sample.insertAdjacentHTML('afterbegin', svg(icon, sample.value));
+    }
     optional('#note', review);
     optional(
       '#aliases',
