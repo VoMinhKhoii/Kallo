@@ -758,8 +758,10 @@ Reach for these before writing a local variant:
 ### The floating bottom bar
 
 `lib/shell/nav/pill_nav_bottom.dart` leaves 8pt on either side and caps the
-bar at 420pt. The 58pt rail is solid in both Light and Aurora. A raised 56pt
-`+` uses `KalloGradients.brandSweep`. It opens a menu 12pt above the button
+bar at 420pt. The 58pt rail is solid in both Light and Aurora. The 56pt
+`+` uses `KalloGradients.brandSweep` and sits 10.38pt above the tab centres.
+Its 4pt rim uses the page colour, with a soft shadow in Light.
+It opens a menu 12pt above the button
 with Log a meal and Log weight. The pencil opens the full-screen log. Today,
 Nutrition and Circle switch branches. The labels live in semantics and Circle
 keeps the invite badge. The 56pt side column keeps its existing Add sheet.
@@ -768,10 +770,11 @@ records why these targets use a custom layout instead of `CupertinoTabBar`.
 
 **Check spacing at the glyphs.** The five centres follow one uniform step.
 The wider selection must never move an icon. At 390pt the highlight is
-82×50pt. It leaves 4pt at the outer ends, top and bottom, and 4pt at the
-closest point of the curved cutout. The cutout leaves another 4pt around Add.
-Measure around the curve as well as along the straight edges. Changing the
-highlight and button independently can make equal horizontal gaps look uneven.
+75.19×50pt. It leaves 4pt at the outer ends, top, bottom and around each
+bend. The 25pt highlight end and the 29pt rail bend share a centre until the
+bend meets the 32pt cutout. The cutout leaves another 4pt around Add.
+Sample the whole arc on both sides. A check at the closest point alone
+misses a gap that widens halfway around the bend.
 
 For bar changes, run `flutter test test/shell/nav/bottom_bar_test.dart` from
 `apps/mobile-flutter` and `bun run test:e2e e2e/ui/mobile-tab-bar.spec.ts` from

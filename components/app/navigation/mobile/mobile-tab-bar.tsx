@@ -10,7 +10,7 @@ import {
   type NavItemConfig,
 } from '../nav-items';
 import { MobileAddMenu } from './mobile-add-menu';
-import { HouseFilled, UsersFilled } from './mobile-tab-icons';
+import { HouseFilled, PencilLineFilled, UsersFilled } from './mobile-tab-icons';
 import { MobileTabLink } from './mobile-tab-link';
 import { mobileTabFrame, MobileTabRail } from './mobile-tab-rail';
 
@@ -29,7 +29,7 @@ const tabs = [
     href: '/logging',
     labelKey: 'log',
     icon: PencilLine,
-    filled: PencilLine,
+    filled: PencilLineFilled,
   },
   null,
   {

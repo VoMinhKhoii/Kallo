@@ -13,14 +13,17 @@ control column, the same targets occupy a vertical strip 56pt wide.
 Flutter 3.47.9 builds `CupertinoTabBar` as a horizontal `Row`. Its
 `_buildTabItems` in `cupertino/bottom_tab_bar.dart` gives every item a tab
 number and a share of the row. At 374pt, five equal cells are 74.8pt wide.
-An 82pt end highlight centred on the first cell would extend 3.6pt beyond
-the bar. The design needs 4pt of clearance inside it.
+A 75.19pt end highlight centred on the first cell would extend past the
+bar. The design needs 4pt of clearance inside it.
 
 ## Decision
 
 Keep the actions in `PillNavCapsule` and let `BottomRail` position the five
-glyphs independently of selection. At 374pt, a 71pt step puts the first centre
-45pt from the end. Derive the cutout and highlight from the same inset.
+glyphs independently of selection. At 374pt, a 72.70pt step puts the first
+centre 41.59pt from the end. The 56pt Add button sits 10.38pt above the
+other centres. Give the highlight and rail concentric arcs of radius 25pt
+and 29pt so the gap stays 4pt up to the point where the rail meets the
+cutout. Derive the step from that contact point.
 Use the painted outline for hit testing so the page can scroll beside the
 raised Add button. The side column keeps its own layout and Add sheet.
 

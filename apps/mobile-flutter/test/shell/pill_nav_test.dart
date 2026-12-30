@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/cupertino.dart' show CupertinoPage;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +12,7 @@ import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.
 import 'package:kallo_mobile/shared/widgets/icons/tinted_svg.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/shell/nav/bottom/filled_tabs.dart';
+import 'package:kallo_mobile/shell/nav/over_shell/log_page.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_bottom.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_veil.dart';
@@ -71,9 +71,7 @@ GoRouter _router() => GoRouter(
     GoRoute(
       path: '/logging',
       pageBuilder:
-          (_, __) => const CupertinoPage<void>(
-            child: Scaffold(body: Text('logging-page')),
-          ),
+          (_, __) => LogPage(child: const Scaffold(body: Text('logging-page'))),
     ),
     StatefulShellRoute.indexedStack(
       builder: (_, __, shell) => TabScaffold(navigationShell: shell),
@@ -308,6 +306,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('logging-page'), findsOneWidget);
+    final pencil = find.byWidgetPredicate(
+      (widget) => widget is TintedSvg && widget.svg == FilledTabs.pencilLine,
+      skipOffstage: false,
+    );
+    expect(pencil, findsOneWidget);
     // Full-screen push: the shell (and its bar) sits covered beneath the
     // route — offstage, not on the logging screen.
     expect(find.byType(PillNavBottom), findsNothing);
@@ -316,6 +319,8 @@ void main() {
     // calls maybePop; the stub page has no chrome, so pop via the router).
     GoRouter.of(tester.element(find.text('logging-page'))).pop();
     await tester.pumpAndSettle();
+    expect(pencil, findsNothing);
+    expect(find.byIcon(LucideIcons.pencilLine300), findsOneWidget);
     expect(find.text('dash:0'), findsOneWidget);
     expect(find.byType(PillNavBottom), findsOneWidget);
   });
@@ -389,7 +394,7 @@ void main() {
     svg.cache.clear();
     FilledTabs.precache();
     await tester.pump();
-    expect(svg.cache.count, 3);
+    expect(svg.cache.count, 4);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
@@ -410,8 +415,8 @@ void main() {
     expect(find.byIcon(LucideIcons.apple300), findsOneWidget);
     expect(
       svg.cache.count,
-      3,
-      reason: 'All three destinations reused the warmed glyphs',
+      4,
+      reason: 'The rail reused its four warmed glyphs',
     );
   });
 
