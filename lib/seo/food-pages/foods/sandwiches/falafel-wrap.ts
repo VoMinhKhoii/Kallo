@@ -1,4 +1,4 @@
-import type { FoodContent } from '../../types';
+import type { FoodContent } from '@/lib/seo/food-pages/types';
 
 export const food: FoodContent = {
   group: 'sandwiches',
@@ -36,6 +36,13 @@ export const food: FoodContent = {
     breakdownOf: 'shop',
     breakdownLead:
       'In the shop wrap, five falafel are the biggest line at 426 kcal. The hummus and tahini add 278, more than the pita.',
+    answers: [
+      {
+        question: 'How many calories are in a large falafel wrap?',
+        answer:
+          'Our shop wrap with five falafel balls in a large pita comes to 986 kcal. Without the hummus and tahini, the same wrap would have about 708 kcal.',
+      },
+    ],
     tryLine:
       'Type yours the way you would say it, like “falafel wrap, three falafel, tahini on the side”, and Kallo works out the rest.',
   },
