@@ -9,7 +9,6 @@ const contact = {
   en: 'For support or feedback, email',
   vi: 'Để được hỗ trợ hoặc gửi góp ý, vui lòng liên hệ',
 };
-const numberFont = `<!--[if !mso]><!--><style>@font-face{font-family:Lora;font-weight:400;font-style:normal;font-display:swap;src:url('https://fonts.gstatic.com/s/lora/v37/0QI6MX1D_JOuGQbT0gvTJPa787weuyJG.ttf') format('truetype')}</style><!--<![endif]-->`;
 const styles = `:root{color-scheme:light dark;supported-color-schemes:light dark}
 @media screen and (max-width:560px){
   .copy{padding-left:20px!important;padding-right:20px!important}
@@ -62,10 +61,10 @@ export function numericBlock(
 ): string {
   const size =
     kind === 'code'
-      ? 'font-size:36px;line-height:44px;letter-spacing:2px'
+      ? 'font-size:36px;line-height:44px;letter-spacing:4px'
       : 'font-size:56px;line-height:60px';
   return `<p style="margin:28px 0 16px;text-align:center">${escapeHtml(label)}<br>
-<span class="number" style="display:inline-block;margin-top:4px;font-family:Lora,Baskerville,'Times New Roman',Times,serif;font-variant-numeric:lining-nums tabular-nums;${size};font-weight:400">${escapeHtml(value)}</span></p>`;
+<span class="number" style="display:inline-block;margin-top:4px;font-family:${font};font-variant-numeric:lining-nums tabular-nums;${size};font-weight:500">${escapeHtml(value)}</span></p>`;
 }
 
 export function muted(text: string): string {
@@ -90,7 +89,6 @@ export function renderLayout(
   return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
-${body.includes('class="number"') ? numberFont : ''}
 <style>${styles}</style></head>
 <body class="kallo-mail" style="margin:0;padding:0;-webkit-text-size-adjust:100%">
 <table ${table} width="100%"><tr><td align="center">
