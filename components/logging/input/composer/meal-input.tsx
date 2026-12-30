@@ -142,7 +142,7 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
           >
             {!isManual && (
               <ComposerTextField
-                limited={!!quick}
+                quick={!!quick}
                 textareaRef={textareaRef}
                 defaultValue={text}
                 placeholder={placeholder}

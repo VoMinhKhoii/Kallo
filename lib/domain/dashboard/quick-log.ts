@@ -18,6 +18,7 @@ interface Submission {
   draft: Draft;
   originDate: string;
   sentAt: Date;
+  clarifyAnswer?: string;
 }
 
 interface Estimate {
@@ -27,14 +28,14 @@ interface Estimate {
 }
 
 type Run =
-  | (Submission & { phase: 'analyzing'; clarifyAnswer?: string })
+  | (Submission & { phase: 'analyzing' })
   | (Submission & Estimate & { phase: 'review' })
-  | { phase: 'saving'; draft: Draft; input: ConfirmMealVariables };
+  | (Submission & { phase: 'saving'; input: ConfirmMealVariables });
 
 export type QuickLog =
   | { phase: 'idle'; restored: Run | null }
   | Run
-  | { phase: 'failed'; retry: Run; message: string };
+  | { phase: 'failed'; retry: Run; message: string; estimateGone?: boolean };
 
 export type QuickLogEvent =
   | ({ type: 'submitted' } & Submission)
@@ -51,8 +52,18 @@ export type QuickLogEvent =
       loggedAt: string | null;
     }
   | { type: 'interrupted' }
+  | { type: 'unavailable'; message: string }
   | { type: 'failed'; message: string }
   | { type: 'saved' };
+
+function submissionOf({
+  draft,
+  originDate,
+  sentAt,
+  clarifyAnswer,
+}: Submission): Submission {
+  return { draft, originDate, sentAt, clarifyAnswer };
+}
 
 function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
   switch (event.type) {
@@ -78,6 +89,15 @@ function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
       return state.phase === 'analyzing'
         ? { phase: 'idle', restored: state }
         : state;
+    case 'unavailable': {
+      if (state.phase !== 'saving') return state;
+      return {
+        phase: 'failed',
+        retry: { phase: 'analyzing', ...submissionOf(state) },
+        message: event.message,
+        estimateGone: true,
+      };
+    }
     case 'failed':
       return state.phase === 'analyzing' || state.phase === 'saving'
         ? { phase: 'failed', retry: state, message: event.message }
@@ -89,14 +109,11 @@ function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
     case 'estimated': {
       if (state.phase !== 'analyzing' || !state.draft.cheatIntensity)
         return state;
-      const { draft, originDate, sentAt } = state;
       const { spec, analysisId, loggedAt } = event;
       if (!spec.clarifyingQuestion && !analysisId) return state;
       return {
         phase: 'review',
-        draft,
-        originDate,
-        sentAt,
+        ...submissionOf(state),
         spec,
         analysisId,
         loggedAt,
@@ -105,12 +122,9 @@ function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
     case 'answered': {
       if (state.phase !== 'review' || !state.spec.clarifyingQuestion)
         return state;
-      const { draft, originDate, sentAt } = state;
       return {
         phase: 'analyzing',
-        draft,
-        originDate,
-        sentAt,
+        ...submissionOf(state),
         clarifyAnswer: event.answer,
       };
     }
@@ -123,7 +137,7 @@ function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
         return state;
       return {
         phase: 'saving',
-        draft: state.draft,
+        ...submissionOf(state),
         input: cheatConfirmation(
           {
             mealId: event.mealId,
@@ -140,7 +154,7 @@ function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
         return state;
       return {
         phase: 'saving',
-        draft: state.draft,
+        ...submissionOf(state),
         input: {
           mealId: event.mealId,
           analysisId: event.analysisId,

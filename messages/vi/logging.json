@@ -153,6 +153,7 @@
     "lateNight3Named": "Thức khuya, {name} có đói không?"
   },
   "feedArea": {
+    "estimateUnavailable": "Bữa này có thể đã được lưu. Hãy xem lại nhật ký.",
     "savedMeal": "Đã lưu bữa ăn",
     "saveError": "Không thể lưu bữa ăn",
     "mealUpdatedToast": "Đã cập nhật bữa ăn",

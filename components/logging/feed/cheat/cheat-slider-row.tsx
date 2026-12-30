@@ -92,6 +92,7 @@ export function CheatSliderRow({
           )}
         </div>
         <Slider
+          data-vaul-no-drag
           min={0}
           max={10}
           step={1}

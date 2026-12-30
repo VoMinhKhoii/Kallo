@@ -11,19 +11,20 @@ import { useDashboardMealLog } from '../use-dashboard-meal-log';
 const fake = vi.hoisted(() => ({
   confirm: vi.fn(),
   remove: vi.fn(),
+  error: vi.fn(),
   saved: vi.fn(
     (_message: string, _options: { action: ReactElement }) => 'toast-id'
   ),
 }));
 
 vi.mock('@/lib/actions/meals/confirm-and-save', () => ({
-  confirmAndSaveMealAction: fake.confirm,
+  confirmPendingMealAction: fake.confirm,
 }));
 vi.mock('@/lib/actions/meals/mutate-meal', () => ({
   deleteMealAction: fake.remove,
 }));
 vi.mock('sonner', () => ({
-  toast: { success: fake.saved, error: vi.fn(), dismiss: vi.fn() },
+  toast: { success: fake.saved, error: fake.error, dismiss: vi.fn() },
 }));
 
 const DATE = '2026-12-10';
@@ -195,6 +196,53 @@ describe('useDashboardMealLog', () => {
     expect(fake.saved).toHaveBeenCalledOnce();
   });
 
+  it('offers a fresh estimate for a consumed analysis without re-saving or losing the original date', async () => {
+    const estimate = (analysisId: string) =>
+      new Response(
+        encodeSSE({
+          type: 'cheat_estimate',
+          spec: {
+            sliders: [],
+            mealSlot: null,
+            confidence: 'medium',
+          },
+        }) +
+          encodeSSE({
+            type: 'analysis_complete',
+            analysisId,
+            loggedAt: LOGGED_AT,
+          })
+      );
+    request
+      .mockResolvedValueOnce(estimate('gone'))
+      .mockResolvedValueOnce(estimate('fresh'));
+    fake.confirm.mockResolvedValueOnce({ meal: null });
+    const { result, rollover } = renderMealLog();
+    await act(async () => result.current.submit('Buffet', 'medium'));
+    await act(async () => result.current.streaming.onDismiss());
+    await act(async () => result.current.submit('Buffet', 'medium'));
+    await act(async () =>
+      result.current.streaming.review?.onConfirm({ carbs: 4 })
+    );
+    expect(request).toHaveBeenCalledOnce();
+    expect(fake.saved).not.toHaveBeenCalled();
+    expect(result.current.streaming.estimateGone).toBe(true);
+    expect(fake.error).not.toHaveBeenCalled();
+    rollover();
+    await act(async () => result.current.streaming.onRetry());
+    expect(sent(1)).toEqual(sent(0));
+    expect(fake.confirm).toHaveBeenCalledOnce();
+    expect(result.current.streaming.review).toBeDefined();
+    await act(async () =>
+      result.current.streaming.review?.onConfirm({ carbs: 6 })
+    );
+    expect(fake.confirm.mock.calls[1][0]).toMatchObject({
+      analysisId: 'fresh',
+      levels: { carbs: 6 },
+    });
+    expect(fake.saved).toHaveBeenCalledOnce();
+  });
+
   it('handles an incomplete estimate without saving an instant result', async () => {
     const { result } = renderMealLog();
     await act(async () => result.current.submit(TEXT, 'medium'));
@@ -210,6 +258,7 @@ describe('useDashboardMealLog', () => {
     await submit();
     expect(result.current.streaming.error).toBe('streaming.saveFailed');
     expect(fake.saved).not.toHaveBeenCalled();
+    expect(fake.error).not.toHaveBeenCalled();
     rollover();
 
     await act(async () => result.current.streaming.onRetry());

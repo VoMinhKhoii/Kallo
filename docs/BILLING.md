@@ -240,14 +240,14 @@ entitled" from "nothing is being enforced yet" without guessing from env.
 | `label_scan` | Nutrition-label OCR scan and the log that follows it | `scanNutritionLabelAction`, `stageOcrMealAction` (`lib/actions/logging/nutrition-ocr.ts`); `POST /api/v1/nutrition-label/scan`, `POST /api/v1/nutrition-label/log` |
 | `micronutrients` | Viewing any nutrient beyond calories/protein/carbohydrate/fat, including fiber and sodium; computation and storage remain complete for every user | `getNutritionOverview` (`stripMicronutrients`, flagged `micronutrientsLocked`); `POST /api/v1/nutrition/candidates`; barcode search (`searchBarcodeProductForViewer`); persisted-meal readers and mutations via `scopeMealResponseForViewer` in `lib/actions/meals/viewer-scope/viewer-scope.ts` (inventory below) |
 | `relog` | Duplicate / log-again, and relog from the slash picker | `duplicateMealAction`, `stageRelogAnalysisAction`, `relogMealItemsAction` (reading the relog candidates stays open; a scan-only submit through `stageRelogAnalysisAction` is NOT gated — barcode carries no key) |
-| `cheat_meal` | Cheat repeat and cheat confirm | `stageCheatRepeatAction`; `assertCheatConfirmAllowed` in `lib/actions/meals/cheat/confirm.ts`, called from `confirmAndSaveMealAction` (reading cheat occasions stays open) |
+| `cheat_meal` | Cheat repeat and cheat confirm | `stageCheatRepeatAction`; `assertCheatConfirmAllowed` in `lib/actions/meals/cheat/confirm.ts`, called from `confirmPendingMealAction` for web and through `confirmAndSaveMealAction` for the API (reading cheat occasions stays open) |
 | `copy_split` | Sending a copy/split offer, and "log this too" from the wall | `shareMealWithFriendsAction`, `logSharedMealAction` |
 | `unlimited_circle` | Creating a group, posting group messages, adding members — plus the free-tier circle caps | `createChatGroup`, `sendChatGroupMessage`, `addChatGroupMembers`, `acceptInvite`; quota helpers in `lib/domain/social/quota/circle-quota.ts` |
 
 Notes the table cannot hold:
 
 - **Persisted meals are scoped only on return.** `loadMealsByDate`,
-  `loadLoggingDay`, `saveManualMealAction`, `confirmAndSaveMealAction`,
+  `loadLoggingDay`, `saveManualMealAction`, `confirmPendingMealAction`,
   `updateMealAction`, `duplicateMealAction`, `relogMealItemsAction`,
   `logSharedMealAction`, `acceptMealShareInviteAction`, and
   `shareMealWithFriendsAction` resolve the viewer's micronutrient gate once,

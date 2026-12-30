@@ -132,6 +132,24 @@ it('restores a dismissed failure and clears the composer after saving', () => {
   expect(screen.getByRole('textbox')).toHaveFocus();
 });
 
+it('offers another analysis only for an unavailable estimate', () => {
+  const { stream } = mount();
+  const onRetry = vi.fn();
+  stream({ ...idle, error: 'Offline', onRetry });
+  expect(screen.getByRole('button', { name: 'retry' })).toBeEnabled();
+  stream({
+    ...idle,
+    error: 'Estimate unavailable',
+    estimateGone: true,
+    onRetry,
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent('Estimate unavailable');
+  fireEvent.click(
+    screen.getByRole('button', { name: 'streaming.analyzeAgain' })
+  );
+  expect(onRetry).toHaveBeenCalledOnce();
+});
+
 it('shows one localized review sheet and lets the user dismiss without saving', () => {
   const dismiss = vi.fn();
   const confirm = vi.fn();

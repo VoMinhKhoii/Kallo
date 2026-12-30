@@ -118,6 +118,20 @@ it('shows the consent action only for the refused draft and keeps the field focu
   expect(onReview).not.toHaveBeenCalled();
 });
 
+it('reserves toast clearance for the docked Logging field alone', () => {
+  const quick = { draft: '', sendLabel: 'Send' };
+  const { container } = render(
+    <>
+      <MealInput userId="test-user" onSubmit={vi.fn()} quick={quick} />
+      <MealInput userId="test-user" onSubmit={vi.fn()} />
+      <MealInput userId="test-user" onSubmit={vi.fn()} quick={quick} />
+    </>
+  );
+  const fields = container.querySelectorAll('textarea[data-meal-input]');
+  expect(fields).toHaveLength(3);
+  expect([...container.querySelectorAll('#meal-input')]).toEqual([fields[1]]);
+});
+
 describe('MealInput localStorage persistence', () => {
   it('restores draft from localStorage on mount', () => {
     localStorage.setItem(STORAGE_KEY, 'saved draft');

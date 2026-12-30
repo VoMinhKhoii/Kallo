@@ -27,6 +27,7 @@ import {
   deriveStreamTicker,
   type StreamTickerFrame,
 } from '@/lib/domain/logging/stream-ticker';
+import { PendingMealUnavailable } from '@/lib/domain/meals/save/optimistic-meal';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
 
 export interface DashboardMealStream {
@@ -34,6 +35,7 @@ export interface DashboardMealStream {
   ticker: StreamTickerFrame | null;
   loaderIndex: number;
   error: string | null;
+  estimateGone?: boolean;
   consentNotice: ConsentRefusalNotice | null;
   review?: {
     spec: CheatSliderSpec;
@@ -82,7 +84,9 @@ export function useDashboardMealLog({
 }) {
   const t = useTranslations('dashboard');
   const client = useQueryClient();
-  const { mutateAsync: confirm } = useConfirmMeal(userId);
+  const { mutateAsync: confirm } = useConfirmMeal(userId, {
+    inlineErrors: true,
+  });
   const stream = useStreamAnalysis({ aiConsent });
   const {
     analyze,
@@ -153,8 +157,13 @@ export function useDashboardMealLog({
             ),
           });
         },
-        () =>
-          advance(next, { type: 'failed', message: t('streaming.saveFailed') })
+        (error: unknown) =>
+          advance(
+            next,
+            error instanceof PendingMealUnavailable
+              ? { type: 'unavailable', message: error.message }
+              : { type: 'failed', message: t('streaming.saveFailed') }
+          )
       );
     },
     [
@@ -213,6 +222,7 @@ export function useDashboardMealLog({
         : deriveStreamTicker(stream),
     loaderIndex,
     error: log.phase === 'failed' ? log.message : null,
+    estimateGone: log.phase === 'failed' && log.estimateGone,
     consentNotice: refusal.notice,
     review:
       log.phase === 'review'

@@ -8,7 +8,7 @@ import { autoResize } from '@/lib/domain/logging/meal-input-draft';
 import type { MentionSegment } from '@/lib/domain/logging/relog/mentions';
 
 interface ComposerTextFieldProps {
-  limited?: boolean;
+  quick?: boolean;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   defaultValue: string;
   placeholder: string;
@@ -40,7 +40,7 @@ interface ComposerTextFieldProps {
  */
 export function ComposerTextField({
   textareaRef,
-  limited,
+  quick,
   defaultValue,
   placeholder,
   disabled,
@@ -90,9 +90,10 @@ export function ComposerTextField({
       )}
       <textarea
         ref={textareaRef}
+        id={quick ? undefined : 'meal-input'}
         data-meal-input=""
         aria-label={placeholder}
-        maxLength={limited ? MEAL_TEXT_MAX_LENGTH : undefined}
+        maxLength={quick ? MEAL_TEXT_MAX_LENGTH : undefined}
         rows={1}
         defaultValue={defaultValue}
         onFocus={onFocus}

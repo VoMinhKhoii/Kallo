@@ -58,6 +58,19 @@ describe('quick log', () => {
     expect(send({ type: 'saved' })).toEqual({ phase: 'idle', restored: null });
   });
 
+  it('forgets a consumed confirmation on dismissal and keeps its original day', () => {
+    const { send } = start();
+    send(staged);
+    send({ type: 'unavailable', message: 'Gone' });
+    send({ type: 'dismissed' });
+    expect(send({ ...submission, originDate: '2026-12-12' })).toMatchObject({
+      phase: 'analyzing',
+      draft: submission.draft,
+      originDate: submission.originDate,
+      sentAt: submission.sentAt,
+    });
+  });
+
   it('resumes a dismissed save only if the submitted text is unchanged', () => {
     const { send } = start();
     const saving = send(staged);
@@ -152,5 +165,13 @@ describe('quick estimate review', () => {
     expect(send(confirm)).toBeUndefined();
     send(failed);
     expect(send({ type: 'retried' })).toEqual(save);
+    send({ type: 'unavailable', message: 'Gone' });
+    expect(send({ type: 'retried' })).toMatchObject({
+      phase: 'analyzing',
+      draft,
+      clarifyAnswer: 'Yes',
+      originDate: submission.originDate,
+    });
+    expect(send(confirm)).toBeUndefined();
   });
 });

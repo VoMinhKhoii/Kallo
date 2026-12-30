@@ -90,6 +90,7 @@
   "loggedOverTarget": "{logged}/{target}",
   "mealReceiptsHint": "Những bữa ăn sẽ hiển thị ở đây",
   "streaming": {
+    "analyzeAgain": "Phân tích lại",
     "saved": "Đã lưu bữa ăn",
     "undo": "Hoàn tác",
     "dismiss": "Bỏ qua",

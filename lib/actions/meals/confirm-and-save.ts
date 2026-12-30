@@ -20,9 +20,11 @@ import {
 } from '@/lib/ai/pipeline/assemble/goal-adjustment';
 import { NUTRITION_KEYS } from '@/lib/ai/types/nutrition-values';
 import type { PipelineResult } from '@/lib/ai/types/result';
-import { confirmMealSchema } from '@/lib/api/contracts/meals';
+import {
+  type ConfirmMealInput,
+  confirmMealSchema,
+} from '@/lib/api/contracts/meals';
 import { Errors } from '@/lib/core/errors/catalog';
-import type { CheatSliderLevels } from '@/lib/core/types/cheat';
 import { goalEnumSchema } from '@/lib/domain/onboarding/schemas';
 import type { Goal } from '@/lib/domain/onboarding/types';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
@@ -75,16 +77,18 @@ const profileNutritionSettingsSchema = z
 // C1: Confirm and Save Meal
 // ---------------------------------------------------------------------------
 
-export async function confirmAndSaveMealAction(input: {
-  analysisId: string;
-  mealId?: string;
-  edits?: {
-    mealItemOrder: number;
-    ingredientIndex?: number;
-    newGrams: number;
-  }[];
-  levels?: CheatSliderLevels;
-}): Promise<ConfirmMealResponse> {
+export async function confirmAndSaveMealAction(
+  input: ConfirmMealInput
+): Promise<ConfirmMealResponse> {
+  const result = await confirmPendingMealAction(input);
+  if (!result.meal)
+    throw Errors.validationFailed('Phân tích không tồn tại hoặc đã được lưu.');
+  return result;
+}
+
+export async function confirmPendingMealAction(
+  input: ConfirmMealInput
+): Promise<ConfirmMealResponse | { meal: null }> {
   const parsed = confirmMealSchema.parse(input);
   const { user, profile } = await requireAuthAndProfile();
   // Premium (cheat_meal) — resolved and enforced BEFORE the transaction opens
@@ -109,9 +113,7 @@ export async function confirmAndSaveMealAction(input: {
         const saved = await loadOwnMeal(tx, user.id, parsed.mealId);
         if (saved) return { mealId: saved.id, meal: saved };
       }
-      throw Errors.validationFailed(
-        'Phân tích không tồn tại hoặc đã được lưu.'
-      );
+      return { meal: null };
     }
 
     // Cheat-meal branch: recompute nutrition from the staged slider spec + the

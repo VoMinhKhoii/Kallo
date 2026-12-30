@@ -153,6 +153,7 @@
     "lateNight3Named": "Still up, {name}. Still hungry?"
   },
   "feedArea": {
+    "estimateUnavailable": "This meal may already be saved. Check your log.",
     "savedMeal": "Meal saved",
     "saveError": "Could not save the meal",
     "mealUpdatedToast": "Meal updated",

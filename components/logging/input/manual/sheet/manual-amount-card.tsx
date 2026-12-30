@@ -118,7 +118,10 @@ export function ManualAmountCard({
         </div>
       </div>
       {vessel && anchors && (
-        <div className="border-kallo-border border-t px-4 pt-2 pb-3">
+        <div
+          data-vaul-no-drag
+          className="border-kallo-border border-t px-4 pt-2 pb-3"
+        >
           <VesselTape
             vessel={vessel}
             anchors={anchors}
