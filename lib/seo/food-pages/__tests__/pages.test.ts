@@ -193,6 +193,21 @@ it('keeps the yogurt, berries and honey when halving the parfait granola', () =>
   );
 });
 
+it('compares the large falafel wrap with and without hummus and tahini', () => {
+  const page = FOOD_PAGES['falafel-wrap'];
+  const shop = page.capture.variants.find(({ key }) => key === 'shop');
+  assert(shop);
+  const hummus = shop.ingredients.find(({ name }) => name === 'Hummus');
+  const tahini = shop.ingredients.find(({ name }) => name === 'Tahini sauce');
+  assert(hummus && tahini);
+  const answer = page.answers?.find(({ question }) =>
+    question.includes('large falafel wrap')
+  )?.answer;
+  const total = mealKcal(shop);
+  expect(answer).toContain(`${total} kcal`);
+  expect(answer).toContain(`${total - hummus.kcal - tahini.kcal} kcal`);
+});
+
 it('splits the restaurant mac and cheese evenly between two people', () => {
   const page = FOOD_PAGES['mac-and-cheese'];
   const bowl = page.capture.variants.find(({ key }) => key === 'restaurant');
