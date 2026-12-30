@@ -302,6 +302,8 @@ bundle exec fastlane ios beta
 
 The lane name `beta` means TestFlight for either app. An approved regular Kallo release
 candidate needs the matching release ref, profile and bundle ID in the table above.
+A checkout containing `Beta.xcconfig` rejects regular Kallo builds even if a previous session
+left the release variables set.
 
 ## Troubleshooting
 
