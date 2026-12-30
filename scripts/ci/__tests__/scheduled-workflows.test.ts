@@ -9,7 +9,7 @@ function readWorkflow(name: string): string {
 }
 
 const scheduled = readdirSync(WORKFLOWS).filter((name) =>
-  /^ {2}schedule:$/m.test(readWorkflow(name))
+  /^\s*schedule:/m.test(readWorkflow(name))
 );
 
 describe('scheduled workflows', () => {
