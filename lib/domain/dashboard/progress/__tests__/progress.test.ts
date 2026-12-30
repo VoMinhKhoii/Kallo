@@ -147,14 +147,11 @@ describe('a shared period for calories and weight', () => {
       '2026-12-24',
       '2026-12-17',
     ]);
-    expect(page.dates[21]).toMatchObject({
-      unconfirmed: true,
-      waiting: false,
-      skipped: true,
-    });
+    expect(page.dates[21].review).toBe('skipped');
+    expect(page.dates[23].review).toBe('waiting');
     expect(page.dates[24]).toMatchObject({
       mark: null,
-      unconfirmed: false,
+      review: undefined,
       calories: 800,
     });
     expect(history.page('month', 1, 1).waiting.map((d) => d.date)).toEqual([
@@ -210,7 +207,7 @@ describe('weight readings', () => {
     const history = progressHistory(today, { weight });
     expect(history.page('month', 2, 1).weight.change).toBeNull();
     expect(history.page('month', 0, 1).weight.line).toHaveLength(0);
-    expect(history.page('month', 0, 1).weight.current?.kg).toBe(71);
+    expect(history.page('month', 0, 1).weight.current).toBe(71);
     expect(
       progressHistory(today, { weight }, archive).page('month', 2, 1).weight
         .change?.amount

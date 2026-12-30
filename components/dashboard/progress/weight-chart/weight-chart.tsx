@@ -21,13 +21,7 @@ export function WeightChart({
 }: WeightChartProps) {
   const t = useTranslations('dashboard');
   const { current, change } = page.weight;
-  const lastKnown =
-    page.position === 0 &&
-    summary.currentWeightDate &&
-    summary.currentWeightDate <= todayDate
-      ? summary.currentWeight
-      : undefined;
-  const kg = picked ? picked.kg : (current?.kg ?? lastKnown);
+  const kg = picked ? picked.kg : current;
   return (
     <>
       <ProgressFigure

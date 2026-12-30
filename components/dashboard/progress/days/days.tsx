@@ -78,7 +78,7 @@ export function Days({
         group={group}
         reviewing={day && { date: day.date, ref: reviewCell }}
         onDay={(day, button) =>
-          day.unconfirmed ? review(button, [day]) : onPick(day.date)
+          day.review ? review(button, [day]) : onPick(day.date)
         }
       />
       <div className="-mx-1 flex flex-wrap items-center justify-center gap-x-1 text-xs">
@@ -120,7 +120,7 @@ export function Days({
           userId={userId}
           date={day.date}
           calories={day.calories ?? 0}
-          skipped={day.skipped}
+          skipped={day.review === 'skipped'}
         />
       )}
     </>

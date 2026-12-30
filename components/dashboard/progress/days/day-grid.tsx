@@ -51,7 +51,9 @@ export function DayGrid({ page, group, picked, reviewing, onDay }: GridProps) {
         <div
           role="group"
           aria-label={t('progressView.calendar')}
-          onKeyDown={(event) => moveFocus(event, view)}
+          onKeyDown={(event) =>
+            moveFocus(event, squares ? { across: 7 } : { down: 7 })
+          }
           className={cn(
             'grid w-full max-w-[424px] text-center text-kallo-text-muted text-xs',
             squares ? 'gap-[3px]' : 'h-[min(224px,100%)] grid-cols-7',
@@ -120,8 +122,8 @@ export function DayGrid({ page, group, picked, reviewing, onDay }: GridProps) {
                   : t('adherenceHeatmap.kcal', {
                       calories: Math.round(calories),
                     }),
-              day.waiting && t('adherenceHeatmap.partial'),
-              day.skipped && t('adherenceHeatmap.skipped'),
+              day.review === 'waiting' && t('adherenceHeatmap.partial'),
+              day.review === 'skipped' && t('adherenceHeatmap.skipped'),
             ]
               .filter(Boolean)
               .join(', ');
@@ -134,8 +136,8 @@ export function DayGrid({ page, group, picked, reviewing, onDay }: GridProps) {
                     aria-label={label}
                     aria-disabled={!canPick}
                     aria-current={day.isToday ? 'date' : undefined}
-                    aria-pressed={day.unconfirmed ? undefined : picked === day}
-                    aria-haspopup={day.unconfirmed ? 'dialog' : undefined}
+                    aria-pressed={day.review ? undefined : picked === day}
+                    aria-haspopup={day.review ? 'dialog' : undefined}
                     tabIndex={date === (focused ?? tab?.date) ? 0 : -1}
                     onFocus={() => setFocused(date)}
                     onBlur={() => setFocused(undefined)}

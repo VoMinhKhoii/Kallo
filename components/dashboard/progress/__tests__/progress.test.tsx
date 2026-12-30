@@ -143,11 +143,15 @@ it('moves one tab stop through each chart and follows the direction of the week'
   expect(button(/Dec 22.*Not logged/)).toHaveFocus();
   expect(button(/Dec 22.*Not logged/).tabIndex).toBe(0);
   expect(button(/Dec 25.*kcal/).tabIndex).toBe(-1);
+  fireEvent.keyDown(button(/Dec 22.*Not logged/), { key: 'ArrowUp' });
+  expect(button(/Dec 15.*Not logged/)).toHaveFocus();
   fireEvent.keyDown(button(/Dec 22.*kg/), { key: 'Home' });
   expect(button(/Dec 21.*kg/)).toHaveFocus();
   click('90 days');
   fireEvent.keyDown(button(/Dec 21.*kcal/), { key: 'ArrowLeft' });
   await waitFor(() => expect(button(/Dec 14.*Not logged/)).toHaveFocus());
+  fireEvent.keyDown(button(/Dec 14.*Not logged/), { key: 'ArrowDown' });
+  expect(button(/Dec 15.*Not logged/)).toHaveFocus();
 });
 
 it('distinguishes a missing weigh-in from a measured zero or profile default', async () => {

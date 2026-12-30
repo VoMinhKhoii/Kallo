@@ -42,7 +42,7 @@ export function WeightPlot({ page, picked, onPick }: PlotProps) {
       aria-label={t(
         points.length ? 'weightChartAria' : 'progressView.weight.empty'
       )}
-      onKeyDown={(event) => moveFocus(event)}
+      onKeyDown={moveFocus}
       onPointerLeave={() => setPreview(undefined)}
     >
       {ticks.map((kg) => (

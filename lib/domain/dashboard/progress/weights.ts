@@ -1,6 +1,9 @@
 import { dayKeyToUtcDate, shiftDayKey } from '@/lib/core/date/day-key';
 import { MS_PER_DAY } from '@/lib/core/date/ms';
-import type { WeightGoalDirection } from '@/lib/core/types/weight';
+import type {
+  WeightGoalDirection,
+  WeightSummaryData,
+} from '@/lib/core/types/weight';
 import { BASELINE_DAYS, type Period, type View } from './periods';
 
 function weightChange(delta: number, goal: WeightGoalDirection) {
@@ -33,8 +36,7 @@ export function weightSeries(
   view: View,
   today: string,
   coveredFrom: string,
-  anchor: number,
-  goal: WeightGoalDirection
+  summary?: WeightSummaryData
 ) {
   const start = dayKeyToUtcDate(period.first).getTime();
   const readings = Array.from(records, ([date, kg]) => ({
@@ -50,8 +52,14 @@ export function weightSeries(
     view === 'month' ? shiftDayKey(period.first, -BASELINE_DAYS) : period.first;
   const before = previous && previous.date >= from ? previous : undefined;
   const line = before && points.length ? [before, ...points] : points;
+  const lastKnown =
+    summary?.currentWeightDate && summary.currentWeightDate <= today
+      ? summary.currentWeight
+      : undefined;
   const current =
-    points.at(-1) ?? (today <= period.last ? previous : undefined);
+    points.at(-1)?.kg ??
+    (today <= period.last ? (previous?.kg ?? lastKnown) : undefined);
+  const goal = summary?.goalDirection ?? 'flat';
   const change =
     (before || coveredFrom <= from) && line.length > 1
       ? weightChange(line.at(-1)!.kg - line[0].kg, goal)
@@ -63,7 +71,7 @@ export function weightSeries(
     line,
     scale: weightScale(
       line.map(({ kg }) => kg),
-      previous?.kg ?? anchor
+      previous?.kg ?? summary?.weightPlaceholder ?? 65
     ),
   };
 }

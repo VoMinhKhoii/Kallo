@@ -1,12 +1,9 @@
 import type { KeyboardEvent } from 'react';
-import type { ProgressView } from '@/lib/domain/dashboard/progress/progress';
 
 export function moveFocus(
   event: KeyboardEvent<HTMLElement>,
-  view?: ProgressView
+  { across = 1, down = 1 } = {}
 ) {
-  const across = view === 'ninetyDays' ? 7 : 1;
-  const down = view === 'month' ? 7 : 1;
   const steps: Record<string, number> = {
     ArrowLeft: -across,
     ArrowRight: across,

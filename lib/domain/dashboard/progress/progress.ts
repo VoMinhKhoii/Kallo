@@ -85,7 +85,9 @@ export function progressHistory(
       const cell = days.get(date);
       const mark = date === today ? null : markOf(cell);
       if (mark) counts[mark]++;
-      const unconfirmed = cell?.status === 'partial' && date < today;
+      let review: 'waiting' | 'skipped' | undefined;
+      if (cell?.status === 'partial' && date < today)
+        review = cell.skipped ? 'skipped' : 'waiting';
       dates.push({
         date,
         mark,
@@ -93,9 +95,7 @@ export function progressHistory(
         future: date > today,
         kg: weights.get(date),
         calories: cell?.calories ?? null,
-        unconfirmed,
-        skipped: unconfirmed && !!cell.skipped,
-        waiting: unconfirmed && !cell.skipped,
+        review,
       });
     }
     const months = dates.flatMap(({ date }, i) =>
@@ -103,15 +103,14 @@ export function progressHistory(
         ? [i]
         : []
     );
-    const waiting = dates.filter((day) => day.waiting).reverse();
+    const waiting = dates.filter((day) => day.review === 'waiting').reverse();
     const weight = weightSeries(
       weights,
       period,
       view,
       today,
       coveredFrom,
-      recent.weight?.weightPlaceholder ?? 65,
-      recent.weight?.goalDirection ?? 'flat'
+      recent.weight
     );
     return {
       ...period,

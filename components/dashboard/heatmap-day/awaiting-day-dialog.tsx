@@ -27,7 +27,7 @@ interface AwaitingDayDialogProps {
   date: string;
   /** The day's logged kcal — what the trends will count it at. */
   calories: number;
-  onReviewed?: () => void;
+  onReviewed: () => void;
   skipped?: boolean;
 }
 
@@ -72,8 +72,7 @@ export function AwaitingDayDialog({
   const skipAfter = useRef(0);
   const advance = () => {
     skipAfter.current = performance.now() + 300;
-    if (onReviewed) onReviewed();
-    else onOpenChange(false);
+    onReviewed();
   };
 
   const confirm = () =>
@@ -109,11 +108,9 @@ export function AwaitingDayDialog({
       dialogClassName="sm:max-w-md"
       bodyClassName="px-4 md:px-[22px]"
     >
-      {onReviewed && (
-        <span aria-live="polite" className="sr-only">
-          {title}
-        </span>
-      )}
+      <span aria-live="polite" className="sr-only">
+        {title}
+      </span>
       <p className="pt-2 text-[13px] text-kallo-text-muted leading-relaxed">
         <CountedNote date={date} calories={calories} />
       </p>
