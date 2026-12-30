@@ -12,8 +12,8 @@ class TestFlightTarget
       end
       @bundle_id = "com.khoivo.nham.beta"
     when "app_store_release"
-      if ref == "build/ios-kallo-beta"
-        raise ArgumentError, "build/ios-kallo-beta only ships Kallo Beta. Choose profile=kallo_beta."
+      if beta_config || ref == "build/ios-kallo-beta"
+        raise ArgumentError, "A Kallo Beta checkout only ships Kallo Beta. Choose profile=kallo_beta."
       end
       @bundle_id = "com.khoivo.nham"
     else

@@ -47,12 +47,22 @@ class TestFlightTargetTest < Minitest::Test
       assert_raises(ArgumentError) { TestFlightTarget.new(profile) }
     end
     assert_raises(ArgumentError) { TestFlightTarget.new("kallo_beta", beta_config: false) }
-    assert_raises(ArgumentError) { TestFlightTarget.new("app_store_release", ref: "build/ios-kallo-beta") }
+    assert_raises(ArgumentError) do
+      TestFlightTarget.new("app_store_release", ref: "build/ios-kallo-beta", beta_config: false)
+    end
+  end
+
+  def test_release_settings_left_in_a_beta_checkout_cannot_select_regular_kallo
+    [nil, "other-branch"].each do |ref|
+      assert_raises(ArgumentError) do
+        TestFlightTarget.new("app_store_release", ref: ref, beta_config: true)
+      end
+    end
   end
 
   def test_only_a_matching_bundle_can_pass
     { "kallo_beta" => BETA, "app_store_release" => STORE }.each do |profile, id|
-      target = TestFlightTarget.new(profile, ref: "feature", beta_config: true)
+      target = TestFlightTarget.new(profile, ref: "feature", beta_config: id == BETA)
       assert_equal id, target.bundle_id
       target.verify!(id, "bundle")
       [nil, "", BETA, STORE].reject { |value| value == id }.each do |other|
