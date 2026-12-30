@@ -113,6 +113,17 @@ void main() {
   /// height never changes; the capsule inside it is what travels.
   Rect pill(WidgetTester tester) => tester.getRect(find.byType(PillNavSurface));
 
+  testWidgets('a drag above the rail scrolls the page beside Add', (
+    tester,
+  ) async {
+    await pump(tester);
+    final rail = pill(tester);
+    final pointer = Offset(rail.left + 36, rail.top + 10);
+    await tester.dragFrom(pointer, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThan(rail.bottom));
+  });
+
   testWidgets('scrolling down hides the bar and scrolling up reveals it', (
     tester,
   ) async {

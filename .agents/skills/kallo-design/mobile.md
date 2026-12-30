@@ -763,6 +763,8 @@ bar at 420pt. The 58pt rail is solid in both Light and Aurora. A raised 56pt
 with Log a meal and Log weight. The pencil opens the full-screen log. Today,
 Nutrition and Circle switch branches. The labels live in semantics and Circle
 keeps the invite badge. The 56pt side column keeps its existing Add sheet.
+[ADR 0049](../../../docs/adr/0049-the-floating-bar-keeps-add-out-of-tab-selection.md)
+records why these targets use a custom layout instead of `CupertinoTabBar`.
 
 **Check spacing at the glyphs.** The five centres follow one uniform step.
 The wider selection must never move an icon. At 390pt the highlight is

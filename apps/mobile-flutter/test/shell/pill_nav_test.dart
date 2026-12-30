@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart' show CupertinoPage;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -11,6 +12,7 @@ import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/shared/widgets/icons/tinted_svg.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
+import 'package:kallo_mobile/shell/nav/bottom/filled_tabs.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_bottom.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_veil.dart';
@@ -384,6 +386,10 @@ void main() {
   testWidgets('only the current destination uses a filled glyph', (
     tester,
   ) async {
+    svg.cache.clear();
+    FilledTabs.precache();
+    await tester.pump();
+    expect(svg.cache.count, 3);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
@@ -402,6 +408,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(filled('Circle'), findsOneWidget);
     expect(find.byIcon(LucideIcons.apple300), findsOneWidget);
+    expect(
+      svg.cache.count,
+      3,
+      reason: 'All three destinations reused the warmed glyphs',
+    );
   });
 
   testWidgets('center "+" opens the Add menu', (tester) async {

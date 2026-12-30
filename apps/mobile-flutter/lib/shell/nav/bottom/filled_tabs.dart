@@ -1,4 +1,12 @@
+import '../../../shared/widgets/icons/tinted_svg.dart';
+
 abstract final class FilledTabs {
+  static void precache() {
+    for (final icon in [house, apple, users]) {
+      precacheTintedSvg(icon);
+    }
+  }
+
   static const house =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="#000" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-3.25v-7.5a1.5 1.5 0 0 0-1.5-1.5h-4.5a1.5 1.5 0 0 0-1.5 1.5V21H5a2 2 0 0 1-2-2z" stroke-width="1.8"/></g></svg>';
   static const apple =

@@ -74,7 +74,7 @@ class BottomRail extends StatelessWidget {
       }
 
       return CustomPaint(
-        painter: _RailPainter(KalloColors.sheet, dark),
+        painter: _RailPainter(KalloColors.sheet, dark, constraints.maxWidth),
         child: Stack(
           children: [
             if (selected >= 0)
@@ -118,14 +118,18 @@ class BottomRail extends StatelessWidget {
 }
 
 class _RailPainter extends CustomPainter {
-  const _RailPainter(this.color, this.dark);
+  _RailPainter(this.color, this.dark, this.width);
 
   final Color color;
   final bool dark;
+  final double width;
+  late final Path shape = RailGeometry.outline(width);
+
+  @override
+  bool hitTest(Offset position) => shape.contains(position);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final shape = RailGeometry.outline(size.width);
     if (!dark) {
       for (final shadow in kNavShadows) {
         canvas.drawPath(shape.shift(shadow.offset), shadow.toPaint());
@@ -136,5 +140,7 @@ class _RailPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RailPainter oldDelegate) =>
-      color != oldDelegate.color || dark != oldDelegate.dark;
+      color != oldDelegate.color ||
+      dark != oldDelegate.dark ||
+      width != oldDelegate.width;
 }
