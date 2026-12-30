@@ -113,7 +113,9 @@ describe('launch emails', () => {
       expect(email.html).toContain(
         'class="cta" style="background-color:#141413;border-radius:12px"'
       );
-      expect(email.html).toMatch(/font:600 16px\/22px[^"]*color:#ffffff/);
+      expect(email.html).toMatch(
+        /font-family:-apple-system,[^"]*font-size:17px[^"]*color:#ffffff/
+      );
       expect(email.html).toContain('.cta{background-color:#fefbf6!important}');
       expect(email.html).not.toMatch(/#695e4e|#c9a87c|<h1/);
       const [closing, team] =

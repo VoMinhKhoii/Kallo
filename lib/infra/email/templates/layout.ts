@@ -3,6 +3,8 @@ import { SITE_URL } from '@/lib/seo/site';
 export type EmailLocale = 'en' | 'vi';
 
 const font = "'Helvetica Neue',Helvetica,Arial,sans-serif";
+const buttonFont =
+  "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
 const table = 'role="presentation" border="0" cellpadding="0" cellspacing="0"';
 const support = 'support@kallo.fit';
 const contact = {
@@ -50,7 +52,7 @@ export function escapeHtml(value: string): string {
 export function button(label: string, url: string): string {
   return `<table ${table} width="100%"><tr><td align="center" style="padding:8px 0 26px">
 <table ${table}><tr><td class="cta" style="background-color:#141413;border-radius:12px">
-<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 26px;font:600 16px/22px ${font};text-decoration:none;color:#ffffff">${escapeHtml(label)}</a>
+<a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 28px;font-family:${buttonFont};font-size:17px;line-height:24px;font-weight:600;text-decoration:none;color:#ffffff">${escapeHtml(label)}</a>
 </td></tr></table></td></tr></table>`;
 }
 
