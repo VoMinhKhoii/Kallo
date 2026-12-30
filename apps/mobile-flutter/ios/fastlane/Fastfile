@@ -19,7 +19,7 @@ default_platform(:ios)
 # (same Cloud Run backend + Supabase). All values are client-PUBLIC.
 # ---------------------------------------------------------------------------
 
-APP_ID            = ENV["ASC_APP_IDENTIFIER"] || "com.khoivo.nham"
+APP_ID            = ENV["ASC_APP_IDENTIFIER"]
 # The notification service extension (ios/NotificationService/) is its own
 # bundle, so it needs its own App ID and App Store profile — see Matchfile.
 NSE_ID            = "#{APP_ID}.NotificationService"
@@ -79,6 +79,12 @@ def validate_revenuecat_apple_sdk_key!(key)
   end
 end
 
+def testflight_destination
+  target = TestFlightTarget.new(BUILD_PROFILE)
+  target.verify!(APP_ID, "ASC_APP_IDENTIFIER")
+  target
+end
+
 def asc_api_key
   app_store_connect_api_key(
     key_id:       ENV["ASC_KEY_ID"]    || "HCTS6DXGYV",
@@ -92,12 +98,14 @@ end
 platform :ios do
   desc "Validate API key + print latest TestFlight build number"
   lane :validate do
+    testflight_destination
     n = latest_testflight_build_number(api_key: asc_api_key, app_identifier: APP_ID, initial_build_number: 0)
     UI.success("Auth OK. #{APP_ID} latest TestFlight build: #{n}")
   end
 
   desc "Install the Apple Distribution cert + App Store profile via fastlane match"
   lane :signing do
+    testflight_destination
     key = asc_api_key
     kc_path = File.expand_path("~/Library/Keychains/#{KEYCHAIN_NAME}")
     unless File.exist?(kc_path)
@@ -126,8 +134,7 @@ platform :ios do
 
   desc "Build and upload the selected TestFlight app using KALLO_BUILD_PROFILE and ASC_APP_IDENTIFIER"
   lane :beta do
-    destination = TestFlightTarget.new(BUILD_PROFILE)
-    destination.verify!(ENV["ASC_APP_IDENTIFIER"], "ASC_APP_IDENTIFIER")
+    destination = testflight_destination
     unless API_BASE_URL == "https://kallo.fit"
       UI.user_error!("#{BUILD_PROFILE} must use https://kallo.fit through Cloudflare")
     end

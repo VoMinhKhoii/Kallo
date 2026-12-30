@@ -71,14 +71,41 @@ class TestFlightTargetTest < Minitest::Test
     end
   end
 
+  def test_all_local_lanes_check_the_destination_before_requesting_credentials
+    probe = <<~'RUBY'
+      def default_platform(*) end
+      def desc(*) end
+      def platform(*) yield end
+      def lane(name, &block) define_singleton_method(name, &block) end
+      def app_store_connect_api_key(*) throw :credentials, "credentials" end
+
+      load "ios/fastlane/Fastfile"
+      %i[validate signing beta].each do |name|
+        puts catch(:credentials) { send(name) }
+      rescue ArgumentError => e
+        raise unless e.message.match?(/KALLO_BUILD_PROFILE|ASC_APP_IDENTIFIER/)
+        puts "blocked"
+      end
+    RUBY
+    beta = File.file?("ios/Flutter/Beta.xcconfig")
+    profile = beta ? "kallo_beta" : "app_store_release"
+    id = beta ? BETA : STORE
+    cases = [[nil, nil], [nil, id], [profile, nil], [profile, beta ? STORE : BETA], [profile, id]]
+    cases.each do |name, bundle|
+      env = { "KALLO_BUILD_PROFILE" => name, "ASC_APP_IDENTIFIER" => bundle,
+              "GITHUB_REF_NAME" => nil, "GITHUB_ENV" => nil, "KALLO_API_BASE_URL" => "https://kallo.fit" }
+      output, error, status = Open3.capture3(env, RbConfig.ruby, "-e", probe)
+      assert status.success?, error
+      expected = [name, bundle] == [profile, id] ? "credentials" : "blocked"
+      assert_equal [expected] * 3, output.lines.map(&:chomp), "profile=#{name}, bundle=#{bundle}"
+    end
+  end
+
   def test_lane_checks_the_selected_bundle_and_the_exported_ipa
     fastfile = File.read("ios/fastlane/Fastfile")
-    assert_match(/^BUILD_PROFILE\s+= ENV\["KALLO_BUILD_PROFILE"\]$/, fastfile)
     lane = fastfile.split("lane :beta do").fetch(1)
     steps = [
-      'TestFlightTarget.new(BUILD_PROFILE)',
-      'destination.verify!(ENV["ASC_APP_IDENTIFIER"]',
-      'asc_api_key',
+      'destination = testflight_destination',
       'get_ipa_info_plist_value(ipa: ipa, key: "CFBundleIdentifier")',
       'destination.verify!(identifier, "IPA CFBundleIdentifier")',
       'upload_to_testflight(',
