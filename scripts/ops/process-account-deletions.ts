@@ -26,4 +26,4 @@ console.log(
     appleRevocation: appleRevocation.result,
   })
 );
-if (!(revenueCat.ok && appleRevocation.ok)) process.exitCode = 1;
+process.exit(revenueCat.ok && appleRevocation.ok ? 0 : 1);
