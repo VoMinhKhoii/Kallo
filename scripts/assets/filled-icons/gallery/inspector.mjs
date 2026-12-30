@@ -64,13 +64,28 @@ export function inspector(license, copyIcon) {
 
   return (icon, size, open = false) => {
     if (!icon) return;
-    const { name, web, mobile, dart, react, aliases, method, review } = icon;
+    const {
+      name,
+      web,
+      mobile,
+      webFilled,
+      mobileFilled,
+      dart,
+      react,
+      aliases,
+      method,
+      review,
+    } = icon;
     $('#selected').textContent =
       name[0].toUpperCase() + name.slice(1).replaceAll('-', ' ');
     const label = $(`#method option[value="${method}"]`).textContent;
-    const platform =
-      web && mobile ? 'Web and Flutter' : web ? 'Web' : mobile ? 'Flutter' : '';
-    $('#meta').textContent = [label, platform].filter(Boolean).join(' · ');
+    $('#meta').textContent = [
+      label,
+      web && (webFilled ? 'Web fill' : 'Web outline'),
+      mobile && (mobileFilled ? 'Flutter fill' : 'Flutter outline'),
+    ]
+      .filter(Boolean)
+      .join(' · ');
     $('#large').innerHTML =
       figure(icon, 88, 'Lucide', true) + figure(icon, 88, 'Kallo Filled');
     $('#strip').innerHTML = [14, 18, 20, 24, 32]
@@ -85,13 +100,13 @@ export function inspector(license, copyIcon) {
       snippet(
         'React',
         `<${react} size={${size}} />`,
-        `import { ${react} } from '@/components/shared/filled-icons/filled-icons';`,
+        `import { ${react} } from '@kallo/icons';`,
         copyIcon
       ),
       snippet(
         'Flutter',
-        `const FilledIcon(FilledIcons.${dart}, size: ${size})`,
-        "import 'package:kallo_mobile/shared/widgets/icons/filled_icon.dart';",
+        `const Icon(FilledIcons.${dart}, size: ${size})`,
+        "import 'package:kallo_icons/kallo_icons.dart';",
         copyIcon
       )
     );

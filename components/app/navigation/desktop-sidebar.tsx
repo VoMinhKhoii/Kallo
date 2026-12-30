@@ -99,8 +99,10 @@ export function DesktopSidebar({
   };
 
   const navItems = NAV_ITEMS.map((item) => {
-    const Icon = item.icon;
+    const isActive = isActiveRoute(pathname, item.href);
+    const Icon = isActive ? item.activeIcon : item.icon;
     return {
+      isActive,
       id: item.id,
       label: t(item.labelKey),
       href: item.href,
@@ -159,7 +161,7 @@ export function DesktopSidebar({
                 <SidebarNavLink
                   item={item}
                   collapsed={collapsed}
-                  isActive={isActiveRoute(pathname, item.href)}
+                  isActive={item.isActive}
                   showBadge={item.showBadge}
                 />
               </li>

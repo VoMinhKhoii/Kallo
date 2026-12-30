@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 
 import 'package:kallo_mobile/features/feedback/screens/feedback_screen.dart';
 import 'package:kallo_mobile/features/feedback/widgets/feedback_form.dart';
@@ -98,7 +99,8 @@ void main() {
     expect(find.text('Ingredient'), findsOneWidget);
     expect(find.text('Idea'), findsOneWidget);
 
-    // 'bug' is the default.
+    expect(find.byIcon(FilledIcons.bug), findsOneWidget);
+    expect(find.byIcon(FilledIcons.lightbulb), findsNothing);
     expect(
       find.text('What went wrong? What did you expect to happen?'),
       findsOneWidget,
@@ -106,6 +108,8 @@ void main() {
 
     await tester.tap(find.text('Idea'));
     await tester.pumpAndSettle();
+    expect(find.byIcon(FilledIcons.bug), findsNothing);
+    expect(find.byIcon(FilledIcons.lightbulb), findsOneWidget);
 
     expect(
       find.text('What went wrong? What did you expect to happen?'),

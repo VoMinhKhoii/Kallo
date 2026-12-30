@@ -39,7 +39,7 @@ export function SettingsMenu({ onShow, hasProfile }: SettingsMenuProps) {
             className="divide-y divide-kallo-border overflow-hidden rounded-2xl border border-kallo-border bg-card"
           >
             {group.map((page) => {
-              const Icon = SETTINGS_PAGE_ICONS[page];
+              const Icon = SETTINGS_PAGE_ICONS[page].icon;
               return (
                 <li key={page}>
                   <button

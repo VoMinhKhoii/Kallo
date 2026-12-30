@@ -74,7 +74,10 @@ Keep the tap target at 44 pt (`KalloIcons.hit`) for all three control sizes.
 Under saved meals, center the 18 pt glyph (`LoggingIcons.size`) in a 32 pt
 selected or pressed circle (`LoggingIcons.wash`). The entire target responds to taps.
 
-Use Lucide’s 1.5 stroke (`300`) by default. Circle post actions use
+Use Lucide’s 1.5 stroke (`300`) for outlines. Use `Icon(FilledIcons.house)`
+from [Kallo Filled](../../docs/FILLED_ICONS.md) for the matching active state.
+The apps share filled navigation, feedback selections, send and stop actions,
+Add menu choices, selected reactions and macro glyphs. Circle post actions use
 `KalloIcons.optical(icon)` to balance the heart, comment and copy glyphs
 within the secondary control size.
 

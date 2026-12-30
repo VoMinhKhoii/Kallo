@@ -8,10 +8,6 @@ import '../../theme/kallo_typography.dart';
 import '../header/app_header_status_dots.dart';
 import '../../features/circle/data/local_blocks.dart';
 
-/// One pill-nav tab: a 24pt stroke glyph, ink when active and muted
-/// otherwise, filling its flex slot so the whole column is the target (well
-/// past 44pt). Icon-only since 2026-09-02 ([kNavShowsLabels]); the tab name
-/// still reaches assistive tech through [Semantics].
 class PillNavItem extends ConsumerWidget {
   const PillNavItem({
     super.key,
@@ -26,12 +22,6 @@ class PillNavItem extends ConsumerWidget {
 
   final IconData icon;
 
-  /// The glyph to swap in while [active]. Lucide ships each stroke weight as
-  /// a separate const family over the same codepoints, so the selected tab
-  /// reads bolder (`400`, 2.0) than the idle ones (`300`, 1.5) without any
-  /// runtime-built [IconData] — `--tree-shake-icons` needs the const form.
-  /// Colour alone was carrying selection and it did not survive a glance.
-  /// Null keeps [icon] in both states.
   final IconData? activeIcon;
 
   final String label;

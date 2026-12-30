@@ -31,7 +31,10 @@ const args = z
   .parse(process.argv.slice(2));
 const icons = await catalog();
 const recipes = designs(icons);
-const { web, mobile, used, rows, notes } = inventory(icons, recipes);
+const { web, mobile, webFilled, mobileFilled, used, rows, notes } = inventory(
+  icons,
+  recipes
+);
 const methods = Map.groupBy(rows, (row) => row.method);
 console.log(
   'lucide-react',
@@ -50,6 +53,15 @@ console.log(
   used.size,
   'unique'
 );
+console.log(
+  'Package usage',
+  webFilled.size,
+  'web',
+  mobileFilled.size,
+  'Flutter',
+  new Set([...webFilled, ...mobileFilled]).size,
+  'unique'
+);
 for (const [method, group] of methods) console.log(method, group.length);
 console.log('Small-size review', notes.size);
 
@@ -57,7 +69,7 @@ let variants;
 if (args.includes('--check') || args.includes('--write')) {
   await initGeometry();
   variants = icons.map((icon) => draw(icon, recipes.get(icon.name)));
-  syncRuntime(variants, args.includes('--write'));
+  syncRuntime(variants, args.includes('--write') ? 'write' : 'check');
 }
 if (args.includes('--gallery') || args.includes('--svg')) {
   variants ??= await compiled(icons, recipes);

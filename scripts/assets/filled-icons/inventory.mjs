@@ -18,7 +18,7 @@ function* sources(folder, suffix) {
 }
 
 function* webNames() {
-  const filled = '@/components/shared/filled-icons/filled-icons';
+  const filled = '@kallo/icons';
   for (const area of ['components', 'app', 'lib', 'hooks', 'i18n']) {
     for (const source of sources(join(root, area), /\.tsx?$/)) {
       if (!source.includes('lucide-react') && !source.includes(filled))
@@ -34,7 +34,11 @@ function* webNames() {
         for (const spec of node.specifiers) {
           if (spec.type !== 'ImportSpecifier')
             throw new Error('Expected a named Lucide import');
-          if (spec.importKind !== 'type') yield spec.imported.name;
+          if (spec.importKind !== 'type')
+            yield {
+              value: spec.imported.name,
+              filled: node.source.value === filled,
+            };
         }
       }
     }
@@ -47,10 +51,12 @@ function* mobileNames() {
     /\.dart$/
   )) {
     const code = source.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
-    for (const [, name] of code.matchAll(/\bLucideIcons\.(\w+)/g)) yield name;
-    for (const [, name] of code.matchAll(/\bFilledIcons\.(\w+)/g)) yield name;
-    if (/\bLucideBell\(/.test(code)) yield 'bell';
-    if (/\bFilledHeart\(/.test(code)) yield 'heart';
+    for (const [, family, value] of code.matchAll(
+      /\b(LucideIcons|FilledIcons)\.(\w+)/g
+    )) {
+      yield { value, filled: family === 'FilledIcons' };
+    }
+    if (/\bLucideBell\(/.test(code)) yield { value: 'bell', filled: false };
   }
 }
 
@@ -64,15 +70,17 @@ export function inventory(icons, recipes = designs(icons)) {
   const resolve = names(icons);
   function canonical(values) {
     const used = new Set();
-    for (const value of values) {
+    const variants = new Set();
+    for (const { value, filled } of values) {
       const name = resolve(value);
       if (!name) throw new Error('Unknown Lucide import ' + value);
       used.add(name);
+      if (filled) variants.add(name);
     }
-    return used;
+    return { used, variants };
   }
-  const web = canonical(webNames());
-  const mobile = canonical(mobileNames());
+  const { used: web, variants: webFilled } = canonical(webNames());
+  const { used: mobile, variants: mobileFilled } = canonical(mobileNames());
   const notes = review(icons);
   const rows = icons.map((icon) => ({
     name: icon.name,
@@ -82,7 +90,17 @@ export function inventory(icons, recipes = designs(icons)) {
     dart: dartName(icon),
     web: web.has(icon.name),
     mobile: mobile.has(icon.name),
+    webFilled: webFilled.has(icon.name),
+    mobileFilled: mobileFilled.has(icon.name),
     review: notes.get(icon.name) ?? null,
   }));
-  return { web, mobile, used: new Set([...web, ...mobile]), rows, notes };
+  return {
+    web,
+    mobile,
+    webFilled,
+    mobileFilled,
+    used: new Set([...web, ...mobile]),
+    rows,
+    notes,
+  };
 }

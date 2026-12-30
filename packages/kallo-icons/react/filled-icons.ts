@@ -1,4 +1,4 @@
-export type { FilledIconProps } from './glyphs/render';
+export type { FilledIcon, FilledIconProps } from './glyphs/render';
 export * from './glyphs/a-b/a-arrow-down';
 export * from './glyphs/a-b/align-vertical-distribute-center';
 export * from './glyphs/a-b/arrow-big-left-dash';

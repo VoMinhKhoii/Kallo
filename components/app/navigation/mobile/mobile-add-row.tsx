@@ -1,4 +1,5 @@
-import { ChevronRight, type LucideIcon } from 'lucide-react';
+import type { FilledIcon } from '@kallo/icons';
+import { ChevronRight } from 'lucide-react';
 
 /** One 64px Add-sheet action row (Flutter's `ListRow`): glyph, label over a
  *  muted hint, and a chevron. */
@@ -8,7 +9,7 @@ export function MobileAddRow({
   hint,
   onSelect,
 }: {
-  icon: LucideIcon;
+  icon: FilledIcon;
   label: string;
   hint: string;
   onSelect: () => void;
@@ -22,7 +23,6 @@ export function MobileAddRow({
       >
         <Icon
           className="size-icon-touch shrink-0 text-kallo-text"
-          strokeWidth={1.5}
           aria-hidden="true"
         />
         <span className="flex min-w-0 flex-1 flex-col">

@@ -1,6 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 
 import '../../../../../theme/kallo_colors.dart';
 import '../../../../../theme/kallo_motion.dart';
@@ -47,7 +47,7 @@ class ComposerActionButton extends StatelessWidget {
   );
 
   Widget _arrow(Color color) => Icon(
-    LucideIcons.arrowUp400,
+    FilledIcons.arrowUp,
     key: const ValueKey('send'),
     size: KalloIcons.action,
     color: color,
@@ -59,14 +59,10 @@ class _StopSquare extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: SizedBox.square(
-      dimension: 11,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: SendFill.glyph,
-          borderRadius: BorderRadius.circular(2),
-        ),
-      ),
+    child: Icon(
+      FilledIcons.square,
+      size: KalloIcons.data,
+      color: SendFill.glyph,
     ),
   );
 }

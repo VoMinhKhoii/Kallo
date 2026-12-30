@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useThemeChoice } from '@/hooks/theme/use-theme-choice';
 import { THEME_CHOICES } from '@/lib/core/theme/themes';
 import { cn } from '@/lib/core/ui/cn';
-import { THEME_ICONS } from './theme-icons';
+import { themeIcon } from './theme-icons';
 
 /** The track the four Appearance icons sit in. */
 export const SEGMENT_TRACK =
@@ -31,7 +31,7 @@ export function ThemeSegments({ className }: { className?: string }) {
       className={cn(SEGMENT_TRACK, className)}
     >
       {THEME_CHOICES.map((option) => {
-        const Icon = THEME_ICONS[option];
+        const Icon = themeIcon(option, choice);
         const on = option === choice;
         return (
           <button

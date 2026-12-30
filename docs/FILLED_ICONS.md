@@ -1,6 +1,19 @@
 # Kallo Filled
 
-Kallo Filled pairs each open-source Lucide outline with a monochrome filled drawing on the same 24 × 24 grid. Use the companions when a control needs a filled state. Existing screens, including the bottom bar, keep their current icons.
+Kallo Filled is a [private shared package](../packages/kallo-icons/README.md) of monochrome companions to the open-source Lucide catalog. One set of 24 × 24 drawings supplies named React components, Flutter `IconData` constants and portable SVGs.
+
+## Where to use the fills
+
+| Surface | Treatment |
+|---|---|
+| Phone tabs and desktop sidebar | Fill the current destination and keep the other destinations outlined. The phone's full-screen Log route hides its tabs. The wide Flutter layout shows a selected Pencil Line in its standing navigation. |
+| Add menu | Fill Utensils and Gauge for the two primary choices. The close and chevron controls keep their outlines. |
+| Daily gauges, nutrition legends, meal summaries and editors | Use the shared Beef, Wheat and Droplet map at the existing data size in each macro's color. Keep the text and values alongside. |
+| Settings and feedback | Fill the active page in a split layout, the selected feedback category and the chosen appearance or goal when shown with a glyph. Dragging a segmented control previews the selection. |
+| Meal and reply composers | Use the solid Arrow Up and Square shapes for send and stop. |
+| Circle | Fill the viewer's heart reaction in the existing danger color, preserving the outline's optical size and button state. |
+
+Keep utility icons and unselected controls on the Lucide outline. Preserve each control's hit area, color and accessible name when switching glyphs. A filled path has its own transparent openings. Applying a blanket SVG fill to an outline closes those openings.
 
 ## Browse and export
 
@@ -27,28 +40,31 @@ The committed React and Flutter sources are enough for ordinary use. `--gallery`
 ## React
 
 ```tsx
+import { HouseFilled } from '@kallo/icons';
 import { House } from 'lucide-react';
-import { HouseFilled } from '@/components/shared/filled-icons/filled-icons';
 
 export function HomeGlyph({ selected }: { selected: boolean }) {
-  return selected ? <HouseFilled size={24} /> : <House size={24} />;
+  const Glyph = selected ? HouseFilled : House;
+  return <Glyph className="size-icon-touch" aria-hidden="true" />;
 }
 ```
 
-Use named imports from [the public module](../components/shared/filled-icons/filled-icons.ts) so a bundler can drop unused paths. The names follow Lucide's canonical component names with `Filled` appended. `FilledIconProps` supports `size`, `className`, `color`, `ref` and SVG accessibility attributes. The default is 24 px in `currentColor`. Supply `aria-label`, `aria-labelledby` or `title` for a meaningful standalone image. An icon next to a visible label is decorative by default. Put the accessible name and selection state on the control that owns the action.
+Bun links [the workspace](../packages/kallo-icons/package.json) during the root install. Next.js compiles the TypeScript source. Use named imports so the bundle drops unused paths. The names follow Lucide's canonical component names with `Filled` appended. `FilledIcon` types a component slot. `FilledIconProps` supports `size`, `className`, `color`, `ref` and SVG accessibility attributes. The default is 24 px in `currentColor`. Supply `aria-label`, `aria-labelledby` or `title` for a meaningful standalone image. The component is decorative by default.
 
 ## Flutter
 
 ```dart
-import 'package:kallo_mobile/shared/widgets/icons/filled_icon.dart';
+import 'package:flutter/widgets.dart';
+import 'package:kallo_icons/kallo_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-const home = FilledIcon(FilledIcons.house);
-const edit = FilledIcon(FilledIcons.pencilLine, size: 20);
+Widget homeGlyph(bool selected) =>
+    Icon(selected ? FilledIcons.house : LucideIcons.house300, size: 24);
 ```
 
-[FilledIcon](../apps/mobile-flutter/lib/shared/widgets/icons/filled_icon.dart) uses the existing `TintedSvg` renderer, `KalloIcons.primary` and `KalloColors.text`. Set `color` or `size` as needed. Provide `semanticsLabel` for a standalone image. Keep the selected and idle glyphs the same optical size. Call `FilledIcons.heart.precache()` before a latency-sensitive first swap to warm the existing SVG cache.
+From `apps/mobile-flutter` run `flutter pub get --enforce-lockfile`. The [path dependency](../packages/kallo-icons/pubspec.yaml) registers the packaged font. Standard `Icon` and `IconTheme` control size and color. Use `semanticLabel` for an informative standalone glyph. Use the generated constants directly so release builds can subset the font. Their private code points can move with catalog changes. Persist the canonical name when an icon has to be saved.
 
-Dart names use the canonical React name with its first letter lowercased. `import` is exposed as `FilledIcons.importIcon`. From `apps/mobile-flutter` run `flutter pub get --enforce-lockfile`, then run the generator with `--flutter-map` from the repo root for an exact name lookup. All 1,956 base names in `lucide_icons_flutter` 3.1.14+2 resolve to 1,710 canonical drawings. Of those base names, 261 differ from the matching Dart member. Weight and `Dir` suffixes resolve to the same design. The filled widget has a single weight and does not automatically mirror the glyph. The Flutter font supplies names for this lookup only.
+Dart names use the canonical React name with its first letter lowercased. `import` is exposed as `FilledIcons.importIcon`. Run the generator with `--flutter-map` from the repo root for an exact name lookup. All 1,956 base names in `lucide_icons_flutter` 3.1.14+2 resolve to 1,710 canonical drawings. Of those base names, 261 differ from the matching Dart member. Weight and `Dir` suffixes resolve to the same design. Each filled glyph has a single weight and fixed direction.
 
 ## Coverage and optical review
 
@@ -62,25 +78,31 @@ The lockfile resolves `lucide-react` to 1.56.0. There are **1,879 canonical modu
 | Redrawn | 113 | House opens the doorway through the baseline. Users separates the heads and shoulders. Pencil Line keeps the cap and line distinct. |
 | Silhouette | 92 | Heart keeps its outer contour with a small optical adjustment. |
 
-At introduction the app scan found 94 web and 72 Flutter icons, 115 distinct. **In Kallo** recomputes that set from named app imports and static Flutter references, including the existing heart and bell wrappers. Tests, prose and dynamic names are outside this scan.
+**App icons** scans named imports and static Flutter references in production source, including the Bell wrapper. At package adoption this covered 94 icons on web, 73 on Flutter and 115 distinct designs. **App fills** narrows that set to imports of the filled package, with 32 on web and 21 on Flutter across 37 distinct designs. The inspector and `webFilled` and `mobileFilled` in `inventory.json` identify each platform. This is a source inventory. Tests, prose, dynamic lookups and how often a glyph appears on screen are outside its scope.
 
 **Review** lists 43 drawings to check at small sizes. They include fine lettering on sorting arrows, tightly spaced curves, small key openings, secondary marks such as Brain Cog, crossed-out symbols and detailed hands or animals. Each has a reason in [the review list](../scripts/assets/filled-icons/review.mjs) and the inventory. None were in the initial Kallo set. Inspect these at the intended density and consider a larger size or a visible label.
 
 ## Change a drawing
 
-1. Find the name or family in [the design registry](../scripts/assets/filled-icons/art/art.mjs). Start with [the navigation and food drawings](../scripts/assets/filled-icons/art/kallo.mjs) for examples. Change the drawing in `art/`. The generated TypeScript ranges and `filled_icons.g.dart` are replaced on regeneration.
+1. Find the name or family in [the design registry](../scripts/assets/filled-icons/art/art.mjs). Start with [the navigation and food drawings](../scripts/assets/filled-icons/art/kallo.mjs) for examples. Change the drawing in `art/`. Regenerating the package rewrites the TypeScript modules, `lib/kallo_icons.dart` and `assets/KalloFilled.ttf`.
 2. Inspect the corresponding `__iconData.node` in the installed `node_modules/lucide-react/dist/esm/icons/<name>.mjs`. The paint function receives its shapes in source order. For a family with one dominant shape, `splitBody` separates the body from smaller details by comparing both dimensions. Use `solid` for a closed body, `stroke` for a widened open mark, `cut` for a transparent detail, `union` to join shapes and `layer` to clear space under a foreground mark. A custom silhouette can also use 24-unit SVG path data. Keep holes transparent on any background.
-3. Use Bun and Flutter 3.47.9 on `PATH`, the SDK pinned in Flutter CI. Run `flutter --version` once with a new SDK so the tool cache is initialized. The generator uses its bundled CanvasKit locally to expand strokes and combine paths. The generator adds no CanvasKit runtime dependency. Redraw and verify in separate steps.
+3. To redraw the artwork, use the repository's Bun version, Flutter 3.47.9 on `PATH` and Python 3 with `fonttools==4.53.1`. Only `--write` and `--check` require the drawing toolchain. The other export commands read the committed sources. The optional `--flutter-map` reads the local Flutter app's package resolution.
 
 ```sh
+python3 -m venv .cache/filled-icons/venv
+source .cache/filled-icons/venv/bin/activate
+python3 -m pip install fonttools==4.53.1
+flutter --version
 bun scripts/assets/filled-icons/filled-icons.mjs --write --gallery --inventory --svg
 bun scripts/assets/filled-icons/filled-icons.mjs --check
-bun run test scripts/assets/filled-icons
+bun test --isolate scripts/assets/filled-icons
 ```
 
 4. From `apps/mobile-flutter` run `flutter analyze` and `flutter test test/shared/widgets/icons`. Inspect the affected family in the gallery at all four application sizes. Update the review notes when a detail still needs a size check.
 
-Every output uses one closed compound path with the even-odd fill rule. Generated web modules group named functions in batches of 28. Dart stores static constants. Regeneration checks the source version, schema, catalog size, design membership, visible contours and bounds. `--check` compares both generated runtimes and the notices byte for byte. Tests also compare the catalog against the public React exports, rasterize every path at 14 and 24 px, inspect representative cutouts, exercise the gallery and check a one-icon browser bundle.
+Flutter's bundled CanvasKit expands and combines the source curves locally. Each web glyph uses a closed compound path with even-odd fill. The [font generator](../scripts/assets/filled-icons/export/build_font.py) uses 100 font units per grid unit, converts cubic curves to quadratics and reverses nested contours to preserve the same openings under TrueType winding. Its containment probe sits one eighth of a font unit off the vertex grid. A ray through a shared vertex can otherwise close the plus sign in Diamond Plus or Ticket Plus.
+
+`--check` rebuilds both targets and compares source, font bytes and notices. The ordinary tests also check the embedded artwork fingerprint, checksum, glyph offsets, advances, private code range, React output, SVG pixels and bundle pruning. Flutter tests load the packaged font and sample ink and openings, including the navigation glyphs and both plus signs.
 
 For an upstream upgrade, inspect the changed modules and license before changing the pin and expected counts. Family recipes may depend on the order of individual shapes. Assign new names explicitly, verify any new `-off` geometry, review aliases and remove only obsolete generated modules and SVGs identified by the generator. Refresh the gallery and recheck affected families.
 
@@ -88,4 +110,4 @@ For an upstream upgrade, inspect the changed modules and license before changing
 
 The outlines and starting geometry come from the installed open-source `lucide-react` package. Kallo's fill decisions and redrawn paths are independent. No paid assets were used. This is an unofficial companion library.
 
-Keep the upstream ISC notice, the list of Feather-derived icons and Cole Bemis's MIT notice with copies and distributions. The generator copies the package's full `LICENSE` unchanged beside the [web exports](../components/shared/filled-icons/LUCIDE-LICENSE) and [Flutter exports](../apps/mobile-flutter/lib/shared/widgets/icons/LUCIDE-LICENSE). Include that text in distribution notices when bundling either runtime. The gallery includes the same notices plus the [font license](../scripts/assets/filled-icons/gallery/FONT-LICENSE) for Be Vietnam Pro and Lora. The optional Flutter name map includes that package's MIT notice. The [repository license](../LICENSE) describes Kallo's own source.
+Keep the complete upstream license with copies and distributions, including the ISC notice, the Feather-derived icon list and Cole Bemis's MIT notice. The [package license](../packages/kallo-icons/LICENSE) includes Kallo's terms and a verbatim copy of the installed Lucide license. The same notices ship at [`/licenses/kallo-icons.txt`](../public/licenses/kallo-icons.txt) on the web and in the generated font. The standalone SVG metadata, export directory and gallery preserve the upstream notice. The gallery also includes the bundled text fonts' SIL Open Font License.

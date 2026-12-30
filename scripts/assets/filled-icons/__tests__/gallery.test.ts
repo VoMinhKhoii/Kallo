@@ -70,6 +70,27 @@ describe('offline icon gallery', () => {
       expect(select('#count').textContent?.endsWith(String(used.size))).toBe(
         true
       );
+      select('#scope button[value=filled]').click();
+      expect(doc.querySelectorAll('#tiles button')).toHaveLength(
+        rows.filter(
+          (icon: { webFilled: boolean; mobileFilled: boolean }) =>
+            icon.webFilled || icon.mobileFilled
+        ).length
+      );
+      const copied: string[] = [];
+      Object.defineProperty(window.navigator, 'clipboard', {
+        value: { writeText: (text: string) => copied.push(text) },
+      });
+      select('[aria-label="Copy React code"]').click();
+      select('[aria-label="Copy Flutter code"]').click();
+      await new Promise<void>((finish) => window.queueMicrotask(finish));
+      expect(select('#status').textContent).toBe('Flutter copied');
+      expect(copied[0]).toContain("from '@kallo/icons'");
+      expect(copied[1]).toContain(
+        "import 'package:kallo_icons/kallo_icons.dart';"
+      );
+      expect(copied[1]).toContain('const Icon(FilledIcons.house,');
+      expect(select('#meta').textContent).toContain('Flutter fill');
       select('#scope button[value=review]').click();
       expect(select('#count').textContent?.endsWith(String(notes.size))).toBe(
         true

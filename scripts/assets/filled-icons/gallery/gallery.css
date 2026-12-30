@@ -729,7 +729,7 @@ textarea {
     font-size: 10px;
   }
   #scope {
-    gap: 13px;
+    gap: 12px;
   }
   .catalog {
     padding-top: 4px;
@@ -769,19 +769,38 @@ textarea {
     top: -20px;
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 590px), (min-width: 881px) and (max-width: 980px) {
   #scope button span {
     display: none;
   }
   #scope {
-    gap: 16px;
+    gap: 12px;
   }
+}
+@media (max-width: 480px) {
   #reset-color {
     min-width: 29px;
   }
   .filters .select select {
     padding-left: 6px;
     width: calc(var(--select-width, 12ch) + 26px);
+  }
+}
+@media (max-width: 415px) {
+  .filters {
+    flex-wrap: wrap;
+    padding-bottom: 8px;
+  }
+  #scope {
+    justify-content: space-between;
+    width: 100%;
+  }
+  #scope button {
+    min-height: 38px;
+  }
+  .filters .select,
+  .filters .select select {
+    width: 100%;
   }
 }
 @media (max-width: 370px) {

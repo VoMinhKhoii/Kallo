@@ -1,4 +1,9 @@
-import { Beef, Droplet, type LucideIcon, Wheat } from 'lucide-react';
+import {
+  BeefFilled,
+  DropletFilled,
+  type FilledIcon,
+  WheatFilled,
+} from '@kallo/icons';
 
 /**
  * Macro-composition primitives shared by the nutrition page, the dashboard
@@ -30,10 +35,10 @@ export const COMPOSITION_COLORS: Record<CompositionKey, string> = {
  * drop of oil for fat, which has no single ingredient the way the other two do.
  * Same three on both platforms (keep in sync).
  */
-export const COMPOSITION_ICONS: Record<CompositionKey, LucideIcon> = {
-  protein: Beef,
-  carbohydrate: Wheat,
-  fat: Droplet,
+export const COMPOSITION_ICONS: Record<CompositionKey, FilledIcon> = {
+  protein: BeefFilled,
+  carbohydrate: WheatFilled,
+  fat: DropletFilled,
 };
 
 /**

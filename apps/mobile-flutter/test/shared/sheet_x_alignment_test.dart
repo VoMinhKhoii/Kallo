@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
@@ -108,7 +109,7 @@ void main() {
 
     expectAligned(
       tester,
-      content: find.byIcon(LucideIcons.utensils300),
+      content: find.byIcon(FilledIcons.utensils),
       sheet: 'Add sheet',
     );
   });

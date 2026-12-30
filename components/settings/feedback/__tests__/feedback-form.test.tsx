@@ -29,6 +29,17 @@ function renderForm(problem: FeedbackProblem | null) {
 }
 
 describe('FeedbackForm', () => {
+  it('fills only the selected feedback category', () => {
+    renderForm(null);
+    for (const category of ['bug', 'ingredient', 'idea']) {
+      const button = screen.getByRole('button', { name: 'types.' + category });
+      expect(button.querySelector('svg')).toHaveAttribute(
+        'fill',
+        category === 'bug' ? 'currentColor' : 'none'
+      );
+    }
+  });
+
   it('puts a send failure under the message and above the actions', () => {
     renderForm('unconfirmedError');
 

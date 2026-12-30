@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { ComponentType, SVGProps } from 'react';
 
 export type FilledIconProps = Omit<
   SVGProps<SVGSVGElement>,
@@ -12,6 +12,8 @@ export type FilledIconProps = Omit<
   size?: number | string;
   title?: string;
 };
+
+export type FilledIcon = ComponentType<FilledIconProps>;
 
 export function renderFilledIcon(
   { size = 24, title, ...attrs }: FilledIconProps,

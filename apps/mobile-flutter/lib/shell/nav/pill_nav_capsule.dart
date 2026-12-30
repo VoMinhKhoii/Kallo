@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'add_sheet.dart';
@@ -72,7 +73,7 @@ class PillNavCapsule extends ConsumerWidget {
           PillNavItem(
             axis: axis,
             icon: LucideIcons.house300,
-            activeIcon: LucideIcons.house400,
+            activeIcon: FilledIcons.house,
             label: tr('app.nav.today'),
             active: current == 0,
             onTap: () => _goBranch(0),
@@ -80,7 +81,7 @@ class PillNavCapsule extends ConsumerWidget {
           PillNavItem(
             axis: axis,
             icon: LucideIcons.pencilLine300,
-            activeIcon: LucideIcons.pencilLine400,
+            activeIcon: FilledIcons.pencilLine,
             label: tr('app.nav.log'),
             active: onLog,
             onTap: () {
@@ -101,7 +102,7 @@ class PillNavCapsule extends ConsumerWidget {
           PillNavItem(
             axis: axis,
             icon: LucideIcons.apple300,
-            activeIcon: LucideIcons.apple400,
+            activeIcon: FilledIcons.apple,
             label: tr('app.nav.nutrition'),
             active: current == 1,
             onTap: () => _goBranch(1),
@@ -109,7 +110,7 @@ class PillNavCapsule extends ConsumerWidget {
           PillNavItem(
             axis: axis,
             icon: LucideIcons.users300,
-            activeIcon: LucideIcons.users400,
+            activeIcon: FilledIcons.users,
             label: tr('app.nav.circle'),
             active: current == 2,
             onTap: () => _goBranch(2),

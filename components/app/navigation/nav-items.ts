@@ -1,4 +1,12 @@
 import {
+  ActivityFilled,
+  type FilledIcon,
+  HeartFilled,
+  LayoutDashboardFilled,
+  NotebookPenFilled,
+  UsersRoundFilled,
+} from '@kallo/icons';
+import {
   Activity,
   Heart,
   LayoutDashboard,
@@ -17,6 +25,7 @@ export interface NavItemConfig {
   href: string;
   labelKey: string;
   icon: LucideIcon;
+  activeIcon: FilledIcon;
 }
 
 export const NAV_ITEMS: readonly NavItemConfig[] = [
@@ -25,24 +34,28 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
     href: '/dashboard',
     labelKey: 'dashboard',
     icon: LayoutDashboard,
+    activeIcon: LayoutDashboardFilled,
   },
   {
     id: 'nutrition',
     href: '/nutrition',
     labelKey: 'nutrition',
     icon: Activity,
+    activeIcon: ActivityFilled,
   },
   {
     id: 'logging',
     href: '/logging',
     labelKey: 'logging',
     icon: NotebookPen,
+    activeIcon: NotebookPenFilled,
   },
   {
     id: 'groups',
     href: '/circle',
     labelKey: 'groups',
     icon: Users2,
+    activeIcon: UsersRoundFilled,
   },
   {
     // Heart, not Lucide's `Activity` — that glyph is the nutrition rail item.
@@ -50,6 +63,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
     href: '/activity',
     labelKey: 'activity',
     icon: Heart,
+    activeIcon: HeartFilled,
   },
 ] as const;
 

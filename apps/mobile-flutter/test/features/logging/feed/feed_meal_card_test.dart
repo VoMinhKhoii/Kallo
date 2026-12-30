@@ -9,6 +9,7 @@ import 'package:kallo_mobile/features/logging/widgets/turn/meal_time_divider.dar
 import 'package:kallo_mobile/features/logging/logic/logging_spacing.dart';
 import 'package:kallo_mobile/theme/kallo_colors.dart';
 import 'package:kallo_mobile/features/logging/widgets/turn/user_message_bubble.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app_fonts.dart';
@@ -170,9 +171,9 @@ void main() {
         expect(center.dx, lessThan(kcal.dx));
       }
       for (final icon in [
-        LucideIcons.beef300,
-        LucideIcons.wheat300,
-        LucideIcons.droplet400,
+        FilledIcons.beef,
+        FilledIcons.wheat,
+        FilledIcons.droplet,
       ]) {
         expect(find.byIcon(icon), width == 343 ? findsOneWidget : findsNothing);
       }

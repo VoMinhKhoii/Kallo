@@ -4,8 +4,7 @@ import { designs } from '../art/art.mjs';
 import { reactName, syncRuntime } from './runtime.mjs';
 
 export async function compiled(icons, plans = designs(icons)) {
-  const library =
-    await import('../../../../components/shared/filled-icons/filled-icons.ts');
+  const library = await import('@kallo/icons');
   const variants = icons.map((icon) => {
     const Component = library[reactName(icon)];
     if (!Component) throw new Error('Missing React export for ' + icon.name);

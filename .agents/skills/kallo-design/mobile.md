@@ -333,27 +333,24 @@ the post twitches a size as it is hearted.
 The compensation is **one table keyed by glyph**, `KalloIcons.optical(icon)`,
 not a size argument at each call site. It is a property of the glyph, and as
 three per-call-site numbers a fourth glyph added to that row silently got 18
-and read a size off from its neighbours. `FilledHeart` reads the same entry as
+and read a size off from its neighbours. `FeedActionButton` sizes `FilledIcons.heart` from
 the outline, so the two states cannot diverge, and `KalloIcons.opticalMax`
 feeds the day card's action-row slack (`feed_day_group.dart`) — an assert now,
 where it used to be a sentence in a comment one file away from the numbers it
 depended on. Add a glyph to the table, not a number to a widget; and do not
 read any of this as licence for a fourth tier.
 
-**Stroke weight is 1.5, not Lucide's default 2.0.** Every glyph comes from the
+**Outline weight is 1.5.** Use the
 `300` constants (`LucideIcons.user300`, not `LucideIcons.user`) — the package
 ships each stroke weight as a separate font family over the same codepoints. At
 2.0 a 24pt glyph out-weighs the label beside it and the row reads
 icon-first; 1.5 matches Be Vietnam Pro's stem at w400. 1.0 (`200`) goes lighter
 than the text and the ring glyphs (target, info) turn fragile.
 
-**The pill nav's ACTIVE tab is the one sanctioned `400`** (2026-09-03). The
-selected tab used to differ from its neighbours by colour alone (`kInk` vs
-`kInkMuted`), which at 24pt on a white capsule is not enough to find your place
-at a glance. The active glyph now renders the `400` (2.0) family — same
-codepoint, heavier stem — and every other icon in the app, this bar's idle tabs
-included, stays on `300`. No crossfade: the swap is instant, because a
-tab-selection change is not travel. This is the exception, not a loosening.
+**Fill the selected tab.** Use `FilledIcons.house`, `FilledIcons.pencilLine`,
+`FilledIcons.apple` and `FilledIcons.users` from `package:kallo_icons/kallo_icons.dart`.
+Keep idle tabs on the `300` outline and switch instantly at the same size. See
+[the shared icon guide](../../../docs/FILLED_ICONS.md) for the other filled states.
 
 Use the const constants, never a runtime-built `IconData`. `IconData`'s
 constructor params are `@mustBeConst` so that `--tree-shake-icons` (on by

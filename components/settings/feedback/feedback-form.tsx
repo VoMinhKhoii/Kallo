@@ -1,5 +1,6 @@
 'use client';
 
+import { BugFilled, LightbulbFilled, SproutFilled } from '@kallo/icons';
 import {
   Bug,
   ImageIcon,
@@ -23,10 +24,10 @@ import {
 
 type FeedbackType = (typeof FEEDBACK_TYPES)[number];
 
-const TYPE_ICONS: Record<FeedbackType, typeof Bug> = {
-  bug: Bug,
-  ingredient: Sprout,
-  idea: Lightbulb,
+const TYPE_ICONS = {
+  bug: { icon: Bug, activeIcon: BugFilled },
+  ingredient: { icon: Sprout, activeIcon: SproutFilled },
+  idea: { icon: Lightbulb, activeIcon: LightbulbFilled },
 };
 
 type FeedbackFormProps = Pick<
@@ -76,7 +77,7 @@ export function FeedbackForm({
             options={FEEDBACK_TYPES.map((option) => ({
               value: option,
               label: t(`types.${option}`),
-              icon: TYPE_ICONS[option],
+              ...TYPE_ICONS[option],
             }))}
             value={type}
             onChange={(next) => setType(next as FeedbackType)}

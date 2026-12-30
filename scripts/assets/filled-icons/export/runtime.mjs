@@ -7,12 +7,16 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { license, root } from '../catalog.mjs';
+import { buildFont, codePoint, fontInput } from './font.mjs';
 
-export const webRoot = join(root, 'components/shared/filled-icons');
-export const mobileRoot = join(
-  root,
-  'apps/mobile-flutter/lib/shared/widgets/icons'
-);
+export const packageRoot = join(root, 'packages/kallo-icons');
+export const webRoot = join(packageRoot, 'react');
+export const fontPath = join(packageRoot, 'assets/KalloFilled.ttf');
+const notices =
+  'Kallo Filled\n\n' +
+  readFileSync(join(root, 'LICENSE'), 'utf8') +
+  '\nLucide and Feather\n\n' +
+  license;
 
 export const reactName = (icon) => icon.component + 'Filled';
 export const dartName = (icon) =>
@@ -33,17 +37,33 @@ function reactSource(icons) {
 }
 
 function dartSource(icons) {
-  const definitions = icons.map(
-    (icon) => `  static const ${dartName(icon)} = FilledGlyph._(
-    '${icon.d}',
-  );`
-  );
-  return `part of 'filled_icon.dart';\n\nabstract final class FilledIcons {\n${definitions.join('\n\n')}\n}\n`;
+  const definitions = icons.map((icon, i) => {
+    const start = `  static const ${dartName(icon)} = IconData(`;
+    const fields = [
+      `0x${codePoint(i).toString(16)}`,
+      'fontFamily: _family',
+      'fontPackage: _package',
+    ];
+    const line = start + fields.join(', ') + ');';
+    return line.length <= 80
+      ? line
+      : start + '\n    ' + fields.join(',\n    ') + ',\n  );';
+  });
+  return `import 'package:flutter/widgets.dart';
+
+@staticIconProvider
+abstract final class FilledIcons {
+  static const _family = 'KalloFilled';
+  static const _package = 'kallo_icons';
+
+${definitions.join('\n')}\n}\n`;
 }
 
 export function runtime(icons) {
   const files = new Map();
-  const entry = ["export type { FilledIconProps } from './glyphs/render';"];
+  const entry = [
+    "export type { FilledIcon, FilledIconProps } from './glyphs/render';",
+  ];
   const ranges = ['a-b', 'c', 'd-f', 'g-l', 'm-o', 'p-r', 's', 't-z'];
   const groups = Map.groupBy(icons, (icon) =>
     ranges.find((range) => icon.name[0] <= range.at(-1))
@@ -58,14 +78,21 @@ export function runtime(icons) {
     }
   }
   files.set(join(webRoot, 'filled-icons.ts'), entry.join('\n') + '\n');
-  files.set(join(mobileRoot, 'filled_icons.g.dart'), dartSource(icons));
-  for (const dir of [webRoot, mobileRoot])
-    files.set(join(dir, 'LUCIDE-LICENSE'), license);
+  files.set(join(packageRoot, 'lib/kallo_icons.dart'), dartSource(icons));
+  files.set(join(packageRoot, 'LICENSE'), notices);
+  files.set(join(root, 'public/licenses/kallo-icons.txt'), notices);
   return files;
 }
 
-export function syncRuntime(icons, write = false) {
+export function syncRuntime(icons, command = 'read') {
+  const write = command === 'write';
   const files = runtime(icons);
+  const input = fontInput(icons, notices);
+  if (command !== 'read') {
+    files.set(fontPath, buildFont(input));
+  } else if (!readFileSync(fontPath).includes(input.id)) {
+    throw new Error('Regenerate KalloFilled.ttf from the current artwork');
+  }
   const output = join(webRoot, 'glyphs');
   if (existsSync(output)) {
     for (const file of readdirSync(output, { recursive: true })) {
@@ -77,7 +104,8 @@ export function syncRuntime(icons, write = false) {
     }
   }
   for (const [file, text] of files) {
-    if (existsSync(file) && readFileSync(file, 'utf8') === text) continue;
+    if (existsSync(file) && readFileSync(file).equals(Buffer.from(text)))
+      continue;
     if (!write) throw new Error('Regenerate ' + file);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);

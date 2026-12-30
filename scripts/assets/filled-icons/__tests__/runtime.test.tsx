@@ -2,15 +2,15 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import * as icons from '@kallo/icons';
 import { renderToStaticMarkup } from 'react-dom/server';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import * as icons from '@/components/shared/filled-icons/filled-icons';
 import { designs } from '../art/art.mjs';
 import { catalog, license } from '../catalog.mjs';
 import { compiled } from '../export/compiled.mjs';
 import { escapeMarkup, standalone } from '../export/markup.mjs';
-import { dartName, reactName, webRoot } from '../export/runtime.mjs';
+import { dartName, reactName } from '../export/runtime.mjs';
 import { exportSvg } from '../export/svg.mjs';
 
 const source = await catalog();
@@ -18,7 +18,7 @@ const all: Array<(typeof source)[number] & { d: string; method: string }> =
   await compiled(source);
 
 describe('Kallo Filled', () => {
-  it('keeps a unique design, a React component and an identical Dart path for each canonical icon', () => {
+  it('keeps a unique design, a React component and a Flutter constant for each canonical icon', () => {
     expect([...designs(source).keys()].sort()).toEqual(
       source.map((i) => i.name)
     );
@@ -59,14 +59,10 @@ describe('Kallo Filled', () => {
   });
 
   it('ships only the selected component in a production import', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'kallo-icons-'));
+    const dir = mkdtempSync(join(process.cwd(), '.kallo-icons-'));
     try {
       const entry = join(dir, 'nav.ts');
-      writeFileSync(
-        entry,
-        'export { HouseFilled } from ' +
-          JSON.stringify(join(webRoot, 'filled-icons.ts'))
-      );
+      writeFileSync(entry, "export { HouseFilled } from '@kallo/icons';");
       const script = execFileSync(
         process.execPath,
         ['build', entry, '--target=browser', '--external=react', '--minify'],

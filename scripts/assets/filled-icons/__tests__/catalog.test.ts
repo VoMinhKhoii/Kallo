@@ -43,12 +43,16 @@ describe('Lucide source', () => {
   });
 
   it('resolves aliases and mobile weights to real icons', () => {
-    const { web, mobile, used } = inventory(all);
+    const { web, mobile, used, webFilled, mobileFilled } = inventory(all);
     for (const icon of ['house', 'pencil-line', 'apple', 'users']) {
       expect(web.has(icon)).toBe(true);
       expect(mobile.has(icon)).toBe(true);
+      expect(webFilled.has(icon)).toBe(true);
+      expect(mobileFilled.has(icon)).toBe(true);
     }
     expect(web.has('loader-circle')).toBe(true);
+    expect(webFilled.has('loader-circle')).toBe(false);
+    expect(mobileFilled.has('loader-circle')).toBe(false);
     expect(used.has('loader-2')).toBe(false);
     expect(used.size).toBeGreaterThanOrEqual(Math.max(web.size, mobile.size));
   });

@@ -38,6 +38,7 @@ theme(matchMedia('(prefers-color-scheme: dark)').matches);
 const scopes = {
   all: () => true,
   kallo: (icon) => icon.web || icon.mobile,
+  filled: (icon) => icon.webFilled || icon.mobileFilled,
   review: (icon) => Boolean(icon.review),
 };
 for (const button of $$('#scope button')) {

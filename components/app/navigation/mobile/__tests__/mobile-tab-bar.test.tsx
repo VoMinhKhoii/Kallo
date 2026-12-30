@@ -67,6 +67,24 @@ describe('MobileTabBar', () => {
     expect(screen.getByRole('button', { name: 'add' })).toBeInTheDocument();
   });
 
+  it.each(['/dashboard', '/circle/friends', '/nutrition'])(
+    'fills the current destination on %s and leaves the others outlined',
+    (path) => {
+      mocks.pathname.mockReturnValue(path);
+      render(<MobileTabBar />);
+      const tabs = tabLinks();
+      expect(
+        tabs.filter((tab) => tab.querySelector('svg[fill="currentColor"]'))
+      ).toHaveLength(1);
+      for (const tab of tabs) {
+        expect(tab.querySelector('svg')).toHaveAttribute(
+          'fill',
+          tab.hasAttribute('aria-current') ? 'currentColor' : 'none'
+        );
+      }
+    }
+  );
+
   it('marks only the current route, including its sub-routes', () => {
     mocks.pathname.mockReturnValue('/circle/friends');
     render(<MobileTabBar />);
@@ -99,6 +117,14 @@ describe('MobileTabBar', () => {
     await user.click(screen.getByRole('button', { name: 'add' }));
 
     const sheet = await screen.findByRole('dialog');
+    for (const name of [/logMeal/, /logWeight/]) {
+      const row = within(sheet).getByRole('button', { name });
+      expect(row.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
+      expect(row.querySelector('.lucide-chevron-right')).toHaveAttribute(
+        'fill',
+        'none'
+      );
+    }
     await user.click(within(sheet).getByRole('button', { name: /logMeal/ }));
     expect(mocks.push).toHaveBeenCalledWith('/logging');
   });

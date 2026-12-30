@@ -1,5 +1,12 @@
 'use client';
 
+import {
+  AppleFilled,
+  type FilledIcon,
+  HouseFilled,
+  PencilLineFilled,
+  UsersFilled,
+} from '@kallo/icons';
 import { Apple, House, type LucideIcon, PencilLine, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useNavBadgeCounts } from '@/hooks/ui/use-nav-badges';
@@ -13,50 +20,63 @@ interface TabConfig {
   href: string;
   labelKey: 'today' | 'log' | 'nutrition' | 'circle';
   icon: LucideIcon;
+  activeIcon: FilledIcon;
 }
 
 /** Flutter's `PillNavBar` tabs, glyphs and order: Today, Log, (+), Nutrition,
  *  Circle. Activity lives on the header heart; Settings and Admin in the
  *  account sheet behind the header avatar. */
 const LEADING_TABS: readonly TabConfig[] = [
-  { id: 'dashboard', href: '/dashboard', labelKey: 'today', icon: House },
-  { id: 'logging', href: '/logging', labelKey: 'log', icon: PencilLine },
+  {
+    id: 'dashboard',
+    href: '/dashboard',
+    labelKey: 'today',
+    icon: House,
+    activeIcon: HouseFilled,
+  },
+  {
+    id: 'logging',
+    href: '/logging',
+    labelKey: 'log',
+    icon: PencilLine,
+    activeIcon: PencilLineFilled,
+  },
 ];
 const TRAILING_TABS: readonly TabConfig[] = [
-  { id: 'nutrition', href: '/nutrition', labelKey: 'nutrition', icon: Apple },
-  { id: 'groups', href: '/circle', labelKey: 'circle', icon: Users },
+  {
+    id: 'nutrition',
+    href: '/nutrition',
+    labelKey: 'nutrition',
+    icon: Apple,
+    activeIcon: AppleFilled,
+  },
+  {
+    id: 'groups',
+    href: '/circle',
+    labelKey: 'circle',
+    icon: Users,
+    activeIcon: UsersFilled,
+  },
 ];
 
-/**
- * Mobile primary navigation — the web port of the Flutter app's floating
- * `PillNavBar`: a white capsule inset 8px from the screen edges with the
- * two-layer nav shadow, icon-only tabs (the active one ink with a heavier
- * stroke, the rest muted), and the brand-sweep "+" in the middle that opens
- * the Add sheet.
- *
- * It sits in flow below the page rather than over it, so no page has to know
- * the bar's height to keep its last row clear. It steps aside while a text
- * field has focus — on a phone that is the on-screen keyboard, and the logging
- * composer owns the bottom edge then (the Flutter bar does the same). On the
- * logging feed it is not rendered at all: Flutter pushes Log full-screen over
- * the tabs, so the feed's composer is the bottom edge and the header carries
- * a back chevron.
- */
 export function MobileTabBar() {
   const t = useTranslations('app.tabBar');
   const tNav = useTranslations('app.mainSidebar');
   const pathname = usePathname();
   const badgeCounts = useNavBadgeCounts();
-  const renderTab = (tab: TabConfig) => (
-    <MobileTabLink
-      key={tab.id}
-      href={tab.href}
-      icon={tab.icon}
-      label={t(tab.labelKey)}
-      active={isActiveRoute(pathname, tab.href)}
-      badged={(badgeCounts[tab.id] ?? 0) > 0}
-    />
-  );
+  const renderTab = (tab: TabConfig) => {
+    const active = isActiveRoute(pathname, tab.href);
+    return (
+      <MobileTabLink
+        key={tab.id}
+        href={tab.href}
+        icon={active ? tab.activeIcon : tab.icon}
+        label={t(tab.labelKey)}
+        active={active}
+        badged={(badgeCounts[tab.id] ?? 0) > 0}
+      />
+    );
+  };
 
   // A full-screen page (the logging feed) has a back chevron instead.
   if (isFullScreenRoute(pathname)) return null;

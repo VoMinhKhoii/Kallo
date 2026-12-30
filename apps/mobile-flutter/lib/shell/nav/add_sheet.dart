@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 
 import '../../features/dashboard/widgets/weight/weight_log_sheet.dart';
 import '../../features/logging/logic/composer/quick_log_actions.dart';
@@ -39,7 +39,7 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
             children: [
               KalloSheetHeader(title: tr('app.addSheet.title')),
               ListRow(
-                icon: LucideIcons.utensils300,
+                icon: FilledIcons.utensils,
                 label: tr('app.addSheet.logMeal'),
                 subline: tr('app.addSheet.logMealHint'),
                 showChevron: true,
@@ -57,7 +57,7 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
                 ),
               ),
               ListRow(
-                icon: LucideIcons.gauge300,
+                icon: FilledIcons.gauge,
                 label: tr('app.addSheet.logWeight'),
                 subline: tr('app.addSheet.logWeightHint'),
                 showChevron: true,
