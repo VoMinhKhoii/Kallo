@@ -8,6 +8,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'app.dart';
 import 'shared/widgets/icons/brush_check.dart';
 import 'shell/kallo_error_widget.dart';
+import 'shell/nav/bottom/filled_tabs.dart';
 import 'shared/widgets/icons/filled_heart.dart';
 import 'services/analytics/analytics.dart';
 import 'services/env/env.dart';
@@ -100,6 +101,7 @@ Future<void> _boot() async {
 
   precacheFilledHeart();
   precacheBrushCheck();
+  FilledTabs.precache();
 
   // The phone's brightness paints the FIRST frame: apply its palette and
   // status-bar style before anything builds. Later switches are the

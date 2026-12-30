@@ -65,6 +65,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/LUCIDE-LICENSE.txt
     - assets/l10n/
     # Vessel silhouettes for the portion picker — the SAME art the web serves
     # from `public/portions/`. Bundled rather than fetched so a silhouette never

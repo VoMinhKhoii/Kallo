@@ -14,7 +14,8 @@ Kallo is an AI-powered Vietnamese meal tracker. Users describe meals in natural 
 - **No mono in a form.** A typed number uses the app font with `tabular-nums` (owner, 2026-12-02); the `font-mono` weight field is older, so do not copy it. On a phone, keep one row per nutrient: name on the left, value on the right, unit muted.
 - **Action icons under a meal card** sit on the left on web and on the right in the app, for the thumb (owner, 2026-10-14). Do not unify them.
 - **Count before you show it.** Containers, pills, icons and helper sentences are what made a native-looking screen feel heavy (owner, 2026-09-27). Cut each one the screen works without.
-- **Zoom in before you call it done.** Crop corners, borders, rings, ticks and gaps at 2x or more; a full-screen shot hides overlaps and uneven spacing.
+- **Decide what stays fixed before drawing variants.** Derive related sizes and positions from one layout rule. When a selection grows, measure the rendered glyph centres and the nearest visible edges across states and widths, including curves. For production controls, turn that check into a test and confirm it fails with a small deliberate offset.
+- **Zoom in before you call it done.** Crop corners, borders, rings, ticks and gaps at 2x or more. A full-screen shot hides overlaps and uneven spacing.
 
 ## Platforms — pick your surface first
 

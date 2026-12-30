@@ -149,12 +149,16 @@ The reference implementation is
 / `dashBody` / `dashName` / `dashMeta` / `dashCaption` / `dashHeadline`, the
 native-pass header ramp
 `kPageTitle` / `kSectionHeader` / `kGroupLabel`, `kInk` / `kInkMuted`, the
-`kNav*` pill-nav tokens and the `kNavShowsLabels` switch; `dashEyebrow`
-survives only inside components — dial labels). Shared primitives: `shared/widgets/surface/kallo_primitives.dart`
+`kNav*` tokens for the icon-only bar). `dashEyebrow`
+survives only inside components such as dial labels. Shared primitives include `shared/widgets/surface/kallo_primitives.dart`
 (card, buttons), `shared/widgets/list/` (grouped card + rows),
 `shared/widgets/typography/section_header_row.dart`,
 `shared/widgets/form/kallo_text_field.dart`,
-`shared/widgets/nutrition/meal_block.dart`, `shell/nav/` (pill tab bar).
+`shared/widgets/nutrition/meal_block.dart`, `shell/nav/` (floating bar).
+The five glyph centres stay equally spaced. The active destination uses a
+filled Lucide glyph and a highlight with a 4pt inset along the rail and the
+curved cutout. Add opens its menu above the bar. See the geometry and paint
+checks in `test/shell/nav/`.
 
 It's a calmer, Threads / Apple-Health–tuned system, live on every tab and
 sheet; auth and onboarding stay light-touch. See `mobile.md` for the full spec

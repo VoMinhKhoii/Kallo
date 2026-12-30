@@ -299,9 +299,14 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   loads. Older servers without receipts keep the original list-refetch behavior.
 - **Navigation:** `go_router` with a `StatefulShellRoute` behind a **floating pill
   tab bar** (`shell/nav/pill_nav_bottom.dart`, or `pill_nav_column.dart` where the
-  window has a control column, both around `pill_nav_capsule.dart`; the web-parity drawer/hamburger retired in
-  the 2026-08-31 native pass). Branches: dashboard, nutrition, circle (+ off-bar
-  admin); the bar's center `+` opens the Add sheet (meal / weight). **Log pushes
+  window has a control column, both around `pill_nav_capsule.dart`). Dashboard,
+  nutrition and circle are visible branches. Admin stays off the bar. The
+  centre `+` opens a meal and weight menu above the button. The side column
+  retains the Add sheet. `shell/nav/bottom/bottom_rail.dart` places all five
+  glyphs at fixed intervals and derives the highlight and curved cutout from
+  the same 4pt inset. The selected destination switches to a filled Lucide
+  glyph without moving. The `test/shell/nav/bottom_bar_test.dart` widget test
+  measures those centres as the window and selection change. **Log pushes
   full-screen** over the shell as a root page (`LogPage`, a Material route; the
   composer owns its bottom edge; swipe-back returns to the previous tab), like
   `/settings`, which now pushes from the dashboard avatar. Beside a control column

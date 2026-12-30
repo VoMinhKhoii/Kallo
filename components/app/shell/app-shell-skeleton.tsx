@@ -1,4 +1,8 @@
 import { getTranslations } from 'next-intl/server';
+import {
+  mobileTabFrame,
+  MobileTabRail,
+} from '../navigation/mobile/mobile-tab-rail';
 
 /**
  * The authenticated shell's static stand-in.
@@ -41,9 +45,8 @@ export async function AppShellSkeleton() {
           <div className="h-64 w-full rounded-[1.375rem] bg-kallo-track/50" />
         </div>
       </div>
-      {/* The mobile tab bar's pill, at its real footprint. */}
-      <div className="shrink-0 px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] md:hidden">
-        <div className="h-16 rounded-full bg-card shadow-nav" />
+      <div className={mobileTabFrame} aria-hidden="true">
+        <MobileTabRail current={-1} />
       </div>
     </div>
   );

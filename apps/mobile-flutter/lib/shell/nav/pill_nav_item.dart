@@ -4,19 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../theme/calm_tokens.dart';
 import '../../theme/kallo_theme.dart';
-import '../../theme/kallo_typography.dart';
+import '../../shared/widgets/icons/tinted_svg.dart';
 import '../header/app_header_status_dots.dart';
 import '../../features/circle/data/local_blocks.dart';
 
-/// One pill-nav tab: a 24pt stroke glyph, ink when active and muted
-/// otherwise, filling its flex slot so the whole column is the target (well
-/// past 44pt). Icon-only since 2026-09-02 ([kNavShowsLabels]); the tab name
-/// still reaches assistive tech through [Semantics].
 class PillNavItem extends ConsumerWidget {
   const PillNavItem({
     super.key,
     required this.icon,
-    this.activeIcon,
+    required this.activeIcon,
+    this.filled,
     required this.label,
     required this.active,
     required this.onTap,
@@ -26,14 +23,8 @@ class PillNavItem extends ConsumerWidget {
 
   final IconData icon;
 
-  /// The glyph to swap in while [active]. Lucide ships each stroke weight as
-  /// a separate const family over the same codepoints, so the selected tab
-  /// reads bolder (`400`, 2.0) than the idle ones (`300`, 1.5) without any
-  /// runtime-built [IconData] — `--tree-shake-icons` needs the const form.
-  /// Colour alone was carrying selection and it did not survive a glance.
-  /// Null keeps [icon] in both states.
-  final IconData? activeIcon;
-
+  final IconData activeIcon;
+  final String? filled;
   final String label;
   final bool active;
   final VoidCallback onTap;
@@ -63,39 +54,32 @@ class PillNavItem extends ConsumerWidget {
           HapticFeedback.selectionClick();
           onTap();
         },
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
+        child: Center(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (active && axis == Axis.horizontal && filled != null)
+                TintedSvg(
+                  svg: filled!,
+                  size: KalloIcons.primary,
+                  color: color,
+                  excludeFromSemantics: true,
+                )
+              else
                 Icon(
-                  active ? (activeIcon ?? icon) : icon,
+                  active ? activeIcon : icon,
                   size: KalloIcons.primary,
                   color: color,
                 ),
-                if (hasInvites)
-                  const Positioned(top: -2, right: -2, child: InviteBadge()),
-              ],
-            ),
-            if (kNavShowsLabels) ...[
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: KalloTextStyles.sansFamily,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w400,
-                  color: color,
-                ),
-              ),
+              if (hasInvites)
+                const Positioned(top: -2, right: -2, child: InviteBadge()),
             ],
-          ],
+          ),
         ),
       ),
     );
     return axis == Axis.horizontal
-        ? Expanded(child: target)
+        ? target
         : SizedBox(width: 56, height: 48, child: target);
   }
 }
