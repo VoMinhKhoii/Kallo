@@ -6,6 +6,8 @@ The web rules in the root `AGENTS.md` do not apply here. Its prohibitions, workf
 
 In `apps/docs/mobile/`: `development.md` before you run the app, `releasing.md` before a build (fastlane, never EAS or the Homebrew fastlane), `architecture.md` before you change navigation, layout or data. Design work needs the `kallo-design` skill and its `mobile.md`. The folder map is in `docs/ARCHITECTURE.md`, under "`apps/mobile-flutter/lib/` — Flutter".
 
+For “beta” or “TestFlight”, use **Kallo Beta** (`com.khoivo.nham.beta`) on `build/ios-kallo-beta` with `profile=kallo_beta`. Verify the change on that ref and the build in its internal group. Only an explicit regular Kallo release candidate request calls for `app_store_release`. App Review needs separate approval.
+
 ## 2. Gates
 
 - While you build: `flutter analyze`, and `flutter test` on the tests that cover the code you changed. CI runs the full suite on every push and a failure blocks the merge, so leave it out locally.

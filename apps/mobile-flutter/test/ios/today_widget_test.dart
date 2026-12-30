@@ -19,7 +19,9 @@ import 'package:kallo_mobile/shared/regional/regional.dart';
 String read(String path) => File(path).readAsStringSync();
 
 const widgetDir = 'ios/TodayWidget';
-const appGroup = 'group.com.khoivo.nham';
+const isBeta = bool.fromEnvironment('KALLO_BETA');
+const appGroup =
+    isBeta ? 'group.com.khoivo.nham.beta' : 'group.com.khoivo.nham';
 
 /// `name: rgb(0xRRGGBB)` pairs inside one `static let <palette> = …(` block.
 Map<String, String> swiftPalette(String swift, String palette) {
@@ -307,7 +309,7 @@ void main() {
       ),
     );
     expect(
-      read('ios/Flutter/App.xcconfig'),
+      read(isBeta ? 'ios/Flutter/Beta.xcconfig' : 'ios/Flutter/App.xcconfig'),
       contains('KALLO_APP_GROUP = $appGroup\n'),
     );
     expect(snapshot, contains('key = "$kTodayWidgetKey"'));

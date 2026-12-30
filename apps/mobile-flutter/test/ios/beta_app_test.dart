@@ -84,11 +84,6 @@ void main() {
     'the release lane builds Beta under its own id, signed and labelled',
     () {
       final fastfile = read('ios/fastlane/Fastfile');
-      expect(fastfile, contains('"app_store_release" => "com.khoivo.nham"'));
-      expect(
-        fastfile,
-        contains('"kallo_beta"        => "com.khoivo.nham.beta"'),
-      );
       expect(fastfile, contains('--dart-define=KALLO_BETA=#{KALLO_BETA}'));
       expect(
         fastfile,

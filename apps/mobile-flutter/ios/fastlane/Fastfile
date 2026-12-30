@@ -1,3 +1,5 @@
+require_relative "testflight_target"
+
 default_platform(:ios)
 
 # ---------------------------------------------------------------------------
@@ -33,11 +35,7 @@ API_BASE_URL      = ENV["KALLO_API_BASE_URL"] || ENV["NHAM_API_BASE_URL"] ||
 # shared links must resolve to the public site, not the internal host.
 WEB_BASE_URL      = ENV["KALLO_WEB_BASE_URL"] || ENV["NHAM_WEB_BASE_URL"] ||
                     "https://kallo.fit"
-BUILD_PROFILE     = ENV["KALLO_BUILD_PROFILE"] || "app_store_release"
-BUILD_PROFILE_APP_IDS = {
-  "app_store_release" => "com.khoivo.nham",
-  "kallo_beta"        => "com.khoivo.nham.beta",
-}.freeze
+BUILD_PROFILE     = ENV["KALLO_BUILD_PROFILE"]
 KALLO_BETA        = BUILD_PROFILE == "kallo_beta"
 # Auth goes through the Cloud Run proxy (see app/api/supabase-proxy) because
 # some VN ISPs blackhole the supabase.co Cloudflare edge. Anon key unchanged.
@@ -127,14 +125,10 @@ platform :ios do
     end
   end
 
-  desc "Build the Flutter release IPA (prod config) and upload to TestFlight"
+  desc "Build and upload the selected TestFlight app using KALLO_BUILD_PROFILE and ASC_APP_IDENTIFIER"
   lane :beta do
-    expected_app_id = BUILD_PROFILE_APP_IDS.fetch(BUILD_PROFILE) do
-      UI.user_error!("Unknown KALLO_BUILD_PROFILE: #{BUILD_PROFILE}")
-    end
-    unless APP_ID == expected_app_id
-      UI.user_error!("#{BUILD_PROFILE} must build #{expected_app_id}, not #{APP_ID}; set ASC_APP_IDENTIFIER")
-    end
+    destination = TestFlightTarget.new(BUILD_PROFILE)
+    destination.verify!(ENV["ASC_APP_IDENTIFIER"], "ASC_APP_IDENTIFIER")
     unless API_BASE_URL == "https://kallo.fit"
       UI.user_error!("#{BUILD_PROFILE} must use https://kallo.fit through Cloudflare")
     end
@@ -216,9 +210,12 @@ platform :ios do
          "-exportPath ../build/ios/ipa -exportOptionsPlist ExportOptions.plist")
     end
 
+    ipa = File.expand_path("../../build/ios/ipa/nham_mobile.ipa", __dir__)
+    identifier = get_ipa_info_plist_value(ipa: ipa, key: "CFBundleIdentifier")
+    destination.verify!(identifier, "IPA CFBundleIdentifier")
+
     upload_to_testflight(
-      api_key: key, app_identifier: APP_ID,
-      ipa: File.expand_path("../build/ios/ipa/nham_mobile.ipa", File.expand_path("..", __dir__)),
+      api_key: key, app_identifier: APP_ID, ipa: ipa,
       skip_waiting_for_build_processing: true, skip_submission: true,
     )
   end
