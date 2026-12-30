@@ -13,6 +13,7 @@ import 'package:kallo_mobile/features/logging/widgets/composer/bar/round_button.
 import 'package:kallo_mobile/features/logging/widgets/composer/bar/send_fill.dart';
 import 'package:kallo_mobile/features/logging/widgets/composer/meal_input.dart';
 import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
+import 'package:kallo_mobile/theme/kallo_colors.dart';
 import 'package:kallo_mobile/theme/kallo_gradients.dart';
 import 'package:kallo_mobile/theme/kallo_palette.dart';
 import 'package:kallo_mobile/theme/theme_controller.dart';
@@ -123,6 +124,44 @@ void main() {
     expect(_shown(tester, send), 1);
     expect(tester.getRect(send).right, rest.right - 4);
     expect(tester.widget<ComposerActionButton>(send).enabled, isFalse);
+  });
+
+  testWidgets('mic and camera keep a full target with a press-only fill', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      composerApp(
+        MealInput(
+          controller: MealInputController(),
+          modes: testModes(onVoice: () {}),
+          onSubmit: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Color? fill(Finder button) {
+      final surface = find.descendant(
+        of: button,
+        matching: find.byType(DecoratedBox),
+      );
+      return (tester.widget<DecoratedBox>(surface).decoration as BoxDecoration)
+          .color;
+    }
+
+    for (final icon in [LucideIcons.mic300, LucideIcons.camera300]) {
+      final button = _round(icon);
+      expect(tester.getSize(button), const Size.square(44));
+      expect(fill(button), isNull);
+      final touch = await tester.startGesture(tester.getCenter(button));
+      await tester.pumpAndSettle();
+      expect(fill(button), KalloColors.hover);
+      expect(tester.getSize(button), const Size.square(44));
+      await touch.cancel();
+      await tester.pumpAndSettle();
+      expect(fill(button), isNull);
+    }
+    expect(fill(_round(LucideIcons.plus300)), KalloColors.track);
   });
 
   testWidgets('text keeps the card grown after the keyboard goes', (

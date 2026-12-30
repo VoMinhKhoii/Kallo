@@ -444,6 +444,9 @@ describe('MealInput controls', () => {
       const input = screen.getByRole('textbox');
       await user.click(input);
       const action = screen.getByRole('button', { name });
+      expect(action).toHaveClass('size-11', 'bg-transparent');
+      expect(action).not.toHaveClass('bg-kallo-track');
+      expect(modeButton()).toHaveClass('bg-kallo-track');
       await user.pointer({ target: action, keys: '[MouseLeft>]' });
       expect(input).toHaveFocus();
       expect(

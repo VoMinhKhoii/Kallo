@@ -69,6 +69,7 @@ export function useVoice({
     mic: allowed && !disabled && (
       <ComposerRoundButton
         ref={button}
+        quiet
         onClick={() => {
           track('voice_meal', { stage: 'opened' });
           setSource({ userId, mode, selectedDate, currentText });

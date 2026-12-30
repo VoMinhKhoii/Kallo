@@ -22,6 +22,7 @@ ComposerModes testModes({
   VoidCallback onManual = _unused,
   VoidCallback? onScan = _unused,
   VoidCallback? onCamera = _unused,
+  VoidCallback? onVoice,
 }) => ComposerModes(
   mode: mode,
   intensity: intensity,
@@ -31,6 +32,7 @@ ComposerModes testModes({
   onManual: onManual,
   onScan: onScan,
   onCamera: onCamera,
+  onVoice: onVoice,
 );
 
 Future<void> initComposerTests() async {

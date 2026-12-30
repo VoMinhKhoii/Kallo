@@ -266,10 +266,12 @@ top-heavy. Equal *optically*, not geometrically — that is the one that matters
 
 The composer card has no inset of its own. It is the 52pt field shape
 (`KalloRadii.input`) at rest and grows a second row on focus or while it holds
-text (96pt with one line). The +, camera and send are 36pt discs in 44pt
-targets, 4 in from the card's edge. At rest the first disc shows the mode's own
-icon, a lightning or a pizza, with no name and no +. As the field grows that
-same icon slides 38pt out to sit beside its name and a + fades into the disc
+text (96pt with one line). The controls have 44pt targets, 4 in from the card's
+edge. The + and send keep their 36pt discs. The mic and camera use 20pt
+`textSoft` icons with a warm disc only while pressed. At rest the first disc
+shows the mode's own icon, a lightning or a pizza, with no name and no +.
+As the field grows, the icon slides 38pt beside its name and a + fades into
+the disc
 (owner, 2026-12-26). In a narrow row the cheat level goes first, then the name
 shrinks. The text sits `sp3_5` from the top and
 `sp5` from the sides, which puts a 20pt cursor about 16 below the edge. There

@@ -79,6 +79,7 @@ export function ComposerControls({
             {voice}
             {mode !== 'manual' && openScan && (
               <ComposerRoundButton
+                quiet
                 onClick={openScan}
                 aria-label={t('barcodeScan')}
               >

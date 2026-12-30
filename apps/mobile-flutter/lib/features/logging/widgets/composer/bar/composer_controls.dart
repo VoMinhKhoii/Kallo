@@ -66,7 +66,11 @@ class ComposerControls extends StatelessWidget {
             child: ModeSplitArrival(
               split: split,
               fromScale: Reveal.hiddenScale,
-              child: _glyph(LucideIcons.plus300),
+              child: Icon(
+                LucideIcons.plus300,
+                size: KalloIcons.action,
+                color: KalloColors.text,
+              ),
             ),
           ),
           Positioned(
@@ -79,10 +83,10 @@ class ComposerControls extends StatelessWidget {
               right: KalloIcons.hit * (camera + growth),
               child: Reveal(
                 shown: !analyzing,
-                child: ComposerRoundButton(
-                  label: 'logging.voice.open'.tr(),
-                  onTap: onVoice,
-                  child: _glyph(LucideIcons.mic300),
+                child: _tool(
+                  'logging.voice.open'.tr(),
+                  onVoice,
+                  LucideIcons.mic300,
                 ),
               ),
             ),
@@ -93,10 +97,10 @@ class ComposerControls extends StatelessWidget {
                 offset: Offset(-KalloIcons.hit * growth, 0),
                 child: Reveal(
                   shown: !analyzing,
-                  child: ComposerRoundButton(
-                    label: 'logging.barcode.title'.tr(),
-                    onTap: onCamera,
-                    child: _glyph(mealModeIcon(MealLogMode.barcode)),
+                  child: _tool(
+                    'logging.barcode.title'.tr(),
+                    onCamera,
+                    mealModeIcon(MealLogMode.barcode),
                   ),
                 ),
               ),
@@ -121,6 +125,11 @@ class ComposerControls extends StatelessWidget {
     );
   }
 
-  Widget _glyph(IconData icon) =>
-      Icon(icon, size: KalloIcons.action, color: KalloColors.text);
+  Widget _tool(String label, VoidCallback onTap, IconData icon) =>
+      ComposerRoundButton(
+        label: label,
+        quiet: true,
+        onTap: onTap,
+        child: Icon(icon, size: KalloIcons.action, color: KalloColors.textSoft),
+      );
 }
