@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_bottom.dart';
+import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
 import 'package:kallo_mobile/shell/tab_scaffold.dart';
 
 import '../l10n_test_loader.dart';
@@ -110,14 +111,7 @@ void main() {
 
   /// The pill's own rect. `PillNavBottom` is the bottomNavigationBar SLOT, whose
   /// height never changes; the capsule inside it is what travels.
-  Rect pill(WidgetTester tester) => tester.getRect(
-    find
-        .descendant(
-          of: find.byType(PillNavBottom),
-          matching: find.byType(Container),
-        )
-        .first,
-  );
+  Rect pill(WidgetTester tester) => tester.getRect(find.byType(PillNavSurface));
 
   testWidgets('scrolling down hides the bar and scrolling up reveals it', (
     tester,

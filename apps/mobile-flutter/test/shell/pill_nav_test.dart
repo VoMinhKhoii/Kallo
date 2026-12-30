@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
+import 'package:kallo_mobile/shared/widgets/icons/tinted_svg.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_bottom.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
@@ -18,9 +19,6 @@ import 'package:kallo_mobile/shell/tab_scaffold.dart';
 
 import '../l10n_test_loader.dart';
 
-/// The pill-nav shell (native pass, 2026-08-31): tab switches preserve
-/// branch state, the Log item PUSHES the feed full-screen over the shell,
-/// and the "+" opens the Add sheet.
 class _CounterPage extends StatefulWidget {
   const _CounterPage({super.key, required this.label});
 
@@ -383,39 +381,30 @@ void main() {
     );
   });
 
-  testWidgets('the active tab weighs its glyph up to the 400 family', (
+  testWidgets('only the current destination uses a filled glyph', (
     tester,
   ) async {
-    // Selection used to be colour-only (kInk vs kInkMuted), which at 24pt on
-    // a white capsule is not enough to find your place at a glance. The
-    // active tab swaps to Lucide's 2.0-stroke family over the same codepoint;
-    // everything else in the app — these idle tabs included — stays on 300.
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    IconData glyph(String label) =>
-        tester
-            .widget<Icon>(
-              find.descendant(
-                of: find.bySemanticsLabel(label),
-                matching: find.byType(Icon),
-              ),
-            )
-            .icon!;
-
-    expect(glyph('Today'), LucideIcons.house400);
-    expect(glyph('Nutrition'), LucideIcons.apple300);
-    expect(glyph('Circle'), LucideIcons.users300);
-    // Log pushes full-screen and is never "active" — it has no 400 form.
-    expect(glyph('Log'), LucideIcons.pencilLine300);
-
+    Finder filled(String label) => find.descendant(
+      of: find.bySemanticsLabel(label),
+      matching: find.byType(TintedSvg),
+    );
+    expect(filled('Today'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.apple300), findsOneWidget);
+    expect(find.byIcon(LucideIcons.pencilLine300), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Nutrition'));
     await tester.pumpAndSettle();
-    expect(glyph('Nutrition'), LucideIcons.apple400);
-    expect(glyph('Today'), LucideIcons.house300);
+    expect(filled('Nutrition'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.house300), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Circle'));
+    await tester.pumpAndSettle();
+    expect(filled('Circle'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.apple300), findsOneWidget);
   });
 
-  testWidgets('center "+" opens the Add sheet', (tester) async {
+  testWidgets('center "+" opens the Add menu', (tester) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 

@@ -338,17 +338,8 @@ TextStyle kGroupLabel({Color? color}) => TextStyle(
 /// of [kNavShadows]. Flush to the edge it stops being a pill and becomes a
 /// bar, which is the thing this nav is deliberately not.
 const double kNavInset = 8;
-const double kNavHeight = 72;
-const double kNavRadius = 36;
-const double kNavAddSize = 52; // center "+" circle (beige, ink plus)
-
-/// Whether pill-nav tabs carry a 10pt label under the glyph.
-///
-/// Off (2026-09-02): Threads and the Claude app run icon-only bars, and the
-/// four labels were the heaviest chrome on every screen. The tab name still
-/// reaches VoiceOver through the item's `Semantics(label:)`. Flip to true to
-/// bring the labels back at 10/500 muted.
-const bool kNavShowsLabels = false;
+const double kNavHeight = 58;
+const double kNavAddSize = 56;
 
 /// The bottom-sheet shadow — sheets are TRUE elevation and keep it even
 /// though ordinary cards carry none.

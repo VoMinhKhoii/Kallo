@@ -6,7 +6,7 @@ import '../../../../shell/window/window_layout.dart';
 import '../../../../shell/window/window_regions.dart';
 import '../../../../theme/kallo_theme.dart';
 
-enum MorphMenuEdge { left, right }
+enum MorphMenuEdge { left, center, right }
 
 typedef MorphMenuSpot = ({Rect item, Offset menu, Offset mouth});
 
@@ -68,6 +68,7 @@ class MorphMenuPlacement {
   final MorphMenuEdge edge;
 
   bool get _left => edge == MorphMenuEdge.left;
+  double get _gap => edge == MorphMenuEdge.center ? KalloSpacing.sp3 : gap;
 
   BoxConstraints get limits {
     if (covers) {
@@ -94,12 +95,16 @@ class MorphMenuPlacement {
     }
     final (:item, :above) =
         lifts ? _lifted(menu.height) : (item: anchor, above: _goesAbove(menu));
-    final space = lifts ? heldGap : gap;
+    final space = lifts ? heldGap : _gap;
     return (
       item: item,
       menu: Offset(
         _within(
-          _left ? item.left : item.right - menu.width,
+          switch (edge) {
+            MorphMenuEdge.left => item.left,
+            MorphMenuEdge.center => item.center.dx - menu.width / 2,
+            MorphMenuEdge.right => item.right - menu.width,
+          },
           room.left,
           room.right - menu.width,
         ),
@@ -123,7 +128,7 @@ class MorphMenuPlacement {
       math.max(low, math.min(wanted, high));
 
   bool _goesAbove(Size menu) {
-    final needed = gap + menu.height;
+    final needed = _gap + menu.height;
     final below = room.bottom - anchor.bottom;
     final above = anchor.top - room.top;
     return below < needed && (above >= needed || above > below);

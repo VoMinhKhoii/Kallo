@@ -50,9 +50,7 @@ class PillNavBottom extends ConsumerWidget {
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: layout.regularWidth ? 420 : double.infinity,
-            ),
+            constraints: const BoxConstraints(maxWidth: 420),
             child: PillNavCapsule(
               navigationShell: navigationShell,
               axis: Axis.horizontal,
