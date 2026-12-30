@@ -291,7 +291,8 @@ encryption + France export-compliance questionnaire on every build.
 
 ## Local TestFlight build
 
-From a checkout of the beta branch with signing configured, set both values for the session.
+The `validate`, `signing` and `beta` lanes require a matching profile and bundle ID before
+they contact Apple. From the beta branch with signing configured, set both for the session.
 
 ```bash
 cd apps/mobile-flutter/ios
@@ -313,9 +314,9 @@ left the release variables set.
 | `CocoaPods is installed but broken` | Ruby bump orphaned `ffi`; `brew reinstall cocoapods`. |
 | `X does not support provisioning profiles` | A profile/identity was applied globally; scope signing to the `Runner` target only. |
 | `your team has no devices … iOS App Development profile` | Automatic signing chose a dev profile; use manual distribution signing (the `beta` lane does). |
-| `No profiles for 'com.khoivo.nham' were found` | Run `fastlane ios signing` (fetches from match); if the match repo is empty, seed it with `fastlane match appstore`. |
+| `No profiles for 'com.khoivo.nham' were found` | Set the [local build variables](#local-testflight-build) and run `bundle exec fastlane ios signing`. If the match repo is empty, seed it with `bundle exec fastlane match appstore`. |
 | Build stuck "Missing Compliance" in TestFlight | Pre-flag build; answer the encryption/France prompt once, or ship a new build (flag is set). |
-| `latest_testflight_build_number` auth fails | Check the `.p8` path + Key/Issuer IDs; `fastlane ios validate`. |
+| `latest_testflight_build_number` auth fails | Check the `.p8` path and Key/Issuer IDs, then run [local validation](#local-testflight-build). |
 
 ## CI (GitHub Actions)
 
