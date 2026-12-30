@@ -84,7 +84,7 @@ The lockfile resolves `lucide-react` to 1.56.0. There are **1,879 canonical modu
 
 ## Change a drawing
 
-1. Find the name or family in [the design registry](../scripts/assets/filled-icons/art/art.mjs). Start with [the navigation and food drawings](../scripts/assets/filled-icons/art/kallo.mjs) for examples. Change the drawing in `art/`. Regenerating the package rewrites the TypeScript modules, `lib/kallo_icons.dart` and `assets/KalloFilled.ttf`.
+1. Find the name or family in [the design registry](../scripts/assets/filled-icons/art/art.mjs). Start with [the navigation and food drawings](../scripts/assets/filled-icons/art/kallo.mjs) for examples. Change the drawing in `art/`. Regenerating the package rewrites the [React modules](../packages/kallo-icons/react/filled-icons.ts), [Dart constants](../packages/kallo-icons/lib/kallo_icons.dart) and [TrueType font](../packages/kallo-icons/assets/KalloFilled.ttf).
 2. Inspect the corresponding `__iconData.node` in the installed `node_modules/lucide-react/dist/esm/icons/<name>.mjs`. The paint function receives its shapes in source order. For a family with one dominant shape, `splitBody` separates the body from smaller details by comparing both dimensions. Use `solid` for a closed body, `stroke` for a widened open mark, `cut` for a transparent detail, `union` to join shapes and `layer` to clear space under a foreground mark. A custom silhouette can also use 24-unit SVG path data. Keep holes transparent on any background.
 3. To redraw the artwork, use the repository's Bun version, Flutter 3.47.9 on `PATH` and Python 3 with `fonttools==4.53.1`. Only `--write` and `--check` require the drawing toolchain. The other export commands read the committed sources. The optional `--flutter-map` reads the local Flutter app's package resolution.
 
@@ -103,6 +103,8 @@ bun test --isolate scripts/assets/filled-icons
 Flutter's bundled CanvasKit expands and combines the source curves locally. Each web glyph uses a closed compound path with even-odd fill. The [font generator](../scripts/assets/filled-icons/export/build_font.py) uses 100 font units per grid unit, converts cubic curves to quadratics and reverses nested contours to preserve the same openings under TrueType winding. Its containment probe sits one eighth of a font unit off the vertex grid. A ray through a shared vertex can otherwise close the plus sign in Diamond Plus or Ticket Plus.
 
 `--check` rebuilds both targets and compares source, font bytes and notices. The ordinary tests also check the embedded artwork fingerprint, checksum, glyph offsets, advances, private code range, React output, SVG pixels and bundle pruning. Flutter tests load the packaged font and sample ink and openings, including the navigation glyphs and both plus signs.
+
+Use the app’s `loadIconFonts()` for Flutter screenshot tests. It loads Kallo Filled and the 300 and 400 Lucide weights. On Linux, compare the Vietnamese Feedback and Goal & pace screens when changing the feedback selector or macro icons. Check the icon area and the surrounding text before updating an expected image.
 
 For an upstream upgrade, inspect the changed modules and license before changing the pin and expected counts. Family recipes may depend on the order of individual shapes. Assign new names explicitly, verify any new `-off` geometry, review aliases and remove only obsolete generated modules and SVGs identified by the generator. Refresh the gallery and recheck affected families.
 
