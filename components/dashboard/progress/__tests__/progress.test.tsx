@@ -8,7 +8,7 @@ import {
   within,
 } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Progress } from '@/components/dashboard/progress/progress';
 import { useProgressHistory } from '@/hooks/dashboard/use-progress-history';
 import { buildCalorieAdherenceHeatmapData } from '@/lib/domain/dashboard/adherence';
@@ -94,6 +94,10 @@ async function openProgress() {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const click = (name: string | RegExp) => fireEvent.click(button(name));
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -232,6 +236,7 @@ it('keeps a failed earlier period distinct from an empty period and retries the 
 
 it('reviews only this month, newest first, and advances only after a successful answer', async () => {
   await openProgress();
+  vi.useFakeTimers({ toFake: ['performance'] });
   actions.skipDayAction.mockRejectedValueOnce(new Error('offline'));
   click('2 days to confirm');
   const dialog = await screen.findByRole('dialog');
@@ -241,8 +246,8 @@ it('reviews only this month, newest first, and advances only after a successful 
   expect(dialog).toHaveAccessibleName(/December 20/);
   click('Skip');
   await waitFor(() => expect(dialog).toHaveAccessibleName(/December 19/));
+  vi.advanceTimersByTime(299);
   click('Skip');
-  expect(actions.skipDayAction).toHaveBeenCalledTimes(2);
   api.fetchCalorieAdherenceHeatmap.mockImplementation(async ({ range }) => {
     const data = history(range);
     for (const cell of data.cells.flat()) {
@@ -264,9 +269,26 @@ it('reviews only this month, newest first, and advances only after a successful 
     expect(screen.queryByText(/days? to confirm/)).toBeNull()
   );
   await waitFor(() => expect(button(/Dec 19.*kcal/)).toHaveFocus());
+  expect(actions.skipDayAction).toHaveBeenCalledTimes(2);
   expect(actions.markDayCompleteAction).toHaveBeenCalledWith(
     expect.objectContaining({ date: '2026-12-19' })
   );
+});
+
+it('accepts a deliberate skip of the next day after the double-click guard', async () => {
+  await openProgress();
+  vi.useFakeTimers({ toFake: ['performance'] });
+  click('2 days to confirm');
+  const dialog = await screen.findByRole('dialog');
+  click('Skip');
+  await waitFor(() => expect(dialog).toHaveAccessibleName(/December 19/));
+  vi.advanceTimersByTime(300);
+  click('Skip');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(actions.skipDayAction.mock.calls.map(([day]) => day.date)).toEqual([
+    '2026-12-20',
+    '2026-12-19',
+  ]);
 });
 
 it('opens a single skipped day without advancing to other waiting days', async () => {
