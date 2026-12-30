@@ -39,7 +39,7 @@ class PillNavBottom extends ConsumerWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           kNavInset,
-          12,
+          kNavInset,
           kNavInset,
           bottomInset > 0 ? bottomInset : 24,
         ),

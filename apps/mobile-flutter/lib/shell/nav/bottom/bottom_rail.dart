@@ -15,17 +15,17 @@ abstract final class RailGeometry {
   static final lift = math.sqrt(
     math.pow(cap + notch + inset, 2) - math.pow(cap + well / 2, 2),
   );
-  static final extent = (kNavHeight + kNavAddSize) / 2 + lift;
+  static final extent = kNavHeight / 2 + lift + notch;
 
   static Path outline(double width) {
     const shoulder = 22.0;
     const end = kNavHeight / 2;
     final top = extent - kNavHeight;
     final cx = width / 2;
-    final dy = top + shoulder - kNavAddSize / 2;
+    final dy = top + shoulder - notch;
     final span = math.sqrt(math.pow(shoulder + notch, 2) - dy * dy);
     final x = span * notch / (shoulder + notch);
-    final y = kNavAddSize / 2 + dy * notch / (shoulder + notch);
+    final y = notch + dy * notch / (shoulder + notch);
     return Path()
       ..moveTo(end, top)
       ..lineTo(cx - span, top)
@@ -101,7 +101,11 @@ class BottomRail extends StatelessWidget {
               ),
             for (final (slot, child) in children.indexed)
               if (slot == 2)
-                Positioned(top: 0, left: center - kNavAddSize / 2, child: child)
+                Positioned(
+                  top: inset,
+                  left: center - kNavAddSize / 2,
+                  child: child,
+                )
               else
                 Positioned(
                   bottom: 0,
@@ -126,7 +130,10 @@ class _RailPainter extends CustomPainter {
   late final Path shape = RailGeometry.outline(width);
 
   @override
-  bool hitTest(Offset position) => shape.contains(position);
+  bool hitTest(Offset position) =>
+      shape.contains(position) ||
+      (position - Offset(width / 2, RailGeometry.notch)).distance <=
+          RailGeometry.notch;
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -124,6 +124,24 @@ void main() {
     expect(pill(tester).top, greaterThan(rail.bottom));
   });
 
+  testWidgets('the solid rim around Add shields the page underneath', (
+    tester,
+  ) async {
+    await pump(tester);
+    final rail = pill(tester);
+    final center = tester.getCenter(find.bySemanticsLabel('Add'));
+    for (final edge in [
+      const Offset(0, 30),
+      const Offset(30, 0),
+      const Offset(-30, 0),
+      const Offset(0, -30),
+    ]) {
+      await tester.dragFrom(center + edge, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      expect(pill(tester), rail, reason: 'The page moved under Add at $edge');
+    }
+  });
+
   testWidgets('scrolling down hides the bar and scrolling up reveals it', (
     tester,
   ) async {
