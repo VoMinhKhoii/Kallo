@@ -234,6 +234,17 @@ it('keeps a failed earlier period distinct from an empty period and retries the 
   expect(api.fetchWeightSummary).toHaveBeenCalledTimes(2);
 });
 
+it('keeps the space for both cards mounted while a different period replaces them', async () => {
+  await openProgress();
+  const slot = button('Under').closest('.touch-pan-y');
+  expect(slot).toHaveClass('min-h-[616px]', '@[650px]:min-h-[356px]');
+  click('90 days');
+  expect(slot).toContainElement(button('Under'));
+  click('Previous 90 days');
+  await waitFor(() => expect(slot).toContainElement(button('Under')));
+  expect(button('Next 90 days')).toBeEnabled();
+});
+
 it('reviews only this month, newest first, and advances only after a successful answer', async () => {
   await openProgress();
   vi.useFakeTimers({ toFake: ['performance'] });

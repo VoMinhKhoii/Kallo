@@ -60,7 +60,7 @@ export function ProgressCards({
   if (page.pending) {
     if (archive.failed)
       return (
-        <div className="flex min-h-[616px] items-center justify-center rounded-2xl border border-kallo-border/60 bg-card @[650px]:min-h-[356px]">
+        <div className="flex items-center justify-center rounded-2xl border border-kallo-border/60 bg-card">
           <ReadError read={archive} message={t('progressView.historyError')} />
         </div>
       );

@@ -58,7 +58,7 @@ export function Progress({
         onStep={step}
       />
       <div
-        className="touch-pan-y touch-pinch-zoom"
+        className="grid min-h-[616px] touch-pan-y touch-pinch-zoom grid-cols-1 @[650px]:min-h-[356px]"
         onTouchStart={(event) => {
           const point = event.touches[0];
           touch.current =
