@@ -12,7 +12,7 @@ import {
 import { MobileAddMenu } from './mobile-add-menu';
 import { HouseFilled, UsersFilled } from './mobile-tab-icons';
 import { MobileTabLink } from './mobile-tab-link';
-import { MobileTabRail } from './mobile-tab-rail';
+import { mobileTabFrame, MobileTabRail } from './mobile-tab-rail';
 
 type Tab = NavItemConfig & { filled: NavItemConfig['icon'] };
 
@@ -62,7 +62,7 @@ export function MobileTabBar() {
     <nav
       aria-label={tNav('navigationLabel')}
       data-mobile-tab-bar=""
-      className="shrink-0 px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] before:pointer-events-none before:fixed before:inset-0 before:bg-kallo-ink-fixed/15 before:opacity-0 has-aria-expanded:before:opacity-100 motion-safe:before:transition-opacity md:hidden dark:before:bg-black/35 typing:hidden"
+      className={`${mobileTabFrame} before:pointer-events-none before:fixed before:inset-0 before:bg-kallo-ink-fixed/15 before:opacity-0 has-aria-expanded:before:opacity-100 motion-safe:before:transition-opacity dark:before:bg-black/35 typing:hidden`}
     >
       <MobileTabRail current={current}>
         {tabs.map((tab, index) =>

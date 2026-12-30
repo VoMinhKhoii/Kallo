@@ -15,6 +15,8 @@ const tangentX = (span * radius) / (shoulder + radius);
 const tangentY = centerY + (dy * radius) / (shoulder + radius);
 const maxWidth = 420;
 const middle = 2;
+export const mobileTabFrame =
+  'shrink-0 px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] md:hidden';
 const profile = [
   `M${-maxWidth / 2} 0 H${-span}`,
   `A${shoulder} ${shoulder} 0 0 1 ${-tangentX} ${tangentY}`,
@@ -78,19 +80,26 @@ export function MobileTabRail({
           }}
         />
       )}
-      <ul
-        className="relative grid h-full place-items-center justify-center"
-        style={{ gridTemplateColumns: 'repeat(5, var(--pitch))' }}
-      >
-        {Children.map(children, (child, index) => (
-          <li
-            className="flex size-full items-center justify-center"
-            style={targetStyle(index, current)}
-          >
-            {child}
-          </li>
-        ))}
-      </ul>
+      {children ? (
+        <ul
+          className="relative grid h-full place-items-center justify-center"
+          style={{ gridTemplateColumns: 'repeat(5, var(--pitch))' }}
+        >
+          {Children.map(children, (child, index) => (
+            <li
+              className="flex size-full items-center justify-center"
+              style={targetStyle(index, current)}
+            >
+              {child}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span
+          className="absolute top-1/2 left-1/2 -translate-1/2 rounded-full bg-kallo-track"
+          style={targetStyle(middle, current)}
+        />
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppShellSkeleton } from '@/components/app/shell/app-shell-skeleton';
 import { MobileTabBar } from '../mobile-tab-bar';
 
 const mocks = vi.hoisted(() => ({
@@ -101,6 +102,24 @@ describe('MobileTabBar', () => {
     );
   });
 
+  it('reserves the same bar and raised button while the session loads', async () => {
+    render(await AppShellSkeleton());
+    const placeholder = screen.getByRole('status').lastElementChild!;
+    render(<MobileTabBar />);
+    const nav = screen.getByRole('navigation');
+    expect(placeholder).toHaveClass('pt-2', 'px-2', 'md:hidden');
+    expect(placeholder.firstElementChild?.getAttribute('style')).toEqual(
+      nav.firstElementChild?.getAttribute('style')
+    );
+    expect(placeholder.querySelector('path')?.getAttribute('d')).toEqual(
+      nav.querySelector('path')?.getAttribute('d')
+    );
+    expect(placeholder.querySelector('span')?.getAttribute('style')).toEqual(
+      within(nav).getByRole('button').closest('li')?.getAttribute('style')
+    );
+    expect(placeholder.querySelector('button, a')).toBeNull();
+  });
+
   it('dots the Circle tab while invites are pending', () => {
     mocks.badges.mockReturnValue({ groups: 2 });
     render(<MobileTabBar />);
@@ -115,6 +134,7 @@ describe('MobileTabBar', () => {
     await user.click(screen.getByRole('button', { name: 'add' }));
 
     const menu = await screen.findByRole('menu');
+    expect(menu).toHaveClass('motion-reduce:animate-none!');
     expect(mocks.push).not.toHaveBeenCalled();
     await user.click(within(menu).getByRole('menuitem', { name: /logMeal/ }));
     expect(mocks.push).toHaveBeenCalledWith('/logging');

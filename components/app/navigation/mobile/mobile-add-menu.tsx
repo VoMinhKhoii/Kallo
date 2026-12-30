@@ -46,7 +46,7 @@ export function MobileAddMenu() {
           side="top"
           sideOffset={12}
           collisionPadding={8}
-          className="w-[198px] rounded-[23px] border-0 p-1.5 shadow-lg ring-1 ring-inset ring-kallo-ink-fixed/5 motion-reduce:animate-none dark:ring-white/5"
+          className="w-[198px] rounded-[23px] border-0 p-1.5 shadow-lg ring-1 ring-inset ring-kallo-ink-fixed/5 motion-reduce:animate-none! dark:ring-white/5"
           onCloseAutoFocus={(event) => {
             if (weightOpen) event.preventDefault();
           }}
