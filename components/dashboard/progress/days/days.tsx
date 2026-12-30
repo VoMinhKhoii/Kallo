@@ -30,6 +30,7 @@ export function Days({
   const locale = useLocale();
   const t = useTranslations('dashboard.progressView');
   const opener = useRef<HTMLElement>(null);
+  const reviewCell = useRef<HTMLButtonElement>(null);
   const [queue, setQueue] = useState<ProgressDay[]>([]);
   const [open, setOpen] = useState(false);
   const review = (button: HTMLButtonElement, days: ProgressDay[]) => {
@@ -75,6 +76,7 @@ export function Days({
         page={page}
         picked={picked}
         group={group}
+        reviewing={day && { date: day.date, ref: reviewCell }}
         onDay={(day, button) =>
           day.unconfirmed ? review(button, [day]) : onPick(day.date)
         }
@@ -107,8 +109,12 @@ export function Days({
             const rest = queue
               .slice(1)
               .filter((next) => page.waiting.some((d) => d.date === next.date));
-            if (rest.length) setQueue(rest);
-            else setOpen(false);
+            if (rest.length) {
+              setQueue(rest);
+            } else {
+              opener.current = reviewCell.current ?? opener.current;
+              setOpen(false);
+            }
           }}
           returnFocusRef={opener}
           userId={userId}

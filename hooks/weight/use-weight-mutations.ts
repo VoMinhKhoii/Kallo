@@ -35,6 +35,7 @@ function applyOptimisticWeight(
     weightDates,
     daysLogged: weights.length,
     currentWeight: weightKg,
+    currentWeightDate: loggedDate,
     todayWeight: weightKg,
   };
 }

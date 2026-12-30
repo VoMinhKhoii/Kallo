@@ -1,8 +1,3 @@
-/* eslint-disable */
-/** Heatmap — adherence grid used in the dashboard "Consistency" section.
-    Mirrors components/dashboard/progress/adherence-heatmap.tsx (simplified).
-    Days are columns; weekdays are rows. Color scale is the 5-step diverging
-    warm scale lifted from heatmap-colors.ts. */
 function Heatmap({ data, weekdays = ["M","T","W","T","F","S","S"] }) {
   const T = window.KalloTokens;
   // data: 2D array [weekIndex][weekday] of 0..4 step or null for empty

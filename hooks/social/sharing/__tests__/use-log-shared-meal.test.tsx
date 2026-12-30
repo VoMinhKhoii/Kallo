@@ -5,10 +5,13 @@ import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { mockLogSharedMeal, locale } = vi.hoisted(() => ({
-  mockLogSharedMeal: vi.fn(),
-  locale: vi.fn(() => 'en'),
-}));
+const { mockLogSharedMeal, mockShareMealWithFriends, locale } = vi.hoisted(
+  () => ({
+    mockLogSharedMeal: vi.fn(),
+    mockShareMealWithFriends: vi.fn(),
+    locale: vi.fn(() => 'en'),
+  })
+);
 
 vi.mock('next-intl', () => ({
   useLocale: locale,
@@ -18,9 +21,37 @@ vi.mock('next-intl', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/domain/social/circle-client', () => ({
   logSharedMeal: mockLogSharedMeal,
+  shareMealWithFriends: mockShareMealWithFriends,
 }));
 
 import { useLogSharedMeal } from '@/hooks/social/sharing/use-log-shared-meal';
+
+import { useShareMealWithFriends } from '@/hooks/social/sharing/use-share-meal-with-friends';
+
+it.each(['copy', 'split'] as const)(
+  'refreshes the calendar only when %s changes the sender’s portion',
+  async (mode) => {
+    const client = new QueryClient();
+    const key = ['dashboard', 'heatmapData', '90d'];
+    client.setQueryData(key, { cells: [] });
+    mockShareMealWithFriends.mockResolvedValueOnce({
+      meal: mode === 'split' ? { id: 'meal' } : null,
+    });
+    const { result } = renderHook(() => useShareMealWithFriends(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await act(async () => {
+      await result.current.mutateAsync({
+        mealId: 'meal',
+        friendUserIds: ['friend'],
+        mode,
+      });
+    });
+    expect(client.getQueryState(key)?.isInvalidated).toBe(mode === 'split');
+  }
+);
 
 describe('useLogSharedMeal', () => {
   afterEach(() => {

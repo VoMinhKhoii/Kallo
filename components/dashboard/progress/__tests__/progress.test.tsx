@@ -164,6 +164,23 @@ it('distinguishes a missing weigh-in from a measured zero or profile default', a
   expect(button('Log weight')).toBeEnabled();
 });
 
+it('keeps a real older weight in the current headline without drawing or backfilling it', async () => {
+  api.fetchWeightSummary.mockResolvedValue({
+    weights: [],
+    weightDates: [],
+    currentWeight: 72.8,
+    currentWeightDate: '2025-01-17',
+  });
+  await openProgress();
+  expect(screen.getByText('72.8')).toBeVisible();
+  expect(screen.getByText('No weigh-ins in this period.')).toBeVisible();
+  click(/Dec 21.*kcal/);
+  expect(screen.getByText('—')).toBeVisible();
+  click('Previous month');
+  expect(screen.getByText('—')).toBeVisible();
+  expect(screen.queryByText('72.8')).toBeNull();
+});
+
 it('loads older history on intent, pages both cards and remembers each view', async () => {
   await openProgress();
   expect(api.fetchCalorieAdherenceHeatmap).toHaveBeenCalledTimes(1);
@@ -222,12 +239,27 @@ it('reviews only this month, newest first, and advances only after a successful 
   await waitFor(() => expect(dialog).toHaveAccessibleName(/December 19/));
   click('Skip');
   expect(actions.skipDayAction).toHaveBeenCalledTimes(2);
+  api.fetchCalorieAdherenceHeatmap.mockImplementation(async ({ range }) => {
+    const data = history(range);
+    for (const cell of data.cells.flat()) {
+      if (cell.date === '2026-12-20') cell.skipped = true;
+      if (cell.date === '2026-12-19') {
+        cell.status = 'logged';
+        cell.ratio = 0.4;
+      }
+    }
+    return data;
+  });
   click("That's everything I ate");
   const ask = await screen.findByRole('alertdialog');
   fireEvent.click(
     within(ask).getByRole('button', { name: "That's everything I ate" })
   );
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByText(/days? to confirm/)).toBeNull()
+  );
+  await waitFor(() => expect(button(/Dec 19.*kcal/)).toHaveFocus());
   expect(actions.markDayCompleteAction).toHaveBeenCalledWith(
     expect.objectContaining({ date: '2026-12-19' })
   );

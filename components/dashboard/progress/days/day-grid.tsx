@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type RefObject, useState } from 'react';
 import {
   Tooltip,
   TooltipContent,
@@ -27,10 +27,11 @@ interface GridProps {
   page: ProgressPage;
   group?: Mark;
   picked?: ProgressDay;
+  reviewing?: { date: string; ref: RefObject<HTMLButtonElement | null> };
   onDay: (day: ProgressDay, button: HTMLButtonElement) => void;
 }
 
-export function DayGrid({ page, group, picked, onDay }: GridProps) {
+export function DayGrid({ page, group, picked, reviewing, onDay }: GridProps) {
   const t = useTranslations('dashboard');
   const regional = useRegional();
   const { dates, view, weeks, lead } = page;
@@ -129,6 +130,7 @@ export function DayGrid({ page, group, picked, onDay }: GridProps) {
                 <TooltipTrigger asChild>
                   <button
                     type="button"
+                    ref={reviewing?.date === date ? reviewing.ref : undefined}
                     aria-label={label}
                     aria-disabled={!canPick}
                     aria-current={day.isToday ? 'date' : undefined}

@@ -13,6 +13,7 @@ export interface WeightSummaryData {
    */
   weightDates: string[];
   currentWeight: number;
+  currentWeightDate?: string | null;
   todayWeight: number | null;
   weightPlaceholder: number;
   daysLogged: number;

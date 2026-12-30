@@ -303,9 +303,9 @@ describe('loadWeightSummaryAction ranges', () => {
     { loggedDate: '2026-12-20', weightKg: '70.2' },
   ];
 
-  function mockRows() {
+  function mockRows(inRange = rows, latest = rows.slice(-1)) {
     const where = vi.fn().mockReturnValue({
-      orderBy: vi.fn().mockResolvedValue(rows),
+      orderBy: vi.fn().mockResolvedValue(inRange),
     });
     mockDbSelect
       .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where }) })
@@ -313,7 +313,7 @@ describe('loadWeightSummaryAction ranges', () => {
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
             orderBy: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue(rows.slice(-1)),
+              limit: vi.fn().mockResolvedValue(latest),
             }),
           }),
         }),
@@ -334,6 +334,7 @@ describe('loadWeightSummaryAction ranges', () => {
     weights: [71.3, 70.9, 70.2],
     weightDates: ['2026-12-01', '2026-12-09', '2026-12-20'],
     currentWeight: 70.2,
+    currentWeightDate: '2026-12-20',
     todayWeight: null,
     weightPlaceholder: 70.2,
     daysLogged: 3,
@@ -361,6 +362,19 @@ describe('loadWeightSummaryAction ranges', () => {
         expectedEndWeight: end,
         projectedEndWeight: projected,
       });
+    }
+  );
+
+  it.each([null, '2025-01-17'])(
+    'distinguishes a profile default from the last dated entry (%s)',
+    async (date) => {
+      mockRows([], date ? [{ loggedDate: date, weightKg: '70.0' }] : []);
+      const result = await loadWeightSummaryAction({
+        range: '90d',
+        timezoneOffset: 0,
+      });
+      expect(result.currentWeightDate).toBe(date);
+      expect(result.weightDates).toEqual([]);
     }
   );
 

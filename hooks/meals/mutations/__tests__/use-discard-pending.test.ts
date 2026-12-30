@@ -135,6 +135,9 @@ describe('useDiscardPending', () => {
     expect(invalidate.mock.calls.map((c) => c[0]?.queryKey)).toContainEqual(
       dailyMealsKeys.byDate(DATE)
     );
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ['dashboard', 'heatmapData'],
+    });
     expect(view.result.current.hiddenAnalysisIds.size).toBe(0);
     expect(dayData(queryClient)?.pendingConfirmations.map((p) => p.id)).toEqual(
       ['other']

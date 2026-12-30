@@ -48,6 +48,7 @@ it.each([null, 69.5])(
         weightDates: [yesterday, today],
         weights: [70, 68.9],
         currentWeight: 68.9,
+        currentWeightDate: today,
         todayWeight: 68.9,
         daysLogged: 2,
       });

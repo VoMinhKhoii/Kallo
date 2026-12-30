@@ -122,7 +122,15 @@ export const SCHEMAS: Record<string, JsonSchema> = {
         items: { type: 'string', format: 'date' },
         description: '`YYYY-MM-DD`, parallel to `weights`.',
       },
-      currentWeight: number('Most recent logged weight, kg.'),
+      currentWeight: number(
+        'Latest weigh-in in kg, or the profile or input default.'
+      ),
+      currentWeightDate: {
+        type: ['string', 'null'],
+        format: 'date',
+        description:
+          'Date of the latest weigh-in, even outside the range. Null for a default.',
+      },
       todayWeight: {
         type: ['number', 'null'],
         description: "Today's weight if logged.",

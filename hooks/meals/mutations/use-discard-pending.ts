@@ -13,7 +13,11 @@ import { discardPendingAnalysisAction } from '@/lib/actions/meals/mutate-meal';
 import type { LoggingDayData } from '@/lib/actions/meals/types';
 import type { ChatMessage } from '@/lib/core/types/meal';
 import { deferredUndo } from '@/lib/core/ui/undo-toast';
-import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import {
+  dailyMealsKeys,
+  invalidateMealDates,
+  loggingDayKeys,
+} from '@/lib/domain/meals/query-keys';
 import { mealShareInvitesKeys } from '@/lib/domain/social/query-keys';
 
 export function useDiscardPending(args: {
@@ -81,7 +85,7 @@ export function useDiscardPending(args: {
           queryClient.invalidateQueries({
             queryKey: dailyMealsKeys.byDate(selectedDate),
           });
-          queryClient.invalidateQueries({ queryKey: ['meal-dates'] });
+          invalidateMealDates(queryClient);
         }
         queryClient.invalidateQueries({ queryKey: mealShareInvitesKeys.all });
       };
