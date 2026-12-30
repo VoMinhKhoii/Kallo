@@ -1,0 +1,83 @@
+require "minitest/autorun"
+require "yaml"
+require "open3"
+require "tempfile"
+require_relative "../../ios/fastlane/testflight_target"
+
+class TestFlightTargetTest < Minitest::Test
+  WORKFLOW = YAML.safe_load(File.read(ARGV.shift))
+  BETA = "com.khoivo.nham.beta"
+  STORE = "com.khoivo.nham"
+
+  def test_manual_dispatch_defaults_to_beta_before_secrets
+    trigger = WORKFLOW["on"] || WORKFLOW[true]
+    profile = trigger.fetch("workflow_dispatch").fetch("inputs").fetch("profile")
+    assert_equal "kallo_beta", profile["default"]
+    assert_equal %w[kallo_beta app_store_release], profile["options"]
+    job = WORKFLOW.fetch("jobs").fetch("beta")
+    assert_equal '${{ inputs.profile }}', job["env"]["KALLO_BUILD_PROFILE"]
+    refute job["env"].key?("ASC_APP_IDENTIFIER")
+    steps = job.fetch("steps")
+    check = steps.index { |s| s["run"] == "ruby fastlane/testflight_target.rb" }
+    assert_operator check, :<, steps.index { |s| s.to_s.include?("secrets.") }
+  end
+
+  def test_dispatch_exports_only_the_selected_bundle
+    beta = File.file?("ios/Flutter/Beta.xcconfig")
+    ref = beta ? "build/ios-kallo-beta" : "main"
+    Tempfile.create("github-env") do |file|
+      env = { "GITHUB_ENV" => file.path, "GITHUB_REF_NAME" => ref }
+      [nil, "unknown", "kallo_beta", "app_store_release"].each do |profile|
+        file.truncate(0)
+        env["KALLO_BUILD_PROFILE"] = profile
+        _, error, status = Open3.capture3(env, RbConfig.ruby, "ios/fastlane/testflight_target.rb")
+        if profile == (beta ? "kallo_beta" : "app_store_release")
+          assert status.success?, error
+          assert_equal "ASC_APP_IDENTIFIER=#{beta ? BETA : STORE}\n", File.read(file.path)
+        else
+          refute status.success?
+          assert_empty File.read(file.path)
+        end
+      end
+    end
+  end
+
+  def test_no_fallback_to_the_store_app
+    [nil, "", "beta", "unknown"].each do |profile|
+      assert_raises(ArgumentError) { TestFlightTarget.new(profile) }
+    end
+    assert_raises(ArgumentError) { TestFlightTarget.new("kallo_beta", beta_config: false) }
+    assert_raises(ArgumentError) { TestFlightTarget.new("app_store_release", ref: "build/ios-kallo-beta") }
+  end
+
+  def test_only_a_matching_bundle_can_pass
+    { "kallo_beta" => BETA, "app_store_release" => STORE }.each do |profile, id|
+      target = TestFlightTarget.new(profile, ref: "feature", beta_config: true)
+      assert_equal id, target.bundle_id
+      target.verify!(id, "bundle")
+      [nil, "", BETA, STORE].reject { |value| value == id }.each do |other|
+        assert_raises(ArgumentError) { target.verify!(other, "bundle") }
+      end
+    end
+  end
+
+  def test_lane_checks_the_selected_bundle_and_the_exported_ipa
+    fastfile = File.read("ios/fastlane/Fastfile")
+    assert_match(/^BUILD_PROFILE\s+= ENV\["KALLO_BUILD_PROFILE"\]$/, fastfile)
+    lane = fastfile.split("lane :beta do").fetch(1)
+    steps = [
+      'TestFlightTarget.new(BUILD_PROFILE)',
+      'destination.verify!(ENV["ASC_APP_IDENTIFIER"]',
+      'asc_api_key',
+      'get_ipa_info_plist_value(ipa: ipa, key: "CFBundleIdentifier")',
+      'destination.verify!(identifier, "IPA CFBundleIdentifier")',
+      'upload_to_testflight(',
+      'ipa: ipa,',
+      'skip_submission: true',
+    ]
+    steps.each do |step|
+      _, found, lane = lane.partition(step)
+      refute_empty found, "Expected #{step} in the upload lane"
+    end
+  end
+end

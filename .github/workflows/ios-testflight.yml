@@ -1,4 +1,5 @@
 name: iOS TestFlight
+run-name: TestFlight · ${{ inputs.profile }} · ${{ github.ref_name }}
 
 # Manual only — click "Run workflow" in the Actions tab. iOS builds are slow and
 # macOS minutes are 10×, so we never build on push. Signing comes from fastlane
@@ -7,6 +8,15 @@ name: iOS TestFlight
 # apps/docs/mobile/releasing.md → "CI".
 on:
   workflow_dispatch:
+    inputs:
+      profile:
+        description: Use kallo_beta on build/ios-kallo-beta for testing. Choose app_store_release only for an approved Kallo release candidate.
+        type: choice
+        required: true
+        default: kallo_beta
+        options:
+          - kallo_beta
+          - app_store_release
 
 # Never run two TestFlight builds at once (build-number races on upload).
 concurrency:
@@ -26,7 +36,6 @@ jobs:
     env:
       # Public, mirror the Fastfile defaults. Secrets are set only on the steps
       # that read them, so the gem install never runs with them in its env.
-      ASC_APP_IDENTIFIER: com.khoivo.nham
       ASC_TEAM_ID: ZNG57U88R5
       # Install exactly what Gemfile.lock pins (with checksums); a missing or
       # stale lock fails the job instead of resolving fresh gems.
@@ -34,7 +43,7 @@ jobs:
       # Optional (empty → analytics / crash reporting off). Public ingest keys.
       KALLO_POSTHOG_KEY: ${{ vars.KALLO_POSTHOG_KEY }}
       KALLO_SENTRY_DSN: ${{ vars.KALLO_SENTRY_DSN }}
-      KALLO_BUILD_PROFILE: app_store_release
+      KALLO_BUILD_PROFILE: ${{ inputs.profile }}
       # Mobile must traverse Cloudflare; the raw run.app origin rejects requests
       # without the private origin header, and the old internal service is retired.
       KALLO_API_BASE_URL: https://kallo.fit
@@ -43,6 +52,9 @@ jobs:
       LC_ALL: en_US.UTF-8
     steps:
       - uses: actions/checkout@v7
+
+      - name: Verify the TestFlight destination
+        run: ruby fastlane/testflight_target.rb
 
       - name: Fail fast if signing secrets are missing
         env:

@@ -1,3 +1,5 @@
+require_relative "testflight_target"
+
 default_platform(:ios)
 
 # ---------------------------------------------------------------------------
@@ -33,7 +35,7 @@ API_BASE_URL      = ENV["KALLO_API_BASE_URL"] || ENV["NHAM_API_BASE_URL"] ||
 # shared links must resolve to the public site, not the internal host.
 WEB_BASE_URL      = ENV["KALLO_WEB_BASE_URL"] || ENV["NHAM_WEB_BASE_URL"] ||
                     "https://kallo.fit"
-BUILD_PROFILE     = ENV["KALLO_BUILD_PROFILE"] || "app_store_release"
+BUILD_PROFILE     = ENV["KALLO_BUILD_PROFILE"]
 # Auth goes through the Cloud Run proxy (see app/api/supabase-proxy) because
 # some VN ISPs blackhole the supabase.co Cloudflare edge. Anon key unchanged.
 SUPABASE_URL      = ENV["NHAM_SUPABASE_URL"]  || "#{API_BASE_URL}/api/supabase-proxy"
@@ -122,18 +124,16 @@ platform :ios do
     end
   end
 
-  desc "Build the Flutter release IPA (prod config) and upload to TestFlight"
+  desc "Build and upload the selected TestFlight app using KALLO_BUILD_PROFILE and ASC_APP_IDENTIFIER"
   lane :beta do
+    destination = TestFlightTarget.new(BUILD_PROFILE)
+    destination.verify!(ENV["ASC_APP_IDENTIFIER"], "ASC_APP_IDENTIFIER")
+    unless API_BASE_URL == "https://kallo.fit"
+      UI.user_error!("#{BUILD_PROFILE} must use https://kallo.fit through Cloudflare")
+    end
+
     key = asc_api_key
     next_build = latest_testflight_build_number(api_key: key, app_identifier: APP_ID, initial_build_number: 0) + 1
-    case BUILD_PROFILE
-    when "app_store_release"
-      unless API_BASE_URL == "https://kallo.fit"
-        UI.user_error!("app_store_release must use https://kallo.fit through Cloudflare")
-      end
-    else
-      UI.user_error!("Unknown KALLO_BUILD_PROFILE: #{BUILD_PROFILE}")
-    end
     UI.message("Building #{APP_ID} → build #{next_build} (#{BUILD_PROFILE})")
     UI.user_error!("KALLO_REVENUECAT_APPLE_API_KEY is required for a TestFlight build") if REVENUECAT_APPLE_API_KEY.empty?
     validate_revenuecat_apple_sdk_key!(REVENUECAT_APPLE_API_KEY)
@@ -205,9 +205,12 @@ platform :ios do
          "-exportPath ../build/ios/ipa -exportOptionsPlist ExportOptions.plist")
     end
 
+    ipa = File.expand_path("../../build/ios/ipa/nham_mobile.ipa", __dir__)
+    identifier = get_ipa_info_plist_value(ipa: ipa, key: "CFBundleIdentifier")
+    destination.verify!(identifier, "IPA CFBundleIdentifier")
+
     upload_to_testflight(
-      api_key: key, app_identifier: APP_ID,
-      ipa: File.expand_path("../build/ios/ipa/nham_mobile.ipa", File.expand_path("..", __dir__)),
+      api_key: key, app_identifier: APP_ID, ipa: ipa,
       skip_waiting_for_build_processing: true, skip_submission: true,
     )
   end

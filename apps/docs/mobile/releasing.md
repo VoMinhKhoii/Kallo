@@ -1,21 +1,30 @@
 # Mobile — Releasing to TestFlight
 
-How the **Flutter** app ships to TestFlight. Unlike the earlier RN port (now removed, which used
-Expo/EAS cloud builds), the Flutter app is a **local Xcode archive** signed with your own Apple credentials and
-uploaded via **fastlane**. Everything is committed at `apps/mobile-flutter/ios/fastlane/`.
+## Choose the app before building
 
-> First successful ship: **build 1.0.0 (4)**, 2026-06-06.
+TestFlight hosts two separate apps. For a beta or TestFlight request, ship **Kallo Beta**.
+Installing a TestFlight build of regular Kallo replaces the App Store install on that phone.
 
-## At a glance
+| Destination | Build from | Profile | Bundle ID |
+|---|---|---|---|
+| Kallo Beta, internal testing | `build/ios-kallo-beta` | `kallo_beta` | `com.khoivo.nham.beta` |
+| Kallo, explicitly requested release candidate | Approved release ref | `app_store_release` | `com.khoivo.nham` |
+
+First put the requested change on `build/ios-kallo-beta` and verify the remote commit includes it.
+Run the workflow on that branch, even if your working copy is on a feature branch.
 
 ```bash
-cd apps/mobile-flutter/ios
-fastlane ios validate   # check API-key auth + print latest TestFlight build number
-fastlane ios beta       # build (prod config) + sign + upload to TestFlight
+gh workflow run ios-testflight.yml --ref build/ios-kallo-beta -f profile=kallo_beta
 ```
 
-`beta` auto-computes the next build number (latest TestFlight build + 1), so you don't manage it
-by hand.
+The workflow defaults to Kallo Beta and checks the checkout before signing. If it lacks
+`ios/Flutter/Beta.xcconfig`, use the beta branch. Never switch profiles to make the build pass.
+Fastlane checks the selected bundle ID before contacting Apple and checks the exported IPA again
+before upload. Each app has its own build numbers.
+
+Confirm the version and build in **Kallo Beta → TestFlight** and verify the internal group can
+install it before reporting delivery. Kallo Beta stays internal. Submitting regular Kallo for
+App Review requires separate owner approval.
 
 ## One-time setup
 
@@ -43,7 +52,7 @@ chmod 600 ~/.appstoreconnect/private_keys/*.p8
 The Key ID / Issuer ID / Team ID are baked into the `Fastfile` (they're useless without the
 `.p8`) and can be overridden via `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_TEAM_ID`, `ASC_KEY_FILEPATH`.
 
-## App identity
+## Regular Kallo app identity
 
 - **Bundle id:** `com.khoivo.nham` — intentionally the **same as the earlier RN port**, so the Flutter
   build appears as a new build of the existing App Store Connect record (App id `6775761392`),
@@ -234,16 +243,19 @@ encryption + France export-compliance questionnaire on every build.
 > once in TestFlight — answer **No** to "available in France" to clear that build without
 > uploading documentation. New builds won't ask.
 
-## Ship a build, step by step
+## Local TestFlight build
+
+From a checkout of the beta branch with signing configured, set both values for the session.
 
 ```bash
 cd apps/mobile-flutter/ios
-fastlane ios validate          # sanity: auth works, see current build number
-fastlane ios beta              # ~5–8 min: build, sign, upload
+export KALLO_BUILD_PROFILE=kallo_beta ASC_APP_IDENTIFIER=com.khoivo.nham.beta
+bundle exec fastlane ios validate
+bundle exec fastlane ios beta
 ```
 
-Then in App Store Connect → TestFlight, the build processes for ~5–15 min and becomes available
-to your testers.
+The lane name `beta` means TestFlight for either app. An approved regular Kallo release
+candidate needs the matching release ref, profile and bundle ID in the table above.
 
 ## Troubleshooting
 
@@ -261,11 +273,12 @@ to your testers.
 
 `.github/workflows/ios-testflight.yml` runs `fastlane ios beta` on GitHub's `xcode-27` runner
 (macOS 27, arm64) with Xcode 27.1 selected and Flutter 3.47.9. It runs on a
-**manual trigger only** (Actions tab → "iOS TestFlight" → Run workflow). Signing comes from
+**manual trigger only** (Actions → iOS TestFlight → Run workflow).
+Choose the ref and profile [for the intended app](#choose-the-app-before-building). Signing comes from
 [`fastlane match`](https://docs.fastlane.tools/actions/match/): certs + the App Store profile
 live **encrypted in a private git repo** and are fetched **read-only** in CI, so a fresh runner
 never mints a new certificate (which would burn Apple's cert cap). The `signing` lane uses match;
-`ExportOptions.plist` and the lane both reference the match profile name `match AppStore com.khoivo.nham`.
+`ExportOptions.plist` and the lane both reference the profile name `match AppStore <bundle ID>` for each target.
 
 The build links against the iOS 27.1 SDK. iPhone Duo shows an app built with an older SDK centred
 on its inner display with empty space around it, and an app built with 27.1 across the whole
@@ -312,17 +325,16 @@ Dependabot opens these bumps as lockfile PRs.
    | `NHAM_KEYCHAIN_PASSWORD` | any string; password for the ephemeral CI keychain |
    | `KALLO_REVENUECAT_APPLE_API_KEY` | client-public RevenueCat iOS SDK key (`appl_...`) |
 
-   The workflow always creates the `app_store_release` profile against
-   `https://kallo.fit`. The retired internal service must not be revived just
+   Both profiles use `https://kallo.fit`. The retired internal service must not be revived just
    for billing tests. Until a separately approved QA backend exists, test the
    complete sandbox server flow locally (or through a short-lived tunnel);
    TestFlight store transactions are sandbox transactions and production
    entitlement reconciliation intentionally rejects them.
 
-Client-public values (`API_BASE_URL`, `SUPABASE_*`, the Google client IDs, team/app id) are baked
+Client-public values (`API_BASE_URL`, `SUPABASE_*`, the Google client IDs, team ID) are baked
 into the `Fastfile` defaults — no secrets needed.
 
-**Local builds after the migration:** `fastlane ios beta` from your machine now also pulls signing
+The [local build](#local-testflight-build) also pulls signing
 from match, so export `MATCH_GIT_URL` + `MATCH_PASSWORD` first (same as the seed). Outside CI it's
 not read-only, so it can refresh the cert/profile if needed. Add them to your shell profile or a
 local env file so you don't re-export each time.

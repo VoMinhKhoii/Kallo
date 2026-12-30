@@ -4,7 +4,7 @@ Documentation for the Kallo mobile client:
 
 | App | Path | Stack | Status |
 |-----|------|-------|--------|
-| **Flutter** | [`apps/mobile-flutter`](../../mobile-flutter) | Flutter 3.47, Riverpod, go_router, Supabase | 1:1 port of the web mobile view; on TestFlight as `com.khoivo.nham` |
+| **Flutter** | [`apps/mobile-flutter`](../../mobile-flutter) | Flutter 3.47, Riverpod, go_router, Supabase | [Kallo Beta on TestFlight](./releasing.md#choose-the-app-before-building) · `com.khoivo.nham.beta` |
 
 The app talks to the **same** backend (`/api/v1` REST + SSE) and the same Supabase project as the web app.
 
@@ -27,8 +27,8 @@ bun dev:mobile
 # App only (backend already running, or no data needed)
 cd apps/mobile-flutter && ./tool/run_dev.sh
 
-# Ship a TestFlight build (prod backend, auto build-number bump)
-cd apps/mobile-flutter/ios && fastlane ios beta
+# After verifying the change on the remote Kallo Beta branch
+gh workflow run ios-testflight.yml --ref build/ios-kallo-beta -f profile=kallo_beta
 ```
 
 > ⚠️ A checkout under an iCloud-synced folder (such as `~/Documents`) breaks iOS codesign
