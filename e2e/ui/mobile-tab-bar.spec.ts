@@ -12,7 +12,7 @@ test('the five glyphs stay equally spaced with a 4px inset around the selection'
   await page.goto('/en');
   for (const width of [304, 359, 374, 414, 600]) {
     let initial: number[] | undefined;
-    for (const current of [0, 3, 4]) {
+    for (const current of [0, 1, 3, 4]) {
       const html = renderToStaticMarkup(
         createElement(
           MobileTabRail,
@@ -36,32 +36,34 @@ test('the five glyphs stay equally spaced with a 4px inset around the selection'
             const icon = svg.getBoundingClientRect();
             return icon.left + icon.width / 2;
           });
-          let buttonGap = Infinity;
+          const lift = bar.top + bar.height / 2 - add.top - add.height / 2;
+          const side = current - 2;
           let clearance = Math.min(
             pill.left - bar.left,
             bar.right - pill.right
           );
-          if (current === 3) {
+          let unevenAt = -1;
+          if (Math.abs(side) === 1) {
             const path = host.querySelector('path')!;
-            const transform = path.getScreenCTM()!;
+            const local = path.getScreenCTM()!.inverse();
             const radius = pill.height / 2;
-            const length = path.getTotalLength();
-            clearance = Infinity;
-            for (let i = 0; i <= length; i += 0.5) {
-              const { x, y } = path
-                .getPointAtLength(i)
-                .matrixTransform(transform);
-              if (x < center || x > center + 32 || y > pill.bottom) continue;
-              buttonGap = Math.min(
-                buttonGap,
-                Math.hypot(x - center, y - add.top - add.height / 2) -
-                  add.height / 2
-              );
-              const distance = Math.hypot(
-                x - pill.left - radius,
-                y - pill.top - radius
-              );
-              clearance = Math.min(clearance, distance - radius);
+            const x = side > 0 ? pill.left + radius : pill.right - radius;
+            const y = pill.top + radius;
+            clearance = Math.hypot(x - center, lift) - radius - add.width / 2;
+            const bend = Math.atan2(Math.abs(x - center), lift);
+            for (let i = 0; i <= 160; i++) {
+              const angle = (bend * i) / 160;
+              const inside = (r: number) =>
+                path.isPointInFill(
+                  new DOMPoint(
+                    x - side * r * Math.sin(angle),
+                    y - r * Math.cos(angle)
+                  ).matrixTransform(local)
+                );
+              if (!inside(radius + 3.9) || inside(radius + 4.1)) {
+                unevenAt = i;
+                break;
+              }
             }
           }
           host.remove();
@@ -69,7 +71,8 @@ test('the five glyphs stay equally spaced with a 4px inset around the selection'
             centers,
             center,
             clearance,
-            buttonGap,
+            lift,
+            unevenAt,
             width: bar.width,
             highlight: pill.width,
             selected: pill.left + pill.width / 2,
@@ -90,9 +93,14 @@ test('the five glyphs stay equally spaced with a 4px inset around the selection'
       expect(layout.selected, context).toBeCloseTo(layout.centers[current], 1);
       expect(layout.top, context).toBeCloseTo(4, 1);
       expect(layout.bottom, context).toBeCloseTo(4, 1);
-      expect(layout.clearance, context).toBeCloseTo(4, 1);
-      if (current === 3) expect(layout.buttonGap, context).toBeCloseTo(4, 1);
-      if (width === 374) expect(layout.highlight, context).toBeCloseTo(82, 1);
+      expect(layout.lift, context).toBeCloseTo(10.38, 1);
+      expect(layout.unevenAt, context).toBe(-1);
+      expect(layout.clearance, context).toBeCloseTo(
+        current === 1 || current === 3 ? 8 : 4,
+        1
+      );
+      if (width === 374)
+        expect(layout.highlight, context).toBeCloseTo(75.19, 1);
     }
   }
 });

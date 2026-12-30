@@ -11,6 +11,18 @@ export const HouseFilled = createLucideIcon('HouseFilled', [
   ],
 ]);
 
+export const PencilLineFilled = createLucideIcon('PencilLineFilled', [
+  [
+    'path',
+    {
+      d: 'M14.82 4.03l5.15 5.15L8.41 20.74a2.82 2.82 0 0 1-1.17.71l-4.35 1.32a1.32 1.32 0 0 1-1.65-1.65l1.32-4.35a2.82 2.82 0 0 1 .7-1.17ZM15.86 2.99l.73-.73a3.64 3.64 0 0 1 5.15 5.15l-.73.73Z',
+      stroke: 'none',
+      key: '0',
+    },
+  ],
+  ['path', { d: 'M13 21h8', strokeWidth: '1.8', key: '1' }],
+]);
+
 export const UsersFilled = createLucideIcon('UsersFilled', [
   [
     'path',

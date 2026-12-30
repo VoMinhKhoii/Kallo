@@ -36,10 +36,7 @@ class PillNavCapsule extends StatelessWidget {
     builder: (context, logShown, _) => _capsule(context, logShown),
   );
 
-  Widget _capsule(BuildContext context, bool logShown) {
-    // Only the side capsule stands beside a Log page; the bottom pill is
-    // covered by it, so it keeps its branch marked as it always has.
-    final onLog = logShown && axis == Axis.vertical;
+  Widget _capsule(BuildContext context, bool onLog) {
     // Branch indices after the shell reorder: dashboard, nutrition, circle.
     final current = onLog ? -1 : navigationShell.currentIndex;
     final targets = <Widget>[
@@ -56,6 +53,7 @@ class PillNavCapsule extends StatelessWidget {
         axis: axis,
         icon: LucideIcons.pencilLine300,
         activeIcon: LucideIcons.pencilLine400,
+        filled: FilledTabs.pencilLine,
         label: tr('app.nav.log'),
         active: onLog,
         onTap: () {

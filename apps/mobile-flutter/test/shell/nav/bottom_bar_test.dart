@@ -65,7 +65,9 @@ void main() {
           lessThan(.05),
         );
         expect(highlight.height, 50);
-        if (width == 390) expect(highlight.width, closeTo(82, .05));
+        if (width == 390) expect(highlight.width, closeTo(75.19, .05));
+        expect(add.width, 56);
+        expect(highlight.center.dy - add.center.dy, closeTo(10.38, .01));
         expect(surface.bottom - highlight.bottom, closeTo(4, .05));
         if (label == 'Nutrition') {
           final end = Offset(highlight.left + 25, highlight.center.dy);
@@ -79,9 +81,28 @@ void main() {
           final rail = RailGeometry.outline(
             surface.width,
           ).shift(surface.topLeft);
-          final direction = towardAdd / towardAdd.distance;
-          expect(rail.contains(end + direction * 28.9), isTrue);
-          expect(rail.contains(end + direction * 29.1), isFalse);
+          final bend = math.acos(-towardAdd.dy / towardAdd.distance);
+          for (final side in [-1, 1]) {
+            final origin = Offset(
+              add.center.dx + side * (end.dx - add.center.dx),
+              end.dy,
+            );
+            for (var sample = 0; sample <= 160; sample++) {
+              final angle = bend * sample / 160;
+              final ray = Offset(-side * math.sin(angle), -math.cos(angle));
+              final location = 'width $width, side $side, sample $sample';
+              expect(
+                rail.contains(origin + ray * 28.95),
+                isTrue,
+                reason: location,
+              );
+              expect(
+                rail.contains(origin + ray * 29.05),
+                isFalse,
+                reason: location,
+              );
+            }
+          }
         } else {
           expect(
             math.min(

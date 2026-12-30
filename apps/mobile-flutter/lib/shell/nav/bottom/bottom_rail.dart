@@ -9,25 +9,21 @@ import '../../../theme/kallo_palette.dart';
 
 abstract final class RailGeometry {
   static const inset = 4.0;
-  static const well = kNavAddSize + inset;
-  static const cap = kNavHeight / 2 - inset;
+  static const shoulder = kNavHeight / 2;
+  static const cap = shoulder - inset;
   static const notch = kNavAddSize / 2 + inset;
-  static final lift = math.sqrt(
-    math.pow(cap + notch + inset, 2) - math.pow(cap + well / 2, 2),
-  );
-  static final extent = kNavHeight / 2 + lift + notch;
+  static const lift = 10.38;
+  static const extent = shoulder + lift + notch;
+  static final span = math.sqrt(math.pow(shoulder + notch, 2) - lift * lift);
+  static final well = 2 * (span - cap);
 
   static Path outline(double width) {
-    const shoulder = 22.0;
-    const end = kNavHeight / 2;
-    final top = extent - kNavHeight;
+    const top = extent - kNavHeight;
     final cx = width / 2;
-    final dy = top + shoulder - notch;
-    final span = math.sqrt(math.pow(shoulder + notch, 2) - dy * dy);
     final x = span * notch / (shoulder + notch);
-    final y = notch + dy * notch / (shoulder + notch);
+    const y = notch + lift * notch / (shoulder + notch);
     return Path()
-      ..moveTo(end, top)
+      ..moveTo(shoulder, top)
       ..lineTo(cx - span, top)
       ..arcToPoint(Offset(cx - x, y), radius: const Radius.circular(shoulder))
       ..arcToPoint(
@@ -39,13 +35,16 @@ abstract final class RailGeometry {
         Offset(cx + span, top),
         radius: const Radius.circular(shoulder),
       )
-      ..lineTo(width - end, top)
+      ..lineTo(width - shoulder, top)
       ..arcToPoint(
-        Offset(width - end, extent),
-        radius: const Radius.circular(end),
+        Offset(width - shoulder, extent),
+        radius: const Radius.circular(shoulder),
       )
-      ..lineTo(end, extent)
-      ..arcToPoint(Offset(end, top), radius: const Radius.circular(end))
+      ..lineTo(shoulder, extent)
+      ..arcToPoint(
+        const Offset(shoulder, top),
+        radius: const Radius.circular(shoulder),
+      )
       ..close();
   }
 }
@@ -61,7 +60,7 @@ class BottomRail extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       const inset = RailGeometry.inset;
-      const well = RailGeometry.well;
+      final well = RailGeometry.well;
       final center = constraints.maxWidth / 2;
       final step = (center + well / 2 - inset) / 3;
       final width = 2 * step - well;
