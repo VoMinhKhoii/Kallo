@@ -64,6 +64,7 @@ describe('useDeleteMeal', () => {
       );
       expect(invalidateKeys).toContainEqual(dailyMealsKeys.byDate(DATE));
       expect(invalidateKeys).toContainEqual(['meal-dates']);
+      expect(invalidateKeys).toContainEqual(['dashboard', 'heatmapData']);
     });
   });
 

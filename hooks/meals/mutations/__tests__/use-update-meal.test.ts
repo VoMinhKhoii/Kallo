@@ -66,6 +66,7 @@ describe('useUpdateMeal', () => {
         JSON.stringify(call[0]?.queryKey)
       );
       expect(keys).toContain(JSON.stringify(['meal-dates']));
+      expect(keys).toContain(JSON.stringify(['dashboard', 'heatmapData']));
       expect(result.current.isSuccess).toBe(true);
     });
   });

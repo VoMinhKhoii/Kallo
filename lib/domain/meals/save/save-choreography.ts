@@ -4,7 +4,11 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { LoggingDayData, PersistedMeal } from '@/lib/actions/meals/types';
 import { isAccessLoss } from '@/lib/core/errors/kept-query-data';
-import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import {
+  dailyMealsKeys,
+  invalidateMealDates,
+  loggingDayKeys,
+} from '@/lib/domain/meals/query-keys';
 import { invalidateFeedQueries } from '@/lib/domain/social/feed/feed-cache';
 import { mergeConfirmedMealIntoDay, upsertMealIntoList } from './day-cache';
 
@@ -226,7 +230,7 @@ export function settleMealSave(
     queryKey: dailyMealsKeys.byDate(originDate),
     refetchType,
   });
-  queryClient.invalidateQueries({ queryKey: ['meal-dates'] });
+  invalidateMealDates(queryClient);
   invalidateFeedQueries(queryClient);
   for (const key of extraKeys) {
     queryClient.invalidateQueries({ queryKey: key });

@@ -18,7 +18,7 @@ export function TodayDockSkeleton() {
         style={{ height: STACKED_DIAL_HEIGHT, marginBottom: 20 }}
       >
         <div className="h-[132px] w-[200px] rounded-t-full bg-kallo-track" />
-        <div className="flex gap-6">
+        <div className="flex w-full max-w-[312px] justify-between gap-1">
           {['protein', 'carbs', 'fat'].map((key) => (
             <div
               key={key}
@@ -28,10 +28,8 @@ export function TodayDockSkeleton() {
         </div>
       </div>
       <div className="mb-2 h-[25px] w-36 rounded-full bg-kallo-track" />
-      {/* Three rows at a real row's height (~108px: name, kcal, composition
-          bar, macros) — a typical day, so the list usually lands in place. */}
       <div className="divide-y divide-kallo-border/50 rounded-2xl bg-card px-4">
-        {[0, 1, 2].map((row) => (
+        {[0, 1].map((row) => (
           <div
             key={row}
             className="flex h-[108px] flex-col justify-center gap-2.5"

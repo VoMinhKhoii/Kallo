@@ -11,7 +11,11 @@ import { deleteMealAction } from '@/lib/actions/meals/mutate-meal';
 import type { LoggingDayData, PersistedMeal } from '@/lib/actions/meals/types';
 import { isAccessLoss } from '@/lib/core/errors/kept-query-data';
 import { deferredUndo } from '@/lib/core/ui/undo-toast';
-import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import {
+  dailyMealsKeys,
+  invalidateMealDates,
+  loggingDayKeys,
+} from '@/lib/domain/meals/query-keys';
 import {
   checkMealOnDay,
   MealPresenceUnknownError,
@@ -85,7 +89,7 @@ export function useMealCardActions({
         queryClient.invalidateQueries({
           queryKey: dailyMealsKeys.byDate(selectedDate),
         });
-        queryClient.invalidateQueries({ queryKey: ['meal-dates'] });
+        invalidateMealDates(queryClient);
       };
 
       const accountSwitched = () => {
@@ -159,7 +163,7 @@ export function useMealCardActions({
             queryClient.invalidateQueries({
               queryKey: dailyMealsKeys.byDate(selectedDate),
             });
-            queryClient.invalidateQueries({ queryKey: ['meal-dates'] });
+            invalidateMealDates(queryClient);
             return;
           }
         }
@@ -171,7 +175,7 @@ export function useMealCardActions({
       queryClient.invalidateQueries({
         queryKey: dailyMealsKeys.byDate(selectedDate),
       });
-      queryClient.invalidateQueries({ queryKey: ['meal-dates'] });
+      invalidateMealDates(queryClient);
     },
     [userId, selectedDate, queryClient, t]
   );

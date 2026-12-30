@@ -167,6 +167,9 @@ describe('useSaveManualMeal', () => {
       (call) => JSON.stringify(call[0]?.queryKey) === '["meal-dates"]'
     );
     expect(mealDatesInvalidation).toBeDefined();
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['dashboard', 'heatmapData'],
+    });
   });
 });
 

@@ -87,7 +87,7 @@ describe('TodayDock', () => {
     expect(within(gauges).getByText('3456g')).toBeInTheDocument();
   });
 
-  it('gives the meals the larger share of the card', () => {
+  it('keeps enough space for the gauges in a narrow two-column card', () => {
     const { container } = render(
       <TodayDock goal="cutting" meals={[]} nutrition={NUTRITION} />
     );
@@ -95,7 +95,7 @@ describe('TodayDock', () => {
     // The gauge column is deliberately bounded so the meal rows get the width
     // their macro figures were being crowded out of.
     expect(container.firstElementChild).toHaveClass(
-      'xl:grid-cols-[44%_minmax(0,1fr)]'
+      '@[650px]/home:grid-cols-[minmax(322px,44%)_minmax(0,1fr)]'
     );
   });
 });

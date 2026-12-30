@@ -8,74 +8,21 @@ import { useAiConsent } from '@/components/privacy/ai-consent-provider';
 import { PullRefreshIndicator } from '@/components/shared/pull-refresh/pull-refresh-indicator';
 import { useDashboardDateRefresh } from '@/hooks/dashboard/use-dashboard-date-refresh';
 import { useDashboardMealLog } from '@/hooks/dashboard/use-dashboard-meal-log';
-import { useDashboardMeasurements } from '@/hooks/dashboard/use-dashboard-measurements';
 import { useDashboardQueries } from '@/hooks/dashboard/use-dashboard-queries';
 import { usePullToRefresh } from '@/hooks/gestures/use-pull-to-refresh';
-import { useRegional } from '@/hooks/regional/use-regional';
-import type {
-  DashboardProfile,
-  HeatmapRange,
-  TimeRange,
-} from '@/lib/core/types/dashboard';
-import { cn } from '@/lib/core/ui/cn';
-import {
-  chooseRenderedHeatmapRange,
-  heatmapRangeDays,
-} from '@/lib/domain/dashboard/heatmap-range';
-import { ConsistencyBody } from './consistency-body';
+import type { DashboardProfile } from '@/lib/core/types/dashboard';
+import { DashboardLayout } from './dashboard-layout';
 import { DashboardUnavailable } from './dashboard-unavailable';
-import { ProgressBody } from './progress/progress-body';
+import { Progress } from './progress/progress';
 import { InlineMealTrigger } from './today/meal-trigger';
 import { TodaySectionBody } from './today/today-section-body';
-
-/** Section titles: Flutter's sentence case on phones, the eyebrow from md. */
-const SECTION_TITLE =
-  'font-semibold text-[17px] text-kallo-text md:font-medium md:text-kallo-text-muted md:text-xs md:uppercase md:tracking-[0.08em]';
 
 export function DashboardShell({ profile }: { profile: DashboardProfile }) {
   const t = useTranslations('dashboard');
   const queryClient = useQueryClient();
-  const { weekStart } = useRegional();
   const todayDate = useDashboardDateRefresh(queryClient);
-  const {
-    progressContainerRef,
-    heatmapContainerRef,
-    heatmapSize,
-    hasMeasuredProgress,
-    hasMeasuredHeatmap,
-  } = useDashboardMeasurements();
-  // Progress always covers a fixed 30-day window (matching the Flutter
-  // dashboard's passive 30d range), regardless of viewport width.
-  const weightRange: TimeRange = '30d';
-  const rangeLabel = (range: HeatmapRange) => {
-    const days = heatmapRangeDays(range);
-    return days === null ? t('ranges.year') : t('ranges.days', { count: days });
-  };
-  // Width alone picks the range: the consistency card is content-sized (its
-  // row is `auto` at xl), so height never constrains the grid.
-  const renderedHeatmapRange = heatmapSize
-    ? chooseRenderedHeatmapRange({
-        preferredRange: 'year',
-        availableWidth: heatmapSize.width,
-        todayDate,
-        weekStart,
-      })
-    : '30d';
-  const {
-    today,
-    weight,
-    heatmap,
-    todayMeals,
-    todayNutrition,
-    unavailable,
-    refresh,
-  } = useDashboardQueries({
-    todayDate,
-    profile,
-    weightRange,
-    heatmapRange: renderedHeatmapRange,
-    hasMeasuredHeatmap,
-  });
+  const { today, progress, todayMeals, todayNutrition, unavailable, refresh } =
+    useDashboardQueries({ todayDate, profile });
   const scrollRef = useRef<HTMLElement>(null);
   const pullRefresh = usePullToRefresh(scrollRef, refresh);
   // In-place meal logging: the input streams the AI analysis into the Today
@@ -88,10 +35,6 @@ export function DashboardShell({ profile }: { profile: DashboardProfile }) {
     aiConsent,
     openPaywall,
   });
-  const dimClass = cn(
-    'transition-[opacity,filter] duration-300',
-    streaming.isActive && 'pointer-events-none opacity-50 saturate-[0.7]'
-  );
 
   return (
     <main
@@ -99,92 +42,42 @@ export function DashboardShell({ profile }: { profile: DashboardProfile }) {
       className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-kallo-surface/30 font-sans-display dark:bg-transparent"
     >
       <PullRefreshIndicator {...pullRefresh} />
-      {/* The xl layout fills the viewport with fr rows; when the viewport is
-          too short for the rows' content minimums the page degrades to a
-          gentle scroll (main is overflow-y-auto) instead of letting cards
-          bleed over the section below. */}
-      <div className="min-h-full px-4 pt-1 pb-6 sm:px-5 sm:py-4 lg:px-8 xl:flex xl:flex-col xl:py-3 xl:pb-3">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col xl:min-h-0 xl:flex-1">
-          <div className="hidden md:mb-6 md:block">
-            <InlineMealTrigger
-              onSubmitMeal={submit}
-              streaming={streaming}
-              restoredDraft={restoredDraft}
-            />
-          </div>
-          {unavailable.failed ? (
+      <DashboardLayout
+        composer={
+          <InlineMealTrigger
+            onSubmitMeal={submit}
+            streaming={streaming}
+            restoredDraft={restoredDraft}
+          />
+        }
+        unavailable={
+          unavailable.failed && (
             <DashboardUnavailable
               isRetrying={unavailable.retrying}
               onRetry={unavailable.retry}
             />
-          ) : (
-            <div className="grid gap-3 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(240px,268px)_minmax(260px,1fr)_auto]">
-              <section className="flex min-h-0 flex-col gap-1.5">
-                {/* Which day this is showing. The calorie eyebrow that sat beside
-                it is gone — the dial's own readout names its figure, and
-                "Calories remaining" was simply wrong for the bulking and
-                maintaining users whose dial counts up. */}
-                <span className={SECTION_TITLE}>{t('today')}</span>
-                <div className="xl:min-h-0 xl:flex-1">
-                  <TodaySectionBody
-                    goal={profile.goal}
-                    isStreaming={streaming.isActive}
-                    meals={todayMeals}
-                    nutrition={todayNutrition}
-                    today={today}
-                  />
-                </div>
-              </section>
-
-              <section
-                ref={progressContainerRef}
-                className={cn(
-                  'flex min-w-0 flex-col gap-1.5 xl:min-h-0',
-                  dimClass
-                )}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <span className={SECTION_TITLE}>{t('progress')}</span>
-                  <span className="font-medium text-kallo-text-muted text-xs">
-                    {rangeLabel(weightRange)}
-                  </span>
-                </div>
-                <div className="xl:min-h-0 xl:flex-1">
-                  <ProgressBody
-                    isMeasured={hasMeasuredProgress}
-                    weight={weight}
-                    range={weightRange}
-                    todayDate={todayDate}
-                  />
-                </div>
-              </section>
-
-              <section
-                className={cn('flex min-w-0 flex-col gap-1.5', dimClass)}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <span className={SECTION_TITLE}>{t('consistency')}</span>
-                  <span className="font-medium text-kallo-text-muted text-xs">
-                    {rangeLabel(renderedHeatmapRange)}
-                  </span>
-                </div>
-                <div
-                  ref={heatmapContainerRef}
-                  className="rounded-2xl border border-kallo-border/60 bg-card p-4 shadow-kallo-text/[0.03] shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-kallo-accent/50 hover:shadow-kallo-text/[0.06] hover:shadow-md"
-                >
-                  <ConsistencyBody
-                    isMeasured={hasMeasuredHeatmap}
-                    heatmap={heatmap}
-                    range={renderedHeatmapRange}
-                    profile={profile}
-                    todayDate={todayDate}
-                  />
-                </div>
-              </section>
-            </div>
-          )}
-        </div>
-      </div>
+          )
+        }
+        title={t('today')}
+        today={
+          <TodaySectionBody
+            goal={profile.goal}
+            isStreaming={streaming.isActive}
+            meals={todayMeals}
+            nutrition={todayNutrition}
+            today={today}
+          />
+        }
+        progress={
+          <Progress
+            key={profile.userId}
+            userId={profile.userId}
+            todayDate={todayDate}
+            progress={progress}
+            dimmed={streaming.isActive}
+          />
+        }
+      />
     </main>
   );
 }

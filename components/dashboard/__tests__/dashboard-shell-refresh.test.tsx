@@ -24,7 +24,7 @@ const { fetchMealsByDate, fetchWeightSummary, toastError } = vi.hoisted(() => ({
 vi.mock('@/lib/domain/meals/meals-client', () => ({ fetchMealsByDate }));
 vi.mock('@/lib/domain/dashboard/dashboard-client', () => ({
   fetchWeightSummary,
-  fetchCalorieAdherenceHeatmap: vi.fn(),
+  fetchCalorieAdherenceHeatmap: vi.fn(async () => ({ cells: [] })),
 }));
 vi.mock('sonner', () => ({ toast: { error: toastError } }));
 vi.mock('next-intl', () => ({
@@ -47,15 +47,6 @@ vi.mock('@/hooks/dashboard/use-dashboard-meal-log', () => ({
     restoredDraft: null,
   }),
 }));
-vi.mock('@/hooks/dashboard/use-dashboard-measurements', () => ({
-  useDashboardMeasurements: () => ({
-    progressContainerRef: { current: null },
-    heatmapContainerRef: { current: null },
-    heatmapSize: null,
-    hasMeasuredProgress: true,
-    hasMeasuredHeatmap: false,
-  }),
-}));
 vi.mock('@/components/dashboard/today/meal-trigger', () => ({
   InlineMealTrigger: () => null,
 }));
@@ -64,15 +55,11 @@ vi.mock('@/components/dashboard/today/today-dock', () => ({
     <div data-testid="today-dock">{meals.length}</div>
   ),
 }));
-vi.mock('@/components/dashboard/progress/progress-story', () => ({
-  ProgressStory: ({ weightSummary }: { weightSummary?: unknown }) => (
-    <div data-testid="progress-story">
-      {weightSummary ? 'weights' : 'waiting'}
-    </div>
-  ),
+vi.mock('@/components/dashboard/progress/weight-chart/weight-chart', () => ({
+  WeightChart: () => <div>weights</div>,
 }));
-vi.mock('@/components/dashboard/consistency-body', () => ({
-  ConsistencyBody: () => null,
+vi.mock('@/components/dashboard/progress/days/days', () => ({
+  Days: () => <div>days</div>,
 }));
 
 const profile = {
@@ -110,7 +97,7 @@ const refetchAll = (client: QueryClient) =>
 beforeEach(() => {
   vi.clearAllMocks();
   fetchMealsByDate.mockResolvedValue([meal]);
-  fetchWeightSummary.mockResolvedValue({ entries: [] });
+  fetchWeightSummary.mockResolvedValue({ weights: [], weightDates: [] });
 });
 
 describe('DashboardShell after a failed refresh', () => {
@@ -126,7 +113,7 @@ describe('DashboardShell after a failed refresh', () => {
       expect(client.getQueryState(dailyMealsKeys.byDate(TODAY))?.status).toBe(
         'error'
       );
-      expect(client.getQueryState(['weight-summary', '30d'])?.status).toBe(
+      expect(client.getQueryState(['weight-summary', '90d'])?.status).toBe(
         'error'
       );
     });

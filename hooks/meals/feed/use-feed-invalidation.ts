@@ -3,7 +3,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import type { ChatMessage } from '@/lib/core/types/meal';
-import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import {
+  dailyMealsKeys,
+  invalidateMealDates,
+  loggingDayKeys,
+} from '@/lib/domain/meals/query-keys';
 import { nutritionKeys } from '@/lib/domain/nutrition/query-keys';
 
 export function useFeedInvalidation(args: {
@@ -46,7 +50,7 @@ export function useFeedInvalidation(args: {
     queryClient.invalidateQueries({
       queryKey: dailyMealsKeys.byDate(selectedDate),
     });
-    queryClient.invalidateQueries({ queryKey: ['meal-dates'] });
+    invalidateMealDates(queryClient);
     queryClient.invalidateQueries({
       queryKey: nutritionKeys.all,
       refetchType: 'none',

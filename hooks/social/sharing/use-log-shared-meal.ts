@@ -7,7 +7,11 @@ import { useRegional } from '@/hooks/regional/use-regional';
 import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import { toLocalDayKey } from '@/lib/core/date/day-key';
 import { formatShortDay } from '@/lib/core/regional/regional';
-import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import {
+  dailyMealsKeys,
+  invalidateMealDates,
+  loggingDayKeys,
+} from '@/lib/domain/meals/query-keys';
 import { logSharedMeal } from '@/lib/domain/social/circle-client';
 
 export function useLogSharedMeal() {
@@ -33,7 +37,7 @@ export function useLogSharedMeal() {
       ]);
       queryClient.invalidateQueries({ queryKey: loggingDayKeys.all });
       queryClient.invalidateQueries({ queryKey: dailyMealsKeys.all });
-      queryClient.invalidateQueries({ queryKey: ['meal-dates'] });
+      invalidateMealDates(queryClient);
       const logged = new Date(meal.loggedAt);
       const today = new Date();
       if (logged.toDateString() === today.toDateString()) {

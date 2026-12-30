@@ -17,20 +17,23 @@ type WeightSummarySnapshot = Array<
 
 function applyOptimisticWeight(
   prev: WeightSummaryData | undefined,
-  weightKg: number
+  { weightKg, loggedDate }: WeightLogInput
 ): WeightSummaryData | undefined {
   if (!prev) return prev;
   const weights = [...prev.weights];
-  if (prev.todayWeight == null) {
+  const weightDates = [...prev.weightDates];
+  const index = weightDates.indexOf(loggedDate);
+  if (index === -1) {
+    weightDates.push(loggedDate);
     weights.push(weightKg);
-  } else if (weights.length > 0) {
-    weights[weights.length - 1] = weightKg;
   } else {
-    weights.push(weightKg);
+    weights[index] = weightKg;
   }
   return {
     ...prev,
     weights,
+    weightDates,
+    daysLogged: weights.length,
     currentWeight: weightKg,
     todayWeight: weightKg,
   };
@@ -48,7 +51,7 @@ export function useLogWeight() {
       }) as WeightSummarySnapshot;
       queryClient.setQueriesData<WeightSummaryData>(
         { queryKey: weightSummaryKeys.all },
-        (prev) => applyOptimisticWeight(prev, variables.weightKg)
+        (prev) => applyOptimisticWeight(prev, variables)
       );
       return { snapshot };
     },

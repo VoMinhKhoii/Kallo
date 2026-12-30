@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { type RefObject, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { SheetCapsuleButton } from '@/components/shared/sheet-capsule-button';
@@ -27,8 +27,8 @@ interface AwaitingDayDialogProps {
   date: string;
   /** The day's logged kcal — what the trends will count it at. */
   calories: number;
-  /** Today is still accruing meals, so it can be reviewed but not confirmed. */
-  isToday: boolean;
+  onReviewed?: () => void;
+  skipped?: boolean;
 }
 
 function CountedNote({ date, calories }: { date: string; calories: number }) {
@@ -54,7 +54,8 @@ export function AwaitingDayDialog({
   userId,
   date,
   calories,
-  isToday,
+  onReviewed,
+  skipped = false,
 }: AwaitingDayDialogProps) {
   const t = useTranslations('dashboard.adherenceHeatmap.dayDialog');
   const tNotice = useTranslations('logging.feedArea.partialDayNotice');
@@ -68,20 +69,28 @@ export function AwaitingDayDialog({
 
   const title = formatFullDay(regional, date);
 
+  const skipAfter = useRef(0);
+  const advance = () => {
+    skipAfter.current = performance.now() + 300;
+    if (onReviewed) onReviewed();
+    else onOpenChange(false);
+  };
+
   const confirm = () =>
     markDay.mutate(undefined, {
       onSuccess: () => {
-        // The hook only marks the dashboard stale; the heatmap is on screen
-        // here, so refetch it now or the cell keeps its ring.
         void queryClient.invalidateQueries({
           queryKey: ['dashboard', 'heatmapData'],
         });
-        onOpenChange(false);
+        advance();
       },
     });
 
-  const skip = () =>
-    skipDay.mutate(undefined, { onSuccess: () => onOpenChange(false) });
+  const skip = () => {
+    if (performance.now() < skipAfter.current) return;
+    if (skipped) onOpenChange(false);
+    else skipDay.mutate(undefined, { onSuccess: advance });
+  };
 
   return (
     <ResponsiveModal
@@ -91,23 +100,22 @@ export function AwaitingDayDialog({
       dismissible={!isSaving}
       title={title}
       headerAction={
-        isToday ? undefined : (
-          <SheetCapsuleButton
-            label={t('skip')}
-            onClick={skip}
-            disabled={isSaving}
-          />
-        )
+        <SheetCapsuleButton
+          label={t('skip')}
+          onClick={skip}
+          disabled={isSaving}
+        />
       }
       dialogClassName="sm:max-w-md"
       bodyClassName="px-4 md:px-[22px]"
     >
+      {onReviewed && (
+        <span aria-live="polite" className="sr-only">
+          {title}
+        </span>
+      )}
       <p className="pt-2 text-[13px] text-kallo-text-muted leading-relaxed">
-        {isToday ? (
-          t('todayNote')
-        ) : (
-          <CountedNote date={date} calories={calories} />
-        )}
+        <CountedNote date={date} calories={calories} />
       </p>
 
       <AwaitingDayMeals date={date} />
@@ -126,28 +134,24 @@ export function AwaitingDayDialog({
           >
             {t('addMissed')}
           </Button>
-          {isToday ? null : (
-            // The button is the ask's own trigger, so cancelling it puts
-            // focus back here rather than on the page.
-            <ConfirmDialog
-              open={asking}
-              onOpenChange={setAsking}
-              trigger={
-                <Button
-                  className="rounded-xl font-sans-display"
-                  disabled={isSaving}
-                >
-                  {tNotice('confirmAccept')}
-                </Button>
-              }
-              title={tNotice('confirmTitle')}
-              description={t('askNote')}
-              confirmLabel={tNotice('confirmAccept')}
-              cancelLabel={t('skip')}
-              onDecline={skip}
-              onConfirm={confirm}
-            />
-          )}
+          <ConfirmDialog
+            open={asking}
+            onOpenChange={setAsking}
+            trigger={
+              <Button
+                className="rounded-xl font-sans-display"
+                disabled={isSaving}
+              >
+                {tNotice('confirmAccept')}
+              </Button>
+            }
+            title={tNotice('confirmTitle')}
+            description={t('askNote')}
+            confirmLabel={tNotice('confirmAccept')}
+            cancelLabel={t('skip')}
+            onDecline={skip}
+            onConfirm={confirm}
+          />
         </div>
       </div>
     </ResponsiveModal>

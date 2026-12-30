@@ -66,7 +66,7 @@ function meal(
   };
 }
 
-function renderDialog(isToday = false) {
+function renderDialog(skipped = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -82,7 +82,7 @@ function renderDialog(isToday = false) {
       userId="user-1"
       date={DATE}
       calories={900}
-      isToday={isToday}
+      skipped={skipped}
     />,
     { wrapper }
   );
@@ -105,7 +105,6 @@ function OpenedFromCell() {
         userId="user-1"
         date={DATE}
         calories={900}
-        isToday={false}
       />
     </>
   );
@@ -211,6 +210,13 @@ describe('AwaitingDayDialog', () => {
     expect(mocks.markDayComplete).not.toHaveBeenCalled();
   });
 
+  it('closes an already skipped day without sending another skip', async () => {
+    const { onOpenChange } = renderDialog(true);
+    await userEvent.click(screen.getByRole('button', { name: 'skip' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(mocks.skipDay).not.toHaveBeenCalled();
+  });
+
   it('keeps the day open and says so when the skip fails', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.skipDay.mockRejectedValue(new Error('offline'));
@@ -296,22 +302,6 @@ describe('AwaitingDayDialog', () => {
 
     expect(mocks.push).toHaveBeenCalledWith(`/logging?date=${DATE}`);
     expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
-
-  it('lets today be reviewed but not confirmed', async () => {
-    renderDialog(true);
-    await screen.findByText('Phở bò');
-
-    expect(screen.getByText('todayNote')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'confirmAccept' })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'skip' })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'addMissed' })
-    ).toBeInTheDocument();
   });
 
   it('retries only the meals of that day and leaves the dialog usable', async () => {

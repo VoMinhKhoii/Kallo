@@ -4,7 +4,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { deleteMealAction } from '@/lib/actions/meals/mutate-meal';
 import type { LoggingDayData, PersistedMeal } from '@/lib/actions/meals/types';
-import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import {
+  dailyMealsKeys,
+  invalidateMealDates,
+  loggingDayKeys,
+} from '@/lib/domain/meals/query-keys';
 
 export function useDeleteMeal(userId: string, originDate: string) {
   const queryClient = useQueryClient();
@@ -65,7 +69,7 @@ export function useDeleteMeal(userId: string, originDate: string) {
       queryClient.invalidateQueries({
         queryKey: dailyMealsKeys.byDate(originDate),
       });
-      queryClient.invalidateQueries({ queryKey: ['meal-dates'] });
+      invalidateMealDates(queryClient);
     },
   });
 }
