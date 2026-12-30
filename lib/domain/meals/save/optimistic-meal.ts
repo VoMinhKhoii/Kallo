@@ -41,6 +41,25 @@ export type ConfirmMealVariables = Omit<
   cheat?: OptimisticCheatInput;
 };
 
+export function cheatConfirmation(
+  input: Pick<
+    ConfirmMealVariables,
+    'analysisId' | 'mealId' | 'originDate' | 'rawInput' | 'loggedAt'
+  >,
+  cheat: OptimisticCheatInput
+): ConfirmMealVariables {
+  return {
+    ...input,
+    parsedMeal: {
+      mealName: '',
+      items: [],
+      totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
+    },
+    levels: cheat.levels,
+    cheat,
+  };
+}
+
 export function todayDateString(): string {
   const d = new Date();
   const yyyy = d.getFullYear();

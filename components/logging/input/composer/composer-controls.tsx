@@ -23,6 +23,7 @@ interface ComposerControlsProps extends Pick<
   mode: InputMode;
   expanded: boolean;
   canSubmit: boolean;
+  sendLabel?: string;
   voice: ReactNode;
   sheet: ReactNode;
 }
@@ -39,6 +40,7 @@ export function ComposerControls({
   onCancel,
   expanded,
   canSubmit,
+  sendLabel,
   voice,
   sheet,
 }: ComposerControlsProps) {
@@ -86,6 +88,7 @@ export function ComposerControls({
           </div>
           <ComposerSendButton
             visible={reveal}
+            sendLabel={sendLabel}
             showStop={showStop}
             canSubmit={canSubmit}
             onSubmit={onSubmit}

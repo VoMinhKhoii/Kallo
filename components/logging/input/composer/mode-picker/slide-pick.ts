@@ -30,6 +30,10 @@ function follow({ currentTarget: menu, clientX, clientY }: MenuPointer) {
   return active;
 }
 
+function suppressTap(event: Event) {
+  if (event.cancelable) event.preventDefault();
+}
+
 export const slidePick = {
   onPointerDown(event: MenuPointer) {
     const menu = event.currentTarget;
@@ -40,6 +44,11 @@ export const slidePick = {
       !menu.ownerDocument.elementFromPoint
     )
       return;
+    if (event.pointerType === 'touch')
+      event.target.addEventListener('touchend', suppressTap, {
+        passive: false,
+        once: true,
+      });
     menu.setPointerCapture(event.pointerId);
     follow(event);
   },

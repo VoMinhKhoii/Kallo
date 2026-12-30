@@ -80,3 +80,77 @@ describe('quick log', () => {
     });
   });
 });
+
+describe('quick estimate review', () => {
+  const draft = { ...submission.draft, cheatIntensity: 'heavy' } as const;
+  const estimate = {
+    type: 'estimated',
+    spec: { sliders: [], mealSlot: null, confidence: 'medium' },
+    analysisId: 'estimate-1',
+    loggedAt: null,
+  } satisfies QuickLogEvent;
+  const confirm = {
+    type: 'confirmed',
+    levels: { protein: 4 },
+    mealId: 'meal-2',
+  } as const;
+
+  it('requires review and resumes the same estimate only for the original mode and intensity', () => {
+    const { advance, getSnapshot } = createQuickLog();
+    const send = (event: QuickLogEvent) => advance(getSnapshot(), event);
+    send({ ...submission, draft });
+    expect(send(staged)).toBeUndefined();
+    expect(send(confirm)).toBeUndefined();
+    const original = send(estimate);
+    expect(original?.phase).toBe('review');
+    send({ type: 'dismissed' });
+    expect(
+      send({ ...submission, draft: { ...draft, attemptId: 'other' } })
+    ).toEqual(original);
+    if (!original) throw new Error('Missing review');
+    expect(advance(original, confirm)).toBeUndefined();
+    send({ type: 'dismissed' });
+    expect(
+      send({ ...submission, draft: { ...draft, cheatIntensity: 'light' } })
+        ?.phase
+    ).toBe('analyzing');
+    send(estimate);
+    send({ type: 'dismissed' });
+    expect(send(submission)?.phase).toBe('analyzing');
+    expect(send(estimate)).toBeUndefined();
+  });
+
+  it('makes the choice of levels part of the retry and will not save a clarifying question', () => {
+    const { advance, getSnapshot } = createQuickLog();
+    const send = (event: QuickLogEvent) => advance(getSnapshot(), event);
+    send({ ...submission, draft });
+    send({
+      ...estimate,
+      analysisId: null,
+      spec: { ...estimate.spec, clarifyingQuestion: { prompt: 'Dinner?' } },
+    });
+    expect(send(confirm)).toBeUndefined();
+    expect(send({ type: 'answered', answer: 'Yes' })).toMatchObject({
+      phase: 'analyzing',
+      draft,
+      clarifyAnswer: 'Yes',
+      originDate: submission.originDate,
+    });
+    send(estimate);
+    expect(send({ type: 'answered', answer: 'No' })).toBeUndefined();
+    const save = send(confirm);
+    expect(save).toMatchObject({
+      phase: 'saving',
+      input: {
+        levels: confirm.levels,
+        cheat: { spec: estimate.spec, levels: confirm.levels },
+        loggedAt: submission.sentAt.toISOString(),
+        originDate: submission.originDate,
+        mealId: 'meal-2',
+      },
+    });
+    expect(send(confirm)).toBeUndefined();
+    send(failed);
+    expect(send({ type: 'retried' })).toEqual(save);
+  });
+});

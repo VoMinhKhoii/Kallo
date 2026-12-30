@@ -51,7 +51,7 @@ const { MealInput } =
 const userId = 'd88c14a5-a382-4ea2-9af1-0e2499a3d77a';
 const reviewEpoch = 'cc20fcdf-a316-4a9c-9727-59c5103a7334';
 
-function mount() {
+function mount(quick?: { draft: string; sendLabel: string }) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -60,6 +60,7 @@ function mount() {
       <MealInput
         userId={userId}
         selectedDate={date}
+        quick={quick}
         onSubmit={calls.submit}
         disabled={disabled}
       />
@@ -119,6 +120,23 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+it('dictates into a quick bar without analyzing or changing the saved Log draft', async () => {
+  const key = `nham:meal-input-draft:${userId}:2026-12-29`;
+  localStorage.setItem(key, 'Breakfast');
+  mount({ draft: '', sendLabel: 'Send meal' });
+  await recording();
+  await press('send');
+  const field = await screen.findByDisplayValue('coffee bún bò');
+  expect(field).toHaveFocus();
+  expect(calls.submit).not.toHaveBeenCalled();
+  fireEvent.change(field, { target: { value: 'coffee bún bò không hành' } });
+  fireEvent(window, new Event('beforeunload'));
+  await press('Send meal');
+  expect(calls.submit).toHaveBeenCalledOnce();
+  expect(localStorage.getItem(key)).toBe('Breakfast');
+  expect(localStorage.length).toBe(1);
 });
 
 it('offers pricing without asking a free or complimentary user to record', async () => {

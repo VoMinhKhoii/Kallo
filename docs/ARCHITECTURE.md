@@ -154,7 +154,15 @@ in `docs/superpowers/`. Flutter uses a single-use in-memory `pendingMealProvider
 and its router does not read a `meal` query. A future web producer that needs
 auto-send must use a same-origin, single-use handoff rather than URL text alone.
 
-The web composer stores text and relog picks under `nham:meal-input-*` keys
+Logging, Dashboard and Circle all use `MealInput`. On Dashboard and Circle,
+`InlineMealTrigger` gives each mounted bar its own in-memory draft. The quick
+bars never load or flush the feed's text or manual rows. They use the manual
+entry sheets at every width and invalidate the same caches as Logging after a
+scan. The mode menu can open below a bar near the top of a page. See
+[ADR 0005](adr/0005-dashboard-quick-capture-auto-saves-with-undo.md) for the
+Instant and cheat meal save paths.
+
+The web Logging feed stores text and relog picks under `nham:meal-input-*` keys
 scoped by account and selected date. The first date opened adopts the account's
 previous undated text and picks. Manual rows remain account-wide. Leaving a date
 flushes the current input and closes its picker. Cancel and payment refusal

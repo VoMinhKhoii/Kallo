@@ -111,6 +111,97 @@ describe('useDashboardMealLog', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('keeps the original date and attempt through clarification and saves only the chosen slider levels', async () => {
+    const spec = {
+      sliders: [
+        {
+          key: 'carbs' as const,
+          label: 'Rice',
+          defaultLevel: 4,
+          anchors: [
+            { level: 0, label: 'None', carbohydrateG: 0 },
+            { level: 10, label: 'Two bowls', carbohydrateG: 100 },
+          ],
+        },
+      ],
+      confidence: 'medium' as const,
+      mealSlot: null,
+    };
+    request
+      .mockResolvedValueOnce(
+        new Response(
+          encodeSSE({
+            type: 'cheat_estimate',
+            spec: {
+              ...spec,
+              sliders: [],
+              clarifyingQuestion: {
+                prompt: 'Which meal?',
+                options: ['Dinner'],
+              },
+            },
+          })
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          encodeSSE({ type: 'cheat_estimate', spec }) +
+            encodeSSE({
+              type: 'analysis_complete',
+              analysisId: 'analysis-2',
+              loggedAt: LOGGED_AT,
+            })
+        )
+      );
+    const { result, rollover, client } = renderMealLog();
+    await act(async () => result.current.submit('Buffet', 'light'));
+    expect(sent(0)).toMatchObject({
+      message: 'Buffet',
+      mode: 'cheat',
+      cheatIntensity: 'light',
+    });
+    expect(
+      result.current.streaming.review?.spec.clarifyingQuestion?.prompt
+    ).toBe('Which meal?');
+    expect(fake.confirm).not.toHaveBeenCalled();
+    rollover();
+    await act(async () => result.current.streaming.review?.onClarify('Dinner'));
+    expect(sent(1)).toEqual({ ...sent(0), clarifyAnswer: 'Dinner' });
+    expect(result.current.streaming.review?.spec).toEqual(spec);
+    expect(fake.confirm).not.toHaveBeenCalled();
+    await act(async () => result.current.streaming.onDismiss());
+    expect(result.current.restoredDraft?.text).toBe('Buffet');
+    await act(async () => result.current.submit('Buffet', 'light'));
+    expect(request).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      const review = result.current.streaming.review;
+      review?.onConfirm({ carbs: 6 });
+      review?.onConfirm({ carbs: 8 });
+    });
+    expect(fake.confirm).toHaveBeenCalledOnce();
+    expect(fake.confirm.mock.calls[0][0]).toMatchObject({
+      analysisId: 'analysis-2',
+      levels: { carbs: 6 },
+    });
+    expect(client.getMutationCache().getAll()[0].state.variables).toMatchObject(
+      {
+        loggedAt: LOGGED_AT,
+        originDate: DATE,
+        rawInput: 'Buffet',
+        cheat: { spec, levels: { carbs: 6 } },
+      }
+    );
+    expect(result.current.streaming.review).toBeUndefined();
+    expect(fake.saved).toHaveBeenCalledOnce();
+  });
+
+  it('handles an incomplete estimate without saving an instant result', async () => {
+    const { result } = renderMealLog();
+    await act(async () => result.current.submit(TEXT, 'medium'));
+    expect(result.current.streaming.error).toBe('streaming.saveFailed');
+    expect(fake.confirm).not.toHaveBeenCalled();
+  });
+
   it('retries a lost save reply with the exact confirmation and Undo removes the original meal', async () => {
     fake.confirm.mockRejectedValueOnce(new Error('Lost reply'));
     const { result, client, submit, rollover } = renderMealLog();

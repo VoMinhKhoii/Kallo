@@ -11,6 +11,7 @@ interface ComposerSendButtonProps {
    *  stop button rather than a disabled send. */
   showStop: boolean;
   canSubmit: boolean;
+  sendLabel?: string;
   onSubmit: () => void;
   onCancel?: () => void;
 }
@@ -19,6 +20,7 @@ export function ComposerSendButton({
   visible = true,
   showStop,
   canSubmit,
+  sendLabel,
   onSubmit,
   onCancel,
 }: ComposerSendButtonProps) {
@@ -42,7 +44,7 @@ export function ComposerSendButton({
           ? 'bg-kallo-btn text-kallo-btn-ink enabled:hover:bg-kallo-btn-hover'
           : 'text-kallo-text-muted'
       )}
-      aria-label={t(showStop ? 'stopAnalyzing' : 'submit')}
+      aria-label={showStop ? t('stopAnalyzing') : (sendLabel ?? t('submit'))}
     >
       {showStop ? (
         <Square aria-hidden className="size-icon-small fill-current" />

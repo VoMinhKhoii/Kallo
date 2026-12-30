@@ -104,7 +104,7 @@ before `bun dev:mobile` (Flutter).
 
 | Event | Properties | Web | Flutter |
 |---|---|---|---|
-| `voice_meal` | `stage` (including `used` and `edited`), optional `elapsed_ms` and `reason` (fixed codes) | composer | composer and quick log |
+| `voice_meal` | `stage` (including `used` and `edited`), optional `elapsed_ms` and `reason` (fixed codes) | Logging, Dashboard and Circle | composer and quick log |
 | `meal_logged` | `method` (`ai` \| `manual`), `is_cheat` | confirm + manual save | confirm |
 | `paywall_viewed` | none | the `/pricing` page is in view | paywall screen |
 | `checkout_started` | `package_id` | package picked | package picked |

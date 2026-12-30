@@ -173,7 +173,7 @@ describe('Logging mode menu', () => {
 
   it('dismisses from outside without moving focus off an active text field', async () => {
     const user = userEvent.setup();
-    render(<textarea id="meal-input" />);
+    render(<textarea data-meal-input="" />);
     const field = screen.getByRole('textbox');
     await user.click(field);
     const { onChangeMode } = await renderPicker({ mode: 'normal' });
@@ -182,6 +182,36 @@ describe('Logging mode menu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(field).toHaveFocus();
     expect(onChangeMode).not.toHaveBeenCalled();
+  });
+
+  it('opens the intensity chooser without a second tap landing on a new row', async () => {
+    const { onChangeMode } = await renderPicker();
+    const menu = screen.getByRole('menu');
+    const cheat = row('mode.cheat');
+    const point = document.elementFromPoint;
+    document.elementFromPoint = () => cheat;
+    menu.setPointerCapture = vi.fn();
+    menu.hasPointerCapture = () => true;
+    const gesture = (type: string) =>
+      fireEvent(
+        cheat,
+        Object.assign(new MouseEvent(type, { bubbles: true, button: 0 }), {
+          isPrimary: true,
+          pointerId: 12,
+          pointerType: 'touch',
+        })
+      );
+    try {
+      gesture('pointerdown');
+      gesture('pointerup');
+      const touch = new Event('touchend', { bubbles: true, cancelable: true });
+      fireEvent(cheat, touch);
+      expect(touch.defaultPrevented).toBe(true);
+      expect(row('cheatIntensity.light')).toBeInTheDocument();
+      expect(onChangeMode).not.toHaveBeenCalled();
+    } finally {
+      document.elementFromPoint = point;
+    }
   });
 
   it('selects where the finger lifts and clears a cancelled drag', async () => {

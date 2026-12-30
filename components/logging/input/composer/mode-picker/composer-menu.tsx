@@ -29,7 +29,7 @@ function entry(menu: HTMLElement) {
 }
 
 function keepTyping() {
-  return document.activeElement?.matches('textarea#meal-input');
+  return document.activeElement?.matches('textarea[data-meal-input]');
 }
 
 export function ComposerMenu({
@@ -123,7 +123,6 @@ export function ComposerMenu({
       side="top"
       alignOffset={-8}
       sideOffset={-52}
-      avoidCollisions={false}
       collisionPadding={8}
       onOpenAutoFocus={(event) => event.preventDefault()}
       onCloseAutoFocus={(event) => {
@@ -141,7 +140,7 @@ export function ComposerMenu({
       onMouseDown={(event) => event.preventDefault()}
       {...slidePick}
       className={cn(
-        'max-h-(--radix-popover-content-available-height) max-w-(--radix-popover-content-available-width) overflow-x-hidden overflow-y-auto overscroll-contain rounded-[26px] border-0 bg-card p-2 shadow-xl data-[state=closed]:duration-100 data-[state=open]:animate-none! motion-reduce:animate-none!',
+        'max-h-(--radix-popover-content-available-height) max-w-(--radix-popover-content-available-width) overflow-x-hidden overflow-y-auto overscroll-contain rounded-[26px] data-[side=bottom]:[--composer-origin-y:30px] border-0 bg-card p-2 shadow-xl data-[state=closed]:duration-100 data-[state=open]:animate-none! motion-reduce:animate-none!',
         levels
           ? 'w-[268px]'
           : 'w-max max-w-[min(24rem,var(--radix-popover-content-available-width))]'
@@ -150,7 +149,9 @@ export function ComposerMenu({
     >
       <motion.div
         layout={reduced ? false : 'size'}
-        style={{ transformOrigin: `${origin}px calc(100% - 30px)` }}
+        style={{
+          transformOrigin: `${origin}px var(--composer-origin-y, calc(100% - 30px))`,
+        }}
         initial={reduced ? false : { scale: 0.16, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{

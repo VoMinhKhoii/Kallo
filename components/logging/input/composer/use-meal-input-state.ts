@@ -28,7 +28,8 @@ import type { InputMode } from '@/lib/domain/logging/types';
 import { track } from '@/lib/infra/telemetry/analytics/track';
 
 interface UseMealInputStateOptions {
-  userId: string;
+  draftOwner?: string;
+  initialText?: string;
   selectedDate?: string;
   /** Manual mode swaps the textarea for ingredient rows, so `clear()` and the
    *  rows draft only act while it is on. */
@@ -46,7 +47,8 @@ interface UseMealInputStateOptions {
 export function useMealInputState(
   ref: React.ForwardedRef<MealInputHandle>,
   {
-    userId,
+    draftOwner: userId,
+    initialText,
     selectedDate,
     isManual,
     disabled,
@@ -61,9 +63,11 @@ export function useMealInputState(
   const voiceDraft = useRef(false);
   const manualSearchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
-  const [text, setText] = useState(() => readDraft(userId, selectedDate));
+  const [text, setText] = useState(() =>
+    userId ? readDraft(userId, selectedDate) : (initialText ?? '')
+  );
   const [manualRows, setManualRows] = useState<ManualMealRow[]>(() =>
-    readManualRowsDraft(userId)
+    userId ? readManualRowsDraft(userId) : [createEmptyRow(crypto.randomUUID())]
   );
   const manualRowsRef = useRef(manualRows);
   manualRowsRef.current = manualRows;
@@ -85,7 +89,7 @@ export function useMealInputState(
         autoResize(el);
       }
       setText(text);
-      writeDraft(text, userId, selectedDate);
+      if (userId) writeDraft(text, userId, selectedDate);
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = null;
     },
@@ -102,7 +106,7 @@ export function useMealInputState(
         if (isManual) {
           setManualRows([createEmptyRow(crypto.randomUUID())]);
           setManualName('');
-          writeManualRowsDraft([], userId);
+          if (userId) writeManualRowsDraft([], userId);
         } else {
           updateText('');
         }
@@ -118,6 +122,7 @@ export function useMealInputState(
   useEffect(() => {
     const el = isManual ? null : textareaRef.current;
     if (el) autoResize(el);
+    if (!userId) return;
 
     const flushText = () => {
       if (!el || !debounceRef.current) return;
@@ -140,7 +145,7 @@ export function useMealInputState(
 
   // Persist manual rows draft on change.
   useEffect(() => {
-    if (!isManual) return;
+    if (!userId || !isManual) return;
     const timer = setTimeout(() => {
       writeManualRowsDraft(manualRows, userId);
     }, DRAFT_DEBOUNCE_MS);
@@ -167,13 +172,14 @@ export function useMealInputState(
     }
     autoResize(el);
     setText(el.value);
+    onTextareaSync?.();
+    if (!userId) return;
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       debounceRef.current = null;
       writeDraft(el.value, userId, selectedDate);
     }, DRAFT_DEBOUNCE_MS);
-    onTextareaSync?.();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

@@ -19,6 +19,7 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
   function MealInput(
     {
       userId,
+      quick,
       consentNotice,
       onSubmit,
       onCancel,
@@ -44,15 +45,16 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
   ) {
     const t = useTranslations('logging');
     const touchSheet = useTouchSheet();
+    const sheetMode = touchSheet || !!quick;
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [editing, setEditing] = useState(false);
     const isManual = mode === 'manual';
     const isCheat = mode === 'cheat';
-    const sheetSave = isManual && touchSheet ? onManualSave : undefined;
+    const sheetSave = isManual && sheetMode ? onManualSave : undefined;
 
     const selectMode = (next: InputMode) => {
       onModeChange?.(next);
-      setIsSheetOpen(next === 'manual' && touchSheet && !!onManualSave);
+      setIsSheetOpen(next === 'manual' && sheetMode && !!onManualSave);
     };
 
     const {
@@ -70,7 +72,8 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
       handleRowAdd,
       handleRowRemove,
     } = useMealInputState(ref, {
-      userId,
+      draftOwner: quick ? undefined : userId,
+      initialText: quick?.draft,
       selectedDate,
       isManual,
       disabled,
@@ -138,31 +141,28 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
             }}
           >
             {!isManual && (
-              <>
-                <label htmlFor="meal-input" className="sr-only">
-                  {placeholder}
-                </label>
-                <ComposerTextField
-                  textareaRef={textareaRef}
-                  defaultValue={text}
-                  placeholder={placeholder}
-                  expanded={expanded}
-                  hasMode={!!onModeChange}
-                  hasCamera={!!selectedDate && !!onBarcodeSuccess}
-                  hasVoice={!!mic}
-                  onFocus={() => setEditing(true)}
-                  disabled={disabled}
-                  onChange={handleChange}
-                  onKeyDown={handleKeyDown}
-                  onSync={onTextareaSync}
-                  mentionSegments={mentionSegments}
-                  isPopupOpen={isPopupOpen}
-                  popupListboxId={popupListboxId}
-                  popupActiveDescendantId={popupActiveDescendantId}
-                />
-              </>
+              <ComposerTextField
+                limited={!!quick}
+                textareaRef={textareaRef}
+                defaultValue={text}
+                placeholder={placeholder}
+                expanded={expanded}
+                hasMode={!!onModeChange}
+                hasCamera={!!selectedDate && !!onBarcodeSuccess}
+                hasVoice={!!mic}
+                onFocus={() => setEditing(true)}
+                disabled={disabled}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onSync={onTextareaSync}
+                mentionSegments={mentionSegments}
+                isPopupOpen={isPopupOpen}
+                popupListboxId={popupListboxId}
+                popupActiveDescendantId={popupActiveDescendantId}
+              />
             )}
             <ComposerControls
+              sendLabel={quick?.sendLabel}
               mode={mode}
               onModeChange={onModeChange && selectMode}
               cheatIntensity={cheatIntensity}

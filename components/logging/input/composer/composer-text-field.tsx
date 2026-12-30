@@ -1,11 +1,14 @@
 'use client';
 
-import { type RefObject, useRef } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { MentionOverlay } from '@/components/logging/input/relog/mention-overlay';
 import { cn } from '@/lib/core/ui/cn';
+import { MEAL_TEXT_MAX_LENGTH } from '@/lib/core/validation/meal';
+import { autoResize } from '@/lib/domain/logging/meal-input-draft';
 import type { MentionSegment } from '@/lib/domain/logging/relog/mentions';
 
 interface ComposerTextFieldProps {
+  limited?: boolean;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   defaultValue: string;
   placeholder: string;
@@ -37,6 +40,7 @@ interface ComposerTextFieldProps {
  */
 export function ComposerTextField({
   textareaRef,
+  limited,
   defaultValue,
   placeholder,
   disabled,
@@ -56,6 +60,26 @@ export function ComposerTextField({
   const mirrorRef = useRef<HTMLDivElement>(null);
   const hasMentions = (mentionSegments?.length ?? 0) > 0;
 
+  useEffect(() => {
+    const field = textareaRef.current;
+    if (!field || typeof ResizeObserver === 'undefined') return;
+    let width = 0;
+    let frame = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const next = entry.contentRect.width;
+      if (width === next) return;
+      width = next;
+      cancelAnimationFrame(frame);
+      if (next && field.value)
+        frame = requestAnimationFrame(() => autoResize(field));
+    });
+    observer.observe(field);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [textareaRef]);
+
   return (
     <div className="relative mx-5 min-w-0 [&>div]:py-3.5 [&>div]:text-base [&>div]:leading-6">
       {hasMentions && (
@@ -66,7 +90,9 @@ export function ComposerTextField({
       )}
       <textarea
         ref={textareaRef}
-        id="meal-input"
+        data-meal-input=""
+        aria-label={placeholder}
+        maxLength={limited ? MEAL_TEXT_MAX_LENGTH : undefined}
         rows={1}
         defaultValue={defaultValue}
         onFocus={onFocus}

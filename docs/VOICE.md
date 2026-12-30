@@ -7,6 +7,17 @@ text. Append to the current draft. The user can correct a quantity or a negation
 before sending it for the usual analysis. If the combined text exceeds the meal
 limit, preserve the original draft and offer an inline editor for the new words.
 
+On the web, Logging, Dashboard and Circle share the same microphone, consent
+step, waveform and transcript editor. Flutter uses its meal composer in both
+the feed and quick log. Only Send starts meal analysis. The submitted words
+follow the same [input screening](adr/0043-typed-text-is-screened-and-never-trusted.md)
+as a typed meal. Screening checks whether the text belongs in a meal request.
+It cannot tell how much someone ate from a description like “buffet.”
+
+Dashboard and Circle keep separate drafts in memory. Sending in Instant mode
+there saves the result with Undo. A cheat meal waits for the user's slider
+choices. Logging keeps its normal review step before saving.
+
 ## Access and data flow
 
 1. `GET /api/v1/logging/voice` checks paid Premium on the server, including when

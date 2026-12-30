@@ -15,19 +15,9 @@ import type { useConfirmMeal } from '@/hooks/meals/mutations/use-confirm-meal';
 import { stageCheatRepeatAction } from '@/lib/actions/meals/cheat/occasions';
 import type { RecentCheatOccasion } from '@/lib/actions/meals/types';
 import type { CheatSliderLevels } from '@/lib/core/types/cheat';
-import type {
-  ChatMessage,
-  MacroBreakdown,
-  MealQuantityEdit,
-} from '@/lib/core/types/meal';
+import type { ChatMessage, MealQuantityEdit } from '@/lib/core/types/meal';
 import { MEAL_TEXT_MAX_LENGTH } from '@/lib/core/validation/meal';
-
-const emptyMacros: MacroBreakdown = {
-  calories: 0,
-  protein: 0,
-  carbs: 0,
-  fat: 0,
-};
+import { cheatConfirmation } from '@/lib/domain/meals/save/optimistic-meal';
 
 export function useConfirmHandlers(args: {
   stream: ReturnType<typeof useStreamAnalysis>;
@@ -151,16 +141,16 @@ export function useConfirmHandlers(args: {
     if (!message.analysisId || !message.cheatSpec) return;
     const mealId = crypto.randomUUID();
     confirmMeal.mutate(
-      {
-        analysisId: message.analysisId,
-        mealId,
-        originDate: selectedDate,
-        parsedMeal: { mealName: '', items: [], totalMacros: emptyMacros },
-        rawInput: message.userInput ?? message.content,
-        loggedAt: message.timestamp.toISOString(),
-        levels,
-        cheat: { spec: message.cheatSpec, levels },
-      },
+      cheatConfirmation(
+        {
+          analysisId: message.analysisId,
+          mealId,
+          originDate: selectedDate,
+          rawInput: message.userInput ?? message.content,
+          loggedAt: message.timestamp.toISOString(),
+        },
+        { spec: message.cheatSpec, levels }
+      ),
       {
         onSuccess: () => {
           toast.success(t('savedMeal'));

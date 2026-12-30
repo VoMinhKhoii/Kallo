@@ -31,7 +31,13 @@ export function useFeedInvalidation(args: {
     });
   }, [messages, userId, queryClient, selectedDate, streamingMsgId]);
 
-  const handleBarcodeSuccess = useCallback(async () => {
+  const handleBarcodeSuccess = useBarcodeSuccess(userId, selectedDate);
+  return { handleAnalysisComplete, handleBarcodeSuccess };
+}
+
+export function useBarcodeSuccess(userId: string, selectedDate: string) {
+  const queryClient = useQueryClient();
+  return useCallback(async () => {
     await Promise.all([
       queryClient.cancelQueries({
         queryKey: loggingDayKeys.byUserDate(userId, selectedDate),
@@ -52,6 +58,4 @@ export function useFeedInvalidation(args: {
       refetchType: 'none',
     });
   }, [userId, queryClient, selectedDate]);
-
-  return { handleAnalysisComplete, handleBarcodeSuccess };
 }

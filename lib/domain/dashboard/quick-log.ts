@@ -1,12 +1,34 @@
-import type { ConfirmMealVariables } from '@/lib/domain/meals/save/optimistic-meal';
+import type {
+  CheatIntensity,
+  CheatSliderLevels,
+  CheatSliderSpec,
+} from '@/lib/core/types/cheat';
+import {
+  cheatConfirmation,
+  type ConfirmMealVariables,
+} from '@/lib/domain/meals/save/optimistic-meal';
 
 interface Draft {
   text: string;
   attemptId: string;
+  cheatIntensity?: CheatIntensity;
+}
+
+interface Submission {
+  draft: Draft;
+  originDate: string;
+  sentAt: Date;
+}
+
+interface Estimate {
+  spec: CheatSliderSpec;
+  analysisId: string | null;
+  loggedAt: string | null;
 }
 
 type Run =
-  | { phase: 'analyzing'; draft: Draft; originDate: string; sentAt: Date }
+  | (Submission & { phase: 'analyzing'; clarifyAnswer?: string })
+  | (Submission & Estimate & { phase: 'review' })
   | { phase: 'saving'; draft: Draft; input: ConfirmMealVariables };
 
 export type QuickLog =
@@ -15,7 +37,10 @@ export type QuickLog =
   | { phase: 'failed'; retry: Run; message: string };
 
 export type QuickLogEvent =
-  | { type: 'submitted'; draft: Draft; originDate: string; sentAt: Date }
+  | ({ type: 'submitted' } & Submission)
+  | ({ type: 'estimated' } & Estimate)
+  | { type: 'answered'; answer: string }
+  | { type: 'confirmed'; levels: CheatSliderLevels; mealId: string }
   | { type: 'retried' }
   | { type: 'dismissed' }
   | {
@@ -34,7 +59,10 @@ function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
     case 'submitted': {
       if (state.phase !== 'idle') return state;
       const { draft, originDate, sentAt } = event;
-      if (state.restored?.draft.text === draft.text) {
+      if (
+        state.restored?.draft.text === draft.text &&
+        state.restored.draft.cheatIntensity === draft.cheatIntensity
+      ) {
         return { ...state.restored };
       }
       return { phase: 'analyzing', draft, originDate, sentAt };
@@ -42,6 +70,7 @@ function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
     case 'retried':
       return state.phase === 'failed' ? { ...state.retry } : state;
     case 'dismissed':
+      if (state.phase === 'review') return { phase: 'idle', restored: state };
       return state.phase === 'failed'
         ? { phase: 'idle', restored: state.retry }
         : state;
@@ -57,8 +86,58 @@ function stepQuickLog(state: QuickLog, event: QuickLogEvent): QuickLog {
       return state.phase === 'saving'
         ? { phase: 'idle', restored: null }
         : state;
+    case 'estimated': {
+      if (state.phase !== 'analyzing' || !state.draft.cheatIntensity)
+        return state;
+      const { draft, originDate, sentAt } = state;
+      const { spec, analysisId, loggedAt } = event;
+      if (!spec.clarifyingQuestion && !analysisId) return state;
+      return {
+        phase: 'review',
+        draft,
+        originDate,
+        sentAt,
+        spec,
+        analysisId,
+        loggedAt,
+      };
+    }
+    case 'answered': {
+      if (state.phase !== 'review' || !state.spec.clarifyingQuestion)
+        return state;
+      const { draft, originDate, sentAt } = state;
+      return {
+        phase: 'analyzing',
+        draft,
+        originDate,
+        sentAt,
+        clarifyAnswer: event.answer,
+      };
+    }
+    case 'confirmed':
+      if (
+        state.phase !== 'review' ||
+        !state.analysisId ||
+        state.spec.clarifyingQuestion
+      )
+        return state;
+      return {
+        phase: 'saving',
+        draft: state.draft,
+        input: cheatConfirmation(
+          {
+            mealId: event.mealId,
+            analysisId: state.analysisId,
+            originDate: state.originDate,
+            rawInput: state.draft.text,
+            loggedAt: state.loggedAt ?? state.sentAt.toISOString(),
+          },
+          { spec: state.spec, levels: event.levels }
+        ),
+      };
     case 'staged':
-      if (state.phase !== 'analyzing') return state;
+      if (state.phase !== 'analyzing' || state.draft.cheatIntensity)
+        return state;
       return {
         phase: 'saving',
         draft: state.draft,
