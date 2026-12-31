@@ -27,6 +27,7 @@ void main() {
     Future<String>? nextStatus,
     Stream<List<CircleFeedEntry>>? wall,
     bool shared = false,
+    Size size = const Size(390, 844),
   }) async {
     var reads = 0;
     final api = FakeApiClient((request) async {
@@ -82,7 +83,7 @@ void main() {
       tester,
       router,
       api: api,
-      size: const Size(390, 844),
+      size: size,
       decodeAssets: true,
       overrides: [
         circleFeedProvider.overrideWith((_) => wall ?? Stream.value(const [])),
@@ -90,6 +91,17 @@ void main() {
     );
     return api;
   }
+
+  testWidgets('a short landscape feed can scroll to the full sharing guide', (
+    tester,
+  ) async {
+    await open(tester, 'accepted', size: const Size(800, 300));
+    final action = find.text('Open Logging');
+    await tester.ensureVisible(action);
+    await tester.pumpAndSettle();
+    expect(action.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('pending invitations still show Add friend', (tester) async {
     await open(tester, 'pending');

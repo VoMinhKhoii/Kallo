@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/data/surface_cast.dart';
 import '../../../../shared/widgets/feedback/kallo_refresh.dart';
 import '../../../../shared/widgets/feedback/kallo_surface_state.dart';
-import '../../../../shared/widgets/feedback/sliver_centered_state.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/panes/pane_insets.dart';
 import '../../../../theme/kallo_theme.dart';
@@ -133,9 +132,21 @@ class ThreadFeed extends ConsumerWidget {
         slivers:
             (bottomInset) => [
               _headerSliver,
-              SliverCenteredState(
-                padding: _pad(context, KalloSpacing.sp3, bottomInset),
-                child: state,
+              SliverLayoutBuilder(
+                builder:
+                    (context, bounds) => SliverToBoxAdapter(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: (bounds.viewportMainAxisExtent -
+                                  bounds.precedingScrollExtent)
+                              .clamp(0.0, double.infinity),
+                        ),
+                        child: Padding(
+                          padding: _pad(context, KalloSpacing.sp3, bottomInset),
+                          child: Center(child: state),
+                        ),
+                      ),
+                    ),
               ),
             ],
       );
