@@ -9,6 +9,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../../../shared/widgets/gauge/rounded_gauge_arc.dart';
 import '../../../../theme/kallo_motion.dart';
 import '../../logic/day_window.dart';
 import 'dock_targets.dart';
@@ -34,6 +35,7 @@ class DayPager extends StatefulWidget {
     required this.targets,
     required this.onPageChanged,
     required this.dateLabel,
+    this.overduePage,
   });
 
   final PageController controller;
@@ -45,6 +47,7 @@ class DayPager extends StatefulWidget {
   final DockTargets targets;
   final ValueChanged<int> onPageChanged;
   final String Function(String date) dateLabel;
+  final int? overduePage;
 
   @override
   State<DayPager> createState() => DayPagerState();
@@ -55,6 +58,7 @@ class DayPagerState extends State<DayPager> {
   // handful are ever laid out, so a filled list would be all nulls.
   final Map<int, double> _heights = {};
   int _active = kDayPageBase;
+  bool _turned = false;
 
   void _report(int index, double height) {
     if (_heights[index] == height) return;
@@ -99,18 +103,25 @@ class DayPagerState extends State<DayPager> {
           // programmatically, so a haptic here would have fired for a gesture
           // that already ticked somewhere else.
           onPageChanged: (p) {
-            setState(() => _active = p);
+            setState(() {
+              _active = p;
+              _turned = true;
+            });
             widget.onPageChanged(p);
           },
           itemBuilder: (context, index) {
             final date = dateForDayPage(widget.todayDate, index);
             return _MeasuredPage(
               onHeight: (h) => _report(index, h),
-              child: TodaySection(
-                args: (userId: widget.userId, date: date),
-                targets: widget.targets,
-                dateLabel: widget.dateLabel(date),
-                isToday: index == kDayPageBase,
+              child: GaugeSweep(
+                enabled: !_turned && index == kDayPageBase,
+                child: TodaySection(
+                  args: (userId: widget.userId, date: date),
+                  targets: widget.targets,
+                  dateLabel: widget.dateLabel(date),
+                  isToday: index == kDayPageBase,
+                  overdue: index == widget.overduePage,
+                ),
               ),
             );
           },

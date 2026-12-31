@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/circle_providers.dart';
@@ -16,8 +17,8 @@ class CircleListSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final friendsAsync = ref.watch(visibleCircleFriendsProvider);
-    return friendsAsync.when(
-      loading: () => FriendListSkeleton(semanticsLabel: tr('common.loading')),
+    return friendsAsync.swap(
+      placeholder: const FriendListSkeleton(),
       error:
           (_, __) => CircleErrorCard(
             compact: true,

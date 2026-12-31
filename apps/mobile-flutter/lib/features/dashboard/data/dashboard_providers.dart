@@ -55,6 +55,7 @@ class DashboardBundle {
     this.saved = false,
     this.hasOwnGoals = false,
     this.timezoneOffset,
+    this.dayJson,
   });
 
   /// Nullable: a user who never finished onboarding has no profile row.
@@ -65,6 +66,7 @@ class DashboardBundle {
   final bool saved;
   final bool hasOwnGoals;
   final int? timezoneOffset;
+  final Map<String, dynamic>? dayJson;
 
   factory DashboardBundle.fromJson(
     Map<String, dynamic> json, {
@@ -74,6 +76,7 @@ class DashboardBundle {
     saved: saved,
     hasOwnGoals: _hasOwnGoals(json['profile'] as Map<String, dynamic>?),
     timezoneOffset: timezoneOffset,
+    dayJson: json['day'] as Map<String, dynamic>,
     profile:
         json['profile'] == null
             ? null

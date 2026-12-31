@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../../shared/data/surface_cast.dart';
 import '../../../../shared/widgets/feedback/kallo_surface_state.dart';
 import '../../../../shared/widgets/surface/kallo_button.dart';
@@ -49,9 +50,8 @@ class FriendsTab extends ConsumerWidget {
 
     return ref
         .watch(visibleCircleFriendsProvider)
-        .when(
-          skipLoadingOnRefresh: true,
-          loading: () => _loadingWith(blockedRow),
+        .swap(
+          placeholder: _loadingWith(blockedRow),
           error:
               (_, __) => _stateWith(
                 blockedRow,
@@ -102,7 +102,7 @@ class FriendsTab extends ConsumerWidget {
   Widget _loadingWith(BlockedLinkRow? blockedRow) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const FriendListSkeleton(),
+      const FriendListSkeleton.page(),
       if (blockedRow != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(

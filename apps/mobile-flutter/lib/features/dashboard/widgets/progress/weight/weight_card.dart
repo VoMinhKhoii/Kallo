@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../../../shared/widgets/feedback/inline_retry.dart';
 import '../../../../../shared/widgets/feedback/skeleton.dart';
 import '../../../../../shared/widgets/surface/kallo_primitives.dart';
@@ -40,22 +41,25 @@ class WeightCard extends StatelessWidget {
     height: ProgressMetrics.of(context).weightCard,
     child: KalloCard(
       padding: const EdgeInsets.all(ProgressMetrics.cardPadding),
-      child: switch (load) {
-        WeightLoad.ready || WeightLoad.settling => _body(),
-        WeightLoad.loading => const WeightCardPlaceholder(),
-        WeightLoad.failed => Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: SizedBox(
-              width: scale.width,
-              child: InlineRetry(
-                message: tr('dashboard.progressLoadError'),
-                onRetry: onRetry,
+      child: LoadSwap(
+        placeholder: const WeightCardPlaceholder(),
+        child: switch (load) {
+          WeightLoad.ready || WeightLoad.settling => _body(),
+          WeightLoad.loading => null,
+          WeightLoad.failed => Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: scale.width,
+                child: InlineRetry(
+                  message: tr('dashboard.progressLoadError'),
+                  onRetry: onRetry,
+                ),
               ),
             ),
           ),
-        ),
-      },
+        },
+      ),
     ),
   );
 

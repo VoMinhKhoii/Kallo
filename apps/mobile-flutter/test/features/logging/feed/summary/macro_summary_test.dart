@@ -355,6 +355,11 @@ void main() {
     await _pump(tester, isLoading: true);
 
     expect(find.byType(MacroSummarySkeleton), findsOneWidget);
-    expect(find.byType(RoundedGaugeArc), findsNothing);
+    expect(find.byType(CalorieDial), findsNothing);
+    final waiting = tester.getSize(find.byType(MacroSummary)).height;
+
+    await _pump(tester);
+    expect(find.byType(MacroSummarySkeleton), findsNothing);
+    expect(tester.getSize(find.byType(MacroSummary)).height, waiting);
   });
 }

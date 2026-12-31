@@ -118,6 +118,8 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
   /// A meal parked by an off-feed composer, claimed exactly once.
   final PendingMealHandoff _handoff = PendingMealHandoff();
 
+  final FeedArrivals _arrivals = FeedArrivals();
+
   LoggingDayArgs get _dayArgs =>
       LoggingDayArgs(widget.profile.userId, widget.date);
 
@@ -308,6 +310,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
           (header) => FeedList(
             header: header,
             view: view,
+            arrivals: _arrivals..track(view),
             dockHeight: _dockHeight,
             scrollController: _scrollController,
             pin: _pin,

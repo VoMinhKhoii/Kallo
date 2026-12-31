@@ -32,9 +32,9 @@ export function MacroSummary({
 }: MacroSummaryProps) {
   return (
     <motion.div
-      animate={{ opacity: 1, y: 0 }}
-      initial={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.35, ease: 'easeOut' }}
+      animate={{ opacity: 1 }}
+      initial={{ opacity: 0 }}
+      transition={{ duration: 0.2, ease: 'easeInOut' }}
     >
       <GaugeStrip
         atLeast={{

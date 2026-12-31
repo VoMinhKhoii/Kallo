@@ -7,6 +7,7 @@ import type { IncompleteTotals, MacroBreakdown } from '@/lib/core/types/meal';
 import type { Goal } from '@/lib/domain/onboarding/types';
 
 interface FeedHeaderProps {
+  date: string | undefined;
   isDayLoading: boolean;
   isDayError: boolean;
   incompleteTotals: IncompleteTotals;
@@ -21,6 +22,7 @@ interface FeedHeaderProps {
 
 /** The day's macro-summary strip plus the past-day "partial day" notice. */
 export function FeedHeader({
+  date,
   isDayLoading,
   isDayError,
   incompleteTotals,
@@ -58,6 +60,7 @@ export function FeedHeader({
         <div className="shrink-0 px-3 pb-2 sm:px-6">
           <div className="mx-auto max-w-3xl">
             <PartialDayNotice
+              key={date}
               calories={dailyTotals.calories}
               isMarkingComplete={isMarkingDayComplete}
               onMarkComplete={onMarkDayComplete}

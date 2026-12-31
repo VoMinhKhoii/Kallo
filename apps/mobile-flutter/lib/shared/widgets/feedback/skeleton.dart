@@ -8,8 +8,9 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
+import '../../../theme/kallo_motion.dart';
+import 'loading/load_gate.dart';
 
 /// Marker letting a nested [SkeletonPulse] inherit an ancestor's pulse.
 class _PulseScope extends InheritedWidget {
@@ -46,7 +47,10 @@ class _SkeletonPulseState extends State<SkeletonPulse>
   @override
   Widget build(BuildContext context) {
     // Honor reduced-motion: hold a static base tint, no pulse (and no scope).
-    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    final visible = MarksVisible.of(context);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return Opacity(opacity: visible ? 1 : 0, child: widget.child);
+    }
     // An ancestor pulse already drives this subtree — reuse it, don't drift.
     if (context.dependOnInheritedWidgetOfExactType<_PulseScope>() != null) {
       return widget.child;
@@ -66,7 +70,12 @@ class _SkeletonPulseState extends State<SkeletonPulse>
           ),
         );
     return _PulseScope(
-      child: FadeTransition(opacity: opacity, child: widget.child),
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: KalloMotion.quick,
+        curve: KalloEase.standard,
+        child: FadeTransition(opacity: opacity, child: widget.child),
+      ),
     );
   }
 }
@@ -116,29 +125,6 @@ class SkeletonCircle extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(color: KalloColors.track, shape: BoxShape.circle),
-  );
-}
-
-/// A white card matching the real dashboard cards, holding skeleton [children].
-/// The pulse wraps only the bars (not the card surface) so white gaps stay white.
-class SkeletonCard extends StatelessWidget {
-  const SkeletonCard({super.key, required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: kCardSurface,
-      borderRadius: BorderRadius.circular(kCardRadius),
-      boxShadow: kCardShadows,
-    ),
-    child: SkeletonPulse(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
-    ),
   );
 }
 

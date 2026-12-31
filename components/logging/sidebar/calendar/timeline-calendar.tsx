@@ -36,7 +36,7 @@ const TimelineCalendarPanel = dynamic(
     loading: () => (
       <div
         aria-hidden="true"
-        className="h-[21rem] w-full rounded-xl bg-kallo-track motion-safe:animate-pulse"
+        className="late-bone h-[21rem] w-full rounded-xl bg-kallo-track"
       />
     ),
   }

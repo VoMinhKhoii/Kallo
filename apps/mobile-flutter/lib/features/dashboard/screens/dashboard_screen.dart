@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/profile/dashboard.dart';
-import '../../../shared/widgets/feedback/skeleton.dart';
+import '../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../shared/widgets/surface/kallo_screen.dart';
 import '../widgets/states/card_skeletons.dart';
 import '../../../services/auth/session_provider.dart';
@@ -98,20 +98,24 @@ class DashboardScreen extends ConsumerWidget {
               DashboardRefreshNotice(busy: view.busy, onRetry: retry),
           ],
         ),
-        child: switch (view.bundle) {
-          final data? => DashboardContent(
-            args: args,
-            todayDate: todayDate,
-            targets: _targetsFor(data),
-            isFirstRun: _isFirstRun(data),
-            onRefresh: refresh,
-          ),
-          null when view.error != null => DashboardFailure(
-            busy: view.busy,
-            onRetry: retry,
-          ),
-          null => SkeletonPulse(child: DashboardSkeleton(onRefresh: refresh)),
-        },
+        child: LoadSwap(
+          key: ValueKey(userId),
+          placeholder: DashboardSkeleton(onRefresh: refresh),
+          child: switch (view.bundle) {
+            final data? => DashboardContent(
+              args: args,
+              todayDate: todayDate,
+              targets: _targetsFor(data),
+              isFirstRun: _isFirstRun(data),
+              onRefresh: refresh,
+            ),
+            null when view.error != null => DashboardFailure(
+              busy: view.busy,
+              onRetry: retry,
+            ),
+            null => null,
+          },
+        ),
       ),
     );
   }

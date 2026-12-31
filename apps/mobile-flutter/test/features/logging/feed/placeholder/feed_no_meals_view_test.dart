@@ -65,10 +65,14 @@ Widget _view({
                 child: SizedBox(
                   height: height,
                   width: 390,
-                  child: FeedNoMealsView(
-                    view: _empty,
-                    dockHeight: dockHeight,
-                    keyboardInset: keyboardInset,
+                  child: MediaQuery(
+                    data: MediaQueryData(
+                      viewInsets: EdgeInsets.only(bottom: keyboardInset),
+                    ),
+                    child: FeedNoMealsView(
+                      view: _empty,
+                      dockHeight: dockHeight,
+                    ),
                   ),
                 ),
               ),

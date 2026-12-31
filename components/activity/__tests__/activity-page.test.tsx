@@ -5,7 +5,7 @@
 // count still reads zero. Gating on that count would render the row and never
 // mark it seen — a badge stuck on a page the user is looking at.
 
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   NotificationFeedPage,
@@ -71,6 +71,35 @@ function feed(pages: NotificationFeedPage[]) {
 describe('ActivityPage mark-seen', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('waits for the rows to be on screen, not just for the response', () => {
+    vi.useFakeTimers();
+    try {
+      feed([]);
+      feedMock.mockReturnValue({
+        ...feedMock(),
+        data: undefined,
+        isSuccess: false,
+        isPending: true,
+      });
+      const { rerender } = render(<ActivityPage />);
+      act(() => vi.advanceTimersByTime(400));
+      act(() => vi.advanceTimersByTime(50));
+
+      feed([
+        { items: [item({ seenAt: null })], nextCursor: null, unseenCount: 1 },
+      ]);
+      rerender(<ActivityPage />);
+      expect(screen.queryByTestId('sections')).toBeNull();
+      expect(markSeenMock).not.toHaveBeenCalled();
+
+      act(() => vi.advanceTimersByTime(360));
+      expect(screen.getByTestId('sections')).toBeInTheDocument();
+      expect(markSeenMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('marks seen from the server count carried by the feed response', () => {

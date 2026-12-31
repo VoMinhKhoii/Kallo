@@ -25,6 +25,7 @@ import '../../dashboard/data/dashboard_providers.dart' as dash;
 import '../../nutrition/providers/nutrition_overview_provider.dart';
 import '../logic/meal_log_mode.dart';
 import 'days/day_list_provider.dart';
+import 'days/held_by_home.dart';
 import 'logging_keys.dart';
 import 'logging_models.dart';
 import 'handoff_slots.dart';
@@ -55,11 +56,22 @@ class LoggingDayArgs {
 /// 3-element invalidation prefix `LoggingDayKeys.byUserDate`.
 class LoggingDayNotifier
     extends FamilyAsyncNotifier<LoggingDayData, LoggingDayArgs> {
+  bool _opened = false;
+
   @override
-  Future<LoggingDayData> build(LoggingDayArgs arg) async {
+  FutureOr<LoggingDayData> build(LoggingDayArgs arg) {
     // Not autoDispose, so an error outlives the session that caused it —
     // see [signedInUserIdProvider].
     requireSignedInAs(ref, arg.userId);
+    final held = _opened ? null : dayHeldByHome(ref, arg.userId, arg.date);
+    _opened = true;
+    if (held == null) return _fetch(arg);
+    final recheck = Timer(kHeldDayRecheck, ref.invalidateSelf);
+    ref.onDispose(recheck.cancel);
+    return held;
+  }
+
+  Future<LoggingDayData> _fetch(LoggingDayArgs arg) async {
     final api = ref.watch(apiClientProvider);
     final tz = timezoneOffsetMinutes();
     final path =
@@ -232,14 +244,6 @@ bool resetComposerStateForAccountChange(
 final yesterdayPromptDismissedProvider = StateProvider.family<bool, String>(
   (ref, date) => false,
 );
-
-/// The onboarding profile row the logging screen needs (calorie + macro
-/// targets). Mirrors RN `useQuery({ queryKey: onboardingKeys.profile, ... })`.
-final loggingProfileProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>?>((ref) async {
-      final api = ref.watch(apiClientProvider);
-      return api.get<Map<String, dynamic>?>('/api/v1/onboarding/profile');
-    });
 
 /// Mark every meal-keyed surface stale after a meal mutation: the day feed
 /// (optional — confirm awaits an explicit refresh instead), the timeline dots,

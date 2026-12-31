@@ -1,14 +1,16 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../shared/widgets/feedback/bones/meal_bone.dart';
+import '../../../../shared/widgets/feedback/bones/text_bone.dart';
 import '../../../../shared/widgets/feedback/skeleton.dart';
 import '../../../../shared/widgets/list/grouped_list_card.dart';
+import '../../../../shared/widgets/nutrition/meal_block.dart';
+import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/circle_spacing.dart';
+import '../feed/feed_rhythm.dart';
 
-/// Loading state for one day of the feed: the group label, then the white day
-/// card with placeholder posts inside it — the same shell the real feed lands
-/// in, so nothing jumps when it does (native pass, 2026-08-31).
 class CircleWallSkeleton extends StatelessWidget {
   const CircleWallSkeleton({this.rows = 3, super.key});
 
@@ -18,68 +20,60 @@ class CircleWallSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: tr('groups.wall.loading'),
-      child: SkeletonPulse(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SkeletonPulse(child: TextBone(kGroupLabel(), width: 44)),
+          const SizedBox(height: KalloSpacing.sp3),
+          GroupedListCard(
+            separatorInset: kContentRail,
+            children: [
+              for (var i = 0; i < rows; i++)
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: i == 0 ? KalloSpacing.sp3 : KalloSpacing.sp4,
+                    bottom: i == rows - 1 ? 0 : KalloSpacing.sp1,
+                  ),
+                  child: SkeletonPulse(
+                    child: _post(titleWidth: i.isEven ? 0.9 : 0.7),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _post({required double titleWidth}) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SkeletonCircle(size: kPostAvatar),
+      const SizedBox(width: KalloSpacing.sp3),
+      Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SkeletonBar(width: 64, height: 14),
-            const SizedBox(height: KalloSpacing.sp3),
-            GroupedListCard(
-              separatorInset: kContentRail,
-              children: [
-                for (var i = 0; i < rows; i++)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: KalloSpacing.sp3),
-                    child: _SkeletonRow(),
-                  ),
-              ],
+            TextBone(dashName(), width: 136),
+            const SizedBox(height: kFeedTight),
+            MealBone(
+              kcalPlacement: MealBlockKcal.legendLeading,
+              titleWidth: titleWidth,
+            ),
+            const SizedBox(
+              height: KalloIcons.hit,
+              child: Row(
+                spacing: KalloSpacing.sp6,
+                children: [
+                  SkeletonCircle(size: KalloIcons.action),
+                  SkeletonCircle(size: KalloIcons.action),
+                  SkeletonBar(width: 88, height: 12, radius: KalloRadii.pill),
+                ],
+              ),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SkeletonRow extends StatelessWidget {
-  const _SkeletonRow();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SkeletonCircle(size: 32),
-        SizedBox(width: KalloSpacing.sp3),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  SkeletonBar(width: 96, height: 14),
-                  SizedBox(width: KalloSpacing.sp2),
-                  SkeletonBar(width: 56, height: 12),
-                ],
-              ),
-              SizedBox(height: KalloSpacing.sp2),
-              SkeletonBar(widthFactor: 0.7, height: 14),
-              SizedBox(height: KalloSpacing.sp2),
-              SkeletonBar(height: 6),
-              SizedBox(height: KalloSpacing.sp1_5),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  SkeletonBar(width: 64, height: 14),
-                  SkeletonBar(width: 150, height: 12),
-                ],
-              ),
-              SizedBox(height: KalloSpacing.sp4),
-              SkeletonBar(width: 132, height: 24),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+    ],
+  );
 }

@@ -41,7 +41,6 @@ export function useFeedController(args: {
   today: string;
   profile: LoggingProfile;
   initialMeal: string | undefined;
-  isDateNavigationPending: boolean;
   onInitialMealApplied: (() => void) | undefined;
   onPaymentRequired: (() => void) | undefined;
   aiConsent: AiConsentGate;
@@ -52,7 +51,6 @@ export function useFeedController(args: {
     today,
     profile,
     initialMeal,
-    isDateNavigationPending,
     onInitialMealApplied,
     onPaymentRequired,
     aiConsent,
@@ -90,7 +88,6 @@ export function useFeedController(args: {
   const day = useFeedDay({
     profile,
     selectedDate,
-    isDateNavigationPending,
     hiddenMealIds,
   });
 

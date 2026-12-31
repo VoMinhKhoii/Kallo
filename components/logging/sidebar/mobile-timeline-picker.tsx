@@ -17,7 +17,9 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Bone } from '@/components/shared/placeholder/bones';
+import { BoneAge } from '@/components/shared/placeholder/load-swap';
+import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { useRegional } from '@/hooks/regional/use-regional';
 import { formatDay } from '@/lib/core/regional/regional';
 import { cn } from '@/lib/core/ui/cn';
@@ -52,6 +54,7 @@ export function MobileTimelinePicker({
 }: MobileTimelinePickerProps) {
   const t = useTranslations('logging.timelineSidebar');
   const regional = useRegional();
+  const gate = useLoadGate(isPending ? undefined : true);
   const [mode, setMode] = useState<'chip' | 'strip'>('chip');
   const wrapperRef = useRef<HTMLDivElement>(null);
   const pointerStartXRef = useRef<number | null>(null);
@@ -224,13 +227,15 @@ export function MobileTimelinePicker({
       </div>
     );
 
-  if (isPending) {
+  if (!gate.shown) {
     return renderIntoSlot(
-      <div className="flex w-full justify-center lg:hidden">
-        <Skeleton
-          className="h-9 w-44 rounded-full"
-          data-testid="mobile-picker-skeleton"
-        />
+      <div
+        className="flex w-full justify-center lg:hidden"
+        data-testid="mobile-picker-skeleton"
+      >
+        <BoneAge ms={gate.age}>
+          <Bone className="h-9 w-44" />
+        </BoneAge>
       </div>
     );
   }

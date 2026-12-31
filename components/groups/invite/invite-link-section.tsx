@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
+import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { useMyProfile, useSaveProfile } from '@/hooks/profile/use-profile';
 import { ApiError } from '@/lib/core/errors/client';
 import { cn } from '@/lib/core/ui/cn';
@@ -38,13 +39,16 @@ export function InviteLinkSection() {
     setDraft(next);
   };
   if (isError && !failed) setFailed(true);
+  const gate = useLoadGate(profile || failed ? true : undefined, {
+    alone: true,
+  });
 
-  if (!profile) {
+  if (!profile || !gate.shown) {
     return (
       <div
         className={cn(
           'flex min-h-[76px] items-center justify-center rounded-xl bg-kallo-track px-4 pt-2.5',
-          !failed && 'motion-safe:animate-pulse'
+          !failed && 'late-bone'
         )}
       >
         {failed ? (

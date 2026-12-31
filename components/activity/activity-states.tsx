@@ -5,6 +5,7 @@
 // is showing — rather than that logic plus two blocks of presentation.
 
 import { useTranslations } from 'next-intl';
+import { Bone } from '@/components/shared/placeholder/bones';
 import { RetryAction } from '@/components/shared/surface-state/retry-action';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import { CIRCLE_CAST } from '@/lib/brand/illustrations/casts/circle';
@@ -19,10 +20,10 @@ export function ActivitySkeleton({ label }: { label: string }) {
           key={index}
           className="flex gap-3 border-kallo-border border-b px-4 py-3.5 last:border-b-0"
         >
-          <div className="size-9 shrink-0 rounded-full bg-kallo-track motion-safe:animate-pulse" />
+          <Bone className="size-9 shrink-0" />
           <div className="flex-1 space-y-2 pt-1">
-            <div className="h-3 w-2/3 rounded bg-kallo-track motion-safe:animate-pulse" />
-            <div className="h-3 w-1/4 rounded bg-kallo-track motion-safe:animate-pulse" />
+            <Bone className="h-3 w-2/3" />
+            <Bone className="h-3 w-1/4" />
           </div>
         </div>
       ))}

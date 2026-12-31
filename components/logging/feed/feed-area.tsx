@@ -11,6 +11,7 @@ import {
 } from '@/components/logging/feed/feed-day-states';
 import { FeedHeader } from '@/components/logging/feed/feed-header';
 import { PartialYesterdayPrompt } from '@/components/logging/feed/partial-day/partial-yesterday-prompt';
+import { useShownDay } from '@/components/logging/feed/use-shown-day';
 import { addDays } from '@/components/logging/sidebar/timeline-utils';
 import { useAiConsent } from '@/components/privacy/ai-consent-provider';
 import { PullRefreshIndicator } from '@/components/shared/pull-refresh/pull-refresh-indicator';
@@ -24,7 +25,6 @@ interface FeedAreaProps {
   today: string;
   profile: LoggingProfile;
   initialMeal?: string;
-  isDateNavigationPending?: boolean;
   onInitialMealApplied?: () => void;
   onSelectDate: (date: string) => void;
   onRetryDates?: () => void;
@@ -36,10 +36,9 @@ interface FeedAreaProps {
 // "Fix with words" (natural-language refine) is hidden for now. It currently
 // re-runs the whole AI pipeline on the meal's text — a re-log masquerading as an
 // edit (it re-estimates every item and drops prior manual edits). It stays off
-// until reworked into a surgical, single-item correction (tracked separately).
-// The handler and its identity-preserving plumbing remain wired (in
-// useConfirmHandlers), so flipping this back to `true` restores the feature
-// with the corrected behavior.
+// until reworked into a surgical, single-item correction. The handler and its
+// identity-preserving plumbing stay wired (in useConfirmHandlers), so flipping
+// this to `true` restores the feature with the corrected behavior.
 const REFINE_ENABLED = false;
 
 export function FeedArea({
@@ -47,7 +46,6 @@ export function FeedArea({
   today,
   profile,
   initialMeal,
-  isDateNavigationPending = false,
   onInitialMealApplied,
   onSelectDate,
   onRetryDates,
@@ -60,20 +58,25 @@ export function FeedArea({
     today,
     profile,
     initialMeal,
-    isDateNavigationPending,
     onInitialMealApplied,
     onPaymentRequired,
     aiConsent,
     initiallyHasEntries,
   });
-  const { day } = feed;
-  const DayFailure = feed.hasContent
+  const { view, day, date, loading, held, bones } = useShownDay(
+    feed,
+    selectedDate
+  );
+  const DayFailure = view.hasContent
     ? LoggingDayRetryRow
     : LoggingDayErrorState;
-  const pullRefresh = usePullToRefresh(feed.scrollRef, day.retryLoggingDay);
+  const pull = usePullToRefresh(feed.scrollRef, feed.day.retryLoggingDay);
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col self-stretch overflow-hidden">
+    <main
+      className="flex min-w-0 flex-1 flex-col self-stretch overflow-hidden"
+      {...bones}
+    >
       {feed.isToday && !feed.yesterdayPromptDismissed && (
         <PartialYesterdayPrompt
           userId={profile.userId}
@@ -85,16 +88,17 @@ export function FeedArea({
       )}
 
       <FeedHeader
-        isDayLoading={day.isDayLoading}
+        date={date}
+        isDayLoading={loading}
         isDayError={day.isDayError}
         incompleteTotals={day.incompleteTotals}
         dailyTotals={day.dailyTotals}
         targets={day.targets}
-        showPartialDayNotice={feed.showPartialDayNotice}
+        showPartialDayNotice={view.showPartialDayNotice}
         calorieTarget={profile.calorieTarget}
         goal={profile.goal}
         isMarkingDayComplete={feed.markDayComplete.isPending}
-        onMarkDayComplete={() => feed.markDayComplete.mutate()}
+        onMarkDayComplete={() => held || feed.markDayComplete.mutate()}
       />
 
       {/* Body: the cards region + the composer. When empty, the composer is
@@ -104,57 +108,59 @@ export function FeedArea({
       <div
         className={cn(
           'flex min-h-0 flex-1 flex-col',
-          feed.isEmptyComposer && 'justify-center'
+          view.isEmptyComposer && 'justify-center'
         )}
       >
         <div
           ref={feed.scrollRef}
           className={cn(
             'flex flex-col overscroll-contain px-3 sm:px-6',
-            feed.isEmptyComposer
+            view.isEmptyComposer
               ? 'shrink-0'
               : 'min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 sm:py-4'
           )}
           data-testid="meal-card-scroll"
+          inert={held}
         >
-          <PullRefreshIndicator {...pullRefresh} />
+          <PullRefreshIndicator {...pull} />
 
           {/* No ghost cards for a day the server already told us is empty —
               they would flash in and out for no reason. */}
-          {day.isDayLoading && feed.expectEntries && <LoggingDaySkeleton />}
+          {loading && view.expectEntries && <LoggingDaySkeleton />}
 
-          {!day.isDayLoading && day.isDayError && (
+          {!loading && day.isDayError && (
             <DayFailure
               isRetrying={day.isDayRetrying}
               onRetry={() => {
-                void day.retryLoggingDay();
+                void feed.day.retryLoggingDay();
                 onRetryDates?.();
               }}
             />
           )}
 
-          {!day.isDayLoading && feed.hasContent && (
+          {!loading && view.hasContent && (
             <FeedCards
+              key={date}
               orderedPersistedMeals={day.orderedPersistedMeals}
-              unconfirmedMessages={feed.unconfirmedMessages}
+              unconfirmedMessages={view.unconfirmedMessages}
               isConfirming={feed.confirmMeal.isPending}
               confirmingAnalysisId={feed.confirmMeal.variables?.analysisId}
-              onDeleteMeal={feed.handleDeleteMeal}
-              onLogAgain={feed.handleLogAgain}
-              onUpdateMeal={feed.handleUpdateMeal}
-              onRefineMeal={REFINE_ENABLED ? feed.handleRefineMeal : undefined}
-              onConfirmMeal={feed.handleConfirmMeal}
-              onConfirmCheatMeal={feed.handleConfirmCheatMeal}
-              onDiscardPending={feed.handleDiscardPending}
-              onCheatClarify={feed.handleCheatClarify}
-              failedAttempt={feed.failedAttempt}
+              onDeleteMeal={view.handleDeleteMeal}
+              onLogAgain={view.handleLogAgain}
+              onUpdateMeal={view.handleUpdateMeal}
+              onRefineMeal={REFINE_ENABLED ? view.handleRefineMeal : undefined}
+              onConfirmMeal={view.handleConfirmMeal}
+              onConfirmCheatMeal={view.handleConfirmCheatMeal}
+              onDiscardPending={view.handleDiscardPending}
+              onCheatClarify={view.handleCheatClarify}
+              failedAttempt={view.failedAttempt}
             />
           )}
         </div>
 
         {/* The one editorial line on an empty day — the app asking, rather
             than a bare input bar standing in for a question. */}
-        {feed.isEmptyComposer && <EmptyPrompt />}
+        {view.isEmptyComposer && <EmptyPrompt />}
 
         <FeedComposer
           userId={profile.userId}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../../../theme/kallo_motion.dart';
 import '../../../logic/progress/day_span.dart';
 import '../../../logic/progress/progress_history.dart';
@@ -97,17 +98,24 @@ class ProgressPager extends StatelessWidget {
                 child: SingleChildScrollView(
                   physics: const NeverScrollableScrollPhysics(),
                   clipBehavior: Clip.none,
-                  child:
-                      spans[index] != pending
-                          ? pageBuilder(spans[index], width, gutter)
-                          : ProgressPendingPage(
-                            body: body,
-                            waiting: roomToAsk,
-                            failed: earlierFailed,
-                            onRetry: onRetryEarlier,
-                          ),
+                  child: LoadSwap(
+                    placeholder: _pending(body, failed: false),
+                    child:
+                        spans[index] != pending
+                            ? pageBuilder(spans[index], width, gutter)
+                            : earlierFailed
+                            ? _pending(body, failed: true)
+                            : null,
+                  ),
                 ),
               ),
         ),
       );
+
+  Widget _pending(double body, {required bool failed}) => ProgressPendingPage(
+    body: body,
+    waiting: roomToAsk,
+    failed: failed,
+    onRetry: onRetryEarlier,
+  );
 }

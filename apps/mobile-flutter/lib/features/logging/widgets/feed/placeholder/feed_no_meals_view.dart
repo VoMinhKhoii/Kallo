@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../shared/widgets/panes/pane_insets.dart';
+import '../../../../../shared/widgets/panes/pane_slot.dart';
 import '../../../../../theme/kallo_theme.dart';
 import '../../../logic/feed/view_state.dart';
 import '../../composer/empty_state.dart';
@@ -17,32 +19,32 @@ class FeedNoMealsView extends StatelessWidget {
     this.header,
     required this.view,
     required this.dockHeight,
-    this.keyboardInset = 0,
+    this.waiting = false,
   });
 
   final FeedViewState view;
+  final bool waiting;
 
   /// The floating composer dock's measured height, reserved as bottom padding
   /// so the last card can always clear it.
   final double dockHeight;
   final Widget? header;
 
-  /// `viewInsets.bottom` — the keyboard's height THIS frame. `/logging` has no
-  /// `Scaffold`, so the viewport is not resized by the keyboard; the composer
-  /// dock lifts itself by this inset and the feed owes the same room. Applied
-  /// UN-animated, unlike [dockHeight]: the platform already ramps the inset
-  /// frame by frame, and easing it a second time over 250ms would leave the
-  /// empty state trailing the composer as the keyboard rises.
-  final double keyboardInset;
-
   @override
   Widget build(BuildContext context) {
+    // `viewInsets.bottom` — the keyboard's height THIS frame. `/logging` has no
+    // `Scaffold`, so the viewport is not resized by the keyboard; the composer
+    // dock lifts itself by this inset and the feed owes the same room. Applied
+    // UN-animated, unlike [dockHeight]: the platform already ramps the inset
+    // frame by frame, and easing it a second time over 250ms would leave the
+    // empty state trailing the composer as the keyboard rises.
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final Widget body;
-    if (view.isEmpty) {
-      body = const EmptyState();
-    } else if (view.isLoading) {
+    if (waiting) {
       // 2-item full-width card skeleton (LoggingDaySkeleton).
       body = const LoggingDaySkeleton();
+    } else if (view.isEmpty) {
+      body = const EmptyState();
     } else {
       body = const SizedBox.shrink();
     }
@@ -53,7 +55,11 @@ class FeedNoMealsView extends StatelessWidget {
           SliverToBoxAdapter(child: header),
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.only(bottom: dockHeight + keyboardInset),
+              padding: paneInsets(
+                context,
+                slot: PaneSlot.near,
+                bottom: dockHeight + keyboardInset,
+              ),
               child: Center(child: body),
             ),
           ),
@@ -62,15 +68,14 @@ class FeedNoMealsView extends StatelessWidget {
     }
     // The loading skeleton uses the same symmetric padding as the real cards;
     // the empty state is centered.
-    if (view.isLoading) {
+    if (waiting) {
       return SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(
-          KalloSpacing.sp3,
-          0,
-          KalloSpacing.sp3,
-          dockHeight + keyboardInset,
+        padding: paneInsets(
+          context,
+          slot: PaneSlot.near,
+          bottom: dockHeight + keyboardInset,
         ),
         child: body,
       );

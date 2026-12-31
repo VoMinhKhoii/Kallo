@@ -1,107 +1,97 @@
-import 'dart:math' as math;
-
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../shared/logic/display_format.dart';
+import '../../../../shared/widgets/feedback/bones/meal_bone.dart';
+import '../../../../shared/widgets/feedback/bones/text_bone.dart';
 import '../../../../shared/widgets/feedback/kallo_refresh.dart';
 import '../../../../shared/widgets/feedback/skeleton.dart';
+import '../../../../shared/widgets/gauge/calorie_dial.dart';
+import '../../../../shared/widgets/feedback/bones/dial_bones.dart';
+import '../../../../shared/widgets/surface/kallo_primitives.dart';
+import '../../../../shared/widgets/typography/section_header_row.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/dashboard_spacing.dart';
 import '../../logic/today_dial_layout.dart';
+import '../progress/page/progress_nav.dart';
 import '../progress/page/progress_skeleton.dart';
-import 'dash_skeleton_header.dart';
 import 'dashboard_pane_skeleton.dart';
-import 'today_row_skeleton.dart';
+import 'pending_week.dart';
 
-/// Inner placeholder rows for the Today card — hero + ring, three macro rows, a
-/// divider gap, two meal rows. Mirrors the real card so the swap is calm. Used
-/// inside a [SkeletonCard] (dashboard load) or directly under the card during a
-/// per-day refetch.
-List<Widget> todayCardSkeletonChildren() => [
-  const Row(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+class TodayCardSkeleton extends StatelessWidget {
+  const TodayCardSkeleton({super.key, required this.dateLabel});
+
+  final String dateLabel;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: tr('common.loading'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeaderRow(title: dateLabel),
+        const SizedBox(height: DashboardSpacing.block),
+        LayoutBuilder(
+          builder:
+              (context, constraints) =>
+                  todayDialsInOneRow(context, constraints.maxWidth)
+                      ? const MacroDialBones(
+                        centered: true,
+                        calorieRadius: kCalorieDialRadius,
+                      )
+                      : const Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          CalorieDialBone(),
+                          SizedBox(height: DashboardSpacing.block),
+                          MacroDialBones(),
+                        ],
+                      ),
+        ),
+        const SizedBox(height: DashboardSpacing.sectionBreak),
+        Row(
           children: [
-            SkeletonBar(width: 140, height: 34, radius: 8),
-            SizedBox(height: DashboardSpacing.row),
-            SkeletonBar(width: 90, height: 12, radius: 4),
+            Expanded(
+              child: SectionHeaderRow(title: tr('dashboard.recentMeals')),
+            ),
+            SkeletonPulse(child: TextBone(dashMeta(), width: 52)),
           ],
         ),
-      ),
-      SkeletonCircle(size: 84),
-    ],
-  ),
-  const SizedBox(height: DashboardSpacing.section),
-  for (var i = 0; i < 3; i++) ...[
-    if (i > 0) const SizedBox(height: DashboardSpacing.row * 2),
-    const Row(
-      children: [
-        SkeletonBar(width: 56, height: 12, radius: 4),
-        SizedBox(width: 12),
-        Expanded(child: SkeletonBar(height: 8, radius: 4)),
-        SizedBox(width: 12),
-        SkeletonBar(width: 48, height: 12, radius: 4),
+        const SizedBox(height: DashboardSpacing.block),
+        KalloCard(
+          padding: DashboardSpacing.rowCard,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, width) in const [0.8, 0.6, 0.7].indexed) ...[
+                if (i > 0) Divider(height: 1, thickness: 1, color: kHairline),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: DashboardSpacing.section,
+                  ),
+                  child: SkeletonPulse(child: MealBone(titleWidth: width)),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     ),
-  ],
-  // Stands in for the real card's hairline: section above + section below.
-  const SizedBox(height: DashboardSpacing.section * 2),
-  ...todayMealSkeletonChildren(),
-];
-
-/// The two meal rows at the foot of the Today placeholder.
-List<Widget> todayMealSkeletonChildren() => const [
-  SkeletonBar(widthFactor: 0.7, height: 13, radius: 4),
-  SizedBox(height: DashboardSpacing.row * 2),
-  SkeletonBar(widthFactor: 0.55, height: 13, radius: 4),
-];
-
-/// The Today card placeholder (header + card), under one pulse. Where Today
-/// draws its dials in one row, the placeholder takes that row's shape too.
-class TodayCardSkeleton extends StatelessWidget {
-  const TodayCardSkeleton({super.key});
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      if (!todayDialsInOneRow(context, constraints.maxWidth)) {
-        return SkeletonCard(children: todayCardSkeletonChildren());
-      }
-      // The real title is one line of kSectionHeader, a little taller than
-      // the bar standing in for it. Making up the difference here puts the
-      // calorie placeholder on the rect its arc lands on.
-      final title = kSectionHeader();
-      final line =
-          MediaQuery.textScalerOf(context).scale(title.fontSize!) *
-          title.height!;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(height: math.max(0, line - kDashSkeletonTitleHeight)),
-          const TodayRowSkeleton(),
-          const SizedBox(height: DashboardSpacing.sectionBreak),
-          const DashSkeletonHeader(),
-          SkeletonCard(children: todayMealSkeletonChildren()),
-        ],
-      );
-    },
   );
 }
 
 class DashboardSkeleton extends StatelessWidget {
   const DashboardSkeleton({super.key, required this.onRefresh});
 
-  /// The same refetch the loaded page pulls. A first load that hangs is the
-  /// state where a pull is most wanted, and it was the one state that had no
-  /// refresh control (and no bouncing physics) at all.
   final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    // The pulse comes from the caller (one outer SkeletonPulse); every card /
-    // header / bar below inherits it and fades in phase.
+    final day = [
+      PendingWeek(todayDate: todayDateString()),
+      TodayCardSkeleton(dateLabel: tr('dashboard.today')),
+    ];
     final single = KalloRefreshableScroll(
       onRefresh: onRefresh,
       slivers:
@@ -114,29 +104,22 @@ class DashboardSkeleton extends StatelessWidget {
                 bottom: bottomInset,
               ),
               sliver: SliverList(
-                delegate: SliverChildListDelegate(const [
-                  // Week-strip row — four day pills (the strip's own height, then
-                  // the one block gap it carries under itself).
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      SkeletonBar(width: 64, height: 72, radius: 16),
-                      SkeletonBar(width: 64, height: 72, radius: 16),
-                      SkeletonBar(width: 64, height: 72, radius: 16),
-                      SkeletonBar(width: 64, height: 72, radius: 16),
-                    ],
+                delegate: SliverChildListDelegate([
+                  ...day,
+                  SizedBox(
+                    height:
+                        DashboardSpacing.sectionBreak - ProgressNav.trackInset,
                   ),
-                  SizedBox(height: DashboardSpacing.block),
-                  // Section 1 — Today.
-                  DashSkeletonHeader(),
-                  TodayCardSkeleton(),
-                  SizedBox(height: DashboardSpacing.sectionBreak),
-                  ProgressSkeleton(),
+                  const ProgressSkeleton(),
                 ]),
               ),
             ),
           ],
     );
-    return DashboardPaneSkeleton(onRefresh: onRefresh, single: single);
+    return DashboardPaneSkeleton(
+      onRefresh: onRefresh,
+      single: single,
+      day: day,
+    );
   }
 }

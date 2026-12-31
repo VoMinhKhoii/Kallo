@@ -1,10 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../../../shared/widgets/feedback/skeleton.dart';
-import '../../../../../shared/widgets/form/segmented/segmented_strip.dart';
-import '../../../../../shared/widgets/form/segmented/segmented_tone.dart';
+import '../../../../../shared/logic/display_format.dart';
 import '../../../../../shared/widgets/surface/kallo_primitives.dart';
-import '../../../../../theme/kallo_theme.dart';
+import '../../../logic/progress/day_span.dart';
 import '../days/days_card_placeholder.dart';
 import '../weight/weight_card.dart';
 import 'progress_metrics.dart';
@@ -16,45 +14,28 @@ class ProgressSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final metrics = ProgressMetrics.of(context);
-    const padding = EdgeInsets.all(ProgressMetrics.cardPadding);
-    return SkeletonPulse(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: ProgressNav.heightOf(context),
-            child: Column(
-              children: [
-                SizedBox(
-                  height: SegmentedStrip.target,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const SkeletonBar(width: 72, height: 18, radius: 4),
-                      SkeletonBar(
-                        width: 136,
-                        height: SegmentedStripTone.compact.height,
-                        radius: KalloRadii.pill,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const SkeletonBar(width: 72, height: 18, radius: 4),
-              ],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IgnorePointer(
+          child: ProgressNav(
+            view: ProgressView.month,
+            span: DaySpan.monthOf(utcDay(todayDateString())),
+            onView: (_) {},
+            onEarlier: () {},
+            onLater: null,
           ),
-          SizedBox(
-            height: metrics.weightCard,
-            child: const KalloCard(
-              padding: padding,
-              child: WeightCardPlaceholder(),
-            ),
+        ),
+        SizedBox(
+          height: metrics.weightCard,
+          child: const KalloCard(
+            padding: EdgeInsets.all(ProgressMetrics.cardPadding),
+            child: WeightCardPlaceholder(),
           ),
-          const SizedBox(height: ProgressMetrics.cardGap),
-          const DaysCardPlaceholder(),
-        ],
-      ),
+        ),
+        const SizedBox(height: ProgressMetrics.cardGap),
+        const DaysCardPlaceholder(),
+      ],
     );
   }
 }

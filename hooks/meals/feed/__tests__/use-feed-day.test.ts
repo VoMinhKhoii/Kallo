@@ -53,7 +53,6 @@ const renderDay = (selectedDate = '2026-12-13') =>
       useFeedDay({
         profile: { userId: 'u' } as LoggingProfile,
         selectedDate: date,
-        isDateNavigationPending: false,
       }),
     { initialProps: { date: selectedDate } }
   );
@@ -64,7 +63,6 @@ describe('useFeedDay', () => {
       useFeedDay({
         profile: { userId: 'u' } as LoggingProfile,
         selectedDate: '2026-12-13',
-        isDateNavigationPending: false,
       })
     );
     expect(result.current.dailyTotals).toEqual({
@@ -91,7 +89,6 @@ describe('useFeedDay', () => {
       useFeedDay({
         profile: { userId: 'u' } as LoggingProfile,
         selectedDate: '2026-12-13',
-        isDateNavigationPending: false,
         hiddenMealIds: new Set(['m1']),
       })
     );

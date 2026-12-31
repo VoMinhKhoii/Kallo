@@ -121,9 +121,13 @@ class MemoryCache extends DashboardCache {
 
 class HeldApi extends ApiClient {
   final List<({String path, Completer<Object?> reply})> calls = [];
+  Map<String, dynamic>? weightHistory;
 
   @override
   Future<T> get<T>(String path) async {
+    if (weightHistory != null && path.startsWith('/api/v1/weight/summary')) {
+      return weightHistory as T;
+    }
     final reply = Completer<Object?>();
     calls.add((path: path, reply: reply));
     return (await reply.future) as T;
@@ -162,6 +166,12 @@ class DashboardHarness {
   );
 
   void saveDay(String meal, {String userId = ownerId, String? date, int? tz}) {
+    final older = DateTime.now().subtract(const Duration(days: 60));
+    api.weightHistory = {
+      ...bundleJson(meal, weight: 65)['weightSummary'] as Map<String, dynamic>,
+      'range': '90d',
+      'weightDates': [todayDateString(older)],
+    };
     cache.saved = (
       userId: userId,
       date: date ?? todayDateString(),

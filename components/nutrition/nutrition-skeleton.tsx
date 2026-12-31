@@ -1,24 +1,34 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import {
+  COMPOSITION_COLORS,
+  COMPOSITION_ICONS,
+  COMPOSITION_KEYS,
+} from '@/components/shared/nutrition/composition';
+import { Bone } from '@/components/shared/placeholder/bones';
+import { resolveInitialRange } from '@/lib/domain/nutrition/pattern/summary';
+import type { NutritionRange } from '@/lib/domain/nutrition/types';
+import { NutritionHeader } from './sections/nutrition-header';
 
-/**
- * Mirrors the live lean layout: the range-toggle header, the calorie/macro
- * summary card, and the two-column nutrient grid. Widths match
- * `nutrition-shell.tsx` so the page does not jump when data arrives.
- */
-export function NutritionSkeleton() {
+const ignoreRange = () => {};
+
+export function NutritionSkeleton({
+  range = resolveInitialRange(),
+}: {
+  range?: NutritionRange;
+}) {
   const t = useTranslations('nutrition');
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      {/* Fixed header region — mirrors the loaded shell's pinned header */}
       <div className="shrink-0 px-4 pt-4 sm:px-6 lg:px-8">
         <div className="mx-auto mb-3 w-full max-w-2xl">
-          <div className="flex items-center justify-between motion-safe:animate-pulse">
-            <div className="h-[18px] w-24 rounded-full bg-kallo-track" />
-            <div className="h-8 w-36 rounded-full bg-kallo-track" />
-          </div>
+          <NutritionHeader
+            disabled
+            onRangeChange={ignoreRange}
+            resolvedRange={range}
+          />
         </div>
       </div>
 
@@ -28,45 +38,71 @@ export function NutritionSkeleton() {
           aria-busy="true"
           aria-live="polite"
           aria-label={t('loading')}
-          className="mx-auto flex max-w-2xl flex-col gap-7 motion-safe:animate-pulse"
+          className="mx-auto flex max-w-2xl flex-col gap-7"
         >
-          {/* Summary card — calorie hero + composition bar + legend */}
-          <div className="rounded-[1.375rem] bg-card p-5 shadow-[0_10px_32px_rgba(44,36,22,0.05)]">
-            <div className="flex items-start justify-between">
-              <div className="h-10 w-40 rounded-full bg-kallo-track" />
-              <div className="h-3 w-20 rounded-full bg-kallo-track" />
+          <section className="flex flex-col gap-3">
+            <h2 className="font-medium text-[11px] text-kallo-text-muted uppercase tracking-[0.08em]">
+              {t('cardTitle')} · {t('rhythm.completeDays')}
+            </h2>
+            <div className="rounded-[1.375rem] bg-card p-5 shadow-[0_10px_32px_rgba(44,36,22,0.05)]">
+              <div className="flex h-9 items-start justify-between sm:h-12">
+                <Bone className="h-7 w-40 sm:h-9" />
+                <Bone className="h-2.5 w-20" />
+              </div>
+              <div className="mt-1.5 flex h-5 items-center">
+                <Bone className="h-2.5 w-28" />
+              </div>
+              <Bone className="mt-4 h-[248px] w-full rounded-xl" />
+              <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2">
+                {COMPOSITION_KEYS.map((key) => {
+                  const Icon = COMPOSITION_ICONS[key];
+                  return (
+                    <span
+                      className="inline-flex items-center gap-1.5 text-[12px] text-kallo-text"
+                      key={key}
+                    >
+                      <Icon
+                        aria-hidden="true"
+                        className="size-icon-small shrink-0"
+                        style={{ color: COMPOSITION_COLORS[key] }}
+                      />
+                      {t(`macrosShort.${key}`)}
+                      <Bone className="h-2.5 w-7" />
+                    </span>
+                  );
+                })}
+              </div>
+              <p className="mt-4 border-kallo-border/50 border-t pt-3 text-[12px] text-kallo-text-muted leading-snug">
+                {t('rhythm.completeDaysHint', {
+                  allLabel: t('rhythm.loggedDays'),
+                })}
+              </p>
             </div>
-            <div className="mt-4 h-2 w-full rounded-full bg-kallo-track" />
-            <div className="mt-3 flex justify-center gap-5">
-              {Array.from({ length: 3 }, (_, index) => (
-                <div
-                  key={index}
-                  className="h-3 w-16 rounded-full bg-kallo-track"
-                />
-              ))}
-            </div>
-          </div>
+          </section>
 
-          {/* Nutrient grid — two groups of 2-column cards */}
           {[0, 1].map((group) => (
-            <div key={group} className="flex flex-col gap-3">
-              <div className="h-3 w-24 rounded-full bg-kallo-track" />
+            <section key={group} className="flex flex-col gap-3">
+              <div className="flex h-4 items-center">
+                <Bone className="h-2.5 w-20" />
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 {Array.from({ length: 6 }, (_, index) => (
                   <div
                     key={index}
-                    className="space-y-2 rounded-2xl border border-kallo-border/60 bg-card p-3"
+                    className="rounded-2xl border border-kallo-border/60 bg-card p-3"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="h-3 w-16 rounded-full bg-kallo-track" />
-                      <div className="h-3 w-8 rounded-full bg-kallo-track" />
+                    <div className="flex h-[18px] items-center justify-between">
+                      <Bone className="h-2.5 w-16" />
+                      <Bone className="h-2.5 w-8" />
                     </div>
-                    <div className="h-1 rounded-full bg-kallo-track" />
-                    <div className="h-3 w-20 rounded-full bg-kallo-track" />
+                    <Bone className="mt-2 h-1" />
+                    <div className="mt-2 flex h-[18px] items-center">
+                      <Bone className="h-2.5 w-20" />
+                    </div>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           ))}
         </div>
       </div>

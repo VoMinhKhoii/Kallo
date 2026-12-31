@@ -60,7 +60,13 @@ class _RoundedGaugeArcState extends State<RoundedGaugeArc>
   @override
   void initState() {
     super.initState();
-    _controller.forward();
+    final sweeps =
+        context.getInheritedWidgetOfExactType<GaugeSweep>()?.enabled ?? true;
+    if (sweeps && widget.progress > 0) {
+      _controller.forward();
+    } else {
+      _controller.value = 1;
+    }
   }
 
   @override
@@ -97,6 +103,15 @@ class _RoundedGaugeArcState extends State<RoundedGaugeArc>
           ),
     );
   }
+}
+
+class GaugeSweep extends InheritedWidget {
+  const GaugeSweep({super.key, required this.enabled, required super.child});
+
+  final bool enabled;
+
+  @override
+  bool updateShouldNotify(GaugeSweep old) => false;
 }
 
 class _GaugePainter extends CustomPainter {
