@@ -49,6 +49,7 @@ When you fix a bug, search for every other place with the same shape, and add a 
 
 - Check a control is live in prod. The CSP was report-only and nobody read the reports (#278, #382); pg_cron was never enabled, so retention never ran (#313); the session cookie had no `Secure` and lived 400 days (#374).
 - Before revoking access, list who calls it. A revoke broke the analytics reader (#350).
+- A scheduled job counts as live once a run has finished. The account-deletion retry asked for a production approval on every run and the next run cancelled it: 1,018 runs from July to December 2026, none of which ran a step. Its script also never exited, which no one could see (#834).
 
 ## Dependencies and release tooling
 

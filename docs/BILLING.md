@@ -395,6 +395,9 @@ hourly by `.github/workflows/account-deletion-retry.yml`. Concurrent deletion
 requests reuse one outbox row and atomically claim the immediate provider
 attempt through a recoverable, fenced processing lease; stale processors cannot
 overwrite the current owner's state. Scheduled retry runs do not overlap.
+The retry job declares no GitHub environment. A scheduled run that waits for
+an environment's approval is cancelled when the next run starts, so the job
+would never run (`scripts/ci/__tests__/scheduled-workflows.test.ts`).
 Successful erasure scrubs the user UUID from the payload and retains a
 short-lived hashed completion tombstone until normal billing retention prunes
 it. This avoids duplicate erasure calls or canceling a web subscription while
