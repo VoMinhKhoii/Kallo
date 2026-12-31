@@ -6,10 +6,6 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { SettingsRow } from '@/components/settings/chrome/group';
 
-/**
- * The invite link as its own row under the name it is derived from, with a
- * copy button. Renaming re-derives the link, hence the warning beneath.
- */
 export function InviteLinkRow({ link }: { link: string }) {
   const t = useTranslations('settings.identity');
   const [copied, setCopied] = useState(false);

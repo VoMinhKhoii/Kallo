@@ -11,32 +11,17 @@ import {
   HANDLE_MIN_LENGTH,
   validateHandle,
 } from '@/lib/domain/social/identity/handles';
-import { InviteHandleEditor } from './invite-handle-editor';
+import { InviteDisplayName, InviteFieldEditor } from './invite-field-editor';
 import { ShareInviteLink } from './share-invite-link';
 
 interface Draft {
   handle: string;
 }
 
-/**
- * The signed-in user's shareable invite link. The profile (and its slug) is
- * auto-provisioned server-side, so there is no claim step — the link is ready
- * immediately. Only the end (the handle) is editable, in place: the link field
- * turns into the handle editor and the pencil/copy pair becomes save/cancel.
- */
 export function InviteLinkSection() {
   const t = useTranslations('groups.invite');
   const { data: profile, isError, isFetching, refetch } = useMyProfile();
-  const saveProfile = useSaveProfile();
   const [failed, setFailed] = useState(false);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const latestDraft = useRef<Draft | null>(null);
-  const [saveFailed, setSaveFailed] = useState<Draft | null>(null);
-  const [taken, setTaken] = useState<ReadonlySet<string>>(() => new Set());
-  const changeDraft = (next: Draft | null) => {
-    latestDraft.current = next;
-    setDraft(next);
-  };
   if (isError && !failed) setFailed(true);
 
   if (!profile) {
@@ -61,12 +46,29 @@ export function InviteLinkSection() {
     );
   }
 
+  return (
+    <div className="space-y-4 font-sans-display">
+      <InviteDisplayName name={profile.displayName} />
+      <InviteLinkField handle={profile.handle} />
+    </div>
+  );
+}
+
+function InviteLinkField({ handle }: { handle: string }) {
+  const t = useTranslations('groups.invite');
+  const saveProfile = useSaveProfile();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const latestDraft = useRef<Draft | null>(null);
+  const [saveFailed, setSaveFailed] = useState<Draft | null>(null);
+  const [taken, setTaken] = useState<ReadonlySet<string>>(() => new Set());
+  const changeDraft = (next: Draft | null) => {
+    latestDraft.current = next;
+    setDraft(next);
+  };
+
   if (!draft) {
     return (
-      <ShareInviteLink
-        handle={profile.handle}
-        onEdit={() => changeDraft({ handle: profile.handle })}
-      />
+      <ShareInviteLink handle={handle} onEdit={() => changeDraft({ handle })} />
     );
   }
 
@@ -76,7 +78,7 @@ export function InviteLinkSection() {
     normalized.length === 0 ? null : validateHandle(normalized);
   const canSave =
     validation?.valid === true &&
-    normalized !== profile.handle &&
+    normalized !== handle &&
     !isTaken &&
     !saveProfile.isPending;
 
@@ -122,7 +124,8 @@ export function InviteLinkSection() {
   return (
     <div className="space-y-1.5">
       <p className="font-medium text-kallo-text text-sm">{t('yourLink')}</p>
-      <InviteHandleEditor
+      <InviteFieldEditor
+        field="handle"
         value={draft.handle}
         issue={issue}
         canSave={canSave}

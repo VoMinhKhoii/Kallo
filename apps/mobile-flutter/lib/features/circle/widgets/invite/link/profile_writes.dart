@@ -15,18 +15,19 @@ class ProfileWrites {
 
 final profileWritesProvider = Provider<ProfileWrites>((ref) => ProfileWrites());
 
-Future<CircleProfile> saveInviteHandle(WidgetRef ref, String handle) => ref
-    .read(profileWritesProvider)
-    ._enqueue(() => saveCircleProfile(ref, handle: handle));
+Future<CircleProfile> saveInviteHandle(WidgetRef ref, String handle) {
+  final container = ProviderScope.containerOf(ref.context, listen: false);
+  return ref
+      .read(profileWritesProvider)
+      ._enqueue(() => saveCircleProfile(container, handle: handle));
+}
 
 Future<CircleProfile> saveInviteDisplayName(
   WidgetRef ref,
   String? displayName,
-) => ref.read(profileWritesProvider)._enqueue(() async {
-  final latest = await ref.read(myCircleProfileProvider.future);
-  return saveCircleProfile(
-    ref,
-    handle: latest.handle,
-    displayName: displayName,
-  );
-});
+) {
+  final container = ProviderScope.containerOf(ref.context, listen: false);
+  return ref
+      .read(profileWritesProvider)
+      ._enqueue(() => renameCircleProfile(container, displayName));
+}

@@ -17,12 +17,6 @@ import { InviteLinkRow } from './invite-link-row';
 
 const DISPLAY_NAME_MAX = 50;
 
-/**
- * Identity rows: avatar photo, "what should we call you" and the invite link,
- * as hairline-divided rows inside the Profile group (no card wrappers of their
- * own). Renaming re-derives the invite handle server-side, so the link row
- * sits right under the name and warns that old links stop working.
- */
 export function IdentityRows({ userId }: { userId: string }) {
   const t = useTranslations('settings.identity');
   const common = useTranslations('common');

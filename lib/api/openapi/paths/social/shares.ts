@@ -265,12 +265,18 @@ export const SHARE_PATHS: Record<string, PathItem> = {
       operationId: 'renameMyPublicProfile',
       summary: 'Rename yourself',
       description:
-        'Sets the display name and re-derives the invite handle from it — so outstanding invite links change, exactly as they do when the handle is edited directly.',
+        'Change only the display name. Existing invite links stay valid. Send null to show the handle again.',
       tags: TAGS,
       body: {
         type: 'object',
         required: ['displayName'],
-        properties: { displayName: { type: 'string' } },
+        properties: {
+          displayName: {
+            type: ['string', 'null'],
+            minLength: 1,
+            maxLength: 50,
+          },
+        },
       },
       ok: profileResponse,
       extraErrors: {
