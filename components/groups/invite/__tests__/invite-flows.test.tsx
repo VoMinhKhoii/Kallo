@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
+import {
+  act,
   fireEvent,
   render,
   screen,
@@ -62,6 +67,7 @@ function renderWithFriends(ui: React.ReactElement, roster = friends) {
 }
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -233,3 +239,30 @@ it('retries a stale empty list before asking the inviter to share another link',
   expect(dialog.queryByText('friendsLoadError')).toBeNull();
   expect(create).not.toHaveBeenCalled();
 });
+
+it.each(['empty', 'missing'])(
+  'recovers on reconnect when the cached roster is %s',
+  async (cached) => {
+    const user = userEvent.setup();
+    const client = renderWithFriends(<CircleAddMenu />, []);
+    if (cached === 'missing')
+      client.removeQueries({ queryKey: friendsKeys.all });
+    await client.invalidateQueries({ queryKey: friendsKeys.all });
+    fetchFriends.mockResolvedValue(friends);
+    act(() => onlineManager.setOnline(false));
+    await user.click(screen.getByRole('button', { name: 'addFriend' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'createGroup' })
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(client.getQueryState(friendsKeys.all)?.fetchStatus).toBe('paused');
+    expect(dialog.queryByText('emptyTitle')).toBeNull();
+    expect(dialog.getByText('friendsLoadError')).toBeVisible();
+    expect(dialog.getByRole('button', { name: 'retry' })).toBeEnabled();
+    expect(fetchFriends).not.toHaveBeenCalled();
+    act(() => onlineManager.setOnline(true));
+    expect(await dialog.findByRole('button', { name: 'Mai' })).toBeVisible();
+    expect(dialog.queryByText('friendsLoadError')).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+  }
+);
