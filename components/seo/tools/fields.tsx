@@ -154,10 +154,6 @@ export function UnitsField({
   );
 }
 
-export function weightInputValue(kg: number | undefined, imperial: boolean) {
-  return kg === undefined || !imperial ? kg : Math.round(kgToLb(kg) * 10) / 10;
-}
-
 export function weightControl(
   kg: number | undefined,
   onKg: (kg: number | undefined) => void,
@@ -165,7 +161,8 @@ export function weightControl(
 ) {
   return {
     unit: imperial ? 'lb' : 'kg',
-    value: weightInputValue(kg, imperial),
+    value:
+      kg === undefined || !imperial ? kg : Math.round(kgToLb(kg) * 10) / 10,
     onChange: (w: number | undefined) =>
       onKg(w === undefined || !imperial ? w : lbToKg(w)),
   };

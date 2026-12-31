@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   bmi,
   bmiBand,
@@ -13,7 +14,7 @@ import {
 } from '@/lib/seo/tools/math';
 import type { ToolUi } from '@/lib/seo/tools/types';
 import { BodyFields, type BodyState, useBody } from './body-fields';
-import { weightInputValue } from './fields';
+import { NumberField, weightControl } from './fields';
 import { NoResult, Result } from './result';
 
 export function BmiCalculator({
@@ -32,7 +33,13 @@ export function BmiCalculator({
 }) {
   const state = useBody(initial);
   const lb = allowImperial && state.units === 'imperial';
-  const enteredWeight = weightInputValue(state.body.weightKg, lb);
+  const [typedLb, setTypedLb] = useState<number>();
+  const input = weightControl(
+    state.body.weightKg,
+    (weightKg) => state.setBody({ ...state.body, weightKg }),
+    lb
+  );
+  const enteredWeight = lb ? (typedLb ?? input.value) : input.value;
   const weightKg = valid(
     lb && enteredWeight !== undefined ? lbToKg(enteredWeight) : enteredWeight,
     'weightKg'
@@ -59,6 +66,17 @@ export function BmiCalculator({
         allowImperial={allowImperial}
         state={state}
         ui={ui}
+        weightField={
+          <NumberField
+            label={ui.weight}
+            unit={input.unit}
+            value={enteredWeight}
+            onChange={(amount) => {
+              setTypedLb(lb ? amount : undefined);
+              input.onChange(amount);
+            }}
+          />
+        }
         withActivity={false}
         withAge={false}
         withSex={false}
