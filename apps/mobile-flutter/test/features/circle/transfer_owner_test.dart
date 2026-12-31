@@ -8,6 +8,7 @@ import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_info_sheet.dart';
+import 'package:kallo_mobile/features/circle/widgets/states/group_info_error.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/social/chat_group.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
@@ -173,7 +174,11 @@ void main() {
     'a pending transfer cannot open a second picker and clears a cached post after success',
     (tester) async {
       final handoff = Completer<Map<String, dynamic>>();
-      final state = await open(tester, handoff: handoff);
+      final state = await open(
+        tester,
+        handoff: handoff,
+        failRefresh: () => handoff.isCompleted,
+      );
       final post = sharedMealEntryProvider('post');
       holdProvider(state.container, post);
       await state.container.read(post.future);
@@ -189,6 +194,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Cedar (@fir)'), findsNothing);
       handoff.complete({'left': true});
+      for (var frame = 0; frame < 25; frame++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(find.byType(GroupDetailError), findsNothing);
+      }
       await tester.pumpAndSettle();
       expect(find.byType(GroupInfoSheet), findsNothing);
       expect(

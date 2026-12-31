@@ -90,12 +90,11 @@ Future<bool> transferGroupFlow(
       ref.read(signedInUserIdProvider) != viewer) {
     return false;
   }
-  final left = await leaveGroupFlow(
+  return leaveGroupFlow(
     context,
     ref,
     group.id,
+    closeSheet: closeSheet,
     successor: (id: successor.userId, name: _ownerLabel(successor)),
   );
-  if (closeSheet && left && route?.isCurrent == true) route?.navigator?.pop();
-  return left;
 }

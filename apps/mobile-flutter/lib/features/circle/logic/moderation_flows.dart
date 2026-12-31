@@ -180,7 +180,9 @@ Future<bool> leaveGroupFlow(
   WidgetRef ref,
   String groupId, {
   ({String id, String name})? successor,
+  bool closeSheet = false,
 }) {
+  final sheet = closeSheet ? ModalRoute.of(context) : null;
   final container = ProviderScope.containerOf(context, listen: false);
   final viewer = container.read(signedInUserIdProvider);
   final transfer = successor != null;
@@ -206,10 +208,20 @@ Future<bool> leaveGroupFlow(
       if (container.read(signedInUserIdProvider) != viewer) {
         throw StateError('Session changed');
       }
-      await leaveChatGroup(container, groupId, newOwnerUserId: successor?.id);
-      if (container.read(signedInUserIdProvider) != viewer) return;
-      final selected = container.read(circleSelectedViewProvider.notifier);
-      if (selected.state == groupId) selected.state = null;
+      await leaveChatGroup(
+        container,
+        groupId,
+        newOwnerUserId: successor?.id,
+        onLeft: () async {
+          if (container.read(signedInUserIdProvider) != viewer) return;
+          final selected = container.read(circleSelectedViewProvider.notifier);
+          if (selected.state == groupId) selected.state = null;
+          if (sheet != null && sheet.isCurrent) {
+            sheet.navigator?.pop();
+            await sheet.completed;
+          }
+        },
+      );
     },
     failed: tr(
       transfer ? 'groups.feed.transferError' : 'groups.feed.leaveError',

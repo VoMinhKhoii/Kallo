@@ -140,6 +140,7 @@ Future<void> leaveChatGroup(
   ProviderContainer container,
   String groupId, {
   String? newOwnerUserId,
+  Future<void> Function()? onLeft,
 }) async {
   final api = container.read(apiClientProvider);
   final path = '/api/v1/chat-groups/${Uri.encodeComponent(groupId)}/leave';
@@ -153,6 +154,7 @@ Future<void> leaveChatGroup(
           .post<Map<String, dynamic>>(path, {'newOwnerUserId': newOwnerUserId})
           .timeout(_groupRequestTimeout);
     }
+    await onLeft?.call();
   } finally {
     container.invalidate(chatGroupDetailProvider(groupId));
   }
