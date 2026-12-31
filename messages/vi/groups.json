@@ -137,8 +137,6 @@
   },
   "invite": {
     "title": "Mời vào vòng kết nối",
-    "tabAddFriend": "Thêm bạn",
-    "tabCreateGroup": "Tạo nhóm",
     "shareLink": "Chia sẻ liên kết",
     "shareError": "Không thể chia sẻ liên kết.",
     "yourLink": "Liên kết mời của bạn",

@@ -13,16 +13,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-/**
- * The single Circle header action: one button (a bare person-plus glyph on
- * phones, as in the Flutter header; brown and labelled from md) that opens a
- * small menu with the two creation paths. Each item opens the shared invite
- * dialog on the matching tab. Consolidates what used to be a header "Add friend" button plus
- * a "+ New" switcher pill into one control.
- */
 export function CircleAddMenu() {
   const t = useTranslations('groups.page');
-  const [tab, setTab] = useState<'friend' | 'group' | null>(null);
+  const [action, setAction] = useState<'friend' | 'group' | null>(null);
   const { locked, requirePremium } = usePremiumGuard();
 
   return (
@@ -57,7 +50,7 @@ export function CircleAddMenu() {
           <DropdownMenuItem
             onSelect={() => {
               if (!requirePremium('unlimited_circle')) return;
-              setTab('group');
+              setAction('group');
             }}
             className="gap-2 font-sans-display text-[13px] text-kallo-text"
           >
@@ -66,7 +59,7 @@ export function CircleAddMenu() {
             {locked('unlimited_circle') && <PremiumChip className="ml-auto" />}
           </DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={() => setTab('friend')}
+            onSelect={() => setAction('friend')}
             className="gap-2 font-sans-display text-[13px] text-kallo-text"
           >
             <UserPlus className="size-icon-inline" />
@@ -75,15 +68,7 @@ export function CircleAddMenu() {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {tab && (
-        <AddFriendDialog
-          defaultTab={tab}
-          open
-          onOpenChange={(next) => {
-            if (!next) setTab(null);
-          }}
-        />
-      )}
+      {action && <AddFriendDialog action={action} onChange={setAction} />}
     </>
   );
 }

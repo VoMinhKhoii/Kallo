@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import { CircleAddMenu } from '@/components/groups/circle-add-menu';
 import { friendsKeys } from '@/lib/domain/social/query-keys';
 import { CircleList } from '../circle-list';
 import { CreateGroupForm } from '../create-group-form';
@@ -29,6 +30,9 @@ const friends = ['Mai', 'Linh', 'An'].map((name, i) => ({
     displayName: name,
   },
 }));
+vi.mock('@/components/billing/premium-guard-provider', () => ({
+  usePremiumGuard: () => ({ locked: () => false, requirePremium: () => true }),
+}));
 vi.mock('@/lib/api/client-fetch', () => ({ postJson }));
 vi.mock('@/lib/domain/social/circle-client', async (importOriginal) => ({
   ...(await importOriginal<
@@ -46,9 +50,11 @@ vi.mock('@/hooks/profile/use-profile', () => ({
   useSaveProfile: () => ({}),
 }));
 
-function renderWithFriends(ui: React.ReactElement) {
-  const client = new QueryClient();
-  client.setQueryData(friendsKeys.all, friends);
+function renderWithFriends(ui: React.ReactElement, roster = friends) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  });
+  client.setQueryData(friendsKeys.all, roster);
   return render(
     <QueryClientProvider client={client}>{ui}</QueryClientProvider>
   );
@@ -177,4 +183,30 @@ it('keeps only selected friends across searches and submits once', async () => {
     { name: 'Dinner', memberUserIds: ['id-Linh'] },
     expect.any(Object)
   );
+});
+
+it.each([
+  ['addFriend', 'yourLink', 'nameLabel'],
+  ['createGroup', 'nameLabel', 'yourLink'],
+])('opens only the chosen %s flow', async (action, visible, absent) => {
+  const user = userEvent.setup();
+  renderWithFriends(<CircleAddMenu />);
+  await user.click(screen.getByRole('button', { name: 'addFriend' }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(await dialog.findByLabelText(visible)).toBeVisible();
+  expect(dialog.queryByRole('tablist')).toBeNull();
+  expect(dialog.queryByLabelText(absent)).toBeNull();
+});
+
+it('offers a personal invitation when there are no friends to add', async () => {
+  const user = userEvent.setup();
+  renderWithFriends(<CircleAddMenu />, []);
+  await user.click(screen.getByRole('button', { name: 'addFriend' }));
+  await user.click(
+    await screen.findByRole('menuitem', { name: 'createGroup' })
+  );
+  await user.click(await screen.findByRole('button', { name: 'addFriendCta' }));
+  expect(await screen.findByLabelText('yourLink')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'addFriendCta' })).toBeNull();
 });
