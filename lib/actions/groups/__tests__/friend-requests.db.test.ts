@@ -1,11 +1,18 @@
+import { randomUUID } from 'node:crypto';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { getChatGroup } from '@/lib/actions/chat-groups/details';
 import { setMealShareVisibility } from '@/lib/actions/visibility/meal-visibility';
 import { canViewShare } from '@/lib/domain/social/shares/share-visibility';
+import { encodeDbUrl } from '@/lib/infra/db/client';
+import * as schema from '@/lib/infra/db/schema';
 import { listCircle } from '../feed';
 import { respondToFriendRequest } from '../friend-requests';
 import { removeFriend } from '../friendship';
 import { getOrCreateMyProfile } from '../profile';
 import type { Db } from '../types';
+
 vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   after: vi.fn(),
@@ -14,12 +21,6 @@ vi.mock('@/lib/domain/notifications/push', () => ({
   sendNotificationPush: vi.fn(async () => undefined),
   sendChatMessagePush: vi.fn(async () => undefined),
 }));
-import { randomUUID } from 'node:crypto';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import { afterAll, describe, expect, it, vi } from 'vitest';
-import { encodeDbUrl } from '@/lib/infra/db/client';
-import * as schema from '@/lib/infra/db/schema';
 
 const databaseUrl = process.env.DATABASE_URL;
 const sql = databaseUrl
