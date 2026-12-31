@@ -33,6 +33,7 @@ export const ROBOTS_DISALLOWED_PREFIXES = PRIVATE_PATH_PREFIXES;
  */
 export const PUBLIC_NON_MARKDOWN_PREFIXES = [
   '/invite',
+  '/join',
   '/reset-password',
   '/design-system',
 ] as const;

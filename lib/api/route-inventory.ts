@@ -92,6 +92,11 @@ export const routeInventory = {
     false,
     'none-cheap',
   ],
+  'api/v1/chat-groups/[groupId]/link/route.ts': [
+    'session',
+    true,
+    'groupLinkManage',
+  ],
   'api/v1/chat-groups/[groupId]/members/[userId]/route.ts': [
     'session',
     false,
@@ -143,6 +148,7 @@ export const routeInventory = {
   'api/v1/groups/meal-share/route.ts': ['session', true, 'none-cheap'],
   'api/v1/groups/profile/avatar/route.ts': ['session', true, 'avatarUpload'],
   'api/v1/groups/profile/name/route.ts': ['session', true, 'none-cheap'],
+  'api/v1/groups/join/[code]/route.ts': ['session', true, 'groupLinkRequest'],
   'api/v1/groups/profile/route.ts': ['session', true, 'none-cheap'],
   'api/v1/groups/shares/[shareId]/route.ts': ['session', false, 'none-cheap'],
   'api/v1/groups/shares/log/route.ts': ['session', true, 'none-cheap'],

@@ -62,6 +62,9 @@ String? resolveRedirect({
   if (sessionLoading) return loc == '/' ? null : '/';
 
   if (!signedIn) {
+    if (loc == '/' && pendingInvite?.startsWith('g/') == true) {
+      return '/circle/invite/$pendingInvite';
+    }
     if (_preAuthRoutes.contains(loc) || loc.startsWith('/circle/invite/')) {
       return null;
     }

@@ -129,9 +129,40 @@ EXECUTE grants; do not add permission-denied function paths (see
 `docs/RATE_LIMITING.md`, "Do not execute a denied function AS anon"). No tables,
 columns, indexes or stored rows are added.
 
+### Requests to join a group
+
+A named group can have one owner-issued entry in `chat_group_links`. The code
+expires in seven days. The issuer must still be a member with the owner role.
+Leaving or deleting the group cascades through the owner membership and deletes
+its link. A new link never reinstates the previous requests.
+
+`chat_group_requests` holds one row per link and applicant. Only the group
+owner can decide a request and only the applicant can withdraw a pending
+request. A non-null `declined_at` keeps the decision available to that
+applicant and removes the entry from the pending queue. Asking again
+replaces the declined entry with a fresh request id. A block in
+either direction clears the pair's requests. Adding the person to the group
+by another path also clears the row. Expiration prevents new requests,
+status reads by applicants and approvals. Replacing a stale link deletes
+its rows. Neither table is available
+to the client roles or included in an account export. The generated migration
+enables RLS and revokes client grants immediately so that failure of the
+following trigger migration cannot expose links or requests.
+
+Approval locks the pair and then the group. After checking membership limits
+it inserts a member with the current join time and notifies them in the same
+transaction. The meal visibility rule uses that time. Recent group chat
+follows the existing group history rule. No friendship is created.
+
+The approved membership stores a digest of the applicant id and link code
+in `chat_group_members.group_link_receipt`. A matching current member can
+reopen the group even after link expiry or revocation. This does not allow
+entry. Removing the membership also removes the digest, and a later direct
+add leaves it null.
+
 ### Invite consent: removals and released handles
 
-An invite link is the inviter's `public_profiles.handle`, and accepting it is the
+A personal invite link is the inviter's `public_profiles.handle`, and accepting it is the
 inviter's standing consent to connect. Two tables keep that consent honest:
 
 - `friend_removals` — `removeFriend` deletes the edge and inserts (remover →

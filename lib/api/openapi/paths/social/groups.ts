@@ -4,6 +4,12 @@ import {
   renameChatGroupBodySchema,
 } from '@/lib/api/contracts/social/chat-groups';
 import {
+  groupLinkPreview,
+  groupLinkState,
+  manageGroupLinkSchema,
+  useGroupLinkSchema,
+} from '@/lib/api/contracts/social/group-links';
+import {
   authed,
   fromZod,
   type JsonSchema,
@@ -68,6 +74,50 @@ const chatGroupMessage: JsonSchema = wrap({
 
 /** Chat groups — the small shared spaces, and who is in them. */
 export const GROUP_PATHS: Record<string, PathItem> = {
+  '/api/v1/chat-groups/{groupId}/link': {
+    get: authed({
+      operationId: 'readGroupLink',
+      summary: 'Read a group invitation and pending requests',
+      description:
+        'Only the owner of a named group can see the active link and applicants. Reading never issues a link.',
+      tags: TAGS,
+      parameters: [groupId],
+      ok: fromZod(groupLinkState),
+    }),
+    post: authed({
+      operationId: 'manageGroupLink',
+      summary: 'Create or revoke a group link, or decide a request',
+      description:
+        'Owner only. An active link lasts seven days. Revocation also cancels all its requests. Creation and approval require Premium when enforced. Approval checks the group size and applicant’s remaining group slots before adding them. Approval never creates a friendship.',
+      tags: TAGS,
+      parameters: [groupId],
+      body: fromZod(manageGroupLinkSchema),
+      ok: fromZod(groupLinkState),
+      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+    }),
+  },
+  '/api/v1/groups/join/{code}': {
+    get: authed({
+      operationId: 'previewGroupLink',
+      summary: 'Check a group invitation',
+      description:
+        'Returns the group name and your own status. An applicant can see a pending request or a decline while a link is active. Only a member receives the group id. Expired, revoked and blocked links return 404 for applicants. Approved members can still reopen their group through the link they used while they remain members.',
+      tags: TAGS,
+      parameters: [pathParam('code', 'Group link UUID.')],
+      ok: fromZod(groupLinkPreview),
+    }),
+    post: authed({
+      operationId: 'respondToGroupLink',
+      summary: 'Ask to join a group or withdraw your request',
+      description:
+        'Sending a request shares your public identity with the owner. Pending requests do not grant access to group content. Repeated pending requests reuse the same id. Withdrawal requires that id. Asking again after a decline creates a new request. The applicant’s plan limit returns 402. A full group or queue returns 409.',
+      tags: TAGS,
+      parameters: [pathParam('code', 'Group link UUID.')],
+      body: fromZod(useGroupLinkSchema),
+      ok: fromZod(groupLinkPreview),
+      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+    }),
+  },
   '/api/v1/chat-groups': {
     get: authed({
       operationId: 'listChatGroups',
