@@ -56,16 +56,18 @@ class MacroSummary extends StatelessWidget {
         pane ? 0 : KalloSpacing.sp3,
         LoggingSpacing.block,
       ),
-      child: HeldSwap(
-        value: view.isLoading ? null : view,
+      child: LoadSwap(
+        holds: true,
         placeholder: const MacroSummarySkeleton(),
-        keyOf: (shown) => shown.date,
-        builder: _dials,
+        child:
+            view.isLoading
+                ? null
+                : KeyedSubtree(key: ValueKey(view.date), child: _dials()),
       ),
     );
   }
 
-  Widget _dials(FeedViewState view) => LayoutBuilder(
+  Widget _dials() => LayoutBuilder(
     builder: (context, constraints) {
       final current = {
         'protein': view.dailyProtein,
@@ -80,7 +82,7 @@ class MacroSummary extends StatelessWidget {
       if (logMacroBars(context)) {
         return Row(
           children: [
-            _calorie(view, kCompactCalorieDialRadius * 2),
+            _calorie(kCompactCalorieDialRadius * 2),
             const SizedBox(width: kMacroBarsGap),
             Expanded(
               child: MacroBarRows(
@@ -100,7 +102,7 @@ class MacroSummary extends StatelessWidget {
       // reads as one row at any width (see leadRowFit). The
       // screen inset either side stays at the app-wide 12.
       return MacroDialRow.compact(
-        leading: _calorie(view, room),
+        leading: _calorie(room),
         leadingWidth: compactCalorieDialRadius(room) * 2,
         atLeast: view.incompleteTotals,
         current: current,
@@ -109,7 +111,7 @@ class MacroSummary extends StatelessWidget {
     },
   );
 
-  Widget _calorie(FeedViewState view, double room) => CalorieDial.compact(
+  Widget _calorie(double room) => CalorieDial.compact(
     logged: view.dailyCalories.toDouble(),
     target: profile.calorieTarget.toDouble(),
     goal: profile.goal,

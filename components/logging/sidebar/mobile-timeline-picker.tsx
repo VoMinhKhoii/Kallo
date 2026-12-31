@@ -18,6 +18,7 @@ import {
 import { createPortal } from 'react-dom';
 import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { Bone } from '@/components/shared/placeholder/bones';
+import { BoneAge } from '@/components/shared/placeholder/load-swap';
 import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { useRegional } from '@/hooks/regional/use-regional';
 import { formatDay } from '@/lib/core/regional/regional';
@@ -232,7 +233,9 @@ export function MobileTimelinePicker({
         className="flex w-full justify-center lg:hidden"
         data-testid="mobile-picker-skeleton"
       >
-        <Bone className="h-9 w-44" />
+        <BoneAge ms={gate.age}>
+          <Bone className="h-9 w-44" />
+        </BoneAge>
       </div>
     );
   }

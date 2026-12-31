@@ -98,6 +98,7 @@ class CircleScreen extends ConsumerWidget {
             child: _CircleTitleRow(),
           ),
           child: LoadGate(
+            key: ValueKey(gone),
             value:
                 feed.settled == null
                     ? null

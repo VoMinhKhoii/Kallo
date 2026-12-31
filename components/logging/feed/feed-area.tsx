@@ -145,14 +145,14 @@ export function FeedArea({
               unconfirmedMessages={view.unconfirmedMessages}
               isConfirming={feed.confirmMeal.isPending}
               confirmingAnalysisId={feed.confirmMeal.variables?.analysisId}
-              onDeleteMeal={feed.handleDeleteMeal}
-              onLogAgain={feed.handleLogAgain}
-              onUpdateMeal={feed.handleUpdateMeal}
-              onRefineMeal={REFINE_ENABLED ? feed.handleRefineMeal : undefined}
-              onConfirmMeal={feed.handleConfirmMeal}
-              onConfirmCheatMeal={feed.handleConfirmCheatMeal}
-              onDiscardPending={feed.handleDiscardPending}
-              onCheatClarify={feed.handleCheatClarify}
+              onDeleteMeal={view.handleDeleteMeal}
+              onLogAgain={view.handleLogAgain}
+              onUpdateMeal={view.handleUpdateMeal}
+              onRefineMeal={REFINE_ENABLED ? view.handleRefineMeal : undefined}
+              onConfirmMeal={view.handleConfirmMeal}
+              onConfirmCheatMeal={view.handleConfirmCheatMeal}
+              onDiscardPending={view.handleDiscardPending}
+              onCheatClarify={view.handleCheatClarify}
               failedAttempt={view.failedAttempt}
             />
           )}

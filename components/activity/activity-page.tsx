@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef } from 'react';
+import { BoneAge } from '@/components/shared/placeholder/load-swap';
 import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import { useNotificationFeed } from '@/hooks/notifications/use-notification-feed';
@@ -86,7 +87,9 @@ export function ActivityPage() {
       </header>
 
       {!gate.shown && !older.isFeedError && (
-        <ActivitySkeleton label={t('loading')} />
+        <BoneAge ms={gate.age}>
+          <ActivitySkeleton label={t('loading')} />
+        </BoneAge>
       )}
 
       {older.isFeedError && (

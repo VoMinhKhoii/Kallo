@@ -140,4 +140,34 @@ void main() {
     expect(tester.widget<WeekDayCell>(_cell(1)).isSelected, isTrue);
     await dispose();
   });
+
+  testWidgets('a slide stopped by a finger leaves the strip on the card', (
+    tester,
+  ) async {
+    final dispose = await bootPose(
+      tester,
+      phone,
+      '/dashboard',
+      apiOverride: _days(wait: const Duration(milliseconds: 100)),
+    );
+    final today = find.text('Today');
+    final rest = tester.getTopLeft(today).dx;
+    await tester.tap(_cell(1));
+    while (tester.getTopLeft(today).dx == rest) {
+      await tester.pump(const Duration(milliseconds: 4));
+    }
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(TodayDials).last),
+    );
+    await tester.pump(_frame);
+    await finger.up();
+    await _pump(tester, 1000);
+    expect(today, findsOneWidget);
+    expect(tester.widget<WeekDayCell>(_cell(0)).isSelected, isTrue);
+
+    await tester.tap(_cell(1));
+    await _pump(tester, 1000);
+    expect(find.text('Yesterday'), findsOneWidget);
+    await dispose();
+  });
 }

@@ -9,53 +9,26 @@ class LoadSwap extends StatelessWidget {
     required this.placeholder,
     required this.child,
     this.overdue = false,
+    this.holds = false,
   });
 
   final Widget placeholder;
   final Widget? child;
   final bool overdue;
+  final bool holds;
 
   @override
   Widget build(BuildContext context) => LoadGate<Widget>(
     value: child,
     overdue: overdue,
-    builder:
-        (context, shown, {required held}) => Dissolve(
-          placeholder: shown == null ? placeholder : null,
-          child: shown,
-        ),
-  );
-}
-
-class HeldSwap<T extends Object> extends StatelessWidget {
-  const HeldSwap({
-    super.key,
-    required this.value,
-    required this.placeholder,
-    required this.builder,
-    this.keyOf,
-  });
-
-  final T? value;
-  final Widget placeholder;
-  final Widget Function(T shown) builder;
-  final Object Function(T shown)? keyOf;
-
-  @override
-  Widget build(BuildContext context) => LoadGate<T>(
-    value: value,
-    holds: true,
+    holds: holds,
     builder:
         (context, shown, {required held}) => Dissolve(
           placeholder: shown == null ? placeholder : null,
           child:
               shown == null
                   ? null
-                  : IgnorePointer(
-                    key: ValueKey(keyOf?.call(shown)),
-                    ignoring: held,
-                    child: builder(shown),
-                  ),
+                  : IgnorePointer(ignoring: held, child: shown),
         ),
   );
 }

@@ -113,7 +113,8 @@ class DashboardContentState extends ConsumerState<DashboardContent>
     try {
       await day;
     } catch (_) {}
-    if (!mounted || _picked != page || _overdue == page) return;
+    if (!mounted || _picked != page) return;
+    if (_overdue == page || _turning == page) return;
     _patience?.cancel();
     _turnTo(page);
   }
@@ -127,11 +128,18 @@ class DashboardContentState extends ConsumerState<DashboardContent>
       _pageController.jumpToPage(page);
       return;
     }
-    _pageController.animateToPage(
+    final slide = _pageController.animateToPage(
       page,
       duration: KalloMotion.page,
       curve: KalloEase.decelerate,
     );
+    unawaited(slide.then((_) => _stopAt(page)));
+  }
+
+  void _stopAt(int page) {
+    if (!mounted || _turning != page) return;
+    _turning = null;
+    if (_picked == page) setState(() => _picked = null);
   }
 
   /// Closing the phone while the Progress pane was in use lands on Progress,

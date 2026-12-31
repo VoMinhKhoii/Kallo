@@ -18,8 +18,6 @@ import 'placeholder/feed_no_meals_view.dart';
 import 'staged_meal_card.dart';
 import '../../../../shared/widgets/feedback/kallo_refresh.dart';
 
-/// Saved and staged meal cards in logged order, with the live [footer], plus
-/// error / empty / first-load branches.
 class FeedList extends StatelessWidget {
   const FeedList({
     super.key,
@@ -51,8 +49,6 @@ class FeedList extends StatelessWidget {
   final void Function(String analysisId, CheatSliderLevels levels)
   onConfirmCheat;
 
-  /// The floating composer dock's measured height — the scroll padding the feed
-  /// reserves so its last card can always clear the dock it scrolls under.
   final double dockHeight;
   final ScrollController scrollController;
 
@@ -75,23 +71,27 @@ class FeedList extends StatelessWidget {
   Widget build(BuildContext context) => FeedScrollPin(
     handle: pin,
     controller: scrollController,
-    child: HeldSwap(
-      value: view.isWaiting ? null : view,
-      placeholder: _noMeals(view, waiting: true),
-      keyOf: (shown) => shown.date,
-      builder: (shown) => _buildBody(context, shown),
+    child: LoadSwap(
+      holds: true,
+      placeholder: _noMeals(waiting: true),
+      child:
+          view.isWaiting
+              ? null
+              : KeyedSubtree(
+                key: ValueKey(view.date),
+                child: _buildBody(context),
+              ),
     ),
   );
 
-  Widget _noMeals(FeedViewState view, {bool waiting = false}) =>
-      FeedNoMealsView(
-        header: header,
-        view: view,
-        dockHeight: dockHeight,
-        waiting: waiting,
-      );
+  Widget _noMeals({bool waiting = false}) => FeedNoMealsView(
+    header: header,
+    view: view,
+    dockHeight: dockHeight,
+    waiting: waiting,
+  );
 
-  Widget _buildBody(BuildContext context, FeedViewState view) {
+  Widget _buildBody(BuildContext context) {
     final entries = view.entries;
     final hasCards = entries.isNotEmpty || view.hasLiveTail;
 
@@ -118,7 +118,7 @@ class FeedList extends StatelessWidget {
     // put a different scrollable on screen either side of the first save, so
     // confirming a meal tore the whole feed down and replayed every card's
     // entrance.
-    if (!hasCards) return _noMeals(view);
+    if (!hasCards) return _noMeals();
 
     final itemCount = entries.length + (view.hasLiveTail ? 1 : 0);
 
