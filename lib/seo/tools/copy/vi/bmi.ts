@@ -6,10 +6,19 @@ export const bmiCopy: ToolCopy = {
   blurb: 'Chỉ số BMI theo cả thang WHO và thang châu Á.',
   metaTitle: 'Tính BMI Chuẩn Châu Á Và WHO: Bạn Có Thừa Cân?',
   description:
-    'Tính chỉ số BMI và xem theo cả thang WHO lẫn thang châu Á (thừa cân từ 23) mà bệnh viện Việt Nam dùng. Miễn phí, không cần đăng ký.',
+    'Tính BMI cho người lớn, so sánh thang châu Á và WHO với cách phân loại ở Hàn Quốc, Malaysia và mức nguy cơ sức khỏe ở Singapore.',
   title: 'Tính BMI',
-  lead: 'BMI (chỉ số khối cơ thể) là cân nặng chia cho bình phương chiều cao. Chỉ số này dùng để sàng lọc nhanh, không phải chẩn đoán. Ngưỡng thừa cân tùy thang đo; công cụ cho bạn xem cả thang WHO quốc tế và thang châu Á.',
+  lead: 'Nhập chiều cao và cân nặng để so sánh BMI theo thang châu Á, WHO và hướng dẫn của Hàn Quốc, Malaysia, Singapore. Chỉ số khối cơ thể (BMI) giúp sàng lọc nguy cơ ở người lớn. Chỉ số này không đủ để chẩn đoán bệnh.',
   sections: [
+    {
+      heading: 'Hàn Quốc, Malaysia và Singapore phân loại BMI thế nào?',
+      paragraphs: [
+        'Nếu bạn cao 1,70 m và nặng 75 kg, BMI của bạn là 26,0. Mức này thuộc nhóm béo phì theo thang Hàn Quốc, thừa cân theo thang Malaysia và nguy cơ trung bình theo thang Singapore.',
+        'Hàn Quốc và Malaysia đều lấy BMI 23 làm ngưỡng thừa cân ở người lớn. Ngưỡng béo phì ở Hàn Quốc là 25, còn ở Malaysia là 27,5.',
+        'Singapore phân nhóm theo nguy cơ mắc các bệnh liên quan đến cân nặng. BMI từ 18,5 đến dưới 23 là nguy cơ thấp, từ 23 đến dưới 27,5 là nguy cơ trung bình và từ 27,5 trở lên là nguy cơ cao. BMI dưới 18,5 thuộc nhóm gầy.',
+        'Các thang này dùng chung ngưỡng BMI cho nam và nữ trưởng thành. Công cụ phân loại theo BMI trước khi làm tròn số để hiển thị.',
+      ],
+    },
     {
       heading: 'Cách tính BMI',
       paragraphs: [
@@ -38,5 +47,11 @@ export const bmiCopy: ToolCopy = {
       ],
     },
   ],
-  sources: [SOURCES.asiaPacific, SOURCES.whoAsia],
+  sources: [
+    SOURCES.asiaPacific,
+    SOURCES.whoAsia,
+    SOURCES.koreaBmi,
+    SOURCES.malaysiaBmi,
+    SOURCES.singaporeBmi,
+  ],
 };

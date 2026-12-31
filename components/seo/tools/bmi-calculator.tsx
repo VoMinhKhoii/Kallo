@@ -3,8 +3,10 @@
 import {
   bmi,
   bmiBand,
+  bmiDisplay,
   kgToLb,
   normalWeightRange,
+  singaporeBmiRisk,
   valid,
 } from '@/lib/seo/tools/math';
 import type { ToolUi } from '@/lib/seo/tools/types';
@@ -55,17 +57,25 @@ export function BmiCalculator({
       ) : (
         <Result
           label={ui.bmi}
-          rows={standards.flatMap(({ s, name }) => {
-            const [lo, hi] = normalWeightRange(heightCm, s);
-            return [
-              { label: name, value: ui.bands[bmiBand(value, s)] },
-              {
-                label: `${ui.normalRange} (${name})`,
-                value: `${weight(lo)}–${weight(hi)}`,
-              },
-            ];
-          })}
-          value={format(value, 1)}
+          rows={[
+            ...standards.flatMap(({ s, name }) => {
+              const [lo, hi] = normalWeightRange(heightCm, s);
+              return [
+                { label: name, value: ui.bands[bmiBand(value, s)] },
+                {
+                  label: `${ui.normalRange} (${name})`,
+                  value: `${weight(lo)}–${weight(hi)}`,
+                },
+              ];
+            }),
+            { label: ui.korea, value: ui.bands[bmiBand(value, 'asia')] },
+            { label: ui.malaysia, value: ui.bands[bmiBand(value, 'malaysia')] },
+            {
+              label: ui.singapore,
+              value: ui.singaporeRisk[singaporeBmiRisk(value)],
+            },
+          ]}
+          value={bmiDisplay(value, format)}
         />
       )}
     </div>

@@ -32,6 +32,20 @@ export const SOURCES = {
       'Institute of Medicine (2005), Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids',
     href: 'https://nap.nationalacademies.org/catalog/10490',
   },
+  koreaBmi: {
+    label:
+      'Korean Society for the Study of Obesity, Diagnosis of Obesity (2022 update)',
+    href: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10327686/',
+  },
+  malaysiaBmi: {
+    label:
+      'Ministry of Health Malaysia, Management of Obesity (2023), adult BMI classification',
+    href: 'https://www2.moh.gov.my/moh/resources/Penerbitan/CPG/Endocrine/CPG_Management_of_Obesity_%28Second_Edition%29_2023.pdf',
+  },
+  singaporeBmi: {
+    label: 'HealthHub Singapore, How to Eat Right to Feel Right',
+    href: 'https://www.healthhub.sg/well-being-and-lifestyle/food-diet-and-nutrition/dietary_guidelines_adults',
+  },
   whoAsia: {
     label:
       'WHO expert consultation (2004), Appropriate body-mass index for Asian populations, The Lancet',

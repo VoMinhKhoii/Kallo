@@ -86,6 +86,15 @@ export const ui: ToolUi = {
   bmi: 'BMI',
   standardWho: 'WHO',
   standardAsia: 'Asia-Pacific',
+  korea: 'South Korea',
+  malaysia: 'Malaysia',
+  singapore: 'Singapore',
+  singaporeRisk: {
+    under: 'Underweight',
+    low: 'Low risk',
+    moderate: 'Moderate risk',
+    high: 'High risk',
+  },
   bands: {
     under: 'Underweight',
     normal: 'Normal',

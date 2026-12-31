@@ -144,8 +144,18 @@ export function proteinPerMeal(
 }
 
 export function bmi(weightKg: number, heightCm: number): number {
-  const m = heightCm / 100;
-  return weightKg / (m * m);
+  return Number((weightKg / (heightCm / 100) ** 2).toFixed(10));
+}
+
+export function bmiDisplay(
+  value: number,
+  format: (n: number, digits: number) => string
+) {
+  const rounded = format(value, 1);
+  const crossesBand = [18.5, 23, 25, 27.5, 30].some(
+    (limit) => value < limit && rounded === format(limit, 1)
+  );
+  return crossesBand ? `< ${rounded}` : rounded;
 }
 
 export type BmiBand = 'under' | 'normal' | 'over' | 'obese';
@@ -155,12 +165,23 @@ export type BmiBand = 'under' | 'normal' | 'over' | 'obese';
  * Western Pacific / IASO / IOTF 2000 Asia-Pacific bands (overweight from 23,
  * obese from 25), the ones Vietnamese hospitals use. Same underweight line.
  */
-export function bmiBand(value: number, standard: 'who' | 'asia'): BmiBand {
-  const [over, obese] = standard === 'who' ? [25, 30] : [23, 25];
+export function bmiBand(
+  value: number,
+  standard: 'who' | 'asia' | 'malaysia'
+): BmiBand {
+  const [over, obese] =
+    standard === 'who' ? [25, 30] : [23, standard === 'asia' ? 25 : 27.5];
   if (value < 18.5) return 'under';
   if (value < over) return 'normal';
   if (value < obese) return 'over';
   return 'obese';
+}
+
+export function singaporeBmiRisk(value: number) {
+  if (value < 18.5) return 'under';
+  if (value < 23) return 'low';
+  if (value < 27.5) return 'moderate';
+  return 'high';
 }
 
 /** The weight range a height counts as "normal" under one standard. */
