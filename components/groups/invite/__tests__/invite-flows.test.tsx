@@ -54,12 +54,11 @@ vi.mock('@/hooks/profile/use-profile', () => ({
 function renderWithFriends(ui: React.ReactElement, roster = friends) {
   fetchFriends.mockResolvedValue(roster);
   const client = new QueryClient({
-    defaultOptions: { queries: { staleTime: Infinity } },
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
   client.setQueryData(friendsKeys.all, roster);
-  return render(
-    <QueryClientProvider client={client}>{ui}</QueryClientProvider>
-  );
+  render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return client;
 }
 
 afterEach(() => {
@@ -211,4 +210,26 @@ it('offers a personal invitation when there are no friends to add', async () => 
   await user.click(await screen.findByRole('button', { name: 'addFriendCta' }));
   expect(await screen.findByLabelText('yourLink')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'addFriendCta' })).toBeNull();
+});
+
+it('retries a stale empty list before asking the inviter to share another link', async () => {
+  const user = userEvent.setup();
+  const client = renderWithFriends(<CircleAddMenu />, []);
+  const refresh = Promise.withResolvers<typeof friends>();
+  fetchFriends.mockReturnValueOnce(refresh.promise).mockResolvedValue(friends);
+  await client.invalidateQueries({ queryKey: friendsKeys.all });
+  await user.click(screen.getByRole('button', { name: 'addFriend' }));
+  await user.click(
+    await screen.findByRole('menuitem', { name: 'createGroup' })
+  );
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(dialog.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+  expect(dialog.queryByText('emptyTitle')).toBeNull();
+  refresh.reject(new TypeError('offline'));
+  expect(await dialog.findByText('friendsLoadError')).toBeVisible();
+  expect(dialog.queryByText('addFriendCta')).toBeNull();
+  await user.click(dialog.getByRole('button', { name: 'retry' }));
+  expect(await dialog.findByRole('button', { name: 'Mai' })).toBeVisible();
+  expect(dialog.queryByText('friendsLoadError')).toBeNull();
+  expect(create).not.toHaveBeenCalled();
 });
