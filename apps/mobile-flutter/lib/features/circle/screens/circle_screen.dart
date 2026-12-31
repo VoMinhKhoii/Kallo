@@ -61,7 +61,15 @@ class CircleScreen extends ConsumerWidget {
       child: NewestThreadOpener(
         shareId: newest,
         scope: selected,
-        child: _page(context, ref, selected, feed, name, gone),
+        child: _page(
+          context,
+          ref,
+          selected,
+          feed,
+          name,
+          gone,
+          empty: newest == null,
+        ),
       ),
     );
   }
@@ -72,8 +80,9 @@ class CircleScreen extends ConsumerWidget {
     String? selected,
     AsyncValue<SharedMealFeedState> feed,
     String? name,
-    bool gone,
-  ) {
+    bool gone, {
+    required bool empty,
+  }) {
     final failed = feed.hasError && !gone;
     final retrying = failed && ref.watch(circlePageRetryingProvider(selected));
     return Screen(
@@ -128,7 +137,7 @@ class CircleScreen extends ConsumerWidget {
                       namedArgs: {'name': name},
                     ),
             emptyAction:
-                selected == null && feed.asData?.value.entries.isEmpty == true
+                selected == null && empty && feed.hasValue
                     ? ref.watch(emptyFriendsActionProvider)
                     : null,
           ),

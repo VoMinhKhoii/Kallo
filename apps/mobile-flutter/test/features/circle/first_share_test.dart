@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
+import 'package:kallo_mobile/features/circle/data/local_blocks.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
-
 import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_share_to_circle_button.dart';
+import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
 
 import '../../app_fonts.dart';
@@ -24,9 +26,9 @@ void main() {
     Future<void>? write,
     Future<String>? nextStatus,
     Stream<List<CircleFeedEntry>>? wall,
+    bool shared = false,
   }) async {
     var reads = 0;
-    var shared = false;
     final api = FakeApiClient((request) async {
       switch (Uri.parse(request.path).path) {
         case '/api/v1/groups/friends':
@@ -38,7 +40,7 @@ void main() {
                     reads++ == 0 || nextStatus == null
                         ? status
                         : await nextStatus,
-                'profile': {'userId': 'u', 'handle': 'mai'},
+                'profile': {'userId': 'friend-first', 'handle': 'mai'},
               },
             ],
           };
@@ -123,7 +125,9 @@ void main() {
     expect(find.text('Open Logging'), findsOneWidget);
   });
 
-  testWidgets('a slow refresh retains the first share action', (tester) async {
+  testWidgets('a slow then failed refresh retains the first share action', (
+    tester,
+  ) async {
     final read = Completer<String>();
     final api = await open(tester, 'accepted', nextStatus: read.future);
     await tester.drag(
@@ -137,8 +141,29 @@ void main() {
       hasLength(2),
     );
     expect(find.text('Open Logging'), findsOneWidget);
-    read.complete('accepted');
+    read.completeError(ApiError('OFFLINE', 503, false, 'offline'));
     await tester.pumpAndSettle();
+    expect(find.text('Open Logging'), findsOneWidget);
+  });
+
+  testWidgets('blocking the only friend leaves the invite action', (
+    tester,
+  ) async {
+    final api = await open(tester, 'accepted', shared: true);
+    final handle = api.handler;
+    api.handler =
+        (request) =>
+            request.path == '/api/v1/groups/friends'
+                ? {'circle': <dynamic>[]}
+                : handle(request);
+    expect(find.text('Bún chả Hà Nội'), findsOneWidget);
+    final context = tester.element(find.byType(CircleScreen));
+    final container = ProviderScope.containerOf(context, listen: false);
+    container.read(localBlocksProvider.notifier).add('friend-first');
+    await tester.pumpAndSettle();
+    expect(find.text('Bún chả Hà Nội'), findsNothing);
+    expect(find.text('Add friend'), findsOneWidget);
+    expect(find.text('Open Logging'), findsNothing);
   });
 
   testWidgets('choosing a meal makes no post and sharing refreshes Circle', (

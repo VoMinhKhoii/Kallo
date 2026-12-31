@@ -11,8 +11,13 @@ enum FriendFeedAction { addFriend, openLogging }
 final emptyFriendsActionProvider = Provider.autoDispose<FriendFeedAction?>((
   ref,
 ) {
-  final friends = ref.watch(visibleCircleFriendsProvider);
-  if (friends.valueOrNull?.any((friend) => friend.isAccepted) == true) {
+  final friends = ref.watch(circleFriendsProvider);
+  final blocks = ref.watch(localBlocksProvider);
+  final accepted = friends.valueOrNull?.any(
+    (friend) =>
+        friend.isAccepted && !blocks.hides(friend.profile.userId, friend),
+  );
+  if (accepted == true) {
     return FriendFeedAction.openLogging;
   }
   if (!friends.isLoading) {
@@ -20,7 +25,9 @@ final emptyFriendsActionProvider = Provider.autoDispose<FriendFeedAction?>((
     final lifecycle = AppLifecycleListener(onResume: refresh);
     ref.onDispose(lifecycle.dispose);
     ref.listen(circleFeedProvider, (previous, next) {
-      if (previous?.hasValue == true && next.hasValue && !next.isLoading) {
+      if (previous?.hasValue == true &&
+          next.asData != null &&
+          !next.isLoading) {
         refresh();
       }
     });
