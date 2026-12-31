@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { PremiumChip } from '@/components/billing/premium-chip';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ScanMode } from '../view';
 
@@ -11,12 +10,10 @@ const TRIGGER =
 
 export function ScanModeSwitch({
   mode,
-  locked,
   disabled = false,
   onChange,
 }: {
   mode: ScanMode;
-  locked: boolean;
   disabled?: boolean;
   onChange: (mode: ScanMode) => void;
 }) {
@@ -35,7 +32,6 @@ export function ScanModeSwitch({
         </TabsTrigger>
         <TabsTrigger value="label" disabled={disabled} className={TRIGGER}>
           {t('modeLabel')}
-          {locked && <PremiumChip />}
         </TabsTrigger>
       </TabsList>
     </Tabs>

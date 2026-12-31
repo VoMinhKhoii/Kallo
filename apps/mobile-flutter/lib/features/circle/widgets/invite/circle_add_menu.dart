@@ -6,7 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
-import '../../../../shared/widgets/badges/premium_chip.dart';
 import '../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../theme/calm_tokens.dart';
@@ -38,8 +37,6 @@ class CircleAddMenu extends ConsumerWidget {
           KalloMorphMenuRow(
             label: tr('groups.page.createGroup'),
             icon: LucideIcons.users300,
-            badge: group.locked ? const PremiumChip() : null,
-            badgeLabel: group.locked ? tr('paywall.premiumChip') : null,
             onPick: group.tap(context, () => showCreateGroupSheet(context)),
           ),
         ],

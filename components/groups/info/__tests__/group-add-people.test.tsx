@@ -41,10 +41,7 @@ vi.mock('@/hooks/social/circle/use-chat-groups', () => ({
   useAddGroupMembers: () => ({ mutate: mutateMock, isPending: false }),
 }));
 vi.mock('@/components/billing/premium-guard-provider', () => ({
-  usePremiumGuard: () => ({ locked: () => true, requirePremium }),
-}));
-vi.mock('@/components/billing/premium-chip', () => ({
-  PremiumChip: () => <span>Premium</span>,
+  usePremiumGuard: () => ({ requirePremium }),
 }));
 vi.mock('@/components/shared/profile-avatar', () => ({
   ProfileAvatar: () => null,
@@ -99,7 +96,6 @@ describe('GroupAddPeople', () => {
     render(<GroupAddPeople group={{ ...GROUP, myRole: 'member' }} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Minh Anh' }));
-    expect(screen.queryByText('Premium')).toBeNull();
     await user.click(screen.getByRole('button', { name: /addCta/ }));
     expect(requirePremium).not.toHaveBeenCalled();
     expect(mutateMock).toHaveBeenCalledOnce();
