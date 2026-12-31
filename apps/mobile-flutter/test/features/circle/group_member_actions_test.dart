@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
@@ -153,6 +155,41 @@ void main() {
     expect(title.didExceedMaxLines, isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  for (final status in [503, 403, 404]) {
+    testWidgets(
+      'reloading known members with $status keeps actions only while access is intact',
+      (tester) async {
+        final api = await open(tester);
+        final respond = api.handler;
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(CircleScreen)),
+        );
+        final detail = chatGroupDetailProvider('lunch');
+        api.handler = (request) {
+          if (request.path == '/api/v1/chat-groups/lunch') {
+            throw ApiError('FAILURE', status, false, 'failed');
+          }
+          return respond(request);
+        };
+        container.invalidate(detail);
+        await tester.pumpAndSettle();
+        expect(container.read(detail).hasError, isTrue);
+        if (status != 503) {
+          expect(find.text('Members (2)'), findsNothing);
+          expect(find.text('Add people'), findsNothing);
+          return;
+        }
+        expect(find.text('Members (2)').hitTestable(), findsOneWidget);
+        await tester.tap(find.text('Add people'));
+        await tester.pumpAndSettle();
+        api.handler = respond;
+        await tester.tap(find.text('Retry'));
+        await tester.pumpAndSettle();
+        expect(find.text('Cedar').hitTestable(), findsOneWidget);
+      },
+    );
+  }
 
   for (final (kind, gone) in [('group', true), ('direct', false)]) {
     testWidgets('no member controls on $kind with lost access $gone', (

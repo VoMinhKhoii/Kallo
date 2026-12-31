@@ -15,7 +15,7 @@ class GroupMemberActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final group = ref.watch(chatGroupDetailProvider(groupId)).asData?.value;
+    final group = ref.watch(chatGroupDetailProvider(groupId)).valueOrNull;
     if (group == null || group.kind != 'group') return const SizedBox.shrink();
     final style = TextButton.styleFrom(
       foregroundColor: kInk,
