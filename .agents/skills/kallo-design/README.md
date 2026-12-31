@@ -116,7 +116,7 @@ Submit buttons inside input bars are a **smaller, slightly square** rounded rect
 
 ## Iconography
 
-Kallo uses **lucide-react** end-to-end. There is no in-house icon set, no custom SVG sprite, no icon font. Every glyph in the running product — `ArrowRight`, `ArrowUp`, `Sparkles`, `Check`, `ChevronDown`, `Flame`, `LayoutDashboard`, `Activity`, `UtensilsCrossed`, `ShieldCheck`, `Settings`, `PanelLeftOpen`, `PanelLeftClose`, `Square`, `X` — is the corresponding component from `lucide-react`.
+Use `lucide-react` for outlines and the shared `@kallo/icons` package for Kallo’s filled Lucide companions. The [icon guide](../../../docs/FILLED_ICONS.md) pairs the React and Flutter names. Selected destinations, active feedback categories and reactions, primary Add and send actions, and the macro glyphs use filled drawings. Keep idle controls outlined.
 
 **Illustrations.** Surface states — empty, error, 404, offline — are the one place a picture larger than a glyph appears. They use hand-drawn Koboyo illustrations (single-pen line art, free licence) rendered in primary ink via `currentColor`, 120px tall (64px inside a card), never tinted tan, never on a disc. One animal per area of the app — capybara Circle, otter Logging, sloth Nutrition, hedgehog Dashboard, seal for system surfaces (route error, 404, offline, settings) — the pose is the state, and from 22:00 to 05:00 every surface swaps to that animal's sleeping pose. The cast is `lib/brand/illustrations/cast.ts`, drawn only by `components/shared/surface-state/`; adding a pose means editing the generator manifest in `scripts/assets/gen-illustrations.mjs`, never pasting SVG.
 

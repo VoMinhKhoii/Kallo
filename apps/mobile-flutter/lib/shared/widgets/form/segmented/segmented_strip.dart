@@ -6,25 +6,11 @@ import '../../../../theme/kallo_theme.dart';
 import 'segmented_gestures.dart';
 import 'segmented_label.dart';
 import 'segmented_motion.dart';
+import 'segmented_option.dart';
 import 'segmented_thumb.dart';
 import 'segmented_tone.dart';
 
-/// A single segment of a [SegmentedStrip]: the value it reports, its label,
-/// and an optional Lucide glyph drawn inline before the label.
-class OptionStripItem {
-  final String value;
-  final String label;
-  final IconData? icon;
-
-  /// Drawn after the label — the Premium chip on a gated segment.
-  final Widget? badge;
-  const OptionStripItem({
-    required this.value,
-    required this.label,
-    this.icon,
-    this.badge,
-  });
-}
+export 'segmented_option.dart' show OptionStripItem;
 
 /// The one mode-switch primitive — every segmented control draws through it.
 ///
@@ -184,12 +170,13 @@ class _SegmentedStripState extends State<SegmentedStrip> {
 
   Widget _label(int i, double scale) {
     final option = widget.options[i];
+    final selected = i == _thumb;
     return SegmentedLabel(
       label: option.label,
-      icon: option.icon,
+      icon: option.glyph(selected),
       badge: option.badge,
-      style: widget.tone.labelStyle(selected: i == _thumb),
-      selected: i == _thumb,
+      style: widget.tone.labelStyle(selected: selected),
+      selected: selected,
       pressed: _pressed == i,
       scale: scale,
       anchor: SegmentedThumb.anchor(i.toDouble(), widget.options.length),

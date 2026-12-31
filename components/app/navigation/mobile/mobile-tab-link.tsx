@@ -1,3 +1,4 @@
+import type { FilledIcon } from '@kallo/icons';
 import type { LucideIcon } from 'lucide-react';
 import { useNavIntent } from '@/hooks/navigation/route-prefetch';
 import { Link } from '@/i18n/navigation';
@@ -5,7 +6,7 @@ import { cn } from '@/lib/core/ui/cn';
 
 interface MobileTabLinkProps {
   href: string;
-  icon: LucideIcon;
+  icon: LucideIcon | FilledIcon;
   label: string;
   active: boolean;
   badged: boolean;
@@ -34,7 +35,6 @@ export function MobileTabLink({
         <Icon
           className="size-icon-touch"
           style={{ strokeWidth: 1.65 }}
-          fill={active ? 'currentColor' : 'none'}
           aria-hidden="true"
         />
         {badged && (

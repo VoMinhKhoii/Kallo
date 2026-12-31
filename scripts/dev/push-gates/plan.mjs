@@ -2,6 +2,7 @@
 // from the files it touches.
 
 const MOBILE = 'apps/mobile-flutter/';
+const ICONS = 'packages/kallo-icons/';
 
 /**
  * The commits git's pre-push stdin (`<local ref> <local sha> <remote ref>
@@ -74,7 +75,7 @@ export function gatesFor(changed) {
       env: { GITHUB_BASE_REF: 'main' },
     });
   }
-  if (files.some((f) => f.startsWith(MOBILE))) {
+  if (files.some((f) => f.startsWith(MOBILE) || f.startsWith(ICONS))) {
     // As in flutter-ci.yml: dependencies first. Without them `dart format`
     // misreads the language version and reports files as changed.
     gates.push({
@@ -86,7 +87,13 @@ export function gatesFor(changed) {
     gates.push({
       name: 'dart format',
       cmd: 'dart',
-      args: ['format', '--output=none', '--set-exit-if-changed', '.'],
+      args: [
+        'format',
+        '--output=none',
+        '--set-exit-if-changed',
+        '.',
+        `../../${ICONS}lib`,
+      ],
       cwd: MOBILE,
     });
     gates.push({

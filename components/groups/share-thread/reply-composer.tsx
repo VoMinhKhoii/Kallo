@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowUp, Loader2 } from 'lucide-react';
+import { ArrowUpFilled } from '@kallo/icons';
+import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useLayoutEffect, useRef } from 'react';
 import { labelFor } from '@/components/groups/invite/profile-identity';
@@ -150,7 +151,7 @@ export function ReplyComposer({
             {reply.pending ? (
               <Loader2 className="size-icon-primary animate-spin" />
             ) : (
-              <ArrowUp className="size-icon-primary" />
+              <ArrowUpFilled className="size-icon-primary" />
             )}
           </button>
         </span>

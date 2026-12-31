@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 FROM oven/bun:1 AS deps
 WORKDIR /app
-COPY package.json bun.lock ./
+COPY package.json bun.lock bunfig.toml ./
+COPY packages/kallo-icons/package.json ./packages/kallo-icons/
 COPY patches ./patches
 RUN bun install --frozen-lockfile
 

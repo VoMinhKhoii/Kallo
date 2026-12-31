@@ -87,6 +87,7 @@ class FeedbackForm extends StatelessWidget {
                   value: kind.value,
                   label: tr('settings.feedback.types.${kind.value}'),
                   icon: kind.icon,
+                  activeIcon: kind.activeIcon,
                 ),
             ],
             activeIndex: kFeedbackTypes.indexWhere((k) => k.value == type),

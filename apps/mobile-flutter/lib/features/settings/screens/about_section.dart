@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../shared/logic/legal_links.dart';
@@ -42,6 +43,7 @@ class AboutSection extends StatelessWidget {
       children: [
         ListRow(
           icon: LucideIcons.messageSquare300,
+          activeIcon: FilledIcons.messageSquare,
           selected: SettingsNavigator.selectedOf(context) == FeedbackScreen,
           label: tr('settings.feedback.rowLabel'),
           showChevron: true,

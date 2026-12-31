@@ -57,6 +57,22 @@ describe('groupsFor', () => {
     expect(groups(['lib/seo/site.ts', 'docs/X.md']).flutter).toBe(false);
   });
 
+  it('checks the shared icon package in both apps and rebuilds the image for install inputs', () => {
+    for (const file of [
+      'assets/KalloFilled.ttf',
+      'lib/kallo_icons.dart',
+      'react/filled-icons.ts',
+      'pubspec.yaml',
+    ]) {
+      expect(groups(['packages/kallo-icons/' + file])).toMatchObject({
+        web: true,
+        flutter: true,
+      });
+    }
+    expect(groups(['packages/kallo-icons/package.json'])).toEqual(ALL);
+    expect(groups(['bunfig.toml']).image).toBe(true);
+  });
+
   it('reads files and folders outside the app from a Dart test', () => {
     expect(
       dartTestReads(`

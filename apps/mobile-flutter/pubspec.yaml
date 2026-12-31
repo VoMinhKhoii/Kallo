@@ -55,6 +55,8 @@ dependencies:
   # Group and asks WidgetKit to redraw (lib/features/today_widget/). The
   # widget itself is native SwiftUI in ios/TodayWidget/.
   home_widget: ^0.10.0
+  kallo_icons:
+    path: ../../packages/kallo-icons
 
 dev_dependencies:
   flutter_test:

@@ -150,6 +150,12 @@ describe('SettingsDialog', () => {
       'subscriptions'
     );
     expect(screen.getByText('page:subscriptions')).toBeVisible();
+    expect(
+      within(rail).getByText('pages.subscriptions.title').querySelector('svg')
+    ).toHaveAttribute('fill', 'currentColor');
+    expect(
+      within(rail).getByText('pages.profile.title').querySelector('svg')
+    ).toHaveAttribute('fill', 'none');
     expect(within(rail).getByText('pages.subscriptions.title')).toHaveAttribute(
       'aria-current',
       'page'

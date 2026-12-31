@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  AppleFilled,
+  HouseFilled,
+  PencilLineFilled,
+  UsersFilled,
+} from '@kallo/icons';
 import { Apple, House, PencilLine, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useNavBadgeCounts } from '@/hooks/ui/use-nav-badges';
@@ -7,14 +13,11 @@ import { usePathname } from '@/i18n/navigation';
 import {
   isActiveRoute,
   isFullScreenRoute,
-  type NavItemConfig,
+  type NavItemConfig as Tab,
 } from '../nav-items';
 import { MobileAddMenu } from './mobile-add-menu';
-import { HouseFilled, PencilLineFilled, UsersFilled } from './mobile-tab-icons';
 import { MobileTabLink } from './mobile-tab-link';
 import { mobileTabFrame, MobileTabRail } from './mobile-tab-rail';
-
-type Tab = NavItemConfig & { filled: NavItemConfig['icon'] };
 
 const tabs = [
   {
@@ -22,14 +25,14 @@ const tabs = [
     href: '/dashboard',
     labelKey: 'today',
     icon: House,
-    filled: HouseFilled,
+    activeIcon: HouseFilled,
   },
   {
     id: 'logging',
     href: '/logging',
     labelKey: 'log',
     icon: PencilLine,
-    filled: PencilLineFilled,
+    activeIcon: PencilLineFilled,
   },
   null,
   {
@@ -37,14 +40,14 @@ const tabs = [
     href: '/nutrition',
     labelKey: 'nutrition',
     icon: Apple,
-    filled: Apple,
+    activeIcon: AppleFilled,
   },
   {
     id: 'groups',
     href: '/circle',
     labelKey: 'circle',
     icon: Users,
-    filled: UsersFilled,
+    activeIcon: UsersFilled,
   },
 ] as const satisfies readonly [Tab, Tab, null, Tab, Tab];
 
@@ -70,7 +73,7 @@ export function MobileTabBar() {
             <MobileTabLink
               key={tab.id}
               href={tab.href}
-              icon={index === current ? tab.filled : tab.icon}
+              icon={index === current ? tab.activeIcon : tab.icon}
               label={t(tab.labelKey)}
               active={index === current}
               badged={(badgeCounts[tab.id] ?? 0) > 0}

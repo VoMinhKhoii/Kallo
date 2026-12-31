@@ -39,7 +39,7 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) {
             children: [
               KalloSheetHeader(title: tr('app.addSheet.title')),
               ListRow(
-                icon: LucideIcons.utensils300,
+                icon: LucideIcons.pencilLine300,
                 label: tr('app.addSheet.logMeal'),
                 subline: tr('app.addSheet.logMealHint'),
                 showChevron: true,

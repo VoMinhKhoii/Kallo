@@ -306,6 +306,10 @@ SHA-256(`key:userId`), read unsigned big-endian modulo 100, select buckets below
 
 The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analytics`); Kallo has no in-app admin pages.
 
+## `packages/kallo-icons/` — shared icon package
+
+[Kallo Filled](FILLED_ICONS.md) provides the same 24-unit drawings to web and Flutter. Bun resolves `@kallo/icons` through the root workspace. Flutter resolves `package:kallo_icons/kallo_icons.dart` through the app's path dependency. The package owns the named React components in `react/`, Flutter constants in `lib/`, the font in `assets/` and the combined license. Author the art under `scripts/assets/filled-icons/`.
+
 ## `components/` — presentation
 
 | Folder | Concern | Status |
@@ -397,6 +401,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `models/` | DTOs mirrored from the web contracts, grouped by domain: `nutrition/` `logging/` `social/` `profile/` | ok |
 | `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `push/` · `env/` | ok |
 | `shared/widgets/` | cross-feature widget primitives, one folder per primitive, no loose file at its root: `avatar/` `badges/` `brand/` `chrome/` `dialog/` `feedback/` (skeleton, empty, refresh, announced error note, inline retry, progress) `form/` `gauge/` `icons/` `list/` `mascot/` `menu/` `motion/` `nutrition/` `panes/` (the two-pane and bounded-column frames) `sheet/` `surface/` (the screen frame, the card/button, the scroll hairline) `toast/` `typography/` | ok |
+| `shared/widgets/icons/` | Tinted SVG widgets, including Bell and the brush check. [Kallo Filled](FILLED_ICONS.md) comes from `kallo_icons`. | ok |
 | `shared/regional/` | how a day, a range and a time are written, the twin of `lib/core/regional/`; `regions.dart` is generated | ok |
 | `shared/logic/` | shared calculations and formatting, plus `keyed_action_lock.dart` for mutually exclusive actions with individual progress | ok |
 | `shared/data/` | static tables more than one feature reads — `countries.dart` | ok |
@@ -455,6 +460,7 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 |---|---|---|
 | `scripts/_lib/` | helpers shared by the scripts themselves | ok |
 | `scripts/assets/` | brand and PWA asset generation, and the Koboyo illustration generator | ok |
+| `scripts/assets/filled-icons/` | [Kallo Filled](FILLED_ICONS.md) drawings, Lucide inventory, export tools and offline comparison gallery. | ok |
 | `scripts/bench/` | cost, KPI and baseline SQL rollups | ok |
 | `scripts/ci/` | CI gates, including `check-structure/` (the structure gate: sizes, folders, test placement, barrels and folder layout), `check-comments/` (the comment ratchet) and `check-conventions/` (the convention ratchet: import, route config, migration and library rules) | ok |
 | `scripts/cloud-run/` | Cloud Run deploy and smoke checks | ok |

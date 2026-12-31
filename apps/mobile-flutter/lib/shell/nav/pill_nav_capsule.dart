@@ -1,10 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'bottom/bottom_rail.dart';
-import 'bottom/filled_tabs.dart';
 import 'nav_actions.dart';
 import 'over_shell/log_page.dart';
 import 'pill_nav_add_button.dart';
@@ -43,8 +43,7 @@ class PillNavCapsule extends StatelessWidget {
       PillNavItem(
         axis: axis,
         icon: LucideIcons.house300,
-        activeIcon: LucideIcons.house400,
-        filled: FilledTabs.house,
+        activeIcon: FilledIcons.house,
         label: tr('app.nav.today'),
         active: current == 0,
         onTap: () => _goBranch(0),
@@ -52,8 +51,7 @@ class PillNavCapsule extends StatelessWidget {
       PillNavItem(
         axis: axis,
         icon: LucideIcons.pencilLine300,
-        activeIcon: LucideIcons.pencilLine400,
-        filled: FilledTabs.pencilLine,
+        activeIcon: FilledIcons.pencilLine,
         label: tr('app.nav.log'),
         active: onLog,
         onTap: () {
@@ -65,8 +63,7 @@ class PillNavCapsule extends StatelessWidget {
       PillNavItem(
         axis: axis,
         icon: LucideIcons.apple300,
-        activeIcon: LucideIcons.apple400,
-        filled: FilledTabs.apple,
+        activeIcon: FilledIcons.apple,
         label: tr('app.nav.nutrition'),
         active: current == 1,
         onTap: () => _goBranch(1),
@@ -74,8 +71,7 @@ class PillNavCapsule extends StatelessWidget {
       PillNavItem(
         axis: axis,
         icon: LucideIcons.users300,
-        activeIcon: LucideIcons.users400,
-        filled: FilledTabs.users,
+        activeIcon: FilledIcons.users,
         label: tr('app.nav.circle'),
         active: current == 2,
         onTap: () => _goBranch(2),

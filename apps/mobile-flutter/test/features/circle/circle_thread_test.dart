@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +14,6 @@ import 'package:kallo_mobile/features/circle/widgets/thread/thread_composer.dart
 import 'package:kallo_mobile/shared/widgets/avatar/profile_avatar.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/kallo_surface_state.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:kallo_mobile/shared/widgets/icons/filled_heart.dart';
 import 'package:kallo_mobile/shared/widgets/list/grouped_list_card.dart';
 
 import 'circle_feed_test_support.dart';
@@ -426,6 +426,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('3'), findsOneWidget);
-    expect(find.byType(FilledHeart), findsOneWidget);
+    expect(find.byIcon(FilledIcons.heart), findsOneWidget);
   });
 }

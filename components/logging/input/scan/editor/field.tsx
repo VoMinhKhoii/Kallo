@@ -1,6 +1,6 @@
 'use client';
 
-import type { LucideIcon } from 'lucide-react';
+import type { FilledIcon } from '@kallo/icons';
 import {
   COMPOSITION_COLORS,
   COMPOSITION_ICONS,
@@ -50,7 +50,7 @@ interface ScanEditorFieldProps {
   value: string;
   error: boolean;
   /** A macro's glyph, shown in the phone row. */
-  icon?: LucideIcon;
+  icon?: FilledIcon;
   iconColor?: string;
   onChange: (value: string) => void;
 }

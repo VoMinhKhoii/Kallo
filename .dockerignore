@@ -1,5 +1,8 @@
 # Dependencies
 node_modules
+packages/*/node_modules
+packages/*/.dart_tool
+packages/*/build
 
 # Build outputs
 .next

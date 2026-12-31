@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/rendering.dart';
+import 'package:kallo_icons/kallo_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:kallo_mobile/shared/widgets/form/segmented/segmented_strip.dart';
 import 'package:kallo_mobile/shared/widgets/form/segmented/segmented_label.dart';
@@ -191,6 +193,57 @@ void main() {
     await finger.up();
     await tester.pumpAndSettle();
     expect(_thumb(tester).width, closeTo(base, 0.01));
+  });
+
+  testWidgets('the filled glyph follows a drag before the selection commits', (
+    tester,
+  ) async {
+    final picked = <String>[];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: _stripWidth,
+            child: SegmentedStrip(
+              options: const [
+                OptionStripItem(
+                  value: 'a',
+                  label: 'Bug',
+                  icon: LucideIcons.bug300,
+                  activeIcon: FilledIcons.bug,
+                ),
+                OptionStripItem(
+                  value: 'b',
+                  label: 'Food',
+                  icon: LucideIcons.sprout300,
+                  activeIcon: FilledIcons.sprout,
+                ),
+                OptionStripItem(
+                  value: 'c',
+                  label: 'Idea',
+                  icon: LucideIcons.lightbulb300,
+                  activeIcon: FilledIcons.lightbulb,
+                ),
+              ],
+              activeIndex: 0,
+              onChange: picked.add,
+            ),
+          ),
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(_segment(tester, 0));
+    await _drag(finger, _segment(tester, 2) - _segment(tester, 0));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(FilledIcons.lightbulb), findsOneWidget);
+    expect(find.byIcon(LucideIcons.bug300), findsOneWidget);
+    expect(picked, isEmpty);
+    await finger.cancel();
+    await tester.pumpAndSettle();
+    expect(find.byIcon(FilledIcons.bug), findsOneWidget);
+    expect(find.byIcon(LucideIcons.lightbulb300), findsOneWidget);
+    expect(picked, isEmpty);
   });
 
   testWidgets('dragging the thumb slides it along and chooses only on '

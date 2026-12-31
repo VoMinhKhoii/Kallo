@@ -135,6 +135,14 @@ describe('MobileTabBar', () => {
 
     const menu = await screen.findByRole('menu');
     expect(menu).toHaveClass('motion-reduce:animate-none!');
+    for (const [name, icon] of [
+      [/logMeal/, 'lucide-pencil-line'],
+      [/logWeight/, 'lucide-gauge'],
+    ] as const) {
+      const row = within(menu).getByRole('menuitem', { name });
+      expect(row.querySelector('svg')).toHaveClass(icon);
+      expect(row.querySelector('svg')).toHaveAttribute('fill', 'none');
+    }
     expect(mocks.push).not.toHaveBeenCalled();
     await user.click(within(menu).getByRole('menuitem', { name: /logMeal/ }));
     expect(mocks.push).toHaveBeenCalledWith('/logging');

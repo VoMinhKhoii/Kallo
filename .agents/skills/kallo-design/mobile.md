@@ -333,24 +333,26 @@ the post twitches a size as it is hearted.
 The compensation is **one table keyed by glyph**, `KalloIcons.optical(icon)`,
 not a size argument at each call site. It is a property of the glyph, and as
 three per-call-site numbers a fourth glyph added to that row silently got 18
-and read a size off from its neighbours. `FilledHeart` reads the same entry as
+and read a size off from its neighbours. `FeedActionButton` sizes `FilledIcons.heart` from
 the outline, so the two states cannot diverge, and `KalloIcons.opticalMax`
 feeds the day card's action-row slack (`feed_day_group.dart`) — an assert now,
 where it used to be a sentence in a comment one file away from the numbers it
 depended on. Add a glyph to the table, not a number to a widget; and do not
 read any of this as licence for a fourth tier.
 
-**Stroke weight is 1.5, not Lucide's default 2.0.** Every glyph comes from the
+**Outline weight is 1.5.** Use the
 `300` constants (`LucideIcons.user300`, not `LucideIcons.user`) — the package
 ships each stroke weight as a separate font family over the same codepoints. At
 2.0 a 24pt glyph out-weighs the label beside it and the row reads
 icon-first; 1.5 matches Be Vietnam Pro's stem at w400. 1.0 (`200`) goes lighter
 than the text and the ring glyphs (target, info) turn fragile.
 
-**Active navigation glyphs.** The bottom bar swaps the selected destination
-to its filled Lucide variant in `shell/nav/bottom/filled_tabs.dart`. Idle icons
-use `300`. Keep their optical size and centre fixed during selection. The side
-column uses `400` for its active glyph. The raised Add button uses `plus400`.
+**Fill the selected tab.** Use `FilledIcons.house`, `FilledIcons.pencilLine`,
+`FilledIcons.apple` and `FilledIcons.users` from `package:kallo_icons/kallo_icons.dart`.
+Keep idle tabs on the `300` outline and switch at the same size and centre.
+The raised Add button uses `plus400`. Its menu and the side column’s Add sheet
+use the Log tab’s outline `pencilLine300` and `gauge300`. See
+[the shared icon guide](../../../docs/FILLED_ICONS.md) for the other filled states.
 
 Use the const constants, never a runtime-built `IconData`. `IconData`'s
 constructor params are `@mustBeConst` so that `--tree-shake-icons` (on by

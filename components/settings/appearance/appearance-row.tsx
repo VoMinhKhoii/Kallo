@@ -5,7 +5,7 @@ import { CustomSelect } from '@/components/settings/chrome/custom-select';
 import { SettingsRow } from '@/components/settings/chrome/group';
 import { useThemeChoice } from '@/hooks/theme/use-theme-choice';
 import { isThemeChoice, THEME_CHOICES } from '@/lib/core/theme/themes';
-import { THEME_ICONS } from './theme-icons';
+import { themeIcon } from './theme-icons';
 
 /**
  * Settings → Appearance: System, Light, Dark (Graphite) or Aurora. Applies at
@@ -21,7 +21,7 @@ export function AppearanceRow() {
       <div className="w-full sm:w-64">
         <CustomSelect
           options={THEME_CHOICES.map((option) => {
-            const Icon = THEME_ICONS[option];
+            const Icon = themeIcon(option, choice);
             return {
               value: option,
               label: t(option),

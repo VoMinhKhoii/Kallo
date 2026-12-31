@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../theme/calm_tokens.dart';
 import '../../theme/kallo_theme.dart';
-import '../../shared/widgets/icons/tinted_svg.dart';
 import '../header/app_header_status_dots.dart';
 import '../../features/circle/data/local_blocks.dart';
 
@@ -13,7 +12,6 @@ class PillNavItem extends ConsumerWidget {
     super.key,
     required this.icon,
     required this.activeIcon,
-    this.filled,
     required this.label,
     required this.active,
     required this.onTap,
@@ -24,7 +22,6 @@ class PillNavItem extends ConsumerWidget {
   final IconData icon;
 
   final IconData activeIcon;
-  final String? filled;
   final String label;
   final bool active;
   final VoidCallback onTap;
@@ -58,19 +55,11 @@ class PillNavItem extends ConsumerWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              if (active && axis == Axis.horizontal && filled != null)
-                TintedSvg(
-                  svg: filled!,
-                  size: KalloIcons.primary,
-                  color: color,
-                  excludeFromSemantics: true,
-                )
-              else
-                Icon(
-                  active ? activeIcon : icon,
-                  size: KalloIcons.primary,
-                  color: color,
-                ),
+              Icon(
+                active ? activeIcon : icon,
+                size: KalloIcons.primary,
+                color: color,
+              ),
               if (hasInvites)
                 const Positioned(top: -2, right: -2, child: InviteBadge()),
             ],

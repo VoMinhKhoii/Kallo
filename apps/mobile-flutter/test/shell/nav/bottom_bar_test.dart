@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/weight/compact_weight_log.dart';
 import 'package:kallo_mobile/features/logging/widgets/sheets/quick_log_sheet.dart';
-import 'package:kallo_mobile/shared/widgets/icons/tinted_svg.dart';
 import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
 import 'package:kallo_mobile/shell/nav/bottom/bottom_rail.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
@@ -20,10 +19,8 @@ Finder tab(String label) => find.descendant(
   matching: find.bySemanticsLabel(label),
 );
 
-Finder glyph(String label) => find.descendant(
-  of: tab(label),
-  matching: find.byWidgetPredicate((w) => w is Icon || w is TintedSvg),
-);
+Finder glyph(String label) =>
+    find.descendant(of: tab(label), matching: find.byType(Icon));
 
 void main() {
   setUpAll(initializePoseHarness);
