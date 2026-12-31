@@ -1,6 +1,6 @@
 'use client';
 
-import { Gauge, Plus, Utensils } from 'lucide-react';
+import { Gauge, PencilLine, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { QuickWeightSheet } from '@/components/dashboard/progress/quick-weight-sheet';
@@ -55,7 +55,7 @@ export function MobileAddMenu() {
             className={rowClass}
             onSelect={() => router.push('/logging')}
           >
-            <Utensils
+            <PencilLine
               className="size-icon-primary text-kallo-text"
               aria-hidden="true"
             />

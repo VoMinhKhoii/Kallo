@@ -302,10 +302,12 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   window has a control column, both around `pill_nav_capsule.dart`). Dashboard,
   nutrition and circle are visible branches. Admin stays off the bar. The
   centre `+` opens a meal and weight menu above the button. The side column
-  retains the Add sheet. `shell/nav/bottom/bottom_rail.dart` places all five
-  glyphs at fixed intervals and derives the highlight and curved cutout from
-  the same 4pt inset. Add sits 10.38pt above the other glyph centres. The
-  selected destination switches to a filled Lucide glyph without moving.
+  retains the Add sheet. Both use the Log tab's outline pencil for Log a meal
+  and an outline gauge for Log weight. `shell/nav/bottom/bottom_rail.dart`
+  places all five glyphs at fixed intervals and derives the highlight and
+  curved cutout from the same 4pt inset. Add sits 10.38pt above the other
+  glyph centres. The selected destination switches to a filled Lucide glyph
+  without moving.
   The bottom bar marks the pencil while Log covers it and restores the
   previous selection on Back. The `test/shell/nav/bottom_bar_test.dart`
   widget test checks the centres and the full curve on both sides. **Log pushes

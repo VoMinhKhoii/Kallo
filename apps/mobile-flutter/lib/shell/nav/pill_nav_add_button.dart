@@ -40,7 +40,7 @@ class PillNavAddButton extends ConsumerWidget {
         minWidth: 198,
         rows: [
           KalloMorphMenuRow(
-            icon: LucideIcons.utensils300,
+            icon: LucideIcons.pencilLine300,
             label: tr('app.addSheet.logMeal'),
             onPick: () => showQuickLogSheet(context, ref),
           ),
