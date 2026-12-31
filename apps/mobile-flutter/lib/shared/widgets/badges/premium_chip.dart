@@ -15,7 +15,7 @@ import '../../../theme/kallo_typography.dart';
 ///
 /// It sits at the far RIGHT of an option row (left of any trailing check) — a
 /// marker, never a button of its own: the row's tap is what opens the paywall.
-/// Show it only when `premiumLockProvider(feature)` is true.
+/// Only the composer's mode menu shows it, for a mode the plan lacks.
 class PremiumChip extends StatelessWidget {
   const PremiumChip({super.key});
 

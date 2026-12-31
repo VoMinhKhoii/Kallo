@@ -4,7 +4,6 @@ import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { labelFor } from '@/components/groups/invite/profile-identity';
 import { GroupMemberRow } from '@/components/groups/member-picker/group-member-row';
@@ -24,7 +23,7 @@ export function GroupAddPeople({ group }: { group: ChatGroupDetail }) {
   const tGroups = useTranslations('groups');
   const roster = useFriendRoster();
   const addMembers = useAddGroupMembers(group.id);
-  const { locked, requirePremium } = usePremiumGuard();
+  const { requirePremium } = usePremiumGuard();
   const [query, setQuery] = useState('');
 
   const memberIds = new Set(group.members.map((member) => member.userId));
@@ -133,7 +132,6 @@ export function GroupAddPeople({ group }: { group: ChatGroupDetail }) {
               className="inline-flex w-full items-center justify-center rounded-xl bg-kallo-btn px-4 py-2 font-medium font-sans-display text-[13px] text-kallo-btn-ink transition-colors hover:bg-kallo-btn/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('addCta')} · {picker.picks.length}
-              {locked('unlimited_circle') && <PremiumChip className="ml-2" />}
             </button>
           )}
         </div>

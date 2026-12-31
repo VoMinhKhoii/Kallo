@@ -12,15 +12,11 @@ class GroupRowsCard extends StatelessWidget {
   const GroupRowsCard({
     this.label,
     required this.rows,
-    this.labelTrailing,
     this.showDividers = false,
     super.key,
   });
 
   final String? label;
-
-  /// A marker at the label's end (the Premium chip).
-  final Widget? labelTrailing;
 
   final List<Widget> rows;
   final bool showDividers;
@@ -38,12 +34,7 @@ class GroupRowsCard extends StatelessWidget {
               KalloSpacing.sp4,
               KalloSpacing.sp1_5,
             ),
-            child: Row(
-              children: [
-                Expanded(child: Text(heading, style: kGroupLabel())),
-                if (labelTrailing case final marker?) marker,
-              ],
-            ),
+            child: Text(heading, style: kGroupLabel()),
           ),
         Container(
           clipBehavior: Clip.antiAlias,

@@ -1,6 +1,6 @@
 'use client';
 
-import { Lock, PencilLine } from 'lucide-react';
+import { PencilLine } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   SCAN_BARE,
@@ -12,7 +12,6 @@ import {
 export interface ScanStateAction {
   label: string;
   onClick: () => void;
-  locked?: boolean;
 }
 
 /**
@@ -41,7 +40,7 @@ export function ScanMissFooter({
           onClick={enterManually.onClick}
           className={`${SCAN_BARE} -ml-3`}
         >
-          {enterManually.locked ? <Lock /> : <PencilLine />}
+          <PencilLine />
           {t('enterManually')}
         </button>
       )}
@@ -52,7 +51,6 @@ export function ScanMissFooter({
             onClick={secondary.onClick}
             className={secondaryClass}
           >
-            {secondary.locked && <Lock />}
             {secondary.label}
           </button>
         )}
@@ -61,7 +59,6 @@ export function ScanMissFooter({
           onClick={primary.onClick}
           className={SCAN_PRIMARY}
         >
-          {primary.locked && <Lock />}
           {primary.label}
         </button>
       </div>

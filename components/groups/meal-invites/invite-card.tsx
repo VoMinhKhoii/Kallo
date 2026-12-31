@@ -4,7 +4,6 @@ import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { labelFor } from '@/components/groups/invite/profile-identity';
 import { InviteActions } from '@/components/groups/meal-invites/invite-actions';
@@ -32,13 +31,9 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
   const router = useRouter();
   const na = t('na');
   const senderLabel = labelFor(invite.from);
-  const { locked, requirePremium } = usePremiumGuard();
+  const { requirePremium } = usePremiumGuard();
   const isCheat = invite.meal.entryMode === 'cheat';
   const isSplit = invite.mode === 'split' && !isCheat;
-  // Taking a cheat offer is a cheat WRITE, which is gated. Chip it before the
-  // tap, so a free user meets the paywall instead of an error toast telling
-  // them to try again at something that can never work.
-  const cheatLocked = isCheat && locked('cheat_meal');
   const [confirming, setConfirming] = useState<InviteConfirmKind | null>(null);
 
   /** Land on the day the meal actually arrived on, which is the day it was
@@ -94,7 +89,6 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
             )}
           </p>
         </div>
-        {cheatLocked && <PremiumChip />}
       </div>
 
       <p className="wrap-anywhere max-h-[4lh] overflow-y-auto text-base leading-[1.3] tracking-[-0.2px]">
