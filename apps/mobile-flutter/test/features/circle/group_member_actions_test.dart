@@ -191,6 +191,45 @@ void main() {
     );
   }
 
+  for (final failFeed in [false, true]) {
+    testWidgets(
+      'revoked access survives a later outage with feed failure $failFeed',
+      (tester) async {
+        final api = await open(tester);
+        final respond = api.handler;
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(CircleScreen)),
+        );
+        final detail = chatGroupDetailProvider('lunch');
+        final feed = sharedMealFeedProvider('lunch');
+        Future<void> reload(int status) async {
+          api.handler = (request) {
+            if (request.path == '/api/v1/chat-groups/lunch' ||
+                (failFeed &&
+                    request.path == '/api/v1/chat-groups/lunch/feed')) {
+              throw ApiError('FAILURE', status, false, 'failed');
+            }
+            return respond(request);
+          };
+          container.invalidate(detail);
+          if (failFeed) container.invalidate(feed);
+          await tester.pumpAndSettle();
+          expect(container.read(detail).hasError, isTrue);
+          expect(find.text('Members (2)'), findsNothing);
+          expect(find.text('Add people'), findsNothing);
+        }
+
+        await reload(403);
+        await reload(503);
+        api.handler = respond;
+        container.invalidate(detail);
+        container.invalidate(feed);
+        await tester.pumpAndSettle();
+        expect(find.text('Members (2)').hitTestable(), findsOneWidget);
+      },
+    );
+  }
+
   for (final (kind, gone) in [('group', true), ('direct', false)]) {
     testWidgets('no member controls on $kind with lost access $gone', (
       tester,
