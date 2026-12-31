@@ -4,8 +4,8 @@ import {
   ChevronRight,
   PanelRightClose,
   PanelRightOpen,
-  UsersRound,
   UserPlus,
+  UsersRound,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -13,9 +13,8 @@ import { createPortal } from 'react-dom';
 import { GroupAddPeople } from '@/components/groups/info/group-add-people';
 import { GroupInfoPanel } from '@/components/groups/info/group-info-panel';
 import { labelFor } from '@/components/groups/invite/profile-identity';
-import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
-import { cn } from '@/lib/core/ui/cn';
+import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import {
   Sheet,
   SheetContent,
@@ -24,6 +23,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import type { ChatGroupDetail } from '@/lib/actions/chat-groups/types';
+import { cn } from '@/lib/core/ui/cn';
 
 const COLLAPSED_KEY = 'kallo-group-info-collapsed';
 const STACK_LIMIT = 5;
