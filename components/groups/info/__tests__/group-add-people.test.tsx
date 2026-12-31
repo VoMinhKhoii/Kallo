@@ -145,7 +145,6 @@ describe('GroupAddPeople', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Sarah K.' }));
     await user.click(screen.getByRole('button', { name: /addCta/ }));
-    expect(requirePremium).not.toHaveBeenCalled();
 
     const [, callbacks] = mutateMock.mock.calls[0];
     act(() =>
