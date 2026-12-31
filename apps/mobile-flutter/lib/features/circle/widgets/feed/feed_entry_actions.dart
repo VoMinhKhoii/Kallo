@@ -15,6 +15,7 @@ import '../../../privacy/logic/auto_share_gate.dart';
 import '../../data/feed_mutations.dart';
 import '../../data/feed_time.dart';
 import 'feed_action_button.dart';
+import '../moderation/stop_sharing_button.dart';
 import '../../../../shared/regional/regional.dart';
 
 class FeedEntryActions extends ConsumerStatefulWidget {
@@ -180,11 +181,9 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
                   ? '${widget.entry.repliesTotal}'
                   : null,
         ),
-        // Hidden on a cheat post: it has no item rows to reproduce, so the
-        // server refuses the copy and this button was a guaranteed error. A
-        // cheat meal travels as a directed invite instead, where the recipient
-        // reopens the sliders and sets their own amounts.
-        if (!(widget.entry.isSelf || widget.entry.meal.isCheat)) ...[
+        if (widget.entry.isSelf)
+          StopSharingButton(meal: widget.entry.meal, scope: widget.scope)
+        else if (!widget.entry.meal.isCheat) ...[
           FeedActionButton(
             onTap: copy.tap(context, _logging ? null : _log),
             icon: LucideIcons.copy300,

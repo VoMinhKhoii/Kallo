@@ -1,8 +1,20 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CircleFeedEntry } from '@/lib/actions/groups/types';
+import {
+  chatGroupsKeys,
+  circleFeedKeys,
+  friendsThreadFeedKeys,
+  shareThreadKeys,
+} from '@/lib/domain/social/query-keys';
 
+const setVisibility = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/domain/social/circle-client', () => ({
+  setMealShareVisibility: setVisibility,
+}));
 vi.mock('@/components/shared/profile-avatar', () => ({
   ProfileAvatar: () => null,
 }));
@@ -48,6 +60,75 @@ function entryFixture(overrides: Partial<CircleFeedEntry> = {}) {
 }
 
 describe('FeedEntry', () => {
+  it('leaves a friend’s post alone and asks before hiding my meal everywhere', async () => {
+    const client = new QueryClient();
+    const user = userEvent.setup();
+    const mine = entryFixture({ isSelf: true });
+    const theirs = entryFixture({
+      meal: { ...mine.meal, shareId: 'other-id', mealId: 'another-meal' },
+    });
+    const page = { entries: [mine, theirs], nextCursor: 'older' };
+    const group = chatGroupsKeys.feed('lunch');
+    const thread = shareThreadKeys.detail(SHARE_ID);
+    const friends = friendsThreadFeedKeys.all;
+    const flat = circleFeedKeys.all;
+    for (const key of [friends, group]) {
+      client.setQueryData(key, { pages: [page], pageParams: [null] });
+    }
+    client.setQueryData(flat, [theirs, mine]);
+    client.setQueryData(thread, { entry: mine });
+    client.setQueryData(chatGroupsKeys.detail('lunch'), { members: [] });
+    const { unmount } = render(
+      <QueryClientProvider client={client}>
+        <FeedEntry entry={theirs} />
+        <FeedEntry entry={mine} />
+      </QueryClientProvider>
+    );
+    await user.click(screen.getByRole('button', { name: 'stop' }));
+    await user.click(screen.getByRole('button', { name: 'cancel' }));
+    expect(setVisibility).not.toHaveBeenCalled();
+    setVisibility
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({
+        mealId: mine.meal.mealId,
+        shareId: SHARE_ID,
+        visibility: 'private',
+      });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await user.click(screen.getByRole('button', { name: 'stop' }));
+      const confirm = () =>
+        within(screen.getByRole('alertdialog')).getByRole('button', {
+          name: 'stop',
+        });
+      await user.click(confirm());
+      await waitFor(() => expect(error).toHaveBeenCalled());
+      expect(client.getQueryData(thread)).toEqual({ entry: mine });
+      expect(client.getQueryData(flat)).toEqual([theirs, mine]);
+      await user.click(confirm());
+      await waitFor(() => expect(client.getQueryData(thread)).toBeNull());
+      expect(setVisibility).toHaveBeenCalledTimes(2);
+      expect(setVisibility).toHaveBeenLastCalledWith(
+        mine.meal.mealId,
+        'private'
+      );
+      expect(client.getQueryData(flat)).toEqual([theirs]);
+      for (const key of [friends, group]) {
+        expect(client.getQueryData(key)).toEqual({
+          pages: [{ entries: [theirs], nextCursor: 'older' }],
+          pageParams: [null],
+        });
+      }
+      expect(client.getQueryData(chatGroupsKeys.detail('lunch'))).toEqual({
+        members: [],
+      });
+    } finally {
+      error.mockRestore();
+      unmount();
+      client.clear();
+    }
+  });
+
   it('reads the kcal figure as the legend row leads it — under the bar', () => {
     const { container } = render(<FeedEntry entry={entryFixture()} />);
 

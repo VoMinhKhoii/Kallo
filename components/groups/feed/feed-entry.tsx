@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { FeedEntryIdentity } from '@/components/groups/feed/feed-entry-identity';
+import { StopSharingButton } from '@/components/groups/feed/stop-sharing-button';
 import { labelFor } from '@/components/groups/invite/profile-identity';
 import {
   compositionFromGrams,
@@ -115,7 +116,7 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
             />
           </div>
         )}
-        <div className="mt-2.5 flex items-center gap-6 font-sans-display text-[14px] text-kallo-text-muted tabular-nums">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1 font-sans-display text-[14px] text-kallo-text-muted tabular-nums">
           <button
             type="button"
             aria-label={heartLabel}
@@ -157,6 +158,7 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
             <MessageCircle className={ACTION_GLYPH.reply} />
             {entry.repliesTotal > 0 && <span>{entry.repliesTotal}</span>}
           </Link>
+          {entry.isSelf && <StopSharingButton mealId={meal.mealId} />}
           {/* Split half is still deferred — it needs a confirmation step.
               Hidden for a cheat post: it has no item rows to reproduce, so the
               server refuses it (log-shared.ts) and the button was a guaranteed

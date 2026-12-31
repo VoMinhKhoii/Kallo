@@ -1751,7 +1751,10 @@
       "sharedToast": "Shared to your circle",
       "unsharedToast": "No longer shared with your circle",
       "errorShare": "Couldn't share to your circle",
-      "errorUnshare": "Couldn't update sharing"
+      "errorUnshare": "Couldn't update sharing",
+      "stop": "Stop sharing",
+      "stopTitle": "Stop sharing this meal?",
+      "stopBody": "This removes the post from Circle and all your groups. The meal stays in your log. Anyone who saved a copy keeps it."
     },
     "shareMeal": {
       "title": "Share this meal",

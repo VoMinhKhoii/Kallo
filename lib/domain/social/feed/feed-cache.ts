@@ -120,3 +120,20 @@ export function findEntryInFeeds(
   }
   return undefined;
 }
+
+export function removeFeedEntry(data: unknown, shareId: string): unknown {
+  if (Array.isArray(data))
+    return data.filter((entry) => !isEntryFor(entry, shareId));
+  if (!data || typeof data !== 'object') return data;
+  if ('entry' in data && isEntryFor(data.entry, shareId)) return null;
+  if ('pages' in data && Array.isArray(data.pages)) {
+    return {
+      ...data,
+      pages: data.pages.map((page) => removeFeedEntry(page, shareId)),
+    };
+  }
+  if ('entries' in data && Array.isArray(data.entries)) {
+    return { ...data, entries: removeFeedEntry(data.entries, shareId) };
+  }
+  return data;
+}

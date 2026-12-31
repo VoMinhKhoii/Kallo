@@ -68,6 +68,22 @@ describe('ShareToCircleButton', () => {
     );
   });
 
+  it('follows a post made private from Circle while the log stays open', () => {
+    const { rerender } = render(
+      <ShareToCircleButton mealId="meal-1" share={SHARED} />
+    );
+    rerender(
+      <ShareToCircleButton
+        mealId="meal-1"
+        share={{ ...SHARED, visibility: 'private' }}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'share' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+  });
+
   it('keeps the selected circle inside the larger tap target', () => {
     render(<ShareToCircleButton mealId="meal-1" share={SHARED} />);
     const button = screen.getByRole('button', { name: 'shared' });

@@ -17,9 +17,15 @@ export function ShareToCircleButton({
 }) {
   const t = useTranslations('groups.shareControl');
   const shareMeal = useShareMeal();
-  const [isShared, setIsShared] = useState(
-    share != null && share.visibility !== 'private'
-  );
+  const [change, setChange] = useState<{
+    mealId: string;
+    source: PersistedMeal['share'];
+    shared: boolean;
+  } | null>(null);
+  const isShared =
+    change?.mealId === mealId && change.source === share
+      ? change.shared
+      : share != null && share.visibility !== 'private';
 
   const handleToggle = () => {
     if (shareMeal.isPending) return;
@@ -28,7 +34,7 @@ export function ShareToCircleButton({
       { mealId, visibility: next },
       {
         onSuccess: () => {
-          setIsShared(next === 'circle');
+          setChange({ mealId, source: share, shared: next === 'circle' });
           // The icon-only toggle has no text flip to announce the change —
           // confirm it with a toast.
           toast.success(
