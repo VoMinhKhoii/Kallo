@@ -228,6 +228,24 @@ void main() {
       expect(state.api.requests, isEmpty);
     },
   );
+  testWidgets('an interrupted transfer does not blame the selected member', (
+    tester,
+  ) async {
+    final handoff = Completer<Map<String, dynamic>>();
+    final state = await open(tester, handoff: handoff);
+    await tap(tester, 'Transfer and leave');
+    await tap(tester, 'Cedar (@pine)');
+    await tester.tap(find.text('Transfer and leave').last);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(state.api.requests.single.method, 'POST');
+    handoff.completeError(TimeoutException('network'));
+    await tester.pumpAndSettle();
+    expect(find.text('Couldn’t confirm the transfer.'), findsOneWidget);
+    expect(state.container.read(circleSelectedViewProvider), 'lunch');
+    expect(find.byType(GroupInfoSheet), findsOneWidget);
+  });
+
   testWidgets('a declined transfer keeps the sheet and selection', (
     tester,
   ) async {

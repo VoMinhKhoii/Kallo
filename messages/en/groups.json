@@ -72,7 +72,7 @@
     "transferBody": "The new owner can rename the group and remove members. You’ll leave the group and lose access to its feed.",
     "transferOwner": "New owner",
     "transferChoose": "Choose a member",
-    "transferError": "Pick another or remove this member.",
+    "transferError": "Couldn’t confirm the transfer.",
     "transferNone": "Unblock someone to transfer ownership, or remove the remaining members before leaving.",
     "transferConfirm": "Make {name} the new owner?",
     "transferUnknown": "Unnamed member",
