@@ -474,35 +474,50 @@ void main() {
     );
   });
 
-  test('30 days of weights draw this month on every day, its 31st too', () {
-    WeightLoad load(String today, DaySpan span) => weightLoadFor(
-      ProgressHistory(
-        todayDate: today,
-        heatmap: null,
-        recentWeights: weightsOf([(date: today, kg: 68)], recent: true),
-        olderWeights: null,
-      ),
-      ProgressView.month,
-      span,
-      olderFailed: true,
-    );
-    DaySpan month(String day) => DaySpan.monthOf(utcDay(day));
-    for (final today in ['2026-12-01', '2026-12-30', '2026-12-31']) {
-      expect(load(today, month(today)), WeightLoad.settling, reason: today);
-    }
-  });
-
-  test('30 days of weights miss at most one day, only in this month', () {
-    bool covers(String today, DaySpan span) => ProgressHistory(
+  test('30 days of weights cover a month up to its 30th day', () {
+    bool covered(String today) => ProgressHistory(
       todayDate: today,
       heatmap: null,
       recentWeights: null,
       olderWeights: null,
-    ).recentCovers(span);
-    final lastDay = _day(12, 31);
-    expect(covers('2026-12-31', DaySpan(_day(12, 1), lastDay)), isTrue);
-    expect(covers('2026-12-31', DaySpan(_day(11, 30), lastDay)), isFalse);
-    expect(covers('2026-05-01', DaySpan.monthOf(_day(4, 1))), isFalse);
+    ).recentCovers(DaySpan.monthOf(utcDay(today)));
+    expect(covered('2026-12-01'), isTrue);
+    expect(covered('2026-12-30'), isTrue);
+    expect(covered('2026-12-31'), isFalse);
+  });
+
+  test('only the month in progress is drawn with its first day missing', () {
+    WeightLoad load(
+      String today,
+      DaySpan span, {
+      String weighedOn = '2026-12-20',
+      ProgressView view = ProgressView.month,
+    }) => weightLoadFor(
+      ProgressHistory(
+        todayDate: today,
+        heatmap: null,
+        recentWeights: weightsOf([(date: weighedOn, kg: 68)], recent: true),
+        olderWeights: null,
+      ),
+      view,
+      span,
+      olderFailed: true,
+    );
+    final december = DaySpan.monthOf(_day(12, 1));
+    expect(load('2026-12-30', december), WeightLoad.settling);
+    expect(load('2026-12-31', december), WeightLoad.settling);
+    expect(
+      load('2026-05-01', DaySpan.monthOf(_day(4, 1)), weighedOn: '2026-04-15'),
+      WeightLoad.failed,
+    );
+    expect(
+      load(
+        '2026-12-31',
+        DaySpan(_day(10, 3), _day(12, 31)),
+        view: ProgressView.ninetyDays,
+      ),
+      WeightLoad.failed,
+    );
   });
 
   test('the kilo axis holds every value on whole steps', () {
