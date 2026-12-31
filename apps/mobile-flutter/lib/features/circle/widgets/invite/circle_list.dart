@@ -6,6 +6,7 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/circle_providers.dart';
 import '../../data/local_blocks.dart';
+import '../manage/friend_requests.dart';
 import '../manage/friend_row.dart';
 import '../states/circle_error.dart';
 import '../states/friend_list_skeleton.dart';
@@ -27,21 +28,24 @@ class CircleListSection extends ConsumerWidget {
           ),
       data: (members) {
         final circle = members.where((m) => m.isAccepted).toList();
-        if (circle.isEmpty) {
+        final pending = pendingFriendRequests(members);
+        if (circle.isEmpty && pending.isEmpty) {
           return Text(tr('groups.circle.empty'), style: dashMeta());
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (pending.isNotEmpty) FriendRequests(pending: pending),
             // Group label, mixed case: the uppercase eyebrow is retired as a
             // section header (calm_tokens.dart, dashEyebrow).
-            Text(
-              tr(
-                'groups.circle.title',
-                namedArgs: {'count': '${circle.length}'},
+            if (circle.isNotEmpty)
+              Text(
+                tr(
+                  'groups.circle.title',
+                  namedArgs: {'count': '${circle.length}'},
+                ),
+                style: kGroupLabel(),
               ),
-              style: kGroupLabel(),
-            ),
             const SizedBox(height: KalloSpacing.sp2),
             for (final member in circle)
               FriendRow(

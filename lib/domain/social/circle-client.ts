@@ -15,6 +15,7 @@ import type {
 import type { MealShareInvite } from '@/lib/actions/meal-sharing/types';
 import type { ConfirmMealResponse } from '@/lib/actions/meals/types';
 import { postJson, request } from '@/lib/api/client-fetch';
+import type { FriendRequestBody } from '@/lib/api/contracts/social/friend-requests';
 import type { ReportReason } from '@/lib/api/contracts/social/moderation';
 import { ApiError } from '@/lib/core/errors/client';
 import { isAccessLoss } from '@/lib/core/errors/kept-query-data';
@@ -126,6 +127,13 @@ export function acceptInvite(slug: string) {
   return postJson<{ status: 'accepted'; inviter: PublicProfile }>(
     '/api/v1/groups/invite/accept',
     { slug }
+  );
+}
+
+export function changeFriendRequest(input: FriendRequestBody) {
+  return postJson<{ status: 'pending' | 'accepted' | 'dismissed' }>(
+    '/api/v1/groups/friends/requests',
+    input
   );
 }
 

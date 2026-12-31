@@ -105,6 +105,13 @@ export const surfacePolicies = {
     failMode: 'degraded',
   },
 
+  friendRequest: {
+    route: 'friend:request',
+    limits: { perMinute: 15, perHour: 80, perDay: 200 },
+    keyKinds: ['user'],
+    failMode: 'degraded',
+  },
+
   /** Block + unblock share one budget: toggling a block is a write to the
    * pair's edge and nothing a person does dozens of times a minute. */
   friendBlock: {

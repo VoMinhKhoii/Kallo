@@ -1,0 +1,177 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
+import 'package:kallo_mobile/features/circle/widgets/groups/info/group_members_card.dart';
+import 'package:kallo_mobile/features/circle/widgets/invite/circle_list.dart';
+import 'package:kallo_mobile/models/http/api_error.dart';
+import 'package:kallo_mobile/models/social/chat_group.dart';
+import 'package:kallo_mobile/models/social/circle.dart';
+
+import '../../app_fonts.dart';
+import '../../l10n_test_loader.dart';
+import 'circle_feed_test_support.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpL10nBinding();
+  setUpAll(loadAppFonts);
+  const me = ChatGroupMember(
+    userId: 'me',
+    handle: 'maple',
+    displayName: 'Maple',
+    role: 'owner',
+  );
+  const cedar = ChatGroupMember(
+    userId: 'pine',
+    handle: 'pine',
+    displayName: 'Cedar',
+    role: 'member',
+  );
+  const ash = ChatGroupMember(
+    userId: 'ash',
+    handle: 'ash',
+    displayName: 'Ash',
+    role: 'member',
+  );
+  const group = ChatGroupDetail(
+    id: 'lunch',
+    kind: 'group',
+    name: 'Lunch club',
+    myRole: 'owner',
+    members: [
+      me,
+      cedar,
+      ash,
+      ChatGroupMember(
+        userId: 'birch',
+        handle: 'birch',
+        displayName: 'Birch',
+        role: 'member',
+        blockedByMe: true,
+      ),
+    ],
+  );
+  const accepted = CircleMember(
+    friendshipId: 'f2',
+    status: 'accepted',
+    profile: ash,
+  );
+  CircleMember pending(String direction) => CircleMember(
+    friendshipId: 'f1',
+    status: 'pending',
+    direction: direction,
+    profile: cedar,
+  );
+
+  Future<void> tap(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label).last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<FakeApiClient> show(
+    WidgetTester tester, {
+    String? direction,
+    bool list = false,
+    bool fail = false,
+  }) async {
+    final api = FakeApiClient((request) {
+      if (fail) throw ApiError('FAILED', 500, true, 'offline');
+      final body = request.body as Map;
+      return {
+        'status': switch (body['action']) {
+          'send' => 'pending',
+          'accept' => 'accepted',
+          _ => 'dismissed',
+        },
+      };
+    });
+    await pumpCircleScreen(
+      tester,
+      Scaffold(
+        body: SafeArea(
+          child: SingleChildScrollView(
+            child:
+                list
+                    ? const CircleListSection()
+                    : GroupMembersCard(
+                      group: group,
+                      selfId: 'me',
+                      onAdd: () {},
+                      onRemove: (_) async => true,
+                      onRemoved: (_) {},
+                    ),
+          ),
+        ),
+      ),
+      api: api,
+      decodeAssets: true,
+      size: const Size(320, 710),
+      overrides: [
+        circleFriendsProvider.overrideWith(
+          (_) async => [
+            if (!list) accepted,
+            if (direction != null) pending(direction),
+          ],
+        ),
+      ],
+    );
+    return api;
+  }
+
+  testWidgets('sends only to another member and only after confirmation', (
+    tester,
+  ) async {
+    final api = await show(tester);
+    expect(find.text('Add friend'), findsOneWidget);
+    await tap(tester, 'Add friend');
+    expect(find.textContaining('Cedar (@pine)'), findsOneWidget);
+    await tap(tester, 'Cancel');
+    expect(api.requests, isEmpty);
+    await tap(tester, 'Add friend');
+    await tap(tester, 'Send request');
+    expect(api.requests.single.path, '/api/v1/groups/friends/requests');
+    expect(api.requests.single.body, {
+      'action': 'send',
+      'targetUserId': 'pine',
+      'groupId': 'lunch',
+    });
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  for (final (direction, open, label, action) in [
+    ('incoming', 'Respond', 'Accept', 'accept'),
+    ('incoming', 'Respond', 'Decline', 'decline'),
+    ('outgoing', 'Request sent', 'Cancel request', 'cancel'),
+  ]) {
+    testWidgets(
+      '$action acts on the current pending request without any accepted friends',
+      (tester) async {
+        final api = await show(tester, direction: direction, list: true);
+        expect(find.text('Friend requests (1)'), findsOneWidget);
+        await tap(tester, open);
+        expect(api.requests, isEmpty);
+        await tap(tester, label);
+        expect(api.requests.single.body, {
+          'action': action,
+          'targetUserId': 'pine',
+          'friendshipId': 'f1',
+        });
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+      },
+    );
+  }
+  testWidgets('shows a refused request and keeps the group usable', (
+    tester,
+  ) async {
+    final api = await show(tester, direction: 'incoming', fail: true);
+    await tap(tester, 'Respond');
+    await tap(tester, 'Accept');
+    expect(api.requests, hasLength(1));
+    expect(find.text('Couldn’t update the request.'), findsOneWidget);
+    expect(find.text('Respond'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+}

@@ -5,6 +5,7 @@ import type { CircleMember } from '@/lib/actions/groups/types';
 import { notificationKeys } from '@/lib/domain/notifications/query-keys';
 import {
   blockFriend,
+  changeFriendRequest,
   fetchFriends,
   removeFriend,
   reportFriend,
@@ -23,6 +24,26 @@ export function useFriends(options?: { enabled?: boolean }) {
     queryKey: friendsKeys.all,
     queryFn: fetchFriends,
     enabled: options?.enabled ?? true,
+  });
+}
+
+export function useFriendRequest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: changeFriendRequest,
+    onSettled: (result, _error, input) => {
+      client.invalidateQueries({ queryKey: friendsKeys.all });
+      if (result?.status === 'accepted' || input.action === 'accept') {
+        for (const queryKey of [
+          circleFeedKeys.all,
+          friendsThreadFeedKeys.all,
+          friendsFeedReadMarkerKeys.all,
+          chatGroupsKeys.all,
+        ]) {
+          client.invalidateQueries({ queryKey });
+        }
+      }
+    },
   });
 }
 

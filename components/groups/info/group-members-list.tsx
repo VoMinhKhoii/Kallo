@@ -4,9 +4,12 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { labelFor } from '@/components/groups/invite/profile-identity';
+import { FriendRequestAction } from '@/components/groups/requests/friend-request-action';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
+import { useMyProfile } from '@/hooks/profile/use-profile';
 import { useRemoveGroupMember } from '@/hooks/social/circle/use-chat-groups';
+import { useFriendRoster } from '@/hooks/social/circle/use-friend-roster';
 import type { ChatGroupDetail } from '@/lib/actions/chat-groups/types';
 
 /** Member rows with avatars; the owner additionally gets a confirm-gated
@@ -14,6 +17,8 @@ import type { ChatGroupDetail } from '@/lib/actions/chat-groups/types';
 export function GroupMembersList({ group }: { group: ChatGroupDetail }) {
   const t = useTranslations('groups.info');
   const tFeed = useTranslations('groups.feed');
+  const { data: me } = useMyProfile();
+  const roster = useFriendRoster();
   const removeMember = useRemoveGroupMember(group.id);
   const isOwner = group.myRole === 'owner';
 
@@ -21,6 +26,17 @@ export function GroupMembersList({ group }: { group: ChatGroupDetail }) {
     <ul className="space-y-1">
       {group.members.map((member) => {
         const name = labelFor(member);
+        const edge = roster.data?.find(
+          (friend) => friend.profile.userId === member.userId
+        );
+        const canRequest =
+          group.kind === 'group' &&
+          me &&
+          me.userId !== member.userId &&
+          member.handle &&
+          !member.blockedByMe &&
+          roster.data &&
+          !roster.refreshFailed;
         return (
           <li
             key={member.userId}
@@ -30,6 +46,23 @@ export function GroupMembersList({ group }: { group: ChatGroupDetail }) {
             <span className="min-w-0 flex-1 truncate font-sans-display text-[13.5px] text-kallo-text">
               {name}
             </span>
+            {canRequest &&
+              (edge ? (
+                edge.status === 'pending' &&
+                edge.direction && (
+                  <FriendRequestAction
+                    key={edge.friendshipId}
+                    profile={member}
+                    edge={edge}
+                  />
+                )
+              ) : (
+                <FriendRequestAction
+                  key={group.id}
+                  profile={member}
+                  groupId={group.id}
+                />
+              ))}
             {member.role === 'owner' ? (
               <span className="shrink-0 font-sans-display text-[11px] text-kallo-text-muted">
                 {t('owner')}

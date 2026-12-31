@@ -229,7 +229,7 @@ function invalidInvite() {
 // that actually establish the accepted edge; the race-reconcile path stays
 // silent because the concurrent writer that won the insert already notified —
 // and, having queued nothing, it pushes nothing.
-function notifyInviterOfJoin(
+export function notifyInviterOfJoin(
   notify: ScopedNotify,
   actorId: string,
   inviterId: string,
