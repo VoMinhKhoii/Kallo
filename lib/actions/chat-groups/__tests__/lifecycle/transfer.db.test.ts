@@ -2,12 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, describe, expect, it } from 'vitest';
+import { getChatGroup } from '@/lib/actions/chat-groups/details';
+import {
+  leaveChatGroup,
+  requireGroupAccess,
+} from '@/lib/actions/chat-groups/membership';
+import { transferAndLeave } from '@/lib/actions/chat-groups/transfer';
 import { loadChatExport } from '@/lib/domain/account-export/chat';
 import { encodeDbUrl } from '@/lib/infra/db/client';
 import * as schema from '@/lib/infra/db/schema';
-import { getChatGroup } from '../details';
-import { leaveChatGroup, requireGroupAccess } from '../membership';
-import { transferAndLeave } from '../transfer';
 
 const databaseUrl = process.env.DATABASE_URL;
 const sql = databaseUrl
