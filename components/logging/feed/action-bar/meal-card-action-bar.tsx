@@ -2,7 +2,6 @@
 
 import { PencilLine, RotateCcw, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { PremiumDot } from '@/components/billing/premium-dot';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { ShareMealDialog } from '@/components/groups/share-meal-dialog';
 import {
@@ -43,18 +42,15 @@ export function MealCardActionBar({
 }: MealCardActionBarProps) {
   const t = useTranslations('logging.persistedMealCard');
   const { locked, requirePremium } = usePremiumGuard();
-  const relogLocked = locked('relog');
   const relog = useKeyedAction<'logAgain'>();
   // Sharing a meal with friends is an INITIATED copy/split, so it is the
-  // billable side of the feature — mark it before the click.
+  // billable side of the feature.
   const shareLocked = locked('copy_split');
 
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-0.5">
         {onLogAgain && (
-          // The row is icon-only, so a locked action wears the Premium dot on
-          // its icon rather than a chip beside it.
           <ActionIconButton
             icon={RotateCcw}
             label={t('logAgain')}
@@ -62,7 +58,6 @@ export function MealCardActionBar({
             disabled={relog.isLocked}
             aria-busy={relog.isLocked}
             onClick={() => relog.run('logAgain', async () => onLogAgain())}
-            marker={relogLocked && <PremiumDot />}
           />
         )}
         {onRefineToggle && (
@@ -81,7 +76,6 @@ export function MealCardActionBar({
               icon={UserPlus}
               label={t('shareWithFriends')}
               onClick={() => requirePremium('copy_split')}
-              marker={<PremiumDot />}
             />
           ) : (
             <ShareMealDialog

@@ -209,12 +209,13 @@ purchase through `usePaywallPurchase`, and swaps the cards for
 buttons open sign-up. The session and `?from=` are request reads streamed in
 behind `<Suspense>`, so the page shell stays prerendered.
 
-A locked entry point is marked before the tap, only when `locked(feature)` is
-true (enforcement on and the feature not allowed): a soft blue "Premium" chip
-(`components/billing/premium-chip.tsx`) at the right end of an option row, or
-`PremiumDot` (`premium-dot.tsx`) on an icon-only button. Colours are the
-`--kallo-premium-*` tokens; the locked option itself is never dimmed, and
-tapping it goes to `/pricing`. A free user's composer also starts on Manual
+Only the composer's mode choice marks a locked option before the tap: a soft
+blue "Premium" chip (`components/billing/premium-chip.tsx`) at the right end of
+the row, shown when `locked(feature)` is true (enforcement on and the feature
+not allowed). Colours are the `--kallo-premium-*` tokens, and the locked option
+is never dimmed. Every other locked action carries no chip, dot or padlock. Tapping
+any locked action goes to `/pricing` on web and to the paywall in the app. A
+free user's composer also starts on Manual
 rather than Instant (`hooks/meals/feed/use-logging-mode.ts`) until they pick
 a mode themselves.
 
@@ -395,6 +396,9 @@ hourly by `.github/workflows/account-deletion-retry.yml`. Concurrent deletion
 requests reuse one outbox row and atomically claim the immediate provider
 attempt through a recoverable, fenced processing lease; stale processors cannot
 overwrite the current owner's state. Scheduled retry runs do not overlap.
+The retry job declares no GitHub environment. A scheduled run that waits for
+an environment's approval is cancelled when the next run starts, so the job
+would never run (`scripts/ci/__tests__/scheduled-workflows.test.ts`).
 Successful erasure scrubs the user UUID from the payload and retains a
 short-lived hashed completion tombstone until normal billing retention prunes
 it. This avoids duplicate erasure calls or canceling a web subscription while

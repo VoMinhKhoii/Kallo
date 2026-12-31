@@ -8,7 +8,6 @@ import '../../../../../models/social/chat_group.dart';
 import '../../../../../models/social/circle.dart';
 import '../../../../../services/billing/entitlement_state.dart';
 import '../../../../../services/billing/feature_lock.dart';
-import '../../../../../shared/widgets/badges/premium_chip.dart';
 import '../../../../../shared/widgets/sheet/kallo_sheet_sub_header.dart';
 import '../../../../../shared/widgets/sheet/sheet_capsule_button.dart';
 import '../../../../../theme/calm_tokens.dart';
@@ -121,7 +120,7 @@ class GroupAddPage extends ConsumerWidget {
                                   failedKey: 'groups.info.addError',
                                 ),
                               ),
-                            _body(candidates, gate.locked),
+                            _body(candidates),
                           ],
                         ),
               );
@@ -132,7 +131,7 @@ class GroupAddPage extends ConsumerWidget {
     );
   }
 
-  Widget _body(List<CircleMember> candidates, bool locked) {
+  Widget _body(List<CircleMember> candidates) {
     if (candidates.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(KalloSpacing.sp4),
@@ -164,7 +163,6 @@ class GroupAddPage extends ConsumerWidget {
             else
               GroupRowsCard(
                 label: tr('groups.info.candidatesHeading'),
-                labelTrailing: locked ? const PremiumChip() : null,
                 rows: [
                   for (final friend in filtered)
                     FriendPickRow(

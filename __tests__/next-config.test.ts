@@ -1,3 +1,4 @@
+import { unstable_getResponseFromNextConfig } from 'next/experimental/testing/server';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -58,5 +59,34 @@ describe('next.config', () => {
     const { default: config } = await import('@/next.config');
 
     expect(config.experimental?.agentUpgrade).toBe(false);
+  });
+});
+
+describe('next.config redirects()', () => {
+  it.each([
+    ['/vn', '/vi'],
+    ['/vn/pricing', '/vi/pricing'],
+    ['/vn/docs/company/about?ref=x', '/vi/docs/company/about?ref=x'],
+  ])('sends the country code %s to the Vietnamese page', async (from, to) => {
+    const { default: nextConfig } = await import('@/next.config');
+
+    const res = await unstable_getResponseFromNextConfig({
+      url: `https://kallo.fit${from}`,
+      nextConfig,
+    });
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(`https://kallo.fit${to}`);
+  });
+
+  it('leaves a path that only starts with vn alone', async () => {
+    const { default: nextConfig } = await import('@/next.config');
+
+    const res = await unstable_getResponseFromNextConfig({
+      url: 'https://kallo.fit/vnexpress',
+      nextConfig,
+    });
+
+    expect(res.status).toBe(200);
   });
 });
