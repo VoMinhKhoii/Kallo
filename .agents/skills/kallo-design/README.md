@@ -52,7 +52,7 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 
 **Tone for AI output.** Confidence is *labelled*, not hidden. A meal shows one whole number (`780 kcal`), already leaning toward the bound that suits the user's goal; the bounds stay internal, and copy never says Kallo shows a range. The product never claims to know exact calories.
 
-**Emoji.** **None.** Not in copy, not in chip labels, not in empty states. The only "icons" in running text are lucide-react glyphs and section dots.
+**Emoji.** Keep emoji out of copy, chip labels and empty states. In running text, use only [Lucide outlines and Kallo Filled icons](#iconography) or section dots.
 
 **Vibe.** If the dashboard feels like a moleskine being filled in with a fountain pen, you're close.
 
