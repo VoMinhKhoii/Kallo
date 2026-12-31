@@ -1,7 +1,7 @@
 # 0049. The app's Log page opens on what Home already holds, and nothing on it animates its own arrival
 
 Status: Accepted (2026-12-29)
-Code: `apps/mobile-flutter/lib/features/logging/data/days/held_by_home.dart` (`dayHeldByHome`, `feedProfileProvider`), `apps/mobile-flutter/lib/features/logging/data/logging_providers.dart` (`LoggingDayNotifier`), `apps/mobile-flutter/lib/shared/widgets/feedback/loading/load_swap.dart` (`LoadSwap`), `apps/mobile-flutter/lib/features/logging/logic/feed/view_state.dart` (`FeedArrivals`), `apps/mobile-flutter/lib/shared/widgets/gauge/rounded_gauge_arc.dart` (`sweepsIn`)
+Code: `apps/mobile-flutter/lib/features/logging/data/days/held_by_home.dart` (`dayHeldByHome`, `feedProfileProvider`), `apps/mobile-flutter/lib/features/logging/data/logging_providers.dart` (`LoggingDayNotifier`), `apps/mobile-flutter/lib/shared/widgets/feedback/loading/load_swap.dart` (`LoadSwap`), `apps/mobile-flutter/lib/features/logging/logic/feed/view_state.dart` (`FeedArrivals`), `apps/mobile-flutter/lib/shared/widgets/gauge/rounded_gauge_arc.dart` (`GaugeSweep`)
 
 ## Context
 

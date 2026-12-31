@@ -127,7 +127,6 @@ class CalorieDial extends StatelessWidget {
     final radius = _radius;
 
     return GaugeDial(
-      sweepsIn: !_isCompact,
       progress: target > 0 ? logged / target : 0,
       radius: radius,
       fill: drain ? KalloColors.track : KalloColors.accent,

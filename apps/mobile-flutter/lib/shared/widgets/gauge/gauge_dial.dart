@@ -37,7 +37,6 @@ class GaugeDial extends StatelessWidget {
     this.tertiary,
     this.clampReadout = false,
     this.readoutScale,
-    this.sweepsIn = true,
     super.key,
   });
 
@@ -69,7 +68,6 @@ class GaugeDial extends StatelessWidget {
 
   /// A row can give its dials one shared fit, keeping their figures equal.
   final double? readoutScale;
-  final bool sweepsIn;
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +139,6 @@ class GaugeDial extends StatelessWidget {
             right: 0,
             child: Center(
               child: RoundedGaugeArc(
-                sweepsIn: sweepsIn,
                 progress: progress,
                 outerRadius: radius,
                 fill: fill,

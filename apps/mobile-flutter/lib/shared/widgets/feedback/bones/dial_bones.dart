@@ -27,7 +27,6 @@ class CalorieDialBone extends StatelessWidget {
     progress: 0,
     radius: radius,
     fill: KalloColors.track,
-    sweepsIn: false,
     primary: GaugeLine.bone(
       _isCompact ? 34 : 84,
       _isCompact ? gaugeFigure() : gaugeHeroFigure(),
@@ -96,7 +95,6 @@ class MacroDialBones extends StatelessWidget {
         progress: 0,
         radius: radius,
         fill: KalloColors.track,
-        sweepsIn: false,
         primary: GaugeLine.bone(
           _isCompact ? 28 : 36,
           _isCompact ? gaugeCompactFigure() : gaugeFigure(),

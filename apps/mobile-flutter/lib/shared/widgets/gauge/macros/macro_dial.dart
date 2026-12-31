@@ -54,7 +54,6 @@ class MacroDial extends StatelessWidget {
         // restores the same gap at the Today row's size.
         SizedBox(height: isCompact ? KalloSpacing.sp0_5 : KalloSpacing.sp1_5),
         GaugeDial(
-          sweepsIn: !isCompact,
           readoutScale: readoutScale,
           progress:
               current != null && target != null && target > 0
