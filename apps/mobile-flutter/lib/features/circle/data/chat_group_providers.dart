@@ -80,8 +80,6 @@ Future<void> disbandGroup(ProviderContainer container, String groupId) async {
       )
       .timeout(_groupRequestTimeout);
   container.invalidate(chatGroupsProvider);
-  container.invalidate(chatGroupDetailProvider(groupId));
-  container.invalidate(sharedMealFeedProvider(groupId));
   container.invalidate(sharedMealEntryProvider);
 }
 

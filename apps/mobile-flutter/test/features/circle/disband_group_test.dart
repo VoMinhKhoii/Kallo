@@ -6,6 +6,7 @@ import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_info_sheet.dart';
+import 'package:kallo_mobile/features/circle/widgets/states/group_info_error.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/social/chat_group.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
@@ -24,12 +25,15 @@ void main() {
     String role = 'owner',
     String kind = 'group',
     bool reject = false,
+    VoidCallback? onDetail,
     Locale locale = const Locale('en'),
     bool alone = false,
   }) async {
+    var deleted = false;
     final api = FakeApiClient((r) {
       if (reject) throw ApiError('NOT_FOUND', 404, false, 'stale member');
-      return {'left': true};
+      deleted = true;
+      return {'deleted': true};
     });
     final group = ChatGroupDetail(
       id: 'lunch',
@@ -91,7 +95,12 @@ void main() {
       size: const Size(345, 710),
       overrides: [
         circleSelectedViewProvider.overrideWith((_) => 'lunch'),
-        chatGroupDetailProvider('lunch').overrideWith((_) async => group),
+        chatGroupDetailProvider('lunch').overrideWith((ref) async {
+          ref.keepAlive();
+          onDetail?.call();
+          if (deleted) throw ApiError('NOT_FOUND', 404, false, 'gone');
+          return group;
+        }),
         circleFriendsProvider.overrideWith((_) async => const []),
       ],
     );
@@ -130,6 +139,22 @@ void main() {
       expect(find.byType(GroupInfoSheet), findsNothing);
     },
   );
+  testWidgets('does not refetch a deleted group during sheet dismissal', (
+    tester,
+  ) async {
+    var reads = 0;
+    final state = await open(tester, onDetail: () => reads++);
+    await tap(tester, 'Delete group');
+    await tester.tap(find.text('Delete for everyone'));
+    for (var frame = 0; frame < 25; frame++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(find.byType(GroupDetailError), findsNothing);
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(GroupInfoSheet), findsNothing);
+    expect(reads, 1);
+    expect(state.container.exists(chatGroupDetailProvider('lunch')), isFalse);
+  });
   testWidgets('a refused deletion preserves the group and allows retry', (
     tester,
   ) async {

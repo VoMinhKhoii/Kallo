@@ -49,10 +49,6 @@ class _DisbandGroupRowState extends ConsumerState<DisbandGroupRow> {
     setState(() => _deleting = true);
     try {
       await disbandGroup(container, group.id);
-      if (container.read(signedInUserIdProvider) != viewer) return;
-      final selected = container.read(circleSelectedViewProvider.notifier);
-      if (selected.state == group.id) selected.state = null;
-      if (sheet?.isCurrent == true) sheet?.navigator?.pop();
     } catch (_) {
       if (!mounted) return;
       setState(() => _deleting = false);
@@ -61,7 +57,17 @@ class _DisbandGroupRowState extends ConsumerState<DisbandGroupRow> {
         tr('groups.info.disbandError'),
         variant: TopToastVariant.error,
       );
+      return;
     }
+    if (container.read(signedInUserIdProvider) != viewer) return;
+    final selected = container.read(circleSelectedViewProvider.notifier);
+    if (selected.state == group.id) selected.state = null;
+    if (sheet != null && sheet.isCurrent) {
+      sheet.navigator?.pop();
+      await sheet.completed;
+    }
+    container.invalidate(chatGroupDetailProvider(group.id));
+    container.invalidate(sharedMealFeedProvider(group.id));
   }
 
   @override

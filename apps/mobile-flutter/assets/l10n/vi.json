@@ -1728,7 +1728,7 @@
       "disbandTitle": "Xóa nhóm “{name}” với tất cả mọi người?",
       "disbandBody": "Nhóm, danh sách thành viên và toàn bộ tin nhắn nhóm sẽ bị xóa vĩnh viễn. Mọi người vẫn giữ các bữa ăn, bài đăng và bạn bè trong Vòng kết nối. Bạn không thể hoàn tác.",
       "disbandConfirm": "Xóa với mọi người",
-      "disbandError": "Không thể xóa nhóm. Hãy thử lại.",
+      "disbandError": "Không thể xóa nhóm.",
       "renameSave": "Lưu",
       "renameError": "Không thể đổi tên nhóm",
       "removeLabel": "Xoá {name}",
