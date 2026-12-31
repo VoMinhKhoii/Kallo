@@ -4,13 +4,16 @@ import {
   bmi,
   bmiBand,
   bmiDisplay,
+  ftInToCm,
   kgToLb,
+  lbToKg,
   normalWeightRange,
   singaporeBmiRisk,
   valid,
 } from '@/lib/seo/tools/math';
 import type { ToolUi } from '@/lib/seo/tools/types';
 import { BodyFields, type BodyState, useBody } from './body-fields';
+import { weightInputValue } from './fields';
 import { NoResult, Result } from './result';
 
 export function BmiCalculator({
@@ -28,11 +31,19 @@ export function BmiCalculator({
   format: (n: number, digits?: number) => string;
 }) {
   const state = useBody(initial);
-  const weightKg = valid(state.body.weightKg, 'weightKg');
-  const heightCm = valid(state.body.heightCm, 'heightCm');
+  const lb = allowImperial && state.units === 'imperial';
+  const enteredWeight = weightInputValue(state.body.weightKg, lb);
+  const weightKg = valid(
+    lb && enteredWeight !== undefined ? lbToKg(enteredWeight) : enteredWeight,
+    'weightKg'
+  );
+  const { ft, inch } = state.ftIn;
+  const heightCm = valid(
+    lb && ft !== undefined ? ftInToCm(ft, inch ?? 0) : state.body.heightCm,
+    'heightCm'
+  );
   const value =
     weightKg !== null && heightCm !== null ? bmi(weightKg, heightCm) : null;
-  const lb = allowImperial && state.units === 'imperial';
   const weight = (kg: number) =>
     lb ? `${format(kgToLb(kg))} lb` : `${format(kg, 1)} kg`;
   const standards = (
