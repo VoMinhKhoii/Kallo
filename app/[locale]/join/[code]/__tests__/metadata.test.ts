@@ -37,7 +37,7 @@ it.each([
     getLocale.mockResolvedValue(locale);
     const meta = await generateMetadata();
     expect(meta.robots).toEqual({ index: false, follow: false });
-    expect(meta.referrer).toBe('no-referrer');
+    expect(meta.referrer).toBeUndefined();
     expect(meta.title).toEqual({ absolute: expect.stringMatching(label) });
     expect(meta.openGraph).toMatchObject({
       ...SHARED_OPEN_GRAPH,

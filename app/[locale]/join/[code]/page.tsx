@@ -25,7 +25,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { absolute: title },
     description,
-    referrer: 'no-referrer',
     robots: { index: false, follow: false },
     openGraph: {
       ...SHARED_OPEN_GRAPH,
