@@ -153,16 +153,24 @@ describe('FeedEntry', () => {
     expect(heart.querySelector('svg')).toHaveAttribute('fill', 'none');
   });
 
-  it('uses a tinted filled glyph only for my reaction', () => {
-    render(
-      <FeedEntry
-        entry={entryFixture({ reactions: { count: 2, mine: true } })}
-      />
+  it('uses a tinted filled glyph only while my reaction is on', () => {
+    const post = (mine: boolean) => (
+      <FeedEntry entry={entryFixture({ reactions: { count: 2, mine } })} />
     );
+    const { rerender } = render(post(true));
     const heart = screen.getByRole('button', { name: 'heart 2' });
     expect(heart).toHaveAttribute('aria-pressed', 'true');
     expect(heart.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
-    expect(heart.querySelector('svg')).toHaveClass('text-kallo-danger');
+    expect(heart.querySelector('svg')).toHaveClass(
+      'size-[20px]',
+      'text-kallo-danger'
+    );
+
+    rerender(post(false));
+    expect(heart).toHaveAttribute('aria-pressed', 'false');
+    expect(heart.querySelector('svg')).toHaveAttribute('fill', 'none');
+    expect(heart.querySelector('svg')).toHaveClass('size-[20px]');
+    expect(heart.querySelector('svg')).not.toHaveClass('text-kallo-danger');
   });
 
   it('hides the heart count on an unreacted post, like the reply glyph', () => {

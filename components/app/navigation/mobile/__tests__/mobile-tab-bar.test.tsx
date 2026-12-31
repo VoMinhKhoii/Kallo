@@ -86,6 +86,21 @@ describe('MobileTabBar', () => {
     }
   );
 
+  it('moves the fill between tabs and restores it after Log', () => {
+    const { container, rerender } = render(<MobileTabBar />);
+    for (const path of ['/circle', '/dashboard', '/logging', '/dashboard']) {
+      mocks.pathname.mockReturnValue(path);
+      rerender(<MobileTabBar />);
+      const filled = container.querySelectorAll('a svg[fill="currentColor"]');
+      if (path === '/logging') {
+        expect(container).toBeEmptyDOMElement();
+        continue;
+      }
+      expect(filled).toHaveLength(1);
+      expect(filled[0].closest('a')).toHaveAttribute('href', path);
+    }
+  });
+
   it('leaves every tab unselected outside the tab routes', () => {
     mocks.pathname.mockReturnValue('/settings');
     const { container } = render(<MobileTabBar />);

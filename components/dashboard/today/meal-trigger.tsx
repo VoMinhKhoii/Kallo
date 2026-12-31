@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUp } from 'lucide-react';
+import { ArrowUpFilled } from '@kallo/icons';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { MealTriggerNotice } from '@/components/dashboard/today/meal-trigger-notice';
@@ -102,7 +102,7 @@ export function InlineMealTrigger({
               disabled={text.trim().length === 0}
               className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-kallo-btn text-kallo-btn-ink transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:bg-kallo-btn-hover disabled:bg-kallo-track disabled:text-kallo-text-muted"
             >
-              <ArrowUp className="size-icon-inline" />
+              <ArrowUpFilled className="size-icon-inline" />
             </button>
           </>
         )}
