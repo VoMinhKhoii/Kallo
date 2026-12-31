@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { useMyChatGroups } from '@/hooks/social/circle/use-chat-groups';
 import { usePathname } from '@/i18n/navigation';
+import { isPlainClick } from '@/lib/core/ui/plain-click';
 import {
   circleFeedSelection,
   circleGroupHref,
@@ -55,14 +56,7 @@ export function GroupListButton() {
                   href={circleGroupHref(group.id)}
                   aria-current={current ? 'page' : undefined}
                   onClick={(event) => {
-                    if (
-                      !event.metaKey &&
-                      !event.ctrlKey &&
-                      !event.shiftKey &&
-                      !event.altKey &&
-                      event.button === 0
-                    )
-                      setOpen(false);
+                    if (isPlainClick(event)) setOpen(false);
                   }}
                   className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-3 font-medium text-kallo-text text-sm transition-colors hover:bg-kallo-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
                 >
