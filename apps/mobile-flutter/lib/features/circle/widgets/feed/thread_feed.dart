@@ -13,13 +13,12 @@ import '../../../../shell/nav/nav_actions.dart';
 import '../../data/feed_providers.dart';
 import '../../data/feed_time.dart';
 import '../../data/local_blocks.dart';
+import '../../data/page_reads/circle_page_reads.dart';
 import '../states/circle_error.dart';
 import '../states/circle_skeleton.dart';
 import '../states/group_gone.dart';
 import 'feed_day_group.dart';
 import 'older_meals_footer.dart';
-
-enum FriendFeedAction { addFriend, openLogging }
 
 class ThreadFeed extends ConsumerWidget {
   const ThreadFeed({

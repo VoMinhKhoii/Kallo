@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
+
+import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_share_to_circle_button.dart';
+import 'package:kallo_mobile/models/social/circle.dart';
 
 import '../../app_fonts.dart';
 import '../../l10n_test_loader.dart';
@@ -14,16 +18,26 @@ void main() {
   setUpL10nBinding();
   setUpAll(loadAppFonts);
 
-  Future<FakeApiClient> open(WidgetTester tester, String status) async {
+  Future<FakeApiClient> open(
+    WidgetTester tester,
+    String status, {
+    Future<void>? write,
+    Future<String>? nextStatus,
+    Stream<List<CircleFeedEntry>>? wall,
+  }) async {
+    var reads = 0;
     var shared = false;
-    final api = FakeApiClient((request) {
+    final api = FakeApiClient((request) async {
       switch (Uri.parse(request.path).path) {
         case '/api/v1/groups/friends':
           return {
             'circle': [
               {
                 'friendshipId': 'f',
-                'status': status,
+                'status':
+                    reads++ == 0 || nextStatus == null
+                        ? status
+                        : await nextStatus,
                 'profile': {'userId': 'u', 'handle': 'mai'},
               },
             ],
@@ -35,6 +49,7 @@ void main() {
         case '/api/v1/groups/invites':
           return {'invites': <dynamic>[]};
         case '/api/v1/groups/shares':
+          await write;
           shared = true;
           return {'visibility': 'circle', 'shareId': 'first'};
         default:
@@ -51,20 +66,10 @@ void main() {
         GoRoute(
           path: '/logging',
           builder:
-              (context, _) => Scaffold(
-                body: Consumer(
-                  builder:
-                      (context, ref, _) => TextButton(
-                        onPressed: () async {
-                          await setMealShareVisibility(
-                            ref,
-                            mealId: 'm1',
-                            visibility: 'circle',
-                          );
-                          if (context.mounted) context.pop();
-                        },
-                        child: const Text('Share saved meal'),
-                      ),
+              (_, __) => const Scaffold(
+                body: PersistedMealShareToCircleButton(
+                  mealId: 'm1',
+                  share: null,
                 ),
               ),
         ),
@@ -78,7 +83,7 @@ void main() {
       size: const Size(390, 844),
       decodeAssets: true,
       overrides: [
-        circleFeedProvider.overrideWith((_) => Stream.value(const [])),
+        circleFeedProvider.overrideWith((_) => wall ?? Stream.value(const [])),
       ],
     );
     return api;
@@ -90,16 +95,68 @@ void main() {
     expect(find.text('Add friend'), findsOneWidget);
   });
 
+  testWidgets('the inviter sees a connection after returning to the app', (
+    tester,
+  ) async {
+    await open(tester, 'pending', nextStatus: Future.value('accepted'));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Open Logging'), findsOneWidget);
+  });
+
+  testWidgets('the next wall read catches acceptance with the app open', (
+    tester,
+  ) async {
+    final wall = StreamController<List<CircleFeedEntry>>();
+    addTearDown(wall.close);
+    wall.add([]);
+    await open(
+      tester,
+      'pending',
+      wall: wall.stream,
+      nextStatus: Future.value('accepted'),
+    );
+    expect(find.text('Add friend'), findsOneWidget);
+    wall.add([]);
+    await tester.pumpAndSettle();
+    expect(find.text('Open Logging'), findsOneWidget);
+  });
+
+  testWidgets('a slow refresh retains the first share action', (tester) async {
+    final read = Completer<String>();
+    final api = await open(tester, 'accepted', nextStatus: read.future);
+    await tester.drag(
+      find.textContaining('friends and groups.'),
+      const Offset(0, 430),
+    );
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+    expect(
+      api.requests.where((r) => r.path == '/api/v1/groups/friends'),
+      hasLength(2),
+    );
+    expect(find.text('Open Logging'), findsOneWidget);
+    read.complete('accepted');
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('choosing a meal makes no post and sharing refreshes Circle', (
     tester,
   ) async {
-    final api = await open(tester, 'accepted');
+    final write = Completer<void>();
+    final api = await open(tester, 'accepted', write: write.future);
     expect(find.text('Add friend'), findsNothing);
     expect(find.textContaining('friends and groups.'), findsOneWidget);
     await tester.tap(find.text('Open Logging'));
     await tester.pumpAndSettle();
     expect(api.requests.where((r) => r.method == 'POST'), isEmpty);
-    await tester.tap(find.text('Share saved meal'));
+    final toggle = find.byType(PersistedMealShareToCircleButton);
+    await tester.tap(toggle);
+    GoRouter.of(tester.element(toggle)).pop();
+    await tester.pumpAndSettle();
+    expect(toggle, findsNothing);
+    write.complete();
     await tester.pumpAndSettle();
     expect(api.requests.where((r) => r.method == 'POST').single.body, {
       'mealId': 'm1',

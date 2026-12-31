@@ -75,12 +75,6 @@ class CircleScreen extends ConsumerWidget {
     bool gone,
   ) {
     final failed = feed.hasError && !gone;
-    final roster =
-        selected == null && feed.asData?.value.entries.isEmpty == true
-            ? ref.watch(visibleCircleFriendsProvider)
-            : null;
-    final connected =
-        roster?.valueOrNull?.any((friend) => friend.isAccepted) ?? false;
     final retrying = failed && ref.watch(circlePageRetryingProvider(selected));
     return Screen(
       bounded: true,
@@ -134,11 +128,9 @@ class CircleScreen extends ConsumerWidget {
                       namedArgs: {'name': name},
                     ),
             emptyAction:
-                selected != null || roster?.isLoading == true
-                    ? null
-                    : connected
-                    ? FriendFeedAction.openLogging
-                    : FriendFeedAction.addFriend,
+                selected == null && feed.asData?.value.entries.isEmpty == true
+                    ? ref.watch(emptyFriendsActionProvider)
+                    : null,
           ),
         ),
       ),
