@@ -187,6 +187,52 @@ describe('ShareToCircleButton', () => {
     );
   });
 
+  it('keeps an inactive dashboard day stale after another meal was deleted', async () => {
+    const client = new QueryClient();
+    const daily = dailyMealsKeys.byDate('2026-10-07');
+    const meals = [
+      { id: 'removed', share: null },
+      { id: 'meal-1', share: null },
+    ];
+    client.setQueryData(daily, meals, { updatedAt: 100 });
+    await client.invalidateQueries({ queryKey: daily });
+    settleWith('onSuccess');
+    render(<ShareToCircleButton mealId="meal-1" share={null} />, client);
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'share' }));
+    expect(client.getQueryState(daily)).toMatchObject({
+      isInvalidated: true,
+      dataUpdatedAt: 100,
+    });
+  });
+
+  it('ignores an older in-flight log read without losing the next refresh', async () => {
+    const client = new QueryClient();
+    const queryKey = loggingDayKeys.byUserDateOffset(
+      'viewer',
+      '2026-10-07',
+      420
+    );
+    const day = { persistedMeals: [{ id: 'meal-1', share: null }] };
+    client.setQueryData(queryKey, day);
+    const pending = Promise.withResolvers<typeof day>();
+    const read = client
+      .fetchQuery({ queryKey, queryFn: () => pending.promise })
+      .catch(() => undefined);
+    settleWith('onSuccess');
+    render(<ShareToCircleButton mealId="meal-1" share={null} />, client);
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'share' }));
+    pending.resolve(day);
+    await read;
+    expect(client.getQueryData(queryKey)).toEqual({
+      persistedMeals: [{ id: 'meal-1', share: SHARED }],
+    });
+    expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true);
+  });
+
   it('keeps the selected circle inside the larger tap target', () => {
     render(<ShareToCircleButton mealId="meal-1" share={SHARED} />);
     const button = screen.getByRole('button', { name: 'shared' });
