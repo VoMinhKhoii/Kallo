@@ -187,6 +187,7 @@
   "info": {
     "title": "Group info",
     "membersHeading": "Members",
+    "membersLabel": "Members ({count})",
     "memberCount": "{count} members",
     "owner": "Owner",
     "addPeople": "Add people",

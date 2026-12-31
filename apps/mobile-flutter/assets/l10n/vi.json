@@ -1710,6 +1710,8 @@
     "info": {
       "title": "Thông tin nhóm",
       "membersHeading": "Thành viên",
+      "membersLabel": "Thành viên ({count})",
+      "addPeople": "Thêm người",
       "memberCount": "{count} thành viên",
       "owner": "Chủ nhóm",
       "addMembers": "Thêm thành viên",

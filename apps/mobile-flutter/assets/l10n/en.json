@@ -1714,6 +1714,8 @@
     "info": {
       "title": "Group info",
       "membersHeading": "Members",
+      "membersLabel": "Members ({count})",
+      "addPeople": "Add people",
       "memberCount": "{count} members",
       "owner": "Owner",
       "addMembers": "Add members",

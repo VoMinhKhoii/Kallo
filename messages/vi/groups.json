@@ -187,6 +187,7 @@
   "info": {
     "title": "Thông tin nhóm",
     "membersHeading": "Thành viên",
+    "membersLabel": "Thành viên ({count})",
     "memberCount": "{count} thành viên",
     "owner": "Chủ nhóm",
     "addPeople": "Thêm người",

@@ -1,12 +1,21 @@
 'use client';
 
-import { ChevronRight, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import {
+  ChevronRight,
+  PanelRightClose,
+  PanelRightOpen,
+  UsersRound,
+  UserPlus,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { GroupAddPeople } from '@/components/groups/info/group-add-people';
 import { GroupInfoPanel } from '@/components/groups/info/group-info-panel';
 import { labelFor } from '@/components/groups/invite/profile-identity';
+import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
+import { cn } from '@/lib/core/ui/cn';
 import {
   Sheet,
   SheetContent,
@@ -14,56 +23,36 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import type {
-  ChatGroupDetail,
-  ChatGroupMember,
-} from '@/lib/actions/chat-groups/types';
+import type { ChatGroupDetail } from '@/lib/actions/chat-groups/types';
 
 const COLLAPSED_KEY = 'kallo-group-info-collapsed';
 const STACK_LIMIT = 5;
 
-function AvatarStack({
-  members,
-  size,
-}: {
-  members: ChatGroupMember[];
-  size: string;
-}) {
-  const shown = members.slice(0, STACK_LIMIT);
-  const overflow = members.length - shown.length;
+function AddPeopleButton({ group }: { group: ChatGroupDetail }) {
+  const t = useTranslations('groups.info');
+  const [open, setOpen] = useState(false);
   return (
-    <span className="flex items-center -space-x-2">
-      {shown.map((member) => (
-        <ProfileAvatar
-          key={member.userId}
-          avatarUrl={member.avatarUrl}
-          label={labelFor(member)}
-          className={`${size} ring-2 ring-card`}
-        />
-      ))}
-      {overflow > 0 && (
-        <span
-          className={`flex ${size} items-center justify-center rounded-full bg-kallo-border ring-2 ring-card`}
+    <ResponsiveModal
+      open={open}
+      onOpenChange={setOpen}
+      title={t('addPeople')}
+      subtitle={group.name ?? undefined}
+      trigger={
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-medium font-sans-display text-[13px] text-kallo-text transition-colors hover:bg-kallo-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
         >
-          <span className="font-bold font-sans-display text-[10px] text-kallo-text">
-            +{overflow}
-          </span>
-        </span>
-      )}
-    </span>
+          <UserPlus className="size-icon-inline" aria-hidden="true" />
+          {t('addPeople')}
+        </button>
+      }
+      bodyClassName="px-4 pt-1 pb-[max(env(safe-area-inset-bottom),1rem)] md:px-5 md:pt-4 md:pb-5"
+    >
+      <GroupAddPeople group={group} />
+    </ResponsiveModal>
   );
 }
 
-/**
- * The group-info surface, Messenger-style, in two presentations:
- * - `wide:`+ (see --breakpoint-wide): a persistent rail portaled into the
- *   layout's `#circle-info-slot` at the right edge. The feed column is fixed
- *   to the viewport center there, so collapsing/expanding this rail (or the
- *   left nav) never moves the feed. Collapsible to a slim avatar strip
- *   (mirroring the left nav); the choice persists locally.
- * - below `wide:`: an in-flow avatar-stack trigger that opens the same panel
- *   in a right Sheet.
- */
 export function GroupInfo({ group }: { group: ChatGroupDetail | undefined }) {
   const t = useTranslations('groups.info');
   const [collapsed, setCollapsed] = useState(false);
@@ -83,7 +72,14 @@ export function GroupInfo({ group }: { group: ChatGroupDetail | undefined }) {
     });
   };
 
-  if (!group || group.kind !== 'group') return null;
+  if (!group)
+    return (
+      <div
+        aria-hidden="true"
+        className={cn('h-12 shrink-0', !collapsed && 'wide:hidden')}
+      />
+    );
+  if (group.kind !== 'group') return null;
 
   const rail = (
     <div
@@ -136,17 +132,24 @@ export function GroupInfo({ group }: { group: ChatGroupDetail | undefined }) {
 
   return (
     <>
-      {/* Mobile/tablet: in-flow trigger + sheet. */}
-      <div className="mb-2.5 flex wide:hidden shrink-0 items-center justify-end px-1">
+      <div
+        className={cn(
+          'mb-1 flex shrink-0 flex-wrap items-center justify-between gap-x-1',
+          !collapsed && 'wide:hidden'
+        )}
+      >
         <Sheet>
           <SheetTrigger asChild>
             <button
               type="button"
-              aria-label={t('expand')}
-              className="flex items-center gap-1.5 rounded-full py-0.5 pr-1 pl-2 transition-colors hover:bg-kallo-ink/[0.04]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-medium font-sans-display text-[13px] text-kallo-text transition-colors hover:bg-kallo-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
             >
-              <AvatarStack members={group.members} size="size-6" />
-              <ChevronRight className="size-icon-small text-kallo-text-muted" />
+              <UsersRound aria-hidden="true" className="size-icon-inline" />
+              {t('membersLabel', { count: group.members.length })}
+              <ChevronRight
+                aria-hidden="true"
+                className="size-icon-small text-kallo-text-muted"
+              />
             </button>
           </SheetTrigger>
           <SheetContent
@@ -159,6 +162,7 @@ export function GroupInfo({ group }: { group: ChatGroupDetail | undefined }) {
             <GroupInfoPanel group={group} />
           </SheetContent>
         </Sheet>
+        <AddPeopleButton key={group.id} group={group} />
       </div>
 
       {/* Desktop: the rail renders into the layout's in-flow slot. */}
