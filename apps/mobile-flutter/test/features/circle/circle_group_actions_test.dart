@@ -245,6 +245,10 @@ void main() {
     final rect = tester.getRect(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
+    expect(
+      sent?.arguments,
+      containsPair('text', startsWith("Let's be friends on Kallo!\n")),
+    );
     expect(sent?.arguments, containsPair('text', endsWith('/en/invite/linh')));
     expect(sent?.arguments, containsPair('originX', rect.left));
     expect(sent?.arguments, containsPair('originY', rect.top));
