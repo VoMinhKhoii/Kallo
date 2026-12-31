@@ -2,7 +2,6 @@
 
 import { Cookie } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import type { RecentCheatOccasion } from '@/lib/actions/meals/types';
 
@@ -19,7 +18,7 @@ export function CheatOccasionChips({
   onSelect,
 }: CheatOccasionChipsProps) {
   const t = useTranslations('logging.cheatRepeat');
-  const { locked, requirePremium } = usePremiumGuard();
+  const { requirePremium } = usePremiumGuard();
 
   if (occasions.length === 0) {
     return null;
@@ -27,12 +26,9 @@ export function CheatOccasionChips({
 
   return (
     <div className="mx-auto mb-2 flex max-w-3xl flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <span className="font-bold font-sans-display text-[10px] text-kallo-text-muted/60 uppercase tracking-widest">
-          {t('title')}
-        </span>
-        {locked('cheat_meal') && <PremiumChip />}
-      </div>
+      <span className="px-1 font-bold font-sans-display text-[10px] text-kallo-text-muted/60 uppercase tracking-widest">
+        {t('title')}
+      </span>
       <div className="flex flex-wrap gap-2">
         {occasions.map((occasion) => (
           <button

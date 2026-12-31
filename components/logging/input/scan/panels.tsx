@@ -24,12 +24,11 @@ export function ScanViewColumn({ s }: { s: ScanDialogState }) {
   const notice = scanNoticeFor(view);
   const noticeText = notice && t(notice.key, notice.values);
   const underCamera = view.kind === 'typing' ? null : notice;
-  const enterManually = { onClick: s.enterManually, locked: s.labelLocked };
+  const enterManually = { onClick: s.enterManually };
   const scanAgain = { label: t('scan.scanAgain'), onClick: s.resume };
   const scanLabel = {
     label: t('scan.scanLabelShort'),
     onClick: s.scanLabelInstead,
-    locked: s.labelLocked,
   };
   const scanning = (footer: ReactNode, busy = false) => (
     <>
@@ -39,12 +38,7 @@ export function ScanViewColumn({ s }: { s: ScanDialogState }) {
         onClose={s.close}
       />
       <div className="flex min-h-0 flex-col gap-3.5 px-4 pt-3.5 md:px-[22px]">
-        <ScanModeSwitch
-          mode={mode}
-          locked={s.labelLocked}
-          disabled={busy}
-          onChange={s.switchMode}
-        />
+        <ScanModeSwitch mode={mode} disabled={busy} onChange={s.switchMode} />
         <ScanCameraSlot />
         {underCamera && noticeText && (
           <ScanNoticeLine

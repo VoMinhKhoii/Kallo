@@ -1,6 +1,6 @@
 import type { LaunchMissionKind } from '@/lib/domain/launch/mission-kind';
 import type { EmailMessage } from '@/lib/infra/email/send';
-import { THREADS_URL } from '@/lib/seo/structured-data';
+import { LINKEDIN_URL, THREADS_URL } from '@/lib/seo/structured-data';
 import { type EmailLocale, greeting } from './layout';
 import { type Block, renderLetter } from './letter';
 
@@ -12,6 +12,17 @@ const OPEN_APP: Record<EmailLocale, string> = {
 const OPEN_CIRCLE: Record<EmailLocale, string> = {
   en: 'Open your Circle',
   vi: 'Mở Vòng kết nối',
+};
+
+const X_URL = 'https://x.com/vmkhoiii';
+const INSTAGRAM_URL = 'https://www.instagram.com/kallo.fit/';
+const FACEBOOK_URL = 'https://www.facebook.com/profile.php?id=61598276939892';
+const KALLO_THREADS_URL = 'https://www.threads.com/@kallo.fit';
+const FOUNDER_THREADS_URL = 'https://www.threads.com/@mkhoi.prv';
+
+const LAUNCH_POSTS: Record<EmailLocale, string> = {
+  en: `[LinkedIn](${LINKEDIN_URL}), [X](${X_URL}), [Threads](${FOUNDER_THREADS_URL}), [Instagram](${INSTAGRAM_URL}) or [Facebook](${FACEBOOK_URL})`,
+  vi: `[LinkedIn](${LINKEDIN_URL}), [X](${X_URL}), [Threads](${KALLO_THREADS_URL}), [Instagram](${INSTAGRAM_URL}) hoặc [Facebook](${FACEBOOK_URL})`,
 };
 
 export function launchWelcomeEmail(
@@ -75,9 +86,9 @@ export function launchWelcomeEmail(
         value: n,
       },
       lines: [
-        'Every week, we’ll announce 5 winning numbers on Kallo’s Threads account. It takes just two steps to join in.',
+        'Every week, we’ll announce 5 winning numbers. It takes just two steps to join in.',
         [
-          'Find our giveaway post on Facebook, Instagram or Threads and comment with the lucky number from this email.',
+          `Comment the lucky number from this email on any Kallo launch post on ${LAUNCH_POSTS.en}. One comment on one post is enough.`,
           'Check our next post for the winning numbers. If yours is on the list, send Kallo a direct message with a screenshot of this email and the email address you used to sign up. You’ll get 30 more days of Kallo Premium for free!',
         ],
         `${details}We hope you have fun exploring Kallo!`,
@@ -99,7 +110,7 @@ export function launchWelcomeEmail(
       lines: [
         'Mỗi tuần, tụi mình sẽ công bố 5 con số trúng thưởng trên Threads, Facebook và Instagram của Kallo. Bạn chỉ cần làm theo hai bước để tham gia:',
         [
-          'Tìm bài đăng quay số của Kallo trên Facebook, Instagram hoặc Threads và bình luận con số may mắn trong email này.',
+          `Bình luận con số may mắn trong email này dưới bất kỳ bài đăng ra mắt nào của Kallo trên ${LAUNCH_POSTS.vi}. Chỉ cần một bình luận ở một bài là đủ.`,
           'Xem kết quả trong bài đăng tiếp theo. Nếu số của bạn trúng thưởng, hãy nhắn tin cho Kallo, gửi kèm ảnh chụp màn hình email này và địa chỉ email bạn đã dùng để đăng ký. Bạn sẽ nhận thêm 30 ngày Kallo Premium miễn phí!',
         ],
         `${details}Chúc bạn có những trải nghiệm thật vui và trọn vẹn cùng Kallo!`,

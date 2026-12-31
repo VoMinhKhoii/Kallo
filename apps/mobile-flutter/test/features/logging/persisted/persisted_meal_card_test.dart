@@ -61,7 +61,7 @@ const _meal = PersistedMeal(
   ],
 );
 
-// Signed out: the action row reads its Premium markers from the entitlement
+// Signed out: the action row reads its Premium locks from the entitlement
 // snapshot, and a null user resolves that to "free" without a network call.
 Widget _wrap(Widget child) => ProviderScope(
   overrides: [entitlementsUserIdProvider.overrideWithValue(null)],

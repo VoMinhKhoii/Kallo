@@ -24,6 +24,5 @@ ScanSheetPage scanMissPage(
     actions: actions,
     onClose: s.resumeScanning,
     onEnterManually: s.gated(s.enterManually),
-    enterManuallyLocked: s.premiumLocked,
   ),
 );

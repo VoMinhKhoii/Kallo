@@ -1,9 +1,7 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../shared/widgets/badges/premium_dot.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../logic/logging_spacing.dart';
 
@@ -18,7 +16,6 @@ class MealActionIconButton extends StatelessWidget {
     this.danger = false,
     this.pending = false,
     this.toggled,
-    this.locked = false,
   });
 
   final IconData icon;
@@ -32,10 +29,6 @@ class MealActionIconButton extends StatelessWidget {
   /// Screen-reader toggle state for on/off actions (the circle-share toggle);
   /// null for plain one-shot actions.
   final bool? toggled;
-
-  /// The user's plan lacks this action: a [PremiumDot] on the glyph's corner.
-  /// The caller routes the tap to the paywall; the glyph keeps its colour.
-  final bool locked;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +50,7 @@ class MealActionIconButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       toggled: toggled,
-      label: locked ? '$label, ${'paywall.premiumFeature'.tr()}' : label,
+      label: label,
       child: Material(
         color: Colors.transparent,
         child: InkResponse(
@@ -101,14 +94,7 @@ class MealActionIconButton extends StatelessWidget {
                             radius: 7,
                             color: foreground,
                           )
-                          : PremiumDot(
-                            show: locked,
-                            child: Icon(
-                              icon,
-                              size: iconSize,
-                              color: foreground,
-                            ),
-                          ),
+                          : Icon(icon, size: iconSize, color: foreground),
                 ),
               ),
             ),

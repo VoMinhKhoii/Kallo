@@ -108,6 +108,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: '/vn/:path*',
+        destination: '/vi/:path*',
+        permanent: false,
+      },
       // Settings is a dialog over the app (`?settings=<page>`), not a route.
       // Keep old links (bookmarks, PWA shortcuts, the routed tabs before
       // that) opening it, over Today. Temporary: the URL contract may move.

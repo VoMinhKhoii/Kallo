@@ -43,9 +43,6 @@ vi.mock('@/hooks/social/circle/use-chat-groups', () => ({
 vi.mock('@/components/billing/premium-guard-provider', () => ({
   usePremiumGuard: () => ({ locked: () => false, requirePremium }),
 }));
-vi.mock('@/components/billing/premium-chip', () => ({
-  PremiumChip: () => null,
-}));
 vi.mock('@/components/shared/profile-avatar', () => ({
   ProfileAvatar: () => null,
 }));
