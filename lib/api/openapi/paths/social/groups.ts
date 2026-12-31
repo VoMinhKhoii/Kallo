@@ -6,6 +6,7 @@ import {
 import {
   authed,
   fromZod,
+  GROUP_LIMIT_ERROR,
   type JsonSchema,
   OBJECTIONABLE_CONTENT_ERROR,
   type Parameter,
@@ -125,12 +126,12 @@ export const GROUP_PATHS: Record<string, PathItem> = {
       operationId: 'addChatGroupMember',
       summary: 'Add someone to a group',
       description:
-        'Adds one or more of the caller’s accepted friends to the group. Repeated ids are collapsed; people already in the group are skipped, and `added` counts only the new members.',
+        'Any member can add accepted friends to an existing named group on any plan. Repeated ids and existing members count once toward the group maximum of 50. `added` counts only new members.',
       tags: TAGS,
       parameters: [groupId],
       body: fromZod(addChatGroupMembersBodySchema),
       ok: wrap({ added: { type: 'integer', minimum: 0 } }),
-      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+      extraErrors: { ...PAYLOAD_TOO_LARGE_ERROR, ...GROUP_LIMIT_ERROR },
     }),
   },
 

@@ -28,7 +28,7 @@ const friendsState: {
   },
 };
 const mutateMock = vi.fn();
-const requirePremium = vi.fn(() => true);
+const requirePremium = vi.fn(() => false);
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, params?: Record<string, unknown>) =>
@@ -41,10 +41,10 @@ vi.mock('@/hooks/social/circle/use-chat-groups', () => ({
   useAddGroupMembers: () => ({ mutate: mutateMock, isPending: false }),
 }));
 vi.mock('@/components/billing/premium-guard-provider', () => ({
-  usePremiumGuard: () => ({ locked: () => false, requirePremium }),
+  usePremiumGuard: () => ({ locked: () => true, requirePremium }),
 }));
 vi.mock('@/components/billing/premium-chip', () => ({
-  PremiumChip: () => null,
+  PremiumChip: () => <span>Premium</span>,
 }));
 vi.mock('@/components/shared/profile-avatar', () => ({
   ProfileAvatar: () => null,
@@ -95,6 +95,17 @@ describe('GroupAddPeople', () => {
     loaded([friend('u-minh', 'Minh Anh'), friend('u-sarah', 'Sarah K.')]);
   });
 
+  it('submits once as a free non-owner and never asks for an upgrade', async () => {
+    render(<GroupAddPeople group={{ ...GROUP, myRole: 'member' }} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Minh Anh' }));
+    expect(screen.queryByText('Premium')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /addCta/ }));
+    expect(requirePremium).not.toHaveBeenCalled();
+    expect(mutateMock).toHaveBeenCalledOnce();
+    expect(mutateMock.mock.calls[0][0]).toEqual(['u-minh']);
+  });
+
   it('shows placeholder rows while friends load', () => {
     friendsState.current = {
       ...friendsState.current,
@@ -134,7 +145,7 @@ describe('GroupAddPeople', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Sarah K.' }));
     await user.click(screen.getByRole('button', { name: /addCta/ }));
-    expect(requirePremium).toHaveBeenCalledOnce();
+    expect(requirePremium).not.toHaveBeenCalled();
 
     const [, callbacks] = mutateMock.mock.calls[0];
     act(() =>
@@ -160,7 +171,7 @@ describe('GroupAddPeople', () => {
       'aria-pressed',
       'true'
     );
-    expect(requirePremium).toHaveBeenCalledOnce();
+    expect(requirePremium).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Minh Anh' }));

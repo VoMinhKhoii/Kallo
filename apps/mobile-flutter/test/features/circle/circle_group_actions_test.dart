@@ -11,6 +11,9 @@ import 'package:kallo_mobile/shared/widgets/dialog/kallo_alert_surface.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/adjacent_retry.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:kallo_mobile/services/billing/entitlement_state.dart';
+import 'package:kallo_mobile/services/billing/feature_lock.dart';
+import 'package:kallo_mobile/shared/widgets/badges/premium_chip.dart';
 import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
@@ -691,7 +694,7 @@ void main() {
     expect(find.text('Leave group'), findsNothing);
   });
 
-  testWidgets('add members is a second level whose capsule POSTs the picks', (
+  testWidgets('a free member can submit accepted friends on the add page', (
     tester,
   ) async {
     final api = FakeApiClient((request) => <String, dynamic>{});
@@ -700,9 +703,12 @@ void main() {
       const GroupInfoSheet(groupId: 'g1'),
       overrides: [
         apiClientProvider.overrideWithValue(api),
+        premiumLockProvider(
+          PremiumFeature.unlimitedCircle,
+        ).overrideWithValue(true),
         chatGroupDetailProvider(
           'g1',
-        ).overrideWith((_) async => _detail(role: 'owner')),
+        ).overrideWith((_) async => _detail(role: 'member')),
         circleFriendsProvider.overrideWith(
           (_) async => [
             const CircleMember(
@@ -722,6 +728,7 @@ void main() {
     await tester.tap(find.text('Add members'));
     await tester.pumpAndSettle();
     // Nothing picked: the capsule reads "Add" and is inert.
+    expect(find.byType(PremiumChip), findsNothing);
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(api.requests, isEmpty);
