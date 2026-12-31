@@ -56,12 +56,32 @@ void main() {
         _ => readMarker(request),
       };
     });
+    final root = GlobalKey<NavigatorState>();
     final router = GoRouter(
+      navigatorKey: root,
       initialLocation: '/circle',
       routes: [
-        GoRoute(
-          path: '/circle',
-          builder: (_, __) => const Scaffold(body: CircleScreen()),
+        StatefulShellRoute.indexedStack(
+          builder: (_, __, shell) => Scaffold(body: shell),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/circle',
+                  builder: (_, __) => const CircleScreen(),
+                  routes: [circleManageRoute(root)],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/dashboard',
+                  builder: (_, __) => const Text('Today'),
+                ),
+              ],
+            ),
+          ],
         ),
       ],
     );
@@ -108,6 +128,19 @@ void main() {
     },
   );
 
+  testWidgets('opening Today from a widget dismisses the group list', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.text('Groups (2)'));
+    await tester.pumpAndSettle();
+    final manager = tester.element(find.byType(CircleManageScreen));
+    GoRouter.of(manager).go('/dashboard');
+    await tester.pumpAndSettle();
+    expect(find.text('Today').hitTestable(), findsOneWidget);
+    expect(find.byType(CircleManageScreen), findsNothing);
+  });
+
   testWidgets('a direct chat still gives an empty group list', (tester) async {
     await open(tester, empty: true);
     await tester.tap(find.text('Groups (0)'));
@@ -121,7 +154,7 @@ void main() {
     await open(tester, locale: const Locale('vi'));
     await tester.tap(find.text('Nhóm (2)'));
     await tester.pumpAndSettle();
-    expect(find.text('Mở nhóm'), findsNWidgets(2));
+    expect(find.text('Xem nhóm'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 }

@@ -306,6 +306,10 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   composer owns its bottom edge; swipe-back returns to the previous tab), like
   `/settings`, which now pushes from the dashboard avatar. Beside a control column
   the shell's capsule stays visible on Log (see "Window layout").
+  Circle pushes `/circle/manage` above the shell. A second tap on All opens
+  Friends. The group count opens Groups with `?tab=groups`. Selecting a group
+  returns to its Circle feed, including when a thread was open in another pane.
+  Opening Today from the home screen dismisses the manager.
 - **First sign-in.** Saved setup answers still take priority and open `/welcome`.
   Otherwise a new account can use Dashboard navigation while the profile loads.
   The first-session rule compares sign-in and creation times, so it can still

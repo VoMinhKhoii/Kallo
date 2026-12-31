@@ -8,6 +8,7 @@ library;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/social/chat_group.dart';
@@ -42,14 +43,10 @@ Future<void> showGroupInfoSheet(
 Future<void> openCircleManager(
   BuildContext context, {
   CircleManageTab initialTab = CircleManageTab.friends,
-}) => Navigator.of(context, rootNavigator: true).push(
-  MaterialPageRoute<void>(
-    builder:
-        (_) => CircleManageScreen(
-          parentTitle: tr('groups.page.title'),
-          initialTab: initialTab,
-        ),
-  ),
+}) => context.push<void>(
+  initialTab == CircleManageTab.circle
+      ? '/circle/manage?tab=groups'
+      : '/circle/manage',
 );
 
 Future<KalloMorphMenuPage?> groupTabMenu(
