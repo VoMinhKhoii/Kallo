@@ -486,6 +486,40 @@ void main() {
     expect(covered('2026-12-31'), isFalse);
   });
 
+  test('only the month in progress is drawn with its first day missing', () {
+    WeightLoad load(
+      String today,
+      DaySpan span, {
+      String weighedOn = '2026-12-20',
+      ProgressView view = ProgressView.month,
+    }) => weightLoadFor(
+      ProgressHistory(
+        todayDate: today,
+        heatmap: null,
+        recentWeights: weightsOf([(date: weighedOn, kg: 68)], recent: true),
+        olderWeights: null,
+      ),
+      view,
+      span,
+      olderFailed: true,
+    );
+    final december = DaySpan.monthOf(_day(12, 1));
+    expect(load('2026-12-30', december), WeightLoad.settling);
+    expect(load('2026-12-31', december), WeightLoad.settling);
+    expect(
+      load('2026-05-01', DaySpan.monthOf(_day(4, 1)), weighedOn: '2026-04-15'),
+      WeightLoad.failed,
+    );
+    expect(
+      load(
+        '2026-12-31',
+        DaySpan(_day(10, 3), _day(12, 31)),
+        view: ProgressView.ninetyDays,
+      ),
+      WeightLoad.failed,
+    );
+  });
+
   test('the kilo axis holds every value on whole steps', () {
     for (final values in [
       [68.1, 70.3],
