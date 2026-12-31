@@ -94,9 +94,6 @@ vi.mock('@/components/billing/premium-guard-provider', () => ({
     requirePremium: (feature: string) => !mockLocked(feature),
   }),
 }));
-vi.mock('@/components/billing/premium-chip', () => ({
-  PremiumChip: () => <span data-testid="premium-chip" />,
-}));
 
 import { MealInvites } from '@/components/groups/meal-invites/meal-invites';
 
@@ -191,7 +188,7 @@ describe('MealInvites', () => {
     invites.current = [inviteFixture({ entryMode: 'cheat' })];
     render(<MealInvites />);
 
-    expect(screen.getByTestId('premium-chip')).toBeInTheDocument();
+    expect(screen.queryByText('premium.chip')).not.toBeInTheDocument();
     expect(screen.getByText('sharedCheat')).toBeInTheDocument();
     expect(screen.queryByText('yourShare')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'acceptCheat' }));

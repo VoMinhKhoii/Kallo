@@ -59,14 +59,14 @@ describe('TypeBarcodeFooter', () => {
 
 describe('ScanMissFooter', () => {
   it.each([true, false])(
-    'names Enter manually in visible text, locked or not (phone %s)',
+    'names Enter manually in visible text (phone %s)',
     (phone) => {
       h.phone = phone;
       render(
         <ScanMissFooter
           primary={{ label: 'Scan again', onClick: vi.fn() }}
-          secondary={{ label: 'Scan label', onClick: vi.fn(), locked: true }}
-          enterManually={{ onClick: vi.fn(), locked: true }}
+          secondary={{ label: 'Scan label', onClick: vi.fn() }}
+          enterManually={{ onClick: vi.fn() }}
         />
       );
 

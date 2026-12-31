@@ -22,8 +22,8 @@ import '../persisted/persisted_meal_share_to_circle_button.dart';
 /// not a dish that halves — so the recipient reopens those sliders and sets
 /// their own amounts. `ShareMealSheet` derives that from `meal.isCheat`.
 ///
-/// Sharing with friends is `copy_split`: while the plan lacks it the icon
-/// wears a [PremiumDot] and a tap opens the paywall.
+/// Sharing with friends is `copy_split`: while the plan lacks it a tap
+/// opens the paywall.
 class CheatMealActions extends ConsumerWidget {
   const CheatMealActions({super.key, required this.meal});
 
@@ -42,7 +42,6 @@ class CheatMealActions extends ConsumerWidget {
           MealActionIconButton(
             icon: LucideIcons.userPlus300,
             label: 'logging.persistedMealCard.shareWithFriends'.tr(),
-            locked: share.locked,
             onTap: share.tap(context, () => showShareMealSheet(context, meal)),
           ),
         const Spacer(),

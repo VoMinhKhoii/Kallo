@@ -74,10 +74,9 @@ ScanSheetPage _typing(ScanScreenState s, BarcodeFlowState barcode) {
 }
 
 ScanSheetPage _notFound(ScanScreenState s, BarcodeFlowState barcode) {
-  final locked = s.premiumLocked;
   final scanLabel = ScanStateAction(
     label: 'logging.scan.scanLabel'.tr(),
-    icon: locked ? LucideIcons.lock300 : LucideIcons.scanText300,
+    icon: LucideIcons.scanText300,
     onTap: s.gated(() => s.switchMode(ScanType.label)),
   );
   final scanAgain = ScanStateAction(
@@ -93,6 +92,6 @@ ScanSheetPage _notFound(ScanScreenState s, BarcodeFlowState barcode) {
     message: 'logging.scan.notFoundBody'.tr(
       namedArgs: {'code': barcode.lastBarcode ?? ''},
     ),
-    actions: locked ? [scanAgain, scanLabel] : [scanLabel, scanAgain],
+    actions: s.premiumLocked ? [scanAgain, scanLabel] : [scanLabel, scanAgain],
   );
 }
