@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/chrome/week_day_cell.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/states/card_skeletons.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/today/today_dials.dart';
 
 import '../../../shell/poses/harness/fixture_api.dart';
 import '../../../shell/poses/harness/fixtures.dart';
@@ -113,6 +114,30 @@ void main() {
     await _pump(tester, 1500);
     expect(tester.widget<WeekDayCell>(_cell(2)).isSelected, isTrue);
     expect(find.text('Yesterday'), findsNothing);
+    await dispose();
+  });
+
+  testWidgets('a swipe while a tapped day loads cancels the tap', (
+    tester,
+  ) async {
+    final dispose = await bootPose(
+      tester,
+      phone,
+      '/dashboard',
+      apiOverride: _days(wait: const Duration(milliseconds: 350)),
+    );
+    await tester.tap(_cell(1));
+    await _pump(tester, 1500);
+    await tester.fling(find.byType(TodayDials), const Offset(-300, 0), 1500);
+    await _pump(tester, 800);
+    expect(tester.widget<WeekDayCell>(_cell(0)).isSelected, isTrue);
+
+    await tester.tap(_cell(2));
+    await tester.pump();
+    await tester.fling(find.byType(TodayDials), const Offset(300, 0), 3000);
+    await _pump(tester, 1500);
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(tester.widget<WeekDayCell>(_cell(1)).isSelected, isTrue);
     await dispose();
   });
 }

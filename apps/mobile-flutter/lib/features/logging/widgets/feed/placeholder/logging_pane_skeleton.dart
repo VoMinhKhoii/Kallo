@@ -10,6 +10,7 @@ import '../../../../../theme/calm_tokens.dart';
 import '../../../../../theme/kallo_theme.dart';
 import '../../../logic/logging_spacing.dart';
 import '../../days/log_calendar_day.dart';
+import 'feed_placeholder.dart';
 import 'loading_skeletons.dart';
 
 class LoggingPaneSkeleton extends StatelessWidget {
@@ -21,7 +22,7 @@ class LoggingPaneSkeleton extends StatelessWidget {
     glow: true,
     bottom: false,
     child: TwoPaneScaffold(
-      single: null,
+      single: const FeedPlaceholder(),
       far: Padding(
         padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp3),
         child: SkeletonPulse(child: _days()),

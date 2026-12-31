@@ -39,7 +39,9 @@ export function InviteLinkSection() {
     setDraft(next);
   };
   if (isError && !failed) setFailed(true);
-  const gate = useLoadGate(profile || failed ? true : undefined);
+  const gate = useLoadGate(profile || failed ? true : undefined, {
+    alone: true,
+  });
 
   if (!profile || !gate.shown) {
     return (

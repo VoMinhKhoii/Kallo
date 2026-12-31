@@ -32,7 +32,7 @@ export function IdentityRows({ userId }: { userId: string }) {
   const query = useMyProfile(userId);
   const kept = keptQueryData(query);
   const profile = kept.data?.userId === userId ? kept.data : undefined;
-  const gate = useLoadGate(profile ? true : undefined);
+  const gate = useLoadGate(profile ? true : undefined, { alone: true });
   const rename = useRenameProfile();
   const [draft, setDraft] = useState<{ name: string } | null>(null);
   const [rejected, setRejected] = useState<{ name: string } | null>(null);

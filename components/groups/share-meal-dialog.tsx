@@ -66,7 +66,9 @@ export function ShareMealDialog({
   const roster = useShareRoster(open, seated);
   if (roster.accessLost && seated.length > 0) draft.reset();
   const { friends } = roster;
-  const gate = useLoadGate(roster.isPending ? undefined : true);
+  const gate = useLoadGate(roster.isPending ? undefined : true, {
+    alone: true,
+  });
   const share = useShareMealWithFriends();
   const handleShare = useShareSubmit({
     draft,

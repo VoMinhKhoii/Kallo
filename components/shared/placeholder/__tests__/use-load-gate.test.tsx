@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LoadSwap } from '../load-swap';
 import { useLoadGate } from '../use-load-gate';
@@ -78,5 +84,27 @@ describe('useLoadGate', () => {
       pass(300);
     }
     expect(screen.getByText('Saturday')).toBeInTheDocument();
+  });
+
+  it('continues marks already on screen, unless it stands alone', () => {
+    const bone = document.createElement('i');
+    bone.className = 'late-bone';
+    vi.stubGlobal(
+      'KeyframeEffect',
+      class {
+        target = bone;
+      }
+    );
+    const pulse = { effect: new KeyframeEffect(bone, null), currentTime: 5000 };
+    document.getAnimations = () => [pulse as unknown as Animation];
+    const age = (alone: boolean) =>
+      renderHook(() => useLoadGate(undefined, { alone })).result.current.age;
+    try {
+      expect(age(false)).toBe(600);
+      expect(age(true)).toBe(0);
+    } finally {
+      Reflect.deleteProperty(document, 'getAnimations');
+      vi.unstubAllGlobals();
+    }
   });
 });

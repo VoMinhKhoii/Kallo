@@ -29,11 +29,13 @@ export interface LoadGate<T> {
 
 export function useLoadGate<T>(
   value: T | undefined,
-  { holds = false }: { holds?: boolean } = {}
+  { holds = false, alone = false }: { holds?: boolean; alone?: boolean } = {}
 ): LoadGate<T> {
   const loading = value === undefined;
   const last = useRef<T | undefined>(undefined);
-  const [waited, setWaited] = useState(() => (loading ? boneAgeOnScreen() : 0));
+  const [waited, setWaited] = useState(() =>
+    loading && !alone ? boneAgeOnScreen() : 0
+  );
   const [storedPhase, setPhase] = useState<Phase>(() => {
     if (!loading) return 'settled';
     return waited >= WAIT_MS ? 'keeping' : 'waiting';

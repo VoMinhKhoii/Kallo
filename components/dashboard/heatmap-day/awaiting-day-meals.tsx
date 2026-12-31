@@ -19,7 +19,9 @@ export function AwaitingDayMeals({ date }: { date: string }) {
   const t = useTranslations('dashboard');
   const query = useDailyMeals(date);
   const { failed, retrying, retry } = useQueryRetry(query);
-  const gate = useLoadGate(query.isPending && !failed ? undefined : true);
+  const gate = useLoadGate(query.isPending && !failed ? undefined : true, {
+    alone: true,
+  });
   const meals = useMemo(
     () => mapPersistedMealsToMealEntries(query.data ?? []).reverse(),
     [query.data]

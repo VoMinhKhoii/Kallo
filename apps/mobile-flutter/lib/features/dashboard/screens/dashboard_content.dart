@@ -155,7 +155,9 @@ class DashboardContentState extends ConsumerState<DashboardContent>
   /// Swipe → update selection + fire the same selection haptic the strip uses.
   void _onPageChanged(int page) {
     if (page == _page) return;
-    if (page != _turning) {
+    final swiped = page != _turning;
+    _turning = null;
+    if (swiped) {
       HapticFeedback.selectionClick();
       _patience?.cancel();
       _picked = null;
