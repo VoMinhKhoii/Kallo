@@ -490,19 +490,19 @@ void main() {
     for (final today in ['2026-12-01', '2026-12-30', '2026-12-31']) {
       expect(load(today, month(today)), WeightLoad.settling, reason: today);
     }
-    expect(load('2026-12-31', month('2026-11-01')), WeightLoad.failed);
   });
 
-  test('30 days of weights miss at most one day of what they draw', () {
-    final history = ProgressHistory(
-      todayDate: '2026-12-31',
+  test('30 days of weights miss at most one day, only in this month', () {
+    bool covers(String today, DaySpan span) => ProgressHistory(
+      todayDate: today,
       heatmap: null,
       recentWeights: null,
       olderWeights: null,
-    );
-    DaySpan from(int month, int day) => DaySpan(_day(month, day), _day(12, 31));
-    expect(history.recentCovers(from(12, 1)), isTrue);
-    expect(history.recentCovers(from(11, 30)), isFalse);
+    ).recentCovers(span);
+    final lastDay = _day(12, 31);
+    expect(covers('2026-12-31', DaySpan(_day(12, 1), lastDay)), isTrue);
+    expect(covers('2026-12-31', DaySpan(_day(11, 30), lastDay)), isFalse);
+    expect(covers('2026-05-01', DaySpan.monthOf(_day(4, 1))), isFalse);
   });
 
   test('the kilo axis holds every value on whole steps', () {

@@ -108,8 +108,12 @@ class ProgressHistory {
     lineFrom: _lineFrom(view, span),
   );
 
-  bool recentCovers(DaySpan span) =>
-      !span.first.isBefore(shiftDay(today, -kRecentWeightDays));
+  bool recentCovers(DaySpan span) {
+    final missing = span.contains(today) ? 1 : 0;
+    return !span.first.isBefore(
+      shiftDay(today, 1 - kRecentWeightDays - missing),
+    );
+  }
 
   DateTime? get _weightsFrom =>
       archive != null
