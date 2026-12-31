@@ -25,6 +25,7 @@ import '../../dashboard/data/dashboard_providers.dart'
 import '../../logging/data/days/day_list_provider.dart';
 import '../../logging/data/logging_providers.dart' show loggingDayProvider;
 import '../../../models/http/api_error.dart';
+import 'chat_group_providers.dart' show chatGroupDetailProvider;
 import 'feed_providers.dart'
     show friendsReadMarkerProvider, sharedMealFeedProvider;
 import 'foreground_poll/foreground_poll.dart';
@@ -272,6 +273,7 @@ Future<void> removeCircleFriend(WidgetRef ref, String targetUserId) async {
   // Its latestSharedAt may be the removed friend's share.
   ref.invalidate(friendsReadMarkerProvider);
   ref.invalidate(sharedMealFeedProvider);
+  ref.invalidate(chatGroupDetailProvider);
 }
 
 // ---------------------------------------------------------------------------

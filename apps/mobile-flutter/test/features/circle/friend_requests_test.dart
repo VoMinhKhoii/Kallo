@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
+import 'package:kallo_mobile/features/circle/widgets/feed/thread_feed.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_members_card.dart';
 import 'package:kallo_mobile/features/circle/widgets/invite/circle_list.dart';
@@ -33,7 +37,7 @@ void main() {
     displayName: 'Ash',
     role: 'member',
   );
-  const group = ChatGroupDetail(
+  final group = ChatGroupDetail(
     id: 'lunch',
     kind: 'group',
     name: 'Lunch club',
@@ -42,7 +46,13 @@ void main() {
       me,
       cedar,
       ash,
-      ChatGroupMember(
+      ChatGroupMember.fromJson({
+        'userId': 'elm',
+        'handle': 'elm',
+        'role': 'member',
+        'removedByMe': true,
+      }),
+      const ChatGroupMember(
         userId: 'birch',
         handle: 'birch',
         displayName: 'Birch',
@@ -117,6 +127,109 @@ void main() {
     );
     return api;
   }
+
+  testWidgets(
+    'opening requests refreshes a retained roster and resume reconciles a cancelled request',
+    (tester) async {
+      final showList = ValueNotifier(false);
+      addTearDown(showList.dispose);
+      var incoming = false;
+      await pumpCircleScreen(
+        tester,
+        Consumer(
+          builder: (context, ref, _) {
+            ref.watch(circleFriendsProvider);
+            return Scaffold(
+              body: ValueListenableBuilder<bool>(
+                valueListenable: showList,
+                builder:
+                    (_, open, child) =>
+                        open
+                            ? const CircleListSection()
+                            : const SizedBox.shrink(),
+              ),
+            );
+          },
+        ),
+        decodeAssets: true,
+        overrides: [
+          circleFriendsProvider.overrideWith(
+            (_) async => [accepted, if (incoming) pending('incoming')],
+          ),
+        ],
+      );
+      incoming = true;
+      showList.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text('Respond'), findsOneWidget);
+      incoming = false;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Respond'), findsNothing);
+      expect(find.text('Ash'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'pulling to refresh also checks the roster kept by the open Circle tab',
+    (tester) async {
+      var incoming = false;
+      final api = FakeApiClient((request) {
+        switch (Uri.parse(request.path).path) {
+          case '/api/v1/groups/friends/feed':
+            return pageJson([], null);
+          case '/api/v1/chat-groups':
+            return {'groups': <dynamic>[]};
+          case '/api/v1/groups/invites':
+            return {'invites': <dynamic>[]};
+          default:
+            return readMarker(request);
+        }
+      });
+      final router = GoRouter(
+        initialLocation: '/circle',
+        routes: [
+          GoRoute(
+            path: '/circle',
+            builder:
+                (_, _) => Consumer(
+                  builder: (context, ref, _) {
+                    ref.watch(circleFriendsProvider);
+                    return const Scaffold(body: CircleScreen());
+                  },
+                ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await pumpCircleRouter(
+        tester,
+        router,
+        api: api,
+        decodeAssets: true,
+        size: const Size(390, 844),
+        overrides: [
+          circleFeedProvider.overrideWith((_) => Stream.value(const [])),
+          circleFriendsProvider.overrideWith(
+            (_) async => [if (incoming) pending('incoming')],
+          ),
+        ],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CircleScreen)),
+        listen: false,
+      );
+      expect(container.read(circleFriendsProvider).requireValue, isEmpty);
+      incoming = true;
+      await tester.widget<ThreadFeed>(find.byType(ThreadFeed)).onRefresh();
+      await tester.pumpAndSettle();
+      expect(
+        container.read(circleFriendsProvider).requireValue.single.direction,
+        'incoming',
+      );
+    },
+  );
 
   testWidgets('sends only to another member and only after confirmation', (
     tester,

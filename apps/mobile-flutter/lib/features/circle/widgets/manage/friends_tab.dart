@@ -16,7 +16,7 @@ import 'blocked_link_row.dart';
 import 'friend_requests.dart';
 import 'friend_row.dart';
 import 'manage_list.dart';
-import '../../data/local_blocks.dart';
+import '../../data/requests/friend_requests.dart';
 
 /// The Friends tab: everyone in the viewer's circle, then — once someone has
 /// been blocked — one quiet row into the blocked list.
@@ -49,7 +49,7 @@ class FriendsTab extends ConsumerWidget {
             : null;
 
     return ref
-        .watch(visibleCircleFriendsProvider)
+        .watch(friendRequestRosterProvider)
         .when(
           skipLoadingOnRefresh: true,
           loading: () => _loadingWith(blockedRow),

@@ -211,6 +211,11 @@ const chatGroupDetail = object({
   members: array(
     object({
       userId: uuid,
+      removedByMe: {
+        type: 'boolean',
+        description:
+          'The viewer previously removed this person. Reconnecting requires accepting the other person’s invite link.',
+      },
       handle: { type: 'string' },
       displayName: nullableString,
       avatarSeed: nullableString,

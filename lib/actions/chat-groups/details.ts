@@ -13,6 +13,7 @@ import { db as defaultDb } from '@/lib/infra/db/client';
 import {
   chatGroupMembers,
   chatGroups,
+  friendRemovals,
   publicProfiles,
   userBlocks,
 } from '@/lib/infra/db/schema';
@@ -42,6 +43,11 @@ export async function getChatGroup(
 
   const memberRows = await db
     .select({
+      removedByMe: sql<boolean>`exists (
+        select 1 from ${friendRemovals}
+        where ${friendRemovals.removerId} = ${actorId}
+          and ${friendRemovals.removedId} = ${chatGroupMembers.userId}
+      )`,
       userId: chatGroupMembers.userId,
       role: chatGroupMembers.role,
       blockedByMe: sql<boolean>`exists (
@@ -63,6 +69,7 @@ export async function getChatGroup(
     kind: group.kind as 'direct' | 'group',
     name: group.name,
     members: memberRows.map((member) => ({
+      removedByMe: member.removedByMe,
       ...toPublicIdentity({
         userId: member.userId,
         handle: member.handle ?? '',

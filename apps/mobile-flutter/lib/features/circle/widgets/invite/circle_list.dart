@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/circle_providers.dart';
-import '../../data/local_blocks.dart';
+import '../../data/requests/friend_requests.dart';
 import '../manage/friend_requests.dart';
 import '../manage/friend_row.dart';
 import '../states/circle_error.dart';
@@ -16,7 +16,7 @@ class CircleListSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final friendsAsync = ref.watch(visibleCircleFriendsProvider);
+    final friendsAsync = ref.watch(friendRequestRosterProvider);
     return friendsAsync.when(
       loading: () => FriendListSkeleton(semanticsLabel: tr('common.loading')),
       error:

@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../models/social/circle.dart';
 
 import '../../../../services/http/api_client.dart';
 import '../chat_group_providers.dart' show chatGroupsProvider;
@@ -6,6 +10,32 @@ import '../circle_providers.dart'
     show circleFeedProvider, circleFriendsProvider;
 import '../feed_providers.dart'
     show friendsReadMarkerProvider, sharedMealFeedProvider;
+import '../local_blocks.dart';
+
+final _refreshRequests = Provider.autoDispose<void>((ref) {
+  var active = true;
+  void refresh() {
+    if (active && !ref.read(circleFriendsProvider).isLoading) {
+      ref.invalidate(circleFriendsProvider);
+    }
+  }
+
+  final listener = AppLifecycleListener(onResume: refresh);
+  ref.onDispose(() {
+    active = false;
+    listener.dispose();
+  });
+  if (ref.exists(circleFriendsProvider) &&
+      !ref.read(circleFriendsProvider).isLoading) {
+    scheduleMicrotask(refresh);
+  }
+});
+
+final friendRequestRosterProvider =
+    Provider.autoDispose<AsyncValue<List<CircleMember>>>((ref) {
+      ref.watch(_refreshRequests);
+      return ref.watch(visibleCircleFriendsProvider);
+    });
 
 enum FriendRequestChange { send, accept, decline, cancel }
 

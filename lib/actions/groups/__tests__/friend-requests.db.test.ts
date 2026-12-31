@@ -218,6 +218,8 @@ describe.skipIf(!databaseUrl)('friend requests from a shared group', () => {
       await expect(send(x, y, id)).rejects.toMatchObject({ status: 404 });
     await pg()`DELETE FROM public.user_blocks WHERE blocker_id=${b}`;
     await removeFriend(a, { targetUserId: b }, db);
+    expect((await row(a, b))?.removedByMe).toBe(true);
+    expect((await row(b, a))?.removedByMe).toBe(false);
     for (const [x, y] of [
       [a, b],
       [b, a],

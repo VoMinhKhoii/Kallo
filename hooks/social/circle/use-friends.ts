@@ -19,11 +19,14 @@ import {
   shareThreadKeys,
 } from '@/lib/domain/social/query-keys';
 
-export function useFriends(options?: { enabled?: boolean }) {
+export function useFriends(options?: {
+  enabled?: boolean;
+  staleTime?: number;
+}) {
   return useQuery<CircleMember[]>({
     queryKey: friendsKeys.all,
     queryFn: fetchFriends,
-    enabled: options?.enabled ?? true,
+    ...options,
   });
 }
 
@@ -57,6 +60,7 @@ export function useRemoveFriend() {
     mutationFn: (targetUserId: string) => removeFriend(targetUserId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: friendsKeys.all });
+      queryClient.invalidateQueries({ queryKey: chatGroupsKeys.all });
       queryClient.invalidateQueries({ queryKey: circleFeedKeys.all });
       queryClient.invalidateQueries({
         queryKey: friendsFeedReadMarkerKeys.all,

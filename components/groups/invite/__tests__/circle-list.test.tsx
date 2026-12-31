@@ -267,6 +267,7 @@ it('offers Add friend only on unconnected group members and confirms before send
       person('u-1'),
       person('Cedar'),
       { ...person('Birch'), blockedByMe: true },
+      { ...person('Elm'), removedByMe: true },
     ],
   };
   const { rerender } = render(<GroupMembersList group={group} />);

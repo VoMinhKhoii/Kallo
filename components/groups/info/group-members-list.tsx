@@ -35,6 +35,7 @@ export function GroupMembersList({ group }: { group: ChatGroupDetail }) {
           me.userId !== member.userId &&
           member.handle &&
           !member.blockedByMe &&
+          !member.removedByMe &&
           roster.data &&
           !roster.refreshFailed;
         return (

@@ -7,6 +7,7 @@ import '../../../../../models/social/chat_group.dart';
 import '../../../../../theme/calm_tokens.dart';
 import '../../../../../theme/kallo_theme.dart';
 import '../../../data/local_blocks.dart';
+import '../../../data/requests/friend_requests.dart';
 import '../../moderation/friend_request_action.dart';
 import 'group_member_row.dart';
 import 'group_person_row.dart';
@@ -50,7 +51,7 @@ class GroupMembersCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final roster =
         group.kind == 'group' && selfId != null
-            ? ref.watch(visibleCircleFriendsProvider).asData?.value
+            ? ref.watch(friendRequestRosterProvider).asData?.value
             : null;
     final blocked = ref.watch(localBlocksProvider);
     Widget row(ChatGroupMember member) {
@@ -61,6 +62,7 @@ class GroupMembersCard extends ConsumerWidget {
           member.userId != selfId &&
           member.handle.isNotEmpty &&
           !member.blockedByMe &&
+          !member.removedByMe &&
           !blocked.hides(member.userId, member) &&
           (edge == null ||
               edge.status == 'pending' &&

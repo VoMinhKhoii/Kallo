@@ -11,7 +11,7 @@ Goal: a **Threads/Instagram-style Activity page** (web, mobile-responsive) backe
 ## Decisions (user-confirmed + research-resolved)
 
 1. **Group adds** stay instant; the added member gets a `group.added` notification deep-linking to the group (leave stays in group info). Locket model: notify, don't gate.
-2. **Friend connect** stays instant-on-link; NEW `friend.joined` notification to the inviter. Research (Locket/Instagram/BeReal/Snapchat/Discord/LinkedIn/Venmo) showed: a personally shared private link counts as consent; request/approve exists to guard *discovery* surfaces (search/contact sync), which Kallo doesn't have. The schema's unused `friend_request` slot stays reserved for a future discovery path. Link expiry/revocation = separate follow-up.
+2. **Friend connections.** Accepting a personal link connects both people immediately. A direct request from a fellow group member stays in the friend list until answered or withdrawn. Sending, declining and cancelling requests are silent. Acceptance sends one `friend.joined` notification to the inviter or request sender.
 3. **Entry points**: desktop sidebar "Activity" item + heart button with unread badge in the mobile header (both → `/activity`). The mobile web drawer was retired for the bottom tab bar, which does not carry Activity; the heart is the mobile entry point.
 4. **Channels v1**: web = in-app only via TanStack polling (Supabase Realtime is deliberately deferred repo-wide; data plane locked by `20260825120000_lock_postgrest_data_plane.sql`). Flutter = native push, iOS straight to **APNs** and Android through **Firebase Cloud Messaging** without its SDKs ([ADR 0042](adr/0042-android-push-uses-fcm-without-the-firebase-sdks.md)) — this repo ships the token API + send pipeline; Flutter client work is contract-only here (separate branch later).
 
@@ -35,7 +35,7 @@ Every producer (including all meal copy/split paths), the decision gates, the st
 flowchart LR
     subgraph SRC["USER ACTIONS (producers)"]
         direction TB
-        A1["Tap friend invite link<br/>acceptInvite"]
+        A1["Accept a link or group member’s friend request<br/>acceptInvite or respondToFriendRequest"]
         A2["Create group / add members<br/>createChatGroup · addChatGroupMembers"]
         A3["Offer meal to friends<br/>shareMealWithFriendsAction<br/>mode = copy | split"]
         A3b["SPLIT side-effects:<br/>· sender's own meal scaled down in place<br/>· other PENDING invites for that meal<br/>auto-dismissed (3rd party: SILENT)"]
@@ -251,7 +251,7 @@ Invariants for this sub-FSM:
 
 | Type | Recipient(s) | Producer (existing fn) | Notes |
 |---|---|---|---|
-| `friend.joined` | inviter | `acceptInvite` — `lib/actions/groups/friendship.ts` | notify on the two edge-establishing paths; race-reconcile path stays silent |
+| `friend.joined` | inviter or request sender | `acceptInvite` in `lib/actions/groups/friendship.ts` and `respondToFriendRequest` in `lib/actions/groups/friend-requests.ts` | Only when the friendship becomes accepted. A repeated acceptance does not notify again. |
 | `group.added` | added members (not actor) | `createChatGroup` — `lib/actions/chat-groups/create-and-list.ts`; `addChatGroupMembers` — `membership.ts` | `data:{groupName}`, deep-link `/circle/g/[id]` |
 | `share.invite` | invitee | `shareMealWithFriendsAction` — `lib/actions/meal-sharing/share-with-friends.ts` | **actionable** accept/dismiss inline |
 | `share.invite_accepted` | sender | `acceptMealShareInviteAction` — `invite-response.ts`; `stageCheatInviteAction` — `stage-cheat-copy.ts` (fired when the cheat offer is TAKEN, not when its sliders are confirmed) | dismiss stays silent (LinkedIn norm: no rejection signal) |
