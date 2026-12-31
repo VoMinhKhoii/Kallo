@@ -53,7 +53,7 @@ export default async function GroupsLayout({
                 {t('title')}
               </h1>
             </div>
-            <div className="flex shrink-0 items-center gap-1 md:gap-2">
+            <div className="flex min-w-fit flex-1 items-center justify-end gap-1 md:gap-2">
               <GroupListButton />
               <CircleAddMenu />
             </div>

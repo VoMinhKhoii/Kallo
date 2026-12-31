@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/circle/logic/circle_thread_route.dart';
+import 'package:kallo_mobile/features/circle/screens/circle_manage_screen.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_thread_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/thread/thread_composer.dart';
@@ -201,6 +202,63 @@ void main() {
     expect(feedScroll.position.pixels, offset);
     await dispose();
   });
+
+  for (final pose in [phone, innerLandscape]) {
+    testWidgets('Groups covers the shell and opens the feed on ${pose.name}', (
+      tester,
+    ) async {
+      final api = fixtureApi(PoseFixtures());
+      final handle = api.handler;
+      api.handler =
+          (request) => switch (Uri.parse(request.path).path) {
+            '/api/v1/chat-groups' => {
+              'groups': [
+                {
+                  'id': 'walk',
+                  'kind': 'group',
+                  'title': 'Walking',
+                  'updatedAt': '2026-07-18T00:00:00Z',
+                  'unread': false,
+                },
+              ],
+            },
+            '/api/v1/chat-groups/walk' => {
+              'group': {
+                'id': 'walk',
+                'kind': 'group',
+                'myRole': 'member',
+                'name': 'Walking',
+                'members': <dynamic>[],
+              },
+            },
+            '/api/v1/chat-groups/walk/feed' => {
+              'entries': <dynamic>[],
+              'nextCursor': null,
+            },
+            _ => handle(request),
+          };
+      final dispose = await bootPose(tester, pose, '/circle', apiOverride: api);
+      if (pose == innerLandscape) {
+        expect(find.byType(CircleThreadScreen), findsOneWidget);
+      }
+      await tester.tap(find.text('Groups (1)'));
+      await settlePose(tester);
+      expect(find.byType(CircleManageScreen), findsOneWidget);
+      expect(find.byType(PillNavSurface).hitTestable(), findsNothing);
+      expect(find.byType(CircleThreadScreen), findsNothing);
+      final action = find.text('Open group');
+      expect(action.hitTestable(), findsOneWidget);
+      await tester.tap(action);
+      await settlePose(tester);
+      expect(find.byType(CircleManageScreen), findsNothing);
+      expect(find.byType(CircleThreadScreen), findsNothing);
+      expect(
+        find.text('Nothing has been shared in Walking yet.'),
+        findsOneWidget,
+      );
+      await dispose();
+    });
+  }
 
   testWidgets('picking another post swaps the thread beside the feed', (
     tester,
