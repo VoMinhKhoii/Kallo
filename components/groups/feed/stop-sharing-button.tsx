@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog
 import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
 import { setMealShareVisibility } from '@/lib/domain/social/circle-client';
 import {
-  entryForShare,
+  feedsWith,
   invalidateFeedQueries,
   isFeedQuery,
   removeFeedEntry,
@@ -27,12 +27,8 @@ export function StopSharingButton({ mealId }: { mealId: string }) {
       const { shareId } = result;
       cacheMealShare(client, result);
       await client.cancelQueries({ predicate: (q) => isFeedQuery(q.queryKey) });
-      client.setQueriesData(
-        {
-          predicate: (q) =>
-            isFeedQuery(q.queryKey) && !!entryForShare(q.state.data, shareId),
-        },
-        (current) => removeFeedEntry(current, shareId)
+      client.setQueriesData(feedsWith(shareId), (current) =>
+        removeFeedEntry(current, shareId)
       );
       invalidateFeedQueries(client);
       client.invalidateQueries({ queryKey: loggingDayKeys.all });
@@ -63,7 +59,7 @@ export function StopSharingButton({ mealId }: { mealId: string }) {
       pending={stop.isPending}
       onConfirm={(event) => {
         event.preventDefault();
-        if (!stop.isPending) stop.mutate();
+        stop.mutate();
       }}
     />
   );
