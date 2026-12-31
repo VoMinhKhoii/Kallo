@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kallo_mobile/shared/widgets/panes/detail_pane_route.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/local_blocks.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
@@ -27,6 +28,7 @@ void main() {
     Future<String>? nextStatus,
     Stream<List<CircleFeedEntry>>? wall,
     bool shared = false,
+    bool withThread = false,
     Size size = const Size(390, 844),
   }) async {
     var reads = 0;
@@ -59,12 +61,40 @@ void main() {
           return readMarker(request);
       }
     });
+    final root = GlobalKey<NavigatorState>();
     final router = GoRouter(
-      initialLocation: '/circle',
+      navigatorKey: root,
+      initialLocation: withThread ? '/circle/post' : '/circle',
       routes: [
-        GoRoute(
-          path: '/circle',
-          builder: (_, __) => const Scaffold(body: CircleScreen()),
+        GoRoute(path: '/dashboard', builder: (_, __) => const Text('Today')),
+        StatefulShellRoute.indexedStack(
+          builder: (_, __, shell) => shell,
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/circle',
+                  builder: (_, __) => const Scaffold(body: CircleScreen()),
+                  routes: [
+                    GoRoute(
+                      path: ':shareId',
+                      parentNavigatorKey: root,
+                      pageBuilder:
+                          (_, state) => DetailPanePage<void>(
+                            key: state.pageKey,
+                            child: const IgnorePointer(
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Text('Open post'),
+                              ),
+                            ),
+                          ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
         ),
         GoRoute(
           path: '/logging',
@@ -91,6 +121,29 @@ void main() {
     );
     return api;
   }
+
+  testWidgets(
+    'opening Logging next to a thread returns to that thread and Circle',
+    (tester) async {
+      await open(
+        tester,
+        'accepted',
+        size: const Size(1100, 800),
+        withThread: true,
+      );
+      expect(find.text('Open post'), findsOneWidget);
+      await tester.tap(find.text('Open Logging'));
+      await tester.pumpAndSettle();
+      final router = GoRouter.of(
+        tester.element(find.byType(PersistedMealShareToCircleButton)),
+      );
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/circle/post');
+      expect(find.text('Open post'), findsOneWidget);
+      expect(find.text('Open Logging'), findsOneWidget);
+    },
+  );
 
   testWidgets('a short landscape feed can scroll to the full sharing guide', (
     tester,
