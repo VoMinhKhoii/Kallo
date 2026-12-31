@@ -62,7 +62,7 @@ class _RoundedGaugeArcState extends State<RoundedGaugeArc>
     super.initState();
     final sweeps =
         context.getInheritedWidgetOfExactType<GaugeSweep>()?.enabled ?? true;
-    if (sweeps) {
+    if (sweeps && widget.progress > 0) {
       _controller.forward();
     } else {
       _controller.value = 1;
