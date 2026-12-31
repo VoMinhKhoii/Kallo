@@ -53,13 +53,14 @@ class _GroupRowState extends ConsumerState<GroupRow> {
 
   ChatGroupIdentity get group => widget.group;
 
-  /// Opens the Circle tab on this group's feed. `go`, not `push`: the Circle
-  /// tab is a shell branch, and this page sits on a root route above the
-  /// shell, so going there replaces the settings stack rather than stacking a
-  /// second shell on top of it. The selection is what `CircleScreen` reads.
   void _goToCircle() {
     ref.read(circleSelectedViewProvider.notifier).state = group.id;
-    GoRouter.of(context).go('/circle');
+    final router = GoRouter.of(context);
+    if (router.state.uri.path == '/circle' && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      router.go('/circle');
+    }
   }
 
   /// The viewer's permissions for this group, loaded on the tap — never
@@ -140,6 +141,7 @@ class _GroupRowState extends ConsumerState<GroupRow> {
     return ManageRow(
       leading: const _GroupDisc(),
       title: group.title,
+      titleLines: 3,
       trailing: [
         const SizedBox(width: KalloSpacing.sp2),
         KalloSmallButton(

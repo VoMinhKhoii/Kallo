@@ -14,7 +14,11 @@
     "all": "All",
     "new": "+ New",
     "label": "Circle views",
-    "loadError": "Couldn’t load groups."
+    "loadError": "Couldn’t load groups.",
+    "groupsCount": "Groups ({count})",
+    "noGroups": "No groups yet",
+    "startGroup": "Open the Add friend menu in Circle and choose Create group.",
+    "unread": "Unread"
   },
   "empty": {
     "title": "Your circle is quiet",

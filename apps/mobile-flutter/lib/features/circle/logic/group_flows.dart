@@ -39,11 +39,16 @@ Future<void> showGroupInfoSheet(
 
 /// "All" has no group sheet; its second tap opens the circle manager —
 /// friends, groups, blocked people — the page Settings also pushes.
-Future<void> openCircleManager(BuildContext context) => Navigator.of(
-  context,
-).push(
+Future<void> openCircleManager(
+  BuildContext context, {
+  CircleManageTab initialTab = CircleManageTab.friends,
+}) => Navigator.of(context).push(
   MaterialPageRoute<void>(
-    builder: (_) => CircleManageScreen(parentTitle: tr('groups.page.title')),
+    builder:
+        (_) => CircleManageScreen(
+          parentTitle: tr('groups.page.title'),
+          initialTab: initialTab,
+        ),
   ),
 );
 

@@ -14,7 +14,11 @@
     "all": "Tất cả",
     "new": "+ Nhóm mới",
     "label": "Chế độ xem vòng kết nối",
-    "loadError": "Không tải được các nhóm."
+    "loadError": "Không tải được các nhóm.",
+    "groupsCount": "Nhóm ({count})",
+    "noGroups": "Chưa có nhóm nào",
+    "startGroup": "Mở menu Thêm bạn trong Vòng kết nối rồi chọn Tạo nhóm.",
+    "unread": "Chưa đọc"
   },
   "empty": {
     "title": "Vòng kết nối đang yên ắng",

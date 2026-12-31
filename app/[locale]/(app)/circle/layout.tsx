@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { CircleAddMenu } from '@/components/groups/circle-add-menu';
 import { CircleMealBar } from '@/components/groups/circle-meal-bar';
 import { MealInvites } from '@/components/groups/meal-invites/meal-invites';
+import { GroupListButton } from '@/components/groups/navigation/group-list-button';
 import { ViewSwitcher } from '@/components/groups/navigation/view-switcher';
 import { CircleOutageProvider } from '@/components/groups/outage/circle-outage-provider';
 
@@ -52,7 +53,10 @@ export default async function GroupsLayout({
                 {t('title')}
               </h1>
             </div>
-            <CircleAddMenu />
+            <div className="flex shrink-0 items-center gap-1 md:gap-2">
+              <GroupListButton />
+              <CircleAddMenu />
+            </div>
           </header>
 
           <CircleMealBar />

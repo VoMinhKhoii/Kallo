@@ -1663,7 +1663,8 @@
       "retry": "Thử lại",
       "viewGroup": "Xem nhóm",
       "openGroupHint": "Chạm lần nữa để xem nhóm",
-      "openCircleHint": "Chạm lần nữa để quản lý vòng kết nối"
+      "openCircleHint": "Chạm lần nữa để quản lý vòng kết nối",
+      "groupsCount": "Nhóm ({count})"
     },
     "feed": {
       "heart": "Thả tim",
@@ -1878,7 +1879,7 @@
       "tabFriends": "Bạn bè",
       "tabCircle": "Nhóm",
       "more": "Tuỳ chọn cho {name}",
-      "goToCircle": "Xem nhóm",
+      "goToCircle": "Mở nhóm",
       "friendsEmptyTitle": "Chưa có bạn bè",
       "friendsEmptyBody": "Chia sẻ liên kết mời để đưa ai đó vào vòng kết nối.",
       "circleEmptyTitle": "Chưa có nhóm nào",

@@ -21,6 +21,7 @@ import '../widgets/invite/circle_add_menu.dart';
 import '../widgets/invite/meal_invites.dart';
 import '../widgets/invite/requested_invite_scope.dart';
 import '../widgets/feed/thread_feed.dart';
+import '../widgets/switcher/group_list_button.dart';
 import '../widgets/switcher/view_switcher.dart';
 
 class CircleScreen extends ConsumerWidget {
@@ -178,7 +179,14 @@ class _CircleTitleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Expanded(child: Text(tr('groups.page.title'), style: kPageTitle())),
+      Expanded(
+        child: FittedBox(
+          alignment: Alignment.centerLeft,
+          fit: BoxFit.scaleDown,
+          child: Text(tr('groups.page.title'), style: kPageTitle()),
+        ),
+      ),
+      const GroupListButton(),
       const CircleAddMenu(),
     ],
   );

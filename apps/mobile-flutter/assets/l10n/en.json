@@ -1667,7 +1667,8 @@
       "retry": "Retry",
       "viewGroup": "View group",
       "openGroupHint": "Tap again to see the group",
-      "openCircleHint": "Tap again to manage your circle"
+      "openCircleHint": "Tap again to manage your circle",
+      "groupsCount": "Groups ({count})"
     },
     "feed": {
       "heart": "Heart",
@@ -1880,9 +1881,9 @@
     },
     "manage": {
       "tabFriends": "Friends",
-      "tabCircle": "Circle",
+      "tabCircle": "Groups",
       "more": "More for {name}",
-      "goToCircle": "Go to circle",
+      "goToCircle": "Open group",
       "friendsEmptyTitle": "No friends yet",
       "friendsEmptyBody": "Share your invite link to bring someone into your circle.",
       "circleEmptyTitle": "No groups yet",
