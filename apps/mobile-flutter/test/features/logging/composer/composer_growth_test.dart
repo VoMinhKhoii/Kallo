@@ -82,7 +82,7 @@ void main() {
       composerApp(
         MealInput(
           controller: controller,
-          modes: testModes(mode: mode),
+          modes: testModes(mode: mode, onVoice: () {}),
           onSubmit: (_) {},
           onCancel: onCancel,
           analyzing: analyzing,
@@ -104,9 +104,10 @@ void main() {
     expect(rest.height, 52);
     final plus = tester.getRect(_round(LucideIcons.plus300));
     expect(plus.size, const Size.square(44));
-    final camera = _round(LucideIcons.camera300);
-    expect(tester.getRect(camera).right, rest.right - 4);
-    expect(_shown(tester, camera), 1);
+    expect(find.byIcon(LucideIcons.camera300), findsNothing);
+    final mic = _round(LucideIcons.mic300);
+    expect(tester.getRect(mic).right, rest.right - 4);
+    expect(_shown(tester, mic), 1);
     expect(_shown(tester, find.byType(ComposerActionButton)), 0);
 
     controller.focus();
@@ -119,14 +120,15 @@ void main() {
 
     expect(_card(tester).height, 96);
     expect(_card(tester).bottom, rest.bottom);
-    expect(tester.getRect(camera).right, rest.right - 48);
+    expect(find.byIcon(LucideIcons.camera300), findsNothing);
+    expect(tester.getRect(mic).right, rest.right - 48);
     final send = find.byType(ComposerActionButton);
     expect(_shown(tester, send), 1);
     expect(tester.getRect(send).right, rest.right - 4);
     expect(tester.widget<ComposerActionButton>(send).enabled, isFalse);
   });
 
-  testWidgets('mic and camera keep a full target with a press-only fill', (
+  testWidgets('the mic keeps a full target with a press-only fill', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -149,18 +151,16 @@ void main() {
           .color;
     }
 
-    for (final icon in [LucideIcons.mic300, LucideIcons.camera300]) {
-      final button = _round(icon);
-      expect(tester.getSize(button), const Size.square(44));
-      expect(fill(button), isNull);
-      final touch = await tester.startGesture(tester.getCenter(button));
-      await tester.pumpAndSettle();
-      expect(fill(button), KalloColors.hover);
-      expect(tester.getSize(button), const Size.square(44));
-      await touch.cancel();
-      await tester.pumpAndSettle();
-      expect(fill(button), isNull);
-    }
+    final button = _round(LucideIcons.mic300);
+    expect(tester.getSize(button), const Size.square(44));
+    expect(fill(button), isNull);
+    final touch = await tester.startGesture(tester.getCenter(button));
+    await tester.pumpAndSettle();
+    expect(fill(button), KalloColors.hover);
+    expect(tester.getSize(button), const Size.square(44));
+    await touch.cancel();
+    await tester.pumpAndSettle();
+    expect(fill(button), isNull);
     expect(fill(_round(LucideIcons.plus300)), KalloColors.track);
   });
 
@@ -462,7 +462,7 @@ void main() {
         (320.0, 1.0),
         (320.0, 1.3),
       ]) {
-        testWidgets('the mode keeps off the hint and the camera: '
+        testWidgets('the mode keeps off the hint and the mic: '
             '$locale ${mode.name} ${width}pt ${scale}x', (tester) async {
           final controller = await pump(
             tester,
@@ -474,7 +474,7 @@ void main() {
           final rest = find.text('logging.composerPlaceholder'.tr());
           final example = find.text('logging.cheatPlaceholder'.tr());
           final label = find.byType(ComposerModeLabel);
-          final camera = _round(LucideIcons.camera300);
+          final mic = _round(LucideIcons.mic300);
           expect(rest, findsOne);
           expect(
             tester.renderObject<RenderParagraph>(rest).didExceedMaxLines,
@@ -482,7 +482,7 @@ void main() {
           );
           expect(
             tester.getRect(rest).right,
-            lessThanOrEqualTo(tester.getRect(camera).left),
+            lessThanOrEqualTo(tester.getRect(mic).left),
           );
 
           Future<void> watch() async {
@@ -497,7 +497,7 @@ void main() {
               expect(hint.bottom, lessThanOrEqualTo(name.center.dy - 8));
               expect(
                 name.right,
-                lessThanOrEqualTo(tester.getRect(camera).left + 0.01),
+                lessThanOrEqualTo(tester.getRect(mic).left + 0.01),
               );
             }
             await tester.pumpAndSettle();
@@ -565,7 +565,7 @@ void main() {
       onCancel: () => cancelled++,
     );
     expect(_card(tester).height, 52);
-    expect(_shown(tester, _round(LucideIcons.camera300)), 0);
+    expect(_shown(tester, _round(LucideIcons.mic300)), 0);
     await tester.tap(find.bySemanticsLabel('Cancel'));
     expect(cancelled, 1);
 

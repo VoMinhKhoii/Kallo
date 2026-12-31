@@ -148,8 +148,6 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
                 placeholder={placeholder}
                 expanded={expanded}
                 hasMode={!!onModeChange}
-                hasCamera={!!selectedDate && !!onBarcodeSuccess}
-                hasVoice={!!mic}
                 onFocus={() => setEditing(true)}
                 disabled={disabled}
                 onChange={handleChange}

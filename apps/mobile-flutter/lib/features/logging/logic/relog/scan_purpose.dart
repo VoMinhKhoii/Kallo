@@ -39,22 +39,11 @@ class ScanPurpose {
 
   final ScanCommit commit;
 
-  /// One shot, saved on the spot — the mode chooser's Scan row and the
-  /// dashboard's quick-log sheet. No pending-confirmation card either way, so
-  /// the caller's success toast is the only confirmation the user gets.
   static const ScanPurpose log = ScanPurpose._(
     ctaKey: 'logging.barcode.addMeal',
     commit: _logMeal,
   );
 
-  /// The COMPOSER's own scan icon: the product comes back as a pick for the
-  /// sentence being typed, and nothing is written until that sentence is sent.
-  /// Scanning is composing here — it is what lets "2 shot cafe + sữa" hold the
-  /// sữa's real label instead of logging it as a second meal beside the coffee.
-  ///
-  /// Barcode only. The nutrition-LABEL branch inside the same sheet still
-  /// saves: a photographed table is not a product the server can re-resolve, so
-  /// there is no reference to hand back.
   static const ScanPurpose pick = ScanPurpose._(
     ctaKey: 'logging.barcode.addToMeal',
     commit: _pickProduct,

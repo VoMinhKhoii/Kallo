@@ -21,7 +21,6 @@ ComposerModes testModes({
   ValueChanged<CheatIntensity> onCheat = _unusedLevel,
   VoidCallback onManual = _unused,
   VoidCallback? onScan = _unused,
-  VoidCallback? onCamera = _unused,
   VoidCallback? onVoice,
 }) => ComposerModes(
   mode: mode,
@@ -31,7 +30,6 @@ ComposerModes testModes({
   onCheat: onCheat,
   onManual: onManual,
   onScan: onScan,
-  onCamera: onCamera,
   onVoice: onVoice,
 );
 

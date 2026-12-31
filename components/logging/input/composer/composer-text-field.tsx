@@ -15,8 +15,6 @@ interface ComposerTextFieldProps {
   disabled?: boolean;
   expanded: boolean;
   hasMode: boolean;
-  hasCamera: boolean;
-  hasVoice: boolean;
   onFocus: () => void;
   onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => void;
   onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
@@ -46,8 +44,6 @@ export function ComposerTextField({
   disabled,
   expanded,
   hasMode,
-  hasCamera,
-  hasVoice,
   onFocus,
   onChange,
   onKeyDown,
@@ -125,10 +121,7 @@ export function ComposerTextField({
         className={cn(
           'relative block min-h-13 w-full resize-none bg-transparent py-3.5 font-normal font-sans text-base leading-6 placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder:text-kallo-text-muted placeholder-shown:max-h-13 focus:outline-none disabled:opacity-50 motion-safe:placeholder-shown:transition-[padding] motion-safe:placeholder-shown:duration-400 motion-safe:placeholder-shown:ease-[cubic-bezier(0.2,0.8,0.2,1)]',
           !expanded && hasMode && 'placeholder-shown:pl-8',
-          !expanded &&
-            (hasVoice && hasCamera
-              ? 'placeholder-shown:pr-19'
-              : 'placeholder-shown:pr-8'),
+          !expanded && 'placeholder-shown:pr-8',
           // Hand the glyphs to the mirror, but keep the real caret and the
           // selection highlight on the textarea itself.
           hasMentions

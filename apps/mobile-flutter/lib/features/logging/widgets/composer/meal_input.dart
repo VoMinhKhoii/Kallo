@@ -264,8 +264,6 @@ class _MealInputState extends State<MealInput> {
               focusNode: _focusNode,
               growth: growth,
               cheat: widget.modes.cheatOn && _grown,
-              extraControl:
-                  widget.modes.onVoice != null && widget.modes.onCamera != null,
               controls: ComposerControls(
                 modes: widget.modes,
                 menu: menu,

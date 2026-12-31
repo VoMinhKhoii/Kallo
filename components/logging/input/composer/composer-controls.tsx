@@ -1,10 +1,7 @@
-import { Camera } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { ScanDialog } from '@/components/logging/input/scan/dialog';
 import { cn } from '@/lib/core/ui/cn';
 import type { InputMode } from '@/lib/domain/logging/types';
-import { ComposerRoundButton } from './composer-round-button';
 import { ComposerSendButton } from './composer-send-button';
 import type { MealInputProps } from './meal-input-props';
 import { ModePicker } from './mode-picker/mode-picker';
@@ -44,7 +41,6 @@ export function ComposerControls({
   voice,
   sheet,
 }: ComposerControlsProps) {
-  const t = useTranslations('logging');
   const [scanning, setScanning] = useState(false);
   const openScan =
     selectedDate && onBarcodeSuccess && !disabled
@@ -77,15 +73,6 @@ export function ComposerControls({
             )}
           >
             {voice}
-            {mode !== 'manual' && openScan && (
-              <ComposerRoundButton
-                quiet
-                onClick={openScan}
-                aria-label={t('barcodeScan')}
-              >
-                <Camera aria-hidden className="size-icon-primary" />
-              </ComposerRoundButton>
-            )}
           </div>
           <ComposerSendButton
             visible={reveal}

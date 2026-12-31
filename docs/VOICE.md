@@ -9,9 +9,10 @@ limit, preserve the original draft and offer an inline editor for the new words.
 
 On the web, Logging, Dashboard and Circle share the same microphone, consent
 step, waveform and transcript editor. Flutter uses its meal composer in both
-the feed and quick log. The microphone and camera have 44px targets on web
-and 44pt targets in Flutter. Their backgrounds appear on press, and on the
-web also on hover or keyboard focus. Send stays filled when enabled.
+the feed and quick log. The microphone has a 44px target on web and a 44pt
+target in Flutter. Its background appears on press, and on the web also on
+hover or keyboard focus. Send stays filled when enabled. The camera appears
+only beside **Scan product** in the mode picker.
 
 Only Send starts meal analysis. The submitted words
 follow the same [input screening](adr/0043-typed-text-is-screened-and-never-trusted.md)

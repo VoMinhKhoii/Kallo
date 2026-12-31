@@ -428,33 +428,32 @@ describe('MealInput controls', () => {
   const modeButton = () =>
     screen.getByRole('button', { name: 'modePicker.ariaLabel' });
 
-  it.each(['open', 'barcodeScan'])(
-    'keeps the focused empty field expanded through a press on %s',
-    async (name) => {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      render(
-        <MealInput
-          userId="test-user"
-          selectedDate="2026-09-08"
-          onBarcodeSuccess={vi.fn()}
-          onModeChange={vi.fn()}
-          onSubmit={vi.fn()}
-        />
-      );
-      const input = screen.getByRole('textbox');
-      await user.click(input);
-      const action = screen.getByRole('button', { name });
-      expect(action).toHaveClass('size-11', 'bg-transparent');
-      expect(action).not.toHaveClass('bg-kallo-track');
-      expect(modeButton()).toHaveClass('bg-kallo-track');
-      await user.pointer({ target: action, keys: '[MouseLeft>]' });
-      expect(input).toHaveFocus();
-      expect(
-        screen.getByRole('button', { name: 'submit' })
-      ).not.toHaveAttribute('inert');
-      await user.pointer({ target: document.body, keys: '[/MouseLeft]' });
-    }
-  );
+  it('keeps the empty field focused through a press on the microphone', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <MealInput
+        userId="test-user"
+        selectedDate="2026-09-08"
+        onBarcodeSuccess={vi.fn()}
+        onModeChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />
+    );
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveClass('placeholder-shown:pr-8');
+    expect(document.querySelector('.lucide-camera')).toBeNull();
+    await user.click(input);
+    const action = screen.getByRole('button', { name: 'open' });
+    expect(action).toHaveClass('size-11', 'bg-transparent');
+    expect(action).not.toHaveClass('bg-kallo-track');
+    expect(modeButton()).toHaveClass('bg-kallo-track');
+    await user.pointer({ target: action, keys: '[MouseLeft>]' });
+    expect(input).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'submit' })).not.toHaveAttribute(
+      'inert'
+    );
+    await user.pointer({ target: document.body, keys: '[/MouseLeft]' });
+  });
 
   it('keeps one field and one send control through focus, blur, edits and ref updates', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -514,7 +513,7 @@ describe('MealInput controls', () => {
     );
   });
 
-  it('keeps the scan menu and camera on one dialog and the selected date', async () => {
+  it('offers scanning only in the mode picker and preserves the draft and date', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onBarcodeSuccess = vi.fn();
     const onModeChange = vi.fn();
@@ -528,10 +527,9 @@ describe('MealInput controls', () => {
         onSubmit={vi.fn()}
       />
     );
-    await user.click(screen.getByRole('button', { name: 'barcodeScan' }));
-    await user.click(screen.getByRole('button', { name: date }));
-    expect(onBarcodeSuccess).toHaveBeenCalledOnce();
-    expect(screen.queryByText(date)).toBeNull();
+    const input = screen.getByRole('textbox');
+    await user.type(input, 'cơm bò');
+    expect(document.querySelector('.lucide-camera')).toBeNull();
     await user.click(modeButton());
     const menu = screen.getByRole('menu');
     expect(
@@ -546,7 +544,9 @@ describe('MealInput controls', () => {
     await user.click(within(menu).getByText('mode.barcode'));
     expect(screen.queryByRole('menu')).toBeNull();
     await user.click(screen.getByRole('button', { name: date }));
-    expect(onBarcodeSuccess).toHaveBeenCalledTimes(2);
+    expect(onBarcodeSuccess).toHaveBeenCalledOnce();
+    expect(screen.queryByText(date)).toBeNull();
+    expect(input).toHaveValue('cơm bò');
     expect(onModeChange).not.toHaveBeenCalled();
   });
 
@@ -563,7 +563,6 @@ describe('MealInput controls', () => {
     const view = render(<MealInput {...props} disabled />);
     expect(screen.getByRole('textbox')).toBeDisabled();
     expect(modeButton()).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'barcodeScan' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'stopAnalyzing' }));
     expect(props.onCancel).toHaveBeenCalledOnce();
     expect(props.onSubmit).not.toHaveBeenCalled();

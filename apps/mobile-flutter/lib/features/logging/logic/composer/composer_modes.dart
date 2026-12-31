@@ -15,7 +15,6 @@ class ComposerModes {
     required this.onCheat,
     required this.onManual,
     this.onScan,
-    this.onCamera,
     this.onVoice,
     this.locked = const {},
   });
@@ -27,7 +26,6 @@ class ComposerModes {
   final ValueChanged<CheatIntensity> onCheat;
   final VoidCallback onManual;
   final VoidCallback? onScan;
-  final VoidCallback? onCamera;
   final VoidCallback? onVoice;
 
   bool get cheatOn => mode == MealLogMode.cheat;
@@ -42,7 +40,6 @@ ComposerModes watchComposerModes(
   WidgetRef ref, {
   required VoidCallback onManual,
   required VoidCallback onScan,
-  required VoidCallback onCamera,
   VoidCallback? onVoice,
 }) => ComposerModes(
   mode: ref.watch(mealLogModeProvider),
@@ -59,6 +56,5 @@ ComposerModes watchComposerModes(
   },
   onManual: onManual,
   onScan: isBarcodeLoggingSupported ? onScan : null,
-  onCamera: isBarcodeLoggingSupported ? onCamera : null,
   onVoice: onVoice,
 );

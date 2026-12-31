@@ -6,7 +6,6 @@ import '../../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../../theme/kallo_colors.dart';
 import '../../../../../theme/kallo_theme.dart';
 import '../../../logic/composer/composer_modes.dart';
-import '../../../logic/meal_log_mode.dart';
 import 'action_button.dart';
 import 'mode_label.dart';
 import 'mode_split.dart';
@@ -39,7 +38,6 @@ class ComposerControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final stops = analyzing && !canSubmit && onCancel != null;
     final split = grown && !analyzing;
-    final camera = modes.onCamera == null ? 0 : 1;
     final voice = modes.onVoice == null ? 0 : 1;
     return SizedBox(
       height: KalloIcons.hit,
@@ -47,7 +45,7 @@ class ComposerControls extends StatelessWidget {
         children: [
           Positioned(
             left: KalloIcons.hit,
-            right: KalloIcons.hit * (1 + camera + voice),
+            right: KalloIcons.hit * (1 + voice),
             child: ModeSplitArrival(
               split: split,
               fromLeft: 10,
@@ -80,27 +78,17 @@ class ComposerControls extends StatelessWidget {
           ),
           if (modes.onVoice case final onVoice?)
             Positioned(
-              right: KalloIcons.hit * (camera + growth),
+              right: KalloIcons.hit * growth,
               child: Reveal(
                 shown: !analyzing,
-                child: _tool(
-                  'logging.voice.open'.tr(),
-                  onVoice,
-                  LucideIcons.mic300,
-                ),
-              ),
-            ),
-          if (modes.onCamera case final onCamera?)
-            Positioned(
-              right: 0,
-              child: Transform.translate(
-                offset: Offset(-KalloIcons.hit * growth, 0),
-                child: Reveal(
-                  shown: !analyzing,
-                  child: _tool(
-                    'logging.barcode.title'.tr(),
-                    onCamera,
-                    mealModeIcon(MealLogMode.barcode),
+                child: ComposerRoundButton(
+                  quiet: true,
+                  label: 'logging.voice.open'.tr(),
+                  onTap: onVoice,
+                  child: Icon(
+                    LucideIcons.mic300,
+                    size: KalloIcons.action,
+                    color: KalloColors.textSoft,
                   ),
                 ),
               ),
@@ -124,12 +112,4 @@ class ComposerControls extends StatelessWidget {
       ),
     );
   }
-
-  Widget _tool(String label, VoidCallback onTap, IconData icon) =>
-      ComposerRoundButton(
-        label: label,
-        quiet: true,
-        onTap: onTap,
-        child: Icon(icon, size: KalloIcons.action, color: KalloColors.textSoft),
-      );
 }

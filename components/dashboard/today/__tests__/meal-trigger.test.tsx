@@ -102,7 +102,8 @@ it('keeps the typed meal when scanning and waits for a deliberate submit after T
   expect(submit).not.toHaveBeenCalled();
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(submit).toHaveBeenCalledWith('Cơm bò');
-  fireEvent.click(screen.getByRole('button', { name: 'barcodeScan' }));
+  fireEvent.click(screen.getByRole('button', { name: 'modePicker.ariaLabel' }));
+  fireEvent.click(screen.getByText('mode.barcode'));
   expect(screen.getByRole('dialog')).toHaveTextContent(date);
   expect(input).toHaveValue('Cơm bò');
 });

@@ -54,7 +54,9 @@ export function SavedMealSurface({
         <div
           className={cn(
             'relative isolate rounded-[22px] bg-card p-4 font-sans-display text-base text-kallo-text leading-[1.45] [overflow-wrap:anywhere]',
-            isCheat && 'inset-ring inset-ring-kallo-accent/58'
+            isCheat
+              ? 'inset-ring inset-ring-kallo-accent/58'
+              : 'shadow-xs ring-1 ring-kallo-border/60'
           )}
         >
           <div className={cn(details && 'min-h-6 pr-9')}>
