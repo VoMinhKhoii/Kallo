@@ -117,15 +117,6 @@ class ThreadFeed extends ConsumerWidget {
             ],
       );
 
-  /// The same scroll view holding a SURFACE STATE — empty, failed — instead of
-  /// feed content: the header stays at the top, and [state] takes the whole
-  /// page under it and sits at the middle of that, because a state pinned to
-  /// the header's underside with the page blank beneath reads as content still
-  /// loading.
-  ///
-  /// The header sliver therefore pays NO bottom inset; the inset is paid inside
-  /// the fill sliver instead, since a trailing spacer below a sliver that
-  /// already fills the viewport lands below the fold and pushes nothing.
   Widget _stateScroll(BuildContext context, Widget state) =>
       KalloRefreshableScroll(
         onRefresh: onRefresh,
