@@ -7,7 +7,6 @@ import '../../../../models/social/circle.dart';
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
 import '../../../../shared/logic/keyed_action_lock.dart';
-import '../../../../shared/widgets/badges/premium_chip.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
@@ -85,9 +84,9 @@ class _InviteCardState extends ConsumerState<InviteCard> {
     final invite = widget.invite;
     final pending =
         ModalRoute.isCurrentOf(context) == false ? null : _action.pending;
-    // Taking a cheat offer is a cheat WRITE (`cheat_meal`): chip it at the
-    // header's right end and send the accept straight to the paywall, rather
-    // than confirming a step whose only outcome is a 402.
+    // Taking a cheat offer is a cheat WRITE (`cheat_meal`): send the
+    // accept straight to the paywall, rather than confirming a step whose only
+    // outcome is a 402.
     // Watched unconditionally, then narrowed to cheat offers.
     final cheatLock = premiumGate(ref, PremiumFeature.cheatMeal);
     final gate = PremiumGate(locked: invite.isCheat && cheatLock.locked);
@@ -124,7 +123,6 @@ class _InviteCardState extends ConsumerState<InviteCard> {
                   ],
                 ),
               ),
-              if (gate.locked) const PremiumChip(),
             ],
           ),
           const SizedBox(height: KalloSpacing.sp3),

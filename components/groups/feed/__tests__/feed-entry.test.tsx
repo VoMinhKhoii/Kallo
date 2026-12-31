@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CircleFeedEntry } from '@/lib/actions/groups/types';
@@ -15,6 +21,11 @@ const setVisibility = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/domain/social/circle-client', () => ({
   setMealShareVisibility: setVisibility,
 }));
+const { logMutate, requirePremium } = vi.hoisted(() => ({
+  logMutate: vi.fn(),
+  requirePremium: vi.fn(() => true),
+}));
+
 vi.mock('@/components/shared/profile-avatar', () => ({
   ProfileAvatar: () => null,
 }));
@@ -22,10 +33,10 @@ vi.mock('@/hooks/social/responses/use-toggle-reaction', () => ({
   useToggleReaction: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 vi.mock('@/hooks/social/sharing/use-log-shared-meal', () => ({
-  useLogSharedMeal: () => ({ isPending: false, mutate: vi.fn() }),
+  useLogSharedMeal: () => ({ isPending: false, mutate: logMutate }),
 }));
 vi.mock('@/components/billing/premium-guard-provider', () => ({
-  usePremiumGuard: () => ({ requirePremium: () => true, locked: () => false }),
+  usePremiumGuard: () => ({ requirePremium, locked: () => true }),
 }));
 // The bar animates its segments in; the layout assertions below are about
 // where the bar sits, not how it arrives.
@@ -161,6 +172,16 @@ describe('FeedEntry', () => {
       unmount();
       client.clear();
     }
+  });
+
+  it('shows no Premium chip on a locked copy and still asks for Premium', () => {
+    requirePremium.mockReturnValueOnce(false);
+    render(<FeedEntry entry={entryFixture()} />);
+
+    expect(screen.queryByText('premium.chip')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'logCopy' }));
+    expect(requirePremium).toHaveBeenCalledWith('copy_split');
+    expect(logMutate).not.toHaveBeenCalled();
   });
 
   it('reads the kcal figure as the legend row leads it — under the bar', () => {

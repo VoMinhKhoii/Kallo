@@ -20,9 +20,6 @@ vi.mock('@/components/billing/premium-guard-provider', () => ({
     requirePremium: mockRequirePremium,
   }),
 }));
-vi.mock('@/components/billing/premium-dot', () => ({
-  PremiumDot: () => <span data-testid="premium-dot" />,
-}));
 vi.mock('@/components/groups/share-meal-dialog', () => ({
   ShareMealDialog: ({
     copyOnly,
@@ -93,16 +90,17 @@ describe('CheatMealActions', () => {
     expect(screen.queryByTestId('share-dialog')).not.toBeInTheDocument();
   });
 
-  it('marks the share behind the paywall instead of opening a doomed picker', () => {
+  it('sends a locked share to the paywall instead of opening a doomed picker', () => {
     mockLocked.mockImplementation(
       (feature: string) => feature === 'copy_split'
     );
     render(<CheatMealActions meal={cheatMeal()} />);
 
-    expect(screen.getByTestId('premium-dot')).toBeInTheDocument();
     // No dialog mounted at all: a picker whose only outcome is a 402 is worse
     // than no picker.
     expect(screen.queryByTestId('share-dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'shareWithFriends' }));
+    expect(mockRequirePremium).toHaveBeenCalledWith('copy_split');
   });
 });
 
