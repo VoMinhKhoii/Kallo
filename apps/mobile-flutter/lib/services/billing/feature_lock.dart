@@ -31,9 +31,8 @@ const String kFeatureLockedCode = 'feature_locked';
 /// error key (the scan sheets) lands in the same place as a raw catch site.
 void openPaywall(BuildContext context) => context.push('/paywall');
 
-/// Whether [feature] is locked, so a tap goes to the paywall and the composer's
-/// mode menu shows its `PremiumChip` — [EntitlementState.showsLockFor] on the
-/// signed-in user's snapshot. False until the snapshot loads: a chip that
+/// Whether [feature] is locked — [EntitlementState.showsLockFor] on the
+/// signed-in user's snapshot. False until the snapshot loads: a lock that
 /// flashed on for a premium user while the fetch was in flight would be a false
 /// claim, while a late one for a free user costs nothing (the server's 402
 /// still routes a tap to the paywall).

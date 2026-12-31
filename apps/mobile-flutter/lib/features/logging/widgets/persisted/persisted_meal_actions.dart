@@ -32,10 +32,14 @@ class PersistedMealActions extends ConsumerWidget {
     return Row(
       children: [
         if (onLogAgain != null)
-          _LogAgainButton(
-            onLogAgain: onLogAgain!,
-            locked: relog.locked,
+          MealActionIconButton(
+            icon: LucideIcons.rotateCcw300,
+            label: 'logging.persistedMealCard.logAgain'.tr(),
             pending: loggingAgain,
+            onTap: relog.tap(
+              context,
+              loggingAgain ? null : () => onLogAgain!(),
+            ),
           ),
         if (meal.mealItemGroups.isNotEmpty)
           MealActionIconButton(
@@ -46,33 +50,6 @@ class PersistedMealActions extends ConsumerWidget {
         const Spacer(),
         PersistedMealShareToCircleButton(mealId: meal.id, share: meal.share),
       ],
-    );
-  }
-}
-
-class _LogAgainButton extends StatelessWidget {
-  const _LogAgainButton({
-    required this.onLogAgain,
-    required this.locked,
-    required this.pending,
-  });
-
-  final Future<void> Function() onLogAgain;
-
-  /// The plan lacks `relog`: a tap opens the paywall instead of duplicating.
-  final bool locked;
-
-  final bool pending;
-
-  @override
-  Widget build(BuildContext context) {
-    return MealActionIconButton(
-      icon: LucideIcons.rotateCcw300,
-      label: 'logging.persistedMealCard.logAgain'.tr(),
-      pending: pending,
-      onTap: PremiumGate(
-        locked: locked,
-      ).tap(context, pending ? null : () => onLogAgain()),
     );
   }
 }
