@@ -5,7 +5,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../router.dart';
+import '../data/circle_providers.dart';
 import 'handle_validation.dart';
+
+final _groupCode = RegExp(
+  r'^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',
+);
+bool validGroupCode(String input) => _groupCode.hasMatch(input);
 
 /// Extracts an invite slug from an inbound link, or null if it isn't one.
 ///
@@ -20,6 +26,16 @@ import 'handle_validation.dart';
 String? inviteSlugFrom(Uri uri) {
   final segments = uri.pathSegments;
   final inviteIdx = segments.indexOf('invite');
+  final start =
+      inviteIdx >= 0
+          ? inviteIdx + 1
+          : uri.host == 'invite'
+          ? 0
+          : -1;
+  if (start >= 0 && segments.length == start + 2 && segments[start] == 'g') {
+    final code = segments.last.toLowerCase();
+    return validGroupCode(code) ? 'g/$code' : null;
+  }
   final raw =
       inviteIdx != -1 && inviteIdx + 1 < segments.length
           ? segments[inviteIdx + 1]
@@ -71,6 +87,9 @@ class _CircleDeepLinkListenerState
     // Defer to the next frame so the router is mounted on a cold start.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (slug.startsWith('g/')) {
+        ref.read(pendingInviteSlugProvider.notifier).state = slug;
+      }
       ref.read(routerProvider).go('/circle/invite/$slug');
     });
   }

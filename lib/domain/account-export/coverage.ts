@@ -194,6 +194,14 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
       id: 'Surrogate row key of a membership; the membership is exported as the group entry with myRole and joinedAt.',
     },
   },
+  chat_group_links: {
+    excluded:
+      'Short-lived group invitation credentials. They grant access to the request form and must stay out of exports.',
+  },
+  chat_group_requests: {
+    excluded:
+      'Temporary approval queue tied to an expiring group invitation. It contains no message or durable history. Accepted memberships appear in chat.groups.',
+  },
   chat_group_messages: {
     exported: 'chat.messagesSent',
     excludedColumns: { sender_id: OWN_ID },

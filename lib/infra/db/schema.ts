@@ -1844,6 +1844,49 @@ export const chatGroupMembers = pgTable(
   ]
 );
 
+export const chatGroupLinks = pgTable(
+  'chat_group_links',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    groupId: uuid('group_id').notNull().unique(),
+    ownerId: uuid('owner_id').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp() + interval '7 days'`),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.groupId, table.ownerId],
+      foreignColumns: [chatGroupMembers.groupId, chatGroupMembers.userId],
+      name: 'group_link_owner_fk',
+    }).onDelete('cascade'),
+  ]
+);
+
+export const chatGroupRequests = pgTable(
+  'chat_group_requests',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    linkId: uuid('link_id')
+      .notNull()
+      .references(() => chatGroupLinks.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    requestedAt: timestamp('requested_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique('group_request_link_user_uniq').on(table.linkId, table.userId),
+    index('group_requests_user_idx').on(table.userId),
+  ]
+);
+
 // ---------------------------------------------------------------------------
 // Chat Groups — Messages
 // ---------------------------------------------------------------------------

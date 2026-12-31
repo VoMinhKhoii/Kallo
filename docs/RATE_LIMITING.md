@@ -72,6 +72,8 @@ code.
 | `waitlistConfirmIp` | ip | 20 / 100 / — | degraded |
 | `waitlistGlobal` (app-wide backstop after per-IP admission; still runs with a null IP) | global | 30 / 300 / — | degraded |
 | `healthzIp` | ip | 30 / — / — | memory |
+| `groupLinkManage` | user | 30 / 120 / 300 | degraded |
+| `groupLinkRequest` | user | 10 / 40 / 100 | degraded |
 | `inviteLookupIp` | ip | 30 / — / — | memory |
 | `cspReportIp` | ip | 30 / — / — | memory |
 | `barcodeImageIp` (product photos; one per scanned product, then device-cached) | ip | 60 / — / — | memory |
@@ -437,6 +439,8 @@ except invite lookup (IP) and the two global budgets.
 | `POST /api/v1/feedback/screenshot` | `feedbackScreenshot` | `user` | **429** + `Retry-After`. Auth runs FIRST and the guard before `formData()`, so an anonymous or throttled caller never makes the server buffer the multipart body — the route previously read it before asking who was calling. A missing / non-numeric / oversized `Content-Length` is a 400 `VALIDATION_FAILED`, also pre-buffer. |
 | `POST /api/v1/auth/apple/token` | `appleTokenLink` | `user` | **429** + `Retry-After`, charged after auth and before the body is read or Apple is called. The iOS client fires this once per Apple sign-in and ignores the outcome, so a refusal never affects sign-in. |
 | `POST /api/v1/groups/profile/avatar` | `avatarUpload` | `user` | **429** + `Retry-After` (via `serializeError`), before the body is buffered. |
+| `POST /api/v1/chat-groups/{groupId}/link` | `groupLinkManage` | `user` (actor) | **429** + `Retry-After`. Creating, revoking and deciding requests share a budget. |
+| `POST /api/v1/groups/join/{code}` | `groupLinkRequest` | `user` (actor) | **429** + `Retry-After`. Requests and withdrawals share a budget, charged after sign-in and before reading the body. |
 | `GET /api/v1/groups/invite/{slug}` | `inviteLookupIp` | `ip` (skipped when null) | **429** + `Retry-After`. Anonymous viewers are allowed, so a null IP admits — the memory-only policy has nothing else to key on. |
 | `GET /auth/verify`, `GET /auth/callback` | `authLinkIp` | `ip` (skipped when null) | **A redirect, never JSON.** Both are browser navigations, so a block lands on the same `?error=verify_failed` / `?error=oauth_exchange` screen a failed verify or exchange already produces. |
 | `getFoodSourceCandidates` (`POST /api/v1/nutrition/candidates`) | `nutritionCandidates` | `user` | **429** + `Retry-After`. Guarded in the action, not the route: the web calls it directly as a Server Action. |

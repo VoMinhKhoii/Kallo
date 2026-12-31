@@ -9,6 +9,8 @@ import 'group_member_row.dart';
 import 'group_person_row.dart';
 import 'group_rows_card.dart';
 
+import '../../links/owner_group_link.dart';
+
 /// The members as one grouped card: "Add members" first, then each person —
 /// the owner (and nobody else) able to swipe someone out.
 class GroupMembersCard extends StatelessWidget {
@@ -66,6 +68,8 @@ class GroupMembersCard extends StatelessWidget {
           ),
           onTap: onAdd,
         ),
+        if (group.myRole == 'owner' && group.kind == 'group')
+          OwnerGroupLink(key: ValueKey(group.id), groupId: group.id),
         for (final member in group.members)
           GroupMemberRow(
             key: ValueKey(member.userId),

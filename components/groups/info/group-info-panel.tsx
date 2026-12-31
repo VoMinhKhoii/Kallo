@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { GroupAddPeople } from '@/components/groups/info/group-add-people';
 import { GroupLeaveButton } from '@/components/groups/info/group-leave-button';
 import { GroupMembersList } from '@/components/groups/info/group-members-list';
+import { OwnerGroupLink } from '@/components/groups/links/owner-group-link';
 import { useRenameGroup } from '@/hooks/social/circle/use-chat-groups';
 import type { ChatGroupDetail } from '@/lib/actions/chat-groups/types';
 import { cn } from '@/lib/core/ui/cn';
@@ -58,6 +59,7 @@ function Section({
  * bottom. One shared body for the desktop rail and the mobile sheet. */
 export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
   const t = useTranslations('groups.info');
+  const link = useTranslations('groups.groupLink');
   const rename = useRenameGroup(group.id);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -125,6 +127,11 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
           {t('memberCount', { count: group.members.length })}
         </span>
       </div>
+      {isOwner && group.kind === 'group' && (
+        <Section title={link('manage')} defaultOpen={false}>
+          <OwnerGroupLink key={group.id} groupId={group.id} />
+        </Section>
+      )}
 
       <Section title={t('membersHeading')}>
         <GroupMembersList group={group} />

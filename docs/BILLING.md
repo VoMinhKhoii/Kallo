@@ -256,6 +256,11 @@ Notes the table cannot hold:
   If the parallel entitlement lookup fails, the response degrades to locked:
   the read or the committed write still returns, with micronutrients hidden,
   and the failure is logged.
+- **Group links.** `manageGroupLink` checks `unlimited_circle` on the
+  owner at link creation and approval. An owner can still decline requests
+  or turn off a link after a downgrade. `respondToGroupLink` checks the
+  applicant’s group allowance when they ask, and approval checks it again.
+  A pending request reserves no seat and does not count against a limit.
 - **"Visual edit" has no key.** The pre-confirm portion ruler is only reachable
   from the AI-analysis and relog flows, both gated, so it is premium
   transitively; a dedicated gate would be a second lock on the same door.

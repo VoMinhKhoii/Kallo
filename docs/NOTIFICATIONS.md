@@ -249,6 +249,11 @@ Invariants for this sub-FSM:
 
 ## Event catalog v1
 
+The other producer of `group.added` is `manageGroupLink` in
+`lib/actions/chat-groups/links/manage.ts`. Approving a link request notifies
+the new member once, in the membership transaction. Creating a link, asking
+to join, withdrawing, declining and turning a link off are silent.
+
 | Type | Recipient(s) | Producer (existing fn) | Notes |
 |---|---|---|---|
 | `friend.joined` | inviter | `acceptInvite` — `lib/actions/groups/friendship.ts` | notify on the two edge-establishing paths; race-reconcile path stays silent |

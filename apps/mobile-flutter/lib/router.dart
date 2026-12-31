@@ -14,6 +14,7 @@ import 'features/circle/screens/circle_screen.dart';
 import 'features/circle/screens/circle_thread_screen.dart';
 import 'features/circle/widgets/thread/thread_capsule_shadow.dart';
 import 'features/circle/screens/connect_screen.dart';
+import 'features/circle/screens/group_invitation_screen.dart';
 import 'features/dashboard/screens/dashboard_screen.dart';
 import 'features/logging/screens/logging_screen.dart';
 import 'shell/nav/over_shell/log_page.dart';
@@ -154,6 +155,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Invite-accept deep link (`nham://invite/<slug>` / https invite links).
       // Pushed over the shell so it overlays the app; reachable while signed
       // out (it renders the sign-in CTA itself).
+      GoRoute(
+        path: '/circle/invite/g/:code',
+        parentNavigatorKey: _rootKey,
+        builder:
+            (context, state) => GroupInvitationScreen(
+              key: ValueKey(state.matchedLocation),
+              code: state.pathParameters['code'] ?? '',
+            ),
+      ),
       GoRoute(
         path: '/circle/invite/:slug',
         parentNavigatorKey: _rootKey,
