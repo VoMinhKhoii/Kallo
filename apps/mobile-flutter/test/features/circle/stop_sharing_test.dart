@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
+import 'package:kallo_mobile/features/circle/data/feed_mutations.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
+import 'package:kallo_mobile/features/logging/data/logging_models.dart';
+import 'package:kallo_mobile/features/logging/widgets/actions/meal_action_icon_button.dart';
+import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_share_to_circle_button.dart';
 import 'package:kallo_mobile/features/circle/data/share_entry_provider.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_thread_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_entry.dart';
@@ -24,6 +28,57 @@ void main() {
   final me = {...entryJson('mine'), 'isSelf': true};
   final friend = entryJson('other');
   const endpoint = '/api/v1/groups/shares';
+
+  for (final initial in ['private', 'never']) {
+    testWidgets(
+      'retained Log toggle can share after each stop in Circle (initially $initial)',
+      (tester) async {
+        final writes = <String>[];
+        final api = FakeApiClient((request) {
+          if (request.path != endpoint) throw StateError('Unexpected path');
+          final body = request.body as Map;
+          expect(body['mealId'], 'meal-mine');
+          writes.add(body['visibility'] as String);
+          return {...body.cast<String, dynamic>(), 'shareId': 'mine'};
+        });
+        final log = PersistedMealShareToCircleButton(
+          mealId: 'meal-mine',
+          share:
+              initial == 'never'
+                  ? null
+                  : const MealShare(shareId: 'mine', visibility: 'private'),
+        );
+        await pumpCircleScreen(
+          tester,
+          Scaffold(body: Row(children: [log])),
+          api: api,
+          overrides: [
+            circleFeedProvider.overrideWith((_) => Stream.value(const [])),
+            chatGroupsProvider.overrideWith((_) async => const []),
+          ],
+        );
+        final icon = find.byType(MealActionIconButton);
+        final container = ProviderScope.containerOf(
+          tester.element(icon),
+          listen: false,
+        );
+        bool active() => tester.widget<MealActionIconButton>(icon).active;
+        final meal = CircleFeedEntry.fromJson(me).meal;
+        for (var i = 0; i < 2; i++) {
+          expect(active(), isFalse);
+          await tester.tap(icon);
+          await tester.pumpAndSettle();
+          expect(active(), isTrue);
+          await tester.pump(const Duration(seconds: 4));
+          await tester.pumpAndSettle();
+          await stopSharingMeal(container, meal, scope: 'lunch');
+          await tester.pumpAndSettle();
+          expect(active(), isFalse);
+        }
+        expect(writes, ['circle', 'private', 'circle', 'private']);
+      },
+    );
+  }
 
   Future<ProviderContainer> open(
     WidgetTester tester,

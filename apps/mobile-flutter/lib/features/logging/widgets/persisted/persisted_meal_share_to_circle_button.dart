@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../circle/data/circle_providers.dart';
+import '../../../circle/data/share_entry_provider.dart';
 import '../../data/logging_models.dart';
 import '../actions/meal_action_icon_button.dart';
 
@@ -31,6 +32,7 @@ class PersistedMealShareToCircleButton extends ConsumerStatefulWidget {
 class _PersistedMealShareToCircleButtonState
     extends ConsumerState<PersistedMealShareToCircleButton> {
   late bool _shared = widget.share?.isShared ?? false;
+  late String? _shareId = widget.share?.shareId;
   bool _pending = false;
 
   @override
@@ -38,7 +40,11 @@ class _PersistedMealShareToCircleButtonState
     super.didUpdateWidget(old);
     // Re-seed from fresh server state when the day refetches — but never mid
     // mutation, so the optimistic flip isn't stomped by a stale frame.
-    if (!_pending && widget.share?.visibility != old.share?.visibility) {
+    if (!_pending &&
+        (widget.mealId != old.mealId ||
+            widget.share?.shareId != old.share?.shareId ||
+            widget.share?.visibility != old.share?.visibility)) {
+      _shareId = widget.share?.shareId;
       _shared = widget.share?.isShared ?? false;
     }
   }
@@ -62,6 +68,7 @@ class _PersistedMealShareToCircleButtonState
       final isShared = result.visibility != 'private';
       setState(() {
         _pending = false;
+        _shareId = result.shareId ?? _shareId;
         _shared = isShared;
       });
       // The icon-only toggle has no text flip to announce the change —
@@ -95,6 +102,12 @@ class _PersistedMealShareToCircleButtonState
 
   @override
   Widget build(BuildContext context) {
+    final id = _shareId;
+    if (id != null) {
+      ref.listen(shareStoppedProvider(id), (_, _) {
+        if (_shared && !_pending) setState(() => _shared = false);
+      });
+    }
     final label =
         _pending
             ? tr('groups.shareControl.sharing')
