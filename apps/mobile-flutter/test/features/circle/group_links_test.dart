@@ -8,6 +8,7 @@ import 'package:kallo_mobile/features/circle/screens/group_invitation_screen.dar
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_members_card.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
+import 'package:kallo_mobile/services/billing/entitlement_state.dart';
 import 'package:kallo_mobile/services/billing/feature_lock.dart';
 import 'package:kallo_mobile/models/social/chat_group.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,6 +48,7 @@ Future<void> showFlow(
   WidgetTester tester,
   FakeApiClient api, {
   bool owner = false,
+  bool locked = false,
   Locale locale = const Locale('en'),
   Size size = const Size(320, 650),
 }) async {
@@ -92,6 +94,12 @@ Future<void> showFlow(
     locale: locale,
     size: size,
     decodeAssets: true,
+    overrides: [
+      if (locked)
+        premiumLockProvider(
+          PremiumFeature.unlimitedCircle,
+        ).overrideWithValue(true),
+    ],
   );
 }
 
@@ -333,6 +341,21 @@ void main() {
     expect(find.text('Ask to join'), findsNothing);
     expect(api.requests.single.method, 'GET');
   });
+  for (final (active, action) in [
+    (false, 'Create group link'),
+    (true, 'Approve'),
+  ]) {
+    testWidgets('a locked owner reaches plans without submitting $action', (
+      tester,
+    ) async {
+      final api = FakeApiClient((_) => queue(active: active));
+      await showFlow(tester, api, owner: true, locked: true);
+      await tap(tester, 'Group link and requests');
+      await tap(tester, action);
+      expect(find.text('Plans'), findsOneWidget);
+      expect(api.requests.single.method, 'GET');
+    });
+  }
   testWidgets(
     'owner confirms the exact request and explicitly turns off the link',
     (tester) async {

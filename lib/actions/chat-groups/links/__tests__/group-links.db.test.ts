@@ -11,8 +11,8 @@ import {
   previewGroupLink,
   readGroupLink,
   respondToGroupLink,
-} from '../links/links';
-import { requireGroupAccess } from '../membership';
+} from '../links';
+import { requireGroupAccess } from '../../membership';
 
 const databaseUrl = process.env.DATABASE_URL;
 const sql = databaseUrl
