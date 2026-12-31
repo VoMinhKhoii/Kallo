@@ -22,7 +22,6 @@ class PickerBand extends StatelessWidget {
     required this.onDismiss,
     required this.body,
     this.title,
-    this.locked = false,
   });
 
   final VoidCallback onDismiss;
@@ -32,9 +31,6 @@ class PickerBand extends StatelessWidget {
 
   /// Shown at the close row's left; see [PickerCloseRow].
   final String? title;
-
-  /// The plan lacks this band's feature: the close row carries a premium chip.
-  final bool locked;
 
   /// Web's `max-h-72`: ~4 rows, then the list scrolls rather than pushing the
   /// composer off the keyboard. A CEILING — the band yields room before this.
@@ -73,7 +69,7 @@ class PickerBand extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PickerCloseRow(onDismiss: onDismiss, title: title, locked: locked),
+            PickerCloseRow(onDismiss: onDismiss, title: title),
             Flexible(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: maxBodyHeight),

@@ -43,7 +43,6 @@ class KalloPalette {
     required this.premiumChipFill,
     required this.premiumChipBorder,
     required this.premiumChipText,
-    required this.premiumDot,
     required this.border,
     required this.btnPrimary,
     required this.btnPrimarySoft,
@@ -156,7 +155,7 @@ class KalloPalette {
   final Color text, textMuted, textSoft, accent, accentDark;
   final Color bandSurface, bandForeground, bandForeground70, mention, seatYou;
   final Color alertAction;
-  final Color premiumChipFill, premiumChipBorder, premiumChipText, premiumDot;
+  final Color premiumChipFill, premiumChipBorder, premiumChipText;
   final Color border, borderSoft, borderHalf, borderFaint, borderBiscotti40;
   final Color border70, border15;
   final Color elevTranslucent, surface80, surface0, surface35, surface85;

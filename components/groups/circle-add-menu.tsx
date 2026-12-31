@@ -3,7 +3,6 @@
 import { ChevronDown, UserPlus, Users2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { AddFriendDialog } from '@/components/groups/add-friend-dialog';
 import {
@@ -16,7 +15,7 @@ import {
 export function CircleAddMenu() {
   const t = useTranslations('groups.page');
   const [action, setAction] = useState<'friend' | 'group' | null>(null);
-  const { locked, requirePremium } = usePremiumGuard();
+  const { requirePremium } = usePremiumGuard();
 
   return (
     <>
@@ -56,7 +55,6 @@ export function CircleAddMenu() {
           >
             <Users2 className="size-icon-inline" />
             {t('createGroup')}
-            {locked('unlimited_circle') && <PremiumChip className="ml-auto" />}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setAction('friend')}

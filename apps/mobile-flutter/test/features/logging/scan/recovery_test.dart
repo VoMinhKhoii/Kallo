@@ -461,8 +461,8 @@ void main() {
   });
 
   group('no match', () {
-    testWidgets('on a free account puts Scan again first and locks both '
-        'Premium ways', (tester) async {
+    testWidgets('on a free account puts Scan again first and marks '
+        'nothing as Premium', (tester) async {
       final h = ScanHarness(tester, locked: true)..api.handler = notFound;
       await h.open();
       await h.detect(code);
@@ -477,7 +477,9 @@ void main() {
         variantOf(tester, 'Scan nutrition label'),
         KalloButtonVariant.ghost,
       );
-      expect(find.byIcon(LucideIcons.lock300), findsNWidgets(2));
+      expect(find.byIcon(LucideIcons.lock300), findsNothing);
+      expect(find.byIcon(LucideIcons.scanText300), findsOneWidget);
+      expect(find.byIcon(LucideIcons.pencilLine300), findsOneWidget);
       expect(find.byType(TopToastPill), findsNothing);
 
       await h.tapText('Scan nutrition label');

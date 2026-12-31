@@ -15,8 +15,8 @@ import 'relog_picker_group.dart';
 /// The `/` picker: past dishes and past meals in two labelled groups, on the
 /// [PickerBand] it shares with cheat mode's "log it again".
 ///
-/// When the plan lacks `relog` the close row carries a [PremiumChip] and a
-/// picked candidate opens the paywall instead of staging.
+/// When the plan lacks `relog` a picked candidate opens the paywall instead of
+/// staging.
 class RelogPickerPopup extends ConsumerWidget {
   const RelogPickerPopup({
     super.key,
@@ -44,7 +44,6 @@ class RelogPickerPopup extends ConsumerWidget {
     final relog = premiumGate(ref, PremiumFeature.relog);
     return PickerBand(
       onDismiss: onDismiss,
-      locked: relog.locked,
       body: _body(
         onPick: (pick) => relog.tap(context, () => onSelect(pick))!(),
       ),
