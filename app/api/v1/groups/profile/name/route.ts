@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { renameMyProfile } from '@/lib/actions/groups/profile';
 import { readJsonBody, requireUserId } from '@/lib/api/auth';
-import { serializeError } from '@/lib/core/errors/serialize';
+import { handleRouteError } from '@/lib/api/respond';
 import { renameProfileSchema } from '@/lib/core/validation/social';
 
 export async function POST(request: NextRequest) {
@@ -11,6 +11,6 @@ export async function POST(request: NextRequest) {
     const profile = await renameMyProfile(actorId, body.displayName);
     return NextResponse.json({ profile });
   } catch (error) {
-    return serializeError(error);
+    return handleRouteError(error);
   }
 }

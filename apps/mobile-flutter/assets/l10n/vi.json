@@ -2059,7 +2059,7 @@
       "nameSaved": "Đã cập nhật tên",
       "nameError": "Không thể cập nhật tên",
       "nameRequired": "Hãy nhập tên",
-      "linkWarning": "Đổi tên hiển thị vẫn giữ nguyên liên kết này.",
+      "linkWarning": "Khi bạn đổi tên hiển thị, liên kết mời vẫn dùng được.",
       "avatarEdit": "Sửa ảnh",
       "loadError": "Chưa thể tải hồ sơ.",
       "nameSaveFailed": "Chưa thể lưu tên. Hãy thử lại."

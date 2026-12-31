@@ -144,8 +144,9 @@ inviter's standing consent to connect. Two tables keep that consent honest:
 - `released_handles` — the `public_profiles_reserve_handle` trigger records
   every handle a profile gives up and refuses it to anyone else, raising a
   unique violation on `public_profiles_handle_uniq` so the app answers it like
-  a taken handle: `upsertPublicProfile` returns its 409, `renameMyProfile` and
-  `getOrCreateMyProfile` retry with another handle. Each claimed and released
+  a taken handle. `upsertPublicProfile` returns its 409 and
+  `getOrCreateMyProfile` retries with another handle. `renameMyProfile` changes
+  only the display name, keeping invite links valid. Each claimed and released
   handle is locked (transaction-scoped advisory lock, sorted) before the check,
   so a claim racing a release waits and then sees the reservation. An upsert
   for an account that already has a profile skips the INSERT-time check and is

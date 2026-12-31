@@ -2063,7 +2063,7 @@
       "nameSaved": "Name updated",
       "nameError": "Couldn't update your name",
       "nameRequired": "Enter a name",
-      "linkWarning": "Changing your display name keeps this link working.",
+      "linkWarning": "Changing your display name keeps your invite link working.",
       "avatarEdit": "Edit photo",
       "loadError": "Couldn’t load your profile.",
       "nameSaveFailed": "Couldn’t save your name. Try again."
