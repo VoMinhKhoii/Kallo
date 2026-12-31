@@ -154,11 +154,6 @@ export async function assertUnlimitedCircleActor(
   if (!access.allowed) throw Errors.featureLocked(FEATURE, access.reason);
 }
 
-/**
- * Each ADDED user must have room for one more group. The actor may well be
- * premium while a member they add is capped, so denials here are 409s naming
- * the member — never the actor's paywall.
- */
 export async function assertGroupCapacity(
   db: CircleQuotaDb,
   addedUserIds: string[],

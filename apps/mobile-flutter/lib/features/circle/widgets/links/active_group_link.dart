@@ -1,11 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../services/billing/entitlement_state.dart';
-import '../../../../services/billing/feature_lock.dart';
 import '../../../../services/env/env.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
@@ -13,12 +10,12 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/links/group_links.dart';
 
-class ActiveGroupLink extends ConsumerWidget {
+class ActiveGroupLink extends StatelessWidget {
   const ActiveGroupLink({
     required this.data,
     required this.busy,
     required this.refresh,
-    required this.onApprove,
+    required this.approveAction,
     required this.onDecline,
     required this.onRevoke,
     super.key,
@@ -27,7 +24,7 @@ class ActiveGroupLink extends ConsumerWidget {
   final GroupLinkState data;
   final bool busy;
   final VoidCallback refresh;
-  final ValueChanged<GroupApplicant> onApprove;
+  final VoidCallback? Function(GroupApplicant) approveAction;
   final ValueChanged<GroupApplicant> onDecline;
   final VoidCallback onRevoke;
 
@@ -50,8 +47,7 @@ class ActiveGroupLink extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final gate = premiumGate(ref, PremiumFeature.unlimitedCircle);
+  Widget build(BuildContext context) {
     final link =
         '${Env.webBaseUrl}/${context.locale.languageCode}/join/${data.link}';
     final date = MaterialLocalizations.of(context);
@@ -94,7 +90,7 @@ class ActiveGroupLink extends ConsumerWidget {
                 title: _t('approve'),
                 compact: true,
                 disabled: busy,
-                onPressed: gate.tap(context, () => onApprove(applicant)),
+                onPressed: approveAction(applicant),
               ),
               KalloButton(
                 title: _t('decline'),

@@ -172,8 +172,11 @@ class _OwnerLinkState extends ConsumerState<OwnerGroupLink> {
           data: data,
           busy: _busy,
           refresh: refresh,
-          onApprove:
-              (applicant) => _submit(key, 'approve', applicant: applicant),
+          approveAction:
+              (applicant) => gate.tap(
+                context,
+                () => _submit(key, 'approve', applicant: applicant),
+              ),
           onDecline:
               (applicant) => _submit(key, 'decline', applicant: applicant),
           onRevoke: () => _submit(key, 'revoke', code: code),

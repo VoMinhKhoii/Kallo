@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  type QueryKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { postJson, request } from '@/lib/api/client-fetch';
 import type {
   LinkManagement,
@@ -8,55 +14,48 @@ import type {
 } from '@/lib/api/contracts/social/group-links';
 import { chatGroupsKeys } from '@/lib/domain/social/query-keys';
 
-export function useGroupLink(groupId: string) {
-  const path = '/api/v1/chat-groups/' + groupId + '/link';
-  const queryKey = [...chatGroupsKeys.detail(groupId), 'link'];
+function useLinkResource<State, Input>(
+  path: string,
+  queryKey: QueryKey,
+  onChanged?: (client: QueryClient, input: Input) => void
+) {
   const client = useQueryClient();
   const state = useQuery({
     queryKey,
-    queryFn: ({ signal }) => request<LinkState>(path, { signal }),
+    queryFn: ({ signal }) => request<State>(path, { signal }),
     retry: false,
     gcTime: 0,
     staleTime: 0,
   });
   const change = useMutation({
-    mutationFn: (input: LinkManagement) => postJson<LinkState>(path, input),
+    mutationFn: (input: Input) => postJson<State>(path, input),
     onMutate: () => client.cancelQueries({ queryKey }),
     onSuccess: async (data, input) => {
       await client.cancelQueries({ queryKey });
       client.setQueryData(queryKey, data);
-      if (input.action === 'approve') {
-        void client.invalidateQueries({
-          queryKey: chatGroupsKeys.detail(groupId),
-          exact: true,
-        });
-        void client.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
-      }
+      onChanged?.(client, input);
     },
     onError: () => client.invalidateQueries({ queryKey }),
   });
   return { state, change };
 }
 
+export function useGroupLink(groupId: string) {
+  const detail = chatGroupsKeys.detail(groupId);
+  return useLinkResource<LinkState, LinkManagement>(
+    '/api/v1/chat-groups/' + groupId + '/link',
+    [...detail, 'link'],
+    (client, input) => {
+      if (input.action !== 'approve') return;
+      void client.invalidateQueries({ queryKey: detail, exact: true });
+      void client.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
+    }
+  );
+}
+
 export function useGroupInvitation(code: string, viewerId: string) {
-  const path = '/api/v1/groups/join/' + code;
-  const queryKey = ['group-invitation', viewerId, code];
-  const client = useQueryClient();
-  const state = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => request<LinkPreview>(path, { signal }),
-    retry: false,
-    gcTime: 0,
-    staleTime: 0,
-  });
-  const change = useMutation({
-    mutationFn: (input: LinkResponse) => postJson<LinkPreview>(path, input),
-    onMutate: () => client.cancelQueries({ queryKey }),
-    onSuccess: async (data) => {
-      await client.cancelQueries({ queryKey });
-      client.setQueryData(queryKey, data);
-    },
-    onError: () => client.invalidateQueries({ queryKey }),
-  });
-  return { state, change };
+  return useLinkResource<LinkPreview, LinkResponse>(
+    '/api/v1/groups/join/' + code,
+    ['group-invitation', viewerId, code]
+  );
 }

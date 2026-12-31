@@ -28,6 +28,18 @@ const mine = (actorId: string, code: string) =>
     eq(chatGroupRequests.userId, actorId)
   );
 
+async function myRequest(db: ChatGroupDb, actorId: string, code: string) {
+  const [request] = await db
+    .select({
+      id: chatGroupRequests.id,
+      declined: chatGroupRequests.declinedAt,
+    })
+    .from(chatGroupRequests)
+    .where(mine(actorId, code))
+    .limit(1);
+  return request;
+}
+
 export async function previewGroupLink(
   actorId: string,
   code: string,
@@ -54,17 +66,10 @@ export async function previewGroupLink(
   const { name, groupId } = await activeLink(db, actorId, code);
   if (await alreadyJoined(db, actorId, groupId))
     return { status: 'member', name, groupId };
-  const [request] = await db
-    .select({
-      requestId: chatGroupRequests.id,
-      declined: chatGroupRequests.declinedAt,
-    })
-    .from(chatGroupRequests)
-    .where(mine(actorId, code))
-    .limit(1);
+  const request = await myRequest(db, actorId, code);
   if (request?.declined) return { status: 'declined', name };
   return request
-    ? { status: 'pending', name, requestId: request.requestId }
+    ? { status: 'pending', name, requestId: request.id }
     : { status: 'available', name };
 }
 
@@ -96,14 +101,7 @@ export async function respondToGroupLink(
       if (!removed.length) throw unavailable();
       return { status: 'available', name };
     }
-    const [existing] = await tx
-      .select({
-        id: chatGroupRequests.id,
-        declined: chatGroupRequests.declinedAt,
-      })
-      .from(chatGroupRequests)
-      .where(mine(actorId, code))
-      .limit(1);
+    const existing = await myRequest(tx, actorId, code);
     if (existing && !existing.declined)
       return { status: 'pending', name, requestId: existing.id };
     if (existing)
