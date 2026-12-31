@@ -9,22 +9,24 @@ import {
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/core/errors/client';
 import { GroupInvitation } from '../group-invitation';
 import { OwnerGroupLink } from '../owner-group-link';
 
-const { get, post, guard } = vi.hoisted(() => ({
+const { get, post, guard, paywall } = vi.hoisted(() => ({
+  paywall: vi.fn(),
   get: vi.fn(),
   post: vi.fn(),
   guard: vi.fn(),
 }));
 vi.mock('@/lib/api/client-fetch', () => ({ request: get, postJson: post }));
 vi.mock('@/components/billing/premium-guard-provider', () => ({
-  usePremiumGuard: () => ({ requirePremium: guard }),
+  usePremiumGuard: () => ({ requirePremium: guard, openPaywall: paywall }),
 }));
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: { date: string }) =>
+    key === 'expires' ? values?.date : key,
   useLocale: () => 'vi',
-  useFormatter: () => ({ dateTime: () => '23 May' }),
 }));
 const link = { code: 'fixture-code', expiresAt: '2030-05-23T12:00:00.000Z' };
 const guest = { status: 'available', name: 'Lunch club' };
@@ -34,10 +36,10 @@ const queue = {
   requests: [{ requestId: 'entry', handle: 'pine', displayName: 'Cedar' }],
 };
 const button = (name: string) => screen.getByRole('button', { name });
-function show(child: ReactNode) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+function show(
+  child: ReactNode,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) {
   return render(
     <QueryClientProvider client={client}>{child}</QueryClientProvider>
   );
@@ -98,7 +100,7 @@ it('gates creation, confirms a particular applicant, then revokes the current li
   fireEvent.click(button('create'));
   await screen.findByText('Cedar (@pine)');
   expect(screen.getByRole('textbox')).toHaveValue(
-    window.location.origin + '/vi/invite/g/fixture-code'
+    window.location.origin + '/vi/join/fixture-code'
   );
   const submit = (label: string) =>
     fireEvent.click(
@@ -142,3 +144,50 @@ it('refusing a request is available after a plan change and does not approve acc
   ]);
   expect(guard).not.toHaveBeenCalled();
 });
+
+it('shows the local calendar day and time for expiry across midnight', async () => {
+  const expiresAt = new Date(2030, 4, 23, 0, 15).toISOString();
+  get.mockResolvedValueOnce({ ...queue, link: { ...link, expiresAt } });
+  show(<OwnerGroupLink groupId="lunch" />);
+  expect(await screen.findByText('23/5/2030, 00:15')).toBeVisible();
+});
+
+it('shows a declined decision, makes asking again explicit and opens the paywall for the visitor’s own limit', async () => {
+  get.mockResolvedValue({ ...guest, status: 'declined' });
+  post.mockRejectedValueOnce(new ApiError('feature_locked', 402, false));
+  show(<GroupInvitation viewerId="me" code={link.code} />);
+  await screen.findByText('refused');
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(button('askAgain'));
+  await waitFor(() => expect(paywall).toHaveBeenCalledTimes(1));
+});
+
+it.each(['approve', 'revoke'])(
+  'honours a confirmed %s while the owner queue refreshes',
+  async (action) => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    get
+      .mockResolvedValueOnce(queue)
+      .mockImplementationOnce(() => new Promise(() => {}));
+    post.mockResolvedValueOnce({ link: null, requests: [] });
+    show(<OwnerGroupLink groupId="lunch" />, client);
+    await screen.findByText('Cedar (@pine)');
+    const refresh = button('refresh');
+    fireEvent.click(button(action));
+    void client.refetchQueries();
+    await waitFor(() => expect(refresh).toBeDisabled());
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: action,
+      })
+    );
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post.mock.calls[0][1]).toEqual(
+      action === 'approve'
+        ? { action, requestId: 'entry' }
+        : { action, code: link.code }
+    );
+  }
+);

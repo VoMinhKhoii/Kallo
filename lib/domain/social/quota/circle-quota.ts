@@ -161,7 +161,8 @@ export async function assertUnlimitedCircleActor(
  */
 export async function assertGroupCapacity(
   db: CircleQuotaDb,
-  addedUserIds: string[]
+  addedUserIds: string[],
+  actorId?: string
 ): Promise<void> {
   if (enforcementOff()) return;
 
@@ -190,8 +191,13 @@ export async function assertGroupCapacity(
     .map((row) => row.userId);
   if (atCap.length === 0) return;
 
+  if (actorId && atCap.includes(actorId)) {
+    await assertUnlimitedCircleActor(db, actorId);
+    if (atCap.length === 1) return;
+  }
   const profiles = await loadProfiles(db, atCap);
   for (const userId of atCap) {
+    if (userId === actorId) continue;
     const profile = profiles.get(userId);
     // No profile row → no name to show; fail open rather than block a group
     // on missing identity data.

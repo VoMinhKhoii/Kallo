@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { PremiumGuardProvider } from '@/components/billing/premium-guard-provider';
 import { InviteAuthCta } from '@/components/groups/invite/invite-auth-cta';
 import { GroupInvitation } from '@/components/groups/links/group-invitation';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { uuidSchema } from '@/lib/core/validation/primitives';
+import { getBillingConfig } from '@/lib/domain/billing/billing';
 import { googleWebClientId } from '@/lib/infra/auth/google-client-id';
 import { turnstileSiteKey } from '@/lib/infra/security/turnstile';
 import { createClient } from '@/lib/infra/supabase/server';
@@ -61,26 +63,39 @@ async function Invitation({ params }: Props) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user)
-    return (
-      <>
-        <h1 className="font-serif text-2xl tracking-tight">{t('title')}</h1>
-        <p className="text-kallo-text-muted text-sm leading-relaxed">
-          {t('signedOut')}
-        </p>
-        <InviteAuthCta
-          label={t('signIn')}
-          next={`/${locale}/invite/g/${parsed.data}`}
-          googleClientId={googleWebClientId()}
-          turnstileSiteKey={turnstileSiteKey()}
-        />
-      </>
-    );
   return (
-    <GroupInvitation
-      key={parsed.data + user.id}
-      code={parsed.data}
-      viewerId={user.id}
-    />
+    <>
+      {!user ? (
+        <>
+          <h1 className="font-serif text-2xl tracking-tight">{t('title')}</h1>
+          <p className="text-kallo-text-muted text-sm leading-relaxed">
+            {t('signedOut')}
+          </p>
+          <InviteAuthCta
+            label={t('signIn')}
+            next={`/${locale}/join/${parsed.data}`}
+            googleClientId={googleWebClientId()}
+            turnstileSiteKey={turnstileSiteKey()}
+          />
+        </>
+      ) : (
+        <PremiumGuardProvider
+          userId={user.id}
+          enforcementEnabled={getBillingConfig().enforcementEnabled}
+        >
+          <GroupInvitation
+            key={parsed.data + user.id}
+            code={parsed.data}
+            viewerId={user.id}
+          />
+        </PremiumGuardProvider>
+      )}
+      <a
+        href={`nham://invite/g/${parsed.data}`}
+        className="inline-flex min-h-11 items-center text-kallo-text-muted text-sm underline md:hidden"
+      >
+        {t('openApp')}
+      </a>
+    </>
   );
 }

@@ -1822,6 +1822,7 @@ export const chatGroupMembers = pgTable(
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
     role: text('role').notNull().default('member'),
+    groupLinkReceipt: text('group_link_receipt'),
     joinedAt: timestamp('joined_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1880,6 +1881,7 @@ export const chatGroupRequests = pgTable(
     requestedAt: timestamp('requested_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+    declinedAt: timestamp('declined_at', { withTimezone: true }),
   },
   (table) => [
     unique('group_request_link_user_uniq').on(table.linkId, table.userId),

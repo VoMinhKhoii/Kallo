@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:kallo_mobile/router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/circle/logic/circle_deep_links.dart';
@@ -78,6 +80,7 @@ Future<void> showFlow(
                     : const GroupInvitationScreen(code: code),
       ),
       GoRoute(path: '/circle', builder: (_, _) => const Text('Your Circle')),
+      GoRoute(path: '/paywall', builder: (_, _) => const Text('Plans')),
     ],
   );
   addTearDown(router.dispose);
@@ -95,6 +98,98 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpL10nBinding();
   setUpAll(loadAppFonts);
+  testWidgets(
+    'reopening the same group link updates status and consumes the pending route',
+    (tester) async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const messages = MethodChannel('com.llfbandit.app_links/messages');
+      const events = EventChannel('com.llfbandit.app_links/events');
+      late MockStreamHandlerEventSink stream;
+      messenger.setMockMethodCallHandler(messages, (_) async => null);
+      messenger.setMockStreamHandler(
+        events,
+        MockStreamHandler.inline(
+          onListen: (_, sink) {
+            stream = sink;
+          },
+        ),
+      );
+      var state = 'pending';
+      final api = FakeApiClient((_) => invitation(state));
+      final router = GoRouter(
+        initialLocation: '/circle/invite/g/$code',
+        routes: [
+          GoRoute(
+            path: '/circle/invite/g/:code',
+            builder:
+                (_, route) => CircleDeepLinkListener(
+                  child: GroupInvitationScreen(
+                    key: ValueKey(route.matchedLocation),
+                    code: route.pathParameters['code']!,
+                  ),
+                ),
+          ),
+        ],
+      );
+      addTearDown(() async {
+        router.dispose();
+        await tester.pump();
+        messenger.setMockStreamHandler(events, null);
+        messenger.setMockMethodCallHandler(messages, null);
+      });
+      await pumpCircleRouter(
+        tester,
+        router,
+        api: api,
+        decodeAssets: true,
+        overrides: [routerProvider.overrideWithValue(router)],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(GroupInvitationScreen)),
+        listen: false,
+      );
+      expect(find.text('Withdraw request'), findsOneWidget);
+      state = 'member';
+      stream.success('nham://invite/g/$code');
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(container.read(pendingInviteSlugProvider), isNull);
+      expect(find.text('Open group'), findsOneWidget);
+      expect(api.requests.map((r) => r.method), ['GET', 'GET']);
+    },
+  );
+
+  testWidgets(
+    'a visitor can see when a request was declined and decide whether to retry',
+    (tester) async {
+      var state = 'declined';
+      final api = FakeApiClient((r) {
+        if (r.method == 'POST') state = 'pending';
+        return invitation(state);
+      });
+      await showFlow(tester, api);
+      expect(find.textContaining('declined'), findsOneWidget);
+      expect(api.requests.single.method, 'GET');
+      await tap(tester, 'Ask again');
+      expect(find.text('Withdraw request'), findsOneWidget);
+    },
+  );
+
+  testWidgets('an applicant at their own limit reaches the plan screen', (
+    tester,
+  ) async {
+    final api = FakeApiClient((r) {
+      if (r.method == 'POST') {
+        throw ApiError('feature_locked', 402, false, 'locked');
+      }
+      return invitation('available');
+    });
+    await showFlow(tester, api);
+    await tap(tester, 'Ask to join');
+    expect(find.text('Plans'), findsOneWidget);
+  });
+
   testWidgets(
     'signed out opens no preview and sign-in remembers the group without asking to join',
     (tester) async {
@@ -246,6 +341,10 @@ void main() {
       expect(api.requests.single.method, 'GET');
       expect(api.requests.single.path, '/api/v1/chat-groups/lunch/link');
       await tap(tester, 'Create group link');
+      expect(
+        tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        endsWith('/en/join/$code'),
+      );
       expect(find.textContaining('@pine'), findsOneWidget);
       await tap(tester, 'Approve');
       await tap(tester, 'Cancel');

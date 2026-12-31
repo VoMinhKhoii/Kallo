@@ -41,11 +41,13 @@ class GroupLinkState {
 class GroupPreview {
   GroupPreview.fromJson(Map<String, dynamic> json)
     : name = json['name'] as String,
+      declined = json['status'] == 'declined',
       groupId = json['status'] == 'member' ? json['groupId'] as String : null,
       requestId =
           json['status'] == 'pending' ? json['requestId'] as String : null;
   final String name;
   final String? groupId;
+  final bool declined;
   final String? requestId;
 }
 

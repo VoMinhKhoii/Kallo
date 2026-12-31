@@ -1,12 +1,14 @@
 'use client';
 
 import { Copy } from 'lucide-react';
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useRegional } from '@/hooks/regional/use-regional';
 import type { LinkState } from '@/lib/api/contracts/social/group-links';
+import { formatDatedDay, formatTime } from '@/lib/core/regional/regional';
 
 export function CopyGroupLink({
   link,
@@ -18,9 +20,10 @@ export function CopyGroupLink({
   const t = useTranslations('groups.groupLink');
   const field = useRef<HTMLInputElement>(null);
   const locale = useLocale();
-  const format = useFormatter();
+  const regional = useRegional();
+  const expires = new Date(link.expiresAt);
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  const url = `${origin}/${locale}/invite/g/${link.code}`;
+  const url = `${origin}/${locale}/join/${link.code}`;
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
@@ -34,10 +37,7 @@ export function CopyGroupLink({
     <>
       <p className="text-kallo-text-muted">
         {t('expires', {
-          date: format.dateTime(new Date(link.expiresAt), {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          }),
+          date: `${formatDatedDay(regional, expires)}, ${formatTime(regional, expires)}`,
         })}
       </p>
       <div className="flex items-center gap-2">

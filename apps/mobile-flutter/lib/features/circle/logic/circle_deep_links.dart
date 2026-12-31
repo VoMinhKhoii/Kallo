@@ -5,7 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../router.dart';
+import '../../../services/auth/session_provider.dart';
 import '../data/circle_providers.dart';
+import '../data/links/group_links.dart';
 import 'handle_validation.dart';
 
 final _groupCode = RegExp(
@@ -87,11 +89,25 @@ class _CircleDeepLinkListenerState
     // Defer to the next frame so the router is mounted on a cold start.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final router = ref.read(routerProvider);
+      final destination = '/circle/invite/$slug';
       if (slug.startsWith('g/')) {
-        ref.read(pendingInviteSlugProvider.notifier).state = slug;
+        final pending = ref.read(pendingInviteSlugProvider.notifier);
+        if (router.routeInformationProvider.value.uri.path == destination) {
+          pending.state = null;
+          final viewer = ref.read(signedInUserIdProvider);
+          if (viewer != null) {
+            ref.invalidate(
+              groupPreviewProvider((viewer: viewer, id: slug.substring(2))),
+            );
+          }
+          return;
+        }
+        pending.state = slug;
       }
-      ref.read(routerProvider).go('/circle/invite/$slug');
+      router.go(destination);
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override

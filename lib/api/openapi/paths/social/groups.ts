@@ -101,7 +101,7 @@ export const GROUP_PATHS: Record<string, PathItem> = {
       operationId: 'previewGroupLink',
       summary: 'Check a group invitation',
       description:
-        'Returns the group name and your own status. Only a member receives the group id. Expired, revoked and blocked links return 404.',
+        'Returns the group name and your own status. An applicant can see a pending request or a decline while a link is active. Only a member receives the group id. Expired, revoked and blocked links return 404 for applicants. Approved members can still reopen their group through the link they used while they remain members.',
       tags: TAGS,
       parameters: [pathParam('code', 'Group link UUID.')],
       ok: fromZod(groupLinkPreview),
@@ -110,7 +110,7 @@ export const GROUP_PATHS: Record<string, PathItem> = {
       operationId: 'respondToGroupLink',
       summary: 'Ask to join a group or withdraw your request',
       description:
-        'Sending a request shares your public identity with the owner. Pending requests do not grant access to group content. Repeated requests reuse the same id. Withdrawal requires that id.',
+        'Sending a request shares your public identity with the owner. Pending requests do not grant access to group content. Repeated pending requests reuse the same id. Withdrawal requires that id. Asking again after a decline creates a new request. The applicant’s plan limit returns 402. A full group or queue returns 409.',
       tags: TAGS,
       parameters: [pathParam('code', 'Group link UUID.')],
       body: fromZod(useGroupLinkSchema),

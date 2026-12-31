@@ -103,6 +103,63 @@ async function fixture() {
 }
 
 describe.skipIf(!databaseUrl)('group link consent', () => {
+  it('distinguishes a refusal from a first visit and never decides a stale request twice', async () => {
+    const { owner, guest, db, groupId, code, request, decide } =
+      await fixture();
+    const id = await request();
+    await decide(id, 'decline');
+    expect(await previewGroupLink(guest, code, db)).toEqual({
+      status: 'declined',
+      name: 'Lunch club',
+    });
+    expect((await readGroupLink(owner, groupId, db)).requests).toHaveLength(0);
+    await expect(decide(id)).rejects.toMatchObject({ status: 404 });
+    await expect(
+      respondToGroupLink(guest, code, { action: 'withdraw', requestId: id }, db)
+    ).rejects.toMatchObject({ status: 404 });
+    const next = await request();
+    expect(next).not.toBe(id);
+    await expect(decide(id)).rejects.toMatchObject({ status: 404 });
+    expect(
+      (await readGroupLink(owner, groupId, db)).requests.map((x) => x.requestId)
+    ).toEqual([next]);
+  });
+  it('shows the approved group to its member after expiry and rotation, never to a visitor or ex-member', async () => {
+    const { owner, guest, db, groupId, code, request, decide } =
+      await fixture();
+    await decide(await request());
+    const visitor = await account();
+    const check = async () => {
+      expect(await previewGroupLink(guest, code, db)).toEqual({
+        status: 'member',
+        name: 'Lunch club',
+        groupId,
+      });
+      await expect(previewGroupLink(visitor, code, db)).rejects.toMatchObject({
+        status: 404,
+      });
+    };
+    await pg()`UPDATE public.chat_group_links SET expires_at=now()-interval '1 second' WHERE id=${code}`;
+    await check();
+    await manageGroupLink(owner, groupId, { action: 'revoke', code }, db);
+    await manageGroupLink(owner, groupId, { action: 'create' }, db);
+    await check();
+    await pg()`DELETE FROM public.chat_group_members WHERE group_id=${groupId} AND user_id=${guest}`;
+    await expect(previewGroupLink(guest, code, db)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+  it('reports the applicant’s own two-group limit as a feature lock', async () => {
+    const { owner, member, guest, db, groupId, request } = await fixture();
+    await group(owner, guest);
+    await group(member, guest);
+    await expect(request()).rejects.toMatchObject({
+      status: 402,
+      code: 'feature_locked',
+    });
+    expect((await readGroupLink(owner, groupId, db)).requests).toHaveLength(0);
+  });
+
   it('shows only a name, creates one pending request and grants access only on approval', async () => {
     const { owner, guest, member, db, groupId, code, request, decide } =
       await fixture();

@@ -31,7 +31,7 @@ export const APP_ROUTE_PATTERNS = [
   '/[locale]/design-system',
   '/[locale]/docs/[...slug]',
   '/[locale]/invite/[slug]',
-  '/[locale]/invite/g/[code]',
+  '/[locale]/join/[code]',
   '/[locale]/logging',
   '/[locale]/nutrition',
   '/[locale]/onboarding',

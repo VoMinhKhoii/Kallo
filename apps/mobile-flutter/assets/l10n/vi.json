@@ -1878,6 +1878,8 @@
       "requestNote": "Chủ nhóm sẽ thấy tên và tên người dùng của bạn. Khi được duyệt, bạn có thể xem thành viên, tin nhắn gần đây và các bữa ăn mới được chia sẻ. Bạn sẽ không tự động kết bạn.",
       "request": "Xin vào nhóm",
       "pending": "Đang chờ chủ nhóm duyệt. Bạn có thể đóng trang này và quay lại sau.",
+      "refused": "Chủ nhóm đã từ chối yêu cầu của bạn. Bạn chưa vào nhóm.",
+      "askAgain": "Xin lại",
       "withdraw": "Rút yêu cầu",
       "member": "Bạn đã ở trong nhóm này.",
       "openGroup": "Mở nhóm",

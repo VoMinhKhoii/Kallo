@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/http/api_error.dart';
 import '../../../services/auth/session_provider.dart';
+import '../../../services/billing/feature_lock.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../theme/calm_tokens.dart';
@@ -49,6 +50,7 @@ class _InvitationState extends ConsumerState<GroupInvitationScreen> {
       if (!mounted || container.read(signedInUserIdProvider) != key.viewer) {
         return;
       }
+      if (handledFeatureLock(context, error)) return;
       showTopToast(
         context,
         tr(
@@ -161,6 +163,8 @@ class _InvitationState extends ConsumerState<GroupInvitationScreen> {
                     ? 'member'
                     : pending
                     ? 'pending'
+                    : preview.declined
+                    ? 'refused'
                     : 'requestNote',
               ),
               style: dashBody(),
@@ -185,7 +189,13 @@ class _InvitationState extends ConsumerState<GroupInvitationScreen> {
                   onPressed: refresh,
                 ),
               KalloButton(
-                title: _t(pending ? 'withdraw' : 'request'),
+                title: _t(
+                  pending
+                      ? 'withdraw'
+                      : preview.declined
+                      ? 'askAgain'
+                      : 'request',
+                ),
                 variant:
                     pending
                         ? KalloButtonVariant.ghost

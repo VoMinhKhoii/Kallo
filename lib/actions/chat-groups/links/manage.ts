@@ -1,4 +1,4 @@
-import { and, asc, eq, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, lt, sql } from 'drizzle-orm';
 import type {
   LinkManagement,
   LinkState,
@@ -24,6 +24,7 @@ import {
   checkSize,
   live,
   lockRequest,
+  membershipReceipt,
   owner,
   unavailable,
 } from './access';
@@ -57,6 +58,7 @@ export async function readGroupLink(
     .where(
       and(
         eq(chatGroupRequests.linkId, link.code),
+        isNull(chatGroupRequests.declinedAt),
         notBlockedWithSql(actorId, chatGroupRequests.userId)
       )
     )
@@ -109,6 +111,7 @@ export async function manageGroupLink(
         .where(
           and(
             owned(actorId, groupId),
+            isNull(chatGroupRequests.declinedAt),
             eq(chatGroupRequests.id, input.requestId)
           )
         )
@@ -116,11 +119,18 @@ export async function manageGroupLink(
       if (!row) throw unavailable();
       await lockRequest(tx, groupId, actorId, row.userId);
       const { name } = await activeLink(tx, row.userId, row.code);
-      const removed = await tx
-        .delete(chatGroupRequests)
-        .where(eq(chatGroupRequests.id, input.requestId))
-        .returning({ id: chatGroupRequests.id });
-      if (!removed.length) throw unavailable();
+      const pending = and(
+        eq(chatGroupRequests.id, input.requestId),
+        isNull(chatGroupRequests.declinedAt)
+      );
+      const decision =
+        input.action === 'decline'
+          ? tx
+              .update(chatGroupRequests)
+              .set({ declinedAt: sql`clock_timestamp()` })
+          : tx.delete(chatGroupRequests);
+      const decided = await decision.where(pending).returning();
+      if (!decided.length) throw unavailable();
       if (
         input.action === 'approve' &&
         !(await alreadyJoined(tx, row.userId, groupId))
@@ -132,6 +142,7 @@ export async function manageGroupLink(
         await tx.insert(chatGroupMembers).values({
           groupId,
           userId: row.userId,
+          groupLinkReceipt: membershipReceipt(row.userId, row.code),
           joinedAt: now,
           lastReadAt: now,
         });

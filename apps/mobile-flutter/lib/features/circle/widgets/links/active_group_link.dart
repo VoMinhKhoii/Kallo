@@ -6,12 +6,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
+import '../../../../services/env/env.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/links/group_links.dart';
-import '../invite/link/invite_link_section.dart';
 
 class ActiveGroupLink extends ConsumerWidget {
   const ActiveGroupLink({
@@ -52,7 +52,8 @@ class ActiveGroupLink extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gate = premiumGate(ref, PremiumFeature.unlimitedCircle);
-    final link = inviteLinkFor(context, 'g/${data.link}');
+    final link =
+        '${Env.webBaseUrl}/${context.locale.languageCode}/join/${data.link}';
     final date = MaterialLocalizations.of(context);
     final expiry = data.expiresAt!;
     final when =

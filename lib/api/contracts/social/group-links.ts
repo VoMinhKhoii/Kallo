@@ -30,6 +30,7 @@ export const groupLinkState = z.object({
 
 export const groupLinkPreview = z.discriminatedUnion('status', [
   z.object({ status: z.literal('available'), name: z.string() }),
+  z.object({ status: z.literal('declined'), name: z.string() }),
   z.object({
     status: z.literal('pending'),
     name: z.string(),

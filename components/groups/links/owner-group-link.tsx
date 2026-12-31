@@ -19,7 +19,7 @@ export function OwnerGroupLink({ groupId }: { groupId: string }) {
   const busy = change.isPending || state.isFetching;
   const link = state.data?.link;
   function update(input: LinkManagement) {
-    if (busy) return;
+    if (change.isPending) return;
     if (
       (input.action === 'create' || input.action === 'approve') &&
       !requirePremium('unlimited_circle')
@@ -146,6 +146,7 @@ export function OwnerGroupLink({ groupId }: { groupId: string }) {
         );
       })}
       <ConfirmDialog
+        key={link.code}
         trigger={
           <Button
             variant="ghost"

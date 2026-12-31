@@ -191,6 +191,8 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
   chat_group_members: {
     exported: 'chat.groups',
     excludedColumns: {
+      group_link_receipt:
+        'A one-way reference from the current membership to its invitation. It only lets the member reopen their own group after the link stops accepting requests.',
       id: 'Surrogate row key of a membership; the membership is exported as the group entry with myRole and joinedAt.',
     },
   },
@@ -200,7 +202,7 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
   },
   chat_group_requests: {
     excluded:
-      'Temporary approval queue tied to an expiring group invitation. It contains no message or durable history. Accepted memberships appear in chat.groups.',
+      'Temporary pending and declined status tied to one group link, removed on revocation, replacement, a block or joining. It contains no message. Accepted memberships appear in chat.groups.',
   },
   chat_group_messages: {
     exported: 'chat.messagesSent',

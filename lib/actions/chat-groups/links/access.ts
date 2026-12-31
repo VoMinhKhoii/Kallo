@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { Errors } from '@/lib/core/errors/catalog';
 import { orderedPair } from '@/lib/domain/social/friendship';
@@ -16,6 +17,11 @@ import {
   lockChatGroup,
   requireGroupAccess,
 } from '../membership';
+
+export const membershipReceipt = (actorId: string, code: string) =>
+  createHash('sha256')
+    .update(actorId + '|' + code.toLowerCase())
+    .digest('hex');
 
 export const unavailable = () =>
   Errors.notFound('Liên kết hoặc yêu cầu không còn hiệu lực.');

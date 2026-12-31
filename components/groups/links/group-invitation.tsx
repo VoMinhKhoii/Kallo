@@ -3,6 +3,7 @@
 import { UsersRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { Button } from '@/components/ui/button';
 import { useGroupInvitation } from '@/hooks/social/circle/use-group-links';
 import { Link } from '@/i18n/navigation';
@@ -16,6 +17,7 @@ export function GroupInvitation({
   viewerId: string;
 }) {
   const t = useTranslations('groups.groupLink');
+  const { openPaywall } = usePremiumGuard();
   const { state, change } = useGroupInvitation(code, viewerId);
   const current = state.data;
   const unavailable =
@@ -45,6 +47,7 @@ export function GroupInvitation({
     );
   const busy = change.isPending || state.isFetching;
   const pending = current.status === 'pending';
+  const declined = current.status === 'declined';
   const member = current.status === 'member';
   return (
     <>
@@ -63,7 +66,13 @@ export function GroupInvitation({
         aria-live="polite"
         className="text-kallo-text-muted text-sm leading-relaxed"
       >
-        {member ? t('member') : pending ? t('pending') : t('requestNote')}
+        {member
+          ? t('member')
+          : pending
+            ? t('pending')
+            : declined
+              ? t('refused')
+              : t('requestNote')}
       </p>
       {member ? (
         <Button asChild>
@@ -87,6 +96,10 @@ export function GroupInvitation({
                 {
                   onSuccess: () => toast.dismiss('group-request'),
                   onError: (error) => {
+                    if (error instanceof ApiError && error.status === 402) {
+                      openPaywall();
+                      return;
+                    }
                     console.error('Could not update group request', error);
                     toast.error(
                       t(
@@ -101,7 +114,7 @@ export function GroupInvitation({
               );
             }}
           >
-            {pending ? t('withdraw') : t('request')}
+            {pending ? t('withdraw') : declined ? t('askAgain') : t('request')}
           </Button>
         </>
       )}

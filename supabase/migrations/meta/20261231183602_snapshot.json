@@ -1,5 +1,5 @@
 {
-  "id": "becc2b6c-c224-41b7-a43a-711f9261db33",
+  "id": "d004e4fc-7bc6-4f0e-bd64-eae65b080238",
   "prevId": "6b6ea07f-223c-4cfa-b637-595e823a33f6",
   "version": "7",
   "dialect": "postgresql",
@@ -919,6 +919,12 @@
           "notNull": true,
           "default": "'member'"
         },
+        "group_link_receipt": {
+          "name": "group_link_receipt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "joined_at": {
           "name": "joined_at",
           "type": "timestamp with time zone",
@@ -1139,6 +1145,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "declined_at": {
+          "name": "declined_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

@@ -1882,6 +1882,8 @@
       "requestNote": "The owner will see your name and handle. Once approved, you can see members, recent chats and new shared meals. You won’t automatically become friends.",
       "request": "Ask to join",
       "pending": "Waiting for the owner to approve your request. You can close this page and check back later.",
+      "refused": "The owner declined your request. You haven’t joined this group.",
+      "askAgain": "Ask again",
       "withdraw": "Withdraw request",
       "member": "You’re in this group.",
       "openGroup": "Open group",
