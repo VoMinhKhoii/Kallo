@@ -20,21 +20,18 @@ final emptyFriendsActionProvider = Provider.autoDispose<FriendFeedAction?>((
   if (accepted == true) {
     return FriendFeedAction.openLogging;
   }
-  if (!friends.isLoading) {
-    void refresh() => ref.invalidate(circleFriendsProvider);
-    final lifecycle = AppLifecycleListener(onResume: refresh);
-    ref.onDispose(lifecycle.dispose);
-    ref.listen(circleFeedProvider, (previous, next) {
-      if (previous?.hasValue == true &&
-          next.asData != null &&
-          !next.isLoading) {
-        refresh();
-      }
-    });
+  if (friends.isLoading) {
+    return friends.hasValue ? FriendFeedAction.addFriend : null;
   }
-  return friends.isLoading && !friends.hasValue
-      ? null
-      : FriendFeedAction.addFriend;
+  void refresh() => ref.invalidate(circleFriendsProvider);
+  final lifecycle = AppLifecycleListener(onResume: refresh);
+  ref.onDispose(lifecycle.dispose);
+  ref.listen(circleFeedProvider, (previous, next) {
+    if (previous?.hasValue == true && next.asData != null && !next.isLoading) {
+      refresh();
+    }
+  });
+  return FriendFeedAction.addFriend;
 });
 
 List<ProviderBase<AsyncValue<Object?>>> _visibleReads(String? scope) => [

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
+import 'package:kallo_mobile/features/circle/data/page_reads/circle_page_reads.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_thread_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/thread_feed.dart';
 import 'package:kallo_mobile/features/circle/widgets/states/circle_error.dart';
@@ -41,6 +42,11 @@ void main() {
       onRetry: () {},
       onAddFriend: () {},
     ),
+    overrides: [
+      emptyFriendsActionProvider.overrideWith(
+        (_) => FriendFeedAction.addFriend,
+      ),
+    ],
     size: viewport,
     expand: true,
     decodeAssets: true,

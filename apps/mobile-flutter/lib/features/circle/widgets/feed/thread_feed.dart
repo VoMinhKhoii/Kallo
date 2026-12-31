@@ -31,7 +31,6 @@ class ThreadFeed extends ConsumerWidget {
     this.onLeaveGone,
     this.isRetrying = false,
     this.emptyGroupTitle,
-    this.emptyAction = FriendFeedAction.addFriend,
     super.key,
   });
 
@@ -51,7 +50,6 @@ class ThreadFeed extends ConsumerWidget {
   final String? scope;
   final VoidCallback? onLeaveGone;
   final String? emptyGroupTitle;
-  final FriendFeedAction? emptyAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,9 +80,7 @@ class ThreadFeed extends ConsumerWidget {
                 isRetrying: isRetrying || feed.isLoading,
               ),
             ),
-        data:
-            (state) =>
-                _dataList(context, state, ref.watch(localBlocksProvider)),
+        data: (state) => _dataList(context, state, ref),
       ),
     );
   }
@@ -147,8 +143,9 @@ class ThreadFeed extends ConsumerWidget {
   Widget _dataList(
     BuildContext context,
     SharedMealFeedState state,
-    LocalBlocks blocks,
+    WidgetRef ref,
   ) {
+    final blocks = ref.watch(localBlocksProvider);
     // Posts by someone the viewer has just blocked leave at once, not when
     // the refetch the block started lands (`local_blocks.dart`).
     final entries = [
@@ -157,7 +154,7 @@ class ThreadFeed extends ConsumerWidget {
           withoutBlockedReplies(blocks, entry),
     ];
     if (entries.isEmpty) {
-      return _stateScroll(context, _empty(context));
+      return _stateScroll(context, _empty(context, ref));
     }
     final children = <Widget>[];
     for (final day in groupEntriesByDay(entries)) {
@@ -174,7 +171,9 @@ class ThreadFeed extends ConsumerWidget {
     return _contentScroll(context, children);
   }
 
-  Widget _empty(BuildContext context) {
+  Widget _empty(BuildContext context, WidgetRef ref) {
+    final emptyAction =
+        scope == null ? ref.watch(emptyFriendsActionProvider) : null;
     final connected = emptyAction == FriendFeedAction.openLogging;
     final description =
         connected ? 'groups.page.firstShare' : 'groups.page.friendsNoMealToday';

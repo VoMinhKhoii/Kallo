@@ -795,7 +795,6 @@ void main() {
                 'groups.page.groupNoActivity',
                 namedArgs: const {'name': 'Weekend hikers'},
               ),
-              emptyAction: null,
             ),
       ),
       overrides: const [],
