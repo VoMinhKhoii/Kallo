@@ -89,7 +89,7 @@ export const routeInventory = {
   ],
   'api/v1/chat-groups/[groupId]/leave/route.ts': [
     'session',
-    false,
+    true,
     'none-cheap',
   ],
   'api/v1/chat-groups/[groupId]/members/[userId]/route.ts': [

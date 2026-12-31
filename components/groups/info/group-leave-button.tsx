@@ -70,6 +70,7 @@ function LeaveAction({
           {
             onSuccess: () => router.push('/circle'),
             onError: (error) => {
+              setChoice('');
               console.error('Could not leave group', error);
               toast.error(transfer ? t('transferError') : t('leaveError'));
             },

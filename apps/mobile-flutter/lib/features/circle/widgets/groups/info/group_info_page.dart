@@ -110,7 +110,12 @@ class GroupInfoPage extends ConsumerWidget {
                         danger: true,
                         onTap:
                             transfer
-                                ? () => transferGroupFlow(context, ref, group)
+                                ? () => transferGroupFlow(
+                                  context,
+                                  ref,
+                                  group,
+                                  closeSheet: true,
+                                )
                                 : onLeave,
                       ),
                     ],

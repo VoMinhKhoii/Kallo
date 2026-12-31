@@ -14,12 +14,13 @@ import '../../../../theme/kallo_theme.dart';
 import '../../data/chat_group_providers.dart';
 import '../../data/feed_providers.dart';
 import '../../logic/group_permissions.dart';
+import '../../logic/groups/transfer_group_flow.dart';
 import '../../logic/moderation_flows.dart';
 import '../moderation/circle_action_sheet.dart';
 import 'manage_row.dart';
 import 'more_button.dart';
 
-enum _GroupAction { report, leave }
+enum _GroupAction { report, leave, transfer }
 
 /// A group the viewer is in: a glyph disc, its name, "Go to circle", and the
 /// quiet `⋯` holding Report group and Leave group — each only when the
@@ -67,10 +68,10 @@ class _GroupRowState extends ConsumerState<GroupRow> {
   /// N groups must not fan out into N detail requests nobody asked for). A
   /// load that fails is a toast and a fresh fetch on the next tap, not a menu
   /// that offers what the server will refuse.
-  Future<({bool report, bool leave})?> _allowed() async {
+  Future<ChatGroupDetail?> _detail() async {
     final provider = chatGroupDetailProvider(group.id);
     try {
-      return groupActionsFor(await ref.read(provider.future));
+      return await ref.read(provider.future);
     } catch (_) {
       ref.invalidate(provider);
       if (mounted) {
@@ -95,14 +96,12 @@ class _GroupRowState extends ConsumerState<GroupRow> {
   }
 
   Future<void> _runMenu() async {
-    final allowed = await _allowed();
-    if (allowed == null || !mounted) return;
-    if (!allowed.report && !allowed.leave) {
-      // The owner of a group others are still in: nothing to report, and
-      // leaving is refused until they have gone. Say so, not a dead tap.
-      showTopToast(context, tr('groups.manage.ownerNoActions'));
-      return;
-    }
+    final detail = await _detail();
+    if (detail == null || !mounted) return;
+    final allowed = groupActionsFor(detail);
+    final transfer =
+        detail.kind == 'group' && detail.myRole == 'owner' && !allowed.leave;
+    if (!allowed.report && !allowed.leave && !transfer) return;
     final action = await showCircleActionSheet<_GroupAction>(
       context,
       title: group.title,
@@ -111,6 +110,12 @@ class _GroupRowState extends ConsumerState<GroupRow> {
           CircleSheetAction(
             label: tr('groups.moderation.reportGroup'),
             value: _GroupAction.report,
+          ),
+        if (transfer)
+          CircleSheetAction(
+            label: tr('groups.feed.transferLeave'),
+            value: _GroupAction.transfer,
+            destructive: true,
           ),
         if (allowed.leave)
           CircleSheetAction(
@@ -129,6 +134,14 @@ class _GroupRowState extends ConsumerState<GroupRow> {
           kind: ReportTargetKind.chatGroup,
           targetId: group.id,
         );
+      case _GroupAction.transfer:
+        final transferred = await transferGroupFlow(
+          context,
+          ref,
+          detail,
+          closeSheet: false,
+        );
+        if (transferred && mounted) setState(() => _left = true);
       case _GroupAction.leave:
         final left = await leaveGroupFlow(context, ref, group.id);
         if (left && mounted) setState(() => _left = true);

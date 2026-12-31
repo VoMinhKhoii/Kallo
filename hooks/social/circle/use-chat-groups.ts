@@ -65,6 +65,12 @@ export function useLeaveChatGroup() {
       groupId: string;
       newOwnerUserId?: string;
     }) => leaveGroup(groupId, newOwnerUserId),
+    onError: (_error, { groupId }) => {
+      queryClient.invalidateQueries({
+        queryKey: chatGroupsKeys.detail(groupId),
+        exact: true,
+      });
+    },
     onSuccess: (_data, { groupId }) => {
       queryClient.cancelQueries({ queryKey: chatGroupsKeys.detail(groupId) });
       queryClient.removeQueries({ queryKey: chatGroupsKeys.detail(groupId) });

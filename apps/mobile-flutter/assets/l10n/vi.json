@@ -1898,8 +1898,7 @@
       "blockedEmptyBody": "Người bạn chặn sẽ hiện ở đây, và bạn có thể bỏ chặn bất cứ lúc nào.",
       "blockedLoadError": "Không thể tải danh sách đã chặn",
       "unblock": "Bỏ chặn",
-      "groupLoadError": "Không tải được nhóm này",
-      "ownerNoActions": "Chủ nhóm chỉ rời được sau cùng"
+      "groupLoadError": "Không tải được nhóm này"
     },
     "moderation": {
       "report": "Báo cáo",

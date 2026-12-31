@@ -27,7 +27,9 @@ void main() {
     Locale locale = const Locale('en'),
     bool alone = false,
   }) async {
+    var departed = false;
     final api = FakeApiClient((r) {
+      if (reject) departed = true;
       if (reject) throw ApiError('NOT_FOUND', 404, false, 'stale member');
       return {'left': true};
     });
@@ -91,7 +93,18 @@ void main() {
       size: const Size(345, 710),
       overrides: [
         circleSelectedViewProvider.overrideWith((_) => 'lunch'),
-        chatGroupDetailProvider('lunch').overrideWith((_) async => group),
+        chatGroupDetailProvider('lunch').overrideWith(
+          (_) async =>
+              departed
+                  ? ChatGroupDetail(
+                    id: group.id,
+                    kind: kind,
+                    myRole: role,
+                    name: group.name,
+                    members: [group.members.first],
+                  )
+                  : group,
+        ),
         circleFriendsProvider.overrideWith((_) async => const []),
       ],
     );
@@ -146,6 +159,8 @@ void main() {
     expect(state.api.requests.single.method, 'POST');
     expect(state.container.read(circleSelectedViewProvider), 'lunch');
     expect(find.byType(GroupInfoSheet), findsOneWidget);
+    expect(find.text('Transfer and leave'), findsNothing);
+    expect(find.text('Leave group'), findsOneWidget);
   });
   testWidgets('ordinary members still leave without a successor', (
     tester,

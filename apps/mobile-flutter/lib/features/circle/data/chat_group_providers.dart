@@ -142,14 +142,19 @@ Future<void> leaveChatGroup(
 }) async {
   final api = container.read(apiClientProvider);
   final path = '/api/v1/chat-groups/${Uri.encodeComponent(groupId)}/leave';
-  if (newOwnerUserId == null) {
-    await api.delete<Map<String, dynamic>>(path).timeout(_groupRequestTimeout);
-  } else {
-    await api
-        .post<Map<String, dynamic>>(path, {'newOwnerUserId': newOwnerUserId})
-        .timeout(_groupRequestTimeout);
+  try {
+    if (newOwnerUserId == null) {
+      await api
+          .delete<Map<String, dynamic>>(path)
+          .timeout(_groupRequestTimeout);
+    } else {
+      await api
+          .post<Map<String, dynamic>>(path, {'newOwnerUserId': newOwnerUserId})
+          .timeout(_groupRequestTimeout);
+    }
+  } finally {
+    container.invalidate(chatGroupDetailProvider(groupId));
   }
   container.invalidate(chatGroupsProvider);
-  container.invalidate(chatGroupDetailProvider(groupId));
   container.invalidate(sharedMealFeedProvider(groupId));
 }

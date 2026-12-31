@@ -69,20 +69,21 @@ Future<ChatGroupMember?> _pickGroupOwner(
       ),
 );
 
-Future<void> transferGroupFlow(
+Future<bool> transferGroupFlow(
   BuildContext context,
   WidgetRef ref,
-  ChatGroupDetail group,
-) async {
+  ChatGroupDetail group, {
+  required bool closeSheet,
+}) async {
   final route = ModalRoute.of(context);
-  if (route?.isCurrent != true) return;
+  if (route?.isCurrent != true) return false;
   final viewer = ref.read(signedInUserIdProvider);
   final successor = await _pickGroupOwner(context, group);
   if (!context.mounted ||
       route?.isCurrent != true ||
       successor == null ||
       ref.read(signedInUserIdProvider) != viewer) {
-    return;
+    return false;
   }
   final left = await leaveGroupFlow(
     context,
@@ -90,5 +91,6 @@ Future<void> transferGroupFlow(
     group.id,
     successor: (id: successor.userId, name: _ownerLabel(successor)),
   );
-  if (left && route?.isCurrent == true) route?.navigator?.pop();
+  if (closeSheet && left && route?.isCurrent == true) route?.navigator?.pop();
+  return left;
 }

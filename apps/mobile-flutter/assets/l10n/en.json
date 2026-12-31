@@ -1902,8 +1902,7 @@
       "blockedEmptyBody": "People you block show up here, and you can unblock them any time.",
       "blockedLoadError": "Couldn't load who you've blocked",
       "unblock": "Unblock",
-      "groupLoadError": "Couldn't load this group",
-      "ownerNoActions": "Owners can only leave last"
+      "groupLoadError": "Couldn't load this group"
     },
     "moderation": {
       "report": "Report",
