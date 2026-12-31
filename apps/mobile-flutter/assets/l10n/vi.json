@@ -1697,7 +1697,8 @@
       "transferBody": "Chủ nhóm mới có thể đổi tên nhóm và xóa thành viên. Bạn sẽ rời nhóm và không còn xem được bảng tin nhóm.",
       "transferOwner": "Chủ nhóm mới",
       "transferChoose": "Chọn thành viên",
-      "transferError": "Không thể chuyển quyền. Hãy chọn thành viên hiện tại và thử lại.",
+      "transferError": "Chọn người khác hoặc xóa người này.",
+      "transferNone": "Bỏ chặn một người để chuyển quyền hoặc xóa các thành viên còn lại trước khi rời nhóm.",
       "transferConfirm": "Chuyển quyền chủ nhóm cho {name}?",
       "transferUnknown": "Thành viên chưa đặt tên"
     },

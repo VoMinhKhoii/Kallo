@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, describe, expect, it } from 'vitest';
+import { loadChatExport } from '@/lib/domain/account-export/chat';
 import { encodeDbUrl } from '@/lib/infra/db/client';
 import * as schema from '@/lib/infra/db/schema';
+import { getChatGroup } from '../details';
 import { leaveChatGroup, requireGroupAccess } from '../membership';
 import { transferAndLeave } from '../transfer';
 
@@ -58,6 +60,7 @@ describe.skipIf(!databaseUrl)('hand over a named group and leave', () => {
       account(),
     ]);
     const groupId = await group(owner, member, other);
+    await pg()`INSERT INTO public.chat_group_messages(group_id,sender_id,body) VALUES(${groupId},${owner},'First lunch')`;
     const [before] =
       await pg()`SELECT id,joined_at FROM public.chat_group_members WHERE group_id=${groupId} AND user_id=${member}`;
     await expect(
@@ -69,6 +72,19 @@ describe.skipIf(!databaseUrl)('hand over a named group and leave', () => {
     await expect(
       requireGroupAccess(member, groupId, db)
     ).resolves.toMatchObject({ role: 'owner' });
+    const former = await loadChatExport(db, owner);
+    expect(former.groups).toHaveLength(0);
+    expect(former.messagesSent).toMatchObject([
+      { groupId, body: 'First lunch' },
+    ]);
+    const current = await loadChatExport(db, member);
+    expect(current.groups).toMatchObject([
+      { id: groupId, createdByMe: true, myRole: 'owner' },
+    ]);
+    expect(current.groups[0].memberUserIds.sort()).toEqual(
+      [member, other].sort()
+    );
+    expect(current.messagesSent).toHaveLength(0);
     await pg()`DELETE FROM auth.users WHERE id=${owner}`;
     const rows =
       await pg()`SELECT m.id,m.role,m.joined_at,g.created_by FROM public.chat_group_members m JOIN public.chat_groups g ON m.group_id=g.id WHERE g.id=${groupId} AND m.user_id=${member}`;
@@ -109,6 +125,21 @@ describe.skipIf(!databaseUrl)('hand over a named group and leave', () => {
     await expect(
       requireGroupAccess(member, groupId, db)
     ).resolves.toMatchObject({ role: 'member' });
+  });
+  it('marks only blocks made by the viewer, never a block in the other direction', async () => {
+    const db = drizzle(pg(), { schema });
+    const [owner, a, b] = await Promise.all([account(), account(), account()]);
+    const groupId = await group(owner, a, b);
+    await pg()`INSERT INTO public.user_blocks(blocker_id,blocked_id) VALUES(${owner},${a}),(${b},${owner})`;
+    const { members } = await getChatGroup(owner, { groupId }, db);
+    expect(members.filter((m) => m.blockedByMe).map((m) => m.userId)).toEqual([
+      a,
+    ]);
+    expect(members.find((m) => m.userId === b)?.blockedByMe).toBe(false);
+    for (const id of [a, b])
+      await expect(
+        transferAndLeave(owner, { groupId, newOwnerUserId: id }, db)
+      ).rejects.toMatchObject({ status: 404 });
   });
   it('only permits one successor when two confirmations race', async () => {
     const db = drizzle(pg(), { schema });

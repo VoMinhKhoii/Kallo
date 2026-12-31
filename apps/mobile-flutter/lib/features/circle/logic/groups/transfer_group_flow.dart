@@ -25,7 +25,7 @@ String _ownerLabel(ChatGroupMember member) {
 
 Future<ChatGroupMember?> _pickGroupOwner(
   BuildContext context,
-  ChatGroupDetail group,
+  Iterable<ChatGroupMember> candidates,
 ) => showNhamSheet<ChatGroupMember>(
   context,
   builder:
@@ -43,26 +43,28 @@ Future<ChatGroupMember?> _pickGroupOwner(
                 KalloSpacing.sp4,
                 KalloSpacing.sp6 + MediaQuery.paddingOf(sheet).bottom,
               ),
-              child: GroupRowsCard(
-                label: tr('groups.feed.transferChoose'),
-                showDividers: true,
-                rows: [
-                  for (final member in group.members)
-                    if (member.role == 'member')
-                      GroupPersonRow(
-                        leading: ProfileAvatarDisc(
-                          profile: member,
-                          size: GroupPersonRow.face,
-                        ),
-                        label: _ownerLabel(member),
-                        onTap: () {
-                          if (ModalRoute.isCurrentOf(sheet) == true) {
-                            Navigator.pop(sheet, member);
-                          }
-                        },
+              child:
+                  candidates.isEmpty
+                      ? Text(tr('groups.feed.transferNone'), style: dashMeta())
+                      : GroupRowsCard(
+                        label: tr('groups.feed.transferChoose'),
+                        showDividers: true,
+                        rows: [
+                          for (final member in candidates)
+                            GroupPersonRow(
+                              leading: ProfileAvatarDisc(
+                                profile: member,
+                                size: GroupPersonRow.face,
+                              ),
+                              label: _ownerLabel(member),
+                              onTap: () {
+                                if (ModalRoute.isCurrentOf(sheet) == true) {
+                                  Navigator.pop(sheet, member);
+                                }
+                              },
+                            ),
+                        ],
                       ),
-                ],
-              ),
             ),
           ],
         ),
@@ -78,7 +80,10 @@ Future<bool> transferGroupFlow(
   final route = ModalRoute.of(context);
   if (route?.isCurrent != true) return false;
   final viewer = ref.read(signedInUserIdProvider);
-  final successor = await _pickGroupOwner(context, group);
+  final candidates = group.members.where(
+    (m) => m.role == 'member' && !m.blockedByMe,
+  );
+  final successor = await _pickGroupOwner(context, candidates);
   if (!context.mounted ||
       route?.isCurrent != true ||
       successor == null ||

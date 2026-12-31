@@ -22,7 +22,10 @@ import {
   removeGroupMember,
   renameGroup,
 } from '@/lib/domain/social/chat/client';
-import { chatGroupsKeys } from '@/lib/domain/social/query-keys';
+import {
+  chatGroupsKeys,
+  shareThreadKeys,
+} from '@/lib/domain/social/query-keys';
 
 export function useMyChatGroups() {
   const timezoneOffset = new Date().getTimezoneOffset();
@@ -74,6 +77,7 @@ export function useLeaveChatGroup() {
     onSuccess: (_data, { groupId }) => {
       queryClient.cancelQueries({ queryKey: chatGroupsKeys.detail(groupId) });
       queryClient.removeQueries({ queryKey: chatGroupsKeys.detail(groupId) });
+      queryClient.removeQueries({ queryKey: shareThreadKeys.all });
       queryClient.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
     },
   });

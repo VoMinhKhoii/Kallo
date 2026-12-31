@@ -51,12 +51,14 @@ class ChatGroupMember extends CircleProfile {
     required super.userId,
     required super.handle,
     required this.role,
+    this.blockedByMe = false,
     super.displayName,
     super.avatarSeed,
     super.avatarUrl,
   });
 
   final String role;
+  final bool blockedByMe;
 
   factory ChatGroupMember.fromJson(Map<String, dynamic> json) =>
       ChatGroupMember(
@@ -66,6 +68,7 @@ class ChatGroupMember extends CircleProfile {
         avatarSeed: json['avatarSeed'] as String?,
         avatarUrl: json['avatarUrl'] as String?,
         role: json['role'] as String,
+        blockedByMe: json['blockedByMe'] == true,
       );
 }
 

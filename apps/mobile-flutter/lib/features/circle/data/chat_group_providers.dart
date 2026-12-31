@@ -13,6 +13,7 @@ import '../../dashboard/data/dashboard_providers.dart'
 import 'local_blocks.dart';
 import 'feed_providers.dart' show sharedMealFeedProvider;
 import 'read_state/group_read_state.dart';
+import 'share_entry_provider.dart';
 
 const Duration _groupRequestTimeout = Duration(seconds: 15);
 
@@ -157,4 +158,5 @@ Future<void> leaveChatGroup(
   }
   container.invalidate(chatGroupsProvider);
   container.invalidate(sharedMealFeedProvider(groupId));
+  container.invalidate(sharedMealEntryProvider);
 }

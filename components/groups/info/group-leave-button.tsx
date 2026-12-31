@@ -12,14 +12,24 @@ import type { ChatGroupDetail } from '@/lib/actions/chat-groups/types';
 /** The quiet leave action at the bottom of the group-info panel; confirmation
  * stays explicit because leaving immediately revokes access. */
 export function GroupLeaveButton({ group }: { group: ChatGroupDetail }) {
+  const t = useTranslations('groups.feed');
   const members = group.members.filter((m) => m.role === 'member');
   const transfer =
     group.kind === 'group' && group.myRole === 'owner' && members.length > 0;
+  const candidates = transfer
+    ? members.filter((member) => !member.blockedByMe)
+    : [];
+  if (transfer && !candidates.length)
+    return (
+      <p className="px-3 py-2 text-kallo-text-muted text-sm">
+        {t('transferNone')}
+      </p>
+    );
   return (
     <LeaveAction
       key={`${group.id}-${transfer}`}
       groupId={group.id}
-      candidates={transfer ? members : []}
+      candidates={candidates}
     />
   );
 }

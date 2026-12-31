@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:kallo_mobile/features/circle/data/share_entry_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -27,9 +29,13 @@ void main() {
     Locale locale = const Locale('en'),
     bool alone = false,
     bool Function()? failRefresh,
+    Set<String> blocked = const {},
+    Completer<Map<String, dynamic>>? handoff,
   }) async {
     var departed = false;
     final api = FakeApiClient((r) {
+      if (r.path == sharePath('post')) return shareJson(entryJson('post'));
+      if (handoff != null) return handoff.future;
       if (reject) departed = true;
       if (reject) throw ApiError('NOT_FOUND', 404, false, 'stale member');
       return {'left': true};
@@ -47,19 +53,14 @@ void main() {
           role: role,
         ),
         if (!alone)
-          ChatGroupMember(
-            userId: 'pine',
-            handle: 'pine',
-            displayName: 'Cedar',
-            role: role == 'owner' ? 'member' : 'owner',
-          ),
-        if (!alone)
-          const ChatGroupMember(
-            userId: 'fir',
-            handle: 'fir',
-            displayName: 'Cedar',
-            role: 'member',
-          ),
+          for (final id in ['pine', 'fir'])
+            ChatGroupMember.fromJson({
+              'userId': id,
+              'handle': id,
+              'displayName': 'Cedar',
+              'role': role != 'owner' && id == 'pine' ? 'owner' : 'member',
+              'blockedByMe': blocked.contains(id),
+            }),
       ],
     );
     final router = GoRouter(
@@ -166,6 +167,56 @@ void main() {
       expect(call.body, {'newOwnerUserId': 'fir'});
       expect(state.container.read(circleSelectedViewProvider), isNull);
       expect(find.byType(GroupInfoSheet), findsNothing);
+    },
+  );
+  testWidgets(
+    'a pending transfer cannot open a second picker and clears a cached post after success',
+    (tester) async {
+      final handoff = Completer<Map<String, dynamic>>();
+      final state = await open(tester, handoff: handoff);
+      final post = sharedMealEntryProvider('post');
+      holdProvider(state.container, post);
+      await state.container.read(post.future);
+      await tap(tester, 'Transfer and leave');
+      await tap(tester, 'Cedar (@fir)');
+      final action = find.text('Transfer and leave');
+      await tester.tap(action.last);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(state.api.requests.where((r) => r.method == 'POST'), hasLength(1));
+      await tester.tap(action.first, warnIfMissed: false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Cedar (@fir)'), findsNothing);
+      handoff.complete({'left': true});
+      await tester.pumpAndSettle();
+      expect(find.byType(GroupInfoSheet), findsNothing);
+      expect(
+        state.api.requests.where((r) => r.path == sharePath('post')),
+        hasLength(2),
+      );
+    },
+  );
+
+  testWidgets('only members I have not blocked are offered', (tester) async {
+    await open(tester, blocked: {'fir'});
+    await tap(tester, 'Transfer and leave');
+    expect(find.text('Cedar (@pine)'), findsOneWidget);
+    expect(find.text('Cedar (@fir)'), findsNothing);
+  });
+  testWidgets(
+    'no successor explains how to leave without offering a doomed exit',
+    (tester) async {
+      final state = await open(tester, blocked: {'pine', 'fir'});
+      await tap(tester, 'Transfer and leave');
+      expect(
+        find.text(
+          'Unblock someone to transfer ownership, or remove the remaining members before leaving.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Cedar (@fir)'), findsNothing);
+      expect(state.api.requests, isEmpty);
     },
   );
   testWidgets('a declined transfer keeps the sheet and selection', (

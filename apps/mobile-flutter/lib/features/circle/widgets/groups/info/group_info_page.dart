@@ -3,14 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../logic/group_permissions.dart';
+import '../../../logic/groups/transfer_group_flow.dart';
+
 import '../../../../../models/social/chat_group.dart';
 import '../../../../../shared/widgets/list/grouped_list_card.dart';
 import '../../../../../shared/widgets/list/list_row.dart';
 import '../../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../../theme/calm_tokens.dart';
 import '../../../../../theme/kallo_theme.dart';
-import '../../../logic/group_permissions.dart';
-import '../../../logic/groups/transfer_group_flow.dart';
 import '../group_face_cluster.dart';
 import 'group_hero.dart';
 import 'group_members_card.dart';
@@ -18,7 +19,7 @@ import 'group_members_card.dart';
 /// The group sheet's first level, laid out as iOS lays out a group's info:
 /// grouped white cards on the canvas — the members (with "Add members" as
 /// their first row), then "Leave group" alone in a red row of its own.
-class GroupInfoPage extends ConsumerWidget {
+class GroupInfoPage extends ConsumerStatefulWidget {
   const GroupInfoPage({
     required this.group,
     required this.selfId,
@@ -40,7 +41,25 @@ class GroupInfoPage extends ConsumerWidget {
   final VoidCallback? onLeave;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GroupInfoPage> createState() => _GroupInfoPageState();
+}
+
+class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
+  bool _busy = false;
+
+  Future<void> _transfer() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await transferGroupFlow(context, ref, widget.group, closeSheet: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final group = widget.group;
     final isOwner = group.myRole == 'owner';
     final transfer = groupActionsFor(group).transfer;
     final canSwipe = isOwner && group.members.length > 1;
@@ -75,14 +94,17 @@ class GroupInfoPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                GroupHero(group: group, onRename: isOwner ? onRename : null),
+                GroupHero(
+                  group: group,
+                  onRename: isOwner ? widget.onRename : null,
+                ),
                 const SizedBox(height: KalloSpacing.sp6),
                 GroupMembersCard(
                   group: group,
-                  selfId: selfId,
-                  onAdd: onAdd,
-                  onRemove: onRemove,
-                  onRemoved: onRemoved,
+                  selfId: widget.selfId,
+                  onAdd: widget.onAdd,
+                  onRemove: widget.onRemove,
+                  onRemoved: widget.onRemoved,
                 ),
                 if (canSwipe)
                   Padding(
@@ -94,7 +116,7 @@ class GroupInfoPage extends ConsumerWidget {
                     ),
                     child: Text(tr('groups.info.swipeHint'), style: dashMeta()),
                   ),
-                if (onLeave != null || transfer) ...[
+                if (widget.onLeave != null || transfer) ...[
                   const SizedBox(height: KalloSpacing.sp6),
                   GroupedListCard(
                     children: [
@@ -106,15 +128,8 @@ class GroupInfoPage extends ConsumerWidget {
                               : 'groups.feed.leave',
                         ),
                         danger: true,
-                        onTap:
-                            transfer
-                                ? () => transferGroupFlow(
-                                  context,
-                                  ref,
-                                  group,
-                                  closeSheet: true,
-                                )
-                                : onLeave,
+                        busy: _busy && ModalRoute.isCurrentOf(context) == true,
+                        onTap: transfer ? _transfer : widget.onLeave,
                       ),
                     ],
                   ),

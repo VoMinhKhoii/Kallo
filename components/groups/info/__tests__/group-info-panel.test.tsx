@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as mount, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatGroupDetail } from '@/lib/actions/chat-groups/types';
 
 const { mutate, push } = vi.hoisted(() => ({ mutate: vi.fn(), push: vi.fn() }));
 vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push }) }));
-vi.mock('@/hooks/social/circle/use-chat-groups', () => ({
+vi.mock('@/hooks/social/circle/use-chat-groups', async (load) => ({
+  ...(await load<typeof import('@/hooks/social/circle/use-chat-groups')>()),
   useLeaveChatGroup: () => ({ mutate, isPending: false }),
   useRenameGroup: () => ({ isPending: false, mutate: vi.fn() }),
 }));
@@ -18,6 +21,15 @@ vi.mock('@/components/groups/info/group-add-people', () => ({
 }));
 
 import { GroupInfoPanel } from '../group-info-panel';
+
+function render(element: ReactElement) {
+  const client = new QueryClient();
+  return mount(element, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
 
 const GROUP: ChatGroupDetail = {
   id: 'group-1',
@@ -98,6 +110,30 @@ describe('leave a named group', () => {
     );
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.getByRole('button', { name: 'leave' })).toBeInTheDocument();
+    expect(mutate).not.toHaveBeenCalled();
+  });
+  it('omits my blocked members and explains how to leave when nobody is eligible', async () => {
+    const user = userEvent.setup();
+    const onlyBlocked = { ...member('birch', 'member'), blockedByMe: true };
+    const view = render(
+      <GroupInfoPanel
+        group={{
+          ...group,
+          members: [...group.members.slice(0, 2), onlyBlocked],
+        }}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'transferLeave' }));
+    expect(screen.queryByRole('option', { name: /@birch/ })).toBeNull();
+    expect(screen.getByRole('option', { name: /@pine/ })).toBeInTheDocument();
+    view.rerender(
+      <GroupInfoPanel
+        group={{ ...group, members: [group.members[0], onlyBlocked] }}
+      />
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByText('transferNone')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'leave' })).toBeNull();
     expect(mutate).not.toHaveBeenCalled();
   });
   it('keeps the ordinary action for a member', async () => {
