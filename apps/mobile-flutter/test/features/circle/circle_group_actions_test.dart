@@ -508,6 +508,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mai'), findsNothing);
 
+    await tester.ensureVisible(find.text('Add members'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add members'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mai'));

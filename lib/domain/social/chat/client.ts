@@ -105,3 +105,9 @@ export function renameGroup(
     body: JSON.stringify({ name }),
   });
 }
+
+export function disbandGroup(groupId: string) {
+  return request<{ deleted: true }>(`/api/v1/chat-groups/${groupId}`, {
+    method: 'DELETE',
+  });
+}
