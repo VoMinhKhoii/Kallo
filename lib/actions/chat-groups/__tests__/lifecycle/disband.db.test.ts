@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, describe, expect, it } from 'vitest';
+import { disbandChatGroup } from '@/lib/actions/chat-groups/disband';
+import { requireGroupAccess } from '@/lib/actions/chat-groups/membership';
 import { setMealShareVisibility } from '@/lib/actions/visibility/meal-visibility';
 import { canViewShare } from '@/lib/domain/social/shares/share-visibility';
 import { encodeDbUrl } from '@/lib/infra/db/client';
 import * as schema from '@/lib/infra/db/schema';
-import { disbandChatGroup } from '../disband';
-import { requireGroupAccess } from '../membership';
 
 const databaseUrl = process.env.DATABASE_URL;
 const sql = databaseUrl
