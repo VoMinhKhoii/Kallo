@@ -2,17 +2,17 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
-import '../../../shared/widgets/feedback/skeleton.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
+import '../../../theme/kallo_motion.dart';
 import '../../../theme/kallo_theme.dart';
+import '../data/days/held_by_home.dart';
 import '../data/days/local_today.dart';
 import '../data/logging_keys.dart';
-import '../data/logging_models.dart';
 import '../data/logging_providers.dart';
-import '../logic/logging_spacing.dart';
 import '../widgets/days/log_days_pane.dart';
 import '../widgets/feed/feed_area.dart';
 import '../widgets/feed/feed_panes.dart';
@@ -24,6 +24,7 @@ import '../data/handoff_slots.dart';
 import '../logic/log_window.dart';
 import '../../../shell/window/two_pane_transition.dart';
 import '../../../shell/window/window_layout.dart';
+import '../widgets/feed/placeholder/feed_placeholder.dart';
 import '../widgets/feed/placeholder/logging_pane_skeleton.dart';
 
 /// The logging tab. Owns the selected date + picker-expanded state so the date
@@ -77,23 +78,17 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
       return _centered(Text('common.notSignedIn'.tr(), style: dashMeta()));
     }
 
-    final profileAsync = ref.watch(loggingProfileProvider);
+    final profile = ref.watch(feedProfileProvider(userId));
     final mealDates =
         ref.watch(mealDatesProvider(userId)).valueOrNull ?? const <String>[];
 
-    if (profileAsync.isLoading) {
-      return WindowLayout.of(context).twoPane
-          ? const LoggingPaneSkeleton()
-          : const _LoggingSkeleton();
+    final twoPane = WindowLayout.of(context).twoPane;
+    if (profile == null && twoPane) {
+      return const LoadSwap(placeholder: LoggingPaneSkeleton(), child: null);
     }
 
-    final profile = LoggingProfile.fromProfileRow(
-      userId,
-      profileAsync.valueOrNull,
-    );
     final today = ref.watch(localTodayProvider);
     final yesterday = addDays(today, -1);
-    final twoPane = WindowLayout.of(context).twoPane;
 
     // A meal composed on the dashboard means TODAY. This screen lives in an
     // indexedStack branch, so [_selectedDate] survives tab switches — page back
@@ -122,19 +117,32 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
       );
     }
 
-    final showPrompt =
-        _selectedDate == today &&
-        !ref.watch(yesterdayPromptDismissedProvider(yesterday));
     // Hidden while the keyboard is up, or it squeezes the composer's field
     // to nothing on a small screen.
-    final prompt = HiddenWhileKeyboardUp(
-      child: PartialYesterdayPrompt(
-        userId: userId,
-        yesterday: yesterday,
-        calorieTarget: profile.calorieTarget,
-        onOpenDay: (date) => setState(() => _selectedDate = date),
-      ),
+    final dayHasMeals = ref.watch(
+      loggingDayProvider(
+        LoggingDayArgs(userId, _selectedDate),
+      ).select((day) => day.valueOrNull?.persistedMeals.isNotEmpty ?? false),
     );
+
+    final prompt =
+        profile == null ||
+                _selectedDate != today ||
+                ref.watch(yesterdayPromptDismissedProvider(yesterday))
+            ? null
+            : HiddenWhileKeyboardUp(
+              child: AnimatedSize(
+                duration: KalloMotion.emphasis,
+                curve: KalloEase.enter,
+                alignment: Alignment.topCenter,
+                child: PartialYesterdayPrompt(
+                  userId: userId,
+                  yesterday: yesterday,
+                  calorieTarget: profile.calorieTarget,
+                  onOpenDay: (date) => setState(() => _selectedDate = date),
+                ),
+              ),
+            );
 
     // The date chip MORPHS in place into the week strip (fixed height, so the
     // feed never shifts) — a buttery cross-dissolve, not a panel that opens
@@ -163,7 +171,10 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
                 valueListenable: _pickerExpanded,
                 builder:
                     (_, expanded, _) => DateMorph(
-                      dates: mealDates,
+                      dates:
+                          mealDates.isEmpty && dayHasMeals
+                              ? [_selectedDate]
+                              : mealDates,
                       today: today,
                       selectedDate: _selectedDate,
                       expanded: expanded,
@@ -177,35 +188,46 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
             ),
           // A once-daily nudge when *yesterday* was under-logged — only while
           // viewing today, and only until dismissed this session.
-          if (!twoPane && showPrompt) prompt,
+          if (!twoPane && prompt != null) prompt,
           Expanded(
             // The outside-tap scrim reads the same notifier, so opening and
             // closing the picker never touches the feed beneath it.
             child: PickerDismissLayer(
               expanded: _pickerExpanded,
               onDismiss: () => _pickerExpanded.value = false,
-              child: FeedArea(
-                profile: profile,
-                date: _selectedDate,
-                panes:
-                    twoPane
-                        ? FeedPaneParts(
-                          nudge: showPrompt ? prompt : null,
-                          far: LogDaysPane(
-                            userId: userId,
-                            today: today,
-                            selectedDate: _selectedDate,
-                            calorieTarget: profile.calorieTarget,
-                            onSelectDate:
-                                (date) => setState(() => _selectedDate = date),
-                            // The capsule beside the page is the way out.
-                            onBack:
-                                logBesideCapsule(context)
-                                    ? null
-                                    : () => Navigator.of(context).maybePop(),
-                          ),
-                        )
-                        : null,
+              child: LoadSwap(
+                placeholder: const FeedPlaceholder(),
+                child:
+                    profile == null
+                        ? null
+                        : FeedArea(
+                          profile: profile,
+                          date: _selectedDate,
+                          panes:
+                              twoPane
+                                  ? FeedPaneParts(
+                                    nudge: prompt,
+                                    far: LogDaysPane(
+                                      userId: userId,
+                                      today: today,
+                                      selectedDate: _selectedDate,
+                                      calorieTarget: profile.calorieTarget,
+                                      onSelectDate:
+                                          (date) => setState(
+                                            () => _selectedDate = date,
+                                          ),
+                                      // The capsule beside the page is the way out.
+                                      onBack:
+                                          logBesideCapsule(context)
+                                              ? null
+                                              : () =>
+                                                  Navigator.of(
+                                                    context,
+                                                  ).maybePop(),
+                                    ),
+                                  )
+                                  : null,
+                        ),
               ),
             ),
           ),
@@ -221,57 +243,6 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
         child: Padding(
           padding: const EdgeInsets.all(KalloSpacing.sp6),
           child: Center(child: child),
-        ),
-      ),
-    );
-  }
-}
-
-/// Profile-load skeleton mirroring the logging tab: a date-chip header, then a
-/// stack of feed-ish meal blocks.
-class _LoggingSkeleton extends StatelessWidget {
-  const _LoggingSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: tr('common.loading'),
-      child: ColoredBox(
-        color: KalloColors.surface,
-        child: SafeArea(
-          bottom: false,
-          child: SkeletonPulse(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    KalloSpacing.sp3,
-                    LoggingSpacing.block,
-                    KalloSpacing.sp3,
-                    LoggingSpacing.block,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      SkeletonBar(width: 132, height: 20, radius: 10),
-                      SkeletonBar(width: 40, height: 20, radius: 10),
-                    ],
-                  ),
-                ),
-                for (var i = 0; i < 3; i++)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      KalloSpacing.sp3,
-                      0,
-                      KalloSpacing.sp3,
-                      LoggingSpacing.block,
-                    ),
-                    child: SkeletonBar(height: 96, radius: 16),
-                  ),
-              ],
-            ),
-          ),
         ),
       ),
     );

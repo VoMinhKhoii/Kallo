@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../models/social/circle.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../shared/logic/keyed_action_lock.dart';
@@ -15,6 +16,7 @@ import '../../../shared/widgets/form/kallo_text_field.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/avatar/profile_avatar.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
+import '../../../shared/widgets/feedback/bones/text_bone.dart';
 import '../../../shared/widgets/feedback/skeleton.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../theme/calm_tokens.dart';
@@ -196,15 +198,18 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
           parentTitle: tr('settings.title'),
         ),
         overlay: profile != null ? _dock(profile) : null,
-        child:
-            profile != null
-                ? _body(profile)
-                : profileAsync.hasError
-                ? IdentityLoadError(
-                  busy: profileAsync.isLoading,
-                  onRetry: _retryProfile,
-                )
-                : const _IdentitySkeleton(),
+        child: LoadSwap(
+          placeholder: const _IdentitySkeleton(),
+          child:
+              profile != null
+                  ? _body(profile)
+                  : profileAsync.hasError
+                  ? IdentityLoadError(
+                    busy: profileAsync.isLoading,
+                    onRetry: _retryProfile,
+                  )
+                  : null,
+        ),
       ),
     );
   }
@@ -291,24 +296,30 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
   }
 }
 
-/// Profile-load skeleton for the identity screen: the description bar, then an
-/// avatar disc beside a name bar.
 class _IdentitySkeleton extends StatelessWidget {
   const _IdentitySkeleton();
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: tr('common.loading'),
-      child: SkeletonPulse(
-        child: ListView(
-          padding: SettingsSpacing.rowList(context),
-          children: const [
-            // Mirrors the real body, which opens on the centred avatar.
-            Center(child: SkeletonCircle(size: 88)),
-          ],
-        ),
+  Widget build(BuildContext context) => Semantics(
+    label: tr('common.loading'),
+    child: SkeletonPulse(
+      child: ListView(
+        padding: SettingsSpacing.rowList(context),
+        children: [
+          const Center(child: SkeletonCircle(size: 88)),
+          SizedBox(
+            height: KalloIcons.hit,
+            child: Center(child: TextBone(dashBody(), width: 104)),
+          ),
+          const SizedBox(height: KalloSpacing.sp3),
+          TextBone(kGroupLabel(), width: 56),
+          const SizedBox(height: SettingsSpacing.label),
+          const SkeletonBar(height: 52, radius: KalloRadii.pill),
+          const SizedBox(height: KalloSpacing.sp2),
+          TextBone(dashMeta(), widthFactor: 0.9),
+          TextBone(dashMeta(), widthFactor: 0.6),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

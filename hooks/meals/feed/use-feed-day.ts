@@ -25,23 +25,16 @@ export function useSelectedDay(userId: string, selectedDate: string) {
 export function useFeedDay(args: {
   profile: LoggingProfile;
   selectedDate: string;
-  isDateNavigationPending: boolean;
   hiddenMealIds?: ReadonlySet<string>;
 }) {
-  const {
-    profile,
-    selectedDate,
-    isDateNavigationPending,
-    hiddenMealIds = NO_HIDDEN_MEALS,
-  } = args;
+  const { profile, selectedDate, hiddenMealIds = NO_HIDDEN_MEALS } = args;
 
   const { dayQuery, kept, isDayPaused, isDayError } = useSelectedDay(
     profile.userId,
     selectedDate
   );
   const loggingDay = kept.data;
-  const isDayLoading =
-    (loggingDay === undefined && !isDayError) || isDateNavigationPending;
+  const isDayLoading = loggingDay === undefined && !isDayError;
   const [retryingDate, setRetryingDate] = useState<string | null>(null);
   const retryLoggingDay = async () => {
     setRetryingDate(selectedDate);

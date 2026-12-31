@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { GaugeStrip } from '@/components/shared/gauge/gauge-strip';
 import type { MealEntry, NutritionData } from '@/lib/core/types/dashboard';
@@ -51,15 +50,12 @@ export function TodayDock({
   // A percentage rather than an `fr` pair, because the share is the point and
   // the strip measures whatever it lands in.
   return (
-    <motion.section
-      animate={{ opacity: 1, y: 0 }}
+    <section
       aria-label={t('today')}
       className={cn(
         'flex min-h-0 flex-col gap-5 transition-[border-color,box-shadow] duration-200 md:gap-4 md:rounded-2xl md:border md:border-kallo-border/60 md:bg-card md:p-4 md:shadow-kallo-text/[0.03] md:shadow-sm md:hover:border-kallo-accent/50 md:hover:shadow-kallo-text/[0.06] md:hover:shadow-md xl:grid xl:h-full xl:grid-cols-[44%_minmax(0,1fr)] xl:gap-5 xl:overflow-hidden',
         isStreaming && 'md:border-kallo-accent/60'
       )}
-      initial={{ opacity: 0, y: 10 }}
-      transition={{ duration: 0.45 }}
     >
       <div
         className="flex min-w-0 items-center justify-center"
@@ -85,6 +81,6 @@ export function TodayDock({
       <div className="min-h-0 border-kallo-border/50 md:border-t md:pt-4 xl:overflow-hidden xl:border-t-0 xl:border-l xl:pt-0 xl:pl-5">
         <MealList meals={meals} />
       </div>
-    </motion.section>
+    </section>
   );
 }

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
 import '../../../../shared/data/surface_cast.dart';
@@ -31,9 +32,8 @@ class CircleTab extends ConsumerWidget {
     // refuse with a 402 after it has been filled in.
     final createGroup = premiumGate(ref, PremiumFeature.unlimitedCircle);
     final groupsAsync = ref.watch(chatGroupsProvider);
-    return groupsAsync.when(
-      skipLoadingOnRefresh: true,
-      loading: () => const FriendListSkeleton(),
+    return groupsAsync.swap(
+      placeholder: const FriendListSkeleton.page(),
       error:
           (_, __) => ManageTabState(
             builder:

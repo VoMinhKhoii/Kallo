@@ -9,6 +9,8 @@ import {
   threadDayLabel,
 } from '@/components/groups/timeline/thread-day';
 import { OlderPagesFooter } from '@/components/shared/older-pages/older-pages-footer';
+import { BoneAge } from '@/components/shared/placeholder/load-swap';
+import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import type { OlderPages } from '@/hooks/pagination/use-older-pages';
 import { useRegional } from '@/hooks/regional/use-regional';
@@ -60,12 +62,18 @@ export function ThreadFeed({
   const regional = useRegional();
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const gate = useLoadGate(isPending ? undefined : true);
+
   if (older.isFeedError) {
     return <CircleOutage onRetry={refetch} isRetrying={isFetching} />;
   }
 
-  if (isPending) {
-    return <CircleWallSkeleton />;
+  if (!gate.shown) {
+    return (
+      <BoneAge ms={gate.age}>
+        <CircleWallSkeleton />
+      </BoneAge>
+    );
   }
 
   // Phones set each day's entries on a white card under a left-aligned day

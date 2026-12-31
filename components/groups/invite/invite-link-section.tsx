@@ -44,7 +44,7 @@ export function InviteLinkSection() {
       <div
         className={cn(
           'flex min-h-[76px] items-center justify-center rounded-xl bg-kallo-track px-4 pt-2.5',
-          !failed && 'motion-safe:animate-pulse'
+          !failed && 'late-bone'
         )}
       >
         {failed ? (

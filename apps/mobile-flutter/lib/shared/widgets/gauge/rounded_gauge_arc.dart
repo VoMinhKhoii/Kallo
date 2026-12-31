@@ -21,6 +21,7 @@ class RoundedGaugeArc extends StatefulWidget {
     required this.outerRadius,
     required this.fill,
     this.track,
+    this.sweepsIn = true,
     super.key,
   });
 
@@ -32,6 +33,7 @@ class RoundedGaugeArc extends StatefulWidget {
 
   /// Defaults to [kTrack].
   final Color? track;
+  final bool sweepsIn;
 
   /// The over-target cap colour — information, never alarm.
   static Color get overFill => KalloColors.offTarget;
@@ -60,7 +62,13 @@ class _RoundedGaugeArcState extends State<RoundedGaugeArc>
   @override
   void initState() {
     super.initState();
-    _controller.forward();
+    final sweeps =
+        context.getInheritedWidgetOfExactType<GaugeSweep>()?.enabled ?? true;
+    if (widget.sweepsIn && sweeps) {
+      _controller.forward();
+    } else {
+      _controller.value = 1;
+    }
   }
 
   @override
@@ -97,6 +105,15 @@ class _RoundedGaugeArcState extends State<RoundedGaugeArc>
           ),
     );
   }
+}
+
+class GaugeSweep extends InheritedWidget {
+  const GaugeSweep({super.key, required this.enabled, required super.child});
+
+  final bool enabled;
+
+  @override
+  bool updateShouldNotify(GaugeSweep old) => false;
 }
 
 class _GaugePainter extends CustomPainter {

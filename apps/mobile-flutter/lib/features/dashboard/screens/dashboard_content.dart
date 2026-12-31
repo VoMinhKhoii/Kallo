@@ -1,8 +1,11 @@
 import '../../../shared/widgets/panes/pane_insets.dart';
 import '../../../shared/widgets/panes/pane_slot.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/widgets/panes/pane_scroll.dart';
 import '../../../theme/kallo_motion.dart';
@@ -22,7 +25,7 @@ import '../../../shared/widgets/panes/two_pane_scaffold.dart';
 
 import '../../../shared/regional/regional.dart';
 
-class DashboardContent extends StatefulWidget {
+class DashboardContent extends ConsumerStatefulWidget {
   const DashboardContent({
     super.key,
     required this.args,
@@ -41,16 +44,19 @@ class DashboardContent extends StatefulWidget {
   final bool isFirstRun;
 
   @override
-  State<DashboardContent> createState() => DashboardContentState();
+  ConsumerState<DashboardContent> createState() => DashboardContentState();
 }
 
-class DashboardContentState extends State<DashboardContent>
+class DashboardContentState extends ConsumerState<DashboardContent>
     with TwoPaneTransition {
   // The day whose summary the Today card shows; tapping a strip day or swiping
   // the card changes it. The window is unbounded into the past and clamped at
   // today, so pages map to dates through `logic/day_window.dart` instead of
   // indexing a fixed list — today is [kDayPageBase], the last page.
   int _page = kDayPageBase;
+  int? _picked;
+  int? _overdue;
+  Timer? _patience;
   final _pagerKey = GlobalKey();
 
   // One key per pane, so a fold or a rotation moves each scroll view and its
@@ -63,10 +69,12 @@ class DashboardContentState extends State<DashboardContent>
     initialPage: kDayPageBase,
   );
 
-  String get _selectedDate => dateForDayPage(widget.todayDate, _page);
+  String get _selectedDate =>
+      dateForDayPage(widget.todayDate, _picked ?? _page);
 
   @override
   void dispose() {
+    _patience?.cancel();
     _pageController.dispose();
     super.dispose();
   }
@@ -81,7 +89,36 @@ class DashboardContentState extends State<DashboardContent>
   void _onSelectDay(String date) {
     if (!_pageController.hasClients) return;
     final page = dayPageForDate(widget.todayDate, date);
-    if (page == _page || page < 0 || page > kDayPageBase) return;
+    if (page == (_picked ?? _page) || page < 0 || page > kDayPageBase) return;
+    _patience?.cancel();
+    final day =
+        page == kDayPageBase
+            ? shownDayProvider(widget.args)
+            : dashboardDayProvider((userId: widget.args.userId, date: date));
+    if (page == _page || ref.read(day).hasValue) {
+      setState(() => _picked = page == _page ? null : page);
+      _turnTo(page);
+      return;
+    }
+    setState(() => _picked = page);
+    _patience = Timer(KalloMotion.loadWait, () {
+      setState(() => _overdue = page);
+      _turnTo(page);
+    });
+    unawaited(_turnOnceHeld(page, ref.read(day.future)));
+  }
+
+  Future<void> _turnOnceHeld(int page, Future<Object> day) async {
+    try {
+      await day;
+    } catch (_) {}
+    if (!mounted || _picked != page || _overdue == page) return;
+    _patience?.cancel();
+    _turnTo(page);
+  }
+
+  void _turnTo(int page) {
+    if (!_pageController.hasClients) return;
     // Animating across many pages builds every intermediate day, and each one
     // fetches `/api/v1/logging/day` — jump straight there beyond a neighbour.
     if ((page - _page).abs() > 1) {
@@ -116,8 +153,13 @@ class DashboardContentState extends State<DashboardContent>
   /// Swipe → update selection + fire the same selection haptic the strip uses.
   void _onPageChanged(int page) {
     if (page == _page) return;
-    HapticFeedback.selectionClick();
-    setState(() => _page = page);
+    if (page != _picked) HapticFeedback.selectionClick();
+    _patience?.cancel();
+    setState(() {
+      _page = page;
+      _picked = null;
+      if (_overdue != page) _overdue = null;
+    });
   }
 
   /// A human date line for the card: "Today" / "Yesterday" / a localized
@@ -162,6 +204,7 @@ class DashboardContentState extends State<DashboardContent>
             targets: widget.targets,
             onPageChanged: _onPageChanged,
             dateLabel: (d) => _dateLabel(d, context.regional),
+            overduePage: _overdue,
           ),
         ),
       Padding(

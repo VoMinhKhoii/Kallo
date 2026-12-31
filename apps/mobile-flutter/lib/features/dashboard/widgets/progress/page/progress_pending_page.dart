@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../../shared/widgets/feedback/inline_retry.dart';
-import '../../../../../shared/widgets/feedback/skeleton.dart';
 import '../../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../days/days_card_placeholder.dart';
 import '../weight/weight_card.dart';
@@ -24,7 +23,7 @@ class ProgressPendingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cards = Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
@@ -51,6 +50,5 @@ class ProgressPendingPage extends StatelessWidget {
         ],
       ],
     );
-    return failed ? cards : SkeletonPulse(child: cards);
   }
 }

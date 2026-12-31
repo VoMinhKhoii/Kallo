@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef } from 'react';
+import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import { useNotificationFeed } from '@/hooks/notifications/use-notification-feed';
 import { useMarkNotificationsSeen } from '@/hooks/notifications/use-notification-state';
@@ -58,6 +59,7 @@ export function ActivityPage() {
   const markSeen = useMarkNotificationsSeen();
   const markedSeenRef = useRef(false);
 
+  const gate = useLoadGate(feed.isPending ? undefined : true);
   const pages = feed.data?.pages;
   const items = useMemo(
     () => pages?.flatMap((page) => page.items) ?? [],
@@ -83,7 +85,7 @@ export function ActivityPage() {
         </h1>
       </header>
 
-      {feed.isPending && !older.isFeedError && (
+      {!gate.shown && !older.isFeedError && (
         <ActivitySkeleton label={t('loading')} />
       )}
 
@@ -96,7 +98,8 @@ export function ActivityPage() {
         </div>
       )}
 
-      {!(feed.isPending || older.isFeedError) &&
+      {gate.shown &&
+        !older.isFeedError &&
         (items.length === 0 ? (
           <div className="min-h-0 flex-1 overflow-y-auto">
             <SurfaceState

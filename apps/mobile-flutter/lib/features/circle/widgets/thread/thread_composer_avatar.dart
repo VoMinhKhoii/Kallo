@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../../shared/widgets/avatar/profile_avatar.dart';
 import '../../../../shared/widgets/feedback/skeleton.dart';
 import '../../data/circle_providers.dart';
@@ -27,9 +28,9 @@ class ThreadComposerAvatar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ref
         .watch(myCircleProfileProvider)
-        .when(
+        .swap(
+          placeholder: const SkeletonPulse(child: SkeletonCircle(size: size)),
           data: (profile) => ProfileAvatarDisc(profile: profile, size: size),
-          loading: () => const SkeletonPulse(child: SkeletonCircle(size: size)),
           // A static disc, NOT a pulse: a pulse says "still coming", and this
           // one is not. The slot keeps the dock's shape and the field beside
           // it still works — a face is the one part of a composer that can be

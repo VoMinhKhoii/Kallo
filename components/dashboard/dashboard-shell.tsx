@@ -25,12 +25,9 @@ import {
 import { ConsistencyBody } from './consistency-body';
 import { DashboardUnavailable } from './dashboard-unavailable';
 import { ProgressBody } from './progress/progress-body';
+import { SECTION_TITLE } from './section-title';
 import { InlineMealTrigger } from './today/meal-trigger';
 import { TodaySectionBody } from './today/today-section-body';
-
-/** Section titles: Flutter's sentence case on phones, the eyebrow from md. */
-const SECTION_TITLE =
-  'font-semibold text-[17px] text-kallo-text md:font-medium md:text-kallo-text-muted md:text-xs md:uppercase md:tracking-[0.08em]';
 
 export function DashboardShell({ profile }: { profile: DashboardProfile }) {
   const t = useTranslations('dashboard');

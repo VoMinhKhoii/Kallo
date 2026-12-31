@@ -6,8 +6,19 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../feedback/bones/text_bone.dart';
+import '../feedback/skeleton.dart';
 import 'gauge_clear_area.dart';
-import 'gauge_dial.dart';
+
+class GaugeLine {
+  const GaugeLine(this.text, this.style) : bone = null;
+
+  const GaugeLine.bone(double this.bone, this.style) : text = '';
+
+  final String text;
+  final TextStyle style;
+  final double? bone;
+}
 
 /// How wide [line] renders HERE — measured the way [Text] lays it out: over the
 /// ambient [DefaultTextStyle], at the viewer's text scale, in the ambient
@@ -52,6 +63,9 @@ class GaugeReadoutLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (line.bone case final bone?) {
+      return SkeletonPulse(child: TextBone(line.style, width: bone));
+    }
     final text = Text(
       line.text,
       style: line.style,

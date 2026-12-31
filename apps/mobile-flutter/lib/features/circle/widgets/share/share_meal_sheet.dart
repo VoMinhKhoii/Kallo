@@ -134,10 +134,9 @@ class _ShareMealSheetState extends ConsumerState<ShareMealSheet> {
                       )
                       : friendsAsync.when(
                         loading:
-                            () => FriendListSkeleton(
-                              semanticsLabel: tr(
-                                'groups.shareMeal.loadingFriends',
-                              ),
+                            () => _body(
+                              const [],
+                              laneStatus: const LaneSkeleton(),
                             ),
                         error:
                             (_, __) => ShareMealErrorState(

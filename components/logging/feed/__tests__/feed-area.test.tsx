@@ -908,6 +908,46 @@ describe('FeedArea', () => {
     });
   });
 
+  describe('switching to a day that is not loaded', () => {
+    const feedOn = (selectedDate: string) => (
+      <FeedArea
+        selectedDate={selectedDate}
+        today={TODAY}
+        profile={profile}
+        onSelectDate={vi.fn()}
+      />
+    );
+
+    it('keeps the day on screen for 0.4 s, untappable, then its placeholder', () => {
+      vi.useFakeTimers();
+      try {
+        const { rerender } = render(feedOn('2026-05-04'));
+        const summary = screen.getByTestId('macro-summary');
+        mockUseLoggingDay.mockReturnValue({
+          data: undefined,
+          isError: false,
+          isFetching: true,
+          isLoading: true,
+          refetch: vi.fn(),
+        });
+        rerender(feedOn('2026-05-03'));
+        act(() => vi.advanceTimersByTime(390));
+        expect(summary).toBeInTheDocument();
+        expect(screen.queryByTestId('logging-day-skeleton')).toBeNull();
+        expect(screen.getByTestId('meal-card-scroll')).toHaveAttribute('inert');
+
+        act(() => vi.advanceTimersByTime(20));
+        expect(screen.getByTestId('logging-day-skeleton')).toBeInTheDocument();
+        expect(screen.queryByTestId('macro-summary')).toBeNull();
+        expect(screen.getByTestId('meal-card-scroll')).not.toHaveAttribute(
+          'inert'
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('the first paint, before the day query answers', () => {
     /** The day query still in flight — the state the first paint has to survive. */
     function dayIsLoading() {

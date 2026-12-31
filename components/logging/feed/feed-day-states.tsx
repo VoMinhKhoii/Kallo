@@ -2,14 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
+import { Bone, LegendBones } from '@/components/shared/placeholder/bones';
+import { GaugeStripBones } from '@/components/shared/placeholder/gauge-strip-bones';
 import { RetryAction } from '@/components/shared/surface-state/retry-action';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import { LOGGING_CAST } from '@/lib/brand/illustrations/casts/logging';
-import { gaugeHeight } from '@/lib/core/ui/gauge-arc-geometry';
-import {
-  FEED_MACRO_CAP,
-  gaugeStripSizes,
-} from '@/lib/core/ui/gauge-strip-layout';
+import { FEED_MACRO_CAP } from '@/lib/core/ui/gauge-strip-layout';
 import {
   sizeAtCap,
   sizeStrip,
@@ -70,11 +68,6 @@ export function MacroSummarySkeleton() {
   // At the cap, which is what the strip settles on for any feed-width column —
   // shaped like what it stands in for, so the header does not visibly change
   // layout when the day arrives.
-  const { calorieRadius, macroRadius, gap } = gaugeStripSizes(
-    Number.POSITIVE_INFINITY,
-    FEED_MACRO_CAP
-  );
-
   return (
     <div
       aria-hidden="true"
@@ -83,31 +76,12 @@ export function MacroSummarySkeleton() {
       // logging page pushed the feed down when the day arrived (layout shift
       // 0.095 on 5 of 5 prod loads). It holds the strip's own height for the
       // column's width instead (SKELETON_CSS; the column is the container).
-      className={`${SKELETON_CLASS} flex animate-pulse items-start justify-center`}
-      style={{ gap }}
+      className={SKELETON_CLASS}
     >
       <style href={SKELETON_CLASS} precedence="default">
         {SKELETON_CSS}
       </style>
-      <div
-        className="shrink-0 rounded-full bg-kallo-track"
-        style={{
-          width: calorieRadius * 2,
-          height: gaugeHeight(calorieRadius),
-        }}
-      />
-      {[0, 1, 2].map((index) => (
-        <div className="flex flex-col items-center gap-1" key={index}>
-          <div className="h-3 w-11 rounded-full bg-kallo-border/70" />
-          <div
-            className="rounded-full bg-kallo-track"
-            style={{
-              width: macroRadius * 2,
-              height: gaugeHeight(macroRadius),
-            }}
-          />
-        </div>
-      ))}
+      <GaugeStripBones sizes={sizeAtCap(FEED_MACRO_CAP)} />
     </div>
   );
 }
@@ -116,28 +90,33 @@ export function LoggingDaySkeleton() {
   return (
     <div
       aria-busy="true"
+      className="mx-auto flex w-full max-w-3xl flex-col gap-5 sm:gap-8"
       data-testid="logging-day-skeleton"
-      className="mx-auto w-full max-w-3xl"
     >
-      <div className="flex animate-pulse flex-col gap-8">
-        {[0, 1].map((item) => (
-          <div key={item} className="relative">
-            <div className="mb-2 h-3 w-16 rounded-full bg-kallo-border/70" />
-            <div className="rounded-2xl border border-kallo-border/60 bg-kallo-hover/20 p-5 shadow-sm">
-              <div className="mb-4 h-5 w-2/3 rounded-full bg-kallo-border/70" />
-              <div className="space-y-2">
-                <div className="h-3 w-full rounded-full bg-kallo-border/60" />
-                <div className="h-3 w-5/6 rounded-full bg-kallo-border/50" />
-                <div className="h-3 w-3/5 rounded-full bg-kallo-border/40" />
-              </div>
-              <div className="mt-5 flex items-center justify-between border-kallo-border/50 border-t border-dashed pt-3">
-                <div className="h-3 w-28 rounded-full bg-kallo-border/50" />
-                <div className="h-4 w-16 rounded-full bg-kallo-track" />
-              </div>
+      {['w-3/5', 'w-2/5'].map((width) => (
+        <div key={width}>
+          <div className="mb-3 flex h-[18px] items-center gap-3">
+            <div className="h-px flex-1 bg-kallo-border/60" />
+            <Bone className="h-2.5 w-14" />
+            <div className="h-px flex-1 bg-kallo-border/60" />
+          </div>
+          <div className="mb-3 flex justify-end">
+            <div
+              className={`flex h-[43px] items-center rounded-[18px] rounded-br-sm bg-kallo-hover px-3.5 ${width}`}
+            >
+              <Bone className="h-3 w-full" />
             </div>
           </div>
-        ))}
-      </div>
+          <div className="rounded-[22px] bg-card p-4">
+            <div className="flex h-6 items-center">
+              <Bone className={`h-3 ${width}`} />
+            </div>
+            <Bone className="mt-3 h-1.5 w-full" />
+            <LegendBones className="mt-2 h-5" kcal="trailing" />
+          </div>
+          <div className="mt-0.5 h-11" />
+        </div>
+      ))}
     </div>
   );
 }

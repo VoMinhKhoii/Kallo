@@ -9,9 +9,8 @@ import 'package:kallo_mobile/shared/widgets/feedback/kallo_refresh.dart';
 import '../../features/circle/circle_feed_test_support.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/today/day_pager.dart';
-import 'package:kallo_mobile/features/dashboard/widgets/states/today_row_skeleton.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/states/card_skeletons.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/today/today_dials.dart';
-import 'package:kallo_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:kallo_mobile/shared/widgets/gauge/rounded_gauge_arc.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/progress_section.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/progress/weight/weight_card.dart';
@@ -119,14 +118,14 @@ void main() {
     final placeholder = tester.getRect(
       find
           .descendant(
-            of: find.byType(TodayRowSkeleton),
-            matching: find.byType(SkeletonBar),
+            of: find.byType(TodayCardSkeleton),
+            matching: find.byType(RoundedGaugeArc),
           )
           .first,
     );
     pending.complete();
     await settlePose(tester);
-    expect(find.byType(TodayRowSkeleton), findsNothing);
+    expect(find.byType(TodayCardSkeleton), findsNothing);
     final arc = _todayArcs(tester).first;
     expect(placeholder.left, closeTo(arc.left, .5));
     expect(placeholder.top, closeTo(arc.top, .5));

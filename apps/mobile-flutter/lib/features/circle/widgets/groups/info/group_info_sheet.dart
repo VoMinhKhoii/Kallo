@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../../../models/social/chat_group.dart';
 import '../../../../../services/auth/session_provider.dart';
 import '../../../../../shared/widgets/sheet/kallo_sheet.dart';
@@ -180,8 +181,8 @@ class _GroupInfoSheetState extends ConsumerState<GroupInfoSheet> {
       ),
       child: ref
           .watch(_detail)
-          .when(
-            loading: () => const GroupDetailSkeleton(),
+          .swap(
+            placeholder: const GroupDetailSkeleton(),
             error:
                 (_, __) =>
                     GroupDetailError(onRetry: () => ref.invalidate(_detail)),

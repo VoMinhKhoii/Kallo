@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { FIELD_CLASS } from '@/components/settings/chrome/controls';
 import { SettingsRow } from '@/components/settings/chrome/group';
+import { Bone } from '@/components/shared/placeholder/bones';
 import { RetryAction } from '@/components/shared/surface-state/retry-action';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import { useMyProfile, useRenameProfile } from '@/hooks/profile/use-profile';
@@ -58,10 +59,10 @@ export function IdentityRows({ userId }: { userId: string }) {
     return (
       <>
         <div className="py-4">
-          <div className="h-4 w-40 rounded-full bg-kallo-track motion-safe:animate-pulse" />
+          <Bone className="h-4 w-40" />
         </div>
         <div className="py-4">
-          <div className="h-4 w-48 rounded-full bg-kallo-track motion-safe:animate-pulse" />
+          <Bone className="h-4 w-48" />
         </div>
       </>
     );

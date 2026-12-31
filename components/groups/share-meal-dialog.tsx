@@ -10,6 +10,7 @@ import { ShareMealDialogStates } from '@/components/groups/share-meal/states';
 import { ShareMealTabs } from '@/components/groups/share-meal/tabs';
 import { dialogShell } from '@/components/shared/dialog-shell/dialog-shell';
 import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
+import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { useMyProfile } from '@/hooks/profile/use-profile';
 import { useShareDraft } from '@/hooks/social/sharing/use-share-draft';
@@ -65,6 +66,7 @@ export function ShareMealDialog({
   const roster = useShareRoster(open, seated);
   if (roster.accessLost && seated.length > 0) draft.reset();
   const { friends } = roster;
+  const gate = useLoadGate(roster.isPending ? undefined : true);
   const share = useShareMealWithFriends();
   const handleShare = useShareSubmit({
     draft,
@@ -122,14 +124,14 @@ export function ShareMealDialog({
             emptyTitle={t('emptyTitle')}
             hasFriends={friends.length > 0}
             isError={roster.isError}
-            isPending={roster.isPending}
+            isPending={!gate.shown}
             onRetry={roster.retry}
             retryLabel={t('retry')}
           />
         )}
 
         {(roster.keepsDraft ||
-          !(roster.isPending || roster.isError || friends.length === 0)) && (
+          (gate.shown && !roster.isError && friends.length > 0)) && (
           <>
             <ShareMealMeter
               evenlyLabel={t('splitEvenly')}

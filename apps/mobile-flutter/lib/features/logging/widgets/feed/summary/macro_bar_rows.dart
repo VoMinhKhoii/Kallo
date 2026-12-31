@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/logic/macro_composition.dart';
+import '../../../../../shared/widgets/feedback/bones/text_bone.dart';
+import '../../../../../shared/widgets/feedback/skeleton.dart';
 import '../../../../../shared/widgets/gauge/gauge_readout_type.dart';
 import '../../../../../shared/widgets/gauge/macros/macro_dial.dart';
 import '../../../../../shared/widgets/gauge/rounded_gauge_arc.dart';
@@ -21,17 +23,22 @@ import '../../../../../theme/kallo_theme.dart';
 /// the share over (see `gaugeOverCapPath`).
 class MacroBarRows extends StatelessWidget {
   const MacroBarRows({
-    required this.current,
-    required this.target,
+    required Map<String, int> this.current,
+    required Map<String, int> this.target,
     this.atLeast = const {},
     super.key,
   });
 
+  const MacroBarRows.loading({super.key})
+    : current = null,
+      target = null,
+      atLeast = const {};
+
   /// Grams eaten so far, keyed by [kCompositionKeys].
-  final Map<String, int> current;
+  final Map<String, int>? current;
 
   /// Grams the day is aiming at, keyed by [kCompositionKeys].
-  final Map<String, int> target;
+  final Map<String, int>? target;
 
   /// Keys whose [current] is a floor: a meal's unknown value was left out.
   final Set<String> atLeast;
@@ -66,7 +73,12 @@ class MacroBarRows extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(left: KalloSpacing.sp3),
-              child: _figure(key),
+              child:
+                  current == null
+                      ? SkeletonPulse(
+                        child: TextBone(gaugeCompactFigure(), width: 72),
+                      )
+                      : _figure(key),
             ),
           ],
         ),
@@ -74,8 +86,8 @@ class MacroBarRows extends StatelessWidget {
   );
 
   double _progress(String key) {
-    final goal = target[key] ?? 0;
-    return goal > 0 ? (current[key] ?? 0) / goal : 0;
+    final goal = target?[key] ?? 0;
+    return goal > 0 ? (current?[key] ?? 0) / goal : 0;
   }
 
   /// The dial's own title: the glyph in the macro's pigment, the name in
@@ -102,9 +114,9 @@ class MacroBarRows extends StatelessWidget {
     TextSpan(
       children: [
         TextSpan(
-          text: '${atLeast.contains(key) ? '≥' : ''}${current[key] ?? 0}g',
+          text: '${atLeast.contains(key) ? '≥' : ''}${current![key] ?? 0}g',
         ),
-        TextSpan(text: ' /${target[key] ?? 0}g', style: gaugeDenominator()),
+        TextSpan(text: ' /${target![key] ?? 0}g', style: gaugeDenominator()),
       ],
     ),
     maxLines: 1,
@@ -126,7 +138,7 @@ class _MacroBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final over = progress > 1 ? (1 - 1 / progress).clamp(0.04, 1.0) : 0.0;
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: progress.clamp(0.0, 1.0)),
+      tween: Tween(end: progress.clamp(0.0, 1.0)),
       duration:
           MediaQuery.disableAnimationsOf(context)
               ? Duration.zero

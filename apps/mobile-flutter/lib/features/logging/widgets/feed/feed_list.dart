@@ -1,3 +1,4 @@
+import '../../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../../shared/widgets/panes/pane_insets.dart';
 import '../../../../shared/widgets/panes/pane_slot.dart';
 import 'package:flutter/material.dart';
@@ -37,10 +38,12 @@ class FeedList extends StatelessWidget {
     required this.onLogAgain,
     required this.onConfirm,
     required this.onConfirmCheat,
+    this.arrivals,
   });
 
   final FeedViewState view;
   final Widget? header;
+  final FeedArrivals? arrivals;
 
   /// A confirm is in flight — every staged card's controls go inert.
   final bool confirmPending;
@@ -75,10 +78,18 @@ class FeedList extends StatelessWidget {
   Widget build(BuildContext context) => FeedScrollPin(
     handle: pin,
     controller: scrollController,
-    child: _buildBody(context),
+    child: HeldSwap(
+      value: view.isWaiting ? null : view,
+      placeholder: _noMeals(view),
+      keyOf: (shown) => shown.date,
+      builder: (shown) => _buildBody(context, shown),
+    ),
   );
 
-  Widget _buildBody(BuildContext context) {
+  Widget _noMeals(FeedViewState view) =>
+      FeedNoMealsView(header: header, view: view, dockHeight: dockHeight);
+
+  Widget _buildBody(BuildContext context, FeedViewState view) {
     final entries = view.entries;
     final hasCards = entries.isNotEmpty || view.hasLiveTail;
 
@@ -105,16 +116,7 @@ class FeedList extends StatelessWidget {
     // put a different scrollable on screen either side of the first save, so
     // confirming a meal tore the whole feed down and replayed every card's
     // entrance.
-    if (!hasCards) {
-      // Split, not summed: the empty state eases dock-height steps and must
-      // not ease the keyboard's own frame-by-frame ramp a second time.
-      return FeedNoMealsView(
-        header: header,
-        view: view,
-        dockHeight: dockHeight,
-        keyboardInset: keyboardInset,
-      );
-    }
+    if (!hasCards) return _noMeals(view);
 
     final itemCount = entries.length + (view.hasLiveTail ? 1 : 0);
 
@@ -181,6 +183,7 @@ class FeedList extends StatelessWidget {
             ({required edits, required removeIds}) =>
                 onUpdateMeal(meal, edits: edits, removeIds: removeIds),
         onLogAgain: () => onLogAgain(meal),
+        arrivals: arrivals,
       ),
       StagedEntry(:final pending) => StagedMealCard(
         key: ValueKey(pending.id),

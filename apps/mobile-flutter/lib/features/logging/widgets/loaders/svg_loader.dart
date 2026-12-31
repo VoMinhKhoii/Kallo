@@ -97,8 +97,7 @@ class _SvgLoaderViewState extends State<SvgLoaderView>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Reduced motion: hold one still frame instead of animating — the same
-    // seam `pulse.dart` and the old streaming spinner use.
+    // Reduced motion: hold one still frame instead of animating.
     //
     // NOT frame zero. Several loaders are mid-gesture by design and start
     // empty — the ECG trace has drawn nothing at t=0, the drip has not fallen —

@@ -82,7 +82,7 @@ describe('the profile request fails', () => {
     const { container, rerender } = renderSection();
     const box = () =>
       container.ownerDocument.querySelector('.min-h-\\[76px\\]') as Element;
-    expect(box()).toHaveClass('motion-safe:animate-pulse', 'rounded-xl');
+    expect(box()).toHaveClass('late-bone', 'rounded-xl');
     expect(screen.queryByRole('status')).toBeNull();
 
     profileQuery.isError = true;
@@ -91,7 +91,7 @@ describe('the profile request fails', () => {
         <InviteLinkSection />
       </ResponsiveModal>
     );
-    expect(box()).not.toHaveClass('motion-safe:animate-pulse');
+    expect(box()).not.toHaveClass('late-bone');
     expect(box()).toHaveClass(
       'items-center',
       'justify-center',
@@ -110,7 +110,7 @@ describe('the profile request fails', () => {
         <InviteLinkSection />
       </ResponsiveModal>
     );
-    expect(box()).not.toHaveClass('motion-safe:animate-pulse');
+    expect(box()).not.toHaveClass('late-bone');
     expect(screen.getByText('loadError')).toBeInTheDocument();
     const retry = screen.getByRole('button', { name: 'retry' });
     expect(retry).toHaveAttribute('aria-busy', 'true');
