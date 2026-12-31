@@ -41,6 +41,7 @@ vi.mock('motion/react', () => ({
 }));
 
 import { FeedEntry } from '@/components/groups/feed/feed-entry';
+import { ShareToCircleButton } from '@/components/logging/feed/persisted/share-buttons';
 import {
   SHARE_ID,
   sharedMealEntryFixture,
@@ -60,6 +61,39 @@ function entryFixture(overrides: Partial<CircleFeedEntry> = {}) {
 }
 
 describe('FeedEntry', () => {
+  it('makes a private thread readable again on the next visit after resharing', async () => {
+    const client = new QueryClient();
+    const key = shareThreadKeys.detail(SHARE_ID);
+    client.setQueryData(key, null);
+    const own = entryFixture({ isSelf: true });
+    const mealId = own.meal.mealId;
+    setVisibility.mockResolvedValueOnce({
+      mealId,
+      shareId: SHARE_ID,
+      visibility: 'circle',
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ShareToCircleButton
+          mealId={mealId}
+          share={{ shareId: SHARE_ID, visibility: 'private' }}
+        />
+      </QueryClientProvider>
+    );
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'share' }));
+    await screen.findByRole('button', { name: 'shared' });
+    const thread = await client.fetchQuery({
+      queryKey: key,
+      queryFn: async () => ({ entry: own }),
+      staleTime: 300000,
+    });
+    expect(thread).toEqual({ entry: own });
+    setVisibility.mockReset();
+    client.clear();
+  });
+
   it('leaves a friend’s post alone and asks before hiding my meal everywhere', async () => {
     const client = new QueryClient();
     const user = userEvent.setup();
