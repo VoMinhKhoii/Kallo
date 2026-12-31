@@ -270,6 +270,39 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a recovered feed keeps the count through a second detail outage',
+    (tester) async {
+      final api = await open(tester);
+      final respond = api.handler;
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CircleScreen)),
+      );
+      final detail = chatGroupDetailProvider('lunch');
+      final feed = sharedMealFeedProvider('lunch');
+      var offline = true;
+      api.handler = (request) {
+        if (request.path == '/api/v1/chat-groups/lunch' ||
+            (offline && request.path == '/api/v1/chat-groups/lunch/feed')) {
+          throw ApiError('FAILURE', 503, false, 'failed');
+        }
+        return respond(request);
+      };
+      container.invalidate(detail);
+      container.invalidate(feed);
+      await tester.pumpAndSettle();
+      expect(container.read(feed).hasError, isTrue);
+      expect(find.text('Members (2)'), findsNothing);
+      offline = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(container.read(feed).hasError, isFalse);
+      expect(container.read(detail).hasError, isTrue);
+      expect(find.text('Members (2)').hitTestable(), findsOneWidget);
+      expect(find.text('Add people').hitTestable(), findsOneWidget);
+    },
+  );
+
   for (final (kind, gone) in [('group', true), ('direct', false)]) {
     testWidgets('no member controls on $kind with lost access $gone', (
       tester,

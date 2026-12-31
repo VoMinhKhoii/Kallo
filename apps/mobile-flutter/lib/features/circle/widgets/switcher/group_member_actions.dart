@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../models/social/chat_group.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../data/chat_group_providers.dart';
+import '../../data/feed_access/readable_feed.dart';
 import '../../logic/group_flows.dart';
 import '../../logic/groups/group_access.dart';
 import '../groups/info/group_info_sheet.dart';
@@ -32,7 +33,10 @@ class GroupMemberActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final count = ref.watch(_memberCount(groupId));
-    if (count == null) return const SizedBox.shrink();
+    if (count == null ||
+        ref.watch(readableFeedProvider(groupId)).asData == null) {
+      return const SizedBox.shrink();
+    }
     final style = TextButton.styleFrom(
       foregroundColor: kInk,
       textStyle: dashMeta(color: kInk, weight: FontWeight.w500),

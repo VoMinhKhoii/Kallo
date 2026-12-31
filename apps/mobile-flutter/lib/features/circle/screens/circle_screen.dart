@@ -106,7 +106,7 @@ class CircleScreen extends ConsumerWidget {
               children: [
                 // Edge to edge; everything under it keeps the page's inset.
                 ViewSwitcher(showLoadError: !failed),
-                if (selected != null && !gone && feed.asData != null)
+                if (selected != null && !gone)
                   GroupMemberActions(groupId: selected),
                 // MealInvitesSection collapses to nothing when there are no
                 // invites, so it owns the gap above itself rather than having
