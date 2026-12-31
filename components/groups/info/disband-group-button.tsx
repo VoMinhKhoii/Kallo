@@ -1,48 +1,17 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
+import { useDisbandChatGroup } from '@/hooks/social/circle/use-chat-groups';
 import { useRouter } from '@/i18n/navigation';
-import type {
-  ChatGroupDetail,
-  ChatGroupIdentity,
-} from '@/lib/actions/chat-groups/types';
-import { disbandGroup } from '@/lib/domain/social/chat/client';
-import {
-  chatGroupsKeys,
-  shareThreadKeys,
-} from '@/lib/domain/social/query-keys';
+import type { ChatGroupDetail } from '@/lib/actions/chat-groups/types';
 
 export function DisbandGroupButton({ group }: { group: ChatGroupDetail }) {
   const t = useTranslations('groups.info');
   const feed = useTranslations('groups.feed');
-  const client = useQueryClient();
   const router = useRouter();
-  const remove = useMutation({
-    mutationFn: () => disbandGroup(group.id),
-    onSuccess: async () => {
-      const detail = { queryKey: chatGroupsKeys.detail(group.id) };
-      const lists = { queryKey: chatGroupsKeys.lists() };
-      await Promise.all([
-        client.cancelQueries(detail),
-        client.cancelQueries(lists),
-      ]);
-      toast.dismiss('delete-group-' + group.id);
-      client.removeQueries(detail);
-      client.removeQueries({ queryKey: shareThreadKeys.all });
-      client.setQueriesData<ChatGroupIdentity[]>(lists, (current) =>
-        current?.filter((g) => g.id !== group.id)
-      );
-      void client.invalidateQueries(lists);
-    },
-    onError: (error) => {
-      console.error('Could not delete group', error);
-      toast.error(t('disbandError'), { id: 'delete-group-' + group.id });
-    },
-  });
+  const remove = useDisbandChatGroup(group.id);
   return (
     <ConfirmDialog
       trigger={
@@ -63,9 +32,7 @@ export function DisbandGroupButton({ group }: { group: ChatGroupDetail }) {
       onConfirm={(event) => {
         event.preventDefault();
         remove.mutate(undefined, {
-          onSuccess: () => {
-            router.replace('/circle');
-          },
+          onSuccess: () => router.replace('/circle'),
         });
       }}
     />

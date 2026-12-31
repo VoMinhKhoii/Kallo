@@ -9,9 +9,6 @@ import {
   shareThreadKeys,
 } from '@/lib/domain/social/query-keys';
 
-vi.mock('@/hooks/social/circle/use-chat-groups', () => ({
-  useRenameGroup: () => ({ isPending: false, mutate: vi.fn() }),
-}));
 vi.mock('@/components/groups/info/group-members-list', () => ({
   GroupMembersList: () => <div>member-list</div>,
 }));
