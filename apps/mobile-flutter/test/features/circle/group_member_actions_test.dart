@@ -230,6 +230,46 @@ void main() {
     );
   }
 
+  testWidgets(
+    'returning to a refused feed does not revive actions from a cached roster',
+    (tester) async {
+      final api = await open(tester);
+      final respond = api.handler;
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CircleScreen)),
+      );
+      final detail = chatGroupDetailProvider('lunch');
+      final feed = sharedMealFeedProvider('lunch');
+      final original = container.read(detail).requireValue;
+      int status = 403;
+      api.handler = (request) {
+        if (request.path == '/api/v1/chat-groups/lunch/feed') {
+          throw ApiError('FAILURE', status, false, 'failed');
+        }
+        return respond(request);
+      };
+      await expectLater(
+        container.read(feed.notifier).refresh(),
+        throwsA(isA<ApiError>()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Add people'), findsNothing);
+      await tester.tap(find.text('All'));
+      await tester.pumpAndSettle();
+      status = 503;
+      await tester.tap(find.text('Lunch club').first);
+      await tester.pumpAndSettle();
+      expect(container.read(detail).requireValue, same(original));
+      expect(container.read(feed).hasError, isTrue);
+      expect(find.text('Members (2)'), findsNothing);
+      expect(find.text('Add people'), findsNothing);
+      api.handler = respond;
+      container.invalidate(feed);
+      await tester.pumpAndSettle();
+      expect(find.text('Add people').hitTestable(), findsOneWidget);
+    },
+  );
+
   for (final (kind, gone) in [('group', true), ('direct', false)]) {
     testWidgets('no member controls on $kind with lost access $gone', (
       tester,
