@@ -15,11 +15,12 @@ import { CircleList } from '../circle-list';
 import { CreateGroupForm } from '../create-group-form';
 import { InviteLinkSection } from '../invite-link-section';
 
-const { remove, block, create, postJson } = vi.hoisted(() => ({
+const { remove, block, create, postJson, fetchFriends } = vi.hoisted(() => ({
   remove: vi.fn(),
   block: vi.fn(),
   create: vi.fn(),
   postJson: vi.fn(),
+  fetchFriends: vi.fn(),
 }));
 const friends = ['Mai', 'Linh', 'An'].map((name, i) => ({
   friendshipId: name,
@@ -38,7 +39,7 @@ vi.mock('@/lib/domain/social/circle-client', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/lib/domain/social/circle-client')
   >()),
-  fetchFriends: async () => friends,
+  fetchFriends,
   removeFriend: remove,
   blockFriend: block,
 }));
@@ -51,6 +52,7 @@ vi.mock('@/hooks/profile/use-profile', () => ({
 }));
 
 function renderWithFriends(ui: React.ReactElement, roster = friends) {
+  fetchFriends.mockResolvedValue(roster);
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
