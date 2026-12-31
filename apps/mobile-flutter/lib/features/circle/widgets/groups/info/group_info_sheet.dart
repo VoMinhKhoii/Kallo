@@ -7,10 +7,10 @@ import '../../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../../shared/widgets/sheet/sheet_page_swap.dart';
 import '../../../../../theme/calm_tokens.dart';
 import '../../../data/chat_group_providers.dart';
-import '../../../logic/group_flows.dart';
 import '../../../logic/group_permissions.dart';
+import '../../../logic/group_flows.dart';
 import '../../../logic/groups/group_pick_draft.dart';
-import '../../../logic/groups/transfer_group_flow.dart';
+import '../../../logic/moderation_flows.dart';
 import '../../states/group_info_error.dart';
 import '../../states/group_info_skeleton.dart';
 import '../held_level.dart';
@@ -112,11 +112,10 @@ class _GroupInfoSheetState extends ConsumerState<GroupInfoSheet> {
   Future<bool> _remove(ChatGroupMember member) =>
       removeGroupMemberFlow(context, groupId: widget.groupId, member: member);
 
-  Future<void> _leave(ChatGroupDetail group) async {
-    final route = ModalRoute.of(context);
-    final left = await exitGroupFlow(context, ref, group);
-    final canPop = groupActionsFor(group).leave || route?.isCurrent == true;
-    if (left && mounted && canPop) Navigator.pop(context);
+  Future<void> _leave() async {
+    if (await leaveGroupFlow(context, ref, widget.groupId) && mounted) {
+      Navigator.pop(context);
+    }
   }
 
   Widget _page(ChatGroupDetail group) => switch (_level) {
@@ -157,7 +156,7 @@ class _GroupInfoSheetState extends ConsumerState<GroupInfoSheet> {
     onRemoved: (id) {
       if (mounted) setState(() => _removed.add(id));
     },
-    onLeave: () => _leave(group),
+    onLeave: groupActionsFor(group).leave ? _leave : null,
   );
 
   @override

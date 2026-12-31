@@ -5,9 +5,6 @@ import '../../../models/social/chat_group.dart';
 ///
 /// - **Report** resolves a group to its creator (`report-targets.ts`) and a
 ///   self-report is rejected (`reports.ts`), so the owner cannot report it.
-///
-/// It needs the loaded [detail]: an unknown role is never read as "allowed"
-/// (the caller loads the detail before it opens the menu).
 ({bool report, bool leave, bool transfer}) groupActionsFor(
   ChatGroupDetail detail,
 ) {

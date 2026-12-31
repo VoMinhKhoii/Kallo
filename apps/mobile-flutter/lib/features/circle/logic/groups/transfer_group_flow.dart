@@ -11,7 +11,6 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../widgets/groups/info/group_person_row.dart';
 import '../../widgets/groups/info/group_rows_card.dart';
-import '../group_permissions.dart';
 import '../moderation_flows.dart';
 
 String _ownerLabel(ChatGroupMember member) {
@@ -70,14 +69,12 @@ Future<ChatGroupMember?> _pickGroupOwner(
       ),
 );
 
-Future<bool> exitGroupFlow(
+Future<bool> transferGroupFlow(
   BuildContext context,
   WidgetRef ref,
-  ChatGroupDetail group,
-) async {
-  final actions = groupActionsFor(group);
-  if (actions.leave) return leaveGroupFlow(context, ref, group.id);
-  if (!actions.transfer) return false;
+  ChatGroupDetail group, {
+  required bool closeSheet,
+}) async {
   final route = ModalRoute.of(context);
   if (route?.isCurrent != true) return false;
   final viewer = ref.read(signedInUserIdProvider);
@@ -88,10 +85,12 @@ Future<bool> exitGroupFlow(
       ref.read(signedInUserIdProvider) != viewer) {
     return false;
   }
-  return leaveGroupFlow(
+  final left = await leaveGroupFlow(
     context,
     ref,
     group.id,
     successor: (id: successor.userId, name: _ownerLabel(successor)),
   );
+  if (closeSheet && left && route?.isCurrent == true) route?.navigator?.pop();
+  return left;
 }
