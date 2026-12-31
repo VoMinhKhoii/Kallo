@@ -20,41 +20,47 @@ void main() {
     ('quick', const Duration(milliseconds: 200), false),
     ('slow', const Duration(milliseconds: 1200), true),
   ]) {
-    testWidgets('a $label day keeps the last one on screen for up to 0.4 s', (
-      tester,
-    ) async {
-      final dispose = await bootPose(
-        tester,
-        phone,
-        '/dashboard',
-        apiOverride: slowApi(wait: wait),
-      );
-      final shell = tester.element(find.byType(Navigator).last);
-      openLogging(GoRouter.of(shell));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 3));
-      final before = tester.element(find.byType(PersistedMealCard).first);
+    testWidgets(
+      'a $label day leaves the last one at once and fills from zero',
+      (tester) async {
+        final dispose = await bootPose(
+          tester,
+          phone,
+          '/dashboard',
+          apiOverride: slowApi(wait: wait),
+        );
+        final shell = tester.element(find.byType(Navigator).last);
+        openLogging(GoRouter.of(shell));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 3));
+        final before = tester.element(find.byType(PersistedMealCard).first);
 
-      ProviderScope.containerOf(
-        shell,
-      ).read(pendingLoggingDayProvider.notifier).state = fixtureDay(2);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 180));
-      expect(before.mounted, isTrue);
+        ProviderScope.containerOf(
+          shell,
+        ).read(pendingLoggingDayProvider.notifier).state = fixtureDay(2);
+        await tester.pump();
+        expect(before.mounted, isFalse);
+        expect(find.byType(LoggingDaySkeleton), findsOneWidget);
+        expect(logArc(tester), 0);
 
-      final seen = <bool>{};
-      for (var i = 0; i < 110; i++) {
-        await tester.pump(kFrame);
-        seen.add(find.byType(LoggingDaySkeleton).evaluate().isNotEmpty);
-      }
-      expect(seen, placeholder ? {true, false} : {false});
-      expect(before.mounted, isFalse);
-      expect(find.byType(PersistedMealCard), findsWidgets);
+        final seen = <bool>{};
+        final fills = <double>[];
+        for (var i = 0; i < 140; i++) {
+          await tester.pump(kFrame);
+          seen.add(logMarked(tester));
+          fills.add(logArc(tester)!);
+        }
+        expect(fills, orderedEquals([...fills]..sort()));
+        expect(fills.toSet().length, greaterThan(20));
+        expect(fills.last, greaterThan(0.5));
+        expect(seen, placeholder ? {true, false} : {false});
+        expect(find.byType(PersistedMealCard), findsWidgets);
 
-      Navigator.of(tester.element(find.byType(LoggingScreen))).pop();
-      await tester.pumpAndSettle();
-      await dispose();
-    });
+        Navigator.of(tester.element(find.byType(LoggingScreen))).pop();
+        await tester.pumpAndSettle();
+        await dispose();
+      },
+    );
   }
 
   testWidgets('a placeholder that has shown stays, even for an empty day', (
@@ -80,7 +86,7 @@ void main() {
     await tester.pump();
     final shown = <int>[];
     for (var at = 0; at < 1200; at += kFrame.inMilliseconds) {
-      if (find.byType(LoggingDaySkeleton).evaluate().isNotEmpty) shown.add(at);
+      if (logMarked(tester)) shown.add(at);
       await tester.pump(kFrame);
     }
     expect(shown.first, inInclusiveRange(380, 420));

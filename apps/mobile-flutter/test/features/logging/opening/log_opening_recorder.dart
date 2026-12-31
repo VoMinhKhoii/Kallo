@@ -81,7 +81,7 @@ class LogFrame {
       '${at}ms skeleton=$skeleton dial=$dial card=$card mark=$mark';
 }
 
-double? _arc(WidgetTester tester) {
+double? logArc(WidgetTester tester) {
   final arcs = find.descendant(
     of: find.descendant(
       of: find.byType(LoggingScreen),
@@ -113,7 +113,7 @@ Seen? _see(WidgetTester tester, Type type) {
   );
 }
 
-bool _marked(WidgetTester tester) {
+bool logMarked(WidgetTester tester) {
   final marks = find.descendant(
     of: find.descendant(
       of: find.byType(LoggingScreen),
@@ -144,9 +144,9 @@ Future<List<LogFrame>> openLogAndRecord(
       seen.add(
         LogFrame(
           at: i * kFrame.inMilliseconds,
-          skeleton: _marked(tester),
+          skeleton: logMarked(tester),
           chip: tester.getSize(find.byType(TimelineChip)).width,
-          arc: _arc(tester),
+          arc: logArc(tester),
           header:
               find.byType(MacroSummary).evaluate().isEmpty
                   ? null

@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'motion/react';
 import { GaugeStrip } from '@/components/shared/gauge/gauge-strip';
 import type { IncompleteTotals, MacroBreakdown } from '@/lib/core/types/meal';
 import { FEED_MACRO_CAP } from '@/lib/core/ui/gauge-strip-layout';
@@ -31,32 +30,26 @@ export function MacroSummary({
   goal,
 }: MacroSummaryProps) {
   return (
-    <motion.div
-      animate={{ opacity: 1 }}
-      initial={{ opacity: 0 }}
-      transition={{ duration: 0.2, ease: 'easeInOut' }}
-    >
-      <GaugeStrip
-        atLeast={{
-          calories: incomplete.calories,
-          protein: incomplete.protein,
-          carbohydrate: incomplete.carbs,
-          fat: incomplete.fat,
-        }}
-        calories={{ current: totals.calories, target: targets.calories }}
-        current={{
-          protein: totals.protein,
-          carbohydrate: totals.carbs,
-          fat: totals.fat,
-        }}
-        goal={goal}
-        macroCap={FEED_MACRO_CAP}
-        target={{
-          protein: targets.protein,
-          carbohydrate: targets.carbs,
-          fat: targets.fat,
-        }}
-      />
-    </motion.div>
+    <GaugeStrip
+      atLeast={{
+        calories: incomplete.calories,
+        protein: incomplete.protein,
+        carbohydrate: incomplete.carbs,
+        fat: incomplete.fat,
+      }}
+      calories={{ current: totals.calories, target: targets.calories }}
+      current={{
+        protein: totals.protein,
+        carbohydrate: totals.carbs,
+        fat: totals.fat,
+      }}
+      goal={goal}
+      macroCap={FEED_MACRO_CAP}
+      target={{
+        protein: targets.protein,
+        carbohydrate: targets.carbs,
+        fat: targets.fat,
+      }}
+    />
   );
 }

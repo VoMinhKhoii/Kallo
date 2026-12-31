@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../models/nutrition/nutrition_enums.dart';
 import '../../../../shared/logic/display_format.dart';
 import '../../../../shared/widgets/feedback/bones/meal_bone.dart';
 import '../../../../shared/widgets/feedback/bones/text_bone.dart';
@@ -20,9 +21,10 @@ import 'dashboard_pane_skeleton.dart';
 import 'pending_week.dart';
 
 class TodayCardSkeleton extends StatelessWidget {
-  const TodayCardSkeleton({super.key, required this.dateLabel});
+  const TodayCardSkeleton({super.key, required this.dateLabel, this.goal});
 
   final String dateLabel;
+  final MacroGoal? goal;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -36,16 +38,17 @@ class TodayCardSkeleton extends StatelessWidget {
           builder:
               (context, constraints) =>
                   todayDialsInOneRow(context, constraints.maxWidth)
-                      ? const MacroDialBones(
+                      ? MacroDialBones(
                         centered: true,
                         calorieRadius: kCalorieDialRadius,
+                        goal: goal,
                       )
-                      : const Column(
+                      : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          CalorieDialBone(),
-                          SizedBox(height: DashboardSpacing.block),
-                          MacroDialBones(),
+                          CalorieDialBone(goal: goal),
+                          const SizedBox(height: DashboardSpacing.block),
+                          const MacroDialBones(),
                         ],
                       ),
         ),

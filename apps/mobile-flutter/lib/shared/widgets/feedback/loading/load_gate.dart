@@ -13,13 +13,11 @@ class LoadGate<T extends Object> extends StatefulWidget {
     required this.value,
     required this.builder,
     this.holds = false,
-    this.overdue = false,
   });
 
   final T? value;
   final LoadBuilder<T> builder;
   final bool holds;
-  final bool overdue;
 
   @override
   State<LoadGate<T>> createState() => LoadGateState<T>();
@@ -37,7 +35,7 @@ class LoadGateState<T extends Object> extends State<LoadGate<T>> {
     super.initState();
     _last = widget.value;
     if (widget.value != null) return;
-    if (widget.overdue || _follows()) {
+    if (_follows()) {
       _showMarks();
     } else {
       _wait();

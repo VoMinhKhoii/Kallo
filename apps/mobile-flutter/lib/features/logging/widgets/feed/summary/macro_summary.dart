@@ -14,7 +14,6 @@ import 'package:flutter/material.dart';
 import '../../../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../../../shared/widgets/gauge/calorie_dial.dart';
 import '../../../../../shared/widgets/gauge/macros/macro_dial_row.dart';
-import '../../../../../shared/widgets/gauge/rounded_gauge_arc.dart';
 import '../../../../../theme/kallo_colors.dart';
 import '../../../../../theme/kallo_palette.dart';
 import '../../../../../theme/kallo_theme.dart';
@@ -57,16 +56,12 @@ class MacroSummary extends StatelessWidget {
         pane ? 0 : KalloSpacing.sp3,
         LoggingSpacing.block,
       ),
-      child: GaugeSweep(
-        enabled: false,
-        child: LoadSwap(
-          holds: true,
-          placeholder: const MacroSummarySkeleton(),
-          child:
-              view.isLoading
-                  ? null
-                  : KeyedSubtree(key: ValueKey(view.date), child: _dials()),
-        ),
+      child: LoadSwap(
+        placeholder: MacroSummarySkeleton(goal: profile.goal),
+        child:
+            view.isLoading
+                ? null
+                : KeyedSubtree(key: ValueKey(view.date), child: _dials()),
       ),
     );
   }

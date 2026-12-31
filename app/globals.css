@@ -661,8 +661,13 @@
     animation-delay:
       calc(-1 * var(--bone-age, 0ms)), calc(0.6s - var(--bone-age, 0ms));
   }
+  .late-shell {
+    animation: kallo-bone-wait 0.6s ease-in-out;
+    animation-delay: calc(-1 * var(--bone-age, 0ms));
+  }
   @media (prefers-reduced-motion: reduce) {
-    .late-bone {
+    .late-bone,
+    .late-shell {
       animation: kallo-bone-wait 0.4s step-end forwards;
       animation-delay: calc(-1 * var(--bone-age, 0ms));
     }

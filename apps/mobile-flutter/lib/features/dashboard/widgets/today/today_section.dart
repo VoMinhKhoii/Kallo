@@ -34,7 +34,6 @@ class TodaySection extends ConsumerWidget {
     required this.dateLabel,
     this.isToday = true,
     this.isFirstRun = false,
-    this.overdue = false,
   });
 
   final DashboardArgs args;
@@ -50,7 +49,6 @@ class TodaySection extends ConsumerWidget {
 
   /// The user has never logged anything, ever — collapse to the first-run card.
   final bool isFirstRun;
-  final bool overdue;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -81,8 +79,7 @@ class TodaySection extends ConsumerWidget {
       data: (day) => _Dock(day: day, targets: targets, dateLabel: dateLabel),
     );
     return LoadSwap(
-      overdue: overdue,
-      placeholder: TodayCardSkeleton(dateLabel: dateLabel),
+      placeholder: TodayCardSkeleton(dateLabel: dateLabel, goal: targets.goal),
       child: shown,
     );
   }

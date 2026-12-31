@@ -918,33 +918,21 @@ describe('FeedArea', () => {
       />
     );
 
-    it('keeps the day on screen for 0.4 s, untappable, then its placeholder', () => {
-      vi.useFakeTimers();
-      try {
-        const { rerender } = render(feedOn('2026-05-04'));
-        const summary = screen.getByTestId('macro-summary');
-        mockUseLoggingDay.mockReturnValue({
-          data: undefined,
-          isError: false,
-          isFetching: true,
-          isLoading: true,
-          refetch: vi.fn(),
-        });
-        rerender(feedOn('2026-05-03'));
-        act(() => vi.advanceTimersByTime(390));
-        expect(summary).toBeInTheDocument();
-        expect(screen.queryByTestId('logging-day-skeleton')).toBeNull();
-        expect(screen.getByTestId('meal-card-scroll')).toHaveAttribute('inert');
-
-        act(() => vi.advanceTimersByTime(20));
-        expect(screen.getByTestId('logging-day-skeleton')).toBeInTheDocument();
-        expect(screen.queryByTestId('macro-summary')).toBeNull();
-        expect(screen.getByTestId('meal-card-scroll')).not.toHaveAttribute(
-          'inert'
-        );
-      } finally {
-        vi.useRealTimers();
-      }
+    it('leaves the last day at once and empties the dials', () => {
+      dayWithMeals([makeMeal(400)]);
+      const { rerender } = render(feedOn('2026-05-04'));
+      expect(screen.getByTestId('macro-summary')).toBeInTheDocument();
+      mockUseLoggingDay.mockReturnValue({
+        data: undefined,
+        isError: false,
+        isFetching: true,
+        isLoading: true,
+        refetch: vi.fn(),
+      });
+      rerender(feedOn('2026-05-03'));
+      expect(screen.queryByTestId('macro-summary')).toBeNull();
+      expect(screen.getAllByTestId('dial-bone').length).toBeGreaterThan(0);
+      expect(screen.getByTestId('logging-day-skeleton')).toBeInTheDocument();
     });
 
     it('keeps a placeholder that has shown, even when the day turns out empty', () => {

@@ -11,23 +11,18 @@ interface DayFeed {
 }
 
 export function useShownDay<T extends DayFeed>(feed: T, date: string) {
-  const { shown, held, age } = useLoadGate(
-    feed.day.isDayLoading ? undefined : { feed, date },
-    { holds: true }
-  );
-  useTopOnChange(feed.scrollRef, shown?.date);
+  const { shown, age } = useLoadGate(feed.day.isDayLoading ? undefined : feed);
+  useTopOnChange(feed.scrollRef, date);
   const waiting = useRef(feed);
   useEffect(() => {
     if (feed.day.isDayLoading) waiting.current = feed;
   });
-  const view = shown?.feed ?? (feed.day.isDayLoading ? feed : waiting.current);
+  const view = shown ?? (feed.day.isDayLoading ? feed : waiting.current);
   const day: T['day'] = view.day;
   return {
     view,
     day,
-    date: shown?.date,
     loading: !shown,
-    held,
     bones: boneAge(age),
   };
 }

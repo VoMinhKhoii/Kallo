@@ -6,9 +6,8 @@ import 'package:kallo_mobile/shared/widgets/feedback/skeleton.dart';
 
 const _marks = SkeletonPulse(child: SkeletonBar(width: 40, height: 10));
 
-Widget _swap(String? loaded, {bool overdue = false}) => MaterialApp(
+Widget _swap(String? loaded) => MaterialApp(
   home: LoadSwap(
-    overdue: overdue,
     placeholder: _marks,
     child: loaded == null ? null : Text(loaded),
   ),
@@ -100,13 +99,6 @@ void main() {
     expect(find.text('Sunday'), findsOneWidget);
     await tester.pump(ms * 1000);
     expect(find.text('Sunday'), findsOneWidget);
-  });
-
-  testWidgets('a load that has already waited shows its marks at once', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_swap(null, overdue: true));
-    expect(_markOpacity(tester), 1);
   });
 
   testWidgets('a placeholder that follows another does not wait again', (
