@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { io } from 'next/cache';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { io } from 'next/cache';
 import { type ReactNode, Suspense } from 'react';
 import { ConnectPanel } from '@/components/groups/invite/connect-panel';
 import { InviteAuthCta } from '@/components/groups/invite/invite-auth-cta';
@@ -72,7 +72,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = t('previewTitle');
   const description = t('previewDescription');
   return {
-    title,
+    title: { absolute: title },
     description,
     robots: { index: false, follow: false },
     openGraph: {

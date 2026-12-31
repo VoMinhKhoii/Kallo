@@ -32,11 +32,11 @@ it.each([
     getLocale.mockResolvedValue(locale);
     const meta = await generateMetadata();
     expect(meta.robots).toEqual({ index: false, follow: false });
-    expect(meta.title).toMatch(label);
+    expect(meta.title).toEqual({ absolute: expect.stringMatching(label) });
     expect(meta.openGraph).toMatchObject({
       ...SHARED_OPEN_GRAPH,
       locale: tag,
-      title: meta.title,
+      title: expect.stringMatching(label),
       description: meta.description,
     });
     expect(meta.openGraph).not.toHaveProperty('url');
