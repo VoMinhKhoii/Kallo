@@ -9,6 +9,7 @@ import '../../../../shared/widgets/feedback/sliver_centered_state.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/panes/pane_insets.dart';
 import '../../../../theme/kallo_theme.dart';
+import '../../../../shell/nav/nav_actions.dart';
 import '../../data/feed_providers.dart';
 import '../../data/feed_time.dart';
 import '../../data/local_blocks.dart';
@@ -17,6 +18,8 @@ import '../states/circle_skeleton.dart';
 import '../states/group_gone.dart';
 import 'feed_day_group.dart';
 import 'older_meals_footer.dart';
+
+enum FriendFeedAction { addFriend, openLogging }
 
 class ThreadFeed extends ConsumerWidget {
   const ThreadFeed({
@@ -28,11 +31,8 @@ class ThreadFeed extends ConsumerWidget {
     this.scope,
     this.onLeaveGone,
     this.isRetrying = false,
-    this.emptyTitleKey = 'groups.page.friendsEmptyTitle',
-    this.emptyDescriptionKey = 'groups.page.friendsNoMealToday',
-    this.emptyNamedArgs = const {},
-    this.emptyPose = SurfaceKind.empty,
-    this.showAddFriend = true,
+    this.emptyGroupTitle,
+    this.emptyAction = FriendFeedAction.addFriend,
     super.key,
   });
 
@@ -51,15 +51,8 @@ class ThreadFeed extends ConsumerWidget {
   final VoidCallback onAddFriend;
   final String? scope;
   final VoidCallback? onLeaveGone;
-  final String emptyTitleKey;
-  final String? emptyDescriptionKey;
-  final Map<String, String> emptyNamedArgs;
-
-  /// Which capybara stands on the empty wall: the friends scope gets the
-  /// telescope (looking for someone), a group the box (nobody home yet).
-  final SurfaceKind emptyPose;
-
-  final bool showAddFriend;
+  final String? emptyGroupTitle;
+  final FriendFeedAction? emptyAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -165,7 +158,7 @@ class ThreadFeed extends ConsumerWidget {
           withoutBlockedReplies(blocks, entry),
     ];
     if (entries.isEmpty) {
-      return _stateScroll(context, _empty());
+      return _stateScroll(context, _empty(context));
     }
     final children = <Widget>[];
     for (final day in groupEntriesByDay(entries)) {
@@ -182,18 +175,25 @@ class ThreadFeed extends ConsumerWidget {
     return _contentScroll(context, children);
   }
 
-  Widget _empty() => KalloSurfaceState(
-    area: SurfaceArea.circle,
-    kind: emptyPose,
-    title: tr(emptyTitleKey, namedArgs: emptyNamedArgs),
-    subtitle: emptyDescriptionKey?.tr(namedArgs: emptyNamedArgs),
-    action:
-        showAddFriend
-            ? KalloButton(
-              title: tr('groups.page.addFriend'),
-              variant: KalloButtonVariant.cta,
-              onPressed: onAddFriend,
-            )
-            : null,
-  );
+  Widget _empty(BuildContext context) {
+    final connected = emptyAction == FriendFeedAction.openLogging;
+    final description =
+        connected ? 'groups.page.firstShare' : 'groups.page.friendsNoMealToday';
+    final action =
+        connected ? 'groups.page.openLogging' : 'groups.page.addFriend';
+    return KalloSurfaceState(
+      area: SurfaceArea.circle,
+      kind: scope == null ? SurfaceKind.empty : SurfaceKind.emptyAlt,
+      title: emptyGroupTitle ?? tr('groups.page.friendsEmptyTitle'),
+      subtitle: scope == null ? tr(description) : null,
+      action:
+          emptyAction == null
+              ? null
+              : KalloButton(
+                title: tr(action),
+                variant: KalloButtonVariant.cta,
+                onPressed: connected ? () => goToLogging(context) : onAddFriend,
+              ),
+    );
+  }
 }

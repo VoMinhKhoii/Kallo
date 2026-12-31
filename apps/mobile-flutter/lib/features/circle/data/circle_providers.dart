@@ -378,6 +378,7 @@ Future<ShareResult> setMealShareVisibility(
     'visibility': visibility,
   });
   ref.invalidate(circleFeedProvider);
+  ref.invalidate(sharedMealFeedProvider);
   return (
     visibility: json['visibility'] as String? ?? visibility,
     shareId: json['shareId'] as String?,

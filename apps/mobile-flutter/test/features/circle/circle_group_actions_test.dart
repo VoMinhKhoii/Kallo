@@ -780,19 +780,23 @@ void main() {
   testWidgets('group feed empty state uses groupNoActivity', (tester) async {
     await pump(
       tester,
-      ThreadFeed(
-        scope: 'g1',
-        feed: const AsyncData(
-          SharedMealFeedState(entries: [], nextCursor: null),
-        ),
-        header: const SizedBox.shrink(),
-        onRefresh: () async {},
-        onRetry: () {},
-        onAddFriend: () {},
-        emptyTitleKey: 'groups.page.groupNoActivity',
-        emptyDescriptionKey: null,
-        emptyNamedArgs: const {'name': 'Weekend hikers'},
-        showAddFriend: false,
+      Builder(
+        builder:
+            (context) => ThreadFeed(
+              scope: 'g1',
+              feed: const AsyncData(
+                SharedMealFeedState(entries: [], nextCursor: null),
+              ),
+              header: const SizedBox.shrink(),
+              onRefresh: () async {},
+              onRetry: () {},
+              onAddFriend: () {},
+              emptyGroupTitle: tr(
+                'groups.page.groupNoActivity',
+                namedArgs: const {'name': 'Weekend hikers'},
+              ),
+              emptyAction: null,
+            ),
       ),
       overrides: const [],
     );
