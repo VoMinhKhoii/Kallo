@@ -97,4 +97,22 @@ void main() {
     expect(tester.widget<WeekDayCell>(_cell(0)).isSelected, isTrue);
     await dispose();
   });
+
+  testWidgets('a second tap during the slide wins over the first', (
+    tester,
+  ) async {
+    final dispose = await bootPose(
+      tester,
+      phone,
+      '/dashboard',
+      apiOverride: _days(wait: const Duration(milliseconds: 200)),
+    );
+    await tester.tap(_cell(1));
+    await _pump(tester, 220);
+    await tester.tap(_cell(2));
+    await _pump(tester, 1500);
+    expect(tester.widget<WeekDayCell>(_cell(2)).isSelected, isTrue);
+    expect(find.text('Yesterday'), findsNothing);
+    await dispose();
+  });
 }

@@ -58,7 +58,7 @@ void main() {
       tester,
       phone,
       '/dashboard',
-      apiOverride: slowApi(emptyToday: true),
+      apiOverride: slowApi(emptyDay: 0),
     );
 
     final frames = await openLogAndRecord(tester);

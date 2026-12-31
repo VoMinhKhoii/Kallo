@@ -6,6 +6,7 @@ import 'package:kallo_mobile/features/logging/data/handoff_slots.dart';
 import 'package:kallo_mobile/features/logging/screens/logging_screen.dart';
 import 'package:kallo_mobile/features/logging/widgets/feed/placeholder/loading_skeletons.dart';
 import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_card.dart';
+import 'package:kallo_mobile/shared/widgets/brand/kallo_mark.dart';
 import 'package:kallo_mobile/shell/nav/nav_actions.dart';
 
 import '../../../shell/poses/harness/pose_harness.dart';
@@ -55,4 +56,39 @@ void main() {
       await dispose();
     });
   }
+
+  testWidgets('a placeholder that has shown stays, even for an empty day', (
+    tester,
+  ) async {
+    final dispose = await bootPose(
+      tester,
+      phone,
+      '/dashboard',
+      apiOverride: slowApi(
+        wait: const Duration(milliseconds: 450),
+        emptyDay: 2,
+      ),
+    );
+    final shell = tester.element(find.byType(Navigator).last);
+    openLogging(GoRouter.of(shell));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+
+    ProviderScope.containerOf(
+      shell,
+    ).read(pendingLoggingDayProvider.notifier).state = fixtureDay(2);
+    await tester.pump();
+    final shown = <int>[];
+    for (var at = 0; at < 1200; at += kFrame.inMilliseconds) {
+      if (find.byType(LoggingDaySkeleton).evaluate().isNotEmpty) shown.add(at);
+      await tester.pump(kFrame);
+    }
+    expect(shown.first, inInclusiveRange(380, 420));
+    expect(shown.last - shown.first, greaterThanOrEqualTo(380));
+    expect(find.byType(KalloMark), findsWidgets);
+
+    Navigator.of(tester.element(find.byType(LoggingScreen))).pop();
+    await tester.pumpAndSettle();
+    await dispose();
+  });
 }

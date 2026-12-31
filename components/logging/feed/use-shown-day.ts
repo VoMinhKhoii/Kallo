@@ -1,6 +1,6 @@
 'use client';
 
-import type { RefObject } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { boneAge } from '@/components/shared/placeholder/load-swap';
 import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { useTopOnChange } from '@/hooks/gestures/use-top-on-change';
@@ -16,7 +16,18 @@ export function useShownDay<T extends DayFeed>(feed: T, date: string) {
     { holds: true }
   );
   useTopOnChange(feed.scrollRef, shown?.date);
-  const view = shown?.feed ?? feed;
+  const waiting = useRef(feed);
+  useEffect(() => {
+    if (feed.day.isDayLoading) waiting.current = feed;
+  });
+  const view = shown?.feed ?? (feed.day.isDayLoading ? feed : waiting.current);
   const day: T['day'] = view.day;
-  return { view, day, loading: !shown, held, bones: boneAge(age) };
+  return {
+    view,
+    day,
+    date: shown?.date,
+    loading: !shown,
+    held,
+    bones: boneAge(age),
+  };
 }

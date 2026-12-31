@@ -67,15 +67,15 @@ export function ActivityPage() {
   );
   const hasUnseen = useMemo(() => hasUnseenInPages(pages), [pages]);
 
-  const { isSuccess } = feed;
+  const isShown = feed.isSuccess && gate.shown === true;
   const { mutate: postMarkSeen } = markSeen;
   useEffect(() => {
-    if (markedSeenRef.current || !isSuccess || !hasUnseen) return;
+    if (markedSeenRef.current || !isShown || !hasUnseen) return;
     const watermark = newestCreatedAt(items);
     if (!watermark) return;
     markedSeenRef.current = true;
     postMarkSeen(watermark);
-  }, [isSuccess, hasUnseen, items, postMarkSeen]);
+  }, [isShown, hasUnseen, items, postMarkSeen]);
 
   return (
     <main className="mx-auto flex h-full min-h-0 w-full max-w-2xl flex-1 flex-col px-4 pt-4 pb-4 sm:px-5">

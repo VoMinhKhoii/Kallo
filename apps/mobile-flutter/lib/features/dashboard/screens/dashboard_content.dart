@@ -56,6 +56,7 @@ class DashboardContentState extends ConsumerState<DashboardContent>
   int _page = kDayPageBase;
   int? _picked;
   int? _overdue;
+  int? _turning;
   Timer? _patience;
   final _pagerKey = GlobalKey();
 
@@ -119,6 +120,7 @@ class DashboardContentState extends ConsumerState<DashboardContent>
 
   void _turnTo(int page) {
     if (!_pageController.hasClients) return;
+    _turning = page;
     // Animating across many pages builds every intermediate day, and each one
     // fetches `/api/v1/logging/day` — jump straight there beyond a neighbour.
     if ((page - _page).abs() > 1) {
@@ -153,11 +155,14 @@ class DashboardContentState extends ConsumerState<DashboardContent>
   /// Swipe → update selection + fire the same selection haptic the strip uses.
   void _onPageChanged(int page) {
     if (page == _page) return;
-    if (page != _picked) HapticFeedback.selectionClick();
-    _patience?.cancel();
+    if (page != _turning) {
+      HapticFeedback.selectionClick();
+      _patience?.cancel();
+      _picked = null;
+    }
     setState(() {
       _page = page;
-      _picked = null;
+      if (_picked == page) _picked = null;
       if (_overdue != page) _overdue = null;
     });
   }

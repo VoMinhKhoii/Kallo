@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/widgets/feedback/bones/text_bone.dart';
-import '../../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../../shared/widgets/feedback/skeleton.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
@@ -89,11 +88,8 @@ class LaneSkeleton extends StatelessWidget {
   const LaneSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) => const LoadSwap(
-    placeholder: Align(
-      alignment: Alignment.topCenter,
-      child: FriendListSkeleton.share(),
-    ),
-    child: null,
+  Widget build(BuildContext context) => const Align(
+    alignment: Alignment.topCenter,
+    child: FriendListSkeleton.share(),
   );
 }

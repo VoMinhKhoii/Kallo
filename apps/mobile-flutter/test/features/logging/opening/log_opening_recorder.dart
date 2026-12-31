@@ -26,19 +26,19 @@ const kEmptyDay = {
 
 FakeApiClient slowApi({
   Duration wait = const Duration(milliseconds: 300),
-  bool emptyToday = false,
+  int? emptyDay,
 }) {
   final fixtures = PoseFixtures();
   final base = fixtureApi(fixtures).handler;
   return FakeApiClient((request) async {
     await Future<void>.delayed(wait);
     final answer = await base(request);
-    if (!emptyToday) return answer;
-    if (request.path.startsWith('/api/v1/dashboard?')) {
+    if (emptyDay == null) return answer;
+    if (emptyDay == 0 && request.path.startsWith('/api/v1/dashboard?')) {
       return {...answer! as Map<String, dynamic>, 'day': kEmptyDay};
     }
-    final today = request.path.contains('date=${fixtures.date(0)}');
-    return request.path.startsWith('/api/v1/logging/day') && today
+    final empty = request.path.contains('date=${fixtures.date(emptyDay)}');
+    return request.path.startsWith('/api/v1/logging/day') && empty
         ? kEmptyDay
         : answer;
   });

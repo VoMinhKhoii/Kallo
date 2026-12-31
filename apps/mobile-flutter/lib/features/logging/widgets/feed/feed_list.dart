@@ -45,7 +45,6 @@ class FeedList extends StatelessWidget {
   final Widget? header;
   final FeedArrivals? arrivals;
 
-  /// A confirm is in flight — every staged card's controls go inert.
   final bool confirmPending;
   final void Function(String analysisId, List<MealQuantityEdit> edits)
   onConfirm;
@@ -57,10 +56,8 @@ class FeedList extends StatelessWidget {
   final double dockHeight;
   final ScrollController scrollController;
 
-  /// Lets the feed ask the tail to stay in view while an answer streams in.
   final FeedScrollPinHandle pin;
 
-  /// The streaming / revealed / failed tail, rendered after the last card.
   final Widget footer;
   final Future<void> Function() onRefresh;
   final VoidCallback onRetryDay;
@@ -80,14 +77,19 @@ class FeedList extends StatelessWidget {
     controller: scrollController,
     child: HeldSwap(
       value: view.isWaiting ? null : view,
-      placeholder: _noMeals(view),
+      placeholder: _noMeals(view, waiting: true),
       keyOf: (shown) => shown.date,
       builder: (shown) => _buildBody(context, shown),
     ),
   );
 
-  Widget _noMeals(FeedViewState view) =>
-      FeedNoMealsView(header: header, view: view, dockHeight: dockHeight);
+  Widget _noMeals(FeedViewState view, {bool waiting = false}) =>
+      FeedNoMealsView(
+        header: header,
+        view: view,
+        dockHeight: dockHeight,
+        waiting: waiting,
+      );
 
   Widget _buildBody(BuildContext context, FeedViewState view) {
     final entries = view.entries;

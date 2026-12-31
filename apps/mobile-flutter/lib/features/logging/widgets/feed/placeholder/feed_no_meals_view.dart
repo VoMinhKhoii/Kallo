@@ -19,9 +19,11 @@ class FeedNoMealsView extends StatelessWidget {
     this.header,
     required this.view,
     required this.dockHeight,
+    this.waiting = false,
   });
 
   final FeedViewState view;
+  final bool waiting;
 
   /// The floating composer dock's measured height, reserved as bottom padding
   /// so the last card can always clear it.
@@ -38,11 +40,11 @@ class FeedNoMealsView extends StatelessWidget {
     // empty state trailing the composer as the keyboard rises.
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final Widget body;
-    if (view.isEmpty) {
-      body = const EmptyState();
-    } else if (view.isLoading) {
+    if (waiting) {
       // 2-item full-width card skeleton (LoggingDaySkeleton).
       body = const LoggingDaySkeleton();
+    } else if (view.isEmpty) {
+      body = const EmptyState();
     } else {
       body = const SizedBox.shrink();
     }
@@ -66,7 +68,7 @@ class FeedNoMealsView extends StatelessWidget {
     }
     // The loading skeleton uses the same symmetric padding as the real cards;
     // the empty state is centered.
-    if (view.isLoading) {
+    if (waiting) {
       return SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

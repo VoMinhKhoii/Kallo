@@ -12,6 +12,7 @@ import '../../../theme/kallo_theme.dart';
 import '../data/days/held_by_home.dart';
 import '../data/days/local_today.dart';
 import '../data/logging_keys.dart';
+import '../data/logging_models.dart';
 import '../data/logging_providers.dart';
 import '../widgets/days/log_days_pane.dart';
 import '../widgets/feed/feed_area.dart';
@@ -79,13 +80,17 @@ class _LoggingScreenState extends ConsumerState<LoggingScreen>
     }
 
     final profile = ref.watch(feedProfileProvider(userId));
+    final twoPane = WindowLayout.of(context).twoPane;
+    return LoadSwap(
+      placeholder: const LoggingPaneSkeleton(),
+      child:
+          profile == null && twoPane ? null : _page(userId, profile, twoPane),
+    );
+  }
+
+  Widget _page(String userId, LoggingProfile? profile, bool twoPane) {
     final mealDates =
         ref.watch(mealDatesProvider(userId)).valueOrNull ?? const <String>[];
-
-    final twoPane = WindowLayout.of(context).twoPane;
-    if (profile == null && twoPane) {
-      return const LoadSwap(placeholder: LoggingPaneSkeleton(), child: null);
-    }
 
     final today = ref.watch(localTodayProvider);
     final yesterday = addDays(today, -1);

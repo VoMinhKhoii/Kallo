@@ -946,6 +946,36 @@ describe('FeedArea', () => {
         vi.useRealTimers();
       }
     });
+
+    it('keeps a placeholder that has shown, even when the day turns out empty', () => {
+      vi.useFakeTimers();
+      try {
+        const day = (isLoading: boolean) =>
+          mockUseLoggingDay.mockReturnValue({
+            data: isLoading
+              ? undefined
+              : { persistedMeals: [], pendingConfirmations: [] },
+            isError: false,
+            isFetching: isLoading,
+            isLoading,
+            refetch: vi.fn(),
+          });
+        day(true);
+        const { rerender } = render(feedOn('2026-05-03'));
+        act(() => vi.advanceTimersByTime(400));
+        act(() => vi.advanceTimersByTime(50));
+        day(false);
+        rerender(feedOn('2026-05-03'));
+        expect(screen.getByTestId('logging-day-skeleton')).toBeInTheDocument();
+        expect(screen.queryByRole('paragraph')).toBeNull();
+
+        act(() => vi.advanceTimersByTime(360));
+        expect(screen.queryByTestId('logging-day-skeleton')).toBeNull();
+        expect(screen.getByRole('paragraph')).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe('the first paint, before the day query answers', () => {

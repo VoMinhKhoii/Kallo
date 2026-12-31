@@ -36,10 +36,9 @@ interface FeedAreaProps {
 // "Fix with words" (natural-language refine) is hidden for now. It currently
 // re-runs the whole AI pipeline on the meal's text — a re-log masquerading as an
 // edit (it re-estimates every item and drops prior manual edits). It stays off
-// until reworked into a surgical, single-item correction (tracked separately).
-// The handler and its identity-preserving plumbing remain wired (in
-// useConfirmHandlers), so flipping this back to `true` restores the feature
-// with the corrected behavior.
+// until reworked into a surgical, single-item correction. The handler and its
+// identity-preserving plumbing stay wired (in useConfirmHandlers), so flipping
+// this to `true` restores the feature with the corrected behavior.
 const REFINE_ENABLED = false;
 
 export function FeedArea({
@@ -64,7 +63,10 @@ export function FeedArea({
     aiConsent,
     initiallyHasEntries,
   });
-  const { view, day, loading, held, bones } = useShownDay(feed, selectedDate);
+  const { view, day, date, loading, held, bones } = useShownDay(
+    feed,
+    selectedDate
+  );
   const DayFailure = view.hasContent
     ? LoggingDayRetryRow
     : LoggingDayErrorState;
@@ -86,6 +88,7 @@ export function FeedArea({
       )}
 
       <FeedHeader
+        date={date}
         isDayLoading={loading}
         isDayError={day.isDayError}
         incompleteTotals={day.incompleteTotals}
@@ -123,7 +126,7 @@ export function FeedArea({
 
           {/* No ghost cards for a day the server already told us is empty —
               they would flash in and out for no reason. */}
-          {loading && feed.expectEntries && <LoggingDaySkeleton />}
+          {loading && view.expectEntries && <LoggingDaySkeleton />}
 
           {!loading && day.isDayError && (
             <DayFailure
@@ -137,6 +140,7 @@ export function FeedArea({
 
           {!loading && view.hasContent && (
             <FeedCards
+              key={date}
               orderedPersistedMeals={day.orderedPersistedMeals}
               unconfirmedMessages={view.unconfirmedMessages}
               isConfirming={feed.confirmMeal.isPending}
