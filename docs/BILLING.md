@@ -213,7 +213,7 @@ Only the composer's mode choice marks a locked option before the tap: a soft
 blue "Premium" chip (`components/billing/premium-chip.tsx`) at the right end of
 the row, shown when `locked(feature)` is true (enforcement on and the feature
 not allowed). Colours are the `--kallo-premium-*` tokens, and the locked option
-is never dimmed. Every other locked action carries no chip and no dot. Tapping
+is never dimmed. Every other locked action carries no chip, dot or padlock. Tapping
 any locked action goes to `/pricing` on web and to the paywall in the app. A
 free user's composer also starts on Manual
 rather than Instant (`hooks/meals/feed/use-logging-mode.ts`) until they pick
