@@ -11,12 +11,8 @@ import { LoadSwap } from '../load-swap';
 import { useLoadGate } from '../use-load-gate';
 
 function Day({ day }: { day?: string }) {
-  const { shown, held } = useLoadGate(day, { holds: true });
-  return (
-    <p>
-      {shown === undefined ? 'placeholder' : held ? `${shown} held` : shown}
-    </p>
-  );
+  const { shown } = useLoadGate(day);
+  return <p>{shown ?? 'placeholder'}</p>;
 }
 
 const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
@@ -52,38 +48,15 @@ describe('useLoadGate', () => {
     expect(screen.getByText('Monday')).toBeInTheDocument();
   });
 
-  it('holds the last content for 0.4 s, then shows the placeholder', () => {
-    const { rerender } = render(<Day day="Monday" />);
-    rerender(<Day />);
-    pass(390);
-    expect(screen.getByText('Monday held')).toBeInTheDocument();
-    pass(20);
-    expect(screen.getByText('placeholder')).toBeInTheDocument();
-    pass(500);
-    rerender(<Day day="Sunday" />);
-    expect(screen.getByText('Sunday')).toBeInTheDocument();
-  });
-
-  it('swaps held content for the new content with nothing between', () => {
-    const { rerender } = render(<Day day="Monday" />);
-    rerender(<Day />);
-    pass(150);
-    rerender(<Day day="Sunday" />);
-    expect(screen.getByText('Sunday')).toBeInTheDocument();
-    pass(1000);
-    expect(screen.getByText('Sunday')).toBeInTheDocument();
-  });
-
   it('waits again on the next load', () => {
     const { rerender } = render(<Day day="Monday" />);
     for (const day of ['Sunday', 'Saturday']) {
       rerender(<Day />);
       pass(300);
-      expect(screen.queryByText('placeholder')).toBeNull();
       rerender(<Day day={day} />);
+      expect(screen.getByText(day)).toBeInTheDocument();
       pass(300);
     }
-    expect(screen.getByText('Saturday')).toBeInTheDocument();
   });
 
   it('continues marks already on screen, unless it stands alone', () => {

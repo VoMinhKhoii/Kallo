@@ -138,7 +138,7 @@ class _MacroBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final over = progress > 1 ? (1 - 1 / progress).clamp(0.04, 1.0) : 0.0;
     return TweenAnimationBuilder<double>(
-      tween: Tween(end: progress.clamp(0.0, 1.0)),
+      tween: Tween(begin: 0, end: progress.clamp(0.0, 1.0)),
       duration:
           MediaQuery.disableAnimationsOf(context)
               ? Duration.zero

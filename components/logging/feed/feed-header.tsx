@@ -7,7 +7,7 @@ import type { IncompleteTotals, MacroBreakdown } from '@/lib/core/types/meal';
 import type { Goal } from '@/lib/domain/onboarding/types';
 
 interface FeedHeaderProps {
-  date: string | undefined;
+  date: string;
   isDayLoading: boolean;
   isDayError: boolean;
   incompleteTotals: IncompleteTotals;

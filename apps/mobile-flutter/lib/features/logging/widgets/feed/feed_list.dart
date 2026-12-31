@@ -72,7 +72,6 @@ class FeedList extends StatelessWidget {
     handle: pin,
     controller: scrollController,
     child: LoadSwap(
-      holds: true,
       placeholder: _noMeals(waiting: true),
       child:
           view.isWaiting

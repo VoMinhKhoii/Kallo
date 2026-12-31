@@ -1,7 +1,9 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/chrome/week_day_cell.dart';
-import 'package:kallo_mobile/features/dashboard/widgets/states/card_skeletons.dart';
 import 'package:kallo_mobile/features/dashboard/widgets/today/today_dials.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/today/today_section.dart';
+import 'package:kallo_mobile/shared/widgets/gauge/rounded_gauge_arc.dart';
 
 import '../../../shell/poses/harness/fixture_api.dart';
 import '../../../shell/poses/harness/fixtures.dart';
@@ -26,6 +28,21 @@ Finder _cell(int daysAgo) => find.byWidgetPredicate(
       widget is WeekDayCell && widget.date == PoseFixtures().date(daysAgo),
 );
 
+double _fill(WidgetTester tester, int daysAgo) {
+  final day = PoseFixtures().date(daysAgo);
+  final arc = find.descendant(
+    of: find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) => widget is TodaySection && widget.args.date == day,
+      ),
+      matching: find.byType(RoundedGaugeArc),
+    ),
+    matching: find.byType(CustomPaint),
+  );
+  final dynamic painter = tester.widget<CustomPaint>(arc.first).painter;
+  return (painter as dynamic).progress as double;
+}
+
 Future<void> _pump(WidgetTester tester, int ms) async {
   for (var i = 0; i < ms ~/ _frame.inMilliseconds; i++) {
     await tester.pump(_frame);
@@ -35,53 +52,33 @@ Future<void> _pump(WidgetTester tester, int ms) async {
 void main() {
   setUpAll(initializePoseHarness);
 
-  testWidgets('today stays until a quick day is here, then slides', (
-    tester,
-  ) async {
-    final dispose = await bootPose(
+  for (final daysAgo in [1, 2]) {
+    testWidgets('a tap $daysAgo back turns at once and fills from zero', (
       tester,
-      phone,
-      '/dashboard',
-      apiOverride: _days(wait: const Duration(milliseconds: 200)),
-    );
-    await tester.tap(_cell(1));
-    await tester.pump();
-    expect(tester.widget<WeekDayCell>(_cell(1)).isSelected, isTrue);
-
-    await _pump(tester, 160);
-    expect(find.text('Today'), findsOneWidget);
-    expect(find.text('Yesterday'), findsNothing);
-
-    for (var i = 0; i < 40; i++) {
+    ) async {
+      final dispose = await bootPose(
+        tester,
+        phone,
+        '/dashboard',
+        apiOverride: _days(wait: const Duration(milliseconds: 200)),
+      );
+      await tester.tap(_cell(daysAgo));
+      await tester.pump();
       await tester.pump(_frame);
-      expect(find.byType(TodayCardSkeleton), findsNothing);
-    }
-    expect(find.text('Yesterday'), findsOneWidget);
-    expect(find.text('Today'), findsNothing);
-    await dispose();
-  });
+      expect(tester.widget<WeekDayCell>(_cell(daysAgo)).isSelected, isTrue);
+      expect(_fill(tester, daysAgo), 0);
 
-  testWidgets('a slow day slides in as its placeholder after 0.4 s', (
-    tester,
-  ) async {
-    final dispose = await bootPose(
-      tester,
-      phone,
-      '/dashboard',
-      apiOverride: _days(wait: const Duration(milliseconds: 1500)),
-    );
-    await tester.tap(_cell(1));
-    await _pump(tester, 380);
-    expect(find.byType(TodayCardSkeleton), findsNothing);
-
-    await _pump(tester, 400);
-    expect(find.byType(TodayCardSkeleton), findsOneWidget);
-    expect(find.text('Yesterday'), findsOneWidget);
-
-    await _pump(tester, 1200);
-    expect(find.byType(TodayCardSkeleton), findsNothing);
-    await dispose();
-  });
+      final fills = <double>[];
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(_frame);
+        fills.add(_fill(tester, daysAgo));
+      }
+      expect(fills, orderedEquals([...fills]..sort()));
+      expect(fills.toSet().length, greaterThan(20));
+      expect(fills.last, greaterThan(0.5));
+      await dispose();
+    });
+  }
 
   testWidgets('tapping back while a day loads stays on today', (tester) async {
     final dispose = await bootPose(
@@ -117,9 +114,7 @@ void main() {
     await dispose();
   });
 
-  testWidgets('a swipe while a tapped day loads cancels the tap', (
-    tester,
-  ) async {
+  testWidgets('a swipe after a tap takes the mark with it', (tester) async {
     final dispose = await bootPose(
       tester,
       phone,
@@ -131,13 +126,6 @@ void main() {
     await tester.fling(find.byType(TodayDials), const Offset(-300, 0), 1500);
     await _pump(tester, 800);
     expect(tester.widget<WeekDayCell>(_cell(0)).isSelected, isTrue);
-
-    await tester.tap(_cell(2));
-    await tester.pump();
-    await tester.fling(find.byType(TodayDials), const Offset(300, 0), 3000);
-    await _pump(tester, 1500);
-    expect(find.text('Yesterday'), findsOneWidget);
-    expect(tester.widget<WeekDayCell>(_cell(1)).isSelected, isTrue);
     await dispose();
   });
 

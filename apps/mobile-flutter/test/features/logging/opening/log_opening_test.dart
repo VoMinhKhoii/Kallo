@@ -18,12 +18,19 @@ void _expectStill(List<LogFrame> frames, Seen? Function(LogFrame) part) {
   expect(frames.where((f) => f.skeleton), isEmpty);
   final first = part(frames.first);
   expect(first, isNotNull, reason: 'on the page before it slides in');
-  expect(frames.map((f) => f.arc).toSet(), hasLength(1), reason: 'arcs');
   expect(frames.map((f) => f.chip).toSet(), hasLength(1), reason: 'date chip');
   for (final frame in frames) {
     expect(part(frame)!.opacity, 1, reason: '$frame');
     expect(part(frame)!.top, closeTo(first!.top, 1.5), reason: '$frame');
   }
+}
+
+void _expectFillsOnceLanded(List<LogFrame> frames) {
+  final fills = [for (final f in frames) f.arc!];
+  final started = frames.firstWhere((f) => f.arc! > 0).at;
+  expect(started, inInclusiveRange(280, 400));
+  expect(fills, orderedEquals([...fills]..sort()));
+  expect(fills.last, greaterThan(0.5));
 }
 
 int _dayRequests(FakeApiClient api, String date) =>
@@ -34,24 +41,26 @@ int _dayRequests(FakeApiClient api, String date) =>
 void main() {
   setUpAll(initializePoseHarness);
 
-  testWidgets('Log opens on the day Home holds, with nothing arriving', (
-    tester,
-  ) async {
-    final dispose = await bootPose(
-      tester,
-      phone,
-      '/dashboard',
-      apiOverride: slowApi(),
-    );
+  testWidgets(
+    'Log opens on the day Home holds, and the dials fill once it lands',
+    (tester) async {
+      final dispose = await bootPose(
+        tester,
+        phone,
+        '/dashboard',
+        apiOverride: slowApi(),
+      );
 
-    for (var visit = 0; visit < 2; visit++) {
-      final frames = await openLogAndRecord(tester);
-      _expectStill(frames, (f) => f.dial);
-      _expectStill(frames, (f) => f.card);
-      await _closeLog(tester);
-    }
-    await dispose();
-  });
+      for (var visit = 0; visit < 2; visit++) {
+        final frames = await openLogAndRecord(tester);
+        _expectStill(frames, (f) => f.dial);
+        _expectStill(frames, (f) => f.card);
+        _expectFillsOnceLanded(frames);
+        await _closeLog(tester);
+      }
+      await dispose();
+    },
+  );
 
   testWidgets('an empty day opens still too', (tester) async {
     final dispose = await bootPose(

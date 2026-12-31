@@ -8,19 +8,16 @@ class LoadSwap extends StatelessWidget {
     super.key,
     required this.placeholder,
     required this.child,
-    this.overdue = false,
     this.holds = false,
   });
 
   final Widget placeholder;
   final Widget? child;
-  final bool overdue;
   final bool holds;
 
   @override
   Widget build(BuildContext context) => LoadGate<Widget>(
     value: child,
-    overdue: overdue,
     holds: holds,
     builder:
         (context, shown, {required held}) => Dissolve(

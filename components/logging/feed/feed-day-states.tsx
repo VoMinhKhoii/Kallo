@@ -90,7 +90,7 @@ export function LoggingDaySkeleton() {
   return (
     <div
       aria-busy="true"
-      className="mx-auto flex w-full max-w-3xl flex-col gap-5 sm:gap-8"
+      className="late-shell mx-auto flex w-full max-w-3xl flex-col gap-5 sm:gap-8"
       data-testid="logging-day-skeleton"
     >
       {['w-3/5', 'w-2/5'].map((width) => (

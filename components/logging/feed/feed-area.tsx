@@ -63,10 +63,7 @@ export function FeedArea({
     aiConsent,
     initiallyHasEntries,
   });
-  const { view, day, date, loading, held, bones } = useShownDay(
-    feed,
-    selectedDate
-  );
+  const { view, day, loading, bones } = useShownDay(feed, selectedDate);
   const DayFailure = view.hasContent
     ? LoggingDayRetryRow
     : LoggingDayErrorState;
@@ -88,7 +85,7 @@ export function FeedArea({
       )}
 
       <FeedHeader
-        date={date}
+        date={selectedDate}
         isDayLoading={loading}
         isDayError={day.isDayError}
         incompleteTotals={day.incompleteTotals}
@@ -98,7 +95,7 @@ export function FeedArea({
         calorieTarget={profile.calorieTarget}
         goal={profile.goal}
         isMarkingDayComplete={feed.markDayComplete.isPending}
-        onMarkDayComplete={() => held || feed.markDayComplete.mutate()}
+        onMarkDayComplete={() => feed.markDayComplete.mutate()}
       />
 
       {/* Body: the cards region + the composer. When empty, the composer is
@@ -120,7 +117,6 @@ export function FeedArea({
               : 'min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 sm:py-4'
           )}
           data-testid="meal-card-scroll"
-          inert={held}
         >
           <PullRefreshIndicator {...pull} />
 
@@ -140,7 +136,7 @@ export function FeedArea({
 
           {!loading && view.hasContent && (
             <FeedCards
-              key={date}
+              key={selectedDate}
               orderedPersistedMeals={day.orderedPersistedMeals}
               unconfirmedMessages={view.unconfirmedMessages}
               isConfirming={feed.confirmMeal.isPending}

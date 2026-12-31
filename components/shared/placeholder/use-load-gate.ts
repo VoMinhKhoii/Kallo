@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const WAIT_MS = 400;
 const KEEP_MS = 400;
@@ -23,16 +23,14 @@ function boneAgeOnScreen(): number {
 
 export interface LoadGate<T> {
   shown: T | undefined;
-  held: boolean;
   age: number;
 }
 
 export function useLoadGate<T>(
   value: T | undefined,
-  { holds = false, alone = false }: { holds?: boolean; alone?: boolean } = {}
+  { alone = false }: { alone?: boolean } = {}
 ): LoadGate<T> {
   const loading = value === undefined;
-  const last = useRef<T | undefined>(undefined);
   const [waited, setWaited] = useState(() =>
     loading && !alone ? boneAgeOnScreen() : 0
   );
@@ -50,10 +48,6 @@ export function useLoadGate<T>(
   }
 
   useEffect(() => {
-    if (!loading) last.current = value;
-  });
-
-  useEffect(() => {
     if (phase === 'waiting') {
       const timer = setTimeout(() => setPhase('keeping'), WAIT_MS - waited);
       return () => clearTimeout(timer);
@@ -64,11 +58,5 @@ export function useLoadGate<T>(
     }
   }, [phase, waited]);
 
-  const holding = holds && last.current !== undefined;
-  const held = phase === 'waiting' && holding;
-  return {
-    shown: phase === 'settled' ? value : held ? last.current : undefined,
-    held,
-    age: holding ? SHOWN_MS : waited,
-  };
+  return { shown: phase === 'settled' ? value : undefined, age: waited };
 }
