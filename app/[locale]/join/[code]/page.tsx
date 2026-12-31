@@ -4,12 +4,13 @@ import { Suspense } from 'react';
 import { PremiumGuardProvider } from '@/components/billing/premium-guard-provider';
 import { InviteAuthCta } from '@/components/groups/invite/invite-auth-cta';
 import { GroupInvitation } from '@/components/groups/links/group-invitation';
+import { AppThemeProvider } from '@/components/providers/theme/app-theme-provider';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { uuidSchema } from '@/lib/core/validation/primitives';
 import { getBillingConfig } from '@/lib/domain/billing/billing';
 import { googleWebClientId } from '@/lib/infra/auth/google-client-id';
+import { getRequestUser } from '@/lib/infra/auth/session';
 import { turnstileSiteKey } from '@/lib/infra/security/turnstile';
-import { createClient } from '@/lib/infra/supabase/server';
 import { openGraphLocale, SHARED_OPEN_GRAPH } from '@/lib/seo/open-graph';
 
 type Props = { params: Promise<{ locale: string; code: string }> };
@@ -37,20 +38,22 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function GroupInvitePage({ params }: Props) {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-kallo-surface px-5 py-12">
-      <div className="flex w-full max-w-sm flex-col items-center gap-5 text-center font-sans-display text-kallo-text">
-        <Suspense
-          fallback={
-            <div
-              aria-busy="true"
-              className="h-24 w-full animate-pulse rounded-xl bg-kallo-track"
-            />
-          }
-        >
-          <Invitation params={params} />
-        </Suspense>
-      </div>
-    </main>
+    <AppThemeProvider>
+      <main className="flex min-h-dvh items-center justify-center bg-kallo-surface px-5 py-12">
+        <div className="flex w-full max-w-sm flex-col items-center gap-5 text-center font-sans-display text-kallo-text">
+          <Suspense
+            fallback={
+              <div
+                aria-busy="true"
+                className="h-24 w-full animate-pulse rounded-xl bg-kallo-track"
+              />
+            }
+          >
+            <Invitation params={params} />
+          </Suspense>
+        </div>
+      </main>
+    </AppThemeProvider>
   );
 }
 
@@ -59,10 +62,7 @@ async function Invitation({ params }: Props) {
   const t = await getTranslations('groups.groupLink');
   const parsed = uuidSchema.safeParse(code);
   if (!parsed.success) return <h1>{t('expired')}</h1>;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRequestUser();
   return (
     <>
       {!user ? (

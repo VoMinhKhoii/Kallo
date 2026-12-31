@@ -1,11 +1,13 @@
+import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
+import { THEME_STORAGE_KEY } from '@/lib/core/theme/themes';
 import { SHARED_OPEN_GRAPH } from '@/lib/seo/open-graph';
 import en from '@/messages/en/groups.json';
 import viMessages from '@/messages/vi/groups.json';
 
-const { getLocale, createClient } = vi.hoisted(() => ({
+const { getLocale, getRequestUser } = vi.hoisted(() => ({
   getLocale: vi.fn(),
-  createClient: vi.fn(),
+  getRequestUser: vi.fn(),
 }));
 vi.mock('next-intl/server', () => ({
   getLocale,
@@ -17,9 +19,14 @@ vi.mock('next-intl/server', () => ({
 }));
 vi.mock('@/components/groups/invite/invite-auth-cta', () => ({}));
 vi.mock('@/components/groups/links/group-invitation', () => ({}));
-vi.mock('@/lib/infra/supabase/server', () => ({ createClient }));
+vi.mock('@/lib/infra/auth/session', () => ({ getRequestUser }));
 
-const { generateMetadata } = await import('../page');
+const { default: GroupInvitePage, generateMetadata } = await import('../page');
+
+it('applies the visitor’s appearance before the invitation loads', () => {
+  const shell = GroupInvitePage({ params: new Promise<never>(() => {}) });
+  expect(renderToStaticMarkup(shell)).toContain(THEME_STORAGE_KEY);
+});
 
 it.each([
   ['en', 'en_US', /group/i],
@@ -39,6 +46,6 @@ it.each([
       description: meta.description,
     });
     expect(meta.openGraph).not.toHaveProperty('url');
-    expect(createClient).not.toHaveBeenCalled();
+    expect(getRequestUser).not.toHaveBeenCalled();
   }
 );

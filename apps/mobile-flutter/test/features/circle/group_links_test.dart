@@ -8,6 +8,7 @@ import 'package:kallo_mobile/features/circle/screens/group_invitation_screen.dar
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_members_card.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
+import 'package:kallo_mobile/services/billing/feature_lock.dart';
 import 'package:kallo_mobile/models/social/chat_group.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
@@ -121,6 +122,10 @@ void main() {
         initialLocation: '/circle/invite/g/$code',
         routes: [
           GoRoute(
+            path: '/paywall',
+            builder: (_, __) => const Scaffold(body: Text('Plans')),
+          ),
+          GoRoute(
             path: '/circle/invite/g/:code',
             builder:
                 (_, route) => CircleDeepLinkListener(
@@ -157,6 +162,17 @@ void main() {
       expect(container.read(pendingInviteSlugProvider), isNull);
       expect(find.text('Open group'), findsOneWidget);
       expect(api.requests.map((r) => r.method), ['GET', 'GET']);
+      openPaywall(tester.element(find.byType(GroupInvitationScreen)));
+      await tester.pumpAndSettle();
+      expect(find.text('Plans'), findsOneWidget);
+      state = 'available';
+      stream.success('nham://invite/g/$code');
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('Plans'), findsNothing);
+      expect(find.text('Ask to join'), findsOneWidget);
+      expect(container.read(pendingInviteSlugProvider), isNull);
+      expect(api.requests.map((r) => r.method), ['GET', 'GET', 'GET']);
     },
   );
 

@@ -1874,7 +1874,7 @@
       "declined": "Request declined",
       "revoke": "Turn off link",
       "revokeTitle": "Turn off this group link?",
-      "revokeNote": "This link will stop working and its pending requests will be cleared. Current members stay in the group.",
+      "revokeNote": "No one else can ask to join with this link. Pending requests will be cleared. People who joined through it can still open the group while they’re members.",
       "revoked": "Group link turned off",
       "cancel": "Cancel",
       "signedOut": "Sign in to see the group name and decide whether to ask to join. The owner reviews every request.",

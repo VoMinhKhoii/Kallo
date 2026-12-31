@@ -1870,7 +1870,7 @@
       "declined": "Đã từ chối yêu cầu",
       "revoke": "Tắt liên kết",
       "revokeTitle": "Tắt liên kết nhóm này?",
-      "revokeNote": "Liên kết này sẽ hết hiệu lực. Mọi yêu cầu đang chờ qua liên kết sẽ bị xóa. Các thành viên hiện tại vẫn ở trong nhóm.",
+      "revokeNote": "Không ai có thể gửi yêu cầu mới qua liên kết này. Mọi yêu cầu đang chờ sẽ bị xóa. Người đã được duyệt qua liên kết vẫn có thể dùng nó để mở nhóm khi còn là thành viên.",
       "revoked": "Đã tắt liên kết nhóm",
       "cancel": "Hủy",
       "signedOut": "Đăng nhập để xem tên nhóm và quyết định có gửi yêu cầu tham gia hay không. Chủ nhóm sẽ duyệt từng yêu cầu.",

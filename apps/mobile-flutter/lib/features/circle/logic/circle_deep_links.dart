@@ -101,9 +101,9 @@ class _CircleDeepLinkListenerState
               groupPreviewProvider((viewer: viewer, id: slug.substring(2))),
             );
           }
-          return;
+        } else {
+          pending.state = slug;
         }
-        pending.state = slug;
       }
       router.go(destination);
     });
