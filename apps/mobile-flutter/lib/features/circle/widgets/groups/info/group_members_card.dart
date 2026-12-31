@@ -54,7 +54,7 @@ class GroupMembersCard extends ConsumerWidget {
             ? ref.watch(friendRequestRosterProvider).asData?.value
             : null;
     final blocked = ref.watch(localBlocksProvider);
-    Widget row(ChatGroupMember member) {
+    Widget? requestFor(ChatGroupMember member) {
       final edge =
           roster?.where((e) => e.profile.userId == member.userId).firstOrNull;
       final showAction =
@@ -68,28 +68,15 @@ class GroupMembersCard extends ConsumerWidget {
               edge.status == 'pending' &&
                   (edge.direction == 'incoming' ||
                       edge.direction == 'outgoing'));
-      return Row(
-        key: ValueKey(member.userId),
-        children: [
-          Expanded(
-            child: GroupMemberRow(
-              profile: member,
-              role: _role(member),
-              onRemove: _removable(member) ? () => onRemove(member) : null,
-              onRemoved: () => onRemoved(member.userId),
-            ),
-          ),
-          if (showAction)
-            Padding(
-              padding: const EdgeInsets.only(right: KalloSpacing.sp3),
-              child: FriendRequestAction(
-                key: ValueKey(edge?.friendshipId ?? group.id),
-                profile: member,
-                groupId: edge == null ? group.id : null,
-                edge: edge,
-              ),
-            ),
-        ],
+      if (!showAction) return null;
+      return Padding(
+        padding: const EdgeInsets.only(right: KalloSpacing.sp3),
+        child: FriendRequestAction(
+          key: ValueKey(edge?.friendshipId ?? group.id),
+          profile: member,
+          groupId: edge == null ? group.id : null,
+          edge: edge,
+        ),
       );
     }
 
@@ -114,7 +101,21 @@ class GroupMembersCard extends ConsumerWidget {
           ),
           onTap: onAdd,
         ),
-        for (final member in group.members) row(member),
+        for (final member in group.members)
+          Row(
+            key: ValueKey(member.userId),
+            children: [
+              Expanded(
+                child: GroupMemberRow(
+                  profile: member,
+                  role: _role(member),
+                  onRemove: _removable(member) ? () => onRemove(member) : null,
+                  onRemoved: () => onRemoved(member.userId),
+                ),
+              ),
+              if (requestFor(member) case final action?) action,
+            ],
+          ),
       ],
     );
   }

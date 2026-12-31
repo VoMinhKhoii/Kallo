@@ -18,12 +18,8 @@ import {
 import { hasRemoved } from '@/lib/domain/social/moderation/removals';
 import { assertFriendCapacity } from '@/lib/domain/social/quota/circle-quota';
 import { db as defaultDb } from '@/lib/infra/db/client';
-import {
-  circleEvents,
-  friendships,
-  publicProfiles,
-} from '@/lib/infra/db/schema';
-import { notifyInviterOfJoin } from './friendship';
+import { friendships, publicProfiles } from '@/lib/infra/db/schema';
+import { recordFriendAcceptance } from './friendship';
 import { getOrCreateMyProfile } from './profile';
 import type { Db } from './types';
 
@@ -116,12 +112,8 @@ export async function respondToFriendRequest(
       .update(friendships)
       .set({ status: 'accepted', updatedAt: new Date() })
       .where(eq(friendships.id, request.friendshipId));
-    await tx.insert(circleEvents).values({
-      actorId,
-      type: 'friend_accepted',
-      refId: request.friendshipId,
-    });
-    await notifyInviterOfJoin(
+    await recordFriendAcceptance(
+      tx,
       notify,
       actorId,
       targetUserId,
