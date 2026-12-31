@@ -135,7 +135,7 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
       </Section>
 
       <div className="mt-auto shrink-0 border-kallo-border border-t pt-2">
-        <GroupLeaveButton groupId={group.id} />
+        <GroupLeaveButton group={group} />
       </div>
     </div>
   );

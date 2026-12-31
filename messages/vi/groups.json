@@ -67,6 +67,14 @@
     "leaveDescription": "Bạn sẽ không còn xem được dòng thời gian của nhóm.",
     "leaveConfirm": "Rời nhóm",
     "leaveError": "Không thể rời nhóm",
+    "transferLeave": "Chuyển quyền và rời nhóm",
+    "transferTitle": "Ai sẽ làm chủ nhóm?",
+    "transferBody": "Chủ nhóm mới có thể đổi tên nhóm và xóa thành viên. Bạn sẽ rời nhóm và không còn xem được bảng tin nhóm.",
+    "transferOwner": "Chủ nhóm mới",
+    "transferChoose": "Chọn thành viên",
+    "transferError": "Không thể chuyển quyền. Hãy chọn thành viên hiện tại và thử lại.",
+    "transferConfirm": "Chuyển quyền chủ nhóm cho {name}?",
+    "transferUnknown": "Thành viên chưa đặt tên",
     "cancel": "Huỷ"
   },
   "shareControl": {

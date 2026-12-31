@@ -58,8 +58,14 @@ export function useChatGroup(groupId: string) {
 export function useLeaveChatGroup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (groupId: string) => leaveGroup(groupId),
-    onSuccess: (_data, groupId) => {
+    mutationFn: ({
+      groupId,
+      newOwnerUserId,
+    }: {
+      groupId: string;
+      newOwnerUserId?: string;
+    }) => leaveGroup(groupId, newOwnerUserId),
+    onSuccess: (_data, { groupId }) => {
       queryClient.cancelQueries({ queryKey: chatGroupsKeys.detail(groupId) });
       queryClient.removeQueries({ queryKey: chatGroupsKeys.detail(groupId) });
       queryClient.invalidateQueries({ queryKey: chatGroupsKeys.lists() });

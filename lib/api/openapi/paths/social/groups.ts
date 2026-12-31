@@ -2,6 +2,7 @@ import {
   addChatGroupMembersBodySchema,
   createChatGroupBodySchema,
   renameChatGroupBodySchema,
+  transferGroupBodySchema,
 } from '@/lib/api/contracts/social/chat-groups';
 import {
   authed,
@@ -196,6 +197,17 @@ export const GROUP_PATHS: Record<string, PathItem> = {
   },
 
   '/api/v1/chat-groups/{groupId}/leave': {
+    post: authed({
+      operationId: 'transferAndLeaveChatGroup',
+      summary: 'Transfer ownership and leave',
+      description:
+        'The owner of a named group selects another current member. Ownership and the old owner’s departure take effect together. A missing or blocked member cannot take over.',
+      tags: TAGS,
+      parameters: [groupId],
+      body: fromZod(transferGroupBodySchema),
+      ok: wrap({ left: { type: 'boolean', enum: [true] } }),
+      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+    }),
     delete: authed({
       operationId: 'leaveChatGroup',
       summary: 'Leave a group',

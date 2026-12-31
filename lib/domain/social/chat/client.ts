@@ -67,7 +67,14 @@ export function sendGroupMessage(
 }
 
 /** Remove the actor's own membership from a named chat group. */
-export function leaveGroup(groupId: string): Promise<{ left: true }> {
+export function leaveGroup(
+  groupId: string,
+  newOwnerUserId?: string
+): Promise<{ left: true }> {
+  if (newOwnerUserId !== undefined)
+    return postJson<{ left: true }>(`/api/v1/chat-groups/${groupId}/leave`, {
+      newOwnerUserId,
+    });
   return request<{ left: true }>(`/api/v1/chat-groups/${groupId}/leave`, {
     method: 'DELETE',
   });
