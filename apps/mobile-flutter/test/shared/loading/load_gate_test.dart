@@ -24,6 +24,14 @@ Widget _held(String? loaded) => MaterialApp(
   ),
 );
 
+Widget _nested(String? loaded) => MaterialApp(
+  home: LoadSwap(
+    holds: true,
+    placeholder: const LoadSwap(placeholder: _marks, child: null),
+    child: loaded == null ? null : Text(loaded),
+  ),
+);
+
 double _markOpacity(WidgetTester tester) {
   final fade = find.descendant(
     of: find.byType(SkeletonPulse),
@@ -115,6 +123,15 @@ void main() {
     await tester.pumpWidget(page(outer: true));
     await tester.pump(ms * 250);
     await tester.pump();
+    expect(_markOpacity(tester), 1);
+  });
+
+  testWidgets('a gate inside a placeholder shows its marks with it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_nested('Monday'));
+    await tester.pumpWidget(_nested(null));
+    await tester.pump(ms * 400);
     expect(_markOpacity(tester), 1);
   });
 }

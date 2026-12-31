@@ -64,7 +64,8 @@ class LoadGateState<T extends Object> extends State<LoadGate<T>> {
     var follows = false;
     context.visitAncestorElements((element) {
       if (element is StatefulElement && element.state is LoadGateState) {
-        follows = (element.state as LoadGateState)._handsOver;
+        final outer = element.state as LoadGateState;
+        follows = outer._handsOver || outer._marks;
       }
       return !follows;
     });

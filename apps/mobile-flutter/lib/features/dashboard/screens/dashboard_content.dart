@@ -139,7 +139,8 @@ class DashboardContentState extends ConsumerState<DashboardContent>
   void _stopAt(int page) {
     if (!mounted || _turning != page) return;
     _turning = null;
-    if (_picked == page) setState(() => _picked = null);
+    if (_picked != page) return;
+    setState(() => _picked = _overdue = null);
   }
 
   /// Closing the phone while the Progress pane was in use lands on Progress,
